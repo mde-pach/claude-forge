@@ -1,0 +1,244 @@
+<title>One way to run a tool</title>
+<meta name="claude:search" content="An engineering design memo for Forge: every caller that runs a tool operation (rules, the base of a change, formatting, apply, provided values, audits, pack code) goes through the SDK's one tool port, which asks the tool's running server whenever the server has a request for that operation and runs the command line only otherwise. Diagrams of today's nine separate paths against the one port, tables of callers and operations, and the build order.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering design memo, conclusion first, the same series as "Served tools"
+   IDEA a switchboard: every caller plugs into one port; the port picks the warm line or the spare
+   PICTURE today's nine callers wired straight to the command line against all of them through one port
+   COLOUR plum-black ground as the series, rose for what is new, dusk for what exists
+   TYPE Inter Tight display + Inter text
+   LAYOUT one text column up to 780px; diagrams and tables up to 1100px; stacked tables on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8fc,#1a0f1f);--ink:light-dark(#1d1222,#f4eef6);--mute:light-dark(#6b5a76,#b9a9c4);--rose:light-dark(#c2185b,#ff8fa3);--dusk:light-dark(#7a6694,#8f7aa8);--line:light-dark(#e4d9ea,#3a2742);--code:light-dark(#f1e9f5,#24152a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.col{max-width:780px;margin:0 auto}.wide{max-width:1100px;margin:0 auto}
+h1{font:300 clamp(32px,5vw,46px)/1.08 "Inter Tight",sans-serif;margin:0 0 16px;letter-spacing:-.02em;text-wrap:balance}
+h2{font:500 clamp(23px,3vw,29px)/1.15 "Inter Tight",sans-serif;margin:52px 0 12px;text-wrap:balance}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:26px 0 6px;color:var(--rose)}
+.lede{font-size:18px;color:var(--mute)}.mute{color:var(--mute)}
+code{font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow-x:auto;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre code{background:none;padding:0}
+ul,ol{padding-left:22px}li{margin:4px 0}
+figure{margin:24px 0}figure svg{width:100%;height:auto;display:block;color:var(--ink)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.no{color:var(--mute)}.yes{color:var(--rose);font-weight:600}
+.box{border-left:3px solid var(--rose);padding:4px 0 4px 16px;margin:18px 0}
+.rs{stroke:var(--rose);fill:none}.rf{fill:var(--rose)}.dusk{stroke:var(--dusk);fill:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+
+<div class="band"><div class="col">
+<h1>Every tool run goes through the SDK's one tool port, and the port asks the running server first</h1>
+<p class="lede">Today nine places in Forge run a tool's command line themselves. One of them, the rule actions, was taught to ask a server, for diagnostics only, under a list of conditions. Everything else (formatting, fixes, apply, audits, provided values, pack code) never asks. The proposal makes the SDK's tool port the only way any code runs a tool operation, and gives the port one rule: <strong>a running server that has a request for the operation answers it; otherwise the command line runs.</strong></p>
+<div class="box"><p><strong>The test this design must pass:</strong> no code outside the port can start a tool's command line (the compiler refuses it), and no run-time condition decides between server and command line beyond "is the server running".</p></div>
+<div class="box"><p><strong>Built, 2026-12-14</strong> (local commits on <code>forge/ui</code>): steps 1–3 and the audits. Step 4, fixes, is not built and needs a decision: see the end of the page.</p></div>
+</div></div>
+
+<div class="band" style="padding-block-start:0"><div class="wide">
+<figure>
+<svg viewBox="0 0 1100 430" role="img" aria-label="Today six groups of callers each run the command line directly, and only rule actions and the base can reach a server, through a conditional branch. Proposed: the same callers all call the SDK tool port, which asks the running server when it has a request for the operation and otherwise runs the command line.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="rf"/></marker>
+</defs>
+<g font-family="Inter,sans-serif" font-size="12.5" fill="none" stroke="currentColor">
+<text x="20" y="24" font-size="14" font-weight="600" fill="currentColor" stroke="none">Today</text>
+<g stroke-opacity=".7">
+<rect x="20" y="44" width="170" height="38" rx="6"/><rect x="20" y="98" width="170" height="38" rx="6"/><rect x="20" y="152" width="170" height="38" rx="6"/><rect x="20" y="206" width="170" height="38" rx="6"/><rect x="20" y="260" width="170" height="38" rx="6"/><rect x="20" y="314" width="170" height="38" rx="6"/>
+</g>
+<g fill="currentColor" stroke="none" text-anchor="middle">
+<text x="105" y="68">rule actions</text><text x="105" y="122">base of a change</text><text x="105" y="176">formatting</text><text x="105" y="230">pack code (SDK port)</text><text x="105" y="284">apply · values · audits</text><text x="105" y="338">shell {op:…}</text>
+</g>
+<rect x="320" y="100" width="170" height="44" rx="8" class="dusk"/>
+<text x="405" y="120" text-anchor="middle" fill="currentColor" stroke="none">server</text><text x="405" y="136" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".7">diagnostics only</text>
+<rect x="320" y="240" width="170" height="44" rx="8" stroke-dasharray="4 4" stroke-opacity=".8"/>
+<text x="405" y="260" text-anchor="middle" fill="currentColor" stroke="none">command line</text><text x="405" y="276" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".7">BoundOp::run, public</text>
+<g stroke-opacity=".55">
+<line x1="190" y1="63" x2="318" y2="112" stroke-dasharray="2 3" marker-end="url(#a)"/><line x1="190" y1="117" x2="318" y2="124" stroke-dasharray="2 3" marker-end="url(#a)"/>
+<line x1="190" y1="70" x2="318" y2="250" marker-end="url(#a)"/><line x1="190" y1="124" x2="318" y2="254" marker-end="url(#a)"/><line x1="190" y1="171" x2="318" y2="258" marker-end="url(#a)"/><line x1="190" y1="225" x2="318" y2="262" marker-end="url(#a)"/><line x1="190" y1="279" x2="318" y2="266" marker-end="url(#a)"/><line x1="190" y1="333" x2="318" y2="274" marker-end="url(#a)"/>
+</g>
+<text x="254" y="82" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".75">if 06.155 holds</text>
+<line x1="550" y1="16" x2="550" y2="400" stroke-opacity=".25"/>
+<text x="590" y="24" font-size="14" font-weight="600" fill="currentColor" stroke="none">Proposed</text>
+<g stroke-opacity=".7">
+<rect x="590" y="44" width="170" height="38" rx="6"/><rect x="590" y="98" width="170" height="38" rx="6"/><rect x="590" y="152" width="170" height="38" rx="6"/><rect x="590" y="206" width="170" height="38" rx="6"/><rect x="590" y="260" width="170" height="38" rx="6"/><rect x="590" y="314" width="170" height="38" rx="6"/>
+</g>
+<g fill="currentColor" stroke="none" text-anchor="middle">
+<text x="675" y="68">rule actions</text><text x="675" y="122">base of a change</text><text x="675" y="176">formatting</text><text x="675" y="230">pack code</text><text x="675" y="284">apply · values · audits</text><text x="675" y="338">shell {op:…}</text>
+</g>
+<rect x="820" y="140" width="110" height="120" rx="10" class="rs" stroke-width="1.8"/>
+<text x="875" y="190" text-anchor="middle" fill="currentColor" stroke="none">SDK tool</text><text x="875" y="206" text-anchor="middle" fill="currentColor" stroke="none">port</text><text x="875" y="224" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".7">the only runner</text>
+<g class="rs">
+<line x1="760" y1="63" x2="818" y2="160" marker-end="url(#ar)"/><line x1="760" y1="117" x2="818" y2="175" marker-end="url(#ar)"/><line x1="760" y1="171" x2="818" y2="190" marker-end="url(#ar)"/><line x1="760" y1="225" x2="818" y2="205" marker-end="url(#ar)"/><line x1="760" y1="279" x2="818" y2="222" marker-end="url(#ar)"/>
+</g>
+<line x1="760" y1="333" x2="818" y2="250" stroke-dasharray="4 4" stroke-opacity=".6" marker-end="url(#a)"/>
+<text x="736" y="376" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".75">only ops no server answers</text>
+<rect x="970" y="120" width="110" height="54" rx="8" class="rs"/>
+<text x="1025" y="143" text-anchor="middle" fill="currentColor" stroke="none">server</text><text x="1025" y="160" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".7">diagnose · format · fix</text>
+<rect x="970" y="236" width="110" height="54" rx="8" stroke-dasharray="4 4" stroke-opacity=".8"/>
+<text x="1025" y="259" text-anchor="middle" fill="currentColor" stroke="none">command line</text><text x="1025" y="276" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".7">private to the port</text>
+<line x1="930" y1="180" x2="968" y2="152" class="rs" marker-end="url(#ar)"/>
+<line x1="930" y1="230" x2="968" y2="258" stroke-dasharray="4 4" stroke-opacity=".8" marker-end="url(#a)"/>
+<text x="950" y="128" text-anchor="middle" fill="currentColor" stroke="none" font-size="11">running</text>
+<text x="950" y="296" text-anchor="middle" fill="currentColor" stroke="none" font-size="11" opacity=".75">otherwise</text>
+</g>
+</svg>
+<figcaption>Today each caller binds an operation and runs its command line itself; the server is a detour inside two of them. Proposed: callers only describe the call; the port is the one place that runs anything, and it takes the server whenever one is running.</figcaption>
+</figure>
+</div></div>
+
+<div class="band" style="padding-block-start:0"><div class="col">
+<h2>Today: nine callers run command lines themselves</h2>
+<p>Every caller below binds an operation (<code>bind_resolved</code>) and calls <code>BoundOp::run</code>, which is public. The SDK's port, <code>forge_sdk::tools::Tools</code>, is only one of them: it was built for pack code, with its own copy of running and reading.</p>
+</div>
+<div class="wide scroll">
+<table class="stack">
+<thead><tr><th>Caller</th><th>Code</th><th>What it runs</th><th>Asks a server</th></tr></thead>
+<tbody>
+<tr><td>Rule actions (hooks, Stop, <code>forge check</code>)</td><td><code>forge-check/exec/action/once.rs</code></td><td>lint, type check, format check</td><td class="yes">diagnostics, if 06.155's conditions hold</td></tr>
+<tr><td>The base of a change</td><td><code>forge-check/run/base.rs</code></td><td>the same, on the base</td><td class="yes">its own copy of the decision; a copy of the tree when files were added or deleted</td></tr>
+<tr><td>A served whole run's file list</td><td><code>once.rs</code> <code>listed()</code></td><td>e.g. <code>tsc --listFilesOnly</code></td><td class="no">no</td></tr>
+<tr><td>Formatting: <code>format_stdin</code> in checks, apply's writes</td><td><code>forge-tools/format.rs</code></td><td><code>ruff format --stdin-filename</code>, Biome, Prettier</td><td class="no">no: one process per file</td></tr>
+<tr><td>Pack code (extensions, ecosystems)</td><td><code>forge-tools/sdk.rs</code></td><td>whatever the code names</td><td class="no">no</td></tr>
+<tr><td>Apply's setup steps</td><td><code>forge-app/pipeline.rs</code></td><td><code>uv sync</code>, installs</td><td class="no">no</td></tr>
+<tr><td>Provided values</td><td><code>forge-tools/provided.rs</code></td><td>a tool asked for a value</td><td class="no">no</td></tr>
+<tr><td>Audits (<code>forge status</code>)</td><td><code>forge-app/audit.rs</code></td><td><code>ruff check --stdin</code> on a test file</td><td class="no">no, though it is a diagnostics question</td></tr>
+<tr><td>Shell actions <code>{op:tool/op}</code></td><td><code>forge-check/exec/shell.rs</code></td><td>the command line pasted into a script</td><td class="no">no</td></tr>
+</tbody>
+</table>
+</div>
+<div class="col">
+<h3>Why partial use was possible</h3>
+<ul>
+<li><strong>Running a command line is open to every crate.</strong> Nothing forces a caller through the SDK, so each new caller wrote its own run, and serving reached only the one it was written for.</li>
+<li><strong>The server could only be asked one thing.</strong> A tool file's <code>served.ask</code> is <code>workspace/diagnostic</code> or <code>textDocument/diagnostic</code>. Formatting and fix-all, in the approved design, were never built, so no format or fix operation could be served by any caller.</li>
+<li><strong>Serving was a list of run-time exceptions.</strong> 06.155 serves only a run from the unit's directory, with no arguments, whose reader takes no copies. The rules' whole runs pass <code>args: [.]</code>, so <code>check --all</code> never asks ruff's server.</li>
+</ul>
+
+<h2>The port is the only way to run a tool</h2>
+<ul>
+<li><strong>One entry for everyone.</strong> <code>Tools::call(ToolCall) → ToolAnswer</code> serves the engine and pack code alike. The call says the tool, the operation, the unit, the files, and two new things: <code>text</code> (a document handed in, for formatting and audits) and <code>overlay</code> (texts that stand in for the disk: the base, the staged index, neutralised copies). The answer gains the formatted text.</li>
+<li><strong>Nothing else can run a command line.</strong> <code>BoundOp::run</code> becomes private to the port's implementation in forge-tools. The callers above stop compiling until they call the port.</li>
+<li><strong>One rule inside.</strong> The port resolves the tool for the unit, then: <em>is the tool's server running for this unit's folder, and does the operation say which request answers it?</em> Yes: ask. No: run the command line. It never starts a server (the approved decision: hooks and <code>forge check</code> use running servers only; code questions still start theirs).</li>
+<li><strong>One reading.</strong> A server's answer is written out as the command line prints it (as <code>served::output</code> already does for diagnostics), and the operation's one reader reads either. The port's and the rule actions' two copies of run-and-read become one.</li>
+</ul>
+
+<h2>Three requests, as approved</h2>
+<p>The SDK's LSP client and the host learn the two requests the approved design named and the build left out. A tool file says, per operation, which one answers it.</p>
+</div>
+<div class="wide scroll">
+<table class="stack">
+<thead><tr><th>Request</th><th>LSP</th><th>Gives</th><th>ruff's operations</th><th>Others</th></tr></thead>
+<tbody>
+<tr><td>diagnostics</td><td><code>workspace/diagnostic</code>, <code>textDocument/diagnostic</code></td><td>each file's diagnostics</td><td><code>lint</code>, <code>lint-json-stdin</code> (audits)</td><td>ty <code>typecheck</code>, tsc, ESLint <code>lint-files</code></td></tr>
+<tr><td>formatting</td><td><code>textDocument/formatting</code></td><td>the document's new text</td><td><code>format</code>, <code>format-check</code>, <code>format-files</code></td><td>any server that formats</td></tr>
+<tr><td>fix</td><td><code>textDocument/codeAction</code> <code>source.fixAll</code></td><td>edits, applied to the files</td><td><code>fix</code></td><td>ESLint's fix</td></tr>
+</tbody>
+</table>
+</div>
+<div class="col">
+<pre><code># packs/python/tools/ruff.yaml (excerpt)
+"format":       {files: one, stdin: true, formats: true,
+                 served: {by: ruff server, ask: formatting}}
+"format-check": {rest: true,
+                 served: {by: ruff server, ask: formatting, line: "Would reformat: {path}"}}
+"fix":          {rest: true, files: many,
+                 served: {by: ruff server, ask: fix}}</code></pre>
+<p>A <code>format-check</code> answered by the server formats each file in memory and prints the command line's line for each one whose text would change, so the rule's reader is unchanged.</p>
+
+<h2>No run-time exceptions left</h2>
+<p>Each condition of 06.155 was a case the served path did not handle, so it fell back to the command line. Each is handled instead.</p>
+</div>
+<div class="wide scroll">
+<table class="stack">
+<thead><tr><th>Today, at run time</th><th>Proposed</th></tr></thead>
+<tbody>
+<tr><td>Not served when the call has arguments. The only ones rules pass to a served operation are <code>args: [.]</code> (python/lint, python/format), which keeps every whole ruff run off the server</td><td>Handled. A path argument is a file selection: the server is asked that folder's files. An option is a setting: the tool file says which server setting carries it, as it already maps the command line's settings to the server's <code>configuration</code>, and pack tests prove both ways agree.</td></tr>
+<tr><td>Not served when the reader takes copies (<code>copies.neutralise</code>: run on copies with the project's inline ignores disabled; only squawk, which has no server)</td><td>Handled. The neutralised texts are sent to the server in memory. No copy is written.</td></tr>
+<tr><td>Not served from an <code>each: dir</code> subdirectory (only terraform, tofu and trivy, which have no server)</td><td>Handled. The server is asked that directory's files; the reader reads them relative to it, as now.</td></tr>
+<tr><td>The base runs on a copy when the change added or deleted a file</td><td>Kept, as a case the server cannot be asked: it reads the disk to know which files exist, so it cannot be shown the project without a file the change added. The approved design's claim that leaving the added file visible "can only report an old error as new" is wrong: base <code>app.py</code> imports <code>shapes</code>, which does not exist; the change adds <code>shapes.py</code> without the <code>Circle</code> that <code>app.py</code> uses. With <code>shapes.py</code> visible, the base also says "no <code>Circle</code> in <code>shapes</code>", so the new error is taken as old and missed.</td></tr>
+<tr><td>A shell action pastes any operation's command line</td><td>Pasting an operation that a server answers is refused at load; such a rule is written as a tool action. Today's uses (<code>uv build</code>, <code>uv run</code>, ruff <code>settings-warnings</code>) have no request and stay.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="col">
+<h3>What the command line still does, by nature</h3>
+<ul>
+<li>Tools with no server: condor, gitleaks, actionlint, uv, Biome (its server is not declared).</li>
+<li>Operations no request answers: ruff's <code>rules</code> (the codes a release knows), <code>settings</code> (its resolved configuration), <code>uv build</code>.</li>
+<li>Any operation while its server is not running, and the agent's own typed commands (the launcher).</li>
+<li>The base of a change that adds or deletes a file of the server's language: the server cannot be shown the project without it.</li>
+</ul>
+
+<h2>What each caller becomes</h2>
+</div>
+<div class="wide scroll">
+<table class="stack">
+<thead><tr><th>Caller</th><th>After</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>Rule actions</td><td>describe the call, read the answer; served and listed code removed</td><td><code>check --all</code> asks ruff's server</td></tr>
+<tr><td>The base</td><td>one call with the base texts as overlay; its own decision removed</td><td>no tree copy for served operations</td></tr>
+<tr><td>Formatting (checks and apply)</td><td>a call with <code>text</code></td><td>a commit check of 3,201 staged files: requests on one connection, no processes</td></tr>
+<tr><td>Pack code</td><td>unchanged API, same port</td><td>extensions get the server too</td></tr>
+<tr><td>Apply's setup steps, provided values</td><td>port calls</td><td>same behaviour (no server for those tools)</td></tr>
+<tr><td>Audits</td><td>a call with <code>text</code></td><td><code>forge status</code> asks the running ruff</td></tr>
+<tr><td>Pack tests</td><td>judge every served operation both ways</td><td>formatting and fix proven equal to the command line, as diagnostics are</td></tr>
+</tbody>
+</table>
+</div>
+<div class="col">
+<h2>Spec changes</h2>
+<ul>
+<li><strong>06.155</strong> rewritten: any run of an operation whose tool's server is running for the unit and whose <code>served</code> names a request is answered by that server; otherwise its command line runs.</li>
+<li><strong>06.156</strong>: unchanged in substance (overlay; a copy when the change adds or deletes a file of the server's language), reworded as a question the server cannot be asked.</li>
+<li><strong>Formats</strong>: <code>served.ask</code> gains <code>textDocument/formatting</code>; <code>json.file</code> is optional; load refusals for an option on a served operation and for <code>{op:}</code> of one. Also 06.43 (the runner asks servers), 06.51, 06.126 (a <code>tool</code> enforcement's borrowed run).</li>
+<li><strong>02 / SDK</strong>: the tool port is the only way code runs a tool operation, engine included.</li>
+</ul>
+
+<h2>What was built</h2>
+<p>Each step has its spec change and a test that fails without it.</p>
+</div>
+<div class="wide scroll">
+<table class="stack">
+<thead><tr><th>Commit</th><th>What</th><th>Test (fails before)</th></tr></thead>
+<tbody>
+<tr><td><code>f01287a6</code> the one runner</td><td><code>BoundOp::run</code> is the port: it asks the repository's running type service (forge-services' <code>Running</code>, given to every <code>ToolRunner</code>) before any command line. The rule action's and the base's own server paths are gone; a pack case judged both ways uses a runner that asks no server.</td><td>none of its own: no caller outside rule runs used a served operation yet; the server tests cover it</td></tr>
+<tr><td><code>f696c4bf</code> the exceptions go</td><td>Paths among a served operation's arguments and the files given select what the server is asked (a folder: its files). ruff gains <code>list-files</code>. Copies move into the port: in memory for a server, written only for the command line (the two copies of that code are one). An option given to a served operation and a shell <code>{op:}</code> naming one are refused at load. A <code>tool</code> enforcement's borrowed run now counts as calling its served tool.</td><td><code>check --all</code> asks ruff's server; both load refusals; <code>check --rules</code> of a <code>tool</code> enforcement starts the server its borrowed run needs</td></tr>
+<tr><td><code>41d3ad0e</code> formatting</td><td>The LSP client asks <code>textDocument/formatting</code> and applies the edits. The port answers as each operation's command line would: the text read on stdin, a line per file to reformat, or the files written. ruff's <code>format</code>, <code>format-check</code>, <code>format-files</code> are served.</td><td><code>check --all</code> and a commit check start no <code>ruff format</code>; the service formats a file exactly as <code>ruff format</code> does</td></tr>
+<tr><td><code>7c3c5a72</code> audits</td><td>A served JSON output can be one flat list of diagnostics; ruff's <code>lint-json-stdin</code> is served.</td><td><code>forge status</code>'s audit asks the running ruff</td></tr>
+</tbody>
+</table>
+</div>
+<div class="col">
+<h3>Where the build differs from the page above</h3>
+<ul>
+<li><strong>Options are refused at load, not mapped.</strong> No rule gives an option to a served operation, so there is nothing to map yet. The tool file will map one to a server setting when a rule needs it.</li>
+<li><strong>The SDK's call types are unchanged.</strong> The port is <code>BoundOp::run</code> in forge-tools, which the SDK's <code>PackTools</code> and the engine both go through. Its command line is private to it. Reading stays with each caller: the rule action and pack code read differently (attribution, keys).</li>
+<li><strong>Found while building:</strong> a <code>tool</code> enforcement (such as <code>python/ruff</code>) borrows another rule's ruff run. Planning did not count it as using ruff's server, so <code>check --rules python/ruff</code> did not prepare the service, and its pack cases were never judged both ways. Fixed in <code>f696c4bf</code>.</li>
+<li><strong>Still on the command line:</strong> ESLint's whole run (<code>lint</code>): ESLint names no files it would check, so its server cannot be asked the whole project. Biome stays unserved by its tool file's own measurement.</li>
+</ul>
+
+<h2>Decision for you: fixes</h2>
+<p>ruff's <code>fix</code> (python/lint's fix) is <code>ruff check --fix --fixable I,UP --show-fixes</code>. Its server's <code>source.fixAll</code> applies every fix the configuration allows, not only <code>I</code> and <code>UP</code>. It also does not say which codes it fixed, which the advice <em>Forge applied &lt;codes&gt;</em> (04.80) reads. No other served tool has a fix operation. Options:</p>
+<ol>
+<li><strong>Leave <code>fix</code> on the command line</strong> (recommended for now): it runs once per edit on the edited files, and serving it would change what Forge fixes.</li>
+<li>Serve it through per-diagnostic quick fixes: ask the <code>I</code>/<code>UP</code> diagnostics, then apply each one's fix. Forge would then redo ruff's fix loop itself.</li>
+<li>Serve it through <code>source.fixAll</code> and accept that every allowed fix applies. That changes the rule.</li>
+</ol>
+
+<h2>Decisions taken</h2>
+<ol>
+<li><strong>The SDK's tool port is the only way to run a tool</strong>, for the engine too.</li>
+<li><strong>The run-time conditions are removed, each case handled</strong> (no fallback to the command line).</li>
+<li><strong>The base of a change that adds or deletes a file keeps the copy</strong>; problems in changed files count at any line, and before/after comparison judges only untouched files.</li>
+</ol>
+<p class="mute">Out of this rework: answering the agent's own command lines (such as <code>ruff check --select X --statistics</code>) through a server.</p>
+</div></div>
