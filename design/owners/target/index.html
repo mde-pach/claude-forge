@@ -58,7 +58,7 @@ ol.flow{padding-left:22px;margin:6px 0}ol.flow li{margin-bottom:6px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
 <header class="band"><div class="w">
-<p class="small">The rework plan · 2026-12-20 · follows the <a href="https://claude.ai/artifact/AFBZQV7FhBbkJkEiLK93ek">stack overview</a> · design questions decided (see the end); work started 2026-12-20 on forge/owners ·what each step deletes: the <a href="https://claude.ai/artifact/MH1ou7oBp2S7YsHj2hXdZ6">relics register</a></p>
+<p class="small">The rework plan · 2026-12-20 · follows the <a href="https://claude.ai/artifact/AFBZQV7FhBbkJkEiLK93ek">stack overview</a> · design questions decided (see the end); work started 2026-12-20 on forge/owners; G and F done, P next ·what each step deletes: the <a href="https://claude.ai/artifact/MH1ou7oBp2S7YsHj2hXdZ6">relics register</a></p>
 <h1>Assemble the pipeline once, and make a second assembly fail to compile</h1>
 <p class="lede">Earlier reworks gave each decision one function. They never gave the <i>assembled</i> pipeline an owner, so every command, hook event and pack tool kept wiring its own copy, with its own defaults. The target adds four owners: <b>Project</b>, <b>Turn</b>, <b>Runtime</b> and <b>Pack host</b>, and makes use cases take them as inputs. "Only the owner may build this" is then held by Rust's types, the crate graph (checked by cargo-deny) and clippy, not by a line in ARCHITECTURE.md.</p>
 <div class="dia"><svg viewBox="0 0 1200 560" role="img" aria-label="Before: forge-app's commands, hook, pack tools and internal command each build the catalog, facts, plan, tools and servers themselves. After: one Project value builds them once and every entry point takes it.">
@@ -240,8 +240,8 @@ const GT=[
 document.getElementById('gts').innerHTML=GT.map(g=>`<div class="gate"><div><h3>${esc(g[0])}</h3><p style="margin:0">${esc(g[1])}</p><p class="small" style="margin:4px 0 0">Tool: ${esc(g[2].trim())}</p></div></div>`).join('');
 
 const ST=[
-['G','cargo-deny in CI','deny.toml with today\'s crate graph as the allowed graph, so no new edge can appear; nothing moves yet',5],
-['F','Foundation primitives','one typed state file with its lock, one FilePattern, one KeyPath, one Version, one Note, in forge-core or the loader; their copies go (relics register systems 8, 9, 13, 14, 16, 18)',45],
+['G','cargo-deny in CI · done a33d62dd','deny.toml with today\'s crate graph as the allowed graph, so no new edge can appear; nothing moves yet',5],
+['F','Foundation primitives · done 8604ec9c–72002598','one typed state file with its lock, one FilePattern, one KeyPath, one Version, one Note, in forge-core or the loader; their copies go (relics register systems 8, 9, 13, 14, 16, 18). Done in six commits: key path, version, note, state file and lock, file pattern and repository path, then the fresh review\'s 21 findings; about 4,800 lines added, 3,400 deleted; spec 02, 03, 04, 06, 09, 10, 11, 12 updated; relics met on the way in design/owners/relics/NOTES.md',45],
 ['P','Project','forge-project with Inputs, Catalog, Facts, Plan; commands, pack tools and internal move onto it; planning.rs and Loaded go; forge-app drops its forge-packs and forge-model dependencies',100],
 ['R','Runtime','one ToolTable and one Starter in Project; NetPolicy, RunTypes, the hook start copy and serve types\' reload go; check → services → tools',80],
 ['S','Session over Project','the snapshot replaces SessionPlan; Live reads one Project; the store owns locking',60],
