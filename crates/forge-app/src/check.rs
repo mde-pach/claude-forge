@@ -74,6 +74,7 @@ pub fn refuse_agent<S: AsRef<str>>(ctx: &Context<'_>, words: &[S]) -> Result<(),
 pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
     opened(ctx, PROJECT, |o| {
         o.stages.project().refuse_unknown_ids()?;
+        let catalog = o.stages.catalog()?;
         let only: Option<BTreeSet<RuleId>> = match &flags.rules {
             None => None,
             Some(ids) => Some(
@@ -81,7 +82,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
                     .map(|id| {
                         RuleId::parse(id)
                             .ok()
-                            .filter(|r| o.catalog.rule(r).is_some())
+                            .filter(|r| catalog.rule(r).is_some())
                             .ok_or_else(|| AppError::UnknownId(id.clone()))
                     })
                     .collect::<Result<_, _>>()?,
@@ -119,7 +120,9 @@ fn reported(ctx: &Context<'_>, flags: &CheckFlags, o: &Opened<'_>, mut result: R
             Scope::Changed | Scope::Since(_) => person_report(&result),
         };
         if flags.scope == Scope::Changed && result.status == RunStatus::Fail {
-            t.push_str(&accept_suggestion(&result, !o.config_exists || o.config.accept.is_empty()));
+            let project = o.stages.project();
+            let no_accepts = !project.config_exists()? || project.config()?.accept.is_empty();
+            t.push_str(&accept_suggestion(&result, no_accepts));
         }
         t
     };
@@ -203,7 +206,7 @@ pub(crate) fn checking<'s, R>(
 ) -> Result<R, AppError> {
     let stages = &opened.stages;
     let (plan, decisions) = (stages.plan()?, stages.decisions()?);
-    let settings = &opened.config.settings;
+    let settings = &stages.project().config()?.settings;
     let level = Level { plan, decisions, settings, repo: &opened.repo, root: opened.base() };
     Ok(ready(ctx, &level, net, f))
 }

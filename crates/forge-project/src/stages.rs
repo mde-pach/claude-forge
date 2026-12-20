@@ -112,8 +112,7 @@ impl<'s, 'e> Stages<'s, 'e> {
     pub fn decisions(&self) -> Result<&'s Decisions<'s>, ProjectError> {
         kept(&self.cells.decisions, || match self.project.level() {
             Level::User => Ok(Decisions::none()),
-            Level::Project => Decisions::new(self.project.config()?, self.project.personal()?)
-                .map_err(|e| ProjectError::Decisions(e.to_string())),
+            Level::Project => Ok(Decisions::new(self.project.config()?, self.project.personal()?)),
         })
     }
 
@@ -134,9 +133,9 @@ impl<'s, 'e> Stages<'s, 'e> {
             Listing::Written(files) => Ok(files.clone()),
         })?;
         let files = RepoFiles::new(paths.clone(), Box::new(WorkTree::new(root)));
-        Ok(match (&inputs.listing, inputs.repo()) {
+        Ok(match (&inputs.listing, &inputs.repository) {
             (Listing::Git, Some(repo)) => {
-                files.with_memory(Box::new(MemoryFile::new(&world.home, world.home.memory_file(repo))))
+                files.with_memory(Box::new(MemoryFile::new(&world.home, world.home.memory_file(&repo.id))))
             }
             _ => files,
         })

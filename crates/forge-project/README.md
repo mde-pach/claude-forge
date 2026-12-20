@@ -1,0 +1,54 @@
+# forge-project
+
+Layer 5 of Forge: **the Project**, the one place a repository's (or the user level's) stages are assembled
+(ARCHITECTURE.md, invariant 9):
+
+```text
+Inputs (level, Repository, packs, listing)
+   └─► Catalog ─► forge.yaml + personal file ─► Decisions
+                       └─► ProjectFacts ─────────────┴─► Plan      (each built at most once)
+```
+
+Every command, hook, pack tool and `forge internal` opens a `Project`; none loads the packs, reads `forge.yaml` or
+builds facts or a plan itself. The builders (`Catalog::load`, `ProjectConfig::parse`, `PersonalConfig::parse`,
+`Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`) are clippy `disallowed_methods`
+everywhere else (`clippy.toml`), and forge-app depends on neither forge-packs nor forge-model (`deny.toml`).
+
+## Public API
+
+- Opening, one named constructor per caller:
+  - `Project::command(world, code, level)`: at project level the repository of the working directory
+    (`CLAUDE_PROJECT_DIR`, else the working directory, up to its git root; 11.36, 12.7, 12.20), at user level the
+    bundled packs alone.
+  - `Project::pack_tool(world, code, checked)`: `forge pack validate | test | dump` and `forge internal`: the
+    repository's packs inside one, the bundled packs alone outside (02.58); `checked` checks the bundled files as the
+    project's (02.57).
+  - `Project::packs_dir(world, code, dir)`: `forge pack validate <dir>` (02.59).
+  - `Project::hook(world, code, level, repository)`: the level of a hook call, with the repository its scope
+    resolved (09 "Project of a call").
+  - `Project::case` / `Project::written_case`: a pack test case's repository over the test's catalog (04.84); a
+    written case (a policy's or a catalogue's, 04.126, 05.106) lists the files it wrote and reads no configuration:
+    its files are what it is about.
+- What it is built from: `root()`, `repository()` (`Repository { root, id }`, found together), `catalog()` (loaded
+  once; every load issue fails it, 02.51–02.53), `load_issues()`, `config()`, `config_exists()`, `unknown_ids()`
+  and `refuse_unknown_ids()` (07.13).
+- `project.with(|stages| ..)`: the scope the other stages live in. `Stages` builds `decisions()`, `repo_files()`,
+  `facts()` and `plan()` at most once while the closure runs (the plan borrows the facts and the catalog, so they
+  share that frame and never outlive the Project), and records the tool table's answers the plan asked
+  (`tool_answers()`, `ToolAnswer`).
+- The hook cache's checks: `fingerprint(also, files)` over what the stages are built from, and `tools_same(answers)`
+  (09.20).
+- `ProjectError`: why a Project or a stage failed, cloned so a stage fails the same way for every asker. A command
+  prints it (`forge: <error>`, exit 2); a hook records it as a note, a refused `forge.yaml` or personal file as a
+  `config` note (07.3, 09.22).
+- `packs` and `model`: the stages' types the use cases read, re-exported by name (never a builder, never a whole
+  module).
+
+## Invariants
+
+- One answer to no git, no working directory and outside a repository, for every caller (11.36, 12.7, 02.58).
+- The repository's root and its id are found once, together (`Repository`); nothing above re-derives them.
+- A stage is built only when asked, at most once per Project (the catalog, `forge.yaml` and the personal file) or
+  per scope (the decisions, the listing, the facts, the plan).
+- Every refusal of `forge.yaml` and the personal file is an issue of their parsers (07.3, 07.19, 07.20); the
+  decisions are made from what parsed, and cannot fail.

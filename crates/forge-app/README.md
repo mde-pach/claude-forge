@@ -1,6 +1,6 @@
 # forge-app
 
-Layer 5 of Forge: **the use cases** and **the session** (spec chapter 09). There is one function per command, and
+Layer 6 of Forge: **the use cases** and **the session** (spec chapter 09). There is one function per command, and
 `forge hook <event>` is one of them. Each takes the `Context` that the composition root (forge-cli) builds once: the
 `World`, the forge-sdk `Registry`, the grammars, this executable and the ports. Each
 returns an `Exit` (0, 1, 2 or 141, per 11.31) or an `AppError`, which renders as `forge: <error>` and exits 2 (141 for
@@ -17,7 +17,7 @@ a closed stdout). Use cases print only through `port::Out` and ask only through 
 | `forge diff [--json]` | `status::diff(ctx, Target, Render)` |
 | `forge check [--changed\|--since <ref>\|--all] [--rules] [--json]`, and the pre-commit check (`--changed`) | `check::check(ctx, &CheckFlags)` |
 | `forge use <name>` | `capability::use_named(ctx, name)` |
-| `forge pack validate [<dir>] [--json]` / `test [<id>…] [--json]` / `dump` | `pack::validate`, `pack::test`, `pack::dump`; `pack::schemas()` |
+| `forge pack validate [<dir>] [--json]` / `test [<id>…] [--json]` / `dump` | `pack::validate`, `pack::test`, `pack::dump` |
 | `forge types <op>` | `types::types(ctx, unit, op, fields)` |
 | `forge serve <server>` | `servers::serve(ctx, words)` |
 | `forge self update [--version <v>]` | `self_update::self_update(ctx, version)` |
@@ -33,7 +33,10 @@ Ports (`port`):
 
 ## Inside
 
-- `project`: finds the level (`Target`) and loads the catalog, `forge.yaml` and the personal file (`Loaded`).
+- `project`: the level a setup command works on (`Target`), and its places: a command opens its forge-project
+  `Project` (`project`), and `opened`/`within` hand the use case its stages with the places apply writes and records
+  at that level (`Opened`). No use case loads the packs, reads `forge.yaml` or builds facts or a plan itself: it asks
+  the `Project` or its `Stages` (ARCHITECTURE.md invariant 9).
 - `wiring` (public for forge-cli: `FactsUnits`): the units forge-tools resolves in (`FactsUnits::of` over a plan),
   the sandbox values, and the tool resolver of one invocation. The registry is
   forge-model's `EcosystemCode` itself (forge-sdk, resolution 163).
@@ -93,8 +96,9 @@ it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_
 4. `decide::decide(&Ctx) -> Decision { response, effects }` is pure per event (`decide/`: `events.rs`, `pre.rs`,
    `agents.rs` for the reviewer and permissions, `stop.rs`). It reads the world only through the narrow `Ports`
    trait.
-5. `runtime/` implements the ports and performs the effects. The catalog, configs, facts and plan are built lazily
-   at most once per process (`planning.rs`), and the hook cache (`cache.rs`, keyed by a fingerprint of the records,
+5. `runtime/` implements the ports and performs the effects. The catalog, configs, facts and plan are the stages
+   of the call's forge-project `Project` (`Project::hook`, over the repository its scope resolved), each built
+   lazily at most once, and the hook cache (`cache.rs`, keyed by a fingerprint of the records,
    `forge.yaml`, the personal file, `.forge/`, the packaging files and the files the conditions matched, and stale
    when a repository file newly matches a condition's glob) answers most calls without them. It also carries the
    `config` notes of `forge.yaml` (07.13), every pack's holding norms (for the norm updates of 05.11–05.13, told once

@@ -426,6 +426,26 @@ fn s07_19_b_a_setups_own_personal_entry_is_refused() {
 }
 
 #[test]
+fn s07_19_d_a_hook_records_that_refusal_as_the_config_note_a_command_prints() {
+    let p = Project::new();
+    notes_setup(&p);
+    p.apply();
+    p.forge_yaml("decisions:\n  t/notes: personal\n");
+    let check = p.forge(["check", "--all"]);
+    check.exit(2);
+    let refusal = check.stderr.lines().find_map(|l| l.strip_prefix("forge: ")).unwrap_or_default().to_owned();
+    assert!(refusal.starts_with("forge.yaml: /decisions/") && refusal.ends_with("never personal"), "{check:?}");
+    let s = p.session();
+
+    s.pre_tool(&s.bash("ls")).no_opinion();
+
+    p.remove("forge.yaml");
+    let notes: Vec<String> =
+        p.take_notes_of("config").iter().map(|n| n["text"].as_str().unwrap_or_default().to_owned()).collect();
+    assert!(notes.contains(&refusal), "the hook's config note is the command's refusal {refusal:?}: {notes:#?}");
+}
+
+#[test]
 fn s07_19_c_a_setup_decided_personal_by_its_pack_is_not_proposed() {
     let p = Project::new();
     notes_setup(&p);

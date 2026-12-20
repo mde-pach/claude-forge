@@ -13,30 +13,33 @@ multiple-versions = "allow"
 wildcards = "deny"
 allow-wildcard-paths = true
 deny = [
-  # forge-cli: its refusal fixtures are checked against the loader (a dev-dependency).
   { crate = "forge-packs", wrappers = [
     "forge-model", "forge-guard", "forge-sdk", "forge-tools", "forge-services", "forge-check", "forge-capabilities",
-    "forge-apply", "forge-project", "forge-cli",
+    "forge-apply", "forge-project",
   ] },
+  # forge-packs as a wrapper below: its load refusals (tests/refusals.rs, dev-dependencies, which cargo-deny does not
+  # tell apart) load with the code forge-cli composes. Each of those crates depends on forge-packs, so the edge can
+  # never be a dependency of forge-packs (cargo refuses the cycle); forge-tests is test support, depended on by tests
+  # alone.
   # sdk -> model: pack code's contract depends on the engine's model types (goes, step H).
   { crate = "forge-model", wrappers = ["forge-sdk", "forge-check", "forge-capabilities", "forge-apply", "forge-project"] },
-  { crate = "forge-guard", wrappers = ["forge-check", "forge-capabilities", "forge-app", "forge-cli"] },
+  { crate = "forge-guard", wrappers = ["forge-check", "forge-capabilities", "forge-app", "forge-cli", "forge-packs"] },
   { crate = "forge-sdk", wrappers = [
     "forge-ecosystems", "forge-extensions", "forge-tools", "forge-services", "forge-check", "forge-apply",
-    "forge-project", "forge-app", "forge-cli",
+    "forge-project", "forge-app", "forge-cli", "forge-packs",
   ] },
-  { crate = "forge-ecosystems", wrappers = ["forge-cli"] },
-  { crate = "forge-extensions", wrappers = ["forge-cli"] },
+  { crate = "forge-ecosystems", wrappers = ["forge-cli", "forge-packs"] },
+  { crate = "forge-extensions", wrappers = ["forge-cli", "forge-packs"] },
   # check -> tools and services -> tools are same-layer edges (the runtime becomes check -> services -> tools, step R).
   { crate = "forge-tools", wrappers = ["forge-services", "forge-check", "forge-apply", "forge-project", "forge-app"] },
   # check -> services: forge-check asks the type service itself (goes, step R).
   { crate = "forge-services", wrappers = ["forge-check", "forge-app"] },
-  { crate = "forge-check", wrappers = ["forge-app", "forge-cli"] },
+  { crate = "forge-check", wrappers = ["forge-app", "forge-cli", "forge-packs"] },
   { crate = "forge-capabilities", wrappers = ["forge-app"] },
   { crate = "forge-apply", wrappers = ["forge-app", "forge-cli"] },
   { crate = "forge-launcher", wrappers = ["forge-app", "forge-cli"] },
   # The one assembler of a Project's stages (ARCHITECTURE.md invariant 9).
   { crate = "forge-project", wrappers = ["forge-app"] },
   { crate = "forge-app", wrappers = ["forge-cli"] },
-  { crate = "forge-tests", wrappers = ["forge-cli"] },
+  { crate = "forge-tests", wrappers = ["forge-packs"] },
 ]

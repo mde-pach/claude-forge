@@ -13,12 +13,13 @@ use forge_core::state::StateFile;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_core::world::proc::{Colour, Invocation};
+use forge_project::{Project, Repository};
 use forge_tools::ToolTable;
 use forge_tools::launch::{Launch, Launches};
 use forge_tools::provision::NetPolicy;
 
 use crate::context::Context;
-use crate::project::{PROJECT, opened};
+use crate::project::{PROJECT, within};
 
 /// Runs the agent's call of `name` (an executable of `tool`) with `args`; returns only when nothing could run it,
 /// with the exit code to end with.
@@ -39,20 +40,20 @@ pub fn exec(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> u8 {
 /// The argv Forge runs the call with, from the kept launch while it holds, else from a launch made now.
 fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Option<Vec<String>> {
     let world = ctx.world;
-    let root = forge_project::repository(world).ok()?;
-    let repo = RepoId::of_root(&root).ok()?;
-    let file = StateFile::<Launches>::new(&world.home, world.home.launches(&repo));
-    let plan = plan_key(world, &repo);
+    let project = crate::project::project(ctx, PROJECT).ok()?;
+    let Repository { root, id: repo } = project.repository()?;
+    let file = StateFile::<Launches>::new(&world.home, world.home.launches(repo));
+    let plan = plan_key(world, repo);
     let kept = file.read();
-    let cwd = world.env.cwd().unwrap_or(&root);
-    let rel = cwd.strip_prefix(&root).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let cwd = world.env.cwd().unwrap_or(root);
+    let rel = cwd.strip_prefix(root).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     if kept.plan == plan && !kept.units.is_empty() {
         let dir = kept.unit_of(&rel).to_owned();
         if let Some(launch) = kept.launches.get(&Launches::key(tool, &dir)).filter(|l| l.still()) {
             return launch.call(name, args);
         }
     }
-    let (units, dir, launch) = make(ctx, tool, &rel)?;
+    let (units, dir, launch) = make(ctx, &project, tool, &rel)?;
     let argv = launch.call(name, args);
     // A launch that cannot be kept is made again by the next call.
     let _ = file.update(|now| {
@@ -72,9 +73,9 @@ pub(crate) fn plan_key(world: &World, repo: &RepoId) -> String {
 
 /// The launch of `tool` in the unit holding `rel`, made from the project's plan: the units' directories, that unit's,
 /// and the launch; `None` when there is no project or the tool does not resolve there.
-fn make(ctx: &Context<'_>, tool: &str, rel: &str) -> Option<(Vec<String>, String, Launch)> {
+fn make(ctx: &Context<'_>, project: &Project<'_>, tool: &str, rel: &str) -> Option<(Vec<String>, String, Launch)> {
     let id = ToolId::parse(tool).ok()?;
-    opened(ctx, PROJECT, |o| {
+    within(ctx, project, PROJECT, |o| {
         crate::check::checking(ctx, o, NetPolicy::Allowed, |c| {
             let units = c.plan.facts().units();
             let dirs: Vec<String> = units.all().iter().map(|u| u.dir().to_owned()).collect();

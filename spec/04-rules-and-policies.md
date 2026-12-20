@@ -505,7 +505,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   the argument is a command line (`Bash(rm -rf build/x)`), judged as in 04.94; for a file tool (04.95) a path,
   judged as in 04.96; for any other tool its specifier, compared as written. `match` means a permission of the
   policy covers the case. A guard case is a
-  command string or `{command, files}` (run from a directory holding `files`, each executable, its repository root); a behaviour case
+  command string or `{command, files}` (run from a directory holding `files`, each executable, its repository root;
+  the files are what the case is about, never its configuration: a `forge.yaml` among them is not read, and the case
+  runs with no `forge.yaml` and no personal file); a behaviour case
   is a list of calls (`{tool, input}`, `{command}`, optional `after: <seconds>`), and `match` means the behaviour
   decides the last call.
 

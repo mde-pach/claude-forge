@@ -361,27 +361,3 @@ impl Machine for WithEnvironments<'_> {
         Some(self.units.at(unit).environments.iter().any(|e| e.ecosystem == ecosystem))
     }
 }
-
-/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it:
-/// a tool forge-tools refuses or does not know counts as configured, so the plan places it and the run reports it.
-pub struct ToolsConfigured<'a> {
-    specs: &'a ToolSpecs,
-    root: &'a Path,
-}
-
-impl<'a> ToolsConfigured<'a> {
-    /// The answer over `specs` for the repository at `root`.
-    pub fn new(specs: &'a ToolSpecs, root: &'a Path) -> ToolsConfigured<'a> {
-        ToolsConfigured { specs, root }
-    }
-}
-
-impl forge_project::model::ToolConfigs for ToolsConfigured<'_> {
-    fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
-        self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
-    }
-
-    fn project_configures(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
-        self.specs.get(tool).is_some_and(|s| forge_tools::config::project_configures(s, self.root, unit_dir))
-    }
-}

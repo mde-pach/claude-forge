@@ -1,5 +1,5 @@
 //! The level a setup command works on and the places apply writes and records at it. A command's stages come from
-//! its [`Project`] (forge-project); [`opened`] hands them to the use case with its level's places.
+//! its [`Project`] (forge-project); [`opened`] and [`within`] hand them to the use case with its level's places.
 
 use std::path::{Path, PathBuf};
 
@@ -8,8 +8,7 @@ use forge_apply::desired::SettingsTarget;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_project::packs::model::items::Level;
-use forge_project::packs::{Catalog, ProjectConfig};
-use forge_project::{Project, Stages, UnknownId};
+use forge_project::{Project, ProjectError, Repository, Stages};
 
 use crate::context::Context;
 use crate::exit::AppError;
@@ -50,40 +49,38 @@ pub fn claude_dir(world: &World) -> Result<PathBuf, AppError> {
     world.env.claude_config_dir().ok_or(AppError::NoHome)
 }
 
-/// A level's places, without its packs: what `forge remove` reads (10.57).
-pub(crate) fn places(world: &World, target: Target) -> Result<(Bases, RepoId), AppError> {
-    let claude = claude_dir(world)?;
-    match target {
-        Target::User => Ok((Bases::user(claude.clone()), RepoId::of_physical_path(&claude))),
-        Target::Project(_) => {
-            let root = forge_project::repository(world)?;
-            let repo = RepoId::of_root(&root).map_err(|e| AppError::io(&root, e))?;
-            Ok((Bases::project(root, claude, world.home.machine_record(&repo)), repo))
-        }
-    }
-}
-
 /// A command's Project at `target`.
 pub(crate) fn project<'c>(ctx: &Context<'c>, target: Target) -> Result<Project<'c>, AppError> {
     Ok(Project::command(ctx.world, ctx.inventory(), target.level())?)
 }
 
-/// A level opened for a use case: its stages, its packs and `forge.yaml`, and the places apply writes and records.
+/// The repository a project-level Project is in (11.36).
+pub(crate) fn repository<'p>(project: &'p Project<'_>) -> Result<&'p Repository, AppError> {
+    Ok(project.repository().ok_or(ProjectError::NotInRepository)?)
+}
+
+/// The places apply writes and records at `target`, and the id of its state: the repository's at project level, the
+/// user state's at user level (10 "Level").
+pub(crate) fn places(world: &World, target: Target, project: &Project<'_>) -> Result<(Bases, RepoId), AppError> {
+    let claude = claude_dir(world)?;
+    Ok(match target {
+        Target::User => (Bases::user(claude.clone()), RepoId::of_physical_path(&claude)),
+        Target::Project(_) => {
+            let Repository { root, id } = repository(project)?;
+            (Bases::project(root.clone(), claude, world.home.machine_record(id)), id.clone())
+        }
+    })
+}
+
+/// A level opened for a use case: its stages, and what the level adds to them: the places apply writes and records,
+/// and the id of its state.
 #[derive(Clone)]
 pub(crate) struct Opened<'s> {
     /// The level.
     pub(crate) target: Target,
     /// The stages.
     pub(crate) stages: Stages<'s, 's>,
-    /// The packs.
-    pub(crate) catalog: &'s Catalog,
-    /// `forge.yaml` (the default when absent, and at user level).
-    pub(crate) config: &'s ProjectConfig,
-    /// Whether `forge.yaml` exists.
-    pub(crate) config_exists: bool,
-    /// The ids of `forge.yaml` and the personal file that name nothing loaded (07.13).
-    pub(crate) unknown_ids: Vec<UnknownId>,
-    /// The repository's id (the user state's at user level).
+    /// The id of the level's state: the repository's, the user state's at user level.
     pub(crate) repo: RepoId,
     /// The places apply writes and records.
     pub(crate) bases: Bases,
@@ -92,19 +89,8 @@ pub(crate) struct Opened<'s> {
 impl<'s> Opened<'s> {
     /// The stages of `target` with the level's places.
     pub(crate) fn of(world: &World, target: Target, stages: Stages<'s, 's>) -> Result<Opened<'s>, AppError> {
-        let project = stages.project();
-        let catalog = stages.catalog()?;
-        let claude = claude_dir(world)?;
-        let (bases, repo) = match (project.root(), project.inputs().repo()) {
-            (Some(root), Some(repo)) => {
-                (Bases::project(root.to_path_buf(), claude, world.home.machine_record(repo)), repo.clone())
-            }
-            _ => (Bases::user(claude.clone()), RepoId::of_physical_path(&claude)),
-        };
-        let config = project.config()?;
-        let config_exists = project.config_exists()?;
-        let unknown_ids = project.unknown_ids()?;
-        Ok(Opened { target, stages, catalog, config, config_exists, unknown_ids, repo, bases })
+        let (bases, repo) = places(world, target, stages.project())?;
+        Ok(Opened { target, stages, repo, bases })
     }
 
     /// The repository root; `None` at user level.
@@ -118,12 +104,21 @@ impl<'s> Opened<'s> {
     }
 }
 
+/// Hands `f` `project`'s level at `target`, opened.
+pub(crate) fn within<R>(
+    ctx: &Context<'_>,
+    project: &Project<'_>,
+    target: Target,
+    f: impl FnOnce(&Opened<'_>) -> Result<R, AppError>,
+) -> Result<R, AppError> {
+    project.with(|stages| f(&Opened::of(ctx.world, target, *stages)?))
+}
+
 /// Opens the command's Project at `target` and hands `f` its level, opened.
 pub(crate) fn opened<R>(
     ctx: &Context<'_>,
     target: Target,
     f: impl FnOnce(&Opened<'_>) -> Result<R, AppError>,
 ) -> Result<R, AppError> {
-    let project = project(ctx, target)?;
-    project.with(|stages| f(&Opened::of(ctx.world, target, *stages)?))
+    within(ctx, &project(ctx, target)?, target, f)
 }

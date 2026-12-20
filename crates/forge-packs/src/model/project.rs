@@ -139,13 +139,18 @@ impl Parsing<'_> {
         }
     }
 
-    /// One decision: a word, or `off` with a reason, about something the catalog lets the project decide.
+    /// One decision: a word, or `off` with a reason, about something the catalog lets the project decide; a setup's
+    /// own entry of `personal` is refused (07.19).
     fn decision(&mut self, key: &str, decision: Decision) {
         let pointer = ptr("/decisions", key);
         if matches!(&decision, Decision::Off(off) if off.trim().is_empty()) {
             return self.issues.error(self.file, ptr(&pointer, "off"), "the reason is empty");
         }
         match self.catalog.decidable(key) {
+            // 07.19: a setup binds the project or nobody.
+            Ok(Some(Decidable::Setup(_))) if decision == Decision::Personal => {
+                self.issues.error(self.file, pointer, "a setup is decided project or off, never personal");
+            }
             Ok(Some(id)) => {
                 self.out.decisions.insert(id, decision);
             }

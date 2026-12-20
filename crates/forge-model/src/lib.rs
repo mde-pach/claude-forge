@@ -37,7 +37,7 @@ mod units;
 pub use activation::{Activation, Cause, Inactive, PackState};
 pub use decisions::{Accepts, Audience, Binding, Decisions, PersonSays, ProjectSays};
 pub use deps::{Declaration, Dependency, FactNote, UnitDeps, VersionSource, declarations, normalise, reads_file};
-pub use error::{DecisionError, FactsError};
+pub use error::FactsError;
 pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 pub use files::{RepoFiles, is_forges_own};

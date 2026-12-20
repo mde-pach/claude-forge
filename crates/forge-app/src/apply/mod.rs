@@ -18,7 +18,7 @@ use self::round::round;
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::forge_yaml::{Entry, Recorded, record};
+use crate::forge_yaml::{Entry, record};
 use crate::hook::NoteStore;
 use crate::port::{Terminal, Tour};
 use crate::project::{Target, opened};
@@ -187,10 +187,21 @@ fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEn
     for (file, personal) in [(PROJECT_FILE, false), (PERSONAL_FILE, true)] {
         let chosen: Vec<Entry> =
             entries.iter().filter(|e| !personal || e.personal_too).map(|e| e.entry.clone()).collect();
-        if let Recorded::ByHand(lines) = record(&root.join(file), &chosen)? {
-            ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
-            for l in lines {
-                ctx.out.tell(&format!("  {l}"));
+        if chosen.is_empty() {
+            continue;
+        }
+        let path = root.join(file);
+        let before = forge_core::fs::read_optional(&path)
+            .map_err(|e| AppError::io(&path, e))?
+            .map(|b| String::from_utf8_lossy(&b).into_owned());
+        match record(before.as_deref(), &chosen) {
+            Ok(text) => forge_core::fs::write_atomic(&path, text.as_bytes(), forge_core::fs::Mode::Keep)
+                .map_err(|e| AppError::io(&e.path, e.source))?,
+            Err(lines) => {
+                ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
+                for l in lines {
+                    ctx.out.tell(&format!("  {l}"));
+                }
             }
         }
     }

@@ -20,52 +20,67 @@ pub const PERSONAL_FILE: &str = ".forge/personal/forge.yaml";
 
 /// The repository the working directory is in: `CLAUDE_PROJECT_DIR`, else the working directory (12.20), up to its
 /// git root. Git must be installed (12.7); outside a repository a project-level command fails (11.36).
-pub fn repository(world: &World) -> Result<PathBuf, ProjectError> {
+fn found(world: &World) -> Result<PathBuf, ProjectError> {
     world.git.executable().map_err(|_| ProjectError::NoGit)?;
     let cwd = world.env.claude_project_dir().or_else(|| world.env.cwd().map(Path::to_path_buf));
     let cwd = cwd.ok_or(ProjectError::NoWorkingDirectory)?;
     world.git.toplevel(&cwd).map_err(|_| ProjectError::NotInRepository)
 }
 
+/// A repository: its root and its id in the state root, found together.
+#[derive(Debug, Clone)]
+pub struct Repository {
+    /// The root.
+    pub root: PathBuf,
+    /// The id.
+    pub id: RepoId,
+}
+
+impl Repository {
+    fn at(root: PathBuf) -> Result<Repository, ProjectError> {
+        let id = RepoId::of_root(&root).map_err(|e| ProjectError::io(&root, &e))?;
+        Ok(Repository { root, id })
+    }
+}
+
 /// Which packs a Project loads.
 #[derive(Debug, Clone)]
 pub(crate) enum Packs {
-    /// The bundled packs and, with a root, its `.forge/`. A pack tool checks the bundled files as it checks the
-    /// project's; the commands and hooks trust them (02.57).
+    /// The bundled packs and, with a repository, its `.forge/`. A pack tool checks the bundled files as it checks
+    /// the project's; the commands and hooks trust them (02.57).
     Level(BundledChecks),
     /// The bundled packs and a packs directory (`forge pack validate <dir>`, 02.59).
     Dir(PathBuf),
 }
 
-/// How the repository's files are listed.
+/// How the repository's files are listed, and where its configuration comes from.
 #[derive(Debug, Clone)]
 pub(crate) enum Listing {
     /// As git lists them (tracked and untracked, not ignored), with what Forge observed of them kept between
-    /// commands (03.65).
+    /// commands (03.65); `forge.yaml` and the personal file are read from the root.
     Git,
-    /// The files a pack test case wrote, all of them.
+    /// The files a pack test case wrote, all of them. They are what the case is about, never its configuration: the
+    /// default `forge.yaml` and personal file (04.126, 05.106).
     Written(Vec<String>),
 }
 
 /// What a Project is built from.
 #[derive(Debug, Clone)]
-pub struct Inputs {
+pub(crate) struct Inputs {
     pub(crate) level: Level,
-    pub(crate) root: Option<PathBuf>,
-    pub(crate) repo: Option<RepoId>,
+    pub(crate) repository: Option<Repository>,
     pub(crate) listing: Listing,
 }
 
 impl Inputs {
-    /// A project-level root.
-    fn project(root: PathBuf, listing: Listing) -> Result<Inputs, ProjectError> {
-        let repo = RepoId::of_root(&root).map_err(|e| ProjectError::io(&root, &e))?;
-        Ok(Inputs { level: Level::Project, root: Some(root), repo: Some(repo), listing })
+    /// A project-level repository.
+    fn project(repository: Repository, listing: Listing) -> Inputs {
+        Inputs { level: Level::Project, repository: Some(repository), listing }
     }
 
     /// No repository: the user level, or a pack tool outside one.
     fn bundled(level: Level) -> Inputs {
-        Inputs { level, root: None, repo: None, listing: Listing::Git }
+        Inputs { level, repository: None, listing: Listing::Git }
     }
 
     /// A command's level: the repository of the working directory at project level (11.36, 12.7), the bundled
@@ -73,15 +88,15 @@ impl Inputs {
     pub(crate) fn command(world: &World, level: Level) -> Result<Inputs, ProjectError> {
         match level {
             Level::User => Ok(Inputs::bundled(Level::User)),
-            Level::Project => Inputs::project(repository(world)?, Listing::Git),
+            Level::Project => Ok(Inputs::project(Repository::at(found(world)?)?, Listing::Git)),
         }
     }
 
     /// A pack tool's: the repository's packs inside one, the bundled packs alone outside (git missing, or no
     /// working directory, still stop it: 12.7).
     pub(crate) fn pack_tool(world: &World) -> Result<Inputs, ProjectError> {
-        match repository(world) {
-            Ok(root) => Inputs::project(root, Listing::Git),
+        match found(world) {
+            Ok(root) => Ok(Inputs::project(Repository::at(root)?, Listing::Git)),
             Err(ProjectError::NotInRepository) => Ok(Inputs::bundled(Level::Project)),
             Err(e) => Err(e),
         }
@@ -92,27 +107,21 @@ impl Inputs {
         Inputs::bundled(Level::Project)
     }
 
-    /// A hook's: the project of its call (09 "Project of a call") at project level, the user level's otherwise.
-    pub(crate) fn hook(level: Level, root: Option<&Path>) -> Result<Inputs, ProjectError> {
-        match (level, root) {
-            (Level::Project, Some(root)) => Inputs::project(root.to_path_buf(), Listing::Git),
-            _ => Ok(Inputs::bundled(level)),
-        }
+    /// A hook's: the level of its call, with the repository its scope resolved at project level (09 "Project of a
+    /// call").
+    pub(crate) fn hook(level: Level, repository: Option<(&Path, &RepoId)>) -> Inputs {
+        let repository = repository.map(|(root, id)| Repository { root: root.to_path_buf(), id: id.clone() });
+        Inputs { level, repository, listing: Listing::Git }
     }
 
     /// A pack test case's repository at `dir`.
     pub(crate) fn case(dir: &Path, listing: Listing) -> Result<Inputs, ProjectError> {
-        Inputs::project(dir.to_path_buf(), listing)
+        Ok(Inputs::project(Repository::at(dir.to_path_buf())?, listing))
     }
 
     /// The repository root; `None` at user level and outside a repository.
     pub(crate) fn root(&self) -> Option<&Path> {
-        self.root.as_deref()
-    }
-
-    /// The repository's id in the state root; `None` without a root.
-    pub fn repo(&self) -> Option<&RepoId> {
-        self.repo.as_ref()
+        self.repository.as_ref().map(|r| r.root.as_path())
     }
 }
 

@@ -127,17 +127,11 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
         }
     }
     let state = if stateful { scope.store.load() } else { store::SessionState::default() };
-    let root = match scope.level {
-        Level::Project => scope.project.as_ref().map(|p| p.root.as_path()),
+    let repository = match scope.level {
+        Level::Project => scope.project.as_ref().map(|p| (p.root.as_path(), &p.repo)),
         Level::User => None,
     };
-    let project = match forge_project::Project::hook(ctx.world, ctx.inventory(), scope.level, root) {
-        Ok(project) => project,
-        Err(e) => {
-            notes.push(Note::new(NoteKind::ForgeFailure, format!("The project could not be read: {e}")));
-            return (Response::NoOpinion, notes);
-        }
-    };
+    let project = forge_project::Project::hook(ctx.world, ctx.inventory(), scope.level, repository);
     let kept = Kept::default();
     let response = project.with(|stages| {
         let live = Live::new(ctx, scope, *stages, &kept, (envelope, &state, fixed.budgets));

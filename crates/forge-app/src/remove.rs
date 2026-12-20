@@ -11,7 +11,7 @@ use forge_tools::format::Unformatted;
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::project::{Target, claude_dir, places};
+use crate::project::{Target, claude_dir, places, project};
 use crate::writing::{Outcome, confirm, diffs, notice_lines, write_changes};
 
 /// What `forge remove` was asked.
@@ -73,7 +73,7 @@ fn keep_shared(world: &World, bases: &Bases, cs: ChangeSet) -> ChangeSet {
 /// change without `--force`, without consent, or when a block is left in place (10.64).
 pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
     let world = ctx.world;
-    let (bases, _repo) = places(world, flags.target)?;
+    let (bases, _repo) = places(world, flags.target, &project(ctx, flags.target)?)?;
     let (record, stores) = Record::read(&bases)?;
     if matches!(stores, Stores::None | Stores::Machine) {
         ctx.out.tell(&format!("no {}; nothing to remove", bases.shared_record().display()));

@@ -18,6 +18,7 @@ disallowed-methods = [
   { path = "forge_packs::ProjectConfig::parse", reason = "forge.yaml is read by forge_project::Project" },
   { path = "forge_packs::PersonalConfig::parse", reason = "the personal file is read by forge_project::Project" },
   { path = "forge_model::Decisions::new", reason = "ask forge_project::Stages for the decisions" },
+  { path = "forge_model::Decisions::none", reason = "ask forge_project::Stages for the decisions" },
   { path = "forge_model::ProjectFacts::gather", reason = "ask forge_project::Stages for the facts" },
   { path = "forge_model::ProjectFacts::user_level", reason = "ask forge_project::Stages for the facts" },
   { path = "forge_model::Plan::build", reason = "ask forge_project::Stages for the plan" },

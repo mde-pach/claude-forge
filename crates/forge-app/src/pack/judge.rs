@@ -59,7 +59,7 @@ fn commit(git: &GitRepo, amend: bool) -> Result<(), String> {
 /// 06.59–06.64); what it wrote, by path.
 fn tool_configs(o: &Opened<'_>, rule: &RuleId) -> Result<Files, String> {
     let plan = o.stages.plan().map_err(|e| e.to_string())?;
-    let specs = ToolSpecs::from_catalog(o.catalog);
+    let specs = ToolSpecs::from_catalog(o.stages.catalog().map_err(|e| e.to_string())?);
     let desired = forge_apply::desired::tool_configs(plan, rule, &specs, &forge_apply::Actual::new(o.bases.clone()))
         .map_err(|e| e.to_string())?;
     let mut written: Files = desired

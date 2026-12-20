@@ -40,9 +40,10 @@ use crate::wiring::FactsUnits;
 /// the project each time the server asks, so it keeps no catalog or plan while it runs.
 pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;
-    let root = forge_project::repository(ctx.world)?;
+    let project = crate::project::project(ctx, PROJECT)?;
+    let root = &crate::project::repository(&project)?.root;
     let notes = |n: Note| ctx.out.note(&n);
-    let sw = ServeWorld { world: ctx.world, tools: &NoTools, forge: ctx.exe, root: &root, notes: &notes };
+    let sw = ServeWorld { world: ctx.world, tools: &NoTools, forge: ctx.exe, root, notes: &notes };
     forge_services::serve(&target, &mut FromProject { ctx }, sw)?;
     Ok(Exit::Done)
 }

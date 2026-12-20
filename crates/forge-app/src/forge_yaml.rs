@@ -2,11 +2,6 @@
 //! block-style `decisions` mapping in place, the rest of the file as written; a flow-style mapping cannot be edited,
 //! so its entries are given back for the person to add.
 
-use std::path::Path;
-
-use crate::exit::AppError;
-use forge_core::fs::read_optional;
-
 /// The decisions key.
 const DECISIONS: &str = "decisions";
 /// A declined setup's reason when the person types none (05.77).
@@ -34,46 +29,17 @@ impl Entry {
     /// The entry as one line of a block mapping (no indent).
     pub(crate) fn line(&self) -> String {
         match self {
-            Entry::Project(id) | Entry::Personal(id) => format!("{id}: {}", self.value().as_str().unwrap_or_default()),
-            Entry::Off(id, reason) => format!("{id}: {{off: {}}}", serde_json::to_string(reason).unwrap_or_default()),
+            Entry::Project(id) => format!("{id}: project"),
+            Entry::Personal(id) => format!("{id}: personal"),
+            Entry::Off(id, reason) => format!("{id}: {{off: {}}}", serde_json::Value::String(reason.clone())),
         }
     }
 }
 
-impl Entry {
-    /// The entry's value, as `forge.yaml` holds it.
-    fn value(&self) -> serde_json::Value {
-        match self {
-            Entry::Project(_) => "project".into(),
-            Entry::Personal(_) => "personal".into(),
-            Entry::Off(_, reason) => serde_json::json!({ "off": reason }),
-        }
-    }
-}
-
-/// Records `entries` in a `forge.yaml` Forge writes itself (a pack test case's, 04.84), as its JSON value: an entry
-/// whose id the mapping holds replaces it (10.82).
-pub(crate) fn record_in(config: &mut serde_json::Value, entries: &[Entry]) -> Result<(), String> {
-    let obj = config.as_object_mut().ok_or("not a mapping")?;
-    let decisions = obj.entry(DECISIONS).or_insert_with(|| serde_json::json!({}));
-    let decisions = decisions.as_object_mut().ok_or("decisions is not a mapping")?;
-    for e in entries {
-        decisions.insert(e.id().to_owned(), e.value());
-    }
-    Ok(())
-}
-
-/// What recording did.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Recorded {
-    /// Written.
-    Written,
-    /// The mapping is flow-style: these lines are for the person to add (07.27).
-    ByHand(Vec<String>),
-}
-
-/// Adds `entries` to `text`'s `decisions` (a new file when `None`).
-fn edit(text: Option<&str>, entries: &[Entry]) -> Result<String, Vec<String>> {
+/// `text` (a new file when `None`) with `entries` in its block-style `decisions`, an entry whose id the mapping holds
+/// replacing it (10.82); the rest as written. A flow-style mapping cannot be edited: its lines are given back, for the
+/// person to add (07.27).
+pub(crate) fn record(text: Option<&str>, entries: &[Entry]) -> Result<String, Vec<String>> {
     let lines: Vec<String> = entries.iter().map(Entry::line).collect();
     let Some(text) = text else {
         return Ok(format!("{DECISIONS}:\n{}", lines.iter().map(|l| format!("  {l}\n")).collect::<String>()));
@@ -143,21 +109,4 @@ fn edit(text: Option<&str>, entries: &[Entry]) -> Result<String, Vec<String>> {
     let mut joined = out.join("\n");
     joined.push('\n');
     Ok(joined)
-}
-
-/// Records `entries` in the file at `path`.
-pub(crate) fn record(path: &Path, entries: &[Entry]) -> Result<Recorded, AppError> {
-    if entries.is_empty() {
-        return Ok(Recorded::Written);
-    }
-    let before =
-        read_optional(path).map_err(|e| AppError::io(path, e))?.map(|b| String::from_utf8_lossy(&b).into_owned());
-    match edit(before.as_deref(), entries) {
-        Ok(text) => {
-            forge_core::fs::write_atomic(path, text.as_bytes(), forge_core::fs::Mode::Keep)
-                .map_err(|e| AppError::io(&e.path, e.source))?;
-            Ok(Recorded::Written)
-        }
-        Err(lines) => Ok(Recorded::ByHand(lines)),
-    }
 }
