@@ -9,8 +9,9 @@ use forge_packs::model::items::Level;
 use serde_json::Value;
 
 use crate::artifact::{Audience, Consent, FileMode, Ownership};
-use crate::place::{ArtifactPath, KeyPath};
+use crate::place::ArtifactPath;
 use crate::record::{Meta, Record, Recorded};
+use forge_core::keypath::Segments;
 
 /// What one change does to its file, typed (what reports name).
 #[derive(Debug, Clone, PartialEq)]
@@ -22,14 +23,14 @@ pub enum Edit {
     /// A settings entry added.
     AddEntry {
         /// Its path.
-        key: KeyPath,
+        key: Segments,
         /// Its value.
         value: Value,
     },
     /// A settings entry removed.
     RemoveEntry {
         /// Its path.
-        key: KeyPath,
+        key: Segments,
         /// Its value.
         value: Value,
     },
@@ -48,14 +49,14 @@ pub enum Edit {
         /// The tool.
         tool: ToolId,
         /// The keys.
-        keys: Vec<(KeyPath, Value)>,
+        keys: Vec<(Segments, Value)>,
     },
     /// An include line or owned key taken out.
     RemoveInclude {
         /// The tool.
         tool: String,
         /// The key.
-        key: KeyPath,
+        key: Segments,
     },
     /// A runtime directory deleted.
     DeleteRuntime,
@@ -93,8 +94,8 @@ impl fmt::Display for Edit {
         match self {
             Edit::WriteFile => f.write_str("write"),
             Edit::DeleteFile => f.write_str("delete"),
-            Edit::AddEntry { key, .. } => write!(f, "add {}", key.segments().join(".")),
-            Edit::RemoveEntry { key, .. } => write!(f, "remove {}", key.segments().join(".")),
+            Edit::AddEntry { key, .. } => write!(f, "add {}", key),
+            Edit::RemoveEntry { key, .. } => write!(f, "remove {}", key),
             Edit::AddBlock { manager } => write!(f, "add {manager} block"),
             Edit::RemoveBlock { manager } => write!(f, "remove {manager} block"),
             Edit::AddInclude { tool, .. } => write!(f, "add {tool} include"),
@@ -156,7 +157,7 @@ pub enum Drift {
         /// The settings file.
         file: ArtifactPath,
         /// The entry's path.
-        key: KeyPath,
+        key: Segments,
         /// Its value.
         value: Value,
     },
@@ -165,7 +166,7 @@ pub enum Drift {
         /// The settings file.
         file: ArtifactPath,
         /// The entry's path.
-        key: KeyPath,
+        key: Segments,
         /// What Forge wrote.
         recorded: Value,
         /// What it holds.
@@ -185,7 +186,7 @@ pub enum Drift {
         /// The tool.
         tool: String,
         /// The key.
-        key: KeyPath,
+        key: Segments,
         /// What Forge wrote.
         recorded: Value,
         /// What it holds; `None`: absent.

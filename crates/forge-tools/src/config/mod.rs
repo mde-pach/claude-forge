@@ -7,6 +7,7 @@ pub mod dialect;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::ToolId;
+use forge_core::keypath::Segments;
 pub use forge_packs::model::tool_config::{
     Config, DialectKind, Include, Layering, Location, OwnedKeys, Personal, Within,
 };
@@ -56,7 +57,7 @@ fn holds_part(file: &str, text: &str, within: &Within) -> bool {
         Within::File => true,
         Within::Table(t) => DialectKind::of_file(file)
             .and_then(|k| k.dialect().read(text).ok())
-            .is_some_and(|v| t.iter().try_fold(&v, |at, k| at.get(k)).is_some_and(Value::is_object)),
+            .is_some_and(|v| t.get(&v).is_some_and(Value::is_object)),
         Within::Section(s) => forge_core::ini::Ini::parse(text).is_ok_and(|i| i.has_section(s)),
     }
 }
@@ -98,7 +99,10 @@ pub fn places(spec: &Tool) -> Vec<forge_sdk::action::ConfigPlace> {
         .iter()
         .map(|l| forge_sdk::action::ConfigPlace {
             file: l.file.clone(),
-            table: (!l.within.table().is_empty()).then(|| l.within.table().join(".")),
+            table: match &l.within {
+                Within::Table(t) => Some(t.clone()),
+                Within::File | Within::Section(_) => None,
+            },
             section: match &l.within {
                 Within::Section(s) => Some(s.clone()),
                 Within::File | Within::Table(_) => None,
@@ -299,19 +303,16 @@ enum Put {
     Append,
 }
 
-/// Puts `value` at a JSON pointer, creating maps on the way (lists for index segments). An index under a scalar
-/// makes it a list with the scalar first (a level becomes `[<level>, …]`). `None` when the pointer goes through
-/// a value that holds no keys.
-fn put(doc: &mut Value, pointer: &str, value: Value) -> Option<()> {
-    let mut parts: Vec<String> = pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")).collect();
-    let how = if parts.last().is_some_and(|p| p == "-") {
-        parts.pop();
-        Put::Append
-    } else {
-        Put::Set
+/// Puts `value` at a JSON pointer's key path, creating maps on the way (lists for index segments). An index under
+/// a scalar makes it a list with the scalar first (a level becomes `[<level>, …]`). `None` when the pointer goes
+/// through a value that holds no keys.
+fn put(doc: &mut Value, pointer: &Segments, value: Value) -> Option<()> {
+    let (parts, how) = match pointer.split_last() {
+        Some(("-", list)) => (list, Put::Append),
+        _ => (pointer.clone(), Put::Set),
     };
     let mut at = doc;
-    for p in &parts {
+    for p in parts.segments() {
         match p.parse::<usize>() {
             Ok(i) => {
                 if !at.is_array() {
@@ -348,24 +349,26 @@ fn put(doc: &mut Value, pointer: &str, value: Value) -> Option<()> {
     Some(())
 }
 
-/// A pointer template filled with a code and the groups of the pattern that matched it (`~` and `/` escaped).
-fn fill_pointer(template: &str, code: &str, groups: &[(String, String)]) -> String {
-    let esc = |v: &str| v.replace('~', "~0").replace('/', "~1");
-    let mut out = template.replace("{code}", &esc(code));
-    for (name, v) in groups {
-        out = out.replace(&format!("{{{name}}}"), &esc(v));
-    }
-    out
+/// A pointer template's segments filled with a code and the groups of the pattern that matched it.
+fn fill_pointer(template: &Segments, code: &str, groups: &[(String, String)]) -> Segments {
+    let fill = |seg: &String| {
+        let mut out = seg.replace("{code}", code);
+        for (name, v) in groups {
+            out = out.replace(&format!("{{{name}}}"), v);
+        }
+        out
+    };
+    Segments::new(template.segments().iter().map(fill))
 }
 
 /// Where a code goes in a config (06.145).
 struct CodePlace {
     /// The pointer, filled.
-    pointer: String,
+    pointer: Segments,
     /// What is written there: the first level of `effective.on`, or the code itself for a list.
     value: Value,
     /// Where its options go, filled (06.146).
-    options: Option<String>,
+    options: Option<Segments>,
 }
 
 /// Where `code` goes (06.145): the first pointer of the first `audit.effective.at` pattern matching it.
@@ -383,8 +386,9 @@ fn code_place(spec: &Tool, code: &str) -> Option<CodePlace> {
             .filter_map(|n| c.name(n).map(|m| (n.to_owned(), m.as_str().to_owned())))
             .collect();
         let pointer = fill_pointer(at.pointers.first()?, code, &groups);
-        let value = if pointer.ends_with("/-") { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
-        let options = at.options.as_deref().map(|o| fill_pointer(o, code, &groups));
+        let appends = pointer.segments().last().is_some_and(|s| s == "-");
+        let value = if appends { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
+        let options = at.options.as_ref().map(|o| fill_pointer(o, code, &groups));
         return Some(CodePlace { pointer, value, options });
     }
     None
@@ -425,7 +429,8 @@ pub fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String,
         Some(b) => dialect.read(b)?,
         None => Value::Object(Map::new()),
     };
-    let unplaceable = |pointer: &str| RenderError::Unplaceable { tool: spec.id.clone(), pointer: pointer.to_owned() };
+    let unplaceable =
+        |pointer: &Segments| RenderError::Unplaceable { tool: spec.id.clone(), pointer: pointer.pointer() };
     for e in entries {
         for code in &e.codes {
             let CodePlace { pointer, value, options: options_at } = code_place(spec, code)
@@ -433,7 +438,7 @@ pub fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String,
             put(&mut doc, &pointer, value).ok_or_else(|| unplaceable(&pointer))?;
             if let Some((_, options)) = e.options.iter().find(|(c, _)| c == code) {
                 let pointer = options_at
-                    .as_deref()
+                    .as_ref()
                     .ok_or_else(|| RenderError::NoOptionsPlace { tool: spec.id.clone(), code: code.clone() })?;
                 put(&mut doc, pointer, options.clone()).ok_or_else(|| unplaceable(pointer))?;
             }
@@ -459,7 +464,8 @@ pub fn include_edits(
     let layer = format!("{FORGE_LAYERS}/{}", inc.file);
     let writes = targets(cfg, spec, root, dirs).into_iter().map(|(file, within)| {
         let path = relative(&file, &layer, inc.dot);
-        let at = IncludeAt { table: within.table(), key: inc.key.as_deref(), list: ListForm::of(inc.list) };
+        let table = within.table();
+        let at = IncludeAt { table: &table, key: inc.key.as_deref(), list: ListForm::of(inc.list) };
         let edit = match read(&file) {
             Some(t) => dialect.include(&t, &at, &path),
             None => IncludeEdit::Created(dialect.create(&at, &path)),
@@ -470,7 +476,7 @@ pub fn include_edits(
 }
 
 /// A file of owned keys alone (06.61: Forge's layer of an owned-keys tool): `keys` under `table`.
-pub fn render_owned(spec: &Tool, table: &[String], keys: &[(String, Value)]) -> Result<String, RenderError> {
+pub fn render_owned(spec: &Tool, table: &Segments, keys: &[(String, Value)]) -> Result<String, RenderError> {
     let (_, dialect) = dialect_of(spec)?;
     Ok(dialect.set("", table, keys)?)
 }
@@ -490,7 +496,7 @@ pub fn owned_key_edits(
     let keys: Vec<(String, Value)> = codes.iter().map(|c| (c.clone(), owned.level.clone())).collect();
     let mut out = Vec::new();
     for (file, within) in targets(cfg, spec, root, dirs) {
-        let table = [within.table(), &owned.table].concat();
+        let table = within.table().join(&owned.table);
         let edit = match read(&file) {
             Some(text) => match dialect.set(&text, &table, &keys) {
                 Ok(t) if t == text => IncludeEdit::AlreadyIncluded,
@@ -522,7 +528,7 @@ pub fn render_personal_layer(
             // Without a project location, the person's levels go on Forge's layer (06.61, 06.67).
             let own = || own_layer(spec).and_then(|l| read(&l));
             let text = found.as_ref().map_or_else(own, |f| read(&f.file)).unwrap_or_default();
-            let table = [found.as_ref().map_or(&[][..], |f| f.within.table()), &owned.table].concat();
+            let table = found.as_ref().map(|f| f.within.table()).unwrap_or_default().join(&owned.table);
             let keys: Vec<(String, Value)> =
                 entries.iter().flat_map(|e| e.codes.iter().map(|c| (c.clone(), owned.level.clone()))).collect();
             Ok((layer, dialect.set(&text, &table, &keys)?))
@@ -542,7 +548,7 @@ pub fn render_personal_layer(
                 },
             };
             let path = relative(&layer, &included, inc.dot);
-            let at = IncludeAt { table: &[], key: inc.key.as_deref(), list: ListForm::of(inc.list) };
+            let at = IncludeAt { table: &Segments::default(), key: inc.key.as_deref(), list: ListForm::of(inc.list) };
             let text = match dialect.include(&body, &at, &path) {
                 IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t,
                 IncludeEdit::AlreadyIncluded => body,
@@ -565,19 +571,18 @@ pub fn replaced_keys(spec: &Tool, found: &FoundConfig, text: &str) -> Vec<String
         return Vec::new();
     };
     let table = found.within.table();
-    let Some(settings) = table.iter().try_fold(&doc, |at, k| at.get(k)) else {
+    let Some(settings) = table.get(&doc) else {
         return Vec::new();
     };
-    let full = |k: &str| if table.is_empty() { k.to_owned() } else { format!("{}.{k}", table.join(".")) };
     cfg.replaces
         .iter()
-        .filter(|(key, _)| key.split('.').try_fold(settings, |at, k| at.get(k)).is_some())
+        .filter(|(key, _)| key.get(settings).is_some())
         .map(|(key, instead)| {
             format!(
                 "{}: {} replaces the settings of {layer}, which it includes, so the project's rules are not enforced: make it {}",
                 found.file,
-                full(key),
-                full(instead)
+                table.join(key),
+                table.join(instead)
             )
         })
         .collect()
@@ -592,6 +597,7 @@ pub fn includes_of(spec: &Tool, found: &FoundConfig, text: &str) -> Vec<String> 
     let Some(Layering::Include(inc)) = &cfg.layering else {
         return Vec::new();
     };
-    let at = IncludeAt { table: found.within.table(), key: inc.key.as_deref(), list: ListForm::of(inc.list) };
+    let table = found.within.table();
+    let at = IncludeAt { table: &table, key: inc.key.as_deref(), list: ListForm::of(inc.list) };
     dialect.included(text, &at).unwrap_or_default()
 }

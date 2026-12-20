@@ -3,11 +3,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::glob::{Dialect, Glob};
+use forge_core::keypath::Segments;
 use forge_packs::model::keys::{KeySet, KeysFile};
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
-use super::doc;
 use super::ops::Loaded;
 use super::{Exec, Job};
 use crate::change::Coverage;
@@ -18,7 +18,7 @@ use crate::change::Coverage;
 pub(super) struct Place {
     pub(super) file: String,
     pub(super) format: Option<DataFormat>,
-    pub(super) table: Option<String>,
+    pub(super) table: Option<Segments>,
     pub(super) always: bool,
 }
 
@@ -39,11 +39,11 @@ impl Place {
         Glob::new(&self.file, Dialect::FILES).is_ok_and(|g| g.is_match(unit_relative))
     }
 
-    /// What `{table}` says: `tool.ruff.`, an INI file's `[pytest] `, or nothing.
+    /// What `{table}` says: `tool.ruff.`, an INI file's `[pytest] ` (its section, the table's one key), or nothing.
     pub(super) fn shown(&self, format: DataFormat) -> String {
         match (&self.table, format) {
             (None, _) => String::new(),
-            (Some(t), DataFormat::Ini) => format!("[{t}] "),
+            (Some(t), DataFormat::Ini) => format!("[{}] ", t.segments().concat()),
             (Some(t), _) => format!("{t}."),
         }
     }
@@ -111,7 +111,9 @@ impl Tree<'_> {
         let text = self.read(side, path);
         let (doc, error) = match text.as_deref().map(|t| format.parse(t)) {
             None => (None, None),
-            Some(Ok(v)) => (Some(doc::table(&v, format, place.table.as_deref()).cloned().unwrap_or(Value::Null)), None),
+            Some(Ok(v)) => {
+                (Some(place.table.as_ref().map_or(Some(&v), |t| t.get(&v)).cloned().unwrap_or(Value::Null)), None)
+            }
             Some(Err(e)) => (None, Some(e)),
         };
         Loaded { path: path.to_owned(), format, table: place.shown(format), text, doc, error }

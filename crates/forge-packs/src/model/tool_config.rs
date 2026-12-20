@@ -1,23 +1,15 @@
 //! Where the project configures a tool and how Forge's settings reach it (spec 06 `config`, 06.56–06.69). The
-//! same type is the file's schema and the model: key paths split once, defaults applied.
+//! same type is the file's schema and the model: key paths parsed once, defaults applied.
 
 use std::collections::BTreeMap;
 
+use forge_core::keypath::Segments;
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::model::tool_reader::flag;
 use crate::wire::True;
-
-/// A key path as a tool file writes it (`tool.ruff`), as its segments.
-fn key_path<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
-    Ok(split(&String::deserialize(d)?))
-}
-
-fn split(dotted: &str) -> Vec<String> {
-    dotted.split('.').filter(|s| !s.is_empty()).map(str::to_owned).collect()
-}
 
 /// How Forge reads and edits one config format (spec 06 "Dialect").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
@@ -63,17 +55,17 @@ pub enum Within {
     /// The whole file (the tool's own).
     File,
     /// A table of a shared file, by its key path (`tool.ruff` is `[tool, ruff]`).
-    Table(Vec<String>),
+    Table(Segments),
     /// An INI section of a shared file.
     Section(String),
 }
 
 impl Within {
     /// The key path of a table location; empty for the whole file or an INI section.
-    pub fn table(&self) -> &[String] {
+    pub fn table(&self) -> Segments {
         match self {
-            Within::Table(t) => t,
-            Within::File | Within::Section(_) => &[],
+            Within::Table(t) => t.clone(),
+            Within::File | Within::Section(_) => Segments::default(),
         }
     }
 }
@@ -83,7 +75,8 @@ impl Within {
 #[schemars(rename = "Location")]
 struct LocationFile {
     file: String,
-    table: Option<String>,
+    #[schemars(with = "Option<String>")]
+    table: Option<Segments>,
     section: Option<String>,
     #[serde(default, deserialize_with = "flag")]
     #[schemars(with = "True")]
@@ -111,7 +104,7 @@ pub struct Location {
 impl From<LocationFile> for Location {
     fn from(l: LocationFile) -> Location {
         let within = match (l.table, l.section) {
-            (Some(t), _) => Within::Table(split(&t)),
+            (Some(t), _) => Within::Table(t),
             (None, Some(s)) => Within::Section(s),
             (None, None) => Within::File,
         };
@@ -142,9 +135,8 @@ pub struct Include {
 #[serde(deny_unknown_fields)]
 pub struct OwnedKeys {
     /// The key path of the table holding the codes, relative to the tool's table.
-    #[serde(deserialize_with = "key_path")]
     #[schemars(with = "String")]
-    pub table: Vec<String>,
+    pub table: Segments,
     /// The level each code gets.
     pub level: Value,
 }
@@ -186,7 +178,8 @@ pub struct Config {
     pub create: Option<String>,
     /// Project keys that replace what Forge's layer sets, with their additive key (06.65).
     #[serde(default)]
-    pub replaces: BTreeMap<String, String>,
+    #[schemars(with = "BTreeMap<String, String>")]
+    pub replaces: BTreeMap<Segments, Segments>,
     /// The personal layer.
     #[serde(default)]
     pub personal: Personal,

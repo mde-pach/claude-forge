@@ -10,6 +10,7 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::keypath::Segments;
 use forge_core::version::VersionRange;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_sdk::version::DepVersion;
@@ -75,14 +76,14 @@ struct Runner {
 /// nothing.
 #[derive(Debug, Clone, Deserialize)]
 struct Edits {
-    setup: String,
-    shuffle: String,
+    setup: Segments,
+    shuffle: Segments,
     #[serde(default)]
     object: Option<String>,
     #[serde(default)]
     created: Option<String>,
     #[serde(default)]
-    table: Option<String>,
+    table: Option<Segments>,
     #[serde(default)]
     under: BTreeMap<String, String>,
     #[serde(default)]

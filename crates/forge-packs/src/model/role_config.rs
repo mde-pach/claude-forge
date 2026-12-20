@@ -4,12 +4,13 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::keypath::KeyPath;
 use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Deserializer};
 
 use crate::model::condition::ValueKind;
 use crate::model::values::{DataFormat, Pattern};
-use crate::wire::{OneOrMany, True};
+use crate::wire::{OneOrMany, True, one_or_many};
 
 /// One part of a role's `config`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -64,8 +65,9 @@ pub struct Nearest {
     pub skip: Vec<String>,
     /// How it parses.
     pub format: DataFormat,
-    /// The dotted key.
-    pub key: String,
+    /// The key path.
+    #[schemars(with = "String")]
+    pub key: KeyPath,
     /// The value that selects.
     pub equals: String,
 }
@@ -81,10 +83,10 @@ pub struct Source {
     pub exists: Option<String>,
     /// How the file parses; absent: its text.
     pub format: Option<DataFormat>,
-    /// The dotted key; several: the tables found, merged in order; absent: the whole document.
+    /// The key path; several: the tables found, merged in order; absent: the whole document.
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "OneOrMany<String>")]
-    pub key: Vec<String>,
+    pub key: Vec<KeyPath>,
     /// The steps its value goes through; a source they leave no item is not found.
     #[serde(default)]
     pub steps: Vec<Step>,
@@ -100,8 +102,9 @@ pub struct Source {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RoleValue {
-    /// The dotted key (`*` every entry, `a|b` the first present); absent: the source's value.
-    pub key: Option<String>,
+    /// The key path (`*` every entry, `a|b` the first present); absent: the source's value.
+    #[schemars(with = "Option<String>")]
+    pub key: Option<KeyPath>,
     /// Its own source.
     pub from: Option<Source>,
     /// The steps each item goes through, in order.
@@ -182,10 +185,6 @@ pub enum Invalid {
     Drop,
     /// The part does not apply.
     Fail,
-}
-
-fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
-    OneOrMany::deserialize(d).map(OneOrMany::into_vec)
 }
 
 fn some_one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<String>>, D::Error> {

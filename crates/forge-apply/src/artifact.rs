@@ -6,8 +6,9 @@ use forge_core::ids::{SetupId, ToolId};
 use forge_packs::model::items::Level;
 use serde_json::Value;
 
-use crate::place::{ArtifactPath, KeyPath};
+use crate::place::ArtifactPath;
 use crate::record::Meta;
+use forge_core::keypath::Segments;
 
 /// Who an artifact is for (spec 10 "Audience").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -98,7 +99,7 @@ pub struct Entry {
     /// The settings file.
     pub file: ArtifactPath,
     /// The path in it.
-    pub key: KeyPath,
+    pub key: Segments,
     /// The array item or the value.
     pub value: Value,
     /// How it is put in.
@@ -147,7 +148,7 @@ pub struct Include {
     /// The include setup proposing it.
     pub setup: SetupId,
     /// Each key Forge owns there and its value (the include path, or an owned key's level).
-    pub keys: Vec<(KeyPath, Value)>,
+    pub keys: Vec<(Segments, Value)>,
     /// The project's config made to include it, as the tool's dialect edits it.
     pub edit: forge_tools::config::IncludeEdit,
 }

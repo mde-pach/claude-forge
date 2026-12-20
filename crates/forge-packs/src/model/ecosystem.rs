@@ -104,7 +104,7 @@ pub struct Signal {
 #[derive(Debug, Clone)]
 pub struct DepRead {
     /// The key path; `None`: the file as a whole (a text form).
-    pub key: Option<String>,
+    pub key: Option<forge_core::keypath::KeyPath>,
     /// The form.
     pub form: CodeRef<kind::Form>,
     /// The shape of what the form reads.

@@ -106,36 +106,6 @@ impl fmt::Display for ArtifactPath {
     }
 }
 
-/// A key path into a structured file, as its segments (`[permissions, ask]`, `[enabledPlugins, <plugin id>]`, whose
-/// segments may hold dots). Shown joined with dots, never parsed from that form.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct KeyPath(Vec<String>);
-
-impl KeyPath {
-    /// From its segments.
-    pub fn new(segments: impl IntoIterator<Item = impl Into<String>>) -> KeyPath {
-        KeyPath(segments.into_iter().map(Into::into).collect())
-    }
-
-    /// The segments.
-    pub fn segments(&self) -> &[String] {
-        &self.0
-    }
-
-    /// This path with one more segment.
-    pub fn child(&self, segment: &str) -> KeyPath {
-        let mut v = self.0.clone();
-        v.push(segment.to_owned());
-        KeyPath(v)
-    }
-}
-
-impl fmt::Display for KeyPath {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0.join("."))
-    }
-}
-
 /// Which settings file of a level an entry goes to (10.20, 10.23, 10.32).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SettingsFile {

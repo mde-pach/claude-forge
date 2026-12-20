@@ -77,7 +77,7 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
         Atom::Files { globs, .. } | Atom::Sources(globs) => list(globs.patterns()),
         Atom::Content { files, pattern, .. } => format!("{} /{pattern}/", list(files.patterns())),
         Atom::Key(k) => {
-            let at = k.at.as_str();
+            let at = k.at.to_string();
             if at.is_empty() { k.file.clone() } else { format!("{} {at}", k.file) }
         }
         Atom::Dep { names, range: r, .. } => format!("{}{}", names.join(" | "), range(r.as_ref())),

@@ -5,8 +5,9 @@ use forge_tools::config::{DialectKind, HasDialect, IncludeEdit, Removal};
 use super::{DiffError, Differ, Pending};
 use crate::artifact::{Audience, Consent, FileMode, Include, Ownership, Proposal};
 use crate::change::{After, Change, Drift, Edit, Notice, RecordOp};
-use crate::place::{ArtifactPath, KeyPath};
+use crate::place::ArtifactPath;
 use crate::record::{RecValue, Recorded};
+use forge_core::keypath::Segments;
 
 /// One config file: as it is, as recorded, and as the change leaves it.
 struct Config<'a> {
@@ -39,7 +40,7 @@ impl Differ<'_> {
         for inc in want {
             self.add_include(&mut c, inc);
         }
-        let wanted = |tool: &str, key: &KeyPath| {
+        let wanted = |tool: &str, key: &Segments| {
             want.iter().any(|i| i.tool.as_str() == tool && i.keys.iter().any(|(k, _)| k == key))
         };
         for (a, r) in c.recs.clone() {
@@ -72,7 +73,7 @@ impl Differ<'_> {
         let mut holds = true;
         for (key, value) in &inc.keys {
             let dialect = || DialectKind::of_config(c.file.rel()).map(|k| k.dialect());
-            let found = c.text.as_deref().and_then(|t| dialect()?.get(t, key.segments()));
+            let found = c.text.as_deref().and_then(|t| dialect()?.get(t, key));
             let here = forge_tools::config::holds(found.as_ref(), value);
             let recorded = c.recs.iter().find_map(|(_, r)| match r {
                 Recorded::Include { tool, key: k, value, .. } if *tool == inc.tool.as_str() && k == key => Some(value),
@@ -124,9 +125,7 @@ impl Differ<'_> {
         let name = c.file.rel();
         let removal = match (c.working.as_deref(), DialectKind::of_config(name)) {
             (None, _) => Removal::Absent,
-            (Some(current), Some(kind)) => {
-                kind.dialect().remove_include(current, key.segments(), &value.value(), *created)
-            }
+            (Some(current), Some(kind)) => kind.dialect().remove_include(current, key, &value.value(), *created),
             (Some(_), None) => Removal::Manual(format!("take {key} = {} out of {name}", value.value())),
         };
         match removal {

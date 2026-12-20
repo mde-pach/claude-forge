@@ -80,7 +80,8 @@ pub(crate) struct DepSource {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct DepRead {
-    pub(crate) key: Option<String>,
+    #[schemars(with = "Option<String>")]
+    pub(crate) key: Option<forge_core::keypath::KeyPath>,
     pub(crate) form: String,
     pub(crate) skip: Option<Vec<String>>,
 }

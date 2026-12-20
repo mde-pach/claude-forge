@@ -196,9 +196,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.49** A `keys` enforcement reads configuration files by format (jsonc, json, yaml, toml, ini, kv-lines, text;
   without `format`, the `config-formats` data's, 03.59) and asserts values at key paths; it names no tool's semantics, only files, keys, operations and messages.
-- **04.50** Its places are `files` (each `{file, format, table, always}`) or `config: <tool>`, the tool's
-  configuration locations (chapter 06); `pick: each` (default) asserts every matching changed file, `pick: first` only
-  the first place that holds, each side (now, base) on its own; none holds: nothing is asserted.
+- **04.50** Its places are `files` (each `{file, format, table, always}`, `table` a key path; an INI file's section is
+  its one name) or `config: <tool>`, the tool's configuration locations (chapter 06); `pick: each` (default) asserts
+  every matching changed file, `pick: first` only the first place that holds, each side (now, base) on its own; none
+  holds: nothing is asserted.
 - **04.51** Comparison operations (`no-new-entries`, `no-removed-entries`, `coverage-by-prefix`, `stays-on`,
   `stays-off`, `unchanged`, `no-loosen`) compare each changed file with its base copy, pairing matches by what their
   wildcards matched; with `absent: empty` a created or deleted file is compared as an empty one, otherwise a file
@@ -211,10 +212,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.54** With `setup: {setup, action}` (an action's `id`, chapter 05), in an after-edit or turn-end run a file of
   that action's edit that the change created gets that edit before it is asserted, and the agent reads the advice
   `<file>: added <key> = <value>.`, one `<key> = <value>` per key the edit added, joined by `, `, in the action's
-  order (`<key>`: a `toml` or `ini` action's key as its `keys` names it, a `json` action's pointer without its
-  leading `/` and with `/` read as `.`, a `yaml` action's `key`; `<value>`: a string as it is, any other value as
-  JSON); the action's value of the asserted key is `{setup}` in `says`, and a `version-at-least` without `version`
-  takes it from there.
+  order (`<key>`: a `toml` or `ini` action's key as its `keys` names it, a `json` action's pointer as a key path (`~1`
+  read as `/`, `~0` as `~`, a segment quoted as Formats says), a `yaml` action's `key`; `<value>`: a string as it is,
+  any other value as JSON); the action's value of the asserted key is `{setup}` in `says`, and a `version-at-least`
+  without `version` takes it from there.
 - **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line, `<file> <says>` when the file lacks
   it; a changed file that no longer parses is the finding `<file> cannot be parsed (<why>)`.
 - **04.128** An assert with `present: required` in place of `op` reports a key path that holds no value; with
@@ -580,8 +581,10 @@ service reports as unknown matches no spec.
 | `setup` | `{setup, action}` |
 | `assert` | `[{key, op \| present, says, file?, …op parameters, …entry parameters}]`; `key` a key path, or a list of them whose matches are asserted together; `present: required \| forbidden` (04.128) |
 
-Key path: dot-separated names (quoted when holding a dot), `*`, `/regex/`, `{a,b}`, each optionally `[k=v]` or
-`[k=*]`; `a|b` the first path present; `.` the whole value. Captures are `{1}`, `{2}`… in `says`.
+Key path: dot-separated names (quoted when holding a dot or another character of this syntax), `*`, `/regex/`,
+`{a,b}`, each optionally `[k=v]` or `[k=*]`; `a|b` the first path present; `.` the whole value. A name met on a list
+reads each item's; `*` on a list is each item. Where one key is meant (a `table`, a setup's `table`), a key path is
+names only. A TOML inline table is a table. Captures are `{1}`, `{2}`… in `says`.
 Entry parameters: `split` (`words`, `lines`, a separator), `value_flags`, `each`, `allowed`, `patterns`, `matching`,
 `ignore_space`, `object_key`, `if: {key, any}`. An operation takes only the parameters the table lists for it; any
 other is a load error.

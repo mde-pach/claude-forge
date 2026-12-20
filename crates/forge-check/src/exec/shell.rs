@@ -184,7 +184,8 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
             } else if let Some(fact) = n.strip_prefix("fact:") {
                 Some(quote(unit.facts.get(fact).map_or("", String::as_str)))
             } else if let Some(key) = n.strip_prefix("setting.") {
-                let v = unit.settings.as_ref().and_then(|s| key.split('.').try_fold(s, |v, k| v.get(k)));
+                let key = forge_core::keypath::Segments::parse(key).map_err(Skip::DoesNotCompile)?;
+                let v = unit.settings.as_ref().and_then(|s| key.get(s));
                 Some(quote(&match v {
                     Some(serde_json::Value::String(s)) => s.clone(),
                     Some(serde_json::Value::Null) | None => String::new(),

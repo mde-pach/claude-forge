@@ -111,8 +111,7 @@ impl Eval<'_> {
         if let Some(v) = &p.version {
             return Some(v.clone());
         }
-        let key = a.keys.first()?.split('|').next()?.to_owned();
-        let raw = self.setup.get(&key)?;
+        let raw = self.setup.get(&a.keys.first()?.first().literal()?)?;
         let value = raw.trim().strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(raw.trim());
         match &p.pattern {
             Some(re) => re

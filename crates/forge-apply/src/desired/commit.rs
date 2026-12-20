@@ -49,7 +49,7 @@ fn block_of(block: &ManagerBlock, file_text: Option<&str>) -> Option<(BlockForm,
     let (key, entry) = (yaml.key.as_deref()?, yaml.entry.as_deref()?);
     if let Some(text) = file_text {
         let doc = forge_core::yaml::parse_strict(text).ok()?;
-        let at = yaml.map.iter().try_fold(&doc, |at, k| at.get(k));
+        let at = forge_core::keypath::Segments::new(&yaml.map).get(&doc);
         if yaml.unless.iter().any(|u| at.and_then(|m| m.get(u)).is_some()) {
             return None;
         }

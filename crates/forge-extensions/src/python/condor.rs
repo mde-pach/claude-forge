@@ -23,6 +23,7 @@
 
 use std::path::Path;
 
+use forge_core::keypath::Segments;
 use forge_sdk::action::{ActionResponse, Attribution, Change, Location, Severity};
 use forge_sdk::files::FileView;
 use forge_sdk::tools::{RunDir, ToolCall};
@@ -50,8 +51,9 @@ pub(crate) struct CondorData {
     kinds: Vec<String>,
     /// The file roles condor does not scan.
     excluded_roles: Vec<String>,
-    /// The `pyproject.toml` tables condor reads its config from (dotted), the first that has a key giving it.
-    config_tables: Vec<String>,
+    /// The `pyproject.toml` tables condor reads its config from (key paths), the first that has a key giving it.
+    #[schemars(with = "Vec<String>")]
+    config_tables: Vec<Segments>,
     /// Function name prefixes a framework calls by name: their findings are dropped.
     called_by_name: Vec<String>,
     /// Kinds another rule's tool reports.
@@ -257,11 +259,11 @@ struct Config {
 
 impl Config {
     /// The config in `pyproject` (the file's text, `None`: no file).
-    fn read(pyproject: Option<String>, tables: &[String]) -> Config {
+    fn read(pyproject: Option<String>, tables: &[Segments]) -> Config {
         let Some(doc) = pyproject.and_then(|t| forge_core::toml_doc::parse(&t).ok()) else {
             return Config::default();
         };
-        let tables: Vec<&Value> = tables.iter().filter_map(|n| n.split('.').try_fold(&doc, |t, k| t.get(k))).collect();
+        let tables: Vec<&Value> = tables.iter().filter_map(|t| t.get(&doc)).collect();
         let list = |k: &str| -> Vec<String> {
             match tables.iter().find_map(|t| t.get(k)) {
                 Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect(),

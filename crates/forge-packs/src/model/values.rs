@@ -6,6 +6,7 @@ use std::fmt;
 use std::borrow::Cow;
 
 use forge_core::glob::Glob;
+use forge_core::keypath::Segments;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
 
@@ -82,6 +83,22 @@ impl fmt::Display for Pattern {
 }
 
 pub use forge_core::glob::{GlobEntry, Globs, Polarity};
+
+/// A JSON pointer (RFC 6901), read as the key path it names.
+pub(crate) fn pointer<'de, D: Deserializer<'de>>(d: D) -> Result<Segments, D::Error> {
+    Segments::from_pointer(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+}
+
+/// JSON pointers, each read as the key path it names.
+pub(crate) fn pointers<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Segments>, D::Error> {
+    let texts = Vec::<String>::deserialize(d)?;
+    texts.iter().map(|p| Segments::from_pointer(p)).collect::<Result<_, _>>().map_err(serde::de::Error::custom)
+}
+
+/// A JSON pointer that may be left out.
+pub(crate) fn some_pointer<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Segments>, D::Error> {
+    pointer(d).map(Some)
+}
 
 /// Where a scope glob is anchored (spec 04.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -251,28 +268,6 @@ pub(crate) fn placeholders(text: &str) -> Vec<&str> {
         }
     }
     out
-}
-
-/// A key path in a configuration file (spec 03 `key.at`, spec 04 Key path), kept as written; `""` is the file
-/// as a whole.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct KeyPath(String);
-
-impl KeyPath {
-    pub(crate) fn new(text: impl Into<String>) -> KeyPath {
-        KeyPath(text.into())
-    }
-
-    /// The path as written.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl fmt::Display for KeyPath {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
 }
 
 /// A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`).

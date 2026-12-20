@@ -5,6 +5,7 @@
 use ast_grep_core::AstGrep;
 use ast_grep_core::tree_sitter::{LanguageExt, StrDoc};
 use ast_grep_language::SupportLang;
+use forge_core::keypath::Segments;
 use forge_packs::model::tool_config::DialectKind;
 use serde_json::{Map, Value};
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
@@ -63,7 +64,7 @@ pub enum DialectError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IncludeAt<'a> {
     /// The key path of the table holding the tool's settings in a shared file (empty: the document).
-    pub table: &'a [String],
+    pub table: &'a Segments,
     /// The including key; `None` for a module import.
     pub key: Option<&'a str>,
     /// One path or a list.
@@ -103,9 +104,9 @@ pub trait Dialect: Sync {
     /// The document as JSON.
     fn read(&self, text: &str) -> Result<Value, DialectError>;
     /// The value at a key path (`None` when absent, or the text does not read).
-    fn get(&self, text: &str, key: &[String]) -> Option<Value> {
+    fn get(&self, text: &str, key: &Segments) -> Option<Value> {
         let doc = self.read(text).ok()?;
-        key.iter().try_fold(&doc, |at, k| at.get(k)).cloned()
+        key.get(&doc).cloned()
     }
     /// A fresh document holding `value` (Forge's layer, a personal layer).
     fn write(&self, value: &Value) -> Result<String, DialectError>;
@@ -115,7 +116,7 @@ pub trait Dialect: Sync {
         let Some(key) = at.key else {
             return Ok(Vec::new());
         };
-        Ok(paths_of(at_table(&doc, at.table).and_then(|t| t.get(key))))
+        Ok(paths_of(at.table.get(&doc).and_then(|t| t.get(key))))
     }
     /// The document made to include `path` at `at`.
     fn include(&self, text: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit;
@@ -129,22 +130,22 @@ pub trait Dialect: Sync {
         self.write(&Value::Object(m)).unwrap_or_default()
     }
     /// The document with `keys` set under `table` (owned keys, 06.64); the rest left untouched.
-    fn set(&self, text: &str, table: &[String], keys: &[(String, Value)]) -> Result<String, DialectError>;
+    fn set(&self, text: &str, table: &Segments, keys: &[(String, Value)]) -> Result<String, DialectError>;
     /// The document with what Forge added at `key` taken out (10.61): the include path `value` (from the key's
     /// list, or the key itself), or the owned key holding `value`. `created`: Forge created the document, which goes
     /// when left holding nothing. Where the dialect's own `include` reproduces the text from an earlier one, that
     /// earlier text is the answer, so the file is back byte for byte.
-    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal;
+    fn remove_include(&self, text: &str, key: &Segments, value: &Value, created: bool) -> Removal;
 }
 
-fn manual_removal(key: &[String], value: &Value) -> Removal {
-    Removal::Manual(format!("take {} = {value} out", key.join(".")))
+fn manual_removal(key: &Segments, value: &Value) -> Removal {
+    Removal::Manual(format!("take {key} = {value} out"))
 }
 
 /// What an include removal works on: the document, and the key and value taken out of it.
 struct Taking<'a> {
     text: &'a str,
-    key: &'a [String],
+    key: &'a Segments,
     value: &'a Value,
 }
 
@@ -160,13 +161,13 @@ fn finish(
     let (Removal::Text(removed), Value::String(path)) = (&out, t.value) else {
         return out;
     };
-    let (table, last) = match t.key.split_last() {
-        Some((last, table)) => (table, Some(last.as_str())),
-        None => (&[][..], None),
+    let (last, table) = match t.key.split_last() {
+        Some((last, table)) => (Some(last), table),
+        None => (None, Segments::default()),
     };
     let reproduces = |candidate: &str| {
         [ListForm::Single, ListForm::List].into_iter().any(|list| {
-            let at = IncludeAt { table, key: last, list };
+            let at = IncludeAt { table: &table, key: last, list };
             dialect.include(candidate, &at, path) == IncludeEdit::Edited(t.text.to_owned())
         })
     };
@@ -187,10 +188,6 @@ fn paths_of(v: Option<&Value>) -> Vec<String> {
         Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect(),
         _ => Vec::new(),
     }
-}
-
-fn at_table<'v>(doc: &'v Value, table: &[String]) -> Option<&'v Value> {
-    table.iter().try_fold(doc, |at, k| at.get(k))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -221,9 +218,9 @@ fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError>
     Ok(())
 }
 
-fn table_mut<'d>(doc: &'d mut DocumentMut, path: &[String]) -> Result<&'d mut Table, DialectError> {
-    forge_core::toml_doc::table_mut(doc.as_table_mut(), path.iter().map(String::as_str))
-        .ok_or_else(|| DialectError::Manual(format!("{} is not a table; Forge does not rewrite it", path.join("."))))
+fn table_mut<'d>(doc: &'d mut DocumentMut, path: &Segments) -> Result<&'d mut dyn TableLike, DialectError> {
+    forge_core::toml_doc::table_mut(doc.as_table_mut(), path)
+        .ok_or_else(|| DialectError::Manual(format!("{path} is not a table; Forge does not rewrite it")))
 }
 
 impl Dialect for TomlDialect {
@@ -296,7 +293,7 @@ impl Dialect for TomlDialect {
         IncludeEdit::Edited(doc.to_string())
     }
 
-    fn set(&self, text: &str, table: &[String], keys: &[(String, Value)]) -> Result<String, DialectError> {
+    fn set(&self, text: &str, table: &Segments, keys: &[(String, Value)]) -> Result<String, DialectError> {
         let mut doc = text.parse::<DocumentMut>().map_err(|e| DialectError::Parse(e.to_string()))?;
         let t = table_mut(&mut doc, table)?;
         for (k, v) in keys {
@@ -310,11 +307,11 @@ impl Dialect for TomlDialect {
         Ok(doc.to_string())
     }
 
-    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
+    fn remove_include(&self, text: &str, key: &Segments, value: &Value, created: bool) -> Removal {
         let Ok(mut doc) = text.parse::<DocumentMut>() else {
             return manual_removal(key, value);
         };
-        if !holds(self.get(text, key).as_ref(), value) || !toml_remove(doc.as_table_mut(), key, value) {
+        if !holds(self.get(text, key).as_ref(), value) || !toml_remove(doc.as_table_mut(), key.segments(), value) {
             return Removal::Absent;
         }
         let out = doc.to_string();
@@ -351,7 +348,7 @@ impl Dialect for JsonDialect {
             Ok(d) => d,
             Err(e) => return IncludeEdit::Manual(format!("add \"{path}\" to \"{key}\" ({e})")),
         };
-        let segs: Vec<String> = at.table.iter().cloned().chain([key.to_owned()]).collect();
+        let segs = at.table.child(key);
         let edited = match doc.get(&segs) {
             None => doc.set_absent(&segs, &include_value(at, path)),
             Some(Value::Array(items)) => {
@@ -377,16 +374,15 @@ impl Dialect for JsonDialect {
         }
     }
 
-    fn set(&self, text: &str, table: &[String], keys: &[(String, Value)]) -> Result<String, DialectError> {
+    fn set(&self, text: &str, table: &Segments, keys: &[(String, Value)]) -> Result<String, DialectError> {
         let mut doc = JsonDoc::parse(Some(text)).map_err(|e| DialectError::Parse(e.to_string()))?;
         for (k, v) in keys {
-            let segs: Vec<String> = table.iter().cloned().chain([k.clone()]).collect();
-            doc.set(&segs, v).map_err(|e| DialectError::Manual(e.to_string()))?;
+            doc.set(&table.child(k), v).map_err(|e| DialectError::Manual(e.to_string()))?;
         }
         Ok(doc.text().to_owned())
     }
 
-    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
+    fn remove_include(&self, text: &str, key: &Segments, value: &Value, created: bool) -> Removal {
         let Ok(mut doc) = JsonDoc::parse(Some(text)) else {
             return manual_removal(key, value);
         };
@@ -444,7 +440,7 @@ impl Dialect for YamlDialect {
             Ok(d) => d,
             Err(e) => return IncludeEdit::Manual(format!("{key}: {path} ({e})")),
         };
-        if paths_of(at_table(&doc, at.table).and_then(|t| t.get(key))).iter().any(|p| same_path(p, path)) {
+        if paths_of(at.table.get(&doc).and_then(|t| t.get(key))).iter().any(|p| same_path(p, path)) {
             return IncludeEdit::AlreadyIncluded;
         }
         // Only a top-level key of a block mapping that lacks it is added (appended); anything else is the person's.
@@ -460,21 +456,21 @@ impl Dialect for YamlDialect {
         at.key.map(|k| format!("{k}: {}\n", json_text(&include_value(at, path)))).unwrap_or_default()
     }
 
-    fn set(&self, _: &str, table: &[String], _: &[(String, Value)]) -> Result<String, DialectError> {
-        Err(DialectError::Manual(format!("set the codes under {} by hand", table.join("."))))
+    fn set(&self, _: &str, table: &Segments, _: &[(String, Value)]) -> Result<String, DialectError> {
+        Err(DialectError::Manual(format!("set the codes under {table} by hand")))
     }
 
     /// The dialect adds a top-level `key: <path>` line (or creates a file holding only it): that line goes.
-    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
+    fn remove_include(&self, text: &str, key: &Segments, value: &Value, created: bool) -> Removal {
         let found = self.get(text, key);
         if !holds(found.as_ref(), value) {
             return Removal::Absent;
         }
-        let ([name], Some(found), Value::String(path)) = (key, &found, value) else {
+        let ([name], Some(found), Value::String(path)) = (key.segments(), &found, value) else {
             return manual_removal(key, value);
         };
         for list in [ListForm::Single, ListForm::List] {
-            let at = IncludeAt { table: &[], key: Some(name), list };
+            let at = IncludeAt { table: &Segments::default(), key: Some(name), list };
             if created && text == self.create(&at, path) {
                 return Removal::Delete;
             }
@@ -611,18 +607,18 @@ impl Dialect for EslintFlatDialect {
         format!("import forge from \"{path}\";\n\nexport default [...forge];\n")
     }
 
-    fn set(&self, _: &str, table: &[String], _: &[(String, Value)]) -> Result<String, DialectError> {
-        Err(DialectError::Manual(format!("set the codes under {} in the exported config", table.join("."))))
+    fn set(&self, _: &str, table: &Segments, _: &[(String, Value)]) -> Result<String, DialectError> {
+        Err(DialectError::Manual(format!("set the codes under {table} in the exported config")))
     }
 
-    fn get(&self, text: &str, _: &[String]) -> Option<Value> {
+    fn get(&self, text: &str, _: &Segments) -> Option<Value> {
         let paths = import_paths(text);
         (!paths.is_empty()).then(|| Value::Array(paths.into_iter().map(Value::String).collect()))
     }
 
     /// A module's include is its import (or require) line naming the path and the `...forge` spread the dialect
     /// added; a module Forge created holding only them goes whole.
-    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
+    fn remove_include(&self, text: &str, key: &Segments, value: &Value, created: bool) -> Removal {
         let Some(path) = value.as_str() else {
             return Removal::Absent;
         };
@@ -630,7 +626,7 @@ impl Dialect for EslintFlatDialect {
         if !text.lines().any(names_path) {
             return Removal::Absent;
         }
-        let at = IncludeAt { table: &[], key: None, list: ListForm::Single };
+        let at = IncludeAt { table: &Segments::default(), key: None, list: ListForm::Single };
         if created && text == self.create(&at, path) {
             return Removal::Delete;
         }
@@ -646,15 +642,11 @@ impl Dialect for EslintFlatDialect {
 // ---------------------------------------------------------------------------------------------------------------
 // Taking out what an include added
 
-/// The TOML text with the one-string list at `segs` made that string.
-fn toml_collapse(text: &str, segs: &[String]) -> Option<String> {
+/// The TOML text with the one-string list at `key` made that string.
+fn toml_collapse(text: &str, key: &Segments) -> Option<String> {
     let mut doc = text.parse::<DocumentMut>().ok()?;
-    let (last, tables) = segs.split_last()?;
-    let mut t: &mut dyn TableLike = doc.as_table_mut();
-    for seg in tables {
-        t = t.get_mut(seg)?.as_table_like_mut()?;
-    }
-    let item = t.get_mut(last)?;
+    let (last, table) = key.split_last()?;
+    let item = forge_core::toml_doc::table_mut(doc.as_table_mut(), &table)?.get_mut(last)?;
     let arr = item.as_array()?;
     let only = match arr.iter().collect::<Vec<_>>().as_slice() {
         [one] => one.as_str()?.to_owned(),

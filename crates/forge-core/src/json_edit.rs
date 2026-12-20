@@ -1,8 +1,9 @@
 //! A JSON(C) object document edited in place (10.15, 10.16, 10.19): each edit changes one span of the positional
 //! parse, so comments, key order and the rest of the file stay as written. Apply's settings entries and the JSON
-//! dialect's edits (include, owned keys, removal) go through it. Key paths are segment lists.
+//! dialect's edits (include, owned keys, removal) go through it, each at a key path's [`Segments`].
 
 use crate::jsonc::{self, Node};
+use crate::keypath::Segments;
 use serde_json::Value;
 
 /// A JSON(C) text that apply cannot edit.
@@ -89,13 +90,13 @@ impl JsonDoc {
     }
 
     /// The value at a path.
-    pub fn get(&self, key: &[String]) -> Option<Value> {
+    pub fn get(&self, key: &Segments) -> Option<Value> {
         let tree = self.tree().ok()?;
-        node_at(&tree, key).map(Node::to_value)
+        node_at(&tree, key.segments()).map(Node::to_value)
     }
 
     /// Whether the array at `key` holds `item`.
-    pub fn has_item(&self, key: &[String], item: &Value) -> bool {
+    pub fn has_item(&self, key: &Segments, item: &Value) -> bool {
         matches!(self.get(key), Some(Value::Array(a)) if a.contains(item))
     }
 
@@ -153,7 +154,7 @@ impl JsonDoc {
             return Ok(());
         }
         if !matches!(at, Node::Object { .. }) {
-            return Err(JsonEditError::Shape(format!("{} is not an object", segs[..depth].join("."))));
+            return Err(JsonEditError::Shape(format!("{} is not an object", Segments::new(&segs[..depth]))));
         }
         let mut v = value;
         for k in segs[depth + 1..].iter().rev() {
@@ -167,8 +168,8 @@ impl JsonDoc {
     }
 
     /// Appends `item` to the array at `key` (created when absent), unless it holds it (10.15).
-    pub fn append(&mut self, key: &[String], item: &Value) -> Result<(), JsonEditError> {
-        let segs = key;
+    pub fn append(&mut self, key: &Segments, item: &Value) -> Result<(), JsonEditError> {
+        let segs = key.segments();
         let tree = self.tree()?;
         match node_at(&tree, segs) {
             None => self.put(segs, Value::Array(vec![item.clone()])),
@@ -180,20 +181,20 @@ impl JsonDoc {
                 self.insert_child(&n, |unit, indent| value_text(item, unit, indent));
                 Ok(())
             }
-            Some(_) => Err(JsonEditError::Shape(format!("{} is not an array", key.join(".")))),
+            Some(_) => Err(JsonEditError::Shape(format!("{key} is not an array"))),
         }
     }
 
     /// Sets `value` at `key` when the path is absent (10.15).
-    pub fn set_absent(&mut self, key: &[String], value: &Value) -> Result<(), JsonEditError> {
-        self.put(key, value.clone())
+    pub fn set_absent(&mut self, key: &Segments, value: &Value) -> Result<(), JsonEditError> {
+        self.put(key.segments(), value.clone())
     }
 
     /// Sets `value` at `key`: the value there replaced in place, or the path built when absent.
-    pub fn set(&mut self, key: &[String], value: &Value) -> Result<(), JsonEditError> {
+    pub fn set(&mut self, key: &Segments, value: &Value) -> Result<(), JsonEditError> {
         let tree = self.tree()?;
-        let Some(at) = node_at(&tree, key) else {
-            return self.put(key, value.clone());
+        let Some(at) = node_at(&tree, key.segments()) else {
+            return self.put(key.segments(), value.clone());
         };
         if at.to_value() != *value {
             let indent = line_indent(&self.text, at.start()).to_owned();
@@ -259,7 +260,8 @@ impl JsonDoc {
     }
 
     /// Removes `item` from the array at `key`, and the containers it leaves empty; whether it was there.
-    pub fn remove_item(&mut self, key: &[String], item: &Value) -> Result<bool, JsonEditError> {
+    pub fn remove_item(&mut self, key: &Segments, item: &Value) -> Result<bool, JsonEditError> {
+        let key = key.segments();
         let tree = self.tree()?;
         let index = match node_at(&tree, key) {
             Some(Node::Array { items, .. }) => items.iter().position(|i| i.to_value() == *item),
@@ -272,9 +274,8 @@ impl JsonDoc {
     }
 
     /// Removes the member at `key` when it holds `value`, and the containers it leaves empty; whether it was there.
-    pub fn remove_value(&mut self, key: &[String], value: &Value) -> Result<bool, JsonEditError> {
-        let segs = key;
-        let Some((last, parent)) = segs.split_last() else {
+    pub fn remove_value(&mut self, key: &Segments, value: &Value) -> Result<bool, JsonEditError> {
+        let Some((last, parent)) = key.segments().split_last() else {
             return Ok(false);
         };
         let tree = self.tree()?;
@@ -291,9 +292,9 @@ impl JsonDoc {
     }
 
     /// Makes a one-string list at `key` that string, in place; whether it did.
-    pub fn collapse(&mut self, key: &[String]) -> bool {
+    pub fn collapse(&mut self, key: &Segments) -> bool {
         let Ok(tree) = self.tree() else { return false };
-        let Some(Node::Array { start, end, items }) = node_at(&tree, key) else {
+        let Some(Node::Array { start, end, items }) = node_at(&tree, key.segments()) else {
             return false;
         };
         let [Node::Scalar { value: Value::String(s), .. }] = items.as_slice() else {

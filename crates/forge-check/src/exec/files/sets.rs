@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::glob::{Dialect, Glob};
+use forge_core::keypath::KeyPath;
 use forge_packs::model::data::EngineData;
 use forge_packs::model::files::{BlockEnd, Compare, Content, Matching, Selection};
 use forge_packs::model::values::DataFormat;
@@ -251,13 +252,13 @@ pub(super) fn fact_data(tree: &Tree<'_>, text: &str) -> String {
 }
 
 /// The value at a key path of a file, as text: the file's format by its extension (`.json` read with comments).
-pub(super) fn key_value(text: Option<&str>, path: &str, key: &str) -> Option<String> {
+pub(super) fn key_value(text: Option<&str>, path: &str, key: &KeyPath) -> Option<String> {
     let format = match DataFormat::from_extension(name_of(path))? {
         DataFormat::Json => DataFormat::Jsonc,
         f => f,
     };
     let doc = format.parse(text?).ok()?;
-    match forge_core::keypath::KeyPath::parse(key).ok()?.value(&doc)? {
+    match key.value(&doc)? {
         Value::Null => None,
         v => Some(forge_core::keypath::text(&v)),
     }

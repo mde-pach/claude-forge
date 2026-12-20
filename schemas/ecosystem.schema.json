@@ -1264,7 +1264,7 @@
         },
         "key": {
           "type": "string",
-          "description": "The dotted key of the list."
+          "description": "The key path of the list."
         },
         "exclude": {
           "type": "boolean",

@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 
+use forge_core::keypath::Segments;
 use forge_sdk::action::ConfigPlace;
 
 use super::{Forms, Layout, Setting, Want};
@@ -15,9 +16,9 @@ pub(super) enum SettingsFile {
     /// An INI file's section.
     Ini { file: String, section: String },
     /// A TOML file's table holding them, natively (lists as lists) or in its `legacy` sub-table.
-    Toml { file: String, table: String, form: TomlForm },
+    Toml { file: String, table: Segments, form: TomlForm },
     /// A TOML file without the tool's table yet.
-    NewToml { file: String, table: String },
+    NewToml { file: String, table: Segments },
 }
 
 /// How a TOML table holds the settings.
@@ -165,7 +166,7 @@ fn settings(opts: &serde_json::Map<String, serde_json::Value>, file: SettingsFil
 
 /// The table with `options` added to its options setting `key`: to its string, or to its array (formatted as its
 /// last item); else as a new setting (native: a list; legacy: one string). `None` when it is neither.
-fn toml_options(t: &mut toml_edit::Table, form: TomlForm, key: &str, options: &[String]) -> Option<()> {
+fn toml_options(t: &mut dyn toml_edit::TableLike, form: TomlForm, key: &str, options: &[String]) -> Option<()> {
     use toml_edit::{Value, value};
     let Some(item) = t.get_mut(key) else {
         let new = match form {
@@ -265,14 +266,14 @@ fn ini_with(text: &str, section: &str, layout: &Layout, want: &Want) -> Option<S
 
 /// The settings added in TOML: in the table itself (native: options a list, a number a string), else in its
 /// `legacy` sub-table (INI-style: options one string).
-fn toml_with(text: &str, table: &str, form: TomlForm, layout: &Layout, want: &Want) -> Option<String> {
-    use toml_edit::{DocumentMut, Item, Table, value};
+fn toml_with(text: &str, table: &Segments, form: TomlForm, layout: &Layout, want: &Want) -> Option<String> {
+    use toml_edit::{DocumentMut, value};
     let mut doc: DocumentMut = text.parse().ok()?;
-    let mut t: &mut Table = forge_core::toml_doc::table_mut(doc.as_table_mut(), table.split('.'))?;
-    if form == TomlForm::Legacy {
-        let legacy = layout.legacy.as_deref()?;
-        t = t.entry(legacy).or_insert_with(|| Item::Table(Table::new())).as_table_mut()?;
-    }
+    let table = match form {
+        TomlForm::Legacy => table.child(layout.legacy.as_deref()?),
+        TomlForm::Native => table.clone(),
+    };
+    let t = forge_core::toml_doc::table_mut(doc.as_table_mut(), &table)?;
     if !want.options.is_empty() {
         toml_options(t, form, &layout.options, &want.options)?;
     }

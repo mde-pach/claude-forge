@@ -15,7 +15,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName, ToolId};
-use crate::model::values::{DataFormat, Globs, KeyPath, Pattern, Places, UnitIs};
+use crate::model::values::{DataFormat, Globs, Pattern, Places, UnitIs};
+use forge_core::keypath::KeyPath;
 
 /// When a condition or a fact is judged (spec 03).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -202,7 +203,7 @@ pub struct KeyAtom {
     pub file: String,
     /// How it parses, from its extension.
     pub format: DataFormat,
-    /// The dotted key; empty: the file parses.
+    /// The key path; empty: the file parses.
     pub at: KeyPath,
     /// The tests of its value.
     pub tests: Vec<KeyTest>,

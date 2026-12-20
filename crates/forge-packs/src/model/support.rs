@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::keypath::Segments;
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -537,16 +538,14 @@ impl Tool {
     /// The key paths, relative to the tool's table, where codes are switched on or given options (the pointers and
     /// `options` of `audit.effective.at`, both sides of `config.replaces`), each cut before its first placeholder or
     /// `-`: `settings` never writes under one (04.46).
-    pub fn code_keys(&self) -> Vec<Vec<String>> {
-        fn cut(segments: impl Iterator<Item = String>) -> Vec<String> {
-            segments.take_while(|s| s != "-" && !s.contains('{')).collect()
+    pub fn code_keys(&self) -> Vec<Segments> {
+        fn cut(k: &Segments) -> Segments {
+            Segments::new(k.segments().iter().take_while(|s| *s != "-" && !s.contains('{')))
         }
-        let pointer = |p: &str| cut(p.split('/').skip(1).map(|s| s.replace("~1", "/").replace("~0", "~")));
-        let dotted = |k: &str| cut(k.split('.').map(str::to_owned));
-        let mut out: Vec<Vec<String>> =
-            self.code_at().iter().flat_map(|c| c.pointers.iter().chain(&c.options)).map(|p| pointer(p)).collect();
+        let mut out: Vec<Segments> =
+            self.code_at().iter().flat_map(|c| c.pointers.iter().chain(&c.options)).map(cut).collect();
         if let Some(c) = &self.config {
-            out.extend(c.replaces.iter().flat_map(|(k, v)| [dotted(k), dotted(v)]));
+            out.extend(c.replaces.iter().flat_map(|(k, v)| [cut(k), cut(v)]));
         }
         out.retain(|k| !k.is_empty());
         out.sort();

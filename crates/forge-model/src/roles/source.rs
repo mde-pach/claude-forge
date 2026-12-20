@@ -1,6 +1,7 @@
 //! A config part's sources and values (spec 03 Formats, `roles/<name>.yaml`: Source, Value): the file a part reads,
 //! and the items each of its values takes from it.
 
+use forge_core::keypath::KeyPath;
 use forge_packs::model::role_config::{Invalid, PathBase, RoleValue, Source, Step};
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
@@ -40,13 +41,13 @@ pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
 }
 
 /// The value at a source's key: the whole document without one, the tables found merged in order with several.
-fn at_keys(parsed: Value, keys: &[String]) -> Option<Value> {
+fn at_keys(parsed: Value, keys: &[KeyPath]) -> Option<Value> {
     match keys {
         [] => Some(parsed),
-        [k] => doc::navigate(&parsed, k),
+        [k] => k.value(&parsed),
         keys => {
             let tables: Vec<serde_json::Map<String, Value>> =
-                keys.iter().filter_map(|k| doc::navigate(&parsed, k)).filter_map(|v| v.as_object().cloned()).collect();
+                keys.iter().filter_map(|k| k.value(&parsed)).filter_map(|v| v.as_object().cloned()).collect();
             (!tables.is_empty()).then(|| Value::Object(tables.into_iter().flatten().collect()))
         }
     }
@@ -76,7 +77,7 @@ pub(super) fn read_value(
     let Some(doc) = own.as_ref().map_or(Some(doc), Option::as_ref) else {
         return Ok(Vec::new());
     };
-    let Some(raw) = spec.key.as_ref().map_or_else(|| Some(doc.value.clone()), |k| doc::navigate(&doc.value, k)) else {
+    let Some(raw) = spec.key.as_ref().map_or_else(|| Some(doc.value.clone()), |k| k.value(&doc.value)) else {
         return Ok(Vec::new());
     };
     let mut kept = Vec::new();

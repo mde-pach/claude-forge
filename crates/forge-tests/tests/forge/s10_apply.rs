@@ -58,12 +58,15 @@ pub(crate) fn settings(p: &Project) -> forge_tests::Value {
     json_at(p, ".claude/settings.json")
 }
 
-/// A record entry's key path (`path = ["a", "b.c"]`, as the record writes it: a list of segments, 10 Formats) with
-/// its segments joined by `.`, as drift lines name it (10.73).
+/// A record entry's key path (`path = ["a", "b.c"]`, as the record writes it: a list of segments, 10 Formats) as
+/// drift lines name it: its segments joined by `.`, a segment holding a dot quoted (10.73).
 pub(crate) fn key_path(entry: &forge_tests::record::RecordEntry) -> Option<String> {
     let raw = entry.get("path")?;
     let inner = raw.trim().strip_prefix('[')?.strip_suffix(']')?;
-    Some(inner.split(',').map(|s| s.trim().trim_matches('"')).filter(|s| !s.is_empty()).collect::<Vec<_>>().join("."))
+    let shown = |s: &str| if s.contains('.') { format!("\"{s}\"") } else { s.to_owned() };
+    let segs: Vec<String> =
+        inner.split(',').map(|s| s.trim().trim_matches('"')).filter(|s| !s.is_empty()).map(shown).collect();
+    Some(segs.join("."))
 }
 
 /// The project-pack sandbox policy of the tests.

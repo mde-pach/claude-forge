@@ -6,15 +6,6 @@ use forge_core::keypath::text;
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
-/// The table holding the settings: a dotted path (an INI section as it is); `None` when absent.
-pub(crate) fn table<'v>(doc: &'v Value, format: DataFormat, table: Option<&str>) -> Option<&'v Value> {
-    let Some(t) = table else { return Some(doc) };
-    if format == DataFormat::Ini {
-        return doc.get(t);
-    }
-    t.split('.').try_fold(doc, |v, k| v.get(k))
-}
-
 /// A value as the agent reads it: `unset` when absent, `{…}` for a map.
 pub(crate) fn show(v: Option<&Value>) -> String {
     match v {

@@ -64,7 +64,7 @@ pub(crate) fn switched(
 
 /// `unchanged`: a value differing from the base's.
 pub(crate) fn unchanged(a: &Assertion<'_>, (b, n): (&Value, &Value), (bl, nl): (&Loaded, &Loaded)) -> Vec<Hit> {
-    let wild = a.paths.iter().any(KeyPath::ends_wild);
+    let wild = a.keys.iter().any(KeyPath::ends_wild);
     let mut out = Vec::new();
     for (bm, nm) in pairs(a, b, n) {
         // over a wildcard, what was removed is not a change of a value

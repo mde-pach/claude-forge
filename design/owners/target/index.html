@@ -58,7 +58,7 @@ ol.flow{padding-left:22px;margin:6px 0}ol.flow li{margin-bottom:6px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 
 <header class="band"><div class="w">
-<p class="small">The rework plan · 2026-12-20 · follows the <a href="https://claude.ai/artifact/AFBZQV7FhBbkJkEiLK93ek">stack overview</a> · design questions decided (see the end); work not started · what each step deletes: the <a href="https://claude.ai/artifact/MH1ou7oBp2S7YsHj2hXdZ6">relics register</a></p>
+<p class="small">The rework plan · 2026-12-20 · follows the <a href="https://claude.ai/artifact/AFBZQV7FhBbkJkEiLK93ek">stack overview</a> · design questions decided (see the end); work started 2026-12-20 on forge/owners ·what each step deletes: the <a href="https://claude.ai/artifact/MH1ou7oBp2S7YsHj2hXdZ6">relics register</a></p>
 <h1>Assemble the pipeline once, and make a second assembly fail to compile</h1>
 <p class="lede">Earlier reworks gave each decision one function. They never gave the <i>assembled</i> pipeline an owner, so every command, hook event and pack tool kept wiring its own copy, with its own defaults. The target adds four owners: <b>Project</b>, <b>Turn</b>, <b>Runtime</b> and <b>Pack host</b>, and makes use cases take them as inputs. "Only the owner may build this" is then held by Rust's types, the crate graph (checked by cargo-deny) and clippy, not by a line in ARCHITECTURE.md.</p>
 <div class="dia"><svg viewBox="0 0 1200 560" role="img" aria-label="Before: forge-app's commands, hook, pack tools and internal command each build the catalog, facts, plan, tools and servers themselves. After: one Project value builds them once and every entry point takes it.">
@@ -162,6 +162,16 @@ ol.flow{padding-left:22px;margin:6px 0}ol.flow li{margin-bottom:6px}
 <h2>Order of work</h2>
 <p>Each step removes a seam and lands green on its own, together with the type, cargo-deny or clippy rule that closes it. The rule lands with the step, not before, so there are no counts to track. The ledger's 1,587 concepts are swept at the end, crate by crate. By then many of them will have gone with the copies that held them.</p>
 <div class="steps" id="sts"></div>
+<h3 style="margin-top:26px">How every step is done</h3>
+<p class="small">Branch <code>forge/owners</code>, local commits. Forge has no users: only the features in the spec must keep working, nothing else.</p>
+<ol>
+<li><b>The spec is the contract, not today's behaviour.</b> Code doing something the spec does not say goes, unless it reveals a real feature the spec lacks; those become spec questions.</li>
+<li><b>Rewrite from the spec, never migrate.</b> The owner is written against the spec, and the copies are deleted. No adapters, no two paths, no "keep the old one for X".</li>
+<li><b>Every branch kept in touched code has a reason:</b> a spec behaviour or a fact about a third-party tool. Where copies disagree, the spec's answer wins; never both.</li>
+<li><b>Tests that pin odd behaviour are rewritten to the spec,</b> not kept green.</li>
+<li><b>The spec is cleaned too.</b> Text that only describes a workaround is cut, before the code.</li>
+<li><b>Each step closes with its deletion list</b> (its <a href="https://claude.ai/artifact/MH1ou7oBp2S7YsHj2hXdZ6">register</a> items gone, any kept item with its spec reason). A fresh reviewer reads only the spec and the diff, asking what has no reason in the spec. Then come the step's new and changed tests, and a local commit. The full suite runs once, at the end.</li>
+</ol>
 <h3 style="margin-top:26px">Decided 2026-12-20</h3>
 <p class="small">These questions had clear answers from the code, the spec or earlier decisions. They are recorded here as decisions.</p>
 <div class="q"><b>1. Project is a new crate,</b> <code>forge-project</code>, at layer 5 below forge-app. The protection depends on it: only a separate crate lets Cargo and cargo-deny keep the builders out of forge-app.</div>
@@ -231,6 +241,7 @@ document.getElementById('gts').innerHTML=GT.map(g=>`<div class="gate"><div><h3>$
 
 const ST=[
 ['G','cargo-deny in CI','deny.toml with today\'s crate graph as the allowed graph, so no new edge can appear; nothing moves yet',5],
+['F','Foundation primitives','one typed state file with its lock, one FilePattern, one KeyPath, one Version, one Note, in forge-core or the loader; their copies go (relics register systems 8, 9, 13, 14, 16, 18)',45],
 ['P','Project','forge-project with Inputs, Catalog, Facts, Plan; commands, pack tools and internal move onto it; planning.rs and Loaded go; forge-app drops its forge-packs and forge-model dependencies',100],
 ['R','Runtime','one ToolTable and one Starter in Project; NetPolicy, RunTypes, the hook start copy and serve types\' reload go; check → services → tools',80],
 ['S','Session over Project','the snapshot replaces SessionPlan; Live reads one Project; the store owns locking',60],

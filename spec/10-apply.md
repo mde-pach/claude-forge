@@ -194,7 +194,7 @@ chapter 06.
   keys in the file are never drift.
 - **10.51** A machine artifact never appears as drift on another clone or machine.
 - **10.73** Each drift is one line, in these words (`<path>` repository- or level-relative as recorded, `<key>` the
-  entry's key path, its segments joined by `.`, values as JSON):
+  entry's key path, its segments joined by `.`, a segment quoted as chapter 04 Formats says, values as JSON):
 
   | Kind | Line |
   |---|---|

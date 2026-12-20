@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use forge_core::keypath::Segments;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -36,35 +37,12 @@ impl fmt::Display for TriggerId {
     }
 }
 
-/// A dot path into a hook's input (`tool_input.status`).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-#[serde(try_from = "String")]
-pub struct DotPath(Vec<String>);
-
-impl TryFrom<String> for DotPath {
-    type Error = String;
-
-    fn try_from(s: String) -> Result<DotPath, String> {
-        let parts: Vec<String> = s.split('.').map(str::to_owned).collect();
-        if parts.iter().any(String::is_empty) {
-            return Err(format!("`{s}` is not a dot path"));
-        }
-        Ok(DotPath(parts))
-    }
-}
-
-impl DotPath {
-    fn get<'v>(&self, v: &'v Value) -> Option<&'v Value> {
-        self.0.iter().try_fold(v, |v, k| v.get(k))
-    }
-
-    /// The text at the path: a non-blank string, or a number.
-    fn text(&self, v: &Value) -> Option<String> {
-        match self.get(v)? {
-            Value::String(s) if !s.trim().is_empty() => Some(s.clone()),
-            Value::Number(n) => Some(n.to_string()),
-            _ => None,
-        }
+/// The text at a key path of a hook's input (`tool_input.status`): a non-blank string, or a number.
+fn text_at(p: &Segments, v: &Value) -> Option<String> {
+    match p.get(v)? {
+        Value::String(s) if !s.trim().is_empty() => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
     }
 }
 
@@ -73,17 +51,17 @@ impl DotPath {
 #[serde(untagged)]
 enum Part {
     /// The text at a path of the input.
-    Path(DotPath),
+    Path(Segments),
     /// The text a keeping trigger kept under the value at `key`.
-    Kept { kept: TriggerId, key: DotPath },
+    Kept { kept: TriggerId, key: Segments },
 }
 
 /// What a keeping trigger keeps: the text at `text` under the value at `key`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Keep {
-    key: DotPath,
-    text: Vec<DotPath>,
+    key: Segments,
+    text: Vec<Segments>,
 }
 
 /// One capability trigger: it requests (with the first alternative that gives text) or keeps, never both.
@@ -97,12 +75,12 @@ pub struct Trigger {
     /// The tools whose calls it reads (the hook entry's matcher); empty for events without a tool.
     #[serde(default)]
     pub tools: Vec<String>,
-    each: Option<DotPath>,
+    each: Option<Segments>,
     #[serde(default, rename = "match")]
-    matches: BTreeMap<DotPath, String>,
+    matches: BTreeMap<Segments, String>,
     request: Option<Vec<Vec<Part>>>,
     keep: Option<Keep>,
-    once: Option<DotPath>,
+    once: Option<Segments>,
 }
 
 /// One hook entry the triggers need (spec 09's `trigger` entries): an event and the tools of its matcher.
@@ -233,7 +211,7 @@ impl Trigger {
 
     /// Its `match` on one item (or the input).
     fn holds_on(&self, item: &Value) -> bool {
-        let is = |p: &DotPath, want: &str| p.get(item).and_then(Value::as_str) == Some(want);
+        let is = |p: &Segments, want: &str| p.get(item).and_then(Value::as_str) == Some(want);
         self.matches.iter().all(|(p, v)| is(p, v))
     }
 
@@ -242,12 +220,12 @@ impl Trigger {
         if !self.holds_on(item) {
             return None;
         }
-        let once = self.once.as_ref().and_then(|p| p.text(item));
+        let once = self.once.as_ref().and_then(|p| text_at(p, item));
         if once.as_ref().is_some_and(|v| memory.once.get(&self.id).is_some_and(|s| s.contains(v))) {
             return None;
         }
         if let Some(Keep { key, text }) = &self.keep {
-            if let (Some(k), Some(v)) = (key.text(item), join(text.iter().filter_map(|p| p.text(item)))) {
+            if let (Some(k), Some(v)) = (text_at(key, item), join(text.iter().filter_map(|p| text_at(p, item)))) {
                 memory.kept.entry(self.id.clone()).or_default().insert(k, v);
             }
             return None;
@@ -262,8 +240,8 @@ impl Trigger {
     /// The text of its first request alternative that gives one.
     fn request_text(&self, item: &Value, memory: &TriggerMemory) -> Option<String> {
         let part = |part: &Part| match part {
-            Part::Path(p) => p.text(item),
-            Part::Kept { kept, key } => memory.kept.get(kept)?.get(&key.text(item)?).cloned(),
+            Part::Path(p) => text_at(p, item),
+            Part::Kept { kept, key } => memory.kept.get(kept)?.get(&text_at(key, item)?).cloned(),
         };
         self.request.iter().flatten().find_map(|alt| join(alt.iter().filter_map(part)))
     }

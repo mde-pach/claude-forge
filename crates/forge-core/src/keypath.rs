@@ -3,8 +3,16 @@
 //! first of these paths that is there; `.` (or the empty path) the whole value. A name met on a list reads each
 //! item's, `*` on a list each item. Conditions, roles, workspaces, dependency sources, `keys` enforcements and tool
 //! readers all walk documents with it.
+//!
+//! [`Segments`] is its literal counterpart (spec 10 Formats): a key path that names one key, as the list of its
+//! segments, never a dotted string. It is what Forge writes at (tables, settings entries, setup steps) and the
+//! JSON pointer of a key (RFC 6901) is its other written form.
+
+use std::fmt;
+use std::hash::{Hash, Hasher};
 
 use fancy_regex::Regex;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 /// A value as text: a string as it is, a whole number without a fraction, a list or map as JSON.
@@ -51,10 +59,20 @@ impl Seg {
     }
 }
 
-/// A parsed key path: its alternatives, each a list of segments.
+/// One alternative of a key path: its text and its segments, each with its text.
+#[derive(Debug, Clone)]
+struct Alt {
+    text: String,
+    segs: Vec<Seg>,
+    parts: Vec<String>,
+}
+
+/// A parsed key path: its alternatives, each a list of segments, and the text it was written as. Two paths are
+/// equal when written the same.
 #[derive(Debug, Clone)]
 pub struct KeyPath {
-    alts: Vec<Vec<Seg>>,
+    text: String,
+    alts: Vec<Alt>,
 }
 
 /// One value a path reaches: what its wildcards matched, the keys it went through, the value.
@@ -68,25 +86,81 @@ pub struct Match {
     pub value: Value,
 }
 
+impl Match {
+    /// The keys it went through, written as a key path.
+    pub fn path(&self) -> String {
+        Segments::new(&self.keys).to_string()
+    }
+}
+
 impl KeyPath {
     /// Parses a key path.
     pub fn parse(s: &str) -> Result<KeyPath, String> {
-        let s = s.trim();
-        let alt = |alt: &str| match alt.trim() {
-            "" | "." => Ok(Vec::new()),
-            alt => split_top(alt, '.').into_iter().map(|part| seg(part).map_err(|e| format!("key {s}: {e}"))).collect(),
+        let text = s.trim();
+        let alt = |alt: &str| -> Result<Alt, String> {
+            let parts: Vec<String> = match alt.trim() {
+                "" | "." => Vec::new(),
+                a => split_top(a, '.').into_iter().map(|p| p.trim().to_owned()).collect(),
+            };
+            let segs =
+                parts.iter().map(|part| seg(part).map_err(|e| format!("key {text}: {e}"))).collect::<Result<_, _>>()?;
+            Ok(Alt { text: alt.trim().to_owned(), segs, parts })
         };
-        Ok(KeyPath { alts: split_top(s, '|').into_iter().map(alt).collect::<Result<_, _>>()? })
+        Ok(KeyPath {
+            text: text.to_owned(),
+            alts: split_top(text, '|').into_iter().map(alt).collect::<Result<_, _>>()?,
+        })
+    }
+
+    /// Its first alternative, a path of its own (`a.b` of `a.b|c`): as findings name an unset key.
+    pub fn first(&self) -> KeyPath {
+        let alts: Vec<Alt> = self.alts.iter().take(1).cloned().collect();
+        KeyPath { text: alts.first().map(|a| a.text.clone()).unwrap_or_default(), alts }
+    }
+
+    /// How many segments a path of one alternative has; `None` with several.
+    pub fn depth(&self) -> Option<usize> {
+        match self.alts.as_slice() {
+            [alt] => Some(alt.segs.len()),
+            _ => None,
+        }
+    }
+
+    /// A path of one alternative cut after its `n`th segment: the leading path and the rest (`a.b.c` at 1 is `a`
+    /// and `b.c`); `None` with several alternatives or fewer segments.
+    pub fn split_at(&self, n: usize) -> Option<(KeyPath, KeyPath)> {
+        let [alt] = self.alts.as_slice() else { return None };
+        if n > alt.segs.len() {
+            return None;
+        }
+        let part = |segs: &[Seg], parts: &[String]| {
+            let text = parts.join(".");
+            KeyPath { text: text.clone(), alts: vec![Alt { text, segs: segs.to_vec(), parts: parts.to_vec() }] }
+        };
+        Some((part(&alt.segs[..n], &alt.parts[..n]), part(&alt.segs[n..], &alt.parts[n..])))
+    }
+
+    /// The one key it names, when it names one: a single alternative of plain names.
+    pub fn literal(&self) -> Option<Segments> {
+        let [alt] = self.alts.as_slice() else { return None };
+        alt.segs
+            .iter()
+            .map(|s| match (&s.sel, &s.filter) {
+                (Sel::Name(n), None) => Some(n.clone()),
+                _ => None,
+            })
+            .collect::<Option<Vec<String>>>()
+            .map(Segments)
     }
 
     /// Whether its last segment is a wildcard (its matches are entries of their own).
     pub fn ends_wild(&self) -> bool {
-        self.alts.iter().any(|a| a.last().is_some_and(Seg::wild))
+        self.alts.iter().any(|a| a.segs.last().is_some_and(Seg::wild))
     }
 
     /// Whether a segment is a wildcard (`*`, a regex, `[k=*]`): it may reach several values.
     pub fn is_wild(&self) -> bool {
-        self.alts.iter().flatten().any(Seg::wild)
+        self.alts.iter().flat_map(|a| &a.segs).any(Seg::wild)
     }
 
     /// The value it reaches in `doc`, as one: a wildcard path gives the list of what it reached, any other the
@@ -99,13 +173,168 @@ impl KeyPath {
     /// The values it reaches in `doc`: those of its first alternative that reaches any.
     pub fn matches(&self, doc: &Value) -> Vec<Match> {
         for alt in &self.alts {
-            let m = walk(doc, alt);
+            let m = walk(doc, &alt.segs);
             if !m.is_empty() {
                 return m;
             }
         }
         Vec::new()
     }
+}
+
+impl Default for KeyPath {
+    /// `.`: the whole value.
+    fn default() -> KeyPath {
+        KeyPath { text: String::new(), alts: vec![Alt { text: String::new(), segs: Vec::new(), parts: Vec::new() }] }
+    }
+}
+
+impl fmt::Display for KeyPath {
+    /// As written.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+impl PartialEq for KeyPath {
+    fn eq(&self, other: &KeyPath) -> bool {
+        self.text == other.text
+    }
+}
+
+impl Eq for KeyPath {}
+
+impl Hash for KeyPath {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        self.text.hash(h);
+    }
+}
+
+/// Pack data writes a key path as text; one that does not parse is refused where it is read (a load issue).
+impl<'de> Deserialize<'de> for KeyPath {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<KeyPath, D::Error> {
+        KeyPath::parse(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+    }
+}
+
+/// A key path that names one key, as its segments (spec 10 Formats: a segment may hold dots). Written as a key path
+/// (`tool."ruff.lint"`) or as a JSON pointer (`/tool/ruff.lint`); the empty path is the whole document.
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Segments(Vec<String>);
+
+impl Segments {
+    /// From its segments.
+    pub fn new(segments: impl IntoIterator<Item = impl Into<String>>) -> Segments {
+        Segments(segments.into_iter().map(Into::into).collect())
+    }
+
+    /// Parses a key path that names one key (`tool."ruff.lint"` is `[tool, ruff.lint]`): a wildcard, a regex, a
+    /// set, a filter, an alternative or an empty segment is refused.
+    pub fn parse(s: &str) -> Result<Segments, String> {
+        KeyPath::parse(s)?.literal().ok_or_else(|| format!("key {}: it names more than one key", s.trim()))
+    }
+
+    /// Reads a JSON pointer (RFC 6901): `""` the whole document, else `/`-led segments, `~1` read as `/` and `~0`
+    /// as `~`.
+    pub fn from_pointer(pointer: &str) -> Result<Segments, String> {
+        if pointer.is_empty() {
+            return Ok(Segments::default());
+        }
+        let rest =
+            pointer.strip_prefix('/').ok_or_else(|| format!("the JSON pointer {pointer:?} does not start with /"))?;
+        rest.split('/')
+            .map(|s| unescape(s).ok_or_else(|| format!("the JSON pointer {pointer:?} has a ~ that is not ~0 or ~1")))
+            .collect::<Result<_, _>>()
+            .map(Segments)
+    }
+
+    /// As a JSON pointer (RFC 6901).
+    pub fn pointer(&self) -> String {
+        self.0.iter().map(|s| format!("/{}", escape(s))).collect()
+    }
+
+    /// The segments.
+    pub fn segments(&self) -> &[String] {
+        &self.0
+    }
+
+    /// Whether it is the whole document.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// This path with one more segment.
+    pub fn child(&self, segment: &str) -> Segments {
+        let mut v = self.0.clone();
+        v.push(segment.to_owned());
+        Segments(v)
+    }
+
+    /// `other` under this path.
+    pub fn join(&self, other: &Segments) -> Segments {
+        Segments(self.0.iter().chain(&other.0).cloned().collect())
+    }
+
+    /// Its last segment and the path of the table holding it; `None` for the whole document.
+    pub fn split_last(&self) -> Option<(&str, Segments)> {
+        let (last, table) = self.0.split_last()?;
+        Some((last, Segments(table.to_vec())))
+    }
+
+    /// The value at it in `doc`, through maps.
+    pub fn get<'v>(&self, doc: &'v Value) -> Option<&'v Value> {
+        self.0.iter().try_fold(doc, |at, k| at.as_object()?.get(k))
+    }
+}
+
+impl fmt::Display for Segments {
+    /// As a key path, read back by [`Segments::parse`]: joined by `.`, a segment that would not read back as
+    /// itself (one holding a dot) quoted.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (i, s) in self.0.iter().enumerate() {
+            if i > 0 {
+                f.write_str(".")?;
+            }
+            let plain = KeyPath::parse(s).ok().and_then(|p| p.literal()).is_some_and(|p| p.0 == [s.as_str()]);
+            if plain { f.write_str(s)? } else { write!(f, "\"{s}\"")? }
+        }
+        Ok(())
+    }
+}
+
+/// Written as a key path's text.
+impl<'de> Deserialize<'de> for Segments {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Segments, D::Error> {
+        Segments::parse(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+    }
+}
+
+impl Serialize for Segments {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+
+/// One segment of a JSON pointer, escaped (RFC 6901): `~` as `~0`, `/` as `~1`.
+pub fn escape(segment: &str) -> String {
+    segment.replace('~', "~0").replace('/', "~1")
+}
+
+/// One segment of a JSON pointer, unescaped (RFC 6901); `None` for a `~` followed by neither `0` nor `1`.
+fn unescape(segment: &str) -> Option<String> {
+    let mut out = String::with_capacity(segment.len());
+    let mut chars = segment.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '~' => match chars.next()? {
+                '0' => out.push('~'),
+                '1' => out.push('/'),
+                _ => return None,
+            },
+            c => out.push(c),
+        }
+    }
+    Some(out)
 }
 
 /// `s` split on `sep` outside quotes, braces, brackets and regexes.

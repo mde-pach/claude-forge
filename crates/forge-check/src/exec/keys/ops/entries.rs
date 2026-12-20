@@ -9,7 +9,7 @@ use serde_json::Value;
 use forge_core::keypath::{KeyPath, Match, text};
 
 use super::super::doc::show;
-use super::{Assertion, Hit, Loaded, all_matches, paths, read};
+use super::{Assertion, Hit, Loaded, all_matches, read};
 
 /// An entry: what it is compared as, what the agent reads, its value.
 pub(super) struct Entry {
@@ -131,7 +131,7 @@ fn by_match(a: &Assertion<'_>, p: &KeyPath) -> bool {
 fn counted<'n>(a: &Assertion<'_>, from: &Value, new: Option<&'n NewEntries>) -> impl Fn(&str) -> bool + 'n {
     let selected: Option<Vec<String>> = new.and_then(|n| n.by.by.as_ref().map(|by| (n, by))).map(|(n, by)| {
         let set: Vec<String> =
-            all_matches(&paths(by), from).iter().flat_map(|(_, m)| entries(a, Some(&m.value))).map(|e| e.key).collect();
+            all_matches(by, from).iter().flat_map(|(_, m)| entries(a, Some(&m.value))).map(|e| e.key).collect();
         if set.is_empty() { n.by_default.clone() } else { set }
     });
     let all = new.and_then(|n| n.by.all.as_deref());
@@ -161,11 +161,11 @@ pub(crate) fn entries_hits(
     // with `values_matching`, an entry is new when its value newly matches: one the base held with a value that did
     // not match is new too
     let matches = |m: &Match| values_matching.is_none_or(|vm| vm.is_match(&text(read(a, &m.value))));
-    let bm = all_matches(&a.paths, from);
+    let bm = all_matches(a.keys, from);
     let mut out = Vec::new();
-    for (i, m) in all_matches(&a.paths, to) {
+    for (i, m) in all_matches(a.keys, to) {
         let had = bm.iter().find(|(j, x)| *j == i && x.caps == m.caps).map(|(_, x)| x);
-        if by_match(a, &a.paths[i]) {
+        if by_match(a, &a.keys[i]) {
             let counted = counts(&text(read(a, &m.value))) || counts(m.caps.last().map_or("", |c| c));
             if !had.is_some_and(matches) && counted && matches(&m) {
                 out.push(match_hit(a, &m, l, new.is_some()));
@@ -182,11 +182,11 @@ pub(crate) fn entries_hits(
 /// `coverage-by-prefix`: each base entry no entry of `by` (or of the key itself) covers now.
 pub(crate) fn coverage(a: &Assertion<'_>, by: &By, b: &Value, n: &Value, l: &Loaded) -> Vec<Hit> {
     let keys = by.by.as_deref().unwrap_or(a.keys);
-    let now: Vec<Entry> = all_matches(&paths(keys), n).iter().flat_map(|(_, m)| entries(a, Some(&m.value))).collect();
+    let now: Vec<Entry> = all_matches(keys, n).iter().flat_map(|(_, m)| entries(a, Some(&m.value))).collect();
     let covered =
         |e: &str| now.iter().any(|s| by.all.as_deref() == Some(s.key.as_str()) || e.starts_with(s.key.as_str()));
     let mut out = Vec::new();
-    for (_, m) in all_matches(&a.paths, b) {
+    for (_, m) in all_matches(a.keys, b) {
         for e in entries(a, Some(&m.value)) {
             if !covered(&e.key) {
                 out.push(Hit::of(&m, l).entry(&e.shown, &e.value));

@@ -10,7 +10,6 @@ use serde_json::Value;
 
 use super::PatternSource;
 use super::source::{Doc, read_source, read_value};
-use crate::doc;
 use crate::files::{RepoFiles, dirname};
 
 /// Patterns as written, with where they come from.
@@ -99,7 +98,7 @@ fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Patte
     let manifests: Vec<&String> =
         files.paths().iter().filter(|f| (**f == n.file || f.ends_with(&suffix)) && !skipped(f)).collect();
     let selects = |f: &&&String| {
-        let value = files.text(f).and_then(|t| n.format.parse(&t).ok()).and_then(|v| doc::navigate(&v, &n.key));
+        let value = files.text(f).and_then(|t| n.format.parse(&t).ok()).and_then(|v| n.key.value(&v));
         value.is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
     };
     let selected: BTreeSet<String> = manifests.iter().filter(selects).map(|f| dirname(f).to_owned()).collect();

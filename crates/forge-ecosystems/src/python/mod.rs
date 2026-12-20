@@ -13,6 +13,7 @@ mod types;
 
 use std::sync::LazyLock;
 
+use forge_core::keypath::Segments;
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{
     Declared, FormInput, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
@@ -206,10 +207,7 @@ const PYPROJECT: &str = "pyproject.toml";
 pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
     let text = input.files.get(PYPROJECT).map_or("[project]\nname = \"forge-test\"\nversion = \"0\"\n", String::as_str);
     let mut doc: toml_edit::DocumentMut = text.parse().map_err(|e: toml_edit::TomlError| Unwritable(e.to_string()))?;
-    let project = doc
-        .entry("project")
-        .or_insert_with(|| toml_edit::Item::Table(toml_edit::Table::new()))
-        .as_table_like_mut()
+    let project = forge_core::toml_doc::table_mut(doc.as_table_mut(), &Segments::new(["project"]))
         .ok_or_else(|| Unwritable(format!("{PYPROJECT}: [project] is not a table")))?;
     let deps = project
         .entry("dependencies")
