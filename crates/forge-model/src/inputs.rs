@@ -92,7 +92,7 @@ impl ConditionInputs {
         paths
             .filter(|path| {
                 let tails = std::iter::once(*path).chain(path.match_indices('/').map(|(i, _)| &path[i + 1..]));
-                tails.into_iter().any(|tail| self.globs.iter().any(|g| g.matches_dir_of(tail)))
+                tails.into_iter().any(|tail| self.globs.iter().any(|g| g.is_match(tail)))
             })
             .map(str::to_owned)
             .collect()

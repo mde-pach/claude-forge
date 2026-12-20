@@ -1,12 +1,15 @@
 //! The one glob dialect (spec 03 Formats, spec 04): `**/` zero or more directories, `*` a run of characters, `?` one
 //! character, `[0-9]` / `[!x]` one character of a class, nested `{a,b}` alternatives; a leading `!` excludes in
-//! [`Globs`]; a glob ending in `/` matches a directory holding the file ([`Glob::matches_dir_of`]). Globs match `/`-separated paths as whole strings.
+//! [`Globs`]; a glob ending in `/` matches a directory holding the file, at every site ([`Glob::is_match`]). Globs
+//! match `/`-separated paths as whole strings.
 //!
 //! `*` and `?` stay within one path segment everywhere (spec 03 Formats; 04.96 for permission paths); only `**`
 //! crosses `/`. One choice is explicit in a [`Dialect`], never implied by the call site: [`Hidden`], whether
 //! wildcards may match into a hidden segment (one starting with `.`). Spec 03: at every site that matches repository
-//! files they may not; a hidden segment is reached only by naming it literally (03.16), and that literal opens the
-//! segment for that glob alone: each glob of a list is judged on its own.
+//! files they may not ([`Dialect::FILES`]); a hidden segment is reached only by naming it literally (03.16), and that
+//! literal opens the segment for that glob alone: each glob of a list is judged on its own. A glob of names (a
+//! language's file names, 03.39) and a glob of this machine's paths ([`expand`]: launch candidates, environment
+//! folders, `kept_by`) match hidden names too ([`Dialect::NAMES`]).
 //!
 //! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
 //!
@@ -15,6 +18,7 @@
 //! guarded regex.
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
 /// Whether wildcards match into hidden segments.
@@ -34,8 +38,10 @@ pub struct Dialect {
 }
 
 impl Dialect {
-    /// Repository file globs (conditions, roles, languages, setups, rule scopes; spec 03 and 04).
+    /// Repository file globs (conditions, roles, setups, rule scopes; spec 03 and 04).
     pub const FILES: Dialect = Dialect { hidden: Hidden::Skipped };
+    /// Globs of names and of this machine's paths: a wildcard matches a hidden name too (03.39, 03.67, 06.123).
+    pub const NAMES: Dialect = Dialect { hidden: Hidden::Matched };
 }
 
 /// A glob that does not compile.
@@ -63,6 +69,7 @@ enum Matcher {
 #[derive(Debug, Clone)]
 pub struct Glob {
     pattern: String,
+    dialect: Dialect,
     /// The literal text every match ends with (after the last wildcard): checked before the regex runs.
     tail: usize,
     /// The length of the literal directory it was anchored under ([`Glob::anchored`]); the matcher matches the rest.
@@ -108,7 +115,7 @@ impl Glob {
         let after =
             if pattern[..after].ends_with("**") && pattern[after..].starts_with('/') { after + 1 } else { after };
         let tail = pattern.len() - after;
-        Ok(Glob { pattern: pattern.to_owned(), tail, base: 0, matcher })
+        Ok(Glob { pattern: pattern.to_owned(), dialect, tail, base: 0, matcher })
     }
 
     /// This glob under the directory `dir`, written `dir/<glob>`: `dir` is literal, so it cannot fail.
@@ -117,13 +124,24 @@ impl Glob {
         Glob {
             base: pattern.len() - self.pattern.len() + self.base,
             pattern,
+            dialect: self.dialect,
             tail: self.tail,
             matcher: self.matcher.clone(),
         }
     }
 
-    /// Whether `path` matches. A match that exceeds the regex engine's backtracking limit counts as no match.
+    /// Whether `path` matches; a glob ending in `/` matches when it matches a directory holding `path` (spec 03
+    /// Formats). A match that exceeds the regex engine's backtracking limit counts as no match.
     pub fn is_match(&self, path: &str) -> bool {
+        if self.pattern.ends_with('/') {
+            path.match_indices('/').any(|(i, _)| self.matches_whole(&path[..=i]))
+        } else {
+            self.matches_whole(path)
+        }
+    }
+
+    /// Whether `path`, as a whole, matches.
+    fn matches_whole(&self, path: &str) -> bool {
         let (Some(dir), Some(rest)) = (path.get(..self.base), path.get(self.base..)) else {
             return false;
         };
@@ -147,15 +165,28 @@ impl Glob {
     pub fn is_literal(&self) -> bool {
         matches!(self.matcher, Matcher::Literal)
     }
+}
 
-    /// Whether it matches `path`; one ending in `/` matches when it matches a directory holding `path` (spec 03
-    /// Formats).
-    pub fn matches_dir_of(&self, path: &str) -> bool {
-        if self.pattern.ends_with('/') {
-            path.match_indices('/').any(|(i, _)| self.is_match(&path[..=i]))
-        } else {
-            self.is_match(path)
-        }
+/// Pack data writes a glob of repository files as text; one that does not compile is refused where it is read (a
+/// load issue).
+impl<'de> serde::Deserialize<'de> for Glob {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Glob, D::Error> {
+        Glob::new(&String::deserialize(d)?, Dialect::FILES).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Two globs are equal when they are written the same in the same dialect: they match the same paths.
+impl PartialEq for Glob {
+    fn eq(&self, other: &Glob) -> bool {
+        self.pattern == other.pattern && self.dialect == other.dialect
+    }
+}
+
+impl Eq for Glob {}
+
+impl std::fmt::Display for Glob {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.pattern)
     }
 }
 
@@ -164,9 +195,55 @@ fn has_hidden_segment(path: &str) -> bool {
     path.starts_with('.') || path.contains("/.")
 }
 
-/// Whether a pattern has a wildcard (`*`, `?`, a class or alternatives).
+/// Whether a text is a glob rather than one literal path: it has a wildcard (`*`, `?`, a class `[…]` or
+/// alternatives `{a,b}`, spec 03 Formats). Every site asks this one question.
 pub fn has_wildcard(pattern: &str) -> bool {
     pattern.contains(['*', '?', '[', '{'])
+}
+
+/// The paths on this machine `pattern` matches: a path relative to `base` (or absolute) whose segments are each a
+/// glob of one name ([`Dialect::NAMES`]: hidden names too). Matches come in name order, so every machine chooses
+/// alike; a literal path is itself when it exists. A segment that does not compile matches nothing.
+pub fn expand(base: &Path, pattern: &str) -> Vec<PathBuf> {
+    let start = if pattern.starts_with('/') { PathBuf::from("/") } else { base.to_path_buf() };
+    let mut found = vec![start];
+    for seg in pattern.split('/').filter(|s| !s.is_empty() && *s != ".") {
+        if !has_wildcard(seg) {
+            found.iter_mut().for_each(|p| p.push(seg));
+            continue;
+        }
+        let Ok(glob) = Glob::new(seg, Dialect::NAMES) else { return Vec::new() };
+        found = found
+            .iter()
+            .flat_map(|dir| {
+                let mut names: Vec<String> = std::fs::read_dir(dir)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|e| e.ok()?.file_name().into_string().ok())
+                    .filter(|n| glob.is_match(n))
+                    .collect();
+                names.sort();
+                names.into_iter().map(|n| dir.join(n)).collect::<Vec<_>>()
+            })
+            .collect();
+    }
+    found.retain(|p| p.exists());
+    found
+}
+
+/// The one match rule of a pattern list (spec 03 Formats, 04.7): an item matches when some including entry matches
+/// it and no excluding (`!`) entry does, whatever their order. An empty list, or one of exclusions only, matches
+/// nothing.
+pub fn list_matches<E>(entries: &[E], polarity: impl Fn(&E) -> Polarity, mut hit: impl FnMut(&E) -> bool) -> bool {
+    let mut included = false;
+    for e in entries {
+        match polarity(e) {
+            Polarity::Exclude if hit(e) => return false,
+            Polarity::Include if !included => included = hit(e),
+            Polarity::Exclude | Polarity::Include => {}
+        }
+    }
+    included
 }
 
 /// Whether a list entry adds to or removes from what the list matches (a leading `!` removes).
@@ -222,8 +299,7 @@ impl Globs {
 
     /// Whether `path` matches an including entry and no excluding one. An empty list matches nothing.
     pub fn is_match(&self, path: &str) -> bool {
-        let hit = |p: Polarity| self.entries.iter().any(|e| e.polarity == p && e.glob.is_match(path));
-        hit(Polarity::Include) && !hit(Polarity::Exclude)
+        list_matches(&self.entries, |e| e.polarity, |e| e.glob.is_match(path))
     }
 
     /// Whether the list has no including entry.

@@ -4,7 +4,8 @@
 
 use std::collections::BTreeSet;
 
-use forge_check::catalogue::{Entry, EntryReader, dir_of, in_reach, order};
+use forge_check::catalogue::{Entry, EntryReader, in_reach, order};
+use forge_core::relpath::dir_of;
 use forge_model::{Audience, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
 use forge_packs::model::items::Catalogue;
 
@@ -42,21 +43,17 @@ impl<'f, 'c> Here<'f, 'c> {
         move |unit| at.is_some_and(|w| w.contains(unit))
     }
 
-    /// The unit of a directory (`""`: the root).
-    fn unit_of_dir(&self, dir: &str) -> UnitId {
-        self.facts.units().of_path(&format!("{dir}/"))
-    }
-
     /// The files of `catalogue`'s scope in the unit of `dir`, where it is active there; `also` are repository
     /// paths written since the facts were read (05.95).
     fn scope_files(&self, catalogue: &'c Catalogue, dir: &str, also: &[String]) -> Vec<String> {
-        let unit = self.unit_of_dir(dir);
+        let unit = self.facts.units().of_path(dir);
         if !(self.active)(unit) {
             return Vec::new();
         }
         let scope = UnitScope::of(&catalogue.scope, unit, self.facts);
         let u = self.facts.units().get(unit);
-        let mut files: Vec<String> = u.files().iter().map(|f| u.path_of(f)).chain(also.iter().cloned()).collect();
+        let mut files: Vec<String> =
+            u.files().iter().filter_map(|f| u.path_of(f)).chain(also.iter().cloned()).collect();
         files.sort();
         files.dedup();
         files.retain(|p| scope.contains(self.facts, ScopePath::Repository(p)));

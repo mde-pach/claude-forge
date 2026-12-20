@@ -68,8 +68,12 @@ impl Check<'_, '_, '_> {
     fn unit_listing(&self, unit: UnitId) -> (Vec<String>, BTreeMap<String, String>) {
         let facts = self.facts();
         let u = facts.units().get(unit);
-        let listing =
-            u.files().iter().filter(|f| !facts.is_marked(RoleMarker::Excluded, &u.path_of(f))).cloned().collect();
+        let listing = u
+            .files()
+            .iter()
+            .filter(|f| u.path_of(f).is_some_and(|p| !facts.is_marked(RoleMarker::Excluded, &p)))
+            .cloned()
+            .collect();
         let known = facts
             .facts_of(unit)
             .into_iter()
@@ -82,7 +86,7 @@ impl Check<'_, '_, '_> {
     }
 
     /// The roles a rule's actions name (`{role:x}` placeholders, extensions' declared roles), with their files in
-    /// the unit, repository-relative; and those of them whose patterns name nothing (04.58).
+    /// the unit, unit-relative; and those of them whose patterns name nothing (04.58).
     fn roles_for(&self, rule: &Rule, unit: UnitId) -> (BTreeMap<String, Vec<String>>, BTreeSet<String>) {
         let facts = self.facts();
         let mut names: BTreeSet<String> = BTreeSet::new();

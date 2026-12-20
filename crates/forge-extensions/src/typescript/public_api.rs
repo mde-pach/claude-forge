@@ -117,7 +117,7 @@ impl Js<'_> {
         for e in ["exports", "source", "main", "module", "types", "typings"].iter().filter_map(|k| pkg.get(k)) {
             walk(e, &mut targets);
         }
-        let paths = targets.iter().filter(|t| !t.contains('*')).filter_map(|t| forge_core::relpath::normalize_rel(t));
+        let paths = targets.iter().filter(|t| !t.contains('*')).filter_map(|t| forge_core::relpath::join("", t));
         let mut out: Vec<String> = Vec::new();
         for c in paths.flat_map(|p| sources_of(p.as_str())) {
             if self.exists(&c) && !out.contains(&c) {
@@ -132,9 +132,7 @@ impl Js<'_> {
         if !spec.starts_with('.') {
             return None;
         }
-        let dir = dir_of(from);
-        let joined = if dir.is_empty() { spec.to_owned() } else { format!("{dir}/{spec}") };
-        let base = regex!(r"\.[cm]?jsx?$").replace(&forge_core::relpath::normalize_rel(&joined)?, "").into_owned();
+        let base = regex!(r"\.[cm]?jsx?$").replace(&forge_core::relpath::join(dir_of(from), spec)?, "").into_owned();
         SOURCE
             .iter()
             .map(|e| format!("{base}{e}"))

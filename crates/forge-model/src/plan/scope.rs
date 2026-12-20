@@ -1,6 +1,6 @@
 //! A rule's scope in one unit (04.5–04.9), compiled: its globs anchored at the unit, its roles' files there.
 
-use forge_core::glob::Glob;
+use forge_core::glob::{Glob, list_matches};
 use forge_packs::ids::RoleName;
 use forge_packs::model::ecosystem::Language;
 use forge_packs::model::items::{Scope, ScopeFiles, Scratch};
@@ -143,10 +143,7 @@ impl<'c> UnitScope<'c> {
         if self.language.is_some_and(|l| !l.files.is_match(name)) {
             return false;
         }
-        let hit = |entries: &[ScopeEntry<'c>], polarity: Polarity| {
-            entries.iter().any(|e| e.polarity() == polarity && e.matches(facts, path, outside))
-        };
-        self.entries.as_ref().is_none_or(|e| hit(e, Polarity::Include) && !hit(e, Polarity::Exclude))
+        self.entries.as_ref().is_none_or(|e| list_matches(e, ScopeEntry::polarity, |e| e.matches(facts, path, outside)))
             && !self.formatted.iter().any(|f| {
                 f.contains(facts, if outside { ScopePath::Outside(path) } else { ScopePath::Repository(path) })
             })

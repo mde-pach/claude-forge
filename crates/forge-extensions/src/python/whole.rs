@@ -96,7 +96,7 @@ pub(super) fn role_dirs(call: &Call<'_>, roles: &[String]) -> Result<Vec<String>
         }
     }
     let all: Vec<String> = dirs.into_iter().filter(|d| !d.is_empty()).collect();
-    Ok(all.iter().filter(|d| !all.iter().any(|o| o != *d && d.starts_with(&format!("{o}/")))).cloned().collect())
+    Ok(all.iter().filter(|d| !all.iter().any(|o| o != *d && forge_core::relpath::under(o, d))).cloned().collect())
 }
 
 /// Writes under `dest` the tree as it was at the base: each of `files` (the unit's now) as the base had it (a

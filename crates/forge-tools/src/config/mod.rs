@@ -4,6 +4,7 @@
 
 pub mod dialect;
 
+use forge_core::relpath::join;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::ToolId;
@@ -34,20 +35,11 @@ pub struct FoundConfig {
     pub before: bool,
 }
 
-/// `name` under `dir`; an empty part is no segment (the root directory, or no name).
-fn join(dir: &str, name: &str) -> String {
-    match (dir.is_empty(), name.is_empty()) {
-        (true, _) => name.to_owned(),
-        (false, true) => dir.to_owned(),
-        (false, false) => format!("{dir}/{name}"),
-    }
-}
-
 fn parent(dir: &str) -> Option<&str> {
     if dir.is_empty() {
         return None;
     }
-    Some(dir.rsplit_once('/').map_or("", |(p, _)| p))
+    Some(forge_core::relpath::dir_of(dir))
 }
 
 /// Whether `text`, the content of `file`, holds the part of it a location names: a table read in the file's own
@@ -72,7 +64,7 @@ pub fn location(spec: &Tool, root: &Path, dir: &str) -> Option<FoundConfig> {
     let mut d = Some(dir);
     while let Some(at) = d {
         for &(l, before) in &all {
-            let rel = join(at, &l.file);
+            let Some(rel) = join(at, &l.file) else { continue };
             let path = root.join(&rel);
             if !path.is_file() {
                 continue;
@@ -137,7 +129,7 @@ pub fn forge_runs_layer(spec: &Tool) -> bool {
 
 /// Forge's own layer file of the tool, repository-relative (`.forge/tools/<file>`), whatever its layering.
 pub fn own_layer(spec: &Tool) -> Option<String> {
-    Some(join(FORGE_LAYERS, layer_file(spec.config.as_ref()?)?))
+    join(FORGE_LAYERS, layer_file(spec.config.as_ref()?)?)
 }
 
 /// The config file an invocation in `dir` is given (06.45, 06.61): the personal layer when one applies, else
@@ -163,7 +155,7 @@ fn layer_file(cfg: &Config) -> Option<&str> {
 /// Forge's layer, repository-relative (`.forge/tools/<file>`), for a tool layered by `include`.
 pub fn forge_layer(spec: &Tool) -> Option<String> {
     match &spec.config.as_ref()?.layering {
-        Some(Layering::Include(i)) => Some(format!("{FORGE_LAYERS}/{}", i.file)),
+        Some(Layering::Include(i)) => join(FORGE_LAYERS, &i.file),
         _ => None,
     }
 }
@@ -174,7 +166,7 @@ pub fn personal_layer_path(spec: &Tool, root: &Path, dir: &str) -> Option<String
     let cfg = spec.config.as_ref()?;
     let file = layer_file(cfg)?;
     let at = location(spec, root, dir).map(|f| f.dir).unwrap_or_default();
-    Some(join(&join(PERSONAL_LAYERS, &at), file))
+    join(&join(PERSONAL_LAYERS, &at)?, file)
 }
 
 /// The personal layer that applies to an invocation in `dir`, when the file exists (06.45).
@@ -409,7 +401,10 @@ fn targets(cfg: &Config, spec: &Tool, root: &Path, dirs: &[String]) -> Vec<(Stri
         let target = match location(spec, root, dir) {
             Some(found) => (found.file, found.within),
             None => match &cfg.create {
-                Some(c) => (join(dir, c), Within::File),
+                Some(c) => match join(dir, c) {
+                    Some(file) => (file, Within::File),
+                    None => continue,
+                },
                 None => continue,
             },
         };

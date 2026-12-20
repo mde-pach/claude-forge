@@ -100,10 +100,6 @@ pub struct SetupFailure {
     pub error: String,
 }
 
-fn join(dir: &str, rel: &str) -> String {
-    if dir.is_empty() { rel.to_owned() } else { format!("{dir}/{rel}") }
-}
-
 /// A setup's write of `path`, never recorded (05.78): `after` is its text, `None` deletes it.
 fn setup_written(path: ArtifactPath, before: Option<String>, after: Option<String>) -> Change {
     Change {
@@ -170,7 +166,7 @@ pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Res
 /// `None` for an action that edits no single file, or an unknown action.
 pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<String> {
     let step = &setup.actions.iter().find(|a| a.id.as_ref() == Some(action))?.step;
-    step.file().map(|f| join(unit, f))
+    step.file().and_then(|f| forge_core::relpath::join(unit, f))
 }
 
 /// One setup action's edit, written.

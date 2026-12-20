@@ -11,22 +11,6 @@ pub fn relative_to(root: &Path, path: &Path) -> Option<String> {
     Some(s.to_owned())
 }
 
-/// A `/`-separated relative path with `.` and `..` resolved (`./a/../b` is `b`); `None` when it climbs above where
-/// it starts.
-pub fn normalize_rel(path: &str) -> Option<String> {
-    let mut parts: Vec<&str> = Vec::new();
-    for seg in path.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            s => parts.push(s),
-        }
-    }
-    Some(parts.join("/"))
-}
-
 /// A path a command or a call names, as the shell reads it, absolute and normalised: `~`, `$HOME` and `${HOME}`
 /// (alone or before `/`) are `home`; any other `$` expansion, a home path without `home`, or a relative path
 /// without `dir` is `None` (not known).
@@ -80,7 +64,45 @@ pub fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// `dir/name`, empty and `.` segments left out (`join("", "a")` and `join(".", "a")` are `a`).
-pub fn join(dir: &str, name: &str) -> String {
-    dir.split('/').chain(name.split('/')).filter(|s| !s.is_empty() && *s != ".").collect::<Vec<_>>().join("/")
+/// The repository path of `rel`, written relative to the repository directory `dir` (`""`: the root): empty and
+/// `.` segments left out, `..` taken against the segment before it, never a trailing `/` (`join("pkg", "")` is
+/// `pkg`, `join("", "./uv.lock")` is `uv.lock`). `None` when `rel` is absolute or climbs above the repository: it
+/// names no repository path.
+pub fn join(dir: &str, rel: &str) -> Option<String> {
+    if rel.starts_with('/') {
+        return None;
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    for seg in dir.split('/').chain(rel.split('/')) {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            s => parts.push(s),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+/// `path` relative to the directory `dir` (both repository paths): `None` when it is not `dir` or below it; `""`
+/// (the root) holds every path, and `dir` itself is `""`.
+pub fn within<'p>(dir: &str, path: &'p str) -> Option<&'p str> {
+    if dir.is_empty() {
+        return Some(path);
+    }
+    match path.strip_prefix(dir)? {
+        "" => Some(""),
+        rest => rest.strip_prefix('/'),
+    }
+}
+
+/// Whether the repository path `path` is the directory `dir` or below it; `""` (the root) holds every path.
+pub fn under(dir: &str, path: &str) -> bool {
+    within(dir, path).is_some()
+}
+
+/// The deepest of `dirs` (repository directories) at or above `path`: the unit holding it, when `dirs` are units'.
+pub fn deepest<'a, D: AsRef<str> + ?Sized + 'a>(dirs: impl IntoIterator<Item = &'a D>, path: &str) -> Option<&'a D> {
+    dirs.into_iter().filter(|d| under(d.as_ref(), path)).max_by_key(|d| d.as_ref().len())
 }

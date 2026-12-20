@@ -186,7 +186,7 @@ impl<'a> Call<'a> {
     /// The unit's files `keep` takes (the request's listing: excluded files left out), those under a directory of
     /// `skip` (unit-relative) left out too.
     pub(crate) fn listed_where(&self, skip: &[String], keep: impl Fn(&str) -> bool) -> Vec<String> {
-        let skipped = |f: &str| skip.iter().any(|d| f.starts_with(&format!("{d}/")));
+        let skipped = |f: &str| skip.iter().any(|d| forge_core::relpath::under(d, f));
         self.req.listing.iter().filter(|f| !skipped(f) && keep(f)).cloned().collect()
     }
 

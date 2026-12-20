@@ -1,5 +1,6 @@
 //! Proposing setups: each one's actions run on an overlay of the repository, in each unit it is active in.
 
+use forge_packs::ids::RoleName;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::SetupId;
@@ -11,7 +12,9 @@ use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
 
 use super::edit::file_edit;
-use super::{Command, SetupProposal, SetupRunner, join, setup_written};
+use forge_core::relpath::join;
+
+use super::{Command, SetupProposal, SetupRunner, setup_written};
 use crate::actual::Actual;
 use crate::change::Change;
 use crate::place::ArtifactPath;
@@ -87,7 +90,7 @@ struct Doing<'a, 'o> {
     overlay: &'o mut Overlay<'a>,
     unit: &'o str,
     runner: &'o dyn SetupRunner,
-    unit_files: &'o dyn Fn(&str) -> Vec<String>,
+    unit_files: &'o dyn Fn(&RoleName) -> Vec<String>,
     changed: Vec<String>,
     commands: Vec<Command>,
     /// The packages it needs that the unit does not declare (05.82).
@@ -111,7 +114,7 @@ impl Doing<'_, '_> {
     fn ignore_files(&self, e: &IgnoreEdit) -> Vec<String> {
         let first = |names: Vec<String>| names.iter().find(|n| self.overlay.exists(n)).or(names.last()).cloned();
         let Some(role) = &e.per else {
-            return first(e.file.iter().map(|f| join(self.unit, f)).collect()).into_iter().collect();
+            return first(e.file.iter().filter_map(|f| join(self.unit, f)).collect()).into_iter().collect();
         };
         let name = |path: &String| {
             let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
@@ -134,9 +137,10 @@ impl Doing<'_, '_> {
 
     fn step(&mut self, setup: &Setup, step: &SetupStep) -> Result<(), String> {
         let unit = self.unit;
+        let at = |rel: &str| join(unit, rel).ok_or_else(|| format!("{rel} is not a path in the repository"));
         match step {
             SetupStep::Toml(_) | SetupStep::Json(_) | SetupStep::Yaml(_) | SetupStep::Ini(_) => {
-                let file = join(unit, step.file().unwrap_or_default());
+                let file = at(step.file().unwrap_or_default())?;
                 if let Some(edit) = file_edit(step, self.overlay.get(&file).as_deref()) {
                     self.put(file.clone(), Some(edit.map_err(|e| format!("{file}: {e}"))?));
                 }
@@ -149,25 +153,31 @@ impl Doing<'_, '_> {
             SetupStep::AddPackage { name, version } => {
                 self.need(&[DevPackage { name: name.clone(), version: version.clone() }]);
             }
-            SetupStep::Template { file, .. } if self.overlay.exists(&join(unit, file)) => {}
             SetupStep::Template { file, template } => {
-                let content = setup.templates.get(template).ok_or(format!("no template {template}"))?;
-                self.put(join(unit, file), Some(String::from_utf8_lossy(content.as_bytes()).into_owned()));
+                let file = at(file)?;
+                if !self.overlay.exists(&file) {
+                    let content = setup.templates.get(template).ok_or(format!("no template {template}"))?;
+                    self.put(file, Some(String::from_utf8_lossy(content.as_bytes()).into_owned()));
+                }
             }
-            SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&join(unit, c)) => {}
+            SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&at(c)?) => {}
             SetupStep::Operation { tool, op, .. } => {
                 self.commands.push(Command { unit: unit.to_owned(), tool: tool.clone(), op: op.clone() });
             }
-            SetupStep::Delete(path) if self.overlay.exists(&join(unit, path)) => self.put(join(unit, path), None),
-            SetupStep::Delete(_) => {}
+            SetupStep::Delete(path) => {
+                let file = at(path)?;
+                if self.overlay.exists(&file) {
+                    self.put(file, None);
+                }
+            }
             SetupStep::Extension { code, value } => match self.runner.extension(code, unit, value) {
                 SetupResponse::NothingToDo => {}
                 SetupResponse::Failed(why) => return Err(why),
                 SetupResponse::Proposed { edits, packages, .. } => {
                     for e in edits {
                         match e {
-                            FileEdit::Write { path, content } => self.put(join(unit, &path), Some(content)),
-                            FileEdit::Delete { path } => self.put(join(unit, &path), None),
+                            FileEdit::Write { path, content } => self.put(at(&path)?, Some(content)),
+                            FileEdit::Delete { path } => self.put(at(&path)?, None),
                         }
                     }
                     self.need(&packages);
@@ -189,13 +199,10 @@ fn rendered_why(template: Option<&str>, whys: &[String]) -> Option<String> {
     }
 }
 
-/// The repository paths of the unit's files of the role named `role`.
-fn role_files(facts: &ProjectFacts<'_>, unit: UnitId, role: &str) -> Vec<String> {
-    let Some(r) = forge_packs::ids::RoleName::parse(role).ok().and_then(|name| facts.roles().get(&name)) else {
-        return Vec::new();
-    };
+/// The repository paths of the unit's files of `role`.
+fn role_files(facts: &ProjectFacts<'_>, unit: UnitId, role: &RoleName) -> Vec<String> {
     let u = facts.units().get(unit);
-    u.files().iter().map(|f| u.path_of(f)).filter(|p| r.matches(facts.files(), facts.units(), p)).collect()
+    facts.role_files_in(role, unit).filter_map(|f| u.path_of(f)).collect()
 }
 
 /// A setup's proposal so far: its edits of the overlay and what its actions with something to do did.
@@ -225,7 +232,7 @@ impl Proposing<'_> {
         let (judge, runner) = (by.judge, by.runner);
         let facts = by.plan.facts();
         let dir = facts.units().get(unit).dir().to_owned();
-        let unit_files = |role: &str| role_files(facts, unit, role);
+        let unit_files = |role: &RoleName| role_files(facts, unit, role);
         let mut made: BTreeSet<&ActionId> = BTreeSet::new();
         for action in &setup.actions {
             let when = action.when.is_always() || judge.eval(&action.when, unit).holds();
@@ -322,7 +329,7 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
         let mut changed: Vec<String> = Vec::new();
         for unit in open {
             let dir = units.get(unit).dir();
-            if changed.iter().any(|c| c.is_empty() || dir.starts_with(&format!("{c}/"))) {
+            if changed.iter().any(|c| forge_core::relpath::under(c, dir)) {
                 continue;
             }
             let (files, commands) = (proposing.overlay.files.len(), proposing.commands.len());

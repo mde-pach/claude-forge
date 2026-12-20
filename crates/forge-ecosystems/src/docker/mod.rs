@@ -6,6 +6,7 @@
 //! `DOCKER_HOST` when it names a socket; else the first candidate that is a socket a daemon answers on, else the
 //! first that is a socket; else the data's `missing`.
 
+use forge_core::glob::{expand, has_wildcard};
 use std::path::{Path, PathBuf};
 
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
@@ -41,8 +42,9 @@ pub struct DockerSocket {
     pub missing: String,
 }
 
-/// A well-known socket: `path` below the directory the variable `under` names (absolute without it; its last part
-/// may hold a `*`), or the Docker CLI's current context's (`context: true`; `{name}` in `runtime` is its name).
+/// A well-known socket: `path` below the directory the variable `under` names (absolute without it; its parts may
+/// be globs of one name, `forge_core::glob::expand`), or the Docker CLI's current context's (`context: true`;
+/// `{name}` in `runtime` is its name).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Candidate {
@@ -67,23 +69,6 @@ fn docker_socket(request: &SandboxRequest, ports: &Ports<'_>) -> Result<SandboxV
     })
 }
 
-/// The entries of `dir` whose name matches `pattern` (one `*`), by name.
-fn matching(dir: &Path, pattern: &str) -> Vec<PathBuf> {
-    let (pre, post) = pattern.split_once('*').unwrap_or((pattern, ""));
-    let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| {
-            let n = e.file_name().to_string_lossy().into_owned();
-            n.len() >= pre.len() + post.len() && n.starts_with(pre) && n.ends_with(post)
-        })
-        .map(|e| e.path())
-        .collect();
-    out.sort();
-    out
-}
-
 /// Each candidate's path on this machine, with its runtime, in the data's order.
 fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> {
     let mut out = Vec::new();
@@ -105,12 +90,11 @@ fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> 
             None => PathBuf::new(),
         };
         let full = base.join(path);
-        match full.file_name().map(|n| n.to_string_lossy().into_owned()) {
-            Some(name) if name.contains('*') => {
-                let dir = full.parent().map(Path::to_path_buf).unwrap_or_default();
-                out.extend(matching(&dir, &name).into_iter().map(|p| (p, c.runtime.clone())));
-            }
-            _ => out.push((full, c.runtime.clone())),
+        let written = full.to_string_lossy().into_owned();
+        if has_wildcard(&written) {
+            out.extend(expand(Path::new(""), &written).into_iter().map(|p| (p, c.runtime.clone())));
+        } else {
+            out.push((full, c.runtime.clone()));
         }
     }
     out

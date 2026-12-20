@@ -188,7 +188,7 @@ fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
         }
         return path.to_owned();
     }
-    job.unit.repo_path(path.trim_start_matches("./"))
+    job.unit.repo_path(path)
 }
 
 /// What an action is given and how long it may take.

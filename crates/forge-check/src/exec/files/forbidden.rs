@@ -4,13 +4,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_packs::model::files::{Forbidden, Placement};
 
+use forge_core::relpath::{ancestors, under};
+
 use super::sets::{Globs, Sel, dir_of, join, name_of};
 use super::{Said, Tree};
 
 /// Files that do not belong in the change (04.62): each finding with the file it judged (its attribution), a path
 /// placed once, a finding under a directory that has one being that directory's (04.66).
 pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden, says: &str) -> Result<Vec<(Said, String)>, String> {
-    let sel = Sel::of(tree, t.files.as_deref(), t.content.as_ref(), None)?;
+    let sel = Sel::of(t.files.as_ref(), t.content.as_ref(), None)?;
     let check = Check { tree, t, sel, project: tree.project() };
     let (domain, mut asked_by) = check.domain()?;
     let candidates: Vec<String> = domain.into_iter().filter(|f| check.candidate(f)).collect();
@@ -68,14 +70,9 @@ impl Check<'_, '_> {
             return Ok((domain, BTreeMap::new()));
         };
         // A changed file of `depends_on` holds for its own directory and below: the set's files there are asked.
-        let deps = Globs::new(tree, depends_on)?;
-        let dirs: Vec<(String, &String)> = tree
-            .changed()
-            .iter()
-            .filter(|f| deps.has(tree, f))
-            .map(|f| (if dir_of(f).is_empty() { String::new() } else { format!("{}/", dir_of(f)) }, f))
-            .collect();
-        let asked_by = |f: &String| dirs.iter().find(|(d, _)| f.starts_with(d.as_str())).map(|(_, dep)| (*dep).clone());
+        let deps = Globs::new(depends_on, None)?;
+        let dirs: Vec<&String> = tree.changed().iter().filter(|f| deps.has(tree, f)).collect();
+        let asked_by = |f: &String| dirs.iter().find(|dep| under(dir_of(dep), f)).map(|dep| (*dep).clone());
         let asked: BTreeMap<String, String> = self
             .project
             .iter()
@@ -116,7 +113,7 @@ impl Check<'_, '_> {
         if !copy.pattern.is_match(name) {
             return None;
         }
-        let orig = join(dir_of(f), &copy.pattern.regex().replace(name, copy.original.as_str()));
+        let orig = join(dir_of(f), &copy.pattern.regex().replace(name, copy.original.as_str()))?;
         if orig == f || !self.tree.exists(&orig) {
             return None;
         }
@@ -124,23 +121,20 @@ impl Check<'_, '_> {
         Some(vars)
     }
 
-    /// Where a finding is placed (`at`): the file, the shallowest directory wholly of the set, the nearest one
-    /// holding a marker, or a sibling path not ignored; `None`: nowhere.
+    /// Where a finding is placed (`at`, 04.62): the file, the shallowest directory wholly of the set or holding a
+    /// marker, or a sibling path not ignored; `None`: nowhere.
     fn at(&self, f: &str) -> Option<String> {
-        let whole = |d: &String| {
-            let prefix = format!("{d}/");
-            self.project.iter().filter(|p| p.starts_with(&prefix)).all(|p| self.has(p))
-        };
+        let whole = |d: &&str| self.project.iter().filter(|p| under(d, p)).all(|p| self.has(p));
+        // the directories above `f`, shallowest first, the repository root aside
+        let dirs = || ancestors(dir_of(f)).filter(|d| !d.is_empty()).collect::<Vec<_>>().into_iter().rev();
         match &self.t.at {
             None => Some(f.to_owned()),
-            Some(Placement::Directory) => {
-                Some(ancestors(f).into_iter().find(whole).map_or_else(|| f.to_owned(), |d| format!("{d}/")))
-            }
+            Some(Placement::Directory) => Some(dirs().find(whole).map_or_else(|| f.to_owned(), |d| format!("{d}/"))),
             Some(Placement::Marker(marker)) => {
-                let marked = |d: &String| marker.iter().any(|m| self.tree.exists(&join(d, m)));
-                ancestors(f).into_iter().find(marked).map(|d| format!("{d}/"))
+                let marked = |d: &&str| marker.iter().filter_map(|m| join(d, m)).any(|m| self.tree.exists(&m));
+                dirs().find(marked).map(|d| format!("{d}/"))
             }
-            Some(Placement::Sibling(name)) => Some(join(dir_of(f), name)).filter(|sib| !self.tree.ignored(sib)),
+            Some(Placement::Sibling(name)) => join(dir_of(f), name).filter(|sib| !self.tree.ignored(sib)),
         }
     }
 }
@@ -155,10 +149,4 @@ fn attribute_holds(spec: &str, value: Option<&String>) -> bool {
         (Some((_, want)), Some(v)) => v == want,
         (None, Some(v)) => v != "false",
     }
-}
-
-/// The ancestors of a path, shallowest first (`a`, `a/b` for `a/b/c`).
-fn ancestors(f: &str) -> Vec<String> {
-    let parts: Vec<&str> = f.split('/').collect();
-    (1..parts.len()).map(|n| parts[..n].join("/")).collect()
 }

@@ -132,15 +132,9 @@ impl<'a> TestBlocks<'a> {
         Ok(TestBlocks { catalog, rules })
     }
 
-    /// The rules of the first language whose files take `path`'s name and that has test blocks.
+    /// The rules of the most specific of `path`'s languages that has test blocks.
     fn language(&self, path: &str) -> Option<&Rules> {
-        let name = path.rsplit('/').next().unwrap_or(path);
-        self.catalog
-            .ecosystems()
-            .languages
-            .iter()
-            .filter(|(_, l)| l.files.is_match(name))
-            .find_map(|(id, _)| self.rules.get(id.as_str()))
+        self.catalog.ecosystems().languages_of(path).into_iter().find_map(|l| self.rules.get(l.id.as_str()))
     }
 
     /// Whether `path` is of a language with test blocks.
@@ -235,13 +229,13 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
     };
     let tests_roles: Vec<&forge_packs::model::support::Role> =
         engine.catalog.roles().filter(|r| r.markers.contains(&RoleMarker::Tests)).collect();
+    // A test file is a file of a role marked `tests` as the project's facts have it (forge.yaml's `set` replacing
+    // the role's patterns, 03.43), the answer the hook gives too.
     let in_tests_role = |path: &str| {
-        tests_roles.iter().any(|r| {
-            request.roles.get(r.name.as_str()).is_some_and(|fs| fs.iter().any(|f| f == path)) || r.files.is_match(path)
-        })
+        tests_roles.iter().any(|r| request.roles.get(r.name.as_str()).is_some_and(|fs| fs.iter().any(|f| f == path)))
     };
-    let repo_path = |p: &str| {
-        if request.unit.is_empty() { p.to_owned() } else { format!("{}/{p}", request.unit) }
+    let approved = |f: &str, key: &str| {
+        forge_core::relpath::join(&request.unit, f).is_some_and(|p| engine.approved.holds(&p, key))
     };
     let severity = request.rule.severity;
     let mut tests = Vec::new();
@@ -254,7 +248,7 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
             let how = e.kind;
             if e.support {
                 support.push(at_file(f, format!("test support `{}` was {how}", e.key), Severity::Advice));
-            } else if !engine.approved.holds(&repo_path(f), &e.key) {
+            } else if !approved(f, &e.key) {
                 tests.push(at_file(f, format!("test \"{}\" was {how}", e.key), severity));
             }
         }

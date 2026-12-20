@@ -16,7 +16,7 @@ use crate::support::pyast::{
     self, N, Root, args, assign, bases, body, decorators, elements, ident, is_class, is_def, last_name, name_of,
     string, walk,
 };
-use crate::support::text::{dir_of, line_no};
+use crate::support::text::{dir_of, join, line_no};
 use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The role of test files: no views of the project's.
@@ -118,7 +118,7 @@ fn entry_settings(parsed: &Parsed<'_>, path: &str) -> Vec<String> {
         return Vec::new();
     };
     let root = dir_of(path);
-    let root_src = if root.is_empty() { "src".to_owned() } else { format!("{root}/src") };
+    let root_src = join(root, "src").unwrap_or_default();
     let bases = [root, "", "src", &root_src];
     walk(&tree).iter().filter_map(settings_module).flat_map(|m| bases.map(|b| module_files(b, &m))).flatten().collect()
 }
@@ -134,9 +134,8 @@ fn settings_module(node: &N) -> Option<String> {
 }
 
 /// The files module `module` (slash-separated) is under `base`: `module.py` or `module/__init__.py`.
-fn module_files(base: &str, module: &str) -> [String; 2] {
-    let full = if base.is_empty() { module.to_owned() } else { format!("{base}/{module}") };
-    [format!("{full}.py"), format!("{full}/__init__.py")]
+fn module_files(base: &str, module: &str) -> Vec<String> {
+    [format!("{module}.py"), format!("{module}/__init__.py")].iter().filter_map(|f| join(base, f)).collect()
 }
 
 /// The modules a settings module imports with `*`, as paths.
@@ -165,7 +164,7 @@ fn imported(pkg: &str, m: &N, files: &[String]) -> Vec<String> {
     let module =
         m.children().find(|c| c.kind() == "dotted_name").map(|d| d.text().replace('.', "/")).unwrap_or_default();
     let base = (1..dots).fold(pkg, |b, _| dir_of(b));
-    module_files(base, &module).into()
+    module_files(base, &module)
 }
 
 /// Whether the settings Django runs with set `DEFAULT_PERMISSION_CLASSES` to something other than `AllowAny`.

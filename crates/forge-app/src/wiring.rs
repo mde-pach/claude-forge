@@ -228,8 +228,9 @@ impl FactsUnits {
         &self.at(dir).environments
     }
 
-    /// The unit at `dir`, else the root.
-    pub fn at(&self, dir: &str) -> &FactsUnit {
+    /// The unit holding `path` (a unit's directory is that unit): the deepest whose directory is at or above it.
+    pub fn at(&self, path: &str) -> &FactsUnit {
+        let dir = forge_core::relpath::deepest(self.units.iter().map(|u| u.dir.as_str()), path).unwrap_or_default();
         self.units.iter().find(|u| u.dir == dir).unwrap_or(&self.units[0])
     }
 }

@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::Glob;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
@@ -43,18 +43,10 @@ pub struct Lock {
 #[serde(deny_unknown_fields)]
 pub struct Comments {
     /// Globs of the files' names or paths.
-    #[serde(deserialize_with = "globs")]
     #[schemars(with = "Vec<String>")]
     pub files: Vec<Glob>,
     /// What starts a comment line.
     pub prefixes: Vec<String>,
-}
-
-fn globs<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Glob>, D::Error> {
-    Vec::<String>::deserialize(d)?
-        .iter()
-        .map(|g| Glob::new(g, Dialect::FILES).map_err(serde::de::Error::custom))
-        .collect()
 }
 
 /// `hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to.

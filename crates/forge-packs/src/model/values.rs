@@ -5,7 +5,7 @@ use std::fmt;
 
 use std::borrow::Cow;
 
-use forge_core::glob::Glob;
+use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::Segments;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
@@ -126,21 +126,85 @@ pub enum FilePattern {
     Role {
         /// Whether it adds or removes.
         polarity: Polarity,
-        /// The role, known to the catalog.
+        /// The role, checked at load to be loaded.
         role: RoleName,
     },
 }
 
-/// A list of globs and `@role` entries (rule scopes, `when_changed`, `config_files`, file sets, call matchers'
-/// `files`), roles checked to exist at load.
-#[derive(Debug, Clone, Default)]
+impl FilePattern {
+    /// Whether it adds or removes.
+    pub fn polarity(&self) -> Polarity {
+        match self {
+            FilePattern::Glob { polarity, .. } | FilePattern::Role { polarity, .. } => *polarity,
+        }
+    }
+
+    /// The entry as written (`!`, `/` and `@` kept).
+    pub fn written(&self) -> String {
+        let bang = if self.polarity() == Polarity::Exclude { "!" } else { "" };
+        match self {
+            FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => format!("{bang}/{}", glob.as_str()),
+            FilePattern::Glob { glob, .. } => format!("{bang}{}", glob.as_str()),
+            FilePattern::Role { role, .. } => format!("{bang}@{role}"),
+        }
+    }
+}
+
+/// A file-pattern list: globs and `@role` entries, `!` excluding (rule scopes, `when_changed`, `config_files`, file
+/// sets, call matchers' `files`). Compiled once, at load: a glob that does not compile or a role name that does not
+/// parse is refused there, and the loader refuses a role that is not loaded ([`FilePatterns::roles`]).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(try_from = "Vec<String>")]
 pub struct FilePatterns {
     entries: Vec<FilePattern>,
 }
 
+impl TryFrom<Vec<String>> for FilePatterns {
+    type Error = String;
+
+    fn try_from(list: Vec<String>) -> Result<FilePatterns, String> {
+        FilePatterns::parse(&list)
+    }
+}
+
+impl JsonSchema for FilePatterns {
+    fn inline_schema() -> bool {
+        true
+    }
+
+    fn schema_name() -> Cow<'static, str> {
+        <Vec<String>>::schema_name()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        <Vec<String>>::json_schema(generator)
+    }
+}
+
 impl FilePatterns {
-    pub(crate) fn from_entries(entries: Vec<FilePattern>) -> FilePatterns {
-        FilePatterns { entries }
+    /// Compiles the written entries: `!` excludes, `@<role>` names a role, a glob starting with `/` is anchored at the
+    /// repository root (04.8), any other at the unit; every glob in the repository-file dialect (03.15).
+    pub fn parse<S: AsRef<str>>(list: &[S]) -> Result<FilePatterns, String> {
+        let mut entries = Vec::new();
+        for p in list {
+            let p = p.as_ref();
+            let (polarity, text) = match p.strip_prefix('!') {
+                Some(rest) => (Polarity::Exclude, rest),
+                None => (Polarity::Include, p),
+            };
+            if let Some(name) = text.strip_prefix('@') {
+                let role = RoleName::parse(name).map_err(|e| format!("{p}: {e}"))?;
+                entries.push(FilePattern::Role { polarity, role });
+                continue;
+            }
+            let (anchor, text) = match text.strip_prefix('/') {
+                Some(rest) => (Anchor::Repository, rest),
+                None => (Anchor::Unit, text),
+            };
+            let glob = Glob::new(text, Dialect::FILES).map_err(|e| e.to_string())?;
+            entries.push(FilePattern::Glob { polarity, anchor, glob });
+        }
+        Ok(FilePatterns { entries })
     }
 
     /// The entries, in written order.
@@ -159,6 +223,13 @@ impl FilePatterns {
     /// Whether the list has no entry.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
+    }
+
+    /// The one match rule (spec 03 Formats, 04.7): an entry for which `hit` holds includes, and no `!` entry for
+    /// which it holds excludes; the order of the entries does not matter. Each site says how one entry meets the
+    /// path (where unit globs are anchored, the roles' files there).
+    pub fn is_match(&self, hit: impl FnMut(&FilePattern) -> bool) -> bool {
+        forge_core::glob::list_matches(&self.entries, FilePattern::polarity, hit)
     }
 }
 

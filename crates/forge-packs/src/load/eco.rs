@@ -3,6 +3,8 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::glob::{Dialect, Glob};
+
 use crate::ids::{EcosystemId, FactName, LanguageId, NameError, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::load::cond::{self, At, FactInfo};
@@ -376,11 +378,17 @@ fn dep_source(d: &w::DepSource, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Op
             Some(DepRead { key: r.key.clone(), form, shape, skip: r.skip.clone().unwrap_or_default() })
         })
         .collect();
+    let files = (d.files.clone().into_vec().iter().enumerate())
+        .map(|(j, g)| {
+            Glob::new(g, Dialect::FILES).map_err(|e| ctx.issues.error(file, format!("{p}/files/{j}"), e.to_string()))
+        })
+        .collect::<Result<_, ()>>()
+        .ok()?;
     let entry = DepSource {
         rank: d.rank,
         name: d.name.as_deref().and_then(|n| SourceName::parse(n).ok()),
         ecosystem,
-        files: d.files.clone().into_vec(),
+        files,
         format: d.format,
         strict: d.strict == Some(true),
         replaces: d.replaces == Some(true),

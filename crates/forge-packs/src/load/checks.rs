@@ -46,7 +46,15 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
                     }
                 }
             }
-            wr::Enforcement::Files(f) => companion(f, &ptr(&p, "files"), s.file, ctx),
+            wr::Enforcement::Files(f) => {
+                let p = ptr(&p, "files");
+                companion(f, &p, s.file, ctx);
+                for (at, patterns) in f.patterns() {
+                    if let Err(e) = crate::load::globs::loaded(patterns, &ctx.names.roles) {
+                        ctx.issues.error(s.file, format!("{p}{at}"), e);
+                    }
+                }
+            }
         }
     }
     if let Some(fix) = &w.fix {
@@ -215,7 +223,8 @@ fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
         formats.contains_key(name)
             || name.rsplit_once('.').is_some_and(|(_, ext)| formats.contains_key(&format!("*.{ext}")))
     };
-    let formatless = k.files.iter().flatten().enumerate().filter(|(_, f)| f.format.is_none() && !known(&f.file));
+    let formatless =
+        k.files.iter().flatten().enumerate().filter(|(_, f)| f.format.is_none() && !known(f.file.as_str()));
     for (j, f) in formatless {
         let m = format!(
             "{} has no format: give format, or a config-formats entry for its name or extension (03.59)",

@@ -313,7 +313,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.151** A `provided` value is the output of another tool's operation (`from: {tool, op, args}`, its args filled as
   06.150), run once per unit and run, from the unit's directory: each non-empty line an item (`each: line`) or the whole
   output one item (`each: whole`). It is kept across runs in `<state>/facts/` with the identities of the files its
-  `kept_by` globs match (filled as 06.150; a relative glob is the unit directory's) and run again only when one of them
+  `kept_by` globs match (filled as 06.150; a relative glob is the unit directory's; each segment matches the names on
+  this machine, hidden ones too, in name order) and run again only when one of them
   changed. A provider that is unavailable, fails or takes more than 60 seconds gives no item, with the note (kind
   `machine`) `<tool>: <provider> gave nothing (<why>); <tool> runs without it`, once per run.
 - **06.152** A server entry's `configuration` answers the server's `workspace/configuration`, by section, and its

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use forge_apply::desired::{Server, ServerTools, SettingsTarget};
-use forge_core::glob::{Dialect, Glob, Globs};
+use forge_core::glob::{GlobEntry, Globs};
 use forge_core::ids::{PathComponent, ToolId};
 use forge_core::output::Note;
 use forge_core::platform::Platform;
@@ -14,9 +14,8 @@ use forge_core::world::World;
 use forge_model::{Plan, ProjectFacts, UnitId};
 use forge_packs::ids::{EcosystemId, PackId};
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::support::{RoleMarker, Tool};
+use forge_packs::model::support::{RoleAnchor, RoleMarker, Tool};
 use forge_packs::model::tool_serve::McpServe;
-use forge_packs::model::values::Polarity;
 use forge_sdk::Registry;
 use forge_sdk::tools::NoTools;
 use forge_services::launch::Resolution;
@@ -158,7 +157,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     pub(crate) fn types(&self, table: &mut ToolTable, unit: &str) -> Result<TypesConfig, ServiceError> {
         let facts = self.facts();
         let catalog = facts.catalog();
-        let id = self.facts().units().owning(unit);
+        let id = self.facts().units().of_path(unit);
         let mut tools: Vec<&Tool> = Vec::new();
         for rule in self.plan.rules() {
             for u in rule.units.iter().filter(|u| u.unit == id) {
@@ -184,7 +183,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 registry: self.registry,
                 resolution,
                 environment_files: self.environment_files(&dir),
-                files: facts.units().get(id).files().iter().map(|f| facts.units().get(id).path_of(f)).collect(),
+                files: facts.units().get(id).files().iter().filter_map(|f| facts.units().get(id).path_of(f)).collect(),
             };
             types_config::prepare(input).map_err(|e| ServiceError::Unavailable(e.to_string()))
         })
@@ -238,10 +237,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             }
             let by_pack =
                 lang.pack.as_deref().and_then(|p| PackId::parse(p).ok()).is_some_and(|p| active.contains_key(&p));
-            let by_file = lang
-                .files
-                .iter()
-                .any(|g| Glob::new(g, Dialect::FILES).is_ok_and(|g| root_files.iter().any(|f| g.is_match(f))));
+            let by_file = lang.files.iter().any(|g| root_files.iter().any(|f| g.is_match(f)));
             let version = lang
                 .version
                 .as_ref()
@@ -312,17 +308,16 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// restarts the unit's servers (06.128).
     fn environment_files(&self, unit: &str) -> Globs {
         let facts = self.facts();
-        let patterns: Vec<String> = (facts.roles().marked(RoleMarker::TypeEnvironment).flat_map(|r| r.patterns()))
-            .map(|p| {
-                let glob = match p.anchor {
-                    forge_packs::model::support::RoleAnchor::Repository => p.glob.clone(),
-                    _ if unit.is_empty() => p.glob.clone(),
-                    _ => format!("{unit}/{}", p.glob),
-                };
-                if p.polarity == Polarity::Exclude { format!("!{glob}") } else { glob }
+        let entries = (facts.roles().marked(RoleMarker::TypeEnvironment).flat_map(|r| r.patterns()))
+            .map(|p| GlobEntry {
+                polarity: p.polarity,
+                glob: match p.anchor {
+                    RoleAnchor::Unit if !unit.is_empty() => p.glob.anchored(unit),
+                    RoleAnchor::Unit | RoleAnchor::Repository => p.glob.clone(),
+                },
             })
             .collect();
-        Globs::new(&patterns, Dialect::FILES).unwrap_or_default()
+        Globs::from_entries(entries)
     }
 
     /// The ecosystem, by id.

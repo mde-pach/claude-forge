@@ -42,7 +42,7 @@ fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
         }
         // a glob: the directory before its first wildcard
         let literal = match spec.find(['*', '?', '[']) {
-            Some(i) => spec[..i].rsplit_once('/').map_or("", |(d, _)| d),
+            Some(i) => forge_core::relpath::dir_of(&spec[..i]),
             None => spec,
         };
         let abs = normalize(&dir.join(literal));
@@ -50,11 +50,6 @@ fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
         out.push(rel.to_string_lossy().into_owned());
     }
     Some(out)
-}
-
-/// Whether `path` is `spec` or below it ("" is everything).
-fn covers(spec: &str, path: &str) -> bool {
-    spec.is_empty() || path == spec || path.strip_prefix(spec).is_some_and(|rest| rest.starts_with('/'))
 }
 
 /// `Some(detail)`: found (`None` detail when the turn or the paths are not known); `None`: nothing from before the
@@ -67,7 +62,7 @@ pub(super) fn decide(inputs: &Inputs<'_>) -> Option<Option<String>> {
         let Some(specs) = discarded(cmd, inputs) else {
             return Some(None);
         };
-        if let Some(p) = before.iter().find(|p| specs.iter().any(|s| covers(s, p))) {
+        if let Some(p) = before.iter().find(|p| specs.iter().any(|s| forge_core::relpath::under(s, p))) {
             return Some(Some(format!("{p} has uncommitted changes from before this task, which this would discard")));
         }
     }

@@ -7,7 +7,9 @@ use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
 use crate::doc;
-use crate::files::{RepoFiles, dirname};
+use forge_core::relpath::dir_of;
+
+use crate::files::RepoFiles;
 
 /// A source as read: the file it was read from and its value.
 pub(super) struct Doc {
@@ -108,7 +110,7 @@ fn invalid(spec: &RoleValue, doc: &Doc, item: &str, raw: &Value, notes: &mut Vec
 fn as_path(x: String, base: Option<PathBase>, doc: &Doc) -> Option<String> {
     match base {
         Some(PathBase::Repo) => repo_path(&x, ""),
-        Some(PathBase::File) => repo_path(&x, dirname(&doc.file)),
+        Some(PathBase::File) => repo_path(&x, dir_of(&doc.file)),
         None if x.is_empty() || repo_path(&x, "").is_some() => Some(x),
         None => None,
     }
@@ -119,8 +121,8 @@ fn as_path(x: String, base: Option<PathBase>, doc: &Doc) -> Option<String> {
 fn repo_path(p: &str, base: &str) -> Option<String> {
     let s = p.trim().replace('\\', "/");
     let drive = s.len() > 1 && s.as_bytes()[1] == b':' && s.as_bytes()[0].is_ascii_alphabetic();
-    if s.is_empty() || s.starts_with('/') || drive {
+    if s.is_empty() || drive {
         return None;
     }
-    forge_core::relpath::normalize_rel(&format!("{base}/{s}"))
+    forge_core::relpath::join(base, &s)
 }

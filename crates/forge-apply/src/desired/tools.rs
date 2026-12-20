@@ -107,7 +107,7 @@ fn push_new<T: PartialEq>(list: &mut Vec<T>, item: T) {
 
 /// The key path of `rest` under the table the tool's config `file` is found in (a shared file's table).
 fn under(spec: &Tool, root: &Path, file: &str, rest: &Segments) -> Segments {
-    let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
+    let dir = forge_core::relpath::dir_of(file);
     let table = match config::location(spec, root, dir) {
         Some(found) if found.file == file => found.within.table(),
         _ => Segments::default(),
@@ -152,7 +152,7 @@ impl ToolAt<'_> {
         out: &mut ToolArtifacts,
     ) -> Result<(), ToolConfigError> {
         let (spec, root) = (self.spec, self.root);
-        let layer = format!("{}/{}", config::FORGE_LAYERS, inc.file);
+        let Some(layer) = config::forge_layer(spec) else { return Ok(()) };
         for found in dirs.iter().filter_map(|dir| config::location(spec, root, dir)) {
             let text = (self.read)(&found.file);
             for line in text.iter().flat_map(|text| config::replaced_keys(spec, &found, text)) {

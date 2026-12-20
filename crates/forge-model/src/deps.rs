@@ -10,10 +10,12 @@ use forge_packs::model::ecosystem::{DepRead, DepSource, EcosystemIndex, Lock};
 use serde_json::Value;
 
 use crate::error::FactsError;
-use crate::files::{RepoFiles, join};
+use forge_core::relpath::join;
+
+use crate::files::RepoFiles;
 use crate::ports::{EcosystemCode, FormEntry, FormInput, Locked};
 use crate::units::{Unit, UnitKind};
-use forge_core::glob::has_wildcard;
+use forge_core::glob::Glob;
 
 impl Dependency {
     /// Whether it is certainly in `range` (03.25): its locked or exact version is; a declared range is when every
@@ -160,17 +162,14 @@ impl DepReader<'_> {
     /// The parsed manifests of a source in a unit: its files without wildcards read from disk, its globs matched
     /// against the unit's files.
     fn manifests(&mut self, source: &DepSource, unit: &Unit) -> Result<Vec<(String, Value)>, FactsError> {
-        let glob_hits = |f: &String| -> Vec<String> {
-            let glob = forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES);
-            let hits = |glob: forge_core::glob::Glob| {
-                unit.files().iter().filter(|r| self.files.hits(&glob, unit.dir(), r)).cloned().collect()
-            };
-            glob.map(hits).unwrap_or_default()
+        let glob_hits = |glob: &Glob| -> Vec<String> {
+            unit.files().iter().filter(|r| self.files.hits(glob, unit.dir(), r)).cloned().collect()
         };
-        let names: Vec<String> =
-            source.files.iter().flat_map(|f| if has_wildcard(f) { glob_hits(f) } else { vec![f.clone()] }).collect();
+        let names: Vec<String> = (source.files.iter())
+            .flat_map(|f| if f.is_literal() { vec![f.as_str().to_owned()] } else { glob_hits(f) })
+            .collect();
         let mut out = Vec::new();
-        for path in names.iter().map(|name| unit.path_of(name)) {
+        for path in names.iter().filter_map(|name| unit.path_of(name)) {
             let Some(text) = self.files.text(&path) else {
                 continue;
             };
@@ -194,7 +193,7 @@ impl DepReader<'_> {
         let (eco, code) = (self.eco, self.code);
         let mut out = Resolved::new();
         for lock in &eco.locks {
-            let path = join(root.dir(), &lock.lock);
+            let Some(path) = join(root.dir(), &lock.lock) else { continue };
             let Some(entries) = self.lock_entries(lock, &path) else {
                 continue;
             };
@@ -253,13 +252,10 @@ pub struct Declaration {
 /// literal name equal to it or to its file name.
 pub fn reads_file(source: &DepSource, name: &str) -> bool {
     let base = name.rsplit('/').next().unwrap_or(name);
-    source.files.iter().any(|f| {
-        if has_wildcard(f) {
-            forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES).is_ok_and(|g| g.is_match(name))
-        } else {
-            f == name || f == base
-        }
-    })
+    source
+        .files
+        .iter()
+        .any(|f| if f.is_literal() { f.as_str() == name || f.as_str() == base } else { f.is_match(name) })
 }
 
 /// What `value`, a manifest of `source` parsed by its format, declares, in reading order (within a file the last of

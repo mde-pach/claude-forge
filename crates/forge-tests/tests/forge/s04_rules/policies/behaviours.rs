@@ -211,6 +211,45 @@ fn s04_123_call_matcher_files_hold_when_the_call_names_a_matching_file() {
     s.pre_tool(&s.bash("cat docs/a.md")).denies("Read the docs index");
 }
 
+/// One file-pattern list everywhere (03 Formats): `!@role` takes the role's files out of a call matcher's `files`.
+#[test]
+fn s04_123_call_matcher_files_exclude_a_role_with_bang_at() {
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme")
+            .role("acme-generated", json!({"description": "Generated code.", "files": ["gen/**"]}))
+            .policy(
+                "py",
+                json!({
+                    "description": "Edit the sources, not what is generated.",
+                    "behaviour": {"decision": "deny", "decides": [{"tool": "Read", "files": ["**/*.py", "!@acme-generated"]}]},
+                    "tests": {"match": [[{"tool": "Read", "input": {"file_path": "src/a.py"}}]], "no_match": [[{"command": "ls"}]]},
+                }),
+            ),
+    );
+    p.file("app.txt", "x\n").file("src/a.py", "a = 1\n").file("gen/b.py", "b = 1\n").commit("init");
+    p.apply();
+    let s = p.session();
+    s.pre_tool(&s.read("gen/b.py")).not_refused();
+    s.pre_tool(&s.read("src/a.py")).denies("Edit the sources");
+}
+
+/// An `@role` naming no loaded role is a load issue in a call matcher's `files`, as in every pattern list.
+#[test]
+fn s04_123_an_unknown_role_in_a_call_matcher_is_a_load_issue() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy(
+        "py",
+        json!({
+            "description": "Nothing to read here.",
+            "behaviour": {"decision": "deny", "decides": [{"tool": "Read", "files": ["**/*.py", "!@acme-nowhere"]}]},
+            "tests": {"match": [[{"tool": "Read", "input": {"file_path": "a.py"}}]], "no_match": [[{"command": "ls"}]]},
+        }),
+    ));
+    let issue = p.assert_refused_at("acme/policies/py.yaml", "/behaviour/decides/0/files");
+    assert!(issue.to_string().contains("acme-nowhere"), "{issue}");
+}
+
 #[test]
 fn s04_124_a_call_matching_no_kind_changes_nothing() {
     let p = behaviour_project(json!({"count": [makes("build", 2)], "decision": "deny"}));

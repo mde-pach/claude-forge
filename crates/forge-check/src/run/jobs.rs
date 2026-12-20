@@ -8,7 +8,7 @@ use forge_packs::model::items::{
 };
 use forge_packs::model::keys::Keys;
 use forge_packs::model::support::RoleMarker;
-use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
+use forge_packs::model::values::{Anchor, FilePattern, FilePatterns};
 
 use super::{Check, Planned};
 use crate::change::Coverage;
@@ -242,7 +242,7 @@ impl<'c> Check<'_, '_, 'c> {
         let Some(change) = coverage.change() else {
             return (ActionMode::Whole, Voice::Reported, files.to_vec(), true);
         };
-        let in_unit = |p: &&String| facts.units().of_path(p) == facts.units().owning(unit_dir);
+        let in_unit = |p: &&String| facts.units().of_path(p) == facts.units().of_path(unit_dir);
         let configs: Vec<String> = change
             .existing
             .iter()
@@ -270,26 +270,16 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
-/// Whether `path` (repository-relative) matches a `when_changed` or `config_files` list in `unit`.
+/// Whether `path` (repository-relative) matches a `when_changed` or `config_files` list in `unit` (the one match
+/// rule, 04.7): a unit glob meets the path within the unit (a path outside it as written), a `/` glob the
+/// repository path, a role its files.
 fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir: &str, path: &str) -> bool {
-    let rel = if unit_dir.is_empty() { path } else { path.strip_prefix(&format!("{unit_dir}/")).unwrap_or(path) };
-    let mut hit = false;
-    for e in patterns.entries() {
-        let (polarity, m) = match e {
-            FilePattern::Glob { polarity, glob, anchor } => {
-                let p = match anchor {
-                    forge_packs::model::values::Anchor::Repository => path,
-                    forge_packs::model::values::Anchor::Unit => rel,
-                };
-                (*polarity, glob.is_match(p))
-            }
-            FilePattern::Role { polarity, role } => (*polarity, facts.has_role(path, role)),
-        };
-        if m {
-            hit = polarity == Polarity::Include;
-        }
-    }
-    hit
+    let rel = forge_core::relpath::within(unit_dir, path).unwrap_or(path);
+    patterns.is_match(|e| match e {
+        FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => glob.is_match(path),
+        FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => glob.is_match(rel),
+        FilePattern::Role { role, .. } => facts.has_role(path, role),
+    })
 }
 
 /// A `keys` check: the files in scope; not due when a change touches none.

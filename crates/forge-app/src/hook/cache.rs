@@ -46,7 +46,7 @@ impl Placed {
     pub(crate) fn covers(&self, path: &str) -> bool {
         match self {
             Placed::Everywhere => true,
-            Placed::Units(dirs) => dirs.iter().any(|d| d.is_empty() || path == d || path.starts_with(&format!("{d}/"))),
+            Placed::Units(dirs) => dirs.iter().any(|d| forge_core::relpath::under(d, path)),
         }
     }
 }

@@ -522,7 +522,10 @@ impl<'f, 'c> Plan<'f, 'c> {
     pub fn type_units(&self, only: impl Fn(&RuleId) -> bool) -> Vec<String> {
         let judges = |u: &&RuleInUnit<'c>| {
             let unit = self.facts.units().get(u.unit);
-            unit.files().iter().any(|f| u.scope.contains(self.facts, ScopePath::Repository(&unit.path_of(f))))
+            unit.files()
+                .iter()
+                .filter_map(|f| unit.path_of(f))
+                .any(|p| u.scope.contains(self.facts, ScopePath::Repository(&p)))
         };
         let mut out: Vec<String> = self
             .rules()

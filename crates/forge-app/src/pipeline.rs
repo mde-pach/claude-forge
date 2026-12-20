@@ -244,7 +244,7 @@ pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
 
 impl AppSetupRunner<'_, '_, '_> {
     fn unit(&self, dir: &str) -> UnitId {
-        self.plan.facts().units().owning(dir)
+        self.plan.facts().units().of_path(dir)
     }
 
     fn run_op(&self, dir: &str, tool: &ToolId, op: &OpName, args: Vec<String>) -> Result<(), String> {
@@ -288,11 +288,10 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
 
     fn touches(&self, unit: &str) -> Vec<String> {
         let eco = self.plan.facts().catalog().ecosystems();
-        let join = |f: &str| {
-            if unit.is_empty() { f.to_owned() } else { format!("{unit}/{f}") }
-        };
-        let mut out: BTreeSet<String> = eco.dependencies.iter().flat_map(|d| d.files.iter().map(|f| join(f))).collect();
-        out.extend(eco.locks.iter().map(|l| join(&l.lock)));
+        let join = |f: &str| forge_core::relpath::join(unit, f);
+        let mut out: BTreeSet<String> =
+            eco.dependencies.iter().flat_map(|d| d.files.iter().filter_map(|f| join(f.as_str()))).collect();
+        out.extend(eco.locks.iter().filter_map(|l| join(&l.lock)));
         out.into_iter().collect()
     }
 

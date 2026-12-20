@@ -72,7 +72,7 @@ impl ArtifactPath {
 
     /// Whether it is `dir` or under it (same root).
     pub fn is_under(&self, root: Root, dir: &str) -> bool {
-        self.root == root && (self.rel == dir || self.rel.strip_prefix(dir).is_some_and(|r| r.starts_with('/')))
+        self.root == root && forge_core::relpath::under(dir, &self.rel)
     }
 
     /// The file name.

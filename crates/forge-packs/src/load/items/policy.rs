@@ -26,6 +26,11 @@ pub(super) fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>
                     "a behaviour counts calls (count) or decides calls (decides) (resolution 94)",
                 );
             }
+            for (at, files) in b.files() {
+                if let Err(e) = crate::load::globs::loaded(files, &ctx.names.roles) {
+                    ctx.issues.error(file, at, e);
+                }
+            }
             PolicyBody::Behaviour(b.clone())
         }
         (None, true) => self::controls(&w, f, ctx),

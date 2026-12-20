@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use forge_core::glob::Glob;
 use forge_core::hash::Sha256Hex;
+use forge_core::relpath::{join, under};
 use forge_packs::model::values::Pattern;
 
 use crate::memory::{KeptRoles, LineAnswer, Memory, Trace};
@@ -198,6 +199,12 @@ impl RepoFiles {
     /// vendored directory on the path is named literally by a segment of the glob. Hidden segments are the glob
     /// dialect's (forge-core's `Hidden::Skipped`).
     pub fn reaches(&self, glob: &str, path: &str) -> bool {
+        self.reaches_from("", glob, path)
+    }
+
+    /// [`RepoFiles::reaches`] for a glob written relative to `base`: the directories at or above `base` are named
+    /// literally.
+    fn reaches_from(&self, base: &str, glob: &str, path: &str) -> bool {
         if self.vendored.is_empty() {
             return true;
         }
@@ -205,30 +212,12 @@ impl RepoFiles {
         path.match_indices('/').all(|(end, _)| {
             let dir = &path[..end];
             let seg = &dir[dir.rfind('/').map_or(0, |i| i + 1)..];
-            !self.vendored.contains(dir) || glob.split('/').any(|g| g == seg)
+            !self.vendored.contains(dir) || under(dir, base) || glob.split('/').any(|g| g == seg)
         })
     }
 
-    /// Whether `glob` matches `rel` (a path relative to `base`, a unit's directory) and reaches it: a glob ending in
-    /// `/` matches a directory holding the file (spec 03 Formats).
+    /// Whether `glob` matches `rel` (a path relative to `base`, a unit's directory) and reaches it.
     pub(crate) fn hits(&self, glob: &Glob, base: &str, rel: &str) -> bool {
-        let pattern = glob.as_str();
-        glob.matches_dir_of(rel) && self.reaches(pattern, &join(base, rel))
+        glob.is_match(rel) && join(base, rel).is_some_and(|p| self.reaches_from(base, glob.as_str(), &p))
     }
-}
-
-/// `base/rel`, or `rel` when `base` is the root.
-pub(crate) fn join(base: &str, rel: &str) -> String {
-    if base.is_empty() {
-        rel.to_owned()
-    } else if rel.is_empty() {
-        base.to_owned()
-    } else {
-        format!("{base}/{rel}")
-    }
-}
-
-/// The directory of a path (`""` at the root).
-pub(crate) fn dirname(path: &str) -> &str {
-    path.rfind('/').map_or("", |i| &path[..i])
 }

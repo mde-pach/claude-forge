@@ -59,7 +59,8 @@ struct NpmRegistries {
 fn npm_registries(call: &Call<'_>, dir: &str) -> Result<NpmRegistries, ExtError> {
     let mut out = NpmRegistries::default();
     let repo = FileView::new(&call.req.root);
-    for text in [call.read(&join(dir, ".npmrc"))?, repo.read_text(".npmrc")?].into_iter().flatten() {
+    let own = join(dir, ".npmrc").map(|p| call.read(&p)).transpose()?.flatten();
+    for text in [own, repo.read_text(".npmrc")?].into_iter().flatten() {
         for raw in text.lines() {
             let l = regex!(r"[#;].*$").replace(raw, "");
             let l = l.trim();

@@ -73,7 +73,7 @@ fn role_globs(facts: &ProjectFacts<'_>, role: &RoleName) -> Vec<String> {
     patterns
         .iter()
         .map(|x| match x.polarity {
-            Polarity::Include => x.glob.clone(),
+            Polarity::Include => x.glob.to_string(),
             Polarity::Exclude => format!("!{}", x.glob),
         })
         .collect()

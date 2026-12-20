@@ -10,7 +10,9 @@ use serde_json::Value;
 
 use super::PatternSource;
 use super::source::{Doc, read_source, read_value};
-use crate::files::{RepoFiles, dirname};
+use forge_core::relpath::dir_of;
+
+use crate::files::RepoFiles;
 
 /// Patterns as written, with where they come from.
 type Patterns = Vec<(String, PatternSource)>;
@@ -94,20 +96,20 @@ fn filled(templates: &[String], read: &Read, source: &PatternSource) -> Patterns
 /// (excluded). Templates without `{dir}` are given once.
 fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Patterns> {
     let suffix = format!("/{}", n.file);
-    let skipped = |f: &str| dirname(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg));
+    let skipped = |f: &str| dir_of(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg));
     let manifests: Vec<&String> =
         files.paths().iter().filter(|f| (**f == n.file || f.ends_with(&suffix)) && !skipped(f)).collect();
     let selects = |f: &&&String| {
         let value = files.text(f).and_then(|t| n.format.parse(&t).ok()).and_then(|v| n.key.value(&v));
         value.is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
     };
-    let selected: BTreeSet<String> = manifests.iter().filter(selects).map(|f| dirname(f).to_owned()).collect();
+    let selected: BTreeSet<String> = manifests.iter().filter(selects).map(|f| dir_of(f).to_owned()).collect();
     if selected.is_empty() {
         return None;
     }
-    let below_selected = |d: &&str| selected.iter().any(|e| e.is_empty() || d.starts_with(&format!("{e}/")));
+    let below_selected = |d: &&str| selected.iter().any(|e| forge_core::relpath::under(e, d));
     let excluded: Vec<&str> =
-        manifests.iter().map(|f| dirname(f)).filter(|d| !selected.contains(*d)).filter(below_selected).collect();
+        manifests.iter().map(|f| dir_of(f)).filter(|d| !selected.contains(*d)).filter(below_selected).collect();
     let with = |d: &str| BTreeMap::from([("dir".to_owned(), vec![d.to_owned()])]);
     let (dir_templates, plain): (Vec<&String>, Vec<&String>) =
         templates.iter().partition(|t| !vars_of(t, &|v| v == "dir").is_empty());

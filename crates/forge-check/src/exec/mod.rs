@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 
 use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, Note, Severity};
+use forge_core::relpath;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_packs::Catalog;
@@ -157,7 +158,7 @@ pub(crate) struct UnitData {
     pub(crate) dir: String,
     /// The unit's known facts.
     pub(crate) facts: BTreeMap<String, String>,
-    /// Roles the rule's actions name: their files in the unit, repository-relative.
+    /// Roles the rule's actions name: their files in the unit, unit-relative (the form pack code gets them in).
     pub(crate) roles: BTreeMap<String, Vec<String>>,
     /// Those of them whose patterns name nothing (no config here): they hold nothing (04.58).
     pub(crate) unnamed: BTreeSet<String>,
@@ -179,19 +180,12 @@ pub(crate) struct UnitData {
 impl UnitData {
     /// A repository path as the unit's actions see it (08.25).
     pub(crate) fn relative(&self, path: &str) -> String {
-        if self.dir.is_empty() || Path::new(path).is_absolute() {
-            return path.to_owned();
-        }
-        path.strip_prefix(&format!("{}/", self.dir)).map_or_else(|| path.to_owned(), str::to_owned)
+        relpath::within(&self.dir, path).map_or_else(|| path.to_owned(), str::to_owned)
     }
 
-    /// A unit-relative path as the repository's.
+    /// A unit-relative path as the repository's; an absolute path stays as it is (08.25).
     pub(crate) fn repo_path(&self, path: &str) -> String {
-        if self.dir.is_empty() || Path::new(path).is_absolute() {
-            path.to_owned()
-        } else {
-            format!("{}/{path}", self.dir)
-        }
+        relpath::join(&self.dir, path).unwrap_or_else(|| path.to_owned())
     }
 }
 
@@ -291,8 +285,7 @@ pub(crate) struct SharedRun {
 impl SharedRun {
     /// The unit a repository path is in: the deepest of the run's units holding it.
     pub(crate) fn owner(&self, path: &str) -> Option<&str> {
-        let under = |u: &&String| u.is_empty() || path == u.as_str() || path.starts_with(&format!("{u}/"));
-        let deepest = self.units.iter().chain(&self.apart).filter(under).max_by_key(|u| u.len())?;
+        let deepest = relpath::deepest(self.units.iter().chain(&self.apart), path)?;
         self.units.contains(deepest).then_some(deepest.as_str())
     }
 }

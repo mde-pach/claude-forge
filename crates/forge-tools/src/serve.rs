@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use forge_core::glob::{Dialect, Glob, Hidden};
+use forge_core::glob::expand;
 use forge_core::ids::ToolId;
 use forge_core::platform::Platform;
 use forge_core::version::Version;
@@ -61,27 +61,10 @@ pub enum NoLaunch {
     Missing,
 }
 
-/// The first existing file under `base` matching `pattern`, a relative path whose segments are globs of one name
-/// each (`forge_core::glob`, hidden names included). Matches are tried in name order, so the choice is the same on
-/// every machine.
+/// The first existing file under `base` matching `pattern` (06.123): its segments globs of one name each, hidden
+/// names included, matches tried in name order so the choice is the same on every machine.
 fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
-    let dialect = Dialect { hidden: Hidden::Matched };
-    let mut found = vec![base.to_path_buf()];
-    for seg in pattern.split('/').filter(|s| !s.is_empty() && *s != ".") {
-        let glob = Glob::new(seg, dialect).ok()?;
-        let mut next = Vec::new();
-        for dir in &found {
-            let Ok(entries) = std::fs::read_dir(dir) else {
-                continue;
-            };
-            let mut names: Vec<String> =
-                entries.filter_map(|e| e.ok()?.file_name().into_string().ok()).filter(|n| glob.is_match(n)).collect();
-            names.sort();
-            next.extend(names.into_iter().map(|n| dir.join(n)));
-        }
-        found = next;
-    }
-    found.into_iter().find(|p| p.exists())
+    expand(base, pattern).into_iter().next()
 }
 
 /// The first available candidate, in order (06.123). A candidate's file may hold globs (expanded under its base,

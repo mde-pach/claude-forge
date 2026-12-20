@@ -1,6 +1,7 @@
 //! An operation a server answers (06.155): its diagnostics written as the lines of the command line's output, so the
 //! operation's reader reads them as it reads that output, and the exit the command line would have given.
 
+use forge_core::relpath::under;
 use std::path::Path;
 use std::time::Duration;
 
@@ -32,7 +33,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
     let root = servers.root();
     // an option is refused at load (06.155): only paths reach here
     let selected: Vec<&str> = inputs.files.iter().chain(bound.args()).map(String::as_str).collect();
-    let in_repo = |f: &str| normal(&cwd.join(f)).strip_prefix(root).ok().map(|r| r.to_string_lossy().into_owned());
+    let in_repo = |f: &str| forge_core::relpath::relative_to(root, &cwd.join(f));
     let selected: Vec<String> = selected.into_iter().map(in_repo).collect::<Option<_>>()?;
     let (folders, files): (Vec<String>, Vec<String>) = selected.into_iter().partition(|f| root.join(f).is_dir());
     let whole = folders.is_empty() && files.is_empty();
@@ -41,7 +42,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         if whole || !folders.is_empty() {
             let named = listed(bound, runner, served.files.as_deref()?, inputs)?;
             let named = named.iter().map(|f| in_repo(f)).collect::<Option<Vec<_>>>()?;
-            asked.extend(named.into_iter().filter(|f| whole || under(f, &folders)));
+            asked.extend(named.into_iter().filter(|f| whole || folders.iter().any(|d| under(d, f))));
         }
         asked
     } else {
@@ -84,7 +85,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
             p.strip_prefix(root)
                 .ok()
                 .map(|r| r.to_string_lossy().into_owned())
-                .is_some_and(|r| files.contains(&r) || under(&r, &folders))
+                .is_some_and(|r| files.contains(&r) || folders.iter().any(|d| under(d, &r)))
         };
         answer.retain(|f| kept(&f.path));
     }
@@ -132,26 +133,6 @@ fn formatting(
             Some(done(String::new(), false))
         }
     }
-}
-
-/// `path` with its `.` and `..` resolved as written.
-fn normal(path: &Path) -> std::path::PathBuf {
-    let mut out = std::path::PathBuf::new();
-    for c in path.components() {
-        match c {
-            std::path::Component::CurDir => {}
-            std::path::Component::ParentDir => {
-                out.pop();
-            }
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-/// Whether `file` is in one of `folders` (repository-relative; `""`: the repository).
-fn under(file: &str, folders: &[String]) -> bool {
-    folders.iter().any(|d| d.is_empty() || file.starts_with(&format!("{d}/")))
 }
 
 /// The files the tool's operation `op` names, one per line of its output (from the run's directory, or absolute);

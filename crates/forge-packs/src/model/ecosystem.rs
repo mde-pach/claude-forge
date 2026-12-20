@@ -3,6 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::glob::Glob;
+
 use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::FileRef;
 use crate::model::code::{CodeRef, FormShape, kind};
@@ -122,8 +124,8 @@ pub struct DepSource {
     pub name: Option<SourceName>,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
-    /// The manifest files.
-    pub files: Vec<String>,
+    /// The manifest files: a literal path is read where it is, a glob matched against the unit's files.
+    pub files: Vec<Glob>,
     /// How they parse.
     pub format: crate::model::values::DataFormat,
     /// Whether its unparsable manifest at the root unit stops planning (03.28); else it is skipped.
@@ -238,4 +240,18 @@ pub struct EcosystemIndex {
     pub publish: Vec<Publish>,
     /// Languages, by name.
     pub languages: BTreeMap<LanguageId, Language>,
+}
+
+impl EcosystemIndex {
+    /// The languages of the file at `path` (03.39: every language whose `files` globs take its name), the most
+    /// specific first: the one whose `parses` lists its extension (03.40), then the narrower `files` lists (`.tsx`
+    /// is `tsx` before `typescript`), then by name. A caller needing one language takes the first that serves it.
+    pub fn languages_of(&self, path: &str) -> Vec<&Language> {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let ext = name.rsplit_once('.').map(|(_, e)| e);
+        let mut found: Vec<&Language> = self.languages.values().filter(|l| l.files.is_match(name)).collect();
+        let parses = |l: &Language| !ext.is_some_and(|e| l.parses.iter().any(|p| p == e));
+        found.sort_by_key(|l| (parses(l), l.files.entries().len()));
+        found
+    }
 }

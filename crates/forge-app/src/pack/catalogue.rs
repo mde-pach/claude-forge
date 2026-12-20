@@ -1,6 +1,6 @@
 //! A catalogue's cases (05.106): the case's files written to a directory, the entries in reach of `at` listed.
 
-use forge_check::catalogue::dir_of;
+use forge_core::relpath::dir_of;
 use forge_model::ports::WorkTree;
 use forge_model::{ProjectFacts, RepoFiles};
 use forge_packs::ProjectConfig;

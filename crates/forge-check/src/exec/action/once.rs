@@ -35,16 +35,10 @@ impl One<'_> {
     /// Runs the operation once on `files` and reads its output; the command line it ran.
     pub(super) fn run(&self, files: &[String], placeholders: BTreeMap<String, String>) -> (Ended, String) {
         let (exec, job) = (self.exec, self.job);
-        let in_sub = |f: String| match self.sub {
-            Some(d) => f.strip_prefix(&format!("{d}/")).map_or_else(|| f.clone(), str::to_owned),
-            None => f,
-        };
+        let sub = self.sub.unwrap_or_default();
+        let in_sub = |f: String| forge_core::relpath::within(sub, &f).map_or_else(|| f.clone(), str::to_owned);
         // the run's directory, repository-relative: the unit's, or its `each: dir` directory
-        let run_dir = match self.sub {
-            Some(d) if job.unit.dir.is_empty() => d.to_owned(),
-            Some(d) => format!("{}/{d}", job.unit.dir),
-            None => job.unit.dir.clone(),
-        };
+        let run_dir = job.unit.repo_path(sub);
         let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
         let cwd = exec.unit_dir(&run_dir);
         // the reader's copies, laid out under the run's work directory (06 Formats, "Runs")

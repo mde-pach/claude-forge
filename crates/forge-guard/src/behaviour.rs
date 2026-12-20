@@ -6,7 +6,8 @@
 
 use std::collections::BTreeMap;
 
-use forge_packs::model::guard::{Behaviour, CallMatcher, CallTarget, Files, Quiet};
+use forge_packs::model::guard::{Behaviour, CallMatcher, CallTarget, Quiet};
+use forge_packs::model::values::{FilePattern, FilePatterns};
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
@@ -81,22 +82,28 @@ pub enum Act<'a> {
     Other(Option<&'a str>),
 }
 
-/// Whether the file `written` (as the call names it) matches `files`.
-fn names_file(files: &Files, written: &str, ctx: &Context<'_>) -> bool {
+/// Whether the file `written` (as the call names it) matches `files`: a glob meets its repository path (its path as
+/// written when it is outside the repository), a role its files here.
+fn names_file(files: &FilePatterns, written: &str, ctx: &Context<'_>) -> bool {
     let abs = ctx.absolute(written);
     let rel = forge_core::relpath::relative_to(ctx.root, &abs);
     let shown = rel.as_deref().unwrap_or(written);
-    files.globs.is_match(shown)
-        || rel.as_deref().is_some_and(|r| files.roles.iter().any(|role| ctx.world.has_role(r, role)))
+    files.is_match(|e| match e {
+        FilePattern::Glob { glob, .. } => glob.is_match(shown),
+        FilePattern::Role { role, .. } => rel.as_deref().is_some_and(|r| ctx.world.has_role(r, role)),
+    })
 }
 
 /// Made only of roles holding no file here: it matches nothing (04.123).
-fn inert(files: &Files, ctx: &Context<'_>) -> bool {
-    files.globs.is_empty() && files.roles.iter().all(|r| ctx.world.role_is_empty(r))
+fn inert(files: &FilePatterns, ctx: &Context<'_>) -> bool {
+    files.entries().iter().all(|e| match e {
+        FilePattern::Glob { .. } => false,
+        FilePattern::Role { role, .. } => ctx.world.role_is_empty(role),
+    })
 }
 
 /// Whether a word of `cmd` that is not a command name matches `files`.
-fn command_names_file(cmd: &SimpleCommand, files: &Files, ctx: &Context<'_>) -> bool {
+fn command_names_file(cmd: &SimpleCommand, files: &FilePatterns, ctx: &Context<'_>) -> bool {
     cmd.words.iter().enumerate().any(|(i, w)| !cmd.positions.contains(&i) && names_file(files, &w.text, ctx))
 }
 
