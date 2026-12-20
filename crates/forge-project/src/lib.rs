@@ -15,13 +15,15 @@ mod error;
 mod inputs;
 mod project;
 mod runtime;
+mod snapshot;
 mod stages;
 
 pub use error::ProjectError;
 pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId};
 pub use project::Project;
 pub use runtime::Runtime;
-pub use stages::{Stages, ToolAnswer};
+pub use snapshot::{Exposed, PackNorms, ServerTool, Snapshot};
+pub use stages::Stages;
 
 /// The packs' types (forge-packs) the use cases read, by name.
 pub mod packs {

@@ -555,9 +555,29 @@ impl<'f, 'c> Plan<'f, 'c> {
         &self.norms
     }
 
+    /// The norms that hold, as the norms files give them (05.3–05.9): each with its trimmed text, an empty text left
+    /// out and each text once, kept by the first active pack holding it (pack id order, then `norms:` order).
+    pub fn holding_norms(&self) -> Vec<(&PlannedNorm<'c>, String)> {
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        self.norms
+            .iter()
+            .filter(|n| self.activation.at(&n.pack.id).is_some() && n.placement.at().is_some())
+            .map(|n| (n, n.norm.text.trim().to_owned()))
+            .filter(|(_, text)| !text.is_empty() && seen.insert(text.clone()))
+            .collect()
+    }
+
     /// Every capability, by id, active or not.
     pub fn capabilities(&self) -> impl Iterator<Item = &PlannedCapability<'c>> {
         self.capabilities.values()
+    }
+
+    /// The capabilities in effect (05.15): active somewhere and binding someone in this session (decided `off`, or
+    /// `personal` and not taken, is not), in id order.
+    pub fn capabilities_in_effect(&self) -> impl Iterator<Item = &'c Capability> + '_ {
+        self.capabilities()
+            .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
+            .map(|p| p.capability)
     }
 
     /// A capability.

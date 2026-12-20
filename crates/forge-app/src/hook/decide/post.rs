@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use forge_core::ids::RuleId;
 use forge_core::text::paragraphs;
 use forge_core::world::env::Forced;
 
@@ -17,7 +18,8 @@ use crate::hook::turn::RunSummary;
 /// Whether the files a shell or server edit call changed are kept for its `post-tool-types` (09.66): the plan has
 /// a type check and `FORGE_EDIT_TYPECHECK` is not `never`.
 fn kept_for_types(ctx: &Ctx<'_>) -> bool {
-    ctx.fixed.settings.edit_typecheck != Forced::Never && ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty())
+    ctx.fixed.settings.edit_typecheck != Forced::Never
+        && ctx.ports.session_plan().is_ok_and(|s| !s.type_units.is_empty())
 }
 
 /// The id of a call whose changes a snapshot collects: a shell call, or a server's edit tool (09.55).
@@ -74,10 +76,12 @@ fn approvals(ctx: &Ctx<'_>, root: &Path, call: &Call, ended: Ended) -> Vec<Effec
     let Some(path) = repo_path(ctx, root, p) else {
         return Vec::new();
     };
-    if !ctx.ports.plan().is_ok_and(|plan| plan.test_edits.iter().any(|r| r.at.covers(&path))) {
+    let rules: Vec<RuleId> =
+        ctx.ports.session_plan().map(|s| s.test_edit_rules_at(&path).cloned().collect()).unwrap_or_default();
+    if rules.is_empty() {
         return Vec::new();
     }
-    match ctx.ports.test_edits(&path, TestText::OnDisk, ctx.state.turn.base()) {
+    match ctx.ports.test_edits(&path, &rules, TestText::OnDisk, ctx.state.turn.base()) {
         Ok(Some(found)) if !found.tests.is_empty() => {
             vec![Effect::Approve { tests: found.tests.into_iter().map(|t| t.key).collect(), path }]
         }
@@ -267,7 +271,7 @@ pub(super) fn post_tool_types(ctx: &Ctx<'_>, calls: &[Call]) -> Decision {
         return Decision::none();
     };
     let snapshots: Vec<&ToolUseId> = calls.iter().filter_map(|c| snapshot_id(ctx, c)).collect();
-    let planned = ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty());
+    let planned = ctx.ports.session_plan().is_ok_and(|s| !s.type_units.is_empty());
     if !planned || !types_run(ctx) {
         let collected = snapshots.into_iter().filter(|id| matches!(ctx.ports.bash(id), Some(BashSnap::Changed { .. })));
         return Decision::none().with(collected.map(|id| Effect::DropBash(id.clone())));

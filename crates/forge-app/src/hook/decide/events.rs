@@ -10,12 +10,12 @@ use forge_core::text::paragraphs;
 
 use super::{Ctx, Decision, Effect, EnvFile, PersonalLayer, Terminal, TypesEffect, capability_effects, failed};
 use crate::hook::budgets::Budgets;
-use crate::hook::cache::SessionPlan;
 use crate::hook::event::{Call, Prompt, StartSource, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::scope::{Applied, Level, Project};
 use crate::hook::snapshot::RepoSummary;
 use crate::hook::turn::{PromptStep, TurnChange, on_person_prompt};
+use forge_project::Snapshot;
 
 /// The project of a project-level entry, when it was applied (09.7, 09.21).
 pub(super) fn applied_project<'a>(ctx: &Ctx<'a>) -> Option<&'a Project> {
@@ -53,7 +53,7 @@ fn git_facts(s: &RepoSummary, b: &Budgets) -> String {
 
 /// How the session's commands reach the exposed tools and the personal layers (09.26, 09.27): exported to the
 /// env file when there is one, else told; the type services started.
-fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> Option<String> {
+fn session_env(ctx: &Ctx<'_>, plan: &Snapshot, effects: &mut Vec<Effect>) -> Option<String> {
     let mut exports: Vec<String> =
         ctx.ports.launch_dirs(&plan.exposed).iter().map(|d| format!("export PATH={}:$PATH", d.display())).collect();
     // 09.114: the project's environment activated, after the launchers so its own tools come first
@@ -123,7 +123,7 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
         StartSource::Compact => ctx.state.told.after_compaction(),
         StartSource::Startup | StartSource::Resume | StartSource::Clear => None,
     };
-    let path_lines = match ctx.ports.plan() {
+    let path_lines = match ctx.ports.session_plan() {
         Ok(plan) => session_env(ctx, plan, &mut effects),
         Err(e) => {
             effects.push(failed(&e, "The session plan could not be built"));

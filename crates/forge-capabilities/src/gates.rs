@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use forge_core::ids::CapabilityId;
-use forge_model::{Audience, Plan};
+use forge_model::Plan;
 use forge_packs::model::items::{Capability, Deliver};
 
 /// An active capability, with the name the agent calls it by.
@@ -35,14 +35,13 @@ pub struct Capabilities<'c> {
 }
 
 impl<'c> Capabilities<'c> {
-    /// The plan's active capabilities (05.15): active somewhere, and binding someone in this session (decided
-    /// `off`, or `personal` and not taken, is not active).
+    /// The plan's active capabilities (05.15, `Plan::capabilities_in_effect`).
     pub fn gather(plan: &Plan<'_, 'c>) -> Capabilities<'c> {
-        let caps: Vec<&'c Capability> = plan
-            .capabilities()
-            .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
-            .map(|p| p.capability)
-            .collect();
+        Capabilities::of(plan.capabilities_in_effect().collect())
+    }
+
+    /// These active capabilities, each with its capability name.
+    pub fn of(caps: Vec<&'c Capability>) -> Capabilities<'c> {
         let active = forge_core::ids::agent_named(caps, |c| c.id.as_str())
             .into_iter()
             .map(|(capability, name)| ActiveCapability { capability, name })

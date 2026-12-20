@@ -26,7 +26,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **Project of a call**: the nearest directory, from the input's `cwd` (else `CLAUDE_PROJECT_DIR`, else the
   process's directory) upward and not past the git root, that holds `forge.lock`, else `forge.yaml`.
 - **Session plan**: the plan (rules, policies, norms, capabilities and their decisions) of the repository as it is
-  now, which the hooks read through a cache keyed by its inputs (09.20).
+  now, which the hooks read as its snapshot (09.20).
 - **Tool kind**: the class the edge gives each tool call, once, from its tool name and input: `shell` (Bash),
   `read` (Read, NotebookRead, Grep, Glob, a server's read tools), `edit` (Edit, Write, MultiEdit, NotebookEdit, a
   server's edit tools), `server-other` (any other tool of a tool's server), `agent` (Agent, Task), `handback`
@@ -105,12 +105,19 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   active during the session applies from the next call.
 - **09.19** A project moved from one package manager to another during the session gets the new manager's command
   guard and loses the old one's at the next call.
-- **09.20** The session plan is rebuilt only when an answer it was built from changed: the bytes of the record,
-  `forge.yaml`, the personal file, a project pack or project item (`.forge/`) and the files of roles marked
-  `packaging`; the files a condition's globs match (a file the plan was built without that now matches counts); what
-  it read of the repository's files (each file read whole, and each pattern's first matching line in each file it
-  asked); and the tool table's answer for each tool and unit it asked. An edit that changes none of these answers
-  leaves the plan as it is; otherwise a hook reads it without planning.
+- **09.20** The hooks read the session plan as its snapshot, one value saved under the state root (chapter 12)
+  holding what their decisions read of it, each as the commands read it: the units; the policies, and the rules
+  running `test-edits`, in effect for someone, each with its units; the units where a rule needs the type service
+  (09.29); the repository facts at the root; whether each role a policy in effect names in its file patterns holds
+  no file (04.123); the capabilities in effect; the tools put on the agent's PATH (06.101); the tools' servers; each
+  pack's norms that hold (05.11); and the `config` notes of 07.13. It is built again only when an answer it was built
+  from changed: the bytes of the record, `forge.yaml`, the personal file, a project pack or project item (`.forge/`)
+  and the files of roles marked `packaging`; the files a condition's globs, or those roles' globs, match (a file the
+  plan was built without that now matches counts; the repository's files are listed again only when a directory
+  holding one of them changed); what it read of the repository's files (each file read whole, and each pattern's
+  first matching line in each file it asked); and the tool table's answer for each tool and unit it asked. A hook
+  that finds none changed reads the snapshot without planning; otherwise it plans once, saves the new snapshot and
+  reads it. An edit that changes none of these answers leaves the snapshot as it is.
 - **09.112** A hook's own work after an edit does not grow with the size of the repository: the tools it runs
   aside, the same edit costs Forge about as much in a repository ten times larger.
 - **09.21** Without a record, the project has no active policy and the project-level hooks give no opinion on tool
@@ -395,7 +402,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.105** `<session>` is the input's `session_id` with characters outside `[A-Za-z0-9_-]` replaced by `_`
   (`default` when absent); `<repo-id>` is the root's repo id (chapter 12).
 - **09.106** The store holds exactly the items of the Formats table; no item is meant by a file's existence alone.
-- **09.107** Two concurrent hook processes of one session never lose each other's update of the same item.
+- **09.107** Two concurrent hook processes of one session never lose each other's update of the same item: each
+  update is made on the item as it is then, under that item's lock (12.44); no hook holds a lock while it decides.
 
 ### Failure
 
@@ -469,7 +477,7 @@ out, and a response with no part left gives no context or message.
 | outside mirror | per absolute path written outside the repository this turn: its previous copy, absent, or not copied (09.60) | replaced when a turn opens |
 | type-check copies | the base copies one post-tool-types call compares with | that call |
 
-Per repository (`<state>/<repo-id>/`, chapter 12): the session plan cache, the notes file, the verdict log and the
+Per repository (`<state>/<repo-id>/`, chapter 12): the session plan's snapshot, the notes file, the verdict log and the
 capability log.
 
 ### Notes file

@@ -11,7 +11,6 @@ use forge_core::fs::is_executable;
 use forge_core::ids::ToolId;
 use forge_core::state::StateFile;
 use forge_core::world::World;
-use forge_core::world::home::RepoId;
 use forge_core::world::proc::{Colour, Invocation};
 use forge_project::{Project, Repository};
 use forge_tools::launch::{Launch, Launches};
@@ -41,7 +40,7 @@ fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Optio
     let project = crate::project::project(ctx, PROJECT, HOT_PATH).ok()?;
     let Repository { root, id: repo } = project.repository()?;
     let file = StateFile::<Launches>::new(&world.home, world.home.launches(repo));
-    let plan = plan_key(world, repo);
+    let plan = project.snapshot_key();
     let kept = file.read();
     let cwd = world.env.cwd().unwrap_or(root);
     let rel = cwd.strip_prefix(root).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
@@ -62,11 +61,6 @@ fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Optio
         now.launches.insert(Launches::key(tool, &dir), launch);
     });
     argv
-}
-
-/// The key of the session plan the hooks keep for the repository (09.18): launches are kept for it.
-pub(crate) fn plan_key(world: &World, repo: &RepoId) -> String {
-    crate::hook::PlanCache::of(&world.home, Some(repo)).key()
 }
 
 /// The launch of `tool` in the unit holding `rel`, made from the project's plan: the units' directories, that unit's,

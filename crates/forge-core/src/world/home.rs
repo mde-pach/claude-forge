@@ -163,6 +163,17 @@ impl Home {
         &self.state
     }
 
+    /// Whether `path`, lexically or physically, is under the agent's PATH dirs or the launchers (09.44).
+    pub fn in_path_dirs(&self, path: &Path) -> bool {
+        let roots = [self.path_root(), self.launch_root()];
+        let lexical = normalize_lexically(path);
+        if roots.iter().any(|r| lexical.starts_with(r)) {
+            return true;
+        }
+        let physical = placed(&lexical);
+        roots.iter().any(|r| physical.starts_with(physically(r)))
+    }
+
     /// Whether `path` (absolute) is inside the cache or the state root, lexically or once symbolic links are resolved.
     pub fn contains(&self, path: &Path) -> bool {
         let roots = [&self.cache, &self.state];
@@ -271,9 +282,9 @@ impl Home {
         self.level_state_dir(repo).join("notes").join("hooks.json")
     }
 
-    /// `plan/session.json` of a level's state: the session plan cache (09.20).
-    pub fn session_plan(&self, repo: Option<&RepoId>) -> PathBuf {
-        self.level_state_dir(repo).join("plan").join("session.json")
+    /// `snapshot.json` of a level's state: the session plan's snapshot, what the hooks read of it (09.20).
+    pub fn snapshot_file(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("snapshot.json")
     }
 
     /// `sessions/<session>/` of a level's state: one session's state.
@@ -360,6 +371,15 @@ impl Home {
     /// `install.toml`: the install marker its installer writes, naming the install method.
     pub fn install_marker(&self) -> PathBuf {
         self.state.join("install.toml")
+    }
+}
+
+/// Where `path` (absolute, lexically normal) is: its directory with symbolic links resolved, its own name kept, so a
+/// link is placed where it is and not where it points.
+pub fn placed(path: &Path) -> PathBuf {
+    match (path.parent(), path.file_name()) {
+        (Some(dir), Some(name)) => physically(dir).join(name),
+        _ => path.to_path_buf(),
     }
 }
 

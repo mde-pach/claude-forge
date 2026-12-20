@@ -21,11 +21,12 @@ use forge_capabilities::{
     SelectorConfig, SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope, Triggers, at_trigger,
 };
 use forge_check::TestBlocks;
-use forge_core::ids::ToolId;
+use forge_core::ids::RuleId;
 use forge_core::is_forge;
 use forge_core::output::Note;
 use forge_core::world::World;
 use forge_core::world::env::Switch;
+use forge_core::world::home::placed;
 use forge_core::world::proc::Invocation;
 use forge_guard::line::Start;
 use forge_guard::{
@@ -35,12 +36,10 @@ use forge_guard::{
 use forge_project::model::ScopePath;
 use forge_project::packs::ids::{FactName, RoleName};
 use forge_project::packs::model::support::RoleMarker;
-use forge_project::{ProjectError, Stages};
+use forge_project::{Exposed, ProjectError, Snapshot, Stages};
 
 use self::checks::Asked;
 use crate::hook::budgets::Budgets;
-use crate::hook::cache::runs_test_edits;
-use crate::hook::cache::{Exposed, PlanCache, SessionPlan};
 use crate::hook::decide::{
     Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView,
     TypeAnswer,
@@ -62,17 +61,10 @@ const PS: &str = "ps";
 const PS_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// The directory of `path`, physical, with its name: a file that does not exist yet still has a parent.
-fn canonical_parent(path: &Path) -> PathBuf {
-    match (path.parent(), path.file_name()) {
-        (Some(dir), Some(name)) => dir.canonicalize().map_or_else(|_| path.to_path_buf(), |d| d.join(name)),
-        _ => path.to_path_buf(),
-    }
-}
-
 /// Values made once per hook process, kept as text when they failed, so every asker gets the same failure.
 #[derive(Default)]
 pub(crate) struct Kept {
-    session: OnceCell<Result<SessionPlan, Failed>>,
+    snapshot: OnceCell<Result<Snapshot, Failed>>,
     guard: OnceCell<Result<Guard, Failed>>,
     models: OnceCell<Result<CommandModels, Failed>>,
 }
@@ -117,6 +109,7 @@ pub(crate) struct Live<'a> {
     pub(crate) now: Duration,
     kept: &'a Kept,
     triggers: OnceCell<Option<Triggers>>,
+    capabilities: OnceCell<Result<Capabilities<'a>, Failed>>,
 }
 
 impl<'a> Live<'a> {
@@ -140,43 +133,38 @@ impl<'a> Live<'a> {
             now: world.clock.since_epoch(),
             kept,
             triggers: OnceCell::new(),
+            capabilities: OnceCell::new(),
         }
     }
 
-    /// The session plan: from the hook cache when its inputs are unchanged, else made from the stages and cached
-    /// (09.20).
-    pub(crate) fn session(&self) -> Result<&'a SessionPlan, HookError> {
-        kept(&self.kept.session, || {
+    /// The snapshot of this level's Project: the saved one while its inputs are unchanged, else built from the
+    /// stages and saved (09.20).
+    pub(crate) fn snapshot(&self) -> Result<&'a Snapshot, HookError> {
+        kept(&self.kept.snapshot, || {
             let home = &self.world.home;
-            let (cache, records) = match (self.scope.level, &self.scope.project) {
-                (Level::Project, Some(p)) => (
-                    PlanCache::of(home, Some(&p.repo)),
-                    vec![(SHARED_RECORD, p.root.join(SHARED_RECORD)), ("machine record", home.machine_record(&p.repo))],
-                ),
+            let records = match (self.scope.level, &self.scope.project) {
+                (Level::Project, Some(p)) => vec![p.root.join(SHARED_RECORD), home.machine_record(&p.repo)],
                 (Level::Project, None) => return Err(HookError::NoPlan),
                 (Level::User, _) => {
-                    let Some(config) = self.world.env.claude_config_dir() else {
-                        return Err(HookError::NoPlan);
-                    };
-                    (PlanCache::of(home, None), vec![("user record", config.join(USER_RECORD))])
+                    vec![self.world.env.claude_config_dir().ok_or(HookError::NoPlan)?.join(USER_RECORD)]
                 }
             };
-            let project = self.stages.project();
-            let records: Vec<(&str, &Path)> = records.iter().map(|(s, p)| (*s, p.as_path())).collect();
-            let listed = || self.stages.repo_files().ok();
-            if let Some(fresh) = cache.fresh(project, &records, listed, |a| self.stages.tools_same(a)) {
-                return Ok(fresh);
-            }
-            let mut plan = SessionPlan::of(self.stages.plan()?, self.stages.catalog()?);
-            plan.tool_configs = self.stages.tool_answers();
-            plan.config_notes = project.unknown_ids()?.iter().map(ToString::to_string).collect();
-            cache.store(project, &records, plan)
+            Ok(self.stages.snapshot(&records)?)
         })
     }
 
-    /// The session plan, when this process has read it.
-    pub(crate) fn read_session(&self) -> Option<&'a SessionPlan> {
-        self.kept.session.get().and_then(|r| r.as_ref().ok())
+    /// The snapshot, when this process has read it.
+    pub(crate) fn read_snapshot(&self) -> Option<&'a Snapshot> {
+        self.kept.snapshot.get().and_then(|r| r.as_ref().ok())
+    }
+
+    /// The capabilities in effect, as the snapshot names them, once per process.
+    fn capabilities(&self) -> Result<&Capabilities<'a>, HookError> {
+        kept(&self.capabilities, || {
+            let catalog = self.stages.catalog()?;
+            let ids = &self.snapshot()?.capabilities;
+            Ok(Capabilities::of(ids.iter().filter_map(|id| catalog.capability(id)).collect()))
+        })
     }
 
     /// The command models.
@@ -187,15 +175,11 @@ impl<'a> Live<'a> {
     /// The guard over this level's active policies placed where the call is made (09.41).
     pub(crate) fn guard(&self) -> Result<&'a Guard, HookError> {
         kept(&self.kept.guard, || {
-            let session = self.session()?;
             let catalog = self.stages.catalog()?;
-            let here = forge_core::relpath::relative_to(self.scope.root(), &self.scope.cwd).unwrap_or_default();
-            let policies = session
-                .policies
-                .iter()
-                .filter(|p| p.at.covers(&here))
-                .filter_map(|p| forge_core::ids::RuleId::parse(&p.id).ok())
-                .filter_map(|id| catalog.policy(&id));
+            // the root is physical: so is the directory the call is made from (a symbolic link resolved)
+            let cwd = self.scope.cwd.canonicalize().unwrap_or_else(|_| self.scope.cwd.clone());
+            let here = forge_core::relpath::relative_to(self.scope.root(), &cwd).unwrap_or_default();
+            let policies = self.snapshot()?.policies_at(&here).filter_map(|id| catalog.policy(id));
             Ok(Guard::new(self.models()?.clone(), policies, Permissions::Hooked)?)
         })
     }
@@ -239,7 +223,7 @@ impl<'a> Live<'a> {
         }
     }
 
-    /// The full capability path: the plan's capabilities, the selector.
+    /// The full capability path: the capabilities in effect, the selector.
     fn capabilities_at(
         &self,
         triggers: &Triggers,
@@ -247,7 +231,7 @@ impl<'a> Live<'a> {
         memory: &CapabilityMemory,
     ) -> Result<TriggerOutcome, HookError> {
         let world = self.world;
-        let plan = self.stages.plan()?;
+        let capabilities = self.capabilities()?;
         let root = self.scope.root();
         let config = SelectorConfig::load(world.home.selector_configuration().as_deref()).ok();
         let state = config.as_ref().map(|c| SelectorStore::new(&world.home).state(&c.disclosure()));
@@ -265,10 +249,9 @@ impl<'a> Live<'a> {
             let text = std::fs::read_to_string(self.env.transcript.as_ref()?).ok()?;
             Some(crate::host::transcript::last_turn(&text))
         };
-        let capabilities = Capabilities::gather(plan);
         let scope = TriggerScope {
             triggers,
-            capabilities: &capabilities,
+            capabilities,
             selector,
             places: Places { root, home: self.home_dir.as_deref(), models },
             limits: DigestLimits::STANDARD,
@@ -280,16 +263,16 @@ impl<'a> Live<'a> {
     }
 }
 
-/// The lookups the guard makes, over the session plan and, lazily, the project facts.
+/// The lookups the guard makes, over the snapshot and, for roles, the project facts (built when first asked).
 struct Around<'a> {
     stages: Stages<'a, 'a>,
     state: &'a SessionState,
-    session: &'a SessionPlan,
+    snapshot: &'a Snapshot,
 }
 
 impl Surroundings for Around<'_> {
     fn fact(&self, name: &FactName) -> Option<String> {
-        self.session.facts.get(name.as_str()).cloned()
+        self.snapshot.fact(name.as_str()).map(str::to_owned)
     }
 
     fn turn_changes(&self) -> TurnChanges {
@@ -301,13 +284,13 @@ impl Surroundings for Around<'_> {
     }
 
     fn role_is_empty(&self, role: &RoleName) -> bool {
-        self.stages.facts().ok().is_none_or(|f| f.role_is_empty(role))
+        self.snapshot.role_is_empty(role)
     }
 }
 
 impl Ports for Live<'_> {
-    fn plan(&self) -> Result<&SessionPlan, HookError> {
-        self.session()
+    fn session_plan(&self) -> Result<&Snapshot, HookError> {
+        self.snapshot()
     }
 
     fn waiting_notes(&self) -> Vec<forge_core::output::Note> {
@@ -360,7 +343,7 @@ impl Ports for Live<'_> {
 
     fn guard(&self, call: &ToolCall<'_>, counts: &dyn BehaviourCounts, now: Moment) -> Result<CallDecision, HookError> {
         let guard = self.guard()?;
-        let around = Around { stages: self.stages, state: self.state, session: self.session()? };
+        let around = Around { stages: self.stages, state: self.state, snapshot: self.snapshot()? };
         let scope = self.scope;
         let ctx = Context { root: scope.root(), cwd: &scope.cwd, home: self.home_dir.as_deref(), world: &around };
         Ok(guard.decide(call, &ctx, counts, now))
@@ -406,16 +389,20 @@ impl Ports for Live<'_> {
         let Some(after) = change.apply(before.as_deref()) else {
             return Ok(Vec::new());
         };
-        let facts = self.stages.facts()?;
-        let unit = facts.units().get(facts.units().of_path(path));
-        let within = path.strip_prefix(unit.dir()).map_or(path, |p| p.trim_start_matches('/'));
-        let had = before.map(|b| facts.declared_in(within, &b)).unwrap_or_default();
-        Ok(facts.declared_in(within, &after).into_iter().filter(|d| !had.contains(d)).map(|(_, name)| name).collect())
+        let project = self.stages.project();
+        let within = forge_core::relpath::within(self.snapshot()?.unit_of(path), path).unwrap_or(path);
+        let had = match before {
+            Some(b) => project.declared_in(within, &b)?,
+            None => Default::default(),
+        };
+        let after = project.declared_in(within, &after)?;
+        Ok(after.into_iter().filter(|d| !had.contains(d)).map(|(_, name)| name).collect())
     }
 
     fn test_edits(
         &self,
         path: &str,
+        rules: &[RuleId],
         text: TestText<'_>,
         base: Option<&TurnBase>,
     ) -> Result<Option<TestEdits>, HookError> {
@@ -424,16 +411,12 @@ impl Ports for Live<'_> {
         if !facts.is_marked(RoleMarker::Tests, path) {
             return Ok(None);
         }
-        let Some(rule) = plan.rules().find(|r| {
-            r.binding.audience() != forge_project::model::Audience::Nobody
-                && r.at_path(facts, path).is_some_and(|u| {
-                    u.scope.contains(facts, ScopePath::Repository(path))
-                        && u.enforcements.iter().any(|e| {
-                            !matches!(e.effect, forge_project::model::Effect::NotInEffect(_))
-                                && runs_test_edits(e.enforcement)
-                        })
-                })
-        }) else {
+        // the rule whose scope holds the file in its unit
+        let Some(rule) = rules
+            .iter()
+            .filter_map(|id| plan.rule(id))
+            .find(|r| r.at_path(facts, path).is_some_and(|u| u.scope.contains(facts, ScopePath::Repository(path))))
+        else {
             return Ok(None);
         };
         let blocks = TestBlocks::of_catalog(self.stages.catalog()?).map_err(HookError::Plan)?;
@@ -508,10 +491,8 @@ impl Ports for Live<'_> {
 
     fn outside_area(&self, path: &Path) -> OutsideArea {
         let env = &self.world.env;
-        let under = |dir: &PathBuf| {
-            path.starts_with(dir)
-                || dir.canonicalize().is_ok_and(|d| path.starts_with(&d) || canonical_parent(path).starts_with(&d))
-        };
+        let under =
+            |dir: &PathBuf| path.starts_with(dir) || dir.canonicalize().is_ok_and(|d| placed(path).starts_with(&d));
         if env.temp_dirs().iter().any(under) { OutsideArea::Scratch } else { OutsideArea::Elsewhere }
     }
 
@@ -545,9 +526,8 @@ impl Ports for Live<'_> {
         if !named {
             return Vec::new();
         }
-        self.stages
-            .plan()
-            .map(|plan| forge_capabilities::loads(line, &Capabilities::gather(plan), &self.env.session, self.now))
+        self.capabilities()
+            .map(|caps| forge_capabilities::loads(line, caps, &self.env.session, self.now))
             .unwrap_or_default()
     }
 
@@ -568,7 +548,7 @@ impl Ports for Live<'_> {
     fn internal(&self, path: &Path) -> Internal {
         let world = self.world;
         let home = &world.home;
-        if path.starts_with(home.path_root()) || path.starts_with(home.launch_root()) {
+        if home.in_path_dirs(path) {
             return Internal::PathDir;
         }
         let mut records = Vec::new();
@@ -614,8 +594,9 @@ impl Ports for Live<'_> {
         let forge = self.ctx.exe;
         tools
             .iter()
-            .filter_map(|t| Some((ToolId::parse(&t.tool).ok()?, t)))
-            .filter_map(|(id, t)| crate::exec::write_launchers(&home.launch_dir(&id), forge, &t.tool, &t.names).ok())
+            .filter_map(|t| {
+                crate::exec::write_launchers(&home.launch_dir(&t.tool), forge, t.tool.as_str(), &t.names).ok()
+            })
             .collect()
     }
 }

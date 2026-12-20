@@ -4,6 +4,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use forge_capabilities::CapabilityLog;
+use forge_core::fs::modified;
 use forge_core::output::Note;
 
 use super::{Live, types};
@@ -44,7 +45,10 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
             }
         }
         Effect::Note(n) => notes.push(n),
-        Effect::Behaviour { agent, policy, state } => store.set_behaviour(&agent, &policy, &state)?,
+        Effect::Behaviour { agent, step } => {
+            let guard = live.guard()?;
+            store.change_behaviour(&agent, &step.policy, |state| guard.after(&step, state))?;
+        }
         Effect::Review(change) => store.update_reviews(|reviews| match change {
             ReviewChange::Add(r) => {
                 if !reviews.iter().any(|x| x.key == r.key) {
@@ -82,13 +86,6 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         }
     }
     Ok(())
-}
-
-fn modified(path: &Path) -> Option<Duration> {
-    std::fs::symlink_metadata(path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
 }
 
 fn older_than(path: &Path, age: Duration, now: Duration) -> bool {

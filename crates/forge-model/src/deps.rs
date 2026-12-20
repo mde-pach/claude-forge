@@ -1,9 +1,10 @@
 //! A unit's dependencies (spec 03.22–03.29): read from its dependency sources in rank order through the
 //! ecosystems' `form` code, versions resolved from its project root's locks through their `lock-reader` code.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::version::{DepVersion, VersionRange};
+use forge_packs::Catalog;
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::FormShape;
 use forge_packs::model::ecosystem::{DepRead, DepSource, EcosystemIndex, Lock};
@@ -256,6 +257,27 @@ pub fn reads_file(source: &DepSource, name: &str) -> bool {
         .files
         .iter()
         .any(|f| if f.is_literal() { f.as_str() == name || f.as_str() == base } else { f.is_match(name) })
+}
+
+/// The packages a manifest's text declares (03.24), as `<ecosystem>:<name>` normalised: every dependency source
+/// of `catalog` whose files name `path` (relative to its unit) read from `text`; none when no source reads it or it
+/// does not parse.
+pub fn declared_in(
+    catalog: &Catalog,
+    code: &dyn EcosystemCode,
+    path: &str,
+    text: &str,
+) -> BTreeSet<(EcosystemId, String)> {
+    let eco = catalog.ecosystems();
+    eco.dependencies
+        .iter()
+        .filter(|source| reads_file(source, path))
+        .filter_map(|source| Some((source, source.format.parse(text).ok()?)))
+        .flat_map(|(source, value)| {
+            let (found, _) = declarations(eco, code, source, &value);
+            found.into_iter().map(move |d| (source.ecosystem.clone(), d.name))
+        })
+        .collect()
 }
 
 /// What `value`, a manifest of `source` parsed by its format, declares, in reading order (within a file the last of

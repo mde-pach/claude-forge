@@ -2,11 +2,11 @@
 //! answers them.
 
 use super::{Ctx, Decision, Effect, ReviewChange};
-use crate::hook::cache::ServerTool;
 use crate::hook::event::{Actor, AgentKind, Call, Tool};
 use crate::hook::response::{AllowDeny, Pre, Response, Verdict};
 use crate::hook::review::{AskPolicy, Asked, Review, ReviewState, read_answer, texts};
 use crate::host::wire::reviewer_input;
+use forge_project::ServerTool;
 
 fn deny(reason: &str) -> Decision {
     Decision::of(Response::Pre(Pre::Deny(reason.to_owned())))

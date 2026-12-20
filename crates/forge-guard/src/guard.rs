@@ -44,13 +44,16 @@ impl BehaviourCounts for FreshSession {
     }
 }
 
-/// A behaviour state to record for the calling agent (the default state: forget it).
+/// A behaviour state to record for the calling agent (the default state: forget it): the call's step, which
+/// [`Guard::after`] takes again on the state as it is when it is recorded, so two calls at once both count (09.107).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BehaviourEffect {
     /// The behaviour policy.
     pub policy: RuleId,
-    /// Its state after the call.
+    /// Its state after the call, from the state the decision read.
     pub state: BehaviourState,
+    class: Class,
+    now: Moment,
 }
 
 /// The decision on a call: the combined answer, every policy's verdict, and the states to record.
@@ -161,6 +164,15 @@ impl Guard {
         self.policies.iter().any(|p| matches!(p.body, Body::Behaviour(_)))
     }
 
+    /// The state of `effect`'s policy after its call, from `state`, the state as it is now: the step the decision took,
+    /// taken again (`effect.state` when nothing changed since the decision read it).
+    pub fn after(&self, effect: &BehaviourEffect, state: &BehaviourState) -> BehaviourState {
+        match self.policies.iter().find(|p| p.id == effect.policy).map(|p| &p.body) {
+            Some(Body::Behaviour(b)) => behaviours::step(b, effect.class, state, effect.now).1,
+            _ => effect.state.clone(),
+        }
+    }
+
     /// The decision of every active policy on `call` at `now`, combined (04.90). Behaviour states are read from
     /// `counts` only for the policies the call touches; the states that change come back as effects.
     pub fn decide(
@@ -183,7 +195,7 @@ impl Guard {
                     let before = counts.state(&p.id);
                     let (decided, after) = behaviours::step(behaviour, class, &before, now);
                     if after != before {
-                        effects.push(BehaviourEffect { policy: p.id.clone(), state: after });
+                        effects.push(BehaviourEffect { policy: p.id.clone(), state: after, class, now });
                     }
                     decided.then(|| {
                         let text = behaviour.reason.clone().unwrap_or_else(|| p.description.clone());
