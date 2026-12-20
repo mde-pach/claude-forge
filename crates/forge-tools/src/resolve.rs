@@ -25,7 +25,7 @@ use forge_packs::model::tool_version::{Uncovered, VersionFrom};
 
 use crate::spec::ToolSpecs;
 use crate::unit::{EnvironmentRecord, UnitView, environments_of};
-use crate::versions::{Identity, VersionCache, version_in};
+use crate::versions::{Identity, VersionCache};
 
 /// Where a resolved executable came from; recorded with it, never worked out again from its path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, strum::Display)]
@@ -628,7 +628,7 @@ impl<'w> ToolResolver<'w> {
         let words: Vec<String> = argv.iter().chain(args).cloned().collect();
         let inv = self.runner.invocation(spec, &words).timeout(VERSION_TIMEOUT);
         let out = self.runner.run(&spec.id, &inv).ok()?;
-        version_in(&out.stdout).or_else(|| version_in(&out.stderr))
+        Version::first_in(&out.stdout).or_else(|| Version::first_in(&out.stderr))
     }
 
     /// Writes back the cross-run version cache.

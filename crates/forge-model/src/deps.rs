@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::version::{Prerelease, Version, VersionRange};
+use forge_core::version::{DepVersion, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::FormShape;
 use forge_packs::model::ecosystem::{DepRead, DepSource, EcosystemIndex, Lock};
@@ -11,37 +11,9 @@ use serde_json::Value;
 
 use crate::error::FactsError;
 use crate::files::{RepoFiles, join};
-use crate::ports::{Declared, EcosystemCode, FormEntry, FormInput, Locked};
+use crate::ports::{EcosystemCode, FormEntry, FormInput, Locked};
 use crate::units::{Unit, UnitKind};
 use forge_core::glob::has_wildcard;
-
-/// A dependency's version (03.25, 03.26).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DepVersion {
-    /// Resolved from a lock, or the lowest the declaration allows.
-    Known(Version),
-    /// It cannot be read (`workspace:*`, a URL): it satisfies every range.
-    Unreadable,
-}
-
-impl DepVersion {
-    /// Whether it is in `range` (pre-releases compared loosely; an unreadable version is in every range).
-    pub fn satisfies(&self, range: &VersionRange) -> bool {
-        match self {
-            DepVersion::Known(v) => range.contains(v, Prerelease::Included),
-            DepVersion::Unreadable => true,
-        }
-    }
-}
-
-impl std::fmt::Display for DepVersion {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            DepVersion::Known(v) => v.fmt(f),
-            DepVersion::Unreadable => f.write_str("an unreadable version"),
-        }
-    }
-}
 
 impl Dependency {
     /// Whether it is certainly in `range` (03.25): its locked or exact version is; a declared range is when every
@@ -129,7 +101,7 @@ pub struct FactNote {
 }
 
 /// The versions a project root's locks resolve: by ecosystem, then normalised name, the lock's path and version.
-type Resolved = BTreeMap<EcosystemId, BTreeMap<String, (String, String)>>;
+type Resolved = BTreeMap<EcosystemId, BTreeMap<String, (String, DepVersion)>>;
 
 /// Reads dependencies for every unit.
 pub(crate) struct DepReader<'a> {
@@ -178,7 +150,7 @@ impl DepReader<'_> {
             name: d.name,
             written: d.written,
             declared: d.range.clone(),
-            version: lowest(&d.version),
+            version: d.version,
             resolved_by: VersionSource::Declaration,
             file: file.clone(),
         };
@@ -245,9 +217,9 @@ impl DepReader<'_> {
 }
 
 /// A dependency with the version its project root's locks give it, if they hold it (03.25).
-fn resolved(mut dep: Dependency, locked: Option<&BTreeMap<String, (String, String)>>) -> Dependency {
+fn resolved(mut dep: Dependency, locked: Option<&BTreeMap<String, (String, DepVersion)>>) -> Dependency {
     if let Some((lock, version)) = locked.and_then(|m| m.get(&dep.name)) {
-        dep.version = Version::coerce(version).map_or(DepVersion::Unreadable, DepVersion::Known);
+        dep.version = version.clone();
         dep.resolved_by = VersionSource::Lock(lock.clone());
         dep.declared = None;
     }
@@ -269,8 +241,8 @@ pub struct Declaration {
     pub name: String,
     /// The name as the manifest writes it.
     pub written: String,
-    /// The version it declares.
-    pub version: Declared,
+    /// The lowest version it allows (03.25).
+    pub version: DepVersion,
     /// The shape of the entry it was read from (a `pin` names the package manager, which no lock resolves).
     pub shape: FormShape,
     /// The range it declares, when it declares one (06.158).
@@ -330,13 +302,5 @@ fn read_inputs(read: &DepRead, value: &Value) -> Vec<Value> {
         (_, FormShape::Text) | (None, _) => vec![value.clone()],
         (Some(path), _) if path.is_wild() => path.matches(value).into_iter().map(|m| m.value).collect(),
         (Some(path), _) => path.value(value).into_iter().collect(),
-    }
-}
-/// A declaration's version without a lock: the lowest it allows (03.25), unreadable when it names none.
-fn lowest(declared: &Declared) -> DepVersion {
-    match declared {
-        Declared::Range(r) => r.lowest().map_or(DepVersion::Unreadable, DepVersion::Known),
-        Declared::Exact(v) => DepVersion::Known(v.clone()),
-        Declared::Unreadable => DepVersion::Unreadable,
     }
 }

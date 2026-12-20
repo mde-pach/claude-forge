@@ -19,11 +19,11 @@ use forge_sdk::ecosystem::{
     Declared, FormInput, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
 };
 use forge_sdk::kind;
-use forge_sdk::version::DepVersion;
+use forge_sdk::version::{DepVersion, Version, VersionRange, pep440_lowest, pep440_range, poetry_lowest, poetry_range};
 use regex::Regex;
 use serde_json::Value;
 
-use requirements::{Requirement, poetry_lowest, requirements_lines};
+use requirements::{Requirement, requirements_lines};
 
 /// Registers the python pack's code.
 pub fn register(r: &mut Registry) {
@@ -52,7 +52,7 @@ fn pep503(name: &str) -> String {
 }
 
 fn declared(r: Requirement) -> Declared {
-    let (version, range) = (r.lowest(), requirements::pep440_range(&r.specifier));
+    let (version, range) = (r.lowest(), pep440_range(&r.specifier));
     Declared { name: r.name, version, range }
 }
 
@@ -79,11 +79,7 @@ fn python_requires(input: &FormInput<'_>) -> Vec<Declared> {
 
 /// The dependency `python` a PEP 440 specifier declares: its lowest version and its range.
 fn language(spec: &str) -> Declared {
-    Declared {
-        name: LANGUAGE.to_owned(),
-        version: requirements::pep440_lowest(spec),
-        range: requirements::pep440_range(spec),
-    }
+    Declared { name: LANGUAGE.to_owned(), version: pep440_lowest(spec), range: pep440_range(spec) }
 }
 
 /// Form `python-classifiers`: trove classifiers (a list, or one per line), as the dependency `python` at the lowest
@@ -115,9 +111,9 @@ fn setup_py_python(input: &FormInput<'_>) -> Vec<Declared> {
 /// `versions` (`2.7`, `3`; anything else skipped) as the dependency `python`: at the lowest, in the range from it
 /// to the highest's last release (`3.6` → before `3.7.0`, `3` → before `4.0.0`).
 fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
-    let named: Vec<(&str, forge_core::version::Version)> = versions
+    let named: Vec<(&str, Version)> = versions
         .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
-        .filter_map(|v| Some((v, forge_core::version::Version::coerce(v)?)))
+        .filter_map(|v| Some((v, Version::read(v)?)))
         .collect();
     let (Some((_, low)), Some((text, high))) =
         (named.iter().min_by(|a, b| a.1.cmp(&b.1)), named.iter().max_by(|a, b| a.1.cmp(&b.1)))
@@ -125,11 +121,11 @@ fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
         return Vec::new();
     };
     let below = match text.split('.').count() {
-        1 => format!("{}.0.0", high.major() + 1),
-        _ => format!("{}.{}.0", high.major(), high.minor() + 1),
+        1 => Version::read(&(high.major() + 1).to_string()),
+        _ => Version::read(&format!("{}.{}", high.major(), high.minor() + 1)),
     };
-    let range = forge_core::version::VersionRange::parse(&format!(">={low} <{below}")).ok();
-    vec![Declared { name: LANGUAGE.to_owned(), version: DepVersion::coerce(&low.to_string()), range }]
+    let range = Some(VersionRange::span(Some(low), below.as_ref()));
+    vec![Declared { name: LANGUAGE.to_owned(), version: DepVersion::Known(low.clone()), range }]
 }
 
 /// Form `constraints`: name → a Poetry or Pipenv constraint.
@@ -142,7 +138,7 @@ fn constraints(input: &FormInput<'_>) -> Vec<Declared> {
         .map(|(name, spec)| Declared {
             name: name.clone(),
             version: table_spec(spec),
-            range: table_constraint(spec).and_then(requirements::poetry_range),
+            range: table_constraint(spec).and_then(poetry_range),
         })
         .collect()
 }
@@ -162,9 +158,9 @@ fn table_constraint(spec: &Value) -> Option<&str> {
 fn table_spec(spec: &Value) -> DepVersion {
     match spec {
         Value::String(s) => poetry_lowest(s),
-        Value::Object(o) => o.get("version").and_then(Value::as_str).map_or(DepVersion::Unknown, poetry_lowest),
-        Value::Array(a) => a.first().map_or(DepVersion::Unknown, table_spec),
-        _ => DepVersion::Unknown,
+        Value::Object(o) => o.get("version").and_then(Value::as_str).map_or(DepVersion::Unreadable, poetry_lowest),
+        Value::Array(a) => a.first().map_or(DepVersion::Unreadable, table_spec),
+        _ => DepVersion::Unreadable,
     }
 }
 
@@ -179,7 +175,7 @@ fn toml_packages(text: &str) -> Result<Vec<Locked>, Unreadable> {
         .filter_map(|p| {
             Some(Locked {
                 name: p.get("name")?.as_str()?.to_owned(),
-                version: DepVersion::coerce(p.get("version")?.as_str()?),
+                version: DepVersion::read(p.get("version")?.as_str()?),
             })
         })
         .collect())
@@ -192,7 +188,7 @@ fn pipfile_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
     for section in ["default", "develop"] {
         for (name, p) in v.get(section).and_then(Value::as_object).into_iter().flatten() {
             if let Some(ver) = p.get("version").and_then(Value::as_str) {
-                out.push(Locked { name: name.clone(), version: DepVersion::coerce(ver.trim_start_matches('=')) });
+                out.push(Locked { name: name.clone(), version: DepVersion::read(ver.trim_start_matches('=')) });
             }
         }
     }
@@ -235,7 +231,7 @@ mod tests {
 
     #[test]
     fn the_language_is_read_from_requires_python_classifiers_and_setup_py() {
-        let v = |s: &str| vec![format!("python={:?}", DepVersion::coerce(s))];
+        let v = |s: &str| vec![format!("python={:?}", DepVersion::read(s))];
         assert_eq!(python(python_requires, json!(">=2.7, !=3.0.*")), v("2.7"));
         let classifiers = json!(["Programming Language :: Python :: 3.6", "Programming Language :: Python :: 2.7"]);
         assert_eq!(python(python_classifiers, classifiers), v("2.7"));

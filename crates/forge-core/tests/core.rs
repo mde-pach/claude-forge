@@ -6,7 +6,7 @@ use forge_core::glob::{Dialect, Glob, Globs, Hidden};
 use forge_core::ini::{Ini, IniError};
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{self, KeyPath, Segments};
-use forge_core::version::{Prerelease, Version, VersionRange, compare_dotted};
+use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
 use forge_core::{lines, template, toml_doc, yaml};
 use proptest::prelude::*;
 use rstest::rstest;
@@ -281,55 +281,124 @@ proptest! {
 // ----- versions -----
 
 #[rstest]
+#[case::exact("1.2.3", "1.2.3")]
+#[case::prerelease("1.2.3-rc.1", "1.2.3-rc.1")]
+#[case::build_kept_out_of_order("1.2.3+b5", "1.2.3")]
+fn version_parse_reads_exact_semver(#[case] text: &str, #[case] want: &str) {
+    assert_eq!(Version::parse(text).expect("a version"), Version::read(want).expect("a version"));
+}
+
+#[rstest]
+#[case::partial("1.2")]
+#[case::v_prefix("v1.2.3")]
+#[case::four_parts("0.6.0.post1")]
+fn version_parse_refuses_what_is_not_semver(#[case] text: &str) {
+    assert!(Version::parse(text).is_err());
+}
+
+#[rstest]
 #[case::v_prefix("v1.2", "1.2.0")]
-#[case::in_text("ruff 0.4.1", "0.4.1")]
-#[case::major_only("go1", "1.0.0")]
-#[case::prerelease_dropped("1.2.3-rc.1", "1.2.3")]
-fn version_coerce(#[case] text: &str, #[case] want: &str) {
-    assert_eq!(Version::coerce(text).map(|v| v.to_string()), Some(want.to_owned()));
+#[case::major_only("22", "22.0.0")]
+#[case::prerelease_kept("1.2.3-rc.1", "1.2.3-rc.1")]
+#[case::partial_prerelease("1.2-beta.2", "1.2.0-beta.2")]
+#[case::trailing_dropped("0.6.0.post1", "0.6.0")]
+#[case::spaces(" 1.2.3 ", "1.2.3")]
+fn version_read_is_lenient(#[case] text: &str, #[case] want: &str) {
+    assert_eq!(Version::read(text).map(|v| v.to_string()), Some(want.to_owned()));
+}
+
+#[rstest]
+#[case::workspace("workspace:*")]
+#[case::range("^1.2")]
+#[case::url("https://example.com/a.tgz")]
+#[case::word("latest")]
+fn version_read_needs_a_leading_number(#[case] text: &str) {
+    assert_eq!(Version::read(text), None);
+}
+
+#[rstest]
+#[case::name_first("ruff 0.4.1", "0.4.1")]
+#[case::two_numbers("Python 3.12", "3.12.0")]
+#[case::word_before_number("tool v2 build 1.10.3-rc.1", "1.10.3-rc.1")]
+fn version_first_in_output(#[case] output: &str, #[case] want: &str) {
+    assert_eq!(Version::first_in(output).map(|v| v.to_string()), Some(want.to_owned()));
 }
 
 #[test]
-fn version_coerce_without_a_number() {
-    assert_eq!(Version::coerce("none"), None);
+fn version_first_in_output_needs_a_dot() {
+    assert_eq!(Version::first_in("go1 build 7"), None);
+}
+
+#[test]
+fn version_prerelease_sorts_below_its_release() {
+    let v = |s: &str| Version::parse(s).expect("a version");
+    assert!(v("2.0.0-rc.1") < v("2.0.0"));
+    assert!(v("2.0.0-rc.1") > v("1.9.9"));
+    assert!(v("1.10.0") > v("1.9.3"));
+    assert_eq!(Version::read("v1.2"), Version::read("1.2.0"));
 }
 
 #[rstest]
 #[case::caret("^1.2.0", "1.9.0")]
 #[case::range(">=0.4 <0.6", "0.5.9")]
+#[case::prerelease_above_the_bound(">=0.9", "1.0.0-rc.1")]
 fn version_range_contains(#[case] range: &str, #[case] version: &str) {
     assert!(range_holds(range, version));
 }
 
 #[rstest]
 #[case::caret_next_major("^1.2.0", "2.0.0")]
-#[case::prerelease_excluded(">=1.0.0", "1.1.0-rc.1")]
+#[case::prerelease_below_its_release(">=2.0.0", "2.0.0-rc.1")]
 fn version_range_excludes(#[case] range: &str, #[case] version: &str) {
     assert!(!range_holds(range, version));
 }
 
 fn range_holds(range: &str, version: &str) -> bool {
-    let range = VersionRange::parse(range).expect("a range");
-    range.contains(&Version::parse(version).expect("a version"), Prerelease::Excluded)
+    VersionRange::parse(range).expect("a range").contains(&Version::parse(version).expect("a version"))
+}
+
+#[rstest]
+#[case::caret("^14.2.1", "14.2.1")]
+#[case::any("*", "0.0.0")]
+#[case::no_lower_bound("<5", "0.0.0")]
+#[case::from_zero(">=0.0.0", "0.0.0")]
+#[case::partial(">=11.10", "11.10.0")]
+fn version_range_lowest(#[case] range: &str, #[case] want: &str) {
+    let lowest = VersionRange::parse(range).expect("a range").lowest();
+    assert_eq!(lowest.map(|v| v.to_string()), Some(want.to_owned()));
 }
 
 #[test]
-fn version_compare_dotted() {
-    use std::cmp::Ordering;
-    assert_eq!(compare_dotted("1.10.0", "1.9.3"), Ordering::Greater);
-    assert_eq!(compare_dotted("1.2", "1.2.0"), Ordering::Equal);
-    assert_eq!(compare_dotted("2.x", "2.0.1"), Ordering::Less);
+fn version_range_span() {
+    let v = |s: &str| Version::parse(s).expect("a version");
+    assert_eq!(VersionRange::span(Some(&v("1.2.0")), Some(&v("2.0.0"))).as_str(), ">=1.2.0 <2.0.0");
+    assert_eq!(VersionRange::span(None, Some(&v("2.0.0"))).as_str(), "<2.0.0");
+    assert!(VersionRange::span(Some(&v("2.0.0")), None).contains(&v("3.0.0")));
 }
 
-proptest! {
-    /// Semver order is numeric order of (major, minor, patch), and `compare_dotted` agrees on plain versions.
-    #[test]
-    fn version_order_is_numeric(a in (0u64..50, 0u64..50, 0u64..50), b in (0u64..50, 0u64..50, 0u64..50)) {
-        let text = |(x, y, z): (u64, u64, u64)| format!("{x}.{y}.{z}");
-        let (va, vb) = (Version::parse(&text(a)).expect("a version"), Version::parse(&text(b)).expect("a version"));
-        prop_assert_eq!(va.cmp(&vb), a.cmp(&b));
-        prop_assert_eq!(compare_dotted(&text(a), &text(b)), a.cmp(&b));
-    }
+#[test]
+fn dep_version_unreadable_satisfies_every_range() {
+    let range = VersionRange::parse(">=2.0.0").expect("a range");
+    assert_eq!(DepVersion::read("workspace:*"), DepVersion::Unreadable);
+    assert!(DepVersion::Unreadable.satisfies(&range));
+    assert!(!DepVersion::read("2.0.0-rc.1").satisfies(&range));
+    assert_eq!(DepVersion::Unreadable.to_string(), "an unreadable version");
+}
+
+#[rstest]
+#[case::first_key("forge = \"1.2.3\"\nplan = \"x\"\n")]
+#[case::quoted_key("\"forge\" = \"1.2.3\"\n")]
+#[case::not_first("claude_code_min = \"2.1.295\"\nforge = \"1.2.3\"\n")]
+#[case::no_spaces("forge=\"1.2.3\"\n")]
+fn lock_pin_reads_the_forge_key_as_toml(#[case] lock: &str) {
+    assert_eq!(lock_pin(lock).map(|v| v.to_string()), Ok("1.2.3".to_owned()));
+}
+
+#[test]
+fn lock_pin_refuses_a_lock_without_an_exact_pin() {
+    assert_eq!(lock_pin("plan = \"x\"\n"), Err(PinError::Missing));
+    assert!(matches!(lock_pin("forge = \"^1.2\"\n"), Err(PinError::NotExact(_))));
+    assert!(matches!(lock_pin("forge = 1\n"), Err(PinError::Toml(_))));
 }
 
 // ----- JSON(C) documents edited in place (10.15, 10.16, 10.19) -----

@@ -41,30 +41,18 @@ pub fn recorded_files(path: &Path) -> Vec<String> {
     record_table(path, "files").into_iter().filter_map(|e| e.get("path").cloned()).collect()
 }
 
-/// Sets the project lock's `forge = "<version>"` (the version launcher's key, 12.21), adding the key first when
-/// absent.
+/// Sets the project lock's `forge = "<version>"` (the version launcher's key, 12.21).
 #[track_caller]
 pub fn pin_version(p: &Project, version: &str) {
     pin_version_at(&p.path("forge.lock"), version);
 }
 
-/// Sets `forge = "<version>"` in the lock at `path` (the project's or the user level's), adding the key first when
-/// absent.
+/// Sets `forge = "<version>"` in the lock at `path` (the project's or the user level's) through a TOML edit.
 #[track_caller]
 pub fn pin_version_at(path: &Path, version: &str) {
     let text = fs::read_to_string(path).unwrap_or_default();
-    let mut done = false;
-    let mut lines: Vec<String> = Vec::new();
-    for line in text.lines() {
-        if !done && line.trim_start().starts_with("forge = ") {
-            lines.push(format!("forge = \"{version}\""));
-            done = true;
-        } else {
-            lines.push(line.to_string());
-        }
-    }
-    if !done {
-        lines.insert(0, format!("forge = \"{version}\""));
-    }
-    fs::write(path, lines.join("\n") + "\n").unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
+    let mut doc: toml_edit::DocumentMut =
+        text.parse().unwrap_or_else(|e| panic!("{} is not TOML: {e}", path.display()));
+    doc.insert("forge", toml_edit::value(version));
+    fs::write(path, doc.to_string()).unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
 }

@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 
 use forge_core::output::{Finding, Location};
+use forge_core::version::Version;
 use forge_packs::model::keys::{Pick, Presence, Requirement, VersionAtLeast};
 use serde_json::Value;
 
@@ -107,7 +108,7 @@ impl Eval<'_> {
 
     /// The version a `version-at-least` holds values to: its `version`, else the setup action's value of its key
     /// read through its `pattern` (04.54).
-    fn wanted_version(&mut self, a: &Assertion<'_>, p: &VersionAtLeast) -> Option<String> {
+    fn wanted_version(&mut self, a: &Assertion<'_>, p: &VersionAtLeast) -> Option<Version> {
         if let Some(v) = &p.version {
             return Some(v.clone());
         }
@@ -119,8 +120,8 @@ impl Eval<'_> {
                 .captures(value)
                 .ok()?
                 .and_then(|c| c.get(1).or_else(|| c.get(0)))
-                .map(|m| m.as_str().trim().to_owned()),
-            _ => Some(value.to_owned()),
+                .and_then(|m| Version::read(m.as_str())),
+            _ => Version::read(value),
         }
     }
 }

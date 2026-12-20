@@ -11,17 +11,11 @@ use crate::model::support::{OpFiles, Operation, VersionSpan, Versions};
 use crate::model::tool_reader::{Reader, ReportFile};
 use crate::wire::tool as wt;
 
-/// A tool version: semver, or a shorter dotted version (`2.16`) read as its semver (`2.16.0`).
+/// A tool version: exact semver (`2.16.0`); anything else is a load issue (02.55).
 pub(super) fn version(s: &str, file: &crate::issues::FileRef, pointer: String, ctx: &mut Ctx<'_>) -> Option<Version> {
-    let dotted = s.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
-    match Version::parse(s) {
-        Ok(v) => Some(v),
-        Err(_) if dotted && Version::coerce(s).is_some() => Version::coerce(s),
-        Err(e) => {
-            ctx.issues.error(file, pointer, format!("the version {s:?} does not parse: {e}"));
-            None
-        }
-    }
+    Version::parse(s)
+        .map_err(|e| ctx.issues.error(file, pointer, format!("the version {s:?} does not parse: {e}")))
+        .ok()
 }
 
 /// The operations; 06.148: a formatting operation reads standard input and takes one file, and a tool has

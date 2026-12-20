@@ -193,24 +193,17 @@ fn s06_42_d_the_hooks_say_nothing_about_versions() {
     start.context_lacks("no Forge tool file covers").context_lacks("gg ");
 }
 
-#[test]
-fn s06_144_a_two_part_version_reads_as_its_patch_zero() {
-    let v = git_version();
-    let parts: Vec<&str> = v.split('.').collect();
-    let two = format!("{}.{}", parts[0], parts[1]);
-    let tool = ranged(json!([
-        {"from": "1.0.0", "to": two, "source": "a", "ops": {"lint": TODO}},
-        {"from": two, "source": "b", "ops": {"lint": FIXME}}
-    ]));
+#[rstest::rstest]
+#[case::two_parts("2.16")]
+#[case::v_prefix("v2.16.0")]
+fn s06_144_a_tool_file_version_that_is_not_exact_semver_is_a_load_issue(#[case] version: &str) {
+    let tool = ranged(json!([{"from": version, "source": "a", "ops": {"lint": TODO}}]));
     let p = with(tool, run_rule("gg", "lint"));
 
-    let run = p.check_all();
+    let run = p.forge(["pack", "validate"]);
 
-    assert_eq!(
-        finding_tuples(&run, RULE),
-        vec![("app.txt".to_string(), 4, "FIXME now".to_string())],
-        "git {v} is in the range from {two} ({two}.0)\n{run:?}"
-    );
+    run.exit(1);
+    assert!(run.output().contains(&format!("the version {version:?} does not parse")), "{run:?}");
 }
 
 #[test]

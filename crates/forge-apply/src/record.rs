@@ -1,6 +1,7 @@
 //! The record (spec 10 "The record"): what the last apply put in place, in one format and two stores — the shared
 //! record (`forge.lock`, or the user record at user level) and the project's machine record. Read and written only
-//! here; `forge remove` reads nothing else (10.57). The launcher reads the shared record's first key, `forge`.
+//! here; `forge remove` reads nothing else (10.57). The launcher reads the shared record's `forge` key with forge-core's
+//! `version::lock_pin`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -11,16 +12,17 @@ use serde_json::Value;
 
 use crate::artifact::Audience;
 use crate::place::{ArtifactPath, Bases, PathError, Root, SettingsFile};
+use forge_core::ids::ReleaseVersion;
 use forge_core::keypath::Segments;
 
 /// The shared record's first line.
 pub const HEADER: &str = "# Generated file: do not edit.";
 
 /// What the shared record says besides its artifacts.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Meta {
-    /// The Forge version that wrote it (the launcher's pin).
-    pub forge: String,
+    /// The Forge version that wrote it (the launcher's pin, 12.21).
+    pub forge: ReleaseVersion,
     /// The Claude Code minimum of that version.
     pub claude_code_min: String,
     /// The plan's fingerprint.
@@ -160,7 +162,7 @@ pub enum RecordError {
 #[serde(deny_unknown_fields)]
 struct Wire {
     #[serde(skip_serializing_if = "Option::is_none")]
-    forge: Option<String>,
+    forge: Option<ReleaseVersion>,
     #[serde(skip_serializing_if = "Option::is_none")]
     claude_code_min: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -434,8 +436,8 @@ impl Record {
     }
 
     /// The Forge version the shared record pins, if any.
-    pub fn applied_with(&self) -> Option<&str> {
-        self.meta.as_ref().map(|m| m.forge.as_str())
+    pub fn applied_with(&self) -> Option<&ReleaseVersion> {
+        self.meta.as_ref().map(|m| &m.forge)
     }
 
     /// Whether it lists no artifact.

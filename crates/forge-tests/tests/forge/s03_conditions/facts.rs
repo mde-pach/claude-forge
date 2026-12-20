@@ -62,6 +62,19 @@ fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
 }
 
 #[test]
+fn s03_25_b_a_locked_prerelease_sorts_below_its_release() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({})));
+    p.pack(&needs_dep("acme", "left-pad", ">=2.0.0"));
+    p.pack(&needs_dep("beta", "left-pad", ">=1.9"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
+    p.file("deps.lock", &lock(&[("left-pad", "2.0.0-rc.1")]));
+
+    assert!(!active_at_root(&p, "acme"), "2.0.0-rc.1 is before 2.0.0");
+    assert!(active_at_root(&p, "beta"), "2.0.0-rc.1 is after 1.9.0");
+}
+
+#[test]
 fn s03_26_an_unreadable_version_satisfies_every_range() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({})));
@@ -69,6 +82,17 @@ fn s03_26_an_unreadable_version_satisfies_every_range() {
     p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad @ https://example.invalid/left-pad.tar.gz"]));
 
     assert!(active_at_root(&p, "acme"));
+}
+
+#[test]
+fn s03_26_b_an_unreadable_locked_version_satisfies_every_range() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({})));
+    p.pack(&needs_dep("acme", "left-pad", ">=99"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
+    p.file("deps.lock", &lock(&[("left-pad", "git+https://example.invalid/left-pad")]));
+
+    assert!(active_at_root(&p, "acme"), "the lock's version, unreadable, not the declaration's 1.5");
 }
 
 #[test]

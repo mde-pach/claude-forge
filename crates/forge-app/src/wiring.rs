@@ -119,7 +119,7 @@ impl UnitView for FactsUnit {
                     continue;
                 };
                 if let Some(v) = i.version(&text, pkg) {
-                    return Version::parse(&v).ok();
+                    return Some(v);
                 }
             }
         }

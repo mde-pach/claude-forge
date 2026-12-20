@@ -1,7 +1,7 @@
 //! npm: the names a changed `package.json` gains with a registry spec, looked up on the npm registry.
 
-use forge_core::version::{Prerelease, Version, VersionRange};
 use forge_sdk::files::FileView;
+use forge_sdk::version::{Version, VersionRange};
 use serde_json::Value;
 
 use super::{Run, changed_named, date_of, days_half_up, line_of, parse_iso8601, table};
@@ -114,18 +114,11 @@ fn npm_facts(doc: &Value) -> NpmFacts {
     NpmFacts { versions, tags, created }
 }
 
-/// The newest version the range allows, releases first.
+/// The newest version the range allows, as npm installs it: the newest release, else the newest pre-release.
 fn newest<'v>(versions: &'v [(String, Option<String>)], range: &str) -> Option<&'v str> {
     let range = VersionRange::parse(range).ok()?;
-    let pick = |pre: Prerelease| {
-        versions
-            .iter()
-            .filter_map(|(v, _)| Some((Version::parse(v).ok()?, v.as_str())))
-            .filter(|(v, s)| (pre == Prerelease::Included || !s.contains('-')) && range.contains(v, pre))
-            .max_by(|a, b| a.0.cmp(&b.0))
-            .map(|x| x.1)
-    };
-    pick(Prerelease::Excluded).or_else(|| pick(Prerelease::Included))
+    let allowed = versions.iter().filter_map(|(v, _)| Some((Version::read(v)?, v.as_str())));
+    allowed.filter(|(v, _)| range.contains(v)).max_by_key(|(v, _)| (!v.is_prerelease(), v.clone())).map(|x| x.1)
 }
 
 pub(super) fn new_deps(run: &mut Run<'_>) -> Result<(), ExtError> {

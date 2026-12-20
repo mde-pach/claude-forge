@@ -116,9 +116,19 @@ pub enum Decision {
         path: PathBuf,
     },
     /// Download the pinned release now, then run it (`forge apply`, spec 12.25).
-    DownloadThenExec(ReleaseVersion),
+    DownloadThenExec {
+        /// The pinned version.
+        pin: ReleaseVersion,
+        /// The running version, which runs instead when the download fails.
+        running: &'static str,
+    },
     /// Start a detached download of the pinned release and run the installed version now (session start, 12.25).
-    DownloadInBackground(ReleaseVersion),
+    DownloadInBackground {
+        /// The pinned version.
+        pin: ReleaseVersion,
+        /// The running version.
+        running: &'static str,
+    },
     /// Refuse the command: exit 1 with the refusal (spec 12.40).
     Refuse(Refusal),
 }
@@ -189,8 +199,8 @@ fn missing(pin: ReleaseVersion, running: &'static str, command: &Command, downlo
         return Decision::RunInstead(not_done(NoDownload::TurnedOff));
     }
     match command.on_missing() {
-        OnMissing::DownloadInBackground => Decision::DownloadInBackground(pin),
-        OnMissing::DownloadThenRun => Decision::DownloadThenExec(pin),
+        OnMissing::DownloadInBackground => Decision::DownloadInBackground { pin, running },
+        OnMissing::DownloadThenRun => Decision::DownloadThenExec { pin, running },
         OnMissing::RunInstalled => Decision::RunInstead(not_done(NoDownload::NotThisCommand)),
     }
 }
@@ -208,16 +218,20 @@ pub fn perform(world: &World, decision: Decision, args: &[OsString]) -> Outcome 
         Decision::RunInstead(note) => Outcome::RunNoted(note),
         Decision::Refuse(refusal) => Outcome::Refused(refusal),
         Decision::Exec { pin, path } => exec(world, &pin, path, args),
-        Decision::DownloadThenExec(pin) => match download::download(world, &pin) {
+        Decision::DownloadThenExec { pin, running } => match download::download(world, &pin) {
             Ok(path) => exec(world, &pin, path, args),
-            Err(e) => Outcome::RunNoted(not_downloaded(pin, Download::NotDone(NoDownload::Failed(e)))),
+            Err(e) => Outcome::RunNoted(LauncherNote::NotDownloaded {
+                pinned: pin,
+                running,
+                download: Download::NotDone(NoDownload::Failed(e)),
+            }),
         },
-        Decision::DownloadInBackground(pin) => {
+        Decision::DownloadInBackground { pin, running } => {
             let download = match start_background(world, &pin) {
                 Ok(()) => Download::InBackground,
                 Err(why) => Download::NotDone(why),
             };
-            Outcome::RunNoted(not_downloaded(pin, download))
+            Outcome::RunNoted(LauncherNote::NotDownloaded { pinned: pin, running, download })
         }
     }
 }
@@ -225,10 +239,6 @@ pub fn perform(world: &World, decision: Decision, args: &[OsString]) -> Outcome 
 /// [`dispatch`] then [`perform`]: what `forge-cli` calls before any command.
 pub fn launch(world: &World, args: &[OsString]) -> Outcome {
     perform(world, dispatch(world, args), args)
-}
-
-fn not_downloaded(pinned: ReleaseVersion, download: Download) -> LauncherNote {
-    LauncherNote::NotDownloaded { pinned, running: FORGE_VERSION, download }
 }
 
 /// Replaces this process with the cached release; returns only when it could not be started (spec 12.28).

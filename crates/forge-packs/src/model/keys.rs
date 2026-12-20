@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::keypath::{KeyPath, Segments};
-use forge_core::version::VersionRange;
+use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -287,7 +287,7 @@ pub struct AtLeast {
 #[derive(Debug, Clone, Default)]
 pub struct VersionAtLeast {
     /// The version (default: the setup action's value).
-    pub version: Option<String>,
+    pub version: Option<Version>,
     /// The range is this pattern's first group of the value.
     pub pattern: Option<Pattern>,
     /// A value is required, and one that names no version fails.
@@ -447,13 +447,13 @@ impl TryFrom<Assert> for KeyAssert {
                     &["at_least", "unit", "durations"],
                 ),
                 KeyOp::VersionAtLeast => {
-                    if let Some(v) = &a.version {
-                        VersionRange::parse(v)
-                            .map_err(|e| fail(format!("the version range {v:?} does not parse: {e}")))?;
-                    }
+                    let version = match &a.version {
+                        Some(v) => Some(Version::parse(v).map_err(|e| fail(format!("the version {v:?}: {e}")))?),
+                        None => None,
+                    };
                     (
                         KeyCheck::Require(Requirement::VersionAtLeast(VersionAtLeast {
-                            version: a.version.clone(),
+                            version,
                             pattern: a.pattern.clone(),
                             required: a.required.is_some(),
                         })),

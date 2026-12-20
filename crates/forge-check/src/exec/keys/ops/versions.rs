@@ -1,8 +1,7 @@
 //! The requirements on versions (04.54): `version-at-least`, `satisfies`, `same-major`.
 
-use fancy_regex::Regex;
 use forge_core::output::{Note, NoteKind};
-use forge_core::version::{Prerelease, Version, VersionRange, compare_dotted};
+use forge_core::version::{Version, VersionRange};
 use forge_packs::model::keys::VersionAtLeast;
 use forge_packs::model::values::Pattern;
 use serde_json::Value;
@@ -11,17 +10,17 @@ use forge_core::keypath::{KeyPath, Match, text};
 
 use super::{Assertion, Failing, Hit, Loaded, all_matches};
 
-/// The lowest version a range allows (`>=11.10`, `^4.1.0`, `11.12.0`); `None` when it is no range or names no lower
-/// version (`*`, `latest`, `workspace:*`, a git source, `<5`).
+/// The lowest version a range allows (`>=11.10`, `^4.1.0`, `11.12.0`; `*` and `<5` → `0.0.0`); `None` when it is no
+/// range (`latest`, `workspace:*`, a git source).
 fn lowest(range: &str) -> Option<Version> {
-    VersionRange::parse(range.trim()).ok()?.lowest().filter(|v| v.to_string() != "0.0.0")
+    VersionRange::parse(range.trim()).ok()?.lowest()
 }
 
 /// `version-at-least`: a value allowing below `version` (`want`: the parameter, or the setup's value).
 pub(crate) fn version_at_least(
     a: &Assertion<'_>,
     p: &VersionAtLeast,
-    want: &str,
+    want: &Version,
     doc: &Value,
     l: &Loaded,
 ) -> Vec<Failing> {
@@ -40,7 +39,7 @@ pub(crate) fn version_at_least(
         at.extend(m.keys.iter().rev().map(|k| (k.clone(), false)));
         values.push(v);
     }
-    let below = |v: &String| lowest(v).is_some_and(|lo| compare_dotted(&lo.to_string(), want).is_lt());
+    let below = |v: &String| lowest(v).is_some_and(|lo| lo < *want);
     let pins = if p.required {
         let old = values.iter().any(|v| lowest(v).is_none() || below(v));
         (values.is_empty() || old).then(|| if values.is_empty() { "nothing".to_owned() } else { values.join(", ") })
@@ -53,20 +52,11 @@ pub(crate) fn version_at_least(
     let mut h = Hit::named(l, &key)
         .var("pins", pins)
         .var("value", if values.is_empty() { "unset".to_owned() } else { values.join(", ") })
-        .var("want", want);
+        .var("want", want.to_string());
     if !at.is_empty() {
         h.at = at;
     }
     vec![(String::new(), h, None)]
-}
-
-/// A version as `satisfies` reads it: `22`, `v22.11`, `22.11.0`; a partial version stands for the newest release of
-/// its line.
-fn full_version(raw: &str) -> Option<Version> {
-    let re = Regex::new(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$").ok()?;
-    let c = re.captures(raw.trim()).ok()??;
-    let part = |i: usize| c.get(i).map_or("9999", |x| x.as_str());
-    Version::parse(&format!("{}.{}.{}", part(1), part(2), part(3))).ok()
 }
 
 /// `satisfies`: the version at `key` outside a range at `of` (`other`: the other file, read on the same side).
@@ -82,13 +72,12 @@ pub(crate) fn satisfies(
         return Vec::new();
     };
     let raw = text(&m.value).trim().to_owned();
-    let version = full_version(&raw);
+    // A version file names a release line as a version manager reads it: `22` is any 22.x (04 Formats `satisfies`).
+    let line = VersionRange::parse(raw.strip_prefix('v').unwrap_or(&raw)).ok();
     let mut out = Vec::new();
     for (_, r) in all_matches(key, odoc) {
         let range = text(&r.value);
-        let holds = version
-            .as_ref()
-            .is_some_and(|v| VersionRange::parse(&range).is_ok_and(|rg| rg.contains(v, Prerelease::Excluded)));
+        let holds = line.as_ref().is_some_and(|l| VersionRange::parse(&range).is_ok_and(|rg| l.allows_any(&rg)));
         if holds {
             continue;
         }

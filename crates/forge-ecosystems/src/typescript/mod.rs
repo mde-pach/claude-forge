@@ -7,13 +7,12 @@ mod types;
 
 use std::sync::LazyLock;
 
-use forge_core::version::VersionRange;
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{
     Declared, FormInput, InstallLayout, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
 };
 use forge_sdk::kind;
-use forge_sdk::version::DepVersion;
+use forge_sdk::version::{DepVersion, VersionRange, npm_lowest};
 use regex::Regex;
 use serde_json::Value;
 
@@ -47,7 +46,7 @@ fn ranges(input: &FormInput<'_>) -> Vec<Declared> {
         .filter_map(|(name, spec)| {
             spec.as_str().map(|range| Declared {
                 name: name.clone(),
-                version: DepVersion::npm_lowest(range),
+                version: npm_lowest(range),
                 range: VersionRange::parse(range).ok(),
             })
         })
@@ -58,13 +57,7 @@ fn ranges(input: &FormInput<'_>) -> Vec<Declared> {
 /// dependency at its version.
 fn pin(input: &FormInput<'_>) -> Vec<Declared> {
     read_pin(input.value)
-        .map(|(name, written)| {
-            let version = match DepVersion::npm_lowest(&written) {
-                DepVersion::Unknown => DepVersion::coerce(&written),
-                known => known,
-            };
-            Declared { name, version, range: None }
-        })
+        .map(|(name, written)| Declared { name, version: npm_lowest(&written), range: None })
         .into_iter()
         .collect()
 }
@@ -84,7 +77,7 @@ fn read_pin(v: &Value) -> Option<(String, String)> {
 }
 
 fn locked(name: &str, version: &str) -> Locked {
-    Locked { name: name.to_owned(), version: DepVersion::coerce(version) }
+    Locked { name: name.to_owned(), version: DepVersion::read(version) }
 }
 
 /// Lock reader `bun-lock`: bun.lock (JSONC), `packages: {name: ["name@1.2.3", …]}`, nested resolutions skipped.

@@ -28,12 +28,24 @@ fn s12_20_the_launcher_finds_the_repository_from_the_project_dir_or_cwd() {
     assert!(!launched(&q.forge(["status"])), "a repository without a lock pins nothing");
 }
 
+#[rstest::rstest]
+#[case::quoted_key("\"forge\" = \"0.0.1\"\n")]
+#[case::not_the_first_key("claude_code_min = \"2.1.0\"\nforge = \"0.0.1\"\n")]
+#[case::no_spaces("forge=\"0.0.1\"\n")]
+fn s12_21_the_launcher_reads_the_forge_key_as_toml(#[case] lock: &str) {
+    let p = pinned("0.0.1");
+    p.file("forge.lock", lock);
+    let run = p.forge(["status"]);
+    assert!(launched(&run), "{run:?}");
+}
+
 #[test]
-fn s12_21_the_launcher_reads_only_the_first_key() {
+fn s12_21_b_a_lock_that_is_not_toml_pins_nothing() {
     let p = pinned("0.0.1");
     p.file("forge.lock", "forge = \"0.0.1\"\n[[[ this is not toml\n");
     let run = p.forge(["status"]);
-    assert!(launched(&run), "{run:?}");
+    assert!(run.output().contains("The installed Forge version ran instead"), "{run:?}");
+    assert!(!launched(&run));
 }
 
 #[test]

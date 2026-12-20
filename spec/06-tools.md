@@ -55,8 +55,10 @@ set of resolutions of a run is the run's **tool table**.
 `pin-missing`, `version-unreadable`, `not-covered`, `no-platform`, `install-failed`. Each reason is rendered as a
 note (chapter 11) in one way only.
 
-**Version.** The first `x.y` or `x.y.z` that a tool reports. Versions compare by their first three numbers, and a
-missing number counts as 0.
+**Version.** The first `x.y` or `x.y.z` that a tool reports, read as 03.25 reads a version a project writes (a
+missing number is 0, a pre-release kept). Versions in pack data (`from`, `to`, `verified`, `since`, a
+`version-at-least`'s `version`) are exact semver, `MAJOR.MINOR.PATCH[-pre]`; anything else is a load issue
+(02.55, 06.144). Versions order as semver orders them: a pre-release sorts below its release.
 
 **Version range.** A span of releases `[from, to)` that are driven the same way. The last range is open. The
 **covered** releases are those from the oldest `from` onwards. **Verified** is the newest release the tool file has
@@ -203,8 +205,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
   the ecosystem's `installed.manifest` file whose `installed.name` key equals the tool's `packages.<ecosystem>` gives
   the version at its `installed.version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
-  `node_modules/typescript/package.json`). It does not run the tool to get the version. With no such manifest the
-  tool resolves to `version-unreadable` (06.29).
+  `node_modules/typescript/package.json`), read as 03.25 reads a version (`1.2` is `1.2.0`). It does not run the tool
+  to get the version. With no such manifest, or a version it cannot read, the tool resolves to `version-unreadable`
+  (06.29); the version a dependency declares never stands in for it.
 - **06.16** A `pinned` resolution's version is the pin. Forge never asks a `pin` executable for its version.
 - **06.17** A `project` entry yields the tool installed in the project (Definitions), with provenance `repo` when the
   environment's root is inside the repository and `environment` when it is not. The unit's environment is the one
@@ -823,8 +826,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `version` condition holds on the project's installed package (or on the package the root manifest declares).
 - **06.142** What apply writes for an MCP server (its `.mcp.json` entry, `files`, settings, plugin conflicts) and how hooks
   treat its tools (`tools`, `edits`, `paths`) are in 10 and 09. The data comes from `serve.mcp`.
-- **06.144** A tool version a tool file writes with two parts (`2.16` in `verified`, a range's `from`/`to`, a rename's
-  `since`) reads as `2.16.0`.
+- **06.144** A tool version a tool file writes (`verified`, a range's `from`/`to`, a rename's `since`) is exact semver
+  (`2.16.0`); `2.16` or `v2.16.0` is a load issue (02.55).
 
 ## Formats
 
