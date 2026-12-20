@@ -1,0 +1,148 @@
+<title>Forge relics register</title>
+<meta name="claude:search" content="A register of what the Forge rework must delete: eighteen parallel systems that do the same job slightly differently (locks, state files, change detection, path patterns, key paths, versions, notes, server starts), with a concrete input where they disagree, and 1,100 confirmed relic findings from the code inventory, filterable by class and rework step. Like an audit register or a deletion list.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e6e8ee);--mute:light-dark(#5a6070,#98a0b0);--rule:light-dark(#dfe2e8,#272c36);--red:light-dark(#c1121f,#ff5c66);--blue:light-dark(#0b4f8a,#6db3ff);--tint:light-dark(#f4f6fa,#161b23);--box:light-dark(#fff,#121821)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.w{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:600;margin:0 0 14px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:600;margin:0 0 12px}
+h3{font-size:18px;margin:0 0 4px;line-height:1.3}
+p{max-width:74ch;margin:0 0 12px}
+.lede{font-size:19px}
+.small{color:var(--mute);font-size:14px}
+.alt{background:var(--tint)}
+code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding-block:10px;font-size:15px;border-bottom:1px solid var(--rule)}
+.scroll a{flex:none;color:var(--blue);text-decoration:none}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:start;margin-top:10px}
+@media(max-width:820px){.top{grid-template-columns:1fr}}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.big b{display:block;font-size:44px;line-height:1;font-weight:600}
+.big b.r{color:var(--red)}
+.big span{font-size:14px;color:var(--mute)}
+.bars{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14.5px}
+.row i{display:block;height:14px;background:var(--red);border-radius:2px}
+.row i.b{background:var(--blue)}
+.row .n{text-align:right;font-variant-numeric:tabular-nums}
+.sys{display:grid;gap:0;margin-top:8px}
+.s{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;border-top:1px solid var(--rule);padding:14px 0}
+.s .k{font-weight:600;color:var(--blue);font-size:20px;line-height:1.2}
+.inst{font-size:14px;color:var(--mute);margin:2px 0 6px}
+.off{border-left:3px solid var(--red);padding:2px 0 2px 10px;font-size:15px;margin:6px 0}
+.off b{color:var(--red);font-weight:600}
+.one{font-size:15px}.one b{color:var(--blue)}
+.grp{font-size:13px;font-weight:600;color:var(--mute);margin:26px 0 0;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.ctl select,.ctl input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:4px;background:var(--box);color:var(--ink)}
+.ctl input{flex:1 1 220px}
+.ctl :focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.more{font:inherit;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:var(--box);color:var(--ink);border-radius:4px;cursor:pointer;margin-top:12px}
+.pill{font-size:12px;padding:1px 7px;border-radius:9px;border:1px solid var(--rule);white-space:nowrap}
+.pill.d{border-color:var(--red);color:var(--red)}
+@media(max-width:640px){.row{grid-template-columns:110px minmax(0,1fr) 40px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<header class="band"><div class="w">
+<p class="small">Deletion register for the <a href="https://claude.ai/artifact/8PKunCiJLp4h4pKoXFopZS">rework plan</a> · from the code inventory of commit 7c3c5a72 · 2026-12-20</p>
+<h1>Eighteen systems built twice, and 1,100 relics to delete</h1>
+<p class="lede">The code has two kinds of relic. Some are whole <b>systems that should be one</b>: locking, state files, change detection, path patterns, key paths, versions, notes, server starts. Each was written more than once and gives different answers on the same input. The rest are <b>1,100 confirmed findings</b> where code survives without a reason in the spec. Every item names the rework step that deletes it.</p>
+<div class="top">
+<div class="big">
+<div><b class="r">18</b><span>parallel systems that should share one mechanism</span></div>
+<div><b class="r">685</b><span>copies that give a different answer than another copy of the same concept</span></div>
+<div><b>236</b><span>places where code and spec disagree</span></div>
+<div><b>179</b><span>dead code, re-derived results, compatibility code and test knobs</span></div>
+</div>
+<div><h3>Relics by rework step</h3><div class="bars" id="bystep"></div><p class="small" style="margin-top:8px">L is the final crate-by-crate sweep. "tests", "pack data" and "spec/docs" are handled inside the step that rewrites the behaviour they describe.</p></div>
+</div>
+</div></header>
+
+<nav class="band" style="padding-block:0"><div class="w scroll">
+<a href="#systems">Parallel systems</a><a href="#register">The register</a><a href="#method">How this was found</a>
+</div></nav>
+
+<section class="band" id="systems"><div class="w">
+<h2>Systems that should be one under the hood</h2>
+<p>Each card lists where the system exists today, then one input on which two of its copies give different answers. That input comes from the inventory, where a verifier confirmed it against the code. Last comes the one system that replaces them all. Nothing here is fixed by aligning the copies: the copies are deleted, and the one system is written from the spec.</p>
+<div id="sys"></div>
+</div></section>
+
+<section class="band alt" id="register"><div class="w">
+<h2>The register</h2>
+<p>Every confirmed finding that marks a relic, by class. A <b>diverging copy</b> answers the same question differently from another copy; the copy goes and the answer comes from the spec. <b>Spec drift</b>: code and spec disagree, and the spec wins unless the code shows a real feature the spec lacks. <b>Dead</b>: nothing calls it. <b>Re-derived</b>: recomputes an answer its owner already gave. <b>Compat/knob</b>: serves an older on-disk state or exists for tests.</p>
+<div class="ctl">
+<select id="fc" aria-label="Class"><option value="">Every class</option></select>
+<select id="fs" aria-label="Step"><option value="">Every step</option></select>
+<input id="fq" type="search" placeholder="Search a file, concept or word" aria-label="Search">
+</div>
+<p class="small" id="cnt">Loading the register…</p>
+<div class="tw"><table class="stack"><thead><tr><th>Class</th><th>Step</th><th>Where</th><th>What</th></tr></thead><tbody id="rows"></tbody></table></div>
+<button class="more" id="more" hidden>Show 100 more</button>
+</div></section>
+
+<section class="band" id="method"><div class="w">
+<h2>How this was found, and its limits</h2>
+<p><b>The register</b> is every finding of the final ledger (<code>design/owners/inventory/final/ledger.jsonl</code>) with code DEAD, COMPAT, KNOB, DRIFT, GAP, INV2 or DR2, a non-smell DOC finding, or a DUP finding on a concept whose copies disagree. All 1,100 were confirmed against the code by a verifier during the inventory. The step comes from the file's path, and the script is <code>design/owners/relics/reg.py</code>.</p>
+<p><b>The systems</b> were grouped by hand. I grouped the ledger's shared concepts by mechanism with <code>sys.py</code>, read the disagreements, and checked the code for parallel types (locks, stores, fingerprints). The grouping is a judgement and can miss a system that never shows up as a named concept. Each card's example is a confirmed ledger difference, quoted with its file and line.</p>
+<p><b>Line numbers date from 7c3c5a72.</b> Each step re-reads its items before deleting, and the step closes when its list is empty or each kept item has its spec reason written down.</p>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SY=[
+['P','Assembling the project',[
+['1','The pipeline: catalog, configs, decisions, facts, plan','project.rs Loaded · hook planning.rs · pack policy, catalogue, mod, judge · forge-cli internal.rs','a forge.yaml naming an id nothing defines','commands refuse with exit 2 (project.rs:198); the hook turns it into a config note and goes on (planning.rs:201)','Project: one lazy pipeline; the use case decides to refuse or show.']]],
+['R','Tools, servers and processes',[
+['2','"Is this tool configured here"','wiring.rs:377 ToolsConfigured · planning.rs:252 its copy · forge-check tools.rs:104 · the cache\'s tools_same','a tool forge-tools does not know','the plan: configured, so it is placed (is_none_or); the run: not configured (is_some_and)','one answer in the ToolTable, read by the plan and the run alike.'],
+['3','Starting a server','Starter::ensure (start.rs:119) · hook types.rs:91 · serve types reload (servers.rs:59) · MCP launch (servers.rs:388, mcp/mod.rs:86)','a stale type service of another Forge build still answering','Starter replaces it; the hook\'s start registers at once and keeps the stale service for the session','one Starter; servers get their configuration from it and never reload the project.'],
+['4','Where a server lives and whether it is alive','Place::of in 6 places · control::ping (unaddressed) · TypesClient::ping (per unit) · harness socket scans','the same ping on the same socket','control::ping reads the service\'s fingerprint; TypesClient::ping reads the unit\'s, where Fingerprint::default() means unknown','one Place and one ping in forge-services.'],
+['5','Supervising a child process','services lifecycle Supervisor · start.rs save_ended · mcp proxy spawn · rpc Connection::start','a server that restarted 3 times in its window, then ends','Supervisor::step keeps the restarts and notes; save_ended writes a fresh Supervisor, so the history is lost','one supervised child with one transition function (DR10).'],
+['6','Running a tool\'s command line','forge-app exec.rs launcher script · forge-check exec/shell.rs · provision.rs · format filter','a shell filter run on a base copy (08.13)','shell::run sets the base copy\'s environment; filter.rs leaves it out, so the formatter imports the head\'s modules','one invocation builder (argv, quoting, environment) in forge-tools.'],
+['7','Time limits and network permission','hook Budgets · capabilities DeliveryBudget · check Budget · RunPolicy · NetPolicy · provision timeouts','the same package installer','15 min when provisioning, 10 min inside a pack test case; forge exec may download inside the agent\'s command while hooks may not','numbers live in the run policy of a trigger (DR13); NetPolicy goes.']]],
+['S','Session and state',[
+['8','Persisted state files','SessionStore · NoteStore · VersionCache · SelectorStore · apply Record · supervision records · memory file · logs','two hooks of one session recording a note at once, or a file truncated by a crash','session items are updated under the lock, but notes are read-modify-written unlocked and one is lost; a truncated session file is an error, a truncated version cache silently empty','one typed state-file primitive in forge-core: one reader per format, lock, atomic write, private mode (DR9).'],
+['9','File locks','hook StoreLock · services StartLock · provision install lock and failures lock · launcher download lock','directory creation for the lock','the store makes its directory private (0700); the release lock and StartLock use create_dir_all with the umask','one "lock, then re-check" primitive in forge-core, used by the state files above.'],
+['10','The plan as the hook sees it','SessionPlan (cache.rs) beside Plan; the active-rule filter re-done in 5 places','a rule whose audience is Nobody','the plan already empties its units (plan.rs:259); the hook filters it again with its own test, commands with is_active()','the saved Project snapshot: one model, one fingerprint.']]],
+['T','The turn',[
+['11','What changed, and since when','hook TurnBase · forge-check TurnStart · BashTrees · ask turn_files · setup "created" · Stop tree hash','a file uncommitted at turn start and too large to copy (09.35)','the hook records its base as unknown; forge-check drops the entry and reads the base from HEAD','one Turn in forge-check: base, change set, tree identity, paths never judged.'],
+['12','The text of a file at the base','Live::base_text · TurnStart::contents · Moments::base · base_copy','a change outside the repository, at /tmp/x.py','base_copy gives <base_copies>/tmp/x.py; Moments::base joins the absolute path and reads the current text as the base','read through the Turn only.']]],
+['C','Pack data and documents',[
+['13','File patterns and roles','core::glob · packs load/globs · model/values pattern lists · guard file matchers · check exec/files sets · tools serve first_match · services launch identities · apply role_files','the entry "!@generated" in a list of file patterns','a rule scope excludes the generated role; a guard call matcher strips @ only at the start, so it excludes a literal glob','one compiled FilePattern built at load; roles resolved there; invalid entries are load errors.'],
+['14','Key paths and config places','core::keypath · packs setup.rs split · tool_config split · apply place table_path · two JSON-pointer parsers · tools::config places vs check exec/keys','the table path tool."ruff.lint"','keypath gives [tool, ruff.lint]; the setup parser gives [tool, "\\"ruff", "lint\\""]','one KeyPath and one document editor in forge-core; config places only in forge-tools.'],
+['15','Preconditions on a document','check exec/keys/ops has_any · ops/requirements names_of · capability triggers · packs Condition AST','the value {"a":1}','has_any reads its texts as ["a"]; names_of reads []','one evaluator for document predicates, compiled at load.'],
+['16','Versions and ranges','core::version · sdk DepVersion · model::deps · check ops/versions · launcher pin · wiring vs servers installed version','a lock resolving foo at 2.0.0-rc.1, and a rule on foo >=2.0.0','the SDK keeps the pre-release, outside the range (sdk version.rs:22); forge-model re-coerces the text to 2.0.0 and the rule holds (model deps.rs:249)','one Version and VersionRange in forge-core; the SDK re-exports them.']]],
+['H','Pack code',[
+['17','The powers pack code runs with','check action code.rs (tools, data, panic caught) · setups · probes · sandbox · type service · forge internal (NoTools)','the same check extension run by forge check and by forge internal','real tools in one, NoTools in the other; only the first catches a panic','one Pack host door.']]],
+['E','What is said to the person and the agent',[
+['18','Notes, messages and "shown once"','core::output Note · hook notes file · launcher::note · report text · port Out::note · terminal person_lines and Console::show · told, AdviceLedger, StopRecord','a hook note about rule r read back by forge status --json','the notes file folds the subject into the text ("r: x", about null); core::output keeps about "r", text "x"','one Note type, one renderer per surface, one ledger of what was shown, owned by the engine.']]]];
+document.getElementById('sys').innerHTML=SY.map(g=>`<p class="grp">Step ${g[0]} · ${esc(g[1])}</p><div class="sys">${g[2].map(s=>`<div class="s"><div class="k">${s[0]}</div><div><h3>${esc(s[1])}</h3><p class="inst">${esc(s[2])}</p><p class="off"><b>Same input:</b> ${esc(s[3])}. <b>Answers:</b> ${esc(s[4])}.</p><p class="one" style="margin:0"><b>Becomes:</b> ${esc(s[5])}</p></div></div>`).join('')}</div>`).join('');
+
+const STEPS=['P','R','S','T','H','C','E','L','tests','pack data','spec/docs'];
+const CLS=['diverging copy','spec drift','dead','re-derived','compat/knob'];
+const fc=document.getElementById('fc'),fs=document.getElementById('fs'),fq=document.getElementById('fq'),rows=document.getElementById('rows'),cnt=document.getElementById('cnt'),more=document.getElementById('more');
+fc.innerHTML+=CLS.map(c=>`<option>${c}</option>`).join('');fs.innerHTML+=STEPS.map(c=>`<option>${c}</option>`).join('');
+let D=[],F=[],shown=0;
+const show=()=>{rows.innerHTML+=F.slice(shown,shown+100).map(x=>`<tr><td><span class="pill ${x.c==='diverging copy'?'d':''}">${esc(x.c)}</span></td><td>${esc(x.s)}</td><td><code>${esc(x.at)}</code><div class="small">${esc(x.k)}</div></td><td>${esc(x.w)}${x.i?`<div class="small">Input: ${esc(x.i)}</div>`:''}</td></tr>`).join('');shown=Math.min(F.length,shown+100);more.hidden=shown>=F.length;cnt.textContent=`${F.length} of ${D.length} relics, ${shown} shown`};
+const apply=()=>{const q=fq.value.trim().toLowerCase();F=D.filter(x=>(!fc.value||x.c===fc.value)&&(!fs.value||x.s===fs.value)&&(!q||(x.at+' '+x.k+' '+x.w).toLowerCase().includes(q)));rows.innerHTML='';shown=0;show()};
+[fc,fs].forEach(e=>e.addEventListener('change',apply));fq.addEventListener('input',apply);more.addEventListener('click',show);
+const bars=document.getElementById('bystep');
+fetch('relics.json').then(r=>r.json()).then(d=>{D=d;
+ const by=s=>d.filter(x=>x.s===s);const max=Math.max(...STEPS.map(s=>by(s).length));
+ bars.innerHTML=STEPS.map(s=>{const a=by(s),n=a.length,dv=a.filter(x=>x.c==='diverging copy').length;return `<div class="row"><span>${esc(s)}</span><span style="display:flex;width:${n/max*100}%"><i style="width:${dv/n*100}%"></i><i class="b" style="width:${(n-dv)/n*100}%"></i></span><span class="n">${n}</span></div>`}).join('')+'<p class="small" style="margin:4px 0 0">Red: diverging copies. Blue: the other classes.</p>';
+ apply()}).catch(()=>{cnt.textContent='The register could not be loaded.'});
+}
+</script>

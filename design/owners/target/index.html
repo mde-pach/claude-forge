@@ -1,0 +1,244 @@
+<title>Forge target wiring</title>
+<meta name="claude:search" content="The target architecture for the Forge Rust CLI after the rework: a before-and-after wiring diagram, why earlier reworks drifted, the new Project, Turn, Runtime and Pack host owners, a ledger of what is removed, transformed, added and kept with file sizes, the main flows in the target, and how types, cargo-deny and clippy stop drift. An architecture proposal, like a design review document.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e6e8ee);--mute:light-dark(#5a6070,#98a0b0);--rule:light-dark(#dfe2e8,#272c36);--red:light-dark(#c1121f,#ff5c66);--blue:light-dark(#0b4f8a,#6db3ff);--tint:light-dark(#f4f6fa,#161b23);--box:light-dark(#fff,#121821);--bt:light-dark(#e8f0f9,#13243a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.w{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:600;margin:0 0 14px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:600;margin:0 0 12px}
+h3{font-size:18px;margin:0 0 6px;line-height:1.3}
+p{max-width:74ch;margin:0 0 12px}
+.lede{font-size:19px}
+.small{color:var(--mute);font-size:14px}
+.alt{background:var(--tint)}
+code{font:13.5px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding-block:10px;font-size:15px;border-bottom:1px solid var(--rule)}
+.scroll a{flex:none;color:var(--blue);text-decoration:none}
+.dia{overflow-x:auto;margin-top:18px}
+.dia svg{width:100%;min-width:960px;height:auto;display:block}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:90ch}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:13.5px;color:var(--mute)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{overflow-x:auto}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:14px}
+.why div{border-top:2px solid var(--red);padding-top:10px}
+.layers{display:grid;gap:14px;margin-top:16px}
+.ly{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;border-top:1px solid var(--rule);padding-top:12px}
+.ly .nm{font-weight:600}.ly .nm span{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.ly.new .nm{color:var(--blue)}
+.ly ul{margin:4px 0 0;padding-left:18px}.ly li{margin-bottom:3px}
+.tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:10px;margin-right:6px;font-weight:600}
+.t-rm{background:var(--red);color:#fff}.t-tr{background:var(--blue);color:#fff}.t-new{border:1.5px solid var(--blue);color:var(--blue)}.t-keep{border:1px solid var(--rule);color:var(--mute)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid var(--rule);background:var(--box);color:var(--ink);border-radius:4px;cursor:pointer}
+.tabs button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.tabs button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px;margin-top:10px}
+ol.flow{padding-left:22px;margin:6px 0}ol.flow li{margin-bottom:6px}
+.cmp{font-size:14px;color:var(--mute);border-left:3px solid var(--red);padding-left:10px;margin-top:8px}
+.gates{counter-reset:g;display:grid;gap:14px;margin-top:12px}
+.gate{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;border-top:1px solid var(--rule);padding-top:10px}
+.gate::before{counter-increment:g;content:counter(g);font-size:24px;font-weight:600;color:var(--blue);line-height:1}
+.q{border-left:3px solid var(--blue);padding:2px 0 2px 12px;margin-top:10px;max-width:80ch}
+.q b{color:var(--blue)}
+.steps{display:grid;gap:10px;margin-top:12px}
+.st{display:grid;grid-template-columns:52px minmax(0,1fr) 120px;gap:14px;align-items:start;border-top:1px solid var(--rule);padding-top:10px}
+.st b.k{font-size:22px;color:var(--blue)}
+.st .bar{height:10px;background:var(--red);border-radius:2px;margin-top:8px}
+@media(max-width:640px){.ly{grid-template-columns:1fr;gap:4px}.st{grid-template-columns:40px minmax(0,1fr)}.st .lines{grid-column:2}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<header class="band"><div class="w">
+<p class="small">The rework plan · 2026-12-20 · follows the <a href="https://claude.ai/artifact/AFBZQV7FhBbkJkEiLK93ek">stack overview</a> · design questions decided (see the end); work not started · what each step deletes: the <a href="https://claude.ai/artifact/MH1ou7oBp2S7YsHj2hXdZ6">relics register</a></p>
+<h1>Assemble the pipeline once, and make a second assembly fail to compile</h1>
+<p class="lede">Earlier reworks gave each decision one function. They never gave the <i>assembled</i> pipeline an owner, so every command, hook event and pack tool kept wiring its own copy, with its own defaults. The target adds four owners: <b>Project</b>, <b>Turn</b>, <b>Runtime</b> and <b>Pack host</b>, and makes use cases take them as inputs. "Only the owner may build this" is then held by Rust's types, the crate graph (checked by cargo-deny) and clippy, not by a line in ARCHITECTURE.md.</p>
+<div class="dia"><svg viewBox="0 0 1200 560" role="img" aria-label="Before: forge-app's commands, hook, pack tools and internal command each build the catalog, facts, plan, tools and servers themselves. After: one Project value builds them once and every entry point takes it.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--red)"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--blue)"/></marker></defs>
+<g font-family="Literata,Georgia,serif" font-size="13" fill="var(--ink)">
+<text x="20" y="28" font-weight="600" font-size="17">Today</text>
+<text x="640" y="28" font-weight="600" font-size="17" fill="var(--blue)">Target</text>
+<line x1="610" y1="10" x2="610" y2="550" stroke="var(--rule)"/>
+<!-- BEFORE: entry points -->
+<g>
+<rect x="20" y="46" width="130" height="40" rx="3" fill="var(--tint)" stroke="var(--rule)"/><text x="85" y="71" text-anchor="middle">commands</text>
+<rect x="165" y="46" width="130" height="40" rx="3" fill="var(--tint)" stroke="var(--rule)"/><text x="230" y="71" text-anchor="middle">hook events</text>
+<rect x="310" y="46" width="130" height="40" rx="3" fill="var(--tint)" stroke="var(--rule)"/><text x="375" y="71" text-anchor="middle">pack tools ×4</text>
+<rect x="455" y="46" width="130" height="40" rx="3" fill="var(--tint)" stroke="var(--rule)"/><text x="520" y="71" text-anchor="middle">internal · serve</text>
+</g>
+<g font-size="12">
+<rect x="20" y="110" width="130" height="150" rx="3" fill="var(--box)" stroke="var(--red)"/><text x="85" y="130" text-anchor="middle" font-weight="600">project.rs</text><text x="85" y="150" text-anchor="middle">catalog</text><text x="85" y="168" text-anchor="middle">facts · plan</text><text x="85" y="186" text-anchor="middle">check.rs ready()</text><text x="85" y="204" text-anchor="middle">ToolBase</text><text x="85" y="222" text-anchor="middle">Starter</text><text x="85" y="246" text-anchor="middle" fill="var(--red)">NetPolicy per cmd</text>
+<rect x="165" y="110" width="130" height="150" rx="3" fill="var(--box)" stroke="var(--red)"/><text x="230" y="130" text-anchor="middle" font-weight="600">planning.rs</text><text x="230" y="150" text-anchor="middle">catalog (errors ≤3)</text><text x="230" y="168" text-anchor="middle">facts · plan</text><text x="230" y="186" text-anchor="middle">SessionPlan cache</text><text x="230" y="204" text-anchor="middle">ready() again</text><text x="230" y="222" text-anchor="middle">own server start</text><text x="230" y="246" text-anchor="middle" fill="var(--red)">TurnBase</text>
+<rect x="310" y="110" width="130" height="150" rx="3" fill="var(--box)" stroke="var(--red)"/><text x="375" y="130" text-anchor="middle" font-weight="600">pack/*.rs</text><text x="375" y="150" text-anchor="middle">own inputs</text><text x="375" y="168" text-anchor="middle">plan ×2 in judge</text><text x="375" y="186" text-anchor="middle">all-active catalogue</text><text x="375" y="204" text-anchor="middle">no plan in policy</text>
+<rect x="455" y="110" width="130" height="150" rx="3" fill="var(--box)" stroke="var(--red)"/><text x="520" y="130" text-anchor="middle" font-weight="600">internal.rs</text><text x="520" y="150" text-anchor="middle">catalog only</text><text x="520" y="168" text-anchor="middle">NoTools</text><text x="520" y="186" text-anchor="middle" font-weight="600">serve types</text><text x="520" y="204" text-anchor="middle">reloads project</text>
+</g>
+<g stroke="var(--ink)" marker-end="url(#a)"><path d="M85 86V108"/><path d="M230 86V108"/><path d="M375 86V108"/><path d="M520 86V108"/></g>
+<!-- engine before -->
+<rect x="20" y="300" width="565" height="50" rx="3" fill="var(--box)" stroke="var(--ink)"/><text x="302" y="322" text-anchor="middle" font-weight="600">forge-packs · forge-model</text><text x="302" y="340" text-anchor="middle" font-size="12">Catalog::load · ProjectFacts::gather · Plan::build — public, called from 7 places</text>
+<rect x="20" y="380" width="565" height="50" rx="3" fill="var(--box)" stroke="var(--ink)"/><text x="302" y="402" text-anchor="middle" font-weight="600">forge-check · forge-tools · forge-services</text><text x="302" y="420" text-anchor="middle" font-size="12" fill="var(--red)">same layer, call each other; two type-service clients per run</text>
+<g stroke="var(--red)" fill="none" stroke-width="1.2" marker-end="url(#r)"><path d="M85 260V298"/><path d="M230 260V298"/><path d="M375 260V298"/><path d="M520 260V298"/><path d="M60 260Q40 330 60 378"/><path d="M200 260Q180 330 200 378"/><path d="M500 260Q480 330 500 378"/></g>
+<rect x="20" y="460" width="565" height="40" rx="3" fill="var(--tint)" stroke="var(--ink)"/><text x="302" y="485" text-anchor="middle">forge-core: World ports</text>
+<text x="20" y="530" font-size="13" fill="var(--red)">Every box above re-wires the engine: 7 pipelines, 4 server starts, 3 tool tables.</text>
+<!-- AFTER -->
+<g>
+<rect x="640" y="46" width="130" height="40" rx="3" fill="var(--tint)" stroke="var(--rule)"/><text x="705" y="71" text-anchor="middle">commands</text>
+<rect x="780" y="46" width="130" height="40" rx="3" fill="var(--tint)" stroke="var(--rule)"/><text x="845" y="71" text-anchor="middle">hook events</text>
+<rect x="920" y="46" width="130" height="40" rx="3" fill="var(--tint)" stroke="var(--rule)"/><text x="985" y="71" text-anchor="middle">pack tools</text>
+<rect x="1060" y="46" width="120" height="40" rx="3" fill="var(--tint)" stroke="var(--rule)"/><text x="1120" y="71" text-anchor="middle">serve · internal</text>
+</g>
+<text x="910" y="104" text-anchor="middle" font-size="12" fill="var(--mute)">use cases: fn(&amp;Project, …) → outcome   ·   decide(&amp;Session, event) → response + effects</text>
+<g stroke="var(--blue)" marker-end="url(#b)"><path d="M705 86V128"/><path d="M845 86V128"/><path d="M985 86V128"/><path d="M1120 86V128"/></g>
+<rect x="640" y="130" width="540" height="130" rx="4" fill="var(--bt)" stroke="var(--blue)" stroke-width="1.8"/>
+<text x="656" y="154" font-weight="600" font-size="15" fill="var(--blue)">Project — forge-project (new crate), built once per process, lazy</text>
+<g font-size="12.5">
+<rect x="656" y="168" width="96" height="76" rx="3" fill="var(--box)" stroke="var(--blue)"/><text x="704" y="190" text-anchor="middle" font-weight="600">Inputs</text><text x="704" y="208" text-anchor="middle">root · level</text><text x="704" y="226" text-anchor="middle">configs · decisions</text>
+<rect x="762" y="168" width="96" height="76" rx="3" fill="var(--box)" stroke="var(--blue)"/><text x="810" y="190" text-anchor="middle" font-weight="600">Catalog</text><text x="810" y="208" text-anchor="middle">compiled</text><text x="810" y="226" text-anchor="middle">pack data</text>
+<rect x="868" y="168" width="96" height="76" rx="3" fill="var(--box)" stroke="var(--blue)"/><text x="916" y="190" text-anchor="middle" font-weight="600">Facts → Plan</text><text x="916" y="208" text-anchor="middle">needed tools</text><text x="916" y="226" text-anchor="middle">needed servers</text>
+<rect x="974" y="168" width="96" height="76" rx="3" fill="var(--box)" stroke="var(--blue)"/><text x="1022" y="190" text-anchor="middle" font-weight="600">Runtime</text><text x="1022" y="208" text-anchor="middle">one ToolTable</text><text x="1022" y="226" text-anchor="middle">one Starter</text>
+<rect x="1080" y="168" width="88" height="76" rx="3" fill="var(--box)" stroke="var(--blue)"/><text x="1124" y="190" text-anchor="middle" font-weight="600">Pack host</text><text x="1124" y="208" text-anchor="middle">same ports</text><text x="1124" y="226" text-anchor="middle">everywhere</text>
+</g>
+<g stroke="var(--blue)" marker-end="url(#b)"><path d="M752 206H760"/><path d="M858 206H866"/><path d="M964 206H972"/></g>
+<rect x="640" y="280" width="260" height="70" rx="3" fill="var(--box)" stroke="var(--blue)"/><text x="656" y="302" font-weight="600" fill="var(--blue)">Session (hook)</text><text x="656" y="322" font-size="12.5">Project snapshot = the cache</text><text x="656" y="340" font-size="12.5">store: one owner, one lock</text>
+<rect x="920" y="280" width="260" height="70" rx="3" fill="var(--box)" stroke="var(--blue)"/><text x="936" y="302" font-weight="600" fill="var(--blue)">Turn (forge-check)</text><text x="936" y="322" font-size="12.5">base · change · tree identity</text><text x="936" y="340" font-size="12.5">never-judged paths</text>
+<rect x="640" y="380" width="540" height="50" rx="3" fill="var(--box)" stroke="var(--ink)"/><text x="910" y="402" text-anchor="middle" font-weight="600">forge-check  →  forge-services  →  forge-tools</text><text x="910" y="420" text-anchor="middle" font-size="12">one stack, one direction; check reaches servers only through tools' served port</text>
+<g stroke="var(--ink)" marker-end="url(#a)"><path d="M910 260V378"/><path d="M770 350V378"/><path d="M1050 350V378"/></g>
+<rect x="640" y="460" width="540" height="40" rx="3" fill="var(--tint)" stroke="var(--ink)"/><text x="910" y="485" text-anchor="middle">forge-core: World ports · forge-packs · forge-model · forge-guard (pure)</text>
+<text x="640" y="530" font-size="13" fill="var(--blue)">Only forge-project can build the stages: elsewhere it does not compile.</text>
+</g></svg></div>
+<figcaption>Left, as traced in the code today. Right, the proposed wiring. The engine crates hardly change; what changes is who assembles them, and that the compiler and the crate graph hold the rule.</figcaption>
+</div></header>
+
+<nav class="band" style="padding-block:0"><div class="w scroll">
+<a href="#why">Why it drifted</a><a href="#target">The target, layer by layer</a><a href="#ledger">Removed, transformed, added</a><a href="#flows">Flows in the target</a><a href="#gates">What stops drift</a><a href="#order">Order and questions</a>
+</div></nav>
+
+<section class="band alt" id="why"><div class="w">
+<h2>Three reworks fixed functions, not the wiring</h2>
+<p>This proposal has to say why it won't end the same way. The trace gives three causes, each visible in the code today.</p>
+<div class="why">
+<div><h3>The document describes stages, not who assembles them</h3><p>ARCHITECTURE.md says "each stage is one value, built by one function in one crate". That is true: there is one <code>Plan::build</code>. But nothing says who <i>calls</i> it, so <code>project.rs</code>, <code>planning.rs</code>, four pack tools and <code>internal.rs</code> each call it with their own inputs and defaults. One function with seven callers still gives seven answers.</p></div>
+<div><h3>The rules are prose; CI measures sizes</h3><p><code>scripts/ci/architecture.py</code> counts lines and finds unused dependencies. It does not check the layer table, and it cannot see invariant 2 ("nothing else recomputes them"). Clippy enforces only the World ports (invariant 3), and that is the one rule that held.</p></div>
+<div><h3>Each fix landed where the bug showed</h3><p>A defect seen in a hook got fixed in the hook's copy; one seen in <code>forge check</code> got fixed in the command's copy. That is how "is this tool configured" ended up with opposite defaults in <code>wiring.rs:377</code> and <code>forge-check tools.rs:104</code>.</p></div>
+</div>
+<p style="margin-top:16px">So the target puts the assembly in types that only one crate can construct, and lets the standard tools refuse the rest. If code is written in the wrong place, the build fails, whoever wrote it.</p>
+</div></section>
+
+<section class="band" id="target"><div class="w">
+<h2>The target, from the edge down</h2>
+<p>Each layer lists what it owns, what it is the only caller of, and what it may not do. New owners are in blue.</p>
+<div class="layers" id="lys"></div>
+</div></section>
+
+<section class="band alt" id="ledger"><div class="w">
+<h2>What is removed, transformed, added and kept</h2>
+<p>Every row names today's code and what becomes of it. The line counts are today's sizes of the files concerned, so they show how much code each change touches, not lines saved.</p>
+<div class="tabs" role="group" aria-label="Filter the ledger">
+<button id="f-all" aria-pressed="true" data-k="">All</button><button id="f-rm" aria-pressed="false" data-k="rm">Removed</button><button id="f-tr" aria-pressed="false" data-k="tr">Transformed</button><button id="f-new" aria-pressed="false" data-k="new">Added</button><button id="f-keep" aria-pressed="false" data-k="keep">Kept</button>
+</div>
+<div class="tw"><table class="stack"><thead><tr><th>Change</th><th>Today</th><th>Becomes</th><th>Lines</th><th>Fixes</th></tr></thead><tbody id="led"></tbody></table></div>
+</div></section>
+
+<section class="band" id="flows"><div class="w">
+<h2>The same flows, in the target</h2>
+<p>Each flow lists its steps in the target and, below them, what it does today, from the trace.</p>
+<div class="flows" id="flw"></div>
+</div></section>
+
+<section class="band alt" id="gates"><div class="w">
+<h2>What stops it drifting back</h2>
+<p>Three standard mechanisms, strongest first. Each turns a rule into a build failure, replacing "every review checks them" in ARCHITECTURE.md. No custom script and no test hook in the product; <code>architecture.py</code> goes back to measuring only.</p>
+<div class="gates" id="gts"></div>
+</div></section>
+
+<section class="band" id="order"><div class="w">
+<h2>Order of work</h2>
+<p>Each step removes a seam and lands green on its own, together with the type, cargo-deny or clippy rule that closes it. The rule lands with the step, not before, so there are no counts to track. The ledger's 1,587 concepts are swept at the end, crate by crate. By then many of them will have gone with the copies that held them.</p>
+<div class="steps" id="sts"></div>
+<h3 style="margin-top:26px">Decided 2026-12-20</h3>
+<p class="small">These questions had clear answers from the code, the spec or earlier decisions. They are recorded here as decisions.</p>
+<div class="q"><b>1. Project is a new crate,</b> <code>forge-project</code>, at layer 5 below forge-app. The protection depends on it: only a separate crate lets Cargo and cargo-deny keep the builders out of forge-app.</div>
+<div class="q"><b>2. The hook cache is a saved Project snapshot;</b> SessionPlan as a second model goes. Nothing old is read (no backward compatibility). What the snapshot holds (rules per path, policies, test-edit rules, type units) is designed with step S.</div>
+<div class="q"><b>3. forge-check no longer depends on forge-services.</b> It asks type questions only through the tools' served port, as already approved: the SDK's tool port is the only way to run a tool, and every tool run asks the servers first (06.155).</div>
+<div class="q"><b>4. forge-tests takes state paths from forge-core's <code>Home</code></b> as a dev-dependency, instead of re-writing the layout. A command that prints paths would be a test hook in the product, which is ruled out. Invariant 8 gains one line: tests drive only the binary and the hook protocol, but take paths from <code>Home</code>.</div>
+<div class="q"><b>5. One plan.</b> This page is the plan. The earlier <a href="https://claude.ai/artifact/VrzJPm1duqfrnV6aZ4MMKz">crate-by-crate plan</a> (S0–S8, 1,587 work records in <code>design/owners/plan/work.json</code>) becomes step L. Its open decisions are settled: D1 (an <code>owners.toml</code> registry) and D4 (falling-baseline gates) are replaced by types, cargo-deny and clippy; D5 (commit the registry and work list only) goes with D1; D2 (tests in scope) is answered by 4; D3 (pack-data mechanisms) by compiling pack data at load (step C).</div>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LY=[
+{n:'Edge',s:'forge-cli · forge-app::host',own:['Builds the World and the Registry once (the composition root).','Parses hook JSON into events and renders responses; the only place that knows Claude Code.'],only:'World::from_process, Registry, host::wire',not:'No logic; never builds a Project for a use case, only passes the request.'},
+{n:'Use cases',s:'forge-app',own:['Each command is a function over a Project: apply, status, diff, explain, check, exec, activate, use, pack validate/test/dump.','The session: decide(&Session, event) returns a response and effects; the runtime performs them under the store\'s lock.'],only:'rendering reports and notes',not:'Never calls Catalog::load, ProjectFacts::gather, Plan::build, ToolSpecs, ToolResolver, Starter, Running or Place. Never re-derives an engine result (precedence, advice shown, not enforced, active rules).'},
+{n:'Project',s:'new: forge-project',cls:'new',own:['Inputs: root, repository id, level, forge.yaml, personal file, decisions, unknown ids as typed issues, one fingerprint.','Lazy stages: catalog → facts → plan, each built at most once per process.','The plan carries the needed tools, the needed servers and the type units as values.','Its snapshot is the hook cache, with one model and one fingerprint.','Variants for pack tooling (validate, test, judge) are named constructors with the same stages, not their own pipelines.'],only:'Catalog::load, ProjectFacts::gather, Plan::build, Decisions::new, the memory file',not:'No policy of its own: errors and notes are typed; the use case decides to refuse or show.'},
+{n:'Runtime',s:'Project.runtime() → forge-check · forge-services · forge-tools',cls:'new',own:['One ToolTable per process: specs, PATH, version cache, provisioning. "Is the tool configured" has one answer, used by the plan and the run alike.','One Starter: the only way to start a server, with its fingerprint, record and backoff. It hands servers their configuration, so no server reloads the project.','Downloads are decided by the run policy of the trigger. Commands map to a trigger, so NetPolicy goes.','Layers point one way: check → services → tools. Check reaches the type service only through the tools\' served port.'],only:'ToolSpecs::from_catalog, ToolResolver::new, Starter, Running, Place::of, the socket path, the MCP launch command',not:'forge-check never reads pack fields: it gets compiled values from the catalog.'},
+{n:'Turn',s:'moves into forge-check',cls:'new',own:['The base at the person\'s prompt, what changed since, the tree identity, the paths never judged, the text at turn start.','The guard, the review, the after-edit, the turn end and the setups all read the same Turn.'],only:'git status/diff for a turn, base copies, bash trees',not:'The hook keeps only when to open and close a turn (the lifecycle), not how to compute a change.'},
+{n:'Pack host',s:'in forge-project, over forge-sdk',cls:'new',own:['One door for every call into pack code (checks, setups, probes, sandbox values, the type service, forge internal): the same ports, the same declared data, the same panic handling.','The SDK grows the ports pack code needs, so no extension runs a program itself.'],only:'calling Registry entries',not:'An entry point never builds NoTools or declared data itself.'},
+{n:'Engine',s:'forge-packs · forge-model · forge-guard · forge-apply',own:['Packs: wire → load → Catalog in one step. Pack data (globs, regexes, templates, config places) is compiled at load, and invalid data is a load issue.','Model, guard and apply stay pure and keep their roles. The guard takes all verdict sources as inputs and returns the final answer.'],only:'their own types',not:'Their builders are reachable only from forge-project: by the crate graph, or by clippy where they must stay public.'},
+{n:'Core',s:'forge-core',own:['World ports, ids, outputs and the utilities, unchanged.','The state layout (Home) is the only source of paths: sessions, notes, plan cache, sockets, version cache.'],only:'the environment, processes, HTTP, the clock',not:'—'}];
+document.getElementById('lys').innerHTML=LY.map(l=>`<div class="ly ${l.cls||''}"><div class="nm">${esc(l.n)}<span>${esc(l.s)}</span></div><div><ul>${l.own.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="small" style="margin:6px 0 0"><b>Only caller of:</b> ${esc(l.only)}. <b>Never:</b> ${esc(l.not)}</p></div></div>`).join('');
+
+const LD=[
+['rm','hook/runtime/planning.rs: the hook\'s own catalog, facts, plan and ToolsConfigured','Project','268','leak 1, 3'],
+['rm','pack/policy, catalogue, mod, judge, forge-cli internal.rs: each a pipeline of its own','Project::for_pack(…) constructors','~770','leak 1'],
+['rm','check.rs ready()/checking/Level, and its copies in runtime/checks.rs and Live::activations','Project.runtime(): one checker','~600','leak 1, 9'],
+['rm','hook/runtime/types.rs: start protocol copy','Starter via Project.runtime()','230','leak 4'],
+['rm','servers.rs FromProject::types: the type service reloading the project','configuration handed over by the Starter','~120','leak 4'],
+['rm','forge-check types.rs RunTypes: a second type-service client','the tools\' served port','41','leak 4, 9'],
+['rm','forge-check tools.rs "configured" (unknown = not configured), wiring.rs ToolsConfigured','one answer in forge-tools\' ToolTable','~150','leak 3'],
+['rm','runtime/checks.rs enforced() and advice re-derivation; pre.rs precedence recompute','fields of RunResult and CallDecision','~120','leak 8'],
+['rm','Place::of, socket path and MCP launch command copies (6 + 2 places)','one each in forge-services','—','leak 4'],
+['rm','forge-tools provided.rs bypassing the table','a source kind of the ToolTable','129','leak 3'],
+['rm','NetPolicy in forge-app','RunPolicy.downloads of the trigger','—','leak 3'],
+['tr','project.rs Loaded','Project.inputs','258','leak 1'],
+['tr','hook/cache.rs SessionPlan, its fingerprint and tools_same closure','a serialised Project snapshot, one fingerprint','437','leak 2'],
+['tr','wiring.rs ToolBase, FactsUnits, machine','Project.runtime()','384','leak 3'],
+['tr','hook/turn.rs TurnBase, snapshot.rs, ask.rs turn_files, forge-check change.rs','forge-check Turn: one change set, one tree identity','~1,100','leak 5'],
+['tr','hook store and notes: unlocked notes, a Stop that replaces turn.json','one owner type per state file, read-modify-write under its lock','~300','leak 6'],
+['tr','packs::load and packs::model (23 shared concepts), pack fields read in check::exec','load builds the model directly; compiled values only','~5,000','leak 10'],
+['tr','pipeline.rs tool_table, apply/mod.rs provision, audit.rs needed tools','Plan.needed_tools','368','leak 3'],
+['tr','Live: plan, facts and capabilities gathered per port','Session over a Project: one plan, one capability gather per process','515','leak 2'],
+['new','forge-project crate: Project, Runtime, Pack host','—','~1,500 est.','leaks 1, 3, 4, 7'],
+['new','deny.toml (cargo-deny bans with wrappers = the layer table) and clippy.toml entries for the builders','—','~60 est.','drift'],
+['keep','forge-core World and utilities, forge-guard, forge-apply writer, forge-sdk contract (extended), ecosystems, extensions','—','',''],
+['keep','hook decide/*: pure decision code, effects','takes &Session instead of Ports over cells','',''],
+['keep','forge-check run, exec, settle (minus pack-field reads and RunTypes)','—','','']];
+const TG={rm:['t-rm','Removed'],tr:['t-tr','Transformed'],new:['t-new','Added'],keep:['t-keep','Kept']};
+const led=document.getElementById('led');
+const draw=k=>{led.innerHTML=LD.filter(r=>!k||r[0]===k).map(r=>`<tr><td><span class="tag ${TG[r[0]][0]}">${TG[r[0]][1]}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="n">${esc(r[3])}</td><td class="small">${esc(r[4])}</td></tr>`).join('')};
+draw('');
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw(b.dataset.k)}));
+
+const FL=[
+{t:'After an edit (PostToolUse)',st:['host parses the event; Session opens over Project::cached(root): the snapshot if its fingerprint is fresh.','decide asks the Session for the rules on the changed paths, from the snapshot alone.','A run is needed: Project builds facts and plan once, then Runtime gives the one ToolTable.','forge-check runs with the AfterEdit policy over Turn.change(paths); tools answer, served or run.','RunResult carries findings, advice shown and not enforced; decide turns it into a response and effects.','The store applies the effects under its lock, notes included.'],was:'Today: up to three full plan builds (capability trigger, excluded files, checks), ToolSpecs built 3 times, two type-service clients, setup files written, notes written unlocked.'},
+{t:'forge apply',st:['Project::load(root) gives inputs, catalog, facts and plan.','The plan gives the needed tools; Runtime resolves them once.','forge-apply builds Desired × Actual × Record → ChangeSet; the writer writes; the Project is rebuilt only if a round changed the inputs.','Provisioning reuses the same ToolTable; the Starter starts the servers the plan names.'],was:'Today: the whole pipeline rebuilt each of up to 3 rounds, several ToolTables, and full audits per round only to count what is not enforced.'},
+{t:'Type service start',st:['SessionStart, forge check and serve lsp all call Project.runtime().servers().ensure(units).','The Starter locks, pings, spawns forge serve with the prepared configuration, waits for the fingerprint, records it.','forge serve types takes its configuration from the starter and never loads the project.'],was:'Today: four start paths, one with no fingerprint, record or backoff, and a server that reloads the project and can disagree with its starter.'},
+{t:'Pack code',st:['Every caller (check, setup, probe, sandbox, type service, internal) asks the Pack host.','The host gives the same ports (tools, files, declared data), catches panics and returns typed failures.'],was:'Today: real tools only inside a check run; NoTools in five other entry points; panics caught in one.'}];
+document.getElementById('flw').innerHTML=FL.map(f=>`<div><h3>${esc(f.t)}</h3><ol class="flow">${f.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="cmp">${esc(f.was)}</p></div>`).join('');
+
+const GT=[
+['Types and visibility: the compiler refuses it','The stage values (Catalog, ProjectFacts, Plan, ToolTable, the server starter) have private fields and constructors only forge-project can reach. Use cases receive them from a Project and have no way to make their own. Pack data is parsed into compiled types (GlobSet, Regex, Template, config places) with no accessor for the raw string, so nothing after load can re-read a pack field ("parse, don\'t validate"). Engine results carry their full answer (final verdict, advice shown, not enforced), so there is nothing left to re-derive.',' rustc'],
+['The crate graph: Cargo refuses it, cargo-deny checks the policy','forge-app depends on forge-project, forge-check\'s result types and forge-apply, and no longer on forge-packs, forge-model, forge-tools or forge-services: their builders are not even in scope. The layer table becomes cargo-deny\'s bans with wrappers ("forge-model may only be used by forge-project, forge-check, forge-apply"). cargo deny check bans in CI fails on any new edge that breaks it, such as today\'s check→services. cargo-deny also brings the usual licence and advisory checks.','Cargo · cargo-deny'],
+['Clippy disallowed_methods, for what types cannot close','Where a call must stay public for one crate but be off-limits to the others (say Catalog::load outside forge-project), clippy.toml lists it and the one legitimate call site carries #[expect(clippy::disallowed_methods)]. This is the mechanism the repository already uses for the World ports, and that rule is the one that held through every rework.','clippy']];
+document.getElementById('gts').innerHTML=GT.map(g=>`<div class="gate"><div><h3>${esc(g[0])}</h3><p style="margin:0">${esc(g[1])}</p><p class="small" style="margin:4px 0 0">Tool: ${esc(g[2].trim())}</p></div></div>`).join('');
+
+const ST=[
+['G','cargo-deny in CI','deny.toml with today\'s crate graph as the allowed graph, so no new edge can appear; nothing moves yet',5],
+['P','Project','forge-project with Inputs, Catalog, Facts, Plan; commands, pack tools and internal move onto it; planning.rs and Loaded go; forge-app drops its forge-packs and forge-model dependencies',100],
+['R','Runtime','one ToolTable and one Starter in Project; NetPolicy, RunTypes, the hook start copy and serve types\' reload go; check → services → tools',80],
+['S','Session over Project','the snapshot replaces SessionPlan; Live reads one Project; the store owns locking',60],
+['T','Turn','one change set and tree identity in forge-check; the six derivations go',45],
+['H','Pack host','one door, same ports, SDK extended',35],
+['C','Compiled pack data','load builds the model; check::exec reads compiled values',90],
+['E','Engine results complete','RunResult and CallDecision carry what the app re-derives today',20],
+['L','Ledger sweep','the work records still open after the steps above, crate by crate (the earlier plan\'s S1–S8, design/owners/plan/work.json); each record is re-checked first, since many go with the copies removed above',100]];
+document.getElementById('sts').innerHTML=ST.map(s=>`<div class="st"><b class="k">${s[0]}</b><div><b>${esc(s[1])}</b><div class="small">${esc(s[2])}</div></div><div class="lines"><div class="small">relative size</div><div class="bar" style="width:${s[3]}%"></div></div></div>`).join('');
+}
+</script>

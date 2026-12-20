@@ -1,0 +1,174 @@
+<title>Concepts without an owner</title>
+<meta name="claude:search" content="An engineering analysis of Forge's Rust codebase: 50 concepts, such as which unit holds a path, a tool run's placeholders, a config file's format or starting the type service, that are decided in several places instead of one, with the behaviour differences each copy causes. A tally by owner, the four ways copies arise, and a bottom-up rework plan with decisions for the owner.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering analysis memo, the same series as "One way to run a tool"
+   IDEA an inventory of the house: each concept, the rooms it is decided in, and the cracks where two rooms disagree
+   PICTURE a tally by owner, in layer order: concepts copied, and how many already behave differently
+   COLOUR plum-black ground as the series, rose for differences in behaviour, dusk for copies
+   TYPE Inter Tight display + Inter text
+   LAYOUT one text column up to 780px; tally and tables up to 1100px; stacked tables on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8fc,#1a0f1f);--ink:light-dark(#1d1222,#f4eef6);--mute:light-dark(#6b5a76,#b9a9c4);--rose:light-dark(#c2185b,#ff8fa3);--dusk:light-dark(#b9a6cf,#5d4a72);--line:light-dark(#e4d9ea,#3a2742);--code:light-dark(#f1e9f5,#24152a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.col{max-width:780px;margin:0 auto}.wide{max-width:1100px;margin:0 auto}
+h1{font:300 clamp(32px,5vw,46px)/1.08 "Inter Tight",sans-serif;margin:0 0 16px;letter-spacing:-.02em;text-wrap:balance}
+h2{font:500 clamp(23px,3vw,29px)/1.15 "Inter Tight",sans-serif;margin:52px 0 12px;text-wrap:balance}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:26px 0 6px;color:var(--rose)}
+.lede{font-size:18px;color:var(--mute)}.mute{color:var(--mute)}
+code{font:13.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+ul,ol{padding-left:22px}li{margin:4px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.box{border-left:3px solid var(--rose);padding:4px 0 4px 16px;margin:18px 0}
+.tally{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:10px 16px;align-items:center;margin:22px 0 8px}
+.tally .nm{font-weight:600;line-height:1.25}.tally .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.bars{display:grid;gap:4px}.bar{height:14px;border-radius:3px}.b1{background:var(--dusk)}.b2{background:var(--rose)}.b2s{background:repeating-linear-gradient(135deg,var(--rose) 0 4px,transparent 4px 7px);border:1px solid var(--rose)}
+.fig{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;color:var(--mute)}.fig b{color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--mute)}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--k)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin:22px 0}
+.big div{border-top:2px solid var(--line);padding-top:6px}.big b{display:block;font:300 clamp(30px,4vw,42px)/1 "Inter Tight",sans-serif}.big span{font-size:14px;color:var(--mute)}
+.st{white-space:nowrap;font-size:13px;font-weight:600}.st-seen{color:var(--rose)}.st-reported{color:var(--ink)}.st-prove{color:var(--rose);font-weight:400}.st-latent,.st-copy{color:var(--mute);font-weight:400}
+td.w{font-size:13.5px;color:var(--mute)}
+@media(max-width:700px){.tally{grid-template-columns:minmax(0,1fr) auto}.tally .bars{grid-column:1/-1;order:3}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+
+<div class="band"><div class="col">
+<h1>The tool port was not alone: 50 concepts are decided in more than one place</h1>
+<p class="lede">A read of all 16 crates (91,000 lines) looked for what went wrong with running tools: one decision written again by each caller, so the copies drift. It is common. 50 concepts have two to eight copies, and 28 of them already behave differently from one copy to the next. Their owners sit in five crates. The fix is the same as the port's: make the owner the only way to answer, so a second copy no longer compiles, then fix each difference with a test.</p>
+<div class="box"><p><strong>Incomplete: a first sample, not the inventory.</strong> Six sweeps looked for duplicated concepts only, with starting points chosen by hand, and skipped the tests, the packs, the spec and several crates. The design rules were not checked one by one. The plan below is not ready for a go until a full inventory replaces this sample.</p></div>
+<div class="big" id="big"></div>
+</div></div>
+
+<div class="band" style="padding-block-start:0"><div class="wide">
+<h2 style="margin-top:0">Where the copies are, by owner, lowest layer first</h2>
+<div class="tally" id="tally"></div>
+<div class="key"><span style="--k:var(--dusk)">concepts decided in several places</span><span style="--k:var(--rose)">already behaving differently, confirmed by reading the code</span><span style="--k:repeating-linear-gradient(135deg,var(--rose) 0 3px,transparent 3px 6px)">reported by the read, still to prove with a test</span></div>
+</div></div>
+
+<div class="band" style="padding-block-start:0"><div class="col">
+<h2>How copies arise: four patterns</h2>
+<ol>
+<li><strong>The owner answers half the question, so callers copy and extend it.</strong> <code>Git::invocation</code> is private and takes no extra environment, so the snapshot rebuilds git's argv. <code>relpath</code> resolves paths lexically only; <code>physically()</code> exists but is private to <code>home.rs</code>. <code>Units::owning</code> reads like "the unit of a path" but matches only an exact directory, so <code>forge exec</code> wrote its own lookup and got a different unit.</li>
+<li><strong>A second way in, built later, re-implements the first one's path.</strong> The SessionStart hook starts the type service with its own lock, spawn and wait loop instead of <code>Starter::ensure</code>. The hook asks the service without <code>Running</code>. Pack code (<code>sdk.rs</code>) and audits read tool output their own way. Each came after the main path and copied it instead of extracting the shared part.</li>
+<li><strong>The hook path caches plain data and works the answer out again.</strong> The hook's cache stores unit directories as strings and decides "is this path covered" by prefix. It stores a plan key that <code>forge exec</code> reads directly. The model's types (<code>Where</code>, <code>UnitId</code>) have the right answer; the strings do not.</li>
+<li><strong>Plain strings invite local formatting.</strong> Paths, rule codes, dotted keys and cache keys are <code>String</code>s. Nothing stops a caller writing <code>starts_with(&amp;format!("{d}/"))</code>, <code>split('.')</code> or <code>format!("{unit}/{f}")</code>. About 15 hand-written "is under this folder" tests disagree on whether the folder itself counts.</li>
+</ol>
+<div class="box"><p><strong>The test each rework must pass</strong>, as for the port: there is one owner per concept, a second implementation is refused by the compiler (private items, or a type only the owner makes) or by a CI check, and every difference found has a test that fails before the fix.</p></div>
+</div></div>
+
+<div class="band" style="padding-block-start:0"><div class="wide" id="areas"></div></div>
+
+<div class="band" style="padding-block-start:0"><div class="col">
+<h2>The plan: seven reworks, lowest layer first</h2>
+<p>Each rework is one design, one go, commits per concept with their spec change and failing-first tests, as the port was built. Lower owners come first because higher reworks call them; reworking the top first would write code against owners about to change.</p>
+</div>
+<div class="wide scroll">
+<table class="stack">
+<thead><tr><th>Rework</th><th>The only way in afterwards</th><th>Concepts</th><th>Kept from coming back by</th></tr></thead>
+<tbody id="plan"></tbody>
+</table>
+</div>
+<div class="col">
+<h3>Keeping it from coming back</h3>
+<p>The code map already lists every function by name and file. A check in <code>scripts/ci</code> can flag a private function whose name exists in three or more crates, and the hand-written shapes the reworks remove (<code>starts_with(&amp;format!(</code> on paths, <code>split('.')</code> on keys, <code>Command::new</code> outside the runner and git). A new copy then needs a deliberate exception.</p>
+
+<h2>Decisions for you</h2>
+<ol>
+<li><strong>Scope and order.</strong> All seven reworks, bottom-up, each designed on a page like the port's before its go. Recommended: one go per rework, so each design can be checked against what the one before it built.</li>
+<li><strong>Enforce with types where it is cheap.</strong> A repository-path type that only <code>relpath</code> makes, and a rule-code type that only the tool port maps across releases, make the main bypasses fail to compile. Elsewhere, a private owner plus the CI check. Recommended.</li>
+<li><strong>Differences are fixed inside the rework that owns them</strong>, each with a test that fails before, not as small fixes ahead of the reworks. Recommended: a quick fix now would add one more copy for the rework to remove.</li>
+<li><strong>Behaviours the spec must settle</strong> before R1, R2 and R5: does a folder count as "under" itself (today the code is split about 50/50); is a unit's own directory in that unit; does an empty <code>watch</code> list mean every file (the services doc says yes, two copies say none); are the project's YAML files read leniently (forge-core's own doc says yes, four readers are strict).</li>
+</ol>
+<p class="mute">How this was found: six read-only sweeps, one per family, plus a list of functions sharing a name in three or more files from the code map. Every difference marked "confirmed" was checked by reading the code; "reported" ones are a sweep's reading, and each becomes a test that fails before its fix or is dropped.</p>
+</div></div>
+
+<script>
+{
+const AREAS=[
+{k:'paths',t:'Repository paths and files',o:'forge-core relpath, fs'},
+{k:'docs',t:'Config files and documents',o:'forge-core documents, forge-packs formats, forge-tools config'},
+{k:'units',t:'Units, placement and what rules use',o:'forge-model Units, Where, Plan'},
+{k:'facts',t:'Project facts',o:'forge-model ProjectFacts'},
+{k:'run',t:'A tool run, end to end',o:'forge-tools BoundOp'},
+{k:'servers',t:'Servers',o:'forge-services Starter, Running, policy'},
+{k:'text',t:'Notes and shell text',o:'forge-core shell, typed notes'},
+{k:'state',t:'State, caches and the turn’s base',o:'forge-core home, forge-tools VersionCache'}];
+// s: seen = confirmed by reading; reported = a sweep's reading; prove = plausible, needs a test; latent = disagreement no pack reaches today; copy = a copy, no difference seen
+const C=[
+['paths','A path made the repository’s','8 places: <code>hook/decide/events.rs:169</code> joins the raw cwd; <code>capability.rs:18</code> canonicalises both sides; <code>exec.rs:51</code> turns "outside" into the root; also <code>pipeline.rs:137</code>, <code>served.rs:35</code>, <code>permission.rs:158</code>, <code>discard.rs:48</code>. <code>home.rs:311 physically()</code> is private.','A session started from a symlinked folder (<code>/tmp</code> is <code>/private/tmp</code>) reads every file as outside the repository in the hook’s events.','reported'],
+['paths','A path a tool printed, made the repository’s','<code>exec/action.rs:179</code> joins to the unit; <code>read/mod.rs:240</code> joins to the run’s folder; <code>shell.rs:134,146</code> again.','An <code>each: dir</code> run’s relative paths are joined to the unit, not the folder the tool ran in.','reported'],
+['paths','Under a folder, its parent, its ancestors, a join','About 15 <code>starts_with(&amp;format!("{d}/"))</code> tests, split on whether the folder itself counts; <code>ancestors</code> 3 times with 3 meanings; <code>dir_of</code> 3 times (trailing slash); <code>join</code> 4 times; <code>served.rs normal</code> drops a leading <code>..</code>.','','latent'],
+['paths','Is it a pattern; a folder’s entries matching one','<code>glob.rs:168</code> counts <code>{</code>; <code>environment.rs:77</code>, <code>discard.rs:44</code>, <code>launch.rs:136</code> do not. Entry matching 3 times; <code>docker/mod.rs:71</code> hand-writes one <code>*</code>.','<code>{a,b}</code> is a pattern to the glob owner and a plain name to environments, discard and launch.','reported'],
+['paths','Read a file that may be absent; write one safely','<code>read_optional</code> 3 times plus 2 inline (they disagree on a directory). <code>write_atomic</code> bypassed by <code>ports.rs:108</code>, <code>forge_yaml.rs:138</code>, <code>action.rs:238</code>.','','copy'],
+['docs','Where a tool’s config file is','Owner <code>config/mod.rs:66 location()</code> (walks up, ends the search, older releases). <code>exec/keys.rs:130 config_places</code> looks in the unit only and counts a search end as "always"; <code>pytest_settings/file.rs:88</code> uses <code>places()</code>, which drops both.','A config check can judge a different file from the one the tool reads.','seen'],
+['docs','A file’s format, from its name','6 places: <code>values.rs:315</code>, <code>tool_config.rs:40</code>, <code>keys/tree.rs:102</code>, <code>files/sets.rs:255</code> (patches JSON to JSONC), <code>sdk action.rs:265</code> (TOML, else strict JSON), <code>diff/includes.rs:74</code> (reads by extension; the writer uses the declared dialect).','Pack code cannot read a table from a JSONC or YAML file; an include written under a declared dialect cannot be read back.','seen'],
+['docs','A value at a dotted key','About 10 hand-written <code>split(\'.\')</code> walks (<code>config/mod.rs</code>, <code>dialect.rs</code>, <code>sdk action.rs:270</code>, <code>keys/doc.rs:15</code>, <code>shell.rs:187</code>, <code>condor.rs:264</code>, <code>commit.rs:52</code>, <code>triggers.rs:58</code>); <code>pypi.rs:27</code> is a second path language; 3 dotted-string splitters.','','latent'],
+['docs','The project’s YAML files','<code>forge-core/yaml.rs</code> says lenient for the project’s files; only Compose uses it. <code>values.rs:307</code>, <code>dialect.rs:432</code>, <code>commit.rs:51</code>, <code>setup/edit.rs:65</code> are strict.','A project YAML file with anchors or aliases "does not parse".','reported'],
+['docs','Editing a config file','JSON: <code>test_runners/edit.rs:140</code> has its own inserter, strict. INI: <code>setup/edit.rs:97</code> and <code>pytest_settings/file.rs:208</code>, case-sensitive while <code>forge_core::ini</code> is not. TOML: <code>lacking</code> misses inline tables.','A commented JSON file is skipped by the test-runner setup; an INI key spelled in another case is missed once.','reported'],
+['docs','JSON pointer segments','Unescaped 3 times (<code>support.rs:544</code>, <code>config/mod.rs:306</code>, <code>setup/edit.rs:38</code>); <code>setup.rs:43 key()</code> does not unescape.','','latent'],
+['docs','Forge’s layer: what is written and what is recorded','<code>desired/tools.rs:157</code> rebuilds the layer path, include value and key apart from <code>config::include_edits</code>; the owned level is parsed in one and raw in the other.','','latent'],
+['docs','A value as text','<code>keypath::text</code> prints <code>3.0</code> as <code>3</code>; six other places print <code>3.0</code>.','','latent'],
+['docs','Templates whose values are lists','<code>ops.rs:332</code> first item, <code>value_words</code> all; <code>provided.rs:95</code>; <code>services config.rs:200</code> joins with its own <code>lone_placeholder</code>; <code>roles/parts.rs:139</code> every combination.','','copy'],
+['docs','One or many','<code>wire/mod.rs:54</code>; copies in <code>role_config.rs:187</code>, <code>data.rs:154</code> (accepts null), the SDK’s <code>OneOrMany</code>.','','copy'],
+['units','The unit holding a path','<code>Units::of_path</code> (strictly below), <code>owning</code> (exact folder, else the root), <code>launch.rs:172</code> (equal or below), <code>exec/mod.rs:292</code>, <code>keys/tree.rs:98</code>, <code>catalogue.rs:46</code>, <code>wiring.rs:232</code>.','<code>forge exec</code> from <code>pkg/a/src</code> resolves the tool in the root unit when cold and in <code>pkg/a</code> from its cache; it stores the launch under one key and looks it up under the other, so the cache never hits.','seen'],
+['units','Whether a placement covers a path','<code>Where::contains(of_path)</code> against <code>hook/cache.rs:47 covers</code>, by folder prefixes.','A narrowing that keeps the root covers every path, the nested units it removed included: the guard’s policies and the test-edit filters (<code>pre.rs:189</code>, <code>post.rs:81</code>).','seen'],
+['units','The tools the active rules call','<code>apply/mod.rs:210</code> (every active rule), <code>hook/cache.rs:233</code> (bound and in effect), <code>pipeline.rs:215</code> (ignores in effect), <code>report/sources/tools.rs:49</code>.','Apply installs tools the session never exposes.','reported'],
+['units','The units a type check asks a service','The plan’s <code>type_tools</code> against the hook’s <code>asked()</code> (<code>hook/runtime/types.rs:166</code>), which also requires the run to name the type tool.','Services are prepared for units whose type check is another tool’s, and nothing asks them.','reported'],
+['units','Is the tool configured here','<code>wiring.rs:377</code> and <code>planning.rs:252</code> (unknown counts as configured); <code>forge-check tools.rs:104</code> (unknown counts as not; no caller).','','copy'],
+['units','The project’s facts and plan, built','<code>project.rs:209</code> and <code>hook/runtime/planning.rs:120</code>; the facts as a string map 3 times; an extension’s active rules twice, differently (<code>pipeline.rs:332</code>, <code>run/plan.rs:43</code>).','','copy'],
+['facts','A unit declares a dependency','06.20 (the unit and its project root) is in <code>wiring.rs:263</code> only. <code>facts.rs:267 depends_on</code> looks at the unit, for <code>audit.rs:97</code>, <code>hook/cache.rs:249</code>, <code>desired/tools.rs:252</code>; <code>pipeline.rs:268</code>; <code>support/mod.rs:288</code> skips normalising.','In a workspace member using its root’s manifest, audits, tool exposure and apply call the tool undeclared while resolution calls it declared.','seen'],
+['facts','A manifest’s dependencies','<code>deps.rs:146 DepReader</code>, <code>facts.rs:247 declared_in</code>, <code>forge-check manifest.rs:41</code> (drops pins; nothing when one source fails to parse).','<code>lock-updated</code> and the hook’s added dependencies disagree on pinned entries.','reported'],
+['facts','The installed version of a package','<code>servers.rs:347</code> (environment record, hoisted, manifest, lock), <code>wiring.rs:113</code>, <code>test_runners/mod.rs:204</code> (the unit’s <code>node_modules</code> only), <code>ephemeral.rs:107</code>.','The test-runner setup misses a package hoisted to the workspace root.','reported'],
+['facts','A file’s language','The catalog’s <code>languages[].files</code> (<code>plan/scope.rs:143</code>); copied in <code>functions/tests.rs:136</code>; hard-coded in <code>docs/mentions.rs:49</code>, <code>condor.rs:204</code> (with <code>.pyi</code>), <code>public_api.rs</code>, <code>drf_permissions.rs</code>, <code>import_linter.rs</code>, <code>alembic</code> (without).','Python stubs are Python to some checks and not to others.','reported'],
+['facts','Paths never the project’s own','<code>files.rs:15</code> (<code>.forge</code>, <code>.git</code>, <code>.claude</code> at any depth), <code>hook/snapshot.rs:20</code> (top-level <code>.git/</code>, <code>.claude/worktrees</code>), <code>condor.rs:282</code> (depth 0 or 1), <code>base_tree.rs:174</code> (none).','','latent'],
+['run','The placeholders a run is given','Load accepts <code>scratch</code>, <code>cache</code>, <code>dir</code>, <code>state_dir</code>, <code>report</code>, <code>writes</code>. Rules give four (<code>action/tool.rs:35</code>), pack code one or two (<code>sdk.rs:83</code>), <code>{op:}</code> one; nothing gives <code>cache</code>.','trivy runs with the literal argument <code>{cache}</code> (<code>--cache-dir \'{cache}\'</code>).','seen'],
+['run','A reader’s written files, data entries, kept codes','<code>action/tool.rs:223</code> and <code>sdk.rs:169</code> are near copies (pack code refuses blocks); <code>data_entry</code> twice; the keep list twice.','','copy'],
+['run','Reading a run’s output','<code>once.rs:106</code>; <code>sdk.rs:130</code> (no <code>each</code>, <code>names</code>, <code>cannot</code>, <code>once</code>); <code>audit.rs:204</code> reads stdout items, ignoring <code>ok</code>, <code>found</code>, <code>skips</code>, <code>fails</code>.','An audit whose run failed silently reads as "not reported" instead of skipped.','reported'],
+['run','A code across tool releases','Apply writes the installed release’s names; a rule filters by the printed code (<code>once.rs:124</code>) before mapping it (<code>once.rs:180</code>); scratch configs use current names; pack code maps nothing; the audit drops the mapped name.','On a ruff or Biome release older than a rename, a finding is dropped before its code is mapped.','prove'],
+['run','Why a run failed, as a skip or a note','One table per caller: <code>once.rs</code>, <code>sdk.rs</code>, <code>audit.rs</code>, <code>pipeline.rs</code>, <code>format.rs</code> (silent). <code>provided.rs:70</code> and <code>provision.rs:563</code> take a line by position; <code>shell.rs:57</code> joins stdout and stderr itself.','Provided values and installs give a line picked by position as the reason (06.73 rules it out); a shell action’s last output line runs into its first error line.','reported'],
+['run','A run’s time limit','<code>exec/mod.rs:121</code>; re-clamped in <code>once.rs:63</code>, classified with the original in <code>once.rs:155</code>; <code>shell.rs:60</code> its own split; pack code, audits, apply steps and formatting set none.','A later <code>each</code> group cut short by the budget is reported as the tool timing out, not the budget spent; pack code ignores the budget.','seen'],
+['run','The tool’s own environment variables','Applied in <code>runner.rs:125</code> only; not by the launcher (<code>shell.rs:237</code>), <code>{op:}</code> (<code>shell.rs:224</code>, rebuilds the argv), the MCP proxy (<code>mcp/mod.rs:98</code>); <code>filter.rs</code> omits the base’s environments.','tflint’s <code>TMPDIR</code> and lint-imports’ <code>COLUMNS</code> are missing through the launcher, <code>{op:}</code> and the MCP proxy.','reported'],
+['servers','Starting the type service','<code>Starter::ensure</code> (<code>start.rs:119</code>: supervision record, fingerprint); the SessionStart hook’s own lock, spawn and wait (<code>hook/runtime/types.rs:91</code>); <code>serve.rs:102</code> loads with no fingerprint.','A service from an older Forge, or one given up on, is accepted or respawned at every session start; a failed start is never recorded, so status says absent with no reason.','seen'],
+['servers','Asking a running service','<code>Running</code> refuses an unprepared unit; the hook’s <code>errors()</code> (<code>types.rs:208</code>) pings and checks loading only. Two <code>Running</code> caches per check run.','An edit in an unprepared unit makes the service prepare the project, which "after an edit, only asked" forbids.','seen'],
+['servers','Files a server watches','<code>service/mod.rs:410</code> (empty means every file), <code>served.rs:51</code> and <code>run/base.rs:201</code> (empty means none).','','latent'],
+['servers','A type tool’s slot','<code>Tool::server_slot</code>; bypassed by <code>types.rs:131</code> and <code>run/jobs.rs:157</code>, which read the language field.','','latent'],
+['servers','This project’s MCP servers','Three lists: <code>servers.rs:258</code>, <code>report/sources/machine.rs:179</code>, <code>hook/cache.rs:265</code>. Status reads a record the proxy never writes.','<code>forge status</code> always shows an MCP server absent.','reported'],
+['servers','An MCP server’s command','<code>mcp/mod.rs:96</code> and <code>servers.rs:388</code>, each filling <code>{project}</code>; package, version and runtime re-derived beside <code>provision.rs:705 package_vars</code>.','','copy'],
+['servers','Waiting for a server','The budget clamp 3 times (<code>forge-check types.rs:36</code>, <code>running.rs:62</code>, <code>client.rs:185</code>); "loading" handled 3 ways; bare durations in <code>judge.rs</code>, <code>HOOK_WAITS</code>, <code>ASK_LIMIT</code> outside <code>policy.rs</code>.','','copy'],
+['servers','Restart on an environment file','<code>host.rs:390</code>; a dead branch in <code>service/mod.rs:396</code>; <code>servers.rs:313</code> re-anchors role globs without the deepest-unit rule.','','latent'],
+['text','Quoting a shell word','<code>forge-core shell.rs:4</code>; copies in <code>activate.rs:171</code>, <code>hook/decide/events.rs:62,72</code> (unquoted), <code>exec.rs:93</code>, <code>servers.rs:440</code>, <code>exec/shell.rs:168</code>, <code>host/hooks.rs:130</code>; the "Forge not installed" wrapper twice.','A launcher folder or layer path with a space or a quote breaks the agent’s shell through <code>CLAUDE_ENV_FILE</code>.','seen'],
+['text','A note’s kind and subject','<code>ProvisionError::note</code> bypassed by <code>apply/mod.rs:228</code>; <code>hook/notes.rs:70</code> folds the subject into the text; services keep the text only; the rule id written twice (<code>steps.rs:136</code>, <code>shell.rs:98</code>).','Every install failure shows as a machine note (offline, checksum alike); a hook’s note never merges with the same note from a check.','seen'],
+['text','Hand-written note wording','<code>astgrep.rs:190</code> "not checked" as not-enforced, <code>Skip::note</code> as a Forge failure; <code>finish.rs:67</code>, <code>judge.rs:237</code>, <code>write.rs:36</code>; the hook’s "could not be read" 3 times with mixed kinds.','','copy'],
+['text','JSON strings and joined text','<code>quoted</code> 3 times with different fallbacks; context parts joined 3 ways (blanks kept or dropped).','','copy'],
+['state','A file’s identity','<code>launch.rs:126</code> (nanoseconds, globs), <code>environments.rs:300</code> and <code>versions.rs:26</code> (seconds), <code>ports.rs:56</code> (inode), <code>reach.rs:15</code>, <code>hook/cache.rs:340</code> (content).','Two edits in the same second are missed by the environment and version caches.','reported'],
+['state','Keys in the kept answers','<code>VersionCache</code> with 4 key formats built by callers; one uses <code>Debug</code> output as a stored key (<code>environments.rs:353</code>).','','copy'],
+['state','Where state lives','<code>home.rs</code> names some files; <code>launch.json</code>, <code>activation.json</code>, <code>failures.json</code>, supervision records, <code>runs/</code>, <code>rules/</code> are named where used; <code>exec.rs:67</code> reads the plan cache’s key directly; file modes differ.','','copy'],
+['state','A file’s text at the turn’s base','<code>hook/runtime/mod.rs:117 base_text</code> (too large: absent) against <code>turn.rs:68</code> with <code>change.rs:37</code> (too large: HEAD’s).','A large file left uncommitted at the turn’s start is new to the hooks and HEAD’s to the check.','seen'],
+['state','A git command line','<code>git.rs:97</code> is private and takes no environment; <code>hook/snapshot.rs:186</code> rebuilds its argv and variables.','','copy']];
+const ST={seen:'confirmed',reported:'reported',prove:'to prove',latent:'latent',copy:'copy'};
+const DIFF=s=>s==='seen'||s==='reported'||s==='prove';
+const rows=C.map(([a,n,w,d,s])=>({a,n,w,d,s}));
+const max=Math.max(...AREAS.map(x=>rows.filter(r=>r.a===x.k).length));
+const big=[[rows.length,'concepts decided in several places'],[rows.filter(r=>DIFF(r.s)).length,'already behave differently'],[rows.filter(r=>r.s==='seen').length,'of those confirmed in the code'],[AREAS.length,'owners, in five crates']];
+document.getElementById('big').innerHTML=big.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+document.getElementById('tally').innerHTML=AREAS.map(x=>{const r=rows.filter(y=>y.a===x.k),seen=r.filter(y=>y.s==='seen').length,rep=r.filter(y=>DIFF(y.s)).length-seen;
+return `<div class="nm"><a href="#${x.k}" style="color:inherit">${x.t}</a><small>${x.o}</small></div><div class="bars"><div class="bar b1" style="width:${r.length/max*100}%"></div><div style="display:flex;gap:2px;width:${(seen+rep)/max*100}%"><div class="bar b2" style="flex:${seen}"></div><div class="bar b2s" style="flex:${rep}"></div></div></div><div class="fig"><b>${r.length}</b> copied · <b>${seen+rep}</b> differ</div>`}).join('');
+document.getElementById('areas').innerHTML=AREAS.map(x=>`<h2 id="${x.k}">${x.t} <span class="mute" style="font-size:.6em">${x.o}</span></h2><div class="scroll"><table class="stack"><thead><tr><th style="width:17%">Concept</th><th style="width:40%">Where it is decided</th><th>What differs</th><th>Status</th></tr></thead><tbody>${rows.filter(r=>r.a===x.k).map(r=>`<tr><td data-l="Concept"><strong>${r.n}</strong></td><td data-l="Where" class="w">${r.w}</td><td data-l="Differs">${r.d}</td><td data-l="Status"><span class="st st-${r.s}">${ST[r.s]}</span></td></tr>`).join('')}</tbody></table></div>`).join('');
+const PLAN=[
+['R1 Paths and files','<code>relpath</code>: one repository-path type, made only by a resolver that is physical then lexical; under, parent, ancestors, join with one meaning each; optional reads and safe writes in <code>forge-core fs</code>; one file identity.','paths, state (identity, git)','a path type only <code>relpath</code> makes; <code>Git::invocation</code> public with an environment'],
+['R2 Documents','one format resolver beside <code>DataFormat</code>; every dotted key through <code>keypath</code>; lenient YAML for project files; JSON, TOML and a new INI editor in <code>forge-core</code>; config location through <code>forge-tools config</code> for checks and pack code.','docs','CI check on <code>split(\'.\')</code> over keys'],
+['R3 The model answers','<code>Units</code> one lookup of the unit holding a path or folder; <code>Where</code> answers coverage; the plan says which tools the rules call and which units a type check asks; <code>ProjectFacts</code> one <code>declares</code> with 06.20, one manifest reader, one installed version, a file’s language for extensions; one facts and plan builder for check and hooks.','units, facts','the hook cache stores unit ids and <code>Where</code>, not folders'],
+['R4 The run, end to end','<code>BoundOp</code> takes the run’s placeholders from the loader’s list, writes the reader’s files, reads, keeps and maps codes, and returns a read result with one failure table and the budget applied; the tool’s environment set by one invocation builder for the runner, the launcher, <code>{op:}</code> and the MCP proxy. The open fix decision belongs here.','run','a rule-code type only the port maps; <code>Command::new</code> check'],
+['R5 Servers','the hook starts through <code>Starter</code> (a detached, budgeted variant) and asks through <code>Running</code>; watch and slot are methods of the served tool; one MCP list in <code>ProjectServers</code> with a record the proxy writes; <code>Waits::within</code> in <code>policy.rs</code>.','servers','private start and ask paths'],
+['R6 Notes and shell text','environment-file lines written by <code>forge-core shell</code>; typed notes keep kind and subject through the hook store and services; failure reasons only through <code>failure.rs</code>.','text','no <code>Note::new</code> with a <code>format!</code> of a subject'],
+['R7 State and caches','every state file named in <code>home.rs</code>; <code>VersionCache</code> builds its own keys; one reader of the turn’s base.','state','state paths only from <code>home.rs</code>']];
+document.getElementById('plan').innerHTML=PLAN.map(([a,b,c,d])=>`<tr><td data-l="Rework"><strong>${a}</strong></td><td data-l="Afterwards">${b}</td><td data-l="Concepts" class="w">${c}</td><td data-l="Kept by" class="w">${d}</td></tr>`).join('');
+}
+</script>

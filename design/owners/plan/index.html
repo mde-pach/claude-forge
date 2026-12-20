@@ -1,0 +1,230 @@
+<title>Last rework plan</title>
+<meta name="claude:search" content="Plan for Forge's final refactor: every concept decided in several places gets one owner and a CI gate. Shows the mechanism, eight bottom-up steps with their counts, the binary done criterion, five decisions to take, and a searchable list of the 1,587 concepts to rework. A design document like an engineering RFC with a work-breakdown table.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e6e8ee);--mute:light-dark(#5a6070,#98a0b0);--rule:light-dark(#dfe2e8,#272c36);--red:light-dark(#c1121f,#ff5c66);--blue:light-dark(#0b4f8a,#6db3ff);--tint:light-dark(#f4f6fa,#161b23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.w{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:600;margin:0 0 14px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:600;margin:0 0 12px}
+h3{font-size:18px;margin:0 0 4px}
+p{max-width:70ch;margin:0 0 12px}
+.lede{font-size:19px}
+.mute{color:var(--mute)}
+.alt{background:var(--tint)}
+code{font:14px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:22px 0}
+.figs b{display:block;font-size:clamp(30px,4vw,44px);line-height:1;font-weight:600}
+.figs b.r{color:var(--red)}
+.figs span{color:var(--mute);font-size:14px}
+figure{margin:18px 0 0}
+.dia{overflow-x:auto}
+.dia svg{width:100%;min-width:720px;height:auto;display:block}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:80ch}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding-block:10px;font-size:15px;border-bottom:1px solid var(--rule)}
+.scroll a{flex:none;color:var(--blue);text-decoration:none}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.pair{border-top:2px solid var(--ink);padding-top:10px}
+.pair .was{color:var(--red);font-size:15px}
+.steps{display:grid;gap:14px;margin-top:16px}
+.step{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;border-top:1px solid var(--rule);padding-top:12px}
+.step .id{font-size:26px;font-weight:600;color:var(--blue)}
+.bar{display:flex;height:12px;margin:6px 0;border-radius:2px;overflow:hidden;background:var(--rule)}
+.bar i{display:block;height:100%}
+.k-d{background:var(--red)}.k-s{background:var(--blue)}.k-n{background:light-dark(#8a93a6,#5b6375)}.k-o{background:light-dark(#c9ced8,#3a404c)}
+.key{font-size:14px;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap}
+.key i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+ol.crit{padding-left:22px;max-width:70ch}ol.crit li{margin-bottom:8px}
+.dec{border-left:3px solid var(--red);padding:4px 0 4px 16px;margin:18px 0}
+.dec h3 span{color:var(--red)}
+.rec{font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:13.5px;color:var(--mute)}
+.tw{overflow-x:auto}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+input,select,button{font:16px Literata,Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:0 12px}
+input{flex:1 1 220px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.st{font-size:13px;white-space:nowrap}
+.st.md{color:var(--red)}
+td.def{color:var(--red);font-weight:600}
+.small{font-size:13.5px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<header class="band"><div class="w">
+<p class="small" style="border-left:3px solid #c1121f;padding-left:10px">Superseded on 2026-12-20 by <a href="https://claude.ai/artifact/8PKunCiJLp4h4pKoXFopZS">the target wiring plan</a>. This page's steps S1–S8 are its last step (L), and its decisions D1–D5 are settled there. It is kept as the reference for the work list.</p>
+<p class="mute small">Design proposal, 2026-12-18 · from the full inventory of commit 7c3c5a72</p>
+<h1>1,587 concepts get one owner each, and a gate keeps it that way</h1>
+<p class="lede">The inventory read every function, type, pack file, spec item and doc. Its ledger holds 7,103 concepts. In 1,363 of them, the code decides the same thing in several places or has no owner at all, and 224 more carry a defect or a drift. The rework works up through the layers in eight steps. Gates come first: every concept gets a check in CI that fails on a second implementation. A step is done only when its check reports zero open concepts. This time, "nothing left behind" is a number in CI, not a promise.</p>
+<div class="figs">
+<div><b>7,103</b><span>concepts in the ledger</span></div>
+<div><b>1,102</b><span>decided in several places</span></div>
+<div><b class="r">521</b><span>of them give different answers for some input</span></div>
+<div><b>261</b><span>with no owner at all</span></div>
+<div><b class="r">363</b><span>defects, each with the input that shows it</span></div>
+</div>
+<figure>
+<div class="dia"><svg viewBox="0 0 1200 300" role="img" aria-label="The ledger feeds an owner registry; each registry row names a gate; the owners check in CI fails while any copy remains and on any new copy; the count of open concepts can only fall.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--ink)">
+<rect x="10" y="60" width="210" height="150" rx="4"/>
+<rect x="300" y="60" width="230" height="150" rx="4"/>
+<rect x="610" y="30" width="250" height="210" rx="4"/>
+<rect x="940" y="60" width="250" height="150" rx="4" style="color:var(--red)" stroke="var(--red)" stroke-width="2"/>
+<path d="M220 135H296" marker-end="url(#a)"/>
+<path d="M530 135H606" marker-end="url(#a)"/>
+<path d="M860 135H936" marker-end="url(#a)"/>
+<path d="M1065 210V268H415V214" marker-end="url(#a)" stroke-dasharray="5 4"/>
+</g>
+<g fill="var(--ink)" font-family="Literata,Georgia,serif" font-size="14">
+<text x="115" y="92" text-anchor="middle" font-weight="600" font-size="16">Ledger</text>
+<text x="115" y="118" text-anchor="middle">7,103 concepts</text>
+<text x="115" y="140" text-anchor="middle">every implementation</text>
+<text x="115" y="162" text-anchor="middle">owner now / should</text>
+<text x="115" y="184" text-anchor="middle">differences, inputs</text>
+<text x="415" y="92" text-anchor="middle" font-weight="600" font-size="16">Owner registry</text>
+<text x="415" y="118" text-anchor="middle">one row per concept</text>
+<text x="415" y="140" text-anchor="middle">owner module</text>
+<text x="415" y="162" text-anchor="middle">the gate that holds it</text>
+<text x="415" y="184" text-anchor="middle">checked in, reviewed</text>
+<text x="735" y="60" text-anchor="middle" font-weight="600" font-size="16">Gates</text>
+<text x="630" y="88">type only the owner makes</text><text x="845" y="88" text-anchor="end" fill="var(--blue)">612</text>
+<text x="630" y="114">CI pattern outside owner</text><text x="845" y="114" text-anchor="end" fill="var(--blue)">554</text>
+<text x="630" y="140">test that enumerates</text><text x="845" y="140" text-anchor="end" fill="var(--blue)">148</text>
+<text x="630" y="166">loader or schema refusal</text><text x="845" y="166" text-anchor="end" fill="var(--blue)">67</text>
+<text x="630" y="192">clippy disallowed item</text><text x="845" y="192" text-anchor="end" fill="var(--blue)">43</text>
+<text x="630" y="218">other (docs, data)</text><text x="845" y="218" text-anchor="end" fill="var(--blue)">163</text>
+<text x="1065" y="92" text-anchor="middle" font-weight="600" font-size="16" fill="var(--red)">owners check in CI</text>
+<text x="1065" y="118" text-anchor="middle">fails on any open concept</text>
+<text x="1065" y="140" text-anchor="middle">fails on a new copy</text>
+<text x="1065" y="162" text-anchor="middle">fails on a row with no gate</text>
+<text x="1065" y="184" text-anchor="middle">open count: 1,587 → 0</text>
+<text x="740" y="288" text-anchor="middle" fill="var(--mute)">the baseline may only fall: a step removes its rows' copies and their exceptions</text>
+</g>
+</svg></div>
+<figcaption>How a concept gets one owner and keeps it. The gate counts come from the enforcements the inventory proposes for the 1,587 concepts to rework, sorted into kinds by keyword, so they are approximate. The registry turns them into checks the CI runs on every change.</figcaption>
+</figure>
+</div></header>
+
+<nav class="band" style="padding-block:0"><div class="w scroll">
+<a href="#why">Why this one lasts</a><a href="#steps">Eight steps</a><a href="#done">Done means</a><a href="#after">After the rework</a><a href="#decide">Five decisions</a><a href="#gaps">Known limits</a><a href="#list">The 1,587 concepts</a>
+</div></nav>
+
+<section class="band" id="why"><div class="w">
+<h2>The two earlier reworks failed for four reasons; each now has a mechanism</h2>
+<p>The ledger of the previous rework shows where work was left behind. Each cause below has a structural answer, not a resolution to try harder.</p>
+<div class="two" style="margin-top:18px">
+<div class="pair"><p class="was">Then: "one owner per concept" was checked against the 7 decisions of invariant 2 only.</p><p>Now: the inventory read everything, and every one of the 1,587 concepts to rework has a registry row and a named gate.</p></div>
+<div class="pair"><p class="was">Then: 19 rows closed as "done in part", "left open" or "kept".</p><p>Now: a step closes only when the owners check reports zero open rows for its crates. No row has a partial state.</p></div>
+<div class="pair"><p class="was">Then: no CI gate checked duplication, and the copies came back within 8 days.</p><p>Now: a gate per concept, plus a copy detector over function bodies. New code that re-decides a registered concept fails CI.</p></div>
+<div class="pair"><p class="was">Then: parallel agents left items in "other agents' files".</p><p>Now: one agent, one step at a time, bottom-up. An owner lands before any of its callers move to it.</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="steps"><div class="w">
+<h2>Eight steps, lowest layer first, gates before code</h2>
+<p>Steps follow the layers in ARCHITECTURE.md, so an owner exists before its callers move to it. Each step updates the spec first, then the code. It turns every defect's input into a test, and ends when its open count is zero.</p>
+<div class="key"><span><i class="k-d"></i>several places, answers differ</span><span><i class="k-s"></i>several places, same answers</span><span><i class="k-n"></i>no owner</span><span><i class="k-o"></i>one owner, but a defect or drift</span></div>
+<div class="steps" id="steps-list"></div>
+</div></section>
+
+<section class="band" id="done"><div class="w">
+<h2>A concept is done when four checks pass, all in CI</h2>
+<ol class="crit">
+<li>Only the owner decides it. Every other site the ledger lists is deleted or calls the owner, and the owners check finds no implementation outside the owner.</li>
+<li>The gate exists and bites. A gate test plants a copy and sees CI fail, so a gate that stops nothing cannot pass for done.</li>
+<li>Every difference and defect input is a test. Where copies answered differently, the owner's answer is the spec's, and the test pins it.</li>
+<li>The registry row is complete: owner, gate and the spec items it serves. The ARCHITECTURE Owns table is generated from the registry, so the two cannot disagree.</li>
+</ol>
+<p>A step is done when every concept it covers is done. There is no other state. If a concept turns out to need a design decision, the step stops and asks. It does not close the concept as "kept".</p>
+</div></section>
+
+<section class="band alt" id="after"><div class="w">
+<h2>After the rework, drift has to get past four checks</h2>
+<div class="two">
+<div><h3>Owner registry</h3><p>A new concept lands with its row and its gate, the same way a new spec item lands with its test. Review asks one question: whose concept is this?</p></div>
+<div><h3>Copy detector</h3><p>The code map already lists every function. A CI check compares normalised bodies and fails on a new near-duplicate of a registered owner over a few lines.</p></div>
+<div><h3>Lints at deny</h3><p><code>unreachable_pub</code>, plus a workspace check for pub items no other crate uses, keep the surface small. A deny list of swallowing patterns (<code>let _ =</code> on results, <code>.ok()</code> with no reason) catches the kind of the ledger's ~290 ERR findings.</p></div>
+<div><h3>Audit per release</h3><p>The inventory scripts run again against the registry. Anything new they find is a gate that was missing, so the fix is a gate, not just a code change.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="decide"><div class="w">
+<h2>Five decisions before step 0 starts</h2>
+<div class="dec"><h3><span>D1</span> Where the registry lives</h3><p>Recommended: a checked-in <code>design/owners/owners.toml</code>, one row per concept. The ARCHITECTURE Owns table and invariant 2 are generated from it.</p><p class="rec mute">Alternative: keep ARCHITECTURE.md as the source and parse it. It mixes prose with data, which is how invariant 2 came to list only 7 decisions.</p></div>
+<div class="dec"><h3><span>D2</span> Tests and the harness in this rework</h3><p>Recommended: yes, as step 7. 278 concepts, of which 181 copy product logic or each other the same way (sandbox state layout, ty fixtures, product texts restated). Left out, they drift from the owners as soon as the owners change.</p><p class="rec mute">Alternative: defer to the later test pass you have not started. The rework would then leave 278 open rows, which goes against the bar.</p></div>
+<div class="dec"><h3><span>D3</span> Engine mechanisms for pack data</h3><p>Step 2 needs engine work to give pack data owners. 214 concepts, 97 with no owner, for example:</p><ul><li>a pack-level <code>codes:</code> declaration per linter, now repeated across 33 places;</li><li>lock files of a package manager owned by each <code>ecosystem.yaml</code>, now repeated across 34 places;</li><li>shared role and data files;</li><li>a loader refusal for a rule that restates a role's glob.</li></ul><p>Recommended: approve the direction now, and each mechanism comes to you as a design before code, per your rule on engine changes.</p></div>
+<div class="dec"><h3><span>D4</span> Gates as a falling baseline</h3><p>Recommended: step 0 lands every gate at once with a baseline of today's 1,587 open rows and their sites. CI fails on any new copy or any baseline growth, and each step deletes its baseline lines. New drift is blocked from day one, not from the step that reaches that crate.</p><p class="rec mute">Alternative: turn each gate on in its own step. It is simpler, but the crates not yet reached can keep drifting for weeks.</p></div>
+<div class="dec"><h3><span>D5</span> What is committed</h3><p>Recommended: commit the registry and the work list (<code>design/owners/plan/work.json</code>, 1,587 rows). The full 9 MB ledger and the inventory outputs stay in the untracked <code>design/owners/inventory/</code> as evidence.</p><p class="rec mute">Alternative: commit the full ledger. Its line numbers go stale with the first commit of step 1.</p></div>
+</div></section>
+
+<section class="band alt" id="gaps"><div class="w">
+<h2>Known limits of the inventory, and what covers each</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Limit</th><th>Size</th><th>Covered by</th></tr></thead><tbody>
+<tr><td>Blind sweeps never ran dry: each of six rounds found 2–10 new defects</td><td>about 5 per round</td><td>Step 0's gates and copy detector: the remaining copies of a registered concept fail CI when they are touched, and the detector lists them up front</td></tr>
+<tr><td>Code sites that are owner in two ledger records, mostly synonyms that were never merged</td><td>497 sites</td><td>Each step merges or splits them when it assigns its owners. The owners check counts a site owning two rows as open</td></tr>
+<tr><td>Public methods of public types with no row</td><td>about 1,170</td><td><code>unreachable_pub</code> and the unused-pub check in step 0, done mechanically</td></tr>
+<tr><td>Error sites with no verdict</td><td>108</td><td>The swallowing deny list in step 0. Each hit is judged where it fires</td></tr>
+<tr><td>Concepts whose gate is still a name, not a mechanism</td><td>13</td><td>Designed in their step, before code</td></tr>
+<tr><td>Macros never inventoried (<code>path_methods!</code>, <code>by_id!</code>, <code>engine_data!</code>, …) and forge-packs build.rs</td><td>6 macros</td><td>Step 2 (forge-packs) and step 1 (forge-core), read in full when their crate is reached</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:12px">The ledger is the evidence, not the truth. Each step re-reads the code of every concept it closes, and the line numbers date from commit 7c3c5a72.</p>
+</div></section>
+
+<section class="band" id="list"><div class="w">
+<h2>The 1,587 concepts to rework</h2>
+<p>Sorted by step, then by defects. Each row comes from the final ledger: what it should become, how many places decide it today, and the gate that will hold it.</p>
+<div class="ctl">
+<input id="q" type="search" placeholder="Search a concept, crate or gate" aria-label="Search">
+<select id="fs" aria-label="Step"><option value="">All steps</option></select>
+<select id="fk" aria-label="Status"><option value="">Any status</option><option value="multi-differ">Answers differ</option><option value="multi-same">Same answers</option><option value="no-owner">No owner</option><option value="single">Defect or drift</option></select>
+</div>
+<p class="small" id="count">Loading the work list…</p>
+<div class="tw"><table class="stack"><thead><tr><th>Step</th><th>Concept</th><th>Status</th><th>Places</th><th>Defects</th><th>Owner it should have</th><th>Gate</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="ctl"><button id="more" hidden>Show 100 more</button></div>
+</div></section>
+
+<script>
+{
+const STEPS=[
+{id:'S0',t:'Gates first',c:'Registry, the owners check with its falling baseline, the copy detector, unreachable_pub, the unused-pub check and the swallowing deny list. No product behaviour changes.',n:0},
+{id:'S1',t:'forge-core',c:'Paths relative to a repository or unit, cache and state roots (28 places), key paths (23), sha256 (23), {name} templates (25), atomic writes (19), JSON edited in place, shell quoting, versions, identifiers (34).'},
+{id:'S2',t:'forge-packs and pack data',c:'Parse at load (DR1), pack item layout, linter codes per pack (33), lock files of a manager (34), role globs restated in rules, and the untyped-packages setting nothing reads. Needs D3.'},
+{id:'S3',t:'forge-model, forge-guard',c:'Whether a path has a role (3 crates), facts of a unit, where a condition places something, guard surroundings.'},
+{id:'S4',t:'forge-sdk, ecosystems, extensions',c:'The change as pack code reads it (21 places), a request part read as a type (4 copies), dependencies a manifest declares (21), and extensions knowing tools by name (INV4).'},
+{id:'S5',t:'tools, services, check, capabilities, apply',c:'Whether the project configures a tool (21), the one tool port, server lifecycle (Starter::ensure re-implemented in the hook), digest limits with two policy homes, test edits approved this turn, dry-run texts.'},
+{id:'S6',t:'forge-app, forge-cli, forge-launcher',c:'Unit of a launch (cold vs cached path), Forge\'s command line (22), program name (21), hook exit codes, PATH without the launchers, unquoted export PATH.'},
+{id:'S7',t:'forge-tests and the harness',c:'Sandbox state layout (27), ty fixtures (23), product texts restated in tests, setups re-written per test. Needs D2.'},
+{id:'S8',t:'Docs, spec, CI, ADRs',c:'ARCHITECTURE generated from the registry, crate module maps (25), schemas example the CI comment names, ADR drifts, spec items with no test (GAP).'}];
+const fs=document.getElementById('fs');
+fs.innerHTML+=STEPS.map(s=>`<option value="${s.id}">${s.id} ${s.t}</option>`).join('');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KL={'multi-differ':'answers differ','multi-same':'same answers','no-owner':'no owner','single':'defect or drift'};
+let all=[],shown=100;
+function drawSteps(){
+ const by={};for(const r of all){(by[r.s]??={n:0,'multi-differ':0,'multi-same':0,'no-owner':0,single:0,d:0});by[r.s].n++;by[r.s][r.k]++;by[r.s].d+=r.d}
+ const max=Math.max(1,...Object.values(by).map(b=>b.n));
+ document.getElementById('steps-list').innerHTML=STEPS.map(s=>{const b=by[s.id];
+  const bar=b?`<div class="bar" style="width:${Math.max(8,b.n/max*100)}%"><i class="k-d" style="width:${b['multi-differ']/b.n*100}%"></i><i class="k-s" style="width:${b['multi-same']/b.n*100}%"></i><i class="k-n" style="width:${b['no-owner']/b.n*100}%"></i><i class="k-o" style="width:${b.single/b.n*100}%"></i></div><p class="small">${b.n} concepts · ${b['multi-differ']} with different answers · ${b.d} defects</p>`:'<p class="small">Sets up the checks every later step closes against.</p>';
+  return `<div class="step"><div class="id">${s.id}</div><div><h3>${esc(s.t)}</h3>${bar}<p>${esc(s.c)}</p></div></div>`}).join('')}
+function draw(){
+ const q=document.getElementById('q').value.toLowerCase(),st=fs.value,k=document.getElementById('fk').value;
+ const f=all.filter(r=>(!st||r.s===st)&&(!k||r.k===k)&&(!q||(r.c+' '+r.o+' '+r.e+' '+r.x).toLowerCase().includes(q)));
+ document.getElementById('count').textContent=`${f.length} of ${all.length} concepts`;
+ document.getElementById('rows').innerHTML=f.slice(0,shown).map(r=>`<tr><td>${r.s}</td><td><b>${esc(r.c)}</b>${r.x?`<div class="small">${esc(r.x)}</div>`:''}</td><td class="st ${r.k==='multi-differ'?'md':''}">${KL[r.k]}</td><td>${r.n}</td><td class="${r.d?'def':''}">${r.d||''}</td><td class="small">${esc(r.o)}</td><td class="small">${esc(r.e)}</td></tr>`).join('');
+ document.getElementById('more').hidden=f.length<=shown}
+for(const id of['q','fs','fk'])document.getElementById(id).addEventListener('input',()=>{shown=100;draw()});
+document.getElementById('more').addEventListener('click',()=>{shown+=100;draw()});
+drawSteps();
+fetch('work.json').then(r=>r.json()).then(d=>{all=d;drawSteps();draw()}).catch(()=>{document.getElementById('count').textContent='The work list could not be loaded.'});
+}
+</script>
