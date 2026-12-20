@@ -18,6 +18,7 @@ use forge_core::ids::RuleId;
 use forge_core::output::{Note, NoteKind, Output};
 use forge_core::world::World;
 use forge_core::world::git::GitRepo;
+use forge_core::world::home::RepoId;
 use forge_model::{Decisions, Machine, Plan, ProjectFacts, UnitId};
 use forge_packs::Catalog;
 use forge_packs::ids::PackId;
@@ -56,8 +57,8 @@ pub struct Check<'a, 'f, 'c> {
     pub machine: &'a dyn Machine,
     /// The repository.
     pub git: &'a GitRepo,
-    /// `<state>/<repo-id>/`: the run's scratch directory and the rules' state directories go under it.
-    pub repo_state: &'a Path,
+    /// The repository's id: its state holds the run's scratch directory and the rules' state directories.
+    pub repo: &'a RepoId,
     /// Only these rules (`forge check --rules`); `None`: every rule the policy runs.
     pub only: Option<&'a BTreeSet<RuleId>>,
     /// The advice already shown this turn (09).
@@ -167,7 +168,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let policy = trigger.policy();
         let root = self.git.root().to_path_buf();
         let run_id = format!("{}-{}", std::process::id(), self.world.clock.since_epoch().as_nanos());
-        let scratch = Scratch::create(self.repo_state, &run_id)?;
+        let scratch = Scratch::create(&self.world.home, self.repo, &run_id)?;
         let staged = policy.judged == crate::policy::Judged::StagedIndex;
         let guard = forge_core::world::interrupt::Guard::start(self.world);
         let unstaged = if staged { Some(Unstaged::set_aside(self.git)?) } else { None };
@@ -202,7 +203,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             manifests: crate::manifest::Manifests { catalog: self.catalog(), code: self.registry },
             catalog: self.catalog(),
             scratch: seat.scratch,
-            rules_state: self.repo_state.join("rules"),
+            repo_id: self.repo,
             deadline: seat.deadline,
             types: seat.types,
             shared: seat.shared,

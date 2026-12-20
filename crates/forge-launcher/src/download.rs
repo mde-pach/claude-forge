@@ -1,12 +1,13 @@
 //! Getting a pinned Forge release into `<cache>/bin/forge-<version>` (spec 12.31–12.33): `SHA256SUMS`, then this
 //! platform's archive, which must match its line, fetched and unpacked by forge-core's release installer under the
-//! release's lock file.
+//! release's lock (`<cache>/bin/.forge-<version>.lock`).
 
-use std::fs::{self, File, TryLockError};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
-use forge_core::fs::is_executable;
+use forge_core::fs::{Lock, LockError, is_executable};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{IdError, ReleaseVersion};
 use forge_core::platform::Platform;
@@ -52,7 +53,10 @@ pub enum DownloadError {
         #[source]
         source: FetchError,
     },
-    /// A file of the cache could not be written, locked or renamed.
+    /// The release's lock could not be taken.
+    #[error(transparent)]
+    Lock(#[from] LockError),
+    /// A file of the cache could not be written or renamed.
     #[error("cannot write {}: {source}", path.display())]
     Io {
         /// The file.
@@ -74,8 +78,8 @@ pub enum Fetched {
 
 /// Installs `pin` into the cache, waiting for a concurrent download of it; returns the binary's path.
 pub(crate) fn download(world: &World, pin: &ReleaseVersion) -> Result<PathBuf, DownloadError> {
-    let (dest, lock) = open(world, pin)?;
-    lock.lock().map_err(|e| io_error(&dest, e))?;
+    let dest = world.home.writable_tool_cache().forge_binary(pin);
+    let _lock = Lock::of(&dest, release::INSTALL_WAIT)?;
     fill(world, pin, dest)
 }
 
@@ -83,20 +87,12 @@ pub(crate) fn download(world: &World, pin: &ReleaseVersion) -> Result<PathBuf, D
 /// `forge-cli` runs it for the hidden command the launcher starts ([`crate::BACKGROUND_DOWNLOAD`]).
 pub fn background_download(world: &World, version: &str) -> Result<Fetched, DownloadError> {
     let pin = ReleaseVersion::parse(version)?;
-    let (dest, lock) = open(world, &pin)?;
-    match lock.try_lock() {
-        Ok(()) => fill(world, &pin, dest).map(Fetched::Installed),
-        Err(TryLockError::WouldBlock) => Ok(Fetched::Busy),
-        Err(TryLockError::Error(e)) => Err(io_error(&dest, e)),
+    let dest = world.home.writable_tool_cache().forge_binary(&pin);
+    match Lock::of(&dest, Duration::ZERO) {
+        Ok(_lock) => fill(world, &pin, dest).map(Fetched::Installed),
+        Err(LockError::Locked { .. }) => Ok(Fetched::Busy),
+        Err(e) => Err(e.into()),
     }
-}
-
-/// The release's place in the writable cache, and its lock file open (not yet locked).
-fn open(world: &World, pin: &ReleaseVersion) -> Result<(PathBuf, File), DownloadError> {
-    let layer = world.home.writable_tool_cache();
-    let lock_path = layer.forge_lock(pin);
-    let lock = release::lock_file(&lock_path).map_err(|e| io_error(&lock_path, e))?;
-    Ok((layer.forge_binary(pin), lock))
 }
 
 /// Downloads the release unless a download that held the lock before already did; the caller holds the lock.

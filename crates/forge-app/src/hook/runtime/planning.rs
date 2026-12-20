@@ -159,15 +159,13 @@ impl<'a> Planning<'a> {
         kept(&self.cells.session, || {
             let home = &self.world.home;
             let (cache, record) = match (self.scope.level, &self.scope.project) {
-                (Level::Project, Some(p)) => {
-                    (PlanCache::in_dir(&home.plan_cache_dir(Some(&p.repo)), "project"), home.machine_record(&p.repo))
-                }
+                (Level::Project, Some(p)) => (PlanCache::of(home, Some(&p.repo)), home.machine_record(&p.repo)),
                 (Level::Project, None) => return Err(HookError::NoPlan),
                 (Level::User, _) => {
                     let Some(config) = self.world.env.claude_config_dir() else {
                         return Err(HookError::NoPlan);
                     };
-                    (PlanCache::in_dir(&home.plan_cache_dir(None), "user"), config.join(USER_RECORD))
+                    (PlanCache::of(home, None), config.join(USER_RECORD))
                 }
             };
             let inputs = match (self.scope.level, &self.scope.project) {

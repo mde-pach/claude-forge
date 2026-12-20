@@ -2,8 +2,6 @@
 //! tab-separated line per selector decision and per load. The one reader and writer of that file.
 
 use std::collections::BTreeMap;
-use std::io::Write;
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -12,9 +10,6 @@ use forge_core::world::home::{Home, RepoId};
 
 use crate::error::StoreError;
 use crate::select::{Decision, Verdict};
-
-/// The log file's mode.
-const FILE_MODE: u32 = 0o600;
 
 /// One line of the log.
 #[derive(Debug, Clone, PartialEq)]
@@ -78,19 +73,10 @@ impl CapabilityLog {
         CapabilityLog { path: home.capability_log(repo) }
     }
 
-    /// Appends `entries`.
+    /// Appends `entries`, in one write.
     pub fn append(&self, entries: &[LogEntry]) -> Result<(), StoreError> {
-        if entries.is_empty() {
-            return Ok(());
-        }
-        let err = |source| StoreError::Write { path: self.path.clone(), source };
-        if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir).map_err(err)?;
-        }
-        let mut file =
-            std::fs::OpenOptions::new().create(true).append(true).mode(FILE_MODE).open(&self.path).map_err(err)?;
-        let text: String = entries.iter().map(|e| e.line() + "\n").collect();
-        file.write_all(text.as_bytes()).map_err(err)
+        let lines: Vec<String> = entries.iter().map(LogEntry::line).collect();
+        forge_core::fs::append(&self.path, &lines).map_err(|e| StoreError::Write { path: e.path, source: e.source })
     }
 
     /// The counts per capability; an absent log counts nothing, a line not of the format is skipped.

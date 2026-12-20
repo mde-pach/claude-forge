@@ -49,7 +49,7 @@ pub(crate) trait Ports {
     /// The working tree as a git tree, for a call's snapshot (`fresh`: before the call).
     fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError>;
     /// A call's snapshot as the store keeps it.
-    fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError>;
+    fn bash(&self, id: &ToolUseId) -> Option<BashSnap>;
     /// The files added or modified between two trees.
     fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError>;
     /// An after-edit run of `files` (repository-relative) against the turn's base.
@@ -72,7 +72,7 @@ pub(crate) trait Ports {
     fn manifest_adds(&self, path: &str, change: &EditChange) -> Result<Vec<String>, HookError>;
     /// The files a shell or server edit call changed, once its `post-tool` collected them (waiting for it within
     /// the budget); `None` when they will not be collected (skipped, or no snapshot).
-    fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError>;
+    fn collected(&self, id: &ToolUseId) -> Option<Vec<String>>;
     /// The type errors edits of `files` added against the turn's base, asked of the running type services
     /// (09.66, 09.67).
     fn type_errors(&self, files: &[String], base: Option<&TurnBase>) -> TypeAnswer;

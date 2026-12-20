@@ -65,9 +65,7 @@ pub struct Place {
     pub socket: Option<PathBuf>,
     /// Its log (06.122).
     pub log: PathBuf,
-    /// Its starters' lock file (06.115).
-    pub lock: PathBuf,
-    /// Its supervision record, kept by starters (see [`crate::start`]).
+    /// Its supervision record, kept by starters under its lock (see [`crate::start`]).
     pub record: PathBuf,
 }
 
@@ -78,7 +76,6 @@ impl Place {
         let repo = RepoId::of_root(root)
             .map_err(|e| ServiceError::Repository { root: root.to_path_buf(), why: e.to_string() })?;
         let stem = PathComponent::parse(&name.stem()).map_err(|e| ServiceError::Name(e.to_string()))?;
-        let state = home.repo_state_dir(&repo);
         let socket = match name {
             ServerName::Types => Some(home.types_socket(&repo)),
             ServerName::Mcp { .. } => None,
@@ -87,8 +84,7 @@ impl Place {
             root: root.to_path_buf(),
             socket: socket.map(|s| socket::address(&s, tmpdir)),
             log: home.server_log(&repo, &stem),
-            lock: state.join(format!("{stem}.starting")),
-            record: state.join(format!("{stem}.supervision.json")),
+            record: home.supervision_record(&repo, &stem),
         })
     }
 }
@@ -121,30 +117,22 @@ impl fmt::Display for Fingerprint {
     }
 }
 
-/// `path` opened for appending, its directory made.
-pub fn append(path: &Path) -> Option<std::fs::File> {
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    std::fs::OpenOptions::new().create(true).append(true).open(path).ok()
-}
-
 /// A server's log (06.122): each line after the seconds since the server started.
 #[derive(Debug)]
-pub struct Log(Option<std::fs::File>, std::time::Instant);
+pub struct Log {
+    path: PathBuf,
+    started: std::time::Instant,
+}
 
 impl Log {
     /// The log at `path`, appended to.
     pub fn open(path: &Path) -> Log {
-        Log(append(path), std::time::Instant::now())
+        Log { path: path.to_path_buf(), started: std::time::Instant::now() }
     }
 
-    /// Writes one line.
+    /// Writes one line. A log that cannot be written loses the line: the server goes on.
     pub fn line(&mut self, msg: &str) {
-        use std::io::Write;
-        let t = self.1.elapsed().as_secs_f64();
-        if let Some(f) = self.0.as_mut() {
-            let _ = writeln!(f, "{t:>9.3} {msg}");
-        }
+        let t = self.started.elapsed().as_secs_f64();
+        let _ = forge_core::fs::append(&self.path, &[format!("{t:>9.3} {msg}")]);
     }
 }

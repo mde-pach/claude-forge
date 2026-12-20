@@ -1,6 +1,5 @@
 //! The effects decision code returns, performed against the session store, the state root and the services.
 
-use std::io::Write as _;
 use std::path::Path;
 use std::time::Duration;
 
@@ -20,18 +19,6 @@ pub(crate) fn perform(live: &Live<'_>, effects: Vec<Effect>) -> Vec<Note> {
         }
     }
     notes
-}
-
-fn append(path: &Path, lines: &[String]) -> Result<(), HookError> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| HookError::state(dir, e))?;
-    }
-    let mut f =
-        std::fs::OpenOptions::new().create(true).append(true).open(path).map_err(|e| HookError::state(path, e))?;
-    for l in lines {
-        writeln!(f, "{l}").map_err(|e| HookError::state(path, e))?;
-    }
-    Ok(())
 }
 
 fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result<(), HookError> {
@@ -72,7 +59,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         })?,
         Effect::Verdict(key, verdict) => store.add_verdict(&key, &verdict)?,
         Effect::LogVerdict(line) => {
-            append(&world.home.verdicts_log(scope.project.as_ref().map(|p| &p.repo)), &[line])?;
+            forge_core::fs::append(&world.home.verdicts_log(scope.project.as_ref().map(|p| &p.repo)), &[line])?;
         }
         Effect::Reviewer(id) => store.add_reviewer(&id)?,
         Effect::Hold(id, held) => store.hold(&id, &held, secs.saturating_sub(live.budgets.held_sweep.as_secs()))?,
@@ -85,7 +72,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         Effect::ClearMirror => store.clear_mirror()?,
         Effect::Export(lines) => {
             if let Some(file) = world.env.claude_env_file() {
-                append(&file, &lines)?;
+                forge_core::fs::append(&file, &lines)?;
             }
         }
         Effect::Types(t) => types::tell(live, &t, notes),

@@ -125,14 +125,7 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
             }
         }
     }
-    let state = if stateful {
-        scope.store.load().unwrap_or_else(|e| {
-            notes.push(Note::new(NoteKind::ForgeFailure, format!("The session store could not be read: {e}")));
-            store::SessionState::default()
-        })
-    } else {
-        store::SessionState::default()
-    };
+    let state = if stateful { scope.store.load() } else { store::SessionState::default() };
     let cells = Cells::default();
     let planning = Planning::new(ctx, scope, &cells);
     let live = Live::new(&planning, envelope, &state, fixed.budgets);

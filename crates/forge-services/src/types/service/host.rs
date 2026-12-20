@@ -94,7 +94,7 @@ pub fn serve(
         host.log.line("stopped");
     });
     bound.release();
-    save_ended(place, &super::super::client::label());
+    save_ended(&world.world.home, place, &shared.fingerprint, &world.world.clock, world.supervision);
     Ok(())
 }
 

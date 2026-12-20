@@ -1,7 +1,7 @@
 //! `forge pack test`: every case run, each line reported as its case ends, the type services started stopped.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use forge_guard::CommandModels;
 use forge_packs::Catalog;
@@ -72,7 +72,6 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
         ctx,
         catalog: &catalog,
         scratch: &scratch,
-        installs: Mutex::default(),
         started: Arc::clone(&started),
         specs: ToolSpecs::from_catalog(&catalog),
     };

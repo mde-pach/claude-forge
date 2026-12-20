@@ -377,7 +377,7 @@ impl Proc {
         let failed = out.status != ExitStatus::Exited(0);
         let text = |b: &[u8]| failed.then(|| String::from_utf8_lossy(b).into_owned());
         super::debug::log(
-            &self.env,
+            self.env.debug_log().as_deref(),
             serde_json::json!({
                 "ran": inv.program.to_string_lossy(),
                 "args": inv.args.iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>(),

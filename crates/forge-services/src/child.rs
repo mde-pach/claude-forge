@@ -35,9 +35,9 @@ impl Stderr {
     fn writer(self) -> Box<dyn Write + Send> {
         match self {
             Stderr::Inherit => Box::new(std::io::stderr()),
-            Stderr::Log(path) => match crate::server::append(&path) {
-                Some(f) => Box::new(f),
-                None => Box::new(std::io::sink()),
+            Stderr::Log(path) => match forge_core::fs::open_append(&path) {
+                Ok(f) => Box::new(f),
+                Err(_) => Box::new(std::io::sink()),
             },
         }
     }

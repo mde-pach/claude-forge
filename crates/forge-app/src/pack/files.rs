@@ -67,7 +67,10 @@ impl RuleCases<'_> {
         let repo_state = self.ctx.world.home.repo_state_dir(&forge_core::world::home::RepoId::of_root(dir)?);
         let entries = std::fs::read_dir(repo_state).into_iter().flatten().flatten();
         for entry in
-            entries.filter(|e| !e.file_name().to_string_lossy().starts_with(forge_services::server::TYPES_STEM))
+            // the type service's files, its record's lock file (`.types…lock`) among them
+            entries.filter(|e| {
+                !e.file_name().to_string_lossy().trim_start_matches('.').starts_with(forge_services::server::TYPES_STEM)
+            })
         {
             let p = entry.path();
             let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };

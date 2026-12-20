@@ -136,6 +136,25 @@ fn s09_110_hooks_record_notes_once_and_never_print_them() {
 }
 
 #[test]
+fn s09_110_b_hooks_recording_notes_at_once_keep_every_note() {
+    let p = ready(&[acme()]);
+    let s = p.session();
+    s.prompt("write");
+    let hooks = [
+        ("stop", "Stop", json!({"stop_hook_active": false})),
+        ("session-start", "SessionStart", json!({"source": "startup"})),
+    ];
+    // Each round records one forge-failure note per hook, every hook at the same moment: none is lost.
+    for round in 0..4 {
+        p.with_broken_index(|| s.hooks_at_once(&hooks));
+        let texts: Vec<String> = p.take_notes().iter().filter_map(|n| n["text"].as_str().map(str::to_owned)).collect();
+        for start in ["The Stop check could not read the working tree", "SessionStart could not read the repository"] {
+            assert!(texts.iter().any(|t| t.starts_with(start)), "round {round}: no note {start:?} in {texts:#?}");
+        }
+    }
+}
+
+#[test]
 fn s09_111_only_the_bash_pre_tool_entry_fails_closed() {
     let p = ready(&[acme()]);
     for e in forge_entries(&json_at(&p, ".claude/settings.json")) {

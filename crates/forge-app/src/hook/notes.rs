@@ -3,17 +3,12 @@
 //! (`<state>/<repo-id>/notes/hooks.json`) and one for the user level (`<state>/user/notes/hooks.json`), in the format of spec 09 Formats, "Notes file".
 //! This module is its only reader and writer.
 
-use std::path::PathBuf;
-
 use forge_core::output::Note;
+use forge_core::state::StateFile;
 use forge_core::world::home::{Home, RepoId};
 use serde::{Deserialize, Serialize};
 
 use crate::hook::error::HookError;
-use crate::hook::store::{read_json, write_json};
-
-/// The notes file's name in its directory.
-const FILE: &str = "hooks.json";
 
 /// A note as the file holds it: when it was recorded, and the note in its one form (11 Formats `<note>`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,32 +18,29 @@ struct Recorded {
     note: Note,
 }
 
-/// The notes file of a repository or of the user level.
+/// The notes file of a repository or of the user level. Every change of it is made under its lock: two hooks
+/// recording notes at once keep both.
 #[derive(Debug, Clone)]
 pub struct NoteStore {
-    file: PathBuf,
+    file: StateFile<Vec<Recorded>>,
 }
 
 impl NoteStore {
     /// The notes of the repository `repo`, or of the user level (`None`: hooks outside any project).
     pub fn of(home: &Home, repo: Option<&RepoId>) -> NoteStore {
-        NoteStore { file: home.notes_dir(repo).join(FILE) }
+        NoteStore { file: StateFile::new(home, home.notes_file(repo)) }
     }
 
-    fn recorded(&self) -> Result<Vec<Recorded>, HookError> {
-        read_json(&self.file)
-    }
-
-    /// The notes, oldest first, and the file emptied (`forge status`, `forge apply`: read and cleared, 11.9).
+    /// The notes, oldest first, and the file removed (`forge status`, `forge apply`: read and cleared, 11.9). A file
+    /// that cannot be removed is left: its notes are told again next time.
     pub fn take(&self) -> Vec<Note> {
-        let notes = self.read();
-        let _ = std::fs::remove_file(&self.file);
-        notes
+        let recorded = self.file.take().unwrap_or_else(|_| self.file.read());
+        recorded.into_iter().map(|r| r.note).collect()
     }
 
     /// The notes, oldest first, the file left as it is (a JSON report, the session line, the statusline: 11.9).
     pub fn read(&self) -> Vec<Note> {
-        self.recorded().unwrap_or_default().into_iter().map(|r| r.note).collect()
+        self.file.read().into_iter().map(|r| r.note).collect()
     }
 
     /// Records `notes` at `at`, keeping the newest `keep`, each note once: one recorded again replaces the earlier
@@ -57,16 +49,14 @@ impl NoteStore {
         if notes.is_empty() {
             return Ok(());
         }
-        let mut all = self.recorded().unwrap_or_default();
-        for n in notes {
-            all.retain(|r| r.note.identity() != n.identity());
-            all.push(Recorded { at, note: n.clone() });
-        }
-        let extra = all.len().saturating_sub(keep);
-        all.drain(..extra);
-        if let Some(dir) = self.file.parent() {
-            crate::hook::store::private_dir(dir)?;
-        }
-        write_json(&self.file, &all)
+        self.file.update(|all| {
+            for n in notes {
+                all.retain(|r| r.note.identity() != n.identity());
+                all.push(Recorded { at, note: n.clone() });
+            }
+            let extra = all.len().saturating_sub(keep);
+            all.drain(..extra);
+        })?;
+        Ok(())
     }
 }

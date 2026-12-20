@@ -352,18 +352,18 @@ impl Ports for Live<'_> {
         Ok(Some(TestEdits { rule: rule.rule.id.clone(), review: rule.rule.review.clone(), tests }))
     }
 
-    fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError> {
+    fn bash(&self, id: &ToolUseId) -> Option<BashSnap> {
         self.planning.scope.store.bash(id)
     }
 
-    fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError> {
+    fn collected(&self, id: &ToolUseId) -> Option<Vec<String>> {
         let store = &self.planning.scope.store;
         let until = std::time::Instant::now() + self.budgets.post_tool_wait;
         loop {
-            match store.bash(id)? {
-                Some(BashSnap::Changed { files }) => return Ok(Some(files)),
-                Some(BashSnap::Skipped) | None => return Ok(None),
-                Some(BashSnap::Before { .. }) if std::time::Instant::now() >= until => return Ok(None),
+            match store.bash(id) {
+                Some(BashSnap::Changed { files }) => return Some(files),
+                Some(BashSnap::Skipped) | None => return None,
+                Some(BashSnap::Before { .. }) if std::time::Instant::now() >= until => return None,
                 Some(BashSnap::Before { .. }) => std::thread::sleep(COLLECT_POLL),
             }
         }

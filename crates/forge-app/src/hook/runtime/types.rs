@@ -14,7 +14,6 @@ use forge_model::{Audience, ScopePath};
 use forge_packs::Catalog;
 use forge_packs::model::items::Phase;
 use forge_sdk::types::{DiagFile, Diagnostic};
-use forge_services::lock::StartLock;
 use forge_services::policy::{WAITS, Waits};
 use forge_services::server::{Place, ServerName};
 use forge_services::types::client::{TypesClient, TypesError, label};
@@ -23,7 +22,6 @@ use super::Live;
 use crate::hook::decide::{TypeAnswer, TypesEffect};
 use crate::hook::error::HookError;
 use crate::hook::scope::Project;
-use crate::hook::store::private_dir;
 use crate::hook::turn::TurnBase;
 
 /// A hook asks a type service briefly: a ping, a registration.
@@ -86,7 +84,7 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
 }
 
 /// Registers the session with the type service (09.29). One that does not answer is started detached under
-/// its start lock (a start in progress is waited for, never doubled), then waited for within the SessionStart
+/// its starters' lock (a start in progress is waited for, never doubled), then waited for within the SessionStart
 /// budget and registered with; `FORGE_SERVERS=off` never starts one.
 fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
     let world = live.planning.world;
@@ -94,7 +92,8 @@ fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
         return None;
     }
     let until = std::time::Instant::now() + live.budgets.types_start;
-    let lock = StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok();
+    // the lock of the service's supervision record, which every starter holds while it starts it (06.115)
+    let lock = forge_core::fs::Lock::of(&service.place.record, live.budgets.types_start).ok();
     if lock.is_some() && service.client.ping().is_err() {
         let inv = Invocation::new(live.planning.ctx.exe).args(ServerName::Types.serve_args()).cwd(&service.place.root);
         if let Err(e) = world.proc.spawn_detached(&inv) {
@@ -156,8 +155,7 @@ impl Drop for Copies {
 impl Copies {
     fn write(&self, path: &str, bytes: &[u8]) -> Option<PathBuf> {
         let at = self.dir.join(path);
-        private_dir(at.parent()?).ok()?;
-        std::fs::write(&at, bytes).ok().map(|()| at)
+        forge_core::fs::write_atomic(&at, bytes, forge_core::fs::Mode::Private).ok().map(|()| at)
     }
 }
 

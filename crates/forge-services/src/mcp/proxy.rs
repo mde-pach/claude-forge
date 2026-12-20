@@ -58,7 +58,8 @@ impl Runtime for Proxy<'_, '_> {
         };
         let mut inv = Invocation::new(program).args(args).cwd(&self.config.root);
         if let Some((variable, dir)) = &self.config.home {
-            let _ = std::fs::create_dir_all(dir);
+            // a home that cannot be made leaves the server to make its own, or fail as it says
+            let _ = forge_core::fs::private_dir(dir);
             inv = inv.env(variable, dir);
         }
         let spawn = Spawn {

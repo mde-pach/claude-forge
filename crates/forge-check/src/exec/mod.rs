@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, Note, Severity};
 use forge_core::world::World;
+use forge_core::world::home::RepoId;
 use forge_packs::Catalog;
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
@@ -58,8 +59,8 @@ pub(crate) struct Exec<'a> {
     pub(crate) catalog: &'a Catalog,
     /// The run scratch directory (08.63).
     pub(crate) scratch: &'a Path,
-    /// `<state>/<repo-id>/rules/` (04.131).
-    pub(crate) rules_state: PathBuf,
+    /// The repository's id: its state holds the rules' state directories (04.131).
+    pub(crate) repo_id: &'a RepoId,
     /// When the run's budget ends.
     pub(crate) deadline: Instant,
     /// The run's type services (a rule's `where`, 04.27).

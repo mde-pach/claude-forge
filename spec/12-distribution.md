@@ -155,7 +155,14 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.43** A relative or empty value of these variables is ignored. With no root found, a command fails at startup
   with `forge: cannot find a home directory: set HOME or FORGE_HOME to an absolute path` (exit 2), and a hook exits 0
   silently; nothing falls back to running a tool another way.
-- **12.44** The roots are the same on macOS and Linux; their layout is the table in Formats.
+- **12.44** The roots are the same on macOS and Linux; their layout is the table in Formats. What Forge writes under
+  them is private: each directory it makes is `0700`, each file of the tables it writes and each lock `0600` (`0700`
+  for an executable). A file is written whole, through a temporary sibling with a unique name and a rename, and every
+  change of one of Forge's state files is made under its lock (`.<name>.lock` beside it), on the file as it is then,
+  so two processes never lose each other's change; a lock another process holds past its wait fails that change with
+  an error. A state file Forge rebuilds (every file of the tables but the machine record, the install marker and the
+  capability selector's consent and key, which hold what was applied or what the person gave) that is absent or cannot
+  be read holds its empty value: a file that cannot be read is told to the debug log (11.39), never an error.
 - **12.45** A repository's state lives under its repo id, computed from its physical path (symbolic links
   resolved): two clones get two ids.
 - **12.46** A path component that comes from outside (a version, a tool id, a session id) is used only when it is
@@ -188,14 +195,16 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | Path | Holds |
 |---|---|
 | `bin/forge-<version>` | Forge releases the launcher runs (12.23). |
-| `bin/.forge-<version>.lock` | The lock of one release's download. |
+| `bin/.forge-<version>.lock` | The lock of one release's download (12.32). |
 | `tools/<tool>/<version>/` | One tool release, complete or absent (06.88). |
 | `tools/<tool>/.<version>.lock` | The lock of one tool release's install. |
 | `tools/.shared/<tool>/` | An installer tool's shared cache and runtimes, used by the tools it installs. |
 | `path/<tool>/` | One tool's PATH directory (06.100). |
+| `launch/<tool>/` | One tool's launchers (06.102). |
 | `types/<repo-id>.sock` | The socket of the repository's type service (06.124). |
 | `servers/<tool>/home/` | The home a tool's server keeps its own settings and state in (06.138). |
 | `test-projects/<hash>/` | The projects `forge pack test` installs for test cases that need dependencies, once per set of manifests. |
+| `test-projects/.<hash>.lock` | The lock of one test project's install, held by the `forge pack test` installing it. |
 
 ### Config root
 
@@ -212,17 +221,21 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/notes/` | Notes for the person, read and cleared by `forge status` and `forge apply`. |
 | `<repo-id>/notes/hooks.json` | The notes the repository's hooks record (09 Formats, "Notes file"). |
 | `<repo-id>/record.toml` | The machine record (chapter 10). |
+| `<repo-id>/memory` | What Forge observed of the repository's files, kept between commands (03.64). |
 | `<repo-id>/plan/` | The session plan cache (09.20). |
+| `<repo-id>/launch.json` | The launches `forge exec` made, kept for the session plan they were made under (06.102). |
+| `<repo-id>/activation.json` | The environments `forge activate` found, with what finding them read. |
 | `<repo-id>/runs/<run-id>/` | One run's scratch directory, removed when the run ends (08.63). |
 | `<repo-id>/rules/<rule id>/` | One rule's state directory, `{state_dir}` to its shell actions, kept across runs (04.131). |
 | `<repo-id>/verdicts.log` | The reviewer's verdicts, one line each (09.97). |
 | `<repo-id>/sessions/<session>/` | One session's state (chapter 09). |
+| `<repo-id>/sessions/<session>/lock` | The lock a hook holds while it decides on the whole session store (09.107). |
 | `<repo-id>/capabilities.log` | The capability selector's decisions and the agent's loads (chapter 05). |
 | `<repo-id>/<server>.log` | The log of one of the repository's servers (chapter 06). |
-| `<repo-id>/<server>.supervision.json` | One server's supervision record (06.114): its state and recent restarts, kept by its starters and itself. |
-| `<repo-id>/<server>.starting` | The start lock of one server: a file its starter holds locked (06.115). |
+| `<repo-id>/<server>.supervision.json` | One server's supervision record (06.114): its state and recent restarts, kept by its starters and itself; its lock serialises its starters (06.115). |
 | `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
-| `facts/` | What each tool executable is and reports (its version, 06.12), shared by every repository. |
-| `user/` | The user level's state; `user/sessions/<session>/` per session (chapter 09). |
-| `user/notes/hooks.json` | The notes hooks record outside any project (09 Formats, "Notes file"). |
-| `user/selector/` | The capability selector's consent and key (05.40). |
+| `facts/tool-versions.json` | What each tool executable reports (its version, 06.12), shared by every repository. |
+| `facts/git-exe` | The git executable behind macOS's `/usr/bin/git`, found once. |
+| `user/` | The user level's state, laid out as a repository's: `sessions/`, `notes/hooks.json` (09 Formats, "Notes file"), `plan/`, `verdicts.log`. |
+| `user/selector/consent`, `user/selector/key` | The capability selector's consent and key (05.40). |
+| `<dir>/.<name>.lock` | The lock of the state file `<dir>/<name>` (12.44). |

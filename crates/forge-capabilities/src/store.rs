@@ -2,24 +2,14 @@
 //! repository or under `~/.claude`. The one reader and writer of that directory.
 
 use std::fmt;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use forge_core::fs::{Mode, write_atomic_mode};
+use forge_core::fs::{Mode, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::world::home::Home;
 
 use crate::error::StoreError;
-
-/// The consent file: the disclosure's sha256 on its first line, then the time and the text consented to.
-const CONSENT: &str = "consent";
-/// The key file.
-const KEY: &str = "key";
-/// The directory's mode.
-const DIR_MODE: u32 = 0o700;
-/// The files' mode.
-const FILE_MODE: u32 = 0o600;
 
 /// The selector's key. It is sent only in a selector call's authorization (05.41): it has no `Display`, and its
 /// `Debug` hides it.
@@ -71,28 +61,31 @@ pub enum SelectorState {
     Off(OffReason),
 }
 
-/// The consent and key directory.
+/// The consent file (the disclosure's sha256 on its first line, then the time and the text consented to) and the key
+/// file. They hold what the person decided and typed: Forge cannot rebuild them, so one that cannot be read is an
+/// error, never an absent consent.
 #[derive(Debug, Clone)]
 pub struct SelectorStore {
-    dir: PathBuf,
+    consent: PathBuf,
+    key: PathBuf,
 }
 
 impl SelectorStore {
     /// The store of the user whose state root `home` holds.
     pub fn new(home: &Home) -> SelectorStore {
-        SelectorStore { dir: home.selector_dir() }
+        SelectorStore { consent: home.selector_consent(), key: home.selector_key() }
     }
 
     /// Whether the selector is asked here, for the disclosure in effect.
     pub fn state(&self, disclosure: &str) -> Result<SelectorState, StoreError> {
-        let Some(consent) = read_optional(&self.dir.join(CONSENT))? else {
+        let Some(consent) = read_optional(&self.consent)? else {
             return Ok(SelectorState::Off(OffReason::NoConsent));
         };
         let hash = Sha256Hex::of_bytes(disclosure.as_bytes());
         if consent.lines().next().map(str::trim) != Some(hash.as_str()) {
             return Ok(SelectorState::Off(OffReason::DisclosureChanged));
         }
-        let key = read_optional(&self.dir.join(KEY))?.and_then(|k| SelectorKey::new(&k));
+        let key = read_optional(&self.key)?.and_then(|k| SelectorKey::new(&k));
         Ok(key.map_or(SelectorState::Off(OffReason::NoKey), SelectorState::On))
     }
 
@@ -104,25 +97,18 @@ impl SelectorStore {
     /// Records consent to `disclosure`, given at `at` (time since the Unix epoch).
     pub fn consent(&self, disclosure: &str, at: Duration) -> Result<(), StoreError> {
         let hash = Sha256Hex::of_bytes(disclosure.as_bytes());
-        self.write(CONSENT, &format!("{hash}\nconsented at {}\n{disclosure}\n", at.as_secs()))
+        write(&self.consent, &format!("{hash}\nconsented at {}\n{disclosure}\n", at.as_secs()))
     }
 
     /// Stores the key, replacing any earlier one (05.39).
     pub fn store_key(&self, key: &SelectorKey) -> Result<(), StoreError> {
-        self.write(KEY, &format!("{}\n", key.expose()))
+        write(&self.key, &format!("{}\n", key.expose()))
     }
+}
 
-    fn write(&self, name: &str, text: &str) -> Result<(), StoreError> {
-        let err = |path: &Path| {
-            let path = path.to_path_buf();
-            move |source| StoreError::Write { path, source }
-        };
-        std::fs::create_dir_all(&self.dir).map_err(err(&self.dir))?;
-        std::fs::set_permissions(&self.dir, std::fs::Permissions::from_mode(DIR_MODE)).map_err(err(&self.dir))?;
-        let path = self.dir.join(name);
-        write_atomic_mode(&path, text.as_bytes(), Mode::Set(FILE_MODE))
-            .map_err(|e| StoreError::Write { path: e.path, source: e.source })
-    }
+/// Writes `text` at `path`, privately.
+fn write(path: &Path, text: &str) -> Result<(), StoreError> {
+    write_atomic(path, text.as_bytes(), Mode::Private).map_err(|e| StoreError::Write { path: e.path, source: e.source })
 }
 
 /// A file's text; `None` when it does not exist.

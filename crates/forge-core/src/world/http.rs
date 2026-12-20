@@ -278,7 +278,8 @@ impl Http {
             move |source| HttpError::Write { path, source }
         };
         let dir = dest.parent().unwrap_or(Path::new("."));
-        std::fs::create_dir_all(dir).map_err(write_err(dir))?;
+        crate::fs::private_dir(dir).map_err(|e| write_err(dir)(e.source))?;
+        // a temporary file is 0600: the asset lands private, as every file of the cache root
         let mut file = tempfile::NamedTempFile::new_in(dir).map_err(write_err(dir))?;
         let mut hasher = Sha256::new();
         let mut r = self.reader(url, limit)?;

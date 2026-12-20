@@ -123,7 +123,6 @@ pub(crate) struct StopRecord {
     /// The last outcome for each tree hash.
     pub outcomes: BTreeMap<String, StopOutcome>,
     /// How the last stop went.
-    #[serde(default)]
     pub last: LastStop,
 }
 
@@ -139,10 +138,8 @@ pub(crate) struct TurnData {
     /// The advice shown this turn (chapter 08).
     pub advice: AdviceLedger,
     /// The test edits approved this turn (09.51): repository path and test key.
-    #[serde(default)]
     pub approved: BTreeSet<(String, String)>,
     /// The catalogues given this turn (05.102).
-    #[serde(default)]
     pub catalogues: BTreeSet<String>,
 }
 

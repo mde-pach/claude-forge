@@ -36,12 +36,10 @@ fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
     let mut out = Vec::new();
     let mut candidates: Vec<Bases> = Vec::new();
     candidates.push(Bases::user(claude.clone()));
-    if let Ok(dirs) = std::fs::read_dir(world.home.state_root()) {
-        for d in dirs.flatten() {
-            let record = d.path().join("record.toml");
-            if record.is_file() {
-                candidates.push(Bases::project(PathBuf::from("/"), claude.clone(), record));
-            }
+    for repo in world.home.repos() {
+        let record = world.home.machine_record(&repo);
+        if record.is_file() {
+            candidates.push(Bases::project(PathBuf::from("/"), claude.clone(), record));
         }
     }
     for b in candidates {

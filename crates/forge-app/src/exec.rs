@@ -8,7 +8,9 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use forge_apply::desired::SettingsTarget;
+use forge_core::fs::{Mode, is_executable, write_atomic};
 use forge_core::ids::ToolId;
+use forge_core::state::StateFile;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_core::world::proc::{Colour, Invocation};
@@ -17,7 +19,6 @@ use forge_tools::launch::{Launch, Launches};
 use forge_tools::provision::NetPolicy;
 
 use crate::context::Context;
-use crate::hook::store::{read_json, write_json};
 use crate::project::{Loaded, Target};
 
 /// Runs the agent's call of `name` (an executable of `tool`) with `args`; returns only when nothing could run it,
@@ -41,15 +42,12 @@ fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Optio
     let world = ctx.world;
     let root = crate::project::repository(world).ok()?;
     let repo = RepoId::of_root(&root).ok()?;
-    let file = world.home.repo_state_dir(&repo).join("launch.json");
+    let file = StateFile::<Launches>::new(&world.home, world.home.launches(&repo));
     let plan = plan_key(world, &repo);
-    let mut kept: Launches = read_json(&file).unwrap_or_default();
-    if kept.plan != plan {
-        kept = Launches { plan, ..Launches::default() };
-    }
+    let kept = file.read();
     let cwd = world.env.cwd().unwrap_or(&root);
     let rel = cwd.strip_prefix(&root).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-    if !kept.units.is_empty() {
+    if kept.plan == plan && !kept.units.is_empty() {
         let dir = kept.unit_of(&rel).to_owned();
         if let Some(launch) = kept.launches.get(&Launches::key(tool, &dir)).filter(|l| l.still()) {
             return launch.call(name, args);
@@ -57,16 +55,20 @@ fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Optio
     }
     let (units, dir, launch) = make(ctx, tool, &rel)?;
     let argv = launch.call(name, args);
-    kept.units = units;
-    kept.launches.insert(Launches::key(tool, &dir), launch);
-    let _ = write_json(&file, &kept);
+    // A launch that cannot be kept is made again by the next call.
+    let _ = file.update(|now| {
+        if now.plan != plan {
+            *now = Launches { plan, ..Launches::default() };
+        }
+        now.units = units;
+        now.launches.insert(Launches::key(tool, &dir), launch);
+    });
     argv
 }
 
 /// The key of the session plan the hooks keep for the repository (09.18): launches are kept for it.
 pub(crate) fn plan_key(world: &World, repo: &RepoId) -> String {
-    let file = world.home.plan_cache_dir(Some(repo)).join("project.json");
-    let plan: serde_json::Value = read_json(&file).unwrap_or_default();
+    let plan = StateFile::<serde_json::Value>::new(&world.home, world.home.session_plan(Some(repo))).read();
     plan.get("key").and_then(serde_json::Value::as_str).unwrap_or_default().to_owned()
 }
 
@@ -102,8 +104,7 @@ pub(crate) fn write_launchers(dir: &Path, forge: &Path, tool: &str, names: &[Str
         if std::fs::read_to_string(&path).is_ok_and(|s| s == script) {
             continue;
         }
-        forge_core::fs::write_atomic_mode(&path, script.as_bytes(), forge_core::fs::Mode::Set(0o755))
-            .map_err(|e| e.to_string())?;
+        write_atomic(&path, script.as_bytes(), Mode::PrivateExecutable).map_err(|e| e.to_string())?;
     }
     Ok(dir.to_path_buf())
 }
@@ -118,11 +119,6 @@ fn on_path(world: &World, name: &str) -> Option<PathBuf> {
         .filter(|d| !d.starts_with(&launchers))
         .map(|d| d.join(name))
         .find(|p| is_executable(p))
-}
-
-fn is_executable(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
 fn with(exe: PathBuf, args: &[String]) -> Vec<String> {

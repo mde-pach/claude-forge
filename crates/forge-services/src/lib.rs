@@ -5,10 +5,10 @@
 //!
 //! - [`lifecycle`]: the states and the one transition function ([`lifecycle::Supervisor::step`]), returning effects.
 //! - [`policy`]: the one supervision table (start wait, restart limit and window, retry, idle stop) and the waits.
-//! - [`server`]: which server ([`server::ServerName`]), where it lives ([`server::Place`]: socket, log, start lock,
-//!   supervision record) and its [`server::Fingerprint`].
-//! - [`start`]: the starter side: ping, stale replacement, the start lock ([`lock`]), a detached `forge serve …`
-//!   through core's `Proc`, the ready check; `FORGE_SERVERS=off` refuses (06.119).
+//! - [`server`]: which server ([`server::ServerName`]), where it lives ([`server::Place`]: socket, log, supervision
+//!   record) and its [`server::Fingerprint`].
+//! - [`start`]: the starter side: ping, stale replacement, the supervision record's lock held while starting, a
+//!   detached `forge serve …` through core's `Proc`, the ready check; `FORGE_SERVERS=off` refuses (06.119).
 //! - [`control`]: `ping` and `stop`, answered by every socket server.
 //! - [`child`]: the supervised child every server kind relays through (started through forge-core's
 //!   `Proc::spawn_piped`, read on its own thread, ended gracefully).
@@ -23,7 +23,6 @@ pub mod control;
 pub mod error;
 pub mod launch;
 pub mod lifecycle;
-pub mod lock;
 pub mod mcp;
 pub mod policy;
 pub mod rpc;

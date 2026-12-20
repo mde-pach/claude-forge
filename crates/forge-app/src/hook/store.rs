@@ -1,16 +1,17 @@
-//! The session store (spec 09 "Session store", Formats): one directory per session under the state root, one file
-//! per item, each item one type. Every write goes through a temporary file and a rename (09.104); updates of the
-//! store are made under an exclusive file lock on the session's `lock` file (09.107), always re-reading the item
-//! they change. No item is meant by a file's existence alone (09.106): a missing file is the item's default value.
+//! The session store (spec 09 "Session store", Formats): one directory per session under the state root, one state
+//! file per item, each item one type, written privately through a temporary file and a rename (09.104). Every change
+//! of an item is made under its lock on the item as it is then (09.107); a hook that decides on the whole store holds
+//! the session's lock while it does. No item is meant by a file's existence alone (09.106): a missing file is the
+//! item's default value.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{File, OpenOptions};
-use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 use forge_capabilities::CapabilityMemory;
-use forge_core::fs::{Mode, write_atomic_mode};
+use forge_core::fs::{Lock, Mode, write_atomic};
 use forge_core::ids::RuleId;
+use forge_core::state::{STATE_WAIT, StateFile};
+use forge_core::world::home::Home;
 use forge_guard::BehaviourState;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -108,54 +109,17 @@ enum Item {
     NotEnforced,
 }
 
-/// The exclusive lock on a session's store, released when dropped.
-#[derive(Debug)]
-pub(crate) struct StoreLock {
-    file: File,
-}
-
-impl Drop for StoreLock {
-    fn drop(&mut self) {
-        let _ = self.file.unlock();
-    }
-}
-
 /// One session's store.
 #[derive(Debug, Clone)]
 pub(crate) struct SessionStore {
+    home: Home,
     dir: PathBuf,
 }
 
-const PRIVATE_DIR: u32 = 0o700;
-const PRIVATE_FILE: u32 = 0o600;
-
-/// Creates `dir` and its missing parents readable by the user only (09.104).
-pub(crate) fn private_dir(dir: &Path) -> Result<(), HookError> {
-    std::fs::DirBuilder::new().recursive(true).mode(PRIVATE_DIR).create(dir).map_err(|e| HookError::state(dir, e))?;
-    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(PRIVATE_DIR)).map_err(|e| HookError::state(dir, e))
-}
-
-/// Writes `value` as JSON at `path`, privately and atomically.
-pub(crate) fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), HookError> {
-    let bytes = serde_json::to_vec(value).map_err(|e| HookError::Stored { path: path.to_path_buf(), source: e })?;
-    write_atomic_mode(path, &bytes, Mode::Set(PRIVATE_FILE)).map_err(|e| HookError::state(path, e.source))
-}
-
-/// Reads JSON at `path`; the default value when there is no file.
-pub(crate) fn read_json<T: DeserializeOwned + Default>(path: &Path) -> Result<T, HookError> {
-    match std::fs::read(path) {
-        Ok(bytes) => {
-            serde_json::from_slice(&bytes).map_err(|e| HookError::Stored { path: path.to_path_buf(), source: e })
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
-        Err(e) => Err(HookError::state(path, e)),
-    }
-}
-
 impl SessionStore {
-    /// The store at `dir` (created when first written).
-    pub(crate) fn at(dir: PathBuf) -> SessionStore {
-        SessionStore { dir }
+    /// The store at `dir`, a session directory of `home` (created when first written).
+    pub(crate) fn at(home: &Home, dir: PathBuf) -> SessionStore {
+        SessionStore { home: home.clone(), dir }
     }
 
     /// Its directory.
@@ -178,61 +142,49 @@ impl SessionStore {
         self.dir.join("bash")
     }
 
-    /// Takes the store's exclusive lock, waiting for another hook process of the session to release it.
-    pub(crate) fn lock(&self) -> Result<StoreLock, HookError> {
-        private_dir(&self.dir)?;
-        let path = self.dir.join("lock");
-        let file = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(&path)
-            .map_err(|e| HookError::state(&path, e))?;
-        file.lock().map_err(|e| HookError::state(&path, e))?;
-        Ok(StoreLock { file })
+    /// Takes the session's lock (its `lock` file), waiting for another hook process of the session to release it.
+    pub(crate) fn lock(&self) -> Result<Lock, HookError> {
+        Ok(Lock::take(&self.dir.join("lock"), STATE_WAIT)?)
     }
 
-    fn path(&self, item: Item) -> PathBuf {
-        self.dir.join(item.to_string())
+    fn file<T: Serialize + DeserializeOwned + Default>(&self, item: Item) -> StateFile<T> {
+        StateFile::new(&self.home, self.dir.join(item.to_string()))
     }
 
-    fn read<T: DeserializeOwned + Default>(&self, item: Item) -> Result<T, HookError> {
-        read_json(&self.path(item))
+    fn read<T: Serialize + DeserializeOwned + Default>(&self, item: Item) -> T {
+        self.file(item).read()
     }
 
-    fn write<T: Serialize>(&self, item: Item, value: &T) -> Result<(), HookError> {
-        private_dir(&self.dir)?;
-        write_json(&self.path(item), value)
+    fn write<T: Serialize + DeserializeOwned + Default>(&self, item: Item, value: &T) -> Result<(), HookError> {
+        Ok(self.file(item).write(value)?)
     }
 
-    fn update<T: DeserializeOwned + Default + Serialize>(
+    fn update<T: Serialize + DeserializeOwned + Default>(
         &self,
         item: Item,
         change: impl FnOnce(&mut T),
     ) -> Result<(), HookError> {
-        let mut value: T = self.read(item)?;
-        change(&mut value);
-        self.write(item, &value)
+        Ok(self.file(item).update(change)?)
     }
 
     /// Every item (a missing one is its default).
-    pub(crate) fn load(&self) -> Result<SessionState, HookError> {
-        let reviews: Vec<Review> = self.read(Item::Reviews)?;
-        let verdicts: Vec<(AskKey, Verdict)> = self.read(Item::Verdicts)?;
-        let held: Vec<(ToolUseId, Held)> = self.read(Item::Held)?;
-        let mirror: Vec<(String, Mirrored)> = self.read(Item::Mirror)?;
-        Ok(SessionState {
-            turn: self.read(Item::Turn)?,
+    pub(crate) fn load(&self) -> SessionState {
+        let reviews: Vec<Review> = self.read(Item::Reviews);
+        let verdicts: Vec<(AskKey, Verdict)> = self.read(Item::Verdicts);
+        let held: Vec<(ToolUseId, Held)> = self.read(Item::Held);
+        let mirror: Vec<(String, Mirrored)> = self.read(Item::Mirror);
+        SessionState {
+            turn: self.read(Item::Turn),
             reviews,
             verdicts: verdicts.into_iter().collect(),
-            reviewers: self.read(Item::Reviewers)?,
-            told: self.read(Item::Told)?,
-            behaviour: self.read(Item::Behaviour)?,
+            reviewers: self.read(Item::Reviewers),
+            told: self.read(Item::Told),
+            behaviour: self.read(Item::Behaviour),
             held: held.into_iter().collect(),
             mirror: mirror.into_iter().collect(),
-            norms_told: self.read(Item::NormsTold)?,
-            not_enforced: self.read(Item::NotEnforced)?,
-        })
+            norms_told: self.read(Item::NormsTold),
+            not_enforced: self.read(Item::NotEnforced),
+        }
     }
 
     /// Replaces the turn.
@@ -242,8 +194,7 @@ impl SessionStore {
 
     /// Changes the turn as it is now.
     pub(crate) fn update_turn(&self, change: impl FnOnce(Turn) -> Turn) -> Result<(), HookError> {
-        let turn: Turn = self.read(Item::Turn)?;
-        self.write(Item::Turn, &change(turn))
+        self.update(Item::Turn, |t: &mut Turn| *t = change(std::mem::take(t)))
     }
 
     /// Changes the reviews.
@@ -308,19 +259,18 @@ impl SessionStore {
         self.update(Item::Held, |h: &mut Vec<(ToolUseId, Held)>| h.retain(|(k, _)| !ids.contains(k)))
     }
 
-    fn bash_meta(&self, id: &ToolUseId) -> PathBuf {
-        self.bash_dir().join(format!("{}.json", id.as_str()))
+    fn bash_meta(&self, id: &ToolUseId) -> StateFile<Option<BashSnap>> {
+        StateFile::new(&self.home, self.bash_dir().join(format!("{}.json", id.as_str())))
     }
 
     /// A call's Bash snapshot.
-    pub(crate) fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError> {
-        read_json(&self.bash_meta(id))
+    pub(crate) fn bash(&self, id: &ToolUseId) -> Option<BashSnap> {
+        self.bash_meta(id).read()
     }
 
     /// Records a call's Bash snapshot.
     pub(crate) fn set_bash(&self, id: &ToolUseId, snap: &BashSnap) -> Result<(), HookError> {
-        private_dir(&self.bash_dir())?;
-        write_json(&self.bash_meta(id), snap)
+        Ok(self.bash_meta(id).write(&Some(snap.clone()))?)
     }
 
     /// Records the files a call changed for its `post-tool-types`, its snapshot's index no longer needed.
@@ -343,9 +293,8 @@ impl SessionStore {
                 Ok(meta) if meta.len() > copy_bytes => Mirrored::NotCopied,
                 Ok(_) => {
                     let copy = forge_core::hash::Sha256Hex::of_bytes(key.as_bytes()).as_str().to_owned();
-                    let copied = private_dir(&dir).is_ok()
-                        && std::fs::read(path)
-                            .is_ok_and(|b| write_atomic_mode(&dir.join(&copy), &b, Mode::Set(PRIVATE_FILE)).is_ok());
+                    let copied =
+                        std::fs::read(path).is_ok_and(|b| write_atomic(&dir.join(&copy), &b, Mode::Private).is_ok());
                     if copied { Mirrored::Copied { copy } } else { Mirrored::NotCopied }
                 }
             };
@@ -361,7 +310,7 @@ impl SessionStore {
 
     /// Forgets a call's Bash snapshot.
     pub(crate) fn drop_bash(&self, id: &ToolUseId) {
-        let _ = std::fs::remove_file(self.bash_meta(id));
+        let _ = std::fs::remove_file(self.bash_meta(id).path());
         let _ = std::fs::remove_file(self.bash_dir().join(format!("{}.index", id.as_str())));
     }
 }

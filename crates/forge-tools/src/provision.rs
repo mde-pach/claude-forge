@@ -12,20 +12,20 @@ mod path;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::fs::{self, File};
+use std::fs;
 use std::io;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
 use forge_core::archive::ArchiveError;
-use forge_core::fs::{is_executable, write_atomic};
+use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Libc, Platform};
 use forge_core::release::{self, FetchError};
+use forge_core::state::StateFile;
 use forge_core::world::env::Switch;
 use forge_core::world::home::{Home, LayerAccess, RepoId};
 use forge_core::world::http::{Http, HttpError};
@@ -237,6 +237,17 @@ pub enum ProvisionError {
         #[source]
         source: io::Error,
     },
+    /// Another process held the release's lock past the wait.
+    #[error("could not install {tool} {version}: {source}")]
+    Locked {
+        /// The tool.
+        tool: ToolId,
+        /// Its pin.
+        version: ReleaseVersion,
+        /// Why.
+        #[source]
+        source: LockError,
+    },
     /// The last install failed, and this invocation does not retry (06.94).
     #[error("{}", .0.text)]
     Remembered(InstallFailure),
@@ -252,7 +263,9 @@ impl ProvisionError {
             | ProvisionError::Extract { .. }
             | ProvisionError::NoExecutable { .. }
             | ProvisionError::Repackaged { .. } => NoteKind::Config,
-            ProvisionError::NoInstaller { .. } | ProvisionError::Cache { .. } => NoteKind::ForgeFailure,
+            ProvisionError::NoInstaller { .. } | ProvisionError::Cache { .. } | ProvisionError::Locked { .. } => {
+                NoteKind::ForgeFailure
+            }
             ProvisionError::Remembered(f) => f.kind,
         }
     }
@@ -360,6 +373,11 @@ impl<'w> Provisioner<'w> {
         move |source| ProvisionError::Cache { tool: pin.tool.clone(), version: pin.version.clone(), what, source }
     }
 
+    fn write_err(pin: &Provision, what: impl Into<String>) -> impl FnOnce(WriteError) -> ProvisionError + '_ {
+        let cache = Self::cache_err(pin, what);
+        move |e| cache(e.source)
+    }
+
     fn installer_of(&self, pin: &Provision, p: &Package) -> Result<(&'w Provision, &'w Installs), ProvisionError> {
         self.specs
             .installer(&p.ecosystem)
@@ -403,39 +421,23 @@ impl<'w> Provisioner<'w> {
         done.then_some(exe)
     }
 
-    /// The repository's failure memory, `<state>/<repo-id>/tools/failures.json` (06.94, chapter 12).
-    fn failures_path(&self) -> PathBuf {
-        self.home.repo_state_dir(self.repo).join("tools").join("failures.json")
+    /// The repository's failure memory (06.94), by `<tool>@<version>`.
+    fn failures(&self) -> StateFile<BTreeMap<String, InstallFailure>> {
+        StateFile::new(self.home, self.home.tool_failures(self.repo))
     }
 
-    /// The remembered failures, by `<tool>@<version>`; an absent or unreadable file remembers none.
-    fn failures(&self) -> BTreeMap<String, InstallFailure> {
-        fs::read(self.failures_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
-    }
-
-    /// Remembers `failure` for `pin`, or forgets the pin's failure (`None`), under the memory's own lock.
+    /// Remembers `failure` for `pin`, or forgets the pin's failure (`None`). A memory that cannot be written only
+    /// costs a retry: the install's own result is what the caller gets.
     fn remember(&self, pin: &Provision, failure: Option<InstallFailure>) {
-        let path = self.failures_path();
-        let Some(dir) = path.parent() else { return };
-        if fs::create_dir_all(dir).is_err() {
-            return;
-        }
-        let Ok(lock) = File::create(dir.join(".failures.lock")) else {
-            return;
-        };
-        if lock.lock().is_err() {
-            return;
-        }
-        let mut all = self.failures();
         let key = failure_key(pin);
-        let changed = match failure {
-            Some(f) => all.insert(key, f.clone()).is_none_or(|old| old != f),
-            None => all.remove(&key).is_some(),
-        };
-        if changed && let Ok(bytes) = serde_json::to_vec_pretty(&all) {
-            let _ = write_atomic(&path, &bytes);
-        }
-        drop(lock);
+        let _ = self.failures().update(|all| match failure {
+            Some(f) => {
+                all.insert(key, f);
+            }
+            None => {
+                all.remove(&key);
+            }
+        });
     }
 
     /// The pin's install state: a few `stat`s and at most one small read, safe on a hook's hot path.
@@ -446,7 +448,7 @@ impl<'w> Provisioner<'w> {
                 return InstallState::Installed { exe, layer: layer.access() };
             }
         }
-        if let Some(f) = self.failures().remove(&failure_key(pin)) {
+        if let Some(f) = self.failures().read().remove(&failure_key(pin)) {
             return InstallState::Failed(f);
         }
         if self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.version).exists() {
@@ -469,9 +471,11 @@ impl<'w> Provisioner<'w> {
         }
         let layer = self.home.writable_tool_cache();
         let dir = layer.tool_dir(&pin.tool, &pin.version);
-        let lock = release::lock_file(&layer.tool_lock(&pin.tool, &pin.version))
-            .map_err(Self::cache_err(pin, "cannot create its lock"))?;
-        lock.lock().map_err(Self::cache_err(pin, "cannot lock its directory"))?;
+        let lock = Lock::of(&dir, release::INSTALL_WAIT).map_err(|source| ProvisionError::Locked {
+            tool: pin.tool.clone(),
+            version: pin.version.clone(),
+            source,
+        })?;
         // Another process may have installed it while this one waited for the lock.
         if let Some(exe) = self.complete(pin, &dir) {
             return Ok(exe);
@@ -531,14 +535,15 @@ impl<'w> Provisioner<'w> {
         if dir.exists() {
             fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
         }
-        fs::create_dir_all(dir).map_err(Self::cache_err(pin, "cannot create its directory"))?;
+        forge_core::fs::private_dir(dir).map_err(Self::write_err(pin, "cannot create its directory"))?;
         let d = dir.to_string_lossy().into_owned();
         let tools_dir = self.shared(installer);
         let tools = tools_dir.to_string_lossy().into_owned();
         let mut vars = package_vars(pin, p, i, &d, &tools);
         if let Some(m) = &i.manifest {
-            fs::write(dir.join(&m.file), forge_core::template::fill(&m.text, &vars))
-                .map_err(Self::cache_err(pin, format!("cannot write {}", m.file)))?;
+            let text = forge_core::template::fill(&m.text, &vars);
+            write_atomic(&dir.join(&m.file), text.as_bytes(), Mode::Private)
+                .map_err(Self::write_err(pin, format!("cannot write {}", m.file)))?;
         }
         // From the tool's directory, so no project's or person's config of the installer applies (06.89).
         let mut inv = Invocation::new(&installer_exe)
@@ -589,10 +594,8 @@ impl<'w> Provisioner<'w> {
                     words.iter().map(|w| forge_core::shell::quote(&forge_core::template::fill(w, &vars))).collect();
                 let exe = dir.join("bin").join(&p.binary);
                 let script = format!("#!/bin/sh\nexec {} \"$@\"\n", line.join(" "));
-                fs::create_dir_all(dir.join("bin"))
-                    .and_then(|()| fs::write(&exe, script))
-                    .and_then(|()| fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)))
-                    .map_err(Self::cache_err(pin, "cannot write its launcher"))?;
+                write_atomic(&exe, script.as_bytes(), Mode::PrivateExecutable)
+                    .map_err(Self::write_err(pin, "cannot write its launcher"))?;
                 exe
             }
         };
@@ -619,8 +622,8 @@ impl<'w> Provisioner<'w> {
                 });
             }
         }
-        fs::write(dir.join(MARKER), format!("{} {}\n", pin.tool, pin.version))
-            .map_err(Self::cache_err(pin, "cannot finish the install"))?;
+        write_atomic(&dir.join(MARKER), format!("{} {}\n", pin.tool, pin.version).as_bytes(), Mode::Private)
+            .map_err(Self::write_err(pin, "cannot finish the install"))?;
         Ok(exe)
     }
 

@@ -97,12 +97,10 @@ pub struct Supervisor {
     /// The state.
     pub state: State,
     /// When it was restarted, in milliseconds since the epoch, within the restart window.
-    #[serde(default)]
     restarts: Vec<u64>,
     /// How notes name it (`the Python type service`, `Serena`).
     label: String,
     /// What its steps said for the person (06.118), the newest last: `forge status` shows them.
-    #[serde(default)]
     notes: Vec<Note>,
 }
 

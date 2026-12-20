@@ -76,7 +76,7 @@ fn run(args: &[OsString]) -> u8 {
     };
     let code = run_in(&world, args);
     forge_core::world::debug::log(
-        &world.env,
+        world.env.debug_log().as_deref(),
         serde_json::json!({
             "forge": args.iter().skip(1).map(|a| a.to_string_lossy()).collect::<Vec<_>>(),
             "exit": code,

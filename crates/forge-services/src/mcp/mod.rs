@@ -176,15 +176,13 @@ fn without_section(existing: &str, key_line: &str) -> String {
     out
 }
 
-/// Writes the settings file when its text changes.
+/// Writes the settings file (in the server's home under the cache root) when its text changes.
 fn write_settings(path: &Path, settings: &Settings) -> Result<(), ServiceError> {
     let before = std::fs::read_to_string(path).unwrap_or_default();
     let text = settings_text(settings, &before);
     if before == text {
         return Ok(());
     }
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| ServiceError::state(dir, e))?;
-    }
-    forge_core::fs::write_atomic(path, text.as_bytes()).map_err(|e| ServiceError::state(path, e.source))
+    forge_core::fs::write_atomic(path, text.as_bytes(), forge_core::fs::Mode::Private)
+        .map_err(|e| ServiceError::state(&e.path, e.source))
 }

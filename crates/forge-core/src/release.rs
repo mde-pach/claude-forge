@@ -1,12 +1,13 @@
 //! Installing a pinned release into the tool cache, for Forge's own releases (spec 12.31–12.32) and the tools' pins
-//! (06.86–06.88) alike: a lock file per release, the asset downloaded beside its place and checked against its
+//! (06.86–06.88) alike: under the release's lock ([`crate::fs::Lock`] of its place), the asset downloaded beside its place and checked against its
 //! sha256 before anything is extracted, and its executables taken out into a stage directory that the caller renames
 //! into place, so the place exists only when complete.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs;
 use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+use std::time::Duration;
 
 use tempfile::TempDir;
 
@@ -16,6 +17,9 @@ use crate::world::http::{Http, HttpError};
 
 /// The largest release asset downloaded (06.95).
 pub const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024;
+
+/// How long an install waits for another process installing the same release.
+pub const INSTALL_WAIT: Duration = Duration::from_secs(600);
 
 /// A release could not be fetched.
 #[derive(Debug, thiserror::Error)]
@@ -37,28 +41,20 @@ pub enum FetchError {
     },
 }
 
-/// The lock file at `path`, created with its directory, open and not yet locked.
-pub fn lock_file(path: &Path) -> io::Result<File> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-    }
-    OpenOptions::new().create(true).truncate(false).write(true).open(path)
-}
-
 /// Downloads the asset at `url` beside `place`, checks it against `sha256`, and takes the executables `files` out of
-/// it into a new stage directory beside `place` (mode `0777` less the umask, as `create_dir` gives). The caller holds
-/// the release's lock and renames what it needs from the stage into place.
+/// it into a new stage directory beside `place` (`0700`, as every directory of the cache root). The caller holds the
+/// release's lock and renames what it needs from the stage into place.
 pub fn fetch(http: &Http, url: &str, sha256: &Sha256Hex, files: &[&str], place: &Path) -> Result<TempDir, FetchError> {
     let cache = |what| move |source| FetchError::Cache { what, source };
     let dir = place.parent().unwrap_or(Path::new("."));
-    fs::create_dir_all(dir).map_err(cache("cannot create its directory"))?;
+    crate::fs::private_dir(dir).map_err(|e| cache("cannot create its directory")(e.source))?;
     let download = tempfile::NamedTempFile::new_in(dir).map_err(cache("cannot write the download"))?.into_temp_path();
     http.download_verified(url, &download, MAX_DOWNLOAD, sha256).map_err(|e| match e {
         HttpError::Write { source, .. } => cache("cannot write the download")(source),
         other => FetchError::Download(other),
     })?;
     let stage = tempfile::Builder::new()
-        .permissions(fs::Permissions::from_mode(0o777))
+        .permissions(fs::Permissions::from_mode(0o700))
         .tempdir_in(dir)
         .map_err(cache("cannot create its directory"))?;
     archive::extract(&download, ArchiveKind::of(url), files, stage.path()).map_err(FetchError::Extract)?;
