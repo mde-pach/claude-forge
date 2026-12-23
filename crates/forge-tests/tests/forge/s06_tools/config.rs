@@ -155,7 +155,14 @@ fn s06_61_c_a_tool_the_project_does_not_use_stays_forges() {
 
 #[test]
 fn s06_61_d_an_eslint_config_is_given_to_forges_layer_and_comes_back_as_it_was() {
+    for ending in ["\n", "\r\n"] {
+        an_eslint_config_is_given_and_comes_back(ending);
+    }
+}
+
+fn an_eslint_config_is_given_and_comes_back(ending: &str) {
     let config = "import js from \"@eslint/js\";\n\n// ours\nexport default [js.configs.recommended];\n";
+    let config = config.replace('\n', ending);
     let commonjs = "module.exports = require(\"./rules.cjs\").config";
     let rule =
         json!({"description": "No loose equality.", "enforce": [{"tool": {"tool": "eslint", "codes": ["eqeqeq"]}}]});
@@ -163,7 +170,7 @@ fn s06_61_d_an_eslint_config_is_given_to_forges_layer_and_comes_back_as_it_was()
     p.pack(&Pack::new("t").rule("equality", rule));
     p.file("package.json", r#"{"name": "a", "workspaces": ["b"], "devDependencies": {"eslint": "^10.0.0"}}"#);
     p.file("b/package.json", r#"{"name": "b"}"#);
-    p.file("eslint.config.mjs", config).file("a.ts", "export {};\n");
+    p.file("eslint.config.mjs", &config).file("a.ts", "export {};\n");
     p.file("b/eslint.config.cjs", commonjs).file("b/b.ts", "export {};\n");
 
     p.apply();
@@ -174,10 +181,10 @@ fn s06_61_d_an_eslint_config_is_given_to_forges_layer_and_comes_back_as_it_was()
     let expected = format!(
         "import js from \"@eslint/js\";\n{import}\n\n// ours\nexport default forge([js.configs.recommended]);\n"
     );
-    assert_eq!(given, expected);
+    assert_eq!(given, expected.replace('\n', ending));
     let require = "const { forge } = require(\"../.forge/tools/eslint.config.mjs\");";
     assert_eq!(given_commonjs, format!("{require}\n\nmodule.exports = forge(require(\"./rules.cjs\").config)"));
-    p.assert_file_eq("eslint.config.mjs", config).assert_file_eq("b/eslint.config.cjs", commonjs);
+    p.assert_file_eq("eslint.config.mjs", &config).assert_file_eq("b/eslint.config.cjs", commonjs);
 }
 
 #[test]
