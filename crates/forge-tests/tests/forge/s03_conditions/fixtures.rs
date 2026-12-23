@@ -1,6 +1,6 @@
 //! Small packs chapter 03's tests share: facts, an ecosystem with dependencies and locks, a language.
 
-use forge_tests::{Pack, Value, json};
+use forge_tests::{Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
 
@@ -28,4 +28,10 @@ pub(crate) fn lock(packages: &[(&str, &str)]) -> String {
 /// A marker pack active where `name` is an `acmedeps` dependency in `range`.
 pub(crate) fn needs_dep(id: &str, name: &str, range: &str) -> Pack {
     marked_when(id, json!({"dep": {"ecosystem": "acmedeps", "name": name, "version": range}}))
+}
+
+/// Whether the marker pack `id` finds its `MARK` line: it is active at the root.
+#[track_caller]
+pub(crate) fn active_at_root(p: &Project, id: &str) -> bool {
+    !p.check().findings_of(&format!("{id}/marker")).is_empty()
 }

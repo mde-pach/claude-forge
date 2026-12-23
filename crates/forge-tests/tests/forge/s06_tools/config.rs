@@ -27,8 +27,6 @@ fn ty_rule_project() -> Project {
 }
 
 const OWNED: &str = "unresolved-reference = \"error\"";
-const PYPROJECT: &str = "[project]\nname = \"a\"\nversion = \"0\"\n";
-
 #[test]
 fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
     let table = ty_rule_project();
@@ -58,7 +56,7 @@ fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
 fn s06_58_a_tool_without_config_is_configured_wherever_it_runs() {
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", run_rule("gg", "lint")));
-    p.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("app.txt", "TODO\n");
 
     let run = p.check_all();

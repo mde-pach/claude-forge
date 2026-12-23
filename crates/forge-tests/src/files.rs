@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, SystemTime};
@@ -80,4 +81,15 @@ pub fn age(path: &Path) {
 /// Checks `f` for at most `secs` seconds ([`crate::process::poll`]); whether it ever held.
 pub fn wait_until(secs: u64, f: impl FnMut() -> bool) -> bool {
     crate::process::poll(Duration::from_secs(secs), f)
+}
+
+/// Copies the program `from` to `to` (directories created), executable: a real program under another name or place.
+#[track_caller]
+pub fn copy_exe(from: &Path, to: &Path) {
+    if let Some(dir) = to.parent() {
+        fs::create_dir_all(dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
+    }
+    fs::copy(from, to).unwrap_or_else(|e| panic!("cannot copy {} to {}: {e}", from.display(), to.display()));
+    fs::set_permissions(to, fs::Permissions::from_mode(0o755))
+        .unwrap_or_else(|e| panic!("cannot make {} executable: {e}", to.display()));
 }

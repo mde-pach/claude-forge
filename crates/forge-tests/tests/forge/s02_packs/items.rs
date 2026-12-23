@@ -106,7 +106,7 @@ fn s02_27_a_project_rule_is_active_where_its_owner_is() {
     // `forge status` says why the pack's project rule is not active: its pack is not
     let text = p.status_text();
     let line = text.lines().find(|l| l.contains("acme/extra")).unwrap_or_else(|| panic!("{text}"));
-    assert!(line.contains("acme"), "{text}");
+    assert!(line.contains("pack acme is not active"), "{line}");
 
     p.file("on.flag", "").file("mine.flag", "");
     p.check().has_finding_at("acme/extra", "a.txt").has_finding_at("mine", "a.txt");
@@ -165,8 +165,6 @@ fn s02_31_project_data_overrides_a_key_whole() {
 
     assert_eq!(p.check().finding_paths("acme/no-bad-words"), ["b.txt"]);
 }
-
-// ----- Tools and commands placement -----
 
 // ----- Layout -----
 
@@ -253,9 +251,5 @@ fn s02_46_a_shell_string_naming_code_is_no_reference() {
             "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
         }),
     ));
-    let run = p.pack_validate();
-    assert!(
-        run.load_issues().iter().all(|i| !i["message"].as_str().unwrap_or_default().contains("docker-nonroot")),
-        "{run:?}"
-    );
+    p.assert_loads();
 }

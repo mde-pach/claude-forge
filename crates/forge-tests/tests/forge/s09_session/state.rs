@@ -122,20 +122,12 @@ fn s09_108_a_failure_inside_forge_never_refuses() {
     p.assert_note("forge-failure");
 }
 
+// A note recorded again replaces the earlier one: s11_10; `forge status` shows and clears them: s11_9.
 #[test]
-fn s09_110_hooks_record_notes_once_and_never_print_them() {
+fn s09_110_hooks_record_notes_and_never_print_them() {
     let p = ready(&[acme()]);
-    let outputs: Vec<String> =
-        p.with_broken_index(|| (0..3).map(|_| p.session().prompt("do it").run.output()).collect());
-    assert!(outputs.iter().all(|o| !o.contains("note")), "a hook printed a note: {outputs:?}");
-    let notes = p.take_notes();
-    let failures: Vec<&str> =
-        notes.iter().filter(|n| n["kind"] == "forge-failure").filter_map(|n| n["text"].as_str()).collect();
-    assert!(!failures.is_empty(), "no forge-failure note recorded");
-    let mut unique = failures.clone();
-    unique.sort_unstable();
-    unique.dedup();
-    assert_eq!(unique.len(), failures.len(), "the same note was kept more than once: {failures:#?}");
+    p.with_broken_index(|| p.session().prompt("do it")).no_opinion();
+    p.assert_note("forge-failure");
 }
 
 #[test]
@@ -150,7 +142,7 @@ fn s09_110_b_hooks_recording_notes_at_once_keep_every_note() {
     // Each round records one forge-failure note per hook, every hook at the same moment: none is lost.
     for round in 0..4 {
         p.with_broken_index(|| s.hooks_at_once(&hooks));
-        let texts: Vec<String> = p.take_notes().iter().filter_map(|n| n["text"].as_str().map(str::to_owned)).collect();
+        let texts = p.take_note_texts();
         for start in ["The Stop check could not read the working tree", "SessionStart could not read the repository"] {
             assert!(texts.iter().any(|t| t.starts_with(start)), "round {round}: no note {start:?} in {texts:#?}");
         }
@@ -160,8 +152,8 @@ fn s09_110_b_hooks_recording_notes_at_once_keep_every_note() {
 #[test]
 fn s09_111_only_the_bash_pre_tool_entry_fails_closed() {
     let p = ready(&[acme()]);
-    for e in forge_entries(&json_at(&p, ".claude/settings.json")) {
-        let bash_pre = e.event == "PreToolUse" && e.matcher.as_deref() == Some("Bash");
-        assert_eq!(e.on_failure.as_deref() == Some("block"), bash_pre, "{e:?}");
-    }
+    let entries = forge_entries(&json_at(&p, ".claude/settings.json"));
+    let closed: Vec<_> = entries.iter().filter(|e| e.on_failure.as_deref() == Some("block")).collect();
+    let [only] = closed.as_slice() else { panic!("not one entry fails closed: {closed:#?}") };
+    assert_eq!((only.event.as_str(), only.matcher.as_deref()), ("PreToolUse", Some("Bash")), "{only:?}");
 }

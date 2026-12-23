@@ -8,8 +8,8 @@ use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 
-use crate::files::find_named;
-use crate::gg::file_case;
+use crate::files::{files_below, find_named};
+use crate::gg::{file_case, run_rule, unavailable};
 use crate::pack::Pack;
 use crate::project::Project;
 use crate::{paths, report};
@@ -144,11 +144,14 @@ pub fn unit(p: &Project, dir: &str) {
 
 // ----- the status report -----
 
-/// Asserts `section` of `forge status --json` has an entry for `id`; returns it.
+/// Asserts `section` of `forge status --json` (a key, or a dotted path such as `capabilities.active`) has an entry for
+/// `id`; returns it.
 #[track_caller]
 pub fn status_entry(p: &Project, section: &str, id: &str) -> Value {
     let status = p.status_json();
-    report::entry(&status[section], id)
+    status
+        .pointer(&format!("/{}", section.replace('.', "/")))
+        .and_then(|entries| report::entry(entries, id))
         .cloned()
         .unwrap_or_else(|| panic!("no {id} in the {section} section:\n{status:#}"))
 }
@@ -317,6 +320,56 @@ pub fn ty_rule() -> Value {
     })
 }
 
+/// A `pyproject.toml` of a project that declares nothing.
+pub const PYPROJECT: &str = "[project]\nname = \"app\"\nversion = \"0\"\n";
+
+/// A `pyproject.toml` of a project `name` that declares nothing: one project beside others.
+pub fn pyproject(name: &str) -> String {
+    PYPROJECT.replace("app", name)
+}
+
+/// A Python project whose active rule runs ty's `typecheck` ([`ty_rule`], pack `t`), with `files` ([`PYPROJECT`]
+/// unless they hold a `pyproject.toml`). Not committed.
+pub fn ty_project(files: &[(&str, &str)]) -> Project {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("types", ty_rule())).file("pyproject.toml", PYPROJECT);
+    for (path, text) in files {
+        p.file(path, text);
+    }
+    p
+}
+
+/// A rule that asks the type service a code question: no `upper()` on what Python types as a string.
+pub fn str_upper_rule() -> Value {
+    json!({
+        "description": "No upper() on strings.",
+        "scope": {"language": "python"},
+        "enforce": [{"ast-grep": {"rule": {"pattern": "$S.upper()"}, "where": {"S": {"type": {"name": "str"}}}}}],
+        "tests": {
+            "match": [{"files": {"app.py": "x = 'a'.upper()\n"}}],
+            "no_match": [{"files": {"app.py": "x = 1\n"}}]
+        }
+    })
+}
+
+/// A rule enforcing ruff's `codes` on Python files through the tool enforcement, with `fields` set on its `tool`.
+pub fn ruff_rule(codes: &[&str], fields: Value) -> Value {
+    json!({
+        "description": "ruff's checks hold.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"tool": crate::merge(json!({"tool": "ruff", "codes": codes}), fields)}],
+        "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]}
+    })
+}
+
+/// A pack `t` whose `n` rules `r1`... each run a tool found nowhere (06.19), so none can be checked.
+pub fn unchecked(n: usize) -> Pack {
+    (1..=n).fold(Pack::new("t"), |pack, i| {
+        let tool = format!("g{i}");
+        pack.tool(&tool, unavailable()).rule(&format!("r{i}"), run_rule(&tool, "lint"))
+    })
+}
+
 /// A Python project `shop` (`shop.py`, Python 3.12 or later; ruff and ty run there: it declares ty, and uv's lock
 /// gives the environment apply creates) with `files` written over it, committed, applied, and what apply wrote
 /// committed.
@@ -353,7 +406,16 @@ pub fn ready(packs: &[Pack]) -> Project {
     p
 }
 
-// ----- the settings Forge writes -----
+// ----- the files Forge writes -----
+
+/// The norms files apply wrote in `.claude/rules/` whose name starts with `forge-<prefix>`, by name, with their text.
+pub fn norms_files(p: &Project, prefix: &str) -> Vec<(String, String)> {
+    files_below(&p.path(".claude/rules"))
+        .into_iter()
+        .filter_map(|path| Some((path.file_name()?.to_str()?.to_owned(), fs::read_to_string(&path).ok()?)))
+        .filter(|(name, _)| name.starts_with(&format!("forge-{prefix}")) && name.ends_with(".md"))
+        .collect()
+}
 
 /// A JSON file below the project root.
 #[track_caller]

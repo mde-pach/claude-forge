@@ -18,7 +18,7 @@ use forge_tests::{Pack, Project};
 
 use forge_tests::files::{file_sha256, mtimes, tree};
 use forge_tests::fixtures::*;
-use forge_tests::record::{record_entries, record_table, recorded_files};
+use forge_tests::record::{record_entries, record_table, recorded_files, text_of};
 
 /// The `acme` pack with a norm (so apply writes an owned norms file) and the TODO rule.
 pub(crate) fn normed() -> Pack {
@@ -34,18 +34,24 @@ pub(crate) fn fresh() -> Project {
     p
 }
 
-/// The owned norms file apply wrote (`.claude/rules/forge-*.md`), relative to the root.
-#[track_caller]
-pub(crate) fn norms_file(p: &Project) -> String {
-    recorded_files(&p.path("forge.lock"))
-        .into_iter()
-        .find(|f| f.starts_with(".claude/rules/forge-") && f.ends_with(".md"))
-        .unwrap_or_else(|| panic!("no norms file in forge.lock:\n{}", p.read("forge.lock")))
+/// The owned norms file apply wrote for `acme`, relative to the root.
+pub(crate) const NORMS: &str = ".claude/rules/forge-acme.md";
+
+/// The lines Forge's block stands between (10.42).
+pub(crate) const BLOCK_BEGIN: &str = "# forge: begin (claude-forge remove deletes this block)";
+pub(crate) const BLOCK_END: &str = "# forge: end";
+
+/// `text` without the two marker lines of Forge's block.
+pub(crate) fn unmarked(text: &str) -> String {
+    text.lines().filter(|l| ![BLOCK_BEGIN, BLOCK_END].contains(&l.trim())).map(|l| format!("{l}\n")).collect()
 }
 
-/// `text` without the lines of forge's block markers (`# forge:`).
-pub(crate) fn unmarked(text: &str) -> String {
-    text.lines().filter(|l| !l.contains("# forge:")).map(|l| format!("{l}\n")).collect()
+/// `fresh()` with a pre-commit configuration, applied with Forge's block in it.
+pub(crate) fn hooked() -> Project {
+    let p = fresh();
+    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
+    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    p
 }
 
 /// A pre-commit configuration (a hook manager's file, pack data of the pre-commit pack).
@@ -60,13 +66,10 @@ pub(crate) fn settings(p: &Project) -> forge_tests::Value {
 
 /// A record entry's key path (`path = ["a", "b.c"]`, as the record writes it: a list of segments, 10 Formats) as
 /// drift lines name it: its segments joined by `.`, a segment holding a dot quoted (10.73).
-pub(crate) fn key_path(entry: &forge_tests::record::RecordEntry) -> Option<String> {
-    let raw = entry.get("path")?;
-    let inner = raw.trim().strip_prefix('[')?.strip_suffix(']')?;
+pub(crate) fn key_path(entry: &forge_tests::record::Table) -> Option<String> {
     let shown = |s: &str| if s.contains('.') { format!("\"{s}\"") } else { s.to_owned() };
-    let segs: Vec<String> =
-        inner.split(',').map(|s| s.trim().trim_matches('"')).filter(|s| !s.is_empty()).map(shown).collect();
-    Some(segs.join("."))
+    let segments: Vec<String> = entry.get("path")?.as_array()?.iter().filter_map(|s| s.as_str().map(shown)).collect();
+    Some(segments.join("."))
 }
 
 /// The project-pack sandbox policy of the tests.
@@ -80,7 +83,7 @@ pub(crate) const SANDBOX_KEY: &str = "autoAllowBashIfSandboxed";
 pub(crate) fn served() -> Project {
     let p = Project::new();
     p.file("README.txt", "A test project.\n");
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
     p.pack(&normed());
     p.commit("init");

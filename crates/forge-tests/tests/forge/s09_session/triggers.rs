@@ -1,32 +1,14 @@
 //! 09 "Capability triggers": 09.40 (a person's prompt) and 09.99 (a trigger answered by the entry already on its
 //! event), against the harness's loopback capability selector.
 
-use forge_tests::selector::decisions;
-use forge_tests::{Pack, Selector, json};
+use forge_tests::selector::{BREAD_TEXT, bread, bread_selector, decisions};
+use forge_tests::{Pack, json};
 
 use super::support::*;
 
-const BREAD_TEXT: &str = "Knead the dough for ten minutes, then bake it at 230 C.";
-
-/// A loopback selector holding the bread statement for a request mentioning bread.
-fn bread_selector() -> Selector {
-    let selector = Selector::start();
-    selector.answers("bread", "The task is to bake bread.", 0.95);
-    selector
-}
-
-/// Pack `acme` with the injected capability `bread`, relevant to baking bread.
-fn bread() -> Pack {
-    Pack::new("acme").capability(
-        "bread",
-        json!({"description": "Bread baking.", "relevant": ["The task is to bake bread."], "deliver": "inject",
-               "text": BREAD_TEXT}),
-    )
-}
-
 #[test]
 fn s09_40_every_prompt_is_a_trigger_one_continuing_the_turn_too() {
-    let p = bread_selector().project(&[bread()]);
+    let p = bread_selector().project(&[Pack::new("acme").capability("bread", bread())]);
     let s = p.session();
     s.session_start("startup");
 
@@ -42,7 +24,7 @@ fn s09_40_every_prompt_is_a_trigger_one_continuing_the_turn_too() {
 
 #[test]
 fn s09_99_a_trigger_on_an_answered_event_is_answered_by_that_entry() {
-    let p = bread_selector().project(&[bread()]);
+    let p = bread_selector().project(&[Pack::new("acme").capability("bread", bread())]);
     let settings = json_at(&p, ".claude/settings.json");
     let on_prompt: Vec<Entry> =
         forge_entries(&settings).into_iter().filter(|e| e.event == "UserPromptSubmit").collect();

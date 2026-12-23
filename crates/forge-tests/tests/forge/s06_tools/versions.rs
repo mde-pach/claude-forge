@@ -12,6 +12,18 @@ fn with(tool: Value, rule: Value) -> Project {
     p
 }
 
+/// `gg`, installed by the npm package `gg-lint`.
+fn packaged_gg() -> Value {
+    let mut tool = gg();
+    tool["packages"] = json!({"npm": "gg-lint"});
+    tool
+}
+
+/// A `package.json` depending on `gg-lint` at `version`.
+fn gg_lint_at(version: &str) -> String {
+    format!("{{\"name\": \"app\", \"devDependencies\": {{\"gg-lint\": \"{version}\"}}}}\n")
+}
+
 /// `gg` with these ranges.
 fn ranged(ranges: Value) -> Value {
     let mut tool = gg();
@@ -211,15 +223,10 @@ fn s06_158_a_rule_about_a_tool_the_project_has_outside_its_span_is_set_aside() {
     // gg's tool file covers 1.0.0 and later; the project depends on its package at 0.9.0
     let project = |version: &str| {
         let p = Project::new();
-        let mut tool = gg();
-        tool["packages"] = json!({"npm": "gg-lint"});
         let mut rule = run_rule("gg", "lint");
         rule["tools"] = json!(["gg"]);
-        p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", rule));
-        p.file(
-            "package.json",
-            &format!("{{\"name\": \"app\", \"devDependencies\": {{\"gg-lint\": \"{version}\"}}}}\n"),
-        );
+        p.pack(&Pack::new("t").tool("gg", packaged_gg()).rule("no-todo", rule));
+        p.file("package.json", &gg_lint_at(version));
         p.file("app.txt", "TODO\n");
         p
     };
@@ -263,11 +270,9 @@ fn s06_158_f_status_names_a_packs_rule_set_aside_by_its_tools_span() {
 #[test]
 fn s06_158_b_a_norm_about_a_tool_outside_its_span_does_not_hold() {
     let p = Project::new();
-    let mut tool = gg();
-    tool["packages"] = json!({"npm": "gg-lint"});
     let norm = json!({"text": "gg 1 reads only gg.toml.", "tools": ["gg"]});
-    p.pack(&Pack::new("t").tool("gg", tool).norm("Text files end with a newline.").norm_with(norm));
-    p.file("package.json", "{\"name\": \"app\", \"devDependencies\": {\"gg-lint\": \"0.9.0\"}}\n");
+    p.pack(&Pack::new("t").tool("gg", packaged_gg()).norm("Text files end with a newline.").norm_with(norm));
+    p.file("package.json", &gg_lint_at("0.9.0"));
 
     p.apply();
 
@@ -310,11 +315,9 @@ fn s06_158_c_a_tool_that_needs_a_newer_language_than_the_project_s_is_set_aside(
 #[test]
 fn s06_158_d_an_item_of_a_tool_s_pack_that_talks_about_it_names_it() {
     let p = Project::new();
-    let mut tool = gg();
-    tool["packages"] = json!({"npm": "gg-lint"});
     let mut rule = forge_tests::gg::grep_rule("TODO");
     rule["description"] = json!("No TODO lines, as gg would report them.");
-    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", rule));
+    p.pack(&Pack::new("t").tool("gg", packaged_gg()).rule("no-todo", rule));
 
     p.forge(["status"]).exit(2).stderr_has("/tools: it talks about gg: it names them in `tools`");
 }
@@ -323,14 +326,9 @@ fn s06_158_d_an_item_of_a_tool_s_pack_that_talks_about_it_names_it() {
 fn s06_158_e_a_setup_that_runs_a_tool_outside_its_span_is_not_proposed() {
     let project = |version: &str| {
         let p = Project::new();
-        let mut tool = gg();
-        tool["packages"] = json!({"npm": "gg-lint"});
         let setup = json!({"title": "gg", "actions": [{"operation": {"tool": "gg", "op": "lint"}, "what": "run gg"}]});
-        p.pack(&Pack::new("t").tool("gg", tool).setup("run-gg", setup));
-        p.file(
-            "package.json",
-            &format!("{{\"name\": \"app\", \"devDependencies\": {{\"gg-lint\": \"{version}\"}}}}\n"),
-        );
+        p.pack(&Pack::new("t").tool("gg", packaged_gg()).setup("run-gg", setup));
+        p.file("package.json", &gg_lint_at(version));
         p
     };
 

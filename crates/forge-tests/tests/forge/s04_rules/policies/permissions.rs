@@ -1,13 +1,11 @@
 //! Permissions (04.94–04.97).
 
+use forge_tests::fixtures::{json_at, ready, strings_at};
 use forge_tests::{Pack, Project, json};
-
-use super::{json_file, strings};
 
 #[test]
 fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
+    let p = ready(&[Pack::new("acme").policy(
         "no-deploy",
         json!({
             "description": "Deploys go through the pipeline.",
@@ -17,12 +15,10 @@ fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position()
                 "no_match": ["Bash(make deployment)", "Bash(echo make deploy)"],
             },
         }),
-    ));
-    p.file("app.txt", "x\n").commit("init");
-    p.apply();
+    )]);
 
-    let settings = json_file(&p, ".claude/settings.json");
-    assert!(strings(&settings["permissions"]["deny"]).contains(&"Bash(make deploy:*)".to_string()), "{settings:#}");
+    let settings = json_at(&p, ".claude/settings.json");
+    assert!(strings_at(&settings, "permissions.deny").contains(&"Bash(make deploy:*)".to_string()), "{settings:#}");
     // Claude Code's settings decide it: the hook gives no reason of its own.
     let s = p.session();
     s.pre_tool(&s.bash("make deploy")).no_opinion();
@@ -34,21 +30,18 @@ fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position()
 
 #[test]
 fn s04_95_a_hook_permission_gives_its_reason_on_file_tools_only() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
+    let p = ready(&[Pack::new("acme").policy(
         "secrets",
         json!({
             "description": "Secrets files are edited by the person.",
             "permissions": [{"decision": "deny", "rule": "Edit(**/secrets.cfg)", "via": "hook", "reason": "Ask the user to change secrets.cfg."}],
             "tests": {"match": ["Edit(conf/secrets.cfg)"], "no_match": ["Edit(conf/app.cfg)"]},
         }),
-    ));
-    p.file("app.txt", "x\n").commit("init");
-    p.apply();
+    )]);
     let s = p.session();
     s.pre_tool(&s.edit("conf/secrets.cfg", "a", "b")).denies("Ask the user to change secrets.cfg.");
-    let settings = json_file(&p, ".claude/settings.json");
-    assert!(!strings(&settings["permissions"]["deny"]).contains(&"Edit(**/secrets.cfg)".to_string()), "{settings:#}");
+    let settings = json_at(&p, ".claude/settings.json");
+    assert!(!strings_at(&settings, "permissions.deny").contains(&"Edit(**/secrets.cfg)".to_string()), "{settings:#}");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
@@ -75,8 +68,7 @@ fn s04_95_a_hook_permission_gives_its_reason_on_file_tools_only() {
 
 #[test]
 fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
+    let p = ready(&[Pack::new("acme").policy(
         "paths",
         json!({
             "description": "These files are the person's.",
@@ -89,9 +81,7 @@ fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule() {
             ],
             "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(docs/sub/a.md)"]},
         }),
-    ));
-    p.file("app.txt", "x\n").commit("init");
-    p.apply();
+    )]);
     // Every form of the rule is read in forge-guard's own tests; through the hook, one call.
     let s = p.session();
     s.pre_tool(&s.write("conf/deep/app.toml", "x = 1\n")).denies("These files are the person's.");
@@ -99,8 +89,7 @@ fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule() {
 
 #[test]
 fn s04_97_a_tool_servers_reads_and_edits_are_matched_on_their_paths() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
+    let p = ready(&[Pack::new("acme").policy(
         "paths",
         json!({
             "description": "These files are the person's.",
@@ -110,9 +99,7 @@ fn s04_97_a_tool_servers_reads_and_edits_are_matched_on_their_paths() {
             ],
             "tests": {"match": ["Read(docs/secret.md)"], "no_match": ["Read(docs/a.md)"]},
         }),
-    ));
-    p.file("app.txt", "x\n").commit("init");
-    p.apply();
+    )]);
     let s = p.session();
 
     let read = s.call("mcp__serena__read_file", json!({"relative_path": "docs/secret.md"}));

@@ -71,6 +71,7 @@ fn s10_80_b_a_pack_decided_before_is_answered() {
     p.assert_file_lacks("forge.yaml", "acme/no-fixme");
 }
 
+// That the stage opens; what an answer replaces in the file is s10_82_a's.
 #[test]
 fn s10_80_c_the_stage_opens_with_everything_decided() {
     let p = with_a_new_rule();

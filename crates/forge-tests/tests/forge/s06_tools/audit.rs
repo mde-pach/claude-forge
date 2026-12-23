@@ -9,14 +9,12 @@ fn eval_rule(tests: Value) -> Value {
     forge_tests::merge(ruff_rule(&["S307"], json!({})), json!({"tests": tests}))
 }
 
-/// A Python project with `t/eval` and these tests, its ruff config `ruff_toml` (none when empty).
+/// A Python project with `t/eval` and these tests, its ruff config `ruff_toml`.
 fn audited(tests: Value, ruff_toml: &str) -> Project {
     let p = Project::new();
     p.pack(&Pack::new("t").rule("eval", eval_rule(tests)));
     p.file("app.py", "x = 1\n");
-    if !ruff_toml.is_empty() {
-        p.file("ruff.toml", ruff_toml);
-    }
+    p.file("ruff.toml", ruff_toml);
     p
 }
 
@@ -176,13 +174,11 @@ fn s06_110_b_an_audit_asks_the_running_server_its_cases() {
     p.apply();
     p.session().session_start("startup");
     p.check_all();
-    let log = p.tmp().join("forge-debug.log");
-    p.env("FORGE_DEBUG", &log.display().to_string());
+    let log = p.debug_log();
 
     let status = p.status_json();
 
     section_has(&status, "audits", "satisfied");
-    let text = std::fs::read_to_string(&log).unwrap_or_default();
-    let cases: Vec<&str> = text.lines().filter(|l| l.contains("\"ran\"") && l.contains("--stdin-filename")).collect();
+    let cases = log.take_runs(&["--stdin-filename"]);
     assert!(cases.is_empty(), "ruff check read a case beside its server: {cases:?}");
 }

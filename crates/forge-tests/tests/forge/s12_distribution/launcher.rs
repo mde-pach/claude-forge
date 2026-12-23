@@ -296,3 +296,16 @@ fn s12_54_release_downloads_go_through_the_mirror() {
         .collect();
     assert_eq!(mirror.paths(), want);
 }
+
+#[test]
+fn s12_54_b_a_plain_http_mirror_on_another_host_is_refused() {
+    let p = pinned("0.0.1");
+    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    forge_tests::http::write_mirror_config(&p.config_root(), "http://mirror.example");
+
+    let run = p.forge(["apply", "--yes"]);
+
+    let said = "the mirror http://mirror.example is refused: only https:// URLs are allowed";
+    assert!(run.output().contains(said), "{run:?}");
+    assert!(!cached_release(&p, "0.0.1").exists(), "a release was downloaded");
+}

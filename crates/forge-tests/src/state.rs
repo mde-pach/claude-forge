@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::files::sha256_hex;
+use crate::files::{files_below, sha256_hex};
 use crate::project::Project;
 use crate::report::{of_kind, texts};
-use crate::run::{Forge, Run};
+use crate::run::{Forge, Run, parse_json_lines};
 
 /// The repo id of a repository root (12 Definitions): the first 16 hex digits of the sha256 of its physical path.
 pub fn repo_id(root: &Path) -> String {
@@ -25,6 +25,32 @@ pub(crate) fn types_socket_of(cache: &Path, repo: &str, tmpdir: &Path) -> PathBu
     let own = cache.join("types").join(format!("{repo}.sock"));
     let path = own.display().to_string();
     if path.len() <= 103 { own } else { tmpdir.join(format!("forge-{}.sock", &sha256_hex(path)[..16])) }
+}
+
+/// The debug log of a project's runs ([`Project::debug_log`]): one JSON line per command and per process it ran.
+#[derive(Debug)]
+pub struct DebugLog(PathBuf);
+
+impl DebugLog {
+    /// The lines written since the log was last taken; a log that does not exist fails the test, since what it lacks
+    /// would then show nothing.
+    #[track_caller]
+    pub fn take(&self) -> Vec<Value> {
+        let text = fs::read_to_string(&self.0).unwrap_or_else(|e| panic!("no debug log {}: {e}", self.0.display()));
+        fs::remove_file(&self.0).unwrap_or_else(|e| panic!("cannot empty {}: {e}", self.0.display()));
+        parse_json_lines(&text).unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    /// The processes run since the log was last taken whose command line (program and arguments) holds each of `words`.
+    #[track_caller]
+    pub fn take_runs(&self, words: &[&str]) -> Vec<Value> {
+        let holds = |line: &Value| {
+            let args = line["args"].as_array().into_iter().flatten();
+            let command: Vec<&str> = line["ran"].as_str().into_iter().chain(args.filter_map(Value::as_str)).collect();
+            line["ran"].is_string() && words.iter().all(|w| command.iter().any(|c| c.contains(w)))
+        };
+        self.take().into_iter().filter(holds).collect()
+    }
 }
 
 impl Project {
@@ -42,7 +68,12 @@ impl Project {
 
     /// `<state>/<repo-id>/record.toml`: the machine record (chapter 10).
     pub fn machine_record(&self) -> PathBuf {
-        self.repo_state().join("record.toml")
+        self.machine_record_under(&self.state_root())
+    }
+
+    /// The machine record of this repository with Forge's state root at `state`.
+    pub fn machine_record_under(&self, state: &Path) -> PathBuf {
+        state.join(self.repo_id()).join("record.toml")
     }
 
     /// `<state>/<repo-id>/sessions/<session>/`: one session's store (09.103).
@@ -90,6 +121,30 @@ impl Project {
     /// The type service's socket of this repository (`types_socket_of`), when it exists.
     pub fn types_socket(&self) -> Option<PathBuf> {
         Some(types_socket_of(&self.cache_root(), &self.repo_id(), &self.tmp())).filter(|sock| sock.exists())
+    }
+
+    /// Every type service socket there is for this repository (06.124): the one its service listens on, and any other
+    /// a service of it would have left in the cache or in the temporary directory (this test's own).
+    pub fn types_sockets(&self) -> Vec<PathBuf> {
+        let repo = self.repo_id();
+        let named = |dir: PathBuf, prefix: &str| -> Vec<PathBuf> {
+            let is_ours = |f: &PathBuf| {
+                f.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(prefix) && n.ends_with(".sock"))
+            };
+            files_below(&dir).into_iter().filter(is_ours).collect()
+        };
+        let mut sockets = named(self.cache_root().join("types"), &repo);
+        sockets.extend(named(self.tmp(), "forge-"));
+        sockets
+    }
+
+    // ----- the debug log (11.39) -----
+
+    /// Makes every later run of Forge in this project write its debug log (`FORGE_DEBUG`, 11.39); returns the log.
+    pub fn debug_log(&self) -> DebugLog {
+        let path = self.tmp().join("forge-debug.log");
+        self.env("FORGE_DEBUG", &path.display().to_string());
+        DebugLog(path)
     }
 
     // ----- a cold cache -----

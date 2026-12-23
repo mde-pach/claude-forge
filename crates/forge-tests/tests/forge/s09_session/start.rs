@@ -20,8 +20,7 @@ fn s09_23_the_agent_gets_at_most_20_lines_of_repository_facts() {
 
     let context = p.session().session_start("startup").context().unwrap_or_default();
     assert!(context.lines().count() <= 20, "more than 20 lines:\n{context}");
-    assert!(context.contains("main"), "no branch:\n{context}");
-    assert!(context.contains("12"), "no count of changed files:\n{context}");
+    assert_eq!(context.lines().next(), Some("Git branch main, 12 changed files:"), "{context}");
     assert!(context.contains("f01.txt") && context.contains("f10.txt"), "first paths missing:\n{context}");
     assert!(!context.contains("f11.txt"), "more than 10 paths:\n{context}");
     let head = p.head();
@@ -60,10 +59,11 @@ fn s09_25_the_start_context_holds_repository_facts_only() {
     }
 }
 
+// Which tools are exposed: s06_101. Here, how each reaches the shell.
 #[test]
 fn s09_26_each_exposed_tool_dir_is_added_to_the_path_in_the_env_file() {
     // the project configures ruff: its launcher is on the agent's PATH (06.101)
-    let p = forge_tests::fixtures::python_shop(&[("ruff.toml", "line-length = 100\n")]);
+    let p = python_shop(&[("ruff.toml", "line-length = 100\n")]);
     p.session().session_start("startup");
     let env = fs::read_to_string(p.env_file()).unwrap_or_default();
     let prefix = format!("export PATH={}/launch/", p.cache_root().display());
@@ -79,10 +79,11 @@ fn s09_26_each_exposed_tool_dir_is_added_to_the_path_in_the_env_file() {
     std::os::unix::fs::symlink(p.cache_root().parent().expect("cache"), &spaced).expect("link");
     p.env("XDG_CACHE_HOME", &spaced.display().to_string());
     p.session().session_start("startup");
-    let path = in_shell(&p, "echo \"$PATH\"");
+    let path = printed(&p, "echo \"$PATH\"");
     assert!(path.contains(&format!("{}/forge/launch/ruff:", spaced.display())), "{path}");
 }
 
+// What a personal layer holds and which tools take which way: s06_69.
 #[test]
 fn s09_27_personal_layers_are_given_by_variable_or_by_option() {
     let p = Project::new();
@@ -125,9 +126,10 @@ fn s09_28_without_an_env_file_the_variables_go_in_the_context() {
     assert!(context.contains(&format!("{}/launch/", p.cache_root().display())), "{context}");
 }
 
+// What `forge status` says with servers off: s06_119.
 #[test]
 fn s09_29_the_type_service_is_started_once_and_never_with_servers_off() {
-    let p = forge_tests::fixtures::python_shop(&[]);
+    let p = python_shop(&[]);
     // The socket is where 06.124 puts it: under the cache, or `$TMPDIR` when that path is too long.
     let socket_exists = || p.types_socket().is_some();
 
@@ -142,6 +144,7 @@ fn s09_29_the_type_service_is_started_once_and_never_with_servers_off() {
     s.session_end("other");
 }
 
+// Commands run the launcher too: s11_35.
 #[test]
 fn s09_30_the_launchers_note_reaches_the_person() {
     let p = ready(&[todo_pack()]);
@@ -168,19 +171,7 @@ fn s09_31_old_snapshots_and_other_sessions_stores_are_swept() {
     assert!(fresh.exists(), "a fresh store was removed");
 }
 
-/// A pack whose `n` rules each run a tool found nowhere (06.19): a session's write of a text file records `n`
-/// missing-tool notes, one per tool.
-pub(crate) fn unchecked(n: usize) -> forge_tests::Pack {
-    let mut pack = forge_tests::Pack::new("t");
-    for i in 1..=n {
-        let tool = format!("g{i}");
-        pack = pack
-            .tool(&tool, forge_tests::gg::unavailable())
-            .rule(&format!("r{i}"), forge_tests::gg::run_rule(&tool, "lint"));
-    }
-    pack
-}
-
+// More notes than the line names: s11_42.
 #[test]
 fn s09_113_the_session_start_message_holds_the_session_line() {
     let p = ready(&[unchecked(1)]);
@@ -204,40 +195,23 @@ fn python_app() -> Project {
     p
 }
 
-/// A virtual environment at `dir` with the project installed in it, editable.
-fn install_in_venv(p: &Project, dir: &str) {
-    make_venv(p, dir);
-    p.uv(["pip", "install", "--quiet", "--python", dir, "-e", "."]).run().success();
-}
-
-/// An empty virtual environment at `dir`.
-fn make_venv(p: &Project, dir: &str) {
-    p.uv(["venv", "--quiet", "--python", "3.12", dir]).run().success();
-}
-
-/// What `line` prints in the agent's shell: `CLAUDE_ENV_FILE` run first, as Claude Code runs it before each command.
-fn in_shell(p: &Project, line: &str) -> String {
-    let run = p
-        .program("sh")
-        .arg("-c")
-        .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}"))
-        .from_agent()
-        .env("CLAUDE_ENV_FILE", p.env_file().display().to_string())
-        .run();
-    run.success().stdout.trim().to_owned()
+/// What `line` prints in the agent's shell.
+#[track_caller]
+fn printed(p: &Project, line: &str) -> String {
+    p.session().agent_bash(line).success().stdout.trim().to_owned()
 }
 
 #[test]
 fn s09_114_a_the_projects_environment_is_activated_in_the_shell() {
     let p = python_app();
-    install_in_venv(&p, ".venv");
+    p.venv_with_project(".venv");
 
     let context = p.session().session_start("startup").context().unwrap_or_default();
 
     assert!(context.contains("The project's environment `.venv` is activated in the shell"), "{context}");
     let venv = p.path(".venv");
-    assert_eq!(in_shell(&p, "echo \"$VIRTUAL_ENV\""), venv.display().to_string());
-    assert_eq!(in_shell(&p, "command -v python"), venv.join("bin/python").display().to_string());
+    assert_eq!(printed(&p, "echo \"$VIRTUAL_ENV\""), venv.display().to_string());
+    assert_eq!(printed(&p, "command -v python"), venv.join("bin/python").display().to_string());
 }
 
 #[test]
@@ -246,7 +220,7 @@ fn s09_114_b_without_an_environment_the_agent_asks_before_making_one() {
 
     let context = p.session().session_start("startup").context().unwrap_or_default();
 
-    assert_eq!(in_shell(&p, "echo \"$VIRTUAL_ENV\""), "");
+    assert_eq!(printed(&p, "echo \"$VIRTUAL_ENV\""), "");
     assert!(
         context.contains(
             "No environment with this project's PyPI packages installed was found: ask the user before creating one \
@@ -263,17 +237,17 @@ fn s09_115_an_environment_made_during_the_session_is_activated_before_the_next_c
     let venv = p.path("env-a");
 
     // an environment the project is not installed in yet is not it
-    make_venv(&p, "env-a");
-    assert_eq!(in_shell(&p, "echo \"$VIRTUAL_ENV\""), "");
+    p.venv("env-a");
+    assert_eq!(printed(&p, "echo \"$VIRTUAL_ENV\""), "");
     // installed: the next command runs in it, under whatever name it was given
     p.uv(["pip", "install", "--quiet", "--python", "env-a", "-e", "."]).run().success();
-    assert_eq!(in_shell(&p, "echo \"$VIRTUAL_ENV\""), venv.display().to_string());
-    assert_eq!(in_shell(&p, "command -v python"), venv.join("bin/python").display().to_string());
+    assert_eq!(printed(&p, "echo \"$VIRTUAL_ENV\""), venv.display().to_string());
+    assert_eq!(printed(&p, "command -v python"), venv.join("bin/python").display().to_string());
     // the shell's own variable naming it changes nothing: once, not twice, on PATH
-    let path = in_shell(&p, "export VIRTUAL_ENV=\"$VIRTUAL_ENV\"; . \"$CLAUDE_ENV_FILE\"; echo \"$PATH\"");
+    let path = printed(&p, "export VIRTUAL_ENV=\"$VIRTUAL_ENV\"; . \"$CLAUDE_ENV_FILE\"; echo \"$PATH\"");
     assert_eq!(path.matches("env-a/bin").count(), 1, "{path}");
     // removed: the next command no longer runs in it
     fs::remove_dir_all(&venv).expect("test setup");
-    let gone = in_shell(&p, "echo \"$VIRTUAL_ENV|$PATH\"");
+    let gone = printed(&p, "echo \"$VIRTUAL_ENV|$PATH\"");
     assert!(!gone.contains("env-a"), "{gone}");
 }

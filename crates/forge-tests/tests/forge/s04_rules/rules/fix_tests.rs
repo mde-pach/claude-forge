@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{base, grep_files_shell};
+use super::grep_files_shell;
 use forge_tests::fixtures::*;
 
 /// A rule whose lint `files` action reports `MARK` in `.txt` files, with this `fix`.
@@ -74,8 +74,11 @@ fn s04_83_b_a_fails_case_passes_when_the_failure_says_what_it_expects() {
         {"files": {"broken.txt": "x\n"}, "says": "reading | broken.txt: no closing quote"},
         {"files": {"broken.txt": "x\n"}, "says": "something else"},
     ]);
-    let reader = json!({"files": "none", "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]});
-    p.pack(&Pack::new("acme").tool("gg", forge_tests::gg::gg_out(script, Some(reader))).rule("todo", rule));
+    p.pack(
+        &Pack::new("acme")
+            .tool("gg", forge_tests::gg::gg_out(script, Some(forge_tests::gg::out_reader())))
+            .rule("todo", rule),
+    );
 
     let run = p.pack_test(&["acme/todo"]);
 
@@ -85,6 +88,7 @@ fn s04_83_b_a_fails_case_passes_when_the_failure_says_what_it_expects() {
     assert_eq!(fails, [json!("pass"), json!("fail")], "{run:?}");
 }
 
+/// 02.64 is one finding case of `pack test`; here, all four of an expectation and an outcome.
 #[test]
 fn s04_84_a_case_passes_by_its_expectation() {
     let p = Project::new();
@@ -153,7 +157,7 @@ fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
     rule["scope"] = json!({"files": ["@acme-empty"]});
     p.pack(&Pack::new("acme").rule("marker", rule));
     p.file("a.txt", "MARK\n");
-    base(&p);
+    p.commit("base");
 
     let entry = status_entry(&p, "rules", "acme/marker");
     // Report JSON (11): each enforcement is `{kind, enforced, why?, audit?}`

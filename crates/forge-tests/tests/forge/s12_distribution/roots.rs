@@ -2,7 +2,6 @@
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
 
 use forge_tests::Project;
 
@@ -18,10 +17,6 @@ fn apply_with(p: &Project, envs: &[(&str, &str)], remove: &[&str]) -> Run {
         cmd = cmd.env_remove(k);
     }
     cmd.run()
-}
-
-fn record_under(state: &Path, p: &Project) -> bool {
-    state.join(p.repo_id()).join("record.toml").is_file()
 }
 
 fn project() -> Project {
@@ -48,22 +43,22 @@ fn s12_42_the_state_root() {
     let p = project();
     let home = p.sandbox().join("forge-home");
     apply_with(&p, &[("FORGE_HOME", &home.display().to_string())], &[]).success();
-    assert!(record_under(&home.join("state"), &p));
+    assert!(p.machine_record_under(&home.join("state")).is_file());
 
     let p = project();
     p.apply();
-    assert!(record_under(&p.state_root(), &p));
+    assert!(p.machine_record_under(&p.state_root()).is_file());
 
     let p = project();
     apply_with(&p, &[], &["XDG_STATE_HOME"]).success();
-    assert!(record_under(&p.home().join(".local/state/forge"), &p));
+    assert!(p.machine_record_under(&p.home().join(".local/state/forge")).is_file());
 }
 
 #[test]
 fn s12_43_relative_values_are_ignored_and_no_root_fails() {
     let p = project();
     apply_with(&p, &[("XDG_STATE_HOME", "relative/state"), ("FORGE_HOME", "")], &[]).success();
-    assert!(record_under(&p.home().join(".local/state/forge"), &p));
+    assert!(p.machine_record_under(&p.home().join(".local/state/forge")).is_file());
     p.assert_absent("relative");
 
     let p = project();
@@ -113,7 +108,7 @@ fn s12_44_what_forge_writes_under_the_state_root_is_private() {
 fn s12_45_state_lives_under_the_physical_paths_repo_id() {
     let a = project();
     a.apply();
-    assert!(record_under(&a.state_root(), &a));
+    assert!(a.machine_record_under(&a.state_root()).is_file());
     let id = a.repo_id();
     assert_eq!(id.len(), 16);
     assert!(id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
@@ -132,7 +127,7 @@ fn s12_45_state_lives_under_the_physical_paths_repo_id() {
     let b = project();
     b.apply();
     assert_ne!(b.repo_id(), a.repo_id());
-    assert!(record_under(&b.state_root(), &b));
+    assert!(b.machine_record_under(&b.state_root()).is_file());
 }
 
 #[test]
@@ -145,6 +140,7 @@ fn s12_46_outside_path_components_cannot_leave_their_directory() {
 
     let s = p.session().unattended().with_id("../../up");
     s.prompt("go");
+    assert!(p.session_store("______up").is_dir(), "no store of the session");
     assert!(!p.state_root().join("up").exists() && !p.sandbox().join("up").exists());
 }
 

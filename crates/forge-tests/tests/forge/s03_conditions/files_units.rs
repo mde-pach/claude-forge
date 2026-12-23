@@ -175,11 +175,10 @@ fn s03_21_b_the_bundled_ecosystems_skip_test_data_directories() {
     // a project's test data (a sample project its tests install) is no unit; a package elsewhere is one
     let p = Project::new();
     p.pack(&unit_probe());
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("package.json", r#"{"name": "app"}"#);
-    let python = "[project]\nname = \"sample\"\nversion = \"0\"\n";
     for dir in ["test/integration/targets/pip/files/sample", "tests/fixtures/py", "src/testdata/py"] {
-        p.file(&format!("{dir}/pyproject.toml"), python);
+        p.file(&format!("{dir}/pyproject.toml"), &pyproject("sample"));
         probe(&p, dir);
     }
     for dir in ["tests/fixtures/web", "packages/web"] {

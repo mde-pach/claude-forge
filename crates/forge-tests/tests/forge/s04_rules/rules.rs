@@ -11,7 +11,7 @@ mod fix_tests;
 mod patterns;
 mod tool_keys;
 
-use forge_tests::{Project, Run, Value, json};
+use forge_tests::{Value, json};
 
 /// A rule: `description`, the one `enforce` entry, and a `match` case `sample` (04.82) written at `src/a.txt` (in
 /// the rule's scope, also where a test narrows it to `src/**`).
@@ -35,15 +35,4 @@ pub(super) fn grep_files_shell(word: &str) -> String {
         "out=$(grep -Hn {word} {{files}} | sed 's/^\\([^:]*:[0-9]*\\):.*/\\1 {word} found/'); \
          [ -z \"$out\" ] && exit 0; printf '%s\\n' \"$out\"; exit 1"
     )
-}
-
-/// Commits everything as the base of a commit check.
-pub(super) fn base(p: &Project) {
-    p.commit("base");
-}
-
-/// The texts of a `--json` run report's notes, one per line.
-#[track_caller]
-pub(super) fn notes_text(run: &Run) -> String {
-    run.notes().iter().map(|n| n["text"].as_str().unwrap_or_default().to_string()).collect::<Vec<_>>().join("\n")
 }

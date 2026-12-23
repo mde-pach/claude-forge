@@ -17,7 +17,7 @@ fn s06_3_a_project_tool_replaces_the_bundled_one_and_status_lists_it() {
 #[test]
 fn s06_5_b_a_replaced_pinned_tool_keeps_the_bundled_pin() {
     let p = actionlint_project();
-    actionlint_exe();
+    pinned(ACTIONLINT);
     p.pack(&Pack::new("u").tool("actionlint", bundled_without_provision(ACTIONLINT)));
 
     let run = p.check_all();
@@ -61,9 +61,7 @@ fn s06_7_a_tool_file_the_schema_refuses_stops_every_command() {
 #[test]
 fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("t").policy("no-rm", forge_tests::fixtures::no_rm_policy()).command("eval", json!({"does": "read"})),
-    );
+    p.pack(&Pack::new("t").policy("no-rm", no_rm_policy()).command("eval", json!({"does": "read"})));
     p.apply();
     let s = p.session();
 
@@ -75,11 +73,7 @@ fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
 #[test]
 fn s06_8_b_a_project_command_model_adds_a_command() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("t")
-            .policy("no-rm", forge_tests::fixtures::no_rm_policy())
-            .command("myeval", json!({"interprets": "argument"})),
-    );
+    p.pack(&Pack::new("t").policy("no-rm", no_rm_policy()).command("myeval", json!({"interprets": "argument"})));
     p.apply();
     let s = p.session();
 
@@ -101,9 +95,7 @@ fn s06_161_a_whole_run_reads_what_git_lists_never_what_it_ignores() {
     let bad = "import os\n\nx: int = \"one\"\n";
     p.file(".gitignore", "build/\n").file("app.py", bad).file("build/gen.py", bad);
     p.uv(["lock", "--quiet"]).run().success();
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.commit_applied();
 
     let report = p.check_all();
     for rule in ["python/mypy/typecheck", "python/flake8/lint"] {

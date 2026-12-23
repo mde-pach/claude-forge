@@ -2,15 +2,15 @@
 //!
 //! Not observable: none.
 //!
-//! Not tested yet: 05.70 (the proposal and its `[y/N]` question) and 05.77's first half (the reason typed at that
-//! question; its second half, a decision that stands, is tested). Both can be driven under `Forge::terminal`, as
-//! 07.25–07.27 are.
+//! The proposal at a terminal (05.70) and the reason typed when it is declined (05.77) are `s10_apply::tour`'s
+//! (10.83); here, a decision that stands.
 //!
 //! Not tested: 05.88 (no form of a bundled tool's config is named that its dialect cannot edit).
 
 use forge_tests::{Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
+use forge_tests::pinned::pinned;
 
 /// The pack `acme` with the setup `ignore-build` (title `Acme`) ignoring `build/`.
 fn ignore_pack() -> Pack {
@@ -41,27 +41,18 @@ fn uv_project(extra_pyproject: &str) -> Project {
     );
     p.file("app.py", "x = 1\n").commit("init");
     // The person of a uv project has uv: Forge's own uv pin, linked onto the project's PATH (05.86 runs uv's `lock`).
-    on_path(&p, "uv-bin", "uv", &uv_exe());
+    on_path(&p, "uv-bin", "uv", &pinned("uv"));
     p
 }
 
-/// Forge's uv pin from the shared cache, installed first (with ruff, which uv installs) when absent.
-fn uv_exe() -> std::path::PathBuf {
-    installed_pin("uv", &bundled_pin("uv"), "uv", || {
-        let p = Project::new();
-        p.file("app.py", "x = 1\n");
-        p
-    })
-}
-
-/// A Python project configuring ruff in `ruff.toml` and declaring it, so only ruff's include setup is open for ruff.
-fn ruff_project() -> Project {
+/// A Python project declaring ruff and configuring it in `ruff.toml` (its text given), so only ruff's include setup is open for ruff.
+fn ruff_project(ruff_toml: &str) -> Project {
     let p = Project::new();
     p.file(
         "pyproject.toml",
         "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"ruff>=0.6\"]\n",
     )
-    .file("ruff.toml", "line-length = 100\n")
+    .file("ruff.toml", ruff_toml)
     .file("app.py", "x = 1\n")
     .commit("init");
     p
@@ -133,8 +124,8 @@ fn s05_67_c_a_setup_holding_at_the_root_writes_only_in_the_units_where_it_holds(
     p.assert_absent("web/conf.toml");
 }
 
-#[test]
-fn s05_67_d_a_setup_for_a_tool_the_project_configures_above_the_unit_is_not_open_there() {
+/// A project with the unit `web`, and the pack `acme` proposing a `gg.toml` where the tool gg is not configured.
+fn gg_units() -> Project {
     let p = Project::new();
     p.pack(&units_pack());
     let mut gg = forge_tests::gg::gg();
@@ -150,6 +141,12 @@ fn s05_67_d_a_setup_for_a_tool_the_project_configures_above_the_unit_is_not_open
             .file("setups/gg-config/gg.toml", "forge = true\n"),
     );
     unit(&p, "web");
+    p
+}
+
+#[test]
+fn s05_67_d_a_setup_for_a_tool_the_project_configures_above_the_unit_is_not_open_there() {
+    let p = gg_units();
     p.file("gg.toml", "root = true\n").commit("init");
 
     p.apply();
@@ -281,7 +278,7 @@ fn s05_74_b_setups_that_edit_one_file_each_edit_it_as_the_one_before_left_it() {
     let run = p.forge(["apply", "--yes"]);
 
     run.success();
-    assert!(!format!("{}{}", run.stdout, run.stderr).contains("changed while forge was writing"), "{run:?}");
+    assert!(!run.output().contains("changed while forge was writing"), "{run:?}");
     for key in ["level = \"high\"", "one = \"on\"", "two = \"on\"", "three = \"on\"", "four = \"on\""] {
         p.assert_file_has("conf.toml", key);
     }
@@ -423,7 +420,7 @@ fn s05_80_a_setup_that_changes_the_facts_makes_apply_plan_again() {
 }
 
 #[test]
-fn s05_81_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
+fn s05_81_a_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "conf",
@@ -441,7 +438,7 @@ fn s05_81_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
 }
 
 #[test]
-fn s05_81_an_edit_reads_its_table_as_a_key_path_and_an_inline_table_as_a_table() {
+fn s05_81_b_an_edit_reads_its_table_as_a_key_path_and_an_inline_table_as_a_table() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "conf",
@@ -461,7 +458,7 @@ fn s05_81_an_edit_reads_its_table_as_a_key_path_and_an_inline_table_as_a_table()
 }
 
 #[test]
-fn s05_81_an_ini_edit_goes_into_the_section_as_it_is_written_or_before_the_first() {
+fn s05_81_c_an_ini_edit_goes_into_the_section_as_it_is_written_or_before_the_first() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "conf",
@@ -480,7 +477,7 @@ fn s05_81_an_ini_edit_goes_into_the_section_as_it_is_written_or_before_the_first
 }
 
 #[test]
-fn s05_81_a_json_edit_reads_its_pointer_escapes() {
+fn s05_81_d_a_json_edit_reads_its_pointer_escapes() {
     let p = Project::new();
     p.pack(&Pack::new("acme").setup(
         "conf",
@@ -514,8 +511,6 @@ fn add_ruff_project(pyproject: &str) -> Project {
     p
 }
 
-const PYPROJECT: &str = "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n";
-
 #[test]
 fn s05_82_a_setup_waits_for_the_packages_the_project_does_not_declare_and_forge_installs_none() {
     let p = add_ruff_project(PYPROJECT);
@@ -539,7 +534,7 @@ fn s05_82_a_setup_waits_for_the_packages_the_project_does_not_declare_and_forge_
 }
 
 #[test]
-fn s05_83_add_a_tool_needs_its_package_at_the_oldest_driven_release() {
+fn s05_83_a_add_a_tool_needs_its_package_at_the_oldest_driven_release() {
     let p = add_ruff_project(PYPROJECT);
     let tool = bundled_tool("ruff");
     let oldest = tool["versions"]["ranges"][0]["from"].as_str().unwrap_or("?");
@@ -597,7 +592,7 @@ fn s05_86_an_operation_with_creates_has_nothing_to_do_when_the_file_exists() {
 
 #[test]
 fn s05_87_an_include_setup_adds_the_include_to_the_tools_config() {
-    let p = ruff_project();
+    let p = ruff_project("line-length = 100\n");
 
     let open = setups_json(&p);
     p.apply();
@@ -609,24 +604,17 @@ fn s05_87_an_include_setup_adds_the_include_to_the_tools_config() {
 #[test]
 fn s05_87_b_an_include_forge_cannot_write_is_said_once_however_many_rounds_apply_takes() {
     // ruff.toml does not parse: the include is the person's to add; the setups apply accepts plan again (05.80)
-    let p = Project::new();
-    p.file(
-        "pyproject.toml",
-        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"ruff>=0.6\"]\n",
-    )
-    .file("ruff.toml", "line-length = \n")
-    .file("app.py", "x = 1\n")
-    .commit("init");
+    let p = ruff_project("line-length = \n");
 
     let run = p.forge(["apply", "--yes"]);
 
-    let said = format!("{}{}", run.stdout, run.stderr).matches("add ruff's include by hand").count();
-    assert_eq!(said, 1, "{}{}", run.stdout, run.stderr);
+    let said = run.output().matches("add ruff's include by hand").count();
+    assert_eq!(said, 1, "{run:?}");
 }
 
 #[test]
 fn s05_89_remove_takes_out_the_include_line_and_nothing_else() {
-    let p = ruff_project();
+    let p = ruff_project("line-length = 100\n");
     p.apply();
     p.assert_file_has("ruff.toml", ".forge/tools/");
 
@@ -637,7 +625,7 @@ fn s05_89_remove_takes_out_the_include_line_and_nothing_else() {
 
 #[test]
 fn s05_90_a_declined_include_setup_leaves_the_audit_unsatisfied_with_a_config_note() {
-    let p = ruff_project();
+    let p = ruff_project("line-length = 100\n");
     p.forge_yaml(json!({"decisions": {RUFF_INCLUDE: {"off": "we keep our own ruff settings"}}}));
     p.apply();
 
@@ -761,7 +749,7 @@ fn s05_93_b_generated_files_and_forges_own_are_marked_generated_by_the_first_app
     // one apply marks the protobuf modules and Forge's own files linguist-generated; Forge's record is no project
     // file
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("app/api_pb2.py", "# Generated by the protocol buffer compiler.  DO NOT EDIT!\n");
     p.file(".editorconfig", "root = true\n\n[*]\nmax_line_length = 20\n");
     p.file("README.md", "A line longer than twenty characters.\n");
@@ -788,21 +776,7 @@ fn s05_93_b_generated_files_and_forges_own_are_marked_generated_by_the_first_app
 fn s05_67_f_a_setup_open_in_a_unit_and_one_under_it_is_proposed_in_the_top_one_first() {
     // no gg.toml anywhere: the setup is open at the root and in web/; the root's is proposed, then web/ is judged
     // again from what it wrote and, reading the root's gg.toml from above, needs none of its own
-    let p = Project::new();
-    p.pack(&units_pack());
-    let mut gg = forge_tests::gg::gg();
-    gg["config"] = json!({"locations": [{"file": "gg.toml"}]});
-    p.pack(
-        &Pack::new("acme")
-            .tool("gg", gg)
-            .setup(
-                "gg-config",
-                json!({"title": "gg", "when": {"not": {"configured": ["gg"]}},
-               "actions": [{"template": {"file": "gg.toml", "template": "gg.toml"}, "what": "create gg.toml"}]}),
-            )
-            .file("setups/gg-config/gg.toml", "forge = true\n"),
-    );
-    unit(&p, "web");
+    let p = gg_units();
     p.commit("init");
 
     p.apply();
@@ -838,7 +812,7 @@ fn s05_67_e_a_setups_run_atoms_are_judged_on_this_machine() {
 }
 
 #[test]
-fn s05_83_a_setup_recommends_a_type_checker_from_the_most_specific_pack_and_declaring_one_closes_them() {
+fn s05_83_b_a_setup_recommends_a_type_checker_from_the_most_specific_pack_and_declaring_one_closes_them() {
     let p = Project::new();
     p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"django\"]\n");
     p.file("manage.py", "import django\n");

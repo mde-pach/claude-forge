@@ -2,7 +2,8 @@
 //!
 //! One test per behaviour, named `s11_<M>_<slug>` after behaviour 11.M.
 
-// Not observable: none. 11.11 asks the harness's loopback capability selector (`forge_tests::Selector`).
+// Not observable: none. 11.46 (commands are told as `claude-forge`) is held by the texts the tests of each chapter
+// compare; 11.48 (a switch's other values) has no test yet. 11.11 asks the harness's loopback capability selector (`forge_tests::Selector`).
 
 use std::process::{Command, Stdio};
 
@@ -11,6 +12,7 @@ use forge_tests::{Pack, Project, Value, json};
 use forge_tests::files::tree;
 use forge_tests::fixtures::*;
 use forge_tests::record::pin_version;
+use forge_tests::selector::{BREAD_TEXT, bread, bread_selector};
 
 const SKIP_RULE: &str = r#"
 description: Checks what only runs on release machines.
@@ -106,7 +108,9 @@ fn s11_2_the_agent_reads_advice_with_its_word() {
 fn s11_3_agent_text_holds_no_rule_id_and_no_internals() {
     let p = ready(&[pack()]);
     p.file("a.txt", "TODO NOTE\n");
-    for text in finding_texts(&p.forge(["check", "--all", "--json"])) {
+    let texts = finding_texts(&p.forge(["check", "--all", "--json"]));
+    assert_eq!(texts.len(), 2, "{texts:#?}");
+    for text in texts {
         let lower = text.to_lowercase();
         for bad in ["acme/", "forge", ".forge"] {
             assert!(!lower.contains(bad), "{text}");
@@ -116,6 +120,7 @@ fn s11_3_agent_text_holds_no_rule_id_and_no_internals() {
     s.prompt("write");
     let c = s.write_through("b.txt", "TODO\n");
     let context = c.batch.context().unwrap_or_default();
+    assert!(context.contains(TODO_MSG), "{context}");
     assert!(!context.contains("acme/") && !context.to_lowercase().contains("forge"), "{context}");
 }
 
@@ -235,18 +240,9 @@ fn s11_10_the_same_note_again_replaces_the_earlier() {
 
 #[test]
 fn s11_11_a_capability_reaches_the_agent_only_as_added_context_at_a_trigger() {
-    const INJECTED: &str = "Knead the dough for ten minutes, then bake it at 230 C.";
-    let selector = forge_tests::Selector::start();
-    selector.answers("bread", "The task is to bake bread.", 0.95).answers(
-        "browser",
-        "The task needs a page checked in a real browser.",
-        0.95,
-    );
-    let p = selector.project(&[Pack::new("acme").capability("web-check", WEB_CHECK).capability(
-        "bread",
-        json!({"description": "Bread baking.", "relevant": ["The task is to bake bread."], "deliver": "inject",
-                   "text": INJECTED}),
-    )]);
+    let selector = bread_selector();
+    selector.answers("browser", "The task needs a page checked in a real browser.", 0.95);
+    let p = selector.project(&[Pack::new("acme").capability("web-check", WEB_CHECK).capability("bread", bread())]);
     let s = p.session();
     let start = s.session_start("startup");
 
@@ -254,14 +250,14 @@ fn s11_11_a_capability_reaches_the_agent_only_as_added_context_at_a_trigger() {
         "Bake a loaf of sourdough bread, then open http://localhost:3000 in a real browser and check the page shows it.",
     );
 
-    start.context_lacks(INJECTED).context_lacks("web-check");
-    r.has_context(INJECTED)
+    start.context_lacks(BREAD_TEXT).context_lacks("web-check");
+    r.has_context(BREAD_TEXT)
         .has_context("- web-check: Checks a web page in a browser. To use it, run: claude-forge use web-check");
     let message = r.system_message().unwrap_or_default();
-    assert!(!message.contains(INJECTED) && !message.contains("web-check"), "{r:?}");
-    assert!(!r.run.stderr.contains(INJECTED), "{r:?}");
+    assert!(!message.contains(BREAD_TEXT) && !message.contains("web-check"), "{r:?}");
+    assert!(!r.run.stderr.contains(BREAD_TEXT), "{r:?}");
     let status = p.forge(["status"]);
-    assert!(!status.stdout.contains(INJECTED), "{status:?}");
+    assert!(!status.stdout.contains(BREAD_TEXT), "{status:?}");
 }
 
 #[test]
@@ -726,39 +722,27 @@ fn s11_38_pack_dump_prints_the_loaded_packs_as_json() {
 #[test]
 fn s11_39_forge_debug_logs_each_command_and_process() {
     let p = ready(&[todo_pack()]);
-    let log = p.tmp().join("forge-debug.log");
     let quiet = p.session();
     quiet.prompt("write");
     let plain = quiet.bash_through("printf 'TODO\\n' > a.txt");
-    assert!(!log.exists(), "a log was written without FORGE_DEBUG");
 
-    let s = p.session().env("FORGE_DEBUG", &log.display().to_string());
+    let log = p.debug_log();
+    let s = p.session();
     s.prompt("write");
     let debugged = s.bash_through("printf 'TODO\\n' > b.txt");
 
-    let text = std::fs::read_to_string(&log).expect("the debug log");
-    let lines: Vec<forge_tests::Value> = text.lines().map(|l| serde_json::from_str(l).expect("a JSON line")).collect();
-    let hooks: Vec<&forge_tests::Value> = lines.iter().filter(|l| l["forge"][0] == "hook").collect();
-    assert!(hooks.iter().any(|l| l["forge"][1] == "post-tool" && l["exit"] == 0 && l["ms"].is_u64()), "{text}");
-    #[cfg(unix)]
-    assert!(hooks.iter().all(|l| l["cpu_ms"].is_u64()), "{text}");
-    assert!(lines.iter().any(|l| l["ran"].as_str().is_some_and(|r| r.ends_with("git")) && l["pid"].is_u64()), "{text}");
+    let lines = log.take();
+    let hooks: Vec<&Value> = lines.iter().filter(|l| l["forge"][0] == "hook").collect();
+    assert!(hooks.iter().any(|l| l["forge"][1] == "post-tool" && l["exit"] == 0 && l["ms"].is_u64()), "{lines:#?}");
+    assert!(hooks.iter().all(|l| l["cpu_ms"].is_u64()), "{lines:#?}");
+    assert!(
+        lines.iter().any(|l| l["ran"].as_str().is_some_and(|r| r.ends_with("git")) && l["pid"].is_u64()),
+        "{lines:#?}"
+    );
     assert_eq!(plain.batch.context().is_some(), debugged.batch.context().is_some(), "the log changed what was said");
 }
 
 // ----- next steps, the session line, the status line, progress -----
-
-/// A pack whose `n` rules each run a tool found nowhere (06.19).
-fn unchecked(n: usize) -> Pack {
-    let mut pack = Pack::new("t");
-    for i in 1..=n {
-        let tool = format!("g{i}");
-        pack = pack
-            .tool(&tool, forge_tests::gg::unavailable())
-            .rule(&format!("r{i}"), forge_tests::gg::run_rule(&tool, "lint"));
-    }
-    pack
-}
 
 #[test]
 fn s11_40_a_missing_tool_note_carries_its_next_step() {
@@ -860,9 +844,7 @@ fn s11_43_d_findings_left_at_a_stop_are_not_counted_as_unchecked() {
 fn s11_44_apply_never_writes_the_status_line_setting() {
     let p = ready(&[pack()]);
     for file in [".claude/settings.json", ".claude/settings.local.json"] {
-        if p.exists(file) {
-            p.assert_file_lacks(file, "statusLine");
-        }
+        p.assert_exists(file).assert_file_lacks(file, "statusLine");
     }
 }
 

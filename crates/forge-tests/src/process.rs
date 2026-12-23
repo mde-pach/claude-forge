@@ -4,12 +4,13 @@
 
 use std::io::{Read, Write};
 use std::os::unix::process::ExitStatusExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use crate::project::Project;
 use crate::run::Run;
 
 /// How long [`Running::finish`] waits for the process to end before killing it and failing.
@@ -285,5 +286,41 @@ impl Drop for Running {
         if let Some(mut child) = self.child.take() {
             end(&mut child);
         }
+    }
+}
+
+/// A shell action that writes its process id, then becomes a long sleep with that id: what a test interrupts, kills
+/// or lets time out, and then looks for ([`Project::sleeper`]).
+#[derive(Debug)]
+pub struct Sleeper {
+    /// The shell script.
+    pub action: String,
+    /// The file that holds the process id once the action runs.
+    pub started: PathBuf,
+}
+
+impl Project {
+    /// A [`Sleeper`] of this project's sandbox.
+    pub fn sleeper(&self) -> Sleeper {
+        let started = self.sandbox().join("started");
+        let (s, w) = (started.display(), self.sandbox().join("started.tmp"));
+        Sleeper { action: format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = w.display()), started }
+    }
+}
+
+impl Sleeper {
+    /// The process id the action wrote.
+    #[track_caller]
+    pub fn pid(&self) -> u32 {
+        let text = std::fs::read_to_string(&self.started)
+            .unwrap_or_else(|e| panic!("the action never ran: no {}: {e}", self.started.display()));
+        text.trim().parse().unwrap_or_else(|e| panic!("the action wrote no process id: {e}: {text:?}"))
+    }
+
+    /// Asserts the action's process ends within 10 seconds.
+    #[track_caller]
+    pub fn assert_stopped(&self) {
+        let pid = self.pid();
+        assert!(poll(Duration::from_secs(10), || !process_alive(pid)), "the action's process {pid} still runs");
     }
 }

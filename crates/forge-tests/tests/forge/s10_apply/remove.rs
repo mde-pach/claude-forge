@@ -10,11 +10,10 @@ use super::*;
 fn s10_60_remove_takes_out_everything_recorded_then_the_record() {
     let p = served();
     p.apply();
-    let norms = norms_file(&p);
     fs::create_dir_all(p.path(".serena/cache/python")).expect("runtime");
     fs::write(p.path(".serena/cache/python/index"), "x").expect("runtime file");
     p.forge(["remove", "--yes"]).success();
-    p.assert_absent(&norms)
+    p.assert_absent(NORMS)
         .assert_absent(".serena/project.yml")
         .assert_absent(".serena/cache")
         .assert_absent(".claude/settings.json")
@@ -62,8 +61,8 @@ fn s10_62_an_include_is_taken_out_or_its_created_config_deleted() {
     p.apply();
     let created: Vec<String> = record_table(&p.path("forge.lock"), "includes")
         .into_iter()
-        .filter(|i| i.get("created").map(String::as_str) == Some("true"))
-        .filter_map(|i| i.get("file").cloned())
+        .filter(|i| i.get("created").and_then(|c| c.as_bool()) == Some(true))
+        .filter_map(|i| text_of(&i, "file").map(str::to_owned))
         .collect();
     assert!(!created.is_empty(), "no created config");
     p.forge(["remove", "--yes"]).success();
@@ -98,16 +97,13 @@ fn s10_63_remove_never_removes_what_it_did_not_record() {
 fn s10_64_stuck_changes_stop_remove() {
     let p = fresh();
     p.apply();
-    let norms = norms_file(&p);
-    p.file(&norms, "edited by hand\n");
+    p.file(NORMS, "edited by hand\n");
     p.forge(["remove", "--yes"]).exit(1).stderr_has(STOPPED);
-    p.assert_exists(&norms).assert_exists("forge.lock");
+    p.assert_exists(NORMS).assert_exists("forge.lock");
     p.forge_cmd().args(["remove", "--yes"]).arg("--force").run();
-    p.assert_absent(&norms);
+    p.assert_absent(NORMS);
 
-    let p = fresh();
-    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
-    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let p = hooked();
     let unmarked = unmarked(&p.read(".pre-commit-config.yaml"));
     p.file(".pre-commit-config.yaml", &unmarked);
     let run = p.forge(["remove", "--yes", "--force"]);
@@ -194,23 +190,12 @@ fn s10_71_the_user_records_paths_are_relative_to_claude() {
     let p = Project::without_git();
     p.apply_user();
     let lock = p.user_claude_dir().join("forge-user.lock");
-    let entries = record_entries(&fs::read_to_string(&lock).expect("user lock"));
-    assert!(!entries.is_empty());
-    for (table, entry) in entries {
-        for key in ["path", "file"] {
-            if let Some(path) = entry.get(key).filter(|_| key == "file" || table != "entries") {
-                assert!(
-                    !path.starts_with('/') && !path.starts_with('~') && !path.starts_with(".claude/"),
-                    "{table}: {path}"
-                );
-            }
-        }
+    let entries = record_entries(&lock);
+    let paths: Vec<&str> = entries.iter().flat_map(|e| ["path", "file"].map(|k| text_of(e, k))).flatten().collect();
+    for path in &paths {
+        assert!(!path.starts_with(['/', '~']) && !path.starts_with(".claude/"), "{path}");
     }
-    assert!(
-        record_table(&lock, "files")
-            .iter()
-            .any(|f| f.get("path").map(String::as_str) == Some("agents/quality-reviewer.md"))
-    );
+    assert!(paths.contains(&"agents/quality-reviewer.md") && paths.contains(&"settings.json"), "{paths:?}");
 }
 
 #[test]

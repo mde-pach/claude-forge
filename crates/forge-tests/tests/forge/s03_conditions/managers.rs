@@ -43,11 +43,6 @@ fn six_app(manifest: &str, text: &str) -> Project {
     p
 }
 
-/// `PATH` with the manager's `bin` first.
-fn path_with(bin: &std::path::Path) -> String {
-    format!("{}:{}", bin.display(), forge_tests::paths::base_path())
-}
-
 #[test]
 fn s03_68_b_poetry_is_asked_where_its_environment_is() {
     let bin = tool_bin("poetry==2.5.3");
@@ -76,7 +71,7 @@ fn s03_68_b_poetry_is_asked_where_its_environment_is() {
     p.env("POETRY_VIRTUALENVS_PATH", &envs).env("POETRY_CACHE_DIR", &cache);
 
     let without = p.check_changed();
-    p.env("PATH", &path_with(&bin));
+    p.prepend_path(&bin);
     let asked = p.check_changed();
 
     assert!(
@@ -134,13 +129,13 @@ fn s03_68_c_pipenv_is_asked_where_its_environment_is() {
         .args(["install", "--python", &python312().display().to_string()])
         .env("WORKON_HOME", home.clone())
         .env("PIPENV_CACHE_DIR", forge_tests::paths::shared_cache().join("harness/pipenv-cache").display().to_string())
-        .env("PATH", path_with(&bin))
+        .env("PATH", format!("{}:{}", bin.display(), forge_tests::paths::base_path()))
         .run()
         .success();
     p.env("WORKON_HOME", &home);
 
     let without = p.check_changed();
-    p.env("PATH", &path_with(&bin));
+    p.prepend_path(&bin);
     let asked = p.check_changed();
 
     assert!(installed_note(&without), "without Pipenv, the ecosystem's lookup finds no environment holding six");

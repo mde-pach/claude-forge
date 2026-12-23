@@ -18,18 +18,9 @@ fn dead_mirror(p: &Project) {
     write_mirror_config(&p.config_root(), "http://127.0.0.1:9");
 }
 
-/// A Python project whose pack `t` type-checks with ty (an operation call: ty is exposed and installed).
-fn ty_project() -> Project {
-    let p = Project::new();
-    p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
-    p.file("app.py", "x: int = 1\n");
-    p
-}
-
-/// [`ty_project`] declaring ty among its development dependencies: the project uses ty itself.
+/// A [`ty_project`] declaring ty among its development dependencies: the project uses ty itself.
 fn ty_declared_project() -> Project {
-    let p = ty_project();
+    let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.file(
         "pyproject.toml",
         "[project]\nname = \"app\"\nversion = \"0\"\n\n[project.optional-dependencies]\ndev = [\"ty\"]\n",
@@ -375,10 +366,10 @@ fn s06_99_apply_installs_the_pins_active_rules_and_mcp_servers_run_on() {
 
 #[test]
 fn s06_100_the_path_directory_holds_only_the_pins_path_executables() {
-    let p = ty_project();
+    let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.private_cache();
     fs::create_dir_all(p.cache_root().join("path/junk")).expect("test setup");
-    // an earlier layout's link where ty's directory goes
+    // a link where ty's directory goes
     std::os::unix::fs::symlink("/bin/sh", p.cache_root().join("path/ty")).expect("test setup");
 
     p.cold(["apply", "--yes"]).run().success();
@@ -424,7 +415,7 @@ fn s06_101_d_uv_is_on_the_sessions_path_only_where_the_project_chose_it() {
 #[test]
 fn s06_101_b_a_pinned_tool_only_forges_rules_run_is_not_on_the_sessions_path() {
     // a rule runs ty, but the project neither declares nor configures it
-    let p = ty_project();
+    let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.apply();
 
     p.session().session_start("startup");
@@ -435,7 +426,7 @@ fn s06_101_b_a_pinned_tool_only_forges_rules_run_is_not_on_the_sessions_path() {
 #[test]
 fn s06_101_c_a_pinned_tool_the_project_configures_is_on_the_sessions_path() {
     // ty's `expose.when`: the project has its config file
-    let p = ty_project();
+    let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.file("ty.toml", "[rules]\n");
     p.apply();
 
@@ -447,7 +438,7 @@ fn s06_101_c_a_pinned_tool_the_project_configures_is_on_the_sessions_path() {
 #[test]
 fn s06_101_e_a_file_only_a_tools_expose_condition_names_counts_from_the_next_session() {
     // gitleaks' `expose.when`: the project has its config file, which no rule and no other condition reads
-    let p = ty_project();
+    let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.apply();
     p.session().session_start("startup");
     assert!(!launched(&p, "gitleaks"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
@@ -522,15 +513,11 @@ fn s06_102_d_a_call_forge_cannot_run_runs_the_next_on_path_as_given() {
     fs::create_dir_all(&outside).expect("test setup");
 
     // outside any repository, with the machine's ty after Forge's launchers
-    let line =
-        format!("export PATH=\"$PATH:{}\"; cd {} && ty check --flag", p.path("elsewhere").display(), outside.display());
-    let run = p
-        .program("sh")
-        .arg("-c")
-        .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}"))
-        .from_agent()
-        .env("CLAUDE_ENV_FILE", p.env_file().display().to_string())
-        .run();
+    let run = s.agent_bash(&format!(
+        "export PATH=\"$PATH:{}\"; cd {} && ty check --flag",
+        p.path("elsewhere").display(),
+        outside.display()
+    ));
 
     run.success().stdout_has("machine ty: check --flag");
 }
@@ -595,9 +582,6 @@ fn s06_96_f_pack_code_is_told_downloads_are_forbidden_under_forge_no_download() 
         .env("FORGE_NO_DOWNLOAD", "1")
         .run();
 
-    let notes = run.notes();
-    assert!(
-        notes.iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("this run downloads nothing"))),
-        "{run:?}"
-    );
+    let texts: Vec<_> = run.notes().iter().map(|n| n["text"].to_string()).collect();
+    assert!(texts.iter().any(|t| t.contains("this run downloads nothing")), "{run:?}");
 }
