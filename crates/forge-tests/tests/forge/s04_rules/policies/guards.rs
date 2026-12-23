@@ -260,7 +260,12 @@ fn s04_113_b_an_edit_adding_a_package_to_a_manifest_asks_naming_it() {
 #[test]
 fn s04_113_c_a_servers_edit_adding_a_package_to_a_manifest_asks_too() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").policy("adds", decider_policy("Adding a package needs a yes.", "ask", "package-add")));
+    p.pack(
+        &Pack::new("acme").policy(
+            "adds",
+            decider_policy("Adding a package needs a yes.", "ask", "package-add", "pip install requests"),
+        ),
+    );
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [\"django>=5\"]\n");
     p.commit("init");
     p.apply();
