@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use forge_check::{
-    AdviceLedger, ApprovedTests, Check, CheckError, Disposition, Engine, Request, RuleRun, RunResult, RunStatus, Step,
+    AdviceLedger, ApprovedTests, Check, CheckError, Disposition, Request, RuleRun, RunResult, RunStatus, Step,
     ToolBench,
 };
 use forge_core::ids::RuleId;
@@ -27,7 +27,7 @@ use crate::report::note_lines;
 use crate::servers::ProjectServers;
 use crate::status::pretty;
 use crate::wiring::{FactsUnits, WithEnvironments, machine};
-use forge_project::{PROJECT_FILE, Runtime};
+use forge_project::{PROJECT_FILE, PackHost, Runtime};
 use forge_services::types::client::Holder;
 
 /// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
@@ -174,12 +174,15 @@ pub(crate) struct Checker<'a, 'f, 'c> {
     pub(crate) machine: &'a WithEnvironments<'a>,
     /// The level's base: the repository root, or the user level's directory.
     pub(crate) root: &'a Path,
+    /// The door into pack code.
+    pub(crate) host: &'a PackHost<'a>,
     /// The Project's servers.
     pub(crate) runtime: Runtime<'a>,
 }
 
 /// What a level is read into before it is made ready: its plan and decisions (a command's, or the session's cached
-/// ones), its packs' settings, its Project's tool table, its repository id and base.
+/// ones), its packs' settings, its Project's tool table, pack host and runtime, its repository
+/// id and base.
 pub(crate) struct Level<'a, 'f, 'c> {
     pub(crate) stages: Stages<'c, 'c>,
     pub(crate) plan: &'a Plan<'f, 'c>,
@@ -188,6 +191,7 @@ pub(crate) struct Level<'a, 'f, 'c> {
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) repo: &'a RepoId,
     pub(crate) root: &'a Path,
+    pub(crate) host: &'a PackHost<'a>,
     pub(crate) runtime: Runtime<'a>,
 }
 
@@ -199,7 +203,7 @@ pub(crate) fn ready<'f, 'c, R>(
 ) -> R {
     let world = ctx.world;
     let here = machine(world, level.root);
-    let units = FactsUnits::of(level.plan, level.root, &here, ctx, level.tools);
+    let units = FactsUnits::of(level.plan, level.root, &here, (world, level.host), level.tools);
     let here = WithEnvironments { here, units: &units };
     let out = f(&Checker {
         ctx,
@@ -212,6 +216,7 @@ pub(crate) fn ready<'f, 'c, R>(
         units: &units,
         machine: &here,
         root: level.root,
+        host: level.host,
         runtime: level.runtime,
     });
     // 06.12: the versions read in this run are kept for the next.
@@ -228,8 +233,9 @@ pub(crate) fn checking<'s, R>(
     let stages = opened.stages;
     let (plan, decisions, tools) = (stages.plan()?, stages.decisions()?, stages.tools()?);
     let settings = &stages.project().config()?.settings;
-    let runtime = stages.project().runtime(ctx.exe);
-    let level = Level { stages, plan, decisions, settings, tools, repo: &opened.repo, root: opened.base(), runtime };
+    let (host, runtime) = (stages.project().host(), stages.project().runtime(ctx.exe));
+    let level =
+        Level { stages, plan, decisions, settings, tools, repo: &opened.repo, root: opened.base(), host, runtime };
     Ok(ready(ctx, &level, f))
 }
 
@@ -238,7 +244,6 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
     pub(crate) fn servers(&self) -> ProjectServers<'a, 'f, 'c> {
         ProjectServers {
             world: self.ctx.world,
-            registry: self.ctx.registry,
             stages: self.stages,
             plan: self.plan,
             root: self.root,
@@ -289,16 +294,15 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
     ) -> Result<RunResult, CheckError> {
         let world = self.ctx.world;
         let bench = ToolBench::new(self.tools, runner, self.units);
-        let functions = Engine::new(self.plan.facts().catalog(), self.ctx.registry, approved);
         let git = world.git.repo(self.root);
-        Check {
+        let mut result = Check {
             plan: self.plan,
             decisions: self.decisions,
             settings: self.settings,
             tools: &bench,
             servers: self.tools.servers(),
-            registry: self.ctx.registry,
-            functions: &functions,
+            host: self.host,
+            approved,
             world,
             machine: self.machine,
             git: &git,
@@ -306,7 +310,9 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             only,
             ledger,
         }
-        .run(request)
+        .run(request)?;
+        self.host.failures().into_iter().for_each(|n| result.output.note(n));
+        Ok(result)
     }
 }
 

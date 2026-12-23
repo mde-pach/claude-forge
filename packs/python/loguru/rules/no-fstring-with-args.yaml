@@ -11,7 +11,7 @@ enforce:
             - has: {nthChild: 2}
       constraints:
         M: {regex: "^(trace|debug|info|success|warning|error|exception|critical|log)$"}
-    # loguru's Logger by its type (§15.1): from loguru import logger, logger.bind(...), logger.opt(...)
+    # loguru's Logger by its type: from loguru import logger, logger.bind(...), logger.opt(...)
       where:
         L: {type: {package: loguru, name: Logger}}
 tests:

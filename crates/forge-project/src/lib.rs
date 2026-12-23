@@ -12,6 +12,7 @@
 #![warn(missing_docs)]
 
 mod error;
+mod host;
 mod inputs;
 mod project;
 mod runtime;
@@ -19,6 +20,7 @@ mod snapshot;
 mod stages;
 
 pub use error::ProjectError;
+pub use host::{PackHost, SetupGround};
 pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId, nearest_project};
 pub use project::Project;
 pub use runtime::Runtime;
@@ -49,7 +51,7 @@ pub mod packs {
 
             /// The code kinds as types.
             pub mod kind {
-                pub use forge_packs::model::code::kind::{SandboxValue, SetupAction};
+                pub use forge_packs::model::code::kind::{Modules, Probe, SandboxValue, SetupAction};
             }
         }
 

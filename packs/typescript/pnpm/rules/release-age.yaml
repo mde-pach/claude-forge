@@ -1,4 +1,4 @@
-description: "pnpm installs only versions published at least 3 days ago (pnpm-workspace.yaml minimumReleaseAge, in minutes, 4320 or more; read by pnpm 10.16 and later, so a packageManager pin below it is reported too); a compromised release is caught before it lands. Packages that must update sooner go in minimumReleaseAgeExclude. A change is held only to the settings it made missing or weak."
+description: "pnpm installs only versions published at least 3 days ago (pnpm-workspace.yaml minimumReleaseAge, in minutes, 4320 or more, 10080 (7 days) recommended; read by pnpm 10.16 and later, so a packageManager pin below it is reported too); a compromised release is caught before it lands. Packages that must update sooner go in minimumReleaseAgeExclude. A change is held only to the settings it made missing or weak."
 enforce:
   - keys:
       files: [file: pnpm-workspace.yaml]

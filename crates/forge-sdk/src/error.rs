@@ -47,18 +47,15 @@ pub enum SdkError {
         /// The error.
         source: std::io::Error,
     },
-    /// A request or response that is not the contract's JSON.
-    #[error("not a valid {what}: {source}")]
-    Json {
-        /// What was read or written.
-        what: &'static str,
-        /// The error.
-        source: serde_json::Error,
+    /// The code is of a kind that runs no tool (02.45).
+    #[error("asks to run {tool}, and a {kind} runs no tool")]
+    RunsNoTool {
+        /// The kind.
+        kind: forge_packs::CodeKind,
+        /// The tool.
+        tool: String,
     },
-    /// A glob pack code wrote that does not compile.
-    #[error(transparent)]
-    Glob(forge_core::glob::GlobError),
-    /// A tool the request gives as unavailable, with its note (06.29).
+    /// A declared tool that cannot run here, or whose run gave no result: its note (06.29, 08.60).
     #[error("{0}")]
     ToolUnavailable(forge_core::output::Note),
 }

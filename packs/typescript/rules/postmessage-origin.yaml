@@ -11,7 +11,7 @@ enforce:
               any:
                 - has: {kind: string, regex: "^[\"']\\*[\"']$"}
                 - has: {kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?targetOrigin[\"']?$"}, has: {field: value, regex: "^[\"']\\*[\"']$"}]}}
-    # A Window by its type (§15.1): a Worker's or a MessagePort's postMessage has no origin.
+    # A Window by its type: a Worker's or a MessagePort's postMessage has no origin.
       where:
         W: {type: {package: typescript, name: Window}}
 tests:

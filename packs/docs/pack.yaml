@@ -1,6 +1,6 @@
 description: Documentation kept in step with the code it describes.
 when:
-  files: ["**/docs/**/*.{md,mdx,rst}", "**/doc/**/*.{md,mdx,rst}", "README*", "packages/*/README*"]
+  files: ["**/docs/**/*.{md,mdx,rst}", "**/doc/**/*.{md,mdx,rst}", "**/README*"]
 code:
   - kind: check
     name: docs-mentions

@@ -14,14 +14,13 @@ use forge_core::glob::{Dialect, Glob, expand, has_wildcard};
 use forge_core::ids::ToolId;
 use forge_core::template;
 use forge_core::world::World;
+use forge_project::PackHost;
 use forge_project::model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry};
 use forge_project::packs::model::environment::{AskInputs, Otherwise, Way};
-use forge_sdk::ecosystem::{ProbeInput, Probed};
+use forge_sdk::ecosystem::Probed;
 use forge_sdk::files::FileView;
-use forge_sdk::tools::NoTools;
-use forge_sdk::{Ports, Registry};
 use forge_tools::ToolTable;
 use forge_tools::unit::EnvironmentRecord;
 use forge_tools::versions::Identity;
@@ -37,7 +36,7 @@ pub(crate) struct Finder<'a, 'c> {
     pub(crate) facts: &'a ProjectFacts<'c>,
     pub(crate) judge: &'a Judge<'a, 'c>,
     pub(crate) world: &'a World,
-    pub(crate) registry: &'a Registry,
+    pub(crate) host: &'a PackHost<'a>,
     /// The Project's tool table: its runner asks the managers, its cache keeps their answers.
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) root: &'a Path,
@@ -182,7 +181,7 @@ impl Finder<'_, '_> {
     /// its package directories' distributions was installed from the unit's directory or one above it, or is one
     /// the unit declares (03.67 `holds_project`).
     fn holds_project(&self, unit: UnitId, eco: &Ecosystem, path: &Path) -> bool {
-        let Some(code) = eco.modules.as_ref().and_then(|c| self.registry.get(c).ok()) else {
+        let Some(code) = eco.modules.as_ref() else {
             return false;
         };
         let Some(probed) = self.probe(eco, path) else {
@@ -191,7 +190,7 @@ impl Finder<'_, '_> {
         let packages: Vec<&String> = probed.values.get("packages").into_iter().flatten().collect();
         self.read.borrow_mut().paths.extend(packages.iter().map(PathBuf::from));
         let dirs: Vec<FileView> = packages.into_iter().map(FileView::new).collect();
-        let held = (code.holding)(&dirs);
+        let held = self.host.holding(code, &dirs);
         let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
         let dir = real(&self.root.join(self.facts.units().get(unit).dir()));
         if held.folders.iter().any(|f| dir.starts_with(real(f))) {
@@ -347,8 +346,7 @@ impl Finder<'_, '_> {
         {
             return Some(p);
         }
-        let probe = self.registry.get(code).ok()?;
-        let probed = probe(&ProbeInput { path }, &Ports::of(self.world, &NoTools))?;
+        let probed = self.host.probe(code, path)?;
         if let (Some(k), Ok(json)) = (key, serde_json::to_string(&probed)) {
             self.tools.versions().keep(&k, &json);
         }

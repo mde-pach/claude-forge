@@ -15,7 +15,7 @@ enforce:
             - inside:
                 stopBy: {any: [kind: function_definition, kind: lambda]}
                 any: [kind: while_statement, kind: for_statement]
-    # the standard library's and the async libraries' sleep (§15.6), not a fake clock's
+    # the standard library's and the async libraries' sleep, not a fake clock's
       where:
         F: {declared: [{module: [time, asyncio], name: sleep}, {package: [trio, anyio], name: sleep}]}
 tests:

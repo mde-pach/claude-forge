@@ -2,7 +2,7 @@ description: A turn that changes application code also adds or updates a test, o
 when:
   packs: [python/pytest, typescript/jest, typescript/node-test, typescript/vitest]
 scope:
-  files: ['**/*.py', '**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts', '**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs', '!@python-tests', '!**/tests/**', '!@django-migrations', '!@alembic-migrations', '!@ts-tests', '!@e2e-tests', '!**/*.d.ts', '!**/*.config.*']
+  files: ['**/*.py', '@ts-sources', '!@python-tests', '!**/tests/**', '!@django-migrations', '!@alembic-migrations', '!@ts-tests', '!@e2e-tests', '!**/*.d.ts', '!**/*.config.*']
 severity: advice
 enforce:
   - files:

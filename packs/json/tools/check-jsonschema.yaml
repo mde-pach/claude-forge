@@ -1,4 +1,4 @@
-# check-jsonschema, Forge's own pinned JSON Schema checker (§16.2 pinned tools): one range, the pin
+# check-jsonschema, Forge's own pinned JSON Schema checker: one range, the pin
 # (its `provision`), proven on 0.40.0 through uvx. It reads JSON, YAML and TOML. `parse` checks
 # that files read, against the empty schema Forge writes; `schema <name>` checks files against
 # one of its vendored schemas (`--builtin-schema <name>`: vendor.dependabot, vendor.github-workflows…),
@@ -45,7 +45,7 @@ read:
       - {pattern: '^\s+\w+Error: (?P<message>.+)$', role: adds}
       - {pattern: '^\s+(?P<path>[^\s:]+)::(?P<code>\S+): (?P<message>.+)$', says: "{code}: {message}"}
 
-# Forge's pinned copy (§17): where it is downloaded from.
+# Forge's pinned copy: where it is downloaded from.
 provision:
   version: "0.40.0"
   package:

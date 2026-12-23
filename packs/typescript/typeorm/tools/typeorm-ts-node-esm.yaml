@@ -1,4 +1,4 @@
-# TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present runs
+# TypeORM's CLI, the project's own. What Forge asks of it (typescript/typeorm/migration-present runs
 # `migrate` then `migrations-check`, appending `-d <data source>` and `-d <data source> <path> --check`):
 # `migration:run` then `migration:generate --check` on the local database,
 # through `typeorm` (a JavaScript data source), `typeorm-ts-node-esm` or
@@ -12,7 +12,7 @@
 #   check and dry-run to migration generate", #7275).
 # - 0.3.2 added the `typeorm-ts-node-esm` / `typeorm-ts-node-commonjs` binaries (package.json
 #   `bin` of 0.3.1 vs 0.3.2 on npm; CHANGELOG.md 0.3.5 fixes their shebang, #8821): those two
-#   adapters start there.
+#   tool files start there.
 # - `--version` prints `unknown` from 1.0.0 (verified 1.0.0, 1.1.2; 0.3.0 and 0.3.28 print the
 #   version). `typeorm version` prints `Local installed version: <v>` on every covered
 #   release (verified 0.2.45-1.1.2): versionArgs `version`.

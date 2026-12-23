@@ -48,4 +48,4 @@ the crate that owns it, and turns the result into output and an exit code.
 | `tour.rs` | `Prompt::tour`: apply's questions on the whole terminal (10.79–10.84), drawn with ratatui. |
 | `held.rs` | What is printed while the tour has the terminal, written once it ends (10.79). |
 | `code.rs` | The `Registry` (`forge_ecosystems::register` and `forge_extensions::register`; forge-sdk makes it forge-model's `EcosystemCode`, resolution 163). |
-| `internal.rs` | `forge internal`. |
+| `internal.rs` | `forge internal download-forge`. |

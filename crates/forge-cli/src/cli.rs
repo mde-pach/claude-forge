@@ -54,7 +54,7 @@ pub(crate) enum Command {
     /// stdout.
     #[command(hide = true)]
     Hook(HookArgs),
-    /// Runs an engine function or pack extension for an enforcement, typed JSON in and out.
+    /// What Forge starts itself in: the version launcher's detached download.
     #[command(hide = true, subcommand, arg_required_else_help = false)]
     Internal(Internal),
     /// Runs a supervised server: `types`, `start types`, `lsp <language>`, `mcp <server>`.
@@ -247,9 +247,6 @@ pub(crate) enum Internal {
         /// The version.
         version: String,
     },
-    /// An engine function or pack extension for an enforcement: `<function>`, the request on stdin.
-    #[command(external_subcommand)]
-    Function(Vec<String>),
 }
 
 /// `forge serve <server>`.

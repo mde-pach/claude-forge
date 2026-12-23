@@ -53,7 +53,7 @@ enforce:
                 - {kind: call, has: {field: function, regex: "(?i)(allow|valid|safe|trust|verify|check|startswith)[A-Za-z0-9_]*$"}}
       constraints:
         U: {regex: "(?i)(^|_)(url|uri|callback|webhook|endpoint|redirect|redirect_to|link|target|feed)$"}
-    # the call is an HTTP client's (§15.6): requests, httpx and aiohttp, module functions and client
+    # the call is an HTTP client's: requests, httpx and aiohttp, module functions and client
     # methods alike, or urllib's urlopen; not a dict's or a cache's get()
       where:
         F: {declared: [{package: [requests, httpx, aiohttp], name: [get, post, put, patch, delete, head, options, request, stream]}, {module: urllib.request, name: urlopen}]}

@@ -53,3 +53,134 @@ fn s08_58_b_a_deleted_module_s_dunder_is_a_public_name() {
 
     run.has_finding_at("python/library/deprecation-shim", "src/acme/about.py");
 }
+
+/// 08.60: a function whose declared tool is not here is a skip with the tool's own note, as the rule's own tool is.
+#[test]
+fn s08_60_a_function_whose_tool_is_not_here_is_skipped_with_what_to_do() {
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n",
+    );
+    p.file("uv.lock", "version = 1\n").commit("init");
+
+    let run = p.cold(["check", "--all", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
+
+    let notes = run.notes();
+    let note = notes.iter().find(|n| n["about"] == "python/uv/lock-sync").unwrap_or_else(|| panic!("a note: {run:?}"));
+    assert_eq!(note["kind"], "missing-tool", "{note}");
+    assert_eq!(note["next"]["say"], "claude-forge apply", "{note}");
+}
+
+#[test]
+fn s08_71_code_a_change_moves_does_not_bring_its_findings_along() {
+    let p = Project::new();
+    let dead = |name: &str| format!("def {name}():\n    return 1\n");
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("app/util.py", &dead("old_helper")).file("app/main.py", "print(1)\n").commit("init");
+    fs::remove_file(p.path("app/util.py")).expect("util.py goes");
+    p.file("app/helpers.py", &(dead("old_helper") + "\n\n" + &dead("new_helper")));
+    p.stage(&["app/util.py", "app/helpers.py"]);
+
+    let run = p.check_changed();
+
+    let found: Vec<String> = run.findings_of("python/no-dead-code").iter().map(|f| f["message"].to_string()).collect();
+    assert!(matches!(&found[..], [one] if one.contains("new_helper")), "{found:#?}\n{run:?}");
+}
+
+#[test]
+fn s08_57_a_change_outside_the_unit_is_not_taken_for_its_file_of_the_same_name() {
+    let p = Project::new();
+    let manifest = |name: &str| format!("[project]\nname = \"{name}\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", &manifest("root")).file("README.md", "# Root\n");
+    p.file("pkg/pyproject.toml", &manifest("pkg")).file("pkg/README.md", "# Pkg\n\nCall `load_everything()`.\n");
+    p.file("pkg/app.py", "def load_everything():\n    return 1\n\n\nprint(load_everything())\n").commit("init");
+    p.apply();
+    p.commit("apply");
+    let s = p.session();
+    s.prompt("rename it");
+    p.file("README.md", "# The root\n");
+    p.file("pkg/app.py", "def load_all_of_it():\n    return 1\n\n\nprint(load_all_of_it())\n");
+
+    // the unit's own README.md did not change: it is still searched for the name that went
+    s.stop().blocks("README.md:3 mentions load_everything");
+}
+
+/// 08.71: a tool that can read other texts for files is run at the base in the working tree, whatever git ignores there;
+/// the units that share a run (08.67) share that one too.
+#[test]
+fn s08_71_dead_code_a_change_leaves_elsewhere_is_found_beside_a_large_ignored_directory() {
+    let p = Project::new();
+    p.file(".gitignore", "/data/\n");
+    for unit in ["", "svc/"] {
+        p.file(&format!("{unit}pyproject.toml"), "[project]\nname = \"app\"\nversion = \"0\"\n");
+        p.file(&format!("{unit}app/util.py"), "def helper():\n    return 1\n\n\ndef already():\n    return 2\n");
+        p.file(&format!("{unit}app/main.py"), "from app.util import helper\n\nprint(helper())\n");
+    }
+    p.commit("init");
+    // past what a copy of the base tree takes; sparse, so it takes no room
+    fs::create_dir(p.path("data")).expect("data/");
+    fs::File::create(p.path("data/set.bin")).and_then(|f| f.set_len(300 << 20)).expect("data/set.bin");
+    p.file("app/main.py", "print(1)\n").file("svc/app/main.py", "print(1)\n").stage_all();
+
+    let run = p.check_changed();
+
+    let mut found: Vec<(String, String)> = Vec::new();
+    for (path, _, message) in finding_tuples(&run, "python/no-dead-code") {
+        found.push((path, message.split('`').nth(1).unwrap_or_default().to_owned()));
+    }
+    found.sort();
+    let helper = |path: &str| (path.to_owned(), "helper".to_owned());
+    assert_eq!(found, [helper("app/util.py"), helper("svc/app/util.py")], "{run:?}");
+}
+
+/// 08.44: a tool an extension runs on the base tree has the variables that make the environment import from the copy.
+#[test]
+fn s08_44_an_import_cycle_is_found_in_a_project_installed_editable() {
+    let p = Project::new();
+    p.file(".gitignore", ".venv/\n");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n\
+         [dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n\
+         [build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n\
+         [tool.importlinter]\nroot_package = \"shop\"\n\n\
+         [[tool.importlinter.contracts]]\nname = \"Siblings\"\ntype = \"acyclic_siblings\"\nancestors = [\"shop\"]\n",
+    );
+    p.file("src/shop/__init__.py", "").file("src/shop/orders/__init__.py", "").file("src/shop/billing/__init__.py", "");
+    p.file("src/shop/billing/invoice.py", "def total() -> int:\n    return 1\n");
+    p.file(
+        "src/shop/orders/cart.py",
+        "from shop.billing.invoice import total\n\n\ndef checkout() -> int:\n    return total()\n",
+    );
+    p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
+    p.commit("init");
+    p.file(
+        "src/shop/billing/refund.py",
+        "from shop.orders.cart import checkout\n\n\ndef refund() -> int:\n    return -checkout()\n",
+    );
+    p.stage_all();
+
+    let run = p.check_changed();
+
+    run.has_finding("python/import-linter/contracts");
+}
+
+/// 08 Formats, `new_dependencies`: what one declaration of a new package leaves out, another says.
+#[test]
+fn s08_65_a_new_dependency_poetry_takes_from_a_private_source_is_not_looked_up() {
+    let registry = HttpServer::serve(|_| Reply::status(404));
+    let p = Project::new();
+    write_mirror_config(&p.config_root(), &registry.url);
+    let pyproject = "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = []\n\n\
+                     [[tool.poetry.source]]\nname = \"acme\"\nurl = \"https://pypi.acme.internal/simple\"\npriority = \"explicit\"\n";
+    p.file("pyproject.toml", pyproject).commit("init");
+    let added = pyproject.replace("= []", "= [\"acme-internal>=1.0\"]");
+    p.file("pyproject.toml", &format!("{added}\n[tool.poetry.dependencies]\nacme-internal = {{source = \"acme\"}}\n"));
+    p.stage_all();
+
+    let run = p.check_changed();
+
+    run.no_finding("supply-chain/new-pypi-dep-exists");
+    assert!(!registry.paths().iter().any(|path| path.contains("acme")), "{:?}", registry.paths());
+}

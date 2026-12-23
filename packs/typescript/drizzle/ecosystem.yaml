@@ -1,4 +1,4 @@
-# What detection knows of Drizzle projects (§5.3, §5.4): drizzle.config's dialect, a source of
+# What detection knows of Drizzle projects: drizzle.config's dialect, a source of
 # sql.dialect (packs/sql/ecosystem.yaml), read from its text (a code config is never run).
 signals:
   sql.dialect:

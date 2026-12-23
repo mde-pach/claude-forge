@@ -1,4 +1,4 @@
-# npm, the project's package manager, found on PATH (§16). Forge asks two things of it, for
+# npm, the project's package manager, found on PATH. Forge asks two things of it, for
 # `typescript/npm/lock-sync`: is package-lock.json in sync with the package.json files
 # (`lock-check`), and bring it in sync (`lock`), both without touching node_modules or running
 # scripts; and a third, `sync`: make node_modules what the lock says, never changing the lock.

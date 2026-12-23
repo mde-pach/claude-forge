@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - ast-grep:
       rule: {kind: call, pattern: "len($Q)"}
-    # the argument is a Django QuerySet by its type (§15.1), which ty sees through django-stubs
+    # the argument is a Django QuerySet by its type, which ty sees through django-stubs
       where:
         Q: {type: {package: django, name: QuerySet}}
       needs: [{ecosystem: pypi, name: django-stubs}]

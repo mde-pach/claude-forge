@@ -1,11 +1,7 @@
-description: "The ty checks switched on report as errors: fix what ty says."
+description: "Python code passes the ty checks Forge switches on: generic classes are parameterised in annotations (list[str], re.Match[str]), overrides are marked @override, and nothing deprecated, no redundant cast, no unused or blanket ignore comment and no submodule that may not be imported is left."
 scope: {"language": "python"}
-# where the project type-checks with ty, declared or configured (python/type-checker proposes it where it has none)
+# where the project type-checks with ty (python/type-checker proposes it where it has none)
 when:
-  any:
-    - dep: {ecosystem: pypi, name: ty, in: [unit, project]}
-    - files: {globs: [ty.toml], in: [unit, project]}
-    - key: {file: pyproject.toml, at: tool.ty}
+  facts: {python.ty: "yes"}
 enforce:
-  # Generic classes are parameterised in annotations (list[str], re.Match[str]), never bare.
   - tool: {tool: ty, codes: [missing-type-argument, deprecated, possibly-missing-submodule, unused-ignore-comment, unused-type-ignore-comment, blanket-ignore-comment, redundant-cast, disjoint-cast, missing-override-decorator, dynamic-function-decorator-return]}

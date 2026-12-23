@@ -1,5 +1,5 @@
-# sqlfluff, the project's own (§16). What changed between its releases, for what Forge asks of it
-# (sql/sqlfluff, `forge_do sqlfluff lint [files]`: `sqlfluff lint --format
+# sqlfluff, the project's own. What changed between its releases, for what Forge asks of it
+# (sql/sqlfluff, `sqlfluff lint [files]`: `sqlfluff lint --format
 # github-annotation-native --nocolor <files>`, a whole run given the rule's .sql files, read as:
 # exit 0 clean, 1 violations, anything else "could not run"):
 #

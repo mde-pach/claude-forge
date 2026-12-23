@@ -1,5 +1,5 @@
-# What detection knows of databases and SQL migrations (§5.3, §5.4). A rule gates on these facts
-# with when.facts (§6.1), judged on this machine when it runs: db.url and db.host read the
+# What detection knows of databases and SQL migrations. A rule gates on these facts
+# with when.facts, judged on this machine when it runs: db.url and db.host read the
 # environment and .env, which differ between machines. Signals of other packs: alembic.ini
 # (python/sqlalchemy/alembic), drizzle.config (typescript/drizzle).
 facts:

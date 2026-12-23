@@ -1,7 +1,6 @@
-description: "The tsc checks switched on report as errors: fix what tsc says."
+description: "The project type-checks with strict, noUncheckedIndexedAccess and noImplicitReturns: an indexed value may be undefined, and every code path of a function that returns a value returns one."
 scope: {"language": "typescript"}
 enforce:
-  # Every code path of a function that returns a value returns one (noImplicitReturns); a branch that falls through would yield undefined.
   - tool:
       tool: tsc
       settings:

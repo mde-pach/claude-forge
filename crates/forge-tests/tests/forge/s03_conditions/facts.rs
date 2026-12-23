@@ -4,7 +4,7 @@ use forge_tests::{Pack, Project, json};
 
 use super::fixtures::*;
 use forge_tests::fixtures::*;
-use forge_tests::report::entry;
+use forge_tests::report::{entry, note_texts};
 
 /// Whether the probe pack `id` finds `a.txt` (it is active at the root).
 #[track_caller]
@@ -103,6 +103,19 @@ fn s03_27_names_compare_as_the_ecosystem_normalises_them() {
     p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["Zope_Interface>=5"]));
 
     assert!(active_at_root(&p, "acme"));
+}
+
+/// 03.72: a manifest that cannot be read declares nothing, and status names it.
+#[test]
+fn s03_72_a_lock_that_does_not_parse_is_a_note_of_status() {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n").file("uv.lock", "[[package\n");
+
+    let run = p.forge(["status", "--json"]);
+
+    run.success();
+    let notes = note_texts(&run, "config");
+    assert!(notes.iter().any(|n| n.starts_with("uv.lock: ")), "{notes:#?}");
 }
 
 #[test]

@@ -188,7 +188,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
         return Ok(SetupResponse::NothingToDo);
     };
     // The request's names are normalised, as the data's are written (PEP 503).
-    let declared = |n: &str| setup.depends_on(ECOSYSTEM, n);
+    let declared = |n: &str| setup.req.depends_on(ECOSYSTEM, n);
     let local = value.local.iter().any(|d| declared(d));
     let mut add: Vec<(DevPackage, Brings)> = Vec::new();
     let mut want = Want::default();

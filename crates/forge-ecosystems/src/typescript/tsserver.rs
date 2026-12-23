@@ -4,14 +4,17 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::uri;
+use forge_core::fs::read_lossy;
+use forge_sdk::lsp::{language_id, list};
+use forge_sdk::position::{Pos, utf16};
 use forge_sdk::types::{
-    DiagSeverity, Diagnostic, Incoming, LanguageClients, LanguageConnection, ServerEntry, ServerError, ServerLaunch,
-    Wire,
+    DiagSeverity, Diagnostic, Incoming, LanguageClients, LanguageConnection, RunningServer, ServerEntry, ServerError,
+    ServerLaunch, Wire,
 };
 use serde_json::{Value, json};
 
 use super::types::{Hint, TsProtocol};
-use crate::lsp::{Later, Loc, Locations, Pos, Protocol, as_array, index_of, language_id, position, utf16_index};
+use crate::lsp::{Later, Loc, Locations, Protocol};
 
 /// tsserver's wire: a JSON line per request (`seq`, `command`, `arguments`), framed answers keyed by
 /// `request_seq`; it asks nothing of its client.
@@ -86,11 +89,11 @@ impl TsServer {
 
 /// tsserver's 1-based line and UTF-16 offset of byte `index` of `text`.
 fn line_offset(text: &str, index: usize) -> Value {
-    let p = position(text, index);
+    let p = Pos::of(text, index);
     json!({"line": p.line + 1, "offset": p.character + 1})
 }
 
-impl Protocol for TsServer {
+impl RunningServer for TsServer {
     fn describe(&self) -> String {
         self.name.clone()
     }
@@ -103,6 +106,25 @@ impl Protocol for TsServer {
         self.conn.stop();
     }
 
+    /// One it was not shown is opened and closed, which makes it read the file again.
+    fn changed(&mut self, file: &Path) {
+        let text = read_lossy(file);
+        match (self.shown.contains_key(file), text) {
+            (true, Some(text)) if !self.shows(file, &text) => self.show(file, &text),
+            (true, Some(_)) | (false, None) => {}
+            (true, None) => {
+                self.shown.remove(file);
+                self.conn.notify("close", json!({"file": file}));
+            }
+            (false, Some(_)) => {
+                self.conn.notify("open", json!({"file": file, "projectRootPath": self.root}));
+                self.conn.notify("close", json!({"file": file}));
+            }
+        }
+    }
+}
+
+impl Protocol for TsServer {
     /// `open`, then `updateOpen` with the span that differs.
     fn show(&mut self, file: &Path, text: &str) {
         let name = file.to_string_lossy();
@@ -137,28 +159,20 @@ impl Protocol for TsServer {
         self.shown.insert(file.to_path_buf(), text.to_owned());
     }
 
-    fn is_open(&self, file: &Path) -> bool {
-        self.shown.contains_key(file)
-    }
-
-    /// Opened and closed, which makes it read the file again.
-    fn changed_on_disk(&self, file: &Path) {
-        if file.exists() {
-            let name = file.to_string_lossy();
-            self.conn.notify("open", json!({"file": name, "projectRootPath": self.root}));
-            self.conn.notify("close", json!({"file": name}));
-        }
+    fn shows(&self, file: &Path, text: &str) -> bool {
+        self.shown.get(file).is_some_and(|t| t == text)
     }
 
     fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerError> {
         let syn = self.conn.request("syntacticDiagnosticsSync", json!({"file": file}));
         let sem = self.conn.request("semanticDiagnosticsSync", json!({"file": file}));
         let mut out = Vec::new();
-        for d in as_array(&syn.wait()?).iter().chain(as_array(&sem.wait()?).iter()) {
+        for d in list(&syn.wait()?).iter().chain(list(&sem.wait()?).iter()) {
             let p = ts_pos(&d["start"]);
             let severity = match d["category"].as_str() {
                 Some("warning") => DiagSeverity::Warning,
-                Some("suggestion" | "message") => continue,
+                Some("message") => DiagSeverity::Info,
+                Some("suggestion") => DiagSeverity::Hint,
                 _ => DiagSeverity::Error,
             };
             out.push(Diagnostic {
@@ -167,30 +181,30 @@ impl Protocol for TsServer {
                 column: p.character + 1,
                 severity,
                 code: d["code"].as_i64().map(|c| c.to_string()),
-                message: d["text"].as_str().unwrap_or("").split('\n').collect::<Vec<_>>().join(" "),
+                message: d["text"].as_str().unwrap_or_default().to_owned(),
             });
         }
         Ok(out)
     }
 
-    fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>> {
+    fn syntax_errors(&self, file: &Path, _: fn(&Value) -> bool) -> Later<Vec<Pos>> {
         let p = self.conn.request("syntacticDiagnosticsSync", json!({"file": file}));
-        Box::new(move || Ok(as_array(&p.wait()?).iter().map(|d| ts_pos(&d["start"])).collect()))
+        Box::new(move || Ok(list(&p.wait()?).iter().map(|d| ts_pos(&d["start"])).collect()))
     }
 
     fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations {
         let p = self.conn.request(method, ts_at(file, pos));
-        Box::new(move || Ok(as_array(&p.wait()?).iter().filter_map(ts_loc).map(|l| (l, false)).collect()))
+        Box::new(move || Ok(list(&p.wait()?).iter().filter_map(ts_loc).map(|l| (l, false)).collect()))
     }
 }
 
 impl TsProtocol for TsServer {
     fn inlay_hints(&self, file: &Path, start: Pos, end: Pos) -> Result<Vec<Hint>, ServerError> {
         let text = self.shown.get(file).map_or("", String::as_str);
-        let a = utf16_index(text, index_of(text, start));
-        let b = utf16_index(text, index_of(text, end));
+        let a = utf16(&text[..start.index(text)]);
+        let b = utf16(&text[..end.index(text)]);
         let r = self.ask("provideInlayHints", json!({"file": file, "start": a, "length": b.saturating_sub(a)}))?;
-        Ok(as_array(&r)
+        Ok(list(&r)
             .iter()
             .map(|h| {
                 let parts = match h["displayParts"].as_array() {
@@ -207,7 +221,7 @@ impl TsProtocol for TsServer {
 
     fn deprecated_ranges(&self, file: &Path, codes: &[i64]) -> Result<Vec<(Pos, Pos)>, ServerError> {
         let r = self.ask("suggestionDiagnosticsSync", json!({"file": file}))?;
-        Ok(as_array(&r)
+        Ok(list(&r)
             .iter()
             .filter(|d| d["code"].as_i64().is_some_and(|c| codes.contains(&c)))
             .map(|d| (ts_pos(&d["start"]), ts_pos(&d["end"])))
@@ -222,7 +236,7 @@ impl TsProtocol for TsServer {
     /// tsserver follows a package's declaration maps to its shipped sources (`src/client.ts`), a file in none of
     /// its projects ("No Project") until it is opened.
     fn adopt(&mut self, file: &Path, text: &str) {
-        if !self.is_open(file) {
+        if !self.shown.contains_key(file) {
             self.show(file, text);
         }
     }

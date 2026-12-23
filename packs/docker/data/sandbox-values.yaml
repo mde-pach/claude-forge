@@ -1,4 +1,4 @@
-# The values of this machine a `sandbox` target's value names as `{<name>}` (§7.2), each found
+# The values of this machine a `sandbox` target's value names as `{<name>}`, each found
 # by its `code` (forge-ecosystems, by name) when `forge apply` plans the settings; `missing` is
 # the warning where this machine has none (the entry is then left out).
 

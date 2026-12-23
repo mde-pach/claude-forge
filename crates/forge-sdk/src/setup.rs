@@ -2,7 +2,8 @@
 //! apply writes: every edit it returns becomes a change apply makes (or shows) on the project's files, so the code
 //! itself writes nothing.
 
-use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
 use serde_json::Value;
 
 use crate::action::UnitRequest;
@@ -10,11 +11,13 @@ use crate::error::SdkError;
 use crate::ports::Ports;
 
 /// What a setup action is called with: what it holds about its unit, and the action's `value`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SetupRequest {
     /// What it holds about its unit.
-    #[serde(flatten)]
     pub at: UnitRequest,
+    /// The version installed in the unit's environment of each of its `dependencies` (03.66, 06.15), by ecosystem; one
+    /// that is not installed, or whose ecosystem says nothing of it, is not there.
+    pub installed: BTreeMap<String, BTreeMap<String, String>>,
     /// The action's `value`, typed by the extension.
     pub value: Value,
 }
@@ -36,8 +39,7 @@ impl SetupRequest {
 }
 
 /// One file edit a setup action proposes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "do", rename_all = "kebab-case")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileEdit {
     /// The file, unit-relative, gets this content (created when absent).
     Write {
@@ -54,7 +56,7 @@ pub enum FileEdit {
 }
 
 /// A package the action needs: the setup waits until the unit declares it (05.82).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DevPackage {
     /// The package.
     pub name: String,
@@ -63,8 +65,7 @@ pub struct DevPackage {
 }
 
 /// What a setup action proposes.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SetupResponse {
     /// Nothing to do in this unit: the action is left out of the proposal (05.67).
     NothingToDo,

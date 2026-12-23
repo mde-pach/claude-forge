@@ -1,5 +1,5 @@
-# osv-scanner, Forge's own pinned vulnerability scanner (§13.5 release binary, §16.2 pinned tools):
-# one range, the pin (RELEASE_BINARIES["osv-scanner"]), proven on 2.7.0 (with api.osv.dev
+# osv-scanner, Forge's own pinned vulnerability scanner:
+# one range, the pin (its `provision`), proven on 2.7.0 (with api.osv.dev
 # reachable). supply-chain/vuln-audit runs `scan` on each changed lock file and on its base copy:
 # `scan source --format markdown --config <toml> -L <lock>` (a `requirements-dev.txt` is read as
 # requirements without the `requirements.txt:` prefix, verified 2.7.0).
@@ -45,7 +45,7 @@ read:
       - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*(?P<fixed>[^|]*?)\s*\|'
         says: "{package}@{version} has a known vulnerability, {id} (fixed in {fixed}); use a fixed version"
 
-# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+# Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures osv-scanner
   expose:

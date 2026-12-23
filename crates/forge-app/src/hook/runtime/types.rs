@@ -135,10 +135,10 @@ fn service_language(catalog: &Catalog, tool: &forge_core::ids::ToolId) -> Option
     Some(catalog.tool(tool)?.serve.as_ref()?.types.as_ref()?.language.clone())
 }
 
-/// One diagnostic as the agent reads it.
+/// One diagnostic as the agent reads it, on one line.
 fn line(d: &Diagnostic) -> String {
     let code = d.code.as_ref().map(|c| format!(" [{c}]")).unwrap_or_default();
-    format!("{}:{}:{}: {}{code}", d.path, d.line, d.column, d.message)
+    format!("{}:{}:{}: {}{code}", d.path, d.line, d.column, d.message.replace('\n', " "))
 }
 
 /// Base copies written for one check, removed when it ends.
@@ -224,7 +224,7 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnStart>
         if diag.is_empty() {
             continue;
         }
-        match client.diagnostics(&lang, &diag, false) {
+        match client.diagnostics(&lang, &diag) {
             Ok(found) => answer.lines.extend(found.iter().map(line)),
             // a unit no starter handed the service is silent: the next Stop or check loads it (09.67)
             Err(

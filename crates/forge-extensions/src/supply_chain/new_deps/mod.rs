@@ -1,13 +1,13 @@
 //! `new-deps`: the dependencies a change adds exist on their registry (`with.ecosystem`: PyPI's or npm's).
 //!
-//! PyPI: for each changed `pyproject.toml`, the names its dependency entries (`[project]` dependencies and
-//! optional-dependencies, `[dependency-groups]`, uv's and Poetry's tables) gain over the base copy are looked up: a
-//! name that does not exist, every release yanked, and a first upload less than the cooldown ago are findings.
+//! The engine says which packages the change's manifests declare that their base copies did not
+//! ([`forge_sdk::action::NewDependency`]).
+//!
+//! PyPI: a name that does not exist, every release yanked, and a first upload less than the cooldown ago are findings.
 //! Names a private index serves (`[tool.uv.sources]` pinned to an explicit `[[tool.uv.index]]`, Poetry sources of
 //! priority explicit; path, git and URL sources) are not looked up.
 //!
-//! npm: for each changed `package.json`, the names its dependency sections gain with a registry spec are looked up:
-//! a name that does not exist, a deprecated version (the newest the range allows), a range no version matches, and
+//! npm: a name declared with a registry spec is looked up: a name that does not exist, a deprecated version (the newest the range allows), a range no version matches, and
 //! a package first published less than the cooldown ago. A scope `.npmrc` maps to another registry, or every name
 //! when `.npmrc` sets another default registry, is not looked up.
 //!
@@ -17,10 +17,10 @@
 use std::collections::BTreeMap;
 
 use forge_core::world::http::HttpError;
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, Note, NoteKind};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, NewDependency, Note, NoteKind};
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::support::{Answer, Call, ExtError, regex};
 
@@ -50,6 +50,9 @@ pub(crate) struct Data {
 struct RegistryData {
     /// The base URL.
     url: String,
+    /// Names a manifest declares that are no package (`python`, Poetry's constraint on the language), normalised.
+    #[serde(default)]
+    not_packages: Vec<String>,
 }
 
 /// The ecosystem whose registry this action asks.
@@ -70,6 +73,19 @@ struct With {
     /// A package first published less than this many seconds ago is reported; 0: never.
     #[serde(default)]
     cooldown_seconds: u64,
+}
+
+/// A manifest's declarations of a new package.
+struct Declared<'d> {
+    /// The first: where what is found is said.
+    first: &'d NewDependency,
+    again: Vec<&'d NewDependency>,
+}
+
+impl Declared<'_> {
+    fn all(&self) -> impl Iterator<Item = &NewDependency> {
+        std::iter::once(self.first).chain(self.again.iter().copied())
+    }
 }
 
 /// What a lookup gave.
@@ -103,12 +119,12 @@ impl Run<'_> {
         }
     }
 
-    /// Looks `name` up at `url` and reports at `at` (path, line) that it does not exist on `registry`, or what
+    /// Looks `name` up at `url` and reports where `dep` is declared that it does not exist on `registry`, or what
     /// `facts` say of its document; a registry that does not answer is kept for the note.
     fn look_up(
         &mut self,
         url: &str,
-        at: (&str, u32),
+        dep: &NewDependency,
         (name, registry): (&str, &str),
         facts: impl FnOnce(&Value, &Run<'_>) -> Vec<String>,
     ) {
@@ -122,7 +138,7 @@ impl Run<'_> {
             )],
             Lookup::Found(doc) => facts(&doc, self),
         };
-        self.found.extend(messages.into_iter().map(|m| self.call.at_line(at.0, at.1, m)));
+        self.found.extend(messages.into_iter().map(|m| self.call.at_line(&dep.file, dep.line.unwrap_or(0), m)));
     }
 
     /// The cooldown in days, a started one counting.
@@ -153,9 +169,20 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         unreachable: None,
         found: Vec::new(),
     };
-    match with.ecosystem {
-        Ecosystem::Pypi => pypi::new_deps(&mut run)?,
-        Ecosystem::Npm => npm::new_deps(&mut run)?,
+    let packages = |d: &&NewDependency| d.ecosystem == eco && !reg.not_packages.contains(&d.name);
+    // each manifest's declarations of one package are looked up once, together
+    let mut declared: Vec<Declared<'_>> = Vec::new();
+    for dep in call.req.new_dependencies.iter().filter(packages) {
+        match declared.iter_mut().find(|d| d.first.file == dep.file && d.first.name == dep.name) {
+            Some(d) => d.again.push(dep),
+            None => declared.push(Declared { first: dep, again: Vec::new() }),
+        }
+    }
+    for dep in &declared {
+        match with.ecosystem {
+            Ecosystem::Pypi => pypi::look_up(&mut run, dep)?,
+            Ecosystem::Npm => npm::look_up(&mut run, dep)?,
+        }
     }
     let mut response = ActionResponse::ran(run.found, Attribution::ByFile);
     if let Some(why) = run.unreachable {
@@ -165,19 +192,6 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         ));
     }
     Ok(response)
-}
-
-/// The changed files the run looks at: the run's files named `name`, still there.
-fn changed_named<'c>(call: &'c Call<'_>, name: &'c str) -> impl Iterator<Item = &'c String> + 'c {
-    call.files()
-        .iter()
-        .filter(move |f| f.rsplit('/').next() == Some(name) && !f.split('/').any(|p| p == "node_modules"))
-}
-
-/// The object at `key` of `m`; empty when there is none.
-fn table<'v>(m: &'v Map<String, Value>, key: &str) -> &'v Map<String, Value> {
-    static EMPTY: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new);
-    m.get(key).and_then(Value::as_object).unwrap_or(&EMPTY)
 }
 
 // ---------------------------------------------------------------- dates

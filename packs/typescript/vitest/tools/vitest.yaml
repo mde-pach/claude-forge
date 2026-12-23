@@ -1,13 +1,13 @@
-# Vitest, the project's own (§16). What changed between its releases, for what Forge asks of it
-# (typescript/vitest/run: `vitest run`, `vitest run --changed`, `vitest run <files>`):
+# Vitest, the project's own. What changed between its releases, for what Forge asks of it
+# (typescript/vitest/run: `vitest run`, `vitest run --changed`):
 #
 # - 0.8.4 added `--changed` (GitHub release v0.8.4: "add commands to run tests depending on
 #   changed files (#1078)"; v0.8.5 "rerun tests on --changed, if test was changed (#1115)").
 #   Verified: 0.8.3 rejects it (`CACError: Unknown option \`--changed\``, exit 1), 0.8.4 runs
 #   the tests related to the uncommitted change. 0.8.4 is the oldest covered release: older
-#   ones cannot do one of Forge's three invocations, and they are early-2022 0.x releases, not
+#   ones cannot do one of Forge's two invocations, and they are early-2022 0.x releases, not
 #   worth a range of their own.
-# - Nothing Forge invokes changed since: `run`, `run --changed`, `run <files>` behave the same
+# - Nothing Forge invokes changed since: `run`, `run --changed` behave the same
 #   on 0.8.4, 1.6.1, 3.2.7, 4.1.12, 5.0.5 (later `--changed` entries are fixes: v4.0.0 #8270
 #   `--changed` for `vitest list`, v5.0.4 #11432 project files and mocks, v5.0.5 #11583 quoted
 #   file names).
@@ -30,11 +30,9 @@ versions:
       ops:
         "test": [run]
         "test-changed": [run, --changed]
-        "test-files": [run]
 operations:
   "test": {rest: true}
   "test-changed": {rest: true}
-  "test-files": {rest: true}
 usage: {exit: [1], pattern: "^CACError: Unknown option "}
 errors: {stream: stderr}
 diagnostics:

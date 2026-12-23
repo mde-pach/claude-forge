@@ -1,5 +1,4 @@
-description: "The Biome checks switched on in solid code report as errors: fix what Biome says."
+description: "Lists in Solid's JSX render with <For each={…}>, not .map(), which recreates every node when the array changes, and a component's props are not destructured, which loses their reactivity (Biome useSolidForComponent, noSolidDestructuredProps)."
 scope: {"language": "tsx"}
 enforce:
-  # Lists in JSX render with <For each={...}>, not .map(): .map() recreates every node when the array changes.
   - tool: {tool: biome, codes: [lint/performance/useSolidForComponent, lint/correctness/noSolidDestructuredProps]}

@@ -10,7 +10,7 @@ enforce:
 tests:
   match:
     - files: {package.json: "{\n  \"name\": \"acme\",\n  \"version\": \"1.0.0\",\n  \"main\": \"./dist/index.js\",\n  \"types\": \"./dist/index.d.ts\"\n}\n"}
-    # a file the change touched counts whole, its old findings too (§10.4)
+    # a file the change touched counts whole, its old findings too
     - head: {package.json: "{\n  \"name\": \"acme\",\n  \"version\": \"1.0.0\",\n  \"main\": \"./dist/index.js\"\n}\n"}
       files: {package.json: "{\n  \"name\": \"acme\",\n  \"version\": \"1.1.0\",\n  \"main\": \"./dist/index.js\"\n}\n"}
   no_match:

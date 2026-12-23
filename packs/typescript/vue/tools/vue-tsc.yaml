@@ -1,4 +1,4 @@
-# vue-tsc, the project's own (§16): tsc's command line run with Vue's language plugin on the
+# vue-tsc, the project's own: tsc's command line run with Vue's language plugin on the
 # project's JavaScript TypeScript (peer `typescript: "*"` up to 2.x, `>=5.0.0` in 3.3).
 # What Forge asks of it (`--noEmit`, `--build`) is tsc's own command line, unchanged across the
 # covered releases:
@@ -16,13 +16,13 @@
 #   `--build` `error TS5072: Unknown build option`, on stdout.
 #
 # VERSION: `vue-tsc --version` prints TypeScript's version (`Version 5.9.3`), not vue-tsc's;
-# no argument prints vue-tsc's own. The engine has to read it from the package
-# (node_modules/vue-tsc/package.json "version"): see vue-tsc.md.
+# no argument prints vue-tsc's own, so it is read from the package's manifest (06.15).
 
 description: vue-tsc, the project's own
 source:
   - project
 packages: {npm: "vue-tsc"}
+version: {from: manifest}
 versions:
   verified: "3.3.13"
   ranges:

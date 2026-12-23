@@ -23,7 +23,7 @@ enforce:
                     - pattern: "async with trio.open_nursery($$$) as $N: $$$B"
                     - pattern: "async with $CM as $N: $$$B"
               - not: {has: {nthChild: 2}}
-    # the context manager is a task group by its type (§15.1), whatever it is called
+    # the context manager is a task group by its type, whatever it is called
       where:
         CM: {type: {package: [asyncio, anyio], name: TaskGroup}}
 tests:

@@ -1,13 +1,13 @@
-//! What the `type-service` code of both packs shares: LSP positions (0-based lines, UTF-16 columns) against byte
-//! offsets of UTF-8 text, `file://` URIs, identifiers, an LSP diagnostic in the SDK's terms, the [`Protocol`] a
-//! type service asks its server through, and [`Lsp`], that protocol over a language server.
+//! What the `type-service` code of both packs shares: identifiers, a declaration's location, the [`Protocol`] a type
+//! service asks its server through, and that protocol over a language server ([`Lsp`]).
 
-use forge_sdk::types::ServedAsk;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use forge_core::file_uri::uri;
-pub(crate) use forge_sdk::lsp::language_id;
-use forge_sdk::types::{DiagSeverity, Diagnostic, LanguageClients, Pending, ServedFile, ServerError, ServerLaunch};
+use forge_core::text::{Dollar, is_word, is_word_start};
+use forge_sdk::lsp::{Lsp, diagnostic, list};
+use forge_sdk::position::Pos;
+use forge_sdk::types::{Diagnostic, Pending, RunningServer, ServerError};
 use serde_json::{Value, json};
 
 /// An answer to come.
@@ -16,130 +16,49 @@ pub(crate) type Later<T> = Box<dyn FnOnce() -> Result<T, ServerError>>;
 /// The locations a request gives, each with whether it is the file itself (a module).
 pub(crate) type Locations = Later<Vec<(Loc, bool)>>;
 
-/// A type service's server, whatever its protocol: documents shown in memory, files changed on disk, and the
-/// questions both languages ask, in LSP's positions.
-pub(crate) trait Protocol: Send {
-    /// Its name and version (`ty 0.0.86`).
-    fn describe(&self) -> String;
-    /// Whether it still runs.
-    fn alive(&self) -> bool;
-    /// Stops it.
-    fn stop(&mut self);
+/// A type service's server, whatever its protocol: documents shown in memory and the questions both languages ask,
+/// in LSP's positions.
+pub(crate) trait Protocol: RunningServer {
     /// Makes it see `text` as the content of `file`, in memory only.
     fn show(&mut self, file: &Path, text: &str);
-    /// Whether `file` was shown.
-    fn is_open(&self, file: &Path) -> bool;
-    /// A file it was not shown changed on disk, or went.
-    fn changed_on_disk(&self, file: &Path);
-    /// The errors and warnings of what it has for `file` (`rel`: its repository path).
+    /// Whether what it has for `file` is `text`, shown to it.
+    fn shows(&self, file: &Path, text: &str) -> bool;
+    /// The diagnostics of what it has for `file` (`rel`: its repository path).
     fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerError>;
-    /// Where the syntax errors of what it has for `file` start.
-    fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>>;
+    /// Where the syntax errors of what it has for `file` start; `syntax` tells an LSP server's.
+    fn syntax_errors(&self, file: &Path, syntax: fn(&Value) -> bool) -> Later<Vec<Pos>>;
     /// The locations `method` (`typeDefinition`, `definition`) gives at `pos` of `file`, each with whether it is
     /// the file itself (a module).
     fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations;
-    /// The diagnostics `ask` gives of `files` (absolute), with each of `overlay`'s files (absolute) read as its
-    /// text, as they are on disk again after (06.155, 06.156).
-    fn served(
-        &mut self,
-        ask: ServedAsk,
-        files: &[PathBuf],
-        overlay: &[(PathBuf, String)],
-    ) -> Result<Vec<ServedFile>, ServerError> {
-        let _ = (ask, files, overlay);
-        Err(ServerError::Failed(format!("{} answers no served operation", self.describe())))
-    }
-    /// Its LSP connection, when it speaks LSP (06.133).
-    fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
-        None
-    }
 }
 
-/// A language server a type service asks its code questions of: the SDK's [`forge_sdk::lsp::Lsp`] (the protocol),
-/// with what its language counts as a syntax error.
-pub(crate) struct Lsp {
-    core: forge_sdk::lsp::Lsp,
-    /// Whether one of its diagnostics is a syntax error.
-    syntax: fn(&Value) -> bool,
+/// `lsp`'s pull diagnostics of what it has for `file`.
+pub(crate) fn report(lsp: &Lsp, file: &Path) -> Pending {
+    lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri(file)}}))
 }
 
-impl Lsp {
-    /// Starts and initializes the server `launch` resolved; `syntax` tells its syntax errors.
-    pub(crate) fn start(
-        launch: &ServerLaunch,
-        clients: &dyn LanguageClients,
-        syntax: fn(&Value) -> bool,
-    ) -> Result<Lsp, ServerError> {
-        Ok(Lsp { core: forge_sdk::lsp::Lsp::start(launch, clients)?, syntax })
-    }
-
-    /// Sends a request.
-    pub(crate) fn request(&self, method: &str, params: Value) -> Pending {
-        self.core.request(method, params)
-    }
-
-    /// Its pull diagnostics of what it has for `file`.
-    pub(crate) fn report(&self, file: &Path) -> Pending {
-        self.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri(file)}}))
-    }
-
-    /// A request at `pos` of `file`.
-    pub(crate) fn at(&self, method: &str, file: &Path, pos: Pos) -> Pending {
-        self.request(method, json!({"textDocument": {"uri": uri(file)}, "position": pos.json()}))
-    }
+/// A request to `lsp` at `pos` of `file`.
+pub(crate) fn ask_at(lsp: &Lsp, method: &str, file: &Path, pos: Pos) -> Pending {
+    lsp.request(method, json!({"textDocument": {"uri": uri(file)}, "position": pos.json()}))
 }
 
 impl Protocol for Lsp {
-    fn describe(&self) -> String {
-        self.core.describe()
-    }
-
-    fn alive(&self) -> bool {
-        self.core.alive()
-    }
-
-    fn stop(&mut self) {
-        self.core.stop();
-    }
-
     fn show(&mut self, file: &Path, text: &str) {
-        self.core.show(file, text);
+        Lsp::show(self, file, text);
     }
 
-    fn is_open(&self, file: &Path) -> bool {
-        self.core.is_open(file)
-    }
-
-    fn served(
-        &mut self,
-        ask: ServedAsk,
-        files: &[PathBuf],
-        overlay: &[(PathBuf, String)],
-    ) -> Result<Vec<ServedFile>, ServerError> {
-        self.core.diagnostics(ask, files, overlay)
-    }
-
-    fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
-        Some(&mut self.core)
-    }
-
-    fn changed_on_disk(&self, file: &Path) {
-        self.core.changed_on_disk(file);
+    fn shows(&self, file: &Path, text: &str) -> bool {
+        Lsp::shows(self, file, text)
     }
 
     fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerError> {
-        let r = self.report(file).wait()?;
-        Ok(as_array(&r["items"])
-            .iter()
-            .filter(|d| d["severity"].as_u64().is_none_or(|s| s <= 2))
-            .map(|d| diagnostic(rel, d))
-            .collect())
+        Ok(list(&report(self, file).wait()?["items"]).iter().map(|d| diagnostic(rel, d)).collect())
     }
 
-    fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>> {
-        let (p, syntax) = (self.report(file), self.syntax);
+    fn syntax_errors(&self, file: &Path, syntax: fn(&Value) -> bool) -> Later<Vec<Pos>> {
+        let p = report(self, file);
         Box::new(move || {
-            Ok(as_array(&p.wait()?["items"])
+            Ok(list(&p.wait()?["items"])
                 .iter()
                 .filter(|d| syntax(d))
                 .filter_map(|d| Pos::from_json(&d["range"]["start"]))
@@ -148,9 +67,9 @@ impl Protocol for Lsp {
     }
 
     fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations {
-        let p = self.at(&format!("textDocument/{method}"), file, pos);
+        let p = ask_at(self, &format!("textDocument/{method}"), file, pos);
         Box::new(move || {
-            Ok(as_array(&p.wait()?)
+            Ok(list(&p.wait()?)
                 .into_iter()
                 .filter_map(|l| {
                     let u = l.get("targetUri").or_else(|| l.get("uri"))?.as_str()?.to_owned();
@@ -166,30 +85,6 @@ impl Protocol for Lsp {
     }
 }
 
-/// An LSP position.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) struct Pos {
-    /// The line, from 0.
-    pub(crate) line: u32,
-    /// The UTF-16 column, from 0.
-    pub(crate) character: u32,
-}
-
-impl Pos {
-    /// As LSP writes it.
-    pub(crate) fn json(self) -> Value {
-        json!({"line": self.line, "character": self.character})
-    }
-
-    /// As LSP wrote it.
-    pub(crate) fn from_json(v: &Value) -> Option<Pos> {
-        Some(Pos {
-            line: u32::try_from(v.get("line")?.as_u64()?).ok()?,
-            character: u32::try_from(v.get("character")?.as_u64()?).ok()?,
-        })
-    }
-}
-
 /// A declaration's location, as a server answers it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct Loc {
@@ -197,48 +92,6 @@ pub(crate) struct Loc {
     pub(crate) uri: String,
     /// Where in it.
     pub(crate) pos: Pos,
-}
-
-/// The LSP position of byte offset `index` of `text`.
-pub(crate) fn position(text: &str, index: usize) -> Pos {
-    let index = floor_char(text, index.min(text.len()));
-    let before = &text[..index];
-    let line = before.bytes().filter(|&b| b == b'\n').count();
-    let start = before.rfind('\n').map_or(0, |i| i + 1);
-    let character: usize = text[start..index].chars().map(char::len_utf16).sum();
-    Pos { line: u32::try_from(line).unwrap_or(u32::MAX), character: u32::try_from(character).unwrap_or(u32::MAX) }
-}
-
-/// The byte offset of an LSP position in `text` (clamped to its line).
-pub(crate) fn index_of(text: &str, pos: Pos) -> usize {
-    let mut i = 0;
-    for _ in 0..pos.line {
-        match text[i..].find('\n') {
-            Some(n) => i += n + 1,
-            None => return text.len(),
-        }
-    }
-    let mut col = 0;
-    for (j, c) in text[i..].char_indices() {
-        if col >= pos.character as usize || c == '\n' {
-            return i + j;
-        }
-        col += c.len_utf16();
-    }
-    text.len()
-}
-
-/// The UTF-16 offset (a JavaScript string index) of byte offset `index`.
-pub(crate) fn utf16_index(text: &str, index: usize) -> usize {
-    text[..floor_char(text, index.min(text.len()))].chars().map(char::len_utf16).sum()
-}
-
-/// The character boundary at or before `i`.
-pub(crate) fn floor_char(text: &str, mut i: usize) -> usize {
-    while i > 0 && !text.is_char_boundary(i) {
-        i -= 1;
-    }
-    i
 }
 
 /// Whether `a` and `b` are the same file.
@@ -250,77 +103,23 @@ pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
         }
 }
 
-/// Whether `b` may start an identifier (`$` too when `dollar`).
-pub(crate) fn is_word_start(b: u8, dollar: bool) -> bool {
-    b.is_ascii_alphabetic() || b == b'_' || (dollar && b == b'$')
-}
-
-/// Whether `b` may be inside an identifier.
-pub(crate) fn is_word(b: u8, dollar: bool) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_' || (dollar && b == b'$')
-}
-
 /// The identifier starting at `i`, if one does.
-pub(crate) fn word_at_index(text: &str, i: usize, dollar: bool) -> Option<&str> {
-    let b = text.as_bytes();
-    if i >= b.len() || !is_word_start(b[i], dollar) {
-        return None;
-    }
-    let mut j = i + 1;
-    while j < b.len() && is_word(b[j], dollar) {
-        j += 1;
-    }
-    Some(&text[i..j])
+pub(crate) fn word_at_index(text: &str, i: usize, dollar: Dollar) -> Option<&str> {
+    let rest = text.get(i..).filter(|r| r.starts_with(|c| is_word_start(c, dollar)))?;
+    Some(&rest[..rest.find(|c| !is_word(c, dollar)).unwrap_or(rest.len())])
 }
 
 /// The first identifier at or after `i` (start, word).
-pub(crate) fn next_word(text: &str, mut i: usize, dollar: bool) -> Option<(usize, &str)> {
-    let b = text.as_bytes();
-    while i < b.len() {
-        if is_word_start(b[i], dollar) && (i == 0 || !is_word(b[i - 1], dollar)) {
-            return word_at_index(text, i, dollar).map(|w| (i, w));
-        }
-        i += 1;
-    }
-    None
+pub(crate) fn next_word(text: &str, i: usize, dollar: Dollar) -> Option<(usize, &str)> {
+    let starts = |at: &usize| !text[..*at].ends_with(|c| is_word(c, dollar));
+    let mut at = text.get(i..)?.char_indices().filter(|(_, c)| is_word_start(*c, dollar)).map(|(n, _)| i + n);
+    let at = at.find(starts)?;
+    word_at_index(text, at, dollar).map(|w| (at, w))
 }
 
 /// The trailing identifier of `expr` (start, word).
-pub(crate) fn last_word(expr: &str, dollar: bool) -> Option<(usize, &str)> {
-    let b = expr.as_bytes();
-    let mut s = b.len();
-    while s > 0 && is_word(b[s - 1], dollar) {
-        s -= 1;
-    }
-    while s < b.len() && !is_word_start(b[s], dollar) {
-        s += 1;
-    }
-    (s < b.len()).then(|| (s, &expr[s..]))
-}
-
-/// A value as a list (`null`: none; one value: itself).
-pub(crate) fn as_array(v: &Value) -> Vec<Value> {
-    match v {
-        Value::Array(a) => a.clone(),
-        Value::Null => Vec::new(),
-        other => vec![other.clone()],
-    }
-}
-
-/// An LSP diagnostic of the file `path` (repository-relative).
-pub(crate) fn diagnostic(path: &str, d: &Value) -> Diagnostic {
-    let start = &d["range"]["start"];
-    let severity = match d.get("severity").and_then(Value::as_u64) {
-        Some(2) => DiagSeverity::Warning,
-        Some(3 | 4) => DiagSeverity::Info,
-        _ => DiagSeverity::Error,
-    };
-    let code = match d.get("code") {
-        Some(Value::String(s)) => Some(s.clone()),
-        Some(Value::Number(n)) => Some(n.to_string()),
-        _ => None,
-    };
-    let message = d.get("message").and_then(Value::as_str).unwrap_or("").split('\n').collect::<Vec<_>>().join(" ");
-    let at = |k: &str| u32::try_from(start[k].as_u64().unwrap_or(0)).unwrap_or(u32::MAX).saturating_add(1);
-    Diagnostic { path: path.to_owned(), line: at("line"), column: at("character"), severity, code, message }
+pub(crate) fn last_word(expr: &str, dollar: Dollar) -> Option<(usize, &str)> {
+    let start = expr.trim_end_matches(|c| is_word(c, dollar)).len();
+    let at = start + expr[start..].find(|c| is_word_start(c, dollar))?;
+    Some((at, &expr[at..]))
 }

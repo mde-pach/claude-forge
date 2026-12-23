@@ -27,8 +27,6 @@ norms:
       Dependencies are declared in pyproject.toml (`[project] dependencies`, tooling in `[dependency-groups]`), or, when `[project] dynamic` lists `dependencies`, in the file its build backend reads them from (`[tool.setuptools.dynamic]`, often requirements.txt): a new one goes there first, then the project is installed again into its environment.
     when:
       facts: {python.pm: pyproject}
-# forge.yaml's `python:` section (§5.1): how the types engine takes the installed packages
-# without typing (§15.2).
 migrations:
   - name: pyupgrade-to-ruff
     from: pyupgrade
@@ -83,16 +81,10 @@ migrations:
       - Run `ruff check --select UP --fix .` to rewrite code for the new minimum (pyupgrade's rules).
       - Move the same version in CI matrices, the Dockerfile base image and `.python-version` in the same change.
     sources: ["https://devguide.python.org/versions/", "https://docs.astral.sh/ruff/settings/", "https://docs.astral.sh/ruff/rules/"]
-settings:
-  properties:
-    untyped-packages:
-      type: string
-      description: 'How the types engine takes installed packages without typing: "any" (as Any, the default) or "source" (inferred from their source).'
-      enum: [any, source]
 code:
   - kind: check
     name: condor
-    description: "Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy."
+    description: "Forge's pinned condor, compared with the base: the Python code the change leaves unused, by kind and privacy."
     data: [condor]
     roles: [installed-dependencies, python-environments]
     tools: [condor]
@@ -139,7 +131,7 @@ code:
     description: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
   - kind: modules
     name: python-modules
-    description: "an installed distribution's .dist-info (top_level.txt, else RECORD's top-level entries), else its name (lower case, - and . as _) or the packs' import-names.yaml"
+    description: "the distributions of the package directories, by their .dist-info, and the local folders they were installed from (direct_url.json)"
   - kind: names
     name: pep503
     description: "PEP 503: lower case, each run of -, _ and . one -"

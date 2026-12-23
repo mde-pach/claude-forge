@@ -1,7 +1,6 @@
-description: "The oxlint checks switched on in nextjs code report as errors: fix what oxlint says."
+description: "No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift). No <script src> that blocks the page: async, defer or next/script (oxlint next/no-img-element, next/no-sync-scripts)."
 scope: {"language": "tsx"}
 enforce:
-  # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).
   - tool:
       tool: oxlint
       codes: [next(no-img-element), next(no-sync-scripts)]

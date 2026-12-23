@@ -7,8 +7,8 @@ enforce:
         kind: call
         pattern: "$F($$$)"
         has: {field: arguments, has: {nthChild: 1, pattern: $M}}
-    # torch.save by what the name refers to (§15.6; torch.jit.save of a ScriptModule is
-    # another function), and its first argument a Module by its type (§15.1).
+    # torch.save by what the name refers to (torch.jit.save of a ScriptModule is
+    # another function), and its first argument a Module by its type.
       where:
         F: {declared: {module: torch.serialization, name: save}}
         M: {type: {package: torch, name: Module}}

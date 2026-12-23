@@ -17,7 +17,7 @@ enforce:
                   any:
                     - {pattern: $D, regex: "(^|\\.)defn$"}
                     - {kind: call, has: {field: function, pattern: $D, regex: "(^|\\.)defn$"}}
-    # What the names refer to (§15.6), whatever the imports call them: the class is a
+    # What the names refer to, whatever the imports call them: the class is a
     # temporalio workflow, the call is one of these non-deterministic APIs.
       where:
         D: {declared: {module: temporalio.workflow, name: defn}}

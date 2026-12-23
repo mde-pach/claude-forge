@@ -1,4 +1,4 @@
-# graphql-codegen (@graphql-codegen/cli), the project's own (§16). What changed between its
+# graphql-codegen (@graphql-codegen/cli), the project's own. What changed between its
 # releases, for what Forge asks of it (`graphql-codegen --check`, typescript/graphql-codegen/up-to-date):
 #
 # - 2.11.0 added `--check` (packages/graphql-codegen-cli/CHANGELOG.md, 2.11.0, fd6be805b:
@@ -11,8 +11,7 @@
 #   3.3.1, 5.0.7, 6.3.1, 7.4.6).
 # - `--version` prints `unknown` up to 7.1.0 and the version from 7.1.1 (CHANGELOG.md, 7.1.1:
 #   "Fix --version flag"; verified 2.x-7.1.0 print `unknown`, 7.1.1 prints `7.1.1`). Before
-#   7.1.1 forge_tool_version cannot read the version from the binary (see the notes: the
-#   engine needs another source, the package's package.json).
+#   7.1.1 the binary cannot say its version.
 # - No usage-error signature: the CLI's yargs is not strict, an unknown option is ignored
 #   (`--definitely-not-an-option` alone exits 0 and generates; with `--check` it exits as
 #   `--check` does). usage is null.

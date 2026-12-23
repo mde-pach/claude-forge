@@ -50,7 +50,7 @@ impl<'c> Check<'_, '_, 'c> {
                 for (r, action) in &filtering {
                     let job = Job {
                         rule: pr.rule,
-                        unit: UnitData { dir: facts.units().get(ru.unit).dir().to_owned(), ..UnitData::default() },
+                        unit: UnitData::at(facts.units().get(ru.unit).dir()),
                         part: Part::Fix,
                         step: Step::Phase(r.phase),
                         work: Work::Decided,

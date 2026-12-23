@@ -1,4 +1,4 @@
-description: "Bun installs only versions published at least 3 days ago (bunfig.toml [install] minimumReleaseAge >= 259200), so a compromised release is caught before it lands. Packages that must update sooner go in minimumReleaseAgeExcludes. A change is held only to a setting it made missing or weak."
+description: "Bun installs only versions published at least 3 days ago (bunfig.toml [install] minimumReleaseAge, in seconds, 259200 or more, 604800 (7 days) recommended), so a compromised release is caught before it lands. Packages that must update sooner go in minimumReleaseAgeExcludes. A change is held only to a setting it made missing or weak."
 enforce:
   - keys:
       files: [file: bunfig.toml]

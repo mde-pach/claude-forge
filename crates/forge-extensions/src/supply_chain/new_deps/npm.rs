@@ -1,43 +1,13 @@
-//! npm: the names a changed `package.json` gains with a registry spec, looked up on the npm registry.
+//! npm: a new dependency with a registry spec, looked up on the npm registry.
 
-use forge_core::jsonc;
-use forge_core::keypath::Segments;
+use forge_sdk::action::NewDependency;
 use forge_sdk::files::FileView;
 use forge_sdk::version::{Version, VersionRange};
 use serde_json::Value;
 
-use super::{Run, changed_named, date_of, parse_iso8601, table};
+use super::{Declared, Run, date_of, parse_iso8601};
 use crate::support::text::{dir_of, join};
 use crate::support::{Call, ExtError, regex};
-
-/// package.json's sections of dependencies, first one first.
-const NPM_SECTIONS: &[&str] = &["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
-
-/// A dependency of a package.json.
-struct Dep {
-    name: String,
-    spec: String,
-    /// Its key.
-    key: Segments,
-}
-
-/// The dependencies of a package.json, each name once, first section first.
-fn npm_deps(text: Option<&str>) -> Vec<Dep> {
-    let mut out: Vec<Dep> = Vec::new();
-    let Some(Ok(Value::Object(pkg))) = text.map(serde_json::from_str::<Value>) else {
-        return out;
-    };
-    for s in NPM_SECTIONS {
-        for (k, v) in table(&pkg, s) {
-            if let Some(v) = v.as_str()
-                && !out.iter().any(|d| d.name == *k)
-            {
-                out.push(Dep { name: k.clone(), spec: v.to_owned(), key: Segments::new([*s, k]) });
-            }
-        }
-    }
-    out
-}
 
 /// The registry name and range of a spec; `None` when it is not a registry spec.
 fn registry_spec(name: &str, spec: &str) -> Option<(String, String)> {
@@ -132,26 +102,18 @@ fn newest<'v>(versions: &'v [(String, Option<String>)], range: &str) -> Option<&
     allowed.filter(|(v, _)| range.contains(v)).max_by_key(|(v, _)| (!v.is_prerelease(), v.clone())).map(|x| x.1)
 }
 
-pub(super) fn new_deps(run: &mut Run<'_>) -> Result<(), ExtError> {
-    for file in changed_named(run.call, "package.json") {
-        let Some(text) = run.call.read(file)? else {
-            continue;
-        };
-        let now = npm_deps(Some(&text));
-        let then = npm_deps(run.call.before(file)?.as_deref());
-        let regs = npm_registries(run.call, dir_of(file))?;
-        for dep in now.iter().filter(|d| !then.iter().any(|t| t.name == d.name)) {
-            let Some((name, range)) = registry_spec(&dep.name, &dep.spec).filter(|(name, _)| regs.public(name)) else {
-                continue;
-            };
-            let line = jsonc::line_of(&text, &dep.key).unwrap_or(0);
-            let url = format!("{}/{}", run.base, name.replacen('/', "%2f", 1));
-            let at = (file.as_str(), line);
-            run.look_up(&url, at, (&name, "the npm registry"), |doc, run| {
-                npm_findings(&npm_facts(doc), &name, &range, run)
-            });
-        }
+/// Looks a new dependency up, unless one of its specs or its registry is not npm's.
+pub(super) fn look_up(run: &mut Run<'_>, declared: &Declared<'_>) -> Result<(), ExtError> {
+    let dep = declared.first;
+    let spec = |d: &NewDependency| registry_spec(&d.written, d.value.as_str()?);
+    let Some((name, range)) = spec(dep).filter(|_| declared.all().all(|d| spec(d).is_some())) else {
+        return Ok(());
+    };
+    if !npm_registries(run.call, dir_of(&dep.file))?.public(&name) {
+        return Ok(());
     }
+    let url = format!("{}/{}", run.base, name.replacen('/', "%2f", 1));
+    run.look_up(&url, dep, (&name, "the npm registry"), |doc, run| npm_findings(&npm_facts(doc), &name, &range, run));
     Ok(())
 }
 

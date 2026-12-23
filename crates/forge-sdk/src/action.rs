@@ -1,17 +1,17 @@
 //! The contract of engine functions and pack extensions of kind `check` (spec 08, "The contract with engine
-//! functions and pack extensions"): one [`ActionRequest`] in, one [`ActionResponse`] out, both JSON with a schema
-//! generated from these types (08.56). No environment variable, marker file or stdout text passes between Forge
-//! and the code. `forge internal <function>` carries them across a process boundary.
+//! functions and pack extensions"): one [`ActionRequest`] in, one [`ActionResponse`] out, values of these types
+//! (08.56). No environment variable, marker file or stdout text passes between Forge and the code.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use forge_core::glob::{Dialect, Glob};
 use forge_core::ids::RuleId;
 pub use forge_core::output::{NextBy, Note, NoteKind, NoteSubject, Severity};
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+
+use forge_packs::model::tool_config::{Location as ConfigLocation, Within};
+use forge_packs::model::values::DataFormat;
 
 use crate::data::DataSet;
 use crate::error::{SdkError, Slot};
@@ -22,10 +22,9 @@ use crate::ports::Ports;
 pub type CheckFn = fn(&ActionRequest, &Ports<'_>) -> ActionResponse;
 
 /// The rule whose action this is.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuleRef {
     /// Its id.
-    #[schemars(with = "String")]
     pub id: RuleId,
     /// Its description.
     pub description: String,
@@ -34,7 +33,7 @@ pub struct RuleRef {
 }
 
 /// Where an after-edit run's files are (spec 08 Definitions).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Area {
     /// Files of the repository.
@@ -46,7 +45,7 @@ pub enum Area {
 }
 
 /// What the run is started for (spec 08 Definitions).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Trigger {
     /// A file tool changed files.
@@ -65,7 +64,7 @@ pub enum Trigger {
 }
 
 /// What a change is compared with (spec 08 Definitions).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Base {
     /// The turn snapshot.
@@ -109,12 +108,12 @@ impl Base {
 }
 
 /// A range of lines, both ends included, from 1.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LineRange(pub u32, pub u32);
 
 /// The paths that differ from the base (spec 08 Definitions): the run's change, repository-relative, and as a
 /// request gives it to pack code, relative to the unit ([`Change::in_unit`]).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Change {
     /// What the change is compared with.
     pub base: Base,
@@ -159,6 +158,13 @@ impl Change {
         forge_core::fs::read_lossy(&root.join(path))
     }
 
+    /// The text of `path` now, under `root`, as its base text is read ([`Change::text_at_base`]): a changed symbolic
+    /// link's is its link text (08.70).
+    pub fn text_now(&self, root: &Path, path: &str) -> Option<String> {
+        let at = root.join(path);
+        if self.is_changed(path) { forge_core::fs::Content::read(&at).text() } else { forge_core::fs::read_lossy(&at) }
+    }
+
     /// Whether the base had `path`: a changed path the base has, any other file that is there under `root`.
     pub fn existed(&self, root: &Path, path: &str) -> bool {
         if self.is_changed(path) { self.in_base.contains(path) } else { root.join(path).is_file() }
@@ -174,17 +180,18 @@ impl Change {
         self.changed.iter().filter(|p| !self.existing.contains(*p))
     }
 
-    /// The change as the unit at `dir` reads it: every path relative to it (one outside it as it is), the base
-    /// copies of the unit's directory.
+    /// The change as the unit at `dir` reads it: what it changed in the unit's directory, every path relative to it,
+    /// and the base copies there.
     pub fn in_unit(&self, dir: &str) -> Change {
-        let rel = |p: &String| forge_core::relpath::within(dir, p).map_or_else(|| p.clone(), str::to_owned);
+        let rel = |p: &String| forge_core::relpath::within(dir, p).map(str::to_owned);
+        let all = |paths: &BTreeSet<String>| paths.iter().filter_map(rel).collect();
         Change {
             base: self.base.clone(),
-            changed: self.changed.iter().map(rel).collect(),
-            existing: self.existing.iter().map(rel).collect(),
-            in_base: self.in_base.iter().map(rel).collect(),
-            unknown: self.unknown.iter().map(rel).collect(),
-            added: self.added.iter().map(|(p, r)| (rel(p), r.clone())).collect(),
+            changed: all(&self.changed),
+            existing: all(&self.existing),
+            in_base: all(&self.in_base),
+            unknown: all(&self.unknown),
+            added: self.added.iter().filter_map(|(p, r)| Some((rel(p)?, r.clone()))).collect(),
             base_copies: self.base_copies.join(dir),
         }
     }
@@ -195,9 +202,8 @@ impl Change {
     }
 }
 
-/// What the run judges: the whole project (`null`) or a change.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(from = "Option<Change>", into = "Option<Change>")]
+/// What the run judges: the whole project or a change.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Coverage {
     /// The whole project, no base.
     Whole,
@@ -205,24 +211,8 @@ pub enum Coverage {
     Change(Change),
 }
 
-impl From<Option<Change>> for Coverage {
-    fn from(c: Option<Change>) -> Coverage {
-        c.map_or(Coverage::Whole, Coverage::Change)
-    }
-}
-
-impl From<Coverage> for Option<Change> {
-    fn from(c: Coverage) -> Option<Change> {
-        match c {
-            Coverage::Whole => None,
-            Coverage::Change(c) => Some(c),
-        }
-    }
-}
-
 /// A declared tool as the run's tool table resolved it (chapter 06).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "state", rename_all = "kebab-case")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToolSlot {
     /// It runs as this command line.
     Resolved(ResolvedTool),
@@ -234,7 +224,7 @@ pub enum ToolSlot {
 }
 
 /// A resolved tool: the command line that runs it, and its version.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedTool {
     /// The program.
     pub program: PathBuf,
@@ -245,12 +235,11 @@ pub struct ResolvedTool {
 }
 
 /// A place a tool reads its settings from: one of its tool file's `config.locations` (06.56).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConfigPlace {
     /// The file name, relative to the directory searched.
     pub file: String,
     /// The table of a shared TOML or JSON file (a key path).
-    #[schemars(with = "Option<String>")]
     pub table: Option<forge_core::keypath::Segments>,
     /// The INI section of a shared file.
     pub section: Option<String>,
@@ -259,30 +248,36 @@ pub struct ConfigPlace {
 }
 
 impl ConfigPlace {
-    /// The settings `text`, this place's file, holds here: the table's value, the section's keys (forge-core's
-    /// INI reader), the whole file's text as a string; `None` when the part is not there or the file does not
+    /// The place a tool file's location names.
+    pub fn of(location: &ConfigLocation) -> ConfigPlace {
+        let (table, section) = match &location.within {
+            Within::File => (None, None),
+            Within::Table(t) => (Some(t.clone()), None),
+            Within::Section(s) => (None, Some(s.clone())),
+        };
+        ConfigPlace { file: location.file.clone(), table, section, always: location.always }
+    }
+
+    /// The settings `text`, this place's file, holds here: the table's value read in the file's dialect, the section's
+    /// keys, the whole file's text as a string; `Ok(None)` when the part is not there, `Err` when the file does not
     /// parse.
-    pub fn read(&self, text: &str) -> Option<Value> {
+    pub fn read(&self, text: &str) -> Result<Option<Value>, String> {
         if let Some(section) = &self.section {
-            let ini = forge_core::ini::Ini::parse(text).ok()?;
-            ini.has_section(section)
-                .then(|| Value::Object(ini.items(section).into_iter().map(|(k, v)| (k, Value::String(v))).collect()))
+            let ini = forge_core::ini::Ini::parse(text).map_err(|e| e.to_string())?;
+            let keys = || ini.items(section).into_iter().map(|(k, v)| (k, Value::String(v))).collect();
+            Ok(ini.has_section(section).then(|| Value::Object(keys())))
         } else if let Some(table) = &self.table {
-            let doc = if self.file.ends_with(".toml") {
-                forge_core::toml_doc::parse(text).ok()?
-            } else {
-                serde_json::from_str(text).ok()?
-            };
-            table.get(&doc).filter(|v| v.is_object()).cloned()
+            // a shared file is TOML, YAML or JSON, which its tools read with comments
+            let doc = DataFormat::shared(&self.file).parse(text)?;
+            Ok(table.get(&doc).filter(|v| v.is_object()).cloned())
         } else {
-            Some(Value::String(text.to_owned()))
+            Ok(Some(Value::String(text.to_owned())))
         }
     }
 }
 
 /// Whether the call may download.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Downloads {
     /// Downloads are allowed.
     Allowed,
@@ -292,7 +287,7 @@ pub enum Downloads {
 
 /// What every request to pack code holds about its unit: only the roles, facts, data and tools the code declared
 /// (08.57), and no accept entry (08.61). [`ActionRequest`] and [`crate::setup::SetupRequest`] add their own fields.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct UnitRequest {
     /// The repository, absolute.
     pub root: PathBuf,
@@ -302,29 +297,36 @@ pub struct UnitRequest {
     pub roles: BTreeMap<String, Vec<String>>,
     /// The unit's declared dependencies (03.24): name (normalised by its ecosystem's `names` code) → version, by
     /// ecosystem.
-    #[serde(default)]
     pub dependencies: BTreeMap<String, BTreeMap<String, String>>,
     /// The declared facts of the unit.
     pub facts: BTreeMap<String, String>,
     /// The declared data, in its consumer's schema.
-    #[schemars(with = "BTreeMap<String, Value>")]
     pub data: DataSet,
     /// The declared tools.
     pub tools: BTreeMap<String, ToolSlot>,
     /// Every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56).
-    #[serde(default)]
     pub config: BTreeMap<String, Vec<ConfigPlace>>,
     /// The ids of the rules active for the unit, sorted.
-    #[schemars(with = "Vec<String>")]
     pub active_rules: Vec<RuleId>,
     /// The ids of the packs active in the unit, sorted: an extension reads which packs are active together.
-    #[serde(default)]
     pub active_packs: Vec<String>,
     /// The code entry's pack's section of `forge.yaml`'s `settings` (07.35); `null` when it has none.
     pub settings: Value,
+    /// The invocation's downloads: the run policy's cell, `forbidden` under `FORGE_NO_DOWNLOAD` (06.96, 06.97).
+    pub downloads: Downloads,
+    /// The call's time left, in milliseconds: a check's own timeout or the run's budget, whichever ends first (08.31,
+    /// 08.54); a setup action's (05.108). Its tool calls through the SDK are stopped when it ends (08.55).
+    pub timeout_ms: u64,
+    /// A directory of the call's own, absolute.
+    pub tmp: PathBuf,
 }
 
 impl UnitRequest {
+    /// Whether the unit declares the dependency `name` (normalised) of `ecosystem`.
+    pub fn depends_on(&self, ecosystem: &str, name: &str) -> bool {
+        self.dependencies.get(ecosystem).is_some_and(|d| d.contains_key(name))
+    }
+
     /// The unit's directory, absolute.
     pub fn unit_dir(&self) -> PathBuf {
         self.root.join(&self.unit)
@@ -372,10 +374,9 @@ impl UnitRequest {
 
 /// What an engine function or pack extension is called with (spec 08 Formats, "Action request"): what it holds
 /// about its unit, and the run's own.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ActionRequest {
     /// What it holds about its unit.
-    #[serde(flatten)]
     pub at: UnitRequest,
     /// The rule whose action this is.
     pub rule: RuleRef,
@@ -387,15 +388,41 @@ pub struct ActionRequest {
     pub listing: Vec<String>,
     /// The whole project or the change.
     pub change: Coverage,
+    /// This is the by-key run at the base of an action that answered [`BaseRun::InPlace`] (08.71): the tree is the
+    /// working one, and the action has its tool read each of these files as the base had it. `None`: the tree is read as
+    /// it stands.
+    pub as_base: Option<Vec<AsBase>>,
+    /// The packages the run's changed manifests declare and their base copies did not, in reading order, each of a
+    /// manifest's declarations of one (03.24); empty for the whole project.
+    pub new_dependencies: Vec<NewDependency>,
     /// The action's `with`.
     pub with: Map<String, Value>,
-    /// The invocation's downloads: the run policy's cell, `forbidden` under `FORGE_NO_DOWNLOAD` (06.96, 06.97).
-    pub downloads: Downloads,
-    /// The action's time left, in milliseconds: its own timeout or the run's budget, whichever ends first (08.31,
-    /// 08.54). Its tool calls through the SDK are stopped when it ends (08.55).
-    pub timeout_ms: u64,
-    /// A directory of the call's own, absolute.
-    pub tmp: PathBuf,
+}
+
+/// A file the change touched, as the base had it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AsBase {
+    /// The file, unit-relative; one the change deleted is not there.
+    pub file: String,
+    /// The file holding its text at the base, absolute: an empty one when the base has no such file.
+    pub text: PathBuf,
+}
+
+/// A package a change declares.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NewDependency {
+    /// Its ecosystem.
+    pub ecosystem: String,
+    /// Its name, as its ecosystem compares it (03.27).
+    pub name: String,
+    /// Its name as the manifest writes it.
+    pub written: String,
+    /// What the manifest declares of it: a requirement, a range, a table.
+    pub value: Value,
+    /// The manifest, unit-relative.
+    pub file: String,
+    /// The line that declares it, from 1; `None` when its format gives none.
+    pub line: Option<u32>,
 }
 
 impl std::ops::Deref for ActionRequest {
@@ -407,12 +434,6 @@ impl std::ops::Deref for ActionRequest {
 }
 
 impl ActionRequest {
-    /// The unit's files `glob` matches (spec 03's file glob), in the listing's order.
-    pub fn listed(&self, glob: &str) -> Result<Vec<&str>, SdkError> {
-        let g = Glob::new(glob, Dialect::FILES).map_err(SdkError::Glob)?;
-        Ok(self.listing.iter().map(String::as_str).filter(|f| g.is_match(f)).collect())
-    }
-
     /// The action's `with`, read as `T`.
     pub fn with<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
         T::deserialize(Value::Object(self.with.clone()))
@@ -421,20 +442,21 @@ impl ActionRequest {
 }
 
 /// Whether the code ran.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
     /// It ran; its candidates are its result.
     Ran,
     /// It could not do its work here, for this reason.
     Skipped(String),
-    /// A tool it declared cannot run here: the tool's note (06.29, 06.30), as for the rule's own tool.
+    /// A tool it declared cannot run here, or gave no result: the tool's note (06.29, 06.30), as for the rule's own
+    /// tool.
     Unavailable(Note),
+    /// Forge failed: the `forge-failure` note saying why (08.60).
+    Failed(Note),
 }
 
 /// Where a candidate is.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(untagged)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Location {
     /// A line of a file.
     Line {
@@ -458,40 +480,60 @@ pub enum Location {
 }
 
 /// The `nowhere` location.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Nowhere {
     /// `"nowhere"`.
     Nowhere,
 }
 
 /// A finding before the run decides what it means.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Candidate {
     /// Where it is.
     pub location: Location,
     /// What it says.
     pub message: String,
     /// The tool's own code, when it has one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
     /// How much it weighs.
     pub severity: Severity,
+    /// What it is compared with the base by, for [`Attribution::ByKey`].
+    pub same: Option<SameAs>,
+}
+
+/// What tells a candidate in two runs of its code, one on the tree and one on the tree as it was at the base.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SameAs {
+    /// What identifies it, besides its file: never a line number.
+    pub key: String,
+    /// The other files it is about, unit-relative.
+    pub about: Vec<String>,
 }
 
 /// How the run attributes the candidates (spec 08.59).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Attribution {
     /// Taken as they are: the code compared with the base itself (08.48).
-    #[serde(rename = "self")]
     SelfAttributed,
     /// Each candidate is the change's by the file it names (08.41–08.47).
     ByFile,
+    /// One in or about a file the change touched counts; of the others, those the same code run at the base does not
+    /// give, by file and [`SameAs::key`] (08.71).
+    ByKey(BaseRun),
+}
+
+/// Where the code of a by-key action runs again to say what the base had (08.71).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BaseRun {
+    /// On the copy of the base tree (08.44).
+    OnTree,
+    /// In the working tree, its tool reading the change's files as the base had them ([`ActionRequest::as_base`]): no
+    /// copy is made.
+    InPlace,
 }
 
 /// What an engine function or pack extension answers (spec 08 Formats, "Action response").
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionResponse {
     /// Whether it ran.
     pub outcome: Outcome,
@@ -511,23 +553,26 @@ impl ActionResponse {
 
     /// It could not do its work here, for `why`.
     pub fn skipped(why: impl Into<String>) -> ActionResponse {
-        ActionResponse {
-            outcome: Outcome::Skipped(why.into()),
-            candidates: Vec::new(),
-            attribution: Attribution::ByFile,
-            notes: Vec::new(),
+        ActionResponse::without_result(Outcome::Skipped(why.into()))
+    }
+
+    /// It could not do its work (08.60): a declared tool that gave no result is a skip with the tool's note; any other
+    /// failure is Forge's.
+    pub fn failed(error: SdkError) -> ActionResponse {
+        match error {
+            SdkError::ToolUnavailable(note) => ActionResponse::without_result(Outcome::Unavailable(note)),
+            other => ActionResponse::failure(&other),
         }
     }
 
-    /// It could not run a tool it declared: the tool's note (06.29).
-    pub fn unavailable(note: Note) -> ActionResponse {
-        ActionResponse { outcome: Outcome::Unavailable(note), ..ActionResponse::ran(Vec::new(), Attribution::ByFile) }
+    /// Forge failed: no candidate, and a `forge-failure` note saying why (08.60).
+    pub fn failure(error: &impl std::fmt::Display) -> ActionResponse {
+        ActionResponse::without_result(Outcome::Failed(Note::new(NoteKind::ForgeFailure, error.to_string())))
     }
 
-    /// It failed: no candidate, and a `forge-failure` note saying why (08.60).
-    pub fn failure(error: &impl std::fmt::Display) -> ActionResponse {
-        ActionResponse::ran(Vec::new(), Attribution::ByFile)
-            .with_note(Note::new(NoteKind::ForgeFailure, error.to_string()))
+    /// It did not run, for `outcome`.
+    fn without_result(outcome: Outcome) -> ActionResponse {
+        ActionResponse { outcome, candidates: Vec::new(), attribution: Attribution::ByFile, notes: Vec::new() }
     }
 
     /// The same response with `note`.
@@ -535,12 +580,4 @@ impl ActionResponse {
         self.notes.push(note);
         self
     }
-}
-
-/// The JSON Schemas of the action request and response (08.56), by name.
-pub fn schemas() -> Vec<(&'static str, Value)> {
-    vec![
-        ("action-request", schemars::schema_for!(ActionRequest).to_value()),
-        ("action-response", schemars::schema_for!(ActionResponse).to_value()),
-    ]
 }

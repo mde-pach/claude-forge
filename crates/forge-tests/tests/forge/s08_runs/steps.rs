@@ -756,17 +756,21 @@ fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() 
     let p = Project::new();
     p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
     // A distribution no machine has installed (a system Python may well have `requests`).
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"forge-absent-dist\"]\n");
+    // Nor has one opencv-contrib-python, whose module is not its name.
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"forge-absent-dist\", \"opencv-contrib-python\"]\n",
+    );
     p.file("app.py", "x = 1\n").commit("init");
     // The import is used, so the bundled python pack's lint (F401) passes and the commit run reaches typecheck.
-    p.file("app.py", "import forge_absent_dist\n\nx = forge_absent_dist.get\n").stage(&["app.py"]);
+    p.file("app.py", "import cv2\nimport forge_absent_dist\n\nx = forge_absent_dist.get(cv2)\n").stage(&["app.py"]);
 
     let run = p.check_changed();
 
     run.success().no_finding("t/types");
     assert!(
         note_texts(&run, "machine").iter().any(|t| t.starts_with(
-            "dependencies are not installed in the environment Forge type-checks with: forge-absent-dist (forge_absent_dist)"
+            "dependencies are not installed in the environment Forge type-checks with: forge-absent-dist (forge_absent_dist), opencv-contrib-python (cv2)"
         )),
         "{run:?}"
     );

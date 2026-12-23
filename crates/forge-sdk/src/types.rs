@@ -12,27 +12,9 @@ use serde_json::Value;
 
 use crate::ports::Ports;
 
+pub use forge_packs::OneOrMany;
 pub use forge_packs::model::support::ServedAsk;
-
-/// A string or a list of strings, as the YAML gives it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum OneOrMany<T> {
-    /// One.
-    One(T),
-    /// Several.
-    Many(Vec<T>),
-}
-
-impl<T> OneOrMany<T> {
-    /// Every element.
-    pub fn as_slice(&self) -> &[T] {
-        match self {
-            OneOrMany::One(t) => std::slice::from_ref(t),
-            OneOrMany::Many(v) => v,
-        }
-    }
-}
+pub use forge_packs::model::tool_diagnostics::Unresolved;
 
 /// A type or declaration spec: `{package, module, name}`; an absent part matches any.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -250,6 +232,30 @@ pub enum DiagSeverity {
     Warning,
     /// Information.
     Info,
+    /// A hint.
+    Hint,
+}
+
+impl DiagSeverity {
+    /// The severity LSP writes as `n`; one it does not write is an error, as LSP leaves it to the client.
+    pub fn of_lsp(n: Option<u64>) -> DiagSeverity {
+        match n {
+            Some(2) => DiagSeverity::Warning,
+            Some(3) => DiagSeverity::Info,
+            Some(4) => DiagSeverity::Hint,
+            _ => DiagSeverity::Error,
+        }
+    }
+
+    /// As LSP writes it.
+    pub fn lsp(self) -> u8 {
+        match self {
+            DiagSeverity::Error => 1,
+            DiagSeverity::Warning => 2,
+            DiagSeverity::Info => 3,
+            DiagSeverity::Hint => 4,
+        }
+    }
 }
 
 /// One diagnostic of the server.
@@ -266,7 +272,7 @@ pub struct Diagnostic {
     /// The server's code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
-    /// What it says.
+    /// What it says, its lines as written.
     pub message: String,
 }
 
@@ -292,16 +298,24 @@ pub enum ServerError {
     Failed(String),
 }
 
-/// A language's server, as the type service asks it.
-pub trait TypeServer: Send {
+/// A running language server, whatever asks it: its lifecycle, one for every protocol and caller.
+pub trait RunningServer: Send {
     /// The server's name and version (`ty 0.0.86`).
     fn describe(&self) -> String;
     /// Whether it still runs.
     fn alive(&self) -> bool;
     /// Stops it.
     fn stop(&mut self);
-    /// A file changed on disk (06.128).
+    /// A file changed on disk, or went (06.128): one it was shown is shown again as it is, or closed when it is gone.
     fn changed(&mut self, path: &Path);
+    /// Its LSP connection, when it speaks LSP: what the type service relays an editor's client to (06.133).
+    fn relay(&mut self) -> Option<&mut crate::lsp::Lsp> {
+        None
+    }
+}
+
+/// A language's server, as the type service asks it.
+pub trait TypeServer: RunningServer {
     /// A `types` request begins, asked file by file with `find` (06.162): files may have changed since the last.
     fn asking(&mut self) {}
     /// What each metavariable of `matches` is: the `types` request.
@@ -322,10 +336,6 @@ pub trait TypeServer: Send {
     }
     /// Loads the project of `file`.
     fn warm(&mut self, file: &Path);
-    /// Its LSP connection, when it speaks LSP: what the type service relays an editor's client to (06.133).
-    fn relay(&mut self) -> Option<&mut crate::lsp::Lsp> {
-        None
-    }
 }
 
 /// A file read as another text for one question (06.156): repository-relative, and its text.
@@ -413,9 +423,8 @@ pub struct ServerLaunch {
     pub settings: Value,
     /// Its `initialization`, rendered (06.152): its `initializationOptions`.
     pub initialization: Value,
-    /// The tool's unresolved-import line (06.82), its `module` group the module: what its diagnostics say of a module
-    /// it cannot import, read as `[<code>] <message>` (06.164).
-    pub unresolved: Option<String>,
+    /// The tool's unresolved-import line (06.82): what its diagnostics say of a module it cannot import (06.164).
+    pub unresolved: Option<Unresolved>,
     /// Where it logs.
     pub log: PathBuf,
     /// The unit's files, repository-relative.

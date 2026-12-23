@@ -1,7 +1,6 @@
-description: "The ESLint checks switched on in eslint code report as errors: fix what ESLint says."
+description: "Code passes typescript-eslint's type-aware rules that Biome has no equivalent for: no any flowing through assignments, calls, member access, returns and arguments; return await in try; no unbound methods, misused spreads, array delete or for-in over arrays; template expressions, promise rejections and catch callbacks typed; no unnecessary assertions or conditions; no object literal assertions. They need parserOptions.projectService and TypeScript 6 or older."
 scope: {"language": "typescript"}
 enforce:
-  # typescript-eslint's type-aware rules that Biome has no equivalent for are errors: no any flowing through assignments, calls, member access, returns and arguments; return await in try; no unbound methods, misused spreads, array delete or for-in over arrays; template expressions, promise rejections and catch callbacks typed; no unnecessary assertions or conditions; no object literal assertions. They need parserOptions.projectService and TypeScript 6 or older.
   - tool:
       tool: eslint
       codes: ['@typescript-eslint/no-unsafe-assignment', '@typescript-eslint/no-unsafe-call', '@typescript-eslint/no-unsafe-member-access', '@typescript-eslint/no-unsafe-return', '@typescript-eslint/no-unsafe-argument', '@typescript-eslint/return-await', '@typescript-eslint/unbound-method', '@typescript-eslint/no-misused-spread', '@typescript-eslint/no-array-delete', '@typescript-eslint/no-for-in-array', '@typescript-eslint/restrict-template-expressions', '@typescript-eslint/prefer-promise-reject-errors', '@typescript-eslint/use-unknown-in-catch-callback-variable', '@typescript-eslint/no-unnecessary-type-assertion', '@typescript-eslint/no-unnecessary-condition', '@typescript-eslint/consistent-type-assertions']
@@ -9,3 +8,22 @@ enforce:
         '@typescript-eslint/consistent-type-assertions':
           assertionStyle: as
           objectLiteralTypeAssertions: never
+tests:
+  match:
+    - head:
+        tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true}, \"include\": [\"src\"]}\n"
+        eslint.config.mjs: "import tseslint from \"typescript-eslint\";\n\nexport default [\n  { ignores: [\"eslint.config.mjs\"] },\n  { plugins: { \"@typescript-eslint\": tseslint.plugin } },\n  {\n    files: [\"**/*.ts\"],\n    languageOptions: { parser: tseslint.parser, parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },\n  },\n];\n"
+      files:
+        src/admin.ts: "type User = { id: number; name: string };\nexport const admin = { id: 1 } as User;\n"
+    - head:
+        tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true}, \"include\": [\"src\"]}\n"
+        eslint.config.mjs: "import tseslint from \"typescript-eslint\";\n\nexport default [\n  { ignores: [\"eslint.config.mjs\"] },\n  { plugins: { \"@typescript-eslint\": tseslint.plugin } },\n  {\n    files: [\"**/*.ts\"],\n    languageOptions: { parser: tseslint.parser, parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },\n  },\n];\n"
+      files:
+        src/load.ts: "export function load(text: string): number {\n  const raw = JSON.parse(text);\n  return raw;\n}\n"
+  no_match:
+    - head:
+        tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true}, \"include\": [\"src\"]}\n"
+        eslint.config.mjs: "import tseslint from \"typescript-eslint\";\n\nexport default [\n  { ignores: [\"eslint.config.mjs\"] },\n  { plugins: { \"@typescript-eslint\": tseslint.plugin } },\n  {\n    files: [\"**/*.ts\"],\n    languageOptions: { parser: tseslint.parser, parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },\n  },\n];\n"
+      files:
+        src/admin.ts: "type User = { id: number; name: string };\nexport const admin: User = { id: 1, name: \"a\" };\nexport const same = admin as { id: number };\n"
+  deps: [{ecosystem: npm, name: eslint, version: 10.13.0}, {ecosystem: npm, name: typescript-eslint, version: 8.77.0}, {ecosystem: npm, name: typescript, version: 6.0.3}]

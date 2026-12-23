@@ -1,12 +1,13 @@
-//! The adapters between the layers below, built once per command over the World and the registries: the units
+//! The adapters between the layers below, built once per command over the World and the pack host: the units
 //! forge-tools resolves in over the project facts ([`FactsUnits`], also what forge-cli hands the session) and this
-//! machine's sandbox values (`RegistrySandbox`). The tool table is the Project's (forge-project).
+//! machine's sandbox values ([`HostSandbox`]). The tool table is the Project's (forge-project).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::version::Version;
 use forge_core::world::World;
+use forge_project::PackHost;
 use forge_project::model::ports::{Machine, ThisMachine};
 use forge_project::model::{Judge, Plan, ProjectFacts, Truth, UnitId};
 use forge_project::packs::model::code::kind;
@@ -15,49 +16,20 @@ use forge_project::packs::model::environment::{Installed, ManifestSays};
 use forge_project::packs::model::support::SubstituteWhen;
 use forge_project::packs::model::support::Tool;
 use forge_project::packs::{Catalog, CodeRef};
-use forge_sdk::Registry;
-use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
-use forge_sdk::tools::NoTools;
-use forge_sdk::{Ports, data::DataSet};
 use forge_tools::unit::EnvironmentRecord;
 use forge_tools::{ToolTable, UnitView};
 
 use crate::environments::Finder;
-use serde_json::Value;
 
-/// The data a code entry declares, as forge-sdk hands it to the code.
-pub(crate) fn declared_data(
-    catalog: &Catalog,
-    kind: forge_project::packs::CodeKind,
-    name: &forge_project::packs::ids::CodeName,
-) -> DataSet {
-    let mut data = BTreeMap::new();
-    if let Some(entry) = catalog.code_entry(kind, name) {
-        for n in &entry.data {
-            if let Some(d) = catalog.data(n.as_str()) {
-                data.insert(n.as_str().to_owned(), Value::Object(d.entries.clone().into_iter().collect()));
-            }
-        }
-    }
-    DataSet::new(data)
-}
-
-/// This machine's sandbox values (04.117), found by the `sandbox-value` pack code.
-pub(crate) struct RegistrySandbox<'a> {
-    pub(crate) registry: &'a Registry,
+/// This machine's sandbox values (04.117), found by the packs' `sandbox-value` code.
+pub(crate) struct HostSandbox<'a> {
+    pub(crate) host: &'a PackHost<'a>,
     pub(crate) catalog: &'a Catalog,
-    pub(crate) world: &'a World,
 }
 
-impl forge_apply::desired::SandboxValues for RegistrySandbox<'_> {
+impl forge_apply::desired::SandboxValues for HostSandbox<'_> {
     fn find(&self, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String> {
-        let f = self.registry.get(code).map_err(|e| e.to_string())?;
-        let request = SandboxRequest { data: declared_data(self.catalog, code.kind(), code.name()) };
-        match f(&request, &Ports::of(self.world, &NoTools)) {
-            Ok(SandboxValue::Found(paths)) => Ok(paths.iter().map(|p| p.to_string_lossy().into_owned()).collect()),
-            Ok(SandboxValue::Missing(why)) => Err(why),
-            Err(e) => Err(e.to_string()),
-        }
+        self.host.sandbox_value(self.catalog, code)
     }
 }
 
@@ -134,18 +106,16 @@ pub struct FactsUnits {
 
 impl FactsUnits {
     /// The units of `plan` in the checkout at `root`, the tools' substitutes and the environment entries judged on
-    /// `machine`, their environments found with the context's world and registry through `tools` (03.66–03.69).
+    /// `machine`, their environments found with `world` and the pack host through `tools` (03.66–03.69).
     pub(crate) fn of(
         plan: &Plan<'_, '_>,
         root: &Path,
         machine: &dyn Machine,
-        ctx: &crate::context::Context<'_>,
+        (world, host): (&World, &PackHost<'_>),
         tools: &ToolTable<'_>,
     ) -> FactsUnits {
         let judge = plan.judge_at_run(machine);
-        let (world, registry) = (ctx.world, ctx.registry);
-        let finder =
-            Finder { facts: plan.facts(), judge: &judge, world, registry, tools, root, read: Default::default() };
+        let finder = Finder { facts: plan.facts(), judge: &judge, world, host, tools, root, read: Default::default() };
         let (environments, missing) = finder.all();
         let mut units = FactsUnits::build(plan.facts(), &judge, root, environments);
         units.read = finder.read.into_inner();
@@ -215,11 +185,6 @@ impl FactsUnits {
     /// What finding the environments read (09.115).
     pub(crate) fn read(&self) -> &crate::environments::Read {
         &self.read
-    }
-
-    /// The environments of the unit at `dir` (03.70).
-    pub(crate) fn environments(&self, dir: &str) -> &[EnvironmentRecord] {
-        &self.at(dir).environments
     }
 
     /// The unit holding `path` (a unit's directory is that unit): the deepest whose directory is at or above it.

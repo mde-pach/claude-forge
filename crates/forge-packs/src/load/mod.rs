@@ -73,8 +73,6 @@ pub(crate) struct Ctx<'a> {
     /// Project packs: they reference bundled code freely (03.54).
     pub(crate) project_packs: BTreeSet<PackId>,
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
-    /// Data names some consumer reads (02.38).
-    pub(crate) data_consumed: BTreeSet<DataName>,
     /// The data `files_via` names: their `related` entries are checked once read (04.129).
     pub(crate) related_data: BTreeSet<DataName>,
     /// The engine data, read into its types (03.56).
@@ -160,25 +158,14 @@ impl Ctx<'_> {
         self.names.resolve(s, file, pointer, &mut self.issues)
     }
 
-    /// A data name some item reads: it is loaded, and counts as read (02.38).
+    /// [`Names::data_name`], its issue recorded.
     pub(crate) fn data_name(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<DataName> {
-        let d: DataName = self.resolve(s, file, pointer)?;
-        self.data_consumed.insert(d.clone());
-        Some(d)
+        self.names.data_name(s, file, pointer, &mut self.issues)
     }
 
-    /// A data entry named `<data>.<key>`: the data is loaded and has the key; it counts as read (02.38).
+    /// [`Names::data_entry`], its issue recorded.
     pub(crate) fn data_entry(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<DataEntry> {
-        let Some((name, key)) = s.split_once('.') else {
-            self.issues.error(file, pointer, format!("{s:?} is not <data>.<key>"));
-            return None;
-        };
-        let name = self.data_name(name, file, pointer.clone())?;
-        if !self.names.data.get(&name).is_some_and(|entries| entries.contains_key(key)) {
-            self.issues.error(file, pointer, format!("the data {name} has no key {key} (02.54)"));
-            return None;
-        }
-        Some(DataEntry::new(name, key.to_owned()))
+        self.names.data_entry(s, file, pointer, &mut self.issues)
     }
 
     /// A plan-time site's condition, written at `pointer` (absent: always).
@@ -189,7 +176,7 @@ impl Ctx<'_> {
         pointer: String,
         site: Site,
     ) -> Condition<Plan> {
-        cond::plan(c, &At { file, pointer, site, default_file: None }, &self.names, &mut self.issues)
+        cond::plan(c, &At { file, pointer, site, default_file: None }, &mut self.names, &mut self.issues)
     }
 
     /// A run-time site's condition, written at `pointer` (absent: always).
@@ -200,7 +187,7 @@ impl Ctx<'_> {
         pointer: String,
         site: Site,
     ) -> Condition<Run> {
-        cond::run(c, &At { file, pointer, site, default_file: None }, &self.names, &mut self.issues)
+        cond::run(c, &At { file, pointer, site, default_file: None }, &mut self.names, &mut self.issues)
     }
 }
 
@@ -232,7 +219,6 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
             .map(|(id, _)| id.clone())
             .collect(),
         code: BTreeMap::new(),
-        data_consumed: BTreeSet::new(),
         related_data: BTreeSet::new(),
         engine: EngineData::default(),
         pending_code: BTreeMap::new(),

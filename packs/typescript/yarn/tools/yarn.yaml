@@ -1,5 +1,5 @@
-# Yarn (Berry, 2 and later), the project's package manager, found on PATH (§16). Yarn 1 is
-# another tool: forge_has_tool treats it as absent, so no range
+# Yarn (Berry, 2 and later), the project's package manager, found on PATH. Yarn 1 is
+# another tool: no range
 # covers 0.x/1.x. Forge asks two things of it, for `typescript/yarn/lock-sync`: is yarn.lock in
 # sync with the package.json files (`lock-check`), and bring it in sync (`lock`), without running
 # the packages' build scripts; and `sync`: make the install what yarn.lock says, never changing

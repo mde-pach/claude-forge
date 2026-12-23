@@ -1,7 +1,6 @@
-description: "The Biome checks switched on in vue code report as errors: fix what Biome says."
-scope: {"files": ["**/*.vue", "**/*.ts", "**/*.mts", "**/*.cts"]}
+description: "Vue code keeps its reactivity and its templates are valid (Biome): setup() does not destructure its props parameter (use props.x, toRefs(props) or toRef(props, 'x')), a ref is read through .value, each v-for has a :key and no v-if beside it, and the v- directives and the template root are well formed."
+scope: {"files": ["**/*.vue", "@ts-sources"]}
 enforce:
-  # setup() does not destructure its props parameter: the destructured values are read once and lose reactivity (use props.x, toRefs(props) or toRef(props, "x")).
   - tool:
       tool: biome
       codes: [lint/correctness/noVueSetupPropsReactivityLoss, lint/correctness/noVueRefAsOperand, lint/correctness/useVueVForKey, lint/correctness/noVueVIfWithVFor, lint/correctness/useVueValidVBind, lint/correctness/useVueValidVOn, lint/correctness/useVueValidVIf, lint/correctness/useVueValidVElse, lint/correctness/useVueValidVElseIf, lint/correctness/useVueValidVHtml, lint/correctness/useVueValidVText, lint/correctness/useVueValidTemplateRoot, lint/correctness/useVueValidVFor]

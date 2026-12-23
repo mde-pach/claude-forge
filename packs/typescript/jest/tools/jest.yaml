@@ -1,4 +1,4 @@
-# Jest, the project's own (§16). What Forge asks of it (typescript/jest/run: `jest`,
+# Jest, the project's own. What Forge asks of it (typescript/jest/run: `jest`,
 # `jest --onlyChanged`), with no other option: the project's config (jest.config.*, package.json
 # `jest`) says the rest.
 #
@@ -14,7 +14,7 @@
 # - Usage errors: exit 1 (as failed tests) and `● Unrecognized CLI Parameter:` then
 #   `Unrecognized option "x".`, every covered release from 22.4.4 (20.x throws the same
 #   message from validateCLIOptions.js, verified).
-# - Not invocation changes, noted for the setup `forge apply` offers (§3.5): the `randomize`
+# - Not invocation changes, noted for the setup `forge apply` offers: the `randomize`
 #   config key (random test order) is read from 29.5.0 on (verified: 29.4.3 warns `Unknown option
 #   "randomize"` and runs in order, 29.5.0 shuffles and prints `Seed:`); nock 14 loads in a
 #   `setupFiles` file from 28.0.0 on (27.5.1's node environment has no `Request` global, which

@@ -9,7 +9,7 @@ enforce:
         kind: call
         pattern: "$F($$$)"
         has: {field: arguments, has: {kind: keyword_argument, regex: "^data\\s*="}}
-    # The function called is the SDK's (§15.6); span.set_data() is not deprecated.
+    # The function called is the SDK's; span.set_data() is not deprecated.
       where:
         F: {declared: {package: sentry_sdk, name: update_current_span}}
 tests:

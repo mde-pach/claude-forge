@@ -12,7 +12,7 @@ norms:
       Variables named like `*PASSWORD*`, `*SECRET*`, `*TOKEN*`, `*API_KEY*` under `environment` or build `args` hold a `${VAR}` reference or nothing (`*_FILE` is fine); no `.env` is committed.
   - text: |
       Published ports 5432, 3306, 6379, 27017, 9200, 5672, 11211 and 1433 bind to `127.0.0.1` (`"127.0.0.1:5432:5432"`): Docker-published ports bypass ufw and firewalld.
-# forge.yaml's `docker:` section (§5.1): the compose services that are not third-party services
+# forge.yaml's `docker:` section: the compose services that are not third-party services
 # to start with Testcontainers.
 settings:
   properties:
@@ -20,7 +20,7 @@ settings:
       type: array
       items: {type: string, minLength: 1}
       description: "Compose services that run from an image but that no test depends on (a mock server\nthe developers browse, a log shipper): not third-party services to start with\nTestcontainers."
-# The offers' code (§3.5): the third-party services the root's Compose files run that a language's
+# The offers' code: the third-party services the root's Compose files run that a language's
 # code uses, for the Testcontainers advice and setups.
 migrations:
   - name: compose-specification

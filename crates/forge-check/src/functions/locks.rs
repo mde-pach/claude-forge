@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_packs::model::data::Lock;
+use forge_sdk::SdkError;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Severity};
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use imara_diff::{Algorithm, Diff as LineDiff, InternedInput};
@@ -37,7 +38,6 @@ fn failure(answer: &ToolAnswer) -> String {
     match answer {
         ToolAnswer::Passed(p) => p.failure().to_owned(),
         ToolAnswer::Read(f) => f.first().map_or_else(String::new, |f| f.message.clone()),
-        ToolAnswer::Skipped(n) => n.text.clone(),
     }
 }
 
@@ -46,7 +46,6 @@ fn succeeded(answer: &ToolAnswer) -> bool {
     match answer {
         ToolAnswer::Passed(p) => p.exited_with(&[0]),
         ToolAnswer::Read(f) => f.is_empty(),
-        ToolAnswer::Skipped(_) => false,
     }
 }
 
@@ -78,19 +77,18 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
         let held = m.change().is_none() || had;
         return ran(held.then(|| at_file(&lock.default, message, severity)).into_iter().collect());
     };
-    let call = |op: &str| ports.tools.call(request, &ToolCall::new(&with.tool, op).dir(RunDir::Unit(String::new())));
+    let call = |op: &str| ports.tools.call(&ToolCall::new(&with.tool, op).dir(RunDir::Unit(String::new())));
     let reported = || {
         let message = format!("does not match {}: run `{}` and commit the result.", lock.manifest, lock.command);
         ran(vec![at_file(path, message, severity)])
     };
     match call(CHECK_OP) {
-        Err(e) => ActionResponse::failure(&format!("lock-sync: {e}")),
-        Ok(ToolAnswer::Skipped(note)) => ActionResponse::skipped(note.text),
+        Err(e) => ActionResponse::failed(e),
         Ok(a) if succeeded(&a) => ran(Vec::new()),
         Ok(_) if stale == Rewrites::Restored => reported(),
         Ok(_) => match call(WRITE_OP) {
-            Err(e) => ActionResponse::failure(&format!("lock-sync: {e}")),
-            Ok(ToolAnswer::Skipped(note)) => reported().with_note(note),
+            Err(SdkError::ToolUnavailable(note)) => reported().with_note(note),
+            Err(e) => ActionResponse::failed(e),
             Ok(a) if succeeded(&a) => {
                 ran(vec![at_file(path, format!("was updated to match {}.", lock.manifest), Severity::Advice)])
             }

@@ -1,11 +1,12 @@
 # condor, Forge's own pinned dead-code finder for Python (§16.2 pinned tools; PyPI `cndr`): one
 # range, the pin, proven on 0.5.0 (as 0.4.0, 0.3.1, 0.3.0 and 0.2.0 before it) (`condor --help`, `--format json`: same JSON
 # fields, kinds, confidences and exit codes; 0.3.0 keeps log lines off stdout with --format; 0.3.1 scans the files
-# git tracks even where .gitignore ignores them; 0.4.0 adds `--shadow-file SOURCE SHADOW`, which the base run uses
-# to read the tree as it was without a copy; 0.5.0's Django plugin counts models, settings and URLconf
+# git tracks even where .gitignore ignores them; 0.4.0 adds `--shadow-file SOURCE SHADOW`, with which the run at the
+# base (08.71) reads the working tree as it was: a deleted SOURCE is scanned where it was, an empty SHADOW is a file that
+# was not there; 0.5.0's Django plugin counts models, settings and URLconf
 # names as used). Forge's invocation
-# (forge_condor): `--format json [--shadow-file <file> <base copy>]... [--exclude <patterns>] [.]` from the unit's
-# root, so the
+# (python/no-dead-code): `--format json [--shadow-file <changed file> <its base copy>]... --exclude <patterns> [.]` from
+# the unit's root, the shadows only in the run at the base, `.` when the project's config names no paths; so the
 # project's [tool.condor] / [tool.vulture] (paths, exclude, ignore_names, min_confidence,
 # no_report) is read from its pyproject.toml. JSON: an array of {code, confidence, end_line,
 # kind, line, message, name, path, size}. Exit: 0 nothing found, 3 findings, 1 a path that does

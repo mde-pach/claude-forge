@@ -4,6 +4,6 @@ enforce:
   - grep:
       pattern: "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"
 tests:
-  match: [files: {example.py: "import os\n\nos.environ[\"TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD\"] = \"1\"\n"}, files: {example.py: "ENV TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1\n"}]
-  no_match: [files: {example.py: "import os\n\nos.environ[\"TORCH_HOME\"] = \"/cache\"\n"}, files: {example.py: "ENV TORCH_FORCE_WEIGHTS_ONLY_LOAD=1\n"}]
+  match: [files: {example.py: "import os\n\nos.environ[\"TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD\"] = \"1\"\n"}, files: {Dockerfile: "FROM python:3.13-slim\nENV TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1\n"}, files: {.env: "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1\n"}, files: {.github/workflows/train.yml: "on: push\nenv:\n  TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD: \"1\"\njobs: {}\n"}]
+  no_match: [files: {example.py: "import os\n\nos.environ[\"TORCH_HOME\"] = \"/cache\"\n"}, files: {Dockerfile: "FROM python:3.13-slim\nENV TORCH_FORCE_WEIGHTS_ONLY_LOAD=1\n"}]
   deps: [{ecosystem: pypi, name: torch, version: 2.15.0}]

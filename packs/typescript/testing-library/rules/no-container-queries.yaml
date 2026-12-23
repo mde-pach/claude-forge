@@ -18,7 +18,7 @@ enforce:
             all:
               - has: {field: name, kind: object_pattern, has: {kind: shorthand_property_identifier_pattern, regex: "^container$"}}
               - has: {field: value, pattern: $R}
-    # the object is @testing-library/react's RenderResult (§15.1: an alias of an intersection)
+    # the object is @testing-library/react's RenderResult (an alias of an intersection)
       where:
         R: {type: {package: "@testing-library/react", name: RenderResult}}
 tests:

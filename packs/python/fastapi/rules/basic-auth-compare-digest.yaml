@@ -9,7 +9,7 @@ enforce:
           any:
             - {pattern: "$C.password"}
             - {pattern: "$C.username"}
-    # the credentials are FastAPI's by their type (§15.1), whatever the parameter is called
+    # the credentials are FastAPI's by their type, whatever the parameter is called
       where:
         C: {type: {package: fastapi, name: HTTPBasicCredentials}}
 tests:

@@ -1,4 +1,4 @@
-description: "A money value (a price, amount, total, tax, fee or cost) is parsed with parseFloat / Number() or multiplied by a decimal factor: binary floating point cannot hold most cents exactly, so sums and taxes drift by a cent. Keep money in integer minor units (cents) or a decimal library, and round explicitly where a rate applies."
+description: "A money value (a price, amount, total, tax, fee, balance or cost) is parsed with parseFloat / Number() or multiplied by a decimal factor: binary floating point cannot hold most cents exactly, so sums and taxes drift by a cent. Keep money in integer minor units (cents) or a decimal library, and round explicitly where a rate applies."
 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
 severity: advice
 enforce:
@@ -6,7 +6,7 @@ enforce:
       utils:
       # names a money quantity: price, unitPrice, unit_price, total_amount, "amount", taxes
         money-named:
-          regex: "(^|[^A-Za-z])(price|amount|subtotal|total|tax|fee|cost)s?([^A-Za-z]|$)|[a-z0-9](Price|Amount|Subtotal|Total|Tax|Fee|Cost)s?([^A-Za-z]|$)"
+          regex: "(^|[^A-Za-z])(price|amount|subtotal|total|tax|fee|balance|cost)s?([^A-Za-z]|$)|[a-z0-9](Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?([^A-Za-z]|$)"
       rule:
         all:
           - any:
@@ -36,6 +36,8 @@ tests:
         example.ts: "export function withVat(subtotal: number): number {\n  return subtotal * 1.2;\n}\n"
     - files:
         example.ts: "type Order = { total_amount: number };\n\nexport const tax = (o: Order): number => o.total_amount * 0.21;\n"
+    - files:
+        example.ts: "export const opening = (input: { balance: string }): number => parseFloat(input.balance);\n"
   no_match:
     - files:
         example.ts: "export function toCents(price: string): number {\n  return Math.round(parseFloat(price) * 100);\n}\n"

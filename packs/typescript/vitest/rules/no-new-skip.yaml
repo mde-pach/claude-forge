@@ -1,4 +1,4 @@
-description: Tests are not skipped, made conditional, left as todo or focused with .only.
+description: Tests are not skipped, made conditional, or left as todo, nor focused through a modifier (it.concurrent.only) or a bench; typescript/no-focused-tests has the plain .only.
 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
 enforce:
   - ast-grep:
@@ -13,8 +13,8 @@ enforce:
           - {pattern: "describe.todo"}
           - {pattern: "$X.skipIf"}
           - {pattern: "$X.runIf"}
-          - {pattern: "$X.only"}
+          - all: [pattern: "$X.only", not: {regex: "^(it|test|describe)\\.only$"}]
 tests:
-  match: [files: {example.test.ts: "it.skip(\"a\", () => {});"}, files: {example.test.ts: "test.todo(\"later\");"}, files: {example.test.ts: "describe.only(\"x\", () => {});"}, files: {example.test.ts: "it.skipIf(process.platform === \"win32\")(\"a\", () => {});"}, files: {example.test.ts: "describe.runIf(ci)(\"b\", () => {});"}]
-  no_match: [files: {example.test.ts: "it(\"a\", () => { expect(1).toBe(1); });"}]
+  match: [files: {example.test.ts: "it.skip(\"a\", () => {});"}, files: {example.test.ts: "test.todo(\"later\");"}, files: {example.test.ts: "it.concurrent.only(\"x\", async () => {});"}, files: {example.test.ts: "it.skipIf(process.platform === \"win32\")(\"a\", () => {});"}, files: {example.test.ts: "describe.runIf(ci)(\"b\", () => {});"}]
+  no_match: [files: {example.test.ts: "it(\"a\", () => { expect(1).toBe(1); });"}, files: {example.test.ts: "describe.only(\"x\", () => {});"}]
   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

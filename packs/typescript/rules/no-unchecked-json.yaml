@@ -13,7 +13,7 @@ enforce:
               - has: {field: value, any: [pattern: "JSON.parse($$$)", pattern: "await $R.json()"]}
       constraints:
         T: {not: {regex: "^unknown$"}}
-    # JSON is the global; .json() counts only on a fetch Response, by its type (§15.1):
+    # JSON is the global; .json() counts only on a fetch Response, by its type:
     # lib.dom's (package typescript) or Node's global one (undici-types)
       where:
         R: {type: {package: [typescript, undici-types], name: Response}}

@@ -1,5 +1,5 @@
-# import-linter (`lint-imports`), the project's own (§16). What changed between its releases,
-# for what Forge asks of it (forge_import_linter, python/import-linter/contracts: `lint-imports
+# import-linter (`lint-imports`), the project's own. What changed between its releases,
+# for what Forge asks of it (python/import-linter/contracts: `lint-imports
 # --no-cache`, read as its report: under `Broken contracts`, each contract's name over a line of
 # dashes, then `<a> is not allowed to import <b>:` and the import chains, one `- <importer> ->
 # <imported> (l.<line>[, l.<line>])` per link):

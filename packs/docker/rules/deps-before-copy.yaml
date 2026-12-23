@@ -7,7 +7,7 @@ enforce:
       key: [RUN]
     # after a COPY or ADD of the whole build context (. or ./ among its sources), in the stage
       after: {key: [COPY, ADD], pattern: '(^|[ \t])\./?[ \t]+[^ \t]'}
-    # what the package managers' command grammars say (their adapters' commands, §9.7)
+    # what the package managers' command models say (06, commands/)
       installs:
         which: any
         says:

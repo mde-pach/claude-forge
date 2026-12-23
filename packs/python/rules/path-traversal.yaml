@@ -71,7 +71,7 @@ enforce:
                 - {kind: call, has: {field: function, regex: "(^|\\.)(is_relative_to|relative_to|commonpath|secure_filename|safe_join|basename|realpath|startswith)$"}}
                 - {kind: attribute, regex: "\\)\\.name$"}
                 - {kind: comparison_operator, regex: "\\b(in|not in)\\b"}
-    # os.path.join or a pathlib Path (§15.6), and a / whose left side is a path (§15.1), not a division
+    # os.path.join or a pathlib Path, and a / whose left side is a path, not a division
       where:
         J: {declared: [{module: [os.path, posixpath, ntpath, genericpath], name: join}, {module: pathlib, name: [Path, PurePath, PosixPath, WindowsPath]}]}
         B: {type: {module: pathlib, name: PurePath}}

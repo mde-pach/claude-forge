@@ -66,10 +66,10 @@ pub(super) fn check_data(data: &DataSet, files: &DataFiles, ctx: &mut Ctx<'_>) {
     // The engine data (03.56): the engine reads it, each name in its type.
     let engine: BTreeMap<DataName, Value> =
         EngineData::schemas().into_iter().filter_map(|(n, schema)| Some((DataName::parse(n).ok()?, schema))).collect();
-    ctx.data_consumed.extend(engine.keys().cloned());
+    ctx.names.data_read.extend(engine.keys().cloned());
     for name in data.keys() {
         let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
-        if !ctx.data_consumed.contains(name) {
+        if !ctx.names.data_read.contains(name) {
             let m = format!("no code entry, rule enforcement or tool reader reads the data {name} (02.38)");
             list.iter().for_each(|(file, _)| ctx.issues.error(file, "", m.clone()));
             continue;

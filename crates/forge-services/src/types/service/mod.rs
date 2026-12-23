@@ -15,9 +15,8 @@ use std::time::{Duration, Instant};
 
 use forge_core::output::Note;
 use forge_core::world::clock::Clock;
-use forge_sdk::kind::TypeService;
-use forge_sdk::types::{ServerError, ServerLaunch, TypeServer, verdicts};
-use forge_sdk::{Ports, Registry};
+use forge_core::world::proc::Proc;
+use forge_sdk::types::{LanguageClients, ServerError, ServerLaunch, TypeServer, verdicts};
 
 use super::config::TypesConfig;
 use super::{Failure, Request, Response, added};
@@ -36,13 +35,25 @@ mod relay;
 
 pub use host::{HostWorld, fingerprint, serve};
 
+/// The pack host as the type service sees it (ARCHITECTURE.md invariant 5; forge-project implements it).
+pub trait LanguageCode: std::fmt::Debug + Sync {
+    /// Starts a server through the `type-service` code `name`, which its starter resolved (06.124), its connections
+    /// opened by `clients`.
+    fn start(
+        &self,
+        name: &str,
+        launch: &ServerLaunch,
+        clients: &dyn LanguageClients,
+    ) -> Result<Box<dyn TypeServer>, ServerError>;
+}
+
 /// What an instance needs from the World.
 #[derive(Debug, Clone, Copy)]
 pub struct ServiceWorld<'a> {
-    /// The ports the languages' code may use.
-    pub ports: Ports<'a>,
-    /// The languages' `type-service` code, by name.
-    pub registry: &'a Registry,
+    /// The process runner, which starts the language servers.
+    pub proc: &'a Proc,
+    /// The languages' `type-service` code.
+    pub code: &'a dyn LanguageCode,
     /// The clock.
     pub clock: &'a Clock,
     /// The supervision table.
@@ -267,22 +278,15 @@ impl Service<'_> {
             log: self.log_path.clone(),
             files: self.config.files.clone(),
         };
-        let code = match &language.code {
-            Some(name) => match self.world.registry.named::<TypeService>(name) {
-                Ok(code) => Some(code),
-                Err(e) => return Event::StartFailed(e.to_string()),
-            },
-            None => None,
-        };
         let preload = language.preload;
         let t = Instant::now();
         let clients = Clients(ClientWorld {
-            proc: self.world.ports.proc,
+            proc: self.world.proc,
             supervision: self.world.supervision,
             waits: self.world.waits,
         });
-        let started = match code {
-            Some(code) => (code.start)(&launch, &clients, &self.world.ports),
+        let started = match &language.code {
+            Some(name) => self.world.code.start(name, &launch, &clients),
             None => forge_sdk::lsp::Lsp::start(&launch, &clients).map(|s| Box::new(s) as Box<dyn TypeServer>),
         };
         let server = match started {
@@ -361,10 +365,10 @@ impl Service<'_> {
                     Ok(s) => types_by_file(s, &matches, &state.answered, gone),
                 }
             }
-            Request::Diagnostics { lang, files, warnings } => match self.server(&lang) {
+            Request::Diagnostics { lang, files } => match self.server(&lang) {
                 Err(e) => self.unavailable(&lang, e),
                 Ok(s) => s.diagnose(&files).map_or_else(server_failure, |per_file| {
-                    let d = per_file.iter().flat_map(|f| added(f, warnings)).collect();
+                    let d = per_file.iter().flat_map(added).collect();
                     Response { diagnostics: Some(d), ..Response::default() }
                 }),
             },

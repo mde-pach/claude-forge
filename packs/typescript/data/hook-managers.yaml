@@ -1,5 +1,5 @@
-# The hook managers Forge adds its commit-time check to (§10.3; the pre-commit pack's
-# hook_managers.yaml says how they are described).
+# The hook managers Forge adds its commit-time check to (the pre-commit pack's
+# data/hook-managers.yaml says how they are described).
 
 # Husky: its hooks are shell scripts in .husky/, which git runs through core.hooksPath (Husky 9
 # sets it to .husky/_, older releases to .husky).

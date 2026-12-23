@@ -1,5 +1,5 @@
-# Trivy, Forge's own pinned misconfiguration scanner (§13.5 release binary, §16.2 pinned tools): one
-# range, the pin (RELEASE_BINARIES.trivy), proven on 0.75.0 with its bundled checks
+# Trivy, Forge's own pinned misconfiguration scanner: one
+# range, the pin (its `provision`), proven on 0.75.0 with its bundled checks
 # (--skip-check-update). terraform/misconfig runs `scan` in each directory of a changed .tf /
 # .tofu file, now and as it was at the base: `config --quiet --misconfig-scanners terraform
 # --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir <dir> --ignorefile
@@ -38,7 +38,7 @@ read:
       - pattern: '^(?P<path>[^\t]*)\t(?P<code>[^\t]*)\t(?P<resource>[^\t]*)\t(?P<start>[^\t]*)\t(?P<title>.*)$'
         says: "{code} {title} ({resource}, line {start})"
 
-# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+# Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures trivy
   expose:

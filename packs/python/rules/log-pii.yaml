@@ -31,7 +31,7 @@ enforce:
                 regex: "(?i)\\.(headers|cookies)\\.get\\(\\s*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"']"
       constraints:
         M: {regex: "^(debug|info|warning|warn|error|exception|critical|log)$"}
-    # a logging Logger or LoggerAdapter by its type (§15.1); the root logger's logging.info(…) is
+    # a logging Logger or LoggerAdapter by its type; the root logger's logging.info(…) is
     # python/no-root-logger's
       where:
         L: {type: {module: logging, name: [Logger, LoggerAdapter]}}

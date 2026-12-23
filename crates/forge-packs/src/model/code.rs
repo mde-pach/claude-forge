@@ -8,6 +8,7 @@
 use std::fmt;
 use std::marker::PhantomData;
 
+use forge_core::version::{DepVersion, VersionRange};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -77,7 +78,7 @@ code_kinds! {
     LockReader,
     /// Normalises package names (an ecosystem's `names`).
     Names,
-    /// Lists the modules an installed distribution provides (an ecosystem's `modules`).
+    /// Lists the distributions an environment holds (an ecosystem's `modules`).
     Modules,
     /// Prepares a copy of the project's environment (an environment's `base.prepare`).
     Prepare,
@@ -91,6 +92,26 @@ code_kinds! {
     SandboxValue,
     /// Writes the manifest declaring a rule test project's packages (an ecosystem's `write_deps`).
     WriteDeps,
+}
+
+/// A dependency a `form` read in a manifest (03.24).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Declared {
+    /// The name as written; the project facts normalise it with the ecosystem's `names`.
+    pub name: String,
+    /// The lowest version the declaration admits (03.25).
+    pub version: DepVersion,
+    /// The range it declares, in npm's syntax; `None` for an exact version or one that cannot be read (06.158).
+    pub range: Option<VersionRange>,
+}
+
+/// A package a lock resolves (03.25).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Locked {
+    /// The name as the lock writes it.
+    pub name: String,
+    /// The version it resolves.
+    pub version: DepVersion,
 }
 
 /// A reference from pack data to a pack extension of kind `K`, resolved at load: the entry exists, is of kind
@@ -246,6 +267,11 @@ impl BuiltinRef {
 pub trait Inventory: Sync {
     /// Every pack extension compiled into this Forge, by kind and name.
     fn code(&self) -> Vec<(CodeKind, String)>;
+
+    /// What is wrong with the compiled code itself or against the bundled `entries` that bind it: one name registered
+    /// twice, data given two schemas, data read that the entry does not declare or declared that no code gives a
+    /// schema for (02.47).
+    fn code_issues(&self, entries: &[&CodeEntry]) -> Vec<String>;
 
     /// Every built-in, by name.
     fn builtins(&self) -> Vec<(String, Builtin)>;

@@ -93,9 +93,8 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
 /// The directory of a call's files: the rule's, or for a shared reader the run's, not the rule's (06.72): its files
 /// go where every reader finds them.
 fn call_dir(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, shared: bool) -> Result<PathBuf, Skip> {
-    let owner = if shared { "shared".to_owned() } else { job.rule.id.as_str().replace('/', "-") };
-    let name = format!("{owner}-{}-{}-{}", job.unit.dir.replace('/', "-"), call.tool, call.op);
-    let work = exec.scratch.join("calls").join(name);
+    let owner = if shared { "shared" } else { job.rule.id.as_str() };
+    let work = exec.scratch_dir(&format!("{owner}/{}/{}", call.tool, call.op), &job.unit.dir);
     std::fs::create_dir_all(&work).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", work.display())))?;
     Ok(work)
 }
@@ -126,23 +125,26 @@ fn drop_uninstalled(
     findings: &mut Vec<Finding>,
     keyed: Option<&mut Keyed>,
 ) -> Option<Note> {
-    let unresolved = |f: &Finding| {
-        diagnostics
-            .unresolved(&f.message)
-            .or_else(|| f.code.as_ref().and_then(|c| diagnostics.unresolved(&format!("[{c}] {}", f.message))))
-    };
+    let unresolved = diagnostics.unresolved.as_ref()?;
+    let eco = unresolved.ecosystem.as_str();
     let mut dropped: Vec<(String, String)> = Vec::new();
     let keep: Vec<bool> = findings
         .iter()
         .map(|f| {
-            let Some((module, eco)) = unresolved(f) else {
+            let Some(module) = unresolved.module(f.code.as_deref(), &f.message) else {
                 return true;
             };
             let Some(names) = job.unit.dependencies.get(eco) else {
                 return true;
             };
             let root = module.split('.').next().unwrap_or(&module);
-            let Some((dist, _)) = names.get_key_value(&exec.manifests.normalise(eco, root)) else {
+            let own = exec.engine.manifests().normalise(eco, root);
+            let modules = exec.catalog.ecosystems().ecosystems.get(eco).map(|e| &e.import_names);
+            let provides = |dist: &&String| match modules.and_then(|m| m.get(*dist)) {
+                Some(modules) => modules.iter().any(|m| m == root),
+                None => **dist == own,
+            };
+            let Some(dist) = names.keys().find(provides) else {
                 return true;
             };
             dropped.push((dist.clone(), module.clone()));

@@ -1,5 +1,5 @@
 description: "The files GraphQL Code Generator writes match the schema and the operations (graphql-codegen --check): regenerate after a change, never edit them by hand."
-scope: {files: ["**/*.graphql", "**/*.gql", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "codegen.yml", "codegen.yaml", "codegen.json", ".graphqlrc*"]}
+scope: {files: ["**/*.graphql", "**/*.gql", "@ts-sources", "codegen.yml", "codegen.yaml", "codegen.json", ".graphqlrc*"]}
 enforce:
   - run:
       phase: codegen

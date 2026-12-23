@@ -4,7 +4,7 @@ enforce:
   - grep:
       records: dockerfile
       key: [RUN]
-    # what the package managers' command grammars say (their adapters' commands, §9.7)
+    # what the package managers' command models say (06, commands/)
       installs:
         which: unlocked
         says:

@@ -17,7 +17,6 @@
 //! | `forge serve <server>` | [`servers::serve`] |
 //! | `forge self update` | [`self_update::self_update`] |
 //! | `forge hook <event>` | [`hook::run`] |
-//! | `forge internal <function>` | [`internal::function`] |
 //!
 //! [`check::refuse_agent`] is 11.30's refusal, for the commands it covers.
 #![warn(missing_docs)]
@@ -36,7 +35,6 @@ pub mod exit;
 mod forge_yaml;
 pub mod hook;
 mod host;
-pub mod internal;
 pub mod pack;
 mod pipeline;
 pub mod port;

@@ -6,7 +6,7 @@ enforce:
         kind: call
         pattern: "$F($$$)"
         not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(start_to_close_timeout|schedule_to_close_timeout)\\s*="}}}
-    # The function called is temporalio's (§15.6), whatever the import calls it.
+    # The function called is temporalio's, whatever the import calls it.
       where:
         F:
           declared:

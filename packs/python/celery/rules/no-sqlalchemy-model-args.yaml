@@ -33,7 +33,7 @@ enforce:
                   kind: argument_list
                   stopBy: neighbor
                   inside: {kind: call, stopBy: neighbor, has: {field: function, kind: attribute, all: [has: {field: object, pattern: $T}, has: {field: attribute, regex: "^apply_async$"}]}}
-    # a Celery task (§15.1, through celery-types) given an instance of a DeclarativeBase model
+    # a Celery task (through celery-types) given an instance of a DeclarativeBase model
       where:
         T: {type: {package: celery, name: Task}}
         A: {type: {package: sqlalchemy, name: DeclarativeBase}}

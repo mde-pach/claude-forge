@@ -6,7 +6,7 @@ enforce:
         kind: call_expression
         pattern: "$F($$$)"
         has: {field: arguments, has: {nthChild: 1, kind: string, regex: "(?i)-ecb[\"']$"}}
-    # The function called is node:crypto's (§15.6), whatever the import calls it.
+    # The function called is node:crypto's, whatever the import calls it.
       where:
         F: {declared: {package: node, module: node/crypto, name: [createCipheriv, createDecipheriv]}}
 tests:

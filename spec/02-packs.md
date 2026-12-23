@@ -84,7 +84,7 @@
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; no pack, top-level or child, can be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
-- **02.38** A data name that no code entry, rule enforcement (`table`, `records`, `files_via`) or tool reader (`keep`, `writes.*.data`) names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
+- **02.38** A data name that no condition, code entry, rule enforcement (`table`, `records`, `files_via`) or tool reader (`keep`, `writes.*.data`) names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
 - **02.39** `ecosystem.yaml` of every loaded pack is read whether the pack is active or not (chapter 03).
 
 ### Code binding
@@ -94,9 +94,9 @@
 - **02.42** A project pack's `code:` list is rejected: project packs reference bundled code and declare none.
 - **02.43** An item's code reference (a rule's check, a lock's reader, a setup action, a sandbox value) resolves to a declared code entry of the expected kind, else it is rejected.
 - **02.44** An item of a bundled pack may reference only code declared by its own pack or a pack its pack composes; another reference is rejected. An item of a project pack may reference any bundled code entry, whether or not its pack composes the declaring pack (03.54).
-- **02.45** A code entry's `data`, `roles` and `tools` name existing data names, roles and tools, else it is rejected; at run time the code reads only what it declares.
+- **02.45** A code entry's `data`, `roles` and `tools` name existing data names, roles and tools, else it is rejected, and `tools` on any kind but `check` and `setup-action` is: no other kind runs a tool. At run time the code reads only what it declares.
 - **02.46** No item binds to code through text: a shell string mentioning a code name is not a reference.
-- **02.47** Every pack extension compiled into Forge is declared by exactly one bundled code entry; `forge pack validate` reports one that is not.
+- **02.47** Every pack extension compiled into Forge is declared by exactly one bundled code entry. Every load refuses code compiled wrong: a name registered twice, two schemas of one data name, an extension no entry declares, one that reads data its entry does not declare, data an entry declares that no code gives a schema.
 
 ### Validation
 
@@ -204,7 +204,7 @@ Tool off:
 | `form` | a dependency source's `read[].form` (chapter 03) | Reads one manifest entry into dependencies. |
 | `lock-reader` | a lock's `reader` (chapter 03) | Reads resolved versions from a lock file. |
 | `names` | an ecosystem's `names` (chapter 03) | Normalises package names for comparison. |
-| `modules` | an ecosystem's `modules` (chapter 03) | Lists the modules an installed distribution provides. |
+| `modules` | an ecosystem's `modules` (chapter 03) | Says what an environment's package directories hold: distributions, and the local folders they were installed from (03.67). |
 | `prepare` | an environment's `base.prepare` (chapter 03) | Prepares a copy of the project's environment. |
 | `probe` | an environment's `probe` (chapter 03) | Turns the path a way found into an environment's root and values (03.69). |
 | `type-service` | a tool's `serve.types.code` (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |

@@ -1,4 +1,4 @@
-# Helm, from PATH (§16). What Forge asks of it (kubernetes/helm/lint, forge_helm: `helm lint
+# Helm, from PATH. What Forge asks of it (kubernetes/helm/lint: `helm lint
 # --strict <chart>`, then `helm template forge <chart>` piped to kubeconform):
 #
 # - 3.0.0 is the oldest covered release: Helm 3 takes the release name as `template`'s first

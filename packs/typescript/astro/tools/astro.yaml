@@ -1,4 +1,4 @@
-# astro, the project's own (§16): `astro check` (diagnostics of .astro files, through the
+# astro, the project's own: `astro check` (diagnostics of .astro files, through the
 # Astro language server). The command line is the same on every covered release:
 #
 # - 1.0.0 is the oldest covered: the first stable release (packages/astro/CHANGELOG-v1.md,

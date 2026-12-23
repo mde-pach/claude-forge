@@ -1,5 +1,5 @@
 # TypeScript 7, the native compiler, whose own language server (`tsc --lsp --stdio`) serves a
-# TypeScript 7 project that has not installed its own (§17.8). Only where Forge's pinned copy
+# TypeScript 7 project that has not installed its own. Only where Forge's pinned copy
 # comes from.
 
 description: TypeScript 7, the native compiler, and its language server

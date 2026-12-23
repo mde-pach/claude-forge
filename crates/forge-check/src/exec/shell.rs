@@ -184,7 +184,7 @@ fn value(
             } else if let Some(fact) = n.strip_prefix("fact:") {
                 Some(quote(unit.facts.get(fact).map_or("", String::as_str)))
             } else if let Some(key) = n.strip_prefix("setting.").and_then(|k| script.settings.get(k)) {
-                let v = unit.settings.as_ref().and_then(|s| key.get(s));
+                let v = key.get(&unit.settings);
                 Some(quote(&match v {
                     Some(serde_json::Value::String(s)) => s.clone(),
                     Some(serde_json::Value::Null) | None => String::new(),
@@ -230,7 +230,7 @@ pub(crate) fn tool_path(exec: &Exec<'_>, job: &Job<'_>, tools: &[ToolId]) -> Res
     if tools.is_empty() {
         return Ok(search);
     }
-    let bin = exec.scratch.join("bin").join(job.unit.dir.replace('/', "-"));
+    let bin = exec.scratch_dir("bin", &job.unit.dir);
     for t in tools {
         let resolved = exec.tools.resolve(&job.unit.dir, t).map_err(|u| Skip::Unavailable(u.note()))?;
         forge_core::shell::write_launcher(&bin.join(t.as_str()), &resolved.argv)

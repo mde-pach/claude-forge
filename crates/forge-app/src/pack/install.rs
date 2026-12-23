@@ -65,9 +65,8 @@ impl RuleCases<'_> {
             let code = eco.write_deps.as_ref().ok_or_else(|| {
                 format!("the ecosystem {id} has no write_deps: the case's tests.deps cannot be declared (04.83)")
             })?;
-            let write = self.ctx.registry.get(code).map_err(|e| e.to_string())?;
             let call = |given: &BTreeMap<String, String>| {
-                write(&WriteDepsInput { deps: &deps, files: given }).map_err(|e| e.to_string())
+                self.host.write_deps(code, &WriteDepsInput { deps: &deps, files: given })
             };
             let mut merged = head.clone();
             merged.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));

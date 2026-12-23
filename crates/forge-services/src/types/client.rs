@@ -180,9 +180,9 @@ impl TypesClient {
         }
     }
 
-    /// The diagnostics a change added to `files`.
-    pub fn diagnostics(&self, lang: &str, files: &[DiagFile], warnings: bool) -> Result<Vec<Diagnostic>, TypesError> {
-        let req = Request::Diagnostics { lang: lang.to_owned(), files: files.to_vec(), warnings };
+    /// The errors a change added to `files`.
+    pub fn diagnostics(&self, lang: &str, files: &[DiagFile]) -> Result<Vec<Diagnostic>, TypesError> {
+        let req = Request::Diagnostics { lang: lang.to_owned(), files: files.to_vec() };
         Ok(self.loading_aware(lang, &req)?.diagnostics.unwrap_or_default())
     }
 

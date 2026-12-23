@@ -1,7 +1,6 @@
-description: "The oxlint checks switched on in nextjs react code report as errors: fix what oxlint says."
+description: "No async component in a 'use client' file; Client Components cannot be async (oxlint next/no-async-client-component). Fetch in a Server Component, or use a hook."
 scope: {"language": "tsx"}
 enforce:
-  # No async component in a 'use client' file; Client Components cannot be async. Fetch in a Server Component, or use a hook.
   - tool:
       tool: oxlint
       codes: [next(no-async-client-component)]

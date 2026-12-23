@@ -16,6 +16,7 @@ use serde_json::{Map, Value};
 
 pub use dialect::{Dialect, DialectError, HasDialect, IncludeAt, IncludeEdit, ListForm, Removal};
 use forge_packs::model::support::Tool;
+use forge_sdk::action::ConfigPlace;
 
 /// Forge's layers directory (06.59 "Forge's layer").
 pub const FORGE_LAYERS: &str = ".forge/tools";
@@ -40,18 +41,6 @@ fn parent(dir: &str) -> Option<&str> {
         return None;
     }
     Some(forge_core::relpath::dir_of(dir))
-}
-
-/// Whether `text`, the content of `file`, holds the part of it a location names: a table read in the file's own
-/// dialect (`tool.ruff` in a TOML file, `eslintConfig` in a JSON one), an INI section.
-fn holds_part(file: &str, text: &str, within: &Within) -> bool {
-    match within {
-        Within::File => true,
-        Within::Table(t) => DialectKind::of_file(file)
-            .and_then(|k| k.dialect().read(text).ok())
-            .is_some_and(|v| t.get(&v).is_some_and(Value::is_object)),
-        Within::Section(s) => forge_core::ini::Ini::parse(text).is_ok_and(|i| i.has_section(s)),
-    }
 }
 
 /// The project's files as the config locations ask them, by repository path.
@@ -89,7 +78,7 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
             }
             let holds = l.within == Within::File
                 || l.always
-                || files.text(&rel).is_some_and(|s| holds_part(&l.file, &s, &l.within));
+                || files.text(&rel).is_some_and(|s| matches!(ConfigPlace::of(l).read(&s), Ok(Some(_))));
             if holds {
                 return Some(FoundConfig { file: rel, dir: at.to_owned(), within: l.within.clone(), before });
             }
@@ -103,23 +92,8 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
 }
 
 /// The tool's config places as pack code reads them (an action or setup request's `config`), in its search order.
-pub fn places(spec: &Tool) -> Vec<forge_sdk::action::ConfigPlace> {
-    let locations = spec.config.as_ref().map(|c| c.locations.as_slice()).unwrap_or_default();
-    locations
-        .iter()
-        .map(|l| forge_sdk::action::ConfigPlace {
-            file: l.file.clone(),
-            table: match &l.within {
-                Within::Table(t) => Some(t.clone()),
-                Within::File | Within::Section(_) => None,
-            },
-            section: match &l.within {
-                Within::Section(s) => Some(s.clone()),
-                Within::File | Within::Table(_) => None,
-            },
-            always: l.always,
-        })
-        .collect()
+pub fn places(spec: &Tool) -> Vec<ConfigPlace> {
+    spec.config.iter().flat_map(|c| &c.locations).map(ConfigPlace::of).collect()
 }
 
 /// Whether the tool counts as configured for `dir`: the tool has no `config` (06.58), a location is found, or

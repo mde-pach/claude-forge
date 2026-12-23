@@ -1,5 +1,5 @@
-# yamllint, Forge's own pinned YAML checker (§16.2 pinned tools): one range, the pin (its
-# `provision`), proven on 1.38.0 through uvx. The yaml/valid rule calls `forge_do yamllint lint`:
+# yamllint, Forge's own pinned YAML checker: one range, the pin (its
+# `provision`), proven on 1.38.0 through uvx. The yaml/valid rule calls `yamllint lint`:
 # `-f parsable -c <config> <files>`, the config switching on only key-duplicates (a config without
 # `extends` enables only the rules it lists; syntax errors are always reported). Exit: 0 clean,
 # 1 an error found, 2 a warning only (not configured here).
@@ -28,7 +28,7 @@ read:
     lines:
       - pattern: '^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): \[(?:error|warning)\] (?P<message>.*) \((?P<code>[a-z-]+)\)$'
 
-# Forge's pinned copy (§17): where it is downloaded from.
+# Forge's pinned copy: where it is downloaded from.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures yamllint
   expose:

@@ -6,4 +6,4 @@ options:
   value: [-W, -X, --check-hash-based-pycs]
   module: [-m]
   program: [-c, "-"]
-stdin: {value: [-W, -X, --check-hash-based-pycs], program: [-c, -m, --eval, --print, --command]}
+stdin: {clusters: true, value: [-W, -X, --check-hash-based-pycs], program: [-c, -m, --eval, --print, --command]}

@@ -10,7 +10,7 @@ enforce:
               - pattern: "$F($$$)"
               - has: {field: arguments, has: {kind: keyword_argument, regex: "^generate_schemas\\s*=\\s*True$"}}
           - pattern: "$G($$$)"
-    # Tortoise's own functions by what the names refer to (§15.6), whatever the imports call them.
+    # Tortoise's own functions by what the names refer to, whatever the imports call them.
       where:
         G: {declared: {package: tortoise, name: generate_schemas}}
         F: {declared: {package: tortoise}}

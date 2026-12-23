@@ -18,5 +18,5 @@ actions:
       not:
         files: [bun.lock, bun.lockb]
     operation: {tool: bun, op: lock}
-    what: create bun.lock with `bun install --lockfile-only`
+    what: create bun.lock with `bun install --lockfile-only --ignore-scripts`
     failed: run it yourself once package.json resolves

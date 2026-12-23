@@ -1,5 +1,5 @@
-# Alembic, the project's own (§16). What changed between its releases, for what Forge asks of it
-# (python/sqlalchemy/alembic: `alembic check`, `alembic heads`, and forge_squawk_alembic's
+# Alembic, the project's own. What changed between its releases, for what Forge asks of it
+# (python/sqlalchemy/alembic: `alembic check`, `alembic heads`, and the migration lint's
 # `alembic upgrade <down>:<rev> --sql`):
 #
 # - 1.5.0 added the `--version` option (alembic/config.py of the 1.5.0 sdist has it, 1.4.3's

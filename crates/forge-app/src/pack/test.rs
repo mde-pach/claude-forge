@@ -4,11 +4,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use forge_core::fs::PathError;
-use forge_project::packs::Catalog;
+use forge_project::Stages;
 use forge_project::packs::model::items::Rule;
 use forge_services::policy::WAITS;
 use forge_services::types::client::TypesClient;
-use forge_tools::ToolTable;
 use forge_tools::audit::Expect;
 use rayon::iter::{ParallelBridge as _, ParallelIterator as _};
 use serde_json::{Value, json};
@@ -47,18 +46,13 @@ fn named(ids: &[String], id: &str) -> bool {
 pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
     // 08.69: `forge pack test` installs what its cases need
     let project = pack_project(ctx, forge_check::Trigger::FullReport)?;
-    project.with(|stages| tested(ctx, (ids, json), stages.catalog()?, stages.tools()?))
+    project.with(|stages| tested(ctx, (ids, json), stages))
 }
 
-/// The cases of `catalog`, installing what they declare through the pack tool's table (`forge pack test` is
+/// The cases of the packs loaded, installing what they declare through the pack tool's table (`forge pack test` is
 /// full-report, 08.69).
-fn tested(
-    ctx: &Context<'_>,
-    (ids, json): (&[String], bool),
-    catalog: &Catalog,
-    tools: &ToolTable<'_>,
-) -> Result<Exit, AppError> {
-    let world = ctx.world;
+fn tested(ctx: &Context<'_>, (ids, json): (&[String], bool), stages: &Stages<'_, '_>) -> Result<Exit, AppError> {
+    let (world, catalog, tools, host) = (ctx.world, stages.catalog()?, stages.tools()?, stages.project().host());
     if let Some(id) = ids.iter().find(|id| catalog.decidable(id).ok().flatten().is_none()) {
         return Err(AppError::UnknownId(id.clone()));
     }
@@ -79,7 +73,7 @@ fn tested(
             let _ = std::fs::remove_dir_all(&scratch);
         })
     });
-    let rules = RuleCases { ctx, catalog, scratch: &scratch, started: Arc::clone(&started), tools };
+    let rules = RuleCases { ctx, catalog, scratch: &scratch, started: Arc::clone(&started), tools, host };
     let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
     rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
     let models = catalog.command_models();

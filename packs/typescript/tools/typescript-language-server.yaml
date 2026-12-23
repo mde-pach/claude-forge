@@ -1,4 +1,4 @@
-# TypeScript's language server for Serena, through Forge's type service (§17.8): it drives tsserver, the
+# TypeScript's language server for Serena, through Forge's type service: it drives tsserver, the
 # project's own (TypeScript 5 or 6) or Forge's pinned `typescript` when the project has none.
 # Only where Forge's pinned copy comes from.
 

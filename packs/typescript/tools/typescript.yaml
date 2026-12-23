@@ -1,5 +1,5 @@
 # The last TypeScript with tsserver (TypeScript 7 has none), for Serena's TypeScript server in a
-# project without its own (§17.8). Only where Forge's pinned copy comes from.
+# project without its own. Only where Forge's pinned copy comes from.
 
 description: The last TypeScript with tsserver
 source:

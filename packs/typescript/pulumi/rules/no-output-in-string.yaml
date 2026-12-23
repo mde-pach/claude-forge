@@ -19,7 +19,7 @@ enforce:
                   all:
                     - has: {field: operator, regex: "^\\+$"}
                     - has: {any: [kind: string, kind: template_string]}
-    # the value is a Pulumi Output by its type (§15.1): Output<T> is an alias of the
+    # the value is a Pulumi Output by its type: Output<T> is an alias of the
     # intersection OutputInstance<T> & Lifted<T>
       where:
         E: {type: {package: "@pulumi/pulumi", name: [Output, OutputInstance]}}

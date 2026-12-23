@@ -1,11 +1,11 @@
-description: Tests that import from bun:test are not skipped, made conditional, marked failing or todo, or focused with .only.
+description: Tests that import from bun:test are not skipped, made conditional, or marked failing or todo (typescript/no-focused-tests has .only).
 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
 enforce:
   - ast-grep:
       mode: no-increase
       rule:
         kind: member_expression
-        regex: "^(it|test|describe)\\.(skip|todo|only|failing|if|skipIf|todoIf)$"
+        regex: "^(it|test|describe)\\.(skip|todo|failing|if|skipIf|todoIf)$"
         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
 tests:
   match:
@@ -20,6 +20,8 @@ tests:
     - files:
         example.test.ts: "import { test } from \"bun:test\";\n\ntest.skipIf(ci)(\"slow\", () => {});\n"
   no_match:
+    - files:
+        example.test.ts: "import { test } from \"bun:test\";\n\ntest.only(\"totals\", () => {});\n"
     - files:
         example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
     - files:

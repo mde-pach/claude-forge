@@ -7,40 +7,37 @@ mod tests;
 
 use std::path::PathBuf;
 
+use forge_model::EcosystemCode;
 use forge_packs::Catalog;
-use forge_packs::model::code::{Builtin, kind};
+use forge_packs::model::code::Builtin;
 use forge_sdk::Registry;
 use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Coverage, Location, Nowhere, Severity};
 
 pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
 
-use crate::exec::EngineFunctions;
 use crate::manifest::Manifests;
 
-/// The functions this Forge calls by name for an action: its engine functions, then the pack checks of the
-/// registry. An engine function is given what it reads beyond the request: the catalog (languages, role markers),
-/// the ecosystems' code (manifests read at two moments) and the test edits the session approved this turn (09.51).
+/// The engine functions, with what they read beyond their request: the catalog (languages, role markers), the
+/// ecosystems' code (manifests read at two moments) and the test edits the session approved this turn (09.51).
 #[derive(Clone, Copy)]
-pub struct Engine<'a> {
-    catalog: &'a Catalog,
-    registry: &'a Registry,
-    approved: &'a ApprovedTests,
-}
-
-impl std::fmt::Debug for Engine<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Engine").finish_non_exhaustive()
-    }
+pub(crate) struct Engine<'a> {
+    pub(crate) catalog: &'a Catalog,
+    pub(crate) code: &'a dyn EcosystemCode,
+    pub(crate) approved: &'a ApprovedTests,
 }
 
 impl<'a> Engine<'a> {
-    /// The functions over `catalog` and the pack code of `registry`, with the test edits `approved` this turn.
-    pub fn new(catalog: &'a Catalog, registry: &'a Registry, approved: &'a ApprovedTests) -> Engine<'a> {
-        Engine { catalog, registry, approved }
+    /// The manifests' declared dependencies, read from texts (04.72).
+    pub(crate) fn manifests(&self) -> Manifests<'a> {
+        Manifests { catalog: self.catalog, code: self.code }
     }
 
-    fn manifests(&self) -> Manifests<'a> {
-        Manifests { catalog: self.catalog, code: self.registry }
+    /// Calls the function `name` (04.72).
+    pub(crate) fn call(&self, name: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
+        match FUNCTIONS.iter().find(|(f, _, _)| *f == name) {
+            Some((_, _, f)) => f(self, request, ports),
+            None => ActionResponse::failure(&format!("this Forge has no function {name}")),
+        }
     }
 }
 
@@ -57,18 +54,6 @@ const FUNCTIONS: [(&str, Builtin, Function); 3] = [
 /// Registers the engine functions' declarations with the pack code, for the loader (04.72).
 pub fn register(registry: &mut Registry) {
     registry.builtins(FUNCTIONS.iter().map(|(name, builtin, _)| (*name, *builtin)));
-}
-
-impl EngineFunctions for Engine<'_> {
-    fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
-        if let Some((_, _, f)) = FUNCTIONS.iter().find(|(name, _, _)| *name == function) {
-            return f(self, request, ports);
-        }
-        match self.registry.named::<kind::Check>(function) {
-            Ok(check) => check(request, ports),
-            Err(issue) => ActionResponse::skipped(issue.to_string()),
-        }
-    }
 }
 
 /// What a function reads of the change: each path unit-relative, its base copy, whether it is still there.
@@ -95,7 +80,10 @@ impl<'r> Moments<'r> {
 
     /// Its text now.
     fn now(&self, path: &str) -> Option<String> {
-        forge_core::fs::read_lossy(&self.now_path(path))
+        match self.change() {
+            Some(c) => c.text_now(&self.request.unit_dir(), path),
+            None => forge_core::fs::read_lossy(&self.now_path(path)),
+        }
     }
 
     /// Whether it exists now.
@@ -121,10 +109,10 @@ impl<'r> Moments<'r> {
 
 /// A candidate about `file` (unit-relative) as a whole.
 fn at_file(file: &str, message: String, severity: Severity) -> Candidate {
-    Candidate { location: Location::File { file: file.to_owned() }, message, code: None, severity }
+    Candidate { location: Location::File { file: file.to_owned() }, message, code: None, severity, same: None }
 }
 
 /// A candidate about no file.
 fn nowhere(message: String, severity: Severity) -> Candidate {
-    Candidate { location: Location::Nowhere(Nowhere::Nowhere), message, code: None, severity }
+    Candidate { location: Location::Nowhere(Nowhere::Nowhere), message, code: None, severity, same: None }
 }

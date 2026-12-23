@@ -13,6 +13,7 @@ pub(crate) mod shell;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use forge_core::ids::RuleId;
@@ -25,20 +26,13 @@ use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck};
 use forge_packs::model::keys::Keys;
-use forge_sdk::action::{ActionRequest, ActionResponse};
-use serde_json::Value;
 
 use crate::change::Coverage;
+use crate::functions::Engine;
+use crate::host::{Held, PackCode};
 use crate::outcome::{Candidate, Origin, Part, RuleRun, Skip};
 use crate::policy::{RunPolicy, Step, Trigger};
 use crate::tools::Tools;
-
-/// The engine functions (04.72), under the one contract of engine functions and pack extensions (08.56): the
-/// composition root gives them.
-pub trait EngineFunctions: Sync {
-    /// Calls `function` (its name as written) with `request`.
-    fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse;
-}
 
 /// What every job of a run shares: read-only, so jobs run concurrently.
 #[derive(Clone)]
@@ -47,16 +41,17 @@ pub(crate) struct Exec<'a> {
     pub(crate) root: &'a Path,
     /// The repository itself (paths of candidates are its).
     pub(crate) repo: &'a Path,
-    /// The variables a shell action sets there (a base tree copy's environments, 08.44).
+    /// The variables a shell action and every tool run set there (a base tree copy's environments, 08.44).
     pub(crate) env: &'a [(String, std::ffi::OsString)],
     pub(crate) coverage: &'a Coverage,
     pub(crate) policy: &'a RunPolicy,
     pub(crate) trigger: Trigger,
     pub(crate) tools: &'a dyn Tools,
     pub(crate) world: &'a World,
-    pub(crate) functions: &'a dyn EngineFunctions,
-    /// The manifests' declared dependencies, read from texts (04.72).
-    pub(crate) manifests: crate::manifest::Manifests<'a>,
+    /// The pack host: what calls an action's code, the engine functions included.
+    pub(crate) host: &'a dyn PackCode,
+    /// The engine functions.
+    pub(crate) engine: Engine<'a>,
     pub(crate) catalog: &'a Catalog,
     /// The run scratch directory (08.63).
     pub(crate) scratch: &'a Path,
@@ -71,34 +66,41 @@ pub(crate) struct Exec<'a> {
     /// At a base its server is asked at (06.156): the files read as their base texts. A served operation is then
     /// only answered by its server.
     pub(crate) overlay: Option<&'a [forge_sdk::types::Overlaid]>,
+    /// At a base an extension is asked at in the working tree (08.71): the empty file that stands for each one the
+    /// base does not have.
+    pub(crate) in_place: Option<&'a Path>,
 }
 
-/// The operations whose reader is `shared`, each run once per run for the same invocation (06.72): every
-/// enforcement that reads it gets the same output.
+/// What the jobs of a run share, each made once.
 #[derive(Debug, Default)]
 pub(crate) struct SharedRuns {
-    outcomes: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<forge_tools::OpOutcome>>>>,
-    /// The tool runs several units share (08.67), each performed once.
-    performed: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<action::Performed>>>>,
+    /// The operations whose reader is `shared`, by invocation (06.72): every enforcement that reads one gets the same
+    /// output.
+    pub(crate) outcomes: Once<forge_tools::OpOutcome>,
+    /// The tool runs several units share (08.67).
+    pub(crate) performed: Once<action::Performed>,
+    /// The packages a unit's changed manifests gained (08 Formats, `new_dependencies`).
+    pub(crate) new_dependencies: Once<Vec<forge_sdk::action::NewDependency>>,
 }
 
-impl SharedRuns {
-    /// The outcome of the invocation `key`: run by `run` the first time it is asked for, then the same.
-    pub(crate) fn outcome(&self, key: String, run: impl FnOnce() -> forge_tools::OpOutcome) -> forge_tools::OpOutcome {
-        let cell = {
-            let mut map = self.outcomes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            std::sync::Arc::clone(map.entry(key).or_default())
-        };
-        cell.get_or_init(run).clone()
-    }
+/// Values made once each, by key.
+#[derive(Debug)]
+pub(crate) struct Once<T>(Mutex<BTreeMap<String, Arc<OnceLock<T>>>>);
 
-    /// The shared tool run `key` (08.67): performed by `run` the first time it is asked for, then the same.
-    pub(crate) fn performed(&self, key: String, run: impl FnOnce() -> action::Performed) -> action::Performed {
+impl<T> Default for Once<T> {
+    fn default() -> Once<T> {
+        Once(Mutex::default())
+    }
+}
+
+impl<T: Clone> Once<T> {
+    /// The value of `key`: made by `make` the first time it is asked for, then the same.
+    pub(crate) fn get(&self, key: String, make: impl FnOnce() -> T) -> T {
         let cell = {
-            let mut map = self.performed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            std::sync::Arc::clone(map.entry(key).or_default())
+            let mut map = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            Arc::clone(map.entry(key).or_default())
         };
-        cell.get_or_init(run).clone()
+        cell.get_or_init(make).clone()
     }
 }
 
@@ -129,6 +131,23 @@ impl Exec<'_> {
         if unit.is_empty() { self.root.to_path_buf() } else { self.root.join(unit) }
     }
 
+    /// What tells its runs from the same ones at the other moment, in the same run: the tree, and whether the base's
+    /// texts stand in for the working tree's there.
+    pub(crate) fn moment(&self) -> String {
+        let shown = self.overlay.is_some() || self.in_place.is_some();
+        format!("{}\0{}", self.root.display(), if shown { "base" } else { "" })
+    }
+
+    /// A directory of the run's scratch for `what` (a call, a rule's tools) in the unit at `unit`: no other unit's, nor
+    /// the one of the same run at the other moment.
+    pub(crate) fn scratch_dir(&self, what: &str, unit: &str) -> PathBuf {
+        // one name each: `a/b` and `a-b` are two units
+        let name = |path: &str| path.replace('_', "_u").replace('/', "_s");
+        let at_base = self.root != self.repo || self.overlay.is_some() || self.in_place.is_some();
+        let moment = if at_base { "base" } else { "now" };
+        self.scratch.join("calls").join(moment).join(name(what)).join(name(&format!("/{unit}")))
+    }
+
     /// Whether the run judges the whole project.
     pub(crate) fn whole(&self) -> bool {
         matches!(self.coverage, Coverage::Whole(_))
@@ -154,39 +173,27 @@ impl Exec<'_> {
 /// What an action needs of its rule's unit, prepared on the planning thread.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct UnitData {
-    /// The unit, repository-relative (`""`: the root).
-    pub(crate) dir: String,
-    /// The unit's known facts.
-    pub(crate) facts: BTreeMap<String, String>,
-    /// Roles the rule's actions name: their files in the unit, unit-relative (the form pack code gets them in).
-    pub(crate) roles: BTreeMap<String, Vec<String>>,
-    /// Those of them whose patterns name nothing (no config here): they hold nothing (04.58).
+    /// What pack code holds of it, and every other action reads: its directory, and what the rule reads of it.
+    pub(crate) held: Held,
+    /// The roles the rule's actions name whose patterns name nothing (no config here): they hold nothing (04.58).
     pub(crate) unnamed: BTreeSet<String>,
-    /// The unit's files, unit-relative, excluded ones left out (for functions and extensions).
-    pub(crate) listing: Vec<String>,
     /// The directories of the units of its project: its project root and the root's workspace members,
     /// repository-relative (an `in-set` set read from the workspace's packages).
     pub(crate) project: Vec<String>,
-    /// The rule's pack's settings (07.35).
-    pub(crate) settings: Option<Value>,
-    /// The unit's declared dependencies (a tool run's, 08.45; an extension's request): normalised name → version, by ecosystem.
-    pub(crate) dependencies: BTreeMap<String, BTreeMap<String, String>>,
-    /// The ids of the rules active in the run for the unit (08 Formats, "Action request"), sorted.
-    pub(crate) active_rules: Vec<RuleId>,
-    /// The packs active in the unit, sorted.
-    pub(crate) active_packs: Vec<String>,
 }
 
 impl UnitData {
-    /// A repository path as the unit's actions see it (08.25).
-    pub(crate) fn relative(&self, path: &str) -> String {
-        relpath::within(&self.dir, path).map_or_else(|| path.to_owned(), str::to_owned)
+    /// The unit at `dir`, of which nothing more is read.
+    pub(crate) fn at(dir: &str) -> UnitData {
+        UnitData { held: Held { dir: dir.to_owned(), ..Held::default() }, ..UnitData::default() }
     }
+}
 
-    /// A unit-relative path as the repository's (08.25); one that names no repository path (absolute, or above the
-    /// root) stays as printed (06.77).
-    pub(crate) fn repo_path(&self, path: &str) -> String {
-        relpath::join(&self.dir, path).unwrap_or_else(|| path.to_owned())
+impl std::ops::Deref for UnitData {
+    type Target = Held;
+
+    fn deref(&self) -> &Held {
+        &self.held
     }
 }
 
@@ -321,7 +328,7 @@ pub(crate) struct Done {
     /// The files its silent action rewrote in place (an after-edit run's formatter, 08.24), and what rewrote them:
     /// its tool, else its rule.
     pub(crate) formatted: Vec<(String, String)>,
-    /// Its candidates' attribution keys, when its reader compares with a run on the base (06.83).
+    /// Its candidates' attribution keys, when they are compared with a run on the base (06.83, 08.71).
     pub(crate) rerun: Option<Rerun>,
 }
 
@@ -331,6 +338,8 @@ pub(crate) struct Done {
 pub(crate) struct Rerun {
     pub(crate) keys: Vec<Option<String>>,
     pub(crate) no_base: forge_tools::read::NoBase,
+    /// Where the run on the base is made.
+    pub(crate) base: forge_sdk::action::BaseRun,
 }
 
 /// A file a fix rewrote, with what it held before (its base copy when the change did not hold it yet).
@@ -404,7 +413,7 @@ pub(crate) fn candidates(findings: Vec<Finding>, origin: impl Fn(&Finding) -> Or
 }
 
 /// Drops each candidate whose key one of `before` matches, one for one (never by line), and gives `kept` each other
-/// one with its key: the base comparison of both a phase's run (08.43) and a keyed reader (06.83).
+/// one with its key: the base comparison of both a phase's run (08.43) and keyed findings (06.83, 08.71).
 pub(crate) fn drop_seen<C>(
     cands: &mut Vec<C>,
     before: impl IntoIterator<Item = String>,

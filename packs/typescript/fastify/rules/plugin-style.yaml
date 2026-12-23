@@ -39,7 +39,7 @@ enforce:
                               - has: {field: source, regex: "^[\"']fastify-plugin[\"']$"}
                               - has: {stopBy: end, kind: identifier, pattern: $P, inside: {kind: import_clause, stopBy: neighbor}}
     # the receiver of register() is a Fastify instance; Fastify()'s own result is an
-    # intersection (FastifyInstance & SafePromiseLike): its member counts (§15.1)
+    # intersection (FastifyInstance & SafePromiseLike): its member counts
       where:
         F: {type: {package: fastify, name: FastifyInstance}}
 tests:

@@ -10,7 +10,7 @@ enforce:
           all:
             - has: {field: property, regex: "^bypassSecurityTrust(Html|Script|Style|Url|ResourceUrl)$"}
             - has: {field: object, pattern: $S}
-    # The receiver is Angular's DomSanitizer by its type (§15.1), however it was injected.
+    # The receiver is Angular's DomSanitizer by its type, however it was injected.
       where:
         S: {type: {package: "@angular/platform-browser", name: DomSanitizer}}
 tests:

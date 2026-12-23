@@ -11,7 +11,7 @@ enforce:
               stopBy: end
               any: [kind: arrow_function, kind: function_expression]
               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|forEach|flatMap)$"}}}}
-    # the receiver is a TypeORM Repository or EntityManager, by its type (§15.1)
+    # the receiver is a TypeORM Repository or EntityManager, by its type
       where:
         R: {type: {package: typeorm, name: [Repository, EntityManager]}}
 tests:

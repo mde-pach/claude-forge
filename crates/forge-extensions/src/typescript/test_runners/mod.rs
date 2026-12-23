@@ -14,7 +14,6 @@ use forge_core::keypath::Segments;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_sdk::version::{DepVersion, VersionRange, npm_lowest};
 use serde::Deserialize;
-use serde_json::Value;
 
 use crate::support::{ExtError, Setup};
 use forge_core::text::and_list;
@@ -118,7 +117,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: RunnersValue = setup.value()?;
     let eco = value.ecosystem.as_str();
     let net = &value.network;
-    let network_wanted = !net.unless.iter().any(|d| setup.depends_on(eco, d));
+    let network_wanted = !net.unless.iter().any(|d| setup.req.depends_on(eco, d));
     let mut planned: Vec<Planned<'_>> = Vec::new();
     for r in &value.runners {
         planned.extend(plan(setup, r, eco, network_wanted)?);
@@ -127,7 +126,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
         return Ok(SetupResponse::NothingToDo);
     }
     let loads = planned.iter().any(|p| p.edit.load == Load::Setup);
-    let packages: Vec<DevPackage> = (loads && !setup.depends_on(eco, &net.package.name))
+    let packages: Vec<DevPackage> = (loads && !setup.req.depends_on(eco, &net.package.name))
         .then(|| {
             let p = &net.package;
             let version = p.spec.strip_prefix(&format!("{}@", p.name)).unwrap_or("").to_owned();
@@ -177,7 +176,7 @@ fn plan<'v>(setup: &Setup<'_>, r: &'v Runner, eco: &str, network: bool) -> Resul
     }
     let (setup_ok, shuffle_ok) = match &r.version {
         Some(v) => {
-            let have = version(setup, eco, &v.package)?;
+            let have = version(setup, eco, &v.package);
             (in_range(&have, &v.setup)?, in_range(&have, &v.shuffle)?)
         }
         None => (true, true),
@@ -200,17 +199,14 @@ fn first_existing(setup: &Setup<'_>, configs: &[String]) -> Result<Option<String
     Ok(None)
 }
 
-/// The version of a package the project runs: its install's (`node_modules/<name>/package.json`), else the lowest
-/// its declaration admits.
-fn version(setup: &Setup<'_>, eco: &str, name: &str) -> Result<DepVersion, ExtError> {
-    let installed = setup
-        .read(&format!("node_modules/{name}/package.json"))?
-        .and_then(|t| forge_core::jsonc::parse(&t).ok())
-        .and_then(|v| v.get("version").and_then(Value::as_str).map(DepVersion::read));
-    if let Some(v) = installed {
-        return Ok(v);
+/// The version of a package the project runs: the installed one, else the lowest its declaration admits.
+fn version(setup: &Setup<'_>, eco: &str, name: &str) -> DepVersion {
+    let of = |versions: &BTreeMap<String, BTreeMap<String, String>>| versions.get(eco)?.get(name).cloned();
+    match (of(&setup.req.installed), of(&setup.req.dependencies)) {
+        (Some(installed), _) => DepVersion::read(&installed),
+        (None, Some(declared)) => npm_lowest(&declared),
+        (None, None) => DepVersion::Unreadable,
     }
-    Ok(setup.dependencies(eco).find(|(n, _)| *n == name).map_or(DepVersion::Unreadable, |(_, v)| npm_lowest(v)))
 }
 
 /// Whether `have` is in the range `range` (the value's own).

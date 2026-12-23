@@ -3,10 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::keypath::Segments;
 use forge_core::version::{DepVersion, VersionRange};
 use forge_packs::Catalog;
 use forge_packs::ids::{EcosystemId, SourceName};
-use forge_packs::model::code::FormShape;
+use forge_packs::model::code::{Declared, FormShape, Locked};
 use forge_packs::model::ecosystem::{DepRead, DepSource, EcosystemIndex, Lock};
 use serde_json::Value;
 
@@ -15,7 +16,7 @@ use forge_core::relpath::join;
 
 use crate::files::RepoFiles;
 use crate::patterns::{self, By, PathPattern};
-use crate::ports::{EcosystemCode, FormEntry, FormInput, Locked};
+use crate::ports::EcosystemCode;
 use crate::units::{Unit, UnitKind};
 use forge_core::glob::{Glob, Polarity};
 
@@ -241,6 +242,9 @@ pub fn normalise(eco: &EcosystemIndex, code: &dyn EcosystemCode, ecosystem: &Eco
     }
 }
 
+/// Where a manifest declares something: a key, and the item of the list there.
+type Place = (Segments, Option<usize>);
+
 /// One dependency a dependency source reads from a manifest (03.24).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Declaration {
@@ -254,6 +258,10 @@ pub struct Declaration {
     pub shape: FormShape,
     /// The range it declares, when it declares one (06.158).
     pub range: Option<VersionRange>,
+    /// What the manifest writes of it: its requirement, its range or its table.
+    pub value: Value,
+    /// The key it is declared at, and its place in the list there; `None` for a text.
+    pub at: Option<Place>,
 }
 
 /// Whether `name`, a path relative to its unit, is one of the source's manifests: a glob matched against it, a
@@ -298,19 +306,23 @@ pub fn declarations(
 ) -> (Vec<Declaration>, Vec<String>) {
     let (mut out, mut errors) = (Vec::new(), Vec::new());
     for read in &source.read {
-        for input in read_inputs(read, value) {
-            let input = match (&input, read.shape) {
-                (Value::String(text), FormShape::Text) => FormInput::Text(text),
-                (v, _) => FormInput::Value(v),
-            };
-            match code.read_form(&read.form, input) {
+        for (at, input) in read_inputs(read, value) {
+            match code.read_form(&read.form, &input) {
                 Ok(entries) => out.extend(entries.into_iter().filter(|e| !read.skip.contains(&e.name)).map(
-                    |FormEntry { name: written, version, range }| Declaration {
-                        name: normalise(eco, code, &source.ecosystem, &written),
-                        written,
-                        version,
-                        shape: read.shape,
-                        range,
+                    |Declared { name: written, version, range }| {
+                        let entry = input.get(&written).filter(|_| read.shape == FormShape::Table);
+                        Declaration {
+                            name: normalise(eco, code, &source.ecosystem, &written),
+                            version,
+                            shape: read.shape,
+                            range,
+                            value: entry.or(input.get(0)).unwrap_or(&input).clone(),
+                            at: at.clone().map(|(key, item)| match entry {
+                                Some(_) => (key.child(&written), None),
+                                None => (key, item),
+                            }),
+                            written,
+                        }
                     },
                 )),
                 Err(e) => errors.push(e.message),
@@ -320,12 +332,20 @@ pub fn declarations(
     (out, errors)
 }
 
-/// The values a `read` entry's `form` code reads in a manifest: the whole of it for a text form or without a key,
-/// else what its key reaches (each value, for a wildcard key).
-fn read_inputs(read: &DepRead, value: &Value) -> Vec<Value> {
-    match (&read.key, read.shape) {
-        (_, FormShape::Text) | (None, _) => vec![value.clone()],
-        (Some(path), _) if path.is_wild() => path.matches(value).into_iter().map(|m| m.value).collect(),
-        (Some(path), _) => path.value(value).into_iter().collect(),
-    }
+/// What a `read` entry's `form` code reads in a manifest, each value with the key it is at: the whole of the manifest
+/// for a text form or without a key, else what its key reaches (each value, for a wildcard key), a list item by item.
+fn read_inputs(read: &DepRead, value: &Value) -> Vec<(Option<Place>, Value)> {
+    let Some(path) = read.key.as_ref().filter(|_| read.shape != FormShape::Text) else {
+        return vec![(None, value.clone())];
+    };
+    let reached = path.matches(value).into_iter().take(if path.is_wild() { usize::MAX } else { 1 });
+    let found = reached.map(|m| (Segments::new(m.keys), m.value));
+    let each = |(key, value): (Segments, Value)| match value {
+        Value::Array(items) if read.shape == FormShape::List => {
+            let item = |(i, v)| (Some((key.clone(), Some(i))), Value::Array(vec![v]));
+            items.into_iter().enumerate().map(item).collect()
+        }
+        value => vec![(Some((key, None)), value)],
+    };
+    found.flat_map(each).collect()
 }

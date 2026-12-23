@@ -1,4 +1,4 @@
-# The testcontainers pack's part of the builtin data `compose_services` (§6.4), read by the
+# The testcontainers pack's part of the builtin data `compose_services`, read by the
 # docker/compose pack's code: the Testcontainers module a compose service maps to, and how each
 # language's tests use Testcontainers. A module's service is a language's dependency where the
 # service pack `<language>/<module>` is active (packs/python/postgres: the Python code talks to
