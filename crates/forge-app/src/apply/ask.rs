@@ -122,8 +122,10 @@ pub(super) fn review_new_rules(
         _ => None,
     };
     let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.binding.project, &r.rule.description));
-    let policies =
-        plan.policies().filter(|p| p.is_active()).map(|p| (&p.policy.id, &p.binding.project, &p.policy.description));
+    let policies = plan
+        .policies()
+        .filter(|p| p.is_active())
+        .map(|p| (&p.policy.id, &p.binding.project, &p.policy.judges.description));
     let new: Vec<(RuleId, String, String, String)> = rules
         .chain(policies)
         .filter(|(id, ..)| !recorded.contains_key(id.as_str()))

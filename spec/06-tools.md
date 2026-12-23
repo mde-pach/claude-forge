@@ -186,8 +186,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.8** A project pack's `commands/<cmd>.yaml` that has a bundled command's name replaces that command model whole.
   Otherwise it adds a command.
 - **06.9** A command model that names a fact (`managed_by`, `manager.fact`, `declared[].fact`) refers to a fact that some
-  ecosystem declares (chapter 03). Otherwise the model is refused when it loads.
-- **06.10** A hook reads command models without loading any pack: the session's snapshot holds them (09.20).
+  ecosystem declares (chapter 03). Otherwise the model is refused when it loads. So is a model with a name or an alias
+  another model answers to, naming both models and the name.
+- **06.10** A hook on a fresh snapshot loads no pack to decide a call: the snapshot holds the command models and
+  everything else the guard and the hooks' decisions read of the packs (09.20). Work that needs the whole plan (the
+  checks after an edit and at Stop, an edit of a dependency manifest a `package-add` guard judges) loads them.
 
 ### Source and resolution
 
@@ -697,8 +700,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.119** `FORGE_SERVERS=off` switches every server off. No type service, MCP server or language server is
   started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`.
   The servers that would have been started are the plan's: the type service, named `types`, where an active pack's
-  language has a type-service tool in some unit; an MCP server per active tool's
-  `serve.mcp`, named `mcp-<server>`.
+  language has a type-service tool in some unit; each MCP server the
+  project has (10.32), named `mcp-<server>`.
   `forge status` itself never starts a server, with or without `FORGE_SERVERS`.
 - **06.120** A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under
   the invocation's downloads (06.96). A server that cannot be resolved stays `failed` with the unavailable reason's note.

@@ -113,9 +113,7 @@ fn args_hold(m: &CommandMatcher, args: &Args<'_>) -> bool {
         m.flags_all.iter().all(|f| f.split('|').any(|alt| args.has(alt))),
         m.option_values.is_empty()
             || m.option_values.iter().any(|(names, re)| {
-                args.options
-                    .iter()
-                    .any(|o| names.iter().any(|n| n == o.name) && o.value.is_some_and(|v| re.is_match(v)))
+                args.options.iter().any(|o| names.iter().any(|n| o.gives(n)) && o.value.is_some_and(|v| re.is_match(v)))
             }),
         !m.flags_none.iter().any(|f| args.has(f)),
     ]
@@ -130,6 +128,10 @@ struct Read<'a> {
 }
 
 impl Vocabulary for Read<'_> {
+    fn lists(&self, name: &str) -> bool {
+        self.model.is_some_and(|m| m.lists(name)) || self.matcher.value_flags.iter().any(|x| x == name)
+    }
+
     fn takes_value(&self, name: &str) -> bool {
         self.model.is_some_and(|m| m.takes_value(name)) || self.matcher.value_flags.iter().any(|x| x == name)
     }

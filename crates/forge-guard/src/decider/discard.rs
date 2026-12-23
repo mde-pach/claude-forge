@@ -22,7 +22,7 @@ fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
     let dir = call.dir.known()?.to_path_buf();
     let words = &cmd.words[call.rest.min(cmd.words.len())..];
     let args = Args::read(words, &sub.options);
-    if args.options.iter().any(|o| sub.options.is(OptionClass::FilesFrom, o.name)) {
+    if args.options.iter().any(|o| o.is(&sub.options, OptionClass::FilesFrom)) {
         return None;
     }
     let specs: Vec<&str> = match words.iter().position(|w| w.text == "--") {

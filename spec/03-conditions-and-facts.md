@@ -192,7 +192,7 @@
   key paths, readers, command matchers) is in the Rust `regex` syntax, with look-around and backreferences
   (`fancy-regex`). POSIX bracket classes are not written: `\s` for `[[:space:]]`, `[A-Za-z0-9]` for `[[:alnum:]]`;
   inside a class, `[` and a leading `]` are escaped. A shell enforcement's own `grep`/`sed` text is the shell's, not
-  Forge's. A match that passes the engine's backtracking limit counts as no match.
+  Forge's. `.` does not match a newline unless the expression says `(?s)`. A match that passes the engine's backtracking limit counts as no match.
 
 ## Formats
 

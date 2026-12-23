@@ -2,23 +2,22 @@
 //! type services `forge check` starts (06.126), and the MCP servers apply writes (10.32–10.36). Every server is started
 //! through the Project's runtime, handed what it runs with: none reads the project while it runs.
 
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use forge_apply::desired::{Server, ServerTools};
+use forge_apply::desired::Server;
 use forge_check::UnitViews as _;
 use forge_core::glob::{GlobEntry, Globs};
-use forge_core::ids::{PathComponent, ToolId};
+use forge_core::ids::PathComponent;
 use forge_core::output::Note;
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
-use forge_project::Runtime;
 use forge_project::model::{By, Plan, ProjectFacts, UnitId};
-use forge_project::packs::ids::{EcosystemId, PackId};
+use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_project::packs::model::support::{RoleMarker, Tool};
 use forge_project::packs::model::tool_serve::McpServe;
+use forge_project::{ProjectError, ProjectServer, Runtime, Stages};
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
 use forge_services::policy::WAITS;
@@ -65,7 +64,7 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
             })?
         })?,
         ServeTarget::Mcp { server } => opened(ctx, at, |o| {
-            let config = crate::check::checking(ctx, o, |c| c.servers().mcp(&server))??;
+            let config = crate::check::checking(ctx, o, |c| c.servers().mcp_config(&server))??;
             o.stages.project().runtime(ctx.exe).run_mcp(&config, &notes)?;
             Ok(())
         })?,
@@ -77,6 +76,7 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
 /// runtime, which starts them.
 pub(crate) struct ProjectServers<'a, 'f, 'c> {
     pub(crate) world: &'a World,
+    pub(crate) stages: Stages<'c, 'c>,
     pub(crate) plan: &'a Plan<'f, 'c>,
     pub(crate) root: &'a Path,
     pub(crate) tools: &'a ToolTable<'a>,
@@ -161,13 +161,14 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let project = facts.units().get(facts.units().get(id).project_root()).dir().to_owned();
         let roots = |d: &str| self.units.at(d).environments().iter().map(|e| e.root.clone()).collect::<Vec<_>>();
         let folder = if roots(&project) == roots(&dir) { project } else { dir.clone() };
+        let relayed = self.relayed().map_err(|e| ServiceError::Unavailable(e.to_string()))?;
         self.resolving((id, &dir), |resolution| {
             let input = TypesInput {
                 root: self.root,
                 unit,
                 folder,
                 tools,
-                relayed: self.relayed(),
+                relayed,
                 resolution,
                 environment_files: self.environment_files(&dir),
                 files: facts.units().get(id).files().iter().filter_map(|f| facts.units().get(id).path_of(f)).collect(),
@@ -178,10 +179,10 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// The tools whose `serve.lsp` serves a language the project's MCP servers are given (06.141): every unit's type
     /// service can relay their clients, so units with the same servers still share one (06.133, 06.124).
-    fn relayed(&self) -> Vec<&'f Tool> {
+    fn relayed(&self) -> Result<Vec<&'f Tool>, ProjectError> {
         let catalog = self.facts().catalog();
         let mut tools: Vec<&Tool> = Vec::new();
-        for language in catalog.tools().filter_map(mcp::mcp_of).flat_map(|m| self.holding(m)) {
+        for language in self.mcp()?.into_iter().flat_map(|s| s.languages) {
             let serves = |t: &&Tool| {
                 t.serve.as_ref().and_then(|s| s.lsp.as_ref()).is_some_and(|l| l.languages.contains(&language))
             };
@@ -191,14 +192,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 tools.push(tool);
             }
         }
-        tools
+        Ok(tools)
     }
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).
-    pub(crate) fn mcp(&self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
+    fn mcp_config(&self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
         let tool = mcp::tool_for(self.facts().catalog().tools(), server.as_str())
             .ok_or_else(|| ServiceError::Unknown(server.to_string()))?;
-        let holding: BTreeSet<String> = mcp::mcp_of(tool).map(|m| self.holding(m)).into_iter().flatten().collect();
+        let servers = self.mcp().map_err(|e| ServiceError::Unavailable(e.to_string()))?;
+        let holding = servers.into_iter().filter(|s| s.tool.id == tool.id).flat_map(|s| s.languages).collect();
         self.resolving((UnitId::ROOT, ""), |resolution| {
             mcp::prepare(McpInput {
                 root: self.root,
@@ -211,84 +213,27 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         })
     }
 
-    /// The ids of an MCP server's languages that hold here, in its order, each once (06.141): its pack is active
-    /// or one of its `files` is at the root, and its `version` holds on the project's package.
-    fn holding(&self, mcp: &McpServe) -> Vec<String> {
-        let facts = self.facts();
-        let active = self.plan.activation().active();
-        let root_files: Vec<&String> = facts.units().root().files().iter().filter(|f| !f.contains('/')).collect();
-        let mut out = Vec::new();
-        for lang in &mcp.languages {
-            if out.contains(&lang.id) {
-                continue;
-            }
-            let by_pack =
-                lang.pack.as_deref().and_then(|p| PackId::parse(p).ok()).is_some_and(|p| active.contains_key(&p));
-            let by_file = lang.files.iter().any(|g| root_files.iter().any(|f| g.is_match(f)));
-            let version = lang
-                .version
-                .as_ref()
-                .is_none_or(|v| v.holds(self.installed(UnitId::ROOT, &v.ecosystem, &v.package).as_ref()));
-            if (by_pack || by_file) && version {
-                out.push(lang.id.clone());
-            }
-        }
-        out
+    /// The MCP servers the project has, a language's version judged on the package installed at the root.
+    pub(crate) fn mcp(&self) -> Result<Vec<ProjectServer<'c>>, ProjectError> {
+        self.stages.servers(&|eco, name| self.installed(UnitId::ROOT, eco, name))
     }
 
-    /// The active tools with an MCP server facet whose server is set up (10.32: at least one of its languages
-    /// holds), with those languages.
-    fn mcp_holding(&self) -> Vec<(&'c Tool, &'c McpServe, Vec<String>)> {
-        let active = self.plan.activation().active();
-        self.facts()
-            .catalog()
-            .tools()
-            .filter(|t| t.provenance.owner.pack().is_none_or(|p| active.contains_key(p)))
-            .filter_map(|tool| {
-                let section = tool.serve.as_ref()?.mcp.as_ref()?;
-                let holding = self.holding(section);
-                (!holding.is_empty()).then_some((tool, section, holding))
-            })
-            .collect()
-    }
-
-    /// The tools the MCP servers set up run on (06.99): each server's tool, and the tools Forge provides its holding
-    /// languages through.
-    pub(crate) fn mcp_pins(&self) -> Vec<ToolId> {
-        let mut out = Vec::new();
-        for (tool, section, holding) in self.mcp_holding() {
-            out.push(tool.id.clone());
-            let provided = section.languages.iter().filter(|l| holding.contains(&l.id));
-            out.extend(
-                provided.flat_map(|l| l.provider.forge().unwrap_or_default()).filter_map(|t| ToolId::parse(t).ok()),
-            );
-        }
-        out
-    }
-
-    /// The MCP servers of the active tools with a server facet (10.32): their `.mcp.json` entry, files, tools and
-    /// plugin conflicts. A server whose name cannot name its state files (`forge serve mcp <server>`) has none.
-    pub(crate) fn mcp_servers(&self, specs: &ToolSpecs) -> Vec<Server> {
+    /// `servers` as apply sets them up (10.32): their `.mcp.json` entry, files and plugin conflicts. A server whose
+    /// name cannot name its state files (`forge serve mcp <server>`) has none.
+    pub(crate) fn desired(&self, servers: &[ProjectServer<'_>], specs: &ToolSpecs) -> Vec<Server> {
         let name = self.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
-        self.mcp_holding()
-            .into_iter()
-            .filter_map(|(tool, section, holding)| {
-                let tools = section.tools.as_ref();
-                Some(Server {
-                    tool: tool.id.clone(),
-                    tools: ServerTools {
-                        server: section.server.clone(),
-                        read: tools.map(|t| t.read.clone()).unwrap_or_default(),
-                        edit: tools.map(|t| t.edit.clone()).unwrap_or_default(),
-                    },
-                    entry: mcp::entry(&tool.id, section, specs).ok()?,
-                    files: project_files(section, &name, &holding),
-                    // 10.33 (176): the runtime-state directories the facet names.
-                    runtime: section.runtime.clone(),
-                    conflicts: section.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
-                })
+        let server = |s: &ProjectServer<'_>| {
+            Some(Server {
+                tool: s.tool.id.clone(),
+                name: s.serves.server.clone(),
+                entry: mcp::entry(&s.tool.id, s.serves, specs).ok()?,
+                files: project_files(s.serves, &name, &s.languages),
+                // 10.33 (176): the runtime-state directories the facet names.
+                runtime: s.serves.runtime.clone(),
+                conflicts: s.serves.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
             })
-            .collect()
+        };
+        servers.iter().filter_map(server).collect()
     }
 
     /// The files of the roles marked `type_environment` (03.51), as globs from the repository root: a change to one

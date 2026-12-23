@@ -16,7 +16,7 @@ pub(crate) fn perform(live: &Live<'_>, effects: Vec<Effect>) -> Vec<Note> {
     let mut notes = Vec::new();
     for effect in effects {
         if let Err(e) = perform_one(live, effect, &mut notes) {
-            notes.push(Note::new(forge_core::output::NoteKind::ForgeFailure, format!("{STORE}: {e}")));
+            notes.push(e.note(STORE));
         }
     }
     notes

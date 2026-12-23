@@ -5,8 +5,9 @@ mod versions;
 
 use std::collections::BTreeMap;
 
+use crate::hook::Saved;
 use crate::ids::{CommandId, FactName, RoleName};
-use crate::issues::ptr;
+use crate::issues::{Origin, ptr};
 use crate::load::{Ctx, Found, find_cycle, globs};
 use crate::model::support::{CommandModel, Role};
 use crate::wire::{Kind, role as wr};
@@ -69,7 +70,7 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
 }
 
 /// Command models: one pack each, a project pack's or the project layer's replacing a bundled one (06.8, 02.29);
-/// their facts exist (06.9).
+/// their facts exist, and no two answer to one alias (06.9).
 pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<CommandId, CommandModel> {
     let mut out = BTreeMap::new();
     for f in found {
@@ -77,7 +78,7 @@ pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap
             continue;
         };
         let file = f.file.file.clone();
-        let Some(model) = ctx.reader.read::<crate::model::command::Command>(
+        let Some((model, written)) = ctx.reader.read_raw::<crate::model::command::Command>(
             Kind::Command,
             &file,
             f.file.content.as_bytes(),
@@ -94,7 +95,24 @@ pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap
         for (i, d) in model.declared.iter().enumerate() {
             ctx.resolve::<FactName>(d.fact.as_str(), &file, format!("/declared/{i}/fact"));
         }
-        out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model });
+        out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model: Saved::new(written, model) });
     }
+    check_aliases(&out, ctx);
     out
+}
+
+/// Two command models answering to one alias are refused, in the project's file when one of them is bundled (06.9).
+/// A command's own name is its model's, whatever another model's aliases.
+fn check_aliases(models: &BTreeMap<CommandId, CommandModel>, ctx: &mut Ctx<'_>) {
+    let mut by_file: Vec<&CommandModel> = models.values().collect();
+    by_file.sort_by_key(|m| m.provenance.file.origin() != Origin::Bundled);
+    let mut aliases: BTreeMap<&str, &CommandId> = BTreeMap::new();
+    for m in by_file {
+        for (i, alias) in m.model.aliases.iter().enumerate().filter(|(_, a)| !models.contains_key(a.as_str())) {
+            if let Some(other) = aliases.insert(alias, &m.id).filter(|other| *other != &m.id) {
+                let says = format!("the command models {other} and {} both answer to {alias} (06.9)", m.id);
+                ctx.issues.error(&m.provenance.file, ptr("/aliases", i), says);
+            }
+        }
+    }
 }

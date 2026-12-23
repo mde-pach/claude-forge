@@ -9,7 +9,7 @@ guards:
       - {name: dd, arg_regex: '^of=(.*/)?(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|deno\.lock|pdm\.lock|pixi\.lock|Pipfile\.lock|\.terraform\.lock\.hcl|flake\.lock|mise\.lock|go\.sum|Gemfile\.lock|composer\.lock|packages\.lock\.json)$'}
       - name: ['python*', 'pypy*', node, bun, deno, ruby]
         stdin: true
-        arg_regex: '(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|deno\.lock|pdm\.lock|pixi\.lock|Pipfile\.lock|\.terraform\.lock\.hcl|flake\.lock|mise\.lock|go\.sum|Gemfile\.lock|composer\.lock|packages\.lock\.json).*(\.write\(|write_text|writeFile|Bun\.write|[(,]\s*["'']w[+b]?["''])|(\.write\(|write_text|writeFile|Bun\.write|[(,]\s*["'']w[+b]?["'']).*(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|deno\.lock|pdm\.lock|pixi\.lock|Pipfile\.lock|\.terraform\.lock\.hcl|flake\.lock|mise\.lock|go\.sum|Gemfile\.lock|composer\.lock|packages\.lock\.json)'
+        arg_regex: '(?s)(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|deno\.lock|pdm\.lock|pixi\.lock|Pipfile\.lock|\.terraform\.lock\.hcl|flake\.lock|mise\.lock|go\.sum|Gemfile\.lock|composer\.lock|packages\.lock\.json).*(\.write\(|write_text|writeFile|Bun\.write|[(,]\s*["'']w[+b]?["''])|(\.write\(|write_text|writeFile|Bun\.write|[(,]\s*["'']w[+b]?["'']).*(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|deno\.lock|pdm\.lock|pixi\.lock|Pipfile\.lock|\.terraform\.lock\.hcl|flake\.lock|mise\.lock|go\.sum|Gemfile\.lock|composer\.lock|packages\.lock\.json)'
 tests:
   match:
     - "sed -i 's/0.25.4/0.25.5/' pnpm-lock.yaml"
@@ -21,6 +21,7 @@ tests:
     - "python3 - <<'EOF'\np='/work/pnpm-lock.yaml'\ns=open(p).read()\ns=s.replace('packages/zod: {}', 'packages/zod:')\nopen(p,'w').write(s)\nEOF"
     - "python -c \"import pathlib; pathlib.Path('uv.lock').write_text(new)\""
     - "node -e \"fs.writeFileSync('bun.lock', out)\""
+    - "node - <<'EOF'\nconst write = fs.writeFileSync;\nconst lock = 'yarn.lock';\nwrite(lock, out);\nEOF"
     - "perl -0pi -e 's/a\\nb/c/' pnpm-lock.yaml"
     - "cp /tmp/lock.yaml pnpm-lock.yaml"
     - "mv lock.new packages/web/package-lock.json"

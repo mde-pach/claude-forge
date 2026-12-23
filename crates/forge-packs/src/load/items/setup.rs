@@ -9,7 +9,7 @@ use crate::issues::ptr;
 use crate::load::{Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
-use crate::model::items::{Capability, Setup, SetupAction, SetupStep};
+use crate::model::items::{Capability, Offer, Setup, SetupAction, SetupStep};
 use crate::wire::{capability as wc, setup as ws};
 
 pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx: &mut Ctx<'_>) -> Option<Capability> {
@@ -20,15 +20,17 @@ pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx
         yields_to.extend(ctx.resolve::<CapabilityId>(y, file, ptr("/yields_to", i)));
     }
     Some(Capability {
-        id,
+        offer: Offer {
+            id,
+            description: w.description,
+            relevant: w.relevant,
+            threshold: w.threshold,
+            deliver: w.deliver,
+            text: w.text,
+            yields_to,
+        },
         provenance: f.provenance(),
-        description: w.description,
-        relevant: w.relevant,
-        threshold: w.threshold,
-        deliver: w.deliver,
-        text: w.text,
         when,
-        yields_to,
         replaces: w.replaces.iter().flatten().filter_map(|r| CapabilityId::parse(r).ok()).collect(),
         moves: None,
     })

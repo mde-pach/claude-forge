@@ -10,6 +10,7 @@ mod setup;
 use std::collections::BTreeMap;
 
 use serde::de::DeserializeOwned;
+use serde_json::Value;
 
 use crate::ids::{ActionId, CapabilityId, CatalogueId, LanguageId, PackId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
@@ -66,24 +67,24 @@ pub(crate) fn compile(
     let env = Env { tools, grammars, settings };
     let (mut items, mut setup_refs, mut replaces) = (Items::default(), Vec::new(), Vec::new());
     let rules = read::<wr::RuleFile, RuleId>(found.rules, (Kind::Rule, ItemClass::Rule), (&mut replaces, ctx));
-    for (id, f, w) in rules {
+    for (id, f, (w, _)) in rules {
         items.rules.extend(rule::rule(id.clone(), (&f, w), &env, &mut setup_refs, ctx).map(|r| (id, r)));
     }
     let policies =
         read::<wp::PolicyFile, RuleId>(found.policies, (Kind::Policy, ItemClass::Rule), (&mut replaces, ctx));
-    for (id, f, w) in policies {
-        items.policies.extend(policy::policy(id.clone(), &f, w, ctx).map(|p| (id, p)));
+    for (id, f, read) in policies {
+        items.policies.extend(policy::policy(id.clone(), &f, read, ctx).map(|p| (id, p)));
     }
     policy::check_sandbox_keys(&items.policies, ctx);
     let class = (Kind::Capability, ItemClass::Capability);
-    for (id, f, w) in read::<wc::CapabilityFile, CapabilityId>(found.capabilities, class, (&mut replaces, ctx)) {
+    for (id, f, (w, _)) in read::<wc::CapabilityFile, CapabilityId>(found.capabilities, class, (&mut replaces, ctx)) {
         items.capabilities.extend(setup::capability(id.clone(), &f, w, ctx).map(|c| (id, c)));
     }
     let class = (Kind::Catalogue, ItemClass::Catalogue);
-    for (id, f, w) in read::<wk::CatalogueFile, CatalogueId>(found.catalogues, class, (&mut replaces, ctx)) {
+    for (id, f, (w, _)) in read::<wk::CatalogueFile, CatalogueId>(found.catalogues, class, (&mut replaces, ctx)) {
         items.catalogues.extend(catalogue::catalogue(id.clone(), &f, w, &env, ctx).map(|c| (id, c)));
     }
-    for (id, f, w) in
+    for (id, f, (w, _)) in
         read::<ws::SetupFile, SetupId>(found.setups, (Kind::Setup, ItemClass::Setup), (&mut replaces, ctx))
     {
         items.setups.extend(setup::setup(id.clone(), (&f, w), &env, ctx).map(|s| (id, s)));
@@ -132,20 +133,22 @@ impl ItemFile for ws::SetupFile {
 /// An item file's `replaces`, checked once every item is compiled: its file, owner, class and targets.
 type Replaces = (FileRef, Owner, ItemClass, Vec<String>);
 
-/// The files of one kind that read and whose id parses, each with its `replaces` noted.
+/// The files of one kind that read and whose id parses, each with its JSON, its `replaces` noted.
 fn read<W: ItemFile, I: std::str::FromStr>(
     found: Vec<Found>,
     (kind, class): (Kind, ItemClass),
     (replaces, ctx): (&mut Vec<Replaces>, &mut Ctx<'_>),
-) -> Vec<(I, Found, W)> {
+) -> Vec<(I, Found, (W, Value))> {
     let mut out = Vec::new();
     for f in found {
-        let Some(w) = ctx.reader.read::<W>(kind, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) else {
+        let Some((w, written)) =
+            ctx.reader.read_raw::<W>(kind, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues)
+        else {
             continue;
         };
         let Ok(id) = f.id.parse::<I>() else { continue };
         replaces.push((f.file.file.clone(), f.owner.clone(), class, w.replaces().cloned().unwrap_or_default()));
-        out.push((id, f, w));
+        out.push((id, f, (w, written)));
     }
     out
 }
@@ -227,8 +230,8 @@ fn lint(items: &Items, ctx: &mut Ctx<'_>) {
     }
     let mut relevant: BTreeMap<&str, &CapabilityId> = BTreeMap::new();
     for c in items.capabilities.values() {
-        for (i, text) in c.relevant.iter().enumerate() {
-            if let Some(other) = relevant.insert(text.as_str(), &c.id) {
+        for (i, text) in c.offer.relevant.iter().enumerate() {
+            if let Some(other) = relevant.insert(text.as_str(), &c.offer.id) {
                 ctx.issues.warn(
                     &c.provenance.file,
                     ptr("/relevant", i),

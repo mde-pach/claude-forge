@@ -3,7 +3,7 @@
 //! - [`model`]: forge-packs' command models (`commands/<cmd>.yaml`), found by command name in [`CommandModels`].
 //! - [`line`]: a Bash command line parsed into the simple commands it runs ([`Line`]), following wrappers, runners,
 //!   pipelines, substitutions and nested shells as the models say. Never fails.
-//! - [`Guard`]: the active policies compiled once; [`Guard::judge`] judges a tool call, [`Judged::count`] counts it in
+//! - [`Guard`]: the active policies, compiled as they were read; [`Guard::judge`] judges a tool call, [`Judged::count`] counts it in
 //!   the agent's behaviour states, [`Judged::decision`] gives every policy's verdict and the combined [`Answer`]. Built-in deciders are pure functions of the
 //!   parsed line; what they need from the project and the machine comes through the caller's [`Surroundings`].
 //! - [`precedence`]: the one function combining answers (deny > ask > no opinion; 04.90).
@@ -16,7 +16,6 @@ mod answer;
 mod behaviour;
 mod context;
 mod decider;
-mod error;
 mod guard;
 pub mod line;
 mod matcher;
@@ -27,7 +26,6 @@ pub use answer::{Answer, Decision, Origin, Reason, Verdict, precedence};
 pub use behaviour::{Act, BehaviourState, Moment, QuietUntil, ToolCall};
 pub use context::{Context, Surroundings, TurnChanges};
 pub use decider::{Install, builtins, installs};
-pub use error::{GuardError, Problem};
 pub use guard::{BehaviourStates, CallDecision, Guard, Judged, Permissions};
 pub use line::{Line, SimpleCommand};
 pub use model::{CommandModels, Does};

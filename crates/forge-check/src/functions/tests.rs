@@ -7,7 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use ast_grep_config::RuleConfig;
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::SupportLang;
-use forge_packs::Catalog;
+use forge_packs::hook::BlockLanguage;
+use forge_packs::ids::LanguageId;
 use forge_packs::model::data::TestBlockId;
 use forge_packs::model::support::RoleMarker;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Note, NoteKind, Severity};
@@ -75,8 +76,8 @@ type Rules = (SupportLang, Vec<(TestBlockId, RuleConfig<SupportLang>)>);
 
 /// The test blocks of each language that has some (the `test-blocks` data, compiled for the languages' grammars).
 pub struct TestBlocks<'a> {
-    catalog: &'a Catalog,
-    rules: BTreeMap<String, Rules>,
+    languages: &'a [BlockLanguage],
+    rules: BTreeMap<&'a LanguageId, Rules>,
 }
 
 impl std::fmt::Debug for TestBlocks<'_> {
@@ -106,35 +107,25 @@ struct Hit {
 }
 
 impl<'a> TestBlocks<'a> {
-    /// The blocks of the catalog's `test-blocks` data, compiled for its languages' grammars; `Err`: a rule that
-    /// does not compile.
-    pub fn of_catalog(catalog: &'a Catalog) -> Result<TestBlocks<'a>, String> {
+    /// The blocks of `languages`, compiled for their grammars; `Err`: a rule that does not compile.
+    pub fn new(languages: &'a [BlockLanguage]) -> Result<TestBlocks<'a>, String> {
         let mut rules = BTreeMap::new();
-        for (language, blocks) in &catalog.engine().test_blocks {
-            let Some(lang) = catalog
-                .ecosystems()
-                .languages
-                .iter()
-                .find(|(id, _)| id.as_str() == language)
-                .and_then(|(_, l)| l.grammar.as_deref())
-                .and_then(grammar)
-            else {
-                continue;
-            };
+        for l in languages {
+            let Some(lang) = grammar(&l.grammar) else { continue };
             let mut compiled = Vec::new();
-            for b in blocks {
+            for b in &l.blocks {
                 let id = <&str>::from(b.id);
-                let rule = compile(id, lang, &b.object()).map_err(|e| format!("test-blocks.{language}: {id}: {e}"))?;
+                let rule = compile(id, lang, &b.object()).map_err(|e| format!("test-blocks.{}: {id}: {e}", l.id))?;
                 compiled.push((b.id, rule));
             }
-            rules.insert(language.clone(), (lang, compiled));
+            rules.insert(&l.id, (lang, compiled));
         }
-        Ok(TestBlocks { catalog, rules })
+        Ok(TestBlocks { languages, rules })
     }
 
-    /// The rules of the most specific of `path`'s languages that has test blocks.
+    /// The rules of the most specific of `path`'s languages.
     fn language(&self, path: &str) -> Option<&Rules> {
-        self.catalog.ecosystems().languages_of(path).into_iter().find_map(|l| self.rules.get(l.id.as_str()))
+        BlockLanguage::of_path(self.languages, path).into_iter().find_map(|l| self.rules.get(&l.id))
     }
 
     /// Whether `path` is of a language with test blocks.
@@ -223,7 +214,8 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
     let Some(change) = m.change().filter(|_| judged) else {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     };
-    let blocks = match TestBlocks::of_catalog(engine.catalog) {
+    let languages = engine.catalog.block_languages();
+    let blocks = match TestBlocks::new(&languages) {
         Ok(b) => b,
         Err(e) => return ActionResponse::failure(&format!("test-edits: {e}")),
     };

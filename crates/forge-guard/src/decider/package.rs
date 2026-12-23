@@ -8,13 +8,16 @@
 //! `interpreter` outside the repository, an `environment` command run by a path outside the repository, its
 //! `environment_var` set outside the repository, or when it runs outside the repository.
 
+use std::borrow::Cow;
+
 use forge_core::text::and_list;
 use forge_packs::ids::FactName;
+use forge_packs::model::command::{BypassHole, DeclaredHole, OtherHole};
 
 use super::Inputs;
 use crate::context::Context;
 use crate::line::args::{Args, Opt};
-use crate::line::{Call, Dir, SimpleCommand};
+use crate::line::{Call, Dir, SimpleCommand, names_path};
 use crate::model::{Command, CommandModels, Declared, Does, Manager, OptionClass};
 
 /// One install a command line runs (spec 04.113).
@@ -28,8 +31,8 @@ pub struct Install<'a> {
     pub packages: Vec<&'a str>,
     /// The requirements files it names.
     pub requirements: Vec<&'a str>,
-    /// The options given before or after the subcommand, as written.
-    pub options: Vec<&'a str>,
+    /// The options given before or after the subcommand.
+    options: Vec<Opt<'a>>,
     /// What it installs from.
     pub source: Source,
     /// It installs into another environment than the project's.
@@ -50,19 +53,23 @@ pub enum Source {
 impl Install<'_> {
     /// Whether it gives one of its options of `class` (`locked`: it takes the lock as it is, 04.40).
     pub fn has(&self, class: OptionClass) -> bool {
-        let opts = self.call.options();
-        self.options.iter().any(|o| opts.is(class, o) || self.call.model.options.is(class, o))
+        gives(&self.call, &self.options, class)
     }
 
     /// Whether it changes the project's packages: it is no dry run and is not aimed elsewhere.
-    fn changes_project(&self) -> bool {
+    pub fn changes_project(&self) -> bool {
         self.source != Source::DryRun && !self.elsewhere
     }
 }
 
+/// Whether one of `options` is of `class` for the command or its subcommand.
+fn gives(call: &Call<'_>, options: &[Opt<'_>], class: OptionClass) -> bool {
+    options.iter().any(|o| o.is(call.options(), class) || o.is(&call.model.options, class))
+}
+
 /// Whether `a` names a local package: a path, or one of the model's `local` prefixes.
 fn is_local(a: &str, prefixes: &[String]) -> bool {
-    a.starts_with(['.', '/', '~']) || prefixes.iter().any(|p| a.starts_with(p.as_str()))
+    names_path(a) || prefixes.iter().any(|p| a.starts_with(p.as_str()))
 }
 
 /// Whether the command at `p` runs in an environment outside the repository: it runs outside the repository, an
@@ -94,36 +101,33 @@ fn install_at<'a>(
     let does = call.does().filter(|d| d.installs())?;
     let w = &cmd.words;
     let opts = call.options();
-    let model_opts = &call.model.options;
     let args = Args::read(&w[call.rest.min(w.len())..], opts);
-    let mut options: Vec<&'a str> = call.pre.iter().map(|&i| w[i].text.as_str()).collect();
+    let options: Vec<Opt<'a>> = call.pre.iter().chain(&args.options).copied().collect();
     let mut elsewhere = call.subcommand().is_some_and(|s| s.elsewhere)
-        || options.iter().any(|o| opts.is(OptionClass::Elsewhere, o) || model_opts.is(OptionClass::Elsewhere, o))
+        || gives(&call, &options, OptionClass::Elsewhere)
         || other_environment(models, cmd, p, call.model.environment_var.as_ref(), ctx);
     let mut local = args.positionals.iter().any(|a| is_local(a, &call.model.local));
     let mut packages = Vec::new();
     let mut requirements = Vec::new();
-    for &Opt { name: o, value: v, .. } in &args.options {
-        match v {
-            Some(v) if opts.is(OptionClass::Requirements, o) => requirements.push(v),
-            _ if opts.is(OptionClass::Editable, o) => local = true,
-            Some(v) if opts.is(OptionClass::With, o) => packages.push(v),
-            _ if opts.is(OptionClass::Elsewhere, o) => elsewhere = true,
-            Some(v) if opts.is(OptionClass::Interpreter, o) && v.contains('/') => {
+    for o in &args.options {
+        match o.value {
+            Some(v) if o.is(opts, OptionClass::Requirements) => requirements.push(v),
+            _ if o.is(opts, OptionClass::Editable) => local = true,
+            Some(v) if o.is(opts, OptionClass::With) => packages.push(v),
+            Some(v) if o.is(opts, OptionClass::Interpreter) && v.contains('/') => {
                 elsewhere |= !inside(ctx, &cmd.dir, v)
             }
             _ => {}
         }
     }
     packages.extend(args.positionals.iter().filter(|a| !is_local(a, &call.model.local)));
-    let source = if args.options.iter().any(|o| opts.is(OptionClass::DryRun, o.name)) {
+    let source = if gives(&call, &options, OptionClass::DryRun) {
         Source::DryRun
     } else if local {
         Source::Local
     } else {
         Source::Registry
     };
-    options.extend(args.options.iter().map(|o| o.name));
     Some(Install { call, does, packages, requirements, options, source, elsewhere })
 }
 
@@ -206,9 +210,12 @@ fn bypass_at(
     if std::ptr::eq(call.model, manager) && matches!(does, Does::Add | Does::Sync | Does::Change) {
         return None;
     }
-    let reason = forge_core::template::fill(&m.reason, &[("other", &call.name)]);
+    let reason = m.reason.fill(|OtherHole::Other| (&call.name).into());
     let detail = |computed: &dyn Fn() -> String| match &m.detail {
-        Some(d) => forge_core::template::fill(d, &[("command", &call.typed), ("other", &call.name)]),
+        Some(d) => d.fill(|hole| match hole {
+            BypassHole::Command => (&call.typed).into(),
+            BypassHole::Other => (&call.name).into(),
+        }),
         None => computed(),
     };
     let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
@@ -229,16 +236,13 @@ fn bypass_at(
             ))
         }
         Does::Venv => {
-            let target = cmd.words[call.rest.min(cmd.words.len())..]
-                .iter()
-                .map(|x| x.text.as_str())
-                .find(|a| !a.starts_with('-'));
-            if target.is_some_and(|d| !inside(ctx, &cmd.dir, d)) {
+            let args = Args::read(&cmd.words[call.rest.min(cmd.words.len())..], call.options());
+            if args.positionals.first().is_some_and(|d| !inside(ctx, &cmd.dir, d)) {
                 return None;
             }
             Some((reason, detail(&|| format!("`{sync}` creates and fills the project's environment"))))
         }
-        _ => None,
+        Does::ToolInstall | Does::Run | Does::Exec | Does::Create | Does::Read => None,
     }
 }
 
@@ -249,7 +253,7 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
         and_list(&all)
     };
     let pin = d.pin.as_deref().unwrap_or_default();
-    let pinned = quoted(&|p| {
+    let pinned = |p: &str| {
         if !pin.is_empty() && p.contains(pin) {
             p.to_owned()
         } else {
@@ -257,12 +261,14 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
             let name = d.spec.as_ref().and_then(|re| re.find(p)).map_or(p, |m| &p[..m.start()]);
             format!("{}{pin}<version>", name.trim())
         }
-    });
-    let names: Vec<String> = packages.iter().map(|p| forge_core::shell::quote(p)).collect();
-    forge_core::template::fill(
-        &d.detail,
-        &[("packages", &quoted(&|p| p.to_owned())), ("pinned", &pinned), ("names", &names.join(" "))],
-    )
+    };
+    d.detail.fill(|hole| {
+        Cow::Owned(match hole {
+            DeclaredHole::Packages => quoted(&|p| p.to_owned()),
+            DeclaredHole::Pinned => quoted(&pinned),
+            DeclaredHole::Names => packages.iter().map(|p| forge_core::shell::quote(p)).collect::<Vec<_>>().join(" "),
+        })
+    })
 }
 
 /// `package-manager`: the reason and the detail for packages put into the project's packages around the way the

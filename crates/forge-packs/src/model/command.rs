@@ -9,16 +9,73 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::template::{Hole, Template, one_of};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
-use crate::fields::{OneOrMany, True, marker};
+use crate::fields::{OneOrMany, True, marker, or_default};
 use crate::ids::FactName;
 use crate::model::values::Pattern;
 
-/// Absent or null: the default.
-fn or_default<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(d: D) -> Result<T, D::Error> {
-    Option::<T>::deserialize(d).map(Option::unwrap_or_default)
+/// The closed list of placeholders one text of a command model takes.
+macro_rules! holes {
+    ($($(#[$doc:meta])* $name:ident { $($(#[$each:meta])* $hole:ident),+ $(,)? })+) => {
+        $(
+            $(#[$doc])*
+            #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
+            #[strum(serialize_all = "snake_case")]
+            pub enum $name {
+                $($(#[$each])* $hole,)+
+            }
+
+            impl Hole for $name {
+                fn parse(name: &str) -> Result<$name, String> {
+                    one_of(name)
+                }
+            }
+        )+
+    };
+}
+
+holes! {
+    /// What a place a binary is installed in names.
+    InstalledHole {
+        /// The binary.
+        Name,
+    }
+    /// What the initializer package of `@scope` names.
+    ScopeHole {
+        /// The scope, without its `@`.
+        Scope,
+    }
+    /// What the initializer package of `@scope/name` names.
+    ScopedHole {
+        /// The scope, without its `@`.
+        Scope,
+        /// The name.
+        Name,
+    }
+    /// What a manager's refusal names in its reason.
+    OtherHole {
+        /// The command that is not the manager.
+        Other,
+    }
+    /// What a manager's refusal names in its detail.
+    BypassHole {
+        /// The command as typed, with its subcommand.
+        Command,
+        /// The command that is not the manager.
+        Other,
+    }
+    /// What the refusal of packages declared in files names in its detail.
+    DeclaredHole {
+        /// The packages as the command names them, each in backquotes.
+        Packages,
+        /// The packages with a pinned version, each in backquotes.
+        Pinned,
+        /// The packages as words of a command line.
+        Names,
+    }
 }
 
 /// What a command or subcommand does (spec 06, `does`).
@@ -145,9 +202,9 @@ impl Options {
         self.classes.get(&class).map_or(&[], Vec::as_slice)
     }
 
-    /// Whether the option named `name` (no `=value`) is of `class`.
-    pub fn is(&self, class: OptionClass, name: &str) -> bool {
-        self.of(class).iter().any(|x| x == name)
+    /// Whether some class lists the option `name` (spec 04.104).
+    pub fn lists(&self, name: &str) -> bool {
+        self.classes.values().flatten().any(|x| x == name)
     }
 
     /// Whether the option `name` takes the next word (spec 04.104).
@@ -224,7 +281,7 @@ impl From<OptionClasses> for Options {
 #[serde(deny_unknown_fields)]
 pub struct Installed {
     /// The path, `{name}` standing for the binary.
-    pub path: String,
+    pub path: Template<InstalledHole>,
     /// Installed means an executable file there; otherwise any path.
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
@@ -236,21 +293,23 @@ pub struct Installed {
 #[serde(deny_unknown_fields)]
 pub struct Initializer {
     /// For a bare name.
-    pub name: String,
+    pub name: Template<InstalledHole>,
     /// For `@scope`.
-    pub scope: String,
+    pub scope: Template<ScopeHole>,
     /// For `@scope/name`.
-    pub scoped: String,
+    pub scoped: Template<ScopedHole>,
 }
 
 impl Initializer {
     /// The package `create x` runs.
     pub fn package(&self, x: &str) -> String {
-        let fill = forge_core::template::fill;
         match x.strip_prefix('@').map(|scope| scope.split_once('/').ok_or(scope)) {
-            None => fill(&self.name, &[("name", x)]),
-            Some(Err(scope)) => fill(&self.scope, &[("scope", scope)]),
-            Some(Ok((scope, name))) => fill(&self.scoped, &[("scope", scope), ("name", name)]),
+            None => self.name.fill(|InstalledHole::Name| x.into()),
+            Some(Err(scope)) => self.scope.fill(|ScopeHole::Scope| scope.into()),
+            Some(Ok((scope, name))) => self.scoped.fill(|hole| match hole {
+                ScopedHole::Scope => scope.into(),
+                ScopedHole::Name => name.into(),
+            }),
         }
     }
 }
@@ -355,11 +414,11 @@ pub struct Manager {
     /// The fact naming the manager; its value meaning this manager is the command's name.
     #[schemars(with = "String")]
     pub fact: FactName,
-    /// The reason of a refusal.
+    /// The reason of a refusal (`{other}`).
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub reason: String,
+    pub reason: Template<OtherHole>,
     /// The detail of a refusal (`{command}`, `{other}`).
-    pub detail: Option<String>,
+    pub detail: Option<Template<BypassHole>>,
     /// The manager's command that adds packages.
     pub add: Option<String>,
     /// The manager's command that installs the project.
@@ -381,7 +440,7 @@ pub struct Declared {
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub reason: String,
     /// The detail (`{packages}`, `{pinned}`, `{names}`).
-    pub detail: String,
+    pub detail: Template<DeclaredHole>,
     /// The pin operator (`==`).
     pub pin: Option<String>,
     /// Where a requirement's version constraint starts.
@@ -481,15 +540,6 @@ impl Command {
             }
         }
         best
-    }
-
-    /// What it does when run with `args` (the words after its name): its longest matching subcommand's `does`, else
-    /// its own.
-    pub fn does_with<S: AsRef<str>>(&self, args: &[S]) -> Option<Does> {
-        match self.subcommand(args) {
-            Some((i, _)) => self.subcommands[i].does,
-            None => self.does,
-        }
     }
 
     /// Whether it, or one of its subcommands, launches packages.

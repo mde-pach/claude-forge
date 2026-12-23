@@ -7,12 +7,12 @@ use forge_guard::{
     Act, Answer, CommandModels, Context as GuardContext, Guard, Moment, Permissions, Surroundings, ToolCall,
     TurnChanges,
 };
-use forge_project::ServerTool;
 use forge_project::model::{FactValue, ProjectFacts};
 use forge_project::packs::Catalog;
+use forge_project::packs::hook::ServerTool;
 use forge_project::packs::ids::{FactName, RoleName};
 use forge_project::packs::model::items::{Policy, PolicyCase};
-use forge_project::packs::model::permission::FileTool;
+use forge_project::packs::model::permission::{FileTool, tool_and_specifier};
 use forge_tools::audit::Expect;
 
 use serde_json::Value;
@@ -69,13 +69,13 @@ fn shell(command: &str) -> Option<CaseCall> {
 
 /// A case's `Tool(specifier)`, else a command string.
 fn text_call(t: &str) -> Option<CaseCall> {
-    let named = t.split_once('(').and_then(|(tool, rest)| Some((tool, rest.strip_suffix(')')?)));
-    let named = named.filter(|(tool, _)| tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
-    match named {
-        None => shell(t),
-        Some((crate::host::SHELL, command)) => shell(command),
-        Some((tool, path)) if tool.parse::<FileTool>().is_ok() => CaseCall::of(tool, &crate::host::file_input(path)),
-        Some((tool, argument)) => {
+    match tool_and_specifier(t) {
+        None | Some((_, None)) => shell(t),
+        Some((crate::host::SHELL, Some(command))) => shell(command),
+        Some((tool, Some(path))) if tool.parse::<FileTool>().is_ok() => {
+            CaseCall::of(tool, &crate::host::file_input(path))
+        }
+        Some((tool, Some(argument))) => {
             CaseCall::of(tool, &Value::Null).map(|c| CaseCall { specifier: Some(argument.to_owned()), ..c })
         }
     }
@@ -157,10 +157,7 @@ pub(super) fn policy_cases(
     policy: &Policy,
 ) -> Vec<CaseLine> {
     let item = policy.id.to_string();
-    let guard = match Guard::new(models.clone(), [policy], Permissions::All) {
-        Ok(g) => g,
-        Err(e) => return vec![CaseLine::failed(item, 0, Expect::Match, e.to_string())],
-    };
+    let guard = Guard::new(models.clone(), [(&policy.id, &policy.judges)], Permissions::All);
     let run = PolicyRun { ctx, guard: &guard, catalog: rc.catalog, home: ctx.world.env.home_dir() };
     let matching = policy.tests.matching.iter().enumerate().map(|(i, c)| (Expect::Match, i, c));
     let not = policy.tests.not_matching.iter().enumerate().map(|(i, c)| (Expect::NoMatch, i, c));

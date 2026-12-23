@@ -88,6 +88,8 @@ pub enum IdProblem {
     NotOneSegment,
     /// A path component is not 1 to 128 bytes of `[A-Za-z0-9._+-]` starting with a letter or digit.
     Component,
+    /// A session id is not 1 to 128 bytes of `[A-Za-z0-9_-]`.
+    Session,
     /// A release version is not an exact semver version.
     NotExact,
 }
@@ -100,6 +102,7 @@ impl fmt::Display for IdProblem {
             IdProblem::Part => "each '.'-separated part must match [a-z][a-z0-9-]*",
             IdProblem::NotOneSegment => "it must be one segment, without '/'",
             IdProblem::Component => "it must be 1 to 128 characters of [A-Za-z0-9._+-] starting with a letter or digit",
+            IdProblem::Session => "it must be 1 to 128 characters of [A-Za-z0-9_-]",
             IdProblem::NotExact => "it must be an exact version like 1.2.3",
         })
     }
@@ -151,13 +154,31 @@ fn check_dotted(kind: IdKind, s: &str) -> Result<(), IdError> {
     if ok { Ok(()) } else { Err(IdError { kind, value: s.to_owned(), problem: IdProblem::Part }) }
 }
 
-/// Spec 12: 1 to 128 bytes of `[A-Za-z0-9_+-]` (and `.` when `allow_dot`), starting with a letter or digit.
-fn check_component(kind: IdKind, s: &str, allow_dot: bool) -> Result<(), IdError> {
+/// Whether `c` is kept in a component made of an id the host gives ([`path_component`]).
+fn is_host_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '-' | '_')
+}
+
+/// An id the host gives (a session's, a call's, an agent's) as one path component that cannot leave its directory
+/// (09.105): its first 120 characters, those outside `[A-Za-z0-9_-]` replaced by `_`; `None` for an empty one.
+pub fn path_component(s: &str) -> Option<String> {
+    let out: String = s.chars().take(120).map(|c| if is_host_char(c) { c } else { '_' }).collect();
+    (!out.is_empty()).then_some(out)
+}
+
+/// 12.46: a session id is 1 to 128 bytes of `[A-Za-z0-9_-]`.
+fn check_session(s: &str) -> Result<(), IdError> {
+    let ok = !s.is_empty() && s.len() <= 128 && s.chars().all(is_host_char);
+    if ok { Ok(()) } else { Err(IdError { kind: IdKind::Session, value: s.to_owned(), problem: IdProblem::Session }) }
+}
+
+/// 12.46: 1 to 128 bytes of `[A-Za-z0-9._+-]`, starting with a letter or digit.
+fn check_component(kind: IdKind, s: &str) -> Result<(), IdError> {
     let b = s.as_bytes();
     let ok = !b.is_empty()
         && b.len() <= 128
         && b[0].is_ascii_alphanumeric()
-        && b.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'+' | b'-') || (allow_dot && *c == b'.'));
+        && b.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'+' | b'-' | b'.'));
     if ok { Ok(()) } else { Err(IdError { kind, value: s.to_owned(), problem: IdProblem::Component }) }
 }
 
@@ -436,11 +457,18 @@ id_type!(
 );
 
 id_type!(
-    /// A Claude Code session id, safe as a directory name (spec 12: no `.`).
+    /// A Claude Code session id, safe as a directory name (09.105, 12.46).
     SessionId,
     IdKind::Session,
-    |s| check_component(IdKind::Session, s, false)
+    check_session
 );
+
+impl SessionId {
+    /// The session of the id Claude Code gives, made a [`path_component`]; `default` when it gives none (09.105).
+    pub fn of(id: Option<&str>) -> SessionId {
+        SessionId(id.and_then(path_component).as_deref().unwrap_or("default").into())
+    }
+}
 
 /// An exact release version (of Forge or a tool): `MAJOR.MINOR.PATCH[-pre][+build]` as semver 2.0.0 writes it, used
 /// as a file or directory name (spec 12) and compared as a version. A range, a `v` prefix or a missing part is refused.
@@ -451,7 +479,7 @@ pub struct ReleaseVersion(Arc<(Box<str>, Version)>);
 impl ReleaseVersion {
     /// Parses an exact version.
     pub fn parse(s: &str) -> Result<Self, IdError> {
-        check_component(IdKind::ReleaseVersion, s, true)?;
+        check_component(IdKind::ReleaseVersion, s)?;
         match Version::parse(s) {
             Ok(version) if version.to_string() == s => Ok(ReleaseVersion(Arc::new((s.into(), version)))),
             _ => Err(IdError { kind: IdKind::ReleaseVersion, value: s.to_owned(), problem: IdProblem::NotExact }),
@@ -492,5 +520,5 @@ id_type!(
     /// Any other name from outside that becomes a path component under the cache or state root (spec 12).
     PathComponent,
     IdKind::PathComponent,
-    |s| check_component(IdKind::PathComponent, s, true)
+    |s| check_component(IdKind::PathComponent, s)
 );

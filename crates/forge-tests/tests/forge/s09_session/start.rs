@@ -73,6 +73,14 @@ fn s09_26_each_exposed_tool_dir_is_added_to_the_path_in_the_env_file() {
         assert!(line.starts_with(&prefix) && line.ends_with(":$PATH"), "unexpected PATH line {line}");
     }
     assert!(path_lines.iter().any(|l| l.contains("/launch/ruff:")), "ruff is not exposed:\n{env}");
+
+    // a cache whose path the shell would split
+    let spaced = p.sandbox().join("it's a cache");
+    std::os::unix::fs::symlink(p.cache_root().parent().expect("cache"), &spaced).expect("link");
+    p.env("XDG_CACHE_HOME", &spaced.display().to_string());
+    p.session().session_start("startup");
+    let path = in_shell(&p, "echo \"$PATH\"");
+    assert!(path.contains(&format!("{}/forge/launch/ruff:", spaced.display())), "{path}");
 }
 
 #[test]
@@ -91,9 +99,9 @@ fn s09_27_personal_layers_are_given_by_variable_or_by_option() {
     let env = fs::read_to_string(p.env_file()).unwrap_or_default();
     let ty = env
         .lines()
-        .find(|l| l.starts_with("export TY_CONFIG_FILE='"))
+        .find(|l| l.starts_with("export TY_CONFIG_FILE="))
         .unwrap_or_else(|| panic!("no TY_CONFIG_FILE line:\n{env}"));
-    assert!(ty.contains(".forge/personal/tools/") && ty.ends_with('\''), "{ty}");
+    assert!(ty.ends_with(".forge/personal/tools/ty.toml"), "{ty}");
     assert!(
         context.contains("run ruff with --config .forge/personal/tools/ruff.toml"),
         "no ruff option in the context:\n{context}"

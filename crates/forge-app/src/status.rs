@@ -74,6 +74,7 @@ pub(crate) fn report_of(
         decisions: a.decisions,
         prepared: &a.prepared,
         table: a.table,
+        servers: &a.servers,
         specs: a.tools.specs(),
         setups: &a.setups,
         notes: extra_notes(a, hooks)?,

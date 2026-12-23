@@ -89,7 +89,7 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
     };
     let read = ["Read", "NotebookRead", "Grep", "Glob"];
     let edit = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
-    let agent = ["Agent", "Task"];
+    let agent = ["Agent"];
 
     let pre = matcher_of("PreToolUse", "pre-tool", Some("Bash"));
     for name in read.iter().chain(&edit).chain(&agent).chain(&["SubagentHandback", "SendMessage"]) {
@@ -131,6 +131,20 @@ fn s09_3_a_server_tool_reaches_the_entries_of_its_kind() {
     let state_file = p.state_root().join("notes.txt").display().to_string();
     s.pre_tool(&s.call("mcp__serena__read_file", json!({"relative_path": state_file}))).denies(INTERNALS);
     s.pre_tool(&s.read(&state_file)).denies(INTERNALS);
+}
+
+#[test]
+fn s09_3_b_a_known_servers_tools_reach_the_entries_where_forge_does_not_set_it_up() {
+    // no language of Serena's here: Forge adds no server, a person may
+    let p = ready(&[acme()]);
+    assert!(!p.path(".mcp.json").exists(), "Forge set a server up");
+    let entries = forge_entries(&json_at(&p, ".claude/settings.json"));
+    let reads = |event: &str, tool: &str| {
+        let named = |m: &str| matcher_names(m).iter().any(|n| n == tool);
+        entries.iter().any(|e| e.event == event && e.matcher.as_deref().is_some_and(named))
+    };
+    assert!(reads("PreToolUse", "mcp__serena__read_file"), "{entries:?}");
+    assert!(reads("PostToolUse", "mcp__serena__replace_content"), "{entries:?}");
 }
 
 #[test]

@@ -13,7 +13,7 @@ use forge_core::version::Version;
 use forge_model::EcosystemCode as _;
 use forge_model::ports::ThisMachine;
 use forge_packs::model::condition::{Condition, Run};
-use forge_packs::model::items::{PolicyBody, SandboxValue, SetupStep};
+use forge_packs::model::items::{SandboxValue, SetupStep};
 use forge_packs::model::support::Tool;
 use forge_project::{SetupGround, Stages};
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Location, Severity};
@@ -307,8 +307,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
     let ready = host.prepare(eco.prepare.as_ref().expect("a prepare"), &copy);
     assert_eq!(ready, Err("the prepare breaks-prepare broke".to_owned()));
     let policy = repo.catalog.policies().next().expect("the policy");
-    let PolicyBody::Controls { sandbox, .. } = &policy.body else { panic!("a sandbox policy") };
-    let SandboxValue::Found(value) = &sandbox[0].value else { panic!("a sandbox value") };
+    let SandboxValue::Found(value) = &policy.sandbox[0].value else { panic!("a sandbox value") };
     assert_eq!(host.sandbox_value(&repo.catalog, value), Err("the sandbox-value breaks-sandbox broke".to_owned()));
     let mut steps = repo.catalog.setups().flat_map(|s| &s.actions).map(|a| &a.step);
     let Some(SetupStep::Extension { code, value }) = steps.next() else { panic!("a setup action") };

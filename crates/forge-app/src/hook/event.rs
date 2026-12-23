@@ -5,14 +5,14 @@ use std::path::PathBuf;
 
 use forge_core::ids::SessionId;
 use forge_guard::{Act, Line};
-use forge_project::ServerTool;
+use forge_project::packs::hook::ServerTool;
 use forge_project::packs::model::permission::FileTool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use strum::EnumProperty as _;
 
 /// The name `forge hook` is called with (spec 09 "Hook event"). One hook process answers one call.
-/// Its word is its kebab-case name; `claude` is the Claude Code event it answers when the input names none.
+/// Its word is its kebab-case name; `claude` is the Claude Code event it is registered at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::Display, strum::EnumString, strum::EnumProperty)]
 #[strum(serialize_all = "kebab-case")]
 pub enum EventName {
@@ -29,7 +29,7 @@ pub enum EventName {
     #[strum(props(claude = "PostToolUse"))]
     PostTool,
     /// `post-tool-types`.
-    #[strum(props(claude = "PostToolUse"))]
+    #[strum(props(claude = "PostToolBatch"))]
     PostToolTypes,
     /// `batch-end`.
     #[strum(props(claude = "PostToolBatch"))]
@@ -57,8 +57,9 @@ pub enum EventName {
 }
 
 impl EventName {
-    /// The Claude Code event it answers when the input does not say.
-    pub(crate) fn default_claude_event(self) -> &'static str {
+    /// The Claude Code event it is registered at, and answers when the input names none; empty for `trigger`, registered
+    /// at each trigger's event.
+    pub(crate) fn claude_event(self) -> &'static str {
         self.get_str("claude").unwrap_or_default()
     }
 

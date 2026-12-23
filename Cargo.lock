@@ -758,7 +758,6 @@ dependencies = [
  "serde_json",
  "strum",
  "thiserror 2.0.21",
- "toml",
 ]
 
 [[package]]
@@ -902,7 +901,7 @@ dependencies = [
  "rstest",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "tempfile",
  "tree-sitter",
  "tree-sitter-bash",
 ]
@@ -942,7 +941,6 @@ dependencies = [
  "indexmap",
  "jsonschema",
  "rayon",
- "regex",
  "rstest",
  "saphyr-parser",
  "schemars",

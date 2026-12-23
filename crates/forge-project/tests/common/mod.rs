@@ -2,7 +2,7 @@
 //! Project on.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use forge_check::AstGrammars;
 use forge_core::world::World;
@@ -29,9 +29,12 @@ impl Repo {
             ("PATH".into(), Env::from_process().get_os("PATH").map(OsString::from).unwrap_or_default()),
         ];
         let world = World::new(Env::from_vars(vars, Some(dir.path().to_path_buf()))).expect("a world");
-        let files = pack.iter().map(|(path, doc)| (format!("c/{path}"), doc.to_string().into_bytes()));
+        let packs = dir.path().join("packs");
+        for (path, doc) in pack {
+            write(&packs.join("c").join(path), &doc.to_string());
+        }
         let inputs = Inputs {
-            bundled: FileTree::project_from_files(files),
+            bundled: FileTree::packs_dir(&packs, "packs").expect("the pack"),
             project: FileTree::empty(),
             bundled_checks: BundledChecks::Full,
         };
@@ -48,9 +51,7 @@ impl Repo {
     }
 
     pub(crate) fn write(&self, path: &str, text: &str) {
-        let path = self.root().join(path);
-        std::fs::create_dir_all(path.parent().expect("a directory")).expect("its directory");
-        std::fs::write(path, text).expect("a file");
+        write(&self.root().join(path), text);
     }
 
     pub(crate) fn git(&self, args: &[&str]) {
@@ -61,4 +62,9 @@ impl Repo {
         let code = Built { registry: &self.registry, grammars: &AstGrammars };
         Project::case(&self.world, code, &self.catalog, &self.root()).expect("a project")
     }
+}
+
+fn write(path: &Path, text: &str) {
+    std::fs::create_dir_all(path.parent().expect("a directory")).expect("its directory");
+    std::fs::write(path, text).expect("a file");
 }

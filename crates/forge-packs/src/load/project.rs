@@ -180,7 +180,7 @@ impl ProjectConfig {
             return Err(issues);
         };
         let Some(wire) =
-            Reader::default().value::<wire::project::ProjectFile>(Kind::Project, &file, value, &mut issues)
+            Reader::default().value::<wire::project::ProjectFile>(Kind::Project, &file, &value, &mut issues)
         else {
             return Err(issues);
         };
@@ -229,7 +229,7 @@ impl PersonalConfig {
             return Err(issues);
         }
         let mut reader = Reader::default();
-        let Some(wire) = reader.value::<wire::project::PersonalFile>(Kind::Personal, &file, value, &mut issues) else {
+        let Some(wire) = reader.value::<wire::project::PersonalFile>(Kind::Personal, &file, &value, &mut issues) else {
             return Err(issues);
         };
         let mut out = PersonalConfig::default();

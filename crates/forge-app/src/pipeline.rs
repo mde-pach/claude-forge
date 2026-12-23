@@ -16,7 +16,7 @@ use forge_core::world::World;
 use forge_project::model::{Decisions, Plan, ProjectSays, UnitId};
 use forge_project::packs::ids::{Decidable, EcosystemId, OpName};
 use forge_project::packs::model::code::kind;
-use forge_project::packs::model::items::{Level, Os};
+use forge_project::packs::model::items::Os;
 use forge_project::packs::{CodeRef, ProjectConfig};
 use forge_project::{PackHost, SetupGround};
 use forge_sdk::setup::{DevPackage, SetupResponse};
@@ -57,15 +57,14 @@ impl MachineSide {
     ) -> Result<MachineSide, AppError> {
         let world = ctx.world;
         let triggers = Triggers::embedded().map_err(|e| AppError::Other(e.to_string()))?.entries();
-        let servers = if plan.level() == Level::Project { servers } else { Vec::new() };
-        let tools: Vec<_> = servers.iter().map(|s| s.tools.clone()).collect();
+        let known = opened.stages.catalog()?.known_servers();
         let hooks_dir = match opened.root() {
             Some(root) => hooks_dir(world, root),
             None => HooksDir::Outside,
         };
         let os = this_os();
         Ok(MachineSide {
-            hooks: crate::host::hooks::groups(plan.level(), &tools, &triggers),
+            hooks: crate::host::hooks::groups(plan.level(), &known, &triggers),
             servers,
             plugins: user_plugins(&claude_dir(world)?),
             home: world.env.home_dir(),

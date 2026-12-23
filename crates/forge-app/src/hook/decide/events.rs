@@ -5,20 +5,18 @@ use std::path::{Path, PathBuf};
 
 use forge_capabilities::{CapabilityMemory, HookCall, MemoryStore};
 use forge_core::output::{Note, NoteKind};
-use forge_core::relpath::{normalize_lexically, relative_to};
-use forge_core::text::paragraphs;
+use forge_core::relpath::{named, relative_to};
+use forge_core::shell::quote;
+use forge_core::text::{paragraphs, shortened};
 use forge_core::world::home::placed;
 
-use super::{
-    Ctx, Decision, Effect, EnvFile, PersonalLayer, RepoSummary, Terminal, TypesEffect, answered, capability_effects,
-    failed,
-};
+use super::{Ctx, Decision, Effect, EnvFile, RepoSummary, Terminal, TypesEffect, answered, capability_effects, failed};
 use crate::hook::budgets::Budgets;
 use crate::hook::event::{Call, Prompt, StartSource, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::scope::{Applied, Level, Project};
 use crate::hook::turn::Opened;
-use forge_project::Snapshot;
+use forge_project::{LayerGiven, Snapshot};
 
 /// The project of a project-level entry, when it was applied (09.7, 09.21).
 pub(super) fn applied_project<'a>(ctx: &Ctx<'a>) -> Option<&'a Project> {
@@ -42,10 +40,7 @@ fn git_facts(s: &RepoSummary, b: &Budgets) -> String {
         if n == 1 { "" } else { "s" },
         if n > 0 { ":" } else { "." }
     )];
-    lines.extend(s.changed.iter().take(b.start_paths).map(|p| format!("  {p}")));
-    if n > b.start_paths {
-        lines.push(format!("  ({} more)", n - b.start_paths));
-    }
+    lines.extend(shortened(&s.changed, b.start_paths, |n| format!("({n} more)")).iter().map(|l| format!("  {l}")));
     if !s.commits.is_empty() {
         lines.push("Last commits:".to_owned());
         lines.extend(s.commits.iter().map(|c| format!("  {c}")));
@@ -57,8 +52,12 @@ fn git_facts(s: &RepoSummary, b: &Budgets) -> String {
 /// How the session's commands reach the exposed tools and the personal layers (09.26, 09.27): exported to the
 /// env file when there is one, else told; the type services started.
 fn session_env(ctx: &Ctx<'_>, plan: &Snapshot, effects: &mut Vec<Effect>) -> Option<String> {
-    let mut exports: Vec<String> =
-        ctx.ports.launch_dirs(&plan.exposed).iter().map(|d| format!("export PATH={}:$PATH", d.display())).collect();
+    let mut exports: Vec<String> = ctx
+        .ports
+        .launch_dirs(&plan.exposed)
+        .iter()
+        .map(|d| format!("export PATH={}:$PATH", quote(&d.to_string_lossy())))
+        .collect();
     // 09.114: the project's environment activated, after the launchers so its own tools come first
     let activations = ctx.ports.activations();
     let (activated, said) = activations.lines(ctx.fixed.settings.env_file == EnvFile::Given);
@@ -67,9 +66,11 @@ fn session_env(ctx: &Ctx<'_>, plan: &Snapshot, effects: &mut Vec<Effect>) -> Opt
     // 09.27: a personal layer is a variable when the tool reads one, else the option the agent passes.
     let mut options = Vec::new();
     for layer in ctx.ports.personal_layers() {
-        match layer {
-            PersonalLayer::Variable(var, path) => exports.push(format!("export {var}='{}'", path.display())),
-            PersonalLayer::Option(tool, arg, path) => options.push(format!("run {tool} with {arg} {path}")),
+        match &layer.given {
+            LayerGiven::Variable(var) => {
+                exports.push(format!("export {var}={}", quote(&ctx.scope.root().join(&layer.file).to_string_lossy())));
+            }
+            LayerGiven::Option(arg) => options.push(format!("run {} with {arg} {}", layer.tool, layer.file)),
         }
     }
     let options = paragraphs([said, Some(options.join("\n"))].into_iter().flatten());
@@ -182,19 +183,18 @@ fn open_turn(ctx: &Ctx<'_>, prompt: &str, effects: &mut Vec<Effect>) {
     }
 }
 
-/// A path a call names, absolute and normalised.
+/// A path a call names, absolute and normalised, the home directory expanded (09.45).
 pub(super) fn absolute_path(ctx: &Ctx<'_>, written: &str) -> PathBuf {
-    let p = PathBuf::from(written);
-    normalize_lexically(&if p.is_absolute() { p } else { ctx.scope.cwd.join(p) })
+    named(written, &ctx.scope.cwd, ctx.ports.home_dir())
 }
 
 /// The repository path a call that names `written` acts on; `None` outside the repository. Through a symbolic link it is
 /// the path the link leads to, when that is in the repository (08.70).
 pub(super) fn repo_path(ctx: &Ctx<'_>, root: &Path, written: &str) -> Option<String> {
-    let named = absolute_path(ctx, written);
+    let lexical = absolute_path(ctx, written);
     // a file not there yet is where its directory leads
-    let real = named.canonicalize().unwrap_or_else(|_| placed(&named));
-    relative_to(root, &real).or_else(|| relative_to(root, &named))
+    let real = lexical.canonicalize().unwrap_or_else(|_| placed(&lexical));
+    relative_to(root, &real).or_else(|| relative_to(root, &lexical))
 }
 
 /// PostToolBatch (09.64, 09.65).

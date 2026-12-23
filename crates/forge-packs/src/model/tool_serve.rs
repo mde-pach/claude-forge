@@ -536,7 +536,7 @@ pub struct McpSettings {
 }
 
 /// How the agent's other tools are treated while an MCP server serves.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum OtherTools {
     /// As multi-edits.
@@ -548,7 +548,7 @@ pub enum OtherTools {
 }
 
 /// An MCP server's tools, as the agent sees them.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct McpTools {
     /// Tools that read.
@@ -568,7 +568,7 @@ pub struct McpTools {
 }
 
 /// Tools of an MCP server the guard refuses.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Refused {
     /// The tools.

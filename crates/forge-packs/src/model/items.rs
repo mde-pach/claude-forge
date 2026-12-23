@@ -5,17 +5,21 @@ use std::time::Duration;
 
 use forge_core::keypath::Segments;
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use crate::fields::{OneOrMany, or_default, some_one_or_many};
+use crate::hook::Saved;
 use crate::ids::{
-    ActionId, CapabilityId, CatalogueId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId,
+    ActionId, CapabilityId, CatalogueId, DataName, EcosystemId, FactName, LanguageId, OpName, PackId, RuleId, SetupId,
+    ToolId,
 };
 use crate::model::Provenance;
 use crate::model::code::{BuiltinRef, CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
+use crate::model::guard::{Behaviour, CommandMatcher};
 use crate::model::keys::Keys;
 use crate::model::setup::{IgnoreEdit, IniEdit, JsonEdit, TomlEdit, YamlEdit};
 use crate::model::values::FilePatterns;
@@ -705,6 +709,7 @@ impl Rule {
 // Policies
 
 pub use crate::model::permission::Decision;
+use crate::model::permission::PermissionRule;
 
 /// How a permission reaches Claude Code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
@@ -725,8 +730,7 @@ pub struct Permission {
     /// The decision.
     pub decision: Decision,
     /// The permission rule as Claude Code reads it: `Tool` or `Tool(specifier)`.
-    #[schemars(regex(pattern = r"^[A-Za-z][A-Za-z0-9_*-]*(\(.+\))?$"))]
-    pub rule: String,
+    pub rule: PermissionRule,
     /// How it is delivered.
     #[serde(default)]
     pub via: Via,
@@ -735,25 +739,24 @@ pub struct Permission {
     pub reason: Option<String>,
 }
 
-/// An engine decider a guard names, with the fact it reads.
-#[derive(Debug, Clone)]
-pub struct DeciderRef {
-    /// The decider (04.111).
-    pub decider: BuiltinRef,
-    /// The fact it reads.
-    pub fact: Option<crate::ids::FactName>,
-}
-
-/// A command guard.
-#[derive(Debug, Clone)]
+/// A command guard: a command, a decider of its decision, or both.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Guard {
     /// The decision.
     pub decision: Decision,
     /// The commands it matches, by structure (any of them); absent: every command of the line.
-    pub commands: Option<Vec<super::guard::CommandMatcher>>,
-    /// The engine decider that judges the matched commands; absent: matching is enough. One of the two is given.
-    pub decider: Option<DeciderRef>,
+    #[serde(rename = "command", default, deserialize_with = "some_one_or_many")]
+    #[schemars(with = "Option<OneOrMany<CommandMatcher>>")]
+    pub commands: Option<Vec<CommandMatcher>>,
+    /// The engine decider that judges the matched commands (04.111); absent: matching is enough.
+    #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]
+    pub decider: Option<String>,
+    /// The fact the decider reads.
+    #[schemars(with = "Option<String>")]
+    pub fact: Option<FactName>,
     /// Why, for the agent.
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub reason: Option<String>,
 }
 
@@ -870,20 +873,42 @@ impl std::fmt::Display for PolicyCase {
     }
 }
 
-/// What a policy holds: permissions, guards and sandbox entries together, or a behaviour alone.
-#[derive(Debug, Clone)]
-pub enum PolicyBody {
-    /// Settings-level controls.
-    Controls {
-        /// Permission rules.
-        permissions: Vec<Permission>,
-        /// Command guards.
-        guards: Vec<Guard>,
-        /// Sandbox entries.
-        sandbox: Vec<SandboxEntry>,
-    },
+/// What a policy judges calls by, as its file writes it: permissions and command guards, or a behaviour alone.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Judges {
+    /// One line: what it guards, the reason of an entry that gives none.
+    pub description: String,
+    /// Who reviews a decided call; `None`: anyone.
+    pub review: Option<String>,
+    /// Permission rules.
+    #[serde(default, deserialize_with = "or_default")]
+    pub permissions: Vec<Permission>,
+    /// Command guards.
+    #[serde(default, deserialize_with = "or_default")]
+    pub guards: Vec<Guard>,
     /// A behaviour.
-    Behaviour(super::guard::Behaviour),
+    pub behaviour: Option<Behaviour>,
+}
+
+impl Judges {
+    /// What a policy's file, `written`, holds of it.
+    pub(crate) fn of_file(written: Value) -> Value {
+        const KEYS: [&str; 5] = ["description", "review", "permissions", "guards", "behaviour"];
+        let Value::Object(mut fields) = written else { return written };
+        fields.retain(|key, _| KEYS.contains(&key.as_str()));
+        Value::Object(fields)
+    }
+
+    /// Whether it judges no call (a policy made of sandbox entries).
+    pub fn is_empty(&self) -> bool {
+        self.permissions.is_empty() && self.guards.is_empty() && self.behaviour.is_none()
+    }
+
+    /// Whether it asks: its behaviour, or one of its permissions or guards.
+    pub fn asks(&self) -> bool {
+        let decisions = self.permissions.iter().map(|p| p.decision).chain(self.guards.iter().map(|g| g.decision));
+        decisions.chain(self.behaviour.iter().map(|b| b.decision)).any(|d| d == Decision::Ask)
+    }
 }
 
 /// A policy (spec 04).
@@ -893,14 +918,12 @@ pub struct Policy {
     pub id: RuleId,
     /// Where it was read.
     pub provenance: Provenance,
-    /// One line: what it guards.
-    pub description: String,
+    /// What it judges calls by.
+    pub judges: Saved<Judges>,
     /// Where it applies, at plan time.
     pub when: Condition<Plan>,
-    /// Who reviews a decided call; `None`: anyone.
-    pub review: Option<String>,
-    /// Its body.
-    pub body: PolicyBody,
+    /// Its sandbox entries.
+    pub sandbox: Vec<SandboxEntry>,
     /// Notes per OS.
     pub os_notes: Vec<OsNote>,
     /// Its tests.
@@ -913,7 +936,7 @@ pub struct Policy {
 // Capabilities
 
 /// How a capability reaches the agent (spec 05).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, strum::IntoStaticStr)]
 #[serde(rename_all = "kebab-case")]
 #[strum(serialize_all = "kebab-case")]
 #[schemars(transform = crate::wire::words)]
@@ -924,13 +947,11 @@ pub enum Deliver {
     OnDemand,
 }
 
-/// A capability (spec 05).
-#[derive(Debug, Clone)]
-pub struct Capability {
-    /// Its id.
+/// What a capability offers a session: what selects it, and what the agent is given.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Offer {
+    /// The capability's id.
     pub id: CapabilityId,
-    /// Where it was read.
-    pub provenance: Provenance,
     /// One line: what it teaches.
     pub description: String,
     /// The phrases the selector matches prompts against, never empty.
@@ -941,10 +962,19 @@ pub struct Capability {
     pub deliver: Deliver,
     /// The text.
     pub text: String,
-    /// Where it applies, at plan time.
-    pub when: Condition<Plan>,
     /// Capabilities it yields to when both are selected.
     pub yields_to: Vec<CapabilityId>,
+}
+
+/// A capability (spec 05).
+#[derive(Debug, Clone)]
+pub struct Capability {
+    /// What it offers.
+    pub offer: Offer,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// Where it applies, at plan time.
+    pub when: Condition<Plan>,
     /// Items it replaces.
     pub replaces: Vec<CapabilityId>,
     /// The move it guides (05.107), `(from, to)`; `None` for every capability a pack file declares.

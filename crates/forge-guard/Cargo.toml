@@ -15,13 +15,13 @@ forge-core.workspace = true
 forge-packs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-thiserror.workspace = true
 tree-sitter.workspace = true
 tree-sitter-bash.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
 rstest.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

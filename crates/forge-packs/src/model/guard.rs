@@ -3,12 +3,11 @@
 //! holds on a parsed command line is the guard's (forge-guard reads lines).
 
 use indexmap::IndexMap;
-use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::items::Decision;
-use super::values::FilePatterns;
+use super::values::{FilePatterns, Pattern};
 use crate::wire::{OneOrMany, True};
 
 /// A name or value with `*` wildcards, matched whole.
@@ -44,10 +43,9 @@ impl Wild {
     }
 }
 
-/// `(?s)`-prefixed, compiled now: an error names the field.
-fn regex(at: &str, pattern: &str) -> Result<Regex, String> {
-    Regex::new(&format!("(?s){pattern}"))
-        .map_err(|e| format!("{at}: the regular expression {pattern:?} does not compile: {e}"))
+/// The regular expression of the field `at`, which an error names.
+fn regex(at: &str, pattern: &str) -> Result<Pattern, String> {
+    Pattern::new(pattern).map_err(|e| format!("{at}: {e}"))
 }
 
 /// A positional pattern: `*` globs, `|` alternatives (in `sub`), or a `/regex/`.
@@ -56,7 +54,7 @@ pub enum ArgPattern {
     /// Any of these.
     Globs(Vec<Wild>),
     /// A regular expression.
-    Regex(Regex),
+    Regex(Pattern),
 }
 
 impl ArgPattern {
@@ -89,7 +87,7 @@ pub struct CommandMatcher {
     /// One positional after `sub` matches one of these.
     pub args_any: Vec<ArgPattern>,
     /// The last positional.
-    pub last_arg: Option<Regex>,
+    pub last_arg: Option<Pattern>,
     /// One of these options is given.
     pub flags_any: Vec<String>,
     /// Each of these (`|` alternatives) is given.
@@ -99,11 +97,11 @@ pub struct CommandMatcher {
     /// Options that take a value, besides the model's (an option whose value is matched takes one).
     pub value_flags: Vec<String>,
     /// One word after the name matches.
-    pub arg_regex: Option<Regex>,
+    pub arg_regex: Option<Pattern>,
     /// `arg_regex` may match the input fed to the command instead.
     pub stdin: bool,
     /// An option of these names (`|` alternatives) has a value matching.
-    pub option_values: Vec<(Vec<String>, Regex)>,
+    pub option_values: Vec<(Vec<String>, Pattern)>,
     /// One of these variables is set (`NAME` or `NAME=value`).
     pub env_any: Vec<(String, Option<Wild>)>,
     /// A command before it on its line wraps it.
@@ -113,7 +111,7 @@ pub struct CommandMatcher {
     /// The `pipe_to` command runs what it reads.
     pub pipe_runs_stdin: bool,
     /// It redirects into a file matching.
-    pub redirect_to: Option<Regex>,
+    pub redirect_to: Option<Pattern>,
 }
 
 impl CommandMatcher {
@@ -172,7 +170,7 @@ impl TryFrom<MatcherFile> for CommandMatcher {
                 .collect::<Result<Vec<_>, _>>()
         };
         let wild = |list: Option<Vec<String>>| list.unwrap_or_default().iter().map(|s| Wild::new(s)).collect();
-        let mut option_values: Vec<(Vec<String>, Regex)> = Vec::new();
+        let mut option_values: Vec<(Vec<String>, Pattern)> = Vec::new();
         for (k, v) in w.option_values.unwrap_or_default() {
             option_values.push((k.split('|').map(str::to_owned).collect(), regex(&format!("option_values/{k}"), &v)?));
         }

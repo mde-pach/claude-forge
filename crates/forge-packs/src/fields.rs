@@ -63,6 +63,11 @@ pub(crate) fn some_one_or_many<'de, D: Deserializer<'de>, T: DeserializeOwned>(
     Option::<OneOrMany<T>>::deserialize(d).map(|o| o.map(OneOrMany::into_vec))
 }
 
+/// A field left out or empty (`null`), read as the default.
+pub(crate) fn or_default<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(d: D) -> Result<T, D::Error> {
+    Option::<T>::deserialize(d).map(Option::unwrap_or_default)
+}
+
 /// A field that may only be `true` (a marker: left out means no, 02.68).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct True;

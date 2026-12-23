@@ -247,11 +247,23 @@ impl EcosystemIndex {
     /// specific first: the one whose `parses` lists its extension (03.40), then the narrower `files` lists (`.tsx`
     /// is `tsx` before `typescript`), then by name. A caller needing one language takes the first that serves it.
     pub fn languages_of(&self, path: &str) -> Vec<&Language> {
-        let name = path.rsplit('/').next().unwrap_or(path);
-        let ext = name.rsplit_once('.').map(|(_, e)| e);
-        let mut found: Vec<&Language> = self.languages.values().filter(|l| l.files.is_match(name)).collect();
-        let parses = |l: &Language| !ext.is_some_and(|e| l.parses.iter().any(|p| p == e));
-        found.sort_by_key(|l| (parses(l), l.files.entries().len()));
-        found
+        most_specific(self.languages.values(), |l| (&l.files, &l.parses), path)
     }
+}
+
+/// Those of `languages`, in name order, whose `files` take the name of `path`, the most specific first
+/// ([`EcosystemIndex::languages_of`]); `of` gives a language's `files` and `parses`.
+pub(crate) fn most_specific<'l, L>(
+    languages: impl Iterator<Item = &'l L>,
+    of: impl Fn(&'l L) -> (&'l Globs, &'l [String]),
+    path: &str,
+) -> Vec<&'l L> {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let ext = name.rsplit_once('.').map(|(_, e)| e);
+    let mut found: Vec<&L> = languages.filter(|l| of(l).0.is_match(name)).collect();
+    found.sort_by_key(|l| {
+        let (files, parses) = of(l);
+        (!ext.is_some_and(|e| parses.iter().any(|p| p == e)), files.entries().len())
+    });
+    found
 }

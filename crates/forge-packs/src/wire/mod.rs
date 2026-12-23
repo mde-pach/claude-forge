@@ -208,8 +208,7 @@ impl Reader {
         bytes: &[u8],
         issues: &mut Issues,
     ) -> Option<T> {
-        let value = self.yaml_of(file, bytes, issues)?;
-        self.value(kind, file, value, issues)
+        self.read_raw(kind, file, bytes, issues).map(|(t, _)| t)
     }
 
     /// The file as `T` with its JSON, for the sections the domain keeps as validated JSON.
@@ -221,7 +220,7 @@ impl Reader {
         issues: &mut Issues,
     ) -> Option<(T, Value)> {
         let value = self.yaml_of(file, bytes, issues)?;
-        let t = self.value(kind, file, value.clone(), issues)?;
+        let t = self.value(kind, file, &value, issues)?;
         Some((t, value))
     }
 
@@ -230,7 +229,7 @@ impl Reader {
         &mut self,
         kind: Kind,
         file: &FileRef,
-        value: Value,
+        value: &Value,
         issues: &mut Issues,
     ) -> Option<T> {
         let trusted = self.trust_bundled && file.origin() == crate::issues::Origin::Bundled;
@@ -240,7 +239,7 @@ impl Reader {
             self.validators.entry(kind).or_insert_with(|| jsonschema::validator_for(&kind.schema()).ok()).as_ref()
         };
         if let Some(validator) = validator {
-            let errors = schema_errors(validator, &value);
+            let errors = schema_errors(validator, value);
             if !errors.is_empty() {
                 for (at, message) in errors {
                     issues.error(file, at, message);
@@ -248,10 +247,10 @@ impl Reader {
                 return None;
             }
         }
-        match T::deserialize(&value) {
+        match T::deserialize(value) {
             Ok(v) => Some(v),
             Err(e) => {
-                issues.error(file, field_refused::<T>(&value), e.to_string());
+                issues.error(file, field_refused::<T>(value), e.to_string());
                 None
             }
         }

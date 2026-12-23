@@ -274,6 +274,35 @@ fn s04_124_a_call_matching_no_kind_changes_nothing() {
     s.pre_tool(&s.bash("make build")).denies(REASON);
 }
 
+/// `acme` and `beta`, two packs at one depth, each setting the sandbox key `key`: to a value found on this machine,
+/// and to `literal`; applied.
+fn found_beside(key: &str, literal: Value) -> (Project, String) {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy("found", sandbox_policy(json!([{"key": key, "value": "{docker-socket}"}]))));
+    p.pack(&Pack::new("beta").policy("written", sandbox_policy(json!([{"key": key, "value": literal}]))));
+    p.env("DOCKER_HOST", "unix:///tmp/found.sock");
+    p.file("app.txt", "x\n").commit("init");
+    let run = p.forge(["apply", "--yes"]);
+    let said = run.success().output();
+    (p, said)
+}
+
+#[test]
+fn s04_116_b_a_found_value_beside_a_written_one_at_one_depth_is_settled_at_apply() {
+    // two lists merge
+    let (p, _) = found_beside("network.allowUnixSockets", json!(["/tmp/a.sock"]));
+    let sandbox = &json_file(&p, ".claude/settings.local.json")["sandbox"];
+    let sockets = strings(&sandbox["network"]["allowUnixSockets"]);
+    assert!(["/tmp/a.sock", "/tmp/found.sock"].iter().all(|s| sockets.iter().any(|x| x == s)), "{sockets:?}");
+
+    // a list and a value that is none: neither is written, and it is said
+    let (p, said) = found_beside("network.allowLocalBinding", json!(true));
+    let local = std::fs::read_to_string(p.root().join(".claude/settings.local.json")).unwrap_or_default();
+    assert!(!local.contains("allowLocalBinding"), "{local}");
+    let named = ["acme/found", "beta/written", "sandbox.network.allowLocalBinding"];
+    assert!(named.iter().all(|n| said.contains(n)), "{said}");
+}
+
 #[test]
 fn s04_125_tests_are_required_except_for_sandbox_only_policies() {
     let p = Project::new();

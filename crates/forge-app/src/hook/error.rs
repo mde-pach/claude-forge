@@ -3,6 +3,8 @@
 
 use std::path::PathBuf;
 
+use forge_core::output::{Note, NoteKind};
+
 /// Something Forge could not do in a hook.
 #[derive(Debug, thiserror::Error)]
 pub enum HookError {
@@ -33,20 +35,9 @@ pub enum HookError {
     /// is refused, git cannot list the files (09.22), as every command says it.
     #[error(transparent)]
     Project(#[from] forge_project::ProjectError),
-    /// The guard could not be built.
-    #[error(transparent)]
-    Guard(#[from] forge_guard::GuardError),
     /// A run could not run.
     #[error(transparent)]
     Check(#[from] forge_check::CheckError),
-    /// The repository's id could not be computed.
-    #[error("{}: {source}", root.display())]
-    Repository {
-        /// The root.
-        root: PathBuf,
-        /// Why.
-        source: std::io::Error,
-    },
     /// The snapshot went past its budget.
     #[error("the snapshot took longer than {0:?}")]
     SnapshotBudget(std::time::Duration),
@@ -63,4 +54,20 @@ impl HookError {
     pub(crate) fn state(path: impl Into<PathBuf>, source: std::io::Error) -> HookError {
         HookError::State { path: path.into(), source }
     }
+
+    /// The note it becomes (09.108), `what` saying what could not be done: `forge-failure`, or `config` for a refused
+    /// `forge.yaml` or personal file (07.3, 09.22).
+    pub(crate) fn note(&self, what: &str) -> Note {
+        match self {
+            HookError::Project(forge_project::ProjectError::Refused(_)) => {
+                Note::new(NoteKind::Config, self.to_string())
+            }
+            _ => failure(what, self),
+        }
+    }
+}
+
+/// The `forge-failure` note of a failure inside Forge: what could not be done, and why.
+pub(crate) fn failure(what: &str, why: &dyn std::fmt::Display) -> Note {
+    Note::new(NoteKind::ForgeFailure, format!("{what}: {why}"))
 }

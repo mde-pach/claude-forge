@@ -13,6 +13,7 @@ use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, Note};
 use forge_core::world::env::Caller;
 use forge_core::world::home::RepoId;
+use forge_project::Stages;
 use forge_project::model::{Decisions, Plan};
 use forge_project::packs::ids::PackId;
 use forge_tools::ToolTable;
@@ -138,6 +139,8 @@ fn reported(ctx: &Context<'_>, flags: &CheckFlags, o: &Opened<'_>, mut result: R
 /// commands' analysis and the session's runs.
 pub(crate) struct Checker<'a, 'f, 'c> {
     pub(crate) ctx: &'a Context<'a>,
+    /// The stages the level is read from.
+    pub(crate) stages: Stages<'c, 'c>,
     /// The plan.
     pub(crate) plan: &'a Plan<'f, 'c>,
     /// The decisions the plan was built with.
@@ -162,6 +165,7 @@ pub(crate) struct Checker<'a, 'f, 'c> {
 /// ones), its packs' settings, its Project's tool table, pack host and runtime, its repository
 /// id and base.
 pub(crate) struct Level<'a, 'f, 'c> {
+    pub(crate) stages: Stages<'c, 'c>,
     pub(crate) plan: &'a Plan<'f, 'c>,
     pub(crate) decisions: &'a Decisions<'c>,
     pub(crate) settings: &'a BTreeMap<PackId, Value>,
@@ -184,6 +188,7 @@ pub(crate) fn ready<'f, 'c, R>(
     let here = WithEnvironments { here, units: &units };
     let out = f(&Checker {
         ctx,
+        stages: level.stages,
         plan: level.plan,
         decisions: level.decisions,
         settings: level.settings,
@@ -206,11 +211,12 @@ pub(crate) fn checking<'s, R>(
     opened: &Opened<'s>,
     f: impl FnOnce(&Checker<'_, 's, 's>) -> R,
 ) -> Result<R, AppError> {
-    let stages = &opened.stages;
+    let stages = opened.stages;
     let (plan, decisions, tools) = (stages.plan()?, stages.decisions()?, stages.tools()?);
     let settings = &stages.project().config()?.settings;
     let (host, runtime) = (stages.project().host(), stages.project().runtime(ctx.exe));
-    let level = Level { plan, decisions, settings, tools, repo: &opened.repo, root: opened.base(), host, runtime };
+    let level =
+        Level { stages, plan, decisions, settings, tools, repo: &opened.repo, root: opened.base(), host, runtime };
     Ok(ready(ctx, &level, f))
 }
 
@@ -219,6 +225,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
     pub(crate) fn servers(&self) -> ProjectServers<'a, 'f, 'c> {
         ProjectServers {
             world: self.ctx.world,
+            stages: self.stages,
             plan: self.plan,
             root: self.root,
             tools: self.tools,

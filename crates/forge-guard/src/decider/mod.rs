@@ -7,7 +7,7 @@ mod package;
 
 use forge_packs::ids::FactName;
 use forge_packs::model::code::Builtin;
-use forge_packs::model::items::{DeciderRef, Decision};
+use forge_packs::model::items::Decision;
 
 use crate::context::Context;
 use crate::line::{Line, SimpleCommand};
@@ -63,11 +63,11 @@ pub fn builtins() -> impl Iterator<Item = (&'static str, Builtin)> {
     DECIDERS.iter().map(|(name, builtin, _)| (*name, *builtin))
 }
 
-/// Runs the decider a guard names (with the fact it names) on `inputs`; `None` also when this Forge has no such
+/// Runs the decider `name`, given the fact its guard names, on `inputs`; `None` also when this Forge has no such
 /// decider (a catalog loaded with another registry).
-pub(crate) fn run(decider: &DeciderRef, inputs: &Inputs<'_>) -> Option<Found> {
-    let (_, _, decide) = DECIDERS.iter().find(|(name, _, _)| *name == decider.decider.as_str())?;
-    decide(inputs, decider.fact.as_ref())
+pub(crate) fn run(name: &str, fact: Option<&FactName>, inputs: &Inputs<'_>) -> Option<Found> {
+    let (_, _, decide) = DECIDERS.iter().find(|(n, _, _)| *n == name)?;
+    decide(inputs, fact)
 }
 
 /// Every install a line runs, at every command position (spec 04.40, 04.113): what a rule reading install

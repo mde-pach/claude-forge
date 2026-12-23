@@ -24,12 +24,17 @@ pub use host::{PackHost, SetupGround};
 pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId};
 pub use project::Project;
 pub use runtime::Runtime;
-pub use snapshot::{Exposed, PackNorms, ServerTool, Session, Snapshot};
-pub use stages::Stages;
+pub use snapshot::{Exposed, LayerGiven, PackNorms, PersonalLayer, Session, Snapshot};
+pub use stages::{ProjectServer, Stages};
 
 /// The packs' types (forge-packs) the use cases read, by name.
 pub mod packs {
     pub use forge_packs::{Catalog, CodeKind, CodeRef, Issue, IssueLevel, Origin, ProjectConfig};
+
+    /// What the guard and the hooks read of them.
+    pub mod hook {
+        pub use forge_packs::hook::{KnownServer, ServerTool};
+    }
 
     /// Ids.
     pub mod ids {
@@ -77,7 +82,7 @@ pub mod packs {
 
         /// Permission rules.
         pub mod permission {
-            pub use forge_packs::model::permission::FileTool;
+            pub use forge_packs::model::permission::{FileTool, tool_and_specifier};
         }
 
         /// Roles, tools and sources.

@@ -15,8 +15,9 @@ use std::path::Path;
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Plan};
 use forge_packs::CodeRef;
+use forge_packs::model::Depth;
 use forge_packs::model::code::kind;
-use forge_packs::model::items::{Decision, Level, Os, PolicyBody, SandboxEntry, SandboxValue, Via};
+use forge_packs::model::items::{Decision, Level, Os, SandboxValue, Via};
 use forge_tools::ToolSpecs;
 use serde_json::Value;
 
@@ -54,24 +55,13 @@ pub enum SettingsTarget {
     Local,
 }
 
-/// A server's tools by kind, from its tool's `serve.mcp.tools` (09.3).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct ServerTools {
-    /// The server name.
-    pub server: String,
-    /// Its read tools.
-    pub read: Vec<String>,
-    /// Its edit tools.
-    pub edit: Vec<String>,
-}
-
 /// A server of an active tool, as forge-services renders its `serve.mcp` facet for this project (10.32–10.36).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Server {
     /// The tool serving it.
     pub tool: ToolId,
-    /// Its tools by kind (its name is `tools.server`).
-    pub tools: ServerTools,
+    /// Its name.
+    pub name: String,
     /// Its `.mcp.json` value (`mcpServers.<server>`).
     pub entry: Value,
     /// Its project files, repository-relative, with their content.
@@ -142,6 +132,15 @@ struct Builder<'a, 'p, 'f, 'c> {
     inputs: &'a Inputs<'a>,
     out: Desired,
     warnings: Vec<String>,
+}
+
+/// A sandbox entry of a policy in effect, with its value on this machine.
+struct SandboxHere<'p> {
+    policy: &'p RuleId,
+    /// How deep its pack is.
+    depth: Depth,
+    key: Segments,
+    value: Value,
 }
 
 /// A desired state and what building it found to say.
@@ -272,43 +271,68 @@ impl Builder<'_, '_, '_, '_> {
 
     /// Permission and sandbox policies (10.22, 10.23, 10.25).
     fn policies(&mut self) {
-        // Resolution 93: of two sandbox entries setting one scalar key, the deeper pack's wins; written deepest
-        // first, the first scalar written stays (`SetIfAbsent`).
+        let mut sandbox: Vec<SandboxHere<'_>> = Vec::new();
         let mut policies: Vec<_> = self.plan.policies().filter(|p| p.placement.at().is_some()).collect();
         policies.sort_by_key(|p| std::cmp::Reverse(p.policy.provenance.owner.depth()));
         for p in policies {
-            let PolicyBody::Controls { permissions, sandbox, .. } = &p.policy.body else {
-                continue;
-            };
             let Some(target) = self.target_of(p.binding.audience()) else {
                 continue;
             };
-            for perm in permissions.iter().filter(|x| x.via == Via::Settings) {
+            for perm in p.policy.judges.permissions.iter().filter(|x| x.via == Via::Settings) {
                 let list = match perm.decision {
                     Decision::Deny => "deny",
                     Decision::Ask => "ask",
                 };
                 self.entry(target.clone(), Segments::new(["permissions", list]), one(&perm.rule));
             }
-            for s in sandbox.iter().filter(|s| s.os.is_none_or(|os| os == self.inputs.os)) {
-                self.sandbox_entry(&p.policy.id, s);
+            for s in p.policy.sandbox.iter().filter(|s| s.os.is_none_or(|os| os == self.inputs.os)) {
+                let (policy, key) = (&p.policy.id, Segments::new(["sandbox"]).join(&s.key));
+                let value = match &s.value {
+                    SandboxValue::Literal(v) => v.clone(),
+                    SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
+                        Ok(paths) => Value::Array(paths.into_iter().map(Value::String).collect()),
+                        Err(why) => {
+                            self.warnings.push(format!("{policy}: {key} is left out: {why}"));
+                            continue;
+                        }
+                    },
+                };
+                sandbox.push(SandboxHere { policy, depth: p.policy.provenance.owner.depth(), key, value });
             }
+        }
+        while let Some(first) = sandbox.first() {
+            let key = first.key.clone();
+            let (same, others) = sandbox.into_iter().partition(|s| s.key == key);
+            self.sandbox_key(key, same);
+            sandbox = others;
         }
     }
 
-    /// A sandbox entry of `policy`, in this machine's settings, unless a deeper pack's policy set the scalar key.
-    fn sandbox_entry(&mut self, policy: &RuleId, s: &SandboxEntry) {
-        let key = Segments::new(["sandbox"]).join(&s.key);
-        let value = match &s.value {
-            SandboxValue::Literal(v) => v.clone(),
-            SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
-                Ok(paths) => Value::Array(paths.into_iter().map(Value::String).collect()),
-                Err(why) => return self.warnings.push(format!("{policy}: {key} is left out: {why}")),
-            },
-        };
-        let machine = self.machine_target();
-        if value.is_array() || !self.out.entries.iter().any(|e| e.file == machine.0 && e.key == key) {
-            self.entry(machine, key, value);
+    /// What `entries`, every entry of the sandbox key `key`, deepest first, write in this machine's settings: lists
+    /// merge, a deeper pack's scalar wins, and of two values of one depth that are neither, none is written
+    /// (resolution 93, 04.116).
+    fn sandbox_key(&mut self, key: Segments, entries: Vec<SandboxHere<'_>>) {
+        let mut kept: Vec<Value> = Vec::new();
+        for depth in entries.chunk_by(|a, b| a.depth == b.depth) {
+            if depth.iter().all(|s| s.value.is_array()) {
+                kept.extend(depth.iter().map(|s| s.value.clone()));
+                continue;
+            }
+            if kept.is_empty() {
+                if depth.iter().all(|s| s.value == depth[0].value) {
+                    kept.push(depth[0].value.clone());
+                } else {
+                    let policies: Vec<&str> = depth.iter().map(|s| s.policy.as_str()).collect();
+                    self.warnings.push(format!(
+                        "{key} is left out: {}, of packs at the same depth, set it to values that do not combine",
+                        forge_core::text::and_list(&policies)
+                    ));
+                }
+            }
+            break;
+        }
+        for value in kept {
+            self.entry(self.machine_target(), key.clone(), value);
         }
     }
 
@@ -339,7 +363,7 @@ impl Builder<'_, '_, '_, '_> {
     fn servers(&mut self) -> Result<(), PathError> {
         let target = self.shared_target();
         for s in self.inputs.servers {
-            let name = &s.tools.server;
+            let name = &s.name;
             if self.inputs.settings == SettingsTarget::Shared {
                 let mcp = (self.bases.settings(SettingsFile::Mcp), Audience::Shared);
                 self.entry(mcp, Segments::new(["mcpServers", name.as_str()]), s.entry.clone());

@@ -243,7 +243,7 @@ impl<'w> Project<'w> {
     /// the records, and `forge.yaml`, the personal file and the project's packs and items as the stages read them.
     pub(crate) fn fingerprint(&self, records: &[PathBuf]) -> Result<String, ProjectError> {
         let hash = |b: Option<&Vec<u8>>| b.map_or_else(|| "absent".to_owned(), |b| Sha256Hex::of_bytes(b).to_string());
-        let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
+        let mut text = format!("forge {}\nbundled {}\n", forge_core::FORGE_VERSION, FileTree::BUNDLED_DIGEST);
         for r in records {
             text.push_str(&format!("{}\t{}\n", r.display(), hash(read_optional(r)?.as_ref())));
         }

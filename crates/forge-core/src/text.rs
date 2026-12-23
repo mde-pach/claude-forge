@@ -43,3 +43,12 @@ pub fn has_word(text: &str, word: &str) -> bool {
 pub fn floor_char(text: &str, index: usize) -> usize {
     (0..=index.min(text.len())).rev().find(|&i| text.is_char_boundary(i)).unwrap_or(0)
 }
+
+/// The first `max` of `items`, then, when some are left out, what `more` says of how many.
+pub fn shortened<S: AsRef<str>>(items: &[S], max: usize, more: impl FnOnce(usize) -> String) -> Vec<String> {
+    let mut out: Vec<String> = items.iter().take(max).map(|i| i.as_ref().to_owned()).collect();
+    if items.len() > max {
+        out.push(more(items.len() - max));
+    }
+    out
+}

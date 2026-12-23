@@ -46,10 +46,10 @@ impl Sources<'_, '_, '_> {
                 let (from, to) = c.capability.moves.clone()?;
                 let (state, why) = match &c.binding.project {
                     ProjectSays::Off { reason, .. } => ("declined", Some(reason.clone())),
-                    _ if caps.get(&c.capability.id).is_some() => ("open", None),
+                    _ if caps.get(&c.capability.offer.id).is_some() => ("open", None),
                     _ => return None,
                 };
-                Some(super::super::MoveLine { id: c.capability.id.to_string(), from, to, state, why })
+                Some(super::super::MoveLine { id: c.capability.offer.id.to_string(), from, to, state, why })
             })
             .collect()
     }
@@ -87,7 +87,7 @@ impl Sources<'_, '_, '_> {
         let inactive = self
             .plan
             .capabilities()
-            .filter(|c| caps.get(&c.capability.id).is_none())
+            .filter(|c| caps.get(&c.capability.offer.id).is_none())
             .filter_map(|c| {
                 let why = match (&c.placement, &c.binding.project) {
                     (_, ProjectSays::Off { reason, .. }) => format!("off: {reason}"),
@@ -95,7 +95,7 @@ impl Sources<'_, '_, '_> {
                     (Placement::Inactive(Inactivity::PackInactive(_)), _) => return None,
                     (Placement::Inactive(why), _) => super::inactivity(why),
                 };
-                Some(WhyLine { id: c.capability.id.to_string(), why })
+                Some(WhyLine { id: c.capability.offer.id.to_string(), why })
             })
             .collect();
         CapabilitiesSection { selector, active, inactive }
@@ -160,22 +160,17 @@ impl Sources<'_, '_, '_> {
         if self.opened.root().is_none() {
             return Vec::new();
         }
-        let facts = self.plan.facts();
         let runtime = self.opened.stages.project().runtime(self.ctx.exe);
         // The type service a check or a session starts (06.126).
         let mut names: Vec<(ServerName, String)> = Vec::new();
         if !self.plan.type_units(|_| true).is_empty() {
             names.push((ServerName::Types, forge_services::types::client::label()));
         }
-        // The MCP servers of the tools the plan resolves (06.119).
-        let used: BTreeSet<&forge_core::ids::ToolId> = self.table.iter().map(|(t, _, _)| t).collect();
-        let mut mcp = BTreeSet::new();
-        for tool in facts.catalog().tools().filter(|t| used.contains(&t.id)) {
-            mcp.extend(tool.serve.as_ref().and_then(|s| s.mcp.as_ref()).map(|m| m.server.clone()));
-        }
-        for m in mcp {
-            if let Ok(server) = forge_core::ids::PathComponent::parse(&m) {
-                names.push((ServerName::Mcp { server }, format!("the {m} MCP server")));
+        // The MCP servers the project has (06.119).
+        for server in self.servers {
+            if let Ok(name) = forge_core::ids::PathComponent::parse(&server.serves.server) {
+                let label = format!("the {name} MCP server");
+                names.push((ServerName::Mcp { server: name }, label));
             }
         }
         let mut out = Vec::new();

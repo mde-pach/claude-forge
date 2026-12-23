@@ -7,8 +7,9 @@ name: Release
 #   platform, install.sh, SHA256SUMS and build-provenance attestations;
 # - `pypi`: the wheels (maturin, one per platform), by trusted publishing;
 # - `npm`: the main package and one package per platform, by trusted publishing.
-# The launcher (crates/forge-launcher) and install.sh download from the
-# GitHub release and check SHA256SUMS.
+# The launcher (crates/forge-launcher), `forge self update` and install.sh download from the
+# GitHub release and check SHA256SUMS; the latest release is the one GitHub serves at
+# releases/latest/download, never a pre-release.
 on:
   push:
     tags: ["v*"]
@@ -117,6 +118,10 @@ jobs:
           case $WHEEL_FLAGS in *--zig*) spec="maturin[zig]${MATURIN#maturin}" ;; esac
           # shellcheck disable=SC2086 # WHEEL_FLAGS is a list of flags
           pipx run --spec "$spec" maturin build --release --locked --target "$TARGET" --out ../wheels $WHEEL_FLAGS
+          listing=$(python3 -m zipfile -l ../wheels/*.whl)
+          for name in claude-forge forge; do
+            grep -q "\.data/scripts/$name " <<< "$listing" || { echo "::error::the wheel has no $name"; exit 1; }
+          done
       - if: matrix.archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

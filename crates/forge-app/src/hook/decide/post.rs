@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_core::text::paragraphs;
+use forge_core::text::{and_list, paragraphs};
 use forge_core::world::env::Forced;
 
 use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
@@ -240,16 +240,11 @@ fn formatted(rewrote: &[(String, String)]) -> Option<String> {
     for (path, tool) in rewrote {
         by.entry(tool).or_default().push(format!("`{path}`"));
     }
-    let lines: Vec<String> = by
-        .into_iter()
-        .map(|(tool, mut paths)| {
-            let last = paths.pop().unwrap_or_default();
-            match paths.is_empty() {
-                true => format!("{last} was formatted with {tool}."),
-                false => format!("{} and {last} were formatted with {tool}.", paths.join(", ")),
-            }
-        })
-        .collect();
+    let line = |(tool, paths): (&str, Vec<String>)| {
+        let were = if paths.len() == 1 { "was" } else { "were" };
+        format!("{} {were} formatted with {tool}.", and_list(&paths))
+    };
+    let lines: Vec<String> = by.into_iter().map(line).collect();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 

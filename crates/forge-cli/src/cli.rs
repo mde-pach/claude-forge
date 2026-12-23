@@ -4,6 +4,11 @@
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
+use forge_app::hook::EventName;
+use forge_launcher::Command as Launch;
+
+/// The command that manages the install, which no pin ever runs (12.50), a refused line or a `--help` included.
+pub(crate) const SELF: &str = "self";
 
 /// The whole command line.
 #[derive(Debug, Parser)]
@@ -41,7 +46,7 @@ pub(crate) enum Command {
     #[command(subcommand)]
     Pack(PackCommand),
     /// Manages this Forge install.
-    #[command(name = "self", subcommand)]
+    #[command(name = SELF, subcommand)]
     SelfCmd(SelfCommand),
     /// Prints Forge's status line segment for Claude Code: Claude Code's status line input on stdin.
     Statusline,
@@ -269,15 +274,33 @@ impl Command {
         matches!(self, Command::Check(_) | Command::Status(_) | Command::Explain(_))
     }
 
-    /// Whether it works at the user level (12.51: the installed Forge runs it, never a project's pin).
-    pub(crate) fn at_user_level(&self) -> bool {
+    /// What it is to the version launcher (11.35, 12.25): the installed Forge runs what it started for itself, `self`
+    /// and the user level (12.50, 12.51).
+    pub(crate) fn launch(&self) -> Launch {
         match self {
-            Command::Apply(a) => a.level.user,
-            Command::Diff(a) | Command::Status(a) => a.level.user,
-            Command::Explain(a) => a.user,
-            Command::Remove(a) => a.level.user,
-            Command::Hook(a) => a.user,
-            _ => false,
+            Command::Internal(_) | Command::Exec(_) | Command::Types(_) | Command::Reap | Command::SelfCmd(_) => {
+                Launch::Installed
+            }
+            Command::Apply(ApplyArgs { level: Level { user: true, .. }, .. })
+            | Command::Diff(ReportArgs { level: Level { user: true, .. }, .. })
+            | Command::Status(ReportArgs { level: Level { user: true, .. }, .. })
+            | Command::Explain(ExplainArgs { user: true, .. })
+            | Command::Remove(RemoveArgs { level: Level { user: true, .. }, .. })
+            | Command::Hook(HookArgs { user: true, .. }) => Launch::Installed,
+            Command::Apply(a) if a.upgrade => Launch::ApplyUpgrade,
+            Command::Apply(_) => Launch::Apply,
+            Command::Hook(h) if h.event.parse() == Ok(EventName::SessionStart) => Launch::SessionStart,
+            Command::Hook(_)
+            | Command::Diff(_)
+            | Command::Status(_)
+            | Command::Explain(_)
+            | Command::Remove(_)
+            | Command::Check(_)
+            | Command::Use(_)
+            | Command::Pack(_)
+            | Command::Statusline
+            | Command::Serve(_)
+            | Command::Activate => Launch::Other,
         }
     }
 }

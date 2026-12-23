@@ -20,6 +20,8 @@ use crate::forge_yaml::{Entry, record};
 use crate::hook::NoteStore;
 use crate::port::{Terminal, Tour};
 use crate::project::{Target, opened};
+use forge_core::ids::ToolId;
+use forge_project::ProjectServer;
 use forge_project::{PERSONAL_FILE, PROJECT_FILE};
 
 /// At most this many plan-write-setup rounds in one apply (05.80).
@@ -224,7 +226,8 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
         return;
     }
     let rules = a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools()));
-    let tools: Vec<_> = rules.chain(&a.server_pins).collect();
+    let run_by_servers: Vec<ToolId> = a.servers.iter().flat_map(ProjectServer::runs_on).collect();
+    let tools: Vec<_> = rules.chain(&run_by_servers).collect();
     let provisioner = a.tools.provisioner();
     // 10.84: the tour shows each pinned tool as it is looked for and installed.
     let pinned = provisioner.pinned(tools.iter().copied());

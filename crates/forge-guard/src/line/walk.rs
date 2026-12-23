@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use tree_sitter::{Node, Parser};
 
-use super::{Dir, Line, MAX_DEPTH, Reading, Redirect, Stage, Start, Word, lex};
+use super::{Dir, Line, MAX_DEPTH, Redirect, Stage, Start, Word, lex};
 use crate::model::CommandModels;
 
 thread_local! {
@@ -49,7 +49,7 @@ fn brace_scan_overreads(text: &str) -> bool {
 pub(super) fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
     let mut w = Walker {
         models,
-        out: Line { text: text.to_owned(), commands: Vec::new(), reading: Reading::Grammar, variables: Vec::new() },
+        out: Line { text: text.to_owned(), commands: Vec::new(), variables: Vec::new(), listed: Vec::new() },
         dir: Dir::Known(forge_core::relpath::normalize_lexically(&start.cwd)),
         home: start.home.clone(),
         depth: 0,
@@ -117,7 +117,6 @@ impl Walker<'_> {
     }
 
     fn fallback(&mut self, text: &str) {
-        self.out.reading = Reading::Tokenizer;
         let (raws, pipelines) = lex::split(text);
         let base = self.next_pipe;
         self.next_pipe += pipelines;
@@ -162,7 +161,8 @@ impl Walker<'_> {
             "comment" | "heredoc_body" | "heredoc_start" | "heredoc_end" => {}
             // words in for lists, case values, test expressions: only their substitutions run
             "word" | "string" | "concatenation" | "raw_string" | "simple_expansion" | "expansion" | "number" => {
-                self.word(n, src);
+                let word = self.word(n, src);
+                self.out.listed.push(word);
             }
             _ => self.children(n, src),
         }

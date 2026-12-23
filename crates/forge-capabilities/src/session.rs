@@ -9,7 +9,7 @@ use std::time::Duration;
 use forge_core::ids::{CapabilityId, SessionId};
 use forge_core::output::Note;
 use forge_guard::line::Line;
-use forge_packs::model::items::Capability;
+use forge_packs::model::items::Offer;
 use serde::{Deserialize, Serialize};
 
 use forge_core::is_forge;
@@ -145,7 +145,7 @@ pub fn at_trigger<M: MemoryStore>(
     };
 
     let digest = Digest::of(&request, last_turn(), &scope.places, &scope.limits);
-    let caps: Vec<&Capability> = candidates.iter().map(|c| c.capability).collect();
+    let caps: Vec<&Offer> = candidates.iter().map(|c| c.offer).collect();
     let call = call_for(digest, &caps);
     let answer = match selector.answer(&call) {
         Ok(a) => a,

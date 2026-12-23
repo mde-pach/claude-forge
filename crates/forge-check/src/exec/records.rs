@@ -152,7 +152,7 @@ fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32,
     for c in &line.commands {
         let one = Line { commands: vec![c.clone()], ..line.clone() };
         for inst in forge_guard::installs(&one, asks.models, &ctx) {
-            if inst.elsewhere || inst.has(OptionClass::DryRun) {
+            if !inst.changes_project() {
                 continue;
             }
             let Some(text) = reported(i, &inst, &c.text_from(inst.call.at)) else { continue };

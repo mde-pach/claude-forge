@@ -1,14 +1,31 @@
 //! The hook entries Forge registers (spec 09 Formats, "Hook entries") and the hook wrapper each runs (spec 10
-//! Formats). Claude Code's tools join the matchers by kind; a server's tools join their kinds from its `serve`
-//! facet (09.2, 09.3).
+//! Formats). Claude Code's tools join the matchers by kind; the tools of every server the packs know join theirs from
+//! its `serve` facet, whoever set the server up (09.2, 09.3).
 
-use forge_apply::desired::ServerTools;
 use forge_capabilities::triggers::TriggerEntry;
 use forge_core::PROGRAM;
+use forge_project::packs::hook::KnownServer;
 use forge_project::packs::model::items::Level;
+use forge_project::packs::model::permission::FileTool;
 use serde_json::{Map, Value, json};
+use strum::IntoEnumIterator as _;
 
-use super::{REVIEWER, ToolKind, tools_of};
+use super::{AGENT, HANDBACK, MESSAGE, REVIEWER, SHELL, TOOL_FAILED};
+use crate::hook::event::EventName;
+use crate::self_update::FETCH_INSTALLER;
+
+/// A class of tool calls an entry's matcher names (spec 09 "Tool kind").
+#[derive(Debug, Clone, Copy)]
+enum ToolKind {
+    Shell,
+    Read,
+    Edit,
+    /// Any other tool of a tool's server.
+    ServerOther,
+    Agent,
+    Handback,
+    Message,
+}
 
 #[derive(Debug, Clone, Copy)]
 enum Matcher {
@@ -33,71 +50,73 @@ enum Extra {
 
 #[derive(Debug, Clone, Copy)]
 struct Row {
-    event: &'static str,
+    hook: EventName,
+    /// The Claude Code event, when it is not the hook event's own.
+    other: Option<&'static str>,
     matcher: Matcher,
-    hook: &'static str,
     levels: Levels,
     timeout: u32,
     extra: Extra,
 }
 
-const fn row(event: &'static str, matcher: Matcher, hook: &'static str, levels: Levels, timeout: u32) -> Row {
-    Row { event, matcher, hook, levels, timeout, extra: Extra::None }
+impl Row {
+    fn event(&self) -> &'static str {
+        self.other.unwrap_or_else(|| self.hook.claude_event())
+    }
 }
 
+const fn row(hook: EventName, matcher: Matcher, levels: Levels, timeout: u32) -> Row {
+    Row { hook, other: None, matcher, levels, timeout, extra: Extra::None }
+}
+
+use EventName as E;
 use ToolKind as K;
 
 /// Spec 09's table, in its order.
 const ROWS: &[Row] = &[
-    row("SessionStart", Matcher::Fixed("startup|resume|clear|compact"), "session-start", Levels::Project, 10),
-    row("UserPromptSubmit", Matcher::None, "prompt", Levels::Project, 10),
-    Row { extra: Extra::FailClosed, ..row("PreToolUse", Matcher::Kinds(&[K::Shell]), "pre-tool", Levels::Both, 180) },
+    row(E::SessionStart, Matcher::Fixed("startup|resume|clear|compact"), Levels::Project, 10),
+    row(E::Prompt, Matcher::None, Levels::Project, 10),
+    Row { extra: Extra::FailClosed, ..row(E::PreTool, Matcher::Kinds(&[K::Shell]), Levels::Both, 180) },
     row(
-        "PreToolUse",
+        E::PreTool,
         Matcher::Kinds(&[K::Read, K::Edit, K::ServerOther, K::Agent, K::Handback, K::Message]),
-        "pre-tool",
         Levels::Both,
         180,
     ),
-    row(
-        "PostToolUse",
-        Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther, K::Agent]),
-        "post-tool",
-        Levels::Project,
-        60,
-    ),
-    row("PostToolUse", Matcher::Kinds(&[K::Agent]), "post-tool", Levels::User, 30),
-    row("PostToolUseFailure", Matcher::Kinds(&[K::Shell]), "post-tool", Levels::Project, 60),
-    row("PostToolBatch", Matcher::None, "batch-end", Levels::Project, 30),
-    Row { extra: Extra::AsyncRewake, ..row("PostToolBatch", Matcher::None, "post-tool-types", Levels::Project, 300) },
-    row("Stop", Matcher::None, "stop", Levels::Project, 600),
-    row("PermissionRequest", Matcher::None, "permission", Levels::Both, 180),
-    row("SubagentStart", Matcher::Fixed(REVIEWER), "subagent-start", Levels::Both, 30),
-    row("SubagentStop", Matcher::Fixed(REVIEWER), "subagent-stop", Levels::Both, 30),
-    row("Notification", Matcher::Fixed("permission_prompt|idle_prompt"), "notification", Levels::User, 5),
-    row("SessionEnd", Matcher::None, "session-end", Levels::Project, 10),
+    row(E::PostTool, Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther, K::Agent]), Levels::Project, 60),
+    row(E::PostTool, Matcher::Kinds(&[K::Agent]), Levels::User, 30),
+    Row { other: Some(TOOL_FAILED), ..row(E::PostTool, Matcher::Kinds(&[K::Shell]), Levels::Project, 60) },
+    row(E::BatchEnd, Matcher::None, Levels::Project, 30),
+    Row { extra: Extra::AsyncRewake, ..row(E::PostToolTypes, Matcher::None, Levels::Project, 300) },
+    row(E::Stop, Matcher::None, Levels::Project, 600),
+    row(E::Permission, Matcher::None, Levels::Both, 180),
+    row(E::SubagentStart, Matcher::Fixed(REVIEWER), Levels::Both, 30),
+    row(E::SubagentStop, Matcher::Fixed(REVIEWER), Levels::Both, 30),
+    row(E::Notification, Matcher::Fixed("permission_prompt|idle_prompt"), Levels::User, 5),
+    row(E::SessionEnd, Matcher::None, Levels::Project, 10),
 ];
 
-/// The hook event of a trigger entry.
-const TRIGGER_HOOK: &str = "trigger";
 /// A trigger entry's timeout.
 const TRIGGER_TIMEOUT: u32 = 10;
 
-fn names(kind: ToolKind, servers: &[ServerTools]) -> Vec<String> {
-    let mut out = tools_of(kind);
-    for s in servers {
-        let tools: Vec<String> = match kind {
-            ToolKind::Read => s.read.clone(),
-            ToolKind::Edit => s.edit.clone(),
-            ToolKind::ServerOther => vec![".*".to_owned()],
-            _ => Vec::new(),
-        };
-        out.extend(tools.into_iter().map(|t| format!("mcp__{}__{t}", s.server)));
+/// The tools of `kind`: Claude Code's own, then those of the known servers.
+fn names(kind: ToolKind, servers: &[KnownServer]) -> Vec<String> {
+    let files = |edits: bool| FileTool::iter().filter(move |t| t.edits() == edits).map(|t| t.to_string());
+    let served = |tools: fn(&KnownServer) -> &[String]| {
+        servers.iter().flat_map(move |s| tools(s).iter().map(|t| format!("mcp__{}__{t}", s.server)))
+    };
+    match kind {
+        ToolKind::Shell => vec![SHELL.to_owned()],
+        ToolKind::Agent => vec![AGENT.to_owned()],
+        ToolKind::Handback => vec![HANDBACK.to_owned()],
+        ToolKind::Message => vec![MESSAGE.to_owned()],
+        ToolKind::Read => files(false).chain(served(|s| &s.tools.read)).collect(),
+        ToolKind::Edit => files(true).chain(served(|s| &s.tools.edit)).collect(),
+        ToolKind::ServerOther => servers.iter().map(|s| format!("mcp__{}__.*", s.server)).collect(),
     }
-    out
 }
 
-fn expand(m: Matcher, servers: &[ServerTools]) -> Option<String> {
+fn expand(m: Matcher, servers: &[KnownServer]) -> Option<String> {
     match m {
         Matcher::None => None,
         Matcher::Fixed(s) => Some(s.to_owned()),
@@ -115,17 +134,16 @@ fn expand(m: Matcher, servers: &[ServerTools]) -> Option<String> {
     }
 }
 
-/// The installer line the not-installed message gives.
-const INSTALL: &str = "curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh";
-
 /// The hook wrapper's command for a hook event (spec 10 Formats "Hook wrapper").
-fn wrapper(level: Level, hook: &str) -> String {
+fn wrapper(level: Level, hook: EventName) -> String {
     let call = match level {
         Level::Project => format!("hook {hook}"),
         Level::User => format!("hook --user {hook}"),
     };
-    let missing = if hook == "session-start" {
-        let message = format!("Forge is not installed, so this project's checks are off. Install it with: {INSTALL}");
+    let missing = if hook == EventName::SessionStart {
+        let message = format!(
+            "Forge is not installed, so this project's checks are off. Install it with: {FETCH_INSTALLER} | sh"
+        );
         let json = json!({ "systemMessage": message }).to_string();
         let escaped = json.replace('"', "\\\"").replace('\'', "\\047");
         format!("{{ printf \"{escaped}\\n\"; exit 0; }}")
@@ -136,17 +154,25 @@ fn wrapper(level: Level, hook: &str) -> String {
 }
 
 /// The spinner text Claude Code shows while a hook event runs (10.27); `None`: Claude Code's own.
-fn spinner(hook: &str) -> Option<&'static str> {
+fn spinner(hook: EventName) -> Option<&'static str> {
     match hook {
-        "session-start" => Some("forge: preparing the session"),
-        "pre-tool" => Some("forge: checking the call"),
-        "post-tool" => Some("forge: checking the change"),
-        "stop" => Some("forge: checking the turn's change"),
-        _ => None,
+        E::SessionStart => Some("forge: preparing the session"),
+        E::PreTool => Some("forge: checking the call"),
+        E::PostTool => Some("forge: checking the change"),
+        E::Stop => Some("forge: checking the turn's change"),
+        E::Prompt
+        | E::PostToolTypes
+        | E::BatchEnd
+        | E::Permission
+        | E::SubagentStart
+        | E::SubagentStop
+        | E::Trigger
+        | E::Notification
+        | E::SessionEnd => None,
     }
 }
 
-fn group(level: Level, event_matcher: Option<String>, hook: &str, timeout: u32, extra: Extra) -> Value {
+fn group(level: Level, event_matcher: Option<String>, hook: EventName, timeout: u32, extra: Extra) -> Value {
     let mut h = Map::new();
     h.insert("type".into(), json!("command"));
     h.insert("command".into(), json!(wrapper(level, hook)));
@@ -173,7 +199,7 @@ fn group(level: Level, event_matcher: Option<String>, hook: &str, timeout: u32, 
 
 /// A level's matcher groups, each `(Claude Code event, group)`: spec 09's rows for the level, then (project level)
 /// one `trigger` entry per trigger event and tools no row answers.
-pub(crate) fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerEntry]) -> Vec<(String, Value)> {
+pub(crate) fn groups(level: Level, servers: &[KnownServer], triggers: &[TriggerEntry]) -> Vec<(String, Value)> {
     let mine = |r: &&Row| match (r.levels, level) {
         (Levels::Both, _) | (Levels::Project, Level::Project) | (Levels::User, Level::User) => true,
         (Levels::Project, Level::User) | (Levels::User, Level::Project) => false,
@@ -181,7 +207,7 @@ pub(crate) fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerE
     let rows: Vec<&Row> = ROWS.iter().filter(mine).collect();
     let mut out: Vec<(String, Value)> = rows
         .iter()
-        .map(|r| (r.event.to_owned(), group(level, expand(r.matcher, servers), r.hook, r.timeout, r.extra)))
+        .map(|r| (r.event().to_owned(), group(level, expand(r.matcher, servers), r.hook, r.timeout, r.extra)))
         .collect();
     if level == Level::User {
         return out;
@@ -189,7 +215,7 @@ pub(crate) fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerE
     let mut seen: Vec<&TriggerEntry> = Vec::new();
     for t in triggers {
         let answered = rows.iter().any(|r| {
-            r.event == t.event
+            r.event() == t.event
                 && match expand(r.matcher, servers) {
                     None => true,
                     Some(m) => {
@@ -203,7 +229,7 @@ pub(crate) fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerE
         }
         seen.push(t);
         let matcher = (!t.tools.is_empty()).then(|| t.tools.join("|"));
-        out.push((t.event.clone(), group(level, matcher, TRIGGER_HOOK, TRIGGER_TIMEOUT, Extra::None)));
+        out.push((t.event.clone(), group(level, matcher, EventName::Trigger, TRIGGER_TIMEOUT, Extra::None)));
     }
     out
 }

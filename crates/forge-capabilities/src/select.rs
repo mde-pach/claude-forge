@@ -2,7 +2,7 @@
 //! decision per candidate from the values and its threshold.
 
 use forge_core::ids::CapabilityId;
-use forge_packs::model::items::Capability;
+use forge_packs::model::items::Offer;
 
 use crate::digest::Digest;
 use crate::selector::{SelectorAnswer, SelectorCall, Statement, StatementKey};
@@ -11,12 +11,12 @@ use crate::selector::{SelectorAnswer, SelectorCall, Statement, StatementKey};
 pub const DEFAULT_THRESHOLD: f64 = 0.7;
 
 /// A capability's threshold.
-pub fn threshold(capability: &Capability) -> f64 {
+pub fn threshold(capability: &Offer) -> f64 {
     capability.threshold.unwrap_or(DEFAULT_THRESHOLD)
 }
 
 /// The call asking about `candidates` for `digest`: their statements in candidate order, then `relevant` order.
-pub fn call_for(digest: Digest, candidates: &[&Capability]) -> SelectorCall {
+pub fn call_for(digest: Digest, candidates: &[&Offer]) -> SelectorCall {
     let statements = candidates
         .iter()
         .flat_map(|c| {
@@ -65,12 +65,12 @@ impl Decision {
 }
 
 /// One decision per candidate, in candidate order (05.19, 05.20).
-pub fn decide(candidates: &[&Capability], answer: &SelectorAnswer) -> Vec<Decision> {
+pub fn decide(candidates: &[&Offer], answer: &SelectorAnswer) -> Vec<Decision> {
     candidates.iter().map(|c| decide_one(c, answer)).collect()
 }
 
 /// The decision on one capability: selected when a statement's value, between 0 and 1, reaches its threshold.
-pub fn decide_one(capability: &Capability, answer: &SelectorAnswer) -> Decision {
+pub fn decide_one(capability: &Offer, answer: &SelectorAnswer) -> Decision {
     let values: Vec<Option<f64>> = (0..capability.relevant.len())
         .map(|i| answer.values.get(&StatementKey::of(&capability.id, i)).copied().filter(|v| (0.0..=1.0).contains(v)))
         .collect();

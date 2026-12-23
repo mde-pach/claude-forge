@@ -86,7 +86,7 @@ pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
             "manifest": file_json(root, &pack.provenance),
             "rules": of(catalog.rules().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "policies": of(catalog.policies().map(|r| (r.id.as_str(), &r.provenance)).collect()),
-            "capabilities": of(catalog.capabilities().map(|r| (r.id.as_str(), &r.provenance)).collect()),
+            "capabilities": of(catalog.capabilities().map(|r| (r.offer.id.as_str(), &r.provenance)).collect()),
             "catalogues": of(catalog.catalogues().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "setups": of(catalog.setups().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "roles": of(catalog.roles().map(|r| (r.name.as_str(), &r.provenance)).collect()),

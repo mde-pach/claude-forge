@@ -39,7 +39,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
     let capabilities: BTreeMap<String, String> = plan
         .capabilities()
         .filter(|c| c.placement.at().is_some() && c.binding.audience() == Binds::Everyone)
-        .map(|c| (c.capability.id.to_string(), c.capability.provenance.hash.to_string()))
+        .map(|c| (c.capability.offer.id.to_string(), c.capability.provenance.hash.to_string()))
         .collect();
     let tools: BTreeMap<String, String> = called
         .into_iter()

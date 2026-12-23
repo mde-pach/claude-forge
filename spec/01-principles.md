@@ -329,8 +329,8 @@ chapter that restates a term uses this definition.
   include setup, then owned by Forge and taken out by `forge remove` (05, 06, 10).
 - **Include setup**: the setup that adds a tool's include line, id `<pack of the tool>/tools/<tool>` (05).
 - **Inject**: the delivery of a capability as its text, added to the agent's context at the trigger (05).
-- **Install marker**: `<state>/install.toml`, which `install.sh` writes (12).
-- **Install method**: how Forge was installed: `install.sh`, npm, PyPI or from source (12).
+- **Install method**: how Forge was installed, read from the place of its executable: npm, PyPI, `cargo install`,
+  `install.sh` or unknown (12).
 - **Install state**: the state of one pin in the tool cache: absent, incomplete, installed or failed (06).
 - **Installer**: a pinned tool that installs one ecosystem's packages into a tool directory, on a pinned runtime (06).
 - **Invocation**: one process run of a resolved tool, through the one runner (06).

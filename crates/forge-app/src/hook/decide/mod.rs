@@ -32,7 +32,8 @@ use crate::hook::scope::Scope;
 use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
 use crate::hook::turn::{RunSummary, Turn};
 use forge_apply::desired::norms::Written;
-use forge_project::{Exposed, ServerTool, Snapshot};
+use forge_project::packs::hook::{KnownServer, ServerTool};
+use forge_project::{Exposed, PersonalLayer, Snapshot};
 
 /// What decision code asks of the world: each a narrow question, answered by the runtime.
 pub(crate) trait Ports {
@@ -103,7 +104,7 @@ pub(crate) trait Ports {
     /// The PATH directories of the exposed tools' launchers, written when missing (06.101, 09.26).
     fn launch_dirs(&self, tools: &[Exposed]) -> Vec<std::path::PathBuf>;
     /// The root personal layers that exist (06.66, 06.69), in tool id order.
-    fn personal_layers(&self) -> Vec<PersonalLayer>;
+    fn personal_layers(&self) -> Vec<&PersonalLayer>;
     /// The notes waiting in the notes file, oldest first, left there (09.113).
     fn waiting_notes(&self) -> Vec<forge_core::output::Note>;
     /// The root unit's environments activated in the agent's shell, and the ecosystems it uses without one found
@@ -307,15 +308,6 @@ pub(crate) enum TypesEffect {
     Unregister,
 }
 
-/// A root personal layer, as the session is told it (09.27).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PersonalLayer {
-    /// The tool reads it from this variable; the absolute path.
-    Variable(String, std::path::PathBuf),
-    /// The tool is given this option; the tool, the option and the repository-relative path.
-    Option(String, String, String),
-}
-
 /// What the catalogues give after an edit (05.101–05.104).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct CatalogueAnswer {
@@ -385,22 +377,32 @@ pub(crate) struct Ctx<'a> {
 }
 
 impl<'a> Ctx<'a> {
-    /// How a server's tool counts, by the server facet (09.41); `Other` for every other call, and when the plan
-    /// cannot be read.
-    pub(crate) fn server_tool(&self, call: &Call) -> ServerTool<'a> {
+    /// The server a call's tool is of, when the packs know it, whoever set it up (09.41); none when the plan cannot
+    /// be read.
+    pub(crate) fn server(&self, call: &Call) -> Option<&'a KnownServer> {
         let ports: &'a dyn Ports = self.ports;
-        match (&call.tool, ports.session_plan()) {
-            (Tool::Server { server, tool, .. }, Ok(snapshot)) => snapshot.server_tool(server, tool),
+        match &call.tool {
+            Tool::Server { server, .. } => ports.session_plan().ok()?.server(server),
+            _ => None,
+        }
+    }
+
+    /// How a server's tool counts; `Other` for every other call, and for a server the packs do not know.
+    pub(crate) fn server_tool(&self, call: &Call) -> ServerTool<'a> {
+        match (&call.tool, self.server(call)) {
+            (Tool::Server { tool, .. }, Some(server)) => server.kind(tool),
             _ => ServerTool::Other,
         }
     }
 
-    /// The paths a server's tool call names (04.97); none for every other call, and when the plan cannot be read.
+    /// The paths a server's tool call names: its input fields under the server's `paths` keys, the empty ones left
+    /// out (04.97); none for every other call.
     pub(crate) fn server_paths<'c>(&self, call: &'c Call) -> Vec<&'c str> {
-        match (&call.tool, self.ports.session_plan()) {
-            (Tool::Server { server, fields, .. }, Ok(snapshot)) => snapshot.server_paths(server, fields),
-            _ => Vec::new(),
-        }
+        let (Tool::Server { fields, .. }, Some(server)) = (&call.tool, self.server(call)) else {
+            return Vec::new();
+        };
+        let given = server.paths.iter().filter_map(|key| fields.iter().find(|(field, _)| field == key));
+        given.map(|(_, path)| path.as_str()).filter(|path| !path.is_empty()).collect()
     }
 
     /// Whether the call changes the tree in ways only a snapshot sees (09.52, 09.55): Bash, or a server's edit tool.
@@ -444,14 +446,9 @@ impl Decision {
     }
 }
 
-/// A failure becomes a `forge-failure` note and no opinion (09.108); a refused `forge.yaml` or personal file, its
-/// `config` note (07.3, 09.22).
+/// A failure becomes its note and no opinion (09.108).
 pub(crate) fn failed(e: &HookError, what: &str) -> Effect {
-    use forge_core::output::NoteKind;
-    Effect::Note(match e {
-        HookError::Project(forge_project::ProjectError::Refused(_)) => Note::new(NoteKind::Config, e.to_string()),
-        _ => Note::new(NoteKind::ForgeFailure, format!("{what}: {e}")),
-    })
+    Effect::Note(e.note(what))
 }
 
 /// A transition's answer; the store it could not be made in is a `forge-failure` note, and `None` (09.108).

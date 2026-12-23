@@ -9,7 +9,7 @@ use crate::hook::review::{
     self, AskPolicy, Asked, HandOut, REVIEW_ID_LEN, Reviewer, ReviewerEvent, read_answer, texts,
 };
 use crate::host::wire::reviewer_input;
-use forge_project::ServerTool;
+use forge_project::packs::hook::ServerTool;
 
 fn deny(reason: &str) -> Decision {
     Decision::of(Response::Pre(Pre::Deny(reason.to_owned())))
