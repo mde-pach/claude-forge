@@ -777,7 +777,7 @@ fn fit(text: &str, width: usize) -> String {
     if text.chars().count() <= width {
         return text.to_owned();
     }
-    let mut out: String = text.chars().take(width.saturating_sub(1)).collect();
+    let mut out = forge_core::text::first(text, width.saturating_sub(1)).to_owned();
     out.push('…');
     out
 }

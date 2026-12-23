@@ -188,22 +188,41 @@ pub fn within(id: &str, of: &str) -> bool {
     id.strip_prefix(of).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
-/// Active items of one kind (capabilities, catalogues) in pack-id order (05.50: by owning pack, project-owned items
-/// first, then by id), each with the name the agent uses for it (05.57, 05.100): the last segment of its id when no
-/// other of them has that segment, else its whole id.
-pub fn agent_named<T>(mut items: Vec<T>, id: impl Fn(&T) -> &str) -> Vec<(T, String)> {
+/// Puts items in the order the agent is given them (05.50): by owning pack, a project's own items first, then by id.
+pub fn in_pack_order<T>(items: &mut [T], id: impl Fn(&T) -> &str) {
     items.sort_by_cached_key(|t| {
         let id = id(t);
         (id.rsplit_once('/').map(|(pack, _)| pack.to_owned()), id.to_owned())
     });
-    let last = |id: &str| id.rsplit('/').next().unwrap_or(id).to_owned();
-    let lasts: Vec<String> = items.iter().map(|t| last(id(t))).collect();
-    let names: Vec<String> = items
-        .iter()
-        .zip(&lasts)
-        .map(|(t, l)| if lasts.iter().filter(|o| *o == l).count() == 1 { l.clone() } else { id(t).to_owned() })
-        .collect();
-    items.into_iter().zip(names).collect()
+}
+
+/// The names the agent uses for the active capabilities and catalogues, all together (05.57, 05.100): the last segment
+/// of an id when no other of them has it, else the whole id. Holds their ids.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AgentNames(Vec<String>);
+
+impl AgentNames {
+    /// The names of the items with these ids.
+    pub fn of<S: Into<String>>(ids: impl IntoIterator<Item = S>) -> AgentNames {
+        AgentNames(ids.into_iter().map(Into::into).collect())
+    }
+
+    /// The name of the item `id`.
+    pub fn name<'i>(&self, id: &'i str) -> &'i str {
+        let short = last_segment(id);
+        let shared = self.0.iter().any(|other| other != id && last_segment(other) == short);
+        if shared { id } else { short }
+    }
+
+    /// The id of the item `name` names: its whole id, or its name; `None` when it names none, or several.
+    pub fn id(&self, name: &str) -> Option<&str> {
+        self.0.iter().map(String::as_str).find(|id| *id == name || self.name(id) == name)
+    }
+}
+
+/// The last segment of an id.
+fn last_segment(id: &str) -> &str {
+    id.rsplit('/').next().unwrap_or(id)
 }
 
 macro_rules! id_type {

@@ -255,10 +255,8 @@ impl Builder<'_, '_, '_, '_> {
             Level::Project => PROJECT_ASKS.iter().map(|a| (*a).to_owned()).collect(),
             Level::User => {
                 let lock = self.bases.shared_record();
-                let shown = match self.inputs.home.and_then(|h| lock.strip_prefix(h).ok()) {
-                    Some(rel) => format!("~/{}", rel.display()),
-                    None => format!("/{}", lock.display()),
-                };
+                let shown = self.inputs.home.and_then(|h| forge_core::relpath::tilde(&lock, h));
+                let shown = shown.unwrap_or_else(|| format!("/{}", lock.display()));
                 vec![format!("Edit({shown})")]
             }
         };

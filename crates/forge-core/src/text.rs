@@ -10,6 +10,11 @@ pub fn paragraphs<S: AsRef<str>>(parts: impl IntoIterator<Item = S>) -> Option<S
     (!parts.is_empty()).then(|| parts.iter().map(AsRef::as_ref).collect::<Vec<_>>().join(PARAGRAPH_BREAK))
 }
 
+/// The first `n` characters of `text`; all of it when it has no more.
+pub fn first(text: &str, n: usize) -> &str {
+    text.char_indices().nth(n).map_or(text, |(end, _)| &text[..end])
+}
+
 /// A list for the person: `a`, `a and b`, `a, b and c`.
 pub fn and_list<S: AsRef<str>>(items: &[S]) -> String {
     match items {

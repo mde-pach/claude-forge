@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use forge_core::ids::CapabilityId;
+use forge_core::ids::{AgentNames, CapabilityId, in_pack_order};
 use forge_model::Plan;
 use forge_packs::model::items::{Deliver, Offer};
 
@@ -32,21 +32,21 @@ impl ActiveCapability<'_> {
 #[derive(Debug, Clone)]
 pub struct Capabilities<'c> {
     active: Vec<ActiveCapability<'c>>,
+    names: AgentNames,
 }
 
 impl<'c> Capabilities<'c> {
     /// The plan's active capabilities (05.15, `Plan::capabilities_in_effect`).
     pub fn gather(plan: &Plan<'_, 'c>) -> Capabilities<'c> {
-        Capabilities::of(plan.capabilities_in_effect().map(|c| &c.offer))
+        Capabilities::of(plan.capabilities_in_effect().map(|c| &c.offer), &plan.agent_names())
     }
 
-    /// The active capabilities offering these, each with its capability name.
-    pub fn of(offers: impl IntoIterator<Item = &'c Offer>) -> Capabilities<'c> {
-        let active = forge_core::ids::agent_named(offers.into_iter().collect(), |o: &&Offer| o.id.as_str())
-            .into_iter()
-            .map(|(offer, name)| ActiveCapability { offer, name })
-            .collect();
-        Capabilities { active }
+    /// The active capabilities offering these, each with its capability name among `names`.
+    pub fn of(offers: impl IntoIterator<Item = &'c Offer>, names: &AgentNames) -> Capabilities<'c> {
+        let mut offers: Vec<&Offer> = offers.into_iter().collect();
+        in_pack_order(&mut offers, |o| o.id.as_str());
+        let named = |offer: &'c Offer| ActiveCapability { offer, name: names.name(offer.id.as_str()).to_owned() };
+        Capabilities { active: offers.into_iter().map(named).collect(), names: names.clone() }
     }
 
     /// Every active capability, in pack-id order.
@@ -59,10 +59,10 @@ impl<'c> Capabilities<'c> {
         self.active.iter().find(|a| a.id() == id)
     }
 
-    /// The active capability a name the agent uses names: its whole id, or its capability name. `None` when the
-    /// name is unknown or ambiguous (05.59).
+    /// The active capability a name the agent uses names. `None` when it names none, or several items (05.59).
     pub fn named(&self, name: &str) -> Option<&ActiveCapability<'c>> {
-        self.active.iter().find(|a| a.id().as_str() == name || a.name == name)
+        let id = self.names.id(name)?;
+        self.active.iter().find(|a| a.id().as_str() == id)
     }
 
     /// The candidate capabilities (05 "Candidate capability"): active, not given in this session.

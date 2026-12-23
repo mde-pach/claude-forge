@@ -139,7 +139,6 @@ audit:
     severity: {error: ["2"], advice: ["*"]}
     skips:
       - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}
-  unsatisfied: "ESLint rules not at error"
   effective:
     op: settings
     at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"], options: "/rules/{rule}/1"}]

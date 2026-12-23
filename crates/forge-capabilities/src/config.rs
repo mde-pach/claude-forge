@@ -6,18 +6,18 @@
 use std::path::Path;
 use std::time::Duration;
 
-use serde::{Deserialize, Serialize};
+use forge_core::config::{self, ConfigError, Origin};
+use serde::Deserialize;
 
 use crate::digest::DigestLimits;
-use crate::error::{ConfigError, Origin};
 
 /// The shipped configuration, embedded in Forge.
 const SHIPPED: &str = include_str!("../data/selector.yaml");
-/// Its name in messages.
-const SHIPPED_NAME: &str = "selector.yaml";
+/// Where it comes from.
+const SHIPPED_ORIGIN: Origin = Origin::Embedded("selector.yaml");
 
 /// The port implementations Forge has: how a selector call is framed and its answer read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Protocol {
     /// One HTTPS POST with one probability question per statement; the answer's `answers.<key>.noul` is the value
@@ -37,7 +37,7 @@ struct ConfigFile {
 }
 
 /// The selector configuration in effect on this machine.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SelectorConfig {
     /// The port implementation.
     pub protocol: Protocol,
@@ -48,38 +48,19 @@ pub struct SelectorConfig {
     /// The variable `forge apply --user` reads the key from (05.39); never read by a hook (05.42).
     pub key_variable: String,
     /// How long one selector call is waited for.
-    #[serde(serialize_with = "millis")]
     pub timeout: Duration,
 }
 
-fn millis<S: serde::Serializer>(d: &Duration, s: S) -> Result<S::Ok, S::Error> {
-    s.serialize_u128(d.as_millis())
-}
-
 impl SelectorConfig {
-    /// The configuration Forge ships.
-    pub fn shipped() -> Result<SelectorConfig, ConfigError> {
-        SelectorConfig::parse(SHIPPED, Origin::Embedded(SHIPPED_NAME))
-    }
-
     /// The configuration at `file` (the config root's `selector.yaml`), else the shipped one when there is no
     /// such file or no config root (05.47, 12.49).
     pub fn load(file: Option<&Path>) -> Result<SelectorConfig, ConfigError> {
-        let Some(file) = file else {
-            return SelectorConfig::shipped();
+        let theirs = file.map(config::read_optional::<ConfigFile>).transpose()?.flatten();
+        let (file, origin) = match theirs {
+            Some(read) => read,
+            None => (config::parse(SHIPPED, &SHIPPED_ORIGIN)?, SHIPPED_ORIGIN),
         };
-        match std::fs::read_to_string(file) {
-            Ok(text) => SelectorConfig::parse(&text, Origin::File(file.to_path_buf())),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => SelectorConfig::shipped(),
-            Err(source) => Err(ConfigError::Read { path: file.to_path_buf(), source }),
-        }
-    }
-
-    fn parse(text: &str, origin: Origin) -> Result<SelectorConfig, ConfigError> {
-        let parsed = forge_core::yaml::parse_strict(text)
-            .map_err(|source| ConfigError::Yaml { origin: origin.clone(), source })?;
         let shape = |message: String| ConfigError::Shape { origin: origin.clone(), message };
-        let file = ConfigFile::deserialize(parsed).map_err(|e| shape(e.to_string()))?;
         for (field, value) in
             [("endpoint", &file.endpoint), ("model", &file.model), ("key_variable", &file.key_variable)]
         {
@@ -87,8 +68,7 @@ impl SelectorConfig {
                 return Err(shape(format!("`{field}` is empty")));
             }
         }
-        let timeout_ms = file.timeout_ms;
-        if timeout_ms == 0 {
+        if file.timeout_ms == 0 {
             return Err(shape("`timeout_ms` must be at least 1".to_owned()));
         }
         Ok(SelectorConfig {
@@ -96,7 +76,7 @@ impl SelectorConfig {
             endpoint: file.endpoint,
             model: file.model,
             key_variable: file.key_variable,
-            timeout: Duration::from_millis(timeout_ms),
+            timeout: Duration::from_millis(file.timeout_ms),
         })
     }
 

@@ -7,21 +7,21 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use forge_core::ids::CapabilityId;
-use serde::{Deserialize, Serialize};
+use forge_core::world::World;
+use forge_core::world::env::Switch;
+use forge_core::world::http::{Http, HttpError, JsonPost};
 use serde_json::{Map, Value, json};
 
 use crate::config::{Protocol, SelectorConfig};
 use crate::digest::Digest;
-use crate::error::SelectorError;
-use crate::store::SelectorKey;
-use forge_core::world::http::{Http, HttpError, JsonPost};
+use crate::error::{SelectorError, SelectorUnusable};
+use crate::store::{OffReason, SelectorKey, SelectorState, SelectorStore};
 
 /// The largest selector reply read (policy).
 const REPLY_LIMIT: u64 = 1 << 20;
 
 /// A statement's key in a selector call: `<capability id>#<index in its relevant list>`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct StatementKey(String);
 
 impl StatementKey {
@@ -36,14 +36,8 @@ impl StatementKey {
     }
 }
 
-impl fmt::Display for StatementKey {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
 /// One statement asked about.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Statement {
     /// Its key.
     pub key: StatementKey,
@@ -52,7 +46,7 @@ pub struct Statement {
 }
 
 /// One selector call: the digest and every statement of every candidate capability (05.35).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SelectorCall {
     /// What the selector reads about the task.
     pub digest: Digest,
@@ -62,7 +56,7 @@ pub struct SelectorCall {
 
 /// The selector's answer: a value per statement it answered. A value is kept as given; whether it is between 0
 /// and 1 is the selection's to judge (05.20).
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SelectorAnswer {
     /// The values, by statement key.
     pub values: BTreeMap<StatementKey, f64>,
@@ -76,14 +70,46 @@ pub trait CapabilitySelector {
 
 /// The configured selector: the protocol its configuration names, at its endpoint, with the stored key.
 pub struct ModelSelector<'a> {
-    config: &'a SelectorConfig,
+    config: SelectorConfig,
     key: SelectorKey,
     http: &'a Http,
 }
 
 impl fmt::Debug for ModelSelector<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ModelSelector").field("config", self.config).field("key", &self.key).finish_non_exhaustive()
+        f.debug_struct("ModelSelector").field("config", &self.config).field("key", &self.key).finish_non_exhaustive()
+    }
+}
+
+/// The selector of this machine.
+pub enum SelectorHere<'a> {
+    /// Asked, through this port.
+    On(Box<dyn CapabilitySelector + 'a>),
+    /// Not asked, and why.
+    Off(OffReason),
+}
+
+impl fmt::Debug for SelectorHere<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SelectorHere::On(_) => f.write_str("On"),
+            SelectorHere::Off(why) => write!(f, "Off({why:?})"),
+        }
+    }
+}
+
+impl<'a> SelectorHere<'a> {
+    /// Whether the selector is asked on the machine of `world` (05.34, 05.36, 05.47): the one answer a trigger and
+    /// `forge status` read.
+    pub fn of(world: &'a World) -> Result<SelectorHere<'a>, SelectorUnusable> {
+        if world.env.capabilities() == Switch::Off {
+            return Ok(SelectorHere::Off(OffReason::SwitchedOff));
+        }
+        let config = SelectorConfig::load(world.home.selector_configuration().as_deref())?;
+        Ok(match SelectorStore::new(&world.home).state(&config.disclosure())? {
+            SelectorState::On(key) => SelectorHere::On(Box::new(ModelSelector::new(config, key, &world.http))),
+            SelectorState::Off(why) => SelectorHere::Off(why),
+        })
     }
 }
 
@@ -99,7 +125,7 @@ mod status {
 
 impl<'a> ModelSelector<'a> {
     /// The selector of `config`, asked with `key` through `http`.
-    pub fn new(config: &'a SelectorConfig, key: SelectorKey, http: &'a Http) -> ModelSelector<'a> {
+    pub fn new(config: SelectorConfig, key: SelectorKey, http: &'a Http) -> ModelSelector<'a> {
         ModelSelector { config, key, http }
     }
 }

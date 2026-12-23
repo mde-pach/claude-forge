@@ -5,30 +5,23 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use forge_core::config::{self, ConfigError, Origin};
 use forge_core::keypath::Segments;
 use forge_core::text::paragraphs;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::digest::is_claude_code_message;
-use crate::error::{ConfigError, Origin};
 
 /// The embedded triggers.
 const TRIGGERS: &str = include_str!("../data/triggers.yaml");
-/// Their name in messages.
-const TRIGGERS_NAME: &str = "triggers.yaml";
+/// Where they come from.
+const ORIGIN: Origin = Origin::Embedded("triggers.yaml");
 
 /// A trigger's id (`prompt`, `task-started`, …).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct TriggerId(String);
-
-impl TriggerId {
-    /// The id as written.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
+struct TriggerId(String);
 
 impl fmt::Display for TriggerId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -66,14 +59,14 @@ struct Keep {
 /// One capability trigger: it requests (with the first alternative that gives text) or keeps, never both.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Trigger {
+struct Trigger {
     /// Its id.
-    pub id: TriggerId,
+    id: TriggerId,
     /// The hook event it reads.
-    pub event: String,
+    event: String,
     /// The tools whose calls it reads (the hook entry's matcher); empty for events without a tool.
     #[serde(default)]
-    pub tools: Vec<String>,
+    tools: Vec<String>,
     each: Option<Segments>,
     #[serde(default, rename = "match")]
     matches: BTreeMap<Segments, String>,
@@ -100,15 +93,6 @@ pub struct HookCall<'a> {
     pub tool: Option<&'a str>,
     /// The hook's whole input.
     pub input: &'a Value,
-}
-
-/// A request a trigger made.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Request {
-    /// The trigger.
-    pub trigger: TriggerId,
-    /// What the task is now.
-    pub text: String,
 }
 
 /// What the triggers remember in a session: kept texts and `once` values (spec 09 "told").
@@ -146,11 +130,8 @@ pub struct Triggers {
 impl Triggers {
     /// The triggers embedded in Forge.
     pub fn embedded() -> Result<Triggers, ConfigError> {
-        let origin = Origin::Embedded(TRIGGERS_NAME);
-        let shape = |message: String| ConfigError::Shape { origin: origin.clone(), message };
-        let parsed = forge_core::yaml::parse_strict(TRIGGERS)
-            .map_err(|source| ConfigError::Yaml { origin: origin.clone(), source })?;
-        let list = TriggersFile::deserialize(parsed).map_err(|e| shape(e.to_string()))?.triggers;
+        let shape = |message: String| ConfigError::Shape { origin: ORIGIN, message };
+        let list = config::parse::<TriggersFile>(TRIGGERS, &ORIGIN)?.triggers;
         let keepers: BTreeSet<&TriggerId> = list.iter().filter(|t| t.keep.is_some()).map(|t| &t.id).collect();
         for t in &list {
             if t.request.is_some() == t.keep.is_some() {
@@ -167,9 +148,9 @@ impl Triggers {
         Ok(Triggers { list })
     }
 
-    /// Every trigger.
-    pub fn iter(&self) -> impl Iterator<Item = &Trigger> {
-        self.list.iter()
+    /// Whether a trigger reads `call`.
+    pub fn read(&self, call: &HookCall<'_>) -> bool {
+        self.list.iter().any(|t| t.listens_to(call))
     }
 
     /// The hook entries the triggers need, one per (event, tools), sorted (spec 09 "Hook entries").
@@ -179,18 +160,15 @@ impl Triggers {
         set.into_iter().collect()
     }
 
-    /// What `call` fires: the requests it makes, in trigger order, `memory` keeping and marking what the call says. A
-    /// request that is Claude Code's own message is none (05.22); a `once` value already fired for fires nothing
-    /// (05.24, 05.25).
-    pub fn fire(&self, call: &HookCall<'_>, memory: &mut TriggerMemory) -> Vec<Request> {
-        let mut requests = Vec::new();
+    /// What `call` requests: the texts of the triggers it fires, in trigger order, `memory` keeping and marking what
+    /// the call says; `None` when it requests nothing. A text that is Claude Code's own message requests nothing
+    /// (05.22), nor does a `once` value already fired for (05.24, 05.25).
+    pub fn fire(&self, call: &HookCall<'_>, memory: &mut TriggerMemory) -> Option<String> {
+        let mut texts = Vec::new();
         for t in self.list.iter().filter(|t| t.listens_to(call)) {
-            let texts = t.items(call.input).into_iter().filter_map(|item| t.fire_on(item, memory));
-            if let Some(text) = paragraphs(texts) {
-                requests.push(Request { trigger: t.id.clone(), text });
-            }
+            texts.extend(t.items(call.input).into_iter().filter_map(|item| t.fire_on(item, memory)));
         }
-        requests
+        paragraphs(texts)
     }
 }
 

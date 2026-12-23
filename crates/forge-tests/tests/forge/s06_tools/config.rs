@@ -328,7 +328,6 @@ fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
         "op": "lint",
         "example": "stdin",
         "report": {"format": "lines", "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]},
-        "unsatisfied": "gg lines not found",
         "applies": {"files": ["gg.toml"], "sources": {"files": ["**/*.txt"], "without": []}}
     });
     tune(&mut tool);

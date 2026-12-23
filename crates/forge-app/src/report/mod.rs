@@ -9,6 +9,7 @@ pub(crate) mod unified;
 pub(crate) use text::{diff_text, note_lines};
 
 use forge_core::output::Note;
+use forge_tools::audit::AuditStatus;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -77,9 +78,9 @@ pub struct EnforcementLine {
     /// Why not, when not.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
-    /// Its audit, for a `tool` enforcement.
+    /// Its audit's status, for a `tool` enforcement.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub audit: Option<String>,
+    pub audit: Option<&'static str>,
 }
 
 /// One rule or policy of `rules`.
@@ -203,11 +204,9 @@ pub struct AuditLine {
     pub rule: String,
     /// The tool.
     pub tool: String,
-    /// `satisfied`, `unsatisfied`, `skipped` or `unavailable`.
-    pub status: &'static str,
-    /// Why, when not satisfied.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub why: Option<String>,
+    /// Its status, with why when it is not satisfied.
+    #[serde(flatten)]
+    pub status: AuditStatus,
 }
 
 /// A tool missing here.
@@ -282,7 +281,7 @@ pub struct ProgressLine {
     pub why: Option<String>,
 }
 
-/// One move of `moves` (05.107): open, or declined with its reason.
+/// One move of `moves` (05.107).
 #[derive(Debug, Clone, Serialize)]
 pub struct MoveLine {
     /// The move's capability.
@@ -291,11 +290,26 @@ pub struct MoveLine {
     pub from: String,
     /// What Forge prefers.
     pub to: String,
-    /// `open` or `declined`.
-    pub state: &'static str,
-    /// The reason it was declined.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub why: Option<String>,
+    /// Whether it is open or declined.
+    #[serde(flatten)]
+    pub state: MoveState,
+}
+
+/// Where a move stands.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "state", rename_all = "lowercase")]
+pub enum MoveState {
+    /// Open: its capability is active.
+    Open {
+        /// The name `claude-forge use` takes for its guide (05.57).
+        #[serde(skip)]
+        name: String,
+    },
+    /// Decided `off`.
+    Declined {
+        /// The reason given.
+        why: String,
+    },
 }
 
 /// `commit_check`.

@@ -340,26 +340,42 @@ fn s05_30_a_calls_target_is_its_path_or_program_and_subcommand_never_more() {
     let (p, server) = recorded(&[kitchen()], None);
     let s = started(&p);
     let root_file = p.path("src/app.py").display().to_string();
+    let dotted = p.path("src/../lib/./app.py").display().to_string();
     let home_file = p.home().join("notes/plan.txt").display().to_string();
-    s.write_transcript(&[
-        user_text("Commit the work."),
-        tool_use("toolu_1", "Read", json!({"file_path": root_file})),
-        tool_result("toolu_1", "SECRET-FILE-CONTENT"),
-        tool_use("toolu_2", "Read", json!({"file_path": home_file})),
-        tool_result("toolu_2", "x"),
-        tool_use("toolu_3", "Bash", json!({"command": "git commit -m SECRET-ARGUMENT"})),
-        tool_result("toolu_3", "SECRET-TOOL-OUTPUT"),
-        assistant_text("Committed."),
-    ]);
+    // each call, and the target the selector reads of it
+    let calls = [
+        ("Read", json!({"file_path": root_file}), Some("src/app.py")),
+        ("Read", json!({"file_path": dotted}), Some("lib/app.py")),
+        ("Read", json!({"file_path": home_file}), Some("~/notes/plan.txt")),
+        ("Bash", json!({"command": "git commit -m SECRET-ARGUMENT"}), Some("git commit")),
+        ("Bash", json!({"command": "git -C sub -c user.name=me status"}), Some("git status")),
+        // a word that is no subcommand its command's model names is an argument
+        ("Bash", json!({"command": "cat secrets && deploy hunter2"}), Some("cat; deploy")),
+        ("Bash", json!({"command": "sudo -u admin npm run secrets"}), Some("npm run")),
+        // what a runner runs is its argument
+        ("Bash", json!({"command": "uv run hunter2 secrets"}), Some("uv run")),
+        ("Bash", json!({"command": "cd private; TOKEN=hunter2 make"}), Some("make")),
+        // a program known only when it runs is not named: its text may hold anything
+        ("Bash", json!({"command": "$(cat hunter2) x; ls"}), Some("ls")),
+    ];
+    let mut records = vec![user_text("Commit the work.")];
+    for (i, (tool, input, _)) in calls.iter().enumerate() {
+        records.push(tool_use(&format!("toolu_{i}"), tool, input.clone()));
+        records.push(tool_result(&format!("toolu_{i}"), "SECRET-OUTPUT"));
+    }
+    records.push(assistant_text("Committed."));
+    s.write_transcript(&records);
 
     s.prompt(NEUTRAL_PROMPT);
 
-    let call = server.one_call();
-    assert!(call.contains("src/app.py") && !call.contains(&root_file), "not repository-relative: {call}");
-    assert!(call.contains("~/notes/plan.txt"), "not under ~: {call}");
-    assert!(call.contains("git") && call.contains("commit"), "no program and subcommand: {call}");
-    for secret in ["SECRET-ARGUMENT", "SECRET-FILE-CONTENT", "SECRET-TOOL-OUTPUT"] {
-        assert!(!call.contains(secret), "{secret} was sent: {call}");
+    let call: Value = serde_json::from_str(&server.one_call()).expect("a JSON call");
+    let expected: Vec<Value> = calls
+        .iter()
+        .map(|(tool, _, target)| target.map_or(json!({"tool": tool}), |t| json!({"tool": tool, "target": t})))
+        .collect();
+    assert_eq!(call["state"]["agent_recent_actions"], json!(expected));
+    for secret in ["secrets", "hunter2", "SECRET", "private", "admin", "user.name"] {
+        assert!(!call.to_string().contains(secret), "{secret} was sent: {call}");
     }
 }
 

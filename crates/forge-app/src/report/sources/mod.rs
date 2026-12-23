@@ -18,12 +18,13 @@ use forge_project::packs::Origin;
 use forge_project::packs::ids::Decidable;
 use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::Level;
+use forge_tools::audit::AuditStatus;
 use forge_tools::{Resolutions, ToolSpecs};
 
 use super::unified::unified;
 use super::{
-    AuditLine, ChangeLine, CommitCheck, ForgeLine, MoveLine, PackLine, PersonalLine, ProgressLine, Report, Section,
-    SetupsSection, WhyLine,
+    AuditLine, ChangeLine, CommitCheck, ForgeLine, MoveLine, MoveState, PackLine, PersonalLine, ProgressLine, Report,
+    Section, SetupsSection, WhyLine,
 };
 use crate::context::Context;
 use crate::pipeline::Prepared;
@@ -51,7 +52,6 @@ pub(crate) struct Sources<'a, 'f, 'c> {
     pub(crate) machine: &'a crate::wiring::WithEnvironments<'a>,
 }
 
-/// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
 /// Why an item is inactive, in one line: the one text of each [`Inactivity`] (03.11: a condition's failing branch).
 pub(crate) fn inactivity(why: &Inactivity<'_>) -> String {
     match why {
@@ -69,6 +69,7 @@ pub(crate) fn fails(per_unit: &PerUnit<'_>) -> String {
     per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
 }
 
+/// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
 pub(crate) fn because(v: &Verdict<'_>) -> String {
     let parts: Vec<String> = v
         .deciding()
@@ -294,8 +295,8 @@ fn progress(
     commit_check: &CommitCheck,
 ) -> Vec<ProgressLine> {
     let left = |n: usize, what: &str| (n > 0).then(|| format!("{n} {what}"));
-    let open_moves = moves.iter().filter(|m| m.state == "open").count();
-    let unsatisfied = audits.iter().filter(|a| a.status == "unsatisfied").count();
+    let open_moves = moves.iter().filter(|m| matches!(m.state, MoveState::Open { .. })).count();
+    let unsatisfied = audits.iter().filter(|a| matches!(a.status, AuditStatus::Unsatisfied(_))).count();
     let states = [
         ("every rule decided", left(undecided.len(), "undecided")),
         ("every setup complete", left(setups.open.len(), "open")),

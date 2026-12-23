@@ -17,13 +17,14 @@ use std::time::Duration;
 use forge_apply::desired::norms::Written;
 use forge_apply::place::{SHARED_RECORD, USER_RECORD};
 use forge_capabilities::{
-    Capabilities, DeliveryBudget, DigestLimits, HookCall, LogEntry, ModelSelector, OffReason, Places, SelectorConfig,
-    SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope, Triggers, at_trigger,
+    Capabilities, DeliveryBudget, DigestLimits, HookCall, LogEntry, Places, SelectorHere, TriggerOutcome, TriggerScope,
+    Triggers, at_trigger,
 };
 use forge_check::{Before, OTHER_WORKTREES, TestBlocks, TreeState, TurnFiles, TurnStart};
 use forge_core::fs::HeldDir;
 use forge_core::is_forge;
 use forge_core::output::{Note, NoteKind};
+use forge_core::text::first;
 use forge_core::world::World;
 use forge_core::world::env::Switch;
 use forge_core::world::git::{GitError, PrivateTrees, WrittenTree};
@@ -161,7 +162,10 @@ impl<'a> Live<'a> {
 
     /// The capabilities in effect, as the snapshot names them, once per process.
     fn capabilities(&self) -> Result<&Capabilities<'a>, HookError> {
-        kept(&self.capabilities, || Ok(Capabilities::of(&self.snapshot()?.packs.capabilities)))
+        kept(&self.capabilities, || {
+            let snapshot = self.snapshot()?;
+            Ok(Capabilities::of(&snapshot.packs.capabilities, &snapshot.names))
+        })
     }
 
     /// The command models.
@@ -204,17 +208,6 @@ impl<'a> Live<'a> {
         let world = self.world;
         let capabilities = self.capabilities()?;
         let root = self.scope.root();
-        let config = SelectorConfig::load(world.home.selector_configuration().as_deref()).ok();
-        let state = config.as_ref().map(|c| SelectorStore::new(&world.home).state(&c.disclosure()));
-        let model;
-        let selector = match (&config, state) {
-            (Some(c), Some(Ok(SelectorState::On(key)))) => {
-                model = ModelSelector::new(c, key, &world.http);
-                SelectorHere::On(&model)
-            }
-            (_, Some(Ok(SelectorState::Off(why)))) => SelectorHere::Off(why),
-            _ => SelectorHere::Off(OffReason::NoConsent),
-        };
         let models = self.models()?;
         let transcript = || {
             let text = std::fs::read_to_string(self.env.transcript.as_ref()?).ok()?;
@@ -223,14 +216,13 @@ impl<'a> Live<'a> {
         let scope = TriggerScope {
             triggers,
             capabilities,
-            selector,
             places: Places { root, home: self.home_dir.as_deref(), models },
             limits: DigestLimits::STANDARD,
             budget: DeliveryBudget { chars: self.budgets.capability_chars },
             session: &self.env.session,
             now: self.now,
         };
-        at_trigger(&scope, call, &self.scope.store, &transcript)
+        at_trigger(&scope, call, &self.scope.store, &|| SelectorHere::of(world), &transcript)
     }
 }
 
@@ -309,7 +301,7 @@ impl Ports for Live<'_> {
         let branch = match (&status.head, status.branch) {
             (None, _) => "(no commits yet)".to_owned(),
             (Some(_), Some(b)) => b,
-            (Some(h), None) => format!("(detached at {})", h.chars().take(7).collect::<String>()),
+            (Some(h), None) => format!("(detached at {})", first(h, 7)),
         };
         let commits = match &status.head {
             None => Vec::new(),
@@ -318,7 +310,7 @@ impl Ports for Live<'_> {
                 String::from_utf8_lossy(&log)
                     .lines()
                     .filter(|l| !l.is_empty())
-                    .map(|l| l.chars().take(self.budgets.commit_chars).collect())
+                    .map(|l| first(l, self.budgets.commit_chars).to_owned())
                     .collect()
             }
         };
@@ -469,10 +461,7 @@ impl Ports for Live<'_> {
         let Some(triggers) = self.triggers() else {
             return TriggerOutcome::default();
         };
-        let reads = |t: &forge_capabilities::triggers::Trigger| {
-            t.event == call.event && (t.tools.is_empty() || call.tool.is_some_and(|x| t.tools.iter().any(|y| y == x)))
-        };
-        if !triggers.iter().any(reads) {
+        if !triggers.read(call) {
             return TriggerOutcome::default();
         }
         match self.capabilities_at(triggers, call) {

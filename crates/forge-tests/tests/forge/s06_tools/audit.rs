@@ -158,13 +158,14 @@ fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
 }
 
 #[test]
-fn s06_113_an_unsatisfied_audit_counts_under_the_tools_reason() {
+fn s06_113_an_unsatisfied_audit_leaves_the_rule_not_enforced_by_the_tool_and_says_why() {
     let p = audited(matching(), "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nignore = [\"S307\"]\n");
     p.apply();
 
     let run = p.forge(["status"]);
 
-    run.success().stdout_has("ruff codes not selected");
+    run.success()
+        .stdout_has("tool ruff: not enforced (S307 not on at a level that blocks in the config ruff runs with");
 }
 
 #[test]

@@ -69,7 +69,6 @@ audit:
     format: json
     json: {items: "*", fields: {code: check_name, level: severity}}
     severity: {error: [major, critical, blocker], advice: ["*"]}
-  unsatisfied: "ty rules not at error"
   effective:
     at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"]}]
     on: ["error"]

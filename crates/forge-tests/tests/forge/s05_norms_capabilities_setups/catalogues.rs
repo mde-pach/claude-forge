@@ -6,7 +6,7 @@ use std::fs;
 
 use forge_tests::fixtures::{capability, ready};
 use forge_tests::report::find_id;
-use forge_tests::{Pack, Project, Session, Value, json};
+use forge_tests::{Pack, Project, Selector, Session, Value, json};
 
 /// The description of [`shared`].
 const HELPERS_SAYS: &str = "Helpers of this directory and the ones above.";
@@ -158,7 +158,7 @@ fn s05_99_use_prints_the_description_and_the_entries_in_reach_of_a_path() {
 }
 
 #[test]
-fn s05_100_names_and_capabilities_first() {
+fn s05_100_a_name_two_active_items_share_is_the_whole_id_whatever_their_kinds() {
     let p = billing("inherited");
     p.pack(&Pack::new("other").catalogue("shared", shared("project")));
     use_from(&p, ".", &["shared"]).exit(1);
@@ -167,6 +167,23 @@ fn s05_100_names_and_capabilities_first() {
 
     p.pack(&Pack::new("procs").capability("shared", capability("A procedure.", "The procedure's text.")));
     use_from(&p, ".", &["acme/shared"]).success().stdout_has(HELPERS_SAYS);
+
+    // one catalogue and one capability share it: neither is chosen, and the agent is told the whole id
+    let selector = Selector::start();
+    selector.always("The task needs it.", 0.95);
+    let mut procedure = capability("A procedure.", "The procedure's text.");
+    procedure["relevant"] = json!(["The task needs it."]);
+    procedure["deliver"] = json!("on-demand");
+    let both = selector.project(&[
+        Pack::new("acme").catalogue("shared", shared("project")),
+        Pack::new("procs").capability("shared", procedure),
+    ]);
+    use_from(&both, ".", &["shared"]).exit(1).stderr_has("No capability named \"shared\" is available here.");
+    use_from(&both, ".", &["acme/shared"]).success().stdout_has(HELPERS_SAYS);
+    use_from(&both, ".", &["procs/shared"]).success().stdout_has("The procedure's text.");
+    let s = both.session();
+    s.session_start("startup");
+    s.prompt("Do it.").has_context("- procs/shared: A procedure. To use it, run: claude-forge use procs/shared");
 
     let same = Project::new();
     same.pack(

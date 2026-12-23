@@ -5,8 +5,9 @@
 use std::collections::BTreeSet;
 
 use forge_check::catalogue::{Entry, EntryReader, in_reach, order};
+use forge_core::ids::in_pack_order;
 use forge_core::relpath::dir_of;
-use forge_project::model::{Audience, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
+use forge_project::model::{Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
 use forge_project::packs::model::items::Catalogue;
 
 /// An active catalogue (05.94) and the name the agent uses for it (05.100).
@@ -17,15 +18,12 @@ pub(crate) struct ActiveCatalogue<'c> {
 
 /// The plan's active catalogues, in pack-id order, with their names (05.100).
 pub(crate) fn active<'c>(plan: &Plan<'_, 'c>) -> Vec<ActiveCatalogue<'c>> {
-    let cats: Vec<&'c Catalogue> = plan
-        .catalogues()
-        .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
-        .map(|p| p.catalogue)
-        .collect();
-    forge_core::ids::agent_named(cats, |c| c.id.as_str())
-        .into_iter()
-        .map(|(catalogue, name)| ActiveCatalogue { catalogue, name })
-        .collect()
+    let names = plan.agent_names();
+    let mut catalogues: Vec<&'c Catalogue> = plan.catalogues_in_effect().collect();
+    in_pack_order(&mut catalogues, |c| c.id.as_str());
+    let named =
+        |catalogue: &'c Catalogue| ActiveCatalogue { catalogue, name: names.name(catalogue.id.as_str()).to_owned() };
+    catalogues.into_iter().map(named).collect()
 }
 
 /// Where a catalogue is read: the project's facts and the units where the catalogue is active.
@@ -150,7 +148,7 @@ pub(crate) fn given_text(
     lines.extend(forge_core::text::shortened(&others, cap, |n| {
         let dir = dir_of(path);
         let at = if dir.is_empty() { "." } else { dir };
-        format!("({n} more: claude-forge use {} {at})", cat.name)
+        format!("({n} more: {} {at})", forge_core::use_command(&cat.name))
     }));
     Some(lines.join("\n"))
 }

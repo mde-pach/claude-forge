@@ -47,14 +47,12 @@ pub struct Decision {
     pub id: CapabilityId,
     /// One value per statement, in order; `None` for one the answer left out or gave outside 0 to 1 (05.20).
     pub values: Vec<Option<f64>>,
-    /// The threshold applied.
-    pub threshold: f64,
     /// The verdict.
     pub verdict: Verdict,
 }
 
 impl Decision {
-    /// The values as the log and test failures write them: `0.912`, `-` for none.
+    /// The values as the log writes them: `0.912`, `-` for none.
     pub fn values_text(&self) -> String {
         self.values
             .iter()
@@ -77,5 +75,5 @@ pub fn decide_one(capability: &Offer, answer: &SelectorAnswer) -> Decision {
     let threshold = threshold(capability);
     let verdict =
         if values.iter().flatten().any(|v| *v >= threshold) { Verdict::Selected } else { Verdict::NotSelected };
-    Decision { id: capability.id.clone(), values, threshold, verdict }
+    Decision { id: capability.id.clone(), values, verdict }
 }
