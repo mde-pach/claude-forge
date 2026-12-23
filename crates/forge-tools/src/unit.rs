@@ -4,8 +4,11 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use forge_core::relpath::ancestors;
 use forge_core::version::Version;
 use forge_packs::model::condition::{Condition, Run};
+use forge_packs::model::ecosystem::Ecosystem;
+use forge_packs::model::environment::ManifestSays;
 use serde::{Deserialize, Serialize};
 
 use forge_packs::model::support::Tool;
@@ -72,4 +75,34 @@ pub fn environments_of<'u>(unit: &'u dyn UnitView, tool: &Tool) -> Vec<&'u Envir
         .iter()
         .filter(|e| tool.packages.is_empty() || tool.packages.keys().any(|k| k.as_str() == e.ecosystem))
         .collect()
+}
+
+/// The directory of the installed package `name` of `ecosystem` (`node_modules/<name>`): in the unit's environment of
+/// it (03.70), its package directories when its probe gives some, else its root; then under the ecosystem's default
+/// directory in each directory above the unit (a hoisted install).
+pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Option<PathBuf> {
+    let (env, installed) = (ecosystem.environment.as_ref()?, ecosystem.installed.as_ref()?);
+    let record = unit.environments().iter().find(|r| r.ecosystem == ecosystem.id.as_str());
+    let own: Vec<PathBuf> = record
+        .map(|r| match r.values.get("packages") {
+            Some(dirs) => dirs.iter().map(PathBuf::from).collect(),
+            None => r.root.iter().cloned().collect(),
+        })
+        .unwrap_or_default();
+    let above = env.default_dir().map(|d| ancestors(unit.dir()).map(move |u| unit.root().join(u).join(d)));
+    own.into_iter()
+        .chain(above.into_iter().flatten())
+        .map(|d| d.join(name))
+        .find(|p| p.join(&installed.manifest).is_file())
+}
+
+/// The installed version of a package: its installed manifest's (06.15); `None` when it is not installed or its
+/// version cannot be read.
+pub fn installed_version(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Option<Version> {
+    let installed = ecosystem.installed.as_ref()?;
+    let text = std::fs::read_to_string(package_dir(unit, ecosystem, name)?.join(&installed.manifest)).ok()?;
+    match installed.read(&text, name) {
+        ManifestSays::Version(v) => Some(v),
+        ManifestSays::Other | ManifestSays::Unreadable => None,
+    }
 }

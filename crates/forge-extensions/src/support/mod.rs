@@ -11,11 +11,11 @@ pub(crate) mod pyast;
 pub(crate) mod text;
 pub(crate) mod tools;
 
+use std::collections::BTreeSet;
+
 use forge_sdk::Ports;
 use forge_sdk::SdkError;
-use forge_sdk::action::{
-    ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Location, Note, Nowhere, Severity,
-};
+use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Change, Coverage, Location, Nowhere, Severity};
 use forge_sdk::files::FileView;
 use forge_sdk::setup::{SetupRequest, SetupResponse};
 use forge_sdk::tools::ToolFinding;
@@ -31,17 +31,13 @@ macro_rules! regex {
 }
 pub(crate) use regex;
 
-/// Why an extension could not do its work. A check answers it as a skip or a `forge-failure` note (spec 08.60),
+/// Why an extension could not do its work. A check answers it as the SDK says (spec 08.60),
 /// a setup action as `Failed`; neither fails the run.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum ExtError {
     /// The SDK refused (an undeclared role, data or tool; data of the wrong shape; a file it cannot read).
     #[error(transparent)]
     Sdk(#[from] SdkError),
-    /// A declared tool's call gave a note instead of a result (an unavailable release, a usage error, a run its
-    /// reader could not read).
-    #[error("{}", .0.text)]
-    Skipped(Note),
     /// The code expected an operation with a reader (or without) and the tool file says otherwise.
     #[error("{tool}'s operation {op} is not read the way its code expects (a tool file and its code disagree)")]
     NoReader {
@@ -69,11 +65,10 @@ pub(crate) enum ExtError {
 }
 
 impl ExtError {
-    /// The response a check gives for it: a skip for a tool that is not here, else a `forge-failure` note.
+    /// The response a check gives for it (08.60).
     fn into_response(self) -> ActionResponse {
         match self {
-            ExtError::Sdk(SdkError::ToolUnavailable(n)) => ActionResponse::unavailable(n),
-            ExtError::Skipped(n) => ActionResponse::ran(Vec::new(), Attribution::ByFile).with_note(n),
+            ExtError::Sdk(e) => ActionResponse::failed(e),
             other => ActionResponse::failure(&other),
         }
     }
@@ -138,9 +133,13 @@ impl<'a> Call<'a> {
         self.change().is_some_and(|c| c.is_changed(rel))
     }
 
-    /// The text of `rel` now; `None` when there is no such file.
+    /// The text of `rel` now, a changed symbolic link's its link text (08.70); `None` when there is no such file.
     pub(crate) fn read(&self, rel: &str) -> Result<Option<String>, ExtError> {
-        Ok(self.unit.read_text(rel)?)
+        self.unit.path(rel)?;
+        match self.change().filter(|c| c.is_changed(rel)) {
+            Some(c) => Ok(c.text_now(&self.req.unit_dir(), rel)),
+            None => Ok(self.unit.read_text(rel)?),
+        }
     }
 
     /// The text of `rel` at the base: its base copy when the change touched it, the file itself when not; `None`
@@ -194,6 +193,16 @@ impl<'a> Call<'a> {
         Ok(self.req.role(name)?)
     }
 
+    /// The directories holding the files of `roles`, the top-most ones: what a walk or a tool's scan leaves out.
+    pub(crate) fn role_dirs(&self, roles: &[String]) -> Result<Vec<String>, ExtError> {
+        let mut dirs: BTreeSet<&str> = BTreeSet::new();
+        for r in roles {
+            dirs.extend(self.role(r)?.iter().map(|f| text::dir_of(f)).filter(|d| !d.is_empty()));
+        }
+        let inside = |d: &str| dirs.iter().any(|o| *o != d && forge_core::relpath::under(o, d));
+        Ok(dirs.iter().filter(|d| !inside(d)).map(|d| (*d).to_owned()).collect())
+    }
+
     /// Whether `rel` is a file of the declared role `name`.
     pub(crate) fn in_role(&self, name: &str, rel: &str) -> Result<bool, ExtError> {
         Ok(self.role(name)?.iter().any(|f| f == rel))
@@ -242,7 +251,7 @@ impl<'a> Call<'a> {
 
 /// A candidate at `location`.
 pub(crate) fn candidate(location: Location, message: impl Into<String>, severity: Severity) -> Candidate {
-    Candidate { location, message: message.into(), code: None, severity }
+    Candidate { location, message: message.into(), code: None, severity, same: None }
 }
 
 /// One call of a setup action: its request and a view of the unit. Setup actions propose; they run nothing.
@@ -275,15 +284,5 @@ impl<'a> Setup<'a> {
     /// The declared data `name`, read as `T`.
     pub(crate) fn data<T: DeserializeOwned>(&self, name: &str) -> Result<T, ExtError> {
         Ok(self.req.data.get(name)?)
-    }
-
-    /// The unit's dependencies of `ecosystem`: name (normalised) → version as written; none when it has none.
-    pub(crate) fn dependencies(&self, ecosystem: &str) -> impl Iterator<Item = (&'a str, &'a str)> {
-        self.req.dependencies.get(ecosystem).into_iter().flatten().map(|(n, v)| (n.as_str(), v.as_str()))
-    }
-
-    /// Whether the unit declares the dependency `name` in `ecosystem`.
-    pub(crate) fn depends_on(&self, ecosystem: &str, name: &str) -> bool {
-        self.req.dependencies.get(ecosystem).is_some_and(|d| d.contains_key(name))
     }
 }

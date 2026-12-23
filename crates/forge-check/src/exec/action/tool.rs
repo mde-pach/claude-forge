@@ -126,23 +126,26 @@ fn drop_uninstalled(
     findings: &mut Vec<Finding>,
     keyed: Option<&mut Keyed>,
 ) -> Option<Note> {
-    let unresolved = |f: &Finding| {
-        diagnostics
-            .unresolved(&f.message)
-            .or_else(|| f.code.as_ref().and_then(|c| diagnostics.unresolved(&format!("[{c}] {}", f.message))))
-    };
+    let unresolved = diagnostics.unresolved.as_ref()?;
+    let eco = unresolved.ecosystem.as_str();
     let mut dropped: Vec<(String, String)> = Vec::new();
     let keep: Vec<bool> = findings
         .iter()
         .map(|f| {
-            let Some((module, eco)) = unresolved(f) else {
+            let Some(module) = unresolved.module(f.code.as_deref(), &f.message) else {
                 return true;
             };
             let Some(names) = job.unit.dependencies.get(eco) else {
                 return true;
             };
             let root = module.split('.').next().unwrap_or(&module);
-            let Some((dist, _)) = names.get_key_value(&exec.manifests.normalise(eco, root)) else {
+            let own = exec.engine.manifests().normalise(eco, root);
+            let modules = exec.catalog.ecosystems().ecosystems.get(eco).map(|e| &e.import_names);
+            let provides = |dist: &&String| match modules.and_then(|m| m.get(*dist)) {
+                Some(modules) => modules.iter().any(|m| m == root),
+                None => **dist == own,
+            };
+            let Some(dist) = names.keys().find(provides) else {
                 return true;
             };
             dropped.push((dist.clone(), module.clone()));

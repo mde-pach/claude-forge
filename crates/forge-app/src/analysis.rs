@@ -15,7 +15,7 @@ use crate::context::Context;
 use crate::exit::AppError;
 use crate::pipeline::{AppSetupRunner, MachineSide, Prepared, coverings, plan_tools, prepare};
 use crate::project::{Opened, Target};
-use crate::wiring::RegistrySandbox;
+use crate::wiring::HostSandbox;
 
 /// A level, read once.
 pub(crate) struct Analysis<'a, 'f, 'c> {
@@ -63,7 +63,7 @@ pub(crate) fn analyse<'s, R>(
     f: impl FnOnce(Analysis<'_, 's, 's>) -> Result<R, AppError>,
 ) -> Result<R, AppError> {
     checking(ctx, opened, |c| {
-        let (world, plan, tools, units) = (ctx.world, c.plan, c.tools, c.units);
+        let (plan, tools, units) = (c.plan, c.tools, c.units);
         let mut table = plan_tools(plan, tools, units);
         let actives = match opened.target {
             Target::Project(_) => formatters(plan, tools.specs()),
@@ -73,7 +73,7 @@ pub(crate) fn analyse<'s, R>(
         let format = Formatters::new(tools.specs(), tools.runner(), covering);
         let side = MachineSide::read(ctx, opened, plan, c.servers().mcp_servers(tools.specs()))?;
         let server_pins = c.servers().mcp_pins();
-        let sandbox = RegistrySandbox { registry: ctx.registry, catalog: opened.stages.catalog()?, world };
+        let sandbox = HostSandbox { host: c.host, catalog: opened.stages.catalog()? };
         // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
         let versions = table
             .iter()
@@ -82,15 +82,8 @@ pub(crate) fn analyse<'s, R>(
             .collect();
         let inputs = side.inputs(tools.specs(), opened.target.settings(), &sandbox, &versions);
         let prepared = prepare((plan, c.decisions), opened, &inputs, &format)?;
-        let runner = AppSetupRunner {
-            plan,
-            opened,
-            config: opened.stages.project().config()?,
-            tools,
-            units,
-            world,
-            registry: ctx.registry,
-        };
+        let runner =
+            AppSetupRunner { plan, opened, config: opened.stages.project().config()?, tools, units, host: c.host };
         let judge = plan.judge_at_run(c.machine);
         let by = Proposer { plan, judge: &judge, runner: &runner, format: &format };
         let (setups, setup_notes) = propose(&by, &Actual::new(opened.bases.clone()));

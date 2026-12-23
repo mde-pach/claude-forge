@@ -11,7 +11,7 @@ use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_packs::ids::OpName;
 use forge_sdk::SdkError;
-use forge_sdk::action::ActionRequest;
+use forge_sdk::action::UnitRequest;
 use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
@@ -21,9 +21,11 @@ use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
 use crate::spec::ToolSpecs;
 
-/// The tools of one action call: the run's resolutions of the tools its code entry declared.
+/// The tools of one call of pack code: its request's, with the resolutions of the tools its code entry declared.
 #[derive(Debug)]
 pub struct PackTools<'w> {
+    /// What the call was asked: its unit, data, time and directory.
+    req: &'w UnitRequest,
     specs: &'w ToolSpecs,
     runner: ToolRunner<'w>,
     resolved: BTreeMap<ToolId, ResolvedTool>,
@@ -32,46 +34,44 @@ pub struct PackTools<'w> {
 }
 
 impl<'w> PackTools<'w> {
-    /// The port over `specs` and `runner`, for the tools `resolved` (by the id the code entry names), made when the
-    /// call begins.
+    /// The port of the call `req`, over `specs` and `runner`, for the tools `resolved` (by the id the code entry
+    /// names), made when the call begins.
     pub fn new(
+        req: &'w UnitRequest,
         specs: &'w ToolSpecs,
         runner: ToolRunner<'w>,
         resolved: impl IntoIterator<Item = ResolvedTool>,
     ) -> PackTools<'w> {
         let resolved = resolved.into_iter().map(|r| (r.requested.clone(), r)).collect();
-        PackTools { specs, runner, resolved, started: Instant::now() }
+        PackTools { req, specs, runner, resolved, started: Instant::now() }
     }
 }
 
 impl Tools for PackTools<'_> {
-    fn call(&self, req: &ActionRequest, call: &ToolCall) -> Result<ToolAnswer, SdkError> {
+    fn call(&self, call: &ToolCall) -> Result<ToolAnswer, SdkError> {
         let undeclared = || SdkError::Undeclared { slot: Slot::Tool, name: call.tool.clone() };
         // an unavailable tool is the request's to say (`ToolUnavailable`)
-        req.tool(&call.tool)?;
+        self.req.tool(&call.tool)?;
         let id = ToolId::parse(&call.tool).map_err(|_| undeclared())?;
         let resolved = self.resolved.get(&id).cloned().ok_or_else(undeclared)?;
         let Ok(op) = OpName::parse(&call.op) else {
-            return Ok(ToolAnswer::Skipped(Note::new(
-                NoteKind::ForgeFailure,
-                format!("{} has no operation {:?}", call.tool, call.op),
-            )));
+            return Err(failure(format!("{} has no operation {:?}", call.tool, call.op)));
         };
         // a reader that takes its arguments as codes (`args: codes`) is given the call's codes (06.39)
         let codes_reader =
             self.specs.get(&resolved.tool).and_then(|s| s.readers.get(&op)).is_some_and(|r| r.args == ArgsFrom::Codes);
         let args = if codes_reader && call.args.is_empty() { call.codes.clone() } else { call.args.clone() };
         match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args }) {
-            Ok(bound) => self.run(req, call, &bound, &op),
-            Err(refusal) => Ok(ToolAnswer::Skipped(refusal.note())),
+            Ok(bound) => self.run(call, &bound, &op),
+            Err(refusal) => Err(SdkError::ToolUnavailable(refusal.note())),
         }
     }
 }
 
-/// A skipped call's answer: the note.
 impl PackTools<'_> {
     /// Runs a call bound to its tool's operation `op`, and reads its output.
-    fn run(&self, req: &ActionRequest, call: &ToolCall, bound: &BoundOp, op: &OpName) -> Result<ToolAnswer, SdkError> {
+    fn run(&self, call: &ToolCall, bound: &BoundOp, op: &OpName) -> Result<ToolAnswer, SdkError> {
+        let req = self.req;
         let tool = bound.resolved().tool.clone();
         let reader = bound.spec().readers.get(op).cloned();
         let work = req.tmp.join(format!("{tool}-{op}"));
@@ -85,9 +85,7 @@ impl PackTools<'_> {
         let copies = work.join("copies");
         let mut neutralise = None;
         if let Some(r) = &reader {
-            if let Some(why) = write_files(req, r, call, &work, &mut placeholders)? {
-                return Ok(ToolAnswer::Skipped(Note::new(NoteKind::ForgeFailure, why)));
-            }
+            write_files(req, r, call, &work, &mut placeholders)?;
             if let Some(c) = r.copies.as_ref().filter(|c| !c.neutralise.is_empty()) {
                 let dir = copies.join(read_dir.unwrap_or_default());
                 neutralise = Some(Copies { texts: c.neutralise.clone(), dir });
@@ -114,10 +112,7 @@ impl PackTools<'_> {
             overlay: None,
             copies: neutralise,
         };
-        let out = match bound.run(&self.runner, &inputs).output() {
-            Ok(out) => out,
-            Err(note) => return Ok(ToolAnswer::Skipped(note)),
-        };
+        let out = bound.run(&self.runner, &inputs).output().map_err(SdkError::ToolUnavailable)?;
         let Some(reader) = reader else {
             let reason = bound.spec().failure(&out.stdout, &out.stderr);
             return Ok(ToolAnswer::Passed(Passed { exit: out.code(), stdout: out.stdout, stderr: out.stderr, reason }));
@@ -140,7 +135,7 @@ impl PackTools<'_> {
         };
         let hits = match crate::read::read(&reader, &out, &ctx) {
             ReadOutcome::Hits(h) => h,
-            ReadOutcome::Skipped(n) => return Ok(ToolAnswer::Skipped(n)),
+            ReadOutcome::Skipped(note) => return Err(SdkError::ToolUnavailable(note)),
         };
         let kept = kept_codes(req, &reader)?;
         let found = hits
@@ -161,15 +156,15 @@ impl PackTools<'_> {
     }
 }
 
-/// The reader's `writes` (06 Formats, "Runs"), each under `work` and named by its placeholder; `Some(why)` for a
-/// written file pack code cannot give (kept blocks of the project's files are the run's).
+/// The reader's `writes` (06 Formats, "Runs"), each under `work` and named by its placeholder; a
+/// failure for a written file pack code cannot give (kept blocks of the project's files are the run's).
 fn write_files(
-    req: &ActionRequest,
+    req: &UnitRequest,
     r: &Reader,
     call: &ToolCall,
     work: &Path,
     placeholders: &mut BTreeMap<String, String>,
-) -> Result<Option<String>, SdkError> {
+) -> Result<(), SdkError> {
     for (name, w) in &r.writes {
         let text = match &w.from {
             WrittenFrom::Text(t) => forge_core::template::per_value(t, "code", &call.codes),
@@ -179,7 +174,7 @@ fn write_files(
                 other => other.to_string(),
             },
             WrittenFrom::Blocks { .. } => {
-                return Ok(Some(format!(
+                return Err(failure(format!(
                     "{}'s reader writes kept blocks of the project's files, which pack code cannot",
                     call.tool
                 )));
@@ -189,18 +184,23 @@ fn write_files(
         std::fs::write(&path, text).map_err(|source| SdkError::Io { path: path.clone(), source })?;
         placeholders.insert(name.clone(), path.display().to_string());
     }
-    Ok(None)
+    Ok(())
+}
+
+/// A call Forge itself cannot make: its `forge-failure` note.
+fn failure(why: String) -> SdkError {
+    SdkError::ToolUnavailable(Note::new(NoteKind::ForgeFailure, why))
 }
 
 /// The data entry `<data>.<key>` of the request.
-fn data_entry(req: &ActionRequest, entry: &str) -> Result<serde_json::Value, SdkError> {
+fn data_entry(req: &UnitRequest, entry: &str) -> Result<serde_json::Value, SdkError> {
     let (name, key) = entry.split_once('.').unwrap_or((entry, ""));
     let all: serde_json::Value = req.data.get(name)?;
     Ok(all.get(key).cloned().unwrap_or(serde_json::Value::Null))
 }
 
 /// The codes `keep` names, when the reader has one.
-fn kept_codes(req: &ActionRequest, r: &Reader) -> Result<Option<Vec<String>>, SdkError> {
+fn kept_codes(req: &UnitRequest, r: &Reader) -> Result<Option<Vec<String>>, SdkError> {
     let Some(entry) = &r.keep else {
         return Ok(None);
     };

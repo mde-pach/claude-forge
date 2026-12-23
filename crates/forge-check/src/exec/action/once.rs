@@ -116,11 +116,10 @@ impl One<'_> {
         let listed = |h: &&Hit| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c)));
         let once = |h: &&Hit| h.once == Once::Each || self.job.reads == Reads::First;
         let hits: Vec<&Hit> = hits.iter().filter(listed).filter(|h| self.keeps(h)).filter(once).collect();
-        let keyed = r
-            .attribute
-            .as_ref()
-            .filter(|a| a.rerun)
-            .map(|a| Keyed { keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(), no_base: a.no_base });
+        let keyed = r.attribute.as_ref().filter(|a| a.rerun).map(|a| Keyed {
+            keys: hits.iter().map(|h| Some(attribution_key(&a.key, h))).collect(),
+            no_base: a.no_base,
+        });
         Ended::Read(Readout {
             // the reader made the paths the repository's (06.77)
             findings: hits.iter().map(|h| self.finding(h, false)).collect(),

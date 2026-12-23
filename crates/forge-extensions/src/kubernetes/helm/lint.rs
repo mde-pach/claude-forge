@@ -4,6 +4,7 @@
 
 use std::collections::BTreeSet;
 
+use forge_sdk::SdkError;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Location, Note, NoteKind, Nowhere};
 use forge_sdk::tools::{RunDir, ToolCall, ToolFinding};
 
@@ -53,10 +54,11 @@ fn chart_of<'c>(charts: &[&'c str], file: &str) -> Option<&'c str> {
 /// `helm lint --strict`, then `helm template` and kubeconform, on one chart: the tool files' `lint`, `template`
 /// and `validate` operations, run in the chart's directory.
 fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError> {
+    call.req.tool(HELM)?;
     let at = RunDir::Unit(chart.to_owned());
     // the reader skips a chart whose dependencies are not built, and prefixes each finding with the chart
     let lines = match call.read_tool(&ToolCall::new(HELM, "lint").args(["."]).dir(at.clone())) {
-        Err(ExtError::Skipped(n)) => {
+        Err(ExtError::Sdk(SdkError::ToolUnavailable(n))) => {
             found.notes.push(n);
             return Ok(());
         }

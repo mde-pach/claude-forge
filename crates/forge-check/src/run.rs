@@ -22,13 +22,14 @@ use forge_core::world::home::RepoId;
 use forge_model::{Decisions, Machine, Plan, ProjectFacts, UnitId};
 use forge_packs::Catalog;
 use forge_packs::ids::PackId;
-use forge_sdk::Registry;
 use serde_json::Value;
 
 use self::base::branch_stood_in;
 use crate::change::{Coverage, Ground, Request};
 use crate::error::CheckError;
-use crate::exec::{Done, EngineFunctions, Exec, Job, SharedRuns};
+use crate::exec::{Done, Exec, Job, SharedRuns};
+use crate::functions::{ApprovedTests, Engine};
+use crate::host::PackCode;
 use crate::outcome::RuleRunRecord;
 use crate::policy::{RunPolicy, RunStatus, Step, Trigger, TriggerPolicy};
 use crate::scratch::Scratch;
@@ -49,10 +50,10 @@ pub struct Check<'a, 'f, 'c> {
     pub tools: &'a dyn Tools,
     /// The repository's running servers (the tools' served port, 06.155): what a rule's `where` asks (04.27).
     pub servers: Option<&'a dyn Servers>,
-    /// The pack code compiled into this Forge (the ecosystems' code reads manifests at two moments, 04.79).
-    pub registry: &'a Registry,
-    /// The engine functions.
-    pub functions: &'a dyn EngineFunctions,
+    /// The pack host: what calls the packs' code.
+    pub host: &'a dyn PackCode,
+    /// The test edits the session approved this turn (09.51).
+    pub approved: &'a ApprovedTests,
     /// The world (processes, clock, git).
     pub world: &'a World,
     /// This machine, for deferred gates.
@@ -200,8 +201,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             trigger: seat.trigger,
             tools: self.tools,
             world: self.world,
-            functions: self.functions,
-            manifests: crate::manifest::Manifests { catalog: self.catalog(), code: self.registry },
+            host: self.host,
+            engine: Engine { catalog: self.catalog(), code: self.host, approved: self.approved },
             catalog: self.catalog(),
             scratch: seat.scratch,
             repo_id: self.repo,

@@ -7,14 +7,18 @@ use schemars::generate::SchemaSettings;
 use schemars::transform::RecursiveTransform;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 /// One value or a list of them.
-#[derive(Debug, Clone, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(untagged)]
-pub(crate) enum OneOrMany<T> {
+pub enum OneOrMany<T> {
+    /// One.
+    #[schemars(description = "")]
     One(T),
+    /// Several.
+    #[schemars(description = "")]
     Many(Vec<T>),
 }
 
@@ -33,6 +37,14 @@ impl<T> OneOrMany<T> {
     pub(crate) fn into_vec(self) -> Vec<T> {
         match self {
             OneOrMany::One(v) => vec![v],
+            OneOrMany::Many(v) => v,
+        }
+    }
+
+    /// Every element.
+    pub fn as_slice(&self) -> &[T] {
+        match self {
+            OneOrMany::One(v) => std::slice::from_ref(v),
             OneOrMany::Many(v) => v,
         }
     }

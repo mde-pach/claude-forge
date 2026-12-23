@@ -72,15 +72,12 @@ pub enum Request {
         /// The matches.
         matches: Vec<Match>,
     },
-    /// The diagnostics a change added to files, against their base copies.
+    /// The errors a change added to files, against their base copies.
     Diagnostics {
         /// The language.
         lang: String,
         /// The files.
         files: Vec<DiagFile>,
-        /// Whether warnings count too (errors always do).
-        #[serde(default)]
-        warnings: bool,
     },
     /// The diagnostics a served operation asks (06.155), its overlay's files read as their texts (06.156).
     Served {

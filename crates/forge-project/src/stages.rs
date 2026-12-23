@@ -133,7 +133,7 @@ impl<'s, 'e> Stages<'s, 'e> {
     pub fn facts(&self) -> Result<&'s ProjectFacts<'s>, ProjectError> {
         kept(&self.cells.facts, || {
             let catalog = self.catalog()?;
-            let code = self.project.code.registry;
+            let code = &self.project.host;
             if self.project.root().is_none() {
                 return Ok(ProjectFacts::user_level(catalog, code));
             }

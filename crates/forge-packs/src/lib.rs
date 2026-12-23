@@ -22,6 +22,7 @@ pub mod source;
 mod wire;
 
 pub use catalog::Catalog;
+pub use fields::OneOrMany;
 pub use issues::{FileRef, Issue, IssueLevel, Issues, Origin};
 pub use model::code::{CodeKind, CodeRef, Inventory};
 pub use model::condition::{Atom, Condition, EvalTime, Node, Plan, Run, Site};

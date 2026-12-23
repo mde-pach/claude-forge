@@ -53,3 +53,55 @@ fn s08_58_b_a_deleted_module_s_dunder_is_a_public_name() {
 
     run.has_finding_at("python/library/deprecation-shim", "src/acme/about.py");
 }
+
+/// 08.60: a function whose declared tool is not here is a skip with the tool's own note, as the rule's own tool is.
+#[test]
+fn s08_60_a_function_whose_tool_is_not_here_is_skipped_with_what_to_do() {
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n",
+    );
+    p.file("uv.lock", "version = 1\n").commit("init");
+
+    let run = p.cold(["check", "--all", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
+
+    let notes = run.notes();
+    let note = notes.iter().find(|n| n["about"] == "python/uv/lock-sync").unwrap_or_else(|| panic!("a note: {run:?}"));
+    assert_eq!(note["kind"], "missing-tool", "{note}");
+    assert_eq!(note["next"]["say"], "claude-forge apply", "{note}");
+}
+
+#[test]
+fn s08_71_code_a_change_moves_does_not_bring_its_findings_along() {
+    let p = Project::new();
+    let dead = |name: &str| format!("def {name}():\n    return 1\n");
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("app/util.py", &dead("old_helper")).file("app/main.py", "print(1)\n").commit("init");
+    fs::remove_file(p.path("app/util.py")).expect("util.py goes");
+    p.file("app/helpers.py", &(dead("old_helper") + "\n\n" + &dead("new_helper")));
+    p.stage(&["app/util.py", "app/helpers.py"]);
+
+    let run = p.check_changed();
+
+    let found: Vec<String> = run.findings_of("python/no-dead-code").iter().map(|f| f["message"].to_string()).collect();
+    assert!(matches!(&found[..], [one] if one.contains("new_helper")), "{found:#?}\n{run:?}");
+}
+
+#[test]
+fn s08_57_a_change_outside_the_unit_is_not_taken_for_its_file_of_the_same_name() {
+    let p = Project::new();
+    let manifest = |name: &str| format!("[project]\nname = \"{name}\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", &manifest("root")).file("README.md", "# Root\n");
+    p.file("pkg/pyproject.toml", &manifest("pkg")).file("pkg/README.md", "# Pkg\n\nCall `load_everything()`.\n");
+    p.file("pkg/app.py", "def load_everything():\n    return 1\n\n\nprint(load_everything())\n").commit("init");
+    p.apply();
+    p.commit("apply");
+    let s = p.session();
+    s.prompt("rename it");
+    p.file("README.md", "# The root\n");
+    p.file("pkg/app.py", "def load_all_of_it():\n    return 1\n\n\nprint(load_all_of_it())\n");
+
+    // the unit's own README.md did not change: it is still searched for the name that went
+    s.stop().blocks("README.md:3 mentions load_everything");
+}

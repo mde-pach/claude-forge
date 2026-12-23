@@ -14,9 +14,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use forge_check::Trigger;
-use forge_project::Project;
 use forge_project::packs::model::items::Rule;
 use forge_project::packs::{Catalog, Issue, IssueLevel};
+use forge_project::{PackHost, Project};
 use forge_tools::ToolTable;
 use forge_tools::audit::Expect;
 use serde_json::{Value, json};
@@ -119,6 +119,8 @@ struct RuleCases<'a> {
     started: Arc<Started>,
     /// The pack tool's tool table: every case's installs go through it.
     tools: &'a ToolTable<'a>,
+    /// The pack tool's door into pack code.
+    host: &'a PackHost<'a>,
 }
 
 /// The type services one `forge pack test` started, by socket. Each is stopped when its repository's cases end; what

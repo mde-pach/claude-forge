@@ -184,7 +184,7 @@ fn value(
             } else if let Some(fact) = n.strip_prefix("fact:") {
                 Some(quote(unit.facts.get(fact).map_or("", String::as_str)))
             } else if let Some(key) = n.strip_prefix("setting.").and_then(|k| script.settings.get(k)) {
-                let v = unit.settings.as_ref().and_then(|s| key.get(s));
+                let v = key.get(&unit.settings);
                 Some(quote(&match v {
                     Some(serde_json::Value::String(s)) => s.clone(),
                     Some(serde_json::Value::Null) | None => String::new(),

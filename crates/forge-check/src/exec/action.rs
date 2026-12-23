@@ -76,14 +76,15 @@ pub(crate) struct Readout {
     pub(crate) attribution: Attribution,
     /// Whether a reader decided (its `ok` statuses read as a pass).
     pub(crate) read: Reading,
-    /// Each finding's attribution key, when its reader compares with a run on the base (06.83).
+    /// Each finding's attribution key, when it is compared with a run on the base (06.83, 08.71).
     pub(crate) keyed: Option<Keyed>,
 }
 
-/// The attribution keys of a reader's findings (`attribute.key`, 06.83), in the findings' order.
+/// The attribution keys of a reader's findings (`attribute.key`, 06.83) or a response's (08.71), in the findings'
+/// order; `None`: it is not compared, it counts.
 #[derive(Debug, Clone)]
 pub(crate) struct Keyed {
-    pub(crate) keys: Vec<String>,
+    pub(crate) keys: Vec<Option<String>>,
     pub(crate) no_base: forge_tools::read::NoBase,
 }
 

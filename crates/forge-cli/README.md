@@ -42,7 +42,7 @@ the crate that owns it, and turns the result into output and an exit code.
 | `cli.rs` | The clap definitions, plus `renders_a_report` (11.8) and `at_user_level` (12.51). |
 | `terminal.rs` | forge-app's ports over this process: `Out` (stdout for reports, `forge: ` on every stderr line) and `Prompt` (questions on stderr, answers on stdin, echo off for secrets). |
 | `code.rs` | The `Registry` (`forge_ecosystems::register` and `forge_extensions::register`; forge-sdk makes it forge-model's `EcosystemCode`, resolution 163). |
-| `internal.rs` | `forge internal`. |
+| `internal.rs` | `forge internal download-forge`. |
 
 ## Not wired yet
 

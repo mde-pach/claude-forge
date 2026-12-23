@@ -9,13 +9,13 @@ use crate::error::CheckError;
 
 /// A run's own directory: base copies, reports, tool launchers, the run's tool table.
 #[derive(Debug)]
-pub(crate) struct Scratch {
+pub struct Scratch {
     dir: PathBuf,
 }
 
 impl Scratch {
     /// Creates the run `id`'s directory in the state of the repository `repo`.
-    pub(crate) fn create(home: &Home, repo: &RepoId, id: &str) -> Result<Scratch, CheckError> {
+    pub fn create(home: &Home, repo: &RepoId, id: &str) -> Result<Scratch, CheckError> {
         let run = PathComponent::parse(id)
             .map_err(|e| CheckError::io("the run's scratch directory", std::io::Error::other(e.to_string())))?;
         let dir = home.run_dir(repo, &run);
@@ -24,7 +24,7 @@ impl Scratch {
     }
 
     /// The directory.
-    pub(crate) fn path(&self) -> &Path {
+    pub fn path(&self) -> &Path {
         &self.dir
     }
 }

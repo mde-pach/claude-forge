@@ -20,3 +20,26 @@ pub fn and_list<S: AsRef<str>>(items: &[S]) -> String {
         }
     }
 }
+
+/// Whether `c` is part of an identifier (`$` too, as in JavaScript).
+fn is_word(c: char) -> bool {
+    c.is_alphanumeric() || c == '_' || c == '$'
+}
+
+/// The byte offsets of `word` in `text`, where no identifier character is next to it; none of an empty word.
+pub fn occurrences<'t>(text: &'t str, word: &'t str) -> impl Iterator<Item = usize> + 't {
+    text.match_indices(word).map(|(i, _)| i).filter(move |&i| {
+        let (before, after) = (text[..i].chars().next_back(), text[i + word.len()..].chars().next());
+        !word.is_empty() && !before.is_some_and(is_word) && !after.is_some_and(is_word)
+    })
+}
+
+/// Whether `word` occurs in `text` as a whole word.
+pub fn has_word(text: &str, word: &str) -> bool {
+    occurrences(text, word).next().is_some()
+}
+
+/// The character boundary of `text` at or before byte `index` (its end, past it).
+pub fn floor_char(text: &str, index: usize) -> usize {
+    (0..=index.min(text.len())).rev().find(|&i| text.is_char_boundary(i)).unwrap_or(0)
+}

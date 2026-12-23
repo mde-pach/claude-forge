@@ -9,8 +9,6 @@ use std::path::{Path, PathBuf};
 use forge_core::output::Note;
 use forge_core::world::World;
 use forge_core::world::env::Switch;
-use forge_sdk::Registry;
-use forge_sdk::tools::Tools;
 use forge_services::ServiceError;
 use forge_services::mcp::{self, McpConfig, McpWorld};
 use forge_services::policy::{SUPERVISION, WAITS, Waits};
@@ -21,6 +19,7 @@ use forge_services::types::config::TypesConfig;
 use forge_services::types::running::Running;
 use forge_services::types::service::{self, HostWorld};
 
+use crate::host::PackHost;
 use crate::inputs::Repository;
 
 /// Where `name` lives in `repository` (spec 12's layout; a socket path too long for its directory goes under
@@ -46,11 +45,17 @@ pub struct Runtime<'p> {
     /// This Forge's executable: what runs `forge serve …`.
     forge: &'p Path,
     repository: Option<&'p Repository>,
+    host: &'p PackHost<'p>,
 }
 
 impl<'p> Runtime<'p> {
-    pub(crate) fn new(world: &'p World, forge: &'p Path, repository: Option<&'p Repository>) -> Runtime<'p> {
-        Runtime { world, forge, repository }
+    pub(crate) fn new(
+        world: &'p World,
+        forge: &'p Path,
+        repository: Option<&'p Repository>,
+        host: &'p PackHost<'p>,
+    ) -> Runtime<'p> {
+        Runtime { world, forge, repository, host }
     }
 
     /// Where `name` lives (its socket, log and supervision record).
@@ -95,13 +100,13 @@ impl<'p> Runtime<'p> {
     /// Runs the type service (`forge serve types`, 06.124) until it stops: it runs each unit with what its starter
     /// hands it, never the project.
     #[expect(clippy::disallowed_methods, reason = "the Project's runtime runs every server")]
-    pub fn serve_types(&self, tools: &(dyn Tools + Sync), registry: &Registry) -> Result<(), ServiceError> {
+    pub fn serve_types(&self) -> Result<(), ServiceError> {
         // only a starter runs it, and none starts one with servers off (06.119)
         if self.world.env.servers() == Switch::Off {
             return Err(ServiceError::Disabled);
         }
         let place = self.place(&ServerName::Types)?;
-        let world = HostWorld { world: self.world, tools, registry, supervision: &SUPERVISION, waits: &WAITS };
+        let world = HostWorld { world: self.world, code: self.host, supervision: &SUPERVISION, waits: &WAITS };
         service::serve(&place.root, &place, world)
     }
 

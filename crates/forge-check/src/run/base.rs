@@ -112,14 +112,11 @@ impl<'c> Check<'_, '_, 'c> {
         tree.get_or_init(|| {
             let facts = self.facts();
             let tool_cache = |p: &str| facts.is_marked(RoleMarker::ToolCache, p);
-            let sdk = forge_tools::sdk::PackTools::new(self.tools.specs(), self.tools.runner(), std::iter::empty());
             let environments = self.tools.environments();
             let ground = crate::base_tree::Ground {
                 git: self.git,
                 catalog: self.catalog(),
-                registry: self.registry,
-                world: self.world,
-                tools: &sdk,
+                host: self.host,
                 tool_cache: &tool_cache,
                 environments: &environments,
             };
@@ -127,22 +124,33 @@ impl<'c> Check<'_, '_, 'c> {
         })
     }
 
-    /// 06.83: a run whose reader keys its findings (`attribute.rerun`) runs again on the base tree in a run whose
-    /// policy compares with the base, and drops what the base also gave, by key; without that run (another policy, or
-    /// no copy) every candidate stays, with the note when the copy failed.
+    /// 06.83, 08.71: a run whose findings are keyed (a reader's `attribute.rerun`, a response `by-key`) runs again on the
+    /// base tree in a run whose policy compares with the base, and drops what the base also gave, by key; without that
+    /// run (another policy, or no copy) each candidate stays as its producer placed it, with the note when it failed.
     fn compare_keyed(&self, exec: &Exec<'_>, tree: &BaseTreeCell, job: &Job<'c>, done: &mut Done) {
         let Some(change) = exec.coverage.change() else {
             return;
         };
-        let found = matches!(&done.run, RuleRun::Ran(Ran::Found(c)) if !c.is_empty());
-        if !found || exec.policy.elsewhere != Elsewhere::ComparedWithBase {
+        let Work::Run { check, mode, .. } = job.work else {
+            return;
+        };
+        let compared = done.rerun.as_ref().is_some_and(|r| r.keys.iter().any(Option::is_some));
+        if !compared || exec.policy.elsewhere != Elsewhere::ComparedWithBase {
             exec::action::attribute_by_key(done, None, change);
             return;
         }
-        match self.rerun_at_base(exec, tree, change, job) {
+        let rerun = self.rerun_at_base(exec, tree, change, job).and_then(|before| match &before.run {
+            RuleRun::Skipped(skip) => Err(skip.clone().note(&job.rule.id).text),
+            _ => Ok(before),
+        });
+        match rerun {
             Ok(before) => exec::action::attribute_by_key(done, Some(&before), change),
             Err(why) => {
-                done.notes.push(not_compared(change, job, &why, "all of it counts"));
+                let counts = match mode.action(check) {
+                    Action::Function { .. } | Action::Extension { .. } => "only what is about the changed files counts",
+                    Action::Tool { .. } | Action::Shell { .. } => "all of it counts",
+                };
+                done.notes.push(not_compared(change, job, &why, counts));
                 exec::action::attribute_by_key(done, None, change);
             }
         }

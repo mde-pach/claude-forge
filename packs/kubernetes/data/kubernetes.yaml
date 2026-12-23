@@ -1,4 +1,4 @@
-# What the code kube-manifests reads: the lines that make a YAML file a Kubernetes manifest, either
-# one. The same two expressions as the pack's `when`, which decides that the pack applies: change both.
+# The lines that make a YAML file a Kubernetes manifest, either one: read by the pack's `when`, which decides that the
+# pack applies, and by the code kube-manifests.
 kind: '^kind:[ \t]*["'']?(Deployment|StatefulSet|DaemonSet|ReplicaSet|ReplicationController|Pod|Job|CronJob|Service|Ingress|IngressClass|ConfigMap|Secret|Namespace|PersistentVolume|PersistentVolumeClaim|StorageClass|ServiceAccount|Role|RoleBinding|ClusterRole|ClusterRoleBinding|NetworkPolicy|HorizontalPodAutoscaler|PodDisruptionBudget|LimitRange|ResourceQuota|PriorityClass|CustomResourceDefinition|MutatingWebhookConfiguration|ValidatingWebhookConfiguration|Gateway|HTTPRoute)["'']?[ \t]*(#.*)?$'
 api_version: '^apiVersion:[ \t]*["'']?(apps|batch|autoscaling|policy|networking\.k8s\.io|rbac\.authorization\.k8s\.io|storage\.k8s\.io|apiextensions\.k8s\.io|admissionregistration\.k8s\.io|scheduling\.k8s\.io|gateway\.networking\.k8s\.io)/v[0-9]'

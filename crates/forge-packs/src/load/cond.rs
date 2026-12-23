@@ -11,7 +11,7 @@ use crate::ids::{
 use crate::issues::{FileRef, Issues, ptr};
 use crate::load::globs;
 use crate::model::condition::{Atom, Condition, DepOf, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site};
-use crate::model::values::{DataFormat, Globs, Pattern, Places};
+use crate::model::values::{DataEntry, DataFormat, Globs, Pattern, Places};
 use crate::wire::condition as w;
 use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::KeyPath;
@@ -37,6 +37,8 @@ pub(crate) struct Names {
     pub(crate) tools: BTreeSet<ToolId>,
     /// Every data name, with its merged entries by key.
     pub(crate) data: BTreeMap<DataName, BTreeMap<String, serde_json::Value>>,
+    /// The data names some item reads (02.38).
+    pub(crate) data_read: BTreeSet<DataName>,
 }
 
 /// A name an item references: it parses, and names something loaded (02.54).
@@ -76,6 +78,39 @@ named! {
 }
 
 impl Names {
+    /// A data name some item reads: it is loaded, and counts as read (02.38).
+    pub(crate) fn data_name(
+        &mut self,
+        s: &str,
+        file: &FileRef,
+        pointer: String,
+        issues: &mut Issues,
+    ) -> Option<DataName> {
+        let d: DataName = self.resolve(s, file, pointer, issues)?;
+        self.data_read.insert(d.clone());
+        Some(d)
+    }
+
+    /// A data entry named `<data>.<key>`: the data is loaded and has the key; it counts as read (02.38).
+    pub(crate) fn data_entry(
+        &mut self,
+        s: &str,
+        file: &FileRef,
+        pointer: String,
+        issues: &mut Issues,
+    ) -> Option<DataEntry> {
+        let Some((name, key)) = s.split_once('.') else {
+            issues.error(file, pointer, format!("{s:?} is not <data>.<key>"));
+            return None;
+        };
+        let name = self.data_name(name, file, pointer.clone(), issues)?;
+        if !self.data.get(&name).is_some_and(|entries| entries.contains_key(key)) {
+            issues.error(file, pointer, format!("the data {name} has no key {key} (02.54)"));
+            return None;
+        }
+        Some(DataEntry::new(name, key.to_owned()))
+    }
+
     /// The name `s` written at `pointer`, when it parses and names something loaded; else an issue there.
     pub(crate) fn resolve<T: Named>(&self, s: &str, file: &FileRef, pointer: String, issues: &mut Issues) -> Option<T> {
         match T::parse_name(s) {
@@ -138,7 +173,7 @@ impl At<'_> {
     }
 }
 
-pub(crate) fn plan(c: Option<&w::Condition>, at: &At<'_>, names: &Names, issues: &mut Issues) -> Condition<Plan> {
+pub(crate) fn plan(c: Option<&w::Condition>, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Condition<Plan> {
     debug_assert_eq!(at.site.time(), EvalTime::Plan);
     match c.and_then(|c| node(c, at, names, issues)) {
         // Compile refused every run atom at a plan site already, so this holds; a refused tree degrades to
@@ -148,7 +183,7 @@ pub(crate) fn plan(c: Option<&w::Condition>, at: &At<'_>, names: &Names, issues:
     }
 }
 
-pub(crate) fn run(c: Option<&w::Condition>, at: &At<'_>, names: &Names, issues: &mut Issues) -> Condition<Run> {
+pub(crate) fn run(c: Option<&w::Condition>, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Condition<Run> {
     match c.and_then(|c| node(c, at, names, issues)) {
         Some(n) => Condition::from_tree(n),
         None => Condition::always(),
@@ -197,7 +232,7 @@ fn push(atoms: &mut Vec<Node>, atom: Atom, at: &At<'_>, issues: &mut Issues) {
 
 /// A condition's tree: its `all`, `any` and `not`, then its atoms, in this order. A bad `env` or `local_file`
 /// pattern drops the whole condition.
-fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Option<Node> {
+fn node(c: &w::Condition, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Option<Node> {
     let mut out: Vec<Node> = Vec::new();
     if let Some(list) = &c.all {
         out.push(Node::All(nodes(list, &at.sub("all"), names, issues)));
@@ -211,7 +246,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     let o = &mut out;
     add(o, at.sub("files"), issues, |at, issues| files_atom(c.files.as_ref()?, at, issues));
     add(o, at.sub("sources"), issues, |at, issues| globs_at(c.sources.as_ref()?, at, issues).map(Atom::Sources));
-    add(o, at.sub("content"), issues, |at, issues| content_atom(c.content.as_ref()?, at, issues));
+    add(o, at.sub("content"), issues, |at, issues| content_atom(c.content.as_ref()?, at, names, issues));
     add(o, at.sub("key"), issues, |at, issues| key_atom(c.key.as_ref()?, at, issues).map(Atom::Key));
     add(o, at.sub("dep"), issues, |at, issues| dep_atom(c.dep.as_ref()?, at, names, issues));
     add(o, at.sub("declares"), issues, |at, issues| names.at(c.declares.as_ref()?, at, issues).map(Atom::Declares));
@@ -245,7 +280,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
 }
 
 /// The trees of an `all` or `any` list.
-fn nodes(list: &[w::Condition], at: &At<'_>, names: &Names, issues: &mut Issues) -> Vec<Node> {
+fn nodes(list: &[w::Condition], at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Vec<Node> {
     list.iter().enumerate().filter_map(|(i, c)| node(c, &at.sub(i), names, issues)).collect()
 }
 
@@ -268,9 +303,27 @@ fn files_atom(files: &w::FilesAtom, at: &At<'_>, issues: &mut Issues) -> Option<
     Some(Atom::Files { globs: globs_at(list, at, issues)?, places: Places::new(places.as_ref()) })
 }
 
-fn content_atom(ca: &w::ContentAtom, at: &At<'_>, issues: &mut Issues) -> Option<Atom> {
+/// The lines a `content` atom looks for: its own `pattern`, or the one a data entry holds (`data`).
+fn content_atom(ca: &w::ContentAtom, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Option<Atom> {
     let files = globs_at(&ca.files, &at.sub("files"), issues);
-    let pattern = pattern(&ca.pattern, &at.sub("pattern"), issues);
+    let pattern = match (&ca.pattern, &ca.data) {
+        (Some(p), None) => pattern(p, &at.sub("pattern"), issues),
+        (None, Some(d)) => {
+            let at = at.sub("data");
+            let entry = names.data_entry(d, at.file, at.pointer.clone(), issues)?;
+            match &names.data[entry.data()][entry.key()] {
+                serde_json::Value::String(p) => pattern(p, &at, issues),
+                _ => {
+                    issues.error(at.file, at.pointer, format!("the data entry {entry} is no pattern"));
+                    None
+                }
+            }
+        }
+        _ => {
+            issues.error(at.file, at.pointer.clone(), "a content atom has one of pattern and data");
+            None
+        }
+    };
     Some(Atom::Content { files: files?, pattern: pattern?, places: Places::new(ca.places.as_ref()) })
 }
 

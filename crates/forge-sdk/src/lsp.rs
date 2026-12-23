@@ -10,9 +10,10 @@ use forge_core::file_uri::{path_of, uri};
 use forge_packs::model::support::ServedAsk;
 use serde_json::{Value, json};
 
+use crate::position::Pos;
 use crate::types::{
-    Asked, DiagFile, FileDiagnostics, Findings, JsonRpc, LanguageClients, LanguageConnection, Listener, Match, Pending,
-    ServedFile, ServerEntry, ServerError, ServerLaunch, TypeServer,
+    Asked, DiagFile, DiagSeverity, Diagnostic, FileDiagnostics, Findings, JsonRpc, LanguageClients, LanguageConnection,
+    Listener, Match, Pending, RunningServer, ServedFile, ServerEntry, ServerError, ServerLaunch, TypeServer,
 };
 
 /// A started language server, with the documents it was shown: their versions and the hashes of their texts.
@@ -76,28 +77,6 @@ impl Lsp {
         &self.info
     }
 
-    /// Its name and version (`ty 0.0.86`).
-    pub fn describe(&self) -> String {
-        let fallback = self.name.split(' ').next().unwrap_or("");
-        let name = self.info["serverInfo"]["name"].as_str().unwrap_or(fallback);
-        let version = self.info["serverInfo"]["version"].as_str().unwrap_or("").split(' ').next().unwrap_or("");
-        format!("{name} {version}").trim().to_owned()
-    }
-
-    /// Whether it still runs.
-    pub fn alive(&self) -> bool {
-        self.conn.alive()
-    }
-
-    /// Stops it.
-    pub fn stop(&mut self) {
-        if self.conn.alive() {
-            let _ = self.request("shutdown", Value::Null);
-            self.conn.notify("exit", Value::Null);
-        }
-        self.conn.stop();
-    }
-
     /// Makes it see `text` as the content of `file`, in memory only.
     pub fn show(&mut self, file: &Path, text: &str) {
         let u = uri(file);
@@ -125,24 +104,29 @@ impl Lsp {
         }
     }
 
+    /// Whether what it has for `file` is `text`, shown to it.
+    pub fn shows(&self, file: &Path, text: &str) -> bool {
+        self.versions.get(&uri(file)).is_some_and(|(_, h)| *h == hash(text))
+    }
+
     /// Makes it see `file` as it is on disk: shown when it was not, or was shown another text; left as it is
     /// otherwise.
-    pub fn sync(&mut self, file: &Path) -> Result<(), ServerError> {
+    fn sync(&mut self, file: &Path) -> Result<(), ServerError> {
         let bytes = std::fs::read(file).map_err(|e| ServerError::Failed(format!("{}: {e}", file.display())))?;
         let text = String::from_utf8_lossy(&bytes);
-        if self.versions.get(&uri(file)).is_none_or(|(_, h)| *h != hash(&text)) {
+        if !self.shows(file, &text) {
             self.show(file, &text);
         }
         Ok(())
     }
 
     /// Whether `file` was shown.
-    pub fn is_open(&self, file: &Path) -> bool {
+    fn is_open(&self, file: &Path) -> bool {
         self.versions.contains_key(&uri(file))
     }
 
     /// A file it was not shown changed on disk, or went.
-    pub fn changed_on_disk(&self, file: &Path) {
+    fn changed_on_disk(&self, file: &Path) {
         let kind = if file.exists() { 2 } else { 3 };
         self.conn.notify("workspace/didChangeWatchedFiles", json!({"changes": [{"uri": uri(file), "type": kind}]}));
     }
@@ -151,7 +135,7 @@ impl Lsp {
     /// one (`textDocument/diagnostic`); each of `overlay`'s files (absolute) read as its text, then as it was again after (06.156). A file asked one
     /// by one is a document, so it is shown as on disk and stays shown, as in an editor: the next ask re-sends only
     /// the files whose text changed.
-    pub fn diagnostics(
+    pub fn served_files(
         &mut self,
         ask: ServedAsk,
         files: &[PathBuf],
@@ -247,26 +231,7 @@ impl Lsp {
 /// `text` with LSP `edits` applied (positions in UTF-16 code units, as the client negotiates); `None` when an edit
 /// falls outside it.
 fn edited(text: &str, edits: &[Value]) -> Option<String> {
-    // the byte offset of each line's start, then of a position within its line
-    let starts: Vec<usize> = std::iter::once(0).chain(text.match_indices('\n').map(|(i, _)| i + 1)).collect();
-    let offset = |p: &Value| -> Option<usize> {
-        let line = usize::try_from(p["line"].as_u64()?).ok()?;
-        let Some(&start) = starts.get(line) else {
-            // a position past the last line is the text's end
-            return Some(text.len());
-        };
-        let end = starts.get(line + 1).map_or(text.len(), |n| n - 1);
-        let mut units = usize::try_from(p["character"].as_u64()?).ok()?;
-        let mut at = start;
-        for c in text[start..end].chars() {
-            if units == 0 {
-                break;
-            }
-            units = units.saturating_sub(c.len_utf16());
-            at += c.len_utf8();
-        }
-        Some(at)
-    };
+    let offset = |p: &Value| Some(Pos::from_json(p)?.index(text));
     let mut spans: Vec<(usize, usize, &str)> = edits
         .iter()
         .map(|e| Some((offset(&e["range"]["start"])?, offset(&e["range"]["end"])?, e["newText"].as_str()?)))
@@ -291,18 +256,24 @@ fn hash(text: &str) -> u64 {
     h.finish()
 }
 
-/// A server without `type-service` code: it answers only the operations it serves (06.155).
-impl TypeServer for Lsp {
+impl RunningServer for Lsp {
     fn describe(&self) -> String {
-        Lsp::describe(self)
+        let fallback = self.name.split(' ').next().unwrap_or("");
+        let name = self.info["serverInfo"]["name"].as_str().unwrap_or(fallback);
+        let version = self.info["serverInfo"]["version"].as_str().unwrap_or("").split(' ').next().unwrap_or("");
+        format!("{name} {version}").trim().to_owned()
     }
 
     fn alive(&self) -> bool {
-        Lsp::alive(self)
+        self.conn.alive()
     }
 
     fn stop(&mut self) {
-        Lsp::stop(self);
+        if self.conn.alive() {
+            let _ = self.request("shutdown", Value::Null);
+            self.conn.notify("exit", Value::Null);
+        }
+        self.conn.stop();
     }
 
     fn changed(&mut self, path: &Path) {
@@ -310,11 +281,21 @@ impl TypeServer for Lsp {
             (true, true) => {
                 let _ = self.sync(path);
             }
-            (true, false) => self.close(path),
+            (true, false) => {
+                self.close(path);
+                self.changed_on_disk(path);
+            }
             (false, _) => self.changed_on_disk(path),
         }
     }
 
+    fn relay(&mut self) -> Option<&mut Lsp> {
+        Some(self)
+    }
+}
+
+/// A server without `type-service` code: it answers only the operations it serves (06.155).
+impl TypeServer for Lsp {
     fn find(&mut self, _: &[Match]) -> Result<Findings, ServerError> {
         Err(ServerError::Failed(format!("{} answers no code questions", self.name)))
     }
@@ -325,7 +306,7 @@ impl TypeServer for Lsp {
 
     fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
         let (files, overlay) = absolute(&self.root.0, asked);
-        self.diagnostics(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
+        self.served_files(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
     }
 
     fn module_separator(&self) -> char {
@@ -333,9 +314,23 @@ impl TypeServer for Lsp {
     }
 
     fn warm(&mut self, _: &Path) {}
+}
 
-    fn relay(&mut self) -> Option<&mut Lsp> {
-        Some(self)
+/// An LSP diagnostic of the file shown as `path`.
+pub fn diagnostic(path: &str, d: &Value) -> Diagnostic {
+    let start = Pos::from_json(&d["range"]["start"]).unwrap_or_default();
+    let code = match &d["code"] {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    };
+    Diagnostic {
+        path: path.to_owned(),
+        line: start.line.saturating_add(1),
+        column: start.character.saturating_add(1),
+        severity: DiagSeverity::of_lsp(d["severity"].as_u64()),
+        code,
+        message: d["message"].as_str().unwrap_or_default().to_owned(),
     }
 }
 

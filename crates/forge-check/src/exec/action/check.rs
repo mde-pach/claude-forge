@@ -111,7 +111,8 @@ impl Judge<'_> {
             ByFile::No => false,
         };
         match attribution {
-            Attribution::SelfAttributed => exec.self_origin(),
+            // one with a key to compare is placed after (`read`)
+            Attribution::SelfAttributed | Attribution::ByKey => exec.self_origin(),
             Attribution::ByFile if exec.whole() => Origin::WholeProject,
             Attribution::ByFile if by_file => exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())),
             Attribution::ByFile => Origin::Unlocated,
@@ -128,11 +129,17 @@ impl Judge<'_> {
         let unread_failure = r.read == Reading::Plain && failed && (r.findings.is_empty() || unlocated);
         if let Some(k) = r.keyed.filter(|_| !unread_failure && !self.exec.whole()) {
             let mut keys: Vec<Option<String>> = vec![None; candidates.len()];
-            keys.extend(k.keys.into_iter().map(Some));
+            keys.extend(k.keys);
             done.rerun = Some(Rerun { keys, no_base: k.no_base });
         }
         if !unread_failure {
             candidates.extend(crate::exec::candidates(r.findings, |f| self.origin(r.attribution, f)));
+        }
+        if let Some(rerun) = done.rerun.as_ref().filter(|_| r.attribution == Attribution::ByKey) {
+            // not the change's until the base run says so (08.71)
+            for (c, _) in candidates.iter_mut().zip(&rerun.keys).filter(|(_, k)| k.is_some()) {
+                c.origin = Origin::InUnchangedFile;
+            }
         }
         match (r.read, failed, candidates.is_empty()) {
             (_, _, true) if unread_failure => {

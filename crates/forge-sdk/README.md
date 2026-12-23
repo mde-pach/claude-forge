@@ -9,41 +9,33 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 | Kind | Contract | Module |
 |---|---|---|
 | `check` | `CheckFn = fn(&ActionRequest, &Ports) -> ActionResponse` | `action` |
-| `form` | `FormFn = fn(&FormInput) -> Vec<Declared>` (deps with `DepVersion`) | `ecosystem` |
+| `form` | `FormFn = fn(&Value) -> Vec<Declared>` | `ecosystem` |
 | `lock-reader` | `LockReaderFn = fn(&str) -> Result<Vec<Locked>, Unreadable>` | `ecosystem` |
-| `names` | `NamesCode { normalise, wildcard, layout }`; `NamesCode::AS_WRITTEN` when an ecosystem has none | `ecosystem` |
-| `modules` | `ModulesCode { installed(&[FileView], &NamesCode), guess(&str, &ImportNames) }` | `ecosystem` |
+| `names` | `NamesFn = fn(&str) -> String` | `ecosystem` |
+| `modules` | `ModulesFn = fn(&[FileView]) -> Holding` | `ecosystem` |
+| `probe` | `ProbeFn = fn(&ProbeInput, &Ports) -> Option<Probed>` | `ecosystem` |
 | `prepare` | `PrepareFn = fn(&PrepareInput, &Ports) -> Result<Vec<EnvVar>, NotIsolated>` | `ecosystem` |
-| `type-service` | `TypeServiceCode { start, configure }`; `start(&ServerLaunch, &dyn LanguageClients, &Ports)` → `Box<dyn TypeServer>` (questions, diagnostics, check) | `types` |
+| `type-service` | `TypeServiceCode { start: StartFn, .. }`: a `Box<dyn TypeServer>`, a `RunningServer` with the questions | `types` |
 | `setup-action` | `SetupActionFn = fn(&SetupRequest, &Ports) -> SetupResponse` (edits proposed, never written) | `setup` |
 | `sandbox-value` | `SandboxValueFn = fn(&SandboxRequest, &Ports) -> Result<SandboxValue, SdkError>` | `sandbox` |
 | `write-deps` | `WriteDepsFn = fn(&WriteDepsInput) -> Result<Vec<WrittenFile>, Unwritable>` (a rule test's `tests.deps` → its manifest, resolution 156) | `ecosystem` |
 
 ## Public API
 
-- `Registry`: `add::<K>(name, code)` (K a kind type, `forge_sdk::kind::Check` …, whose `Contract::Code` is the
-  signature above), `data::<T: JsonSchema>(name)` (the schema of a data name the code reads), `get(&CodeRef<K>)`,
-  `named::<K>(name)`, `entries()`, `check(&Catalog) -> Vec<RegistryIssue>` (duplicates, data conflicts, unbound
-  functions, entries without a function, data without a schema, a check named like a built-in);
-  `builtins(...)` registers the engine's built-ins (forge-check's `register`, forge-guard's
-  `builtins()`), which `Built` lists to the loader.
-- `Built { registry, grammars }`: the loader's `Inventory`; `Grammars` is what the binary parses sources with.
-- `action`: `ActionRequest` / `ActionResponse` and their parts, exactly spec 08 Formats; `schemas()`.
-- `Ports::of(&World, &dyn Tools)`: env, proc, http, clock, and the declared tools. No `Home`, no `Git`.
-- `tools`: the `Tools` port (resolution 106): a `ToolCall` names a declared tool's operation and what it hands it
-  (args, codes, files, base tree, `RunDir::Unit`/`Own`); the answer is `Read(findings)` (the operation's reader ran,
-  each finding with its fields), `Passed(output)` (no reader, 06.51) or `Skipped(note)`. forge-tools implements it
-  (`forge_tools::sdk::PackTools`); `NoTools` refuses every call.
-- `ActionRequest::listed(glob)` (the unit's files a file glob matches) and `settings::<T>()` (the pack's
-  `forge.yaml` section); `SetupRequest::settings::<T>()`.
-- `types::LanguageClients` (resolution 116): the port type-service code opens its language servers through;
-  `start(&ServerLaunch, Box<dyn Wire>)` gives a `Box<dyn LanguageConnection>` (`request` → `Pending`, `notify`,
-  `alive`, `stop`). The `Wire` is the code's: how messages are written and read (`JsonRpc` is LSP's, which the hub
-  also answers server requests and errors with; tsserver's is the typescript pack's). forge-services implements the
-  port (`rpc::Clients` over `rpc::Connection`).
+- `Registry`: `add::<K>(name, code)` (K a kind type, `forge_sdk::kind::Check` …), `data::<T: JsonSchema>(name)` (the
+  schema of a data name the code reads), `builtins(..)`; its issues reach the loader through `Built`, the loader's
+  `Inventory` (02.47). `get::<K>(name)` is for the pack host only (clippy.toml).
+- `action`: `ActionRequest` / `ActionResponse` and their parts, exactly spec 08 Formats. A response's `Attribution`
+  is `SelfAttributed`, `ByFile` or `ByKey` (08.71); `ActionResponse::failed(SdkError)` is the one mapping of an error,
+  a tool that is not here included. `ConfigPlace::read` gives the settings a config file holds at a place.
+- `Ports`: env, proc, http, clock and the declared tools; built by the pack host only.
+- `tools`: a `ToolCall` names a declared tool's operation and what it hands it; the answer is `Read(findings)` or
+  `Passed(output)`. forge-tools implements the port; `Refused` answers the kinds of code that run no tool.
+- `position::Pos`: a position in a text as language servers count it, and its byte offset.
+- `lsp::Lsp`: one LSP server: its lifecycle, what each file shown to it holds, its diagnostics.
+- `types::LanguageClients`: the port type-service code opens its language servers through.
 - `files::FileView`: reads one directory's files, refusing absolute paths and `..`.
-- `version`: `DepVersion` (`Known(Version)` | `Unknown`, which satisfies every range) and the lowest version a
-  semver range admits. An ecosystem's own notations (PEP 440, PEP 508, Poetry) are its pack code's.
+- `version`: what each notation's specifier allows (npm, PEP 440, PEP 508, Poetry).
 - `data::DataSet`: declared data read as the registered type; `SdkError::Undeclared` for anything else (08.57).
 
 ## Invariants
@@ -53,7 +45,7 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
   socket only in the docker pack's socket lookup (forge-ecosystems `docker/socket.rs`, resolution 82). It runs a declared tool only through `Ports::tools`: never an argv of its
   own, never a tool's diagnostics parsed by hand where a reader form reads them (a report no reader form reads,
   such as import-linter's contract chains, is passed through and read by its pack code).
-- `Registry::data` after `add` records that function's data; `Registry::check` reports data a function reads that
-  its code entry does not declare.
+- `Registry::data` after `add` records that function's data; the loader refuses data a function reads that its code
+  entry does not declare.
 - Requests hold only what the code entry declared; accessors refuse the rest.
 - No unit tests or doctests: behaviour is tested through the binary.

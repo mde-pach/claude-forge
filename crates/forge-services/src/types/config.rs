@@ -12,9 +12,8 @@ use forge_core::glob::{Dialect, Globs};
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_diagnostics::Unresolved;
 use forge_packs::model::tool_serve::{ServerRoot, TypesServe, Watch};
-use forge_sdk::Registry;
-use forge_sdk::kind::TypeService;
 use forge_sdk::types::ServerEntry;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
@@ -34,7 +33,7 @@ pub struct Launched {
     /// Its `initialization`, rendered (06.152).
     pub initialization: Value,
     /// The tool's unresolved-import line (06.82), which says a module cannot be imported (06.164).
-    pub unresolved: Option<String>,
+    pub unresolved: Option<Unresolved>,
 }
 
 /// One language of a unit's type service.
@@ -110,27 +109,12 @@ pub struct TypesInput<'a, 'w> {
     /// The tools whose `serve.lsp` languages the project's MCP servers are given (06.141): their clients are
     /// relayed to the unit's service (06.133).
     pub relayed: Vec<&'a Tool>,
-    /// The pack-code registry (each tool's `serve.types.code`).
-    pub registry: &'a Registry,
     /// Tools and packages.
     pub resolution: Resolution<'a, 'w>,
     /// The files of the `type_environment` roles.
     pub environment_files: Globs,
     /// The unit's files, repository-relative.
     pub files: Vec<String>,
-}
-
-/// Why preparing failed outright.
-#[derive(Debug, thiserror::Error)]
-pub enum PrepareError {
-    /// A tool's `serve.types` names code the registry does not have (a build defect).
-    #[error("{tool}: {why}")]
-    Code {
-        /// The tool.
-        tool: ToolId,
-        /// Why.
-        why: String,
-    },
 }
 
 /// Prepares one tool's language (its `serve.types`); also returns what its fingerprint covers, and whether its
@@ -187,7 +171,7 @@ fn language(
         let (command, version) = command_of(&launchable, &args);
         let settings = rendered(Value::Object(entry.configuration.clone().into_iter().collect()));
         let initialization = rendered(Value::Object(entry.initialization.clone().into_iter().collect()));
-        let unresolved = tool.diagnostics.unresolved.as_ref().map(|u| u.pattern.as_str().to_owned());
+        let unresolved = tool.diagnostics.unresolved.clone();
         let (server, repository) = (ServerEntry::of(entry), entry.root == ServerRoot::Repository);
         Ok((Launched { command, server, settings, initialization, unresolved }, (version, layer), repository))
     })();
@@ -250,7 +234,7 @@ fn lone_placeholder(s: &str) -> Option<&str> {
 }
 
 /// Prepares a unit's type service.
-pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareError> {
+pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
     let (mut languages, mut relays) = (BTreeMap::new(), BTreeMap::new());
     let mut covered = serde_json::Map::new();
     let asked = std::mem::take(&mut input.tools);
@@ -266,16 +250,7 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
         let Some(types) = tool.serve.as_ref().and_then(|s| s.types.as_ref()) else {
             continue;
         };
-        let code = match &tool.type_service {
-            Some(code_ref) => {
-                input
-                    .registry
-                    .get::<TypeService>(code_ref)
-                    .map_err(|e| PrepareError::Code { tool: tool.id.clone(), why: e.to_string() })?;
-                Some(code_ref.name().as_str().to_owned())
-            }
-            None => None,
-        };
+        let code = tool.type_service.as_ref().map(|code| code.name().as_str().to_owned());
         let (mut language, fp, repository) = language(tool, types, code, &mut input);
         language.lazy = lazy;
         let slot = tool.server_slot().unwrap_or_else(|| types.language.clone());
@@ -286,7 +261,7 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
     }
     // not the unit: what its servers run with and where (06.121)
     let fingerprint = Fingerprint::of(&json!({"languages": covered, "relays": relays, "folder": input.folder}));
-    Ok(TypesConfig {
+    TypesConfig {
         root: input.root.to_path_buf(),
         unit: input.unit.to_owned(),
         folder: input.folder,
@@ -295,7 +270,7 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
         environment: input.environment_files,
         files: input.files,
         fingerprint,
-    })
+    }
 }
 
 impl TypesConfig {

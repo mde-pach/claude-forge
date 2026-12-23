@@ -39,7 +39,6 @@ mod python {
     pub(crate) mod pinned_requirements;
     pub(crate) mod public_api;
     pub(crate) mod pytest_settings;
-    mod whole;
 }
 mod supply_chain {
     pub(crate) mod new_deps;

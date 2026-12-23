@@ -8,8 +8,8 @@
 //! | `check` | [`action::CheckFn`]: an [`action::ActionRequest`] → an [`action::ActionResponse`] (spec 08 Formats) |
 //! | `form` | [`ecosystem::FormFn`]: one manifest entry → its [`ecosystem::Declared`] dependencies |
 //! | `lock-reader` | [`ecosystem::LockReaderFn`]: a lock's text → [`ecosystem::Locked`] packages |
-//! | `names` | [`ecosystem::NamesCode`]: how package names compare |
-//! | `modules` | [`ecosystem::ModulesCode`]: the modules installed distributions provide |
+//! | `names` | [`ecosystem::NamesFn`]: a package's name as its ecosystem compares it |
+//! | `modules` | [`ecosystem::ModulesFn`]: the distributions an environment holds |
 //! | `prepare` | [`ecosystem::PrepareFn`]: a base-tree copy's environment variables |
 //! | `probe` | [`ecosystem::ProbeFn`]: an environment's root and values (03.69) |
 //! | `type-service` | [`types::TypeServiceCode`]: starts (through [`types::LanguageClients`]) a [`types::TypeServer`] answering code questions |
@@ -17,10 +17,10 @@
 //! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |
 //! | `write-deps` | [`ecosystem::WriteDepsFn`]: a rule test's packages → the manifest files declaring them |
 //!
-//! The composition root builds one [`Registry`] (each pack-code crate's `register`), checks it against the
-//! [`forge_packs::Catalog`] ([`Registry::check`]) and hands the loader an [`Inventory`](forge_packs::Inventory)
-//! made from it ([`registry::Built`]). The engine reaches a function only through a resolved
-//! [`CodeRef<K>`](forge_packs::CodeRef) ([`Registry::get`]).
+//! The composition root builds one [`Registry`] (each pack-code crate's `register`) and hands the loader an
+//! [`Inventory`](forge_packs::Inventory) made from it ([`registry::Built`]). The pack host (forge-project) is the one
+//! place that calls a function: it takes it by a resolved [`CodeRef<K>`](forge_packs::CodeRef) ([`Registry::get`],
+//! clippy `disallowed_methods` elsewhere), builds its request and gives its ports (ARCHITECTURE.md invariant 5).
 //!
 //! Protocols, for any server a tool file declares: [`lsp::Lsp`] (the Language Server Protocol).
 //!
@@ -38,6 +38,7 @@ pub mod error;
 pub mod files;
 pub mod lsp;
 pub mod ports;
+pub mod position;
 pub mod registry;
 pub mod sandbox;
 pub mod setup;

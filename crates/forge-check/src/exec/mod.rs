@@ -25,20 +25,13 @@ use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck};
 use forge_packs::model::keys::Keys;
-use forge_sdk::action::{ActionRequest, ActionResponse};
-use serde_json::Value;
 
 use crate::change::Coverage;
+use crate::functions::Engine;
+use crate::host::{Held, PackCode};
 use crate::outcome::{Candidate, Origin, Part, RuleRun, Skip};
 use crate::policy::{RunPolicy, Step, Trigger};
 use crate::tools::Tools;
-
-/// The engine functions (04.72), under the one contract of engine functions and pack extensions (08.56): the
-/// composition root gives them.
-pub trait EngineFunctions: Sync {
-    /// Calls `function` (its name as written) with `request`.
-    fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse;
-}
 
 /// What every job of a run shares: read-only, so jobs run concurrently.
 #[derive(Clone)]
@@ -54,9 +47,10 @@ pub(crate) struct Exec<'a> {
     pub(crate) trigger: Trigger,
     pub(crate) tools: &'a dyn Tools,
     pub(crate) world: &'a World,
-    pub(crate) functions: &'a dyn EngineFunctions,
-    /// The manifests' declared dependencies, read from texts (04.72).
-    pub(crate) manifests: crate::manifest::Manifests<'a>,
+    /// The pack host: what calls an action's code, the engine functions included.
+    pub(crate) host: &'a dyn PackCode,
+    /// The engine functions.
+    pub(crate) engine: Engine<'a>,
     pub(crate) catalog: &'a Catalog,
     /// The run scratch directory (08.63).
     pub(crate) scratch: &'a Path,
@@ -154,39 +148,27 @@ impl Exec<'_> {
 /// What an action needs of its rule's unit, prepared on the planning thread.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct UnitData {
-    /// The unit, repository-relative (`""`: the root).
-    pub(crate) dir: String,
-    /// The unit's known facts.
-    pub(crate) facts: BTreeMap<String, String>,
-    /// Roles the rule's actions name: their files in the unit, unit-relative (the form pack code gets them in).
-    pub(crate) roles: BTreeMap<String, Vec<String>>,
-    /// Those of them whose patterns name nothing (no config here): they hold nothing (04.58).
+    /// What pack code holds of it, and every other action reads: its directory, and what the rule reads of it.
+    pub(crate) held: Held,
+    /// The roles the rule's actions name whose patterns name nothing (no config here): they hold nothing (04.58).
     pub(crate) unnamed: BTreeSet<String>,
-    /// The unit's files, unit-relative, excluded ones left out (for functions and extensions).
-    pub(crate) listing: Vec<String>,
     /// The directories of the units of its project: its project root and the root's workspace members,
     /// repository-relative (an `in-set` set read from the workspace's packages).
     pub(crate) project: Vec<String>,
-    /// The rule's pack's settings (07.35).
-    pub(crate) settings: Option<Value>,
-    /// The unit's declared dependencies (a tool run's, 08.45; an extension's request): normalised name → version, by ecosystem.
-    pub(crate) dependencies: BTreeMap<String, BTreeMap<String, String>>,
-    /// The ids of the rules active in the run for the unit (08 Formats, "Action request"), sorted.
-    pub(crate) active_rules: Vec<RuleId>,
-    /// The packs active in the unit, sorted.
-    pub(crate) active_packs: Vec<String>,
 }
 
 impl UnitData {
-    /// A repository path as the unit's actions see it (08.25).
-    pub(crate) fn relative(&self, path: &str) -> String {
-        relpath::within(&self.dir, path).map_or_else(|| path.to_owned(), str::to_owned)
+    /// The unit at `dir`, of which nothing more is read.
+    pub(crate) fn at(dir: &str) -> UnitData {
+        UnitData { held: Held { dir: dir.to_owned(), ..Held::default() }, ..UnitData::default() }
     }
+}
 
-    /// A unit-relative path as the repository's (08.25); one that names no repository path (absolute, or above the
-    /// root) stays as printed (06.77).
-    pub(crate) fn repo_path(&self, path: &str) -> String {
-        relpath::join(&self.dir, path).unwrap_or_else(|| path.to_owned())
+impl std::ops::Deref for UnitData {
+    type Target = Held;
+
+    fn deref(&self) -> &Held {
+        &self.held
     }
 }
 
@@ -321,7 +303,7 @@ pub(crate) struct Done {
     /// The files its silent action rewrote in place (an after-edit run's formatter, 08.24), and what rewrote them:
     /// its tool, else its rule.
     pub(crate) formatted: Vec<(String, String)>,
-    /// Its candidates' attribution keys, when its reader compares with a run on the base (06.83).
+    /// Its candidates' attribution keys, when they are compared with a run on the base (06.83, 08.71).
     pub(crate) rerun: Option<Rerun>,
 }
 
@@ -404,7 +386,7 @@ pub(crate) fn candidates(findings: Vec<Finding>, origin: impl Fn(&Finding) -> Or
 }
 
 /// Drops each candidate whose key one of `before` matches, one for one (never by line), and gives `kept` each other
-/// one with its key: the base comparison of both a phase's run (08.43) and a keyed reader (06.83).
+/// one with its key: the base comparison of both a phase's run (08.43) and keyed findings (06.83, 08.71).
 pub(crate) fn drop_seen<C>(
     cands: &mut Vec<C>,
     before: impl IntoIterator<Item = String>,

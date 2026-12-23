@@ -3,7 +3,6 @@
 ecosystems:
   npm:
     description: "JavaScript packages (the npm registry)"
-    names: scoped
     manager: js.pm
     # an installed package (node_modules/<name>/package.json) names itself and its version
     installed: {manifest: package.json, format: json, name: name, version: version}

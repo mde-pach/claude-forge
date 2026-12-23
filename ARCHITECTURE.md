@@ -57,14 +57,14 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 | 1 | `forge-launcher` | The version launcher, a library `forge-cli` calls before any command: runs the Forge version the record pins, downloading it when allowed. | Depends on `forge-core` only. |
 | 2 | `forge-model` | ProjectFacts, the Condition evaluator, Activation, Decisions, the Plan; `RepoFiles`, which records every question asked of the repository's files with its answer. | Pure: facts in, plan out. |
 | 2 | `forge-guard` | Bash parsing with the command models, policy deciders, behaviour counting. | Pure. |
-| 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access. | The only API pack code uses. |
+| 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access; the registry of compiled code and what is wrong with it. | The only API pack code uses. |
 | 3 | `forge-ecosystems`, `forge-extensions` | Pack code. `forge-ecosystems`: manifest forms, lock readers, name rules, installed modules, environment probes, base-tree preparation, the type servers' code, the machine values sandbox policies name. `forge-extensions`: the `check` and `setup-action` extensions. | Depend on `forge-sdk` and `forge-core` only. |
 | 4 | `forge-tools` | The ToolTable (specs, search path, version cache, provisioning, one resolution per tool and unit), invocation and an operation's outcome, readers, config dialects and layers; the served port (`served::Servers`: what a run asks of a running server). | Every external tool runs through it. |
 | 4 | `forge-services` | Supervised servers: the type service (and the LSP clients it relays), MCP servers; the one Starter; `Running`, the served port's implementation. Depends on `forge-tools`. | One lifecycle for every server; a server runs with the configuration its starter hands it. |
 | 4 | `forge-check` | The Run: triggers, the run policy, the repository at a turn's start (`turn`: the one model of it, which the session stores as it is, and the working tree's state), the change against a base, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). Depends on `forge-tools`, never on `forge-services`. | Reaches a server only through the served port it is handed. |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
 | 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
-| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. Its `Runtime`: where each server lives, the one Starter, the served port the ToolTable holds. Its `Snapshot`: what the hooks read of the session plan, taken from the stages' own answers and saved with the questions `RepoFiles` recorded while they were built (09.20). | The only crate that assembles the stages or starts a server; it re-exports their types, never their builders. |
+| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. Its `PackHost`: the one door into pack code. Its `Runtime`: where each server lives, the one Starter, the served port the ToolTable holds. Its `Snapshot`: what the hooks read of the session plan, taken from the stages' own answers and saved with the questions `RepoFiles` recorded while they were built (09.20). | The only crate that assembles the stages or starts a server; it re-exports their types, never their builders. |
 | 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code's hook protocol is known only in its `host` module: tool names, hook JSON, hook entries, transcript. The Claude Code files Forge writes are `forge-apply`'s. |
 | 7 | `forge-cli` | clap, the composition root (builds the World and the registries) and the terminal (the tour, prompts). | No decision of its own. |
 | — | `forge-tests` | The behaviour suite. | Only the binary and the hook protocol. |
@@ -80,7 +80,11 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
    `std::env::var`, `Command::new`, HTTP client, `Home::from_env` or `SystemTime::now` elsewhere. Monotonic `Instant`
    is allowed.
 4. No pack, tool, language or role name as a literal in an engine crate: they are pack data.
-5. Pack code talks to the engine only through `forge-sdk`; processes exchange typed JSON.
+5. Pack code talks to the engine only through `forge-sdk`, and the engine calls it only through the pack host
+   (`forge_project::PackHost`): every kind of it, from a check to a language server's code. The host looks it up, builds
+   its request, gives its ports, catches its panics, and says what broke. The crates below forge-project receive it as
+   a port (`forge_model::EcosystemCode`, `forge_check::PackCode`, `forge_services::types::service::LanguageCode`).
+   Processes exchange typed JSON.
 6. Every file apply touches is a `Change` with an `Ownership`; `remove` is applying the empty desired state and has
    no code of its own.
 7. Hook decision code reaches the world only through its ports and the session store's transitions; it returns a
@@ -95,7 +99,8 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
    `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model). Servers likewise: a server's
    place (`Place::of`: its socket path, log and supervision record), the one `Starter`, `Running` (the served port)
    and running the type service or an MCP server are reached only through the Project's `Runtime`; the MCP launch
-   command is written by `forge_services::mcp::entry` alone.
+   command is written by `forge_services::mcp::entry` alone. Pack code likewise: `Registry::get`, `Ports::of` and
+   `PackTools::new` are called once each, in the pack host (invariant 5).
 
 ## Design rules
 

@@ -1,58 +1,37 @@
-//! What a job of a unit is handed: its listing, facts, roles, settings and dependencies, when its rule reads them.
+//! What a job of a unit is handed: what pack code holds of it ([`Held`]), when its rule reads it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_model::{FactValue, Places as _, UnitId};
+use forge_model::UnitId;
 use forge_packs::ids::PackId;
 use forge_packs::model::Owner;
 use forge_packs::model::items::{Action, Enforcement, Rule};
 
 use super::Check;
 use crate::exec::UnitData;
+use crate::host::{Held, dependencies};
 
 impl Check<'_, '_, '_> {
-    /// What the job of a unit is handed: its listing, facts and roles when the rule reads them, else its directory.
-    pub(super) fn unit_data(
-        &self,
-        listings: &mut BTreeMap<UnitId, (Vec<String>, BTreeMap<String, String>)>,
-        rule: &Rule,
-        unit: UnitId,
-    ) -> UnitData {
-        let dir = self.facts().units().get(unit).dir().to_owned();
-        let mut data = if needs_unit_data(rule) {
-            let (listing, facts) = listings.entry(unit).or_insert_with(|| self.unit_listing(unit));
-            let (roles, unnamed) = self.roles_for(rule, unit);
-            UnitData {
-                unnamed,
-                dir,
-                listing: listing.clone(),
+    /// What the job of a unit is handed: what it holds and its roles when the rule reads them, else its directory.
+    /// `held`: what each unit asked so far holds, but for a rule's roles and settings.
+    pub(super) fn unit_data(&self, held: &mut BTreeMap<UnitId, Held>, rule: &Rule, unit: UnitId) -> UnitData {
+        if needs_unit_data(rule) {
+            let held = held.entry(unit).or_insert_with(|| Held::of(self.plan, unit)).clone();
+            let names = self.roles_of(rule);
+            return UnitData {
+                held: held
+                    .with_roles(self.plan, unit, &names)
+                    .with_settings(pack_of(rule).and_then(|p| self.settings.get(p))),
+                unnamed: self.unnamed(names),
                 project: self.project_units(unit),
-                facts: facts.clone(),
-                roles,
-                settings: pack_of(rule).and_then(|p| self.settings.get(p)).cloned(),
-                dependencies: BTreeMap::new(),
-                active_rules: Vec::new(),
-                active_packs: Vec::new(),
-            }
-        } else {
-            UnitData { dir, ..UnitData::default() }
-        };
-        // A tool run drops the unresolved imports of declared dependencies (08.45); an extension reads them.
-        if rule.actions().any(|a| matches!(a, Action::Tool { .. } | Action::Extension { .. })) {
-            data.dependencies = self.dependencies(unit);
+            };
+        }
+        let mut data = UnitData::at(self.facts().units().get(unit).dir());
+        // A tool run drops the unresolved imports of declared dependencies (08.45).
+        if rule.actions().any(|a| matches!(a, Action::Tool { .. })) {
+            data.held.dependencies = dependencies(self.plan, unit);
         }
         data
-    }
-
-    /// The unit's declared dependencies: normalised name → version, by ecosystem.
-    pub(super) fn dependencies(&self, unit: UnitId) -> BTreeMap<String, BTreeMap<String, String>> {
-        self.facts()
-            .deps(unit)
-            .all()
-            .map(|(eco, deps)| {
-                (eco.as_str().to_owned(), deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect())
-            })
-            .collect()
     }
 
     /// The directories of the units of `unit`'s project (spec 03 "Project root"): its project root and that root's
@@ -63,56 +42,32 @@ impl Check<'_, '_, '_> {
         units.all().iter().filter(|u| u.project_root() == root).map(|u| u.dir().to_owned()).collect()
     }
 
-    /// The unit's files (unit-relative, excluded ones left out) and its known facts.
-    fn unit_listing(&self, unit: UnitId) -> (Vec<String>, BTreeMap<String, String>) {
-        let facts = self.facts();
-        let u = facts.units().get(unit);
-        let listing = u.files().iter().filter(|f| u.path_of(f).is_some_and(|p| facts.is_judged(&p))).cloned().collect();
-        let known = facts
-            .facts_of(unit)
-            .into_iter()
-            .filter_map(|(name, v)| match v {
-                FactValue::Known { value, .. } => Some((name.as_str().to_owned(), value)),
-                _ => None,
-            })
-            .collect();
-        (listing, known)
-    }
-
-    /// The roles a rule's actions name (`{role:x}` placeholders, extensions' declared roles), with their files in
-    /// the unit, unit-relative; and those of them whose patterns name nothing (04.58).
-    fn roles_for(&self, rule: &Rule, unit: UnitId) -> (BTreeMap<String, Vec<String>>, BTreeSet<String>) {
-        let facts = self.facts();
+    /// The roles a rule's actions name: `{role:x}` placeholders, extensions' declared roles, every role for a function
+    /// and an enforcement reading them.
+    fn roles_of(&self, rule: &Rule) -> BTreeSet<String> {
+        let every = || self.facts().roles().all().map(|r| r.name().as_str().to_owned());
         let mut names: BTreeSet<String> = BTreeSet::new();
-        let mut add = |a: &Action| match a {
+        rule.actions().for_each(|a| match a {
             Action::Shell { script, .. } => names.extend(shell_roles(script).map(str::to_owned)),
             Action::Extension { code, .. } => {
-                if let Some(entry) = self.catalog().code_entry(forge_packs::CodeKind::Check, code.name()) {
-                    names.extend(entry.roles.iter().map(|r| r.as_str().to_owned()));
-                }
+                let entry = self.catalog().code_entry(forge_packs::CodeKind::Check, code.name());
+                names.extend(entry.into_iter().flat_map(|e| &e.roles).map(|r| r.as_str().to_owned()));
             }
-            Action::Function { .. } => names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned())),
+            Action::Function { .. } => names.extend(every()),
             Action::Tool { .. } => {}
-        };
-        rule.actions().for_each(&mut add);
-        let every_role = rule.enforce.iter().any(Enforcement::reads_roles);
-        if every_role {
-            names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned()));
+        });
+        if rule.enforce.iter().any(Enforcement::reads_roles) {
+            names.extend(every());
         }
-        let unnamed = names
-            .iter()
-            .filter(|n| facts.roles().all().any(|r| r.name().as_str() == n.as_str() && r.patterns().is_empty()))
-            .cloned()
-            .collect();
-        let files = names
-            .into_iter()
-            .filter_map(|n| {
-                let role = facts.roles().all().find(|r| r.name().as_str() == n)?;
-                let files = facts.role_files_in(role.name(), unit).map(str::to_owned).collect();
-                Some((n, files))
-            })
-            .collect();
-        (files, unnamed)
+        names
+    }
+
+    /// Those of `names` whose patterns name nothing (04.58).
+    fn unnamed(&self, mut names: BTreeSet<String>) -> BTreeSet<String> {
+        let nothing =
+            |n: &String| self.facts().roles().all().any(|r| r.name().as_str() == n && r.patterns().is_empty());
+        names.retain(nothing);
+        names
     }
 }
 

@@ -1,6 +1,7 @@
 //! `related` (04.63): the names a changed file declares, which its related files must name (or, with `mention`,
 //! the file's own template in one of them).
 
+use forge_core::text::has_word;
 use std::collections::BTreeSet;
 
 use forge_packs::model::files::{Related, RelatedRule};
@@ -39,15 +40,6 @@ fn template(tree: &Tree<'_>, t: &str, path: &str, markers: &[String]) -> Option<
         t,
         &[("file", path), ("dir", dir_of(path)), ("name", name_of(path)), ("stem", stem_of(path)), ("module", &module)],
     )
-}
-
-/// Whether `name` is a word of `text` (not next to a letter, a digit or `_`).
-fn has_word(text: &str, name: &str) -> bool {
-    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    !name.is_empty()
-        && text.match_indices(name).any(|(i, _)| {
-            !text[..i].chars().next_back().is_some_and(word) && !text[i + name.len()..].chars().next().is_some_and(word)
-        })
 }
 
 /// `related` (04.63).

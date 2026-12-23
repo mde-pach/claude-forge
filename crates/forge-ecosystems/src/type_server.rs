@@ -6,12 +6,15 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::path_of;
+use forge_sdk::lsp::Lsp;
+use forge_sdk::position::Pos;
 use forge_sdk::types::{
-    Ask, Asked, Decl, DiagFile, FileDiagnostics, Findings, Found, Known, Match, Question, ServedAsk, ServedFile,
-    ServerError, TypeServer,
+    Ask, Asked, Decl, DiagFile, FileDiagnostics, Findings, Found, Known, Match, Question, RunningServer, ServedAsk,
+    ServedFile, ServerError, TypeServer,
 };
+use serde_json::Value;
 
-use crate::lsp::{Loc, Locations, Protocol, index_of, last_word, position, same_file};
+use crate::lsp::{Later, Loc, Locations, Protocol, last_word, same_file};
 use forge_core::fs::read_lossy;
 
 /// One question's metavariable: (match index, metavariable, start, end).
@@ -25,8 +28,10 @@ pub(crate) trait Language: Send + Sized + 'static {
     const SEPARATOR: char;
     /// Whether its identifiers take `$`.
     const DOLLAR: bool;
-    /// The directory its dependencies are installed in, as a path segment (`/site-packages/`).
-    const DEPENDENCIES: &'static str;
+    /// The directories its dependencies are installed in, as path segments (`/site-packages/`).
+    const DEPENDENCIES: &'static [&'static str];
+    /// Whether a diagnostic of its LSP server is a syntax error.
+    fn is_syntax(d: &Value) -> bool;
     /// The declaration a definition at `loc` of the file `file` (its text `body`) names; `module`: the location is
     /// the file itself.
     fn decl(s: &TypeService<Self>, file: &Path, body: &str, loc: &Loc, module: bool) -> Decl;
@@ -71,7 +76,7 @@ pub(crate) trait Language: Send + Sized + 'static {
     }
 }
 
-/// A language's server and what it was shown.
+/// A language's server and what it keeps.
 pub(crate) struct TypeService<L: Language> {
     /// The repository, canonical.
     pub(crate) root: PathBuf,
@@ -79,7 +84,6 @@ pub(crate) struct TypeService<L: Language> {
     pub(crate) server: Box<L::Server>,
     /// What the language keeps.
     pub(crate) lang: L,
-    texts: HashMap<PathBuf, String>,
     cache: HashMap<Loc, Vec<Decl>>,
     preload: Vec<PathBuf>,
 }
@@ -88,23 +92,21 @@ impl<L: Language> TypeService<L> {
     /// The service of `server` in the repository at `root`; `preload`: the files to load once started.
     pub(crate) fn new(root: &Path, server: Box<L::Server>, lang: L, preload: Vec<PathBuf>) -> TypeService<L> {
         let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-        TypeService { root, server, lang, texts: HashMap::new(), cache: HashMap::new(), preload }
+        TypeService { root, server, lang, cache: HashMap::new(), preload }
     }
 
     /// The file as it is on disk, shown when it differs from what the server has.
     pub(crate) fn sync(&mut self, file: &Path) -> Result<String, ServerError> {
         let text = read_lossy(file).ok_or_else(|| failed(format!("cannot read {}", file.display())))?;
-        if self.texts.get(file) != Some(&text) {
+        if !self.server.shows(file, &text) {
             self.server.show(file, &text);
-            self.texts.insert(file.to_path_buf(), text.clone());
         }
         Ok(text)
     }
 
-    /// Shows `text` as `file` and remembers it as what the server has.
-    pub(crate) fn show(&mut self, file: &Path, text: &str) {
-        self.server.show(file, text);
-        self.texts.insert(file.to_path_buf(), text.to_owned());
+    /// Where the syntax errors of what the server has for `file` start.
+    pub(crate) fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>> {
+        self.server.syntax_errors(file, L::is_syntax)
     }
 
     /// The declarations of the hierarchy from `loc`, kept when they cannot change: declared outside the repository or
@@ -115,7 +117,7 @@ impl<L: Language> TypeService<L> {
         }
         let decls = L::hierarchy(self, loc)?;
         let inside = std::fs::canonicalize(path_of(&loc.uri)).is_ok_and(|f| f.starts_with(&self.root));
-        if !inside || loc.uri.contains(L::DEPENDENCIES) {
+        if !inside || L::DEPENDENCIES.iter().any(|d| loc.uri.contains(d)) {
             self.cache.insert(loc.clone(), decls.clone());
         }
         Ok(decls)
@@ -151,7 +153,7 @@ impl<L: Language> TypeService<L> {
             let f = path_of(&l.uri);
             let body = if same_file(&f, file) { Some(shown.to_owned()) } else { read_lossy(&f) };
             // the server stopped at an import it could not resolve
-            let Some(body) = body.filter(|b| !L::in_import(b, index_of(b, l.pos))) else { continue };
+            let Some(body) = body.filter(|b| !L::in_import(b, l.pos.index(b))) else { continue };
             push_new(&mut decls, L::decl(self, &f, &body, &l, module));
         }
         decls_found(decls, |_| false)
@@ -181,7 +183,7 @@ impl<L: Language> TypeService<L> {
             let shown_at = at + events.iter().filter(|(off, _)| *off <= at).map(|(_, p)| p.len()).sum::<usize>();
             if !asked.iter().any(|a| a.0 == at) {
                 let called = L::called(shown, shown_at + w.len());
-                asked.push((at, called, self.server.locations("definition", file, position(shown, shown_at))));
+                asked.push((at, called, self.server.locations("definition", file, Pos::of(shown, shown_at))));
             }
             at_of.push(((*n, v.clone()), at));
         }
@@ -277,7 +279,7 @@ pub(crate) fn overlay(
     Overlay { text: out, events: ev.into_iter().map(|(o, _, _, _, p)| (o, p)).collect(), opens, closes }
 }
 
-impl<L: Language> TypeServer for TypeService<L> {
+impl<L: Language> RunningServer for TypeService<L> {
     fn describe(&self) -> String {
         self.server.describe()
     }
@@ -290,18 +292,18 @@ impl<L: Language> TypeServer for TypeService<L> {
         self.server.stop();
     }
 
-    fn asking(&mut self) {
-        self.lang.asking();
+    fn changed(&mut self, file: &Path) {
+        self.server.changed(file);
     }
 
-    fn changed(&mut self, file: &Path) {
-        if self.server.is_open(file) {
-            if file.exists() {
-                let _ = self.sync(file);
-            }
-            return;
-        }
-        self.server.changed_on_disk(file);
+    fn relay(&mut self) -> Option<&mut Lsp> {
+        self.server.relay()
+    }
+}
+
+impl<L: Language> TypeServer for TypeService<L> {
+    fn asking(&mut self) {
+        self.lang.asking();
     }
 
     fn find(&mut self, matches: &[Match]) -> Result<Findings, ServerError> {
@@ -362,7 +364,7 @@ impl<L: Language> TypeServer for TypeService<L> {
                 }
                 None => vec![],
             };
-            self.show(&path, &now);
+            self.server.show(&path, &now);
             out.push(FileDiagnostics { path: f.path.clone(), now: self.server.diagnostics(&path, &f.path)?, base });
         }
         Ok(out)
@@ -370,11 +372,10 @@ impl<L: Language> TypeServer for TypeService<L> {
 
     fn served(&mut self, asked: &Asked) -> Result<Vec<ServedFile>, ServerError> {
         let (files, overlay) = forge_sdk::lsp::absolute(&self.root, asked);
-        self.server.served(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
-    }
-
-    fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
-        self.server.relay()
+        match self.server.relay() {
+            Some(lsp) => lsp.served_files(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay),
+            None => Err(failed(format!("{} answers no served operation", self.describe()))),
+        }
     }
 
     fn module_separator(&self) -> char {

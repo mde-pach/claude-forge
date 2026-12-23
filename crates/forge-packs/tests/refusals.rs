@@ -8,20 +8,23 @@ use std::sync::LazyLock;
 
 use forge_check::AstGrammars;
 use forge_packs::{BundledChecks, Catalog, FileTree, Inputs, IssueLevel};
-use forge_sdk::{Built, Registry};
+use forge_sdk::action::{ActionRequest, ActionResponse};
+use forge_sdk::{Built, Ports, Registry, kind};
 use forge_tests::Pack;
 use forge_tests::yaml::Doc;
 use serde_json::{Value, json};
 
 /// The code compiled into this Forge, composed as the binary composes it (crates/forge-cli/src/code.rs).
-static REGISTRY: LazyLock<Registry> = LazyLock::new(|| {
+static REGISTRY: LazyLock<Registry> = LazyLock::new(registry);
+
+fn registry() -> Registry {
     let mut registry = Registry::new();
     forge_ecosystems::register(&mut registry);
     forge_extensions::register(&mut registry);
     forge_check::register(&mut registry);
     registry.builtins(forge_guard::builtins());
     registry
-});
+}
 
 /// The files of a repository's `.forge/`, with the harness's `Project` vocabulary for packs and load issues.
 #[derive(Default)]
@@ -132,6 +135,28 @@ impl Load {
             .find(|i| i["message"].as_str().is_some_and(|m| m.contains(text)))
             .cloned()
             .unwrap_or_else(|| panic!("no load issue saying {text:?}: {issues:#?}"))
+    }
+}
+
+/// 02.47: what is wrong with the code compiled into Forge stops the load, whichever pack a repository loads.
+#[test]
+#[expect(clippy::disallowed_methods, reason = "the loader is given a registry of the test's own")]
+fn s02_47_a_registry_that_disagrees_with_the_packs_is_refused() {
+    let mut registry = registry();
+    let check = |_: &ActionRequest, _: &Ports<'_>| ActionResponse::skipped("a test");
+    registry.add::<kind::Check>("condor", check).data::<Vec<String>>("docker");
+    registry.add::<kind::Check>("nobody", check);
+    let inputs =
+        Inputs { bundled: FileTree::bundled(), project: FileTree::empty(), bundled_checks: BundledChecks::Trusted };
+    let loaded = Catalog::load(&inputs, &Built { registry: &registry, grammars: &AstGrammars });
+    let said: Vec<String> = loaded.err().into_iter().flat_map(|i| i.into_vec()).map(|i| i.message).collect();
+    for issue in [
+        "the check code condor is registered twice (02.47)",
+        "the data docker is given two different schemas (02.47)",
+        "the check code condor reads the data docker, which its code entry does not declare (02.47)",
+        "the check extension nobody is compiled into Forge but no bundled pack declares it (02.47)",
+    ] {
+        assert!(said.iter().any(|m| m == issue), "{issue}: {said:#?}");
     }
 }
 

@@ -159,7 +159,7 @@ fn look(ctx: &Context<'_>, stages: &Stages<'_, '_>, root: &Path, plan: String, g
     let mut kept = Kept { plan, given: given.to_vec(), ..Kept::default() };
     if let (Ok(plan), Ok(tools)) = (stages.plan(), stages.tools()) {
         let machine = crate::wiring::machine(ctx.world, root);
-        let units = FactsUnits::of(plan, root, &machine, ctx, tools.versions());
+        let units = FactsUnits::of(plan, root, &machine, (ctx.world, stages.project().host()), tools.versions());
         let (active, missing) = of(plan.facts().catalog(), root, &units);
         let read = units.read().clone();
         let mut paths: BTreeSet<PathBuf> = read.paths;

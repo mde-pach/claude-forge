@@ -5,10 +5,10 @@
 
 use std::collections::BTreeMap;
 
-use forge_model::ports::{CodeFailure, FormEntry, FormInput, Locked};
+use forge_model::ports::CodeFailure;
 use forge_model::{EcosystemCode, Moment, PlanState, ProjectFacts, ReadFile, RepoFiles, Truth, UnitId};
 use forge_packs::ids::{DataName, PackId};
-use forge_packs::model::code::{Builtin, kind};
+use forge_packs::model::code::{Builtin, CodeEntry, Declared, Locked, kind};
 
 use forge_packs::{BundledChecks, Catalog, CodeKind, CodeRef, FileTree, Inputs, Inventory, ProjectConfig};
 use rstest::rstest;
@@ -19,6 +19,10 @@ struct NoCode;
 
 impl Inventory for NoCode {
     fn code(&self) -> Vec<(CodeKind, String)> {
+        Vec::new()
+    }
+
+    fn code_issues(&self, _: &[&CodeEntry]) -> Vec<String> {
         Vec::new()
     }
 
@@ -40,7 +44,7 @@ impl Inventory for NoCode {
 }
 
 impl EcosystemCode for NoCode {
-    fn read_form(&self, _: &CodeRef<kind::Form>, _: FormInput<'_>) -> Result<Vec<FormEntry>, CodeFailure> {
+    fn read_form(&self, _: &CodeRef<kind::Form>, _: &Value) -> Result<Vec<Declared>, CodeFailure> {
         Ok(Vec::new())
     }
 

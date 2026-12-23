@@ -288,17 +288,25 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 ### The contract with engine functions and pack extensions
 
 - **08.56** An engine function or pack extension is called with one action request and answers one action response
-  (Formats); both have a JSON schema generated from their types; no environment variable, marker file or stdout text
-  passes between Forge and them.
-- **08.57** An action request holds only the roles, facts, data and tools the action declared (its code entry,
-  chapter 02); a pack extension asking for another gets a `forge-failure` note and nothing.
+  (Formats), typed by the SDK the packs' code is written on; no environment variable, marker file or stdout text passes
+  between Forge and them.
+- **08.57** An action request holds only the roles, data and tools the action declared (its code entry, chapter 02),
+  and the unit's known facts; a pack extension asking for another gets a `forge-failure` note and nothing.
 - **08.58** An action response's candidates keep their severity, location (a whole-file location stays a whole-file one) and
   code through every disposition; their rule is the rule that ran the action.
 - **08.59** An action response with `attribution: self` is taken as it is (08.48); with `attribution: by-file`, its candidates
-  go through 08.41–08.47.
+  go through 08.41–08.47; with `attribution: by-key`, they go through 08.71.
+- **08.71** A `by-key` candidate counts when it is in, or `about`, a file the change touched. The others are compared,
+  where the run policy compares with the base (08.43), with the same action run on the base tree (08.44): each candidate of
+  that run removes at most one with its file and `key`, and what is left is the change's (`caused-elsewhere`). A candidate in a
+  file the change created is compared by `key` alone with those of the files it deleted: code that moved does not bring its
+  findings along. Without the comparison only what is in or about the changed files counts, with 08.44's note when it
+  failed.
 - **08.60** A function or extension that cannot do its work answers with a skip (`skipped` and its why), the note of a
   declared tool that is unavailable (`unavailable`: the very note the rule's own tool would give, 06.29, so the rule
-  run is skipped as 08.29 says), or a `forge-failure` note; it never fails a run by its own failure. A note it gives
+  run is skipped as 08.29 says), or a `forge-failure` note; it never fails a run by its own failure. Pack code of any
+  kind that breaks is a `forge-failure` note naming it, in the run's report or `forge status`, and its caller goes on
+  without its answer; a language server whose code broke is started again (06.114). A note it gives
   about no item is about its rule; one it gives about another item keeps it.
 - **08.61** Accept entries are applied by the run (08.50), never by a function or extension; they are not in the
   action request.
@@ -336,10 +344,10 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `root` | absolute path | the repository |
 | `unit` | repository-relative directory | where the action runs |
 | `files` | list of unit-relative paths | the run's files for this action |
-| `change` | `null` (whole) or `{base, changed, existing, in_base, unknown, added, base_copies}` | `base`: `{kind, rev?, reference?}` (`turn`, `head`, `merge-base`, `branch-start`, `previous`, `none`); the deleted paths are `changed` less `existing`; `unknown`: the paths of `in_base` whose content there is not known (08.11; their base copy is their content now, and nothing in them is `added`), and each path that cannot be read now, which is not in `changed` and is not judged; `added`: path → line ranges; `base_copies`: a directory holding each changed file's base copy |
+| `change` | `null` (whole) or `{base, changed, existing, in_base, unknown, added, base_copies}` | what the run changed in the unit's directory, its paths relative to it; `base`: `{kind, rev?, reference?}` (`turn`, `head`, `merge-base`, `branch-start`, `previous`, `none`); the deleted paths are `changed` less `existing`; `unknown`: the paths of `in_base` whose content there is not known (08.11; their base copy is their content now, and nothing in them is `added`), and each path that cannot be read now, which is not in `changed` and is not judged; `added`: path → line ranges; `base_copies`: a directory holding each changed file's base copy |
 | `roles` | name → list of paths | the declared roles |
 | `dependencies` | ecosystem → name → version | the unit's declared dependencies (03.24), names normalised by their ecosystem |
-| `facts` | name → value | the declared facts of the unit |
+| `facts` | name → value | the unit's known facts |
 | `data` | name → parsed value | the declared data, in its consumer's schema |
 | `tools` | id → resolved invocation or unavailable note | the declared tools (chapter 06); the note is 06.29's |
 | `config` | id → list of `{file, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56) |
@@ -347,19 +355,22 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `active_packs` | list of pack ids, sorted | the packs active in the unit: which packs are active together (a service pack of a language beside the packs reading a service) |
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |
 | `settings` | value \| `null` | the extension's pack's section of `forge.yaml`'s `settings` (08.65) |
+| `new_dependencies` | list of `{ecosystem, name, written, value, file, line?}` | the packages the run's changed manifests declare and their base copies did not (03.24), a pinned package manager aside: name normalised and as written, what the manifest says of it, where; empty for the whole project |
 | `with` | map | the action's `with` |
 | `downloads` | `allowed` \| `forbidden` | the invocation's downloads: the run policy's cell, `forbidden` whatever the trigger under `FORGE_NO_DOWNLOAD` (06.96) |
 | `timeout_ms` | integer | the action's time left in milliseconds: its own `timeout` or the run's budget, whichever ends first (08.31, 08.54); its tool calls through the SDK are stopped when it ends (08.55) |
 | `tmp` | absolute path | a directory of the call's own |
 
 A pack extension of kind `setup-action` (chapter 05) is called with the same unit fields (`root`, `unit`,
-`roles`, `dependencies`, `facts`, `data`, `tools`, `active_rules`, `active_packs`, `settings`) and its action's `value`.
+`roles`, `dependencies`, `facts`, `data`, `tools`, `config`, `active_rules`, `active_packs`, `settings`, `downloads`,
+`timeout_ms`, 05.108, `tmp`), `installed` (ecosystem → name → version: what the unit's environment holds of its
+`dependencies`, 06.15) and its action's `value`; the rules active for it are those placed in the unit.
 
 ### Action response
 
 | Field | Type | Meaning |
 |---|---|---|
 | `outcome` | `ran` \| `{skipped: <why>}` \| `{unavailable: <note>}` | 08.60 |
-| `candidates` | `[{location, message, code?, severity}]` | `location`: `{file, line?}` \| `{files: [..]}` \| `nowhere` |
-| `attribution` | `self` \| `by-file` | 08.59 |
+| `candidates` | `[{location, message, code?, severity, same?}]` | `location`: `{file, line?}` \| `{files: [..]}` \| `nowhere`; `same`: `{key, about: [path]}`, what tells it in two runs, never a line, and the other files it is about (08.71) |
+| `attribution` | `self` \| `by-file` \| `by-key` | 08.59 |
 | `notes` | `[<note>]` | chapter 11 Formats' `<note>`: `kind`, `about` (`null`: the rule), `text`, `next` |

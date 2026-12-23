@@ -243,9 +243,6 @@ pub(crate) enum Internal {
         /// The version.
         version: String,
     },
-    /// An engine function or pack extension for an enforcement: `<function>`, the request on stdin.
-    #[command(external_subcommand)]
-    Function(Vec<String>),
 }
 
 /// `forge serve <server>`.

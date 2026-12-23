@@ -1,7 +1,9 @@
 //! The name declared at an offset, and where a name is (an import clause, an object literal's key).
 
 use super::{Code, at, rfind_from, skip_group, skip_trivia};
-use crate::lsp::{floor_char, is_word, word_at_index};
+use forge_core::text::floor_char;
+
+use crate::lsp::{is_word, word_at_index};
 
 const KEYWORDS: &[&str] = &[
     "export",

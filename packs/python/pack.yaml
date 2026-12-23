@@ -92,7 +92,7 @@ settings:
 code:
   - kind: check
     name: condor
-    description: "Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy."
+    description: "Forge's pinned condor, compared with the base: the Python code the change leaves unused, by kind and privacy."
     data: [condor]
     roles: [installed-dependencies, python-environments]
     tools: [condor]
@@ -139,7 +139,7 @@ code:
     description: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
   - kind: modules
     name: python-modules
-    description: "an installed distribution's .dist-info (top_level.txt, else RECORD's top-level entries), else its name (lower case, - and . as _) or the packs' import-names.yaml"
+    description: "the distributions of the package directories, by their .dist-info, and the local folders they were installed from (direct_url.json)"
   - kind: names
     name: pep503
     description: "PEP 503: lower case, each run of -, _ and . one -"

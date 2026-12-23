@@ -5,7 +5,9 @@ use serde_json::Value;
 
 use forge_core::keypath::{KeyPath, inherited, text};
 
-use super::super::doc::{number, show, truthy};
+use forge_core::keypath::is_on;
+
+use super::super::doc::{number, show};
 use super::{Assertion, Hit, Loaded, pairs, read};
 
 /// Whether a value is on: equal to `value`, set to anything but `unless`, or true.
@@ -22,7 +24,7 @@ fn on(a: &Assertion<'_>, sw: &Switch, v: Option<&Value>) -> bool {
     if let Some(off) = &sw.unless {
         return !text(v).eq_ignore_ascii_case(&text(off));
     }
-    truthy(v)
+    is_on(v)
 }
 
 /// Which way `stays-on` / `stays-off` watch a value.

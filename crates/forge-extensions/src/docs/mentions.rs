@@ -13,8 +13,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::pyast::is_private;
-use crate::support::text::{has_word, occurrences};
 use crate::support::{Answer, Call, ExtError, candidate, regex};
+use forge_core::text::{has_word, occurrences};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "docs-mentions";

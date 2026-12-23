@@ -10,12 +10,16 @@ use std::path::Path;
 use forge_core::file_uri::path_of;
 use forge_core::relpath::real_relative_to;
 use forge_sdk::Ports;
-use forge_sdk::types::{Decl, Findings, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode};
+use forge_sdk::lsp::{Lsp, list};
+use forge_sdk::position::Pos;
+use forge_sdk::types::{
+    Decl, Findings, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode, Unresolved,
+};
 use serde_json::{Value, json};
 
 use super::imports::{import_spans, line_end};
 use super::reach::Reach;
-use crate::lsp::{Loc, Lsp, Pos, Protocol, as_array, index_of, next_word, position};
+use crate::lsp::{Loc, Protocol, next_word};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 use forge_core::fs::read_lossy;
 
@@ -27,8 +31,7 @@ fn start(
     clients: &dyn LanguageClients,
     _: &Ports<'_>,
 ) -> Result<Box<dyn TypeServer>, ServerError> {
-    let syntax = |d: &Value| d.get("code").and_then(Value::as_str) == Some("invalid-syntax");
-    let lsp = Lsp::start(launch, clients, syntax)?;
+    let lsp = Lsp::start(launch, clients)?;
     // the project's modules resolve from its folder (its `src` layout too), the repository, and the folders
     // editable installs serve; the installed distributions from the environment's interpreter
     let env = &launch.settings["ty"]["configuration"]["environment"];
@@ -37,7 +40,7 @@ fn start(
     roots.extend(env["extra-paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(at));
     let python = env["python"].as_str().filter(|p| !p.is_empty()).map(at);
     // what its diagnostics say of a module it cannot import (the tool file's unresolved line, 06.82)
-    let unresolved = launch.unresolved.as_deref().and_then(|p| regex::Regex::new(p).ok());
+    let unresolved = launch.unresolved.clone();
     let lang = Python { reach: Reach::new(python.as_deref(), roots), unresolved, imports: HashMap::new() };
     Ok(Box::new(TypeService::new(&launch.root, Box::new(lsp), lang, Vec::new())))
 }
@@ -46,7 +49,7 @@ fn start(
 /// (06.164), for the question being answered.
 struct Python {
     reach: Reach,
-    unresolved: Option<regex::Regex>,
+    unresolved: Option<Unresolved>,
     imports: HashMap<Vec<String>, Option<String>>,
 }
 
@@ -57,7 +60,11 @@ impl Language for Python {
     type Server = Lsp;
     const SEPARATOR: char = '.';
     const DOLLAR: bool = false;
-    const DEPENDENCIES: &'static str = "/site-packages/";
+    const DEPENDENCIES: &'static [&'static str] = &["/site-packages/", "/dist-packages/"];
+
+    fn is_syntax(d: &Value) -> bool {
+        d["code"] == "invalid-syntax"
+    }
 
     fn decl(s: &TypeService<Python>, file: &Path, body: &str, loc: &Loc, module: bool) -> Decl {
         let (package, module_path) = declared_in(&s.root, file);
@@ -89,18 +96,16 @@ impl Language for Python {
         if let Some(answer) = s.lang.imports.get(packages) {
             return Ok(answer.clone());
         }
-        let Some(pattern) = s.lang.unresolved.clone() else {
+        let Some(line) = s.lang.unresolved.clone() else {
             return Ok(None);
         };
         let probe = s.root.join(IMPORT_PROBE);
         let text: String = packages.iter().map(|p| format!("import {p}\n")).collect();
         s.server.show(&probe, &text);
         let diagnostics = s.server.diagnostics(&probe, IMPORT_PROBE)?;
-        let unresolved = |(line, package): (u32, &String)| {
-            diagnostics.iter().filter(|d| d.line == line).any(|d| {
-                let said = format!("[{}] {}", d.code.as_deref().unwrap_or(""), d.message);
-                pattern.captures(&said).and_then(|c| c.name("module")).is_some_and(|m| m.as_str() == package)
-            })
+        let unresolved = |(at, package): (u32, &String)| {
+            let mut there = diagnostics.iter().filter(|d| d.line == at);
+            there.any(|d| line.module(d.code.as_deref(), &d.message).as_ref() == Some(package))
         };
         let none = (1..).zip(packages).all(unresolved);
         let answer = none.then(|| {
@@ -135,7 +140,7 @@ impl Language for Python {
             ranges.iter().enumerate().filter_map(|(n, &(a, b))| last_name(&text, a, b).map(|at| (n, at))).collect();
         let direct: Vec<_> = named_at
             .iter()
-            .map(|(&n, &at)| (n, s.server.locations("typeDefinition", path, position(&text, at))))
+            .map(|(&n, &at)| (n, s.server.locations("typeDefinition", path, Pos::of(&text, at))))
             .collect();
         let mut by_name: HashMap<usize, Vec<Loc>> = HashMap::new();
         for (n, w) in direct {
@@ -225,13 +230,13 @@ fn ask_types(
     active: &[usize],
 ) -> Result<Answered, ServerError> {
     s.server.show(path, &shown.text);
-    let syntax = s.server.syntax_errors(path);
+    let syntax = s.syntax_errors(path);
     let waits: Vec<_> = active
         .iter()
         .filter_map(|&n| Some((n, shown.opens[n]?)))
-        .map(|(n, open)| (n, s.server.locations("typeDefinition", path, position(&shown.text, open + 3))))
+        .map(|(n, open)| (n, s.server.locations("typeDefinition", path, Pos::of(&shown.text, open + 3))))
         .collect();
-    let errors: Vec<usize> = syntax()?.into_iter().map(|p| index_of(&shown.text, p)).collect();
+    let errors: Vec<usize> = syntax()?.into_iter().map(|p| p.index(&shown.text)).collect();
     let mut results = HashMap::new();
     for (n, w) in waits {
         results.insert(n, w()?.into_iter().map(|l| l.0).collect());
@@ -257,10 +262,10 @@ fn probed(
     let ask = |s: &mut TypeService<Python>, ns: &[usize]| -> Result<Asked, ServerError> {
         let (shown, probes) = probe(text, ranges, ns);
         s.server.show(path, &shown);
-        let syntax = s.server.syntax_errors(path);
+        let syntax = s.syntax_errors(path);
         let waits: Vec<_> =
-            probes.iter().map(|p| (p.0, s.server.locations("typeDefinition", path, position(&shown, p.1)))).collect();
-        let errors: Vec<usize> = syntax()?.into_iter().map(|p| index_of(&shown, p)).collect();
+            probes.iter().map(|p| (p.0, s.server.locations("typeDefinition", path, Pos::of(&shown, p.1)))).collect();
+        let errors: Vec<usize> = syntax()?.into_iter().map(|p| p.index(&shown)).collect();
         let mut out = Vec::new();
         for (n, w) in waits {
             out.push((n, w()?.into_iter().map(|l| l.0).collect()));
@@ -325,7 +330,7 @@ fn probe(text: &str, ranges: &[(usize, usize)], ns: &[usize]) -> (String, Vec<(u
 /// Where the syntax errors of `text` shown as `path` are.
 fn errors_of(s: &mut TypeService<Python>, path: &Path, text: &str) -> Result<Vec<usize>, ServerError> {
     s.server.show(path, text);
-    Ok(s.server.syntax_errors(path)()?.into_iter().map(|p| index_of(text, p)).collect())
+    Ok(s.syntax_errors(path)()?.into_iter().map(|p| p.index(text)).collect())
 }
 
 /// The `active` ranges whose binding alone (the text `alone` gives) has more syntax errors than the file's `base`.
@@ -370,8 +375,7 @@ fn module_of(root: &Path, path: &Path) -> Option<(Option<String>, String)> {
 /// A library file's path under its import root: site-packages, the standard library's own sources
 /// (`lib/python3.X/`), typeshed's stdlib or stubs.
 fn library_rel(p: &str) -> Option<String> {
-    let site =
-        ["/site-packages/", "/dist-packages/"].iter().find_map(|m| p.rfind(m).map(|i| p[i + m.len()..].to_owned()));
+    let site = Python::DEPENDENCIES.iter().find_map(|m| p.rfind(m).map(|i| p[i + m.len()..].to_owned()));
     let stdlib = || {
         let rel = |(i, m): (usize, &str)| {
             let at = i + m.len();
@@ -404,7 +408,7 @@ fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, Server
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     let params = json!({"textDocument": {"uri": loc.uri}, "position": loc.pos.json()});
-    let items = as_array(&s.server.request("textDocument/prepareTypeHierarchy", params).wait()?);
+    let items = list(&s.server.request("textDocument/prepareTypeHierarchy", params).wait()?);
     let file = path_of(&loc.uri);
     if items.is_empty() {
         let (package, module) = declared_in(&s.root, &file);
@@ -419,7 +423,7 @@ fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, Server
         let (package, module) = declared_in(&s.root, &path_of(item["uri"].as_str().unwrap_or("")));
         push_new(&mut out, Decl { package, module, name: item["name"].as_str().map(str::to_owned) });
         let sup = s.server.request("typeHierarchy/supertypes", json!({"item": item})).wait()?;
-        todo.extend(as_array(&sup));
+        todo.extend(list(&sup));
     }
     Ok(out)
 }
@@ -458,7 +462,7 @@ fn last_name(text: &str, start: usize, end: usize) -> Option<usize> {
 
 /// The declared name at `pos` of `text` (`class`, `def`, `type`, `async` skipped).
 fn word_at(text: &str, pos: Pos) -> Option<String> {
-    let mut i = index_of(text, pos);
+    let mut i = pos.index(text);
     loop {
         let (at, w) = next_word(text, i, false)?;
         if !["class", "def", "type", "async"].contains(&w) {

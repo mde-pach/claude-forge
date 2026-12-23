@@ -12,6 +12,8 @@ use forge_core::file_uri::{path_of, uri};
 use forge_core::relpath::real_relative_to;
 use forge_sdk::Ports;
 use forge_sdk::files::Script;
+use forge_sdk::lsp::{Lsp, list};
+use forge_sdk::position::Pos;
 use forge_sdk::types::{
     Decl, Findings, Found, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
 };
@@ -19,7 +21,7 @@ use serde_json::{Value, json};
 
 use super::tsscan::{NameAt, alias_members, heritage, in_import, key_position, name_at, skip_trivia, top_level_names};
 use super::tsserver::TsServer;
-use crate::lsp::{Loc, Locations, Lsp, Pos, Protocol, as_array, index_of, position, same_file};
+use crate::lsp::{Loc, Locations, Protocol, ask_at, report, same_file};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 use forge_core::fs::read_lossy;
 
@@ -36,9 +38,7 @@ fn start(
     let server: Box<dyn TsProtocol> = if launch.server.protocol.as_deref() == Some("tsserver") {
         Box::new(TsServer::start(launch, clients)?)
     } else {
-        // TypeScript's syntax errors are its diagnostics 1000–1999
-        let syntax = |d: &Value| d["code"].as_i64().is_some_and(|c| (1000..2000).contains(&c));
-        Box::new(Lsp::start(launch, clients, syntax)?)
+        Box::new(Lsp::start(launch, clients)?)
     };
     let deprecated = launch.server.deprecated.to_vec();
     let preload = preload(&launch.root, &launch.files);
@@ -86,7 +86,7 @@ impl TsProtocol for Lsp {
         let r = self
             .request("textDocument/inlayHint", json!({"textDocument": {"uri": uri(file)}, "range": range}))
             .wait()?;
-        Ok(as_array(&r)
+        Ok(list(&r)
             .iter()
             .filter_map(|h| {
                 let pos = Pos::from_json(&h["position"])?;
@@ -111,8 +111,8 @@ impl TsProtocol for Lsp {
     }
 
     fn deprecated_ranges(&self, file: &Path, codes: &[i64]) -> Result<Vec<(Pos, Pos)>, ServerError> {
-        let r = self.report(file).wait()?;
-        Ok(as_array(&r["items"])
+        let r = report(self, file).wait()?;
+        Ok(list(&r["items"])
             .iter()
             .filter(|d| {
                 let c = d["code"].as_i64().or_else(|| d["code"].as_str().and_then(|s| s.parse().ok()));
@@ -123,7 +123,7 @@ impl TsProtocol for Lsp {
     }
 
     fn deprecated_at(&self, file: &Path, pos: Pos) -> Result<bool, ServerError> {
-        let r = self.at("textDocument/hover", file, pos).wait()?;
+        let r = ask_at(self, "textDocument/hover", file, pos).wait()?;
         let c = &r["contents"];
         let text = match c {
             Value::String(s) => s.clone(),
@@ -147,11 +147,16 @@ impl Language for TypeScript {
     type Server = dyn TsProtocol;
     const SEPARATOR: char = '/';
     const DOLLAR: bool = true;
-    const DEPENDENCIES: &'static str = "/node_modules/";
+    const DEPENDENCIES: &'static [&'static str] = &["/node_modules/"];
+
+    /// TypeScript's syntax errors are its diagnostics 1000–1999.
+    fn is_syntax(d: &Value) -> bool {
+        d["code"].as_i64().is_some_and(|c| (1000..2000).contains(&c))
+    }
 
     fn decl(s: &TypeService<TypeScript>, file: &Path, body: &str, loc: &Loc, _: bool) -> Decl {
         let (package, module) = declared_in(&s.root, file);
-        Decl { package, module, name: name_at(body, index_of(body, loc.pos)).map(|a| a.name) }
+        Decl { package, module, name: name_at(body, loc.pos.index(body)).map(|a| a.name) }
     }
 
     fn in_import(text: &str, i: usize) -> bool {
@@ -179,7 +184,7 @@ impl Language for TypeScript {
             let shown = overlay(&text, &ranges, |n| !unchecked.contains(&n), wrapping);
             // the server keeps this version until the file changes: the wrapping binds no name, so what other
             // files see of this one is unchanged
-            s.show(file, &shown.text);
+            s.server.show(file, &shown.text);
             let (results, unknown) = type_definitions(s, file, &shown, &unchecked)?;
             let Some(first) = first_unbound(s, file, &shown, &ranges, &unknown)? else {
                 break (shown, results);
@@ -204,17 +209,16 @@ impl Language for TypeScript {
             .server
             .deprecated_ranges(file, &s.lang.deprecated)?
             .into_iter()
-            .map(|(a, b)| (index_of(&text, a), index_of(&text, b)))
+            .map(|(a, b)| (a.index(&text), b.index(&text)))
             .collect();
         let mut found = HashMap::new();
         for (n, v, a, b) in items {
             let (a, b) = (*a, *b);
             let mut deprecated = ranges.iter().any(|&(rs, re)| rs < b && a < re);
-            if !deprecated && key_position(&text, a, b) && s.server.deprecated_at(file, position(&text, a))? {
+            if !deprecated && key_position(&text, a, b) && s.server.deprecated_at(file, Pos::of(&text, a))? {
                 // a key that declares the property (an interface or type member) is not a use of it
-                let defs = s.server.locations("definition", file, position(&text, a))()?;
-                deprecated =
-                    !defs.iter().any(|(l, _)| same_file(&path_of(&l.uri), file) && index_of(&text, l.pos) == a);
+                let defs = s.server.locations("definition", file, Pos::of(&text, a))()?;
+                deprecated = !defs.iter().any(|(l, _)| same_file(&path_of(&l.uri), file) && l.pos.index(&text) == a);
             }
             found.insert((*n, v.clone()), Found::Deprecated(deprecated));
         }
@@ -246,7 +250,7 @@ fn type_definitions(
     shown: &Overlay,
     unchecked: &HashSet<usize>,
 ) -> Result<(Vec<Vec<Loc>>, Vec<usize>), ServerError> {
-    let at = |a: usize| position(&shown.text, a + 1);
+    let at = |a: usize| Pos::of(&shown.text, a + 1);
     let waits: Vec<Option<Locations>> = (0..shown.opens.len())
         .map(|n| anchor(shown, n).map(|(a, _)| s.server.locations("typeDefinition", file, at(a))))
         .collect();
@@ -277,7 +281,7 @@ fn first_unbound(
     if unknown.is_empty() {
         return Ok(None);
     }
-    let errors: Vec<usize> = s.server.syntax_errors(file)()?.into_iter().map(|p| index_of(&shown.text, p)).collect();
+    let errors: Vec<usize> = s.syntax_errors(file)()?.into_iter().map(|p| p.index(&shown.text)).collect();
     let inserted = |n: usize| -> Option<[(usize, usize); 2]> {
         let ((open, close), (o, c)) = ((shown.opens[n]?, shown.closes[n]?), wrapping(n));
         Some([(open, open + o.len()), (close, close + c.len())])
@@ -347,7 +351,7 @@ fn hierarchy(s: &mut TypeService<TypeScript>, loc: &Loc) -> Result<Vec<Decl>, Se
             continue;
         }
         let file = path_of(&l.uri);
-        let Some((at, text)) = read_lossy(&file).and_then(|text| Some((name_at(&text, index_of(&text, l.pos))?, text)))
+        let Some((at, text)) = read_lossy(&file).and_then(|text| Some((name_at(&text, l.pos.index(&text))?, text)))
         else {
             continue;
         };
@@ -357,7 +361,7 @@ fn hierarchy(s: &mut TypeService<TypeScript>, loc: &Loc) -> Result<Vec<Decl>, Se
         if !bases.is_empty() {
             s.server.adopt(&file, &text);
         }
-        let defs: Vec<_> = bases.iter().map(|b| s.server.locations("definition", &file, position(&text, *b))).collect();
+        let defs: Vec<_> = bases.iter().map(|b| s.server.locations("definition", &file, Pos::of(&text, *b))).collect();
         for d in defs {
             todo.extend(d()?.into_iter().map(|l| l.0));
         }
@@ -373,8 +377,8 @@ fn type_of_intersection(
     overlay: &str,
     (start, end): (usize, usize),
 ) -> Result<Vec<Loc>, ServerError> {
-    let at = position(overlay, end);
-    let hints = s.server.inlay_hints(file, position(overlay, start), at)?;
+    let at = Pos::of(overlay, end);
+    let hints = s.server.inlay_hints(file, Pos::of(overlay, start), at)?;
     let Some(hint) = hints.into_iter().find(|h| h.pos == at) else {
         return Ok(Vec::new());
     };

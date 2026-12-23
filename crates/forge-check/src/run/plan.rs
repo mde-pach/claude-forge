@@ -11,6 +11,7 @@ use super::jobs::{EnforcementAt, UnitJobs};
 use super::{Check, Planned};
 use crate::change::Coverage;
 use crate::exec::Codes;
+use crate::host::Held;
 use crate::outcome::{Part, Skip};
 use crate::policy::{AdviceRules, RuleSet, RunPolicy};
 
@@ -27,7 +28,7 @@ impl<'c> Check<'_, '_, 'c> {
     ) -> Vec<Planned<'c>> {
         let judge = self.plan.judge_at_run(self.machine);
         let scratch_codes = self.scratch_codes(policy);
-        let mut listings: BTreeMap<UnitId, (Vec<String>, BTreeMap<String, String>)> = BTreeMap::new();
+        let mut held: BTreeMap<UnitId, Held> = BTreeMap::new();
         let mut active: BTreeMap<UnitId, BTreeSet<RuleId>> = BTreeMap::new();
         let mut out = Vec::new();
         for pr in self.plan.rules() {
@@ -47,7 +48,7 @@ impl<'c> Check<'_, '_, 'c> {
                     ru,
                     files: self.files_in_scope(ru, coverage),
                     deleted: self.deleted_in_scope(ru, coverage),
-                    data: self.unit_data(&mut listings, pr.rule, ru.unit),
+                    data: self.unit_data(&mut held, pr.rule, ru.unit),
                     codes: codes.clone(),
                     gate,
                 };
@@ -58,11 +59,9 @@ impl<'c> Check<'_, '_, 'c> {
                 }
             }
         }
-        let packs = self.plan.activation().active();
+        // the rules active in this run (08 Formats, `active_rules`): those it takes whose `when` holds on this machine
         for p in &mut out {
-            p.job.unit.active_rules = active.get(&p.unit).map(|s| s.iter().cloned().collect()).unwrap_or_default();
-            p.job.unit.active_packs =
-                packs.iter().filter(|(_, w)| w.contains(p.unit)).map(|(id, _)| id.to_string()).collect();
+            p.job.unit.held.active_rules = active.get(&p.unit).map(|s| s.iter().cloned().collect()).unwrap_or_default();
         }
         out
     }
