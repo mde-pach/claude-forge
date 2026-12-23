@@ -7,7 +7,7 @@ use std::marker::PhantomData;
 use forge_check::{Downloads, TriggerPolicy};
 use forge_core::ids::ToolId;
 use forge_core::world::env::Switch;
-use forge_core::world::git::Listed;
+use forge_core::world::git::RepositoryFiles;
 use forge_model::ports::WorkTree;
 use forge_model::{Decisions, EveryToolConfigured, MemoryFile, Plan, ProjectFacts, RepoFiles, ToolConfigs};
 use forge_packs::Catalog;
@@ -22,7 +22,7 @@ use crate::project::Project;
 /// The cells of one scope.
 #[derive(Default)]
 pub(crate) struct Cells<'s> {
-    listing: OnceCell<Result<Vec<String>, ProjectError>>,
+    listing: OnceCell<Result<RepositoryFiles, ProjectError>>,
     decisions: OnceCell<Result<Decisions<'s>, ProjectError>>,
     facts: OnceCell<Result<ProjectFacts<'s>, ProjectError>>,
     plan: OnceCell<Result<Plan<'s, 's>, ProjectError>>,
@@ -114,15 +114,12 @@ impl<'s, 'e> Stages<'s, 'e> {
             return Ok(RepoFiles::new(Vec::new(), Box::new(WorkTree::new("."))));
         };
         let world = self.project.world;
-        let paths = kept(&self.cells.listing, || match &inputs.listing {
-            Listing::Git => world
-                .git
-                .repo(root)
-                .ls_files(Listed::TrackedAndUntracked, &[])
-                .map_err(|e| ProjectError::Listing(e.to_string())),
-            Listing::Written(files) => Ok(files.clone()),
+        let listed = kept(&self.cells.listing, || match &inputs.listing {
+            Listing::Git => world.git.repo(root).repository_files().map_err(|e| ProjectError::Listing(e.to_string())),
+            Listing::Written(files) => Ok(RepositoryFiles { files: files.clone(), inner: Vec::new() }),
         })?;
-        let files = RepoFiles::new(paths.clone(), Box::new(WorkTree::new(root)));
+        let files =
+            RepoFiles::new(listed.files.clone(), Box::new(WorkTree::new(root))).with_inner(listed.inner.clone());
         Ok(match (&inputs.listing, &inputs.repository) {
             (Listing::Git, Some(repo)) => {
                 files.with_memory(Box::new(MemoryFile::new(&world.home, world.home.memory_file(&repo.id))))

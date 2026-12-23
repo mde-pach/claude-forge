@@ -139,6 +139,8 @@ pub(crate) struct Asked {
     pub(crate) lines: BTreeMap<String, BTreeMap<String, LineAnswer>>,
     pub(crate) on_disk: BTreeMap<String, bool>,
     pub(crate) listed: BTreeMap<String, bool>,
+    /// The directories of the inner repositories, when they were asked for.
+    pub(crate) inner: Option<Vec<String>>,
     /// Each question over the listing, with the units it was asked in (`None`: everywhere).
     walks: BTreeMap<Walk, Option<BTreeSet<String>>>,
 }
@@ -169,6 +171,7 @@ impl Asked {
             lines: self.lines.clone(),
             on_disk: self.on_disk.clone(),
             listed: self.listed.clone(),
+            inner: self.inner.clone(),
             walks: walks.collect(),
         }
     }
@@ -185,6 +188,8 @@ pub struct Answers {
     pub(crate) on_disk: BTreeMap<String, bool>,
     /// Each path asked whether it is a repository file.
     pub(crate) listed: BTreeMap<String, bool>,
+    /// The directories of the inner repositories, when they were asked for.
+    pub(crate) inner: Option<Vec<String>>,
     /// Each question over the whole listing.
     walks: Vec<Walked>,
 }

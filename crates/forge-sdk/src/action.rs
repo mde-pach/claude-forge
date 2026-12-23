@@ -124,8 +124,9 @@ pub struct Change {
     pub existing: BTreeSet<String>,
     /// The changed paths the base has.
     pub in_base: BTreeSet<String>,
-    /// Those of `in_base` whose content at the base is unknown (08.11): the base copy is the content now (empty for a
-    /// deleted one) and no line is added, so nothing in them is found to be the change's.
+    /// The paths whose contents cannot be compared (08.11). One in `changed`: its content at the base is unknown, so the
+    /// base copy is the content now (empty for a deleted one) and no line is added; nothing in it is found to be the
+    /// change's. One that is not: a file is there that cannot be read, so it is not judged.
     pub unknown: BTreeSet<String>,
     /// Each existing changed file's added lines (08.12).
     pub added: BTreeMap<String, Vec<LineRange>>,
@@ -150,10 +151,12 @@ impl Change {
     }
 
     /// The text of `path` at the base, its bytes read lossily: a changed file's base copy (`None` when the base lacks
-    /// it), any other file as it is under `root`, the directory the paths are relative to.
+    /// it; a symbolic link's is its link text, 08.70), any other file as it is under `root`, the directory the paths are relative to.
     pub fn text_at_base(&self, root: &Path, path: &str) -> Option<String> {
-        let at = if self.is_changed(path) { self.base_copy(path)? } else { root.join(path) };
-        forge_core::fs::read_lossy(&at)
+        if self.is_changed(path) {
+            return forge_core::fs::Content::read(&self.base_copy(path)?).text();
+        }
+        forge_core::fs::read_lossy(&root.join(path))
     }
 
     /// Whether the base had `path`: a changed path the base has, any other file that is there under `root`.

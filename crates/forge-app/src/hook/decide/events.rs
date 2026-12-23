@@ -7,6 +7,7 @@ use forge_capabilities::{CapabilityMemory, HookCall, MemoryStore};
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::{normalize_lexically, relative_to};
 use forge_core::text::paragraphs;
+use forge_core::world::home::placed;
 
 use super::{
     Ctx, Decision, Effect, EnvFile, PersonalLayer, RepoSummary, Terminal, TypesEffect, answered, capability_effects,
@@ -157,8 +158,9 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
 /// A turn opens with `prompt` (09.33, 09.36, 09.37).
 fn open_turn(ctx: &Ctx<'_>, prompt: &str, effects: &mut Vec<Effect>) {
     let store = &ctx.scope.store;
-    let base = match ctx.ports.snapshot() {
-        Ok(base) => base,
+    // held until the turn is recorded: from then on the copies are the current turn's
+    let (base, _held) = match ctx.ports.snapshot() {
+        Ok(taken) => taken,
         Err(e) => {
             effects.push(failed(&e, "The turn's snapshot could not be taken"));
             answered(store.turn(|t| t.unopened(prompt)), effects);
@@ -167,17 +169,15 @@ fn open_turn(ctx: &Ctx<'_>, prompt: &str, effects: &mut Vec<Effect>) {
     };
     let changed: Vec<String> = base.uncommitted().map(|(path, _)| path.to_owned()).collect();
     match answered(store.turn(|t| t.opened(prompt, base)), effects) {
-        Some(Opened::New { replaced }) => {
-            effects.extend(replaced.map(|old| Effect::DropBase(old.copies().to_owned())));
+        Some(Opened::New) => {
+            effects.push(Effect::SweepBases);
             if !changed.is_empty() {
                 effects.push(Effect::Types(TypesEffect::Changed(changed)));
             }
             effects.push(Effect::ClearMirror);
             answered(store.change(CapabilityMemory::turn_opened), effects);
         }
-        Some(Opened::Joined { unused }) => {
-            effects.extend(unused.map(|base| Effect::DropBase(base.copies().to_owned())))
-        }
+        Some(Opened::Joined) => effects.push(Effect::SweepBases),
         None => {}
     }
 }
@@ -188,9 +188,13 @@ pub(super) fn absolute_path(ctx: &Ctx<'_>, written: &str) -> PathBuf {
     normalize_lexically(&if p.is_absolute() { p } else { ctx.scope.cwd.join(p) })
 }
 
-/// A path a call names, as a repository path; `None` outside the repository.
+/// The repository path a call that names `written` acts on; `None` outside the repository. Through a symbolic link it is
+/// the path the link leads to, when that is in the repository (08.70).
 pub(super) fn repo_path(ctx: &Ctx<'_>, root: &Path, written: &str) -> Option<String> {
-    relative_to(root, &absolute_path(ctx, written))
+    let named = absolute_path(ctx, written);
+    // a file not there yet is where its directory leads
+    let real = named.canonicalize().unwrap_or_else(|_| placed(&named));
+    relative_to(root, &real).or_else(|| relative_to(root, &named))
 }
 
 /// PostToolBatch (09.64, 09.65).

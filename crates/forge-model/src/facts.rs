@@ -253,7 +253,7 @@ impl<'c> ProjectFacts<'c> {
 
     /// What decides where any path belongs here, owned (09.20).
     pub fn path_rules(&self) -> PathRules {
-        PathRules::new(self.units.dirs(), self.files.vendored().clone(), self.roles.all())
+        PathRules::new(self.units.dirs(), self.files.vendored().clone(), self.files.inner().to_vec(), self.roles.all())
     }
 
     /// Every question asked of the repository's files so far, with its answer (09.20).
@@ -374,6 +374,10 @@ impl Places for ProjectFacts<'_> {
 
     fn vendored(&self) -> &Vendored {
         self.files.vendored()
+    }
+
+    fn inner(&self) -> &[String] {
+        self.files.inner()
     }
 }
 

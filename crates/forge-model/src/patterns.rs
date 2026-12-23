@@ -141,10 +141,16 @@ pub trait Places {
     /// The vendored directories.
     fn vendored(&self) -> &Vendored;
 
-    /// Whether the repository path `path` is one Forge judges (08.5): not Forge's, git's or Claude Code's own, nor of
-    /// a role marked `excluded`.
+    /// The directories of the inner repositories: the submodules, and the repositories nested in this one (08.5).
+    fn inner(&self) -> &[String];
+
+    /// Whether the repository path `path` is one Forge judges (08.5): not Forge's, git's or Claude Code's own, nor an
+    /// inner repository's, nor of a role marked `excluded`.
     fn is_judged(&self, path: &str) -> bool {
-        !crate::files::is_forges_own(path) && !self.is_marked(RoleMarker::Excluded, path)
+        let path = path.trim_end_matches('/');
+        !crate::files::is_forges_own(path)
+            && !self.inner().iter().any(|dir| under(dir, path))
+            && !self.is_marked(RoleMarker::Excluded, path)
     }
 }
 
@@ -155,27 +161,29 @@ struct RoleRule {
     patterns: Vec<String>,
 }
 
-/// The units, the vendored directories and the roles' patterns of a repository, owned: what [`Places`] answers for any
+/// The units, the vendored directories, the inner repositories and the roles' patterns of a repository, owned: what [`Places`] answers for any
 /// path, listed or not, as the project facts answer it. Patterns are kept as text and compiled when a role is asked.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PathRules {
     units: Vec<String>,
     vendored: Vendored,
+    inner: Vec<String>,
     roles: BTreeMap<RoleName, RoleRule>,
 }
 
 impl PathRules {
-    /// The rules of these units' directories, vendored directories and roles.
+    /// The rules of these units' directories, vendored directories, inner repositories and roles.
     pub(crate) fn new<'r>(
         units: Vec<String>,
         vendored: Vendored,
+        inner: Vec<String>,
         roles: impl Iterator<Item = &'r crate::EffectiveRole>,
     ) -> PathRules {
         let rule = |r: &crate::EffectiveRole| RoleRule {
             marks: r.markers().clone(),
             patterns: r.patterns().iter().map(|p| p.pattern.to_string()).collect(),
         };
-        PathRules { units, vendored, roles: roles.map(|r| (r.name().clone(), rule(r))).collect() }
+        PathRules { units, vendored, inner, roles: roles.map(|r| (r.name().clone(), rule(r))).collect() }
     }
 
     /// The units' directories (the root as `""`).
@@ -203,5 +211,9 @@ impl Places for PathRules {
 
     fn vendored(&self) -> &Vendored {
         &self.vendored
+    }
+
+    fn inner(&self) -> &[String] {
+        &self.inner
     }
 }

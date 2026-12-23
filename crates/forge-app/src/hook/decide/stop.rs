@@ -6,6 +6,7 @@ use super::{Ctx, Decision, Effect, TurnView, answered, failed};
 use crate::hook::event::Continuing;
 use crate::hook::response::Response;
 use crate::hook::turn::{StopInput, Stopping};
+use forge_check::TurnStart;
 
 /// Stop.
 pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
@@ -21,9 +22,21 @@ pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
     let input = StopInput { continuing, tree: &tree, budgets: ctx.fixed.budgets };
     let store = &ctx.scope.store;
     let mut effects = Vec::new();
-    let judged = match answered(store.turn(|t| t.stopping(input)), &mut effects) {
-        Some(Stopping::Judge(turn)) => turn,
-        Some(Stopping::Through(note)) => return Decision::none().with(note.map(Effect::Note)),
+    // held in the transition: a turn opened from then on leaves the copies to this run (09.36)
+    let begun = store.turn(|t| {
+        let stopping = t.stopping(input);
+        let held = match &stopping {
+            Stopping::Judge(turn) => turn.base().map(TurnStart::hold).transpose(),
+            Stopping::Through(_) => Ok(None),
+        };
+        (stopping, held)
+    });
+    let (judged, _held) = match answered(begun, &mut effects) {
+        Some((Stopping::Judge(turn), Ok(held))) => (turn, held),
+        Some((Stopping::Judge(_), Err(e))) => {
+            return Decision::none().with([failed(&e.into(), "The Stop check could not read the turn's start")]);
+        }
+        Some((Stopping::Through(note), _)) => return Decision::none().with(note.map(Effect::Note)),
         None => return Decision::none().with(effects),
     };
     let mut run = match ctx.ports.turn_end(TurnView::of(&judged)) {

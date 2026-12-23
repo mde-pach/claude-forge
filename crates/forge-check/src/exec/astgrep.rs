@@ -144,10 +144,11 @@ fn typed(
     let vars: Vec<&str> = questions.keys().map(String::as_str).collect();
     let mut asked = Vec::new();
     for f in &job.files {
-        let Some(bytes) = std::fs::read(exec.root.join(f)).ok().filter(|b| !super::is_binary(b)) else {
+        let held = forge_core::fs::Content::read(&exec.root.join(f)).held();
+        let Some(held) = held.filter(|h| !super::is_binary(h.bytes())) else {
             continue;
         };
-        for hit in hits(config, *lang, &String::from_utf8_lossy(&bytes), &vars) {
+        for hit in hits(config, *lang, &String::from_utf8_lossy(held.bytes()), &vars) {
             asked.push(Match {
                 file: f.clone(),
                 rule: job.rule.id.as_str().to_owned(),

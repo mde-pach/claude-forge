@@ -59,8 +59,16 @@ impl<'c> Check<'_, '_, 'c> {
                 notes: done.notes,
             });
         }
-        for path in coverage.change().into_iter().flat_map(|c| &c.unknown) {
-            output.note(Note::new(NoteKind::NotEnforced, unknown_before(path)));
+        if let Some(change) = coverage.change() {
+            for path in &change.unknown {
+                let text = match (change.is_changed(path), change.existing.contains(path)) {
+                    (true, true) => unknown_before(path),
+                    // deleted: nothing is judged that its content then would tell
+                    (true, false) => continue,
+                    (false, _) => format!("{path}: it cannot be read, so it is not judged"),
+                };
+                output.note(Note::new(NoteKind::NotEnforced, text));
+            }
         }
         for (why, rules) in untyped {
             output.note(crate::outcome::untyped(&why, &rules));
@@ -118,8 +126,8 @@ impl<'c> Check<'_, '_, 'c> {
 /// What a run says of a changed path whose content at the turn's start nothing kept (08.11).
 fn unknown_before(path: &str) -> String {
     format!(
-        "{path}: uncommitted at the start of the turn and too large to copy, so what this change added to it is \
-         unknown: nothing in it counts as added"
+        "{path}: uncommitted at the start of the turn and not copied then (too large, or it could not be \
+         read), so what this change added to it is unknown: nothing in it counts as added"
     )
 }
 

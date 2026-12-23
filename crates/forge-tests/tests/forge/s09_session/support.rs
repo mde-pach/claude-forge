@@ -22,6 +22,13 @@ pub(crate) const REVIEWED: &str = "Reviewed by an independent session, nobody be
 pub(crate) const ANSWER_RECORDED: &str = "Your answer is recorded. End now with only the word: done.";
 /// 09.95.
 pub(crate) const REVIEW_RECORDED: &str = "The review is recorded: retry the same call unchanged.";
+/// 09.95.
+pub(crate) const NO_VERDICT: &str =
+    "The reviewer ended without a verdict, so the call is still refused: retry it unchanged to ask for another review.";
+/// 09.87.
+pub(crate) const NO_REVIEW: &str = "No call waits for a review: the reviewer is called only when a refused call asks for it. Go on, or retry the refused call unchanged.";
+/// 09.87.
+pub(crate) const NO_REVIEWER_OF_ITS_OWN: &str = "You are the reviewer: give your own answer, never another reviewer's.";
 /// 09.90.
 pub(crate) const NEVER_CHANGE: &str = "You never change the project's files.";
 /// 09.91.
@@ -93,6 +100,21 @@ pub(crate) fn reviewer_call(s: &Session) -> ToolCall {
 pub(crate) fn answer(asked: &str, decision: &str, reason: &str) -> String {
     let id = asked.lines().find_map(|l| l.strip_prefix("Review: ")).unwrap_or("(the prompt gives no id)");
     format!("```json\n{}\n```", json!({"review": id, "decision": decision, "reason": reason}))
+}
+
+/// The prompt the reviewer gets from the main agent's next Agent call for it.
+#[track_caller]
+pub(crate) fn asked(s: &Session) -> String {
+    let r = s.pre_tool(&reviewer_call(s));
+    let input = r.updated_input().unwrap_or_else(|| panic!("the reviewer call is not rewritten\n{r:?}"));
+    input["prompt"].as_str().unwrap_or_default().to_owned()
+}
+
+/// The files a review prompt lists as `what` (`created`, `changed`, `deleted`).
+pub(crate) fn listed(prompt: &str, what: &str) -> Vec<String> {
+    let title = format!("Files this turn {what}:");
+    let lines = prompt.lines().skip_while(|l| **l != title).skip(1);
+    lines.map_while(|l| l.strip_prefix("  ")).map(str::to_owned).collect()
 }
 
 /// Carries one review through: the Agent call (rewritten), the reviewer's start, its answer (sent back once), its

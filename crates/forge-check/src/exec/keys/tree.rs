@@ -72,6 +72,8 @@ impl Tree<'_> {
         self.job.unit.repo_path(unit_relative)
     }
 
+    /// The text of a configuration as its tool reads it: through a symbolic link, unless the change made or changed
+    /// the link (08.70).
     pub(super) fn read(&self, side: Side, path: &str) -> Option<String> {
         match side {
             Side::Now => forge_core::fs::read_lossy(&self.exec.root.join(path)),

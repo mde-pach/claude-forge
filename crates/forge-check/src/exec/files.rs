@@ -12,6 +12,7 @@ mod sets;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+use forge_core::fs::Content;
 use forge_core::output::{Finding, Location};
 use forge_packs::model::files::{FilesCheck, FilesForm};
 
@@ -71,9 +72,13 @@ impl<'a> Tree<'a> {
         self.abs(rel).is_file()
     }
 
-    /// The file's text now.
+    /// The file's text now: a changed one's as git has it, so that it compares with its base copy.
     pub(super) fn now(&self, rel: &str) -> Option<String> {
-        forge_core::fs::read_lossy(&self.abs(rel))
+        if self.is_changed(rel) {
+            Content::read(&self.abs(rel)).text()
+        } else {
+            forge_core::fs::read_lossy(&self.abs(rel))
+        }
     }
 
     /// The file as the base had it: a changed file's base copy (none when the base lacked it), any other as it is.
@@ -147,30 +152,15 @@ impl<'a> Tree<'a> {
 
     /// Whether git ignores the path.
     pub(super) fn ignored(&self, rel: &str) -> bool {
-        self.git().run(&["check-ignore", "-q", "--no-index", "--", &self.repo(rel)]).is_ok()
+        self.git().is_ignored(&self.repo(rel))
     }
 
     /// The value git's attribute `attr` has for each of `paths` (unit-relative) where it is set or has a value.
     pub(super) fn attribute(&self, attr: &str, paths: &[String]) -> BTreeMap<String, String> {
-        let mut out = BTreeMap::new();
-        let git = self.git();
-        for chunk in paths.chunks(200) {
-            let repo: Vec<String> = chunk.iter().map(|p| self.repo(p)).collect();
-            let mut args = vec!["check-attr", "-z", attr, "--"];
-            args.extend(repo.iter().map(String::as_str));
-            let Ok(bytes) = git.run(&args) else { continue };
-            let fields: Vec<String> =
-                bytes.split(|b| *b == 0).map(|f| String::from_utf8_lossy(f).into_owned()).collect();
-            for f in fields.chunks(3) {
-                if let [path, _, value] = f
-                    && !matches!(value.as_str(), "unspecified" | "unset" | "")
-                    && let Some(rel) = Self::rel_of(&self.job.unit.dir, path)
-                {
-                    out.insert(rel, value.clone());
-                }
-            }
-        }
-        out
+        let paths: Vec<String> = paths.iter().map(|p| self.repo(p)).collect();
+        // without git's answer no file has the attribute
+        let found = self.git().attribute(attr, &paths).unwrap_or_default();
+        found.into_iter().filter_map(|(p, v)| Some((Self::rel_of(&self.job.unit.dir, &p)?, v))).collect()
     }
 }
 

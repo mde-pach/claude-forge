@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
 
+use crate::process::Running;
 use crate::project::Project;
 use crate::run::{Forge, Run, run_command};
 
@@ -290,6 +291,11 @@ impl<'p> Session<'p> {
     pub fn hook_raw(&self, hook_event: &str, stdin: Vec<u8>) -> HookResponse {
         let input = String::from_utf8_lossy(&stdin).into_owned();
         HookResponse { run: self.hook_command(hook_event, stdin).run(), input }
+    }
+
+    /// Any hook ([`Session::hook`]) started and left running: [`Running::finish`] gives what it answered.
+    pub fn hook_running(&self, hook_event: &str, claude_event: &str, fields: Value) -> Running {
+        self.hook_command(hook_event, self.input(claude_event, fields)).spawn()
     }
 
     /// Several hooks run at the same moment, as Claude Code runs the hooks of parallel tool calls: each

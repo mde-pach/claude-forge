@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::fs::symlink;
 use forge_core::world::World;
-use forge_core::world::git::{GitRepo, Listed};
+use forge_core::world::git::GitRepo;
 use forge_packs::Catalog;
 use forge_packs::model::code::kind;
 use forge_packs::model::environment::{BaseAs, Environment};
@@ -160,15 +160,18 @@ impl Ground<'_> {
         Ok(BaseTree { dir: dest.to_path_buf(), env })
     }
 
-    /// The files git sees, with the change undone: each unchanged one as it is, each changed one as its base copy.
+    /// The files git sees, with the change undone: each unchanged one as it is (an inner repository whole), each
+    /// changed one as its base copy.
     fn copy_seen(&self, change: &Change, dest: &Path) -> Result<(), String> {
         let root = self.git.root();
-        let seen = self
-            .git
-            .ls_files(Listed::TrackedAndUntracked, &[])
-            .map_err(|e| format!("the files of the tree could not be listed ({e})"))?;
-        let unchanged =
-            seen.iter().filter(|f| !change.is_changed(f) && !(self.tool_cache)(f)).map(|f| (root.join(f), f));
+        let seen =
+            self.git.repository_files().map_err(|e| format!("the files of the tree could not be listed ({e})"))?;
+        let unchanged = seen
+            .files
+            .iter()
+            .chain(&seen.inner)
+            .filter(|f| !change.is_changed(f) && !(self.tool_cache)(f))
+            .map(|f| (root.join(f), f));
         let base = change.in_base.iter().filter_map(|f| Some((change.base_copy(f)?, f)));
         for (src, f) in unchanged.filter(|(src, _)| src.symlink_metadata().is_ok()).chain(base) {
             copy_rec(&src, &dest.join(f)).map_err(|e| format!("{f} could not be copied ({e})"))?;
@@ -180,14 +183,10 @@ impl Ground<'_> {
     /// from links to its packages, the rest copied unless they are too large.
     fn place_ignored(&self, envs: &[EnvKind<'_>], dest: &Path) -> Result<Vec<(usize, Vec<String>)>, String> {
         let root = self.git.root();
-        let ignored = self
-            .git
-            .run(&["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])
-            .map_err(|e| format!("the ignored files could not be listed ({e})"))?;
+        let ignored = self.git.ignored_entries().map_err(|e| format!("the ignored files could not be listed ({e})"))?;
         let mut linked: Vec<(usize, Vec<String>)> = Vec::new();
         let mut copied = Vec::new();
-        let paths = ignored.split(|b| *b == 0).map(|f| String::from_utf8_lossy(f).trim_end_matches('/').to_owned());
-        for f in paths.filter(|f| !f.is_empty() && !(self.tool_cache)(f) && dest.join(f).symlink_metadata().is_err()) {
+        for f in ignored.into_iter().filter(|f| !(self.tool_cache)(f) && dest.join(f).symlink_metadata().is_err()) {
             let not_linked = |e: std::io::Error| format!("{f} could not be linked ({e})");
             match environment_at(envs, self.environments, root, &f) {
                 Some((i, k)) if k.env.base.as_ == BaseAs::Link => {

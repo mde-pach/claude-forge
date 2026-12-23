@@ -32,7 +32,7 @@ impl Live<'_> {
                     let now = read(file).ok_or_else(|| format!("{file} could not be read"))?;
                     let before = match self.before(file, base).map_err(|e| e.to_string())? {
                         Before::Absent => None,
-                        Before::Content(bytes) => Some(String::from_utf8_lossy(&bytes).into_owned()),
+                        Before::Content(held) => Some(String::from_utf8_lossy(held.bytes()).into_owned()),
                         // which of its entries are new cannot be told
                         Before::Unknown { .. } => return Ok(None),
                     };

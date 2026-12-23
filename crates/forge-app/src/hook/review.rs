@@ -2,15 +2,17 @@
 //! and reading a reviewer's answer. Pure: the session store holds the reviews; each transition is made on them as they are
 //! under its lock, and gives back what it decides (09.107).
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
+use forge_check::TurnFiles;
 use forge_core::hash::Sha256Hex;
 use forge_core::world::env::Forced;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::hook::budgets::Budgets;
-use crate::hook::event::PermissionMode;
+use crate::hook::event::{PermissionMode, ToolUseId};
 use crate::hook::response::{AllowDeny, Verdict};
 
 /// The identity of an ask (09.82, 09.86): what it is about, the tool input (whitespace aside), the concern and
@@ -62,15 +64,10 @@ fn squeeze(input: &Value) -> String {
     input.to_string().split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// The hex digits of an ask's key its review is named by.
-const REVIEW_ID_LEN: usize = 12;
+/// The random hex digits of the id a prompt is handed out under.
+pub(crate) const REVIEW_ID_LEN: usize = 12;
 
 impl AskKey {
-    /// The id of the ask's review, as its prompt gives it and its answer names it.
-    pub(crate) fn id(&self) -> &str {
-        self.0.get(..REVIEW_ID_LEN).unwrap_or(&self.0)
-    }
-
     /// The key of an ask about `tool` with `input` during a turn whose request is `request`.
     pub(crate) fn of(asked: &Asked<'_>, tool: &str, input: &Value, request: &[String]) -> AskKey {
         let what = match asked {
@@ -124,16 +121,33 @@ impl AskPolicy {
     }
 }
 
+/// A review given to a reviewer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct HandOut {
+    /// The id its prompt gives, which the answer names: random, so only who was given the prompt knows it.
+    pub id: String,
+    /// The Agent call that was given the prompt.
+    pub call: Option<ToolUseId>,
+}
+
 /// A review's state (spec 09 "Review").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "kebab-case")]
 pub(crate) enum ReviewState {
     /// Waiting for a reviewer.
-    Waiting,
+    Waiting {
+        /// The reviewer given it before the call was asked about again: it may still answer.
+        given: Option<HandOut>,
+    },
     /// Its prompt was given to a reviewer, which has not answered it.
-    HandedOut,
+    HandedOut {
+        /// The one it was last given to.
+        given: HandOut,
+    },
     /// Answered.
     Answered {
+        /// The one that answered.
+        given: HandOut,
         /// The verdict.
         verdict: Verdict,
     },
@@ -144,12 +158,8 @@ pub(crate) enum ReviewState {
 pub(crate) struct Review {
     /// The ask's key.
     pub key: AskKey,
-    /// The prompt the reviewer gets.
-    pub prompt: String,
-    /// The tool asked about (for the verdict log).
-    pub tool: String,
-    /// Its input, as given (for the verdict log).
-    pub input: Value,
+    /// What its prompt says.
+    pub facts: PromptFacts,
     /// Its state.
     pub state: ReviewState,
 }
@@ -157,8 +167,16 @@ pub(crate) struct Review {
 impl Review {
     fn verdict(&self) -> Option<&Verdict> {
         match &self.state {
-            ReviewState::Answered { verdict } => Some(verdict),
-            ReviewState::Waiting | ReviewState::HandedOut => None,
+            ReviewState::Answered { verdict, .. } => Some(verdict),
+            ReviewState::Waiting { .. } | ReviewState::HandedOut { .. } => None,
+        }
+    }
+
+    /// The reviewer it was last given to.
+    fn given(&self) -> Option<&HandOut> {
+        match &self.state {
+            ReviewState::Waiting { given } => given.as_ref(),
+            ReviewState::HandedOut { given } | ReviewState::Answered { given, .. } => Some(given),
         }
     }
 }
@@ -168,56 +186,62 @@ pub(crate) fn verdict<'a>(reviews: &'a [Review], key: &AskKey) -> Option<&'a Ver
     reviews.iter().find(|r| r.key == *key)?.verdict()
 }
 
-/// Whether some review has no answer yet: a reviewer that starts then is Forge's (09.89).
-pub(crate) fn unanswered(reviews: &[Review]) -> bool {
-    reviews.iter().any(|r| r.verdict().is_none())
+/// Whether a review was given to a reviewer and has no answer yet: a reviewer that starts then is Forge's (09.89).
+pub(crate) fn awaited(reviews: &[Review]) -> bool {
+    reviews.iter().any(|r| r.given().is_some() && r.verdict().is_none())
 }
 
-/// An ask is routed to the reviewer (09.83): its verdict when it was answered since; else its review waits for a
-/// reviewer, also when an earlier one was given it: the ask is still refused, so that one has not answered.
-pub(crate) fn ask(reviews: &mut Vec<Review>, review: Review) -> Option<Verdict> {
-    match reviews.iter_mut().find(|r| r.key == review.key) {
+/// Whether the reviewer the Agent call `call` ran settled the review it was given (09.95).
+pub(crate) fn settled_by(reviews: &[Review], call: Option<&ToolUseId>) -> bool {
+    reviews.iter().any(|r| r.verdict().is_some() && r.given().is_some_and(|g| g.call.as_ref() == call))
+}
+
+/// Drops the unanswered reviews of another turn request than `request`: no ask can use their verdict (09.85).
+fn drop_stale(reviews: &mut Vec<Review>, request: &[String]) {
+    reviews.retain(|r| r.verdict().is_some() || r.facts.request == request);
+}
+
+/// An ask is routed to the reviewer (09.83): its verdict when it was answered since; else its review, saying what
+/// `facts` says now, waits for a reviewer, also when an earlier one was given it: the ask is still refused, so that one
+/// has not answered.
+pub(crate) fn ask(reviews: &mut Vec<Review>, key: AskKey, facts: PromptFacts) -> Option<Verdict> {
+    drop_stale(reviews, &facts.request);
+    match reviews.iter_mut().find(|r| r.key == key) {
         Some(kept) => {
             if let Some(verdict) = kept.verdict() {
                 return Some(verdict.clone());
             }
-            kept.state = ReviewState::Waiting;
+            kept.state = ReviewState::Waiting { given: kept.given().cloned() };
+            kept.facts = facts;
         }
-        None => reviews.push(review),
+        None => reviews.push(Review { key, facts, state: ReviewState::Waiting { given: None } }),
     }
     None
 }
 
-/// A reviewer is called (09.87): the prompt of the review it is given, the oldest waiting, else the one handed out the
-/// longest ago (its reviewer may never have started); `None` when every review is answered.
-pub(crate) fn hand_out(reviews: &mut Vec<Review>) -> Option<String> {
-    let waiting = reviews.iter().position(|r| r.state == ReviewState::Waiting);
-    let at = waiting.or_else(|| reviews.iter().position(|r| r.state == ReviewState::HandedOut))?;
+/// A reviewer is called during a turn whose request is `request` (09.87): what the prompt of the review it is given
+/// says, the oldest waiting, else the one handed out the longest ago (its reviewer may never have started); `None` when
+/// no review is left to answer. From now on only `given` settles it.
+pub(crate) fn hand_out(reviews: &mut Vec<Review>, request: &[String], given: HandOut) -> Option<PromptFacts> {
+    drop_stale(reviews, request);
+    let waiting = reviews.iter().position(|r| matches!(r.state, ReviewState::Waiting { .. }));
+    let at = waiting.or_else(|| reviews.iter().position(|r| matches!(r.state, ReviewState::HandedOut { .. })))?;
     let mut review = reviews.remove(at);
-    review.state = ReviewState::HandedOut;
-    let prompt = review.prompt.clone();
+    review.state = ReviewState::HandedOut { given };
+    let facts = review.facts.clone();
     // the last one handed out is the last given again
     reviews.push(review);
-    Some(prompt)
+    Some(facts)
 }
 
-/// What an answer did to the review it names.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Settled {
-    /// It is its first answer: the review, now answered.
-    Now(Box<Review>),
-    /// Another reviewer answered it before.
-    Before,
-}
-
-/// `answer` settles the review it names (09.93); `None`: it names none.
-pub(crate) fn settle(reviews: &mut [Review], answer: &Answer) -> Option<Settled> {
-    let review = reviews.iter_mut().find(|r| r.key.id() == answer.review)?;
-    if review.verdict().is_some() {
-        return Some(Settled::Before);
-    }
-    review.state = ReviewState::Answered { verdict: answer.verdict.clone() };
-    Some(Settled::Now(Box::new(review.clone())))
+/// `answer` settles the unanswered review last given out under the id it names (09.93), which is given back; `None`:
+/// there is none.
+pub(crate) fn settle(reviews: &mut [Review], answer: &Answer) -> Option<Review> {
+    let named = |r: &&mut Review| r.verdict().is_none() && r.given().is_some_and(|g| g.id == answer.review);
+    let review = reviews.iter_mut().find(named)?;
+    let given = review.given()?.clone();
+    review.state = ReviewState::Answered { given, verdict: answer.verdict.clone() };
+    Some(review.clone())
 }
 
 /// Where one of the session's reviewers is (spec 09 "Reviewer").
@@ -237,29 +261,46 @@ pub(crate) enum Reviewer {
     Ended,
 }
 
-impl Reviewer {
-    /// A reviewer that starts at `now`.
-    pub(crate) fn started(now: u64) -> Reviewer {
-        Reviewer::Running { since: now, refused: 0 }
-    }
+/// What happens to a reviewer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReviewerEvent {
+    /// It starts, at this moment (09.89).
+    Started(u64),
+    /// Its answer is recorded (09.93).
+    Answered,
+    /// Its answer is not valid (09.92); it may give this many.
+    Refused(u32),
+    /// It ends.
+    Ended,
+}
 
+/// The reviewer `agent` after `event`, the one place its state changes; `None` for an agent that is no reviewer.
+pub(crate) fn advance(all: &mut BTreeMap<String, Reviewer>, agent: &str, event: ReviewerEvent) -> Option<Reviewer> {
+    let next = match (all.get(agent), event) {
+        (_, ReviewerEvent::Started(since)) => Reviewer::Running { since, refused: 0 },
+        (None, ReviewerEvent::Answered | ReviewerEvent::Refused(_) | ReviewerEvent::Ended) => return None,
+        (Some(Reviewer::Running { .. }), ReviewerEvent::Answered) => Reviewer::Closing,
+        (Some(Reviewer::Running { since, refused }), ReviewerEvent::Refused(max)) if refused + 1 < max => {
+            Reviewer::Running { since: *since, refused: refused + 1 }
+        }
+        (Some(Reviewer::Running { .. }), ReviewerEvent::Refused(_)) | (Some(_), ReviewerEvent::Ended) => {
+            Reviewer::Ended
+        }
+        (Some(kept @ (Reviewer::Closing | Reviewer::Ended)), ReviewerEvent::Answered | ReviewerEvent::Refused(_)) => {
+            kept.clone()
+        }
+    };
+    all.insert(agent.to_owned(), next.clone());
+    Some(next)
+}
+
+impl Reviewer {
     /// Whether it is past the review budget at `now` (09.91).
     pub(crate) fn over_budget(&self, now: u64, budgets: &Budgets) -> bool {
         match self {
             Reviewer::Running { since, .. } => Duration::from_secs(now.saturating_sub(*since)) > budgets.review,
             Reviewer::Closing | Reviewer::Ended => false,
         }
-    }
-
-    /// Its answer is not valid (09.92): whether it is sent back; at `max` answers it ends.
-    pub(crate) fn refuse(&mut self, max: u32) -> bool {
-        let Reviewer::Running { refused, .. } = self else { return false };
-        *refused += 1;
-        let again = *refused < max;
-        if !again {
-            *self = Reviewer::Ended;
-        }
-        again
     }
 }
 
@@ -278,8 +319,17 @@ pub(crate) mod texts {
     pub(crate) const TIME_UP: &str = "Time is up: end now with your answer as it stands.";
     /// 09.93.
     pub(crate) const RECORDED: &str = "Your answer is recorded. End now with only the word: done.";
+    /// 09.87.
+    pub(crate) const NO_REVIEW: &str = "No call waits for a review: the reviewer is called only when a refused call asks for it. Go on, or retry the refused call unchanged.";
+    /// 09.87.
+    pub(crate) const NOT_GIVEN: &str =
+        "The review could not be given to the reviewer, so it is not started: call it again.";
+    /// 09.87.
+    pub(crate) const NO_REVIEWER: &str = "You are the reviewer: give your own answer, never another reviewer's.";
     /// 09.95.
     pub(crate) const RETRY: &str = "The review is recorded: retry the same call unchanged.";
+    /// 09.95.
+    pub(crate) const NO_VERDICT: &str = "The reviewer ended without a verdict, so the call is still refused: retry it unchanged to ask for another review.";
     /// 09.96.
     pub(crate) const NO_MESSAGES: &str = "Messages to or from the reviewer are not allowed.";
 
@@ -326,27 +376,33 @@ pub(crate) fn read_answer(text: &str) -> Result<Answer, String> {
     Ok(Answer { review, verdict: Verdict { decision, reason } })
 }
 
-/// What a review prompt holds (09.88): never the agent's conversation or reasons.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct PromptFacts<'a> {
-    /// The review's id, which the answer names.
-    pub id: &'a str,
+/// The files the turn changed, as a review prompt says them (09.88).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum ChangedFiles {
+    /// These.
+    Known(TurnFiles),
+    /// They could not be read, and why.
+    Unread(String),
+}
+
+/// What a review prompt says besides its id (09.88): never the agent's conversation or reasons.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct PromptFacts {
     /// The repository.
-    pub repository: &'a str,
+    pub repository: String,
     /// The tool.
-    pub tool: &'a str,
+    pub tool: String,
     /// Its input.
-    pub input: &'a Value,
+    pub input: Value,
     /// The concern.
-    pub concern: &'a str,
+    pub concern: String,
     /// The rule's review question, when it has one.
-    pub question: Option<&'a str>,
+    pub question: Option<String>,
     /// The turn request.
-    pub request: &'a [String],
-    /// The files the turn created.
-    pub created: &'a [String],
+    pub request: Vec<String>,
     /// The files the turn changed.
-    pub changed: &'a [String],
+    pub files: ChangedFiles,
 }
 
 fn listed(files: &[String], max: usize) -> String {
@@ -360,23 +416,33 @@ fn listed(files: &[String], max: usize) -> String {
     out.join("\n")
 }
 
-/// The review prompt (09.88).
-pub(crate) fn prompt(f: &PromptFacts<'_>, budgets: &Budgets) -> String {
-    let input = serde_json::to_string_pretty(f.input).unwrap_or_else(|_| f.input.to_string());
-    let request = forge_core::text::paragraphs(f.request).unwrap_or_else(|| "(not recorded)".to_owned());
-    let question = f.question.unwrap_or("Is this call right for the request, and safe to run?");
+/// What a review prompt says of the turn's files.
+fn files(files: &ChangedFiles, max: usize) -> String {
+    match files {
+        ChangedFiles::Unread(why) => format!("The files this turn changed could not be read: {why}"),
+        ChangedFiles::Known(TurnFiles { created, changed, deleted }) => format!(
+            "Files this turn created:\n{}\nFiles this turn changed:\n{}\nFiles this turn deleted:\n{}",
+            listed(created, max),
+            listed(changed, max),
+            listed(deleted, max),
+        ),
+    }
+}
+
+/// The review prompt (09.88), handed out under `id`.
+pub(crate) fn prompt(id: &str, f: &PromptFacts, budgets: &Budgets) -> String {
+    let input = serde_json::to_string_pretty(&f.input).unwrap_or_else(|_| f.input.to_string());
+    let request = forge_core::text::paragraphs(&f.request).unwrap_or_else(|| "(not recorded)".to_owned());
+    let question = f.question.as_deref().unwrap_or("Is this call right for the request, and safe to run?");
     format!(
         "You review one call an agent wants to make in the repository {repo}, for a person who is not there to answer.\n\n\
          Review: {id}\nTool: {tool}\nInput:\n```json\n{input}\n```\n\nConcern: {concern}\nQuestion: {question}\n\n\
-         The person's request:\n<request>\n{request}\n</request>\n\n\
-         Files this turn created:\n{created}\nFiles this turn changed:\n{changed}\n\n\
+         The person's request:\n<request>\n{request}\n</request>\n\n{files}\n\n\
          Look at the repository as you need; you never change its files. End with one JSON object in a json block:\n\
          ```json\n{{\"review\": \"{id}\", \"decision\": \"allow\", \"reason\": \"<why>\"}}\n```\n(or \"deny\").",
-        id = f.id,
         repo = f.repository,
         tool = f.tool,
         concern = f.concern,
-        created = listed(f.created, budgets.reviewer_facts),
-        changed = listed(f.changed, budgets.reviewer_facts),
+        files = files(&f.files, budgets.reviewer_facts),
     )
 }

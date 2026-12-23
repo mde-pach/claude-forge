@@ -1,5 +1,6 @@
 //! The lines a change added, against its base copies as their formatters write them (08.13).
 
+use forge_core::fs::{Content, Held};
 use forge_model::ScopePath;
 use forge_packs::model::items::{Action, Enforcement};
 
@@ -25,12 +26,15 @@ impl<'c> Check<'_, '_, 'c> {
         if filters.is_empty() {
             return None;
         }
-        let mut text = std::fs::read(change.base_copy(path)?).ok()?;
+        // a symbolic link holds nothing to format
+        let Some(Held::File(mut text)) = Content::read(&change.base_copy(path)?).held() else {
+            return None;
+        };
         for (job, action) in &filters {
             text = exec::filter::format_copy(exec, job, action, path, &text)?;
         }
-        let now = std::fs::read(exec.root.join(path)).ok()?;
-        let against_formatted = crate::change::added_lines(Some(&text), &now);
+        let now = Content::read(&exec.root.join(path)).held()?;
+        let against_formatted = crate::change::added_lines(Some(&text), now.bytes());
         let plain = change.added.get(path).cloned().unwrap_or_default();
         Some((path.clone(), crate::change::intersect(&plain, &against_formatted)))
     }

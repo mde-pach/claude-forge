@@ -15,17 +15,19 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_capabilities::{HookCall, LogEntry, TriggerOutcome};
-use forge_check::{AdviceLedger, ApprovedTests, TestEdit, TreeState, TurnStart};
+use forge_check::{AdviceLedger, ApprovedTests, TestEdit, TreeState, TurnFiles, TurnStart};
+use forge_core::fs::HeldDir;
 use forge_core::ids::RuleId;
 use forge_core::output::Note;
 use forge_core::world::env::Forced;
+use forge_core::world::git::WrittenTree;
 use forge_guard::{Judged, Line, ToolCall};
 
 use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
 use crate::hook::event::{Call, EditChange, Envelope, HookEvent, Tool, ToolUseId};
 use crate::hook::response::Response;
-use crate::hook::review::{Attendance, Reviewer};
+use crate::hook::review::{Attendance, ReviewerEvent};
 use crate::hook::scope::Scope;
 use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
 use crate::hook::turn::{RunSummary, Turn};
@@ -44,10 +46,12 @@ pub(crate) trait Ports {
     fn summary(&self) -> Result<RepoSummary, HookError>;
     /// The uncommitted state now.
     fn status(&self) -> Result<TreeState, HookError>;
-    /// Takes a turn snapshot (its copies are written under the store's `bases/`).
-    fn snapshot(&self) -> Result<TurnStart, HookError>;
+    /// Takes a turn snapshot, its copies under the store's `bases/` held until it is recorded (09.36).
+    fn snapshot(&self) -> Result<(TurnStart, HeldDir), HookError>;
+    /// The files the turn that opened on `base` changed (08.7); without a turn, those changed since HEAD.
+    fn turn_files(&self, base: Option<&TurnStart>) -> Result<TurnFiles, HookError>;
     /// The working tree as a git tree, for a call's snapshot (`fresh`: before the call).
-    fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError>;
+    fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<WrittenTree, HookError>;
     /// A call's snapshot as the store keeps it.
     fn bash(&self, id: &ToolUseId) -> Option<BashSnap>;
     /// The files added or modified between two trees.
@@ -324,14 +328,14 @@ pub(crate) struct CatalogueAnswer {
 /// What the runtime performs after a decision: writes no answer of the same event depends on.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Effect {
-    /// Remove a turn snapshot's copies: this directory.
-    DropBase(std::path::PathBuf),
+    /// Remove the copies of turns that are over, those a run still reads aside (09.36).
+    SweepBases,
     /// Append to the capability log.
     CapabilityLog(Vec<LogEntry>),
     /// Record a note.
     Note(Note),
-    /// A reviewer is in this state from now on.
-    Reviewer(String, Reviewer),
+    /// This happens to a reviewer.
+    Reviewer(String, ReviewerEvent),
     /// Log a verdict line (09.97).
     LogVerdict(String),
     /// Hold a call's findings for its batch.

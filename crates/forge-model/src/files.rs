@@ -39,6 +39,8 @@ pub(crate) struct ReadText {
 pub struct RepoFiles {
     paths: Vec<String>,
     set: HashSet<String>,
+    /// The directories of the inner repositories (08.5), sorted.
+    inner: Vec<String>,
     reader: Box<dyn ReadFile>,
     texts: Mutex<HashMap<String, ReadText>>,
     /// The vendored directories; `None` until the roles that say them are computed.
@@ -74,12 +76,22 @@ impl RepoFiles {
         RepoFiles {
             paths,
             set,
+            inner: Vec::new(),
             reader,
             texts: Mutex::new(HashMap::new()),
             vendored: None,
             memory: None,
             asked: Mutex::new(Asked::default()),
         }
+    }
+
+    /// These files with the directories of the inner repositories: a submodule or a nested repository holds no file of
+    /// this one (08.5).
+    #[must_use]
+    pub fn with_inner(mut self, mut inner: Vec<String>) -> RepoFiles {
+        inner.sort();
+        self.inner = inner;
+        self
     }
 
     /// These files with what `memory` kept of them (03.65): answers stand while a file's identity holds, and what
@@ -101,6 +113,12 @@ impl RepoFiles {
         let listed = self.set.contains(path);
         self.asked().listed.insert(path.to_owned(), listed);
         listed
+    }
+
+    /// The directories of the inner repositories, sorted (recorded).
+    pub(crate) fn inner(&self) -> &[String] {
+        self.asked().inner = Some(self.inner.clone());
+        &self.inner
     }
 
     /// Whether `path` is a file on disk, listed or not (recorded).
@@ -202,7 +220,8 @@ impl RepoFiles {
     /// (09.20). Only files whose identity changed are read, and the listing is walked only when it is another one: the
     /// same listing answers every question over it the same.
     pub fn still(&self, answers: &Answers, rules: &PathRules, listing: &str) -> bool {
-        answers.reads.iter().all(|(path, read)| self.hash_of(path) == *read)
+        answers.inner.as_ref().is_none_or(|inner| *inner == self.inner)
+            && answers.reads.iter().all(|(path, read)| self.hash_of(path) == *read)
             && answers.on_disk.iter().all(|(path, there)| self.reader.exists(path) == *there)
             && answers.lines.iter().all(|(source, files)| {
                 Pattern::new(source)

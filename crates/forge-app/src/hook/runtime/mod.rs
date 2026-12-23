@@ -1,7 +1,6 @@
 //! The runtime: the ports decision code asks, and the effects it returns, performed against the session store,
 //! the state root and the services.
 
-mod bash;
 mod catalogues;
 pub(crate) mod checks;
 mod edits;
@@ -21,20 +20,21 @@ use forge_capabilities::{
     Capabilities, DeliveryBudget, DigestLimits, HookCall, LogEntry, ModelSelector, OffReason, Places, SelectorConfig,
     SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope, Triggers, at_trigger,
 };
-use forge_check::{Before, TestBlocks, TreeState, TurnStart};
+use forge_check::{Before, OTHER_WORKTREES, TestBlocks, TreeState, TurnFiles, TurnStart};
+use forge_core::fs::HeldDir;
 use forge_core::is_forge;
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::World;
 use forge_core::world::env::Switch;
+use forge_core::world::git::{GitError, PrivateTrees, WrittenTree};
 use forge_core::world::home::placed;
-use forge_core::world::proc::Invocation;
+use forge_core::world::proc::{ExitStatus, Invocation};
 use forge_guard::line::Start;
 use forge_guard::{CommandModels, Context, Guard, Judged, Line, Permissions, Surroundings, ToolCall, TurnChanges};
 use forge_project::model::Places as _;
 use forge_project::packs::ids::{FactName, RoleName};
 use forge_project::{Exposed, ProjectError, Session, Snapshot, Stages};
 
-use self::bash::BashTrees;
 use self::checks::Asked;
 use crate::hook::budgets::Budgets;
 use crate::hook::decide::{
@@ -190,14 +190,8 @@ impl<'a> Live<'a> {
         self.scope.project.as_ref().ok_or(HookError::NoPlan)
     }
 
-    fn bash(&self) -> Result<BashTrees<'a>, HookError> {
-        let world = self.world;
-        Ok(BashTrees {
-            git: &self.project()?.git,
-            proc: &world.proc,
-            exe: world.git.executable()?.to_path_buf(),
-            dir: self.scope.store.bash_dir(),
-        })
+    fn bash_trees(&self) -> Result<PrivateTrees<'a>, HookError> {
+        Ok(PrivateTrees::new(&self.project()?.git, self.scope.store.bash_dir()))
     }
 
     fn triggers(&self) -> Option<&Triggers> {
@@ -208,10 +202,7 @@ impl<'a> Live<'a> {
     pub(super) fn before(&self, path: &str, base: Option<&TurnStart>) -> Result<Before, HookError> {
         let git = &self.project()?.git;
         let paths = [path.to_owned()];
-        let mut before = match base {
-            Some(base) => base.before(git, &paths)?,
-            None => TurnStart::at_head(git)?.before(git, &paths)?,
-        };
+        let mut before = TurnStart::or_head(base, git)?.before(git, &paths)?;
         Ok(before.remove(path).unwrap_or(Before::Absent))
     }
 
@@ -362,16 +353,25 @@ impl Ports for Live<'_> {
         Ok(TreeState::read(&self.project()?.git)?)
     }
 
-    fn snapshot(&self) -> Result<TurnStart, HookError> {
+    fn snapshot(&self) -> Result<(TurnStart, HeldDir), HookError> {
         Ok(TurnStart::take(&self.project()?.git, &self.scope.store.bases_dir(), self.budgets.copy_bytes)?)
     }
 
-    fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError> {
-        self.bash()?.tree(id.as_str(), fresh == Fresh::Before, self.budgets.bash_snapshot)
+    fn turn_files(&self, base: Option<&TurnStart>) -> Result<TurnFiles, HookError> {
+        let git = &self.project()?.git;
+        Ok(TurnStart::or_head(base, git)?.files(git, &self.snapshot()?.paths)?)
+    }
+
+    fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<WrittenTree, HookError> {
+        let limit = self.budgets.bash_snapshot;
+        self.bash_trees()?.write(id.as_str(), fresh == Fresh::Before, OTHER_WORKTREES, limit).map_err(|e| match e {
+            GitError::Failed { status: ExitStatus::TimedOut, .. } => HookError::SnapshotBudget(limit),
+            e => e.into(),
+        })
     }
 
     fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError> {
-        self.bash()?.changed(before, after)
+        Ok(self.bash_trees()?.changed(before, after)?)
     }
 
     fn after_edit(&self, files: &[String], turn: TurnView<'_>) -> Result<RunSummary, HookError> {
@@ -419,7 +419,7 @@ impl Ports for Live<'_> {
         let Before::Content(before) = self.before(path, base)? else {
             return Ok(None);
         };
-        let before = String::from_utf8_lossy(&before);
+        let before = String::from_utf8_lossy(before.bytes());
         let file = self.project()?.root.join(path);
         let now = forge_core::fs::read_lossy(&file);
         let after = match text {

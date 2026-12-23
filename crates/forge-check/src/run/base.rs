@@ -204,7 +204,7 @@ fn overlay(change: &crate::change::Change) -> Vec<forge_sdk::types::Overlaid> {
         .changed
         .iter()
         .filter_map(|path| {
-            let text = forge_core::fs::read_lossy(&change.base_copy(path)?)?;
+            let text = forge_core::fs::Content::read(&change.base_copy(path)?).text()?;
             Some(forge_sdk::types::Overlaid { path: path.clone(), text })
         })
         .collect()

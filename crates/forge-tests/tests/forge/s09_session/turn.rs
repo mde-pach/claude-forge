@@ -1,5 +1,7 @@
 //! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.39 and 09.40: see the chapter's module).
 
+use std::fs;
+
 use forge_tests::{Pack, json};
 
 use super::support::*;
@@ -80,9 +82,38 @@ fn s09_35_b_the_lines_a_large_file_had_before_the_turn_are_not_the_agents() {
     let notes = p.take_note_texts();
     assert!(
         notes.iter().any(|n| n
-            == "big.txt: uncommitted at the start of the turn and too large to copy, so what this change added to it is unknown: nothing in it counts as added"),
+            == "big.txt: uncommitted at the start of the turn and not copied then (too large, or it could not be read), so what this change added to it is unknown: nothing in it counts as added"),
         "{notes:#?}"
     );
+}
+
+#[test]
+fn s09_35_e_a_large_file_the_turn_deletes_leaves_no_note_on_what_it_added() {
+    let p = ready(&[Pack::new("acme").rule("hacks", NO_MORE_HACKS)]);
+    p.file("big.txt", &long_text());
+    let s = p.session();
+    s.prompt("clean up");
+    p.remove("big.txt").file("notes.txt", "fine\n");
+    s.stop().no_opinion();
+    let notes = p.take_note_texts();
+    assert!(!notes.iter().any(|n| n.contains("big.txt")), "{notes:#?}");
+}
+
+#[test]
+fn s09_35_f_a_file_that_cannot_be_read_is_named_and_the_rest_is_judged() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let p = ready(&[todo_pack()]);
+    p.file("secret.txt", "TODO of the person\n").file("mine.txt", "TODO of the person\n");
+    fs::set_permissions(p.path("secret.txt"), fs::Permissions::from_mode(0o000)).expect("chmod");
+    let s = p.session();
+    s.prompt("write the notes");
+    p.file("notes.txt", "TODO\n");
+    let stop = s.stop();
+    stop.blocks(&format!("notes.txt:1 {TODO_MSG}"));
+    let said = stop.block_reason().unwrap_or_default();
+    assert!(!said.contains("mine.txt"), "the person's file is judged, so the turn has no base: {said}");
+    let notes = p.take_note_texts();
+    assert_eq!(notes, ["secret.txt: it cannot be read, so it is not judged"]);
 }
 
 /// The names of the files the turn's base holds copies of.
@@ -93,6 +124,18 @@ fn copied(p: &forge_tests::Project) -> Vec<String> {
         .filter(in_base)
         .filter_map(|f| Some(f.file_name()?.to_string_lossy().into_owned()))
         .collect()
+}
+
+/// The directories of copies of the project's sessions.
+fn base_dirs(p: &forge_tests::Project) -> Vec<std::path::PathBuf> {
+    let mut dirs: Vec<std::path::PathBuf> = forge_tests::files::files_below(&p.state_root())
+        .iter()
+        .filter_map(|f| f.ancestors().find(|d| d.parent().is_some_and(|b| b.ends_with("bases"))))
+        .map(std::path::Path::to_path_buf)
+        .collect();
+    dirs.sort();
+    dirs.dedup();
+    dirs
 }
 
 #[test]
@@ -158,6 +201,49 @@ fn s09_36_a_snapshot_that_cannot_be_taken_leaves_no_turn_and_a_note() {
     let r = p.with_broken_index(|| p.session().prompt("do something"));
     r.no_opinion();
     p.assert_note("forge-failure");
+}
+
+/// A rule whose run says it began, waits for the file `go` in its state directory, then looks for `TODO`.
+const WAITS: &str = r#"
+description: The run waits.
+enforce:
+  - run:
+      phase: lint
+      whole: {shell: "touch {state_dir}/began; while [ ! -f {state_dir}/go ]; do sleep 0.02; done; ! grep -n TODO first.txt /dev/null"}
+tests:
+  match: [{files: {first.txt: "TODO\n"}}]
+"#;
+
+#[test]
+fn s09_36_b_opening_a_turn_drops_every_copy_but_its_own_and_those_a_run_reads() {
+    let p = ready(&[Pack::new("acme").rule("waits", WAITS)]);
+    p.file("first.txt", "of the person\n");
+    let s = p.session();
+    s.prompt("write the notes");
+    s.stop().no_opinion(); // nothing changed: the turn ends without a run
+    let judged = base_dirs(&p).remove(0);
+
+    // the agent goes on, woken by a delivered prompt: its stop is judged against the turn that ended
+    p.file("first.txt", "of the person\nTODO\n");
+    let mut stop = s.hook_running("stop", "Stop", json!({"stop_hook_active": false}));
+    let state = p.rule_state("acme/waits");
+    stop.wait_for_file(&state.join("began"), 60);
+    p.file("second.txt", "of the person\n");
+    s.prompt("another request");
+    let kept = judged.join("first.txt").is_file();
+    fs::write(state.join("go"), "").expect("the run goes on");
+    let stop = stop.finish();
+    assert!(kept, "the copies the run reads were dropped: {:?}", copied(&p));
+    assert!(stop.stdout.contains("first.txt:2"), "{stop:?}");
+
+    // what the run left, and what a snapshot that failed left, go when the next turn opens
+    let left = judged.with_file_name("left");
+    fs::create_dir_all(&left).and_then(|()| fs::write(left.join("partial.txt"), "x")).expect("a partial snapshot");
+    s.stop().no_opinion();
+    p.file("third.txt", "of the person\n");
+    s.prompt("a third request");
+    let dirs = base_dirs(&p);
+    assert!(matches!(&dirs[..], [own] if own.join("third.txt").is_file()), "{dirs:?}");
 }
 
 #[test]

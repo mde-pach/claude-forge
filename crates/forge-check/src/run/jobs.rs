@@ -95,9 +95,10 @@ impl<'c> Check<'_, '_, 'c> {
             .filter_map(Enforcement::step)
             .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
             .unwrap_or(Step::Phase(Phase::Lint));
-        let due = !unit.files.is_empty() || matches!(coverage, Coverage::Whole(_));
+        let files = self.without_links(&unit.files);
+        let due = !files.is_empty() || matches!(coverage, Coverage::Whole(_));
         let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
-        let job = KindJob { work: Work::Fix(fix), files: unit.files.clone(), done: not_due, on_branch: false };
+        let job = KindJob { work: Work::Fix(fix), files, done: not_due, on_branch: false };
         Some(unit.planned(Part::Fix, step, job))
     }
 
@@ -174,9 +175,9 @@ impl<'c> Check<'_, '_, 'c> {
             fs.iter().filter(|p| matches_patterns(self.facts(), &r.when_changed, dir, p)).cloned().collect()
         };
         let (files, deleted) = if unscoped && !r.when_changed.is_empty() {
-            (watched(&unit.files), watched(&unit.deleted))
+            (watched(&self.without_links(&unit.files)), watched(&unit.deleted))
         } else {
-            (unit.files.clone(), unit.deleted.clone())
+            (self.without_links(&unit.files), unit.deleted.clone())
         };
         let in_scope = (dir, files.as_slice(), deleted.as_slice());
         let (mode, voice, mut files, mut due) = self.run_mode(at.policy, at.coverage, r, in_scope);
@@ -219,6 +220,12 @@ impl<'c> Check<'_, '_, 'c> {
             on_branch = true;
         }
         KindJob { work: Work::Files(f), files, done: not_due, on_branch }
+    }
+
+    /// Symbolic links are left out of what a program is given: it would read what they point to, judged at its own path
+    /// (08.70).
+    fn without_links(&self, files: &[String]) -> Vec<String> {
+        files.iter().filter(|f| !self.git.root().join(f).is_symlink()).cloned().collect()
     }
 
     /// Files of roles marked `prose` are left out unless the grep reads prose (04.32).

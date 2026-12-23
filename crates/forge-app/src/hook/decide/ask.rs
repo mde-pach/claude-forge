@@ -4,27 +4,19 @@
 use super::{Ctx, Effect, answered};
 use crate::hook::event::Call;
 use crate::hook::response::{AllowDeny, Pre, Response};
-use crate::hook::review::{self, AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, texts};
-use forge_core::world::git::Tracking;
+use crate::hook::review::{self, AskKey, AskPolicy, Asked, ChangedFiles, PromptFacts, texts};
+use forge_check::TurnFiles;
 use forge_guard::Verdict;
 
-/// The files the turn created and changed, for the reviewer (09.88).
-fn turn_files(ctx: &Ctx<'_>) -> (Vec<String>, Vec<String>) {
-    let Ok(now) = ctx.ports.status() else {
-        return (Vec::new(), Vec::new());
-    };
-    let base = ctx.state.turn.base();
-    let (mut created, mut changed) = (Vec::new(), Vec::new());
-    for (path, now) in now.uncommitted {
-        if now.blob.is_none() || base.is_some_and(|b| b.was_uncommitted(&path)) {
-            continue;
-        }
-        match now.tracking {
-            Tracking::Untracked => created.push(path),
-            Tracking::Tracked => changed.push(path),
-        }
+/// The files the turn changed, for the reviewer (09.88); none outside any project.
+fn turn_files(ctx: &Ctx<'_>) -> ChangedFiles {
+    if ctx.scope.project.is_none() {
+        return ChangedFiles::Known(TurnFiles::default());
     }
-    (created, changed)
+    match ctx.ports.turn_files(ctx.state.turn.base()) {
+        Ok(files) => ChangedFiles::Known(files),
+        Err(e) => ChangedFiles::Unread(e.to_string()),
+    }
 }
 
 /// Where an ask goes (09.80–09.85).
@@ -39,7 +31,7 @@ pub(super) fn route(ctx: &Ctx<'_>, call: &Call, verdict: &Verdict, effects: &mut
         return Response::Pre(Pre::Ask(person_reason(ctx, &reason, verdict.review.as_deref(), &rule)));
     }
     let asked = Asked::Rule { rule: &rule, concern: &reason, question: verdict.review.as_deref() };
-    Response::Pre(match ask_reviewer(ctx, call, &asked, || turn_files(ctx), effects) {
+    Response::Pre(match ask_reviewer(ctx, call, &asked, effects) {
         Some((AllowDeny::Allow, text)) => Pre::Allow(text),
         Some((AllowDeny::Deny, text)) => Pre::Deny(text),
         None => Pre::Deny(texts::review_needed()),
@@ -59,38 +51,26 @@ fn person_reason(ctx: &Ctx<'_>, concern: &str, review: Option<&str>, rule: &str)
 }
 
 /// An ask routed to the reviewer (09.82–09.85, 09.86): the settled verdict and its text when its review is answered;
-/// else `None`, its review waiting for a reviewer (its prompt names the turn's `files`, created and changed).
+/// else `None`, its review waiting for a reviewer.
 pub(super) fn ask_reviewer(
     ctx: &Ctx<'_>,
     call: &Call,
     asked: &Asked<'_>,
-    files: impl FnOnce() -> (Vec<String>, Vec<String>),
     effects: &mut Vec<Effect>,
 ) -> Option<(AllowDeny, String)> {
     let request = ctx.state.turn.request();
     let key = AskKey::of(asked, &call.name, &call.input, request);
     let settled = review::verdict(&ctx.state.reviews, &key).cloned().or_else(|| {
-        let (created, changed) = files();
-        let repository = ctx.scope.root().display().to_string();
         let facts = PromptFacts {
-            id: key.id(),
-            repository: &repository,
-            tool: &call.name,
-            input: &call.input,
-            concern: asked.concern(),
-            question: asked.question(),
-            request,
-            created: &created,
-            changed: &changed,
-        };
-        let review = Review {
-            prompt: prompt(&facts, ctx.fixed.budgets),
-            key,
+            repository: ctx.scope.root().display().to_string(),
             tool: call.name.clone(),
             input: call.input.clone(),
-            state: ReviewState::Waiting,
+            concern: asked.concern().to_owned(),
+            question: asked.question().map(str::to_owned),
+            request: request.to_vec(),
+            files: turn_files(ctx),
         };
-        answered(ctx.scope.store.reviews(|all| review::ask(all, review)), effects).flatten()
+        answered(ctx.scope.store.reviews(|all| review::ask(all, key, facts)), effects).flatten()
     })?;
     Some((settled.decision, texts::settled(&settled.reason)))
 }
