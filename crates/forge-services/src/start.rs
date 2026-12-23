@@ -222,21 +222,21 @@ impl<'a> Starter<'a> {
     }
 
     /// The state `forge status` reports for a server (06.119: `disabled` when servers are off).
-    pub fn status(&self, place: &Place, label: &str) -> ServerStatus {
+    pub fn status(&self, place: &Place) -> ServerStatus {
         if self.servers == Switch::Off {
             return ServerStatus { state: State::Disabled, notes: Vec::new() };
         }
         let running = place.socket.as_deref().and_then(|s| control::ping(s, self.waits.ping).ok());
-        let record = record(self.home, place, self.supervision).read().unwrap_or_else(|| Supervisor::new(label));
-        let mut notes = record.notes().to_vec();
+        let record = record(self.home, place, self.supervision).read();
+        let mut notes = record.as_ref().map(|r| r.notes().to_vec()).unwrap_or_default();
         let state = match running {
             Some(h) => {
                 h.notes.into_iter().for_each(|n| forge_core::output::record(&mut notes, n));
                 State::Ready { fingerprint: h.fingerprint }
             }
-            None => match record.state {
-                State::Ready { .. } | State::Starting => State::Absent,
-                other => other,
+            None => match record.map(|r| r.state) {
+                None | Some(State::Ready { .. } | State::Starting) => State::Absent,
+                Some(other) => other,
             },
         };
         ServerStatus { state, notes }

@@ -193,7 +193,6 @@ audit:
     format: json
     json: {items: "diagnostics.*", fields: {code: category, level: severity}}
     severity: {error: [error], advice: ["*"]}
-  unsatisfied: "Biome rules not at error"
   effective:
     at:
       - {code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$', pointers: ['/linter/rules/{group}/{name}/level', '/linter/rules/{group}/{name}', '/linter/rules/{group}'], options: '/linter/rules/{group}/{name}/options'}

@@ -297,6 +297,26 @@ fn s05_47_a_selector_configuration_file_replaces_the_shipped_one() {
 }
 
 #[test]
+fn s05_47_b_a_selector_configuration_that_is_not_valid_turns_the_selector_off_and_says_so() {
+    let p = unreachable_selector("sk-forge-test-47");
+    let file = p.config_root().join("selector.yaml");
+    std::fs::write(&file, "protocol: noul\nmodel: x\n").expect("the configuration is written");
+    let s = p.session();
+    s.session_start("startup");
+
+    s.prompt("Do the procedure.").no_opinion();
+    s.prompt("Do it again.");
+
+    let notes = selector_notes(&p);
+    assert_eq!(notes.len(), 1, "{notes:#?}");
+    assert_eq!(notes[0]["kind"], "config", "{notes:#?}");
+    let why = p.status_json()["capabilities"]["selector"].to_string();
+    for text in [notes[0]["text"].to_string(), why] {
+        assert!(text.contains("selector.yaml") && text.contains("endpoint"), "{text}");
+    }
+}
+
+#[test]
 fn s05_49_status_lists_each_active_capability_with_its_delivery() {
     let p = alpha_project();
 

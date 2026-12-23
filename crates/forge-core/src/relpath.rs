@@ -22,18 +22,33 @@ pub fn real_relative_to(root: &Path, path: &Path) -> Option<String> {
 /// (alone or before `/`) are `home`; any other `$` expansion, a home path without `home`, or a relative path
 /// without `dir` is `None` (not known).
 pub fn resolve(word: &str, dir: Option<&Path>, home: Option<&Path>) -> Option<PathBuf> {
-    let home_rest = if matches!(word, "~" | "$HOME" | "${HOME}") {
-        Some("")
-    } else {
-        word.strip_prefix("~/").or_else(|| word.strip_prefix("$HOME/")).or_else(|| word.strip_prefix("${HOME}/"))
-    };
-    let p = match home_rest {
+    let p = match below_home(word) {
+        rest if rest.unwrap_or(word).contains('$') => return None,
         Some(rest) => home?.join(rest),
-        None if word.contains('$') => return None,
         None if word.starts_with('/') => PathBuf::from(word),
         None => dir?.join(word),
     };
     Some(normalize_lexically(&p))
+}
+
+/// What follows the home directory in `word`: `~`, `$HOME` or `${HOME}`, alone or before `/`.
+fn below_home(word: &str) -> Option<&str> {
+    let rest = ["~", "$HOME", "${HOME}"].iter().find_map(|h| word.strip_prefix(h))?;
+    if rest.is_empty() { Some("") } else { rest.strip_prefix('/') }
+}
+
+/// `path` (absolute) as a text names it below the home directory: `~/…`; `None` when it is not below `home`.
+pub fn tilde(path: &Path, home: &Path) -> Option<String> {
+    path.strip_prefix(home).ok().map(|rest| format!("~/{}", rest.display()))
+}
+
+/// The path a call names, made from `dir`: `~`, `$HOME` and `${HOME}` are `home` (09.45); any other `$` is part of a
+/// file's name (`app/$id.tsx`), as no shell reads it.
+pub fn named(path: &str, dir: &Path, home: Option<&Path>) -> PathBuf {
+    normalize_lexically(&match (below_home(path), home) {
+        (Some(rest), Some(home)) => home.join(rest),
+        _ => dir.join(path),
+    })
 }
 
 /// Normalises a filesystem path lexically: drops `.`, resolves `..` against the component before it (kept when there

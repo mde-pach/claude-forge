@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use forge_core::ids::{RuleId, ToolId};
+use forge_core::ids::{AgentNames, RuleId, ToolId};
 use forge_core::state::{StateError, StateFile};
 use forge_model::{Answers, Audience, FactValue, PathRules, Places, Plan, RepoFiles, SavedScope, UnitId, Where};
 use forge_packs::hook::KnownServer;
@@ -138,6 +138,8 @@ pub struct Snapshot {
     pub paths: PathRules,
     /// What the guard and the decisions read of the packs: the policies' and the capabilities' part, those in effect.
     pub packs: HookPacks,
+    /// The names the agent uses for the capabilities and catalogues in effect (05.57, 05.100).
+    pub names: AgentNames,
     /// Where each policy in effect for someone is.
     policies: Vec<InEffect>,
     /// The rules in effect for someone whose enforcement in effect runs `test-edits` (09.50).
@@ -372,6 +374,7 @@ impl Stages<'_, '_> {
         let mut snapshot = Snapshot {
             paths: facts.path_rules(),
             packs: catalog.hook_packs(&policies.iter().map(|p| &p.id).collect(), &capabilities),
+            names: plan.agent_names(),
             policies,
             test_edits,
             type_units: plan.type_units(|_| true),

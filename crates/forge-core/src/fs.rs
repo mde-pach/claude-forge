@@ -369,6 +369,15 @@ pub fn read_optional(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     }
 }
 
+/// A file's text, `None` when it does not exist.
+pub fn read_optional_text(path: &Path) -> io::Result<Option<String>> {
+    match std::fs::read_to_string(path) {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
 /// When `path` itself (a symbolic link not followed) was last modified, since the Unix epoch; `None` when it does not
 /// exist, or before the epoch.
 pub fn modified(path: &Path) -> Option<Duration> {

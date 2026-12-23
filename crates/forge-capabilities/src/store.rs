@@ -36,9 +36,12 @@ impl fmt::Debug for SelectorKey {
     }
 }
 
-/// Why the selector is not asked on this machine (05.36).
+/// Why the selector is not asked on this machine (05.34, 05.36).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum OffReason {
+    /// The environment switches capabilities off (05.34).
+    #[error("FORGE_CAPABILITIES=off")]
+    SwitchedOff,
     /// Nobody consented to the disclosure here.
     #[error("nobody consented to the capability selector on this machine ({} apply --user asks)", forge_core::PROGRAM)]
     NoConsent,
@@ -79,14 +82,14 @@ impl SelectorStore {
 
     /// Whether the selector is asked here, for the disclosure in effect.
     pub fn state(&self, disclosure: &str) -> Result<SelectorState, StoreError> {
-        let Some(consent) = read_optional(&self.consent)? else {
+        let Some(consent) = read(&self.consent)? else {
             return Ok(SelectorState::Off(OffReason::NoConsent));
         };
         let hash = Sha256Hex::of_bytes(disclosure.as_bytes());
         if consent.lines().next().map(str::trim) != Some(hash.as_str()) {
             return Ok(SelectorState::Off(OffReason::DisclosureChanged));
         }
-        let key = read_optional(&self.key)?.and_then(|k| SelectorKey::new(&k));
+        let key = read(&self.key)?.and_then(|k| SelectorKey::new(&k));
         Ok(key.map_or(SelectorState::Off(OffReason::NoKey), SelectorState::On))
     }
 
@@ -114,10 +117,6 @@ fn write(path: &Path, text: &str) -> Result<(), StoreError> {
 }
 
 /// A file's text; `None` when it does not exist.
-fn read_optional(path: &Path) -> Result<Option<String>, StoreError> {
-    match std::fs::read_to_string(path) {
-        Ok(t) => Ok(Some(t)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(source) => Err(StoreError::Read { path: path.to_path_buf(), source }),
-    }
+fn read(path: &Path) -> Result<Option<String>, StoreError> {
+    forge_core::fs::read_optional_text(path).map_err(|source| StoreError::Read { path: path.to_path_buf(), source })
 }

@@ -19,7 +19,7 @@ mod snapshot;
 mod stages;
 
 pub use error::ProjectError;
-pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId};
+pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId, nearest_project};
 pub use project::Project;
 pub use runtime::Runtime;
 pub use snapshot::{Exposed, LayerGiven, PackNorms, PersonalLayer, Session, Snapshot};

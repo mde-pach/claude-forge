@@ -309,7 +309,7 @@ fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
 
     let env = std::fs::read_to_string(p.env_file()).unwrap_or_default();
     assert!(
-        env.lines().any(|l| l.starts_with("export TY_CONFIG_FILE='") && l.ends_with(".forge/personal/tools/ty.toml'")),
+        env.lines().any(|l| l.starts_with("export TY_CONFIG_FILE=") && l.ends_with(".forge/personal/tools/ty.toml")),
         "{env}"
     );
 }
@@ -328,7 +328,6 @@ fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
         "op": "lint",
         "example": "stdin",
         "report": {"format": "lines", "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]},
-        "unsatisfied": "gg lines not found",
         "applies": {"files": ["gg.toml"], "sources": {"files": ["**/*.txt"], "without": []}}
     });
     tune(&mut tool);

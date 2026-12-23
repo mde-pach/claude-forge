@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use forge_capabilities::{Capabilities, use_capability};
+use forge_capabilities::Capabilities;
 use forge_core::relpath::real_relative_to;
 
 use crate::catalogue;
@@ -50,11 +50,11 @@ fn named_text(
     path: Option<&str>,
 ) -> Result<Option<String>, AppError> {
     let (facts, plan) = (stages.facts()?, stages.plan()?);
-    if let Ok(text) = use_capability(&Capabilities::gather(plan), name) {
-        return Ok(Some(text));
+    if let Some(capability) = Capabilities::gather(plan).named(name) {
+        return Ok(Some(format!("{}\n", capability.offer.text.trim_end())));
     }
-    let active = catalogue::active(plan);
-    let cat = active.iter().find(|c| c.name == name || c.catalogue.id.as_str() == name);
+    let (names, active) = (plan.agent_names(), catalogue::active(plan));
+    let cat = names.id(name).and_then(|id| active.iter().find(|c| c.catalogue.id.as_str() == id));
     let (Some(root), Some(cat)) = (stages.project().root(), cat) else {
         return Ok(None);
     };

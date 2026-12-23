@@ -658,7 +658,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   the rule needs satisfies it.
 - **06.112** A rule with no `match` test whose tool file gives no effective reading (`audit.effective.op`) is audited as `skipped`.
 - **06.113** A rule is enforced by its tool when the audit of that tool is `satisfied` in every unit where the tool
-  applies. An unsatisfied audit counts under the tool's `audit.unsatisfied` reason in the status summary (chapter 11).
+  applies. Where it is unsatisfied, the report says the rule is not enforced by the tool, and how (06.111).
 
 ### Servers
 
@@ -963,7 +963,6 @@ directory (04.131), for any operation.
 | `report` | A reader's `format`, `json`, `lines` and `severity` (Formats below), reading the operation's output. `skips: [{on, pattern, says}]`. |
 | `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers, options?}], on: [levels]}`. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. Its `options` says where a code's options go (06.146). |
 | `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
-| `unsatisfied` | Reason counted in the status summary. |
 
 **Reader (`read.<op>`).**
 

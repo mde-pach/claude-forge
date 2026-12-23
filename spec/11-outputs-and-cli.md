@@ -282,8 +282,8 @@ In this order, as text heading and JSON key:
 
 ### Report JSON
 
-`forge status --json` prints one object holding every section's key, in the order above (`capabilities` only when a
-capability is active, `catalogues` only when a catalogue is); `forge explain <id> --json` prints `file` (the item's
+`forge status --json` prints one object holding every section's key, in the order above (`catalogues` only when a
+catalogue is active); `forge explain <id> --json` prints `file` (the item's
 file, as shown), `text` (its content) and then only the sections that have an entry about the item; `forge diff
 --json` prints `changes` and `drift`.
 Fields marked `?` are left out when they have no value; `null` is written where the shape says so. `<unit>` is a

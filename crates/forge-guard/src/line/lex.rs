@@ -4,6 +4,7 @@
 //! target; heredoc bodies (`<<EOF`, `<<-EOF`, quoted delimiters) and here-strings become the
 //! command's input. Inside double quotes, `$(…)` stays text.
 
+use super::quote::{unescape_ansi, unescape_dquoted};
 use super::walk::Raw;
 use super::{Redirect, Stage, Word};
 
@@ -32,8 +33,6 @@ struct Lexer {
     /// The text, and the position in it.
     cs: Vec<char>,
     i: usize,
-    /// The open quote, if any.
-    quote: Option<char>,
 }
 
 impl Lexer {
@@ -83,11 +82,7 @@ impl Lexer {
 
     fn run(&mut self) {
         while self.i < self.cs.len() {
-            match self.quote {
-                Some('\'') => self.single_quoted(),
-                Some(_) => self.double_quoted(),
-                None => self.plain(),
-            }
+            self.plain();
         }
         self.end_command(false);
     }
@@ -102,28 +97,32 @@ impl Lexer {
         self.cs[self.i..].iter().position(|&c| c == '\n').map_or(self.cs.len(), |p| self.i + p)
     }
 
-    fn single_quoted(&mut self) {
-        let c = self.at(0);
-        self.i += 1;
-        if c == '\'' {
-            self.quote = None;
-        } else {
-            self.push(c);
-        }
-    }
-
-    fn double_quoted(&mut self) {
-        let (c, nx) = (self.at(0), self.at(1));
-        self.i += 1;
-        if c == '\\' && matches!(nx, '$' | '`' | '"' | '\\') {
-            self.push(nx);
+    /// After an opening quote: the text up to `close` (or the end), its backslashes read when it `escapes`.
+    fn quoted(&mut self, close: char, escapes: bool) {
+        let mut raw = String::new();
+        let mut dynamic = false;
+        while self.i < self.cs.len() {
+            let (c, nx) = (self.at(0), self.at(1));
             self.i += 1;
-        } else if c == '"' {
-            self.quote = None;
-        } else {
-            self.word.dynamic |= matches!(c, '$' | '`');
-            self.push(c);
+            if c == close {
+                break;
+            }
+            raw.push(c);
+            if escapes && c == '\\' && self.i < self.cs.len() {
+                raw.push(nx);
+                self.i += 1;
+            } else {
+                dynamic |= close == '"' && matches!(c, '$' | '`');
+            }
         }
+        self.word.text.push_str(&match (close, escapes) {
+            ('"', _) => unescape_dquoted(&raw),
+            (_, true) => unescape_ansi(&raw),
+            (_, false) => raw,
+        });
+        self.word.quoted = true;
+        self.word.dynamic |= dynamic;
+        self.in_word = true;
     }
 
     fn plain(&mut self) {
@@ -136,10 +135,11 @@ impl Lexer {
                 }
                 self.i += 1;
             }
-            '\'' | '"' => {
-                self.quote = Some(c);
-                self.word.quoted = true;
-                self.in_word = true;
+            '\'' | '"' => self.quoted(c, c == '"'),
+            // `$'…'` and `$"…"`
+            '$' if matches!(nx, '\'' | '"') => {
+                self.i += 1;
+                self.quoted(nx, true);
             }
             ' ' | '\t' => self.end_word(),
             '#' if !self.in_word => self.i = self.line_end(),

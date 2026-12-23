@@ -14,7 +14,7 @@ use std::path::Path;
 
 use super::Inputs;
 use crate::line::args::{self, Arg};
-use crate::line::{Call, Dir, SimpleCommand, Word, basename};
+use crate::line::{Call, Dir, SimpleCommand, Word, basename, names_path};
 use crate::model::{Does, Exec, Installed, OptionClass, Options};
 use forge_packs::model::command::InstalledHole;
 
@@ -64,14 +64,18 @@ fn finding(seen: Seen, inputs: &Inputs<'_>) -> Option<String> {
     ))
 }
 
-/// Whether the line names a launcher somewhere: a launching command, followed (for one whose subcommands launch)
-/// by one of those subcommands' first words.
+/// Whether the line names a launcher somewhere, each of its words split at whitespace as an expansion is: a launching
+/// command, followed (for one whose subcommands launch) by one of those subcommands' first words.
 fn names_launcher(inputs: &Inputs<'_>) -> bool {
-    let words: Vec<&str> = inputs
-        .line
-        .text
-        .split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/')))
-        .filter(|w| !w.is_empty())
+    let line = inputs.line;
+    let given = line.commands.iter().flat_map(|c| {
+        let assigned = c.assigns.iter().map(|(_, v)| v.as_str());
+        assigned.chain(c.words.iter().map(|w| w.text.as_str())).chain(c.input.as_deref())
+    });
+    let words: Vec<&str> = (line.variables.iter().map(|(_, v)| v.as_str()))
+        .chain(given)
+        .chain(line.listed.iter().map(|w| w.text.as_str()))
+        .flat_map(str::split_whitespace)
         .collect();
     words.iter().enumerate().any(|(i, w)| {
         let Some(m) = inputs.models.get(basename(w)) else {
@@ -137,7 +141,17 @@ fn at(inputs: &Inputs<'_>, cmd: &SimpleCommand, k: usize, out: &mut Vec<Seen>) {
         Some(Does::Exec) if !exec.fetches.is_empty() => l.module(call.rest, &call.name, exec, call.options()),
         Some(Does::Exec) => l.launcher(call.rest, &call.launcher(), exec, call.options()),
         Some(Does::Create) => l.initializer(call.rest, &call.typed, exec, call.options()),
-        _ => {}
+        None
+        | Some(
+            Does::Install
+            | Does::Add
+            | Does::Sync
+            | Does::Change
+            | Does::ToolInstall
+            | Does::Venv
+            | Does::Run
+            | Does::Read,
+        ) => {}
     }
 }
 
@@ -159,7 +173,7 @@ impl<'a> Launch<'a, '_> {
         let mut operand = None;
         for arg in args::tokens(self.w, from, opts) {
             match arg {
-                Arg::Opt(o) if opts.is(OptionClass::Package, o.name) => package = Some(o.name),
+                Arg::Opt(o) if o.is(opts, OptionClass::Package) => package = Some(o.name),
                 Arg::End(i) => {
                     operand = operand.or(Some(i + 1));
                     break;
@@ -193,7 +207,7 @@ impl<'a> Launch<'a, '_> {
     }
 
     fn classify(&mut self, cmd: &str, name: &str, exec: &Exec) {
-        if exec.paths && cmd.starts_with(['.', '/', '~']) {
+        if exec.paths && names_path(cmd) {
             return;
         }
         let scoped = exec.scoped
@@ -213,7 +227,7 @@ impl<'a> Launch<'a, '_> {
 
     fn initializer(&mut self, from: usize, name: &str, exec: &Exec, opts: &'a Options) {
         let (x, _) = self.operand(from, exec, opts);
-        if x.is_empty() || (exec.templates.is_some() && x.starts_with(['.', '/', '~'])) {
+        if x.is_empty() || (exec.templates.is_some() && names_path(x)) {
             return;
         }
         if let Some(host) = &exec.templates

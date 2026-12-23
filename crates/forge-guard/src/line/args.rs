@@ -7,35 +7,48 @@
 //! value attached (`-Cdir`) when that option takes one; else, where options cluster, several one-letter options
 //! (`-rf`), the first that takes a value taking the rest of the word, or the next word (`-lc 'cmd'`).
 
-use super::Word;
+use super::{Word, is_option};
 use crate::model::{OptionClass, Options};
+
+/// How an option word is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Written {
+    /// By its name alone (`--force`, `-f`, a listed `-target`).
+    Named,
+    /// One-letter options after one sign (`-rf`).
+    Letters,
+    /// A one-letter option, then text no letter reads (`-i.bak`).
+    Letter,
+}
 
 /// One option, as read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Opt<'a> {
-    /// Its index in the words.
-    pub(crate) at: usize,
-    /// The word as written.
-    pub(crate) text: &'a str,
-    /// Its name: the word without `=value` or an attached value (a cluster keeps the whole word).
+    /// Its word, without `=value` or an attached value.
     pub(crate) name: &'a str,
     /// Its value: attached, or the next word for an option that takes one.
     pub(crate) value: Option<&'a str>,
     /// The index of the word after it (and after its value).
     pub(crate) next: usize,
+    written: Written,
 }
 
 impl Opt<'_> {
-    /// The one-letter options a single-sign word is written as: its first letter (`-C` of `-Cdir`), and with
-    /// `clusters` every letter of a word of letters and digits (`-r`, `-f` of `-rf`).
-    fn letters(&self, clusters: bool) -> Vec<String> {
-        let t = self.text;
-        let Some(sign) = t.chars().next().filter(|_| t.len() > 2 && !t.starts_with("--")) else {
-            return Vec::new();
-        };
-        let body = &t[sign.len_utf8()..];
-        let all = clusters && body.bytes().all(|b| b.is_ascii_alphanumeric());
-        body.chars().take(if all { body.len() } else { 1 }).map(|c| format!("{sign}{c}")).collect()
+    /// Whether it gives the option `flag`: by its name, or as one of the one-letter options it is written as. Of
+    /// those, only the last has its value.
+    pub(crate) fn gives(&self, flag: &str) -> bool {
+        self.name == flag
+            || flag.len() == 2
+                && match self.written {
+                    Written::Named => false,
+                    Written::Letters => flag.starts_with(&self.name[..1]) && self.name[1..].contains(&flag[1..]),
+                    Written::Letter => self.name.starts_with(flag),
+                }
+    }
+
+    /// Whether it is an option of `class` in `options`.
+    pub(crate) fn is(&self, options: &Options, class: OptionClass) -> bool {
+        options.of(class).iter().any(|x| self.gives(x))
     }
 }
 
@@ -52,6 +65,9 @@ pub(crate) enum Arg<'a> {
 
 /// What tells option words apart.
 pub(crate) trait Vocabulary {
+    /// Whether the option `name` is listed.
+    fn lists(&self, name: &str) -> bool;
+
     /// Whether the option `name` takes a value.
     fn takes_value(&self, name: &str) -> bool;
 
@@ -63,6 +79,10 @@ pub(crate) trait Vocabulary {
 }
 
 impl Vocabulary for Options {
+    fn lists(&self, name: &str) -> bool {
+        Options::lists(self, name)
+    }
+
     fn takes_value(&self, name: &str) -> bool {
         Options::takes_value(self, name)
     }
@@ -73,6 +93,42 @@ impl Vocabulary for Options {
 
     fn clusters(&self) -> bool {
         Options::clusters(self)
+    }
+}
+
+/// The option word `text`, `next` being the word after it: its name, its value, whether that value is `next`, and how it
+/// is written.
+fn option<'a, V: Vocabulary + ?Sized>(
+    text: &'a str,
+    next: Option<&'a str>,
+    vocab: &V,
+) -> (&'a str, Option<&'a str>, bool, Written) {
+    let long = text.starts_with("--");
+    if let Some((name, value)) = text.split_once('=')
+        && (long || vocab.lists(name))
+    {
+        return (name, Some(value), false, Written::Named);
+    }
+    if vocab.takes_value(text) {
+        return (text, next, true, Written::Named);
+    }
+    if long || text.len() == 2 || vocab.lists(text) || !text.is_char_boundary(2) {
+        return (text, None, false, Written::Named);
+    }
+    if vocab.takes_value(&text[..2]) {
+        return (&text[..2], Some(&text[2..]), false, Written::Named);
+    }
+    if let Some((name, value)) = text.split_once('=') {
+        return (name, Some(value), false, Written::Named);
+    }
+    if !vocab.clusters() || !text.bytes().skip(1).all(|b| b.is_ascii_alphanumeric()) {
+        return (text, None, false, Written::Letter);
+    }
+    // the first letter that takes a value takes the rest of the word, or the next word
+    match (2..text.len()).find(|&k| vocab.takes_value(&format!("{}{}", &text[..1], &text[k..=k]))) {
+        Some(k) if k + 1 < text.len() => (&text[..=k], Some(&text[k + 1..]), false, Written::Letters),
+        Some(_) => (text, next, true, Written::Letters),
+        None => (text, None, false, Written::Letters),
     }
 }
 
@@ -88,31 +144,14 @@ pub(crate) fn tokens<'a, V: Vocabulary + ?Sized>(words: &'a [Word], from: usize,
             out.extend((i..words.len()).map(Arg::Positional));
             break;
         }
-        if text.len() < 2 || !(text.starts_with('-') || (text.starts_with('+') && vocab.plus())) {
+        if !(is_option(text) || (text.len() > 1 && text.starts_with('+') && vocab.plus())) {
             out.push(Arg::Positional(at));
             continue;
         }
         let next = words.get(i).map(|w| w.text.as_str());
-        let short = text.len() > 2 && !text.starts_with("--") && text.is_char_boundary(2);
-        let cluster = short && vocab.clusters() && text.bytes().skip(1).all(|b| b.is_ascii_alphanumeric());
-        // the first letter of a cluster that takes a value
-        let valued = (2..text.len())
-            .filter(|_| cluster)
-            .find(|&k| vocab.takes_value(&format!("{}{}", &text[..1], &text[k..=k])));
-        let eq = text.split_once('=');
-        let (name, value, takes_next) = match eq {
-            Some((n, v)) if text.starts_with("--") => (n, Some(v), false),
-            _ if vocab.takes_value(text) => (text, next, true),
-            _ if short && vocab.takes_value(&text[..2]) => (&text[..2], Some(&text[2..]), false),
-            Some((n, v)) => (n, Some(v), false),
-            None => match valued {
-                Some(k) if k + 1 < text.len() => (text, Some(&text[k + 1..]), false),
-                Some(_) => (text, next, true),
-                None => (text, None, false),
-            },
-        };
+        let (name, value, takes_next, written) = option(text, next, vocab);
         i += usize::from(takes_next && next.is_some());
-        out.push(Arg::Opt(Opt { at, text, name, value, next: i }));
+        out.push(Arg::Opt(Opt { name, value, next: i, written }));
     }
     out
 }
@@ -141,34 +180,11 @@ impl<'a> Args<'a> {
     }
 
     /// Whether option `flag` is given: `--force` (also `--force=x`, not `--force-with-lease`), `-f` (also inside a
-    /// cluster `-uf`, or with a value attached by `.` or `=`: `-i.bak`); `--x=v` asks for that value.
+    /// cluster `-uf`, or with text attached: `-i.bak`); `--x=v` asks for that value.
     pub(crate) fn has(&self, flag: &str) -> bool {
-        let (name, want) = match flag.split_once('=') {
-            Some((n, v)) => (n, Some(v)),
-            None => (flag, None),
-        };
-        let short = name.len() == 2 && name.starts_with('-') && name != "--";
-        self.options.iter().any(|o| {
-            if o.name == name {
-                return want.is_none_or(|w| o.value == Some(w));
-            }
-            if !short || o.text.starts_with("--") || want.is_some() {
-                return false;
-            }
-            let letter = name.as_bytes()[1];
-            let body = &o.text.as_bytes()[1..];
-            if body.iter().all(u8::is_ascii_alphanumeric) {
-                return body.contains(&letter);
-            }
-            body.first() == Some(&letter) && matches!(body.get(1), Some(b'.' | b'='))
-        })
-    }
-}
-
-impl Opt<'_> {
-    /// Whether it is an option of `class` in `options`: by its name, or by the one-letter options it is written as.
-    pub(crate) fn is(&self, options: &Options, class: OptionClass) -> bool {
-        let list = options.of(class);
-        list.iter().any(|x| x == self.name) || self.letters(options.clusters()).iter().any(|l| list.contains(l))
+        match flag.split_once('=') {
+            Some((name, want)) => self.options.iter().any(|o| o.name == name && o.value == Some(want)),
+            None => self.options.iter().any(|o| o.gives(flag)),
+        }
     }
 }

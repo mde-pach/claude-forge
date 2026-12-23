@@ -7,6 +7,7 @@ use forge_core::output::Severity;
 pub use forge_packs::model::tool_audit::{
     Applies, Audit, AuditReport, AuditSkip, CodeAt, Effective, EffectiveText, Example, Sources,
 };
+use serde::Serialize;
 
 use crate::ops::{OpOutcome, Refusal};
 use crate::output::ToolOutput;
@@ -23,8 +24,9 @@ pub fn skip_for<'a>(report: &'a AuditReport, hit: &Hit) -> Option<&'a AuditSkip>
 
 /// An audit's outcome in one unit (06.111).
 /// Its word is its lowercase name; the variants go from best to worst (a rule shows its units' worst).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, strum::IntoStaticStr)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, strum::IntoStaticStr, Serialize)]
 #[strum(serialize_all = "lowercase")]
+#[serde(tag = "status", content = "why", rename_all = "lowercase")]
 pub enum AuditStatus {
     /// The tool reports what the rule expects.
     Satisfied,
@@ -37,6 +39,19 @@ pub enum AuditStatus {
 }
 
 impl AuditStatus {
+    /// Its word.
+    pub fn word(&self) -> &'static str {
+        self.into()
+    }
+
+    /// Why, when it is not satisfied.
+    pub fn why(&self) -> Option<&str> {
+        match self {
+            AuditStatus::Satisfied => None,
+            AuditStatus::Skipped(why) | AuditStatus::Unavailable(why) | AuditStatus::Unsatisfied(why) => Some(why),
+        }
+    }
+
     /// The status when the tool is unavailable (06.106).
     pub fn of_unavailable(u: &Unavailable) -> AuditStatus {
         AuditStatus::Skipped(u.to_string())
@@ -93,7 +108,7 @@ pub struct TestRun {
 /// Cut to 60 characters (06.111).
 pub fn cut(text: &str) -> String {
     let one = text.replace('\n', "\\n");
-    if one.chars().count() <= 60 { one } else { format!("{}...", one.chars().take(57).collect::<String>()) }
+    if one.chars().count() <= 60 { one } else { format!("{}...", forge_core::text::first(&one, 57)) }
 }
 
 /// What a rule expects of a tool.

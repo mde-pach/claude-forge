@@ -104,7 +104,7 @@ fn inert(files: &FilePatterns, ctx: &Context<'_>) -> bool {
 
 /// Whether a word of `cmd` that is not a command name matches `files`.
 fn command_names_file(cmd: &SimpleCommand, files: &FilePatterns, ctx: &Context<'_>) -> bool {
-    cmd.words.iter().enumerate().any(|(i, w)| !cmd.positions.contains(&i) && names_file(files, &w.text, ctx))
+    cmd.arguments().any(|w| names_file(files, w, ctx))
 }
 
 /// Whether the call matcher `m` holds for `call`.

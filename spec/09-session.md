@@ -29,7 +29,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   now, which the hooks read as its snapshot (09.20).
 - **Tool kind**: the class the edge gives each tool call, once, from its tool name and input: `shell` (Bash),
   `read` (Read, NotebookRead, Grep, Glob, a server's read tools), `edit` (Edit, Write, MultiEdit, NotebookEdit, a
-  server's edit tools), `server-other` (any other tool of a known server), `agent` (Agent, Task), `handback`
+  server's edit tools), `server-other` (any other tool of a known server), `agent` (Agent), `handback`
   (SubagentHandback), `message` (SendMessage), `other`. A server is known when a tool of any pack names
   it in its `serve` facet (chapter 06), which gives its tools' kinds and paths; it counts whoever set the server up,
   Forge or the person.
@@ -153,7 +153,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.26** For each tool the session plan exposes (06.101), its launchers are written and one
   `export PATH=<launcher dir>:$PATH` line is appended to `CLAUDE_ENV_FILE`.
 - **09.27** For each personal layer (chapter 06) of a tool that reads its config path from a variable, one
-  `export <variable>='<path>'` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
+  `export <variable>=<path>` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
   agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.toml`).
 - **09.28** Without `CLAUDE_ENV_FILE`, the variables of 09.26, 09.27 and 09.114 are given in the context instead.
 - **09.29** A rule needs the type service in a unit when, in that unit, an enforcement of it in effect asks a code
@@ -234,8 +234,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.42** A call that names a path inside Forge's cache or state roots, or changes a record file
   (`forge.lock`, the user lock), is denied with: `Internal files of this project's quality tooling: its checks
   run by themselves after each edit and when you stop; nothing here is needed for your task.`
-- **09.43** A read of a record file (Read, Grep, a server's read tool, or a Bash command that only reads) is not
-  refused.
+- **09.43** A read of a record file (Read, Grep, a server's read tool, or a Bash command that only reads: its
+  model says `does: read` and no `writes` option is given, 04.104) is not refused.
 - **09.44** A read of a directory Forge puts on the agent's PATH is not refused; a change to it, or a path past it
   with `..`, is.
 - **09.45** A path matches the internals lexically (after `..` and `~`, `$HOME`, `${HOME}` expansion) and
@@ -415,8 +415,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   so the call is still refused: retry it unchanged to ask for another review.`
 - **09.96** A SendMessage to a reviewer of the session, and any SendMessage of a reviewer, is denied with `Messages to
   or from the reviewer are not allowed.`; messages between other agents are left alone. The recipient is the call's
-  `tool_input.to` (else `tool_input.recipient`); it names a reviewer when it equals the `agent_id` a reviewer's
-  SubagentStart gave. A SendMessage with neither field is to no reviewer.
+  `tool_input.to`; it names a reviewer when it equals the `agent_id` a reviewer's
+  SubagentStart gave. A SendMessage without it is to no reviewer.
 - **09.97** Every verdict reached is logged, one line each: time, session, verdict, tool, input, reason.
 - **09.98** A review with no verdict leaves the ask refused, and can be given to another reviewer (09.87).
 
@@ -496,7 +496,7 @@ Matchers named in angle brackets are generated from the tool-kind table and the 
 | block (main agent) | Stop | `{"hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": "<text>"}}` |
 | block (subagent) | SubagentStop | `{"decision": "block", "reason": "<text>"}` |
 | verdict | PermissionRequest | `{"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}`, or `"behavior": "deny", "message": "<reason>"` |
-| wake | PostToolUse (asynchronous) | the text on stderr, exit 2 |
+| wake | PostToolBatch (asynchronous) | the text on stderr, exit 2 |
 | message | SessionStart | `{"systemMessage": "<text>"}` (with a context, both keys in one object) |
 | terminal | Notification | `{"terminalSequence": "<sequence>"}` |
 

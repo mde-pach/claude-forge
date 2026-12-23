@@ -7,7 +7,7 @@ mod scope;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::ids::ToolId;
+use forge_core::ids::{AgentNames, ToolId};
 use forge_core::version::VersionRange;
 use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
@@ -157,9 +157,9 @@ pub struct SpanMiss<'c> {
 impl std::fmt::Display for SpanMiss<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let (tool, version, from) = (self.tool, &self.version, self.from);
-        if let [first, rest @ ..] = self.codes.as_slice() {
-            let more = if rest.is_empty() { String::new() } else { format!(" (and {} more)", rest.len()) };
-            return write!(f, "the project's {tool} is {version}; {first}{more} needs {tool} {from} or later");
+        if !self.codes.is_empty() {
+            let codes = forge_core::text::shortened(&self.codes, 1, |n| format!("(and {n} more)")).join(" ");
+            return write!(f, "the project's {tool} is {version}; {codes} needs {tool} {from} or later");
         }
         if let Some(by) = self.needed_by {
             return write!(f, "the project's {tool} is {version}; Forge's {by} needs {from} and later");
@@ -227,6 +227,15 @@ pub struct RuleInUnit<'c> {
 }
 
 impl<'c> RuleInUnit<'c> {
+    /// The verdict of `rule`'s condition here when it is left to the run (03.10), as `judge` ([`Plan::judge_at_run`])
+    /// decides it; `None` when nothing of it is left: it holds.
+    pub fn at_run(&self, rule: &'c Rule, judge: &Judge<'_, 'c>) -> Option<Verdict<'c>> {
+        match self.gate {
+            Gate::Holds => None,
+            Gate::Deferred(_) => Some(judge.eval(&rule.when, self.unit)),
+        }
+    }
+
     /// Whether it needs its unit's type service (06.126, 09.29): an enforcement in effect here that asks a code
     /// question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves.
     pub fn asks_types(&self) -> bool {
@@ -553,6 +562,12 @@ impl<'f, 'c> Plan<'f, 'c> {
             .map(|p| p.capability)
     }
 
+    /// The names the agent uses for what is in effect: the capabilities and the catalogues, together (05.57, 05.100).
+    pub fn agent_names(&self) -> AgentNames {
+        let capabilities = self.capabilities_in_effect().map(|c| c.offer.id.as_str());
+        AgentNames::of(capabilities.chain(self.catalogues_in_effect().map(|c| c.id.as_str())))
+    }
+
     /// A capability.
     pub fn capability(&self, id: &CapabilityId) -> Option<&PlannedCapability<'c>> {
         self.capabilities.get(id)
@@ -561,6 +576,13 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// Every catalogue, by id, active or not.
     pub fn catalogues(&self) -> impl Iterator<Item = &PlannedCatalogue<'c>> {
         self.catalogues.values()
+    }
+
+    /// The catalogues in effect (05.94): active somewhere and binding someone in this session, in id order.
+    pub fn catalogues_in_effect(&self) -> impl Iterator<Item = &'c Catalogue> + '_ {
+        self.catalogues()
+            .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
+            .map(|p| p.catalogue)
     }
 
     /// Every setup, by id, placed or not.

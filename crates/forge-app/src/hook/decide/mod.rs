@@ -446,14 +446,9 @@ impl Decision {
     }
 }
 
-/// A failure becomes a `forge-failure` note and no opinion (09.108); a refused `forge.yaml` or personal file, its
-/// `config` note (07.3, 09.22).
+/// A failure becomes its note and no opinion (09.108).
 pub(crate) fn failed(e: &HookError, what: &str) -> Effect {
-    use forge_core::output::NoteKind;
-    Effect::Note(match e {
-        HookError::Project(forge_project::ProjectError::Refused(_)) => Note::new(NoteKind::Config, e.to_string()),
-        _ => Note::new(NoteKind::ForgeFailure, format!("{what}: {e}")),
-    })
+    Effect::Note(e.note(what))
 }
 
 /// A transition's answer; the store it could not be made in is a `forge-failure` note, and `None` (09.108).

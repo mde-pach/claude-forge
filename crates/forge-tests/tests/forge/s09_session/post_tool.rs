@@ -154,6 +154,15 @@ fn s09_60_outside_and_scratch_files() {
     let c = s.write_through(&outside.display().to_string(), "TODO\n");
     c.batch.has_context(&format!("{}:1 Advice: {TODO_MSG}", outside.display()));
 
+    // written from the home directory, it is the same place (09.45); in a session of its own: advice is given once a turn
+    let other = p.session().with_id("other");
+    other.prompt("write notes at home");
+    let call = other.call_without_id("Write", json!({"file_path": "~/notes/home.txt", "content": "TODO\n"}));
+    other.pre_tool(&call).not_refused();
+    let home = p.home().join("notes/home.txt");
+    fs::write(&home, "TODO\n").expect("home file");
+    other.post_tool(&call, json!({"type": "create"})).has_context(&format!("{}:1 Advice: {TODO_MSG}", home.display()));
+
     let scratch = p.tmp().join("scratch.txt");
     let c = s.write_through(&scratch.display().to_string(), "FIXME TODO\n");
     c.batch.has_context("No FIXME in scratch files.");

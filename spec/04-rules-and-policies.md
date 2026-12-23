@@ -420,7 +420,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   bob nice -n 5 npx prisma migrate reset` has positions at `sudo`, `nice`, `npx`, `prisma`; `command -v x` runs
   nothing.
 - **04.101** `cd` and `pushd` move the directory of later commands, a model's `chdir` option the wrapped command's; a
-  target with `$`, `` ` `` or a glob, `cd -` and `popd` leave it unknown.
+  target with a `$` expansion other than `$HOME`, a `` ` `` or a glob, `cd -` and `popd` leave it unknown, and an
+  absolute target makes it known again.
 - **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
   command without a model is read by the shell grammar alone.
 - **04.103** The longest `sub` that matches selects a subcommand; a `versioned` command also matches its name

@@ -172,7 +172,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.45** A repository's state lives under its repo id, computed from its physical path (symbolic links
   resolved): two clones get two ids.
 - **12.46** A path component that comes from outside (a version, a tool id, a session id) is used only when it is
-  1 to 128 bytes of `[A-Za-z0-9._+-]` starting with a letter or digit (a session id: no `.`), so it cannot leave its
+  1 to 128 bytes of `[A-Za-z0-9._+-]` starting with a letter or digit (a session id: of `[A-Za-z0-9_-]`, 09.105), so it cannot leave its
   directory.
 - **12.47** `FORGE_TOOL_CACHE` names a directory laid out as `<cache>/tools/` and `<cache>/bin/`; Forge looks a tool
   or a Forge release up there first, never writes there, and falls back to the cache root.

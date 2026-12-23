@@ -3,15 +3,15 @@
 
 use std::path::Path;
 
-use super::args::{self, Arg};
+use super::args::{self, Arg, Opt};
 use super::{Dir, Word, basename, chdir, is_option};
 use crate::model::{Command, CommandModels, Does, Exec, OptionClass, Options, Subcommand};
 
 /// The command at one position, read through its model.
 #[derive(Debug, Clone)]
-pub struct Call<'m> {
+pub struct Call<'a> {
     /// Its model.
-    pub model: &'m Command,
+    pub model: &'a Command,
     /// Its name as written (the word's basename).
     pub name: String,
     /// Its position in the words.
@@ -22,23 +22,23 @@ pub struct Call<'m> {
     pub typed: String,
     /// The first word after the subcommand; without one, after the command's own options.
     pub rest: usize,
-    /// The indices of the options before the subcommand.
-    pub pre: Vec<usize>,
+    /// The options before the subcommand.
+    pub(crate) pre: Vec<Opt<'a>>,
     /// Where it runs, its directory options followed.
     pub dir: Dir,
     /// Whether it is alone (no subcommand, only the options its `alone` allows).
     pub alone: bool,
 }
 
-impl<'m> Call<'m> {
+impl<'a> Call<'a> {
     /// The command at `at` of `words`, run from `dir`, when it has a model.
     pub fn at(
-        models: &'m CommandModels,
-        words: &[Word],
+        models: &'a CommandModels,
+        words: &'a [Word],
         at: usize,
         dir: &Dir,
         home: Option<&Path>,
-    ) -> Option<Call<'m>> {
+    ) -> Option<Call<'a>> {
         let name = basename(&words.get(at)?.text).to_owned();
         let model = models.get(&name)?;
         let mut call = Call {
@@ -57,9 +57,9 @@ impl<'m> Call<'m> {
         }
         for arg in args::tokens(words, at + 1, &model.options) {
             let Arg::Opt(o) = arg else { break };
-            call.pre.push(o.at);
-            if model.options.is(OptionClass::Dir, o.name) {
-                call.dir = o.value.map_or(Dir::Unknown, |v| chdir(&call.dir, &Word::plain(v), home));
+            call.pre.push(o);
+            if o.is(&model.options, OptionClass::Dir) {
+                call.dir = o.value.map_or(Dir::Unknown, |v| chdir(&call.dir, Some(v), home));
             }
             call.rest = o.next;
         }
@@ -71,7 +71,7 @@ impl<'m> Call<'m> {
             call.rest = j + n;
         } else if let Some(a) = &model.alone
             && rest.is_empty()
-            && call.pre.iter().all(|&i| a.options.iter().any(|o| o == &words[i].text))
+            && call.pre.iter().all(|given| a.options.iter().any(|o| o == given.name))
         {
             call.alone = true;
         }
@@ -79,7 +79,7 @@ impl<'m> Call<'m> {
     }
 
     /// Its subcommand.
-    pub fn subcommand(&self) -> Option<&'m Subcommand> {
+    pub fn subcommand(&self) -> Option<&'a Subcommand> {
         self.sub.and_then(|i| self.model.subcommands.get(i))
     }
 
@@ -93,8 +93,16 @@ impl<'m> Call<'m> {
         }
     }
 
+    /// Whether it only reads: that is what it does, and no option of it makes it write (`sed -i`).
+    pub fn only_reads(&self, words: &[Word]) -> bool {
+        self.does() == Some(Does::Read)
+            && !args::tokens(words, self.rest, self.options())
+                .iter()
+                .any(|arg| matches!(arg, Arg::Opt(o) if o.is(self.options(), OptionClass::Writes)))
+    }
+
     /// The options of what it does: its subcommand's, else the command's.
-    pub fn options(&self) -> &'m Options {
+    pub fn options(&self) -> &'a Options {
         match self.subcommand() {
             Some(s) => &s.options,
             None => &self.model.options,
@@ -102,7 +110,7 @@ impl<'m> Call<'m> {
     }
 
     /// What it launches.
-    pub fn exec(&self) -> Option<&'m Exec> {
+    pub fn exec(&self) -> Option<&'a Exec> {
         match self.subcommand() {
             Some(s) => s.exec.as_ref(),
             None => self.model.exec.as_ref(),
@@ -128,29 +136,47 @@ impl<'m> Call<'m> {
     }
 }
 
-/// The index of the command a runner at `at` runs (04.105): a command or subcommand that runs (`does: run`) or
+/// Where the command a runner runs is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Runs {
+    /// The word at this index.
+    Word(usize),
+    /// The value attached to the option word at this index: the word's last bytes, this many.
+    Attached(usize, usize),
+}
+
+/// The command a runner at `at` runs (04.105): a command or subcommand that runs (`does: run`) or
 /// launches (`does: exec`, not a module launcher) the command after its options, or a project binary in a
 /// subcommand's place (`bins`).
-pub(crate) fn runs_at(models: &CommandModels, words: &[Word], at: usize) -> Option<usize> {
+pub(crate) fn runs_at(models: &CommandModels, words: &[Word], at: usize) -> Option<Runs> {
     let call = Call::at(models, words, at, &Dir::Unknown, None)?;
     match call.does() {
         Some(Does::Run) => command_after(words, call.rest, call.options()),
         Some(Does::Exec) if call.exec().is_none_or(|x| x.fetches.is_empty()) => {
             command_after(words, call.rest, call.options())
         }
-        None if call.runs_binary(words) => Some(call.rest),
+        None if call.runs_binary(words) => Some(Runs::Word(call.rest)),
         _ => None,
     }
 }
 
 /// The first command after `from` that a runner runs: past its options, the next word; after `--`, the word after
 /// it; a `module` option's value. `None` when the program is inline (a `program` option, or `-` listed as one).
-fn command_after(words: &[Word], from: usize, options: &Options) -> Option<usize> {
+fn command_after(words: &[Word], from: usize, options: &Options) -> Option<Runs> {
     for arg in args::tokens(words, from, options) {
         match arg {
-            Arg::End(i) => return words.get(i + 1).map(|_| i + 1),
-            Arg::Positional(i) => return (!options.is(OptionClass::Program, &words[i].text)).then_some(i),
-            Arg::Opt(o) if options.is(OptionClass::Module, o.name) => return o.value.map(|_| o.next - 1),
+            Arg::End(i) => return words.get(i + 1).map(|_| Runs::Word(i + 1)),
+            Arg::Positional(i) => {
+                let program = options.of(OptionClass::Program).contains(&words[i].text);
+                return (!program).then_some(Runs::Word(i));
+            }
+            Arg::Opt(o) if o.is(options, OptionClass::Module) => {
+                let last = o.next - 1;
+                return o.value.map(|v| match words[last].text == v {
+                    true => Runs::Word(last),
+                    false => Runs::Attached(last, v.len()),
+                });
+            }
             Arg::Opt(o) if o.is(options, OptionClass::Program) => return None,
             Arg::Opt(_) => {}
         }

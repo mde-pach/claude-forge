@@ -84,7 +84,6 @@ audit:
   report:
     lines:
       - pattern: '\berror (?P<code>TS[0-9]+)\b'
-  unsatisfied: "tsc options not set"
   applies:
     files: [tsconfig.json]
     deps: {npm: typescript}

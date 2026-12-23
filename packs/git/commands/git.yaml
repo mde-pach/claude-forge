@@ -4,6 +4,8 @@ options:
 subcommands:
   - sub: [diff, show, log, blame, status, grep, ls-files]
     does: read
+  # what the capability selector is told a call was (05.30)
+  - sub: [add, branch, clone, commit, config, fetch, init, merge, pull, push, rebase, remote, reset, revert, stash, switch, tag, worktree]
   - sub: [checkout]
     leading: 1
     options:

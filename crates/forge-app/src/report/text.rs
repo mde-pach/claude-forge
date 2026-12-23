@@ -2,12 +2,12 @@
 
 use std::fmt::Write as _;
 
-use forge_core::PROGRAM;
 use forge_core::output::Note;
+use forge_core::{PROGRAM, use_command};
 
 use super::{
-    AuditLine, CapabilityLine, EnforcementLine, ForgeLine, MissingTool, PackLine, PinLine, RoleLine, RuleLine, Section,
-    ServerLine, ToolsSection, WhyLine,
+    AuditLine, CapabilityLine, EnforcementLine, ForgeLine, MissingTool, MoveState, PackLine, PinLine, RoleLine,
+    RuleLine, Section, ServerLine, ToolsSection, WhyLine,
 };
 
 pub(super) fn heading_list(out: &mut String, heading: &str, lines: impl IntoIterator<Item = String>) {
@@ -121,8 +121,8 @@ impl RoleLine {
 
 impl AuditLine {
     fn text(&self) -> String {
-        let why = self.why.as_ref().map(|w| format!(": {w}")).unwrap_or_default();
-        format!("{} ({}): {}{why}", self.rule, self.tool, self.status)
+        let why = self.status.why().map(|w| format!(": {w}")).unwrap_or_default();
+        format!("{} ({}): {}{why}", self.rule, self.tool, self.status.word())
     }
 }
 
@@ -186,12 +186,9 @@ impl Section {
             Section::Moves(moves) => heading_list(
                 out,
                 "Moves",
-                moves.iter().map(|m| {
-                    let name = m.id.rsplit('/').next().unwrap_or(&m.id);
-                    match &m.why {
-                        None => format!("{} → {} ({PROGRAM} use {name})", m.from, m.to),
-                        Some(why) => format!("{} → {}: declined: {why}", m.from, m.to),
-                    }
+                moves.iter().map(|m| match &m.state {
+                    MoveState::Open { name } => format!("{} → {} ({})", m.from, m.to, use_command(name)),
+                    MoveState::Declined { why } => format!("{} → {}: declined: {why}", m.from, m.to),
                 }),
             ),
             Section::Packs(packs) => heading_list(out, "Packs", packs.iter().map(PackLine::text)),

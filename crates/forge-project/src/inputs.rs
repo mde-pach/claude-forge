@@ -21,7 +21,7 @@ pub const PERSONAL_FILE: &str = ".forge/personal/forge.yaml";
 
 /// The project of a call made in `start`, in the repository whose git root is `top` (both real paths): the nearest
 /// directory from `start` up to `top` that holds `forge.lock`, else `forge.yaml` (09 "Project of a call", 11.47).
-fn nearest_project(start: &Path, top: &Path) -> Option<PathBuf> {
+pub fn nearest_project(start: &Path, top: &Path) -> Option<PathBuf> {
     let holding = |file| start.ancestors().take_while(|d| d.starts_with(top)).find(|d| d.join(file).is_file());
     [LOCK_FILE, PROJECT_FILE].into_iter().find_map(holding).map(Path::to_path_buf)
 }

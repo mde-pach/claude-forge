@@ -3,8 +3,7 @@
 use std::collections::BTreeSet;
 
 use forge_apply::record::Recorded;
-use forge_capabilities::{Capabilities, CapabilityLog, SelectorConfig, SelectorState, SelectorStore};
-use forge_core::world::env::Switch;
+use forge_capabilities::{Capabilities, CapabilityLog, SelectorHere};
 use forge_project::model::{Inactivity, Placement, ProjectSays};
 use forge_project::packs::model::values::Polarity;
 use forge_services::server::ServerName;
@@ -12,8 +11,8 @@ use forge_services::server::ServerName;
 use super::Sources;
 use crate::catalogue::{Here, active};
 use crate::report::{
-    CapabilitiesSection, CapabilityLine, CatalogueLine, CommitCheck, RoleLine, RolePatternLine, ServerLine,
-    SetupsSection, WhyLine,
+    CapabilitiesSection, CapabilityLine, CatalogueLine, CommitCheck, MoveLine, MoveState, RoleLine, RolePatternLine,
+    ServerLine, SetupsSection, WhyLine,
 };
 
 impl Sources<'_, '_, '_> {
@@ -38,18 +37,17 @@ impl Sources<'_, '_, '_> {
     }
 
     /// The moves (05.107) whose capability is active (open) or decided `off` (declined); a move taken has none.
-    pub(super) fn moves(&self) -> Vec<super::super::MoveLine> {
+    pub(super) fn moves(&self) -> Vec<MoveLine> {
         let caps = Capabilities::gather(self.plan);
         self.plan
             .capabilities()
             .filter_map(|c| {
                 let (from, to) = c.capability.moves.clone()?;
-                let (state, why) = match &c.binding.project {
-                    ProjectSays::Off { reason, .. } => ("declined", Some(reason.clone())),
-                    _ if caps.get(&c.capability.offer.id).is_some() => ("open", None),
-                    _ => return None,
+                let state = match &c.binding.project {
+                    ProjectSays::Off { reason, .. } => MoveState::Declined { why: reason.clone() },
+                    _ => MoveState::Open { name: caps.get(&c.capability.offer.id)?.name.clone() },
                 };
-                Some(super::super::MoveLine { id: c.capability.offer.id.to_string(), from, to, state, why })
+                Some(MoveLine { id: c.capability.offer.id.to_string(), from, to, state })
             })
             .collect()
     }
@@ -57,17 +55,10 @@ impl Sources<'_, '_, '_> {
     pub(super) fn capabilities(&self) -> CapabilitiesSection {
         let caps = Capabilities::gather(self.plan);
         let world = self.ctx.world;
-        let selector = if world.env.capabilities() == Switch::Off {
-            "FORGE_CAPABILITIES=off".to_owned()
-        } else {
-            match SelectorConfig::load(world.home.selector_configuration().as_deref()) {
-                Err(e) => e.to_string(),
-                Ok(config) => match SelectorStore::new(&world.home).state(&config.disclosure()) {
-                    Ok(SelectorState::On(_)) => "on".to_owned(),
-                    Ok(SelectorState::Off(why)) => why.to_string(),
-                    Err(e) => e.to_string(),
-                },
-            }
+        let selector = match SelectorHere::of(world) {
+            Ok(SelectorHere::On(_)) => "on".to_owned(),
+            Ok(SelectorHere::Off(why)) => why.to_string(),
+            Err(e) => e.to_string(),
         };
         let counts = CapabilityLog::new(&world.home, &self.opened.repo).counts().unwrap_or_default();
         let active = caps
@@ -162,20 +153,19 @@ impl Sources<'_, '_, '_> {
         }
         let runtime = self.opened.stages.project().runtime(self.ctx.exe);
         // The type service a check or a session starts (06.126).
-        let mut names: Vec<(ServerName, String)> = Vec::new();
+        let mut names: Vec<ServerName> = Vec::new();
         if !self.plan.type_units(|_| true).is_empty() {
-            names.push((ServerName::Types, forge_services::types::client::label()));
+            names.push(ServerName::Types);
         }
         // The MCP servers the project has (06.119).
         for server in self.servers {
             if let Ok(name) = forge_core::ids::PathComponent::parse(&server.serves.server) {
-                let label = format!("the {name} MCP server");
-                names.push((ServerName::Mcp { server: name }, label));
+                names.push(ServerName::Mcp { server: name });
             }
         }
         let mut out = Vec::new();
-        for (name, label) in names {
-            let Some(status) = runtime.status(&name, &label) else {
+        for name in names {
+            let Some(status) = runtime.status(&name) else {
                 continue;
             };
             let state = status.state;

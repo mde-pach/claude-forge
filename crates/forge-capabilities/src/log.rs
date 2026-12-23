@@ -81,13 +81,9 @@ impl CapabilityLog {
 
     /// The counts per capability; an absent log counts nothing, a line not of the format is skipped.
     pub fn counts(&self) -> Result<BTreeMap<CapabilityId, Counts>, StoreError> {
-        let text = match std::fs::read_to_string(&self.path) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
-            Err(source) => {
-                return Err(StoreError::Read { path: self.path.clone(), source });
-            }
-        };
+        let text = forge_core::fs::read_optional_text(&self.path)
+            .map_err(|source| StoreError::Read { path: self.path.clone(), source })?
+            .unwrap_or_default();
         let mut out: BTreeMap<CapabilityId, Counts> = BTreeMap::new();
         for line in text.lines() {
             let fields: Vec<&str> = line.split('\t').collect();

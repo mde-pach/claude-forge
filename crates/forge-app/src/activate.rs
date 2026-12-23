@@ -35,7 +35,7 @@ pub(crate) struct Activated {
 impl Activated {
     /// Its export lines, for a shell that runs them once.
     pub(crate) fn exports(&self) -> Vec<String> {
-        vec![format!("export PATH={}:$PATH", self.bin.display()), format!("export {}={}", self.var, quoted(&self.root))]
+        vec![format!("export PATH={}:$PATH", quoted(&self.bin)), format!("export {}={}", self.var, quoted(&self.root))]
     }
 }
 
@@ -194,7 +194,7 @@ fn lines(world: &World, before: &[Activated], now: &[Activated]) -> Vec<String> 
     out
 }
 
-/// `path` in single quotes for a POSIX shell.
+/// `path` as a word of a POSIX shell.
 fn quoted(path: &Path) -> String {
-    format!("'{}'", path.to_string_lossy().replace('\'', r"'\''"))
+    forge_core::shell::quote(&path.to_string_lossy())
 }

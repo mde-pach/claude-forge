@@ -4,18 +4,16 @@
 
 use std::collections::BTreeSet;
 
-use forge_core::PROGRAM;
 use forge_core::ids::CapabilityId;
 use forge_core::output::{Note, NoteKind};
 use forge_core::text::{PARAGRAPH_BREAK, paragraphs};
+use forge_core::use_command;
 use forge_packs::model::items::Deliver;
 
 use crate::gates::ActiveCapability;
 
 /// The heading of the on-demand lines (05.50).
 pub const ON_DEMAND_HEADING: &str = "Available if the task turns out to need them:";
-/// Its subcommand that prints a capability's text.
-pub const USE: &str = "use";
 
 /// The numbers of delivery (design rule 13, ARCHITECTURE.md): the session's budgets hold them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,11 +24,7 @@ pub struct DeliveryBudget {
 
 /// An on-demand line (05.51).
 pub fn on_demand_line(cap: &ActiveCapability<'_>) -> String {
-    format!(
-        "- {name}: {description} To use it, run: {PROGRAM} {USE} {name}",
-        name = cap.name,
-        description = cap.offer.description.trim()
-    )
+    format!("- {}: {} To use it, run: {}", cap.name, cap.offer.description.trim(), use_command(&cap.name))
 }
 
 /// What one trigger gives.
@@ -40,16 +34,12 @@ pub struct Delivery {
     pub text: String,
     /// The capabilities given, as text or as a line, in the order given.
     pub given: Vec<CapabilityId>,
-    /// The injected texts given (for the turn's memory, 05.54).
-    pub texts: Vec<String>,
     /// The on-demand lines given (for the refusal of Forge's own commands, 09.46).
     pub lines: Vec<String>,
     /// Injected capabilities given as lines, their texts not fitting (05.55).
     pub as_lines: Vec<CapabilityId>,
     /// Capabilities left out, not even their line fitting; not marked given (05.56).
     pub left_out: Vec<CapabilityId>,
-    /// Selected capabilities not given because one they yield to is selected or given (05.52).
-    pub yielded: Vec<CapabilityId>,
 }
 
 impl Delivery {
@@ -87,11 +77,8 @@ pub fn deliver(
     let yields = |c: &ActiveCapability<'_>| {
         c.offer.yields_to.iter().any(|y| selected_ids.contains(y) || given_before.contains(y))
     };
-    let (yielded, offered): (Vec<_>, Vec<_>) =
-        selected.iter().copied().filter(|c| !given_before.contains(c.id())).partition(|c| yields(c));
-    out.yielded = yielded.iter().map(|c| c.id().clone()).collect();
-    let (inject, on_demand): (Vec<_>, Vec<_>) =
-        offered.into_iter().partition(|c| matches!(c.deliver(), Deliver::Inject));
+    let offered = selected.iter().copied().filter(|c| !given_before.contains(c.id()) && !yields(c));
+    let (inject, on_demand): (Vec<_>, Vec<_>) = offered.partition(|c| matches!(c.deliver(), Deliver::Inject));
 
     let mut lines: Vec<(&ActiveCapability<'_>, String)> = Vec::new();
     for c in on_demand {
@@ -121,7 +108,6 @@ pub fn deliver(
 
     out.text = render(&texts, &lines);
     out.given = texts.iter().chain(lines.iter()).map(|(c, _)| c.id().clone()).collect();
-    out.texts = texts.into_iter().map(|(_, t)| t).collect();
     out.lines = lines.into_iter().map(|(_, l)| l).collect();
     out
 }

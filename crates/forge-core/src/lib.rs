@@ -10,6 +10,7 @@
 #![warn(missing_docs)]
 
 pub mod archive;
+pub mod config;
 pub mod failure;
 pub mod file_uri;
 pub mod fs;
@@ -41,6 +42,14 @@ pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Forge's program: its release binary, and the name the agent runs it by (05.51, 05.57).
 pub const PROGRAM: &str = "claude-forge";
+
+/// The subcommand of [`PROGRAM`] that prints an active capability or catalogue (05.57, 05.99).
+pub const USE: &str = "use";
+
+/// The command that prints the active capability or catalogue `name`: `claude-forge use <name>`.
+pub fn use_command(name: &str) -> String {
+    format!("{PROGRAM} {USE} {name}")
+}
 
 /// Whether a command name (a basename) runs Forge: either name every install provides (12.5).
 pub fn is_forge(name: &str) -> bool {

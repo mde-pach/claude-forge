@@ -10,6 +10,11 @@ pub fn paragraphs<S: AsRef<str>>(parts: impl IntoIterator<Item = S>) -> Option<S
     (!parts.is_empty()).then(|| parts.iter().map(AsRef::as_ref).collect::<Vec<_>>().join(PARAGRAPH_BREAK))
 }
 
+/// The first `n` characters of `text`; all of it when it has no more.
+pub fn first(text: &str, n: usize) -> &str {
+    text.char_indices().nth(n).map_or(text, |(end, _)| &text[..end])
+}
+
 /// A list for the person: `a`, `a and b`, `a, b and c`.
 pub fn and_list<S: AsRef<str>>(items: &[S]) -> String {
     match items {
@@ -19,4 +24,13 @@ pub fn and_list<S: AsRef<str>>(items: &[S]) -> String {
             format!("{} and {}", rest.iter().map(AsRef::as_ref).collect::<Vec<_>>().join(", "), last.as_ref())
         }
     }
+}
+
+/// The first `max` of `items`, then, when some are left out, what `more` says of how many.
+pub fn shortened<S: AsRef<str>>(items: &[S], max: usize, more: impl FnOnce(usize) -> String) -> Vec<String> {
+    let mut out: Vec<String> = items.iter().take(max).map(|i| i.as_ref().to_owned()).collect();
+    if items.len() > max {
+        out.push(more(items.len() - max));
+    }
+    out
 }

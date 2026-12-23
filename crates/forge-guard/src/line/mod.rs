@@ -15,6 +15,7 @@
 pub(crate) mod args;
 pub(crate) mod call;
 mod lex;
+mod quote;
 mod walk;
 
 use std::path::{Path, PathBuf};
@@ -142,37 +143,17 @@ impl SimpleCommand {
         self.words.get(i).map_or("", |w| basename(&w.text))
     }
 
-    /// The command names at its positions, in order.
-    pub fn names(&self) -> impl Iterator<Item = &str> {
-        self.positions.iter().map(|&i| self.name_at(i))
+    /// The words that are no command name, in order: each may name a file.
+    pub fn arguments(&self) -> impl Iterator<Item = &str> {
+        let named = |i: &usize| self.positions.contains(i);
+        self.words.iter().enumerate().filter(move |(i, _)| !named(i)).map(|(_, w)| w.text.as_str())
     }
 
-    /// The words from `i` on, joined by spaces; a word holding whitespace is shown between single quotes.
+    /// The words from `i` on, as a command line.
     pub fn text_from(&self, i: usize) -> String {
-        let mut out = String::new();
-        for w in self.words.iter().skip(i) {
-            if !out.is_empty() {
-                out.push(' ');
-            }
-            if w.text.is_empty() || w.text.contains(char::is_whitespace) {
-                out.push('\'');
-                out.push_str(&w.text);
-                out.push('\'');
-            } else {
-                out.push_str(&w.text);
-            }
-        }
-        out
+        let words: Vec<&str> = self.words.iter().skip(i).map(|w| w.text.as_str()).collect();
+        forge_core::shell::join(&words)
     }
-}
-
-/// How the line was read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Reading {
-    /// By the shell grammar.
-    Grammar,
-    /// tree-sitter found a syntax error somewhere: (part of) the line was split by the plain tokenizer (04.108).
-    Tokenizer,
 }
 
 /// Where a line starts running.
@@ -191,10 +172,12 @@ pub struct Line {
     pub text: String,
     /// The simple commands it runs, in the order they appear.
     pub commands: Vec<SimpleCommand>,
-    /// How it was read.
-    pub reading: Reading,
     /// `NAME=value` assignments that are statements of their own (`N=npx; $N cowsay`).
     pub variables: Vec<(String, String)>,
+    /// The words no command holds: a `for` list's, a `case`'s, a test's.
+    pub listed: Vec<Word>,
+    /// The line itself has a syntax error: its commands are what the fallback splitter makes of it.
+    pub syntax_error: bool,
 }
 
 impl Line {
@@ -214,25 +197,14 @@ impl Line {
     }
 }
 
-/// The directory after `cd <target>` from `base` (04.101): a target with an expansion other than `$HOME`, a glob,
-/// a backtick or `-` leaves it unknown.
-pub fn chdir(base: &Dir, target: &Word, home: Option<&Path>) -> Dir {
-    let Dir::Known(base) = base else {
-        return Dir::Unknown;
-    };
-    let s = target.text.as_str();
-    if target.dynamic && !(s.starts_with("$HOME") || s.starts_with("${HOME}")) {
+/// The directory after `cd <target>` from `base` (04.101), home for `cd` alone: a target with an expansion other than
+/// `$HOME`, a glob, a backtick or `-`, or a relative one from an unknown directory, leaves it unknown.
+pub(crate) fn chdir(base: &Dir, target: Option<&str>, home: Option<&Path>) -> Dir {
+    let target = target.unwrap_or("~");
+    if target == "-" || target.contains(['*', '?', '`']) {
         return Dir::Unknown;
     }
-    if s == "-" || s.contains(['*', '?', '`']) {
-        return Dir::Unknown;
-    }
-    // `cd` alone goes home.
-    let s = if s.is_empty() { "~" } else { s };
-    match forge_core::relpath::resolve(s, Some(base), home) {
-        Some(p) => Dir::Known(p),
-        None => Dir::Unknown,
-    }
+    forge_core::relpath::resolve(target, base.known(), home).map_or(Dir::Unknown, Dir::Known)
 }
 
 /// Whether `s` is `NAME=value` (or `NAME+=value`).
@@ -254,4 +226,9 @@ pub fn basename(s: &str) -> &str {
 /// Whether `w` is written as an option (`-x`, `--x`; not `-` alone).
 pub(crate) fn is_option(w: &str) -> bool {
     w.starts_with('-') && w.len() > 1
+}
+
+/// Whether `w` is written as a path: `.`, `./x`, `/x`, `~/x`.
+pub(crate) fn names_path(w: &str) -> bool {
+    w.starts_with(['.', '/', '~'])
 }

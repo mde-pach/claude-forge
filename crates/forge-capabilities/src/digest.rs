@@ -1,12 +1,13 @@
 //! The digest (05.29–05.32): what the capability selector reads about the task. The request, the agent's last
 //! message, and the newest tool calls of the last turn (the host reads them from its transcript), each as its tool
-//! and its target: a file path, or a command's program and subcommand. Never a file's content, a command's arguments
-//! beyond its subcommand, or a tool's output.
+//! and its target: a file path (its own name alone outside the repository and the home directory), or a command's
+//! program and subcommand. Never a file's content, a command's arguments beyond its subcommand, or a tool's output.
 
 use std::path::Path;
 
+use forge_core::text::first;
 use forge_guard::CommandModels;
-use forge_guard::line::{Line, Start, Word};
+use forge_guard::line::{Call, Line, SimpleCommand, Start, builtins};
 use serde::Serialize;
 
 /// The numbers of the digest (design rule 13, ARCHITECTURE.md).
@@ -39,22 +40,24 @@ pub struct Action {
 }
 
 /// What the selector reads about the task.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Digest {
     /// The request, cut to its limit.
     pub request: String,
     /// The agent's last message, cut to its limit; absent on a first prompt (05.31).
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub previous_answer: Option<String>,
     /// The newest tool calls of the last turn, oldest first.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub recent_actions: Vec<Action>,
 }
 
 impl Digest {
     /// The digest of a first prompt: the request alone (05.31; capability tests, 05.62).
     pub fn first_prompt(request: &str, limits: &DigestLimits) -> Digest {
-        Digest { request: first(request, limits.request_chars), previous_answer: None, recent_actions: Vec::new() }
+        Digest {
+            request: first(request, limits.request_chars).to_owned(),
+            previous_answer: None,
+            recent_actions: Vec::new(),
+        }
     }
 
     /// The digest of `request` and the session's last turn, when the host could read one.
@@ -64,7 +67,7 @@ impl Digest {
             if actions.len() > limits.actions {
                 actions.drain(..actions.len() - limits.actions);
             }
-            digest.previous_answer = answer.map(|a| first(&a, limits.answer_chars));
+            digest.previous_answer = answer.map(|a| first(&a, limits.answer_chars).to_owned());
             digest.recent_actions = actions
                 .into_iter()
                 .map(|a| Action { tool: a.tool, target: a.target.and_then(|t| t.resolve(places, limits)) })
@@ -79,24 +82,24 @@ impl Digest {
 pub struct Places<'a> {
     /// The repository root (absolute): paths inside it are shown relative.
     pub root: &'a Path,
-    /// The home directory: paths under it are shown as `~/…`.
+    /// The home directory: paths under it are shown as `~/…`, and those outside both as `…/<name>`.
     pub home: Option<&'a Path>,
     /// The command models a Bash call is parsed with.
     pub models: &'a CommandModels,
 }
 
 impl Places<'_> {
+    /// A path a call names, as the digest shows it (05.30).
     fn show(&self, path: &str) -> String {
-        let p = Path::new(path);
-        let p = if p.is_absolute() { p.to_path_buf() } else { self.root.join(p) };
-        if let Ok(rel) = p.strip_prefix(self.root) {
-            let r = rel.to_string_lossy();
-            return if r.is_empty() { ".".to_owned() } else { r.into_owned() };
+        let p = forge_core::relpath::named(path, self.root, self.home);
+        match forge_core::relpath::relative_to(self.root, &p) {
+            Some(root) if root.is_empty() => ".".to_owned(),
+            Some(inside) => inside,
+            None => self.home.and_then(|h| forge_core::relpath::tilde(&p, h)).unwrap_or_else(|| {
+                let name = p.file_name().unwrap_or_default();
+                format!("…/{}", name.to_string_lossy())
+            }),
         }
-        if let Some(rel) = self.home.and_then(|h| p.strip_prefix(h).ok()) {
-            return format!("~/{}", rel.to_string_lossy());
-        }
-        p.to_string_lossy().into_owned()
     }
 }
 
@@ -153,45 +156,35 @@ impl RawTarget {
     }
 }
 
-fn first(s: &str, n: usize) -> String {
-    s.chars().take(n).collect()
-}
-
-/// A word that reads as a subcommand: plain, lowercase letters, digits and dashes.
-fn subcommand(w: &Word) -> Option<&str> {
-    if w.quoted || w.dynamic {
-        return None;
-    }
-    let t = w.text.as_str();
-    let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
-    let ok = (1..=32).contains(&t.len()) && t.starts_with(|c: char| c.is_ascii_lowercase()) && t.chars().all(plain);
-    ok.then_some(t)
-}
-
-/// Each command of a line as its program and subcommand, `; `-separated, shell setup left out (05.30).
+/// Each command of a line as its program and subcommand, `; `-separated, shell setup left out (05.30). A line with a
+/// syntax error names none: what its commands are is a guess, and a word taken for a program may be an argument.
 fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> Option<String> {
     let start = Start { cwd: places.root.to_path_buf(), home: places.home.map(Path::to_path_buf) };
     let line = Line::parse(command, places.models, &start);
+    if line.syntax_error {
+        return None;
+    }
     let mut out: Vec<String> = Vec::new();
-    for c in line.commands.iter().filter(|c| c.depth == 0) {
-        let Some(&at) = c.positions.last() else {
-            continue;
-        };
-        let name = c.name_at(at);
-        if name.is_empty() || forge_guard::line::builtins::SETUP.contains(&name) {
-            continue;
-        }
-        let mut one = name.to_owned();
-        if let Some(sub) = c.words.get(at + 1).and_then(subcommand) {
-            one.push(' ');
-            one.push_str(sub);
-        }
-        if !out.contains(&one) {
-            out.push(one);
+    for named in line.commands.iter().filter(|c| c.depth == 0).filter_map(|c| program(c, places)) {
+        if !out.contains(&named) {
+            out.push(named);
         }
         if out.len() == limits.commands {
             break;
         }
     }
     (!out.is_empty()).then(|| out.join("; "))
+}
+
+/// The program a command runs, past its wrappers, and the subcommand its command model names. Any other word may be an
+/// argument and is never told: not what a runner runs (`npm run <script>` is `npm run`), nor a program known only
+/// when it runs, whose text may hold anything.
+fn program(c: &SimpleCommand, places: &Places<'_>) -> Option<String> {
+    let at = c.effective().filter(|&i| c.words.get(i).is_some_and(|w| !w.dynamic))?;
+    let name = c.name_at(at);
+    if name.is_empty() || builtins::SETUP.contains(&name) {
+        return None;
+    }
+    let call = Call::at(places.models, &c.words, at, &c.dir, places.home);
+    Some(call.map_or_else(|| name.to_owned(), |call| call.typed))
 }
