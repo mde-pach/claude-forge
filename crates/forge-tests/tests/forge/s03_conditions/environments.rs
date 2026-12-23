@@ -119,6 +119,37 @@ fn s03_68_an_ask_answer_is_kept_until_one_of_its_inputs_changes() {
 
     assert_eq!(kept, 1, "the second run asked again");
     assert_eq!(asked(), 2, "a changed input was not asked again");
+
+    // the same size, written within the same second
+    let moved = p.tmp().join("moved-env");
+    env_with_gg(&moved);
+    let write_at = |dir: &Path, nanos: u32| {
+        p.file("where.txt", &format!("{}\n", dir.display()));
+        let at = std::time::UNIX_EPOCH + std::time::Duration::new(1_700_000_000, nanos);
+        fs::File::options().write(true).open(p.path("where.txt")).and_then(|f| f.set_modified(at)).expect("test setup");
+    };
+    write_at(&outside, 1_000_000);
+    p.check_all().exit(1).has_finding_at(RULE, "app.txt");
+    write_at(&moved, 2_000_000);
+    p.check_all().exit(1).has_finding_at(RULE, "app.txt");
+    assert_eq!(asked(), 4, "an edit within the second was not asked again");
+}
+
+#[test]
+fn s03_69_a_file_is_no_environment() {
+    // without a probe, a way that finds a file finds nothing, whatever its directory holds
+    for find in
+        [json!([{"dir": {"path": "acme-env/acme.cfg"}}]), json!([{"ask": {"run": ["echo", "acme-env/acme.cfg"]}}])]
+    {
+        let p = acme(find, json!([]));
+        env_with_gg(&p.path("acme-env"));
+        p.file("acme-env/acme.cfg", "");
+
+        let run = p.check_all();
+
+        run.no_finding(RULE);
+        assert_note_starts(&run, "missing-tool", "skipped: gg is not installed");
+    }
 }
 
 #[test]

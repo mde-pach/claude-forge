@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use forge_core::fs::PathError;
 use forge_project::Stages;
 use forge_project::packs::model::items::Rule;
 use forge_services::policy::WAITS;
@@ -58,10 +59,10 @@ fn tested(ctx: &Context<'_>, (ids, json): (&[String], bool), stages: &Stages<'_,
     let began = std::time::Instant::now();
     let mut tally = Tally { json, passed: 0, failed: 0, closed: false };
     let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
-    std::fs::create_dir_all(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
+    std::fs::create_dir_all(&scratch).map_err(PathError::at(&scratch))?;
     // The type service finds its repository through its working directory, resolved (`/var` → `/private/var`
     // on macOS): the case repositories are named as resolved, or the paths in its fingerprint never agree.
-    let scratch = std::fs::canonicalize(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
+    let scratch = std::fs::canonicalize(&scratch).map_err(PathError::at(&scratch))?;
     let started = Arc::new(Started::default());
     // An interrupt stops the type services started so far and removes the case repositories before the process
     // ends; a panic or an error drops `started`, which stops them too.

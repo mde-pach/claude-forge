@@ -163,8 +163,12 @@ pub(crate) fn desugar(
         if let Some(pack) = packs.get_mut(&pack_id) {
             pack.norms.push(Norm {
                 text: format!(
-                    "This project uses {}; Forge prefers {}. Keep to {} in this task; before a change that moves to {}, read `claude-forge use {name}`.\n",
-                    m.from, m.to, m.from, m.to
+                    "This project uses {}; Forge prefers {}. Keep to {} in this task; before a change that moves to {}, read `{}`.\n",
+                    m.from,
+                    m.to,
+                    m.from,
+                    m.to,
+                    forge_core::use_command(&name)
                 ),
                 when: m.when,
                 tools: m.tools,

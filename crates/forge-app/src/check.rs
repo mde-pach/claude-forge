@@ -52,22 +52,39 @@ pub struct CheckFlags {
     pub json: bool,
 }
 
-/// The `forge` commands the agent may run (11.30), by their first words: every other is refused.
-const AGENT_COMMANDS: &[&str] = &["activate", "exec", "hook", "internal", "serve", "types", "use", "pack"];
-
-/// Whether the agent may run the `forge` command whose words follow the program name (11.30).
-pub fn agent_may_run<S: AsRef<str>>(words: &[S]) -> bool {
-    words.first().is_some_and(|w| AGENT_COMMANDS.contains(&w.as_ref()))
+/// Who may run a `forge` command (11.30).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RunBy {
+    /// The agent too.
+    Anyone,
+    /// Claude Code or Forge itself, which run it with `CLAUDECODE` set for the person; the agent's own call is denied
+    /// before it runs (09.46).
+    Host,
+    /// The person alone.
+    Person,
 }
 
-/// Refuses a command run with `CLAUDECODE` set (11.30), given the words after the program name. `statusline` runs:
-/// Claude Code sets the variable for the person's status line too; the agent's own call of it is denied before it
-/// runs (09.46).
+/// Who may run the command line whose words follow the program name: by its first word, the one table of them. A line
+/// that names no command (`--version`, `--help`) is anyone's.
+fn run_by<S: AsRef<str>>(words: &[S]) -> RunBy {
+    match words.first().map(AsRef::as_ref) {
+        Some("activate" | "exec" | "hook" | "internal" | "serve" | "types" | "use" | "pack") | None => RunBy::Anyone,
+        Some(option) if option.starts_with('-') => RunBy::Anyone,
+        Some("statusline" | "reap") => RunBy::Host,
+        Some(_) => RunBy::Person,
+    }
+}
+
+/// Whether the agent may run the `forge` command whose words follow the program name (09.46).
+pub fn agent_may_run<S: AsRef<str>>(words: &[S]) -> bool {
+    run_by(words) == RunBy::Anyone
+}
+
+/// Refuses a command run with `CLAUDECODE` set (11.30), given the words after the program name.
 pub fn refuse_agent<S: AsRef<str>>(ctx: &Context<'_>, words: &[S]) -> Result<(), AppError> {
-    let statusline = words.first().is_some_and(|w| w.as_ref() == "statusline");
-    match ctx.world.env.caller() {
-        Caller::Agent if !agent_may_run(words) && !statusline => Err(AppError::RunByAgent),
-        Caller::Agent | Caller::Person => Ok(()),
+    match (ctx.world.env.caller(), run_by(words)) {
+        (Caller::Agent, RunBy::Person) => Err(AppError::RunByAgent),
+        (Caller::Agent | Caller::Person, _) => Ok(()),
     }
 }
 
@@ -184,7 +201,7 @@ pub(crate) fn ready<'f, 'c, R>(
 ) -> R {
     let world = ctx.world;
     let here = machine(world, level.root);
-    let units = FactsUnits::of(level.plan, level.root, &here, (world, level.host), level.tools.versions());
+    let units = FactsUnits::of(level.plan, level.root, &here, (world, level.host), level.tools);
     let here = WithEnvironments { here, units: &units };
     let out = f(&Checker {
         ctx,

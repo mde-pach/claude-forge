@@ -17,7 +17,7 @@ pub(crate) const SELF: &str = "self";
     about = "Forge: the rules, policies and capabilities of a repository, for Claude Code.",
     disable_help_subcommand = true,
     subcommand_required = true,
-    arg_required_else_help = true
+    arg_required_else_help = false
 )]
 pub(crate) struct Cli {
     #[command(subcommand)]
@@ -43,10 +43,10 @@ pub(crate) enum Command {
     /// Prints an active, available capability's text.
     Use(UseArgs),
     /// Validates, tests and dumps packs.
-    #[command(subcommand)]
+    #[command(subcommand, arg_required_else_help = false)]
     Pack(PackCommand),
     /// Manages this Forge install.
-    #[command(name = SELF, subcommand)]
+    #[command(name = SELF, subcommand, arg_required_else_help = false)]
     SelfCmd(SelfCommand),
     /// Prints Forge's status line segment for Claude Code: Claude Code's status line input on stdin.
     Statusline,
@@ -55,8 +55,7 @@ pub(crate) enum Command {
     #[command(hide = true)]
     Hook(HookArgs),
     /// What Forge starts itself in: the version launcher's detached download.
-    #[command(hide = true)]
-    #[command(subcommand)]
+    #[command(hide = true, subcommand, arg_required_else_help = false)]
     Internal(Internal),
     /// Runs a supervised server: `types`, `start types`, `lsp <language>`, `mcp <server>`.
     #[command(hide = true)]

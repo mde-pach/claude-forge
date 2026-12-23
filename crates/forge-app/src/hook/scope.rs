@@ -14,9 +14,6 @@ use crate::hook::event::Envelope;
 use crate::hook::notes::NoteStore;
 use crate::hook::store::SessionStore;
 
-/// The files that make a directory a project (spec 09 "Project of a call"), in preference order.
-const PROJECT_FILES: &[&str] = &[SHARED_RECORD, forge_project::PROJECT_FILE];
-
 /// The project a call is made in.
 #[derive(Debug, Clone)]
 pub(crate) struct Project {
@@ -91,13 +88,6 @@ impl Scope {
     }
 }
 
-/// The nearest directory from `start` up to `top` holding one of the project files, in their preference order.
-fn nearest(start: &Path, top: &Path) -> Option<PathBuf> {
-    PROJECT_FILES.iter().find_map(|f| {
-        start.ancestors().take_while(|d| d.starts_with(top)).find(|d| d.join(f).is_file()).map(Path::to_path_buf)
-    })
-}
-
 /// Resolves the scope of `envelope` at `level` (09.17), once.
 pub(crate) fn resolve(world: &World, envelope: &Envelope, level: Level) -> Scope {
     resolve_at(world, envelope.cwd.clone(), &envelope.session, level)
@@ -112,7 +102,7 @@ pub(crate) fn resolve_at(world: &World, cwd: Option<PathBuf>, session: &SessionI
     let project = world.git.toplevel(&cwd).ok().and_then(|top| {
         let top = top.canonicalize().unwrap_or(top);
         let start = cwd.canonicalize().unwrap_or_else(|_| cwd.clone());
-        let root = nearest(&start, &top)?;
+        let root = forge_project::nearest_project(&start, &top)?;
         let repo = RepoId::of_root(&root).ok()?;
         let applied = if root.join(SHARED_RECORD).is_file() || world.home.machine_record(&repo).is_file() {
             Applied::Yes

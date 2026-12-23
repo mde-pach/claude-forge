@@ -35,14 +35,14 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
         .flatten()
         .map(|role| (role.to_string(), role_globs(facts, role)))
         .collect();
-    let called: BTreeSet<&ToolId> = shared.iter().flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools())).collect();
+    let run: BTreeSet<ToolId> = shared.iter().flat_map(|r| facts.catalog().tools_run(r.rule)).collect();
     let capabilities: BTreeMap<String, String> = plan
         .capabilities()
         .filter(|c| c.placement.at().is_some() && c.binding.audience() == Binds::Everyone)
         .map(|c| (c.capability.offer.id.to_string(), c.capability.provenance.hash.to_string()))
         .collect();
-    let tools: BTreeMap<String, String> = called
-        .into_iter()
+    let tools: BTreeMap<String, String> = run
+        .iter()
         .filter_map(|t| tools.get(t))
         .filter_map(|s| s.provision.as_ref().map(|p| (s.id.to_string(), p.version.to_string())))
         .collect();

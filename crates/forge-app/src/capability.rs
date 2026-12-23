@@ -3,7 +3,8 @@
 
 use std::path::Path;
 
-use forge_capabilities::{Capabilities, use_capability};
+use forge_capabilities::Capabilities;
+use forge_core::relpath::real_relative_to;
 
 use crate::catalogue;
 use crate::context::Context;
@@ -16,11 +17,8 @@ use forge_project::{ProjectError, Stages};
 fn reach_dir(ctx: &Context<'_>, root: &Path, path: Option<&str>) -> Option<String> {
     let cwd = ctx.world.env.cwd()?;
     let at = cwd.join(path.unwrap_or("."));
-    let at = at.canonicalize().unwrap_or(at);
-    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
-    let rel = at.strip_prefix(&root).ok()?;
-    let rel = if at.is_file() { rel.parent().unwrap_or(Path::new("")) } else { rel };
-    Some(rel.to_string_lossy().replace('\\', "/"))
+    let at = if at.is_file() { at.canonicalize().ok()?.parent()?.to_path_buf() } else { at };
+    real_relative_to(root, &at)
 }
 
 /// `claude-forge use <name> [<path>]`: the capability's text, or the catalogue's listing, on stdout, exit 0; else
@@ -52,11 +50,11 @@ fn named_text(
     path: Option<&str>,
 ) -> Result<Option<String>, AppError> {
     let (facts, plan) = (stages.facts()?, stages.plan()?);
-    if let Ok(text) = use_capability(&Capabilities::gather(plan), name) {
-        return Ok(Some(text));
+    if let Some(capability) = Capabilities::gather(plan).named(name) {
+        return Ok(Some(format!("{}\n", capability.offer.text.trim_end())));
     }
-    let active = catalogue::active(plan);
-    let cat = active.iter().find(|c| c.name == name || c.catalogue.id.as_str() == name);
+    let (names, active) = (plan.agent_names(), catalogue::active(plan));
+    let cat = names.id(name).and_then(|id| active.iter().find(|c| c.catalogue.id.as_str() == id));
     let (Some(root), Some(cat)) = (stages.project().root(), cat) else {
         return Ok(None);
     };

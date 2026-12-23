@@ -1314,13 +1314,12 @@ mod s06_tools_config {
     fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
         let p = Project::new();
         let mut tool = gg();
-        // A complete audit (op, example, report, applies, unsatisfied) with no `effective`: the tool file loads.
+        // A complete audit (op, example, report, applies) with no `effective`: the tool file loads.
         tool["audit"] = json!({
             "op": "lint",
             "example": "stdin",
             "report": {},
             "applies": {"files": ["gg.toml"]},
-            "unsatisfied": "gg codes not on"
         });
         p.pack(&Pack::new("t").tool("gg", tool).rule(
             "codes",

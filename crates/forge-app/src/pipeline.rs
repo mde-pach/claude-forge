@@ -12,6 +12,7 @@ use forge_check::ToolBench;
 use forge_core::ids::{SetupId, ToolId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Os as PlatformOs, Platform};
+use forge_core::relpath::relative_to;
 use forge_core::world::World;
 use forge_project::model::{Decisions, Plan, ProjectSays, UnitId};
 use forge_project::packs::ids::{Decidable, EcosystemId, OpName};
@@ -131,10 +132,7 @@ fn hooks_dir(world: &World, root: &Path) -> HooksDir {
     };
     let text = String::from_utf8_lossy(&out).trim().to_owned();
     let path = if Path::new(&text).is_absolute() { PathBuf::from(&text) } else { root.join(&text) };
-    match path.strip_prefix(root) {
-        Ok(rel) => HooksDir::Inside(rel.to_string_lossy().replace('\\', "/")),
-        Err(_) => HooksDir::Outside,
-    }
+    relative_to(root, &path).map_or(HooksDir::Outside, HooksDir::Inside)
 }
 
 /// The plugins the person's user settings enable (`enabledPlugins`, 10.35).

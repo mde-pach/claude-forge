@@ -7,7 +7,7 @@ use forge_capabilities::{CapabilityMemory, HookCall, MemoryStore};
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::{named, relative_to};
 use forge_core::shell::quote;
-use forge_core::text::{paragraphs, shortened};
+use forge_core::text::{first, paragraphs, shortened};
 use forge_core::world::home::placed;
 
 use super::{Ctx, Decision, Effect, EnvFile, RepoSummary, Terminal, TypesEffect, answered, capability_effects, failed};
@@ -147,10 +147,10 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
         return Decision::none();
     }
     let mut effects = Vec::new();
-    let prompt: String = text.chars().take(ctx.fixed.budgets.prompt_chars).collect();
+    let prompt = first(text, ctx.fixed.budgets.prompt_chars);
     let store = &ctx.scope.store;
-    if answered(store.turn(|t| t.continued(&prompt)), &mut effects) == Some(false) {
-        open_turn(ctx, &prompt, &mut effects);
+    if answered(store.turn(|t| t.continued(prompt)), &mut effects) == Some(false) {
+        open_turn(ctx, prompt, &mut effects);
     }
     let (context, more) = capability_effects(ctx.ports.trigger(&hook_call(ctx, None)));
     Decision::of(Response::context(context)).with(effects).with(more)

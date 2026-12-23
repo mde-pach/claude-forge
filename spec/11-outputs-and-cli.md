@@ -141,9 +141,10 @@ report of `forge check`, the exit codes, and every command and flag.
 ### Refusal to the agent
 
 - **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `activate`, `exec`, `hook`, `statusline`,
-  `internal`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
+  `internal`, `reap`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.` on stderr (11.13) and exits 2, before doing
-  anything else.
+  anything else. The first word decides, whatever follows it; a line that names no command (`--version`, `--help`)
+  runs.
 
 ### Exit codes
 
@@ -163,8 +164,8 @@ report of `forge check`, the exit codes, and every command and flag.
 ### The command line
 
 - **11.34** The binary runs the same program as `forge` and as `claude-forge`.
-- **11.35** Every command first runs the version launcher (chapter 12), `serve` included, except `exec`, `internal`
-  and `types`, which the running binary started for itself; `forge self …`, `--user` commands and user-level hooks run
+- **11.35** Every command first runs the version launcher (chapter 12), `serve` included, except `exec`, `internal`,
+  `reap` and `types`, which the running binary started for itself; `forge self …`, `--user` commands and user-level hooks run
   the installed Forge (12.50, 12.51).
 - **11.36** A project-level command outside a git repository fails: `forge: not inside a git repository (use --user
   for the user-level setup)`, exit 2.
@@ -281,8 +282,8 @@ In this order, as text heading and JSON key:
 
 ### Report JSON
 
-`forge status --json` prints one object holding every section's key, in the order above (`capabilities` only when a
-capability is active, `catalogues` only when a catalogue is); `forge explain <id> --json` prints `file` (the item's
+`forge status --json` prints one object holding every section's key, in the order above (`catalogues` only when a
+catalogue is active); `forge explain <id> --json` prints `file` (the item's
 file, as shown), `text` (its content) and then only the sections that have an entry about the item; `forge diff
 --json` prints `changes` and `drift`.
 Fields marked `?` are left out when they have no value; `null` is written where the shape says so. `<unit>` is a

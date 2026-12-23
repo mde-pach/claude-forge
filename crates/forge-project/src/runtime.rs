@@ -92,9 +92,9 @@ impl<'p> Runtime<'p> {
         self.place(&ServerName::Types).is_ok_and(|place| client::answers(&place, units, waits))
     }
 
-    /// The state `forge status` shows for `name`, named `label` (06.118, 06.119); it never starts it.
-    pub fn status(&self, name: &ServerName, label: &str) -> Option<ServerStatus> {
-        Some(self.starter().status(&self.place(name).ok()?, label))
+    /// The state `forge status` shows for `name` (06.118, 06.119); it never starts it.
+    pub fn status(&self, name: &ServerName) -> Option<ServerStatus> {
+        Some(self.starter().status(&self.place(name).ok()?))
     }
 
     /// Runs the type service (`forge serve types`, 06.124) until it stops: it runs each unit with what its starter

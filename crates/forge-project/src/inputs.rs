@@ -1,10 +1,11 @@
 //! What a Project is built from, found one way: the level, the repository root and id, which packs load and how
-//! the repository's files are listed. A command finds its repository from the working directory (11.36, 12.7); a
+//! the repository's files are listed. A command acts on the nearest project to the working directory (11.47, 11.36, 12.7); a
 //! hook is handed the project of its call (09 "Project of a call"); a pack tool loads the bundled packs alone outside
 //! a repository; a pack test case is a directory of its own.
 
 use std::path::{Path, PathBuf};
 
+use forge_core::version::LOCK_FILE;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_packs::BundledChecks;
@@ -13,18 +14,27 @@ use forge_packs::model::project::ConfigNote;
 
 use crate::error::ProjectError;
 
-/// `forge.yaml`, at the repository root.
+/// `forge.yaml`, at the project's root.
 pub const PROJECT_FILE: &str = "forge.yaml";
 /// The personal file (07.20).
 pub const PERSONAL_FILE: &str = ".forge/personal/forge.yaml";
 
-/// The repository the working directory is in: `CLAUDE_PROJECT_DIR`, else the working directory (12.20), up to its
-/// git root. Git must be installed (12.7); outside a repository a project-level command fails (11.36).
+/// The project of a call made in `start`, in the repository whose git root is `top` (both real paths): the nearest
+/// directory from `start` up to `top` that holds `forge.lock`, else `forge.yaml` (09 "Project of a call", 11.47).
+pub fn nearest_project(start: &Path, top: &Path) -> Option<PathBuf> {
+    let holding = |file| start.ancestors().take_while(|d| d.starts_with(top)).find(|d| d.join(file).is_file());
+    [LOCK_FILE, PROJECT_FILE].into_iter().find_map(holding).map(Path::to_path_buf)
+}
+
+/// The project a command acts on: the nearest one to the working directory, else its git root (11.47). Git must be
+/// installed (12.7); outside a repository a project-level command fails (11.36).
 fn found(world: &World) -> Result<PathBuf, ProjectError> {
     world.git.executable().map_err(|_| ProjectError::NoGit)?;
-    let cwd = world.env.claude_project_dir().or_else(|| world.env.cwd().map(Path::to_path_buf));
-    let cwd = cwd.ok_or(ProjectError::NoWorkingDirectory)?;
-    world.git.toplevel(&cwd).map_err(|_| ProjectError::NotInRepository)
+    let cwd = world.env.cwd().ok_or(ProjectError::NoWorkingDirectory)?;
+    let top = world.git.toplevel(cwd).map_err(|_| ProjectError::NotInRepository)?;
+    let real = |p: &Path| p.canonicalize().map_err(|e| ProjectError::io(p, &e));
+    let (start, top) = (real(cwd)?, real(&top)?);
+    Ok(nearest_project(&start, &top).unwrap_or(top))
 }
 
 /// A repository: its root and its id in the state root, found together.
@@ -83,7 +93,7 @@ impl Inputs {
         Inputs { level, repository: None, listing: Listing::Git }
     }
 
-    /// A command's level: the repository of the working directory at project level (11.36, 12.7), the bundled
+    /// A command's level: the nearest project to the working directory at project level (11.47), the bundled
     /// packs alone at user level.
     pub(crate) fn command(world: &World, level: Level) -> Result<Inputs, ProjectError> {
         match level {

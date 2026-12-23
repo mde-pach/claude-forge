@@ -21,7 +21,7 @@ mod stages;
 
 pub use error::ProjectError;
 pub use host::{PackHost, SetupGround};
-pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId};
+pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId, nearest_project};
 pub use project::Project;
 pub use runtime::Runtime;
 pub use snapshot::{Exposed, LayerGiven, PackNorms, PersonalLayer, Session, Snapshot};
@@ -83,6 +83,11 @@ pub mod packs {
         /// Permission rules.
         pub mod permission {
             pub use forge_packs::model::permission::{FileTool, tool_and_specifier};
+        }
+
+        /// `forge.yaml`'s decisions.
+        pub mod project {
+            pub use forge_packs::model::project::Decision;
         }
 
         /// Roles, tools and sources.

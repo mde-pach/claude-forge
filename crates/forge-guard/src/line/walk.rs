@@ -49,7 +49,13 @@ fn brace_scan_overreads(text: &str) -> bool {
 pub(super) fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
     let mut w = Walker {
         models,
-        out: Line { text: text.to_owned(), commands: Vec::new(), variables: Vec::new(), listed: Vec::new() },
+        out: Line {
+            text: text.to_owned(),
+            commands: Vec::new(),
+            variables: Vec::new(),
+            listed: Vec::new(),
+            syntax_error: false,
+        },
         dir: Dir::Known(forge_core::relpath::normalize_lexically(&start.cwd)),
         home: start.home.clone(),
         depth: 0,
@@ -112,7 +118,10 @@ impl Walker<'_> {
         }
         match tree(text) {
             Some(t) if !t.root_node().has_error() => self.stmt(t.root_node(), text.as_bytes()),
-            _ => self.fallback(text),
+            _ => {
+                self.out.syntax_error |= self.depth == 0;
+                self.fallback(text);
+            }
         }
     }
 

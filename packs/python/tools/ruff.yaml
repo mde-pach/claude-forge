@@ -269,7 +269,6 @@ audit:
   report:
     format: json
     json: {items: "*", fields: {code: code}}
-  unsatisfied: "ruff codes not selected"
   effective:
     op: settings
     text: {after: "linter.rules.enabled = [", until: "]", code: '\((?P<code>[A-Z]+[0-9]+)\),?$'}

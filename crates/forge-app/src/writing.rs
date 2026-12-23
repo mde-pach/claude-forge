@@ -1,12 +1,14 @@
 //! Writing a change set as apply and remove both do: consent for shared changes (10.7, 10.8, 10.65), stuck
 //! changes (10.5, 10.64), the write itself and how it ended (10.12).
 
+use forge_apply::setup::SetupProposal;
 use forge_apply::{Bases, ChangeSet, Consent, Force, Notice, WriteError, Written, write};
+use forge_check::command_line;
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::port::{Question, Reply, Terminal};
-use crate::report::sources::change_lines;
+use crate::report::sources::{change_line, change_lines};
 
 /// How a write ended for the person.
 pub(crate) enum Outcome {
@@ -26,6 +28,31 @@ pub(crate) fn diff_text(cs: &ChangeSet) -> String {
     crate::report::diff_text(change_lines(cs).into_iter().map(|c| c.diff), cs.drift().iter().map(ToString::to_string))
 }
 
+/// A setup's proposal as shown before it is asked: its changes as a diff, then its commands.
+pub(crate) fn setup_text(p: &SetupProposal) -> String {
+    let diffs = p.changes.iter().map(|c| change_line(c).diff);
+    let commands = p.commands.iter().map(|c| format!("$ {}\n", command_line(&c.unit, &format!("{} {}", c.tool, c.op))));
+    diffs.chain(commands).collect()
+}
+
+/// Whether the person accepts: `given` when a flag says yes already, else their answer to `question` at the
+/// terminal; `None` when there is nobody to ask.
+pub(crate) fn accepts(ctx: &Context<'_>, given: bool, question: &str) -> Option<bool> {
+    if given {
+        return Some(true);
+    }
+    match ctx.prompt.terminal() {
+        Terminal::Attended => Some(ctx.prompt.ask(&Question::YesNo(question)) == Reply::Yes),
+        Terminal::Absent => None,
+    }
+}
+
+/// The person ended the command before it wrote (10.8).
+pub(crate) fn cancelled(ctx: &Context<'_>) -> Exit {
+    ctx.out.tell("cancelled; nothing written");
+    Exit::No
+}
+
 /// Asks once for the changes needing a yes (10.7): `--yes` gives it; without a terminal the question is the error
 /// line; a no cancels (10.8). `Ok(None)`: go on.
 pub(crate) fn confirm(ctx: &Context<'_>, cs: &ChangeSet, yes: bool, verb: &str) -> Result<Option<Exit>, AppError> {
@@ -43,19 +70,14 @@ pub(crate) fn confirm(ctx: &Context<'_>, cs: &ChangeSet, yes: bool, verb: &str) 
         .map(|(l, _)| l.diff)
         .collect();
     ctx.out.print(&shown)?;
-    match ctx.prompt.terminal() {
-        Terminal::Absent => {
+    Ok(match accepts(ctx, yes, &question) {
+        Some(true) => None,
+        Some(false) => Some(cancelled(ctx)),
+        None => {
             ctx.out.tell(&format!("{question} Re-run with --yes to confirm non-interactively."));
-            Ok(Some(Exit::No))
+            Some(Exit::No)
         }
-        Terminal::Attended => match ctx.prompt.ask(&Question::YesNo(&question)) {
-            Reply::Yes => Ok(None),
-            _ => {
-                ctx.out.tell("cancelled; nothing written");
-                Ok(Some(Exit::No))
-            }
-        },
-    }
+    })
 }
 
 /// The lines of the notices a change set leaves for the person (manual includes, blocks left in place).

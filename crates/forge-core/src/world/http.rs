@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256};
 
 use serde::Deserialize;
 
+use crate::config::ConfigError;
 use crate::hash::Sha256Hex;
 use crate::world::env::Env;
 
@@ -24,7 +25,7 @@ pub enum HttpError {
     #[error("refused to download {0}: only https:// URLs are allowed")]
     Insecure(String),
     /// The release mirror's configuration cannot be used (12.54): nothing is downloaded.
-    #[error("the release mirror's configuration {0}")]
+    #[error("the release mirror's configuration cannot be used: {0}")]
     Mirror(String),
     /// The network or the TLS handshake failed.
     #[error("network error: {0}")]
@@ -154,21 +155,15 @@ impl Http {
     fn mirror(&self) -> Result<Option<&str>, HttpError> {
         let read = || {
             let Some(path) = &self.downloads else { return Ok(None) };
-            let why = |why: String| format!("{} {why}", path.display());
-            let text = match std::fs::read_to_string(path) {
-                Ok(text) => text,
-                Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-                Err(e) => return Err(why(format!("cannot be read: {e}"))),
-            };
-            let value = crate::yaml::parse_strict(&text).map_err(|e| why(format!("is not valid YAML: {e}")))?;
-            let file = DownloadsFile::deserialize(value).map_err(|e| why(format!("is not valid: {e}")))?;
+            let Some((file, origin)) = crate::config::read_optional::<DownloadsFile>(path)? else { return Ok(None) };
             let mirror = file.mirror.trim_end_matches('/').to_owned();
             if transport(&format!("{mirror}/")).is_none() {
-                return Err(why(format!("names the mirror {mirror}: only https:// URLs are allowed")));
+                let message = format!("the mirror {mirror} is refused: only https:// URLs are allowed");
+                return Err(ConfigError::Shape { origin, message });
             }
             Ok(Some(mirror))
         };
-        match self.mirror.get_or_init(read) {
+        match self.mirror.get_or_init(|| read().map_err(|e: ConfigError| e.to_string())) {
             Ok(m) => Ok(m.as_deref()),
             Err(why) => Err(HttpError::Mirror(why.clone())),
         }

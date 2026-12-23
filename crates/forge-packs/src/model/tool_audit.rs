@@ -211,7 +211,4 @@ pub struct Audit {
     pub effective: Option<Effective>,
     /// Where it applies.
     pub applies: Applies,
-    /// The reason an unsatisfied audit counts under (06.113).
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub unsatisfied: String,
 }

@@ -37,6 +37,11 @@ fn below_home(word: &str) -> Option<&str> {
     if rest.is_empty() { Some("") } else { rest.strip_prefix('/') }
 }
 
+/// `path` (absolute) as a text names it below the home directory: `~/…`; `None` when it is not below `home`.
+pub fn tilde(path: &Path, home: &Path) -> Option<String> {
+    path.strip_prefix(home).ok().map(|rest| format!("~/{}", rest.display()))
+}
+
 /// The path a call names, made from `dir`: `~`, `$HOME` and `${HOME}` are `home` (09.45); any other `$` is part of a
 /// file's name (`app/$id.tsx`), as no shell reads it.
 pub fn named(path: &str, dir: &Path, home: Option<&Path>) -> PathBuf {

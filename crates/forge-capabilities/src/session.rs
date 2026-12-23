@@ -8,19 +8,18 @@ use std::time::Duration;
 
 use forge_core::ids::{CapabilityId, SessionId};
 use forge_core::output::Note;
+use forge_core::{USE, is_forge};
 use forge_guard::line::Line;
 use forge_packs::model::items::Offer;
 use serde::{Deserialize, Serialize};
 
-use forge_core::is_forge;
-
-use crate::deliver::{Delivery, DeliveryBudget, USE, deliver};
+use crate::deliver::{Delivery, DeliveryBudget, deliver};
 use crate::digest::{Digest, DigestLimits, LastTurn, Places};
+use crate::error::SelectorUnusable;
 use crate::gates::{ActiveCapability, Capabilities};
 use crate::log::LogEntry;
 use crate::select::{Verdict, call_for, decide};
-use crate::selector::CapabilitySelector;
-use crate::store::OffReason;
+use crate::selector::SelectorHere;
 use crate::triggers::{HookCall, TriggerMemory, Triggers};
 
 /// What a session remembers of capabilities (spec 09 "told"): those given, what the agent read of them this turn,
@@ -71,24 +70,6 @@ pub trait MemoryStore {
     fn change<R>(&self, change: impl FnOnce(&mut CapabilityMemory) -> R) -> Result<R, Self::Error>;
 }
 
-/// Whether the selector is asked in this session.
-#[derive(Clone, Copy)]
-pub enum SelectorHere<'a> {
-    /// Asked through this port.
-    On(&'a dyn CapabilitySelector),
-    /// Not asked, and why (05.34, 05.36).
-    Off(OffReason),
-}
-
-impl std::fmt::Debug for SelectorHere<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            SelectorHere::On(_) => f.write_str("On"),
-            SelectorHere::Off(r) => write!(f, "Off({r:?})"),
-        }
-    }
-}
-
 /// Everything a trigger needs besides the call and the memory.
 #[derive(Debug, Clone, Copy)]
 pub struct TriggerScope<'a, 'c> {
@@ -96,8 +77,6 @@ pub struct TriggerScope<'a, 'c> {
     pub triggers: &'a Triggers,
     /// The session plan's active capabilities.
     pub capabilities: &'a Capabilities<'c>,
-    /// The selector, or why it is off.
-    pub selector: SelectorHere<'a>,
     /// Where the digest's paths are shown from.
     pub places: Places<'a>,
     /// The digest's limits.
@@ -128,20 +107,28 @@ pub struct TriggerOutcome {
     pub effects: Vec<CapabilityEffect>,
 }
 
-/// What `call` gives the agent. `last_turn` reads the session's last turn, only when the selector is asked.
-pub fn at_trigger<M: MemoryStore>(
+/// What `call` gives the agent. The machine's `selector` is looked for only when there is something to ask it
+/// (05.33), and `last_turn` reads the session's last turn only when it is asked.
+pub fn at_trigger<'s, M: MemoryStore>(
     scope: &TriggerScope<'_, '_>,
     call: &HookCall<'_>,
     memory: &M,
+    selector: &dyn Fn() -> Result<SelectorHere<'s>, SelectorUnusable>,
     last_turn: &dyn Fn() -> Option<LastTurn>,
 ) -> Result<TriggerOutcome, M::Error> {
     let mut outcome = TriggerOutcome::default();
-    let (requests, given) = memory.change(|m| (scope.triggers.fire(call, &mut m.triggers), m.given.clone()))?;
-    let request = forge_core::text::paragraphs(requests.iter().map(|r| r.text.as_str())).unwrap_or_default();
+    let (request, given) = memory.change(|m| (scope.triggers.fire(call, &mut m.triggers), m.given.clone()))?;
     let candidates = scope.capabilities.candidates(&given);
-    let selector = match scope.selector {
-        SelectorHere::On(s) if !request.is_empty() && !candidates.is_empty() => s,
-        _ => return Ok(outcome),
+    let Some(request) = request.filter(|_| !candidates.is_empty()) else {
+        return Ok(outcome);
+    };
+    let selector = match selector() {
+        Ok(SelectorHere::On(s)) => s,
+        Ok(SelectorHere::Off(_)) => return Ok(outcome),
+        Err(e) => {
+            outcome.effects.push(CapabilityEffect::Note(e.note()));
+            return Ok(outcome);
+        }
     };
 
     let digest = Digest::of(&request, last_turn(), &scope.places, &scope.limits);

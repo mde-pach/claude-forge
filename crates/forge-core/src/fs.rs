@@ -27,6 +27,24 @@ impl WriteError {
     }
 }
 
+/// A file or directory could not be read, found or changed.
+#[derive(Debug, thiserror::Error)]
+#[error("{}: {source}", path.display())]
+pub struct PathError {
+    /// Where.
+    pub path: PathBuf,
+    /// Why.
+    #[source]
+    pub source: io::Error,
+}
+
+impl PathError {
+    /// The error of an operation at `path`, for `map_err`.
+    pub fn at(path: &Path) -> impl FnOnce(io::Error) -> PathError + '_ {
+        move |source| PathError { path: path.to_path_buf(), source }
+    }
+}
+
 /// The permissions a written file gets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -347,6 +365,15 @@ pub fn read_optional(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     match std::fs::read(path) {
         Ok(b) => Ok(Some(b)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// A file's text, `None` when it does not exist.
+pub fn read_optional_text(path: &Path) -> io::Result<Option<String>> {
+    match std::fs::read_to_string(path) {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e),
     }
 }

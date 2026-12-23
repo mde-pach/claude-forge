@@ -1,6 +1,7 @@
 //! 05.107: a move to what Forge prefers is a norm where the project is on the old tool or release, and a guide the
 //! agent prints with `claude-forge use`.
 
+use forge_tests::fixtures::capability;
 use forge_tests::gg::gg;
 use forge_tests::{Pack, Project, Value, json};
 
@@ -480,6 +481,10 @@ fn s05_107_k_status_lists_each_move_open_or_declined() {
         "{status}"
     );
     p.forge(["status"]).success().stdout_has("Moves:\n  old → gg (claude-forge use migrate-old-to-gg)");
+
+    // another active capability with that last segment: the name `claude-forge use` takes is the whole id
+    p.pack(&Pack::new("z").capability("migrate-old-to-gg", capability("Ours.", "Our way.")));
+    p.forge(["status"]).success().stdout_has("Moves:\n  old → gg (claude-forge use t/migrate-old-to-gg)");
 
     p.forge_yaml("decisions:\n  t/migrate-old-to-gg: {off: \"we stay on old\"}\n");
     let status = p.status_json();

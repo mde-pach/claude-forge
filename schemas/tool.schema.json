@@ -1506,19 +1506,13 @@
         "applies": {
           "$ref": "#/$defs/Applies",
           "description": "Where it applies."
-        },
-        "unsatisfied": {
-          "type": "string",
-          "description": "The reason an unsatisfied audit counts under (06.113).",
-          "pattern": "^[^\\n\\t]+$"
         }
       },
       "required": [
         "op",
         "example",
         "report",
-        "applies",
-        "unsatisfied"
+        "applies"
       ],
       "description": "The `audit` section."
     },

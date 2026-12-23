@@ -176,6 +176,8 @@ pub struct Line {
     pub variables: Vec<(String, String)>,
     /// The words no command holds: a `for` list's, a `case`'s, a test's.
     pub listed: Vec<Word>,
+    /// The line itself has a syntax error: its commands are what the fallback splitter makes of it.
+    pub syntax_error: bool,
 }
 
 impl Line {

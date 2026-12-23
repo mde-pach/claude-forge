@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 use std::io::Stderr;
 
-use forge_app::port::{Bind, FileStep, Progress, RulesAnswers, StepAnswer, StepKind, Tour, TourPack};
+use forge_app::port::{Decision, FileStep, Progress, RulesStage, StepAnswer, StepKind, Tour, off};
 use ratatui::backend::CrosstermBackend;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::crossterm::execute;
@@ -16,7 +16,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph, Wrap};
 use ratatui::{Frame, Terminal};
 
-use crate::terminal::{hold, release};
+use crate::held::{hold, release};
 
 /// A pack's or a rule's answers, in their order on screen.
 const BINDS: [&str; 3] = ["Project (default)", "Me", "Off"];
@@ -26,8 +26,6 @@ const WRITES: [&str; 3] = [
     "Written to forge.yaml as personal: they bind the sessions of each person who takes them.",
     "Written to forge.yaml with your reason: nobody's sessions get these rules.",
 ];
-/// An off answer's reason when none is typed (10.80).
-const OFF: &str = "off at forge apply";
 /// The sidebar's width.
 const SIDE: u16 = 36;
 
@@ -63,11 +61,8 @@ enum Step {
 /// The tour: the terminal it draws on and every stage's state.
 pub(crate) struct Screen {
     term: Option<Terminal<CrosstermBackend<Stderr>>>,
-    packs: Vec<TourPack>,
-    /// Each pack's own answer (`None`: follows its parent) and whether it is answered.
-    own: Vec<Option<Bind>>,
-    answered: Vec<bool>,
-    rule_own: Vec<Vec<Option<Bind>>>,
+    rules: RulesStage,
+    /// The packs whose rules are listed.
     open: BTreeSet<usize>,
     files: Vec<(FileStep, Option<StepAnswer>)>,
     /// The first file step of the current call.
@@ -91,10 +86,7 @@ impl Screen {
             .and_then(|()| Terminal::new(CrosstermBackend::new(std::io::stderr())).ok());
         Screen {
             term,
-            packs: Vec::new(),
-            own: Vec::new(),
-            answered: Vec::new(),
-            rule_own: Vec::new(),
+            rules: RulesStage::default(),
             open: BTreeSet::new(),
             files: Vec::new(),
             files_from: 0,
@@ -109,30 +101,12 @@ impl Screen {
 
     fn depth(&self, i: usize) -> usize {
         let mut d = 0;
-        let mut at = self.packs[i].parent;
+        let mut at = self.rules.packs()[i].parent;
         while let Some(p) = at {
             d += 1;
-            at = self.packs[p].parent;
+            at = self.rules.packs()[p].parent;
         }
         d
-    }
-
-    /// A pack's answer: its own, else its parent's, else project.
-    fn pack_bind(&self, i: usize) -> Bind {
-        match (&self.own[i], self.packs[i].parent) {
-            (Some(b), _) => b.clone(),
-            (None, Some(p)) => self.pack_bind(p),
-            (None, None) => Bind::Project,
-        }
-    }
-
-    fn rule_bind(&self, i: usize, j: usize) -> Bind {
-        self.rule_own[i][j].clone().unwrap_or_else(|| self.pack_bind(i))
-    }
-
-    /// The first unanswered pack; the number of packs when every one is.
-    fn front(&self) -> usize {
-        self.answered.iter().position(|a| !a).unwrap_or(self.packs.len())
     }
 
     fn files_front(&self) -> usize {
@@ -141,12 +115,12 @@ impl Screen {
 
     fn rows(&self) -> Vec<Row> {
         let mut rows = Vec::new();
-        if !self.packs.is_empty() {
+        if !self.rules.packs().is_empty() {
             rows.push(Row::Head(Stage::Rules));
-            for i in 0..self.packs.len() {
+            for i in 0..self.rules.packs().len() {
                 rows.push(Row::Pack(i));
                 if self.open.contains(&i) {
-                    rows.extend((0..self.packs[i].rules.len()).map(|j| Row::Rule(i, j)));
+                    rows.extend((0..self.rules.packs()[i].rules.len()).map(|j| Row::Rule(i, j)));
                 }
             }
             rows.push(Row::Blank);
@@ -166,7 +140,7 @@ impl Screen {
     /// Whether ↑/↓ can stop on `row`: the answered steps of the stage in focus and its next one.
     fn reachable(&self, row: Row) -> bool {
         match (self.stage, row) {
-            (Stage::Rules, Row::Pack(i) | Row::Rule(i, _)) => i <= self.front(),
+            (Stage::Rules, Row::Pack(i) | Row::Rule(i, _)) => i <= self.rules.front(),
             (Stage::Files, Row::File(k)) => k >= self.files_from && k <= self.files_front(),
             _ => false,
         }
@@ -176,8 +150,8 @@ impl Screen {
         self.focus = row;
         self.reason = None;
         let bind = match row {
-            Row::Pack(i) => Some(self.pack_bind(i)),
-            Row::Rule(i, j) => Some(self.rule_bind(i, j)),
+            Row::Pack(i) => Some(self.rules.pack(i)),
+            Row::Rule(i, j) => Some(self.rules.rule(i, j)),
             Row::File(k) => {
                 self.choice = match &self.files[k].1 {
                     Some(StepAnswer::No(_)) => 1,
@@ -188,15 +162,15 @@ impl Screen {
             _ => None,
         };
         if let Some(b) = bind {
-            self.choice = index(&b);
+            self.choice = index(b);
         }
     }
 
     fn go_front(&mut self) -> Step {
         match self.stage {
             Stage::Rules => {
-                let front = self.front();
-                if front == self.packs.len() {
+                let front = self.rules.front();
+                if front == self.rules.packs().len() {
                     return Step::Done;
                 }
                 self.focus_on(Row::Pack(front));
@@ -230,16 +204,12 @@ impl Screen {
     fn confirm(&mut self, reason: Option<String>) -> Step {
         match self.focus {
             Row::Pack(i) => {
-                let b = bind_of(self.choice, reason);
-                let parent = self.packs[i].parent.map(|p| self.pack_bind(p));
-                self.own[i] = if parent.as_ref() == Some(&b) { None } else { Some(b) };
-                self.answered[i] = true;
+                self.rules.answer_pack(i, decision(self.choice, reason));
                 self.go_front()
             }
             Row::Rule(i, j) => {
-                let b = bind_of(self.choice, reason);
-                self.rule_own[i][j] = (b != self.pack_bind(i)).then_some(b);
-                let next = if j + 1 < self.packs[i].rules.len() { Row::Rule(i, j + 1) } else { Row::Pack(i) };
+                self.rules.answer_rule(i, j, decision(self.choice, reason));
+                let next = if j + 1 < self.rules.packs()[i].rules.len() { Row::Rule(i, j + 1) } else { Row::Pack(i) };
                 self.focus_on(next);
                 Step::Stay
             }
@@ -258,7 +228,7 @@ impl Screen {
     /// Answers every remaining step of the stage with its default (10.79).
     fn rest(&mut self) -> Step {
         match self.stage {
-            Stage::Rules => self.answered.iter_mut().for_each(|a| *a = true),
+            Stage::Rules => self.rules.accept_rest(),
             Stage::Files => {
                 for (_, a) in &mut self.files[self.files_from..] {
                     a.get_or_insert(StepAnswer::Yes);
@@ -281,9 +251,7 @@ impl Screen {
                     let typed = reason.trim().to_owned();
                     let r = if typed.is_empty() { None } else { Some(typed) };
                     self.reason = None;
-                    return self.confirm(
-                        r.or_else(|| matches!(self.focus, Row::Pack(_) | Row::Rule(..)).then(|| OFF.to_owned())),
-                    );
+                    return self.confirm(r);
                 }
                 KeyCode::Backspace => {
                     reason.pop();
@@ -309,7 +277,7 @@ impl Screen {
                     Row::Rule(i, _) => Some(i),
                     _ => None,
                 };
-                if let Some(i) = pack.filter(|i| !self.packs[*i].rules.is_empty()) {
+                if let Some(i) = pack.filter(|i| !self.rules.packs()[*i].rules.is_empty()) {
                     if !self.open.remove(&i) {
                         self.open.insert(i);
                     }
@@ -384,9 +352,9 @@ impl Screen {
     }
 
     fn progress(&self, width: u16) -> Line<'static> {
-        let total = self.packs.len() + self.files.len() + self.tools.len().max(1);
+        let total = self.rules.packs().len() + self.files.len() + self.tools.len().max(1);
         let tools_done = self.tools.iter().filter(|(_, n)| n.is_some_and(|n| n != Progress::Installing)).count();
-        let done = self.answered.iter().filter(|a| **a).count()
+        let done = (0..self.rules.packs().len()).filter(|i| self.rules.answered(*i)).count()
             + self.files.iter().filter(|(_, a)| a.is_some()).count()
             + tools_done;
         let w = usize::from(width.saturating_sub(7));
@@ -450,9 +418,9 @@ impl Screen {
             }
             Row::Blank => return Line::raw(""),
             Row::Pack(i) => {
-                let p = &self.packs[i];
-                let done = self.answered[i];
-                let front = self.stage == Stage::Rules && i == self.front();
+                let p = &self.rules.packs()[i];
+                let done = self.rules.answered(i);
+                let front = self.stage == Stage::Rules && i == self.rules.front();
                 let (mark, ms) = if done {
                     ("✓", base.fg(Color::Green))
                 } else if front {
@@ -481,16 +449,16 @@ impl Screen {
                     if done || front { base } else { dim },
                 ));
                 if done {
-                    let b = self.pack_bind(i);
-                    spans.push(Span::styled(format!("{:>width$}", short(&b), width = answer_col), base.fg(colour(&b))));
+                    let b = self.rules.pack(i);
+                    spans.push(Span::styled(format!("{:>width$}", short(b), width = answer_col), base.fg(colour(b))));
                 }
             }
             Row::Rule(i, j) => {
-                let r = &self.packs[i].rules[j];
-                let b = self.rule_bind(i, j);
+                let r = &self.rules.packs()[i].rules[j];
+                let b = self.rules.rule(i, j);
                 let indent = "  ".repeat(self.depth(i) + 2);
                 spans.push(Span::styled(format!(" {indent}"), base));
-                spans.push(Span::styled("•", base.fg(colour(&b)).bold()));
+                spans.push(Span::styled("•", base.fg(colour(b)).bold()));
                 let name = r.id.rsplit('/').next().unwrap_or(&r.id).to_owned();
                 let tag = if r.new { " new" } else { "" };
                 spans.push(Span::styled(
@@ -533,7 +501,7 @@ impl Screen {
         let bold = Style::new().bold();
         let (title, mut lines) = match self.focus {
             Row::Pack(i) => {
-                let p = &self.packs[i];
+                let p = &self.rules.packs()[i];
                 let title = if p.id.is_empty() { "This project".to_owned() } else { p.id.replace('/', " › ") };
                 let mut lines = vec![Line::raw(p.description.clone()), Line::raw("")];
                 if !p.why.is_empty() {
@@ -555,7 +523,7 @@ impl Screen {
                 (title, lines)
             }
             Row::Rule(i, j) => {
-                let r = &self.packs[i].rules[j];
+                let r = &self.rules.packs()[i].rules[j];
                 let mut lines = vec![Line::raw(r.description.clone()), Line::raw("")];
                 lines.push(Line::from(vec![
                     Span::styled("More   ", dim),
@@ -567,10 +535,12 @@ impl Screen {
                 lines.push(Line::raw(""));
                 lines.push(Line::styled("Who should this rule bind?", bold));
                 lines.extend(self.choices(&BINDS));
-                let pack = if self.packs[i].id.is_empty() { "the project" } else { &self.packs[i].id };
-                let follows = match &self.rule_own[i][j] {
-                    Some(_) => format!("Set on this rule; {pack} says {}.", short(&self.pack_bind(i))),
-                    None => format!("Follows {pack} ({}).", short(&self.pack_bind(i))),
+                let pack = if self.rules.packs()[i].id.is_empty() { "the project" } else { &self.rules.packs()[i].id };
+                let says = short(self.rules.pack(i));
+                let follows = if self.rules.sets_rule(i, j) {
+                    format!("Set on this rule; {pack} says {says}.")
+                } else {
+                    format!("Follows {pack} ({says}).")
                 };
                 lines.push(Line::styled(follows, dim));
                 (r.id.clone(), lines)
@@ -657,26 +627,16 @@ impl Screen {
 }
 
 impl Tour for Screen {
-    fn rules(&mut self, packs: &[TourPack]) -> Option<RulesAnswers> {
-        self.packs = packs.to_vec();
-        self.own = packs.iter().map(|p| p.answer.clone()).collect();
-        self.rule_own = packs.iter().map(|p| p.rules.iter().map(|r| r.own.clone()).collect()).collect();
-        // A pack decided by its own entry or an enclosing pack's is answered.
-        self.answered = Vec::with_capacity(packs.len());
-        for (pack, own) in packs.iter().zip(&self.own) {
-            let decided = own.is_some() || pack.parent.is_some_and(|p| self.answered[p]);
-            self.answered.push(decided);
-        }
+    fn rules(&mut self, stage: RulesStage) -> Option<RulesStage> {
+        self.rules = stage;
         self.stage = Stage::Rules;
-        let first = (0..packs.len())
-            .find(|i| !self.answered[*i])
-            .or_else(|| (0..packs.len()).find(|i| packs[*i].rules.iter().any(|r| r.new)))
+        let packs = self.rules.packs();
+        let first = Some(self.rules.front())
+            .filter(|i| *i < packs.len())
+            .or_else(|| packs.iter().position(|p| p.rules.iter().any(|r| r.new)))
             .unwrap_or(0);
         self.focus_on(Row::Pack(first));
-        if !self.run() {
-            return None;
-        }
-        Some(RulesAnswers { packs: self.own.clone(), rules: self.rule_own.clone() })
+        self.run().then(|| self.rules.clone())
     }
 
     fn files(&mut self, steps: &[FileStep]) -> Option<Vec<StepAnswer>> {
@@ -726,35 +686,35 @@ fn tool_look(now: Option<Progress>) -> (&'static str, Style, &'static str) {
     }
 }
 
-fn index(b: &Bind) -> usize {
-    match b {
-        Bind::Project => 0,
-        Bind::Me => 1,
-        Bind::Off(_) => 2,
+fn index(d: &Decision) -> usize {
+    match d {
+        Decision::Project => 0,
+        Decision::Personal => 1,
+        Decision::Off(_) => 2,
     }
 }
 
-fn bind_of(choice: usize, reason: Option<String>) -> Bind {
+fn decision(choice: usize, reason: Option<String>) -> Decision {
     match choice {
-        0 => Bind::Project,
-        1 => Bind::Me,
-        _ => Bind::Off(reason.unwrap_or_else(|| OFF.to_owned())),
+        0 => Decision::Project,
+        1 => Decision::Personal,
+        _ => off(reason),
     }
 }
 
-fn short(b: &Bind) -> &'static str {
-    match b {
-        Bind::Project => "project",
-        Bind::Me => "me",
-        Bind::Off(_) => "off",
+fn short(d: &Decision) -> &'static str {
+    match d {
+        Decision::Project => "project",
+        Decision::Personal => "me",
+        Decision::Off(_) => "off",
     }
 }
 
-fn colour(b: &Bind) -> Color {
-    match b {
-        Bind::Project => Color::Green,
-        Bind::Me => Color::Blue,
-        Bind::Off(_) => Color::Red,
+fn colour(d: &Decision) -> Color {
+    match d {
+        Decision::Project => Color::Green,
+        Decision::Personal => Color::Blue,
+        Decision::Off(_) => Color::Red,
     }
 }
 
@@ -777,7 +737,7 @@ fn fit(text: &str, width: usize) -> String {
     if text.chars().count() <= width {
         return text.to_owned();
     }
-    let mut out: String = text.chars().take(width.saturating_sub(1)).collect();
+    let mut out = forge_core::text::first(text, width.saturating_sub(1)).to_owned();
     out.push('…');
     out
 }

@@ -10,6 +10,7 @@ use forge_core::glob::{GlobEntry, Globs};
 use forge_core::ids::PathComponent;
 use forge_core::output::Note;
 use forge_core::platform::Platform;
+use forge_core::template;
 use forge_core::version::Version;
 use forge_core::world::World;
 use forge_project::model::{By, Plan, ProjectFacts, UnitId};
@@ -286,7 +287,7 @@ fn project_files(mcp: &McpServe, name: &str, languages: &[String]) -> Vec<(Strin
                     _ => line.to_owned(),
                 })
                 .collect();
-            (path.clone(), text.replace("{name}", &quoted))
+            (path.clone(), template::fill(&text, &[("name", &quoted)]))
         })
         .collect()
 }

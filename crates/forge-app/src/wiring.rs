@@ -16,9 +16,8 @@ use forge_project::packs::model::environment::{Installed, ManifestSays};
 use forge_project::packs::model::support::SubstituteWhen;
 use forge_project::packs::model::support::Tool;
 use forge_project::packs::{Catalog, CodeRef};
-use forge_tools::UnitView;
 use forge_tools::unit::EnvironmentRecord;
-use forge_tools::versions::VersionCache;
+use forge_tools::{ToolTable, UnitView};
 
 use crate::environments::Finder;
 
@@ -107,16 +106,16 @@ pub struct FactsUnits {
 
 impl FactsUnits {
     /// The units of `plan` in the checkout at `root`, the tools' substitutes and the environment entries judged on
-    /// `machine`, their environments found with `world` and the pack host, the answers kept in `kept` (03.66–03.69).
+    /// `machine`, their environments found with `world` and the pack host through `tools` (03.66–03.69).
     pub(crate) fn of(
         plan: &Plan<'_, '_>,
         root: &Path,
         machine: &dyn Machine,
         (world, host): (&World, &PackHost<'_>),
-        kept: &VersionCache,
+        tools: &ToolTable<'_>,
     ) -> FactsUnits {
         let judge = plan.judge_at_run(machine);
-        let finder = Finder { facts: plan.facts(), judge: &judge, world, host, kept, root, read: Default::default() };
+        let finder = Finder { facts: plan.facts(), judge: &judge, world, host, tools, root, read: Default::default() };
         let (environments, missing) = finder.all();
         let mut units = FactsUnits::build(plan.facts(), &judge, root, environments);
         units.read = finder.read.into_inner();

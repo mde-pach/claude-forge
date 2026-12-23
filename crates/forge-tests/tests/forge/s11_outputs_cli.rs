@@ -286,9 +286,12 @@ fn s11_14_an_error_is_one_line_and_exit_2() {
     let run = p.forge(["explain", "acme/nope"]);
     run.exit(2);
     assert_eq!(run.stderr, "forge: unknown id acme/nope\n");
-    let usage = p.forge(["check", "--no-such-flag"]);
-    usage.exit(2);
-    assert_eq!(usage.stderr.lines().count(), 1, "{usage:?}");
+    for args in [&["check", "--no-such-flag"][..], &[], &["pack"], &["self"]] {
+        let usage = p.forge(args.iter().copied());
+        usage.exit(2).stdout_empty();
+        assert_eq!(usage.stderr.lines().count(), 1, "{args:?}: {usage:?}");
+        assert!(usage.stderr.starts_with("forge: "), "{args:?}: {usage:?}");
+    }
 }
 
 #[test]
@@ -578,6 +581,7 @@ fn s11_30_commands_refuse_an_agent() {
         &["explain", "acme"],
         &["remove", "--yes"],
         &["self", "update"],
+        &["check", "--help"],
     ] {
         let run = p.forge_cmd().args(args.iter().copied()).from_agent().run();
         run.exit(2);
@@ -586,6 +590,7 @@ fn s11_30_commands_refuse_an_agent() {
     }
     p.assert_exists("forge.lock");
     let ok = |args: &[&str]| p.forge_cmd().args(args.iter().copied()).from_agent().run();
+    ok(&["--version"]).success();
     assert_ne!(ok(&["use", "nothing"]).stderr, format!("forge: {BY_HAND}\n"));
     assert_ne!(ok(&["pack", "validate"]).stderr, format!("forge: {BY_HAND}\n"));
     let dump = ok(&["pack", "dump"]);
@@ -679,6 +684,23 @@ fn s11_36_project_commands_need_a_git_repository() {
         run.exit(2);
         assert_eq!(run.stderr, "forge: not inside a git repository (use --user for the user-level setup)\n");
     }
+}
+
+#[test]
+fn s11_47_a_command_acts_on_the_nearest_project() {
+    let p = Project::new();
+    p.pack(&pack()).file("sub/forge.yaml", "").file("sub/deep/a.txt", "x\n").file("other/a.txt", "x\n");
+    p.env("CLAUDE_PROJECT_DIR", &p.root().display().to_string());
+
+    // `sub` holds a forge.yaml: it is the project, whatever Claude Code's project directory is
+    p.forge_cmd().args(["apply", "--yes"]).cwd("sub/deep").run().success();
+    p.assert_exists("sub/forge.lock");
+    p.forge_cmd().args(["explain", "acme/no-todo"]).cwd("sub").run().exit(2);
+
+    // nothing nearer than the git root
+    p.forge_cmd().args(["apply", "--yes"]).cwd("other").run().success();
+    p.assert_exists("forge.lock").assert_absent("other/forge.lock");
+    p.forge_cmd().args(["explain", "acme/no-todo"]).cwd("other").run().success();
 }
 
 #[test]

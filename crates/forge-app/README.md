@@ -22,13 +22,15 @@ a closed stdout). Use cases print only through `port::Out` and ask only through 
 | `forge serve <server>` | `servers::serve(ctx, words)` |
 | `forge self update [--version <v>]` | `self_update::self_update(ctx, version)` |
 | `forge hook [--user] <event>` | `hook::run(ctx, level, event, stdin)` → `Emitted` (stdout, stderr, exit code) |
-| 11.30's refusal | `check::refuse_agent(ctx, words)` (`check::agent_may_run`: the one list of the agent's commands) |
+| 11.30's refusal | `check::refuse_agent(ctx, words)` (`check::agent_may_run` for the hook, 09.46; one table of who may run each command) |
 
 Ports (`port`):
 
 - `Out`: stdout reports, plus stderr lines that the port prefixes with `forge: `.
 - `Context::launcher`: the version launcher's note, which report commands show in their report (11.8).
-- `Prompt`: `Terminal`, and `Question` (`YesNo`, `Choice`, `Line`, `Secret`) answered by a `Reply`.
+- `Prompt`: `Terminal`, and `Question` (`YesNo`, `Line`, `Secret`) answered by a `Reply`.
+- `Tour`: apply's questions on the whole terminal. `RulesStage` holds the Rules stage's answers and what follows what
+  (10.80–10.82); the terminal only shows it.
 - `hook::NoteStore`: the notes that hooks recorded, which `status` and `apply` take (11.9).
 
 ## Inside
@@ -49,13 +51,14 @@ Ports (`port`):
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.
 - `report`: the one report model (11.17). A report is an ordered `Vec<Section>`; a section's JSON key is its variant
   and its text is one match, so the section names match (11 Formats, "Report JSON"). `about(id)` gives `explain`'s
-  view, `diff()` `diff`'s sections, `diff_text` (writing.rs) its text, and `unified` is the unified diff.
+  view, `diff()` `diff`'s sections, `diff_text` (writing.rs) its text, each change's by `change_line`.
 - `check::ready`: the one builder of a level made ready (`Checker`: its plan, decisions, the Project's tool table,
   units); `check::checking` reads a loaded level into it, the session gives its cached plan
   (`hook::runtime::checks`). `forge check`, `forge serve`, the setup commands and the session run through it, and
   so does `forge pack test`: a case is written as a project (its head committed with the tool configs
   forge-apply's `tool_configs` gives), checked, and its findings compared with what the case expects (04.84).
-- `writing`: consent, stuck changes, and the write. `apply` and `remove` share it.
+- `writing`: whether the person accepts (`accepts`), the consent to a change set, stuck changes, and the write; the text
+  of a setup as it is proposed (`setup_text`). `apply` and `remove` share it.
 - `forge_yaml`: records decisions in place in block-style `decisions`. For a flow-style mapping, the entries are
   printed instead (07.27).
 
@@ -139,8 +142,6 @@ object directory.
   (`NeedsTypeService`): it asks no service yet.
 - Audits read `effective` only through `effective.op`; a config read through the dialect (`effective.at` alone) is
   not done, and apply does not run audits (06.104 lists it).
-- 12.6: `forge apply` refuses a Claude Code older than the minimum, but not yet a missing `claude` (the behaviour
-  tests' PATH has none; the harness needs a `claude` stub first).
 - `pack test` judges a rule of `tool` enforcements alone through the audit (`audit::case_hits`), not through a
   check run: forge-check runs a tool only from the rules that run it.
 - Claude Code's settings files and directories (`.claude/settings.json`, `agents/`, `rules/`) are still forge-apply's

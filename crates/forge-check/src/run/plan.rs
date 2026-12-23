@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use forge_core::ids::RuleId;
-use forge_model::{Gate, Judge, RuleInUnit, ScopePath, UnitId};
+use forge_model::{Judge, RuleInUnit, ScopePath, UnitId};
 use forge_packs::model::items::{Action, Enforcement, Phase, Rule, Scratch as ScopeScratch, Severity as RuleSeverity};
 
 use super::jobs::{EnforcementAt, UnitJobs};
@@ -148,9 +148,5 @@ fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
 
 /// Why the rule's jobs in a unit are skipped: its `when`, left to the run, does not hold there.
 fn gate<'c>(judge: &Judge<'_, 'c>, rule: &'c Rule, ru: &RuleInUnit<'c>) -> Option<Skip> {
-    match &ru.gate {
-        Gate::Holds => None,
-        Gate::Deferred(_) if judge.eval(&rule.when, ru.unit).holds() => None,
-        Gate::Deferred(_) => Some(Skip::Unmet(rule.unmet.clone())),
-    }
+    ru.at_run(rule, judge).filter(|v| !v.holds()).map(|_| Skip::Unmet(rule.unmet.clone()))
 }

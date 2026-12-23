@@ -6,6 +6,7 @@
 //! - [`Tour`]: apply's questions at a terminal, asked on the whole terminal (10.79–10.84).
 
 use forge_core::output::Note;
+pub use forge_project::packs::model::project::Decision;
 pub use forge_tools::provision::Progress;
 
 /// stdout was closed before the report was written (`forge status | head`): the command ends quietly, exit 141
@@ -52,13 +53,6 @@ pub enum Terminal {
 pub enum Question<'a> {
     /// `[y/N]`.
     YesNo(&'a str),
-    /// One of these keys (`[p]roject / [e]ach person / …`, written in the text).
-    Choice {
-        /// The question, with its choices.
-        text: &'a str,
-        /// The keys accepted.
-        keys: &'a [char],
-    },
     /// A line of text (a reason).
     Line(&'a str),
     /// A line of text read with echo off (a key).
@@ -72,8 +66,6 @@ pub enum Reply {
     Yes,
     /// No, or anything but yes (`[y/N]`).
     No,
-    /// One of the keys.
-    Key(char),
     /// A line (trimmed).
     Text(String),
 }
@@ -91,17 +83,6 @@ pub trait Prompt: Sync {
     fn tour(&self) -> Box<dyn Tour + '_>;
 }
 
-/// Who an answer binds (10.80).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Bind {
-    /// The project: every session here.
-    Project,
-    /// Each person who takes it (`personal`).
-    Me,
-    /// Nobody, for this reason.
-    Off(String),
-}
-
 /// A pack of the Rules stage (10.80).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TourPack {
@@ -113,8 +94,8 @@ pub struct TourPack {
     pub description: String,
     /// Why it is active.
     pub why: Vec<String>,
-    /// Its decision before the tour; `None` when undecided.
-    pub answer: Option<Bind>,
+    /// The decision of its own entry before the tour; `None` when it has none.
+    pub decided: Option<Decision>,
     /// Its active rules and policies.
     pub rules: Vec<TourRule>,
 }
@@ -126,19 +107,108 @@ pub struct TourRule {
     pub id: String,
     /// Its description.
     pub description: String,
-    /// The decision of its own entry; `None` when it follows its pack.
-    pub own: Option<Bind>,
+    /// The decision of its own entry before the tour; `None` when it follows its pack.
+    pub decided: Option<Decision>,
     /// New since the last apply (10.77).
     pub new: bool,
 }
 
-/// The Rules stage's answers, index for index with its packs (10.82).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RulesAnswers {
+/// The Rules stage (10.80–10.82): the packs, a parent before its children, and the answers so far. A pack without an
+/// answer of its own follows its parent, a rule its pack; an answer equal to the one followed is not kept.
+#[derive(Debug, Clone, Default)]
+pub struct RulesStage {
+    packs: Vec<TourPack>,
     /// Each pack's own answer; `None` when it follows its parent.
-    pub packs: Vec<Option<Bind>>,
+    own: Vec<Option<Decision>>,
+    /// Whether each pack is answered.
+    answered: Vec<bool>,
     /// Each rule's own answer; `None` when it follows its pack.
-    pub rules: Vec<Vec<Option<Bind>>>,
+    rules: Vec<Vec<Option<Decision>>>,
+}
+
+impl RulesStage {
+    /// The stage before its first answer: a pack decided by its own entry or an enclosing pack's is answered.
+    pub(crate) fn new(packs: Vec<TourPack>) -> RulesStage {
+        let mut answered: Vec<bool> = Vec::with_capacity(packs.len());
+        for p in &packs {
+            answered.push(p.decided.is_some() || p.parent.is_some_and(|at| answered[at]));
+        }
+        RulesStage {
+            own: packs.iter().map(|p| p.decided.clone()).collect(),
+            rules: packs.iter().map(|p| p.rules.iter().map(|r| r.decided.clone()).collect()).collect(),
+            answered,
+            packs,
+        }
+    }
+
+    /// The packs, in the order they are asked.
+    pub fn packs(&self) -> &[TourPack] {
+        &self.packs
+    }
+
+    /// Whether pack `i` is answered.
+    pub fn answered(&self, i: usize) -> bool {
+        self.answered[i]
+    }
+
+    /// The first pack without an answer; the number of packs when every one has it.
+    pub fn front(&self) -> usize {
+        self.answered.iter().position(|a| !a).unwrap_or(self.packs.len())
+    }
+
+    /// Who pack `i` binds: its own answer, else its parent's, else the project.
+    pub fn pack(&self, i: usize) -> &Decision {
+        match (&self.own[i], self.packs[i].parent) {
+            (Some(d), _) => d,
+            (None, Some(p)) => self.pack(p),
+            (None, None) => &Decision::Project,
+        }
+    }
+
+    /// Who rule `j` of pack `i` binds: its own answer, else its pack's.
+    pub fn rule(&self, i: usize, j: usize) -> &Decision {
+        self.rules[i][j].as_ref().unwrap_or_else(|| self.pack(i))
+    }
+
+    /// Whether rule `j` of pack `i` has an answer of its own.
+    pub fn sets_rule(&self, i: usize, j: usize) -> bool {
+        self.rules[i][j].is_some()
+    }
+
+    /// Answers pack `i`.
+    pub fn answer_pack(&mut self, i: usize, says: Decision) {
+        let follows = self.packs[i].parent.is_some_and(|p| *self.pack(p) == says);
+        self.own[i] = (!follows).then_some(says);
+        self.answered[i] = true;
+    }
+
+    /// Answers rule `j` of pack `i`.
+    pub fn answer_rule(&mut self, i: usize, j: usize, says: Decision) {
+        self.rules[i][j] = (says != *self.pack(i)).then_some(says);
+    }
+
+    /// Every pack left is answered by what it follows (10.79).
+    pub fn accept_rest(&mut self) {
+        self.answered.fill(true);
+    }
+
+    /// The answers that differ from what was decided before, each with the id it decides (10.82).
+    pub(crate) fn changed(&self) -> impl Iterator<Item = (&str, &Decision)> {
+        self.packs.iter().zip(&self.own).zip(&self.rules).flat_map(|((pack, own), rules)| {
+            let pack_answer = (!pack.id.is_empty()).then_some((pack.id.as_str(), own, &pack.decided));
+            let rule_answers = pack.rules.iter().zip(rules).map(|(r, own)| (r.id.as_str(), own, &r.decided));
+            pack_answer
+                .into_iter()
+                .chain(rule_answers)
+                .filter(|(_, own, before)| own != before)
+                .filter_map(|(id, own, _)| own.as_ref().map(|d| (id, d)))
+        })
+    }
+}
+
+/// The decision of an off answer (10.80): the person's reason, or the default one when none is typed.
+pub fn off(reason: Option<String>) -> Decision {
+    Decision::Off(reason.unwrap_or_else(|| crate::forge_yaml::OFF.to_owned()))
 }
 
 /// A step of the Your files stage (10.83).
@@ -176,8 +246,8 @@ pub enum StepAnswer {
 
 /// Apply's tour (10.79): stages asked in turn on the whole terminal. `None` from a stage: the person ended apply.
 pub trait Tour {
-    /// The Rules stage (10.80–10.82).
-    fn rules(&mut self, packs: &[TourPack]) -> Option<RulesAnswers>;
+    /// The Rules stage (10.80–10.82), given back answered.
+    fn rules(&mut self, stage: RulesStage) -> Option<RulesStage>;
 
     /// The Your files stage, these steps after those of earlier calls (10.83).
     fn files(&mut self, steps: &[FileStep]) -> Option<Vec<StepAnswer>>;
@@ -187,39 +257,4 @@ pub trait Tour {
 
     /// Where the Tools stage's tool `i` stands now.
     fn tool(&mut self, i: usize, now: Progress);
-}
-
-/// No terminal: nobody is ever asked.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoTerminal;
-
-impl Prompt for NoTerminal {
-    fn terminal(&self) -> Terminal {
-        Terminal::Absent
-    }
-
-    fn ask(&self, _: &Question<'_>) -> Reply {
-        Reply::No
-    }
-
-    fn tour(&self) -> Box<dyn Tour + '_> {
-        Box::new(NoTour)
-    }
-}
-
-/// No terminal: every stage ends apply.
-struct NoTour;
-
-impl Tour for NoTour {
-    fn rules(&mut self, _: &[TourPack]) -> Option<RulesAnswers> {
-        None
-    }
-
-    fn files(&mut self, _: &[FileStep]) -> Option<Vec<StepAnswer>> {
-        None
-    }
-
-    fn tools(&mut self, _: &[String]) {}
-
-    fn tool(&mut self, _: usize, _: Progress) {}
 }

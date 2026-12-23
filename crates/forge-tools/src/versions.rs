@@ -9,30 +9,30 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use forge_core::fs::modified;
 use forge_core::state::StateFile;
 use forge_core::version::Version;
 use forge_core::world::home::Home;
 use serde::{Deserialize, Serialize};
 
-/// An executable's identity: its path, size and modification time, and those of the file it resolves to.
+/// A file's identity: its path, size and modification time, and those of the file it resolves to.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Identity(String);
 
 impl Identity {
-    /// The identity of the executable at `path`; `None` when it cannot be read.
+    /// The identity of the file at `path`; `None` when it cannot be read.
     pub fn of(path: &Path) -> Option<Identity> {
-        let link = fs::symlink_metadata(path).ok()?;
-        let real_path = fs::canonicalize(path).ok()?;
-        let real = fs::metadata(&real_path).ok()?;
-        Some(Identity(format!(
-            "{}|{}|{}|{}|{}|{}",
-            path.display(),
-            link.size(),
-            link.mtime(),
-            real_path.display(),
-            real.size(),
-            real.mtime()
-        )))
+        let real = fs::canonicalize(path).ok()?;
+        let state = |p: &Path| {
+            let size = fs::symlink_metadata(p).ok()?.size();
+            Some(format!("{}|{size}|{}", p.display(), modified(p)?.as_nanos()))
+        };
+        Some(Identity(format!("{}|{}", state(path)?, state(&real)?)))
+    }
+
+    /// The identity of `path` as one part of a key: a file that is not there has its own.
+    pub fn part(path: &Path) -> String {
+        Identity::of(path).map_or_else(|| format!("{}|-", path.display()), |i| i.0)
     }
 }
 

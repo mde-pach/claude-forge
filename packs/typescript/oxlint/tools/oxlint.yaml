@@ -95,7 +95,6 @@ audit:
     severity: {error: [error, warning], advice: ["*"]}
     skips:
       - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}
-  unsatisfied: "oxlint rules not enabled"
   effective:
     op: settings
     at:

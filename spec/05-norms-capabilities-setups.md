@@ -30,7 +30,7 @@ tool the agent may use, with the statements that say when a task needs it. It ne
 never grants a permission.
 
 **Capability name.** What the agent calls a capability: the last segment of its id when no other
-active capability has that segment, else the whole id.
+active capability and no active catalogue has that segment, else the whole id.
 
 **Delivery.** How a selected capability reaches the agent: `inject` (its text, in the hook's
 additional context) or `on-demand` (one line naming the capability, its description and the command
@@ -185,11 +185,17 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.28** `command-failed` (PostToolUseFailure of Bash) requests with the command's `description`,
   never its output.
 - **05.29** The digest is: the request, its first 8,000 characters; the agent's last message in the
-  transcript, its first 2,000 characters; the newest 30 tool calls of the last turn, each as its tool
-  and its target.
-- **05.30** A call's target is its file path (relative inside the repository, `~/…` under the home
-  directory), or, for Bash, each parsed command's program and subcommand, `; `-separated, at most 5,
-  shell setup left out; never an argument beyond the subcommand, a file's content or a tool's output.
+  transcript, its first 2,000 characters; the newest 30 tool calls of the last turn, each as its tool's name
+  and its target (05.30).
+- **05.30** A tool call's target is one of these, and nothing else of the call or of its output is sent:
+  - its file path, normalised: relative inside the repository, `~/…` under the home directory, and outside both
+    `…/<name>`, its last component alone;
+  - for Bash, the program and subcommand of each command of the line, `; `-separated, at most 5, shell setup left
+    out. The program is the one the command's wrappers run; a subcommand is one its command model names (04.103), so
+    any other word is an argument and is not sent (`cat secrets` is `cat`), what a runner runs included
+    (`npm run build` is `npm run`). A program that holds an expansion is left out;
+  - none, for a call that names no file, a line that has a syntax error (04.108) and a line with no program to name:
+    only the tool's name is sent.
 - **05.31** On a session's first prompt (no transcript yet) the digest is the request alone.
 - **05.32** The transcript's subagent records, meta records and compaction summary are not read into the
   digest.
@@ -200,7 +206,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 ### Capabilities: the selector
 
 - **05.35** At a trigger, the selector receives the digest and every statement of every candidate
-  capability, in one selector call, and returns a value from 0 to 1 per statement.
+  capability, in one selector call, and returns a value from 0 to 1 per statement. The statements are numbered from
+  0 in the call and the values come back under those numbers: no capability's or pack's id or name is sent. Besides
+  them the call holds the configured model's name, fixed texts saying how to read it, and the key (05.41).
 - **05.36** The selector is asked only on a machine where the person consented to the current
   disclosure and a key is stored; otherwise no selector call is made, no note is left per trigger, and
   `forge status` says capabilities are off here and why.
@@ -224,7 +232,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.46** A selector failure never reaches the agent, never delays the hook beyond the configured
   time, and is not retried.
 - **05.47** A selector configuration at `<config>/selector.yaml` (the config root, chapter 12) replaces the
-  shipped one, whole.
+  shipped one, whole. While it cannot be read or is not valid, or the stored consent or key cannot be read, a
+  trigger that would ask the selector selects nothing and leaves one note saying why (`config` for the
+  configuration, `machine` for the store), and `forge status` says it too.
 - **05.48** Each selector decision is one line in the capability log: the time, the session, the
   capability id, one value per statement in order (`-` for one left out), and `selected` or
   `not-selected`.
@@ -279,10 +289,10 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   entry line in reach of `<path>` (a repository path, file or directory, relative to the working directory;
   the working directory without one), and nothing else; a catalogue with no entry in reach prints its
   description and `(none yet)`.
-- **05.100** A catalogue's name is the last segment of its id when no other active catalogue has that
-  segment, else its whole id. `claude-forge use <name>` names a capability when an active capability has that
-  name (05.57), else a catalogue; neither is 05.59. A capability and a catalogue with the same id are refused
-  at load.
+- **05.100** A catalogue's name is the last segment of its id when no other active catalogue and no active
+  capability has that segment, else its whole id. So a name `claude-forge use <name>` takes names one capability
+  (05.57) or one catalogue; a segment two of them share is ambiguous (05.59), and the texts Forge gives name each
+  by its whole id. A capability and a catalogue with the same id are refused at load.
 - **05.101** After a call that changes repository files (the files the after-edit run judges, 09.57), each
   active catalogue whose scope holds one of them, and that has not been given in the current turn, is given
   when the file has an added entry and other entries of the catalogue are in reach of the file: one text

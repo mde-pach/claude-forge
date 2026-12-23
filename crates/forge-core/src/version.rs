@@ -252,6 +252,9 @@ pub enum PinError {
     NotExact(#[source] IdError),
 }
 
+/// The shared record's file name, at a project's root.
+pub const LOCK_FILE: &str = "forge.lock";
+
 /// The version a `forge.lock`'s text pins: its `forge` key, the lock read as TOML (12.21).
 pub fn lock_pin(lock: &str) -> Result<ReleaseVersion, PinError> {
     #[derive(serde::Deserialize)]

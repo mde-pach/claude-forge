@@ -1,5 +1,6 @@
 //! The rules and policies sections, their audits, and what is not applicable here.
 
+use forge_core::ids::{RuleId, ToolId};
 use forge_project::model::{
     Audience, Binding, Effect, EnforcementHere, Gate, Inactivity, NotInEffect, PersonSays, Placement, PlannedPolicy,
     PlannedRule, ProjectSays, Reason,
@@ -7,7 +8,7 @@ use forge_project::model::{
 use forge_project::packs::Origin;
 use forge_project::packs::model::Provenance;
 use forge_project::packs::model::condition::Atom;
-use forge_project::packs::model::items::{Enforcement, ToolCheck};
+use forge_project::packs::model::items::Enforcement;
 use forge_tools::audit::AuditStatus;
 
 use super::{Sources, atom_text, because, inactivity, seen_atoms};
@@ -96,17 +97,14 @@ impl<'c> Sources<'_, '_, 'c> {
                 None => enforced = true,
             }
         }
-        // 06.113: an unsatisfied audit leaves the rule not enforced by its tool, under the tool's reason.
-        let unsatisfied = |t: &&ToolCheck| {
-            matches!(self.audits.get(&(r.rule.id.clone(), t.tool.clone())), Some(AuditStatus::Unsatisfied(_)))
-        };
-        if let Some(t) = e.tool_check().filter(unsatisfied).filter(|_| enforced) {
+        // 06.113: an unsatisfied audit leaves the rule not enforced by its tool, and says why.
+        let audit = e.tool_check().map(|t| self.audit(&r.rule.id, &t.tool));
+        if let Some(AuditStatus::Unsatisfied(how)) = audit.as_ref().filter(|_| enforced) {
             enforced = false;
-            why = self.specs.get(&t.tool).and_then(|s| s.audit.as_ref()).map(|a| a.unsatisfied.clone());
+            why = Some(how.clone());
         }
         let why = (!enforced).then(|| why.unwrap_or_else(|| "not active here".to_owned()));
-        let audit = e.tool_check().map(|t| self.audit(&r.rule.id, &t.tool).0.to_owned());
-        EnforcementLine { kind: kind_of(e), enforced: why.is_none(), why, audit }
+        EnforcementLine { kind: kind_of(e), enforced: why.is_none(), why, audit: audit.map(|a| a.word()) }
     }
 
     /// Each active rule and policy, and each one replaced, with the active rules counted.
@@ -169,7 +167,9 @@ impl<'c> Sources<'_, '_, 'c> {
         // A machine fact is judged on this machine, as `not_applicable` does, and shows what it saw there.
         let at_run = self.opened.root().map(|_| {
             let mut seen: Vec<(*const Atom, String)> = Vec::new();
-            seen_atoms(&self.plan.judge_at_run(self.machine).eval(&r.rule.when, ru.unit), &mut seen);
+            if let Some(judged) = ru.at_run(r.rule, &self.plan.judge_at_run(self.machine)) {
+                seen_atoms(&judged, &mut seen);
+            }
             seen
         });
         let atoms: Vec<String> = v
@@ -192,14 +192,9 @@ impl<'c> Sources<'_, '_, 'c> {
     }
 
     /// A rule's tool enforcement's audit status (06.111), as the audits ran.
-    fn audit(&self, rule: &forge_core::ids::RuleId, tool: &forge_core::ids::ToolId) -> (&'static str, Option<String>) {
-        match self.audits.get(&(rule.clone(), tool.clone())) {
-            Some(AuditStatus::Satisfied) => ("satisfied", None),
-            Some(s @ (AuditStatus::Unsatisfied(why) | AuditStatus::Skipped(why) | AuditStatus::Unavailable(why))) => {
-                (s.into(), Some(why.clone()))
-            }
-            None => ("skipped", Some("audits run at project level only".to_owned())),
-        }
+    fn audit(&self, rule: &RuleId, tool: &ToolId) -> AuditStatus {
+        let ran = self.audits.get(&(rule.clone(), tool.clone())).cloned();
+        ran.unwrap_or_else(|| AuditStatus::Skipped("audits run at project level only".to_owned()))
     }
 
     pub(super) fn audits(&self) -> Vec<AuditLine> {
@@ -207,10 +202,10 @@ impl<'c> Sources<'_, '_, 'c> {
         for r in self.plan.rules().filter(|r| r.is_active()) {
             for e in &r.rule.enforce {
                 if let Some(t) = e.tool_check()
-                    && self.audits.contains_key(&(r.rule.id.clone(), t.tool.clone()))
+                    && let Some(status) = self.audits.get(&(r.rule.id.clone(), t.tool.clone()))
                 {
-                    let (status, why) = self.audit(&r.rule.id, &t.tool);
-                    out.push(AuditLine { rule: r.rule.id.to_string(), tool: t.tool.to_string(), status, why });
+                    let status = status.clone();
+                    out.push(AuditLine { rule: r.rule.id.to_string(), tool: t.tool.to_string(), status });
                 }
             }
         }
@@ -250,8 +245,7 @@ impl<'c> Sources<'_, '_, 'c> {
             }
         }
         for r in self.plan.rules().filter(|r| r.is_active()) {
-            let deferred = r.units.iter().filter(|ru| matches!(ru.gate, Gate::Deferred(_)));
-            if let Some(v) = deferred.map(|ru| judge.eval(&r.rule.when, ru.unit)).find(|v| !v.holds()) {
+            if let Some(v) = r.units.iter().filter_map(|ru| ru.at_run(r.rule, &judge)).find(|v| !v.holds()) {
                 out.push(WhyLine { id: r.rule.id.to_string(), why: because(&v) });
             }
         }
