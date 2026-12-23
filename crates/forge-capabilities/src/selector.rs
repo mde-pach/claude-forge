@@ -3,10 +3,8 @@
 //! the selector configuration names to its endpoint, with the stored key, over HTTP; the engine holds no vendor
 //! client and no model.
 
-use std::collections::BTreeMap;
 use std::fmt;
 
-use forge_core::ids::CapabilityId;
 use forge_core::world::World;
 use forge_core::world::env::Switch;
 use forge_core::world::http::{Http, HttpError, JsonPost};
@@ -20,46 +18,21 @@ use crate::store::{OffReason, SelectorKey, SelectorState, SelectorStore};
 /// The largest selector reply read (policy).
 const REPLY_LIMIT: u64 = 1 << 20;
 
-/// A statement's key in a selector call: `<capability id>#<index in its relevant list>`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct StatementKey(String);
-
-impl StatementKey {
-    /// The key of statement `index` of `capability`.
-    pub fn of(capability: &CapabilityId, index: usize) -> StatementKey {
-        StatementKey(format!("{capability}#{index}"))
-    }
-
-    /// The key as sent.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-/// One statement asked about.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Statement {
-    /// Its key.
-    pub key: StatementKey,
-    /// Its text.
-    pub text: String,
-}
-
 /// One selector call: the digest and every statement of every candidate capability (05.35).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SelectorCall {
     /// What the selector reads about the task.
     pub digest: Digest,
-    /// The statements, in candidate order then `relevant` order.
-    pub statements: Vec<Statement>,
+    /// The statements, in candidate order then `relevant` order. A statement is sent under its number here, never
+    /// with the capability it is of.
+    pub statements: Vec<String>,
 }
 
-/// The selector's answer: a value per statement it answered. A value is kept as given; whether it is between 0
-/// and 1 is the selection's to judge (05.20).
+/// The selector's answer. A value is kept as given; whether it is between 0 and 1 is the selection's to judge (05.20).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SelectorAnswer {
-    /// The values, by statement key.
-    pub values: BTreeMap<StatementKey, f64>,
+    /// One value per statement of the call, in its order; `None` for one the selector left out.
+    pub values: Vec<Option<f64>>,
 }
 
 /// The port.
@@ -198,11 +171,12 @@ mod noul {
         let questions: Map<String, Value> = call
             .statements
             .iter()
-            .map(|s| {
+            .enumerate()
+            .map(|(i, statement)| {
                 (
-                    s.key.as_str().to_owned(),
+                    i.to_string(),
                     json!({"type": "noul",
-                           "instructions": {"task": TASK, "statement": s.text},
+                           "instructions": {"task": TASK, "statement": statement},
                            "criteria": {"true": TRUE, "false": FALSE}}),
                 )
             })
@@ -217,14 +191,8 @@ mod noul {
             .get("answers")
             .and_then(Value::as_object)
             .ok_or_else(|| SelectorError::Unparsable("no `answers` object".to_owned()))?;
-        let values = call
-            .statements
-            .iter()
-            .filter_map(|s| {
-                let n = answers.get(s.key.as_str())?.get("noul")?.as_f64()?;
-                Some((s.key.clone(), n))
-            })
-            .collect();
+        let value = |i: usize| answers.get(&i.to_string())?.get("noul")?.as_f64();
+        let values = (0..call.statements.len()).map(value).collect();
         Ok(SelectorAnswer { values })
     }
 }

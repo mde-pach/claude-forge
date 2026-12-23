@@ -153,19 +153,19 @@ impl Sources<'_, '_, '_> {
         }
         let runtime = self.opened.stages.project().runtime(self.ctx.exe);
         // The type service a check or a session starts (06.126).
-        let mut names: Vec<(ServerName, String)> = Vec::new();
+        let mut names: Vec<ServerName> = Vec::new();
         if !self.plan.type_units(|_| true).is_empty() {
-            names.push((ServerName::Types, forge_services::types::client::label()));
+            names.push(ServerName::Types);
         }
         // The MCP servers the project has (06.119).
         for server in self.servers {
             if let Ok(name) = forge_core::ids::PathComponent::parse(&server.serves.server) {
-                names.push((ServerName::Mcp { server: name }, server.serves.label.clone()));
+                names.push(ServerName::Mcp { server: name });
             }
         }
         let mut out = Vec::new();
-        for (name, label) in names {
-            let Some(status) = runtime.status(&name, &label) else {
+        for name in names {
+            let Some(status) = runtime.status(&name) else {
                 continue;
             };
             let state = status.state;

@@ -40,10 +40,19 @@ turns capabilities off for that session.
 ## The capability selector
 
 The selector is the only place a model takes part in Forge, and it decides only which active capabilities
-Claude sees. At a trigger it receives a digest — the request (first 8,000 characters), Claude's last answer (first
-2,000), the newest 30 tool calls as tool and file or program and subcommand — and every candidate's statements, and
-returns a value from 0 to 1 per statement. A statement holds at or above the capability's `threshold` (0.7 by
-default). It never receives a file's content, a command's arguments or a tool's output.
+Claude sees. At a trigger it receives:
+
+- the request, its first 8,000 characters;
+- Claude's last answer, its first 2,000 characters;
+- the newest 30 tool calls of the last turn, each as the tool's name and what it was called on:
+  - a file: its path in the repository, `~/…` under your home directory, or `…/<name>` anywhere else;
+  - a Bash command: the program and subcommand of its first 5 commands, such as `git commit; npm run`. A line Forge
+    cannot parse is sent as `Bash` alone;
+- the statements of every candidate capability, numbered.
+
+It returns a value from 0 to 1 per statement. A statement holds at or above the capability's `threshold` (0.7 by
+default). It never receives a file's content, a command's arguments, a tool's output, or the id of a capability or a
+pack.
 
 It runs only where you consented with [`forge apply --user`](../user-level/#the-capability-selectors-consent). A
 selector that fails, times out or is unreachable selects nothing for that trigger, leaves a note for you, and never

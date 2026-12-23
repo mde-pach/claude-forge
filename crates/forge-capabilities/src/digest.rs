@@ -1,7 +1,7 @@
 //! The digest (05.29–05.32): what the capability selector reads about the task. The request, the agent's last
 //! message, and the newest tool calls of the last turn (the host reads them from its transcript), each as its tool
-//! and its target: a file path, or a command's program and subcommand. Never a file's content, a command's arguments
-//! beyond its subcommand, or a tool's output.
+//! and its target: a file path (its own name alone outside the repository and the home directory), or a command's
+//! program and subcommand. Never a file's content, a command's arguments beyond its subcommand, or a tool's output.
 
 use std::path::Path;
 
@@ -82,7 +82,7 @@ impl Digest {
 pub struct Places<'a> {
     /// The repository root (absolute): paths inside it are shown relative.
     pub root: &'a Path,
-    /// The home directory: paths under it are shown as `~/…`.
+    /// The home directory: paths under it are shown as `~/…`, and those outside both as `…/<name>`.
     pub home: Option<&'a Path>,
     /// The command models a Bash call is parsed with.
     pub models: &'a CommandModels,
@@ -95,10 +95,10 @@ impl Places<'_> {
         match forge_core::relpath::relative_to(self.root, &p) {
             Some(root) if root.is_empty() => ".".to_owned(),
             Some(inside) => inside,
-            None => self
-                .home
-                .and_then(|h| forge_core::relpath::tilde(&p, h))
-                .unwrap_or_else(|| p.to_string_lossy().into_owned()),
+            None => self.home.and_then(|h| forge_core::relpath::tilde(&p, h)).unwrap_or_else(|| {
+                let name = p.file_name().unwrap_or_default();
+                format!("…/{}", name.to_string_lossy())
+            }),
         }
     }
 }
@@ -156,10 +156,14 @@ impl RawTarget {
     }
 }
 
-/// Each command of a line as its program and subcommand, `; `-separated, shell setup left out (05.30).
+/// Each command of a line as its program and subcommand, `; `-separated, shell setup left out (05.30). A line with a
+/// syntax error names none: what its commands are is a guess, and a word taken for a program may be an argument.
 fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> Option<String> {
     let start = Start { cwd: places.root.to_path_buf(), home: places.home.map(Path::to_path_buf) };
     let line = Line::parse(command, places.models, &start);
+    if line.syntax_error {
+        return None;
+    }
     let mut out: Vec<String> = Vec::new();
     for named in line.commands.iter().filter(|c| c.depth == 0).filter_map(|c| program(c, places)) {
         if !out.contains(&named) {

@@ -5,7 +5,7 @@ use forge_core::ids::CapabilityId;
 use forge_packs::model::items::Offer;
 
 use crate::digest::Digest;
-use crate::selector::{SelectorAnswer, SelectorCall, Statement, StatementKey};
+use crate::selector::{SelectorAnswer, SelectorCall};
 
 /// The threshold of a capability whose file sets none (05 "Threshold").
 pub const DEFAULT_THRESHOLD: f64 = 0.7;
@@ -17,15 +17,7 @@ pub fn threshold(capability: &Offer) -> f64 {
 
 /// The call asking about `candidates` for `digest`: their statements in candidate order, then `relevant` order.
 pub fn call_for(digest: Digest, candidates: &[&Offer]) -> SelectorCall {
-    let statements = candidates
-        .iter()
-        .flat_map(|c| {
-            c.relevant
-                .iter()
-                .enumerate()
-                .map(|(i, text)| Statement { key: StatementKey::of(&c.id, i), text: text.clone() })
-        })
-        .collect();
+    let statements = candidates.iter().flat_map(|c| c.relevant.iter().cloned()).collect();
     SelectorCall { digest, statements }
 }
 
@@ -62,18 +54,14 @@ impl Decision {
     }
 }
 
-/// One decision per candidate, in candidate order (05.19, 05.20).
+/// One decision per candidate, in candidate order (05.19, 05.20), from the answer to [`call_for`] the same candidates:
+/// a capability is selected when a value of its statements, between 0 and 1, reaches its threshold.
 pub fn decide(candidates: &[&Offer], answer: &SelectorAnswer) -> Vec<Decision> {
-    candidates.iter().map(|c| decide_one(c, answer)).collect()
-}
-
-/// The decision on one capability: selected when a statement's value, between 0 and 1, reaches its threshold.
-pub fn decide_one(capability: &Offer, answer: &SelectorAnswer) -> Decision {
-    let values: Vec<Option<f64>> = (0..capability.relevant.len())
-        .map(|i| answer.values.get(&StatementKey::of(&capability.id, i)).copied().filter(|v| (0.0..=1.0).contains(v)))
-        .collect();
-    let threshold = threshold(capability);
-    let verdict =
-        if values.iter().flatten().any(|v| *v >= threshold) { Verdict::Selected } else { Verdict::NotSelected };
-    Decision { id: capability.id.clone(), values, verdict }
+    let mut values = answer.values.iter().map(|v| v.filter(|v| (0.0..=1.0).contains(v)));
+    let mut decision = |c: &&Offer| {
+        let values: Vec<Option<f64>> = values.by_ref().take(c.relevant.len()).collect();
+        let selected = values.iter().flatten().any(|v| *v >= threshold(c));
+        Decision { id: c.id.clone(), values, verdict: if selected { Verdict::Selected } else { Verdict::NotSelected } }
+    };
+    candidates.iter().map(&mut decision).collect()
 }

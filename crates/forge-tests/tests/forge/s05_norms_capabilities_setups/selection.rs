@@ -347,6 +347,8 @@ fn s05_30_a_calls_target_is_its_path_or_program_and_subcommand_never_more() {
         ("Read", json!({"file_path": root_file}), Some("src/app.py")),
         ("Read", json!({"file_path": dotted}), Some("lib/app.py")),
         ("Read", json!({"file_path": home_file}), Some("~/notes/plan.txt")),
+        // outside both, only the file's own name is told
+        ("Read", json!({"file_path": "/opt/hunter2/plan.txt"}), Some("…/plan.txt")),
         ("Bash", json!({"command": "git commit -m SECRET-ARGUMENT"}), Some("git commit")),
         ("Bash", json!({"command": "git -C sub -c user.name=me status"}), Some("git status")),
         // a word that is no subcommand its command's model names is an argument
@@ -357,6 +359,8 @@ fn s05_30_a_calls_target_is_its_path_or_program_and_subcommand_never_more() {
         ("Bash", json!({"command": "cd private; TOKEN=hunter2 make"}), Some("make")),
         // a program known only when it runs is not named: its text may hold anything
         ("Bash", json!({"command": "$(cat hunter2) x; ls"}), Some("ls")),
+        // a line with a syntax error is a guess: only that Bash was called is told
+        ("Bash", json!({"command": "deploy hunter2; cat \"secrets"}), None),
     ];
     let mut records = vec![user_text("Commit the work.")];
     for (i, (tool, input, _)) in calls.iter().enumerate() {
@@ -423,7 +427,12 @@ fn s05_35_one_call_carries_the_digest_and_every_candidates_statements() {
 
     let call = server.one_call();
     assert!(call.contains(BREAD_PROMPT), "{call}");
-    assert!(call.contains(BREAD_STATEMENT) && call.contains(ORBIT_STATEMENT), "{call}");
+    // the statements are numbered in the call: no capability's id is sent
+    let sent: Value = serde_json::from_str(&call).expect("a JSON call");
+    let asked = |n: &str| sent["questions"][n]["instructions"]["statement"].clone();
+    assert_eq!([asked("0"), asked("1")], [json!(BREAD_STATEMENT), json!(ORBIT_STATEMENT)], "{call}");
+    assert_eq!(sent["questions"].as_object().map(serde_json::Map::len), Some(2), "{call}");
+    assert!(!call.contains("acme"), "{call}");
 }
 
 #[test]
