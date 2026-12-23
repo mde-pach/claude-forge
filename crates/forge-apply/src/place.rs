@@ -167,6 +167,17 @@ impl Bases {
         }
     }
 
+    /// Where the entry at an artifact path is, the links of the directories above it followed and its own not: what is
+    /// deleted there is the entry. Inside the project at project level, as [`Bases::led_to`].
+    pub(crate) fn held_at(&self, p: &ArtifactPath) -> io::Result<PathBuf> {
+        let abs = self.abs(p);
+        let (Some(dir), Some(name)) = (abs.parent(), abs.file_name()) else { return Ok(abs) };
+        match (self.level, p.root) {
+            (Level::Project, Root::Base) => Ok(led_to_within(dir, &self.base)?.join(name)),
+            (Level::User, _) | (_, Root::Claude) => Ok(abs),
+        }
+    }
+
     /// A path under Claude Code's configuration directory: under the base at user level.
     pub fn claude_path(&self, rel: &str) -> Result<ArtifactPath, PathError> {
         check(rel)?;

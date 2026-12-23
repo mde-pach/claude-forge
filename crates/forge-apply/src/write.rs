@@ -150,13 +150,22 @@ impl Snapshot {
     }
 }
 
+/// Where a change is made (10.86): the file its path leads to, or the directory it names, itself when it is a link.
+fn place(c: &Change, bases: &Bases) -> io::Result<PathBuf> {
+    match c.after {
+        After::Text { .. } | After::Deleted => bases.led_to(&c.path),
+        After::DirDeleted => bases.held_at(&c.path),
+    }
+}
+
 fn perform(c: &Change, bases: &Bases) -> io::Result<()> {
-    let write = |text: &str, mode| write_atomic(&bases.led_to(&c.path)?, text.as_bytes(), mode).map_err(|e| e.source);
+    let at = place(c, bases)?;
+    let write = |text: &str, mode| write_atomic(&at, text.as_bytes(), mode).map_err(|e| e.source);
     match &c.after {
         After::Text { text, mode: FileMode::Plain } => write(text, Mode::Keep),
         After::Text { text, mode: FileMode::Executable } => write(text, Mode::Executable),
-        After::Deleted => gone(std::fs::remove_file(bases.led_to(&c.path)?)),
-        After::DirDeleted => gone(std::fs::remove_dir_all(bases.abs(&c.path))),
+        After::Deleted => gone(std::fs::remove_file(&at)),
+        After::DirDeleted => gone(std::fs::remove_dir_all(&at)),
     }
 }
 
@@ -248,7 +257,7 @@ pub(crate) fn perform_all<'c>(
     (done, None)
 }
 
-/// Writes the change set under `bases`: none of it when a file's link leads out of the project (10.86); else each
+/// Writes the change set under `bases`: none of it when a link leads a change out of the project (10.86); else each
 /// change atomically, in path order, each checked against the file as the diff read it; then the emptied `.forge/`
 /// directories go; then the record. A failure records what was written before it.
 pub fn write(cs: &ChangeSet, bases: &Bases, force: Force) -> Result<Written, WriteError> {
@@ -258,8 +267,8 @@ pub fn write(cs: &ChangeSet, bases: &Bases, force: Force) -> Result<Written, Wri
             return Err(WriteError::Stopped { stuck });
         }
     }
-    for c in cs.changes().iter().filter(|c| !matches!(c.after, After::DirDeleted)) {
-        bases.led_to(&c.path).map_err(|source| WriteError::Failed { path: bases.abs(&c.path), source, written: 0 })?;
+    for c in cs.changes() {
+        place(c, bases).map_err(|source| WriteError::Failed { path: bases.abs(&c.path), source, written: 0 })?;
     }
     bases
         .led_to(&bases.shared_record_path())
