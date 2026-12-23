@@ -2,6 +2,8 @@
 
 Status: accepted (2026-12-05)
 
+Superseded in part: resolutions are made per process and never stored; a child Forge process resolves again (06.32).
+
 ## Context
 Tools were re-resolved per call, `FORGE_TOOL_DOWNLOAD` was passed down to children, and the process PATH was
 mutated, so one run could see different executables.

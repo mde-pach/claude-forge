@@ -119,8 +119,10 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 
 ### Norms
 
-- **05.1** A norm without `when` holds in every unit where its pack is active.
-- **05.2** A norm with `when` holds in a unit where its pack is active and its Condition holds in that unit.
+- **05.1** A norm without `when` holds in every unit where its pack is active and no tool it names in `tools` is
+  outside its span (06.158).
+- **05.2** A norm with `when` holds in a unit where its pack is active, its Condition holds and no tool it names in
+  `tools` is outside its span (06.158).
 - **05.3** For each active pack, `forge apply` writes one norms file `.claude/rules/forge-<pack>.md` for the norms
   that hold in every unit where the pack is active, and one norms file `.claude/rules/forge-<pack>-<unit set>.md`
   per distinct set of units for the norms that hold in only some of them; a set with no norm gets no file.
@@ -168,7 +170,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 
 - **05.21** `prompt` (UserPromptSubmit) requests with the prompt.
 - **05.22** A prompt that is Claude Code's own message (one starting with `<local-command`,
-  `<command-name>`, `<task-notification>`, `<agent-message` or `<system-reminder>`) is not a trigger.
+  `<command-name>`, `<command-message>`, `<task-notification>`, `<agent-message` or `<system-reminder>`) is not a trigger.
 - **05.23** `task-created` (TaskCreated) keeps the task's subject and description under its task id and
   asks nothing.
 - **05.24** `task-started` (PostToolUse of TaskUpdate setting `status` to `in_progress`) requests with the
@@ -257,8 +259,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.62** A capability has no test cases. Whether a prompt selects it is the selector's judgement, an answer
   of a third-party service; Forge's tests check what Forge sends the selector and what it does with each kind of
   answer, against a selector they serve themselves, never the selector's judgement.
-- **05.65** Two capabilities with a `relevant` statement of the same text fail the pack lint
-  `duplicate-relevant`.
+- **05.65** Two capabilities with a `relevant` statement of the same text give the warning
+  `<capability id> has the same relevant statement (05.65)`.
 
 ### Catalogues
 
@@ -433,8 +435,6 @@ The frontmatter only as 05.6 says; the defaults line only as 05.7 says.
 | `text` | string | yes | What the agent gets (injected, or printed by `claude-forge use`). |
 | `when` | Condition | no | Active gate; plan-time facts only. |
 | `yields_to` | list of capability ids | no | More specific capabilities for the same job; each a known capability, once. |
-| `tests.selected` | list of prompts | no | Prompts that must select it. |
-| `tests.not_selected` | list of prompts | no | Prompts that must not. |
 | `replaces` | list of capability ids | no | Capabilities of packs this one composes (02.20). |
 
 Unknown fields are refused.

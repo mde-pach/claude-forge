@@ -78,7 +78,7 @@
 
 ### Layout
 
-- **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `catalogues/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected. `capabilities/` also holds each capability's recorded answers, `<name>.answers.json` (05.64), which the loader does not read.
+- **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `catalogues/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected.
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; no pack, top-level or child, can be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
@@ -121,9 +121,9 @@
 
 ### `forge pack test`
 
-- **02.62** `forge pack test` runs every test case of every loaded rule and policy; `forge pack test <id>…` runs those of the named packs (with their subtrees) and items.
-- **02.63** A rule case runs the rule's enforcements as a run does (chapter 08), with the real tools; a policy case runs its decider. A capability has no test cases: whether a prompt selects it is the selector's judgement, a third-party answer that tests do not check (05.62).
-- **02.64** A case passes when a `match` case gives a finding and a `no_match` case none.
+- **02.62** `forge pack test` runs every test case of every loaded rule, policy and catalogue; `forge pack test <id>…` runs those of the named packs (with their subtrees) and items.
+- **02.63** A rule case runs the rule's enforcements as a run does (chapter 08), with the real tools; a policy case runs its decider; a catalogue case lists its entries (05.106). A capability has no test cases: whether a prompt selects it is the selector's judgement, a third-party answer that tests do not check (05.62).
+- **02.64** A rule case passes as 04.84 says and a catalogue case as 05.106 says. A policy's `match` case passes when the policy decides the call (04.126), its `no_match` case when it does not.
 - **02.65** A case whose tool is unavailable fails with the tool's reason; no case is skipped.
 - **02.66** `forge pack test` prints each failing case with its item id, case index and what happened as soon as the case ends, then a summary line (`<n> passed, <m> failed in <s> s`), and exits 1 if and only if a case fails.
 - **02.67** `forge pack test --json` prints one JSON object per case with `item`, `case`, `expect`, `outcome`, `detail` and `ms` (how long the case ran), each line written as soon as its case ends (cases run in parallel, so lines come in no set order); the summary line goes to stderr.
@@ -237,4 +237,5 @@ Each item file's fields are defined in its chapter; the fields below are common.
 A data file's top level is always a map. The data names the engine reads, and their entries, are in chapter 03
 ("Data the engine reads").
 
-Each data name's schema is published as `schemas/data/<name>.schema.json`, generated from the type its consumer declares.
+The schema of each data name the engine reads (03.56) is published as `schemas/data/<name>.schema.json`, generated from
+the type that reads it. The others are checked at load (02.38).

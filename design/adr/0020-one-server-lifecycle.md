@@ -2,6 +2,8 @@
 
 Status: accepted (2026-12-05)
 
+Superseded in part: the type service runs once per repository, on `<cache>/types/<repo-id>.sock` (06.124).
+
 ## Context
 The type service, the LSP hub and MCP servers each had their own start command, idle and restart numbers, and
 switch (`FORGE_TYPES`, …).

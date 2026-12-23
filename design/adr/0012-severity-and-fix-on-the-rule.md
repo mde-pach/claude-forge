@@ -2,6 +2,8 @@
 
 Status: accepted (2026-12-05)
 
+Superseded in part: `fix` is `apply` and `reports`; there is no `check` and no `needed` finding (04.78–04.81).
+
 ## Context
 Whether a rule blocked depended on `advise` mode and on `forge_advise`/`forge_once` wrappers sniffed in shell text;
 repair was spread over `after_edit`, `fix_run` and `fix_lints`, and the lock relocked at commit as an exception.

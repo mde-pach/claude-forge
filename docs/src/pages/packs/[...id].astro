@@ -56,10 +56,9 @@ const normsFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
     <div>
       <dt>Active</dt>
       <dd>
-        {pack.level === "user" && <>at the user level, in every repository of the person (<code>forge apply --user</code>)</>}
-        {pack.level === "project" && pack.parent && <>in a unit where <a href={packUrl(pack.parent)}>{pack.parent}</a> is active{pack.when !== undefined ? " and " : ""}</>}
-        {pack.level === "project" && pack.when !== undefined && <>its condition holds: <code>{inlineYaml(pack.when)}</code></>}
-        {pack.level === "project" && !pack.parent && pack.when === undefined && <>in every unit</>}
+        {pack.parent && <>in a unit where <a href={packUrl(pack.parent)}>{pack.parent}</a> is active{pack.when !== undefined ? " and " : ""}</>}
+        {pack.when !== undefined && <>its condition holds: <code>{inlineYaml(pack.when)}</code></>}
+        {!pack.parent && pack.when === undefined && <>in every unit</>}
       </dd>
     </div>
     {contents && <div><dt>Holds</dt><dd>{contents}</dd></div>}

@@ -57,7 +57,7 @@ means the measures may have moved a little even on the same tree.
   into top-level packs on request, and the treemap nests them;
 - a **part**: for a crate `src`, `tests`, `build` (`build.rs`), `examples`, `benches`, `manifest`, `readme`,
   `other`; for a pack the kind of file, from the innermost kind folder of its path inside its pack (`rules`, `policies`, `tools`,
-  `roles`, `capabilities`, `setups`, `commands`, `data`, `extensions`), or `pack.yaml`, `ecosystem`, `other`;
+  `roles`, `capabilities`, `catalogues`, `setups`, `commands`, `data`, `extensions`), or `pack.yaml`, `ecosystem`, `other`;
 - a **kind**, which colours the treemap: Rust product, Rust tests (`tests/` of any crate, and every `.rs` file of a
   crate whose name ends in `-tests`), packs, spec, docs and design, schemas, CI and config, other.
 

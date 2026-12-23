@@ -608,6 +608,9 @@ other is a load error.
 | `same-major` | ranges whose lowest majors differ | `with` |
 | `in-set` | an entry of `set` whose value `allowed` does not match | `set`, `allowed` |
 
+`cooldown` is Forge's release cooldown: 3 days is the least a rule accepts, 7 days the recommended value, which the
+setups write.
+
 The version operations read values as 03.25 reads versions and ranges (npm syntax): a range allows from its lowest
 (`*` and `<5` from `0.0.0`), a partial version is its first release (`22` is `22.0.0`) except in `satisfies`, where it
 names its line, and a value that is neither is no version.

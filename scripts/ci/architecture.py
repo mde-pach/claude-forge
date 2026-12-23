@@ -20,6 +20,21 @@ os.chdir(ROOT)
 
 DEPENDENCY_TABLES = ("dependencies", "build-dependencies", "dev-dependencies")
 
+# Pack code (ARCHITECTURE.md, layer 3): written for packs, so it may name what they name.
+PACK_CODE = ("crates/forge-ecosystems/", "crates/forge-extensions/")
+
+# Names of packs, tools, commands or roles that are also words of the engine itself, where they mean the engine's.
+ENGINE_WORDS = {
+    "ast-grep", "grep",  # enforcement kinds of a rule
+    "env", "library",  # condition atoms
+    "json", "toml", "yaml",  # file formats
+    "exec", "mcp",  # Forge's own subcommands (`forge exec`, `forge serve mcp`)
+    "code", "command", "settings", "timeout",  # keys of findings, hook entries and server configuration
+    "vendored",  # a field of RepoFiles, in its Debug output
+    "git", "sh",  # the programs behind the Git port and a rule's shell command
+    "pre-commit",  # git's hook of that name
+}
+
 
 def rust_files(include_tests=False):
     for path in glob.glob("crates/**/*.rs", recursive=True):
@@ -60,20 +75,48 @@ def crate_sources(crate):
     return "".join(text(p) for p in files + included)
 
 
+def dependencies(manifest):
+    """The dependencies a crate's Cargo.toml names, those of its `[target.*]` tables too."""
+    tables = [manifest, *manifest.get("target", {}).values()]
+    return {dep for table in tables for key in DEPENDENCY_TABLES for dep in table.get(key, {})}
+
+
 def unused_dependencies():
-    """Dependencies a crate's Cargo.toml names that none of its sources mention."""
-    unused = []
+    """Dependencies a crate's Cargo.toml names that none of its sources mention, and those of the workspace's
+    Cargo.toml that no crate names."""
+    unused, named = [], set()
     for manifest_path in glob.glob("crates/*/Cargo.toml"):
         crate = os.path.dirname(manifest_path)
-        manifest = tomllib.loads(text(manifest_path))
-        deps = [dep for table, entries in manifest.items() if table in DEPENDENCY_TABLES for dep in entries]
+        deps = dependencies(tomllib.loads(text(manifest_path)))
+        named |= deps
         sources = crate_sources(crate)
-        unused += [f"{os.path.basename(crate)}:{dep}" for dep in deps
+        unused += [f"{os.path.basename(crate)}:{dep}" for dep in sorted(deps)
                    if not re.search(rf"\b{dep.replace('-', '_')}\b", sources)]
-    return unused
+    workspace = tomllib.loads(text("Cargo.toml"))["workspace"]["dependencies"]
+    return unused + [f"workspace:{dep}" for dep in workspace if dep not in named]
 
 
-def criteria(product, unused_deps, schema_measures):
+def pack_names():
+    """Every name the bundled packs define: the segments of pack ids, tools, commands, roles and ecosystems."""
+    packs = glob.glob("packs/**/pack.yaml", recursive=True)
+    names = {segment for path in packs for segment in os.path.dirname(path).split("/")[1:]}
+    for kind in ("tools", "commands", "roles"):
+        names |= {os.path.basename(path)[: -len(".yaml")] for path in glob.glob(f"packs/**/{kind}/*.yaml", recursive=True)}
+    for path in glob.glob("packs/**/ecosystem.yaml", recursive=True):
+        section = re.search(r"^ecosystems:\n((?:(?: .*)?\n)*)", text(path), re.M)
+        names |= set(re.findall(r"^  ([\w-]+):", section.group(1), re.M)) if section else set()
+    return names
+
+
+def domain_literals(product):
+    """`file:line "name"` of each string literal of an engine crate that is a name the packs define."""
+    names = pack_names() - ENGINE_WORDS
+    return [f'{path}:{number} "{literal}"' for path in product if not path.startswith(PACK_CODE)
+            for number, line in enumerate(text(path).splitlines(), 1) if not line.lstrip().startswith("//")
+            for literal in re.findall(r'"([\w-]+)"', line) if literal in names]
+
+
+def criteria(product, unused_deps, literals, schema_measures):
     """(name, value, target or None) of every criterion."""
     rows = [
         ("sections read as JSON outside forge-packs (serde_json::from_value)",
@@ -93,6 +136,8 @@ def criteria(product, unused_deps, schema_measures):
         ("lines of examples", sum(len(text(p).splitlines()) for p in glob.glob("crates/*/examples/**/*.rs",
                                                                                 recursive=True)), 0),
         ("unused dependencies", len(unused_deps), 0),
+        ("test modules in product code (#[cfg(test)])", count_lines(r"#\[cfg\(test\)\]", product), 0),
+        ("names the packs define, as literals in engine crates", len(literals), 0),
     ]
     if schema_measures:
         declared, unused, once = schema_measures
@@ -107,7 +152,9 @@ def main():
     schemas = args[args.index("--schemas") + 1] if "--schemas" in args else None
     unused_deps = unused_dependencies()
     schema_measures = schema_fields(schemas) if schemas else None
-    rows = criteria(list(rust_files()), unused_deps, schema_measures)
+    product = list(rust_files())
+    literals = domain_literals(product)
+    rows = criteria(product, unused_deps, literals, schema_measures)
     width = max(len(r[0]) for r in rows)
     failed = False
     for name, value, target in rows:
@@ -118,6 +165,7 @@ def main():
         print(f"{'ok' if value <= target else '--'} {name:<{width}}  {value:>7}  target {target}")
     if "-v" in args:
         print("\nunused dependencies:", ", ".join(unused_deps) or "none")
+        print("\nnames the packs define, in engine crates:\n  " + "\n  ".join(literals or ["none"]))
         if schema_measures:
             print("\nschema fields used by no pack:\n  " + "\n  ".join(schema_measures[1]))
     return 1 if "--strict" in args and failed else 0

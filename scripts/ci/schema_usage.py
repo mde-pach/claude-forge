@@ -1,6 +1,6 @@
-"""Which fields of the generated JSON Schemas the bundled packs use: simplicity.py's schema-usage criterion.
+"""Which fields of the generated JSON Schemas the bundled packs use: architecture.py's schema-usage criterion.
 
-Paths are relative to the repository root, the working directory simplicity.py sets.
+Paths are relative to the repository root, the working directory architecture.py sets.
 """
 
 import collections

@@ -9,15 +9,13 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **Platform**: an operating system and processor pair Forge publishes a binary for.
 - **Archive**: `claude-forge-<version>-<platform triple>.tar.gz`, holding the `claude-forge` binary of one platform.
 - **Install method**: how a person installed Forge: `install.sh`, npm, PyPI, or from source.
-- **Install marker**: `<state>/install.toml`, written by the installer, naming the install method (`script`, `npm`,
-  `pypi`, `cargo`).
+- **Install marker**: `<state>/install.toml`, which `install.sh` alone writes (12.12).
 - **Version launcher**: the step, before every command, that runs the Forge version the repository's lock pins.
 - **Pinned version**: the Forge version a repository's `forge.lock` names.
 - **Cache root**: the per-user directory of re-downloadable files.
 - **State root**: the per-user directory of per-repository and per-session state.
 - **Config root**: the per-user directory of files the person edits: `<config>`.
 - **Tool cache**: the part of the cache root holding Forge releases and tool releases.
-- **Pack cache**: the part of the cache root holding parsed packs.
 - **PATH directory**: `<cache>/path/<tool>/`, the directory of one tool's executables that a session may put on the
   agent's PATH.
 - **Repo id**: the first 16 hex digits of the sha256 of a repository root's physical path.
@@ -43,7 +41,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
   `forge: Claude Code not found; forge needs claude >= <minimum>`, exit 2. The minimum is fixed in each release.
   No other command asks the version.
 - **12.7** Forge needs `git` on the PATH; a project-level command without it exits 2: `forge: git is not installed`.
-- **12.53** Forge builds with Rust 1.89 or later, workspace-wide (the minimum supported Rust version).
+- **12.53** Forge builds with Rust 1.90 or later, workspace-wide (the minimum supported Rust version).
 
 ### `install.sh`
 
@@ -53,7 +51,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.9** The platform comes from `uname -s` (Linux: the musl archive; Darwin) and `uname -m` (`x86_64` or `amd64`,
   `aarch64` or `arm64`); any other is refused with the `cargo install` line of 12.4.
 - **12.10** The script downloads `SHA256SUMS` and the archive from `FORGE_DOWNLOAD_URL`
-  (`<url>/v<version>/<asset>`, default the GitHub releases) with curl or wget, over HTTPS only, redirects included,
+  (`<url>/v<version>/<asset>`, default the GitHub releases) with curl, over HTTPS only, redirects included,
   unless the URL itself is plain HTTP.
 - **12.11** The archive's sha256 must be its line in `SHA256SUMS`; otherwise nothing is installed.
 - **12.12** `claude-forge` is installed into `FORGE_INSTALL_DIR` (default `~/.local/bin`) through a temporary file
@@ -73,8 +71,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.17** A pre-release is published on npm under the tag `next`, a release under `latest`.
 - **12.18** PyPI: `claude-forge` ships platform wheels holding both executables (musllinux, manylinux and macOS);
   `uv tool install claude-forge` and `pipx install claude-forge` install it.
-- **12.19** The npm and PyPI installs write the install marker (`npm`, `pypi`) the first time their binary runs
-  without one; `cargo install` writes none.
+- **12.19** The npm, PyPI and `cargo` installs write no install marker.
 
 ### The version launcher
 
@@ -139,9 +136,11 @@ repository pins, the per-user cache, state and config roots, and how an install 
   latest release is the version that the text file `<download base>/latest` (`FORGE_DOWNLOAD_URL/latest`) holds on
   its one line.
 - **12.37** An install already at that version prints `forge: claude-forge <v> is up to date` and exits 0.
-- **12.38** `forge self update` recognises the install by its install marker. An install npm or PyPI made is not
+- **12.38** `forge self update` recognises an npm or PyPI install from the path of its own executable, symbolic links
+  resolved: below `node_modules/@maximedepachtere/` it is npm's; in a `bin/` whose parent directory holds
+  `pyvenv.cfg`, PyPI's. Any other is `install.sh`'s when the install marker is there. An npm or PyPI install is not
   replaced: it prints the package manager's command (`npm install -g @maximedepachtere/claude-forge@latest`,
-  `uv tool upgrade claude-forge`, `pipx upgrade claude-forge`) and exits 1; with no marker, or `cargo`, it prints the
+  `uv tool upgrade claude-forge`, `pipx upgrade claude-forge`) and exits 1. With no marker it prints the
   `cargo install` line of 12.4 and exits 1.
 - **12.39** `forge self update` never changes a repository's pinned version.
 - **12.40** `forge apply --upgrade` runs the installed Forge whatever the lock pins, so the lock it writes pins the
@@ -217,7 +216,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 
 | Path | Holds |
 |---|---|
-| `install.toml` | The install marker (12.38). |
+| `install.toml` | The install marker (12.12, 12.38). |
 | `<repo-id>/notes/` | Notes for the person, read and cleared by `forge status` and `forge apply`. |
 | `<repo-id>/notes/hooks.json` | The notes the repository's hooks record (09 Formats, "Notes file"). |
 | `<repo-id>/record.toml` | The machine record (chapter 10). |
@@ -233,7 +232,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/<server>.log` | The log of one of the repository's servers (chapter 06). |
 | `<repo-id>/<server>.supervision.json` | One server's supervision record (06.114): its state and recent restarts, kept by its starters and itself; its lock serialises its starters (06.115). |
 | `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
-| `facts/tool-versions.json` | What each tool executable reports (its version, 06.12), shared by every repository. |
+| `facts/tool-versions.json` | Answers kept by the identities of the files they came from: tool versions (06.12), `ask` answers and environment probes (03.68, 03.69), provided values (06.151). Shared by every repository. |
 | `facts/git-exe` | The git executable behind macOS's `/usr/bin/git`, found once. |
 | `user/` | The user level's state, laid out as a repository's: `sessions/`, `notes/hooks.json` (09 Formats, "Notes file"), `snapshot.json`, `verdicts.log`. |
 | `user/selector/consent`, `user/selector/key` | The capability selector's consent and key (05.40). |

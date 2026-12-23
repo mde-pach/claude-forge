@@ -47,7 +47,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 - **01.8** No model, network answer or session history decides whether a rule applies. A behaviour policy counts
   the session's own recorded tool calls, which are facts of the session (chapter 04).
 - **01.9** A fact read from the machine (not from committed files) is marked as a machine fact; a rule's activation
-  never depends on a machine fact, and a run that uses one says so in its notes.
+  never depends on a machine fact, and an answer that uses one says nothing of it (04.12).
 - **01.10** Enforcements match structure, never prose: code structure, parsed commands or scoped configuration
   files. A word in a comment, a commit message, a heredoc body or a quoted argument never triggers a rule.
 
@@ -55,20 +55,21 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 
 - **01.11** A capability or a catalogue never produces a finding, never denies or asks, never blocks Stop and never grants a
   permission. Whatever must hold is a rule; whatever is allowed is a policy.
-- **01.12** The capability selector is the only place a model takes part, and it decides only which active,
-  available capabilities reach the agent at a trigger.
+- **01.12** The capability selector is the only place a model takes part, and it decides only which active
+  capabilities reach the agent at a trigger.
 - **01.13** A failure of the capability selector selects nothing for that trigger and never delays or blocks the
   agent beyond the selection budget.
 
 ### Forge is the engine; packs hold the knowledge
 
 - **01.14** The engine names kinds, never things: no tool, language, framework, package manager, file role,
-  command or behaviour is named in engine code. Everything about a technology is pack data.
+  command or behaviour is named in engine code. Everything about a technology is pack data. The one exception is the
+  parsers built into the binary, each named by its language.
 - **01.15** A bundled pack and a project pack are loaded, validated and planned by the same loader, with the same
   schemas.
 - **01.16** Two powers are bundled-only: pack extensions (code ships inside the binary) and tool downloads (a
   project pack's tool cannot declare a `provision` section).
-- **01.17** A pack's identity is its path: pack id `python/django`, rule id `python/django/no-raw-sql`, tool id the
+- **01.17** A pack's identity is its path: pack id `python/django`, rule id `python/django/csrf-exempt`, tool id the
   file stem. No file repeats its id in a field.
 - **01.18** Rules are data: one YAML file per rule, with tests that are its examples; adding a rule is adding a file.
 - **01.19** A rule that runs a tool's configured checks holds one tool configuration (`<lang>/<package>/<tool>`);
@@ -217,11 +218,11 @@ chapter that restates a term uses this definition.
 - **Budget**: a limit on time, count or size that a run (08.6) or a session (chapter 09, Budgets) keeps to; past it,
   Forge stops and leaves a note.
 - **Bundled pack**: a pack of Forge's own `packs/` directory, built into the binary (02).
-- **Cache root**: the per-user directory of re-downloadable files: Forge releases, tools, parsed packs (12).
+- **Cache root**: the per-user directory of re-downloadable files: Forge releases and tools (12).
 - **Call matcher**: what a behaviour policy counts or decides: `tool: <name>` or `command: <matcher>`, optionally
   with `files` (04).
 - **Candidate**: a finding before the run settles its disposition (08).
-- **Candidate capability**: an active, available capability not yet given in this session (05).
+- **Candidate capability**: an active capability not yet given in this session (05).
 - **Cap**: the most findings one rule run reports (08).
 - **Capability log**: the per-repository log of the selector's decisions and the agent's loads (05).
 - **Capability name**: a capability id's last segment when no other active capability has it, else the whole id (05).
@@ -288,7 +289,7 @@ chapter that restates a term uses this definition.
   enforcements under `enforce:` (04).
 - **Engine**: Forge's code, as opposed to the packs it reads.
 - **Engine data**: the data names the engine reads itself: `locks`, `comments`, `config-formats`, `hook-managers`
-  (03).
+  and `test-blocks` (03).
 - **Engine function**: an action Forge itself provides, generic over pack data, from a closed list (`lock-sync`,
   `lock-updated`, `test-edits`) (04).
 - **Entry** (of a catalogue): one match of a catalogue's entry rule, named by its name metavariable (05).
@@ -311,7 +312,7 @@ chapter that restates a term uses this definition.
 - **Forge's layer**: `.forge/tools/<file>`, Forge's owned tool configuration of the settings the project's rules
   need (06).
 - **Full report**: `forge check --all`, a run of trigger `full-report`: every active rule on every project file (08).
-- **Gate**: one of the three tests a capability passes to reach the agent: active, available, relevant (05).
+- **Gate**: one of the two tests a capability passes to reach the agent: active, relevant (05).
 - **Given**: said of a capability whose text or line has reached the agent in this session (05).
 - **Guard**: Forge's PreToolUse decision on a tool call, by the active policies (04, 09).
 - **Guard answer**: what the guard decides about a tool call: no opinion, allow, deny or ask (09).
@@ -328,7 +329,7 @@ chapter that restates a term uses this definition.
   include setup, then owned by Forge and taken out by `forge remove` (05, 06, 10).
 - **Include setup**: the setup that adds a tool's include line, id `<pack of the tool>/tools/<tool>` (05).
 - **Inject**: the delivery of a capability as its text, added to the agent's context at the trigger (05).
-- **Install marker**: `<state>/install.toml`, naming the install method (12).
+- **Install marker**: `<state>/install.toml`, which `install.sh` writes (12).
 - **Install method**: how Forge was installed: `install.sh`, npm, PyPI or from source (12).
 - **Install state**: the state of one pin in the tool cache: absent, incomplete, installed or failed (06).
 - **Installer**: a pinned tool that installs one ecosystem's packages into a tool directory, on a pinned runtime (06).
@@ -358,7 +359,7 @@ chapter that restates a term uses this definition.
 - **Machine record**: `<state>/<repo-id>/record.toml`, the record of a project's machine-audience artifacts (10).
 - **Marked block**: Forge's block in a hook manager's file, between its begin and end markers (10).
 - **Mode**: how a pattern enforcement counts: `forbid`, or a ratchet mode `no-increase` / `no-decrease` (04).
-- **MSRV**: the minimum supported Rust version Forge builds with, workspace-wide: 1.89 (12).
+- **MSRV**: the minimum supported Rust version Forge builds with, workspace-wide: 1.90 (12).
 - **Norm**: text every session reads while its pack is active: what is true here, never what is checked (05).
 - **Norm holds**: said of a norm whose pack is active in a unit and whose `when` holds there (05).
 - **Norm update**: text a session gives once when the norms it was given no longer match the plan (05).
@@ -381,7 +382,6 @@ chapter that restates a term uses this definition.
 - **Ownership**: what Forge may do to an artifact: owned, entry, block, included, runtime; or a path it never
   records: setup-written, input, audited, untouched (10).
 - **Pack**: a directory holding a `pack.yaml`, a named bundle of knowledge about one technology (02).
-- **Pack cache**: the part of the cache root holding parsed packs (12).
 - **Pack extension**: a function compiled into Forge that a bundled pack binds in its `code:` list (02).
 - **Pack id**: a pack's path below `packs/` or `.forge/packs/` (`python/django`) (02).
 - **Pack selection**: `forge.yaml`'s `packs.add` and `packs.remove` (07).

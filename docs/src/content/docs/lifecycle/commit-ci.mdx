@@ -21,12 +21,12 @@ that do not load, no merge base).
 
 `forge apply` proposes to run `claude-forge check --changed` before each commit: in git's pre-commit hook when the
 project uses no hook manager, else as a marked block in the hook manager's file (the managers Forge knows are pack
-data). A yes at the terminal or `forge apply --pre-commit` installs it.
+data). A yes at the terminal or `forge apply --pre-commit` installs it; `--yes` installs git's hook too,
+never the block.
 
 The commit run judges the staged index against `HEAD`. Error findings block the commit; advice is shown and never
-blocks. A fix is not applied: the finding says the command to run, for example ``uv.lock does not match pyproject.toml:
-run `uv lock`, then add it and commit again.`` An action that rewrites files has its file restored and becomes a
-finding.
+blocks. A fix is not applied. A formatter or fixer that would rewrite a file has the file put back as it was and
+becomes a finding that says the command to run: ``run `<command>`, then add it and commit again.``
 
 A commit Claude makes (`CLAUDECODE` is set) passes through: Claude's changes are already checked when it stops. Without
 `claude-forge` on the PATH, the git hook says so and lets the commit through.
@@ -51,15 +51,17 @@ per-user cache and can be cached between jobs.
 | judges | the branch's change against the merge base | every project file |
 | a finding only in an unchanged file | counts only if the branch caused it | counts |
 | `advice` rules | not run | run, listed |
-| ratchets (`no-increase`) | compared with the base | matches listed as advice |
+| ratchets (`no-increase`) | compared with the base | not applicable; a note says so |
 | budget | 300 s | 1800 s |
 
 The full report's text starts with a summary: `Full report: <n> errors, <n> advice, from <n> rules, in <n> files.`,
-which rules ran and passed, what is not covered (missing tools, enforcements not in effect), then the findings by rule.
+which rules ran and passed, what is not covered (missing tools, enforcements not in effect), which rules do not apply
+without a change, then the findings by rule.
 
 ## Accepting findings
 
-Under a failing run, `forge check` prints, for each failing finding, the `forge.yaml` entry that would accept it:
+When the commit check fails, `forge check --changed` prints, for each failing finding, the `forge.yaml` entry that would
+accept it:
 
 ```yaml
 accept:

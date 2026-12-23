@@ -7,7 +7,8 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 ## Definitions
 
 - **Decision**: who an item binds: `project`, `personal` or `off` with a reason.
-- **Decidable item** (in this chapter, **item**): an item a decision applies to: a rule, policy, capability or setup.
+- **Decidable item** (in this chapter, **item**): an item a decision applies to: a rule, policy, capability,
+  catalogue or setup.
 - **Deciding entry**: the entry of `decisions` that decides an item: its own id's, else its nearest enclosing pack's.
 - **Undecided**: an active item with no deciding entry.
 - **Taken**: said of a `personal` item that this person's personal file names, directly or by a pack.
@@ -45,7 +46,7 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 - **07.9** `decisions` maps a pack id or an item id to `project`, `personal` or `{off: <reason>}`; the reason is a
   non-empty string.
 - **07.10** The deciding entry of an item is the entry of its own id, else of its nearest enclosing pack
-  (`python/django` before `python` for `python/django/no-raw-sql`).
+  (`python/django` before `python` for `python/django/csrf-exempt`).
 - **07.11** An entry naming a pack decides that pack's items and those of every pack nested under it that has no
   nearer entry. It never deactivates the pack: its norms stay.
 - **07.12** An active item with no deciding entry is undecided: it binds as `project`, and `forge status` lists it
@@ -133,7 +134,7 @@ packs:
   remove: [docker]
 decisions:
   python: project
-  python/django/no-raw-sql: {off: "the reporting module builds SQL by design"}
+  python/django/csrf-exempt: {off: "webhook views check a signature instead"}
   typescript/biome: personal
 accept:
   - rule: python/ruff
@@ -142,7 +143,7 @@ accept:
 roles:
   python-migrations: {set: ["db/migrations/**"]}
 settings:
-  python: {untyped-packages: source}
+  docker/compose: {not-dependencies: [mock-api]}
 ```
 
 | Field | Type | Required | Meaning |

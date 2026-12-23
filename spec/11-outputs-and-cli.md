@@ -168,6 +168,9 @@ report of `forge check`, the exit codes, and every command and flag.
   the installed Forge (12.50, 12.51).
 - **11.36** A project-level command outside a git repository fails: `forge: not inside a git repository (use --user
   for the user-level setup)`, exit 2.
+- **11.47** A project-level command acts on the nearest directory, from the working directory up to the git root, that
+  holds `forge.lock`, else `forge.yaml`, as a hook does (chapter 09, "Project of a call"); where none does, on the git
+  root.
 - **11.37** `--user` and `--settings-local` together are a usage error.
 - **11.38** `forge pack dump` prints the loaded packs (bundled and project) as one JSON object, each pack with its
   manifest and every item of every kind; it is what the documentation site reads.
@@ -177,6 +180,9 @@ report of `forge check`, the exit codes, and every command and flag.
   when it ends (`forge`: its arguments, `exit`, `ms`, and `cpu_ms`, its own CPU time without the processes it ran,
   where the system gives it), and one for each state file it found unreadable (`state`: its path, `unreadable`:
   why, 12.44), each with its `pid`; what it prints is unchanged.
+- **11.48** `FORGE_SERVERS` and `FORGE_CAPABILITIES` switch off with the value `off` alone. A non-empty value that a
+  `FORGE_*` variable does not take changes nothing and gives the `config` note
+  `<variable>="<value>" is not valid: expected <values>`.
 
 - **11.43** `forge statusline` reads Claude Code's status line input on stdin (its `session_id` and
   `workspace.current_dir`) and prints one line for the person, the first that holds: `forge ✗ stop blocked` (the
@@ -224,7 +230,7 @@ Every command takes `--help`; `forge --version` prints the running version (11.1
 |---|---|---|---|---|---|---|
 | `--user` | ✓ | ✓ | ✓ | ✓ | ✓ | The user level instead of the repository's. |
 | `--settings-local` | ✓ | ✓ | ✓ | | ✓ | Settings entries go to `.claude/settings.local.json` (a repository the person does not own), recorded in the machine record. |
-| `--force` | ✓ | | | | | Overwrite drifted files and files that exist and are not Forge's. |
+| `--force` | ✓ | | | | ✓ | Overwrite drifted files and files that exist and are not Forge's; with `remove`, delete modified owned files (10.64). |
 | `--dry-run` | ✓ | | | | ✓ | Print the change set; write nothing, ask nothing. |
 | `--yes`, `-y` | ✓ | | | | ✓ | Confirm changes to shared settings files and accept proposed setups (not a hook manager's file, 10.43). |
 | `--pre-commit` | ✓ | | | | | Consent to the commit check: git's pre-commit hook or a block in the hook manager's file. |
@@ -329,7 +335,7 @@ Forge reads its environment once, at start.
 | `CLAUDE_PROJECT_DIR` | The repository a hook or the launcher works in, else the working directory. | 09, 12 |
 | `CLAUDE_CONFIG_DIR` | The user level's directory, else `~/.claude`. | 10 |
 | `CLAUDE_ENV_FILE` | The session's environment file, given to SessionStart. | 09 |
-| `TMPDIR`, `CLAUDE_CODE_TMPDIR` | The scratch directories searched for files a command wrote; a long socket path's directory. | 06, 09 |
+| `TMPDIR`, `CLAUDE_CODE_TMPDIR` | The session's temporary directories, whose files are scratch files (09.60); a long socket path's directory. | 06, 09 |
 | `TERM_PROGRAM` | The notification's terminal sequence. | 09 |
 | `FORGE_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `HOME` | The cache and state roots. | 12 |
 | `XDG_CONFIG_HOME` | The config root (12.49). | 05, 12 |
@@ -337,13 +343,12 @@ Forge reads its environment once, at start.
 | `FORGE_NO_DOWNLOAD` | Non-empty: Forge downloads nothing. | 06, 12 |
 | `FORGE_DOWNLOAD_URL` | Where Forge's own releases are downloaded from. | 12 |
 | `FORGE_LAUNCHED_VERSION` | Set by the version launcher on the binary it runs. | 12 |
-| `FORGE_CAPABILITIES` | `off`: no capability is selected; no trigger asks or gives anything. | 05, 09 |
+| `FORGE_CAPABILITIES` | `off`: no capability is selected; no trigger asks or gives anything (05.34, 11.48). | 05, 09 |
 | `FORGE_REVIEW_MODEL`, `FORGE_REVIEW_EFFORT` | The reviewer's model and effort. | 09, 10 |
 | `FORGE_ASK_REVIEW` | `always` / `never`: where an ask is routed. | 09 |
 | `FORGE_EDIT_TYPECHECK` | `always` / `never`: the type check after an edit. | 09 |
-| `FORGE_SNAPSHOT_TIMEOUT` | The Bash snapshot's budget. | 09 |
 | `FORGE_DEBUG` | An absolute path: the debug log (11.39). | 11 |
-| `FORGE_SERVERS` | `off`: no server of any kind is started (06.119). | 06, 09 |
+| `FORGE_SERVERS` | `off`: no server of any kind is started (06.119, 11.48). | 06, 09 |
 | `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` | Proxies for every download. | 06, 12 |
 | the selector configuration's `key_variable` | Read by `forge apply --user` only, for the capability selector's key (05.39); never by a hook. | 05 |
 | `FORGE_VERSION`, `FORGE_INSTALL_DIR` | Read by `install.sh` only: the version to install, the directory to install into. | 12 |

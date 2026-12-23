@@ -2,6 +2,9 @@
 
 Status: accepted (2026-12-05)
 
+Superseded in part: tests never call the real selector and no answer is kept; they run against a selector they serve
+themselves (02.63, 05.62). This replaces the last sentence of the Decision and of the Consequences.
+
 ## Context
 The capability engine had a vendor client, model and endpoint in Rust, its model pinned in the project lock,
 and the service decided selection itself, untestable without it.

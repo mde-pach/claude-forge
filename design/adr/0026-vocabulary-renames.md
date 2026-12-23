@@ -14,7 +14,7 @@ One word per concept; the glossary in spec/01 is normative. Old → new:
 | target; `check` target; guard `check:`; check stage | enforcement; `run`; `decider:`; phase |
 | offer, `init/` templates; builtin/extension; `builtins/`; built-in pack | setup (actions, templates); engine function / pack extension; `data/`; bundled pack |
 | types engine, `forge engine`; capability engine; moments | type service, `forge types`; capability selector; triggers |
-| adapter (`runner`, `codes.history`); command-only adapter; ecosystem `launchers` | tool (`source`, `codes.renames`); command model; `tool_runs` |
+| adapter (`runner`, `codes.history`); command-only adapter; ecosystem `launchers` | tool (`source`, `codes.renames`); command model; an environment's `launch` |
 | place; `check --all` "audit"; `examples`; `detect`/`when` variants | unit / config location; full report ("audit" = tool-config audit); `tests`; one `when:` |
 | note kinds `environment`, `setup`; `history`/`once` rule; `once`; `after_edit` | `machine`, `config`; behaviour policy; `quiet`; rule `fix` |
 | `forge.yaml` `enforce:`, `files:`; `forge test`; `forge mcp`/`lsp`/`types serve` | `decisions:`, `roles:`; `forge pack test`; `forge serve` |

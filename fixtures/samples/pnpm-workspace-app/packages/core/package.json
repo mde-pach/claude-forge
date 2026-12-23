@@ -1,6 +1,0 @@
-{
-  "name": "@mono/core",
-  "private": true,
-  "type": "module",
-  "devDependencies": { "@biomejs/biome": "2.5.15", "typescript": "5.9.3", "vitest": "4.0.8" }
-}

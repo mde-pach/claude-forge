@@ -10,7 +10,7 @@ finding, denies, asks or blocks.
 
 The bundled capabilities are listed on [All capabilities](../../packs/capabilities/).
 
-## The three gates
+## The two gates
 
 A capability reaches Claude when it passes two tests, each with one owner:
 
@@ -85,7 +85,8 @@ is the selector's judgement. The format is in [chapter 05](../../reference/spec/
 
 A catalogue lists what a project already has of one kind (its helpers, its pytest fixtures, its React hooks), so that
 Claude reuses one before writing a near-duplicate. Like a capability it enforces nothing; unlike one, nobody selects
-it: it is active where its pack and its `when` hold, and it is read from the code itself.
+it: it is active where its pack is active, its `when` holds and its decision is not `off`, and it is read from the code
+itself.
 
 After an edit adds an entry to one of a catalogue's files, Claude is shown the entries already in reach of that file,
 nearest first, at most 40 of them, once per turn:
@@ -101,7 +102,7 @@ A catalogue's reach is `inherited` (the file's directory and those above it, nev
 entry of the unit). `forge status` shows each active catalogue with its number of entries.
 
 ```yaml
-# packs/python/catalogues/helpers.yaml  →  catalogue python/helpers
+# packs/python/catalogues/helpers.yaml (simplified)  →  catalogue python/helpers
 description: "Helper functions, each in the helper module of the directory it serves; reuse one before writing another."
 scope: {language: python, files: ["@python-helpers"]}
 entry:
