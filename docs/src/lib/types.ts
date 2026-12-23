@@ -31,7 +31,6 @@ export interface Norm {
 export interface Manifest {
   description: string;
   when?: Condition;
-  level?: "project" | "user";
   norms?: Norm[];
   code?: { kind: string; name: string; description?: string }[];
 }
@@ -110,7 +109,6 @@ export type Tool = Item<ToolFile>;
 export interface Pack {
   id: string;
   description: string;
-  level: "project" | "user";
   when?: Condition;
   norms: Norm[];
   /** The pack's directory, from the repository root (`packs/python/django`). */

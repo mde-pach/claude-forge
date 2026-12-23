@@ -37,11 +37,9 @@ export function packs(): Map<string, Pack> {
   for (const id of ids) {
     const d = dump[id]!;
     const m = d.manifest.value;
-    const root = id.split("/")[0]!;
     out.set(id, {
       id,
       description: m.description,
-      level: dump[root]?.manifest.value.level ?? "project",
       when: m.when,
       norms: m.norms ?? [],
       dir: dirname(d.manifest.file),

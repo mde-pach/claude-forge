@@ -7,13 +7,16 @@ description: forge.yaml — pack selection, decisions, accepted findings, roles 
 decides the packs, every active rule binds everyone (undecided), and nothing is accepted. Forge writes it only to
 record your answers to `forge apply`'s questions, keeping the rest of the file, comments included.
 
+A command works on the nearest directory, from the working directory up to the repository root, that holds a
+`forge.lock` (else a `forge.yaml`); where none does, on the repository root.
+
 ```yaml
 packs:
   add: [python/django]
   remove: [docker]
 decisions:
   python: project
-  python/django/no-raw-sql: {off: "the reporting module builds SQL by design"}
+  python/django/csrf-exempt: {off: "the webhook views check a signature instead"}
   typescript/biome: personal
 accept:
   - rule: python/ruff
@@ -22,13 +25,14 @@ accept:
 roles:
   django-migrations: {set: ["db/migrations/**"]}
 settings:
-  python: {untyped-packages: source}
+  docker/compose: {not-dependencies: [mock-api]}
 ```
 
 Its schema is [`forge`](../../reference/schemas/#forge); the full format is in
 [chapter 07](../../reference/spec/07-decisions/). A key Forge does not know, a value of the wrong shape, or an invalid
-id stops every command with `forge: forge.yaml: /<path>: <error>`. An id that names nothing Forge loaded is reported
-as a note and ignored.
+id stops every command with `forge: forge.yaml: /<path>: <error>`. An id that names no pack,
+item or role Forge loaded stops `forge apply`, `forge diff` and `forge check` with exit 2; `forge status` and
+`forge explain` report it, and a session goes on as if the entry were absent.
 
 ## Pack selection
 
@@ -47,11 +51,11 @@ A decision says who a rule, policy, capability or setup binds:
 | Decision | Rule or policy | Capability | Setup |
 |---|---|---|---|
 | `project` (or no decision) | Enforced for everyone: in every session, at commit and in CI. | Active. | Proposed by `forge apply`. |
-| `personal` | Enforced only for each person who takes it, in their sessions and commit checks; not in CI. | Active only for those who take it. | Not proposed. |
+| `personal` | Enforced only for each person who takes it, in their sessions and commit checks; not in CI. | Active only for those who take it. | Refused as a setup's own entry; from its pack's entry, not proposed. |
 | `{off: <reason>}` | Enforced by nothing. | Not active. | Never proposed. |
 
 A key of `decisions` is an item id or a pack id. An item is decided by its own entry, else by its nearest enclosing
-pack's: `python/django/no-raw-sql` looks for its own id, then `python/django`, then `python`. Deciding a pack `off`
+pack's: `python/django/csrf-exempt` looks for its own id, then `python/django`, then `python`. Deciding a pack `off`
 turns its rules off, not the pack: its norms stay.
 
 An active item with no deciding entry is **undecided**: it binds as `project`, and `forge status` lists it under
@@ -91,7 +95,7 @@ accept:
 
 `rule` and `reason` are required, and at least one of `file` (a glob) or `text` (the finding's message, with or
 without its `path:line ` prefix). An accepted finding is dropped from the run: it neither blocks nor shows as advice.
-`forge check` prints, under a failing run, the entries to paste for each failing finding.
+When the commit check fails, `forge check --changed` prints the entry to paste for each failing finding.
 
 ## Roles
 
@@ -109,5 +113,6 @@ roles:
 ## Pack settings
 
 A pack may declare settings in its `pack.yaml`; your values go under `settings`, keyed by the pack id, and are
-validated against the pack's shape. The `python` pack, for example, takes `untyped-packages: any | source`: how the
-type service treats installed packages without typing.
+validated against the pack's shape. The `docker/compose` pack, for example, takes `not-dependencies`: the Compose
+services no test depends on (a mock server, a log shipper), which its rules then leave out when they ask for
+Testcontainers.

@@ -66,11 +66,7 @@ function sidebar(): SidebarItem[] {
         { label: "All catalogues", link: "/packs/catalogues/" },
         ...packItems(
           all,
-          roots.filter((p) => p.level === "project").map((p) => p.id),
-        ),
-        ...packItems(
-          all,
-          roots.filter((p) => p.level === "user").map((p) => p.id),
+          roots.map((p) => p.id),
         ),
       ],
     },

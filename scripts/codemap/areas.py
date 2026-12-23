@@ -7,7 +7,8 @@ CONFIG_TOP = {
     "clippy.toml", "rustfmt.toml", ".gitignore", ".git-blame-ignore-revs", ".gitattributes",
 }
 DIST_TOP = {"npm", "python", "install.sh"}
-PACK_KINDS = ("rules", "policies", "tools", "roles", "capabilities", "setups", "commands", "data", "extensions")
+PACK_KINDS = ("rules", "policies", "tools", "roles", "capabilities", "catalogues", "setups", "commands", "data",
+              "extensions")
 PACK_FILES = {"pack.yaml": "pack.yaml", "ecosystem.yaml": "ecosystem"}
 CRATE_PARTS = {"build.rs": "build", "src": "src", "tests": "tests", "examples": "examples", "benches": "benches",
                "Cargo.toml": "manifest"}

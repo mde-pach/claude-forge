@@ -7,38 +7,3 @@ Forge is a Rust workspace. How to build it, run its tests and change it is in
 [CONTRIBUTING.md](https://github.com/mde-pach/claude-forge/blob/main/CONTRIBUTING.md); the crate map and the pipeline
 are in [ARCHITECTURE.md](https://github.com/mde-pach/claude-forge/blob/main/ARCHITECTURE.md). The
 [specification](../../reference/spec/) is the reference for every behaviour.
-
-## The pipeline
-
-```
-Wire (YAML) ─► Catalog ─► ProjectFacts ─► Activation ─► Plan ─► Run ─► Disposition ─► Output
-```
-
-Pack files are read once into a validated **catalog**; the repository is read into **project facts** per unit;
-**activation** decides where each pack applies and why; the **plan** compiles the active rules, policies, norms,
-capabilities, setups and tools with their decisions; a **run** executes the rules on a change under its trigger's run
-policy; each candidate finding gets one **disposition**; every result ends as an **output**: a finding, a note or a
-capability. Hooks decide each event against the plan and return effects; apply compares the desired state with the disk
-and the record and writes one change set.
-
-## Crates
-
-Layers point down only.
-
-| Layer | Crate | Owns |
-|---|---|---|
-| 0 | `forge-core` | ids, outputs, errors, the World ports (process, git, HTTP, files, environment, clock, home) and utilities |
-| 1 | `forge-packs` | the pack loader, schemas, validation, the catalog |
-| 2 | `forge-model` | project facts, conditions, activation, decisions, the plan |
-| 2 | `forge-guard` | Bash parsing through command models, policy deciders, behaviour counting |
-| 3 | `forge-sdk` | the contract pack extensions are written against |
-| 3 | `forge-ecosystems`, `forge-extensions` | pack extensions |
-| 4 | `forge-tools` | tool resolution, invocation, readers, config dialects, provisioning |
-| 4 | `forge-services` | supervised servers: the type service (with its relayed LSP clients), MCP servers |
-| 4 | `forge-check` | runs: triggers, run policy, rule runs, attribution, dispositions |
-| 4 | `forge-capabilities` | triggers, gates and the capability selector port |
-| 4 | `forge-apply` | desired state, record, change set, the one writer |
-| 5 | `forge-app` | the use cases behind each command, the session (hook events, the turn, session state) and the Claude Code adapter (`host`) |
-| 6 | `forge-cli` | the command line and composition root: the `claude-forge` binary |
-| — | `forge-launcher` | the version launcher |
-| — | `forge-tests` | the behaviour suite |

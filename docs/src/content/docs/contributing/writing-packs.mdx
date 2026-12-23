@@ -1,6 +1,6 @@
 ---
 title: Writing packs
-description: Pack layout, identity by path, nested composition, conditions, levels, norms, and validating and testing a pack.
+description: Pack layout, identity by path, nested composition, conditions, norms, and validating and testing a pack.
 ---
 
 A pack is a directory holding a `pack.yaml`: what Forge knows about one technology. Bundled packs live in Forge's
@@ -11,8 +11,8 @@ loaded and validated by the same loader with the same schemas.
 
 ```
 packs/<pack>[/<child>…]/
-  pack.yaml                 description, when, level, norms, code, settings, tool_off
-  ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, tool runs, languages
+  pack.yaml                 description, when, norms, code, settings, tool_off, migrations
+  ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, environments, workspaces, languages
   rules/<name>.yaml         one rule
   policies/<name>.yaml      one policy: permissions, command guards, sandbox, or a behaviour
   capabilities/<name>.yaml  one capability
@@ -32,8 +32,8 @@ Any other file is refused, and so is a subdirectory without a `pack.yaml`. Each 
 
 - The pack id is the directory path: `packs/python/django/` is `python/django`.
 - A rule's id is `<pack id>/<file stem>`: `packs/python/django/rules/makemigrations.yaml` is
-  `python/django/makemigrations`. The same for policies, capabilities and setups. Rules and policies share one
-  namespace.
+  `python/django/makemigrations`. The same for policies, capabilities, catalogues and setups. Rules and policies
+  share one namespace.
 - A tool's id, a role's name and a command model's id are their file stems, each defined once across all packs.
 
 No file repeats its id: `id`, `name`, `pack` and `tool` fields are refused. Every segment matches
@@ -59,7 +59,7 @@ file is in that pack's `tools/`.
 ## `pack.yaml`
 
 ```yaml
-# packs/python/django/pack.yaml
+# packs/python/django/pack.yaml (excerpt)
 description: Django models, migrations and ORM queries.
 when:
   any:
@@ -77,11 +77,11 @@ norms:
 |---|---|
 | `description` | One line: what the pack knows. Required. |
 | `when` | The pack's own condition; absent, it always holds (where its parent is active). |
-| `level` | `project` (default) or `user`; root packs only. |
 | `norms` | Text every session reads while the pack is active, each with an optional `when`, and `tools` when it is about a tool (it does not hold where the project's release of one is outside its span). |
 | `code` | The pack extensions bound to this pack (bundled packs only); see [Setups and extensions](../setups-and-extensions/). |
 | `settings` | The shape of the pack's section of `forge.yaml`'s `settings`. |
 | `tool_off` | Tool diagnostics the pack switches off where it is active, each with a reason. |
+| `migrations` | Moves to what Forge prefers that no tool's file describes, such as a library's new major release: each has a `name`, `from`, `to`, the `when` that says the project is still on the old thing, a `guide` and its `sources`. |
 
 The full format is in [chapter 02](../../reference/spec/02-packs/).
 
@@ -102,9 +102,9 @@ Every `when:` in Forge is one condition language: `all`, `any`, `not` over **ato
 | `roles: [role]` | one of the roles matches a file of the unit |
 | `env`, `local_file` | (run time only) a variable or a git-ignored file on this machine |
 
-A pack's, norm's, policy's, capability's and setup's `when` is judged at plan time, on the repository's files only. A
-rule's `when` is judged at run time and may read the machine. The full list of atoms and sites is in
-[chapter 03](../../reference/spec/03-conditions-and-facts/).
+A pack's, norm's, policy's, capability's and catalogue's `when` is judged at plan time, on the repository's files only.
+A rule's `when` is judged at run time, and a setup's when `forge apply` proposes it: both may read the machine.
+The full list of atoms and sites is in [chapter 03](../../reference/spec/03-conditions-and-facts/).
 
 ## Norms
 
@@ -120,26 +120,29 @@ convention that must hold is a [rule](../rules/), not a norm.
 A repository's `.forge/` holds its own items:
 
 - `.forge/packs/<pack>/`: a project pack, laid out like a bundled one. It declares no `code:` and no tool downloads.
+  Its `tools/<tool>.yaml` replaces the bundled tool of that id.
   A directory of `.forge/packs/` named like a bundled pack holds only child packs of it.
 - `.forge/rules/<name>.yaml`: a rule of the project, active wherever its `when` holds.
 - `.forge/rules/<pack id>/<name>.yaml`: a project rule belonging to that pack, active where the pack is. With the id
   of a pack's rule, it overrides that rule whole; `forge status` shows `overridden by .forge/rules/<path>`.
-- The same for `.forge/policies/`, `.forge/capabilities/`, `.forge/setups/`; `.forge/roles/` and `.forge/commands/`
-  add or override a role or command model; a key of `.forge/data/<name>.yaml` overrides that key of the packs' data.
+- The same for `.forge/policies/`, `.forge/capabilities/`, `.forge/catalogues/` and `.forge/setups/`; `.forge/roles/`
+  and `.forge/commands/` add or override a role or command model; a key of `.forge/data/<name>.yaml` overrides that key
+  of the packs' data.
 
 ## Validate and test
 
 ```sh
 forge pack validate            # load the bundled and project packs; print every issue and warning
 forge pack validate path/to/packs   # validate a packs directory, laid out as .forge/packs/
-forge pack test                # run every test case of every rule, policy and capability
+forge pack test                # run every test case of every rule, policy and catalogue
 forge pack test python/django  # the cases of a pack (and its subtree) or of items
 forge pack dump                # the loaded packs as JSON
 ```
 
 Loading collects every issue before stopping, each printed as `<file>: <JSON pointer>: <message>`. `forge pack
 validate` exits 1 when there is an issue; any other command that loads packs with an issue does nothing else and exits 2.
-A rule without `tests` is an issue.
+A rule without a `match` case is an issue, unless it needs none: a rule made only of `tool` enforcements without
+`settings`, or one whose `when` reads the machine (see [Rules](../rules/#tests)). A catalogue without a case is one too.
 
 `forge pack test` runs each case as a run would, with the real tools: a case whose tool is unavailable fails with the
 reason, and no case is skipped. Capabilities have no cases: which prompts select one is the selector's judgement.

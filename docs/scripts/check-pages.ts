@@ -1,11 +1,12 @@
 // After `astro build`:
 //  1. every rule, policy, capability and catalogue of the dump has its own page and a row on its pack's page and its index;
-//  2. every internal link of every page resolves to a built page, and its #fragment to an id on that page.
-// Either failing fails the build.
+//  2. every internal link of every page resolves to a built page, and its #fragment to an id on that page;
+//  3. every pack, item, packs/ file and command-line flag the prose pages name in code exists.
+// Any of them failing fails the build.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
 import { DATA, ROOT } from "../src/lib/data";
-import type { DumpPack } from "../src/lib/types";
+import type { CliHelp, DumpPack } from "../src/lib/types";
 
 const dist = join(ROOT, "docs", "dist");
 const BASE = (process.env.DOCS_BASE ?? "/claude-forge").replace(/\/$/, "");
@@ -92,8 +93,48 @@ for (const file of htmlFiles(dist)) {
   }
 }
 
+// ---- 3. what the prose pages name in code ------------------------------------------------------------------------------
+
+const roots = Object.keys(dump.packs).filter((id) => !id.includes("/"));
+const itemKinds = [...kinds, "setups"] as const;
+const known = new Set(Object.entries(dump.packs).flatMap(([id, p]) => [id, ...itemKinds.flatMap((kind) => Object.keys(p[kind]))]));
+const flags = new Map((JSON.parse(readFileSync(join(DATA, "cli.json"), "utf8")) as CliHelp[]).map((c) => [c.command, new Set(c.help.match(/(?<![\w-])--?[a-z][a-z-]*/g))]));
+
+/** The flags a command line gives `forge` or `claude-forge` that its command does not take. */
+const flagProblems = (line: string): string[] => {
+  const words =
+    line
+      .match(/(?:^|\s)(?:claude-)?forge\s+([^#|;&]*)/)?.[1]
+      ?.trim()
+      .split(/\s+/) ?? [];
+  const command = [words.slice(0, 2).join(" "), words[0] ?? ""].find((c) => flags.has(c)) ?? "";
+  return words
+    .map((w) => w.replace(/=.*/, ""))
+    .filter((w) => /^--?[a-z]/.test(w) && !flags.get(command)!.has(w))
+    .map((w) => `forge ${command || words[0]} takes no ${w}`);
+};
+/** The pack and item ids (from a root pack's name) and the packs/ paths in a text that name nothing. */
+const nameProblems = (text: string): string[] => {
+  const root = `(?:${roots.join("|")})`;
+  const ids = text.match(new RegExp(`(?<![\\w./@~<>{}*-])${root}(?:/[a-z0-9-]+)+(?![\\w./<>{}*-])`, "g")) ?? [];
+  const paths = text.match(new RegExp(`(?<![\\w./-])packs/${root}(?:/[\\w.-]+)*/?(?![\\w/<>{}*-])`, "g")) ?? [];
+  return [...ids.filter((id) => !known.has(id)).map((id) => `no pack or item ${id}`), ...paths.filter((path) => !existsSync(join(ROOT, path))).map((path) => `no file ${path}`)];
+};
+
+const prose = join(ROOT, "docs", "src", "content", "docs");
+let codes = 0;
+for (const name of readdirSync(prose, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".mdx"))) {
+  const text = readFileSync(join(prose, name), "utf8");
+  const fence = /^```.*\n([\s\S]*?)^```/gm;
+  const code = [...[...text.matchAll(fence)].flatMap((m) => m[1]!.split("\n")), ...[...text.replace(fence, "").matchAll(/`([^`]+)`/g)].map((m) => m[1]!)];
+  codes += code.length;
+  problems.push(...code.flatMap((c) => [...nameProblems(c), ...flagProblems(c)]).map((problem) => `${name}: ${problem}`));
+}
+
 if (problems.length) {
   console.error(`docs pages: ${problems.length} problems\n${problems.join("\n")}`);
   process.exit(1);
 }
-console.log(`docs pages: ${Object.keys(dump.packs).length} packs and ${items} rules, policies, capabilities and catalogues on their pages; ${links} internal links resolve`);
+console.log(
+  `docs pages: ${Object.keys(dump.packs).length} packs and ${items} rules, policies, capabilities and catalogues on their pages; ${links} internal links resolve; ${codes} pieces of code name what exists`,
+);
