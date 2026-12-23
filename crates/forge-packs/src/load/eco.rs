@@ -3,8 +3,6 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, Glob};
-
 use crate::ids::{EcosystemId, FactName, LanguageId, NameError, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::load::cond::{self, At, FactInfo};
@@ -16,7 +14,6 @@ use crate::model::ecosystem::{
     DepRead, DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Library, Lock, Publish, Signal,
     SignalValue,
 };
-use crate::model::values::Pattern;
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
 
@@ -45,7 +42,7 @@ pub(crate) fn read(layout: &Layout, ctx: &mut Ctx<'_>) -> Vec<EcoFile> {
 struct FactSeen {
     /// The values it can take: its `otherwise`, then its signals' values.
     values: Vec<String>,
-    /// Whether a signal reads the machine (an `env` or `local_file` atom).
+    /// Whether a signal reads the machine: an atom judged at run time.
     reads_machine: bool,
     /// The facts its signals name.
     names: Vec<FactName>,
@@ -58,7 +55,7 @@ impl FactSeen {
             self.values.push(v.clone());
         }
         for (c, _) in s.when.iter().flat_map(|when| when.walk()) {
-            self.reads_machine |= c.env.is_some() || c.local_file.is_some();
+            self.reads_machine |= c.kinds().any(|k| k.time() == EvalTime::Run);
             self.names.extend(c.facts.iter().flat_map(|f| f.keys()).filter_map(|f| FactName::parse(f).ok()));
         }
     }
@@ -378,17 +375,11 @@ fn dep_source(d: &w::DepSource, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Op
             Some(DepRead { key: r.key.clone(), form, shape, skip: r.skip.clone().unwrap_or_default() })
         })
         .collect();
-    let files = (d.files.clone().into_vec().iter().enumerate())
-        .map(|(j, g)| {
-            Glob::new(g, Dialect::FILES).map_err(|e| ctx.issues.error(file, format!("{p}/files/{j}"), e.to_string()))
-        })
-        .collect::<Result<_, ()>>()
-        .ok()?;
     let entry = DepSource {
         rank: d.rank,
         name: d.name.as_deref().and_then(|n| SourceName::parse(n).ok()),
         ecosystem,
-        files,
+        files: d.files.clone().into_vec(),
         format: d.format,
         strict: d.strict == Some(true),
         replaces: d.replaces == Some(true),
@@ -443,12 +434,11 @@ fn library(l: &w::Library, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Opti
     Some(Library { ecosystem, file: l.file.clone(), when })
 }
 
-/// One publish entry: its CI globs and pattern compile.
+/// One publish entry: its CI globs compile.
 fn publish(pb: &w::Publish, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Publish> {
     let ecosystem = ctx.resolve::<EcosystemId>(&pb.ecosystem, file, ptr(&p, "ecosystem"))?;
     let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&p, "ci"), e)).ok();
-    let matches = Pattern::new(&pb.matches).map_err(|e| ctx.issues.error(file, ptr(&p, "matches"), e.to_string())).ok();
-    Some(Publish { ecosystem, ci: ci?, matches: matches?, files: pb.files.clone().unwrap_or_default() })
+    Some(Publish { ecosystem, ci: ci?, matches: pb.matches.clone(), files: pb.files.clone().unwrap_or_default() })
 }
 
 /// One language: its file globs compile, its grammar is built in (03.41), its ecosystem and type tool
@@ -462,10 +452,7 @@ fn language(id: LanguageId, l: &w::Language, f: &EcoFile, p: String, ctx: &mut C
         ctx.issues.error(file, ptr(&p, "grammar"), format!("this Forge is built with no grammar {g} (03.41)"));
     }
     let ecosystem = l.ecosystem.as_deref().and_then(|e| ctx.resolve(e, file, ptr(&p, "ecosystem")));
-    let types = l.types.as_ref().and_then(|t| {
-        let tool = ctx.resolve::<ToolId>(&t.tool, file, format!("{p}/types/tool"))?;
-        Some((tool, t.edits.clone()))
-    });
+    let types = l.types.as_deref().and_then(|t| ctx.resolve::<ToolId>(t, file, ptr(&p, "types")));
     Some(Language {
         id,
         pack: f.pack.clone(),

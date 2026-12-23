@@ -7,6 +7,7 @@ use std::path::Path;
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan, UnitId};
+use forge_packs::ids::EcosystemId;
 use forge_packs::model::support::Tool;
 use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError};
 use serde_json::Value;
@@ -247,7 +248,7 @@ pub(crate) fn artifacts<'s>(
         let forges = config::forge_runs_layer(spec);
         let creates = |unit: UnitId| {
             let u = facts.units().get(unit);
-            let depends = |eco: &str, pkg: &str| facts.depends_on(unit, eco, pkg);
+            let depends = |eco: &EcosystemId, pkg: &str| facts.depends_on(unit, eco, pkg);
             cfg.create.is_some()
                 && config::location(spec, root.as_path(), u.dir()).is_none()
                 && spec.audit.as_ref().is_some_and(|a| {

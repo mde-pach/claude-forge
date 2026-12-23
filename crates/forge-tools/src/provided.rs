@@ -1,13 +1,14 @@
 //! Provided values (06.151): another tool's operation run once per unit and run, from the unit's directory, its
 //! output split into items; kept across runs with the identities of the files its `kept_by` globs match.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use forge_core::ids::ToolId;
-use forge_core::template;
-use forge_packs::ids::OpName;
+use forge_core::glob::{Filling, GlobTemplate};
+use forge_core::template::Template;
 use forge_packs::model::support::{Each, Provided, Tool};
+use forge_packs::model::tool_ops::ValueHole;
 
 use crate::launch::KeptBy;
 use crate::ops::{OpCall, OpInputs, bind_resolved};
@@ -33,17 +34,15 @@ pub(crate) fn items(
     };
     let gave_nothing =
         |why: &str| format!("{}: {} gave nothing ({why}); {} runs without it", spec.id, provided.from.tool, spec.id);
-    let (Ok(tool), Ok(op)) = (ToolId::parse(&provided.from.tool), OpName::parse(&provided.from.op)) else {
-        return Vec::new();
-    };
-    let resolved = match table.resolve(unit, &tool) {
+    let call = OpCall { tool: provided.from.tool.clone(), op: provided.from.op.clone(), args };
+    let resolved = match table.resolve(unit, &call.tool) {
         Ok(r) => r,
         Err(u) => {
             notes.push(gave_nothing(&u.to_string()));
             return Vec::new();
         }
     };
-    let bound = match bind_resolved(table.specs(), resolved, &OpCall { tool, op, args }) {
+    let bound = match bind_resolved(table.specs(), resolved, &call) {
         Ok(b) => b,
         Err(r) => {
             notes.push(gave_nothing(&r.to_string()));
@@ -83,26 +82,26 @@ pub(crate) fn items(
 }
 
 /// `word` with each placeholder given its value's first item; `None` when one has none.
-fn fill(word: &str, values: &BTreeMap<String, Vec<String>>) -> Option<String> {
-    if template::placeholders(word).iter().any(|n| values.get(*n).is_none_or(Vec::is_empty)) {
-        return None;
-    }
-    Some(template::render(word, |n| values.get(n).and_then(|v| v.first().cloned())))
+fn fill(word: &Template<ValueHole>, values: &BTreeMap<String, Vec<String>>) -> Option<String> {
+    word.try_fill(|h| first(values, h).map(Cow::from).ok_or(())).ok()
 }
 
-/// `glob` once per item of the value it names (its first placeholder); nothing when that value has no item.
-fn expand(glob: &str, values: &BTreeMap<String, Vec<String>>) -> Vec<String> {
-    match template::placeholders(glob).first() {
-        None => vec![glob.to_owned()],
-        Some(n) => values
-            .get(*n)
-            .into_iter()
-            .flatten()
-            .filter_map(|item| {
-                let one: BTreeMap<String, Vec<String>> = [((*n).to_owned(), vec![item.clone()])].into();
-                fill(glob, &values.iter().map(|(k, v)| (k.clone(), v.clone())).chain(one).collect())
-            })
-            .collect(),
+/// The first item of the value `hole` names.
+fn first<'v>(values: &'v BTreeMap<String, Vec<String>>, hole: &ValueHole) -> Option<&'v str> {
+    values.get(hole.as_str())?.first().map(String::as_str)
+}
+
+/// `glob` once per item of the value its first placeholder names, the first item of any other; nothing when one of
+/// them has no item.
+fn expand(glob: &GlobTemplate<ValueHole>, values: &BTreeMap<String, Vec<String>>) -> Vec<String> {
+    let filled = |each: Option<(&ValueHole, &str)>| {
+        let item = |h: &ValueHole| each.filter(|(n, _)| *n == h).map_or_else(|| first(values, h), |(_, i)| Some(i));
+        let known = glob.holes().all(|h| item(h).is_some());
+        known.then(|| glob.fill(|h| Filling::Text(item(h).unwrap_or_default().to_owned().into())).to_string())
+    };
+    match glob.holes().next() {
+        None => filled(None).into_iter().collect(),
+        Some(n) => values.get(n.as_str()).into_iter().flatten().filter_map(|i| filled(Some((n, i)))).collect(),
     }
 }
 

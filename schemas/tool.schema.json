@@ -295,24 +295,12 @@
           "type": "string"
         },
         "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Condition"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "when_unavailable": {
-          "enum": [
-            true,
-            null
-          ]
+          "$ref": "#/$defs/Condition"
         }
       },
       "required": [
-        "tool"
+        "tool",
+        "when"
       ]
     },
     "Condition": {
@@ -956,10 +944,16 @@
           ]
         },
         "always": {
-          "const": true
+          "enum": [
+            true,
+            null
+          ]
         },
         "ends_search": {
-          "const": true
+          "enum": [
+            true,
+            null
+          ]
         }
       },
       "required": [
@@ -1169,11 +1163,17 @@
           "description": "The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`)."
         },
         "list": {
-          "const": true,
+          "enum": [
+            true,
+            null
+          ],
           "description": "Whether the key holds a list of paths (else one path)."
         },
         "dot": {
-          "const": true,
+          "enum": [
+            true,
+            null
+          ],
           "description": "Whether the path is written `./.forge/tools/x` at the root."
         }
       },
@@ -1302,7 +1302,7 @@
             "string",
             "null"
           ],
-          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line); for `textDocument/formatting`, the line of a file the server would reformat\n(`{path}`). Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or\nwrites the files."
+          "description": "A diagnostic's line; for `textDocument/formatting`, the line of a file the server would reformat, which names\nonly its `{path}`. Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or\nwrites the files."
         },
         "json": {
           "anyOf": [
@@ -2004,13 +2004,6 @@
           "$ref": "#/$defs/ReaderFiles",
           "description": "The files it gets."
         },
-        "role": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The role of those files."
-        },
         "names": {
           "type": "array",
           "items": {
@@ -2473,7 +2466,7 @@
       "required": [
         "pattern"
       ],
-      "description": "One form of a line that names a file (its `path` group)."
+      "description": "One form of a line that says what the tool found: about the file its `path` group names, else about the whole run."
     },
     "Unresolved": {
       "type": "object",
@@ -2627,8 +2620,8 @@
         },
         "sha256": {
           "type": "string",
-          "description": "Its sha256.",
-          "pattern": "^[0-9a-f]{64}$"
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Its sha256."
         }
       },
       "required": [
@@ -2654,12 +2647,10 @@
           ]
         },
         "sha256": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
           }
         }
       },
@@ -2930,7 +2921,7 @@
         },
         "missing": {
           "type": "string",
-          "description": "What is said when no server fits its version (`{version}`)."
+          "description": "What is said when no server fits its version."
         },
         "absent": {
           "type": "string",
@@ -2973,16 +2964,18 @@
           "minItems": 1
         },
         "missing": {
-          "type": "string",
-          "description": "What is said when no candidate is available (`{version}`).",
-          "default": ""
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What is said when no candidate is available."
         },
         "args": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Its arguments after the candidate."
+          "description": "Its arguments after the candidate; its unit's values, its `paths` and its `personal_layer` by name, one naming a\nvalue that has none left out."
         },
         "root": {
           "$ref": "#/$defs/ServerRoot",
@@ -3153,7 +3146,10 @@
           "description": "The highest major."
         },
         "absent": {
-          "const": true,
+          "enum": [
+            true,
+            null
+          ],
           "description": "Whether the condition also holds when the package is not installed."
         }
       },
@@ -3252,9 +3248,11 @@
           "minItems": 1
         },
         "missing": {
-          "type": "string",
-          "description": "What is said when none is available.",
-          "default": ""
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What is said when none is available."
         }
       },
       "required": [
@@ -3278,7 +3276,7 @@
             "string",
             "null"
           ],
-          "description": "How a package is written in `{requirements}` (`{name}`, `{version}`); absent: `{name}`."
+          "description": "How a package is written in `{requirements}`; absent: its name."
         },
         "defaults": {
           "type": "object",
@@ -3379,7 +3377,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Its project files, by path (`{name}`, `{languages}`)."
+          "description": "Its project files, by path."
         },
         "start": {
           "$ref": "#/$defs/McpStart",
@@ -3395,20 +3393,6 @@
             }
           ],
           "description": "Its home and settings file."
-        },
-        "index": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Its index command."
-        },
-        "probe": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Its probe."
         },
         "paths": {
           "type": "array",
@@ -3481,13 +3465,6 @@
           },
           "description": "Root files whose presence makes it hold."
         },
-        "exts": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Its file extensions."
-        },
         "version": {
           "anyOf": [
             {
@@ -3506,7 +3483,6 @@
       },
       "required": [
         "id",
-        "exts",
         "provider"
       ],
       "description": "A language of an MCP server."
@@ -3558,16 +3534,17 @@
         "args": {
           "type": "array",
           "items": {
+            "description": "An argument of an MCP server: a word, or `{project}`, the words naming its project (`project`, or `from_cwd` without\nForge).",
             "type": "string"
           },
-          "description": "Its arguments (`{project}`: `project` or `from_cwd`)."
+          "description": "Its arguments."
         },
         "project": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The project words Forge gives (`{root}`)."
+          "description": "The project words Forge gives."
         },
         "from_cwd": {
           "type": "array",
@@ -3581,7 +3558,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Its command without Forge (`{runtime}`, `{package}`, `{version}`, `{tool}`)."
+          "description": "Its command without Forge, the same pinned package run by its installer."
         }
       },
       "required": [
@@ -3629,7 +3606,7 @@
         "entry": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Each language's entry (`{command}`)."
+          "description": "Each language's entry."
         },
         "required": {
           "type": "object",
@@ -3662,30 +3639,12 @@
           },
           "description": "Tools that edit."
         },
-        "own": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Tools of its own."
-        },
         "refused": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Refused"
           },
           "description": "Tools refused, with what is said."
-        },
-        "other": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OtherTools"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How its other tools are treated."
         }
       },
       "description": "An MCP server's tools, as the agent sees them."
@@ -3711,26 +3670,6 @@
         "says"
       ],
       "description": "Tools of an MCP server the guard refuses."
-    },
-    "OtherTools": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "multi-edit",
-          "description": "As multi-edits."
-        },
-        {
-          "type": "string",
-          "const": "read",
-          "description": "As reads."
-        },
-        {
-          "type": "string",
-          "const": "own",
-          "description": "As its own."
-        }
-      ],
-      "description": "How the agent's other tools are treated while an MCP server serves."
     },
     "McpConflicts": {
       "type": "object",

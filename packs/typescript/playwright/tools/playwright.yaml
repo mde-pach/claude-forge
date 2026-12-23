@@ -29,3 +29,7 @@ operations:
   "test": {rest: true}
 usage: {exit: [1], pattern: "^error: unknown option "}
 errors: {stream: stderr}
+diagnostics:
+  lines:
+    # a failed test (`  1) <file>:<line>:<col> › <title> ───`); its error follows
+    - {pattern: '^ +[0-9]+\) .* › '}

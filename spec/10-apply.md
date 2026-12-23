@@ -136,11 +136,10 @@ chapter 06.
   `.claude/settings.json`; these are shared entries. A tool is active here when its pack is active (or it is the
   project's own). The `.mcp.json` entry is `{"command": "sh", "args": ["-c", <line>], "alwaysLoad": true}`, its
   line `command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp <server>; exec <without_forge>
-  <args>`: `<without_forge>` is `start.without_forge` with `{tool}`, `{package}`, `{version}` (the tool's pin) and
+  <args>`: `<without_forge>` is `start.without_forge` with `{package}`, `{version}`, `{binary}` (the tool's pinned package) and
   `{runtime}` (its installer's pinned runtime) filled, `<args>` is `start.args` with `{project}` replaced by
   `start.from_cwd`, each word quoted for `sh` when it needs it. `{name}` in a facet file is the repository
-  directory's name as a JSON string, and a `{languages}` line is one `- <id>` line per language that holds (06.141),
-  at its indent.
+  directory's name as a JSON string, and `{languages}` is the JSON list of the languages that hold (06.141).
 - **10.33** The server's project files the facet names are owned shared files; the directories it names as its
   runtime state (`serve.mcp.runtime`) are recorded as runtime.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.

@@ -11,7 +11,7 @@ mod source;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, GlobEntry, list_matches};
+use forge_core::glob::{GlobEntry, Globs, list_matches};
 use forge_packs::ids::RoleName;
 use forge_packs::model::project::RoleChange;
 use forge_packs::model::support::RoleMarker;
@@ -98,10 +98,7 @@ impl EffectiveRole {
 }
 
 /// A role's own patterns (before the roles part of it) and the notes its config gave.
-type Own<'r> = BTreeMap<&'r RoleName, (Vec<Anchored>, Vec<String>)>;
-
-/// A pattern as written, where it comes from, and what it is relative to.
-type Anchored = (String, PatternSource, By);
+type Own<'r> = BTreeMap<&'r RoleName, (Vec<RolePattern>, Vec<String>)>;
 
 /// Every role's effective patterns.
 #[derive(Debug, Clone, Default)]
@@ -127,55 +124,37 @@ impl Roles {
 
     /// Computes every role (03.43, 03.48).
     pub(crate) fn compute(catalog: &Catalog, config: &ProjectConfig, files: &RepoFiles) -> Roles {
+        let project = |globs: &Globs| given(globs, &PatternSource::ProjectConfig);
         // Each role's own patterns: its config parts that apply, else its files; or forge.yaml's `set`.
         let mut own: Own<'_> = BTreeMap::new();
         for role in catalog.roles() {
             let mut notes = Vec::new();
             let patterns = match config.roles.get(&role.name) {
-                Some(RoleChange::Set(globs)) => globs.patterns().map(|g| (g, PatternSource::ProjectConfig)).collect(),
-                _ => from_config(role, files, &mut notes)
-                    .unwrap_or_else(|| role.files.patterns().map(|g| (g, PatternSource::Default)).collect()),
+                Some(RoleChange::Set(globs)) => project(globs),
+                _ => from_config(role, files, &mut notes).map_or_else(
+                    || given(&role.files, &PatternSource::Default),
+                    |read| read.into_iter().map(|(entry, source)| pattern(entry, source)).collect(),
+                ),
             };
-            // A role's own globs are relative to the unit; read and project patterns are repository paths (03.62).
-            let patterns = patterns
-                .into_iter()
-                .map(|(g, source)| {
-                    let anchor = match source {
-                        PatternSource::Default => By::Unit,
-                        _ => By::Repository,
-                    };
-                    (g, source, anchor)
-                })
-                .collect();
             own.insert(&role.name, (patterns, notes));
         }
         // Then the roles part of it, by name; then forge.yaml's `add`.
         let mut roles = BTreeMap::new();
         for role in catalog.roles() {
-            let mut patterns: Vec<Anchored> = Vec::new();
-            let project = |g| (g, PatternSource::ProjectConfig, By::Repository);
+            let mut patterns: Vec<RolePattern> = Vec::new();
             match config.roles.get(&role.name) {
                 // `set` replaces them all (03.43).
-                Some(RoleChange::Set(globs)) => patterns.extend(globs.patterns().map(project)),
+                Some(RoleChange::Set(globs)) => patterns.extend(project(globs)),
                 change => {
                     gather(catalog, &own, &role.name, &mut patterns, &mut Vec::new());
                     if let Some(RoleChange::Add(globs)) = change {
-                        patterns.extend(globs.patterns().map(project));
+                        patterns.extend(project(globs));
                     }
                 }
             }
-            let mut notes = own.get(&role.name).map(|(_, n)| n.clone()).unwrap_or_default();
             let mut seen = BTreeSet::new();
-            let patterns = patterns
-                .into_iter()
-                .filter(|(g, _, by)| seen.insert((g.clone(), *by == By::Unit)))
-                .filter_map(|(g, source, by)| {
-                    // A pattern a tool's config gave may not compile: it is said under the role (03.47).
-                    let GlobEntry { polarity, glob } =
-                        GlobEntry::parse(&g, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
-                    Some(RolePattern { pattern: PathPattern { polarity, by, glob }, source })
-                })
-                .collect();
+            patterns.retain(|p| seen.insert(p.pattern.to_string()));
+            let notes = own.get(&role.name).map(|(_, n)| n.clone()).unwrap_or_default();
             roles.insert(
                 role.name.clone(),
                 EffectiveRole { name: role.name.clone(), markers: role.markers.clone(), patterns, notes },
@@ -185,17 +164,28 @@ impl Roles {
     }
 }
 
+/// The patterns of `globs`, which come from `source`.
+fn given(globs: &Globs, source: &PatternSource) -> Vec<RolePattern> {
+    globs.entries().iter().map(|e| pattern(e.clone(), source.clone())).collect()
+}
+
+/// A pattern that comes from `source`: a role's own globs are relative to the unit, read and project patterns are
+/// repository paths (03.62).
+fn pattern(GlobEntry { polarity, glob }: GlobEntry, source: PatternSource) -> RolePattern {
+    let by = if source == PatternSource::Default { By::Unit } else { By::Repository };
+    RolePattern { pattern: PathPattern { polarity, by, glob }, source }
+}
+
 /// A role's own patterns, then those of each role part of it (by name), recursively. `part_of` is acyclic (03.45);
 /// the stack only guards the walk.
-fn gather(catalog: &Catalog, own: &Own<'_>, name: &RoleName, out: &mut Vec<Anchored>, stack: &mut Vec<RoleName>) {
+fn gather(catalog: &Catalog, own: &Own<'_>, name: &RoleName, out: &mut Vec<RolePattern>, stack: &mut Vec<RoleName>) {
     if stack.contains(name) {
         return;
     }
     let top = stack.is_empty();
     if let Some((patterns, _)) = own.get(name) {
-        out.extend(patterns.iter().map(|(g, s, anchor)| {
-            (g.clone(), if top { s.clone() } else { PatternSource::PartOf(name.clone()) }, *anchor)
-        }));
+        let source = |p: &RolePattern| if top { p.source.clone() } else { PatternSource::PartOf(name.clone()) };
+        out.extend(patterns.iter().map(|p| RolePattern { pattern: p.pattern.clone(), source: source(p) }));
     }
     stack.push(name.clone());
     for part in catalog.roles().filter(|r| r.part_of.contains(name)) {

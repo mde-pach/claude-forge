@@ -106,6 +106,31 @@ fn s04_84_a_case_passes_by_its_expectation() {
 }
 
 #[test]
+fn s04_84_c_a_tool_s_failure_is_no_finding_and_an_advice_rule_s_advice_is_one() {
+    let p = Project::new();
+    // a tool without a reader: it reports a line, or fails with an output naming no file
+    let script = "if [ -f broken.txt ]; then echo 'it broke'; exit 4; fi; echo 'a.txt:1: MARK'; exit 1";
+    let case = |path: &str, text: &str| json!({"files": {path: text}});
+    let mut tool = forge_tests::gg::run_rule("gg", "out");
+    tool["tests"] = json!({"match": [case("a.txt", "MARK\n"), case("broken.txt", "x\n")]});
+    let mut advice = marker_rule();
+    advice["severity"] = json!("advice");
+    advice["tests"] = json!({"match": [case("a.txt", "MARK\n")], "no_match": [case("a.txt", "MARK\n")]});
+    p.pack(
+        &Pack::new("acme").tool("gg", forge_tests::gg::gg_out(script, None)).rule("tool", tool).rule("advice", advice),
+    );
+
+    let run = p.pack_test(&["acme/tool", "acme/advice"]);
+
+    run.exit(1);
+    let outcomes = |rule: &str| -> Vec<Value> {
+        run.json_lines().into_iter().filter(|c| c["item"] == rule).map(|c| c["outcome"].clone()).collect()
+    };
+    assert_eq!(outcomes("acme/tool"), [json!("pass"), json!("fail")], "{run:?}");
+    assert_eq!(outcomes("acme/advice"), [json!("pass"), json!("fail")], "{run:?}");
+}
+
+#[test]
 fn s04_84_b_a_case_project_adds_only_the_packs_its_rule_needs() {
     // a rule that steps aside where another pack is active: its case project does not turn that pack on
     let p = Project::new();

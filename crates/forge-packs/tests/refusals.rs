@@ -677,6 +677,35 @@ mod s03_conditions_roles {
         );
         cycle.assert_refused_at(".forge/packs/acme/roles/", "/part_of");
     }
+    /// A role's patterns name the values its part reads, and an environment's launch the tool (03.44, 03.66).
+    #[test]
+    fn s03_44_b_a_placeholder_no_value_gives_is_refused() {
+        let config = |part: Value| {
+            let p = Project::new();
+            p.pack(&Pack::new("acme").role("notes", role(json!({"files": ["a/**"], "config": [part]}))));
+            p
+        };
+        let from = json!([{"file": "a.json", "format": "json"}]);
+        let values = json!({"dir": {"key": "dir"}});
+        let file = ".forge/packs/acme/roles/notes.yaml";
+        let pattern = config(json!({"from": from, "values": values, "patterns": ["{folder}/**"]}));
+        let said = pattern.assert_refused_at(file, "/config/0/patterns/0");
+        assert!(said["message"].as_str().is_some_and(|m| m.contains("{folder}")), "{said}");
+        config(json!({"from": from, "values": values, "patterns": ["{dir}/**"], "needs": ["folder"]}))
+            .assert_refused_at(file, "/config/0/needs/0");
+        config(
+            json!({"from": from, "values": {"dir": {"key": "dir", "note": "{file}: no"}}, "patterns": ["{dir}/**"]}),
+        )
+        .assert_refused_at(file, "/config/0/values/dir/note");
+
+        let p = Project::new();
+        p.pack(&Pack::new("t").ecosystem(json!({
+            "ecosystems": {"acmeeco": {"description": "Test packages.", "manager": "acme.pm"}},
+            "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+            "environments": [{"ecosystem": "acmeeco", "manager": "none", "launch": ["pm", "run", "{name}"]}],
+        })));
+        p.assert_refused_at(".forge/packs/t/ecosystem.yaml", "/environments/0/launch/2");
+    }
     #[test]
     fn s03_51_role_markers_are_a_closed_list() {
         let p = Project::new();
@@ -1508,6 +1537,43 @@ mod s06_tools_versions {
 
         unknown.assert_refused("tools/gg.yaml", "{bogus}");
         without.assert_refused("tools/gg.yaml", "{files}");
+    }
+    /// What a tool file's texts name is known at load: a placeholder of the place it is written in, a field its reader
+    /// reads, a data entry, an operation of the tool.
+    #[rstest::rstest]
+    #[case("/versions/ranges/0/ops/lint/0", "x{args}", "/versions/ranges/0/ops/lint", "{args}")]
+    #[case("/read/lint/fails", "gg said {whyy}", "/read/lint/fails", "{whyy}")]
+    #[case("/read/lint/lines/0/says", "{what}", "/read/lint/lines/0/says", "{what}")]
+    #[case("/read/lint/attribute", json!({"key": "{resource}"}), "/read/lint/attribute/key", "{resource}")]
+    #[case("/read/lint/keep", "no-such-data.codes", "/read/lint/keep", "no-such-data")]
+    #[case("/provided/v", json!({"from": {"tool": "gg", "op": "lint", "args": ["{nope}"]}, "each": "line"}),
+           "/provided/v/from/args/0", "{nope}")]
+    #[case("/provided/v", json!({"from": {"tool": "gg", "op": "lint"}, "each": "line", "kept_by": ["{nope}/*.pth"]}),
+           "/provided/v/kept_by/0", "{nope}")]
+    #[case("/audit", json!({"op": "nope", "example": "stdin", "report": {}, "applies": {}}), "/audit/op", "nope")]
+    #[case("/audit", json!({"op": "lint", "example": "stdin", "report": {}, "applies": {},
+                            "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{name}"]}]}}),
+           "/audit/effective/at/0/pointers/0", "{name}")]
+    fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written(
+        #[case] at: &str,
+        #[case] value: impl Into<Value>,
+        #[case] pointer: &str,
+        #[case] says: &str,
+    ) {
+        let p = Project::new();
+        let mut tool = gg();
+        let (parent, key) = at.rsplit_once('/').expect("a pointer");
+        if parent == "/provided" {
+            tool["provided"] = json!({});
+        }
+        match tool.pointer_mut(parent).expect("the parent") {
+            Value::Array(items) => items[key.parse::<usize>().expect("an index")] = value.into(),
+            object => object[key] = value.into(),
+        }
+        p.pack(&Pack::new("t").tool("gg", tool));
+
+        let issue = p.assert_refused_at("tools/gg.yaml", pointer);
+        assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{issue}");
     }
     #[test]
     fn s06_40_a_call_with_fewer_arguments_than_params_is_refused() {

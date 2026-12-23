@@ -16,12 +16,14 @@ use std::path::{Path, PathBuf};
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
+use forge_core::template::Template;
 use forge_packs::model::support::Errors;
 pub use forge_packs::model::tool_diagnostics::Diagnostics;
 pub use forge_packs::model::tool_reader::{
-    ArgsFrom, Attribute, BaseCopy, Each, FailsOn, FilesFrom, Format, LinePattern, LineRead, LineRole, Locating, NoBase,
-    Reader, ReportFile, Written, WrittenFrom,
+    ArgsFrom, Attribute, BaseCopy, CannotHole, Each, FailsOn, FilesFrom, Format, LinePattern, LineRead, LineRole,
+    Locating, NoBase, Reader, ReportFile, Written, WrittenFrom,
 };
+use forge_packs::model::tool_reader::{FailsHole, FieldHole, SkipHole};
 
 use crate::output::ToolOutput;
 
@@ -41,19 +43,31 @@ pub fn read(reader: &Reader, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOut
     let ok = reader.exit.ok.contains(&status);
     let found = reader.exit.found.contains(&status);
     if !ok && let Some(s) = reader.skips.iter().find(|s| s.pattern.is_match(&both)) {
-        return ReadOutcome::Skipped(ctx.note(NoteKind::Machine, ctx.render(&s.says, &BTreeMap::new())));
+        return ReadOutcome::Skipped(ctx.note(
+            NoteKind::Machine,
+            s.says.fill(|h| match h {
+                SkipHole::Tool => ctx.tool.as_str().into(),
+                SkipHole::File => ctx.file.unwrap_or_default().into(),
+                SkipHole::Dir => ctx.dir.unwrap_or_default().into(),
+            }),
+        ));
     }
     let could_not = || {
         let why = Errors::failure(ctx.errors, &out.stdout, &out.stderr);
-        let mut fields = BTreeMap::new();
-        fields.insert("why".to_owned(), why);
-        fields.insert("status".to_owned(), status.to_string());
         let kind = match reader.fails_on {
             FailsOn::Forge => NoteKind::ForgeFailure,
             FailsOn::Machine => NoteKind::Machine,
         };
-        let says = reader.fails.as_deref().unwrap_or("{tool} could not run ({why})");
-        ReadOutcome::Skipped(ctx.note(kind, ctx.render(says, &fields)))
+        let says = reader.fails.as_ref().map(|t| {
+            t.fill(|h| match h {
+                FailsHole::Tool => ctx.tool.as_str().into(),
+                FailsHole::File => ctx.file.unwrap_or_default().into(),
+                FailsHole::Dir => ctx.dir.unwrap_or_default().into(),
+                FailsHole::Why => why.as_str().into(),
+                FailsHole::Status => status.to_string().into(),
+            })
+        });
+        ReadOutcome::Skipped(ctx.note(kind, says.unwrap_or_else(|| format!("{} could not run ({why})", ctx.tool))))
     };
     if !ok && !found {
         return could_not();
@@ -136,6 +150,17 @@ impl Hit {
         }
     }
 
+    /// The key its attribution compares (06.83): `key` over the fields read, else its own.
+    pub fn key(&self, key: &Template<FieldHole>) -> String {
+        key.fill(|h| match (h.as_str(), self.fields.get(h.as_str())) {
+            (_, Some(read)) => read.as_str().into(),
+            ("path" | "file", None) => self.path.as_deref().unwrap_or_default().into(),
+            ("code", None) => self.code.as_deref().unwrap_or_default().into(),
+            ("message", None) => self.message.as_str().into(),
+            (_, None) => "".into(),
+        })
+    }
+
     /// The finding of `rule` it is.
     pub fn finding(&self, rule: RuleId) -> Finding {
         let location = self.path.as_ref().map(|p| Location {
@@ -191,16 +216,20 @@ impl ReadContext<'_> {
         Note::new(kind, text).about(self.tool)
     }
 
-    fn render(&self, template: &str, fields: &BTreeMap<String, String>) -> String {
-        let tool = self.tool.to_string();
-        let file = self.file.unwrap_or_default();
-        let dir = self.dir.unwrap_or_default();
-        forge_core::template::render(template, |n| match n {
-            "tool" => Some(tool.clone()),
-            "file" if !fields.contains_key("file") => Some(file.to_owned()),
-            "dir" if !fields.contains_key("dir") => Some(dir.to_owned()),
-            n => fields.get(n).cloned().or(Some(String::new())),
+    /// A template over the fields read: `{tool}` is the tool that ran; `{file}` and `{dir}`, unless read, the run's.
+    fn fill(&self, template: &Template<FieldHole>, fields: &BTreeMap<String, String>) -> String {
+        template.fill(|h| match (h.as_str(), fields.get(h.as_str())) {
+            ("tool", _) => self.tool.as_str().into(),
+            (_, Some(read)) => read.as_str().into(),
+            ("file", None) => self.file.unwrap_or_default().into(),
+            ("dir", None) => self.dir.unwrap_or_default().into(),
+            (_, None) => "".into(),
         })
+    }
+
+    /// A finding's text: the template's, or without one the message read.
+    fn text(&self, template: Option<&Template<FieldHole>>, fields: &BTreeMap<String, String>) -> String {
+        template.map_or_else(|| fields.get("message").cloned().unwrap_or_default(), |t| self.fill(t, fields))
     }
 
     /// The prefixes a tool prints before paths, longest first, each with whether it is the repository's.

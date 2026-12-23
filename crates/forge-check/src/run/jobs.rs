@@ -157,7 +157,7 @@ impl<'c> Check<'_, '_, 'c> {
         }
         let types = language
             .and_then(|l| l.types.as_ref())
-            .and_then(|(tool, _)| self.catalog().tool(tool))
+            .and_then(|tool| self.catalog().tool(tool))
             .and_then(|t| Some(t.serve.as_ref()?.types.as_ref()?.language.as_str()));
         KindJob::due_with(Work::AstGrep(a, grammar, types), files)
     }

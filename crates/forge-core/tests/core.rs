@@ -44,12 +44,6 @@ fn template_fill(#[case] text: &str, #[case] want: &str) {
     assert_eq!(template::fill(text, &[("a", "1"), ("b", "2"), ("c", "{a}")]), want);
 }
 
-#[test]
-fn template_per_value_repeats_the_lines_holding_the_name() {
-    let got = template::per_value("head\n- {v}\ntail\n", "v", &["x".into(), "y".into()]);
-    assert_eq!(got, "head\n- x\n- y\ntail\n");
-}
-
 #[rstest]
 #[case::empty_dir_is_no_segment("{dir}/**", "", "**")]
 #[case::directory_glob_keeps_its_slash("{dir}/", "pkg", "pkg/")]

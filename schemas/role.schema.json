@@ -330,7 +330,7 @@
             "string",
             "null"
           ],
-          "description": "The note an invalid item gives (`{source}`, `{value}`, `{raw}`)."
+          "description": "The note an invalid item gives."
         }
       },
       "description": "How a value is read and changed, in the field order of the spec."

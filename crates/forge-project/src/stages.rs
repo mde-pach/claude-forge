@@ -12,7 +12,7 @@ use forge_core::world::git::RepositoryFiles;
 use forge_model::ports::WorkTree;
 use forge_model::{Decisions, EveryToolConfigured, MemoryFile, Plan, ProjectFacts, RepoFiles, ToolConfigs};
 use forge_packs::Catalog;
-use forge_packs::ids::PackId;
+use forge_packs::ids::{EcosystemId, PackId};
 use forge_packs::model::items::Level;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_serve::{McpLanguage, McpServe, PackageVersion};
@@ -71,7 +71,7 @@ impl ProjectServer<'_> {
     pub fn runs_on(&self) -> Vec<ToolId> {
         let provided = self.serves.languages.iter().filter(|l| self.languages.contains(&l.id));
         let tools = provided.flat_map(|l| l.provider.forge().unwrap_or_default());
-        std::iter::once(self.tool.id.clone()).chain(tools.filter_map(|t| ToolId::parse(t).ok())).collect()
+        std::iter::once(self.tool.id.clone()).chain(tools.cloned()).collect()
     }
 }
 
@@ -186,7 +186,7 @@ impl<'s, 'e> Stages<'s, 'e> {
     /// gives the version of, by ecosystem and name (06.141). The user level has none (10.70).
     pub fn servers(
         &self,
-        installed: &dyn Fn(&str, &str) -> Option<Version>,
+        installed: &dyn Fn(&EcosystemId, &str) -> Option<Version>,
     ) -> Result<Vec<ProjectServer<'s>>, ProjectError> {
         if self.project.level() == Level::User {
             return Ok(Vec::new());

@@ -122,8 +122,7 @@ pub(crate) struct PathOptions {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Substitute {
     pub(crate) tool: String,
-    pub(crate) when: Option<Condition>,
-    pub(crate) when_unavailable: Option<True>,
+    pub(crate) when: Condition,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -146,7 +145,7 @@ pub(crate) struct Range {
     #[schemars(length(min = 1))]
     pub(crate) source: String,
     /// Each declared operation's template on this range: words, or `null` when the range cannot do it.
-    pub(crate) ops: IndexMap<String, Option<Vec<String>>>,
+    pub(crate) ops: IndexMap<String, Option<Vec<crate::model::tool_ops::Word>>>,
     /// The tool's `config` on this range, when it differs from the top-level one (06.159).
     pub(crate) config: Option<crate::model::tool_config::Config>,
     /// The move from this range to the last one (05.107).
@@ -166,7 +165,7 @@ pub(crate) struct Errors {
 pub(crate) struct Usage {
     #[schemars(length(min = 1))]
     pub(crate) exit: Vec<i32>,
-    pub(crate) pattern: String,
+    pub(crate) pattern: crate::model::values::Pattern,
 }
 
 /// `list`, `renames`, and one `{since}` per code.

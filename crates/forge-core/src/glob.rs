@@ -249,15 +249,22 @@ impl<H: Hole> GlobTemplate<H> {
 
 impl<H> GlobTemplate<H> {
     /// The glob with each placeholder's value in its place. An empty value is no path segment (`{dir}/**` with `dir`
-    /// empty is `**`); the template's leading and trailing `/` are kept (a trailing `/` is a directory glob's).
+    /// empty is `**`); the template's leading and trailing `/` are kept (a trailing `/` is a directory glob's), and the
+    /// leading `/` of an absolute directory.
     pub fn fill<'v>(&'v self, mut value: impl FnMut(&'v H) -> Filling<'v>) -> Glob {
-        let filled = self.template.fill(|h| match value(h) {
-            Filling::Text(t) => Cow::Owned(escape(&t)),
-            Filling::Glob(g) => Cow::Borrowed(&g.pattern),
+        let mut first: Option<bool> = None;
+        let filled = self.template.fill(|h| {
+            let text = match value(h) {
+                Filling::Text(t) => Cow::Owned(escape(&t)),
+                Filling::Glob(g) => Cow::Borrowed(g.pattern.as_str()),
+            };
+            first.get_or_insert(text.starts_with('/'));
+            text
         });
         let written = self.template.to_string();
         let body = filled.split('/').filter(|s| !s.is_empty()).collect::<Vec<_>>().join("/");
-        let lead = if written.starts_with('/') { "/" } else { "" };
+        let absolute = written.starts_with('/') || (self.template.opens_with_hole() && first == Some(true));
+        let lead = if absolute { "/" } else { "" };
         let trail = if written.ends_with('/') && !body.is_empty() { "/" } else { "" };
         Glob::new(&format!("{lead}{body}{trail}"), self.dialect)
             .expect("a checked template filled with literal text and globs is a glob")

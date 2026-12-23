@@ -54,9 +54,9 @@ impl<'a> Tree<'a> {
         forge_core::relpath::within(dir, path).filter(|r| !r.starts_with('/')).map(str::to_owned)
     }
 
-    /// A unit-relative path as the repository's.
+    /// A path as the repository's: a unit-relative one, or a repository path (`/` before it).
     pub(super) fn repo(&self, rel: &str) -> String {
-        self.job.unit.repo_path(rel)
+        rel.strip_prefix('/').map_or_else(|| self.job.unit.repo_path(rel), str::to_owned)
     }
 
     fn abs(&self, rel: &str) -> PathBuf {
@@ -108,6 +108,14 @@ impl<'a> Tree<'a> {
     /// The changed files there now.
     pub(super) fn existing(&self) -> Vec<String> {
         self.changed.iter().filter(|p| self.exists(p)).cloned().collect()
+    }
+
+    /// The changed files there now, of the unit and, as `/` paths, of the rest of the repository.
+    pub(super) fn existing_anywhere(&self) -> Vec<String> {
+        let changed = self.change.map(|c| c.changed.iter()).into_iter().flatten();
+        let outside = changed.filter(|p| !p.starts_with('/') && Self::rel_of(&self.job.unit.dir, p).is_none());
+        let outside = outside.map(|p| format!("/{p}")).filter(|p| self.exists(p));
+        self.existing().into_iter().chain(outside).collect()
     }
 
     /// The unit's files (excluded ones left out), with the change's files there now.

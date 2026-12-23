@@ -334,18 +334,6 @@ fn put(doc: &mut Value, pointer: &Segments, value: Value) -> Option<()> {
     Some(())
 }
 
-/// A pointer template's segments filled with a code and the groups of the pattern that matched it.
-fn fill_pointer(template: &Segments, code: &str, groups: &[(String, String)]) -> Segments {
-    let fill = |seg: &String| {
-        let mut out = seg.replace("{code}", code);
-        for (name, v) in groups {
-            out = out.replace(&format!("{{{name}}}"), v);
-        }
-        out
-    };
-    Segments::new(template.segments().iter().map(fill))
-}
-
 /// Where a code goes in a config (06.145).
 struct CodePlace {
     /// The pointer, filled.
@@ -360,20 +348,11 @@ struct CodePlace {
 fn code_place(spec: &Tool, code: &str) -> Option<CodePlace> {
     let eff = spec.audit.as_ref()?.effective.as_ref()?;
     for at in &eff.at {
-        let Ok(Some(c)) = at.code.regex().captures(code) else {
-            continue;
-        };
-        let groups: Vec<(String, String)> = at
-            .code
-            .regex()
-            .capture_names()
-            .flatten()
-            .filter_map(|n| c.name(n).map(|m| (n.to_owned(), m.as_str().to_owned())))
-            .collect();
-        let pointer = fill_pointer(at.pointers.first()?, code, &groups);
+        let Some(parts) = at.code.fields(code) else { continue };
+        let pointer = at.pointers.first()?.of(code, &parts);
         let appends = pointer.segments().last().is_some_and(|s| s == "-");
         let value = if appends { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
-        let options = at.options.as_ref().map(|o| fill_pointer(o, code, &groups));
+        let options = at.options.as_ref().map(|o| o.of(code, &parts));
         return Some(CodePlace { pointer, value, options });
     }
     None
@@ -537,7 +516,7 @@ pub fn render_personal_layer(
             };
             let path = relative(&layer, &included, inc.dot);
             let at = IncludeAt { table: &Segments::default(), key: inc.key.as_deref(), list: ListForm::of(inc.list) };
-            let text = match dialect.include(&body, &at, &path) {
+            let text = match dialect.over(&body, &at, &path) {
                 IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t,
                 IncludeEdit::AlreadyIncluded => body,
                 IncludeEdit::Manual(why) => {

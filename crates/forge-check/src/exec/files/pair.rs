@@ -105,7 +105,7 @@ fn need(tree: &Tree<'_>, n: &FileSet, dir: Option<&str>) -> Result<(bool, Option
         return Ok((now.as_deref() != Some(was.as_str()), now));
     }
     let sel = Sel::new(tree, &n.set, dir)?;
-    let existing = tree.existing();
+    let existing = tree.existing_anywhere();
     let added = |f: &&String| n.added.is_none() || tree.created(f);
     let changed = |f: &String| sel.test(tree.now(f).as_deref()).is_some() && sel.differs(tree, f);
     Ok((existing.iter().filter(|f| sel.has(tree, f)).filter(added).any(changed), None))

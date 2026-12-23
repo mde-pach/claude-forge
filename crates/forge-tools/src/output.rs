@@ -1,21 +1,12 @@
 //! What a tool printed, as Forge reads it: escape sequences removed first (06.46).
 
-use std::sync::OnceLock;
-
+use forge_core::pattern::{self, Fixed};
 use forge_core::world::proc::{ExitStatus, ProcOutput};
 
 /// Removes terminal escape sequences: CSI (colours, cursor moves) and OSC (hyperlinks, titles), 06.46.
 pub fn strip_ansi(text: &str) -> String {
-    static RE: OnceLock<Option<regex::Regex>> = OnceLock::new();
-    let Some(re) = RE
-        .get_or_init(|| {
-            regex::Regex::new(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]").ok()
-        })
-        .as_ref()
-    else {
-        return text.to_owned();
-    };
-    re.replace_all(text, "").into_owned()
+    static ESCAPE: Fixed = pattern::fixed(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]");
+    ESCAPE.replace_all(text, "").into_owned()
 }
 
 /// One finished run of a tool: its status and its output, cleaned.

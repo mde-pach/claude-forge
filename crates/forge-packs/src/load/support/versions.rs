@@ -1,13 +1,16 @@
 //! A tool's operations and version ranges, and the templates the ranges give (spec 06).
 
-use std::collections::BTreeMap;
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::version::Version;
+use indexmap::IndexMap;
 
 use crate::ids::OpName;
 use crate::issues::ptr;
 use crate::load::Ctx;
-use crate::model::support::{OpFiles, Operation, VersionSpan, Versions};
+use crate::model::support::{ENVIRONMENT_VALUE, OpFiles, Operation, Provided, VersionSpan, Versions};
+use crate::model::tool_ops::Word;
 use crate::model::tool_reader::{Reader, ReportFile};
 use crate::wire::tool as wt;
 
@@ -16,6 +19,21 @@ pub(super) fn version(s: &str, file: &crate::issues::FileRef, pointer: String, c
     Version::parse(s)
         .map_err(|e| ctx.issues.error(file, pointer, format!("the version {s:?} does not parse: {e}")))
         .ok()
+}
+
+/// The operation `name` written at `pointer`, when the tool declares it (06.41).
+pub(super) fn declared_op(
+    name: &str,
+    operations: &BTreeMap<OpName, Operation>,
+    file: &crate::issues::FileRef,
+    pointer: String,
+    ctx: &mut Ctx<'_>,
+) -> Option<OpName> {
+    let declared = operations.get_key_value(name).map(|(op, _)| op.clone());
+    if declared.is_none() {
+        ctx.issues.error(file, pointer, format!("the operation {name} is not declared in operations"));
+    }
+    declared
 }
 
 /// The operations; 06.148: a formatting operation reads standard input and takes one file, and a tool has
@@ -82,15 +100,8 @@ fn version_span(
     };
     let mut ops = BTreeMap::new();
     for (name, words) in &r.ops {
-        match OpName::parse(name) {
-            Ok(n) if operations.contains_key(&n) => {
-                ops.insert(n, words.clone());
-            }
-            _ => ctx.issues.error(
-                file,
-                ptr(&ptr(&p, "ops"), name),
-                format!("the operation {name} is not declared in operations"),
-            ),
+        if let Some(op) = declared_op(name, operations, file, ptr(&ptr(&p, "ops"), name), ctx) {
+            ops.insert(op, words.clone());
         }
     }
     Some(VersionSpan {
@@ -159,30 +170,30 @@ pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, c
         for (name, words) in r.ops.iter().filter_map(|(n, w)| Some((n, w.as_ref()?))) {
             let decl = w.operations.as_ref().and_then(|o| o.get(name)).unwrap_or(&none);
             let reader = w.read.as_ref().and_then(|rd| rd.get(name));
-            let provided: Vec<&str> = w.provided.iter().flatten().map(|(k, _)| k.as_str()).collect();
-            for y in template_problems(name, words, decl, reader, &provided) {
+            for y in template_problems(name, words, decl, reader, w.provided.as_ref()) {
                 ctx.issues.error(file, ptr(&ptr(&ptr("/versions/ranges", i), "ops"), name), format!("{y} (06.38)"));
             }
         }
     }
 }
 
+/// Whether a template of the tool may name `name` as a value of its unit (06.150), given what the tool file provides.
+pub(super) fn is_value(name: &str, provided: Option<&IndexMap<String, Provided>>) -> bool {
+    name.starts_with(ENVIRONMENT_VALUE) || provided.is_some_and(|p| p.contains_key(name))
+}
+
 /// What one template of the operation `name` uses that `decl` or its reader does not declare, then what they declare
 /// that it does not use.
 fn template_problems(
     name: &str,
-    words: &[String],
+    words: &[Word],
     decl: &Operation,
     reader: Option<&Reader>,
-    provided: &[&str],
+    provided: Option<&IndexMap<String, Provided>>,
 ) -> Vec<String> {
-    // `{name:--flag}` names `name`; an environment value (03.69) and a provided value (06.151) are always declared
-    let used: Vec<&str> = words
-        .iter()
-        .flat_map(|x| forge_core::template::placeholders(x))
-        .map(|n| n.split_once(':').map_or(n, |(n, _)| n))
-        .filter(|n| !n.starts_with("environment.") && !provided.contains(n))
-        .collect();
+    // an environment value (03.69) and a provided value (06.151) are always declared
+    let names = words.iter().flat_map(Word::names).filter(|n| !is_value(n, provided));
+    let used: BTreeSet<Cow<'_, str>> = names.collect();
     let file = match decl.files {
         OpFiles::One => Some("file"),
         OpFiles::Many => Some("files"),
@@ -197,10 +208,9 @@ fn template_problems(
         .collect();
     why.extend(
         needs
-            .filter(|n| !used.contains(&n.as_str()))
+            .filter(|n| !used.contains(n.as_str()))
             .map(|n| format!("{{{n}}} is declared by the operation {name} but not used")),
     );
-    why.dedup();
     why
 }
 
@@ -215,7 +225,7 @@ fn declares(decl: &Operation, reader: Option<&Reader>, n: &str) -> bool {
         // the calling rule's state directory (04.131)
         "state_dir" => true,
         n => n.parse::<u32>().map_or_else(
-            |_| reader.is_some_and(|r| READER_NAMES.contains(&n) || r.writes.contains_key(n)),
+            |_| reader.is_some_and(|r| READER_NAMES.contains(&n) || r.writes_file.contains_key(n)),
             |k| k >= 1 && k <= decl.params,
         ),
     }

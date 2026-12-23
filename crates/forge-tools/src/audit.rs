@@ -16,7 +16,7 @@ use crate::resolve::Unavailable;
 
 /// The skip of an audit's report a hit matches, if any.
 pub fn skip_for<'a>(report: &'a AuditReport, hit: &Hit) -> Option<&'a AuditSkip> {
-    report.skip_for(|on| forge_core::template::render(on, |n| Some(hit.fields.get(n).cloned().unwrap_or_default())))
+    report.skip_for(&hit.fields)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -169,14 +169,11 @@ pub fn codes_in_text(text: &EffectiveText, output: &str) -> Vec<String> {
         if l.trim() == text.until.trim() {
             break;
         }
-        let mut at = 0;
-        while let Ok(Some(c)) = text.code.regex().captures_from_pos(l, at) {
-            let Some(whole) = c.get(0) else { break };
-            let code = c.name("code").unwrap_or(whole).as_str().to_owned();
+        for c in text.code.captures_iter(l) {
+            let code = c.name("code").or_else(|| c.get(0)).map_or("", |m| m.as_str()).to_owned();
             if !out.contains(&code) {
                 out.push(code);
             }
-            at = whole.end().max(at + 1);
         }
     }
     out

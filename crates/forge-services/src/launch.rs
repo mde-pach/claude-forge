@@ -4,9 +4,11 @@
 
 use std::path::PathBuf;
 
-use forge_core::ids::ToolId;
+use forge_core::ids::{EcosystemId, ToolId};
 use forge_core::platform::Platform;
+use forge_core::template::Template;
 use forge_core::version::Version;
+use forge_packs::model::tool_provision::VersionHole;
 use forge_tools::serve::{Candidate, LaunchContext, Launchable, NoLaunch, choose};
 use forge_tools::{ToolTable, UnitView};
 use serde_json::{Value, json};
@@ -20,9 +22,9 @@ pub struct Resolution<'a, 'w> {
     /// The machine.
     pub platform: Platform,
     /// The installed version of a package, by ecosystem and name.
-    pub installed: &'a dyn Fn(&str, &str) -> Option<Version>,
+    pub installed: &'a dyn Fn(&EcosystemId, &str) -> Option<Version>,
     /// The directory of an installed package's files, by ecosystem and name (`node_modules/<name>`).
-    pub package_dir: &'a dyn Fn(&str, &str) -> Option<PathBuf>,
+    pub package_dir: &'a dyn Fn(&EcosystemId, &str) -> Option<PathBuf>,
 }
 
 /// The package a server's candidates are relative to, when it has one.
@@ -83,14 +85,18 @@ pub fn path_of(launchable: &Launchable) -> String {
     }
 }
 
-/// Why no candidate is available, said as its note: the unavailable tool's reason, or `missing` with `{version}`
-/// filled.
-pub fn unavailable(no: NoLaunch, missing: &str, version: Option<&Version>) -> String {
+/// `missing` for the installed `version`.
+pub fn missing(missing: &Template<VersionHole>, version: Option<&Version>) -> String {
+    missing.fill(|VersionHole::Version| version.map(ToString::to_string).unwrap_or_default().into())
+}
+
+/// Why no candidate is available, said as its note: the unavailable tool's reason, or what the candidates' `says`
+/// gives for the installed `version`.
+pub fn unavailable(no: NoLaunch, says: Option<&Template<VersionHole>>, version: Option<&Version>) -> String {
     match no {
         NoLaunch::Unavailable(u) => u.to_string(),
-        NoLaunch::Missing if missing.is_empty() => "no launch candidate is available".to_owned(),
         NoLaunch::Missing => {
-            forge_core::template::fill(missing, &[("version", &version.map(ToString::to_string).unwrap_or_default())])
+            says.map_or_else(|| "no launch candidate is available".to_owned(), |says| missing(says, version))
         }
     }
 }

@@ -97,6 +97,16 @@ impl<H: Hole> Template<H> {
 }
 
 impl<H> Template<H> {
+    /// The text as written.
+    pub fn as_str(&self) -> &str {
+        &self.written
+    }
+
+    /// Whether it starts with a placeholder.
+    pub(crate) fn opens_with_hole(&self) -> bool {
+        matches!(self.pieces.first(), Some(Piece::Hole(_)))
+    }
+
     /// The text with each placeholder's value in its place.
     pub fn fill<'v>(&'v self, mut value: impl FnMut(&'v H) -> Cow<'v, str>) -> String {
         match self.try_fill(|h| Ok::<_, Infallible>(value(h))) {
@@ -164,6 +174,14 @@ impl<H> Template<H> {
             Piece::Text(_) => None,
         })
     }
+
+    /// The placeholder a text that is only one placeholder is (`{name}`).
+    pub fn lone(&self) -> Option<&H> {
+        match self.pieces.as_slice() {
+            [Piece::Hole(h)] => Some(h),
+            _ => None,
+        }
+    }
 }
 
 impl<H> PartialEq for Template<H> {
@@ -184,6 +202,13 @@ impl<H> fmt::Display for Template<H> {
 impl<'de, H: Hole> Deserialize<'de> for Template<H> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Template<H>, D::Error> {
         Template::parse(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+    }
+}
+
+/// Written as its text, so what holds one is kept in Forge's state and read back.
+impl<H> serde::Serialize for Template<H> {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.written)
     }
 }
 
@@ -291,18 +316,4 @@ pub fn fill_glob(template: &str, vars: &[(&str, &str)]) -> String {
     let lead = if template.starts_with('/') { "/" } else { "" };
     let trail = if template.ends_with('/') && !body.is_empty() { "/" } else { "" };
     format!("{lead}{body}{trail}")
-}
-
-/// `template` with each line holding `{name}` repeated once per value, each copy with its value in place; the
-/// other lines once.
-pub fn per_value(template: &str, name: &str, values: &[String]) -> String {
-    let mut out = String::new();
-    for line in template.split_inclusive('\n') {
-        if placeholders(line).contains(&name) {
-            values.iter().for_each(|v| out.push_str(&fill(line, &[(name, v)])));
-        } else {
-            out.push_str(line);
-        }
-    }
-    out
 }

@@ -328,7 +328,7 @@ Language:
 | `parses` | list of extension | no | Extensions parsed with that grammar. |
 | `example` | extension | no | The extension of a test case's file. |
 | `ecosystem` | ecosystem id | no | Its packages' ecosystem. |
-| `types` | `{tool, edits: [extension]}` | no | The tool serving its types (chapter 06) and the extensions it type-checks after an edit. |
+| `types` | tool id | no | The tool serving its types (chapter 06); its operations say which files it checks after an edit. |
 
 ### `roles/<name>.yaml`
 
@@ -346,7 +346,7 @@ Part:
 |---|---|---|
 | `from` | list of Source | The first source found is read; absent (with no `nearest`): the part always applies, source `default`. |
 | `values` | map name → Value | Values read, used as `{name}` in `patterns`. |
-| `patterns` | list of template | `{name}` replaced by the value; a list value gives one pattern per item; an empty segment collapses. |
+| `patterns` | list of template | `{name}` replaced by the value, a name `values`, `each.values` or `nearest` (`{dir}`) of the part gives, checked at load; a list value gives one pattern per item; an empty segment collapses. |
 | `needs` | list of value name | Applies only when one of these values was read non-empty. |
 | `otherwise` | list of glob | Patterns (source `default`) when the part does not apply. |
 | `each` | `{files, matches?, values, needs?, patterns}` | Reads each matching file in turn as the source. |

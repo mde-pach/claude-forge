@@ -306,9 +306,8 @@ impl Atom {
     /// When the atom is judged.
     pub fn time(&self) -> EvalTime {
         match self {
-            Atom::Env { .. } | Atom::LocalFile { .. } | Atom::Environment(_) => EvalTime::Run,
             Atom::Fact { time, .. } => *time,
-            _ => EvalTime::Plan,
+            atom => atom.kind().time(),
         }
     }
 
@@ -380,6 +379,14 @@ impl AtomKind {
     /// The key as written.
     pub fn as_str(self) -> &'static str {
         self.into()
+    }
+
+    /// When an atom of this kind is judged; a fact, when its own signals are.
+    pub fn time(self) -> EvalTime {
+        match self {
+            AtomKind::Env | AtomKind::LocalFile | AtomKind::Environment => EvalTime::Run,
+            _ => EvalTime::Plan,
+        }
     }
 }
 

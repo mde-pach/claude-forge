@@ -60,10 +60,10 @@ impl Globs {
         })
     }
 
-    /// Whether `path` (unit-relative) matches the list.
+    /// Whether `path` (unit-relative, or a `/` path of another unit) matches the list.
     pub(super) fn has(&self, tree: &Tree<'_>, path: &str) -> bool {
         self.0.is_match(|e| match e {
-            FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => glob.is_match(path),
+            FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => !path.starts_with('/') && glob.is_match(path),
             FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => glob.is_match(&tree.repo(path)),
             FilePattern::Role { role, .. } => tree.in_role(role.as_str(), path),
         })

@@ -422,7 +422,7 @@ pub fn type_tools<'e>(
     enforcements: &[&'e Enforcement],
     catalog: &'e crate::Catalog,
 ) -> Vec<&'e ToolId> {
-    let types = language.and_then(|l| l.types.as_ref()).map(|(t, _)| t);
+    let types = language.and_then(|l| l.types.as_ref());
     let asks = enforcements.iter().any(|e| e.asks_types(types.is_some()));
     let served = enforcements.iter().flat_map(|e| e.served_tools(catalog));
     let mut out: Vec<&ToolId> = types.filter(|_| asks).into_iter().chain(served).collect();

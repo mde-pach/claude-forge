@@ -21,17 +21,6 @@ pub(crate) fn pointer<'de, D: Deserializer<'de>>(d: D) -> Result<Segments, D::Er
     Segments::from_pointer(&String::deserialize(d)?).map_err(serde::de::Error::custom)
 }
 
-/// JSON pointers, each read as the key path it names.
-pub(crate) fn pointers<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Segments>, D::Error> {
-    let texts = Vec::<String>::deserialize(d)?;
-    texts.iter().map(|p| Segments::from_pointer(p)).collect::<Result<_, _>>().map_err(serde::de::Error::custom)
-}
-
-/// A JSON pointer that may be left out.
-pub(crate) fn some_pointer<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Segments>, D::Error> {
-    pointer(d).map(Some)
-}
-
 /// Where a scope glob is anchored (spec 04.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Anchor {

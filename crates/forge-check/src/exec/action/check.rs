@@ -73,9 +73,8 @@ struct Judge<'a> {
 }
 
 impl Judge<'_> {
-    /// A candidate about the run as a whole: the whole project's, else placed nowhere.
-    fn about_run(&self, message: String) -> Candidate {
-        let origin = if self.exec.whole() { Origin::WholeProject } else { Origin::Unlocated };
+    /// A candidate about the run as a whole.
+    fn about_run(&self, origin: Origin, message: String) -> Candidate {
         Candidate { finding: Finding::new(self.job.rule.id.clone(), Severity::Error, message), origin }
     }
 
@@ -92,11 +91,12 @@ impl Judge<'_> {
 
     /// An action stopped at its own timeout (08.31).
     fn timed_out(&self, after: Duration, output: &str) -> Candidate {
-        self.about_run(format!(
+        let message = format!(
             "timed out after {}s and was stopped (a hung test, or a service that never answers?); its output until then:\n{}",
             after.as_secs(),
             excerpt(output, self.traits.excerpt_lines)
-        ))
+        );
+        self.about_run(Origin::Failure, message)
     }
 
     /// Where a finding of the run stands (08.43): by its file when the phase judges by file.
@@ -141,7 +141,15 @@ impl Judge<'_> {
         match (r.read, failed, candidates.is_empty()) {
             (_, _, true) if unread_failure => {
                 let header = self.traits.header;
-                candidates.push(self.about_run(format!("{header}\n{}", excerpt(&r.output, self.traits.excerpt_lines))));
+                // a shell command's or pack code's exit and output are what the rule says; a tool's say it failed,
+                // unless a line of it is one of the tool's diagnostics (06.80)
+                let origin = match self.mode.action(self.check) {
+                    Action::Tool { .. } if !unlocated => Origin::Failure,
+                    _ if self.exec.whole() => Origin::WholeProject,
+                    _ => Origin::Unlocated,
+                };
+                let excerpt = excerpt(&r.output, self.traits.excerpt_lines);
+                candidates.push(self.about_run(origin, format!("{header}\n{excerpt}")));
                 RuleRun::Ran(Ran::Found(candidates))
             }
             (_, _, true) => RuleRun::Ran(Ran::Clean),

@@ -3,7 +3,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::glob::GlobTemplate;
+use forge_core::json_template::JsonTemplate;
 use forge_core::keypath::Segments;
+use forge_core::template::Template;
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -13,11 +16,14 @@ use crate::hook::Saved;
 use crate::ids::{CommandId, DataName, EcosystemId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
 use crate::model::condition::{Condition, Run};
-use crate::model::tool_audit::Audit;
+use crate::model::holes::holes;
+use crate::model::tool_audit::{Audit, CodePointer};
 use crate::model::tool_config::Config;
 use crate::model::tool_diagnostics::Diagnostics;
+use crate::model::tool_ops::{ValueHole, Word};
 use crate::model::tool_provision::Provision;
 use crate::model::tool_reader::Reader;
+use crate::model::tool_serve::TypesServe;
 use crate::model::tool_version::VersionRead;
 use crate::model::values::{Globs, Pattern};
 
@@ -71,6 +77,9 @@ pub struct Role {
 // ---------------------------------------------------------------------------------------------------------------
 // Tools
 
+/// What the name of a value of the unit's environment starts with, in a template (03.69).
+pub const ENVIRONMENT_VALUE: &str = "environment.";
+
 /// Where a tool's executable comes from (spec 06 `source`), tried in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SourceSpec {
@@ -100,7 +109,7 @@ pub struct Provided {
     pub each: Each,
     /// The files whose identities keep the answer across runs (filled as templates).
     #[serde(default)]
-    pub kept_by: Vec<String>,
+    pub kept_by: Vec<GlobTemplate<ValueHole>>,
 }
 
 /// The operation a provided value comes from.
@@ -108,12 +117,14 @@ pub struct Provided {
 #[serde(deny_unknown_fields)]
 pub struct ProvidedFrom {
     /// The tool.
-    pub tool: String,
+    #[schemars(with = "String")]
+    pub tool: ToolId,
     /// Its operation.
-    pub op: String,
+    #[schemars(with = "String")]
+    pub op: OpName,
     /// The operation's arguments (filled as templates).
     #[serde(default)]
-    pub args: Vec<String>,
+    pub args: Vec<Template<ValueHole>>,
 }
 
 /// How a provider's output splits into items.
@@ -126,22 +137,13 @@ pub enum Each {
     Whole,
 }
 
-/// When a substitute replaces the tool.
-#[derive(Debug, Clone)]
-pub enum SubstituteWhen {
-    /// Where the condition holds.
-    Holds(Condition<Run>),
-    /// When the tool is unavailable.
-    Unavailable,
-}
-
-/// A tool that runs instead (spec 06.26).
+/// A tool that runs instead where its condition holds (spec 06.26).
 #[derive(Debug, Clone)]
 pub struct Substitute {
     /// The tool that runs.
     pub tool: ToolId,
-    /// When.
-    pub when: SubstituteWhen,
+    /// Where it does.
+    pub when: Condition<Run>,
 }
 
 /// The files an operation takes.
@@ -181,6 +183,31 @@ pub struct Operation {
     pub served: Option<Served>,
 }
 
+holes! {
+    /// What the line, or the JSON object, of a diagnostic a server gives names.
+    DiagnosticHole {
+        /// Its file, from the run's directory.
+        Path,
+        /// Its line, from 1.
+        Line,
+        /// Its column, from 1.
+        Column,
+        /// Its level (`levels`).
+        Level,
+        /// Its code.
+        Code,
+        /// Its message's first line.
+        Message,
+    }
+    /// What the JSON object of a file a server was asked about names.
+    ServedFileHole {
+        /// The file, from the run's directory.
+        Path,
+        /// Its diagnostics.
+        Diagnostics,
+    }
+}
+
 /// How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line
 /// of the command line's output, which the operation's reader reads as it reads that output.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -193,14 +220,12 @@ pub struct Served {
     /// For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name
     /// the files a run given none checks (from that directory, or absolute); without it, only a run given files
     /// is served.
-    #[serde(default)]
-    pub files: Option<String>,
-    /// A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,
-    /// `{message}` (its first line); for `textDocument/formatting`, the line of a file the server would reformat
-    /// (`{path}`). Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or
+    #[schemars(with = "Option<String>")]
+    pub files: Option<OpName>,
+    /// A diagnostic's line; for `textDocument/formatting`, the line of a file the server would reformat, which names
+    /// only its `{path}`. Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or
     /// writes the files.
-    #[serde(default)]
-    pub line: Option<String>,
+    pub line: Option<Template<DiagnosticHole>>,
     /// For a command line that prints JSON: the output is a list of one `file` per file asked.
     #[serde(default)]
     pub json: Option<ServedJson>,
@@ -220,9 +245,9 @@ pub struct Served {
 pub struct ServedJson {
     /// One file's object; absent, the output is the list of every file's diagnostics.
     #[serde(default)]
-    pub file: Option<serde_json::Value>,
+    pub file: Option<JsonTemplate<ServedFileHole>>,
     /// One diagnostic's object.
-    pub diagnostic: serde_json::Value,
+    pub diagnostic: JsonTemplate<DiagnosticHole>,
 }
 
 /// What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines.
@@ -257,7 +282,7 @@ pub struct VersionSpan {
     /// The changelog it was taken from.
     pub source: String,
     /// Each operation's words on this span; `None`: it cannot do it.
-    pub ops: BTreeMap<OpName, Option<Vec<String>>>,
+    pub ops: BTreeMap<OpName, Option<Vec<Word>>>,
     /// Its `config`, when it differs from the tool's (06.159).
     pub config: Option<crate::model::tool_config::Config>,
     /// The move from this span to the last one, which Forge prefers (05.107).
@@ -467,11 +492,16 @@ impl Tool {
         self.operations.get(op).is_some_and(|o| o.served.is_some())
     }
 
-    /// The type service's slot its server runs in (06.155): its language's when its `serve.types` has code (the
+    /// Its type service with the slot its server runs in (06.155): its language's when its `serve.types` has code (the
     /// language's code questions go to it), else its own.
-    pub fn server_slot(&self) -> Option<String> {
+    pub fn type_server(&self) -> Option<(&str, &TypesServe)> {
         let types = self.serve.as_ref()?.types.as_ref()?;
-        Some(if self.type_service.is_some() { types.language.clone() } else { self.id.to_string() })
+        Some((if self.type_service.is_some() { types.language.as_str() } else { self.id.as_str() }, types))
+    }
+
+    /// Whether its templates name a value of its unit as `name` (06.150): its environment's, or a provided one.
+    pub fn is_value(&self, name: &str) -> bool {
+        name.starts_with(ENVIRONMENT_VALUE) || self.provided.contains_key(name)
     }
 
     /// The span covering `version`, if any.
@@ -541,13 +571,10 @@ impl Tool {
     /// `options` of `audit.effective.at`, both sides of `config.replaces`), each cut before its first placeholder or
     /// `-`: `settings` never writes under one (04.46).
     pub fn code_keys(&self) -> Vec<Segments> {
-        fn cut(k: &Segments) -> Segments {
-            Segments::new(k.segments().iter().take_while(|s| *s != "-" && !s.contains('{')))
-        }
-        let mut out: Vec<Segments> =
-            self.code_at().iter().flat_map(|c| c.pointers.iter().chain(&c.options)).map(cut).collect();
+        let at = self.code_at().iter().flat_map(|c| c.pointers.iter().chain(&c.options));
+        let mut out: Vec<Segments> = at.map(CodePointer::fixed).collect();
         if let Some(c) = &self.config {
-            out.extend(c.replaces.iter().flat_map(|(k, v)| [cut(k), cut(v)]));
+            out.extend(c.replaces.iter().flat_map(|(k, v)| [k.clone(), v.clone()]));
         }
         out.retain(|k| !k.is_empty());
         out.sort();

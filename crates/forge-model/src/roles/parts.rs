@@ -3,8 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, Glob, Polarity, has_wildcard};
-use forge_packs::model::role_config::{Each, Nearest, Part, RoleValue};
+use forge_core::glob::{Dialect, Filling, GlobEntry, GlobTemplate, Polarity};
+use forge_packs::model::role_config::{Each, NEAREST_DIR, Nearest, Part, RoleGlob, RoleHole, RoleValue};
 use forge_packs::model::support::Role;
 use serde_json::Value;
 
@@ -15,11 +15,11 @@ use forge_core::relpath::dir_of;
 use crate::files::RepoFiles;
 use crate::patterns::{By, PathPattern};
 
-/// Patterns as written, with where they come from.
-type Patterns = Vec<(String, PatternSource)>;
+/// Patterns, with where they come from.
+type Patterns = Vec<(GlobEntry, PatternSource)>;
 
-/// The values read, by name.
-type Read = BTreeMap<String, Vec<String>>;
+/// The values read, by name: a project's setting is a glob, `!glob` excludes.
+type Read = BTreeMap<String, Vec<GlobEntry>>;
 
 /// A role's patterns from its config parts: the parts that apply, in order; `None` when none does.
 pub(super) fn from_config(role: &Role, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Patterns> {
@@ -27,8 +27,8 @@ pub(super) fn from_config(role: &Role, files: &RepoFiles, notes: &mut Vec<String
     let mut applied = false;
     for part in &role.config {
         let given = read_part(part, files, notes).or_else(|| {
-            (!part.otherwise.is_empty())
-                .then(|| part.otherwise.iter().map(|g| (g.clone(), PatternSource::Default)).collect())
+            let otherwise = part.otherwise.entries();
+            (!otherwise.is_empty()).then(|| otherwise.iter().map(|g| (g.clone(), PatternSource::Default)).collect())
         });
         applied |= given.is_some();
         out.extend(given.into_iter().flatten());
@@ -42,10 +42,10 @@ fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Pat
         return nearest(n, &p.patterns, files);
     }
     if p.from.is_empty() {
-        return Some(p.patterns.iter().map(|g| (g.clone(), PatternSource::Default)).collect());
+        return Some(filled(&p.patterns, &Read::new(), &PatternSource::Default));
     }
     let doc = p.from.iter().find_map(|s| read_source(s, files))?;
-    let templates: Vec<String> = p.patterns.iter().chain(p.each.iter().flat_map(|e| &e.files)).cloned().collect();
+    let templates: Vec<_> = globs_of(&p.patterns).chain(p.each.iter().flat_map(|e| &e.files)).collect();
     let read = apply_values(files, &doc, Recipe { values: &p.values, needs: &p.needs, templates: &templates }, notes)?;
     match &p.each {
         None => Some(filled(&p.patterns, &read, &PatternSource::Config(doc.file))),
@@ -53,11 +53,21 @@ fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Pat
     }
 }
 
+/// The templates of a part's patterns.
+fn globs_of(patterns: &[RoleGlob]) -> impl Iterator<Item = &GlobTemplate<RoleHole>> {
+    patterns.iter().map(|p| &p.glob)
+}
+
 /// An `each` part: its values and patterns read in each file its `files` give (and its `matches` keeps).
 fn each_file(each: &Each, read: &Read, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Patterns> {
     let mut targets: Vec<String> = Vec::new();
-    for entry in each.files.iter().flat_map(|t| fill(t, read)) {
-        let found = if has_wildcard(&entry) { glob_files(&entry, files, notes) } else { vec![entry] };
+    for GlobEntry { glob, .. } in each.files.iter().flat_map(|t| fill(t, read)) {
+        let found = if glob.is_literal() {
+            vec![glob.as_str().to_owned()]
+        } else {
+            let pattern = PathPattern { polarity: Polarity::Include, by: By::Repository, glob };
+            files.matching(&[pattern]).into_iter().map(str::to_owned).collect()
+        };
         for f in found {
             if !targets.contains(&f) {
                 targets.push(f);
@@ -65,7 +75,8 @@ fn each_file(each: &Each, read: &Read, files: &RepoFiles, notes: &mut Vec<String
         }
     }
     targets.retain(|f| each.matches.as_ref().is_none_or(|re| re.is_match(f)));
-    let recipe = Recipe { values: &each.values, needs: &each.needs, templates: &each.patterns };
+    let templates: Vec<_> = globs_of(&each.patterns).collect();
+    let recipe = Recipe { values: &each.values, needs: &each.needs, templates: &templates };
     let mut out = Vec::new();
     for f in targets {
         let Some(text) = files.text(&f) else { continue };
@@ -77,29 +88,27 @@ fn each_file(each: &Each, read: &Read, files: &RepoFiles, notes: &mut Vec<String
     (!out.is_empty()).then_some(out)
 }
 
-/// The repository files a glob reaches; a glob that does not compile is noted.
-fn glob_files(entry: &str, files: &RepoFiles, notes: &mut Vec<String>) -> Vec<String> {
-    match Glob::new(entry, Dialect::FILES) {
-        Ok(glob) => {
-            let pattern = PathPattern { polarity: Polarity::Include, by: By::Repository, glob };
-            files.matching(&[pattern]).into_iter().map(str::to_owned).collect()
-        }
-        Err(e) => {
-            notes.push(e.to_string());
-            Vec::new()
-        }
-    }
+/// Patterns filled with the values read, each from `source`; one that excludes, or filled with a value that does,
+/// excludes.
+fn filled(patterns: &[RoleGlob], read: &Read, source: &PatternSource) -> Patterns {
+    let one = |p: &RoleGlob| {
+        fill(&p.glob, read)
+            .into_iter()
+            .map(|e| if p.polarity == Polarity::Exclude { excluding(e) } else { e })
+            .collect()
+    };
+    patterns.iter().flat_map(|p| -> Vec<GlobEntry> { one(p) }).map(|g| (g, source.clone())).collect()
 }
 
-/// Templates filled with the values read, each pattern from `source`.
-fn filled(templates: &[String], read: &Read, source: &PatternSource) -> Patterns {
-    templates.iter().flat_map(|t| fill(t, read)).map(|g| (g, source.clone())).collect()
+/// `entry`, excluding.
+fn excluding(entry: GlobEntry) -> GlobEntry {
+    GlobEntry { polarity: Polarity::Exclude, ..entry }
 }
 
 /// Each manifest whose key equals the value selects its directory, down to the manifests below it that do not
 /// (excluded). Templates without `{dir}` are given once.
-fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Patterns> {
-    let named = PathPattern::named(&n.file)?;
+fn nearest(n: &Nearest, templates: &[RoleGlob], files: &RepoFiles) -> Option<Patterns> {
+    let named = PathPattern::of_name(n.file.clone());
     let skipped = |f: &str| dir_of(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg));
     let manifests: Vec<&str> = files.matching(&[named]).into_iter().filter(|f| !skipped(f)).collect();
     let selects = |f: &&&str| {
@@ -113,47 +122,42 @@ fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Patte
     let below_selected = |d: &&str| selected.iter().any(|e| forge_core::relpath::under(e, d));
     let excluded: Vec<&str> =
         manifests.iter().map(|f| dir_of(f)).filter(|d| !selected.contains(*d)).filter(below_selected).collect();
-    let with = |d: &str| BTreeMap::from([("dir".to_owned(), vec![d.to_owned()])]);
-    let (dir_templates, plain): (Vec<&String>, Vec<&String>) =
-        templates.iter().partition(|t| !vars_of(t, &|v| v == "dir").is_empty());
-    let mut patterns: Vec<String> = plain.into_iter().cloned().collect();
-    for t in &dir_templates {
-        patterns.extend(selected.iter().flat_map(|d| fill(t, &with(d))));
-    }
-    for t in &dir_templates {
-        patterns.extend(excluded.iter().flat_map(|d| fill(t, &with(d))).map(|p| format!("!{p}")));
-    }
-    let source = PatternSource::Config(n.file.clone());
+    let named = |p: &&RoleGlob| p.glob.holes().any(|h| h.as_str() == NEAREST_DIR);
+    let (in_dir, plain): (Vec<&RoleGlob>, Vec<&RoleGlob>) = templates.iter().partition(named);
+    let at = |p: &RoleGlob, d: &str| GlobEntry {
+        polarity: p.polarity,
+        glob: p.glob.fill(|_| Filling::Text(d.to_owned().into())),
+    };
+    let mut patterns: Vec<GlobEntry> = plain.into_iter().map(|p| at(p, "")).collect();
+    patterns.extend(in_dir.iter().flat_map(|p| selected.iter().map(|d| at(p, d))));
+    patterns.extend(in_dir.iter().flat_map(|p| excluded.iter().map(|d| excluding(at(p, d)))));
+    let source = PatternSource::Config(n.file.to_string());
     Some(patterns.into_iter().map(|g| (g, source.clone())).collect())
 }
 
-/// The `{name}`s of a template that `known` accepts, in order, each once.
-fn vars_of(template: &str, known: &dyn Fn(&str) -> bool) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for name in forge_core::template::placeholders(template).into_iter().filter(|n| known(n)) {
-        if !out.iter().any(|v| v == name) {
-            out.push(name.to_owned());
+/// A template with its values put in: one glob per combination of items (the first value outermost), excluding when one
+/// of them does.
+fn fill(template: &GlobTemplate<RoleHole>, values: &Read) -> Vec<GlobEntry> {
+    let mut vars: Vec<&str> = Vec::new();
+    for name in template.holes().map(RoleHole::as_str).filter(|n| values.contains_key(*n)) {
+        if !vars.contains(&name) {
+            vars.push(name);
         }
     }
-    out
-}
-
-/// A template with its values put in: one pattern per combination of items (the first value outermost), filled as
-/// glob text (`{dir}/**` with `dir` empty is `**`; a trailing `/` stays).
-fn fill(template: &str, values: &Read) -> Vec<String> {
-    let vars = vars_of(template, &|n| values.contains_key(n));
-    if vars.is_empty() {
-        return vec![template.to_owned()];
-    }
-    let mut combos: Vec<Vec<(&str, &str)>> = vec![Vec::new()];
+    let mut combos: Vec<Vec<(&str, &GlobEntry)>> = vec![Vec::new()];
     for v in &vars {
         combos = combos
             .iter()
-            .flat_map(|c| values[v].iter().map(|x| c.iter().copied().chain([(v.as_str(), x.as_str())]).collect()))
+            .flat_map(|c| values[*v].iter().map(|x| c.iter().copied().chain([(*v, x)]).collect()))
             .collect();
     }
-    let (bang, glob) = template.strip_prefix('!').map_or(("", template), |r| ("!", r));
-    combos.into_iter().map(|c| format!("{bang}{}", forge_core::template::fill_glob(glob, &c))).collect()
+    let one = |c: Vec<(&str, &GlobEntry)>| {
+        let item = |h: &RoleHole| c.iter().find(|(n, _)| *n == h.as_str());
+        let glob = template.fill(|h| item(h).map_or(Filling::Text("".into()), |(_, e)| Filling::Glob(&e.glob)));
+        let excludes = c.iter().any(|(_, e)| e.polarity == Polarity::Exclude);
+        GlobEntry { polarity: if excludes { Polarity::Exclude } else { Polarity::Include }, glob }
+    };
+    combos.into_iter().map(one).collect()
 }
 
 /// What a part (or its `each`) reads from a source: its values, the values it needs, its templates.
@@ -161,7 +165,7 @@ fn fill(template: &str, values: &Read) -> Vec<String> {
 struct Recipe<'a> {
     values: &'a BTreeMap<String, RoleValue>,
     needs: &'a [String],
-    templates: &'a [String],
+    templates: &'a [&'a GlobTemplate<RoleHole>],
 }
 
 /// Values, `needs` and templates against one source; `None`: they do not apply.
@@ -170,18 +174,27 @@ fn apply_values(files: &RepoFiles, doc: &Doc, recipe: Recipe<'_>, notes: &mut Ve
     let mut read = BTreeMap::new();
     let mut nonempty = Vec::new();
     for (name, spec) in values {
-        let items = read_value(files, doc, spec, notes).ok()?;
+        let mut items = read_value(files, doc, spec, notes).ok()?;
         if !items.is_empty() {
             nonempty.push(name.clone());
-            read.insert(name.clone(), items);
         } else if let Some(d) = &spec.default {
-            read.insert(name.clone(), d.clone());
+            items.clone_from(d);
+        } else {
+            continue;
         }
+        // a setting that is no glob gives no pattern: it is said under the role (03.47)
+        let globs = items.iter().filter_map(|i| match GlobEntry::parse(i, Dialect::FILES) {
+            Ok(entry) => Some(entry),
+            Err(e) => {
+                notes.push(e.to_string());
+                None
+            }
+        });
+        read.insert(name.clone(), globs.collect());
     }
     if !needs.is_empty() && !needs.iter().any(|w| nonempty.contains(w)) {
         return None;
     }
-    let all_read =
-        templates.iter().flat_map(|t| vars_of(t, &|n| values.contains_key(n))).all(|v| read.contains_key(&v));
+    let all_read = templates.iter().flat_map(|t| t.holes()).all(|h| read.contains_key(h.as_str()));
     all_read.then_some(read)
 }

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use forge_packs::Catalog;
-use forge_packs::ids::ToolId;
+use forge_packs::ids::{EcosystemId, ToolId};
 use forge_packs::model::support::Tool;
 
 /// Every tool of a Catalog, by id. A value the caller keeps for as long as a command runs.
@@ -31,9 +31,9 @@ impl ToolSpecs {
     }
 
     /// The pinned tool that installs packages of `ecosystem` (`provision.installs.ecosystem`, 06.89).
-    pub fn installer(&self, ecosystem: &str) -> Option<&Arc<Tool>> {
+    pub fn installer(&self, ecosystem: &EcosystemId) -> Option<&Arc<Tool>> {
         self.by_id
             .values()
-            .find(|s| s.provision.as_ref().and_then(|p| p.installs.as_ref()).is_some_and(|i| i.ecosystem == ecosystem))
+            .find(|s| s.provision.as_ref().and_then(|p| p.installs.as_ref()).is_some_and(|i| i.ecosystem == *ecosystem))
     }
 }

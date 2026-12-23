@@ -244,11 +244,7 @@ fn exposed<'c>(plan: &Plan<'_, 'c>, catalog: &'c Catalog) -> Vec<Exposed> {
         .collect();
     let judge = plan.judge();
     let declared = |t: &Tool| {
-        facts
-            .units()
-            .all()
-            .iter()
-            .any(|u| t.packages.iter().any(|(eco, pkg)| facts.depends_on(u.id(), eco.as_str(), pkg)))
+        facts.units().all().iter().any(|u| t.packages.iter().any(|(eco, pkg)| facts.depends_on(u.id(), eco, pkg)))
     };
     catalog
         .tools()

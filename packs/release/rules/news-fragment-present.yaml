@@ -1,0 +1,19 @@
+description: "With towncrier ([tool.towncrier] directory), a change to Python code outside the tests (file role @python-tests) adds a news fragment there; one per branch is enough."
+severity: advice
+enforce:
+  - files:
+      pair:
+        changed: {files: ["**/*.py", "!@python-tests", "!@towncrier-fragments"]}
+        needs: [{files: ["@towncrier-fragments"], added: true}]
+        report: once
+      base: branch
+      says: "The change touches source code ({files}) and adds no news fragment; add one in the directory [tool.towncrier] names (towncrier create), or say why it needs no release note"
+tests:
+  match:
+    - head: {pyproject.toml: "[project]\nname = \"acme\"\nversion = \"2.0.1\"\n\n[tool.towncrier]\ndirectory = \"changelog.d\"\n", src/acme/core.py: "def run() -> int:\n    return 1\n"}
+      files: {src/acme/core.py: "def run() -> int:\n    return 2\n"}
+  no_match:
+    - head: {pyproject.toml: "[project]\nname = \"acme\"\nversion = \"2.0.1\"\n\n[tool.towncrier]\ndirectory = \"changelog.d\"\n", tests/test_core.py: "def test_run() -> None:\n    assert True\n"}
+      files: {tests/test_core.py: "def test_run() -> None:\n    assert 1 == 1\n"}
+    - head: {pyproject.toml: "[project]\nname = \"acme\"\nversion = \"2.0.1\"\n\n[tool.towncrier]\ndirectory = \"changelog.d\"\n", src/acme/core.py: "def run() -> int:\n    return 1\n"}
+      files: {src/acme/core.py: "def run() -> int:\n    return 2\n", changelog.d/123.bugfix.md: "Fix run.\n"}

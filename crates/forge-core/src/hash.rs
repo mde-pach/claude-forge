@@ -24,9 +24,20 @@ pub fn hex(bytes: &[u8]) -> String {
 pub struct Sha256Error(pub String);
 
 /// A SHA-256 digest as 64 lowercase hex digits.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
-#[serde(transparent)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+#[serde(try_from = "String")]
+#[schemars(inline, description = "", extend("pattern" = r"^[0-9a-f]{64}$"))]
 pub struct Sha256Hex(String);
+
+impl TryFrom<String> for Sha256Hex {
+    type Error = Sha256Error;
+
+    fn try_from(s: String) -> Result<Sha256Hex, Sha256Error> {
+        Sha256Hex::parse(&s)
+    }
+}
 
 impl Sha256Hex {
     /// Parses a checksum as written in a pin or `SHA256SUMS` (either case).

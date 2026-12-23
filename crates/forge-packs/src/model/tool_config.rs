@@ -9,8 +9,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::model::tool_reader::flag;
-use crate::wire::True;
+use crate::fields::{True, marker};
 
 /// How Forge reads and edits one config format (spec 06 "Dialect").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
@@ -79,11 +78,11 @@ struct LocationFile {
     #[schemars(with = "Option<String>")]
     table: Option<Segments>,
     section: Option<String>,
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     always: bool,
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     ends_search: bool,
 }
 
@@ -130,12 +129,12 @@ pub struct Include {
     /// The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`).
     pub key: Option<String>,
     /// Whether the key holds a list of paths (else one path).
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub list: bool,
     /// Whether the path is written `./.forge/tools/x` at the root.
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub dot: bool,
 }
 

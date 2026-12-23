@@ -54,10 +54,14 @@ impl PathPattern {
         globs.entries().iter().map(of).collect()
     }
 
+    /// The files whose name `name` takes, wherever they are.
+    pub(crate) fn of_name(name: Glob) -> PathPattern {
+        PathPattern { polarity: Polarity::Include, by: By::Name, glob: name }
+    }
+
     /// The files named `name`, wherever they are; `None` when `name` is no glob.
     pub(crate) fn named(name: &str) -> Option<PathPattern> {
-        let glob = Glob::new(name, Dialect::NAMES).ok()?;
-        Some(PathPattern { polarity: Polarity::Include, by: By::Name, glob })
+        Glob::new(name, Dialect::NAMES).ok().map(PathPattern::of_name)
     }
 
     /// The pattern its text says; `None` when it is not one.

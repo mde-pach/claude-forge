@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{OneOrMany, True};
+use crate::model::condition::AtomKind;
 pub(crate) use crate::model::condition::ValueKind;
 pub(crate) use crate::model::values::{Place, UnitIs};
 
@@ -72,6 +73,30 @@ impl Condition {
         let mut out = Vec::new();
         go(self, false, &mut out);
         out
+    }
+
+    /// The kinds of the atoms it writes itself, not those of the conditions inside it.
+    pub(crate) fn kinds(&self) -> impl Iterator<Item = AtomKind> {
+        let written = [
+            (self.files.is_some(), AtomKind::Files),
+            (self.sources.is_some(), AtomKind::Sources),
+            (self.content.is_some(), AtomKind::Content),
+            (self.key.is_some(), AtomKind::Key),
+            (self.dep.is_some(), AtomKind::Dep),
+            (self.declares.is_some(), AtomKind::Declares),
+            (self.library.is_some(), AtomKind::Library),
+            (self.published.is_some(), AtomKind::Published),
+            (self.facts.is_some(), AtomKind::Facts),
+            (self.packs.is_some(), AtomKind::Packs),
+            (self.roles.is_some(), AtomKind::Roles),
+            (self.rules.is_some(), AtomKind::Rules),
+            (self.configured.is_some(), AtomKind::Configured),
+            (self.env.is_some(), AtomKind::Env),
+            (self.local_file.is_some(), AtomKind::LocalFile),
+            (self.environment.is_some(), AtomKind::Environment),
+            (self.unit.is_some(), AtomKind::Unit),
+        ];
+        written.into_iter().filter(|(given, _)| *given).map(|(_, kind)| kind)
     }
 
     /// The packs it names; `positive`: only outside any `not` (the packs an item's pack composes, 02.21).

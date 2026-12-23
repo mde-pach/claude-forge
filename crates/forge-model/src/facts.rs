@@ -298,10 +298,9 @@ impl<'c> ProjectFacts<'c> {
         sources.iter().find(|s| s.name.as_ref() == Some(source)).map(|s| &s.ecosystem)
     }
 
-    /// Whether the unit depends on `package` in the ecosystem named `ecosystem` (an unknown ecosystem: no).
-    pub fn depends_on(&self, unit: UnitId, ecosystem: &str, package: &str) -> bool {
-        EcosystemId::parse(ecosystem)
-            .is_ok_and(|id| self.deps(unit).of(&id).is_some_and(|d| d.contains_key(&self.normalise(&id, package))))
+    /// Whether the unit depends on `package` of `ecosystem`.
+    pub fn depends_on(&self, unit: UnitId, ecosystem: &EcosystemId, package: &str) -> bool {
+        self.deps(unit).of(ecosystem).is_some_and(|d| d.contains_key(&self.normalise(ecosystem, package)))
     }
 
     /// A judge of conditions over these facts, at `moment`, with the plan state `state`.

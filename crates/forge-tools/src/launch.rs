@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::glob::{expand, has_wildcard};
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_ops::Word;
 use serde::{Deserialize, Serialize};
 
 use crate::resolve::ResolvedTool;
@@ -62,8 +63,8 @@ impl Launch {
             .into_iter()
             .flat_map(|s| s.ops.values().flatten())
             .map(|template| LaunchOp {
-                lead: template.iter().take_while(|w| !w.starts_with('-') && !w.contains('{')).cloned().collect(),
-                values: template.iter().filter_map(|w| flagged(spec, resolved, w)).collect(),
+                lead: template.iter().map_while(|w| w.literal().filter(|w| !w.starts_with('-'))).collect(),
+                values: template.iter().filter_map(|w| flagged(resolved, w)).collect(),
             })
             .filter(|op| !op.values.is_empty())
             .collect();
@@ -129,14 +130,10 @@ impl Launch {
 }
 
 /// The words of a template word naming a value with a flag (`{name:--flag}`), with the flag: `None` for any other.
-fn flagged(spec: &Tool, resolved: &ResolvedTool, word: &str) -> Option<(String, Vec<String>)> {
-    let inner = word.strip_prefix('{')?.strip_suffix('}')?;
-    let (name, flag) = inner.split_once(':')?;
-    if !name.starts_with("environment.") && !spec.provided.contains_key(name) {
-        return None;
-    }
+fn flagged(resolved: &ResolvedTool, word: &Word) -> Option<(String, Vec<String>)> {
+    let Word::Flagged { name, flag } = word else { return None };
     let items = resolved.values.get(name).filter(|v| !v.is_empty())?;
-    Some((flag.to_owned(), items.iter().flat_map(|i| [flag.to_owned(), i.clone()]).collect()))
+    Some((flag.clone(), items.iter().flat_map(|i| [flag.clone(), i.clone()]).collect()))
 }
 
 /// The identities ([`Identity`]) of `kept`: each path, an absent one counted as absent, and for a

@@ -1389,38 +1389,15 @@
           ]
         },
         "types": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Types"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "string",
+            "null"
           ]
         }
       },
       "required": [
         "description",
         "files"
-      ]
-    },
-    "Types": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
-          "type": "string"
-        },
-        "edits": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "tool",
-        "edits"
       ]
     }
   }

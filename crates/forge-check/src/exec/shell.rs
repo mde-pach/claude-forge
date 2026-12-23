@@ -216,10 +216,8 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Result<String, Skip> {
         .tools
         .bind(&job.unit.dir, &OpCall { tool, op, args: Vec::new() })
         .map_err(|r| Skip::Unavailable(r.note()))?;
-    let mut inputs = OpInputs::default();
-    if bound.names("state_dir") {
-        inputs.reader.insert("state_dir".to_owned(), state_dir(exec, job)?.to_string_lossy().into_owned());
-    }
+    let state_dir = bound.keeps_state().then(|| state_dir(exec, job)).transpose()?;
+    let inputs = OpInputs { state_dir, ..OpInputs::default() };
     let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     Ok(forge_core::shell::join(&words))
 }

@@ -1,7 +1,6 @@
 //! One run of a bound tool operation (06 Formats, "Runs"): from the unit's directory, its `each: dir` directory or a
 //! directory of Forge's copies; its output read by the operation's reader, or as plain diagnostics (06.80).
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -10,7 +9,8 @@ use forge_sdk::action::{Attribution, BaseRun};
 use forge_tools::ops::Copies;
 use forge_tools::output::ToolOutput;
 use forge_tools::read::diagnostics::read_plain;
-use forge_tools::read::{Each, Hit, Once, ReadContext, ReadOutcome, Reader, ReportFile};
+use forge_tools::read::{Each, Hit, Once, ReadContext, ReadOutcome, Reader};
+use forge_tools::run_files::RunFiles;
 use forge_tools::runner::RunFailure;
 use forge_tools::{BoundOp, OpInputs, OpOutcome};
 
@@ -24,7 +24,8 @@ pub(super) struct One<'b> {
     pub(super) job: &'b Job<'b>,
     pub(super) bound: &'b BoundOp,
     pub(super) reader: Option<&'b Reader>,
-    pub(super) report: &'b Path,
+    pub(super) run_files: &'b RunFiles,
+    pub(super) state_dir: Option<&'b Path>,
     pub(super) timeout: Duration,
     pub(super) own: Duration,
     /// The `each: dir` directory it runs from, unit-relative (`None`: the unit's).
@@ -33,7 +34,7 @@ pub(super) struct One<'b> {
 
 impl One<'_> {
     /// Runs the operation once on `files` and reads its output; the command line it ran.
-    pub(super) fn run(&self, files: &[String], placeholders: BTreeMap<String, String>) -> (Ended, String) {
+    pub(super) fn run(&self, files: &[String]) -> (Ended, String) {
         let (exec, job) = (self.exec, self.job);
         let sub = self.sub.unwrap_or_default();
         let in_sub = |f: String| forge_core::relpath::within(sub, &f).map_or_else(|| f.clone(), str::to_owned);
@@ -42,16 +43,16 @@ impl One<'_> {
         let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
         let cwd = exec.unit_dir(&run_dir);
         // the reader's copies, laid out under the run's work directory (06 Formats, "Runs")
-        let mirror = self.reader.and_then(|r| r.copies.as_ref()).zip(self.report.parent()).map(|(c, w)| {
-            (
-                w.join("copies"),
-                Copies { texts: c.neutralise.clone(), dir: w.join("copies").join(self.sub.unwrap_or_default()) },
-            )
+        let mirror = self.reader.and_then(|r| r.copies.as_ref()).map(|c| {
+            let copies = self.run_files.copies();
+            let dir = copies.join(sub);
+            (copies, Copies { texts: c.neutralise.clone(), dir })
         });
         let inputs = OpInputs {
             files: given,
             base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),
-            reader: placeholders,
+            run: Some(self.run_files.clone()),
+            state_dir: self.state_dir.map(Path::to_path_buf),
             stdin: None,
             cwd: Some(cwd.clone()),
             timeout: self.timeout.min(exec.deadline.saturating_duration_since(std::time::Instant::now())),
@@ -88,10 +89,7 @@ impl One<'_> {
         (run_dir, mirror): (&str, Option<PathBuf>),
     ) -> Ended {
         let exec = self.exec;
-        let report = match &r.report {
-            ReportFile::Output => None,
-            ReportFile::Forge | ReportFile::Named(_) => std::fs::read_to_string(self.report).ok(),
-        };
+        let report = self.run_files.report(r);
         // the copies stand at their unit-relative paths
         let copies: Vec<PathBuf> = std::iter::once(exec.root.to_path_buf()).chain(mirror).collect();
         let ctx = ReadContext {
@@ -109,12 +107,12 @@ impl One<'_> {
             ReadOutcome::Hits(hits) => hits,
             ReadOutcome::Skipped(note) => return Ended::Skipped(Skip::Unavailable(note)),
         };
-        let kept = r.keep.as_deref().map(|entry| data_list(exec, entry));
+        let kept = r.keep.as_ref().map(|entry| data_list(exec, entry));
         let listed = |h: &&Hit| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c)));
         let once = |h: &&Hit| h.once == Once::Each || self.job.reads == Reads::First;
         let hits: Vec<&Hit> = hits.iter().filter(listed).filter(|h| self.keeps(h)).filter(once).collect();
         let keyed = r.attribute.as_ref().filter(|a| a.rerun).map(|a| Keyed {
-            keys: hits.iter().map(|h| Some(attribution_key(&a.key, h))).collect(),
+            keys: hits.iter().map(|h| Some(h.key(&a.key))).collect(),
             no_base: a.no_base,
             base: BaseRun::OnTree,
         });
@@ -172,16 +170,4 @@ impl One<'_> {
         }
         f
     }
-}
-
-/// A finding's attribution key: the reader's template over its fields, never its line (06.83).
-fn attribution_key(template: &str, hit: &Hit) -> String {
-    forge_core::template::render(template, |n| {
-        hit.fields.get(n).cloned().or_else(|| match n {
-            "path" | "file" => Some(hit.path.clone().unwrap_or_default()),
-            "code" => Some(hit.code.clone().unwrap_or_default()),
-            "message" => Some(hit.message.clone()),
-            _ => Some(String::new()),
-        })
-    })
 }

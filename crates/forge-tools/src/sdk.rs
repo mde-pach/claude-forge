@@ -10,14 +10,16 @@ use std::time::{Duration, Instant};
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_packs::ids::OpName;
+use forge_packs::model::values::DataEntry;
 use forge_sdk::SdkError;
 use forge_sdk::action::UnitRequest;
 use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
 use crate::ops::{BoundOp, Copies, OpCall, OpInputs, bind_resolved};
-use crate::read::{ArgsFrom, ReadContext, ReadOutcome, Reader, ReportFile, WrittenFrom};
+use crate::read::{ArgsFrom, ReadContext, ReadOutcome, Reader};
 use crate::resolve::ResolvedTool;
+use crate::run_files::RunFiles;
 use crate::runner::ToolRunner;
 use crate::spec::ToolSpecs;
 
@@ -81,29 +83,19 @@ impl PackTools<'_> {
             RunDir::Unit(d) => (req.unit_dir().join(d), req.unit_dir(), Some(d.as_str()).filter(|d| !d.is_empty())),
             RunDir::Own(p) => (p.clone(), p.clone(), None),
         };
-        let mut placeholders = BTreeMap::from([("scratch".to_owned(), work.display().to_string())]);
-        let copies = work.join("copies");
+        let data = |entry: &DataEntry| data_entry(req, entry);
+        let run = RunFiles::write(&work, reader.as_ref(), &call.codes, &req.unit_dir(), data)?;
+        let copies = run.copies();
         let mut neutralise = None;
-        if let Some(r) = &reader {
-            write_files(req, r, call, &work, &mut placeholders)?;
-            if let Some(c) = r.copies.as_ref().filter(|c| !c.neutralise.is_empty()) {
-                let dir = copies.join(read_dir.unwrap_or_default());
-                neutralise = Some(Copies { texts: c.neutralise.clone(), dir });
-            }
-            match &r.report {
-                ReportFile::Output => {}
-                ReportFile::Forge => {
-                    placeholders.insert("report".to_owned(), work.join("report").display().to_string());
-                }
-                ReportFile::Named(n) => {
-                    placeholders.insert("report".to_owned(), work.join(n).display().to_string());
-                }
-            }
+        if let Some(c) = reader.as_ref().and_then(|r| r.copies.as_ref()).filter(|c| !c.neutralise.is_empty()) {
+            let dir = copies.join(read_dir.unwrap_or_default());
+            neutralise = Some(Copies { texts: c.neutralise.clone(), dir });
         }
         let inputs = OpInputs {
             files: call.files.clone(),
             base: call.base.as_ref().map(|b| b.display().to_string()),
-            reader: placeholders.clone(),
+            run: Some(run.clone()),
+            state_dir: None,
             stdin: None,
             cwd: Some(run_dir),
             // the action's time left (08.54): a call is stopped when the action's would be
@@ -117,11 +109,9 @@ impl PackTools<'_> {
             let reason = bound.spec().failure(&out.stdout, &out.stderr);
             return Ok(ToolAnswer::Passed(Passed { exit: out.code(), stdout: out.stdout, stderr: out.stderr, reason }));
         };
-        let report = match placeholders.get("report") {
-            Some(p) if reader.report != ReportFile::Output => std::fs::read_to_string(p).ok(),
-            _ => None,
-        };
-        let copy_dirs = [copies];
+        let report = run.report(&reader);
+        // the base copies the call gives stand at their own paths too (06.77)
+        let copy_dirs: Vec<_> = std::iter::once(copies).chain(call.base.clone()).collect();
         let ctx = ReadContext {
             tool: &tool,
             root: &read_root,
@@ -156,47 +146,15 @@ impl PackTools<'_> {
     }
 }
 
-/// The reader's `writes` (06 Formats, "Runs"), each under `work` and named by its placeholder; a
-/// failure for a written file pack code cannot give (kept blocks of the project's files are the run's).
-fn write_files(
-    req: &UnitRequest,
-    r: &Reader,
-    call: &ToolCall,
-    work: &Path,
-    placeholders: &mut BTreeMap<String, String>,
-) -> Result<(), SdkError> {
-    for (name, w) in &r.writes {
-        let text = match &w.from {
-            WrittenFrom::Text(t) => forge_core::template::per_value(t, "code", &call.codes),
-            WrittenFrom::Empty => String::new(),
-            WrittenFrom::Data(entry) => match data_entry(req, entry)? {
-                serde_json::Value::String(s) => s,
-                other => other.to_string(),
-            },
-            WrittenFrom::Blocks { .. } => {
-                return Err(failure(format!(
-                    "{}'s reader writes kept blocks of the project's files, which pack code cannot",
-                    call.tool
-                )));
-            }
-        };
-        let path = work.join(&w.file);
-        std::fs::write(&path, text).map_err(|source| SdkError::Io { path: path.clone(), source })?;
-        placeholders.insert(name.clone(), path.display().to_string());
-    }
-    Ok(())
-}
-
 /// A call Forge itself cannot make: its `forge-failure` note.
 fn failure(why: String) -> SdkError {
     SdkError::ToolUnavailable(Note::new(NoteKind::ForgeFailure, why))
 }
 
-/// The data entry `<data>.<key>` of the request.
-fn data_entry(req: &UnitRequest, entry: &str) -> Result<serde_json::Value, SdkError> {
-    let (name, key) = entry.split_once('.').unwrap_or((entry, ""));
-    let all: serde_json::Value = req.data.get(name)?;
-    Ok(all.get(key).cloned().unwrap_or(serde_json::Value::Null))
+/// The value of a data entry of the request.
+fn data_entry(req: &UnitRequest, entry: &DataEntry) -> Result<serde_json::Value, SdkError> {
+    let all: serde_json::Value = req.data.get(entry.data().as_str())?;
+    Ok(all.get(entry.key()).cloned().unwrap_or(serde_json::Value::Null))
 }
 
 /// The codes `keep` names, when the reader has one.

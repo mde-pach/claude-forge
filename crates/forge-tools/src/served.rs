@@ -5,12 +5,13 @@
 //! and the exit the command line would have given.
 
 use forge_core::relpath::under;
+use std::borrow::Cow;
 use std::path::Path;
 
-use forge_core::template;
+use forge_core::json_template::Given;
 use forge_core::world::proc::ExitStatus;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::{Served, ServedAsk};
+use forge_packs::model::support::{DiagnosticHole, Served, ServedAsk, ServedFileHole};
 use forge_sdk::lsp::diagnostic;
 use forge_sdk::types::{Asked, DiagSeverity, Diagnostic, Match, Overlaid, ServedFile, Verdict};
 use serde_json::Value;
@@ -61,7 +62,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
     let servers = runner.servers()?;
     let (unit, cwd) = (inputs.unit.as_deref()?, inputs.cwd.as_deref()?);
     let spec = bound.spec();
-    let types = spec.serve.as_ref()?.types.as_ref()?;
+    let (slot, types) = spec.type_server()?;
     let root = servers.root();
     // an option is refused at load (06.155): only paths reach here
     let selected: Vec<&str> = inputs.files.iter().chain(bound.args()).map(String::as_str).collect();
@@ -72,7 +73,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
     let asked_files = if served.ask.per_file() {
         let mut asked = files.clone();
         if whole || !folders.is_empty() {
-            let named = listed(bound, runner, served.files.as_deref()?, inputs)?;
+            let named = listed(bound, runner, served.files.as_ref()?, inputs)?;
             let named = named.iter().map(|f| in_repo(f)).collect::<Option<Vec<_>>>()?;
             asked.extend(named.into_iter().filter(|f| whole || folders.iter().any(|d| under(d, f))));
         }
@@ -107,7 +108,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         .collect();
     let asked = Asked { ask: Some(served.ask), files: asked_files, overlay };
     let within = inputs.timeout;
-    let mut answer = servers.served(unit, (&spec.server_slot()?, &served.by), asked, within)?;
+    let mut answer = servers.served(unit, (slot, &served.by), asked, within)?;
     if served.ask == ServedAsk::Formatting {
         return formatting(served, &answer, (root, cwd), stdin.map(|o| o.text));
     }
@@ -147,8 +148,11 @@ fn formatting(
             let mut lines: Vec<String> = changed
                 .filter_map(|(p, _)| p.strip_prefix(cwd).ok())
                 .map(|rel| {
-                    let path = rel.to_string_lossy().into_owned();
-                    template::render(template, |n| (n == "path").then(|| path.clone())) + "\n"
+                    let path = |h: &DiagnosticHole| match h {
+                        DiagnosticHole::Path => rel.to_string_lossy(),
+                        _ => "".into(),
+                    };
+                    template.fill(path) + "\n"
                 })
                 .collect();
             lines.sort();
@@ -168,8 +172,8 @@ fn formatting(
 
 /// The files the tool's operation `op` names, one per line of its output (from the run's directory, or absolute);
 /// `None` when it does not run.
-fn listed(bound: &BoundOp, runner: &ToolRunner<'_>, op: &str, inputs: &OpInputs) -> Option<Vec<String>> {
-    let lister = bound.sibling(&OpName::parse(op).ok()?).ok()?;
+fn listed(bound: &BoundOp, runner: &ToolRunner<'_>, op: &OpName, inputs: &OpInputs) -> Option<Vec<String>> {
+    let lister = bound.sibling(op).ok()?;
     let at =
         OpInputs { cwd: inputs.cwd.clone(), timeout: inputs.timeout, unit: inputs.unit.clone(), ..OpInputs::default() };
     let out = lister.run(runner, &at).output().ok()?;
@@ -200,15 +204,20 @@ pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutp
     }
     by_file.sort_by(|a, b| a.0.cmp(&b.0));
     let stdout = match (&served.line, &served.json) {
-        (Some(template), _) => by_file
-            .iter()
-            .flat_map(|(_, ds)| ds.iter().map(|v| template::render(template, |n| v.get(n)) + "\n"))
-            .collect(),
+        (Some(template), _) => {
+            by_file.iter().flat_map(|(_, ds)| ds.iter().map(|v| template.fill(|h| v.text(*h)) + "\n")).collect()
+        }
         (None, Some(json)) => {
             let files = by_file.iter().map(|(path, ds)| {
-                let diagnostics: Vec<Value> = ds.iter().map(|v| filled(&json.diagnostic, &|n| v.get(n), &[])).collect();
+                let diagnostics: Vec<Value> = ds.iter().filter_map(|v| json.diagnostic.fill(&|h| v.json(*h))).collect();
                 match &json.file {
-                    Some(file) => vec![filled(file, &|n| (n == "path").then(|| path.clone()), &diagnostics)],
+                    Some(file) => file
+                        .fill(&|h| match h {
+                            ServedFileHole::Path => Given::Value(Value::from(path.as_str())),
+                            ServedFileHole::Diagnostics => Given::Each(diagnostics.clone()),
+                        })
+                        .into_iter()
+                        .collect(),
                     None => diagnostics,
                 }
             });
@@ -219,48 +228,29 @@ pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutp
     ToolOutput { status: ExitStatus::Exited(i32::from(fails)), stdout, stderr: String::new() }
 }
 
-/// One diagnostic's placeholders.
+/// One diagnostic, at its level.
 struct Values {
     d: Diagnostic,
     level: String,
 }
 
 impl Values {
-    fn get(&self, name: &str) -> Option<String> {
-        Some(match name {
-            "path" => self.d.path.clone(),
-            "line" => self.d.line.to_string(),
-            "column" => self.d.column.to_string(),
-            "level" => self.level.clone(),
-            "code" => self.d.code.clone().unwrap_or_default(),
-            "message" => self.d.message.lines().next().unwrap_or_default().to_owned(),
-            _ => return None,
-        })
-    }
-}
-
-/// A JSON template filled: each string rendered (one that is only a placeholder with a whole number is that
-/// number), and in a list, an item `"{diagnostics}"` replaced by `diagnostics`.
-fn filled(t: &Value, value: &dyn Fn(&str) -> Option<String>, diagnostics: &[Value]) -> Value {
-    match t {
-        Value::String(s) => {
-            let lone = s.strip_prefix('{').and_then(|r| r.strip_suffix('}')).filter(|n| !n.contains(['{', '}']));
-            match lone.and_then(value) {
-                Some(v) => v.parse::<i64>().map_or(Value::String(v), Value::from),
-                None => Value::String(template::render(s, value)),
-            }
+    fn text(&self, hole: DiagnosticHole) -> Cow<'_, str> {
+        match hole {
+            DiagnosticHole::Path => self.d.path.as_str().into(),
+            DiagnosticHole::Line => self.d.line.to_string().into(),
+            DiagnosticHole::Column => self.d.column.to_string().into(),
+            DiagnosticHole::Level => self.level.as_str().into(),
+            DiagnosticHole::Code => self.d.code.as_deref().unwrap_or_default().into(),
+            DiagnosticHole::Message => self.d.message.lines().next().unwrap_or_default().into(),
         }
-        Value::Array(items) => Value::Array(
-            items
-                .iter()
-                .flat_map(|i| match i.as_str() {
-                    Some("{diagnostics}") => diagnostics.to_vec(),
-                    _ => vec![filled(i, value, diagnostics)],
-                })
-                .collect(),
-        ),
-        Value::Object(m) => Value::Object(m.iter().map(|(k, v)| (k.clone(), filled(v, value, diagnostics))).collect()),
-        other => other.clone(),
+    }
+
+    /// Its value in a JSON report: a whole number is a number.
+    fn json(&self, hole: DiagnosticHole) -> Given {
+        let text = self.text(hole);
+        let number = text.parse::<i64>().ok().filter(|n| n.to_string() == text);
+        Given::Value(number.map_or_else(|| Value::from(text.as_ref()), Value::from))
     }
 }
 

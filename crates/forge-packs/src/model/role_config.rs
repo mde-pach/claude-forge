@@ -4,13 +4,66 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::glob::{Dialect, Glob, GlobTemplate, Globs, Polarity};
 use forge_core::keypath::KeyPath;
+use forge_core::template::Template;
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use crate::fields::{OneOrMany, True, marker, one_or_many, some_one_or_many};
 use crate::model::condition::ValueKind;
+use crate::model::holes::{holes, names};
 use crate::model::values::{DataFormat, Pattern};
+
+holes! {
+    /// What the note of an item a value cannot use names.
+    NoteHole {
+        /// The file it was read from.
+        Source,
+        /// The item.
+        Value,
+        /// The whole value read, as JSON.
+        Raw,
+    }
+}
+
+names! {
+    /// A value a part reads, or `dir`, the directory a part's `nearest` selects.
+    RoleHole,
+}
+
+/// The name of the directory a part's `nearest` selects, in its patterns.
+pub const NEAREST_DIR: &str = "dir";
+
+/// A pattern of a part: a glob over the values it reads; `!glob` excludes.
+#[derive(Debug, Clone, PartialEq, Eq, JsonSchema)]
+#[schemars(with = "String", inline, description = "")]
+pub struct RoleGlob {
+    /// Whether it adds or removes.
+    pub polarity: Polarity,
+    /// The glob, without its `!`.
+    pub glob: GlobTemplate<RoleHole>,
+}
+
+impl<'de> Deserialize<'de> for RoleGlob {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<RoleGlob, D::Error> {
+        let text = String::deserialize(d)?;
+        let (polarity, glob) =
+            text.strip_prefix('!').map_or((Polarity::Include, text.as_str()), |rest| (Polarity::Exclude, rest));
+        let glob = GlobTemplate::parse(glob, Dialect::FILES).map_err(serde::de::Error::custom)?;
+        Ok(RoleGlob { polarity, glob })
+    }
+}
+
+/// A list of globs of repository files.
+fn globs<'de, D: Deserializer<'de>>(d: D) -> Result<Globs, D::Error> {
+    Globs::new(&Vec::<String>::deserialize(d)?, Dialect::FILES).map_err(serde::de::Error::custom)
+}
+
+/// A glob of file names.
+fn name<'de, D: Deserializer<'de>>(d: D) -> Result<Glob, D::Error> {
+    Glob::new(&String::deserialize(d)?, Dialect::NAMES).map_err(serde::de::Error::custom)
+}
 
 /// One part of a role's `config`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -24,17 +77,48 @@ pub struct Part {
     pub values: BTreeMap<String, RoleValue>,
     /// The pattern templates.
     #[serde(default)]
-    pub patterns: Vec<String>,
+    pub patterns: Vec<RoleGlob>,
     /// It applies only when one of these values was read non-empty.
     #[serde(default)]
     pub needs: Vec<String>,
     /// The patterns when it does not apply.
-    #[serde(default)]
-    pub otherwise: Vec<String>,
+    #[serde(default, deserialize_with = "globs")]
+    #[schemars(with = "Vec<String>")]
+    pub otherwise: Globs,
     /// Each matching file read in turn as the source.
     pub each: Option<Each>,
     /// The manifests whose key selects their directory.
     pub nearest: Option<Nearest>,
+}
+
+impl Part {
+    /// The names its texts write that no value it reads has, each with where it is written.
+    pub(crate) fn unknown(&self) -> Vec<(String, &str)> {
+        let own = |n: &str| self.values.contains_key(n) || (self.nearest.is_some() && n == NEAREST_DIR);
+        let mut out = named("/patterns", self.patterns.iter().map(|p| &p.glob));
+        out.extend(indexed("/needs", &self.needs));
+        if let Some(each) = &self.each {
+            out.extend(named("/each/files", &each.files));
+        }
+        out.retain(|(_, n)| !own(n));
+        if let Some(each) = &self.each {
+            let read = named("/each/patterns", each.patterns.iter().map(|p| &p.glob)).into_iter();
+            let read = read.chain(indexed("/each/needs", &each.needs));
+            out.extend(read.filter(|(_, n)| !each.values.contains_key(*n)));
+        }
+        out
+    }
+}
+
+/// The names the templates of a list write, each with the list's place `at` and its template's position.
+fn named<'t>(at: &str, list: impl IntoIterator<Item = &'t GlobTemplate<RoleHole>>) -> Vec<(String, &'t str)> {
+    let holes = list.into_iter().enumerate().flat_map(|(i, t)| t.holes().map(move |h| (i, h)));
+    holes.map(|(i, h)| (format!("{at}/{i}"), h.as_str())).collect()
+}
+
+/// The names of a list, each with the list's place `at` and its position.
+fn indexed<'t>(at: &str, list: &'t [String]) -> impl Iterator<Item = (String, &'t str)> {
+    list.iter().enumerate().map(move |(i, n)| (format!("{at}/{i}"), n.as_str()))
 }
 
 /// A part's `each`.
@@ -42,7 +126,7 @@ pub struct Part {
 #[serde(deny_unknown_fields)]
 pub struct Each {
     /// The file templates.
-    pub files: Vec<String>,
+    pub files: Vec<GlobTemplate<RoleHole>>,
     /// The expression a file's path matches.
     pub matches: Option<Pattern>,
     /// The values read from each file.
@@ -51,7 +135,7 @@ pub struct Each {
     #[serde(default)]
     pub needs: Vec<String>,
     /// The pattern templates.
-    pub patterns: Vec<String>,
+    pub patterns: Vec<RoleGlob>,
 }
 
 /// A part's `nearest`: each `file` manifest whose `key` equals `equals` gives `{dir}`.
@@ -59,7 +143,9 @@ pub struct Each {
 #[serde(deny_unknown_fields)]
 pub struct Nearest {
     /// The manifest's file name.
-    pub file: String,
+    #[serde(deserialize_with = "name")]
+    #[schemars(with = "String")]
+    pub file: Glob,
     /// Directory names whose manifests are not read.
     #[serde(default)]
     pub skip: Vec<String>,
@@ -123,8 +209,8 @@ pub struct RoleValue {
     /// What an invalid item does.
     #[serde(default)]
     pub invalid: Invalid,
-    /// The note an invalid item gives (`{source}`, `{value}`, `{raw}`).
-    pub note: Option<String>,
+    /// The note an invalid item gives.
+    pub note: Option<Template<NoteHole>>,
 }
 
 /// One step an item goes through.

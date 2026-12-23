@@ -175,7 +175,7 @@ fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String),
         // a rule's units are where it binds someone (`PlannedRule::units`)
         let langs =
             plan.rules().filter_map(|r| r.at_path(facts, f)).filter(|u| u.scope.contains(facts, at)).filter_map(|u| {
-                let (tool, _) = u.scope.language()?.types.as_ref()?;
+                let tool = u.scope.language()?.types.as_ref()?;
                 // Only the project's own type checker's errors (09.66): a typecheck run of the tool the service runs.
                 let checks = u.enforcements.iter().any(|e| {
                     e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck) && e.enforcement.tools().contains(&tool)

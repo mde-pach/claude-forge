@@ -5,22 +5,18 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::model::tool_reader::{pattern, pattern_opt, patterns};
+use crate::ids::EcosystemId;
 use crate::model::values::Pattern;
 
-/// One form of a line that names a file (its `path` group).
+/// One form of a line that says what the tool found: about the file its `path` group names, else about the whole run.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DiagLine {
     /// The pattern.
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub pattern: Pattern,
     /// The message template; the rest of the line when absent.
     pub message: Option<String>,
     /// With `header`: the header line's form, its `path` the file of the `pattern` lines below it.
-    #[serde(default, deserialize_with = "pattern_opt")]
-    #[schemars(with = "Option<String>")]
     pub header: Option<Pattern>,
 }
 
@@ -29,14 +25,11 @@ pub struct DiagLine {
 #[serde(deny_unknown_fields)]
 pub struct Unresolved {
     /// The line (its `module` group).
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub pattern: Pattern,
     /// The ecosystem whose declared dependencies may provide it.
-    pub ecosystem: String,
+    #[schemars(with = "String")]
+    pub ecosystem: EcosystemId,
     /// A pattern of module names that are relative imports, never dependencies.
-    #[serde(default, deserialize_with = "pattern_opt")]
-    #[schemars(with = "Option<String>")]
     pub relative: Option<Pattern>,
 }
 
@@ -45,16 +38,10 @@ pub struct Unresolved {
 #[serde(deny_unknown_fields)]
 pub struct Fixes {
     /// The line that starts it.
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub start: Pattern,
     /// A line naming a file (`path` group).
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub file: Pattern,
     /// A line naming a code fixed in that file (`code` group).
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub code: Pattern,
 }
 
@@ -66,8 +53,7 @@ pub struct Diagnostics {
     #[serde(default)]
     pub lines: Vec<DiagLine>,
     /// Summary lines (06.78).
-    #[serde(default, deserialize_with = "patterns")]
-    #[schemars(with = "Vec<String>")]
+    #[serde(default)]
     pub summary: Vec<Pattern>,
     /// Unresolved imports.
     pub unresolved: Option<Unresolved>,
@@ -93,14 +79,10 @@ impl Diagnostics {
                 started = f.start.is_match(line);
                 continue;
             }
-            if let Ok(Some(c)) = f.file.regex().captures(line)
-                && let Some(p) = c.name("path")
-            {
-                out.push((p.as_str().to_owned(), Vec::new()));
-            } else if let Ok(Some(c)) = f.code.regex().captures(line)
-                && let (Some(code), Some(last)) = (c.name("code"), out.last_mut())
-            {
-                last.1.push(code.as_str().to_owned());
+            if let Some(path) = f.file.named(line, "path") {
+                out.push((path.to_owned(), Vec::new()));
+            } else if let (Some(code), Some(last)) = (f.code.named(line, "code"), out.last_mut()) {
+                last.1.push(code.to_owned());
             }
         }
         out
@@ -111,7 +93,7 @@ impl Unresolved {
     /// The module a diagnostic says cannot be imported (06.82), its text read alone, then as `[<code>] <message>`; a
     /// relative import gives nothing.
     pub fn module(&self, code: Option<&str>, message: &str) -> Option<String> {
-        let named = |line: &str| Some(self.pattern.regex().captures(line).ok()??.name("module")?.as_str().to_owned());
+        let named = |line: &str| self.pattern.named(line, "module").map(str::to_owned);
         let module = named(message).or_else(|| named(&format!("[{}] {message}", code?)))?;
         (!self.relative.as_ref().is_some_and(|r| r.is_match(&module))).then_some(module)
     }

@@ -4,11 +4,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::ToolId;
+use forge_core::json_template::Given;
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::{Enforcement, Rule, type_tools};
 use forge_project::packs::model::support::SourceSpec;
-use forge_project::packs::model::tool_serve::TestFile;
+use forge_project::packs::model::tool_serve::{RequirementHole, TestFile, TestFileHole};
 use forge_sdk::ecosystem::TestPackage;
 use serde_json::{Value, json};
 
@@ -60,30 +61,6 @@ pub(super) fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, Stri
         .map_err(|_| format!("{PROJECT_FILE}: decisions is not a mapping"))
 }
 
-/// The values a type-service tool's test project files are filled with.
-struct Fill {
-    dependencies: serde_json::Map<String, Value>,
-    types: Vec<Value>,
-    requirements: String,
-}
-
-impl Fill {
-    fn text(&self, t: &str) -> String {
-        forge_core::template::fill(t, &[("requirements", &self.requirements)])
-    }
-
-    fn json(&self, v: &Value) -> Value {
-        match v {
-            Value::String(s) if s == "{dependencies}" => Value::Object(self.dependencies.clone()),
-            Value::String(s) if s == "{types}" => Value::Array(self.types.clone()),
-            Value::String(s) => Value::String(self.text(s)),
-            Value::Array(a) => Value::Array(a.iter().map(|x| self.json(x)).collect()),
-            Value::Object(o) => Value::Object(o.iter().map(|(k, x)| (k.clone(), self.json(x))).collect()),
-            other => other.clone(),
-        }
-    }
-}
-
 impl RuleCases<'_> {
     /// The ecosystems whose packages a case's tools or type service read: a tool the project's
     /// environment can give is looked for in every environment, so it reads every declared ecosystem; the type
@@ -124,12 +101,8 @@ impl RuleCases<'_> {
         else {
             return Ok(None);
         };
-        let ecosystem = types
-            .package
-            .as_ref()
-            .map(|p| EcosystemId::parse(&p.ecosystem).map_err(|e| e.to_string()))
-            .transpose()?
-            .or_else(|| language.and_then(|l| l.ecosystem.clone()));
+        let ecosystem =
+            types.package.as_ref().map(|p| p.ecosystem.clone()).or_else(|| language.and_then(|l| l.ecosystem.clone()));
         let Some(tests) = &types.tests else {
             return Ok(ecosystem);
         };
@@ -141,27 +114,35 @@ impl RuleCases<'_> {
         let mine: Vec<&TestPackage> =
             packages.iter().filter(|(e, _)| Some(e) == ecosystem.as_ref()).map(|(_, p)| p).collect();
         let prefix = tests.types.as_deref();
-        let requirement = tests.requirement.as_deref().unwrap_or("{name}");
-        let fill = Fill {
-            dependencies: mine.iter().map(|p| (p.name.clone(), Value::String(p.version.clone()))).collect(),
-            types: mine
-                .iter()
-                .filter_map(|p| prefix.and_then(|x| p.name.strip_prefix(x)))
-                .map(|t| Value::String(t.to_owned()))
-                .collect(),
-            requirements: mine
-                .iter()
-                .map(|p| forge_core::template::fill(requirement, &[("name", &p.name), ("version", &p.version)]))
-                .collect::<Vec<_>>()
-                .join(", "),
+        let dependencies: serde_json::Map<String, Value> =
+            mine.iter().map(|p| (p.name.clone(), json!(p.version))).collect();
+        let types: Vec<&str> = mine.iter().filter_map(|p| p.name.strip_prefix(prefix?)).collect();
+        let requirement = |p: &TestPackage| match &tests.requirement {
+            None => p.name.clone(),
+            Some(written) => written.fill(|h| match h {
+                RequirementHole::Name => p.name.as_str().into(),
+                RequirementHole::Version => p.version.as_str().into(),
+            }),
+        };
+        let requirements = mine.iter().map(|p| requirement(p)).collect::<Vec<_>>().join(", ");
+        let value = |h: &TestFileHole| match h {
+            TestFileHole::Dependencies => json!(dependencies),
+            TestFileHole::Types => json!(types),
+            TestFileHole::Requirements => json!(requirements),
         };
         for (path, form) in &tests.files {
             if head.contains_key(path) || files.contains_key(path) {
                 continue;
             }
             let text = match form {
-                TestFile::Text { text } => fill.text(text),
-                TestFile::Json { json } => format!("{}\n", pretty(&fill.json(json))),
+                TestFile::Text { text } => text.fill(|h| match h {
+                    TestFileHole::Requirements => requirements.as_str().into(),
+                    other => value(other).to_string().into(),
+                }),
+                TestFile::Json { json } => {
+                    let filled = json.fill(&|h| Given::Value(value(h))).unwrap_or_default();
+                    format!("{}\n", pretty(&filled))
+                }
             };
             head.insert(path.clone(), text);
         }
