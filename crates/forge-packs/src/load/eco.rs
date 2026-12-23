@@ -439,7 +439,7 @@ fn check_managers(index: &EcosystemIndex, runs: &[(EnvEntry, FileRef, String)], 
 fn library(l: &w::Library, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Library> {
     let ecosystem = ctx.resolve::<EcosystemId>(&l.ecosystem, file, ptr(&p, "ecosystem"))?;
     let at = At { file, pointer: ptr(&p, "when"), site: Site::Library, default_file: Some(&l.file) };
-    let when = cond::plan(Some(&l.when), &at, &ctx.names, &mut ctx.issues);
+    let when = cond::plan(Some(&l.when), &at, &mut ctx.names, &mut ctx.issues);
     Some(Library { ecosystem, file: l.file.clone(), when })
 }
 

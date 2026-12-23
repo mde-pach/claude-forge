@@ -24,6 +24,11 @@ disallowed-methods = [
   { path = "forge_model::Plan::build", reason = "ask forge_project::Stages for the plan" },
   { path = "forge_tools::ToolSpecs::from_catalog", reason = "ask forge_project::Stages for the tool table's specs" },
   { path = "forge_tools::ToolTable::new", reason = "ask forge_project::Stages for the tool table" },
+  # Pack code is called by the pack host alone (forge-project, ARCHITECTURE.md invariants 5 and 9): its functions and
+  # its ports are taken there.
+  { path = "forge_sdk::Registry::get", reason = "call pack code through forge_project::PackHost" },
+  { path = "forge_sdk::Ports::of", reason = "pack code's ports are given by forge_project::PackHost" },
+  { path = "forge_tools::sdk::PackTools::new", reason = "pack code's tools are given by forge_project::PackHost" },
   # Every server is placed, started and reached through forge-project's runtime (ARCHITECTURE.md invariant 9).
   { path = "forge_services::server::Place::of", reason = "ask forge_project::Runtime for a server's place" },
   { path = "forge_services::start::Starter::of", reason = "start servers through forge_project::Runtime" },

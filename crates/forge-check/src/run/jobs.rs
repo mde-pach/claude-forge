@@ -58,7 +58,7 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let r = self.plan.rules().find_map(runs).or_else(lent)?;
         let mut data = unit.data.clone();
-        data.dependencies = self.dependencies(unit.ru.unit);
+        data.held.dependencies = crate::host::dependencies(self.plan, unit.ru.unit);
         let alone = UnitJobs {
             rule: unit.rule,
             ru: unit.ru,

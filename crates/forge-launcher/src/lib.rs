@@ -28,7 +28,8 @@ use forge_core::world::proc::{Colour, Invocation};
 pub use command::{Command, OnMissing};
 pub use download::{DownloadError, Fetched, background_download, latest_release};
 pub use note::{Download, LauncherNote, NoDownload};
-pub use pin::{LockError, LockState, read_lock_state};
+use pin::read_lock_state;
+pub use pin::{LockError, LockState};
 
 /// The variable the launcher sets on the binary it runs to the version it runs it as (spec 12.23).
 pub const LAUNCHED_VERSION_VAR: &str = "FORGE_LAUNCHED_VERSION";

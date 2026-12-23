@@ -310,6 +310,24 @@ fn s06_127_the_type_service_answers_one_json_line_per_request() {
 }
 
 #[test]
+fn s06_128_a_file_that_is_gone_is_closed_so_no_question_sees_it_any_more() {
+    let p = typed_project();
+    p.file("lib.py", "def f() -> int:\n    return 1\n").file("b.py", "from lib import f\n\nx = f()\n").commit("lib");
+    let mut serve = p.serve(["types"]);
+    let sock = serve.loaded();
+    let errors = |path: &str| format!(r#"{{"op":"diagnostics","lang":"python","files":[{{"path":"{path}"}}]}}"#);
+    // the question shows lib.py to the server
+    let before = ask_socket(&sock, &[&errors("lib.py"), &errors("b.py")]);
+    assert_eq!(before[1]["diagnostics"], json!([]), "{before:#?}");
+
+    fs::remove_file(p.path("lib.py")).expect("lib.py goes");
+    let after = ask_socket(&sock, &[r#"{"op":"changed","paths":["lib.py"]}"#, &errors("b.py")]);
+
+    assert_eq!(after[1]["diagnostics"][0]["code"], "import-not-found", "{after:#?}");
+    serve.stop();
+}
+
+#[test]
 fn s06_129_the_last_session_to_leave_stops_the_type_service() {
     let p = typed_project();
     let mut serve = p.serve(["types"]);

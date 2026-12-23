@@ -9,8 +9,10 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::PathBuf;
 
-use crate::action::{ActionRequest, Note, Severity};
-use crate::error::{SdkError, Slot};
+use forge_packs::CodeKind;
+
+use crate::action::Severity;
+use crate::error::SdkError;
 
 /// Where an operation runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -145,23 +147,23 @@ pub enum ToolAnswer {
     Read(Vec<ToolFinding>),
     /// The operation has no reader: its output.
     Passed(Passed),
-    /// It did not run, or ran without a result to read: the note for the person (an unavailable tool, a release
-    /// that cannot do the operation, a usage error, a reader's skip or failure).
-    Skipped(Note),
 }
 
 /// The port pack code runs declared tools through.
 pub trait Tools: fmt::Debug {
-    /// Runs `call` for `req`: the tool must be one `req` declares, the operation one its tool file declares.
-    fn call(&self, req: &ActionRequest, call: &ToolCall) -> Result<ToolAnswer, SdkError>;
+    /// Runs `call` for the request the port was given with: the tool must be one it declares, the operation one its
+    /// tool file declares. One that did not run, or ran without a result to read (an unavailable tool, a release that
+    /// cannot do the operation, a usage error, a reader's skip or failure), is [`SdkError::ToolUnavailable`].
+    fn call(&self, call: &ToolCall) -> Result<ToolAnswer, SdkError>;
 }
 
-/// The port of a call that runs no tool (a setup action, an ecosystem's code): every call is refused.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoTools;
+/// The port of a code kind that runs no tool (02.45: a probe, a prepare, a sandbox value, a type service): every call
+/// is refused, saying so.
+#[derive(Debug, Clone, Copy)]
+pub struct Refused(pub CodeKind);
 
-impl Tools for NoTools {
-    fn call(&self, _: &ActionRequest, call: &ToolCall) -> Result<ToolAnswer, SdkError> {
-        Err(SdkError::Undeclared { slot: Slot::Tool, name: call.tool.clone() })
+impl Tools for Refused {
+    fn call(&self, call: &ToolCall) -> Result<ToolAnswer, SdkError> {
+        Err(SdkError::RunsNoTool { kind: self.0, tool: call.tool.clone() })
     }
 }

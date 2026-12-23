@@ -204,7 +204,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 |---|---|---|---|
 | `files` | list of glob, or `{globs, in}` | plan | A file of the unit (of the places `in` names) matches one glob; a glob ending in `/` matches a directory holding a file. |
 | `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
-| `content` | `{files: [glob], pattern: regex}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines). |
+| `content` | `{files: [glob], pattern: regex \| data: <data>.<key>}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines), written here or held by the data entry. |
 | `key` | `{file, at, format?, is?, equals?, nonempty?, matches?}` | plan | `file` parses (as `format`, absent: as its extension says) and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
 | `dep` | `{ecosystem \| source, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit (with `source`: one that named dependency source declares, at its declared version), in the range. |
 | `declares` | dependency source name | plan | That source declares a dependency in the unit. |
@@ -266,9 +266,9 @@ Ecosystem:
 | `description` | string | yes | One line. |
 | `label` | string | no | How outputs name it (`PyPI`). |
 | `names` | `names` code name | no | How package names compare; absent: as written. |
-| `modules` | `modules` code name | no | What modules an installed distribution provides. |
+| `modules` | `modules` code name | no | What an environment's package directories hold (03.67). |
 | `write_deps` | `write-deps` code name | no | Writes a rule test project's manifest declaring its `tests.deps` (04.83). |
-| `import_names` | map distribution → [module] | no | Modules a distribution provides when its metadata does not say. |
+| `import_names` | map distribution → [module] | no | The modules of a distribution whose module is not its name (08.45). |
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `installed` | `{manifest, format, name, version}` | no | How an installed package names itself and its version. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |

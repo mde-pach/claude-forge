@@ -3,15 +3,30 @@
 
 use std::ops::Range;
 
-use imara_diff::{Algorithm, Diff, InternedInput};
+use imara_diff::{Algorithm, BasicLineDiffPrinter, Diff, InternedInput, UnifiedDiffConfig};
+
+/// The diff of `input`, its hunks placed as git places them.
+fn diff(input: &InternedInput<&str>) -> Diff {
+    let mut diff = Diff::compute(Algorithm::Myers, input);
+    diff.postprocess_lines(input);
+    diff
+}
 
 /// The lines `now` changed against `before`: each hunk's lines of `before` (removed) and of `now` (added), as
 /// 0-based ranges.
 pub fn hunks(before: &str, now: &str) -> Vec<(Range<u32>, Range<u32>)> {
     let input = InternedInput::new(before, now);
-    let mut diff = Diff::compute(Algorithm::Myers, &input);
-    diff.postprocess_lines(&input);
-    diff.hunks().map(|h| (h.before, h.after)).collect()
+    diff(&input).hunks().map(|h| (h.before, h.after)).collect()
+}
+
+/// The unified diff turning `before` into `after` (`None`: no file): `--- a/<name>`, `+++ b/<name>` and the hunks.
+pub fn unified(name: &str, before: Option<&str>, after: Option<&str>) -> String {
+    let side =
+        |text: Option<&str>, prefix: &str| text.map_or_else(|| "/dev/null".to_owned(), |_| format!("{prefix}/{name}"));
+    let input = InternedInput::new(before.unwrap_or_default(), after.unwrap_or_default());
+    let printer = BasicLineDiffPrinter(&input.interner);
+    let hunks = diff(&input).unified_diff(&printer, UnifiedDiffConfig::default(), &input).to_string();
+    format!("--- {}\n+++ {}\n{hunks}", side(before, "a"), side(after, "b"))
 }
 
 /// The lines of `before` that `now` removed.

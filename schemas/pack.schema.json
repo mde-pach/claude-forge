@@ -340,7 +340,18 @@
           }
         },
         "pattern": {
-          "type": "string"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The regex; or `data`."
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`<data>.<key>`: the data entry holding the regex."
         },
         "in": {
           "type": [
@@ -353,8 +364,7 @@
         }
       },
       "required": [
-        "files",
-        "pattern"
+        "files"
       ]
     },
     "KeyAtom": {

@@ -4,24 +4,22 @@
 //!
 //! A broken contract lists the import chains that break it, each link an import in a module. A chain the change
 //! made holds an import it added or rerouted, so it is in or about a module the change touched: a chain counts when
-//! a module of one of its links is in a file the change touched, and every chain counts when the change edited the
-//! contracts themselves or there is no change. An entry that names no import (an `acyclic_siblings` contract's
-//! package dependency, `.orders -> .billing (1 import)`) cannot be placed in a file: it counts when the contracts
-//! changed, for the whole project, and otherwise when import-linter run on the tree as it was at the base did not
-//! report it. Every chain that counts fails the check: the contracts are the project's declared architecture.
+//! a module of one of its links is in a file the change touched. An entry that names no import (an
+//! `acyclic_siblings` contract's package dependency, `.orders -> .billing (1 import)`) cannot be placed in a file: it is
+//! compared with the base ([`Attribution::ByKey`]). When the change edited the contracts themselves, everything is about
+//! it. Every chain that counts fails the check: the contracts are the project's declared architecture.
 
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere};
+use forge_sdk::SdkError;
+use forge_sdk::action::{
+    ActionResponse, Attribution, BaseRun, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere, SameAs,
+};
 use forge_sdk::files::find_python_module;
 use forge_sdk::tools::{Passed, RunDir, ToolCall};
 
-use super::whole::{Located, base_tree, role_dirs, touches};
 use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The tool.
 const TOOL: &str = "lint-imports";
-
-/// The role of the caches test and lint runs rewrite: left out of the base tree.
-const TOOL_CACHES: &str = "tool-caches";
 
 /// lint-imports' exits: every contract kept, a contract broken.
 const EXIT_KEPT: i32 = 0;
@@ -31,7 +29,7 @@ const EXIT_BROKEN: i32 = 1;
 /// an INI section with its `section:…` subsections (forge-core's INI reader), a table, or the whole file.
 fn contracts(place: &ConfigPlace, text: &str) -> String {
     let Some(section) = &place.section else {
-        return place.read(text).map(|v| v.to_string()).unwrap_or_default();
+        return place.read(text).ok().flatten().map(|v| v.to_string()).unwrap_or_default();
     };
     let Ok(ini) = forge_core::ini::Ini::parse(text) else {
         return text.to_owned();
@@ -91,90 +89,39 @@ struct Broken {
     other: Vec<(String, String)>,
 }
 
-/// A chain with the files of its modules.
-#[derive(Debug, Clone)]
-struct PlacedChain {
-    chain: Chain,
-    /// Per link: the importer's file and the imported module's file.
-    files: Vec<(Option<String>, Option<String>)>,
-    /// The link the finding is at (its importer's file).
-    at: usize,
-}
-
-impl Located for PlacedChain {
-    fn path(&self) -> &str {
-        self.files.get(self.at).and_then(|(f, _)| f.as_deref()).unwrap_or("")
-    }
-
-    fn about(&self) -> Vec<&str> {
-        self.files.iter().flat_map(|(a, b)| [a.as_deref(), b.as_deref()]).flatten().collect()
-    }
-
-    fn key(&self) -> String {
-        format!("{} {}", self.chain.contract, self.chain.text())
-    }
-
-    fn line(&self) -> u32 {
-        self.chain.links.get(self.at).and_then(|l| l.lines.first().copied()).unwrap_or(0)
-    }
-}
-
 pub(crate) fn check(call: &Call<'_>) -> Answer {
-    let out = lint(call, RunDir::Unit(String::new()))?;
+    let out = call.pass_tool(&ToolCall::new(TOOL, "lint").dir(RunDir::Unit(String::new())))?;
     if out.exited_with(&[EXIT_KEPT]) {
-        return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed));
+        return Ok(ActionResponse::ran(Vec::new(), Attribution::ByKey(BaseRun::OnTree)));
     }
     let Some(broken) = report(&out).filter(|_| out.exited_with(&[EXIT_BROKEN])) else {
-        return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed).with_note(Note::new(
-            NoteKind::ForgeFailure,
-            format!("not checked: {TOOL} could not run ({})", out.failure()),
-        )));
+        let why = format!("not checked: {TOOL} could not run ({})", out.failure());
+        return Err(SdkError::ToolUnavailable(Note::new(NoteKind::ForgeFailure, why)).into());
     };
-    let every = call.change().is_none() || contracts_changed(call)?;
-    let skip = role_dirs(call, &[TOOL_CACHES.to_owned()])?;
-    let places = call.req.config(TOOL)?;
-    // the Python sources, and the files the contracts may be in
-    let is_input = |f: &str| f.ends_with(".py") || places.iter().any(|p| p.file == f);
-    let sources = call.listed_where(&skip, is_input);
-    let py: Vec<String> = sources.iter().filter(|f| f.ends_with(".py")).cloned().collect();
-    let placed = broken.chains.iter().cloned().map(|chain| place(call, &py, chain));
-    let counted: Vec<PlacedChain> =
-        if every { placed.collect() } else { placed.filter(|c| touches(c, &|p| call.is_changed(p))).collect() };
-    let mut found: Vec<Candidate> = counted.iter().map(|c| located(c, c.chain.message(), call)).collect();
-    let mut notes = Vec::new();
-    // the entries the base run reported too, by contract and dependency (not its import count)
-    let before: Result<Vec<(String, String)>, String> =
-        if every || broken.other.is_empty() { Ok(Vec::new()) } else { base_entries(call, &sources, &is_input)? };
-    for (contract, text) in &broken.other {
-        let new = before.as_ref().is_ok_and(|base| !base.contains(&(contract.clone(), dependency(text))));
-        let nowhere = |message: String| candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity());
-        if new {
-            // the entry is where import-linter would cut the cycle, not necessarily the import the change added
-            found.push(nowhere(format!(
-                "the change made a dependency cycle between sibling packages, which the import-linter contract `{contract}` forbids (import-linter would cut it at {text}). Remove the import the change added that closes the cycle; the contracts are the project's, change them only if the user asks."
-            )));
-        } else if every {
-            found.push(nowhere(format!(
-                "the import-linter contract `{contract}` is broken: {text}. Remove those imports; the contracts are the project's, change them only if the user asks."
-            )));
-        } else if let Err(why) = &before {
-            notes.push(Note::new(
-                NoteKind::NotEnforced,
-                format!(
-                    "not checked: the import-linter contract `{contract}` is broken naming no import ({text}), and the base could not be checked to tell whether the change broke it: {why}"
-                ),
-            ));
+    // the files whose contracts the change edited: every finding is about them
+    let contracts = contracts_changed(call)?;
+    let py = call.listed_where(&[], |f| f.ends_with(".py"));
+    let every = call.change().is_none() || !contracts.is_empty();
+    let mut found: Vec<Candidate> = Vec::new();
+    for chain in &broken.chains {
+        let (at, mut about) = placed(call, &py, chain);
+        // a chain the change did not touch is not its own, whatever the base had
+        if every || about.iter().any(|f| call.is_changed(f)) {
+            about.extend(contracts.iter().cloned());
+            let same = SameAs { key: format!("{} {}", chain.contract, chain.text()), about };
+            found.push(Candidate { same: Some(same), ..candidate(at, chain.message(), call.severity()) });
         }
     }
-    let mut response = ActionResponse::ran(found, Attribution::SelfAttributed);
-    response.notes = notes;
-    Ok(response)
-}
-
-/// `lint-imports` on the unit or on a tree of the call's own: the tool file's `lint` operation, its report passed
-/// through (its sectioned report of contracts and import chains is read here).
-fn lint(call: &Call<'_>, dir: RunDir) -> Result<Passed, ExtError> {
-    call.pass_tool(&ToolCall::new(TOOL, "lint").dir(dir))
+    for (contract, text) in &broken.other {
+        let same = SameAs { key: format!("{contract} {}", dependency(text)), about: contracts.clone() };
+        // the entry is where import-linter would cut a cycle, not necessarily the import the change added
+        let message = format!(
+            "the import-linter contract `{contract}` is broken: {text}. It is a dependency between packages the contract forbids (for a cycle, where import-linter would cut it): remove the import that makes it; the contracts are the project's, change them only if the user asks."
+        );
+        let nowhere = candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity());
+        found.push(Candidate { same: Some(same), ..nowhere });
+    }
+    Ok(ActionResponse::ran(found, Attribution::ByKey(BaseRun::OnTree)))
 }
 
 /// The report's broken contracts, from standard output, else both outputs.
@@ -182,55 +129,31 @@ fn report(out: &Passed) -> Option<Broken> {
     parse(&out.stdout).or_else(|| parse(&format!("{}\n{}", out.stdout, out.stderr)))
 }
 
-/// The entries naming no import that the tree as it was at the base reports; `Err`: why the base could not tell.
-fn base_entries(
-    call: &Call<'_>,
-    sources: &[String],
-    is_input: &dyn Fn(&str) -> bool,
-) -> Result<Result<Vec<(String, String)>, String>, ExtError> {
-    let dest = call.req.tmp.join("import-linter-base");
-    base_tree(call, &dest, sources, is_input)?;
-    let out = lint(call, RunDir::Own(dest))?;
-    if out.exited_with(&[EXIT_KEPT]) {
-        return Ok(Ok(Vec::new()));
-    }
-    Ok(report(&out)
-        .map(|b| b.other.iter().map(|(c, t)| (c.clone(), dependency(t))).collect())
-        .ok_or_else(|| format!("{TOOL} could not run ({})", out.failure())))
-}
-
-/// The candidate of a placed chain: at its importer's line, else nowhere.
-fn located(c: &PlacedChain, message: String, call: &Call<'_>) -> Candidate {
-    match c.path() {
-        "" => candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity()),
-        p => call.at_line(p, c.line(), message),
-    }
-}
-
-/// A chain with its modules' files; its finding is at the first link whose importer the change touched, else the
-/// first placed one.
-fn place(call: &Call<'_>, py: &[String], chain: Chain) -> PlacedChain {
+/// Where a chain's finding is, and the files of its modules: at the first link whose importer the change touched,
+/// else the first one with a file, else nowhere.
+fn placed(call: &Call<'_>, py: &[String], chain: &Chain) -> (Location, Vec<String>) {
     let file = |module: &str| find_python_module(py, module).cloned();
-    let files: Vec<(Option<String>, Option<String>)> =
-        chain.links.iter().map(|l| (file(&l.importer), file(&l.imported))).collect();
-    let at = files
-        .iter()
-        .position(|(f, _)| f.as_deref().is_some_and(|f| call.is_changed(f)))
-        .or_else(|| files.iter().position(|(f, _)| f.is_some()))
-        .unwrap_or(0);
-    PlacedChain { chain, files, at }
+    let about = chain.links.iter().flat_map(|l| [file(&l.importer), file(&l.imported)]).flatten().collect();
+    let importers = || chain.links.iter().filter_map(|l| Some((file(&l.importer)?, l.lines.first().copied())));
+    let at = match importers().find(|(f, _)| call.is_changed(f)).or_else(|| importers().next()) {
+        Some((file, Some(line))) => Location::Line { file, line },
+        Some((file, None)) => Location::File { file },
+        None => Location::Nowhere(Nowhere::Nowhere),
+    };
+    (at, about)
 }
 
-/// Whether the change edited the contracts.
-fn contracts_changed(call: &Call<'_>) -> Result<bool, ExtError> {
+/// The files whose contracts the change edited.
+fn contracts_changed(call: &Call<'_>) -> Result<Vec<String>, ExtError> {
+    let mut out = Vec::new();
     for p in call.req.config(TOOL)?.iter().filter(|p| call.is_changed(&p.file)) {
         let now = call.read(&p.file)?.unwrap_or_default();
         let before = call.before(&p.file)?.unwrap_or_default();
         if contracts(p, &now) != contracts(p, &before) {
-            return Ok(true);
+            out.push(p.file.clone());
         }
     }
-    Ok(false)
+    Ok(out)
 }
 
 /// A package dependency entry without its import count: `.db -> .web (2 imports)` is `.db -> .web`, so a

@@ -144,35 +144,28 @@ impl RuleCases<'_> {
         }
         let (committed, files) = self.commit_head(&git, case, dir)?;
         let ctx = self.ctx;
-        let project = Project::case(ctx.world, ctx.inventory(), self.catalog, dir).map_err(|e| e.to_string())?;
-        shared.socket = project.runtime(ctx.exe).types_socket();
-        project.with(|stages| {
+        let open = || Project::case(ctx.world, ctx.inventory(), self.catalog, dir).map_err(|e| e.to_string());
+        // 04.84: the tool configs `forge apply` writes, committed with the head. A tool is Forge's once its layer is
+        // written (06.61), so the project judged is the one opened after them, as `forge check` opens it after apply.
+        let applied = open()?;
+        let configs = applied.with(|stages| {
             let o = Opened::of(ctx.world, PROJECT, *stages).map_err(err)?;
-            self.judge_in(&o, case, shared, (committed, files))
-        })
-    }
-
-    /// The case judged in its project `o`, its head and change written.
-    fn judge_in(
-        &self,
-        o: &Opened<'_>,
-        case: &Prepared<'_>,
-        shared: &mut Shared<'_>,
-        (committed, files): (Files, Files),
-    ) -> Result<(bool, String), String> {
-        let err = |e: AppError| e.to_string();
-        let git = self.ctx.world.git.repo(o.base());
-        // 04.84: the tool configs `forge apply` writes, committed with the head.
-        let configs = tool_configs(o, &case.rule.id)?;
+            tool_configs(&o, &case.rule.id)
+        })?;
         let add: Vec<&str> = configs.keys().filter(|p| !files.contains_key(*p)).map(String::as_str).collect();
         if !add.is_empty() {
             git.run(&[&["add", "--"][..], &add[..]].concat()).map_err(|e| e.to_string())?;
             commit(&git, true)?;
         }
+        let project = if configs.is_empty() { applied } else { open()? };
+        shared.socket = project.runtime(ctx.exe).types_socket();
         self.tell_changed(shared, committed.into_iter().chain(files).chain(configs).collect());
         let turn = TurnStart::at_head(&git).map_err(|e| e.to_string())?;
         let request = Request::TurnEnd { turn: Some(turn) };
-        checking(self.ctx, o, |c| self.run_case(c, case, shared, &request)).map_err(err)?
+        project.with(|stages| {
+            let o = Opened::of(ctx.world, PROJECT, *stages).map_err(err)?;
+            checking(ctx, &o, |c| self.run_case(c, case, shared, &request)).map_err(err)?
+        })
     }
 
     /// The case's run: the type service started and the plan's type units loaded, as `forge check` does (06.126;

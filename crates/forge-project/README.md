@@ -10,7 +10,7 @@ Inputs (level, Repository, packs, listing)
    └─► ToolTable (the catalog's tools; downloads from the trigger's run policy, 06.96)
 ```
 
-Every command, hook, pack tool and `forge internal` opens a `Project`; none loads the packs, reads `forge.yaml` or
+Every command, hook and pack tool opens a `Project`; none loads the packs, reads `forge.yaml` or
 builds facts or a plan itself. The builders (`Catalog::load`, `ProjectConfig::parse`, `PersonalConfig::parse`,
 `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`, `ToolSpecs::from_catalog`,
 `ToolTable::new`) are clippy `disallowed_methods`
@@ -19,11 +19,11 @@ everywhere else (`clippy.toml`), and forge-app depends on neither forge-packs no
 ## Public API
 
 - Opening, one named constructor per caller:
-  - `Project::command(world, code, level, trigger)`: at project level the repository of the working directory
-    (`CLAUDE_PROJECT_DIR`, else the working directory, up to its git root; 11.36, 12.7, 12.20), at user level the
-    bundled packs alone.
-  - `Project::pack_tool(world, code, checked, trigger)`: `forge pack validate | test | dump`, `forge internal` and
-    `forge explain` outside a repository: the repository's packs inside one, the bundled packs alone outside (02.58);
+  - `Project::command(world, code, level, trigger)`: at project level the nearest project to the working
+    directory (up to its git root, the one that holds `forge.lock`, else `forge.yaml`, else the git root; 11.47,
+    11.36, 12.7), at user level the bundled packs alone.
+  - `Project::pack_tool(world, code, checked, trigger)`: `forge pack validate | test | dump` and `forge explain`
+    outside a repository: the repository's packs inside one, the bundled packs alone outside (02.58);
     `checked` checks the bundled files as the project's (02.57).
   - `Project::packs_dir(world, code, dir)`: `forge pack validate <dir>` (02.59).
   - `Project::hook(world, code, (level, trigger), repository)`: the level of a hook call, with the repository its

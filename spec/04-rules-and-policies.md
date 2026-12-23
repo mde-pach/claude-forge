@@ -258,7 +258,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.63** `related`: each changed file of `files` narrowed by `named` declares names (`names.first`: sources tried
   in order, a `pattern` or a `within` block with `has`; `new: true` only names the base copy lacked); its related
   files (`templates` with `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`, or project `files` whose `same` template
-  reads alike) must name each, or, with `mention`, name the file's template; `established: true` asks only where the
+  reads alike) must name each as a whole word (a `$` before it is not part of it), or, with `mention`, name the file's
+  template; `established: true` asks only where the
   convention is in use; `comments: true` ignores comment lines. Without `mention`, each related file that lacks
   some of the names is one finding with no location, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the
   related file's repository path) and `{missing}` (the names it lacks, in declaration order, joined by `, `); with

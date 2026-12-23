@@ -11,13 +11,11 @@ use std::thread::Scope;
 use std::time::Instant;
 
 use forge_core::world::World;
-use forge_sdk::tools::Tools;
-use forge_sdk::{Ports, Registry};
 use serde_json::json;
 
 use super::connections::{HostJob, InstanceState, Shared, UnitView, accept};
 use super::relay::Relays;
-use super::{Job, Service, ServiceWorld};
+use super::{Job, LanguageCode, Service, ServiceWorld};
 use crate::error::ServiceError;
 use crate::policy::{Supervision, Waits};
 use crate::server::{Fingerprint, Log, Place};
@@ -31,11 +29,8 @@ use crate::types::{Failure, Request, Response};
 pub struct HostWorld<'a> {
     /// The World.
     pub world: &'a World,
-    /// The declared tools' operations pack code runs through.
-    pub tools: &'a (dyn Tools + Sync),
-    /// The pack code compiled into this Forge: each language's `type-service` code, by the name its configuration
-    /// gives.
-    pub registry: &'a Registry,
+    /// The languages' `type-service` code.
+    pub code: &'a dyn LanguageCode,
     /// The supervision table.
     pub supervision: &'a Supervision,
     /// The waits.
@@ -335,10 +330,9 @@ impl<'scope, 'env> Host<'scope, 'env> {
         self.log.line(&format!("instance {label} on {}/", config.folder));
         let (world, shared, st, log_path) = (self.world, self.shared.clone(), state.clone(), self.log_path.clone());
         self.scope.spawn(move || {
-            let ports = Ports::of(world.world, world.tools);
             let world = ServiceWorld {
-                ports,
-                registry: world.registry,
+                proc: &world.world.proc,
+                code: world.code,
                 clock: &world.world.clock,
                 supervision: world.supervision,
                 waits: world.waits,

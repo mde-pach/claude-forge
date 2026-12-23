@@ -10,15 +10,14 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use forge_core::fs::symlink;
-use forge_core::world::World;
 use forge_core::world::git::GitRepo;
 use forge_packs::Catalog;
 use forge_packs::model::code::kind;
 use forge_packs::model::environment::{BaseAs, Environment};
-use forge_sdk::Registry;
 use forge_sdk::ecosystem::PrepareInput;
 
 use crate::change::Change;
+use crate::host::PackCode;
 
 /// The most bytes of ignored files a copy takes: past it the comparison is not made (08.44's `why`).
 const COPY_LIMIT_BYTES: u64 = 256 * 1024 * 1024;
@@ -41,10 +40,7 @@ struct EnvKind<'c> {
 pub(crate) struct Ground<'a> {
     pub(crate) git: &'a GitRepo,
     pub(crate) catalog: &'a Catalog,
-    pub(crate) registry: &'a Registry,
-    pub(crate) world: &'a World,
-    /// The ports' tools a `prepare` sees (none of its own: it runs the environment's interpreter).
-    pub(crate) tools: &'a dyn forge_sdk::tools::Tools,
+    pub(crate) host: &'a dyn PackCode,
     /// Whether a path is a file of a role marked `tool_cache`.
     pub(crate) tool_cache: &'a dyn Fn(&str) -> bool,
     /// The units' environments (03.66): those inside the repository are linked or rebuilt.
@@ -147,14 +143,12 @@ impl Ground<'_> {
         let envs = environments(self.catalog);
         let linked = self.place_ignored(&envs, dest)?;
         let mut env = Vec::new();
-        let ports = forge_sdk::Ports::of(self.world, self.tools);
         for (i, dirs) in &linked {
             let Some(code) = envs[*i].prepare else {
                 continue;
             };
-            let prepare = self.registry.get::<kind::Prepare>(code).map_err(|e| e.to_string())?;
             let input = PrepareInput { root: self.git.root(), copy: dest, environments: dirs };
-            let vars = prepare(&input, &ports).map_err(|e| e.0)?;
+            let vars = self.host.prepare(code, &input)?;
             env.extend(vars.into_iter().map(|v| (v.name, v.value)));
         }
         Ok(BaseTree { dir: dest.to_path_buf(), env })

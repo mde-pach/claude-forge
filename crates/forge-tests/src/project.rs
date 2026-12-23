@@ -75,6 +75,7 @@ impl Project {
         }
         link(&bin, &physical.join("bin/claude-forge"));
         link(&bin, &physical.join("bin/forge"));
+        fake_claude(&physical.join("bin/claude"));
         crate::http::write_mirror_config(&physical.join("config/forge"), crate::http::mirror_url());
         let keep = std::env::var("FORGE_TEST_KEEP").is_ok_and(|v| !v.is_empty());
         let temp = if keep {
@@ -493,6 +494,14 @@ impl Project {
 fn link(target: &Path, at: &Path) {
     std::os::unix::fs::symlink(target, at)
         .unwrap_or_else(|e| panic!("cannot link {} to {}: {e}", at.display(), target.display()));
+}
+
+/// Claude Code as far as `forge apply` asks it (12.6): a version newer than any it needs.
+fn fake_claude(at: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    write(at, "#!/bin/sh\necho '999.0.0 (Claude Code)'\n");
+    fs::set_permissions(at, fs::Permissions::from_mode(0o755))
+        .unwrap_or_else(|e| panic!("cannot make {} executable: {e}", at.display()));
 }
 
 #[cfg(not(unix))]

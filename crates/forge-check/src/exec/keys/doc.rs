@@ -25,15 +25,6 @@ pub(crate) fn number(v: &Value) -> Option<f64> {
     }
 }
 
-/// Whether a value reads as on: `true`, or a text `true`, `1`, `yes`, `on`.
-pub(crate) fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Bool(b) => *b,
-        Value::String(s) => matches!(s.trim().to_lowercase().as_str(), "true" | "1" | "yes" | "on"),
-        _ => false,
-    }
-}
-
 /// The line of `text` that holds `name` as a key (or, with `item`, as a list item), from 1.
 pub(crate) fn locate(text: &str, format: DataFormat, name: &str, item: bool) -> Option<u32> {
     if name.is_empty() {

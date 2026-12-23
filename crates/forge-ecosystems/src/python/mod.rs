@@ -15,9 +15,7 @@ use std::sync::LazyLock;
 
 use forge_core::keypath::Segments;
 use forge_sdk::Registry;
-use forge_sdk::ecosystem::{
-    Declared, FormInput, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
-};
+use forge_sdk::ecosystem::{Declared, Locked, Unreadable, Unwritable, WriteDepsInput, WrittenFile};
 use forge_sdk::kind;
 use forge_sdk::version::{
     DepVersion, Requirement, Version, VersionRange, pep440_dep, pep440_lowest, pep440_range, pep440_version, pep503,
@@ -36,16 +34,13 @@ pub fn register(r: &mut Registry) {
         .add::<kind::Form>("setup-py-python", setup_py_python)
         .add::<kind::LockReader>("toml-packages", toml_packages)
         .add::<kind::LockReader>("pipfile-lock", pipfile_lock)
-        .add::<kind::Names>("pep503", PEP503)
-        .add::<kind::Modules>("python-modules", modules::PYTHON_MODULES)
+        .add::<kind::Names>("pep503", pep503)
+        .add::<kind::Modules>("python-modules", modules::holding)
         .add::<kind::Prepare>("python-paths", environment::python_paths)
         .add::<kind::Probe>("python-sysconfig", probe::python_sysconfig)
         .add::<kind::TypeService>("ty", types::TY)
         .add::<kind::WriteDeps>("pyproject-deps", pyproject_deps);
 }
-
-/// Names `pep503`: lower case, each run of `-`, `_` and `.` one `-`.
-const PEP503: NamesCode = NamesCode { normalise: pep503, ..NamesCode::AS_WRITTEN };
 
 fn declared(r: Requirement) -> Declared {
     let (version, range) = (r.lowest(), pep440_range(&r.specifier));
@@ -53,14 +48,14 @@ fn declared(r: Requirement) -> Declared {
 }
 
 /// Form `requirements`: a list of PEP 508 requirement strings.
-fn requirements(input: &FormInput<'_>) -> Vec<Declared> {
-    let strings = input.value.as_array().into_iter().flatten().filter_map(Value::as_str);
+fn requirements(input: &Value) -> Vec<Declared> {
+    let strings = input.as_array().into_iter().flatten().filter_map(Value::as_str);
     strings.filter_map(Requirement::parse).map(declared).collect()
 }
 
 /// Form `requirements-file`: a requirements file's text.
-fn requirements_file(input: &FormInput<'_>) -> Vec<Declared> {
-    input.value.as_str().map(requirements_lines).unwrap_or_default().into_iter().map(declared).collect()
+fn requirements_file(input: &Value) -> Vec<Declared> {
+    input.as_str().map(requirements_lines).unwrap_or_default().into_iter().map(declared).collect()
 }
 
 /// The language as a dependency (06.158): `python`, the versions the project says it runs on.
@@ -68,8 +63,8 @@ const LANGUAGE: &str = "python";
 
 /// Form `python-requires`: a PEP 440 specifier of the Python the project runs on (`requires-python`,
 /// `python_requires`), as the dependency `python` in that range.
-fn python_requires(input: &FormInput<'_>) -> Vec<Declared> {
-    let Some(spec) = input.value.as_str() else { return Vec::new() };
+fn python_requires(input: &Value) -> Vec<Declared> {
+    let Some(spec) = input.as_str() else { return Vec::new() };
     vec![language(spec)]
 }
 
@@ -80,8 +75,8 @@ fn language(spec: &str) -> Declared {
 
 /// Form `python-classifiers`: trove classifiers (a list, or one per line), as the dependency `python` at the lowest
 /// `Programming Language :: Python :: <version>` they name, in the range up to the highest; nothing without one.
-fn python_classifiers(input: &FormInput<'_>) -> Vec<Declared> {
-    let lines: Vec<&str> = match input.value {
+fn python_classifiers(input: &Value) -> Vec<Declared> {
+    let lines: Vec<&str> = match input {
         Value::Array(a) => a.iter().filter_map(Value::as_str).collect(),
         Value::String(s) => s.lines().collect(),
         _ => Vec::new(),
@@ -91,13 +86,13 @@ fn python_classifiers(input: &FormInput<'_>) -> Vec<Declared> {
 
 /// Form `setup-py-python`: a `setup.py`'s `python_requires="…"`, else its Python classifiers, as the dependency
 /// `python`.
-fn setup_py_python(input: &FormInput<'_>) -> Vec<Declared> {
+fn setup_py_python(input: &Value) -> Vec<Declared> {
     static REQUIRES: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r#"python_requires\s*=\s*['"]([^'"]+)['"]"#).expect("a valid regex"));
     static CLASSIFIER: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"['"]Programming Language :: Python :: ([0-9][0-9.]*)['"]"#).expect("a valid regex")
     });
-    let Some(text) = input.value.as_str() else { return Vec::new() };
+    let Some(text) = input.as_str() else { return Vec::new() };
     if let Some(c) = REQUIRES.captures(text) {
         return vec![language(&c[1])];
     }
@@ -125,9 +120,8 @@ fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
 }
 
 /// Form `constraints`: name → a Poetry or Pipenv constraint.
-fn constraints(input: &FormInput<'_>) -> Vec<Declared> {
+fn constraints(input: &Value) -> Vec<Declared> {
     input
-        .value
         .as_object()
         .into_iter()
         .flatten()

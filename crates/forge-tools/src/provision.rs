@@ -27,12 +27,13 @@ use forge_core::release::{self, FetchError};
 use forge_core::state::StateFile;
 use forge_core::world::home::{Home, LayerAccess, RepoId};
 use forge_core::world::http::{Http, HttpError};
-use forge_core::world::proc::{Invocation, Proc};
+use forge_core::world::proc::Proc;
 use forge_packs::model::support::Tool;
 pub use forge_packs::model::tool_provision::{Asset, Installs, Package, PinSource, Provision, Release};
 use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
+use crate::runner::{RunFailure, SearchPath, ToolRunner};
 use crate::spec::ToolSpecs;
 
 /// Written last into a package install: its presence means the install completed (06.91).
@@ -283,6 +284,8 @@ pub struct Provisioner<'w> {
     repo: Option<RepoId>,
     http: &'w Http,
     proc: &'w Proc,
+    /// The `PATH` installers run with.
+    search: SearchPath,
     specs: ToolSpecs,
     platform: Option<Platform>,
     downloads: Downloads,
@@ -302,6 +305,8 @@ pub(crate) struct ProvisionWorld<'w> {
     pub(crate) http: &'w Http,
     /// Installers.
     pub(crate) proc: &'w Proc,
+    /// The `PATH` installers run with.
+    pub(crate) search: SearchPath,
     /// The tools, with their pins.
     pub(crate) specs: ToolSpecs,
     /// This machine.
@@ -318,6 +323,7 @@ impl<'w> Provisioner<'w> {
             repo: world.repo,
             http: world.http,
             proc: world.proc,
+            search: world.search,
             specs: world.specs,
             platform: world.platform,
             downloads: world.downloads,
@@ -519,10 +525,11 @@ impl<'w> Provisioner<'w> {
                 .map_err(Self::write_err(pin, format!("cannot write {}", m.file)))?;
         }
         // From the tool's directory, so no project's or person's config of the installer applies (06.89).
-        let mut inv = Invocation::new(&installer_exe)
-            .args(i.args.iter().map(|a| forge_core::template::fill(a, &vars)))
-            .cwd(dir)
-            .timeout(INSTALL_TIMEOUT);
+        let argv: Vec<String> = std::iter::once(installer_exe.to_string_lossy().into_owned())
+            .chain(i.args.iter().map(|a| forge_core::template::fill(a, &vars)))
+            .collect();
+        let runner = ToolRunner::new(self.proc, &self.search, None);
+        let mut inv = runner.invocation(installer_spec, &argv).cwd(dir).timeout(INSTALL_TIMEOUT);
         for (k, v) in &i.env {
             inv = inv.env(k, forge_core::template::fill(v, &vars));
         }
@@ -535,10 +542,12 @@ impl<'w> Provisioner<'w> {
             version: pin.version.clone(),
             why,
         };
-        let out = self.proc.run(&inv).map_err(|e| failed(e.to_string()))?;
+        let out = runner.run(&installer.tool, &inv).map_err(|e| match e {
+            RunFailure::CouldNotStart { error, .. } => failed(error),
+            stopped => failed(stopped.to_string()),
+        })?;
         if !out.status.success() {
-            let (stdout, stderr) = (out.stdout_text(), out.stderr_text());
-            return Err(failed(installer_spec.failure(&stdout, &stderr)));
+            return Err(failed(installer_spec.failure(&out.stdout, &out.stderr)));
         }
         let built = dir.join(forge_core::template::fill(&i.bin, &vars));
         let missing = || {

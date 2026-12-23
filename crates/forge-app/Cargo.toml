@@ -22,7 +22,6 @@ forge-project.workspace = true
 forge-sdk.workspace = true
 forge-services.workspace = true
 forge-tools.workspace = true
-imara-diff.workspace = true
 rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true

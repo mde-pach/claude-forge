@@ -1,8 +1,7 @@
 //! The registry of pack code: every function compiled into this Forge, by kind and name, with the schema of each
-//! data name the code reads. Each pack-code crate's `register` fills it; the composition root builds it once,
-//! checks it against the Catalog and gives the loader an [`Inventory`] of it ([`Built`]). The engine reaches a
-//! function only through a [`CodeRef<K>`] the loader resolved, so a reference's kind and the function's signature
-//! agree by type.
+//! data name the code reads. Each pack-code crate's `register` fills it; the composition root builds it once and
+//! gives the loader an [`Inventory`] of it ([`Built`]), which reports what is wrong with it. The pack host
+//! (forge-project), alone, takes a function out of it, by the kind and name of a reference the loader resolved.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -10,12 +9,12 @@ use std::fmt;
 use forge_packs::ids::DataName;
 use forge_packs::model::code::kind::{self, Kind};
 use forge_packs::model::code::{Builtin, CodeEntry};
-use forge_packs::{Catalog, CodeKind, CodeRef, Inventory};
+use forge_packs::{CodeKind, Inventory};
 use schemars::JsonSchema;
 use serde_json::Value;
 
 use crate::action::CheckFn;
-use crate::ecosystem::{FormFn, LockReaderFn, ModulesCode, NamesCode, PrepareFn, ProbeFn, WriteDepsFn};
+use crate::ecosystem::{FormFn, LockReaderFn, ModulesFn, NamesFn, PrepareFn, ProbeFn, WriteDepsFn};
 use crate::sandbox::SandboxValueFn;
 use crate::setup::SetupActionFn;
 use crate::types::TypeServiceCode;
@@ -72,8 +71,8 @@ contracts!(
     Check => CheckFn,
     Form => FormFn,
     LockReader => LockReaderFn,
-    Names => NamesCode,
-    Modules => ModulesCode,
+    Names => NamesFn,
+    Modules => ModulesFn,
     Prepare => PrepareFn,
     Probe => ProbeFn,
     TypeService => TypeServiceCode,
@@ -88,8 +87,8 @@ impl fmt::Debug for Code {
     }
 }
 
-/// A problem of the registry, alone or against the Catalog. Each is a build mistake: the composition root reports
-/// them as a `forge-failure`.
+/// A problem of the registry, alone or against the code entries that bind it. Each is a build mistake: the loader
+/// reports it as a load issue (02.47).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RegistryIssue {
     /// Two functions registered under one kind and name.
@@ -104,24 +103,6 @@ pub enum RegistryIssue {
     #[error("the data {name} is given two different schemas")]
     DataConflict {
         /// The data name.
-        name: String,
-    },
-    /// A registered function no bundled pack's `code:` binds.
-    #[error("the {kind} code {name} is registered but no pack binds it")]
-    Unbound {
-        /// The kind.
-        kind: CodeKind,
-        /// The name.
-        name: String,
-    },
-    /// A code entry with no registered function (the loader refuses it too, 02.40).
-    #[error("pack {pack} binds the {kind} code {name}, which is not registered")]
-    Missing {
-        /// The binding pack.
-        pack: String,
-        /// The kind.
-        kind: CodeKind,
-        /// The name.
         name: String,
     },
     /// A code entry declaring data no registered code gives a schema for.
@@ -214,14 +195,8 @@ impl Registry {
         self
     }
 
-    /// The function a resolved reference names.
-    pub fn get<K: Contract>(&self, code: &CodeRef<K>) -> Result<K::Code, RegistryIssue> {
-        self.named::<K>(code.name().as_str())
-    }
-
-    /// The function of kind `K` named `name` (`forge internal <function>`, where the name comes from the command
-    /// line and was checked against the Catalog).
-    pub fn named<K: Contract>(&self, name: &str) -> Result<K::Code, RegistryIssue> {
+    /// The function of kind `K` named `name`. The pack host's alone (ARCHITECTURE.md invariant 5).
+    pub fn get<K: Contract>(&self, name: &str) -> Result<K::Code, RegistryIssue> {
         self.code
             .get(&(K::KIND, name.to_owned()))
             .and_then(K::unwrap)
@@ -238,42 +213,29 @@ impl Registry {
         self.data.get(name)
     }
 
-    /// The registry's problems, alone and against `catalog`: duplicates and data conflicts, functions no pack
-    /// binds, entries with no function, data read with no schema.
-    pub fn check(&self, catalog: &Catalog) -> Vec<RegistryIssue> {
+    /// The registry's problems, alone and against the bundled `entries` that bind it (02.47).
+    fn issues(&self, entries: &[&CodeEntry]) -> Vec<RegistryIssue> {
         let mut out = self.issues.clone();
-        let mut bound = std::collections::BTreeSet::new();
-        for e in catalog.code_entries() {
-            let key = (e.kind, e.name.as_str().to_owned());
-            out.extend(self.entry_issues(e, &key));
-            bound.insert(key);
-        }
-        let unbound = self.code.keys().filter(|key| !bound.contains(*key));
-        out.extend(unbound.map(|(kind, name)| RegistryIssue::Unbound { kind: *kind, name: name.clone() }));
-        // Functions and checks are called by name from one table (an action's name, `forge internal`).
+        // An action names functions and checks in one namespace.
         let shadowed =
             self.builtins.iter().filter(|(name, _)| self.code.contains_key(&(CodeKind::Check, name.clone())));
         out.extend(shadowed.map(|(name, _)| RegistryIssue::Duplicate { kind: CodeKind::Check, name: name.clone() }));
+        out.extend(entries.iter().flat_map(|e| self.entry_issues(e)));
         out
     }
 
-    /// A `code:` entry's problems: no function registered, data its function reads that it does not declare, data
-    /// it declares that has no schema.
-    fn entry_issues(&self, e: &CodeEntry, key: &(CodeKind, String)) -> Vec<RegistryIssue> {
-        let (kind, code) = (e.kind, &key.1);
-        let missing = (!self.code.contains_key(key)).then(|| RegistryIssue::Missing {
-            pack: e.pack.to_string(),
-            kind,
-            name: code.clone(),
-        });
-        let undeclared = self.reads.get(key).into_iter().flatten().filter(|d| !e.data.iter().any(|x| x.as_str() == *d));
+    /// A `code:` entry's problems: data its function reads that it does not declare, data it declares that has no
+    /// schema.
+    fn entry_issues(&self, e: &CodeEntry) -> Vec<RegistryIssue> {
+        let (kind, code) = (e.kind, e.name.as_str());
+        let reads = self.reads.get(&(kind, code.to_owned())).into_iter().flatten();
+        let undeclared = reads.filter(|d| !e.data.iter().any(|x| x.as_str() == *d));
         let without_schema = e.data.iter().filter(|d| !self.data.contains_key(d.as_str()));
-        missing
-            .into_iter()
-            .chain(undeclared.map(|d| RegistryIssue::DataUndeclared { kind, code: code.clone(), data: d.clone() }))
+        undeclared
+            .map(|d| RegistryIssue::DataUndeclared { kind, code: code.to_owned(), data: d.clone() })
             .chain(without_schema.map(|d| RegistryIssue::DataWithoutSchema {
                 kind,
-                code: code.clone(),
+                code: code.to_owned(),
                 data: d.as_str().to_owned(),
             }))
             .collect()
@@ -301,6 +263,10 @@ pub struct Built<'a> {
 impl Inventory for Built<'_> {
     fn code(&self) -> Vec<(CodeKind, String)> {
         self.registry.entries().map(|(k, n)| (k, n.to_owned())).collect()
+    }
+
+    fn code_issues(&self, entries: &[&CodeEntry]) -> Vec<String> {
+        self.registry.issues(entries).iter().map(ToString::to_string).collect()
     }
 
     fn builtins(&self) -> Vec<(String, Builtin)> {

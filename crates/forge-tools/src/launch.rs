@@ -4,7 +4,6 @@
 //! flag itself. It is kept with the identities of what it was made from, so a later call runs it without planning.
 
 use std::collections::BTreeMap;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 use forge_core::glob::{expand, has_wildcard};
@@ -13,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::resolve::ResolvedTool;
 use crate::unit::{UnitView, environments_of};
+use crate::versions::Identity;
 
 /// A tool resolved for the agent's calls in one unit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -139,24 +139,19 @@ fn flagged(spec: &Tool, resolved: &ResolvedTool, word: &str) -> Option<(String, 
     Some((flag.to_owned(), items.iter().flat_map(|i| [flag.to_owned(), i.clone()]).collect()))
 }
 
-/// The identities (path, size, modification time) of `kept`: each path, an absent one counted as absent, and for a
+/// The identities ([`Identity`]) of `kept`: each path, an absent one counted as absent, and for a
 /// glob the files on this machine it matches ([`forge_core::glob::expand`], hidden names too, as launch candidates are
 /// matched, 06.123).
 pub fn identities(kept: &[KeptBy]) -> String {
-    let id = |p: &Path| {
-        std::fs::metadata(p)
-            .map(|m| format!("{}:{}:{}.{}", p.display(), m.size(), m.mtime(), m.mtime_nsec()))
-            .unwrap_or_else(|_| format!("{}:-", p.display()))
-    };
     let mut out = Vec::new();
     for k in kept {
         match k {
             KeptBy::Glob { base, pattern } if has_wildcard(pattern) => {
                 out.push(format!("{}|{pattern}:", base.display()));
-                out.extend(expand(base, pattern).iter().map(|p| id(p)));
+                out.extend(expand(base, pattern).iter().map(|p| Identity::part(p)));
             }
-            KeptBy::Glob { base, pattern } => out.push(id(&base.join(pattern))),
-            KeptBy::Path(p) => out.push(id(p)),
+            KeptBy::Glob { base, pattern } => out.push(Identity::part(&base.join(pattern))),
+            KeptBy::Path(p) => out.push(Identity::part(p)),
         }
     }
     out.join(",")

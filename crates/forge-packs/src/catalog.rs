@@ -1,8 +1,9 @@
 //! The [`Catalog`]: every loaded pack and item, validated and resolved, by id. A value: no global cache; the
 //! caller keeps it for as long as a command runs.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::template::placeholders;
 use serde_json::Value;
 
 use crate::ids::{
@@ -11,7 +12,7 @@ use crate::ids::{
 use crate::issues::Issues;
 use crate::model::code::{CodeEntry, CodeKind};
 use crate::model::ecosystem::EcosystemIndex;
-use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
+use crate::model::items::{Action, Capability, Catalogue, Pack, Policy, Rule, Setup};
 use crate::model::support::{CommandModel, Data, Role, Tool};
 use crate::model::values::DataEntry;
 
@@ -130,6 +131,29 @@ impl Catalog {
     /// A code entry by kind and name.
     pub fn code_entry(&self, kind: CodeKind, name: &CodeName) -> Option<&CodeEntry> {
         self.code.get(&(kind, name.clone()))
+    }
+
+    /// Every tool `rule` runs: those its enforcements call, its fix's, those its extensions' code entries declare and
+    /// those its shell commands name in `{op:<tool>/<op>}`.
+    pub fn tools_run(&self, rule: &Rule) -> BTreeSet<ToolId> {
+        let mut tools: BTreeSet<ToolId> =
+            rule.enforce.iter().filter_map(|e| e.tool_check().map(|t| t.tool.clone())).collect();
+        for action in rule.actions() {
+            tools.extend(action.tools().iter().cloned());
+            match action {
+                Action::Extension { code, .. } => {
+                    tools.extend(self.code_entry(code.kind(), code.name()).into_iter().flat_map(|c| c.tools.clone()));
+                }
+                Action::Shell { script, .. } => tools.extend(
+                    placeholders(script)
+                        .into_iter()
+                        .filter_map(|p| p.strip_prefix("op:")?.split_once('/'))
+                        .filter_map(|(tool, _)| ToolId::parse(tool).ok()),
+                ),
+                Action::Tool { .. } | Action::Function { .. } => {}
+            }
+        }
+        tools
     }
 
     /// Every code entry.

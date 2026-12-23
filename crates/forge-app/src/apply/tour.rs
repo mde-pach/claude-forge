@@ -5,21 +5,24 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_apply::setup::SetupProposal;
 use forge_apply::{ChangeSet, Consent, Proposal};
+use forge_core::PROGRAM;
+use forge_core::ids::{PackId, RuleId};
 use forge_project::model::{PackState, Plan, ProjectSays};
 use forge_project::packs::ids::Decidable;
 
 use super::DecidedEntry;
 use crate::analysis::Analysis;
 use crate::forge_yaml::Entry;
-use crate::port::{Bind, FileStep, RulesAnswers, StepKind, TourPack, TourRule};
+use crate::port::{Decision, FileStep, RulesStage, StepKind, TourPack, TourRule};
+use crate::writing::setup_text;
 
-/// What a decision says, as the tour shows it.
-fn bind(says: &ProjectSays) -> Option<Bind> {
+/// What `forge.yaml` decides.
+fn decided(says: &ProjectSays) -> Option<Decision> {
     match says {
         ProjectSays::Undecided => None,
-        ProjectSays::Project(_) => Some(Bind::Project),
-        ProjectSays::Personal(_) => Some(Bind::Me),
-        ProjectSays::Off { reason, .. } => Some(Bind::Off(reason.clone())),
+        ProjectSays::Project(_) => Some(Decision::Project),
+        ProjectSays::Personal(_) => Some(Decision::Personal),
+        ProjectSays::Off { reason, .. } => Some(Decision::Off(reason.clone())),
     }
 }
 
@@ -31,25 +34,8 @@ fn by(says: &ProjectSays) -> Option<&Decidable> {
     }
 }
 
-/// The pack of an item id; empty for the project layer's.
-fn pack_of(id: &forge_core::ids::RuleId) -> String {
-    id.pack().map(|p| p.to_string()).unwrap_or_default()
-}
-
-/// `pack` and every pack enclosing it.
-fn with_parents(pack: &str) -> Vec<String> {
-    let mut out = vec![pack.to_owned()];
-    let mut at = pack;
-    while let Some((parent, _)) = at.rsplit_once('/') {
-        out.push(parent.to_owned());
-        at = parent;
-    }
-    out
-}
-
-/// 10.80, 10.81: the Rules stage's packs, a parent before its children; `None` when no active rule or policy is
-/// undecided or new since the last apply.
-pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String, String>>) -> Option<Vec<TourPack>> {
+/// 10.80, 10.81: the Rules stage's packs, a parent before its children; `None` when no rule or policy is active.
+pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String, String>>) -> Option<RulesStage> {
     let recorded = recorded.filter(|r| !r.is_empty());
     let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.rule.description, &r.binding.project));
     let policies = plan
@@ -57,25 +43,33 @@ pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String
         .filter(|p| p.is_active())
         .map(|p| (&p.policy.id, &p.policy.judges.description, &p.binding.project));
     let items: Vec<_> = rules.chain(policies).collect();
-    let is_new = |id: &forge_core::ids::RuleId, says: &ProjectSays| {
+    let is_new = |id: &RuleId, says: &ProjectSays| {
         recorded.is_some_and(|r| !r.contains_key(id.as_str())) && matches!(by(says), Some(Decidable::Pack(_)))
     };
     if items.is_empty() {
         return None;
     }
-    let ids: BTreeSet<String> = items.iter().flat_map(|(id, ..)| with_parents(&pack_of(id))).collect();
-    // A parent before its children: by segments.
-    let mut order: Vec<String> = ids.into_iter().collect();
-    order.sort_by(|a, b| a.split('/').cmp(b.split('/')));
-    let index: BTreeMap<&str, usize> = order.iter().enumerate().map(|(i, p)| (p.as_str(), i)).collect();
+    // `None`: the project layer's items. A parent before its children: by segments.
+    let mut order: Vec<Option<PackId>> = items
+        .iter()
+        .flat_map(|(id, ..)| match id.pack() {
+            Some(p) => p.ancestors().chain([p.clone()]).map(Some).collect(),
+            None => vec![None],
+        })
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let segments = |p: &Option<PackId>| -> Vec<String> {
+        p.iter().flat_map(|p| p.as_str().split('/').map(str::to_owned).collect::<Vec<_>>()).collect()
+    };
+    order.sort_by_key(segments);
+    let index: BTreeMap<Option<PackId>, usize> = order.iter().cloned().enumerate().map(|(i, p)| (p, i)).collect();
     let units = plan.facts().units();
-    let states: BTreeMap<String, Vec<String>> = plan
+    let states: BTreeMap<&PackId, Vec<String>> = plan
         .activation()
         .states()
         .filter_map(|(id, state)| match state {
-            PackState::Active { cause, .. } => {
-                Some((id.to_string(), crate::report::sources::active_reasons(units, cause)))
-            }
+            PackState::Active { cause, .. } => Some((id, crate::report::sources::active_reasons(units, cause))),
             PackState::Inactive(_) => None,
         })
         .collect();
@@ -83,66 +77,43 @@ pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String
     let mut packs: Vec<TourPack> = order
         .iter()
         .map(|id| TourPack {
-            id: id.clone(),
-            parent: id.rsplit_once('/').and_then(|(p, _)| index.get(p).copied()),
-            description: catalog
-                .packs()
-                .find(|p| p.id.to_string() == *id)
-                .map(|p| p.description.clone())
-                .unwrap_or_default(),
-            why: states.get(id).cloned().unwrap_or_default(),
-            answer: None,
+            id: id.as_ref().map(ToString::to_string).unwrap_or_default(),
+            parent: id.as_ref().and_then(PackId::parent).and_then(|p| index.get(&Some(p)).copied()),
+            description: id.as_ref().and_then(|id| catalog.pack(id)).map(|p| p.description.clone()).unwrap_or_default(),
+            why: id.as_ref().and_then(|id| states.get(id)).cloned().unwrap_or_default(),
+            decided: None,
             rules: Vec::new(),
         })
         .collect();
     for (id, description, says) in items {
-        let pack = pack_of(id);
-        let Some(&at) = index.get(pack.as_str()) else { continue };
         let own = match by(says) {
-            Some(Decidable::Rule(_)) => bind(says),
-            // The deciding pack's entry is that pack's answer.
+            Some(Decidable::Rule(_)) => decided(says),
+            // The deciding pack's entry is that pack's decision.
             Some(Decidable::Pack(p)) => {
-                if let Some(&deciding) = index.get(p.to_string().as_str()) {
-                    packs[deciding].answer = bind(says);
+                if let Some(&deciding) = index.get(&Some(p.clone())) {
+                    packs[deciding].decided = decided(says);
                 }
                 None
             }
             _ => None,
         };
-        packs[at].rules.push(TourRule {
+        packs[index[&id.pack()]].rules.push(TourRule {
             id: id.to_string(),
             description: description.clone(),
-            own,
+            decided: own,
             new: is_new(id, says),
         });
     }
-    Some(packs)
+    Some(RulesStage::new(packs))
 }
 
 /// 10.82: the entries the answers make, each where it differs from what decided it before.
-pub(super) fn entries(packs: &[TourPack], answers: &RulesAnswers) -> Vec<DecidedEntry> {
-    let entry = |id: &str, b: &Bind| match b {
-        Bind::Project => DecidedEntry { entry: Entry::Project(id.to_owned()), personal_too: false },
-        Bind::Me => DecidedEntry { entry: Entry::Personal(id.to_owned()), personal_too: true },
-        Bind::Off(reason) => DecidedEntry { entry: Entry::Off(id.to_owned(), reason.clone()), personal_too: false },
+pub(super) fn entries(stage: &RulesStage) -> Vec<DecidedEntry> {
+    let entry = |(id, says): (&str, &Decision)| DecidedEntry {
+        entry: Entry { id: id.to_owned(), says: says.clone() },
+        personal_too: *says == Decision::Personal,
     };
-    let mut out = Vec::new();
-    for (i, pack) in packs.iter().enumerate() {
-        if let Some(b) = answers.packs.get(i).and_then(Option::as_ref)
-            && pack.answer.as_ref() != Some(b)
-            && !pack.id.is_empty()
-        {
-            out.push(entry(&pack.id, b));
-        }
-        for (j, rule) in pack.rules.iter().enumerate() {
-            if let Some(b) = answers.rules.get(i).and_then(|r| r.get(j)).and_then(Option::as_ref)
-                && rule.own.as_ref() != Some(b)
-            {
-                out.push(entry(&rule.id, b));
-            }
-        }
-    }
-    out
+    stage.changed().map(entry).collect()
 }
 
 /// The change of a proposal, said for the person.
@@ -150,11 +121,11 @@ fn proposal_step(p: &Proposal, path: &str, title: Option<&str>) -> FileStep {
     let (title, what) = match p {
         Proposal::GitHook => (
             "Commit check".to_owned(),
-            "Your own commits are checked too, with claude-forge check --changed (git's pre-commit hook).".to_owned(),
+            format!("Your own commits are checked too, with {PROGRAM} check --changed (git's pre-commit hook)."),
         ),
         Proposal::Block => (
             "Commit check".to_owned(),
-            format!("Your own commits are checked too, with claude-forge check --changed, in {path}."),
+            format!("Your own commits are checked too, with {PROGRAM} check --changed, in {path}."),
         ),
         Proposal::Include(setup) => {
             let tool = setup.as_str().rsplit('/').next().unwrap_or(setup.as_str());
@@ -213,7 +184,7 @@ fn setup_step(p: &SetupProposal) -> FileStep {
     FileStep {
         title: p.title.clone(),
         what: format!("{}?", p.question()),
-        body: super::round::shown(p).lines().map(str::to_owned).collect(),
+        body: setup_text(p).lines().map(str::to_owned).collect(),
         kind: StepKind::Setup,
     }
 }

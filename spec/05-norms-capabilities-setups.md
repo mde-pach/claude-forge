@@ -312,7 +312,6 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   reach of `at`, in order, are `lists`.
   `forge pack test` runs every case.
 
-
 ### Migrations
 
 - **05.107** A move to what Forge prefers is declared where the old thing is described: a tool's `preferred`
@@ -328,8 +327,11 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   never makes the move: the project's tool stays the one Forge runs until the project declares the other. A move's
   norm and capability are not set aside by the tool's span (06.158): the move is for the releases outside it. A tool with
   a migration and no `packages`, or two moves of one name, are refused at load.
+
 ### Setups
 
+- **05.108** A `setup-action` extension has 60 seconds; one that fails, or breaks, leaves its setup out of the
+  proposal, with a note saying why.
 - **05.66** A setup is proposed only at project level, by `forge apply`, in the setup stage.
 - **05.67** A setup is open in a unit when its pack is active there, its decision is not `off`, its
   `when` holds in that unit (judged per unit, like every item; holding at the root does not open it in

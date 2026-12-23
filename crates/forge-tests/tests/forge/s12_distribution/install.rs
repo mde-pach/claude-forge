@@ -54,16 +54,27 @@ fn s12_5_hooks_and_the_commit_check_run_claude_forge() {
 }
 
 #[test]
-fn s12_6_apply_refuses_an_old_claude_code() {
+fn s12_6_apply_refuses_an_old_or_missing_claude_code() {
     let p = Project::new();
     p.pack(&todo_pack()).commit("init");
     let claude = p.sandbox_bin().join("claude");
+    let refused = |run: forge_tests::Run, start: &str| {
+        run.exit(2);
+        let line = run.stderr.trim_end();
+        assert!(line.starts_with(start) && line.contains("; forge needs claude >= "), "{run:?}");
+        p.assert_absent("forge.lock");
+    };
+
     fs::write(&claude, "#!/bin/sh\necho '1.0.0 (Claude Code)'\n").expect("claude");
     fs::set_permissions(&claude, fs::Permissions::from_mode(0o755)).expect("chmod");
-    let run = p.forge(["apply", "--yes"]);
-    assert_ne!(run.code, 0, "{run:?}");
-    run.stderr_has("1.0.0");
-    p.assert_absent("forge.lock");
+    refused(p.forge(["apply", "--yes"]), "forge: Claude Code 1.0.0 is too old");
+
+    // a `claude` the shell would not run is none
+    fs::set_permissions(&claude, fs::Permissions::from_mode(0o644)).expect("chmod");
+    refused(p.forge(["apply", "--yes"]), "forge: Claude Code not found");
+
+    fs::remove_file(&claude).expect("claude");
+    refused(p.forge(["apply", "--yes"]), "forge: Claude Code not found");
 }
 
 #[test]

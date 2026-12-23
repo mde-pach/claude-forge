@@ -46,11 +46,14 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Result<Vec<Note>, 
         HookNotes::Leave => Vec::new(),
     };
     let unknown = a.opened.stages.project().unknown_ids()?;
-    let config = unknown.iter().map(ToString::to_string).chain(a.setup_notes.iter().cloned());
+    // 03.72
+    let unread = a.plan.facts().notes().iter().map(|n| format!("{}: {}", n.file, n.message));
+    let config = unknown.iter().map(ToString::to_string).chain(unread).chain(a.setup_notes.iter().cloned());
     let all = (a.ctx.launcher.cloned().into_iter())
         .chain(hooks)
         .chain(config.map(|t| Note::new(NoteKind::Config, t)))
-        .chain(crate::pipeline::os_notes(a.plan));
+        .chain(crate::pipeline::os_notes(a.plan))
+        .chain(a.runner.host.failures());
     let mut notes = Vec::new();
     for n in all {
         forge_core::output::record(&mut notes, n);

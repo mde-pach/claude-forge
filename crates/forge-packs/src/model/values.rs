@@ -342,6 +342,24 @@ impl DataFormat {
         }
     }
 
+    /// The format a file several tools share is read as by its name: TOML, YAML, else JSON with comments.
+    pub fn shared(file: &str) -> DataFormat {
+        match DataFormat::from_extension(file) {
+            Some(format @ (DataFormat::Toml | DataFormat::Yaml)) => format,
+            _ => DataFormat::Jsonc,
+        }
+    }
+
+    /// The line of the key at `path` of `text`, or of the item `item` of the list there; `None` for a format whose
+    /// parser keeps no lines.
+    pub fn line_of(self, text: &str, path: &Segments, item: Option<usize>) -> Option<u32> {
+        match self {
+            DataFormat::Toml => forge_core::toml_doc::line_of(text, path, item),
+            DataFormat::Json | DataFormat::Jsonc => forge_core::jsonc::line_of(text, path),
+            DataFormat::Yaml | DataFormat::Ini | DataFormat::KvLines | DataFormat::Text => None,
+        }
+    }
+
     /// The format a file's extension implies, if any (`.toml`, `.json`, `.jsonc`, `.yaml`/`.yml`, `.ini`/`.cfg`).
     pub fn from_extension(file: &str) -> Option<DataFormat> {
         let ext = file.rsplit_once('.').map(|(_, e)| e)?;

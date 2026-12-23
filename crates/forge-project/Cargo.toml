@@ -20,10 +20,10 @@ forge-sdk.workspace = true
 forge-services.workspace = true
 forge-tools.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 tempfile.workspace = true
 
 [lints]

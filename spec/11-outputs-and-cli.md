@@ -141,9 +141,10 @@ report of `forge check`, the exit codes, and every command and flag.
 ### Refusal to the agent
 
 - **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `activate`, `exec`, `hook`, `statusline`,
-  `internal`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
+  `internal`, `reap`, `serve`, `types`, `use`, `pack validate`, `pack test` and `pack dump` prints `forge: This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.` on stderr (11.13) and exits 2, before doing
-  anything else.
+  anything else. The first word decides, whatever follows it; a line that names no command (`--version`, `--help`)
+  runs.
 
 ### Exit codes
 
@@ -163,8 +164,8 @@ report of `forge check`, the exit codes, and every command and flag.
 ### The command line
 
 - **11.34** The binary runs the same program as `forge` and as `claude-forge`.
-- **11.35** Every command first runs the version launcher (chapter 12), `serve` included, except `exec`, `internal`
-  and `types`, which the running binary started for itself; `forge self …`, `--user` commands and user-level hooks run
+- **11.35** Every command first runs the version launcher (chapter 12), `serve` included, except `exec`, `internal`,
+  `reap` and `types`, which the running binary started for itself; `forge self …`, `--user` commands and user-level hooks run
   the installed Forge (12.50, 12.51).
 - **11.36** A project-level command outside a git repository fails: `forge: not inside a git repository (use --user
   for the user-level setup)`, exit 2.
@@ -213,7 +214,7 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge pack dump` | Prints the loaded packs as JSON (11.38). | 02 |
 | `forge self update [--version <v>]` | Replaces the installed binary with a release. | 12 |
 | `forge hook [--user] <event>` | Hidden. Answers one Claude Code hook call, at project level or (`--user`) user level: input on stdin, response on stdout. | 09 |
-| `forge internal <function>` | Hidden. Runs an engine function or pack extension for an enforcement, typed JSON in and out. | 04 |
+| `forge internal download-forge <version>` | Hidden. The version launcher's detached download (12.33). | 12 |
 | `forge exec <tool> <name> [<words>]` | Hidden. The agent's own call of a tool's executable `name`, as its launcher on the session's `PATH` runs it (06.102). | 06 |
 | `forge activate` | Hidden. The shell lines that give the agent's shell the project's environments found now, run before each Bash command (09.115). | 09 |
 | `forge serve types` | Hidden. Runs the repository's type service (06.124): it runs the units its starters load, never reading the project. `forge serve` is the one command that starts every supervised server. | 06 |

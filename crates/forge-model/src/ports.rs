@@ -5,7 +5,7 @@
 //! - [`Machine`]: what run atoms read from this machine (environment variables, files git ignores). Only run-time
 //!   evaluation is given one; plan-time evaluation has none to read.
 //! - [`EcosystemCode`]: the pack extensions that read manifests, locks and package names (`form`, `lock-reader`,
-//!   `names`). They live above this layer; the composition root maps each [`CodeRef`] to its function.
+//!   `names`). They live above this layer; the pack host calls the function each [`CodeRef`] names.
 //! - [`ToolConfigs`]: the tool table's answer to whether a tool is configured for a unit. The tool table
 //!   (forge-tools) lives above this layer; the plan asks it when it decides which `tool` enforcements are in effect.
 //!
@@ -13,10 +13,9 @@
 
 use std::path::PathBuf;
 
-use forge_core::version::{DepVersion, VersionRange};
 use forge_core::world::env::Env;
 use forge_packs::CodeRef;
-use forge_packs::model::code::kind;
+use forge_packs::model::code::{Declared, Locked, kind};
 use serde_json::Value;
 
 /// Reads repository files (spec 03: the files git lists, plus untracked files it does not ignore).
@@ -142,35 +141,6 @@ impl Machine for ThisMachine<'_> {
     }
 }
 
-/// What a `form` is given to read: the value at one key of a parsed manifest, or a text manifest whole.
-#[derive(Debug, Clone, Copy)]
-pub enum FormInput<'a> {
-    /// The value at the key (`project.dependencies`, an entry of `dependency-groups.*`).
-    Value(&'a Value),
-    /// The manifest's text (a requirements file).
-    Text(&'a str),
-}
-
-/// A dependency a `form` read.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FormEntry {
-    /// The package name as written.
-    pub name: String,
-    /// The lowest version it allows (03.25).
-    pub version: DepVersion,
-    /// The range it declares, when it declares one (06.158).
-    pub range: Option<VersionRange>,
-}
-
-/// One package a lock resolves.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Locked {
-    /// The package name as the lock writes it.
-    pub name: String,
-    /// The version it resolves.
-    pub version: DepVersion,
-}
-
 /// Pack code that failed on its input: the manifest or lock is not what it reads.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
@@ -179,11 +149,11 @@ pub struct CodeFailure {
     pub message: String,
 }
 
-/// The ecosystem code (spec 02 code kinds `form`, `lock-reader`, `names`), implemented by the composition root
-/// over the pack-code registries.
+/// The ecosystem code (spec 02 code kinds `form`, `lock-reader`, `names`), implemented by the pack host
+/// (forge-project).
 pub trait EcosystemCode: Sync {
-    /// Reads one manifest entry with a `form`.
-    fn read_form(&self, form: &CodeRef<kind::Form>, input: FormInput<'_>) -> Result<Vec<FormEntry>, CodeFailure>;
+    /// Reads with a `form` the value at one key of a parsed manifest (a text manifest: its text, whole).
+    fn read_form(&self, form: &CodeRef<kind::Form>, entry: &Value) -> Result<Vec<Declared>, CodeFailure>;
 
     /// Reads a lock file's resolved versions with a `lock-reader`.
     fn read_lock(&self, reader: &CodeRef<kind::LockReader>, text: &str) -> Result<Vec<Locked>, CodeFailure>;

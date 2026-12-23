@@ -192,6 +192,6 @@ impl Bases {
 }
 
 /// The shared record's file name at a project's root.
-pub const SHARED_RECORD: &str = "forge.lock";
+pub const SHARED_RECORD: &str = forge_core::version::LOCK_FILE;
 /// The user record's file name in Claude Code's configuration directory.
 pub const USER_RECORD: &str = "forge-user.lock";

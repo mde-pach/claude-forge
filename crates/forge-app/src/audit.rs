@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use forge_core::ids::{RuleId, ToolId};
+use forge_core::template;
 use forge_project::model::{ProjectFacts, UnitId};
 use forge_project::packs::ids::OpName;
 use forge_project::packs::model::items::{Rule, RuleCase, ToolCheck};
@@ -280,7 +281,7 @@ impl Written {
                 let shown = at.to_string_lossy().into_owned();
                 let stem =
                     Path::new(name).file_stem().map_or_else(|| name.to_owned(), |s| s.to_string_lossy().into_owned());
-                let fill = |s: &str| s.replace("{stem}", &stem).replace("{file}", &shown);
+                let fill = |s: &str| template::fill(s, &[("stem", &stem), ("file", &shown)]);
                 let config_at = cwd.join(fill(file));
                 // The project's own file of that name is never overwritten.
                 if !config_at.exists() {

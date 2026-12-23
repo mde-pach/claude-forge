@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_sdk::position::Pos;
 use serde_json::Value;
 
 struct Doc {
@@ -70,35 +71,14 @@ impl Doc {
             text.clone_into(&mut self.text);
             return;
         };
-        let start = offset(&self.text, &range["start"], utf8);
-        let end = offset(&self.text, &range["end"], utf8);
+        let at = |k: &str| {
+            let pos = Pos::from_json(&range[k]).unwrap_or_default();
+            if utf8 { pos.index_utf8(&self.text) } else { pos.index(&self.text) }
+        };
+        let start = at("start");
+        let end = at("end");
         if start <= end {
             self.text.replace_range(start..end, text);
         }
     }
-}
-
-/// The byte offset of an LSP position (`line`, `character` in UTF-16 code units, or bytes when the server chose
-/// UTF-8), clamped to the text.
-fn offset(text: &str, pos: &Value, utf8: bool) -> usize {
-    let line = pos["line"].as_u64().and_then(|l| usize::try_from(l).ok()).unwrap_or(0);
-    let character = pos["character"].as_u64().and_then(|c| usize::try_from(c).ok()).unwrap_or(0);
-    let start: usize = text.split_inclusive('\n').take(line).map(str::len).sum();
-    let end = text[start..].find('\n').map_or(text.len(), |i| start + i);
-    let line_text = &text[start..end];
-    if utf8 {
-        let mut c = character.min(line_text.len());
-        while !line_text.is_char_boundary(c) {
-            c -= 1;
-        }
-        return start + c;
-    }
-    let mut units = 0;
-    for (i, ch) in line_text.char_indices() {
-        if units >= character {
-            return start + i;
-        }
-        units += ch.len_utf16();
-    }
-    end
 }

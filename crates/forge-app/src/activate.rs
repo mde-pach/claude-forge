@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use forge_core::relpath::relative_to;
 use forge_core::world::World;
 use forge_project::packs::Catalog;
 use forge_project::{Repository, Stages};
@@ -52,7 +53,7 @@ pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits) -> (Vec<Act
         }
         active.push(Activated {
             ecosystem: r.ecosystem.clone(),
-            place: env.strip_prefix(root).unwrap_or(env).display().to_string(),
+            place: relative_to(root, env).unwrap_or_else(|| env.display().to_string()),
             var: a.var,
             root: env.clone(),
             bin: bin.clone(),
@@ -159,7 +160,7 @@ fn look(ctx: &Context<'_>, stages: &Stages<'_, '_>, root: &Path, plan: String, g
     let mut kept = Kept { plan, given: given.to_vec(), ..Kept::default() };
     if let (Ok(plan), Ok(tools)) = (stages.plan(), stages.tools()) {
         let machine = crate::wiring::machine(ctx.world, root);
-        let units = FactsUnits::of(plan, root, &machine, ctx, tools.versions());
+        let units = FactsUnits::of(plan, root, &machine, (ctx.world, stages.project().host()), tools);
         let (active, missing) = of(plan.facts().catalog(), root, &units);
         let read = units.read().clone();
         let mut paths: BTreeSet<PathBuf> = read.paths;

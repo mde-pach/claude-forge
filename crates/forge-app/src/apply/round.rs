@@ -2,8 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use forge_apply::setup::{Command, SetupProposal, accept};
+use forge_apply::setup::{SetupProposal, accept};
 use forge_apply::{Audience, Change, ChangeSet, Consent, Proposal};
+use forge_core::PROGRAM;
 use forge_core::ids::SetupId;
 
 use super::tour::{Stands, file_steps};
@@ -11,10 +12,10 @@ use super::{ApplyFlags, DecidedEntry, Round, Totals, print_notes, provision, say
 use crate::analysis::Analysis;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::forge_yaml::{DECLINED, Entry};
-use crate::port::{Question, Reply, StepAnswer, Terminal, Tour};
+use crate::forge_yaml::DECLINED;
+use crate::port::{Question, Reply, StepAnswer, Tour};
 use crate::project::Target;
-use crate::writing::{Outcome, confirm, diff_text, notice_lines, write_changes};
+use crate::writing::{Outcome, accepts, confirm, diff_text, notice_lines, setup_text, write_changes};
 
 /// What the person answered in one round.
 #[derive(Default)]
@@ -55,11 +56,11 @@ impl Answers {
         match answer {
             Some(true) => {}
             Some(false) => {
-                let reason = match ctx.prompt.ask(&Question::Line("Why decline it? (empty: declined at forge apply)")) {
+                let reason = match ctx.prompt.ask(&Question::Line(&format!("Why decline it? (empty: {DECLINED})"))) {
                     Reply::Text(t) if !t.trim().is_empty() => t.trim().to_owned(),
                     _ => DECLINED.to_owned(),
                 };
-                self.declined.push(DecidedEntry { entry: Entry::Off(setup.to_string(), reason), personal_too: false });
+                self.declined.push(DecidedEntry::declined(setup, reason));
             }
             None => ctx.out.tell(&format!("the project's {title} setup is incomplete; re-run with --yes to {what}")),
         }
@@ -73,8 +74,7 @@ impl Answers {
                 || t.proposals.get(p).copied().unwrap_or(false);
             // A skipped include is its setup declined (05.77).
             if let (false, Proposal::Include(setup)) = (yes, p) {
-                let entry = Entry::Off(setup.to_string(), DECLINED.to_owned());
-                self.declined.push(DecidedEntry { entry, personal_too: false });
+                self.declined.push(DecidedEntry::declined(setup, DECLINED.to_owned()));
             }
             return yes;
         }
@@ -84,7 +84,7 @@ impl Answers {
                 let hook = *p == Proposal::GitHook;
                 let at = if hook { "(git's pre-commit hook)".to_owned() } else { format!("in {}", c.path) };
                 flags.pre_commit
-                    || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
+                    || propose(ctx, flags, hook, &format!("Check commits with {PROGRAM} check --changed {at}?"))
                         .unwrap_or(false)
             }
             Consent::Proposal(Proposal::Include(setup)) => {
@@ -124,27 +124,7 @@ fn propose(ctx: &Context<'_>, flags: ApplyFlags, yes_accepts: bool, question: &s
     if flags.dry_run {
         return Some(false);
     }
-    if yes_accepts && flags.yes {
-        return Some(true);
-    }
-    match ctx.prompt.terminal() {
-        Terminal::Attended => Some(ctx.prompt.ask(&Question::YesNo(question)) == Reply::Yes),
-        Terminal::Absent => None,
-    }
-}
-
-fn command_line(Command { unit, tool, op }: &Command) -> String {
-    if unit.is_empty() { format!("{tool} {op}") } else { format!("{tool} {op} (in {unit})") }
-}
-
-/// A setup's proposal as shown before it is asked: its changes as a diff, then its commands.
-pub(super) fn shown(p: &SetupProposal) -> String {
-    let diffs = p
-        .changes
-        .iter()
-        .map(|c| crate::report::unified::unified(&c.path.to_string(), c.before.as_deref(), c.after.text()));
-    let commands = p.commands.iter().map(|cmd| format!("$ {}\n", command_line(cmd)));
-    diffs.chain(commands).collect()
+    accepts(ctx, yes_accepts && flags.yes, question)
 }
 
 /// Writes the change set once confirmed (a record-only change, its version keys (12.40), too); the exit when the
@@ -200,15 +180,14 @@ fn setups(
             match t.setups.get(&id) {
                 Some(Ok(())) => true,
                 Some(Err(reason)) => {
-                    let entry = Entry::Off(id.clone(), reason.clone());
-                    answers.declined.push(DecidedEntry { entry, personal_too: false });
+                    answers.declined.push(DecidedEntry::declined(&p.setup, reason.clone()));
                     false
                 }
                 None => totals.setup_answers.get(&id).copied().unwrap_or(false),
             }
         } else {
             if flags.asks(ctx) {
-                ctx.out.print(&shown(p))?;
+                ctx.out.print(&setup_text(p))?;
             }
             let what = p.what.join(", ");
             answers.setup(ctx, flags, (&p.setup, &p.title, &what), &format!("{}?", p.question())) == Some(true)

@@ -5,10 +5,12 @@
 use std::path::{Path, PathBuf};
 
 use forge_apply::desired::Server;
+use forge_check::UnitViews as _;
 use forge_core::glob::{GlobEntry, Globs};
 use forge_core::ids::PathComponent;
 use forge_core::output::Note;
 use forge_core::platform::Platform;
+use forge_core::template;
 use forge_core::version::Version;
 use forge_core::world::World;
 use forge_project::model::{By, Plan, ProjectFacts, UnitId};
@@ -17,8 +19,6 @@ use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_project::packs::model::support::{RoleMarker, Tool};
 use forge_project::packs::model::tool_serve::McpServe;
 use forge_project::{ProjectError, ProjectServer, Runtime, Stages};
-use forge_sdk::Registry;
-use forge_sdk::tools::NoTools;
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
 use forge_services::policy::WAITS;
@@ -44,7 +44,7 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
         ServeTarget::Types => {
             let project = crate::project::project(ctx, at.0, at.1)?;
             crate::project::repository(&project)?;
-            project.runtime(ctx.exe).serve_types(&NoTools, ctx.registry)?;
+            project.runtime(ctx.exe).serve_types()?;
         }
         // 09.29: what SessionStart and Stop launch detached; the session registered, the plan's every type unit loaded
         // (06.126)
@@ -77,7 +77,6 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
 /// runtime, which starts them.
 pub(crate) struct ProjectServers<'a, 'f, 'c> {
     pub(crate) world: &'a World,
-    pub(crate) registry: &'a Registry,
     pub(crate) stages: Stages<'c, 'c>,
     pub(crate) plan: &'a Plan<'f, 'c>,
     pub(crate) root: &'a Path,
@@ -171,12 +170,11 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 folder,
                 tools,
                 relayed,
-                registry: self.registry,
                 resolution,
                 environment_files: self.environment_files(&dir),
                 files: facts.units().get(id).files().iter().filter_map(|f| facts.units().get(id).path_of(f)).collect(),
             };
-            types_config::prepare(input).map_err(|e| ServiceError::Unavailable(e.to_string()))
+            Ok(types_config::prepare(input))
         })
     }
 
@@ -261,46 +259,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         self.facts().catalog().ecosystems().ecosystems.get(&id)
     }
 
-    /// `dir` and each directory above it up to the root, innermost first.
-    fn up(dir: &str) -> Vec<String> {
-        let above = std::iter::successors(Some(dir), |d| d.rsplit_once('/').map(|(head, _)| head));
-        let mut out: Vec<String> = above.map(str::to_owned).collect();
-        if !dir.is_empty() {
-            out.push(String::new());
-        }
-        out
-    }
-
-    /// The directory of an installed package (`node_modules/<name>`): in the unit's environment of the ecosystem
-    /// (03.70), its package directories when its probe gives some, else its root; then under the ecosystem's default
-    /// directory in each directory above the unit (a hoisted install).
+    /// The directory of an installed package (`node_modules/<name>`).
     fn package_dir(&self, unit: &str, eco: &str, name: &str) -> Option<PathBuf> {
-        let e = self.ecosystem(eco)?;
-        let (env, installed) = (e.environment.as_ref()?, e.installed.as_ref()?);
-        let record = self.units.environments(unit).iter().find(|r| r.ecosystem == eco);
-        let own: Vec<PathBuf> = record
-            .map(|r| match r.values.get("packages") {
-                Some(dirs) => dirs.iter().map(PathBuf::from).collect(),
-                None => r.root.iter().cloned().collect(),
-            })
-            .unwrap_or_default();
-        let above = env.default_dir().map(|d| Self::up(unit).into_iter().map(move |u| self.root.join(u).join(d)));
-        own.into_iter()
-            .chain(above.into_iter().flatten())
-            .map(|d| d.join(name))
-            .find(|p| p.join(&installed.manifest).is_file())
+        forge_tools::unit::package_dir(self.units.unit(unit), self.ecosystem(eco)?, name)
     }
 
-    /// The installed version of a package: its installed manifest's (06.15); `None` when it is not installed or its
-    /// version cannot be read.
+    /// The installed version of a package.
     fn installed(&self, unit: UnitId, eco: &str, name: &str) -> Option<Version> {
-        let dir = self.facts().units().get(unit).dir().to_owned();
-        let installed = self.ecosystem(eco)?.installed.as_ref()?;
-        let text = std::fs::read_to_string(self.package_dir(&dir, eco, name)?.join(&installed.manifest)).ok()?;
-        match installed.read(&text, name) {
-            forge_project::packs::model::environment::ManifestSays::Version(v) => Some(v),
-            _ => None,
-        }
+        let unit = self.units.unit(self.facts().units().get(unit).dir());
+        forge_tools::unit::installed_version(unit, self.ecosystem(eco)?, name)
     }
 }
 
@@ -320,7 +287,7 @@ fn project_files(mcp: &McpServe, name: &str, languages: &[String]) -> Vec<(Strin
                     _ => line.to_owned(),
                 })
                 .collect();
-            (path.clone(), text.replace("{name}", &quoted))
+            (path.clone(), template::fill(&text, &[("name", &quoted)]))
         })
         .collect()
 }

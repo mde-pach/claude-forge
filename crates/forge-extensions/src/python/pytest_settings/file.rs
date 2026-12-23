@@ -108,10 +108,15 @@ pub(super) fn read_settings(setup: &Setup<'_>, tool: &str, layout: &Layout) -> R
     Ok(None)
 }
 
-/// The settings a config place's text holds: `Break` with them (with none for a TOML file that does not parse),
+/// The settings a config place's text holds: `Break` with them (with none for a file that does not parse),
 /// `Continue` when it holds none.
 fn place_settings(p: &ConfigPlace, text: &str, layout: &Layout) -> ControlFlow<Option<Settings>> {
-    let read = p.read(text);
+    let read = match p.read(text) {
+        Ok(read) => read,
+        // a file that does not parse holds settings nobody can read: nothing is added elsewhere
+        Err(_) if p.table.is_some() || p.always => return ControlFlow::Break(None),
+        Err(_) => return ControlFlow::Continue(()),
+    };
     let opts = read.as_ref().and_then(serde_json::Value::as_object);
     if let Some(section) = &p.section {
         if read.is_none() && !p.always {
@@ -124,9 +129,7 @@ fn place_settings(p: &ConfigPlace, text: &str, layout: &Layout) -> ControlFlow<O
         return ControlFlow::Continue(());
     };
     let Some(tool) = opts else {
-        // a file that does not parse holds settings nobody can read: nothing is added elsewhere
-        let unreadable = p.file.ends_with(".toml") && forge_core::toml_doc::parse(text).is_err();
-        return if unreadable { ControlFlow::Break(None) } else { ControlFlow::Continue(()) };
+        return ControlFlow::Continue(());
     };
     let (form, opts) = match layout.legacy.as_deref().and_then(|l| tool.get(l)).and_then(serde_json::Value::as_object) {
         Some(o) => (TomlForm::Legacy, o),

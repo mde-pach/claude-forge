@@ -16,6 +16,7 @@ use forge_packs::{BundledChecks, Catalog, Issue, PersonalConfig, ProjectConfig};
 use forge_sdk::Built;
 
 use crate::error::ProjectError;
+use crate::host::PackHost;
 use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, Repository, UnknownId};
 use crate::runtime::Runtime;
 use crate::stages::{Cells, Stages};
@@ -38,7 +39,8 @@ struct Configs {
 /// built at most once. The only place the catalog, the project facts, the plan and the tool table are assembled.
 pub struct Project<'w> {
     pub(crate) world: &'w World,
-    pub(crate) code: Built<'w>,
+    code: Built<'w>,
+    pub(crate) host: PackHost<'w>,
     pub(crate) inputs: Inputs,
     /// The trigger the command or hook runs under (08.69): its run policy decides the downloads (06.96).
     trigger: Trigger,
@@ -77,7 +79,8 @@ impl<'w> Project<'w> {
         (inputs, trigger): (Inputs, Trigger),
         catalog: CatalogCell<'w>,
     ) -> Project<'w> {
-        Project { world, code, inputs, trigger, catalog, written: Written::default(), configs: OnceCell::new() }
+        let host = PackHost::new(world, code.registry);
+        Project { world, code, host, inputs, trigger, catalog, written: Written::default(), configs: OnceCell::new() }
     }
 
     fn loading(world: &'w World, code: Built<'w>, at: (Inputs, Trigger), packs: Packs) -> Project<'w> {
@@ -96,8 +99,8 @@ impl<'w> Project<'w> {
         Ok(Project::loading(world, code, (inputs, trigger), Packs::Level(BundledChecks::Trusted)))
     }
 
-    /// A pack tool's (`forge pack validate | test | dump`, `forge internal`, `forge explain` outside a repository):
-    /// the repository's packs inside one, the bundled packs alone outside, under `trigger` (08.69: `full-report` for
+    /// A pack tool's (`forge pack validate | test | dump`, `forge explain` outside a repository): the
+    /// repository's packs inside one, the bundled packs alone outside, under `trigger` (08.69: `full-report` for
     /// `forge pack test`, which installs what its cases need; `after-edit` for the others). `checked`: the bundled
     /// files are checked as the project's are (the pack tools that report load issues); otherwise they are trusted
     /// (02.57).
@@ -155,6 +158,11 @@ impl<'w> Project<'w> {
         Ok(Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog)))
     }
 
+    /// The door into pack code.
+    pub fn host(&self) -> &PackHost<'w> {
+        &self.host
+    }
+
     /// The level.
     pub(crate) fn level(&self) -> Level {
         self.inputs.level
@@ -172,7 +180,7 @@ impl<'w> Project<'w> {
 
     /// The repository's servers as this Project places, starts and reaches them (`forge` runs `forge serve …`).
     pub fn runtime<'p>(&'p self, forge: &'p Path) -> Runtime<'p> {
-        Runtime::new(self.world, forge, self.repository())
+        Runtime::new(self.world, forge, self.repository(), &self.host)
     }
 
     /// The level's base and the id of its state: the repository's root and id; at user level Claude Code's
@@ -317,7 +325,7 @@ impl<'w> Project<'w> {
     /// The packages a manifest's text declares (03.24), `path` relative to its unit: what an edit would add to it
     /// is read without the project facts (04.111).
     pub fn declared_in(&self, path: &str, text: &str) -> Result<BTreeSet<(EcosystemId, String)>, ProjectError> {
-        Ok(forge_model::declared_in(self.catalog()?, self.code.registry, path, text))
+        Ok(forge_model::declared_in(self.catalog()?, &self.host, path, text))
     }
 
     /// Hands `f` the stages, each built at most once while `f` runs (decision 6: the plan borrows the facts and the

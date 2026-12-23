@@ -13,6 +13,7 @@ mod change;
 mod error;
 mod exec;
 mod functions;
+mod host;
 mod manifest;
 mod outcome;
 mod policy;
@@ -25,9 +26,10 @@ mod writes;
 
 pub use change::{Base, Change, Coverage, Edited, Lines, Request};
 pub use error::CheckError;
-pub use exec::EngineFunctions;
+pub use exec::action::command_line;
 pub use exec::astgrep::AstGrammars;
-pub use functions::{ApprovedTests, Engine, TestBlocks, TestEdit, TestEditKind, register};
+pub use functions::{ApprovedTests, TestBlocks, TestEdit, TestEditKind, register};
+pub use host::{CheckCall, Function, Held, PackCode};
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 pub use policy::{
     AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere, Fixes,
@@ -35,6 +37,7 @@ pub use policy::{
     TriggerPolicy, Weight, traits,
 };
 pub use run::{Check, RunResult};
+pub use scratch::Scratch;
 pub use settle::{AdviceLedger, Disposition, Dispositions, RunCandidates, Settled, Settlement};
 pub use tools::{ToolBench, Tools, UnitViews};
 pub use turn::{Before, OTHER_WORKTREES, TreeState, TurnFiles, TurnStart};

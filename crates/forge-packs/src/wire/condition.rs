@@ -105,7 +105,10 @@ pub(crate) struct FilesIn {
 #[serde(deny_unknown_fields)]
 pub(crate) struct ContentAtom {
     pub(crate) files: Vec<String>,
-    pub(crate) pattern: String,
+    /// The regex; or `data`.
+    pub(crate) pattern: Option<String>,
+    /// `<data>.<key>`: the data entry holding the regex.
+    pub(crate) data: Option<String>,
     #[serde(rename = "in")]
     pub(crate) places: Option<Vec<Place>>,
 }

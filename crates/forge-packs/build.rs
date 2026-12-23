@@ -24,8 +24,9 @@ use hash::Sha256Hex;
 mod files_below;
 use files_below::{files_below, yaml_stem};
 
+#[expect(clippy::disallowed_methods, reason = "a build script reads what cargo gives it when it runs")]
 fn main() {
-    let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs");
+    let packs = Path::new(&std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo names the crate")).join("../../packs");
     println!("cargo:rerun-if-changed={}", packs.display());
 
     let packs = std::fs::canonicalize(&packs).expect("the repository has a packs directory");

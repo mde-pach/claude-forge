@@ -6,22 +6,18 @@ use forge_sdk::tools::{Passed, ToolAnswer, ToolCall, ToolFinding};
 use super::{Call, ExtError};
 
 impl Call<'_> {
-    /// Runs `call` and answers what its reader read; a skip (an unavailable release, a usage error, a run the
-    /// reader could not read) is [`ExtError::Skipped`].
+    /// Runs `call` and answers what its reader read.
     pub(crate) fn read_tool(&self, call: &ToolCall) -> Result<Vec<ToolFinding>, ExtError> {
-        match self.ports.tools.call(self.req, call)? {
+        match self.ports.tools.call(call)? {
             ToolAnswer::Read(found) => Ok(found),
-            ToolAnswer::Skipped(note) => Err(ExtError::Skipped(note)),
             ToolAnswer::Passed(_) => Err(ExtError::NoReader { tool: call.tool.clone(), op: call.op.clone() }),
         }
     }
 
-    /// Runs `call`, an operation without a reader, and answers its output (06.51); a skip is
-    /// [`ExtError::Skipped`].
+    /// Runs `call`, an operation without a reader, and answers its output (06.51).
     pub(crate) fn pass_tool(&self, call: &ToolCall) -> Result<Passed, ExtError> {
-        match self.ports.tools.call(self.req, call)? {
+        match self.ports.tools.call(call)? {
             ToolAnswer::Passed(out) => Ok(out),
-            ToolAnswer::Skipped(note) => Err(ExtError::Skipped(note)),
             ToolAnswer::Read(_) => Err(ExtError::NoReader { tool: call.tool.clone(), op: call.op.clone() }),
         }
     }

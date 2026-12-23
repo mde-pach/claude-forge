@@ -27,6 +27,24 @@ impl WriteError {
     }
 }
 
+/// A file or directory could not be read, found or changed.
+#[derive(Debug, thiserror::Error)]
+#[error("{}: {source}", path.display())]
+pub struct PathError {
+    /// Where.
+    pub path: PathBuf,
+    /// Why.
+    #[source]
+    pub source: io::Error,
+}
+
+impl PathError {
+    /// The error of an operation at `path`, for `map_err`.
+    pub fn at(path: &Path) -> impl FnOnce(io::Error) -> PathError + '_ {
+        move |source| PathError { path: path.to_path_buf(), source }
+    }
+}
+
 /// The permissions a written file gets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {

@@ -1,14 +1,17 @@
 //! The commit-time check's marked block in a hook manager's file (10.42, 10.49, 10.62): added between Forge's
 //! markers, recorded with the hash of its lines, taken out by its markers; the rest of the file never changes.
 
+use std::sync::LazyLock;
+
+use forge_core::PROGRAM;
 use forge_core::hash::Sha256Hex;
 
 use crate::artifact::BlockForm;
 
 /// The line opening a block.
-pub const BEGIN: &str = "# forge: begin (claude-forge remove deletes this block)";
+static BEGIN: LazyLock<String> = LazyLock::new(|| format!("# forge: begin ({PROGRAM} remove deletes this block)"));
 /// The line closing a block.
-pub const END: &str = "# forge: end";
+const END: &str = "# forge: end";
 
 /// A block found by its markers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,7 +35,7 @@ pub(crate) fn hash<S: AsRef<str>>(lines: &[S]) -> String {
 /// The block in `text`, when both markers are there in order.
 pub(crate) fn find(text: &str) -> Option<Found> {
     let lines: Vec<&str> = text.lines().collect();
-    let begin = lines.iter().position(|l| l.trim() == BEGIN)?;
+    let begin = lines.iter().position(|l| l.trim() == *BEGIN)?;
     let end = begin + lines[begin..].iter().position(|l| l.trim() == END)?;
     let indent = lines[begin][..lines[begin].len() - lines[begin].trim_start().len()].to_owned();
     Some(Found { begin, end, indent, hash: hash(&lines[begin + 1..end]) })
@@ -40,7 +43,7 @@ pub(crate) fn find(text: &str) -> Option<Found> {
 
 /// The block's lines as written at `indent`, markers included.
 fn render(form: &BlockForm, indent: &str, lines: &[String]) -> Vec<String> {
-    let mut out = vec![format!("{indent}{BEGIN}")];
+    let mut out = vec![format!("{indent}{}", *BEGIN)];
     for (i, l) in lines.iter().enumerate() {
         out.push(match form {
             BlockForm::YamlList { .. } if i == 0 => format!("{indent}- {l}"),

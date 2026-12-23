@@ -335,6 +335,29 @@ fn s06_99_apply_installs_the_pins_active_rules_and_mcp_servers_run_on() {
     run.success();
     assert!(installed(&run, ACTIONLINT), "{run:?}");
 
+    // a tool only the rule's fix runs, and one only a shell command's `{op:}` names
+    let no_mark = |enforce: forge_tests::Value, fix: forge_tests::Value| {
+        let p = Project::new();
+        let mut rule = json!({
+            "description": "No MARK in the notes.",
+            "scope": {"files": ["notes.txt"]},
+            "enforce": [enforce],
+            "tests": {"match": [file_case("notes.txt", "MARK\n")]}
+        });
+        if !fix.is_null() {
+            rule["fix"] = fix;
+        }
+        p.pack(&Pack::new("t").rule("marks", rule)).file("notes.txt", "a note\n");
+        p.cold(["apply", "--yes"]).run()
+    };
+    for run in [
+        no_mark(json!({"grep": {"pattern": "MARK"}}), json!({"apply": {"tool": "actionlint", "op": "lint"}})),
+        no_mark(json!({"run": {"phase": "lint", "whole": {"shell": "{op:actionlint/lint}"}}}), json!(null)),
+    ] {
+        run.success();
+        assert!(installed(&run, ACTIONLINT), "{run:?}");
+    }
+
     // Serena, the MCP server a Python project gets
     let p = Project::new();
     p.file("app.py", "x: int = 1\n");

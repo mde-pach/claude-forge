@@ -33,6 +33,10 @@ impl Inventory for NoCode {
         Vec::new()
     }
 
+    fn code_issues(&self, _: &[&forge_packs::model::code::CodeEntry]) -> Vec<String> {
+        Vec::new()
+    }
+
     fn builtins(&self) -> Vec<(String, forge_packs::model::code::Builtin)> {
         forge_guard::builtins().map(|(n, b)| (n.to_owned(), b)).collect()
     }

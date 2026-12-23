@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::fs::is_executable;
 use forge_core::ids::ToolId;
+use forge_core::relpath::real_relative_to;
 use forge_core::state::StateFile;
 use forge_core::world::World;
 use forge_core::world::proc::{Colour, Invocation};
@@ -43,7 +44,7 @@ fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Optio
     let plan = project.snapshot_key();
     let kept = file.read();
     let cwd = world.env.cwd().unwrap_or(root);
-    let rel = cwd.strip_prefix(root).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let rel = real_relative_to(root, cwd).unwrap_or_default();
     if kept.plan == plan && !kept.units.is_empty() {
         let dir = kept.unit_of(&rel).to_owned();
         if let Some(launch) = kept.launches.get(&Launches::key(tool, &dir)).filter(|l| l.still()) {

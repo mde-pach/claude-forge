@@ -102,9 +102,6 @@ code:
   - kind: lock-reader
     name: bun-lock
     description: "bun.lock (JSONC): `packages: {name: [\"name@1.2.3\", …]}`, nested resolutions skipped"
-  - kind: names
-    name: scoped
-    description: "as written; `@scope/*` names any package of a scope"
   - kind: type-service
     name: typescript
     description: "tsserver's protocol and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"

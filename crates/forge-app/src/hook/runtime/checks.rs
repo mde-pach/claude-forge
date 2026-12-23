@@ -46,6 +46,7 @@ pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookE
         tools: live.stages.tools()?,
         repo: &project.repo,
         root: project.root.as_path(),
+        host: live.stages.project().host(),
         runtime: live.stages.project().runtime(live.ctx.exe),
     };
     let turn = ask.turn.base.cloned();

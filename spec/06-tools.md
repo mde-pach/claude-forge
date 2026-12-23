@@ -753,7 +753,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   section.
 - **06.128** A changed file of a role marked `type_environment` (03.51) of a unit restarts that unit's servers, with
   the configuration its last `load` handed (a configuration the change alters reaches the service at the next
-  starter's `load`, 06.124). A changed source file is only re-sent to them.
+  starter's `load`, 06.124). A changed source file is only re-sent to them; one
+  that is gone is closed.
 - **06.129** SessionEnd unregisters its session. The last session to leave the type service stops it.
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.
@@ -1052,7 +1053,7 @@ is refused at load (06.38).
 | `register`, `unregister` | `session`; `register` also `held: true` (the session leaves when this connection closes, 06.126) | `status`; `stopping: true` when the last session left |
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
-| `diagnostics` | `lang`, `files` (path, base copy), `warnings` | `diagnostics` that the change added |
+| `diagnostics` | `lang`, `files` (path, base copy) | `diagnostics`: the errors that the change added |
 | `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, or asked its formatting its formatted text where it differs, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |

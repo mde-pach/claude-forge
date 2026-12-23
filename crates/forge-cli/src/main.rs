@@ -5,6 +5,7 @@
 
 mod cli;
 mod code;
+mod held;
 mod internal;
 mod terminal;
 mod tour;
@@ -63,13 +64,14 @@ fn cpu_ms() -> Option<u64> {
 fn run(args: &[OsString]) -> u8 {
     let started = std::time::Instant::now();
     let parsed = parse(args);
-    let Ok(world) = World::from_process() else {
+    let world = match World::from_process() {
+        Ok(world) => world,
         // 12.43: a hook without a home exits 0 silently.
-        if parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Hook(_))) {
-            return 0;
+        Err(_) if parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Hook(_))) => return 0,
+        Err(e) => {
+            Std.tell(&e.to_string());
+            return Exit::CouldNotRun.code();
         }
-        Std.tell(&AppError::NoHome.to_string());
-        return Exit::CouldNotRun.code();
     };
     let code = run_in(&world, parsed, args);
     forge_core::world::debug::log(
@@ -90,11 +92,6 @@ fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
 }
 
 fn run_in(world: &World, parsed: Result<Cli, clap::Error>, args: &[OsString]) -> u8 {
-    // 08.68: the watcher runs as it is, never through the version launcher
-    if parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Reap)) {
-        forge_core::world::proc::reap(std::io::stdin().lock());
-        return 0;
-    }
     let registry = code::registry();
     let grammars = AstGrammars;
     let exe = world.env.current_exe().map_or_else(|| PathBuf::from(forge_core::PROGRAM), Path::to_path_buf);
@@ -111,9 +108,7 @@ fn run_in(world: &World, parsed: Result<Cli, clap::Error>, args: &[OsString]) ->
 
     // 11.30: the agent's own command is refused before anything else.
     let words: Vec<String> = args.iter().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
-    if parsed.is_ok()
-        && let Err(e) = forge_app::check::refuse_agent(&ctx, &words)
-    {
+    if let Err(e) = forge_app::check::refuse_agent(&ctx, &words) {
         return render(&ctx, Err(e));
     }
 
@@ -154,9 +149,9 @@ fn run_in(world: &World, parsed: Result<Cli, clap::Error>, args: &[OsString]) ->
 fn usage(e: &clap::Error) -> u8 {
     use clap::error::ErrorKind;
     match e.kind() {
-        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
+        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
             let _ = e.print();
-            if e.kind() == ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand { 2 } else { 0 }
+            Exit::Done.code()
         }
         _ => {
             let text = e.to_string();
@@ -171,9 +166,10 @@ fn usage(e: &clap::Error) -> u8 {
 fn render(ctx: &Context<'_>, result: Result<Exit, AppError>) -> u8 {
     match result {
         Ok(exit) => exit.code(),
-        Err(AppError::StdoutClosed) => Exit::StdoutClosed.code(),
         Err(e) => {
-            ctx.out.tell(&e.to_string());
+            if !matches!(e, AppError::StdoutClosed) {
+                ctx.out.tell(&e.to_string());
+            }
             e.exit().code()
         }
     }
@@ -204,7 +200,10 @@ fn command(ctx: &Context<'_>, command: Command, reports: bool) -> u8 {
         Command::Internal(i) => return internal::run(ctx, &i),
         Command::Exec(e) => return forge_app::exec::exec(ctx, &e.tool, &e.name, &e.args),
         Command::Activate => return forge_app::activate::activate(ctx),
-        Command::Reap => return 0,
+        Command::Reap => {
+            forge_core::world::proc::reap(std::io::stdin().lock());
+            return 0;
+        }
         Command::Serve(s) => forge_app::servers::serve(ctx, &s.words),
         Command::Apply(a) => forge_app::apply::apply(
             ctx,

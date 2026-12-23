@@ -3,7 +3,7 @@
 //! compiled once.
 
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::model::tool_reader::{pattern, pattern_opt, patterns};
 use crate::model::values::Pattern;
@@ -25,7 +25,7 @@ pub struct DiagLine {
 }
 
 /// An unresolved-import line (06.82).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Unresolved {
     /// The line (its `module` group).
@@ -105,16 +105,14 @@ impl Diagnostics {
         }
         out
     }
+}
 
-    /// The module an unresolved-import line names and the ecosystem that may provide it (06.82); a relative
-    /// import gives nothing.
-    pub fn unresolved(&self, line: &str) -> Option<(String, &str)> {
-        let u = self.unresolved.as_ref()?;
-        let c = u.pattern.regex().captures(line).ok()??;
-        let module = c.name("module")?.as_str().to_owned();
-        if u.relative.as_ref().is_some_and(|r| r.is_match(&module)) {
-            return None;
-        }
-        Some((module, u.ecosystem.as_str()))
+impl Unresolved {
+    /// The module a diagnostic says cannot be imported (06.82), its text read alone, then as `[<code>] <message>`; a
+    /// relative import gives nothing.
+    pub fn module(&self, code: Option<&str>, message: &str) -> Option<String> {
+        let named = |line: &str| Some(self.pattern.regex().captures(line).ok()??.name("module")?.as_str().to_owned());
+        let module = named(message).or_else(|| named(&format!("[{}] {message}", code?)))?;
+        (!self.relative.as_ref().is_some_and(|r| r.is_match(&module))).then_some(module)
     }
 }

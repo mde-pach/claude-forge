@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use forge_sdk::action::{ActionResponse, Attribution};
 
 use super::targets;
-use crate::support::pyast::{self, Args, N, args, body, elements, is_def, last_name, line, name_of, string};
+use crate::support::pyast::{self, Args, N, args, body, elements, is_def, last_name, line, name_of, string, template};
 use crate::support::{Answer, Call, regex};
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
@@ -35,7 +35,7 @@ fn unindexed(module: &N) -> Vec<(String, u32)> {
             if node.kind() == "call" {
                 cols.read(&node);
             }
-            cols.covered.extend(string(&node).iter().flat_map(|sql| sql_indexed(sql)));
+            cols.covered.extend(template(&node).iter().flat_map(|sql| sql_indexed(sql)));
         }
     }
     let Columns { mut fk, covered } = cols;
@@ -74,28 +74,18 @@ impl Columns {
                     self.covered.insert(col);
                 }
             }
-            "ForeignKeyConstraint" => self.foreign_key(leading(&a, 0, "columns"), line(call)),
+            "ForeignKeyConstraint" => self.foreign_key(listed(&a, "columns"), line(call)),
             // op.create_foreign_key(name, source, referent, local_cols, remote_cols); a batch operation's leaves
             // `source` out
-            "create_foreign_key" => {
-                let local = a
-                    .pos
-                    .iter()
-                    .find(|p| elements(p).is_some())
-                    .and_then(first)
-                    .or_else(|| a.kw.iter().find(|(k, _)| k == "local_cols").and_then(|(_, v)| first(v)));
-                self.foreign_key(local, line(call));
-            }
-            // op.create_index(name, table, columns); a batch operation's leaves `table` out
-            "create_index" => {
-                let listed = a.pos.iter().find(|p| elements(p).is_some()).and_then(first);
-                self.covered.extend(listed.or_else(|| leading(&a, 2, "columns")));
+            "create_foreign_key" => self.foreign_key(listed(&a, "local_cols"), line(call)),
+            // op.create_index(name, table, columns), op.create_primary_key(…), op.create_unique_constraint(…); a batch
+            // operation's leaves `table` out
+            "create_index" | "create_primary_key" | "create_unique_constraint" => {
+                self.covered.extend(listed(&a, "columns"));
             }
             // Index(name, *columns), PrimaryKeyConstraint(*columns), UniqueConstraint(*columns)
             "Index" => self.covered.extend(a.pos.get(1).and_then(column)),
             "PrimaryKeyConstraint" | "UniqueConstraint" => self.covered.extend(a.pos.first().and_then(column)),
-            // op.create_primary_key(name, table, columns), op.create_unique_constraint(name, table, columns)
-            "create_primary_key" | "create_unique_constraint" => self.covered.extend(leading(&a, 2, "columns")),
             _ => {}
         }
     }
@@ -111,9 +101,10 @@ fn first(list: &N) -> Option<String> {
     elements(list)?.first().and_then(column)
 }
 
-/// The first column of the list a call takes as its argument `at`, or `keyword`.
-fn leading(a: &Args<'_>, at: usize, keyword: &str) -> Option<String> {
-    a.pos.get(at).or_else(|| a.kw.iter().find(|(k, _)| k == keyword).map(|(_, v)| v)).and_then(first)
+/// The first column of the first list a call takes, else of the one it takes as `keyword`.
+fn listed(a: &Args<'_>, keyword: &str) -> Option<String> {
+    let given = || a.kw.iter().find(|(k, _)| k == keyword).map(|(_, v)| v);
+    a.pos.iter().find(|p| elements(p).is_some()).or_else(given).and_then(first)
 }
 
 /// The columns the `CREATE INDEX` statements of a string lead with, in lower case.

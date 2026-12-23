@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use forge_check::{
-    AdviceLedger, ApprovedTests, Check, CheckError, Disposition, Engine, Request, RuleRun, RunResult, RunStatus, Step,
+    AdviceLedger, ApprovedTests, Check, CheckError, Disposition, Request, RuleRun, RunResult, RunStatus, Step,
     ToolBench,
 };
 use forge_core::ids::RuleId;
@@ -27,7 +27,7 @@ use crate::report::note_lines;
 use crate::servers::ProjectServers;
 use crate::status::pretty;
 use crate::wiring::{FactsUnits, WithEnvironments, machine};
-use forge_project::{PROJECT_FILE, Runtime};
+use forge_project::{PROJECT_FILE, PackHost, Runtime};
 use forge_services::types::client::Holder;
 
 /// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
@@ -52,22 +52,39 @@ pub struct CheckFlags {
     pub json: bool,
 }
 
-/// The `forge` commands the agent may run (11.30), by their first words: every other is refused.
-const AGENT_COMMANDS: &[&str] = &["activate", "exec", "hook", "internal", "serve", "types", "use", "pack"];
-
-/// Whether the agent may run the `forge` command whose words follow the program name (11.30).
-pub fn agent_may_run<S: AsRef<str>>(words: &[S]) -> bool {
-    words.first().is_some_and(|w| AGENT_COMMANDS.contains(&w.as_ref()))
+/// Who may run a `forge` command (11.30).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RunBy {
+    /// The agent too.
+    Anyone,
+    /// Claude Code or Forge itself, which run it with `CLAUDECODE` set for the person; the agent's own call is denied
+    /// before it runs (09.46).
+    Host,
+    /// The person alone.
+    Person,
 }
 
-/// Refuses a command run with `CLAUDECODE` set (11.30), given the words after the program name. `statusline` runs:
-/// Claude Code sets the variable for the person's status line too; the agent's own call of it is denied before it
-/// runs (09.46).
+/// Who may run the command line whose words follow the program name: by its first word, the one table of them. A line
+/// that names no command (`--version`, `--help`) is anyone's.
+fn run_by<S: AsRef<str>>(words: &[S]) -> RunBy {
+    match words.first().map(AsRef::as_ref) {
+        Some("activate" | "exec" | "hook" | "internal" | "serve" | "types" | "use" | "pack") | None => RunBy::Anyone,
+        Some(option) if option.starts_with('-') => RunBy::Anyone,
+        Some("statusline" | "reap") => RunBy::Host,
+        Some(_) => RunBy::Person,
+    }
+}
+
+/// Whether the agent may run the `forge` command whose words follow the program name (09.46).
+pub fn agent_may_run<S: AsRef<str>>(words: &[S]) -> bool {
+    run_by(words) == RunBy::Anyone
+}
+
+/// Refuses a command run with `CLAUDECODE` set (11.30), given the words after the program name.
 pub fn refuse_agent<S: AsRef<str>>(ctx: &Context<'_>, words: &[S]) -> Result<(), AppError> {
-    let statusline = words.first().is_some_and(|w| w.as_ref() == "statusline");
-    match ctx.world.env.caller() {
-        Caller::Agent if !agent_may_run(words) && !statusline => Err(AppError::RunByAgent),
-        Caller::Agent | Caller::Person => Ok(()),
+    match (ctx.world.env.caller(), run_by(words)) {
+        (Caller::Agent, RunBy::Person) => Err(AppError::RunByAgent),
+        (Caller::Agent | Caller::Person, _) => Ok(()),
     }
 }
 
@@ -155,12 +172,15 @@ pub(crate) struct Checker<'a, 'f, 'c> {
     pub(crate) machine: &'a WithEnvironments<'a>,
     /// The level's base: the repository root, or the user level's directory.
     pub(crate) root: &'a Path,
+    /// The door into pack code.
+    pub(crate) host: &'a PackHost<'a>,
     /// The Project's servers.
     pub(crate) runtime: Runtime<'a>,
 }
 
 /// What a level is read into before it is made ready: its plan and decisions (a command's, or the session's cached
-/// ones), its packs' settings, its Project's tool table, its repository id and base.
+/// ones), its packs' settings, its Project's tool table, pack host and runtime, its repository
+/// id and base.
 pub(crate) struct Level<'a, 'f, 'c> {
     pub(crate) stages: Stages<'c, 'c>,
     pub(crate) plan: &'a Plan<'f, 'c>,
@@ -169,6 +189,7 @@ pub(crate) struct Level<'a, 'f, 'c> {
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) repo: &'a RepoId,
     pub(crate) root: &'a Path,
+    pub(crate) host: &'a PackHost<'a>,
     pub(crate) runtime: Runtime<'a>,
 }
 
@@ -180,7 +201,7 @@ pub(crate) fn ready<'f, 'c, R>(
 ) -> R {
     let world = ctx.world;
     let here = machine(world, level.root);
-    let units = FactsUnits::of(level.plan, level.root, &here, ctx, level.tools.versions());
+    let units = FactsUnits::of(level.plan, level.root, &here, (world, level.host), level.tools);
     let here = WithEnvironments { here, units: &units };
     let out = f(&Checker {
         ctx,
@@ -193,6 +214,7 @@ pub(crate) fn ready<'f, 'c, R>(
         units: &units,
         machine: &here,
         root: level.root,
+        host: level.host,
         runtime: level.runtime,
     });
     // 06.12: the versions read in this run are kept for the next.
@@ -209,8 +231,9 @@ pub(crate) fn checking<'s, R>(
     let stages = opened.stages;
     let (plan, decisions, tools) = (stages.plan()?, stages.decisions()?, stages.tools()?);
     let settings = &stages.project().config()?.settings;
-    let runtime = stages.project().runtime(ctx.exe);
-    let level = Level { stages, plan, decisions, settings, tools, repo: &opened.repo, root: opened.base(), runtime };
+    let (host, runtime) = (stages.project().host(), stages.project().runtime(ctx.exe));
+    let level =
+        Level { stages, plan, decisions, settings, tools, repo: &opened.repo, root: opened.base(), host, runtime };
     Ok(ready(ctx, &level, f))
 }
 
@@ -219,7 +242,6 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
     pub(crate) fn servers(&self) -> ProjectServers<'a, 'f, 'c> {
         ProjectServers {
             world: self.ctx.world,
-            registry: self.ctx.registry,
             stages: self.stages,
             plan: self.plan,
             root: self.root,
@@ -270,16 +292,15 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
     ) -> Result<RunResult, CheckError> {
         let world = self.ctx.world;
         let bench = ToolBench::new(self.tools, runner, self.units);
-        let functions = Engine::new(self.plan.facts().catalog(), self.ctx.registry, approved);
         let git = world.git.repo(self.root);
-        Check {
+        let mut result = Check {
             plan: self.plan,
             decisions: self.decisions,
             settings: self.settings,
             tools: &bench,
             servers: self.tools.servers(),
-            registry: self.ctx.registry,
-            functions: &functions,
+            host: self.host,
+            approved,
             world,
             machine: self.machine,
             git: &git,
@@ -287,7 +308,9 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             only,
             ledger,
         }
-        .run(request)
+        .run(request)?;
+        self.host.failures().into_iter().for_each(|n| result.output.note(n));
+        Ok(result)
     }
 }
 

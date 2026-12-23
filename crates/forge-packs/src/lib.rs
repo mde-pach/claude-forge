@@ -24,6 +24,7 @@ pub mod source;
 mod wire;
 
 pub use catalog::Catalog;
+pub use fields::OneOrMany;
 pub use hook::{CommandModels, HookPacks, Saved};
 pub use issues::{FileRef, Issue, IssueLevel, Issues, Origin};
 pub use model::code::{CodeKind, CodeRef, Inventory};

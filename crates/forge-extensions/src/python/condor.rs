@@ -1,14 +1,14 @@
-//! `condor` (rule `python/no-dead-code`): the declared condor on the unit as it is, and every finding in a file the
-//! change touched, old or new; in another file, only what the change left unused there (a function whose last
-//! caller the change removed), from a second run on the tree as it was at the base, made only when condor reports
-//! something outside the changed files ([`super::whole`]). That run reads the tree in place: each changed file is
-//! given its base copy with `--shadow-file` (an empty file for one the change added), so nothing is copied.
+//! `condor` (rule `python/no-dead-code`): the declared condor on the unit as it is. What it finds is compared with
+//! the base by its kind and name ([`Attribution::ByKey`]): every finding in a file the change touched counts, old or
+//! new; in another file, only what the change left unused there (a function whose last caller the change removed). The
+//! run at the base is made in the working tree ([`BaseRun::InPlace`]): condor reads each file the change touched as the
+//! base had it (`--shadow-file`), a deleted one included.
 //!
 //! - With no change (the whole project) every finding counts.
 //! - What fails is decided by kind and name, not by condor's confidence: an unused import, unreachable code, an
 //!   unused private name (a leading `_`) and, in an application, an unused top-level function or class. The rest
 //!   (public methods, which may override a framework's, classes nested in a class like `class Meta`, public
-//!   variables, attributes and properties) is advice, given only when nothing fails.
+//!   variables, attributes and properties) is advice.
 //! - Unused imports are left to another rule (the data's `left_to`: python/lint's ruff F401) when that rule is
 //!   active in the run for the unit (the request's `active_rules`).
 //! - What is Python's here is the data `condor`: the kinds that are code, the roles not scanned, the config tables,
@@ -24,13 +24,12 @@
 use std::path::Path;
 
 use forge_core::keypath::Segments;
-use forge_sdk::action::{ActionResponse, Attribution, Change, Location, Severity};
+use forge_sdk::action::{ActionResponse, Attribution, BaseRun, Candidate, Location, SameAs, Severity};
 use forge_sdk::tools::{RunDir, ToolCall};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::whole::{Located, counted, role_dirs};
 use crate::support::pyast;
 use crate::support::{Answer, Call, ExtError, candidate, regex};
 
@@ -130,37 +129,14 @@ impl Hit {
     }
 }
 
-impl Located for Hit {
-    fn path(&self) -> &str {
-        &self.path
-    }
-
-    fn key(&self) -> String {
-        format!("{} {}", self.kind, self.name)
-    }
-
-    fn line(&self) -> u32 {
-        self.line
-    }
-}
-
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: CondorData = call.data(DATA)?;
-    let skip = role_dirs(call, &data.excluded_roles)?;
+    let skip = call.role_dirs(&data.excluded_roles)?;
     let unit = call.req.unit_dir();
     let config = Config::read(call.read("pyproject.toml")?, &data.config_tables);
-    let now = scan(call, config.args(&unit, &skip))?;
-    let mut hits = match call.change() {
-        Some(change) if !now.iter().all(|h| call.is_changed(&h.path)) => {
-            let config = Config::read(call.before("pyproject.toml")?, &data.config_tables);
-            let mut args = shadows(call, change, &skip)?;
-            args.extend(config.args(&unit, &skip));
-            let base = scan(call, args)?;
-            let gone = |p: &str| change.deleted().any(|d| d == p);
-            counted(&now, &base, &|p| call.is_changed(p), &gone)
-        }
-        _ => now,
-    };
+    let mut args = shadows(call);
+    args.extend(config.args(&unit, &skip));
+    let mut hits = scan(call, args)?;
     for h in hits.iter_mut().filter(|h| h.kind == "class") {
         let source = call.read(&h.path)?.unwrap_or_default();
         h.nesting = if in_class_body(&source, h.line) { Nesting::InClass } else { Nesting::Top };
@@ -172,7 +148,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         }
     }
     let used = if call.req.fact(LIBRARY)? == "yes" { Use::Library } else { Use::Application };
-    let (blocking, advice): (Vec<Hit>, Vec<Hit>) = hits
+    let found = hits
         .into_iter()
         .filter(|h| data.kinds.contains(&h.kind))
         .filter(|h| in_scope(call, &h.path))
@@ -180,18 +156,19 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         .filter(|h| !(h.kind == "function" && data.called_by_name.iter().any(|p| h.name.starts_with(p))))
         // a library's public names are used from outside
         .filter(|h| used == Use::Application || h.blocks(Use::Library))
-        .partition(|h| h.blocks(used));
-    let (shown, severity) = if blocking.is_empty() { (advice, Severity::Advice) } else { (blocking, Severity::Error) };
-    let found = shown
-        .iter()
-        .map(|h| candidate(Location::Line { file: h.path.clone(), line: h.line.max(1) }, h.text(), severity))
+        .map(|h| {
+            let severity = if h.blocks(used) { Severity::Error } else { Severity::Advice };
+            let at = Location::Line { file: h.path.clone(), line: h.line.max(1) };
+            let same = SameAs { key: format!("{} {}", h.kind, h.name), about: Vec::new() };
+            Candidate { same: Some(same), ..candidate(at, h.text(), severity) }
+        })
         .collect();
-    Ok(ActionResponse::ran(found, Attribution::SelfAttributed))
+    Ok(ActionResponse::ran(found, Attribution::ByKey(BaseRun::InPlace)))
 }
 
 /// Whether a finding's file is one the rule judges: in the whole project, one of the run's files; in a change, a
-/// changed file only when it is one of them, an unchanged one only when the unit lists it (a nested unit's file, an
-/// excluded or ignored one is not this unit's: 03.22), never a stub.
+/// changed file only when it is one of them (or the change deleted it: the base run finds it), an unchanged one only
+/// when the unit lists it (a nested unit's file, an excluded or ignored one is not this unit's: 03.22), never a stub.
 fn in_scope(call: &Call<'_>, path: &str) -> bool {
     if path.ends_with(".pyi") {
         return false;
@@ -199,37 +176,17 @@ fn in_scope(call: &Call<'_>, path: &str) -> bool {
     let run = call.files().iter().any(|f| f == path);
     match call.change() {
         None => run,
-        Some(_) => run || (!call.is_changed(path) && call.req.listing.iter().any(|f| f == path)),
+        Some(c) if c.is_changed(path) => run || !c.existing.contains(path),
+        Some(_) => call.req.listing.iter().any(|f| f == path),
     }
 }
 
-/// A Python source, or the config condor reads.
-fn is_source(f: &str) -> bool {
-    f.ends_with(".py") || f.ends_with(".pyi") || f == "pyproject.toml"
-}
-
-/// The unit as it was at the base, for condor: each changed source of the unit (`skip` aside) read from its base
-/// copy, or from an empty file when the base has none (an added file), as `--shadow-file` arguments.
-fn shadows(call: &Call<'_>, change: &Change, skip: &[String]) -> Result<Vec<String>, ExtError> {
-    let empty = call.req.tmp.join("condor-empty");
-    let skipped = |f: &str| skip.iter().any(|d| forge_core::relpath::under(d, f));
-    // a changed file still there is the unit's when the unit lists it; a deleted one is taken as the base had it
-    let ours = |f: &String| !change.existing.contains(f) || call.req.listing.contains(f);
-    let mut out = Vec::new();
-    for f in change.changed.iter().filter(|f| is_source(f) && !skipped(f) && ours(f)) {
-        let shadow = match change.base_copy(f) {
-            Some(copy) => copy,
-            None if change.existing.contains(f) => {
-                if !empty.exists() {
-                    std::fs::write(&empty, "").map_err(|source| ExtError::Write { path: empty.clone(), source })?;
-                }
-                empty.clone()
-            }
-            None => continue,
-        };
-        out.extend(["--shadow-file".to_owned(), f.clone(), shadow.display().to_string()]);
-    }
-    Ok(out)
+/// condor's arguments to read the change's files as the base had them, in the run at the base: the sources and the
+/// config. An empty file is one the base did not have.
+fn shadows(call: &Call<'_>) -> Vec<String> {
+    let read = |f: &str| f.ends_with(".py") || f.ends_with(".pyi") || f == "pyproject.toml";
+    let files = call.req.as_base.iter().flatten().filter(|f| read(&f.file));
+    files.flat_map(|f| ["--shadow-file".to_owned(), f.file.clone(), f.text.display().to_string()]).collect()
 }
 
 /// condor on the unit with `args`: the tool file's `dead-code` operation, read by its reader (a run that could not

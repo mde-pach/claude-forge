@@ -181,7 +181,8 @@ fn s04_63_related_files_name_what_a_file_declares() {
         ["src/cli.txt declares a command its docs do not name"]
     );
 
-    p.file("docs/cli.md", "start: starts it\nstop: stops it\n").stage_all();
+    // `$` is a sign before a name (shell, PHP), not a part of it
+    p.file("docs/cli.md", "start: starts it\n$stop: stops it\n").stage_all();
     p.check_changed().no_finding("acme/documented");
 }
 

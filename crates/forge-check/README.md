@@ -42,9 +42,9 @@ std::process::exit(result.exit_code());
 - Ports:
   - `Tools`: tool binding and resolution, with `ToolBench` built over the Project's tool table (each tool resolved once per unit and process, never stored).
   - `UnitViews`.
-  - `EngineFunctions`: `Engine` is the real one, the one lookup of a function or check by name: the engine
-    functions (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`: one table of name, declaration and
-    function; `register` gives the declarations to the registry), then the registry's pack checks.
+  - `PackCode` (forge-project's pack host): calls a pack extension or an engine function, and a `prepare`. `Engine`
+    holds the engine functions (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`: one table of name,
+    declaration and function; `register` gives the declarations to the registry).
   - The forge-sdk `Registry`: pack code, the ecosystems' among it (forge-model's `EcosystemCode`, to read a
     manifest's dependencies at two moments, `manifest.rs`: `lock-updated`).
 - `AstGrammars` holds the linked ast-grep grammars, plus the rule check the loader needs. Its type is
@@ -81,10 +81,11 @@ core, and their results are collected in rule-id order. The budget is a deadline
 to the time that remains.
 
 When a `run`'s diagnostics name only unchanged files in a turn-end, commit or pull-request run, its action runs again
-on a copy of the base tree (`base_tree.rs`, 08.43, 08.44) and only its new output counts; a copy whose environments
-need variables (a `prepare`'s `PYTHONPATH`) cannot be given to a tool operation, so that comparison falls back to the
-08.44 note. Files a fix rewrote join the change (08.34). In a scratch run, a `lint` run runs only for tools scratch
-rules give codes, and only those codes count (08.26).
+on a copy of the base tree (`base_tree.rs`, 08.43, 08.44) and only its new output counts; every tool run there sets
+the variables the copy's environments need (a `prepare`'s `PYTHONPATH`). A by-key extension whose tool reads other
+texts for files (`BaseRun::InPlace`, 08.71) runs again in the working tree instead: no copy is made. Files a fix
+rewrote join the change (08.34). In a scratch run, a `lint` run runs only for tools scratch rules give codes, and only
+those codes count (08.26).
 
 A commit run sets unstaged edits aside in `.git/forge-unstaged.patch` and puts them back afterwards (08.36,
 08.37). INT, HUP or TERM during a commit run kills the actions' process groups, puts the edits back and ends `not-run`

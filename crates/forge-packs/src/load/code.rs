@@ -92,10 +92,18 @@ fn check_compiled(ctx: &mut Ctx<'_>) {
     }
 }
 
-/// 02.45: a code entry's data, roles and tools exist; resolved onto the entry.
+/// The kinds whose code runs declared tools (02.45): the others are called where no tool is resolved.
+const RUN_TOOLS: [CodeKind; 2] = [CodeKind::Check, CodeKind::SetupAction];
+
+/// 02.45: a code entry's data, roles and tools exist, `tools` on a kind that runs some; resolved onto the entry. Then
+/// what is wrong with the compiled code against the entries (02.47).
 pub(super) fn check_code_entries(ctx: &mut Ctx<'_>) {
     for (key, (file, pointer, data, roles, tools)) in std::mem::take(&mut ctx.pending_code) {
         let at = |field: &str, i: usize| ptr(&ptr(&pointer, field), i);
+        if !tools.is_empty() && !RUN_TOOLS.contains(&key.0) {
+            let m = format!("a {} runs no tool: only a check and a setup action do (02.45)", key.0);
+            ctx.issues.error(&file, ptr(&pointer, "tools"), m);
+        }
         let data = data.iter().enumerate().filter_map(|(i, s)| ctx.data_name(s, &file, at("data", i))).collect();
         let roles: Vec<RoleName> =
             roles.iter().enumerate().filter_map(|(i, s)| ctx.resolve(s, &file, at("roles", i))).collect();
@@ -105,6 +113,9 @@ pub(super) fn check_code_entries(ctx: &mut Ctx<'_>) {
             (entry.data, entry.roles, entry.tools) = (data, roles, tools);
         }
     }
+    let issues = ctx.inventory.code_issues(&ctx.code.values().collect::<Vec<_>>());
+    let packs_root = FileRef::new(Origin::Bundled, "packs");
+    issues.into_iter().for_each(|m| ctx.issues.error(&packs_root, "", format!("{m} (02.47)")));
 }
 
 /// 02.56: a settings Shape uses only the subset of spec 02.

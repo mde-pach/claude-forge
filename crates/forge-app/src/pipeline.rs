@@ -8,19 +8,19 @@ use forge_apply::desired::{ActiveFormatter, HooksDir, Inputs, SandboxValues, Ser
 use forge_apply::setup::SetupRunner;
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
 use forge_capabilities::Triggers;
+use forge_check::ToolBench;
 use forge_core::ids::{SetupId, ToolId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Os as PlatformOs, Platform};
+use forge_core::relpath::relative_to;
 use forge_core::world::World;
-use forge_project::model::{Decisions, FactValue, Plan, ProjectSays, UnitId};
+use forge_project::model::{Decisions, Plan, ProjectSays, UnitId};
 use forge_project::packs::ids::{Decidable, EcosystemId, OpName};
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::items::Os;
 use forge_project::packs::{CodeRef, ProjectConfig};
-use forge_sdk::action::UnitRequest;
-use forge_sdk::setup::{DevPackage, SetupRequest, SetupResponse};
-use forge_sdk::tools::NoTools;
-use forge_sdk::{Ports, Registry};
+use forge_project::{PackHost, SetupGround};
+use forge_sdk::setup::{DevPackage, SetupResponse};
 use forge_tools::UnitView;
 use forge_tools::format::{Covering, Format};
 use forge_tools::ops::{OpCall, OpInputs, bind};
@@ -30,7 +30,7 @@ use serde_json::Value;
 use crate::context::Context;
 use crate::exit::AppError;
 use crate::project::{Opened, claude_dir};
-use crate::wiring::{FactsUnits, declared_data};
+use crate::wiring::FactsUnits;
 
 /// What this machine adds to a level's desired state: servers, triggers, the person's plugins and home, the
 /// reviewer's settings, git's hooks directory, the OS.
@@ -132,10 +132,7 @@ fn hooks_dir(world: &World, root: &Path) -> HooksDir {
     };
     let text = String::from_utf8_lossy(&out).trim().to_owned();
     let path = if Path::new(&text).is_absolute() { PathBuf::from(&text) } else { root.join(&text) };
-    match path.strip_prefix(root) {
-        Ok(rel) => HooksDir::Inside(rel.to_string_lossy().replace('\\', "/")),
-        Err(_) => HooksDir::Outside,
-    }
+    relative_to(root, &path).map_or(HooksDir::Outside, HooksDir::Inside)
 }
 
 /// The plugins the person's user settings enable (`enabledPlugins`, 10.35).
@@ -237,7 +234,7 @@ pub(crate) fn plan_tools<'t>(plan: &Plan<'_, '_>, tools: &'t ToolTable<'t>, unit
 // ---------------------------------------------------------------------------------------------------------------
 // Setups
 
-/// What setups run, through forge-tools and forge-sdk with the World.
+/// What setups run: tool operations through forge-tools, pack code through the pack host.
 pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
     pub(crate) plan: &'a Plan<'f, 'c>,
     pub(crate) opened: &'a Opened<'c>,
@@ -246,8 +243,7 @@ pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
     /// The Project's tool table.
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) units: &'a FactsUnits,
-    pub(crate) world: &'a World,
-    pub(crate) registry: &'a Registry,
+    pub(crate) host: &'a PackHost<'a>,
 }
 
 impl AppSetupRunner<'_, '_, '_> {
@@ -297,72 +293,13 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     }
 
     fn extension(&self, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse {
-        let f = match self.registry.get(code) {
-            Ok(f) => f,
-            Err(e) => return SetupResponse::Failed(e.to_string()),
+        let bench = ToolBench::new(self.tools, self.tools.runner(), self.units);
+        let ground = SetupGround {
+            plan: self.plan,
+            settings: &self.config.settings,
+            tools: &bench,
+            repository: (self.opened.base(), &self.opened.repo),
         };
-        let facts = self.plan.facts();
-        let catalog = facts.catalog();
-        let id = self.unit(unit);
-        let entry = catalog.code_entry(code.kind(), code.name());
-        let mut roles = BTreeMap::new();
-        for role in entry.map(|e| e.roles.as_slice()).unwrap_or_default() {
-            if facts.roles().get(role).is_none() {
-                continue;
-            }
-            let files: Vec<String> = facts.role_files_in(role, id).map(str::to_owned).collect();
-            roles.insert(role.as_str().to_owned(), files);
-        }
-        let facts_map = facts
-            .facts_of(id)
-            .into_iter()
-            .filter_map(|(n, v)| match v {
-                FactValue::Known { value, .. } => Some((n.as_str().to_owned(), value)),
-                FactValue::Unknown => None,
-            })
-            .collect();
-        let dependencies = facts
-            .deps(id)
-            .all()
-            .map(|(eco, deps)| {
-                (eco.as_str().to_owned(), deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect())
-            })
-            .collect();
-        let settings = self.config.settings.get(code.pack()).cloned().unwrap_or(Value::Null);
-        let active_rules =
-            self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id)).map(|r| r.rule.id.clone()).collect();
-        let active_packs = self
-            .plan
-            .activation()
-            .active()
-            .iter()
-            .filter(|(_, w)| w.contains(id))
-            .map(|(p, _)| p.to_string())
-            .collect();
-        let request = SetupRequest {
-            at: UnitRequest {
-                root: self.opened.base().to_path_buf(),
-                unit: unit.to_owned(),
-                roles,
-                facts: facts_map,
-                dependencies,
-                data: declared_data(catalog, code.kind(), code.name()),
-                tools: BTreeMap::new(),
-                config: entry
-                    .map(|e| e.tools.as_slice())
-                    .unwrap_or_default()
-                    .iter()
-                    .map(|t| {
-                        let spec = self.tools.specs().get(t);
-                        (t.as_str().to_owned(), spec.map(|s| forge_tools::config::places(s)).unwrap_or_default())
-                    })
-                    .collect(),
-                active_rules,
-                active_packs,
-                settings,
-            },
-            value: value.clone(),
-        };
-        f(&request, &Ports::of(self.world, &NoTools))
+        self.host.setup(&ground, code, unit, value)
     }
 }

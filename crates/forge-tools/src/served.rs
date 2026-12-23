@@ -11,7 +11,8 @@ use forge_core::template;
 use forge_core::world::proc::ExitStatus;
 use forge_packs::ids::OpName;
 use forge_packs::model::support::{Served, ServedAsk};
-use forge_sdk::types::{Asked, Match, Overlaid, ServedFile, Verdict};
+use forge_sdk::lsp::diagnostic;
+use forge_sdk::types::{Asked, DiagSeverity, Diagnostic, Match, Overlaid, ServedFile, Verdict};
 use serde_json::Value;
 
 use crate::ops::{BoundOp, OpInputs};
@@ -187,23 +188,14 @@ pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutp
         };
         let path = rel.to_string_lossy().into_owned();
         let mut diagnostics = Vec::new();
-        for d in &f.items {
-            let Some(level) = level(served, d) else {
+        for d in f.items.iter().map(|d| diagnostic(&path, d)) {
+            let Some(level) = level(served, d.severity) else {
                 continue;
             };
             fails |= served.fails.contains(&level);
-            let start = &d["range"]["start"];
-            let (line, column) =
-                (start["line"].as_u64().unwrap_or(0) + 1, start["character"].as_u64().unwrap_or(0) + 1);
-            let code = match &d["code"] {
-                Value::String(s) => s.clone(),
-                Value::Number(n) => n.to_string(),
-                _ => String::new(),
-            };
-            let message = d["message"].as_str().unwrap_or_default().lines().next().unwrap_or_default().to_owned();
-            diagnostics.push(Values { path: path.clone(), line, column, level, code, message });
+            diagnostics.push(Values { d, level });
         }
-        diagnostics.sort_by_key(|v| (v.line, v.column));
+        diagnostics.sort_by_key(|v| (v.d.line, v.d.column));
         by_file.push((path, diagnostics));
     }
     by_file.sort_by(|a, b| a.0.cmp(&b.0));
@@ -229,23 +221,19 @@ pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutp
 
 /// One diagnostic's placeholders.
 struct Values {
-    path: String,
-    line: u64,
-    column: u64,
+    d: Diagnostic,
     level: String,
-    code: String,
-    message: String,
 }
 
 impl Values {
     fn get(&self, name: &str) -> Option<String> {
         Some(match name {
-            "path" => self.path.clone(),
-            "line" => self.line.to_string(),
-            "column" => self.column.to_string(),
+            "path" => self.d.path.clone(),
+            "line" => self.d.line.to_string(),
+            "column" => self.d.column.to_string(),
             "level" => self.level.clone(),
-            "code" => self.code.clone(),
-            "message" => self.message.clone(),
+            "code" => self.d.code.clone().unwrap_or_default(),
+            "message" => self.d.message.lines().next().unwrap_or_default().to_owned(),
             _ => return None,
         })
     }
@@ -276,9 +264,7 @@ fn filled(t: &Value, value: &dyn Fn(&str) -> Option<String>, diagnostics: &[Valu
     }
 }
 
-/// A diagnostic's level word: its severity's, else `*`'s (a diagnostic with no severity is an error, as LSP says);
-/// `None`: the command line does not print it.
-fn level(served: &Served, d: &Value) -> Option<String> {
-    let severity = d["severity"].as_u64().unwrap_or(1).to_string();
-    served.levels.get(&severity).or_else(|| served.levels.get("*")).cloned()
+/// A diagnostic's level word: its severity's, else `*`'s; `None`: the command line does not print it.
+fn level(served: &Served, severity: DiagSeverity) -> Option<String> {
+    served.levels.get(&severity.lsp().to_string()).or_else(|| served.levels.get("*")).cloned()
 }

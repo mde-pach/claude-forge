@@ -2,36 +2,32 @@
 //! block-style `decisions` mapping in place, the rest of the file as written; a flow-style mapping cannot be edited,
 //! so its entries are given back for the person to add.
 
+use forge_project::packs::model::project::Decision;
+
 /// The decisions key.
 const DECISIONS: &str = "decisions";
 /// A declined setup's reason when the person types none (05.77).
 pub(crate) const DECLINED: &str = "declined at forge apply";
+/// An off answer's reason when the person types none (10.80).
+pub(crate) const OFF: &str = "off at forge apply";
 
-/// One decision to record.
+/// One decision to record: who the item or pack `id` binds.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Entry {
-    /// `<id>: project`.
-    Project(String),
-    /// `<id>: personal`.
-    Personal(String),
-    /// `<id>: {off: <reason>}`.
-    Off(String, String),
+pub(crate) struct Entry {
+    /// The id it decides.
+    pub(crate) id: String,
+    /// What is decided.
+    pub(crate) says: Decision,
 }
 
 impl Entry {
-    /// The id it decides.
-    fn id(&self) -> &str {
-        match self {
-            Entry::Project(id) | Entry::Personal(id) | Entry::Off(id, _) => id,
-        }
-    }
-
     /// The entry as one line of a block mapping (no indent).
     pub(crate) fn line(&self) -> String {
-        match self {
-            Entry::Project(id) => format!("{id}: project"),
-            Entry::Personal(id) => format!("{id}: personal"),
-            Entry::Off(id, reason) => format!("{id}: {{off: {}}}", serde_json::Value::String(reason.clone())),
+        let id = &self.id;
+        match &self.says {
+            Decision::Project => format!("{id}: project"),
+            Decision::Personal => format!("{id}: personal"),
+            Decision::Off(reason) => format!("{id}: {{off: {}}}", serde_json::Value::String(reason.clone())),
         }
     }
 }
@@ -85,7 +81,7 @@ pub(crate) fn record(text: Option<&str>, entries: &[Entry]) -> Result<String, Ve
     // 10.82: an entry whose id the mapping holds replaces it.
     let mut added = Vec::new();
     for (entry, line) in entries.iter().zip(&lines) {
-        let key = format!("{}:", entry.id());
+        let key = format!("{}:", entry.id);
         let held = out[at + 1..]
             .iter()
             .position(|l| l.len() - l.trim_start().len() == pad.len() && l.trim_start().starts_with(&key));
