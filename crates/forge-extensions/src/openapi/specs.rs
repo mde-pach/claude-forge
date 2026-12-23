@@ -1,9 +1,9 @@
 //! `openapi-specs`: the unit's OpenAPI documents, found by their content (an `openapi` / `swagger` version near the
 //! top), checked as the action's `with` says:
 //!
-//! - `check: lint`: the run's documents through the pinned Redocly CLI (a `redocly.yaml`, or no Spectral ruleset)
-//!   and the pinned Spectral CLI (a `.spectral.{yaml,yml,json}` ruleset); errors count, on the lines the change
-//!   adds.
+//! - `check: lint`: the run's documents through the pinned Redocly CLI (its config is there, or no Spectral ruleset)
+//!   and the pinned Spectral CLI (a ruleset of its is there), each tool's config files being its tool file's
+//!   `config.locations`; errors count, on the lines the change adds.
 //! - `check: breaking`: each document the change touches (itself or a file it `$ref`s) through oasdiff's
 //!   `breaking` against a tree of its base version; ERR-level changes count.
 //!
@@ -23,10 +23,6 @@ use crate::support::{Answer, Call, ExtError, regex};
 const REDOCLY: &str = "redocly";
 const SPECTRAL: &str = "spectral";
 const OASDIFF: &str = "oasdiff";
-
-/// Redocly's config, and Spectral's rulesets, at the unit's top.
-const REDOCLY_CONFIG: &str = "redocly.yaml";
-const SPECTRAL_RULESETS: [&str; 3] = [".spectral.yaml", ".spectral.yml", ".spectral.json"];
 
 /// How far into a file its OpenAPI version is looked for.
 const HEAD_BYTES: usize = 4096;
@@ -82,29 +78,21 @@ fn lint(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
     if docs.is_empty() {
         return Ok(Vec::new());
     }
-    let ruleset = SPECTRAL_RULESETS.iter().find(|r| call.unit().is_file(r));
+    let ruleset = config_of(call, SPECTRAL)?;
     let mut found = Vec::new();
-    if call.unit().is_file(REDOCLY_CONFIG) || ruleset.is_none() {
-        found.extend(read(call, &ToolCall::new(REDOCLY, "lint").files(docs.clone()))?);
+    if config_of(call, REDOCLY)?.is_some() || ruleset.is_none() {
+        found.extend(call.read_tool(&ToolCall::new(REDOCLY, "lint").files(docs.clone()))?);
     }
     if let Some(ruleset) = ruleset {
         // `lint`: --ruleset {1}
-        found.extend(read(call, &ToolCall::new(SPECTRAL, "lint").args([*ruleset]).files(docs.clone()))?);
+        found.extend(call.read_tool(&ToolCall::new(SPECTRAL, "lint").args([ruleset]).files(docs.clone()))?);
     }
-    Ok(found.into_iter().filter(|c| added(call.change(), c)).collect())
+    Ok(found.into_iter().map(|f| call.tool_finding(f)).filter(|c| added(call.change(), c)).collect())
 }
 
-/// A lint operation's findings (its reader keeps the errors), each at its line.
-fn read(call: &Call<'_>, run: &ToolCall) -> Result<Vec<Candidate>, ExtError> {
-    Ok(call
-        .read_tool(run)?
-        .into_iter()
-        .map(|f| {
-            let mut c = call.at_line(f.file.as_deref().unwrap_or_default(), f.line.unwrap_or(0), f.message);
-            c.code = f.code;
-            c
-        })
-        .collect())
+/// The config file of `tool` at the unit's top, the first of its places there.
+fn config_of<'c>(call: &'c Call<'_>, tool: &str) -> Result<Option<&'c str>, ExtError> {
+    Ok(call.req.config(tool)?.iter().map(|p| p.file.as_str()).find(|f| call.unit().is_file(f)))
 }
 
 /// Whether a candidate is on a line the change adds (every candidate for the whole project).

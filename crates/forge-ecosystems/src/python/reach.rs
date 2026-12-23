@@ -7,7 +7,11 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use forge_sdk::files::{FileView, python_module};
+use forge_sdk::version::pep503;
+
 use super::imports::import_spans;
+use super::installed::{dists, package_dirs};
 
 /// A file's size and modification time: what tells a kept reading is still the file's.
 type Stamp = (u64, Option<SystemTime>);
@@ -16,15 +20,19 @@ fn stamp(path: &Path) -> Option<Stamp> {
     std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()))
 }
 
+fn stamps(dirs: &[PathBuf]) -> Vec<Option<Stamp>> {
+    dirs.iter().map(|d| stamp(d)).collect()
+}
+
 /// What answering needs: where the project's modules and the installed distributions are, and what was read.
 #[derive(Debug, Default)]
 pub(super) struct Reach {
     /// Where the project's absolute imports resolve, in order.
     roots: Vec<PathBuf>,
-    /// The environment's site-packages, when found.
-    site: Option<PathBuf>,
-    /// The installed distributions, read as site-packages was at its stamp.
-    dists: Option<(Option<Stamp>, Dists)>,
+    /// The environment's package directories; none when it was not found.
+    sites: Vec<PathBuf>,
+    /// The installed distributions, read as the package directories were at their stamps.
+    dists: Option<(Vec<Option<Stamp>>, Dists)>,
     /// Each file's imports, read as it was at its stamp.
     imports: HashMap<PathBuf, (Stamp, Vec<String>)>,
     /// The answers of the question being answered, by (file, packages): files do not change during one.
@@ -43,28 +51,28 @@ impl Reach {
     /// The reach of a service whose interpreter is `python` (its environment's), whose project's modules resolve
     /// from `roots`.
     pub(super) fn new(python: Option<&Path>, roots: Vec<PathBuf>) -> Reach {
-        Reach { roots, site: python.and_then(site_packages), ..Reach::default() }
+        let env = python.and_then(|p| p.parent()?.parent());
+        Reach { roots, sites: env.map(package_dirs).unwrap_or_default(), ..Reach::default() }
     }
 
     /// Whether the service's environment was found.
     pub(super) fn has_environment(&self) -> bool {
-        self.site.is_some()
+        !self.sites.is_empty()
     }
 
     /// A question begins: files and the environment may have changed since the last.
     pub(super) fn asking(&mut self) {
         self.answers.clear();
-        if let Some(site) = &self.site
-            && self.dists.as_ref().is_some_and(|(s, _)| *s != stamp(site))
-        {
-            self.dists = None;
-        }
+        let now = stamps(&self.sites);
+        self.dists.take_if(|(read, _)| *read != now);
     }
 
     /// Whether `file` can see a type of one of `packages` (top-level module names).
     pub(super) fn reaches(&mut self, file: &Path, packages: &[String]) -> bool {
-        let Some(site) = &self.site else { return true };
-        let (_, dists) = self.dists.get_or_insert_with(|| (stamp(site), Dists::of(site)));
+        if !self.has_environment() {
+            return true;
+        }
+        let (_, dists) = self.dists.get_or_insert_with(|| (stamps(&self.sites), Dists::of(&self.sites)));
         // a package no installed distribution provides could come from anywhere
         let Some(wanted) = packages.iter().map(|p| dists.owners.get(p)).collect::<Option<Vec<_>>>() else {
             return true;
@@ -146,50 +154,34 @@ impl Reach {
 
 /// The files importing the module `segs` from `base` runs, when it is there; `relative`: `base` is a package.
 fn resolve(base: &Path, segs: &[&str], relative: bool) -> Option<Vec<PathBuf>> {
-    let existing = |files: Vec<PathBuf>| files.into_iter().filter(|f| f.is_file()).collect();
     let mut files = if relative { vec![base.join("__init__.py")] } else { Vec::new() };
-    let mut dir = base.to_path_buf();
-    for (i, seg) in segs.iter().enumerate() {
-        let last = i + 1 == segs.len();
-        let package = dir.join(seg);
-        if package.is_dir() {
-            files.push(package.join("__init__.py"));
-            dir = package;
-        } else if last && dir.join(format!("{seg}.py")).is_file() {
-            files.push(dir.join(format!("{seg}.py")));
-        } else {
-            // `from pkg import name`: a name of the package, not a module of it
-            return ((i > 0 || relative) && last).then(|| existing(files));
+    let mut found = relative;
+    for end in 1..=segs.len() {
+        let [module, package] = python_module(&segs[..end].join(".")).map(|f| base.join(f));
+        let last = end == segs.len();
+        if package.parent().is_some_and(Path::is_dir) {
+            files.push(package);
+        } else if last && module.is_file() {
+            files.push(module);
+        } else if !(last && found) {
+            return None;
         }
+        // else `from pkg import name`: a name of the package, not a module of it
+        found = true;
     }
-    (relative || !segs.is_empty()).then(|| existing(files))
+    found.then(|| files.into_iter().filter(|f| f.is_file()).collect())
 }
 
 impl Dists {
-    /// The distributions installed in `site`.
-    fn of(site: &Path) -> Dists {
+    /// The distributions installed in the package directories `sites`.
+    fn of(sites: &[PathBuf]) -> Dists {
         let mut d = Dists::default();
-        for e in std::fs::read_dir(site).into_iter().flatten().flatten() {
-            let dir = e.path();
-            let Some(stem) = dir.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_suffix(".dist-info")) else {
-                continue;
-            };
-            let name = normalized(stem.split('-').next().unwrap_or(stem));
-            let metadata = std::fs::read_to_string(dir.join("METADATA")).unwrap_or_default();
-            let requires = metadata
-                .lines()
-                .filter_map(|l| l.strip_prefix("Requires-Dist:"))
-                .map(|r| {
-                    normalized(
-                        r.trim().split(|c: char| !(c.is_alphanumeric() || "-_.".contains(c))).next().unwrap_or(""),
-                    )
-                })
-                .filter(|r| !r.is_empty())
-                .collect();
-            for top in tops_of(&dir) {
+        for dist in sites.iter().flat_map(|site| dists(&FileView::new(site))) {
+            let name = pep503(&dist.name);
+            for top in dist.modules() {
                 d.owners.entry(top).or_default().push(name.clone());
             }
-            d.requires.insert(name, requires);
+            d.requires.insert(name, dist.requires());
         }
         d
     }
@@ -231,57 +223,6 @@ fn imported(text: &str) -> Vec<String> {
                 }
             }
             _ => {}
-        }
-    }
-    out
-}
-
-/// The top-level modules a `.dist-info` directory's distribution installs: its `top_level.txt`, else its `RECORD`.
-fn tops_of(dir: &Path) -> BTreeSet<String> {
-    let listed: BTreeSet<String> = std::fs::read_to_string(dir.join("top_level.txt"))
-        .unwrap_or_default()
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(str::to_owned)
-        .collect();
-    if !listed.is_empty() {
-        return listed;
-    }
-    std::fs::read_to_string(dir.join("RECORD"))
-        .unwrap_or_default()
-        .lines()
-        .filter_map(|l| l.split(',').next())
-        .filter_map(|p| {
-            let (first, nested) = p.split_once('/').map_or((p, false), |(f, _)| (f, true));
-            let top = if nested { first } else { first.strip_suffix(".py")? };
-            let skip = top.contains('.') || top.contains('-') || top == "__pycache__" || top.is_empty();
-            (!skip).then(|| top.to_owned())
-        })
-        .collect()
-}
-
-/// The site-packages of the environment whose interpreter is `python` (`<env>/bin/python`).
-fn site_packages(python: &Path) -> Option<PathBuf> {
-    let env = python.parent()?.parent()?;
-    let found =
-        std::fs::read_dir(env.join("lib")).into_iter().flatten().flatten().map(|e| e.path().join("site-packages"));
-    found.chain([env.join("Lib/site-packages")]).find(|p| p.is_dir())
-}
-
-/// A distribution name as PEP 503 compares it.
-fn normalized(name: &str) -> String {
-    let mut out = String::new();
-    let mut dash = false;
-    for c in name.chars() {
-        if "-_.".contains(c) {
-            dash = true;
-        } else {
-            if dash && !out.is_empty() {
-                out.push('-');
-            }
-            dash = false;
-            out.extend(c.to_lowercase());
         }
     }
     out

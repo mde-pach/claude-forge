@@ -26,6 +26,9 @@ read:
     lines:
       - pattern: '^(?P<message>.*?)(?:%0A.*)?$'
         says: "{code}: {message}"
+config:
+  locations:
+    - {file: redocly.yaml}
 
 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
 provision:

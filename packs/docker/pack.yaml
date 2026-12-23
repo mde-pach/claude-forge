@@ -24,7 +24,7 @@ code:
   - kind: check
     name: docker-nonroot
     description: "A Dockerfile's final stage runs as a non-root USER (the stage graph; images exempt: data)."
-    data: [docker]
+    data: [docker, dockerfile]
     roles: [dockerfile]
   - kind: sandbox-value
     name: docker-socket

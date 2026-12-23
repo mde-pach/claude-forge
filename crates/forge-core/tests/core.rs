@@ -3,7 +3,7 @@
 //! through the binary once; these tables check the reading itself.
 
 use forge_core::glob::{Dialect, Glob, Globs};
-use forge_core::ini::{Ini, IniError};
+use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{self, KeyPath, Segments};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
@@ -723,6 +723,15 @@ fn ini_refusals(#[case] text: &str, #[case] want: IniError) {
 }
 
 // ----- line diff (08.12) -----
+
+#[test]
+fn ini_is_edited_in_its_section_whatever_the_case_of_its_keys() {
+    let text = "[bench]\naddopts = -q\n\n[pytest]\nAddopts =\n    -ra\n    -x\n\ntimeout = 5\n";
+    let longer = ini::extend(text, "pytest", "addopts", "--strict").expect("INI");
+    assert_eq!(longer, "[bench]\naddopts = -q\n\n[pytest]\nAddopts =\n    -ra\n    -x\n    --strict\n\ntimeout = 5\n");
+    let added = ini::add_key("[bench]\na = 1\n\n[other]\n", "bench", "b", "2").expect("INI");
+    assert_eq!(added, "[bench]\na = 1\nb = 2\n\n[other]\n");
+}
 
 #[test]
 fn s08_12_removed_lines() {

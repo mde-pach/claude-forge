@@ -14,10 +14,11 @@ pub(crate) mod tools;
 use forge_sdk::Ports;
 use forge_sdk::SdkError;
 use forge_sdk::action::{
-    ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Location, Note, Severity,
+    ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Location, Note, Nowhere, Severity,
 };
 use forge_sdk::files::FileView;
 use forge_sdk::setup::{SetupRequest, SetupResponse};
+use forge_sdk::tools::ToolFinding;
 use serde::de::DeserializeOwned;
 
 /// A regular expression literal compiled once: `regex!(r"^\s*#")` is a `&'static Regex`.
@@ -76,6 +77,11 @@ impl ExtError {
             other => ActionResponse::failure(&other),
         }
     }
+}
+
+/// The expression `source` of a pack's data or value, `what` naming where it is written.
+pub(crate) fn pattern(source: &str, what: &str) -> Result<regex::Regex, ExtError> {
+    regex::Regex::new(source).map_err(|e| ExtError::Unusable { what: what.to_owned(), why: e.to_string() })
 }
 
 /// What a check's own code returns: its response, or why it could not do its work.
@@ -152,7 +158,7 @@ impl<'a> Call<'a> {
         Ok(text
             .lines()
             .enumerate()
-            .map(|(i, l)| (text::line_no(i), l))
+            .map(|(i, l)| (forge_core::lines::number(i), l))
             .filter(|(n, _)| change.is_added(rel, *n))
             .map(|(n, l)| (n, l.to_owned()))
             .collect())
@@ -215,6 +221,17 @@ impl<'a> Call<'a> {
             line => Location::Line { file: file.to_owned(), line },
         };
         candidate(location, message, self.severity())
+    }
+
+    /// A tool's finding as a candidate of the rule's severity, with its code: at its line, about its file as a
+    /// whole, or nowhere.
+    pub(crate) fn tool_finding(&self, f: ToolFinding) -> Candidate {
+        let location = match (f.file, f.line) {
+            (Some(file), Some(line)) if line > 0 => Location::Line { file, line },
+            (Some(file), _) => Location::File { file },
+            (None, _) => Location::Nowhere(Nowhere::Nowhere),
+        };
+        Candidate { code: f.code, ..candidate(location, f.message, self.severity()) }
     }
 
     /// A candidate of the rule's severity about `file` as a whole.

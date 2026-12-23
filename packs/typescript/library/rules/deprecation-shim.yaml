@@ -33,6 +33,13 @@ tests:
       files:
         src/index.ts: "export { parse, parse as parseJson } from \"./parse.js\";\n"
         src/parse.ts: "export function parse(text: string): unknown {\n  return JSON.parse(text);\n}\n"
+    # re-exported by its source's own name
+    - head:
+        package.json: "{\n  \"name\": \"acme\",\n  \"version\": \"1.2.0\",\n  \"exports\": { \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" } }\n}\n"
+        src/index.ts: "export * from \"./parse.ts\";\n"
+        src/parse.ts: "export function parseJson(text: string): unknown {\n  return JSON.parse(text);\n}\n"
+      files:
+        src/parse.ts: "export function parse(text: string): unknown {\n  return JSON.parse(text);\n}\n"
   no_match:
     - head:
         package.json: "{\n  \"name\": \"acme\",\n  \"version\": \"1.2.0\",\n  \"exports\": { \".\": { \"types\": \"./dist/index.d.ts\", \"import\": \"./dist/index.js\" } }\n}\n"

@@ -67,6 +67,15 @@ struct Alt {
     parts: Vec<String>,
 }
 
+/// Whether a setting's value reads as on: `true`, or a text `true`, `1`, `yes`, `on` in any case.
+pub fn is_on(v: &Value) -> bool {
+    match v {
+        Value::Bool(b) => *b,
+        Value::String(s) => matches!(s.trim().to_lowercase().as_str(), "true" | "1" | "yes" | "on"),
+        _ => false,
+    }
+}
+
 /// A parsed key path: its alternatives, each a list of segments, and the text it was written as. Two paths are
 /// equal when written the same.
 #[derive(Debug, Clone)]

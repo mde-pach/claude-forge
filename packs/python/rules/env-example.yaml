@@ -23,6 +23,12 @@ tests:
       files:
         .env.example: "DATABASE_URL=postgresql+asyncpg://app:app@localhost/app\n# STRIPE_SECRET_KEY=sk_test_...\n"
         app/config.py: "from pydantic_settings import BaseSettings\n\n\nclass Settings(BaseSettings):\n    database_url: str\n    stripe_secret_key: str\n    debug: bool = False\n"
+    # a field after a string written from the line's start
+    - head:
+        .env.example: "DATABASE_URL=\n"
+        app/config.py: "from pydantic_settings import BaseSettings\n\n\nclass Settings(BaseSettings):\n    database_url: str\n    debug: bool = False\n    page_size: int = 50\n    banner: str = \"\"\"\nwelcome\n\"\"\"\n"
+      files:
+        app/config.py: "from pydantic_settings import BaseSettings\n\n\nclass Settings(BaseSettings):\n    database_url: str\n    debug: bool = False\n    page_size: int = 50\n    banner: str = \"\"\"\nwelcome\n\"\"\"\n    stripe_secret_key: str\n"
   no_match:
     # a default, and the template lists only the required variables
     - head:

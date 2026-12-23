@@ -16,4 +16,4 @@ called_by_name: [pytest_]
 
 # Unused imports are ruff's F401 when the run also lints with ruff (one finding, not two).
 left_to:
-  - {rule: python/lint, tool: ruff, op: lint, kinds: [import]}
+  - {rule: python/lint, kinds: [import]}

@@ -13,8 +13,8 @@
 //!   active in the run for the unit (the request's `active_rules`).
 //! - What is Python's here is the data `condor`: the kinds that are code, the roles not scanned, the config tables,
 //!   the names a framework calls (`pytest_*`), the kinds left to another tool.
-//! - A Python library (its `pyproject.toml` names a project with a build backend, no scripts, and classifiers that
-//!   are not `Private ::`) is used from outside: only its private names and unused imports count.
+//! - A published Python library (the fact [`LIBRARY`]: the pack's `libraries` decide, 03) is used from outside: only
+//!   its private names and unused imports count.
 //! - The project's own `[tool.condor]` or `[tool.vulture]` applies; Forge's excludes are added to its `exclude`,
 //!   since condor's `--exclude` replaces it.
 //! - condor runs as its tool file's `dead-code` operation and its reader reads the JSON; a run that could not scan
@@ -25,13 +25,13 @@ use std::path::Path;
 
 use forge_core::keypath::Segments;
 use forge_sdk::action::{ActionResponse, Attribution, Change, Location, Severity};
-use forge_sdk::files::FileView;
 use forge_sdk::tools::{RunDir, ToolCall};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::whole::{Located, counted, role_dirs};
+use crate::support::pyast;
 use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The data the code reads.
@@ -39,6 +39,9 @@ pub(crate) const DATA: &str = "condor";
 
 /// The tool.
 const CONDOR: &str = "condor";
+
+/// The fact saying whether the unit is a published library.
+const LIBRARY: &str = "python.library";
 
 /// What the agent reads after a finding of code left unused.
 const UNUSED_HINT: &str = "use it where the request needs it, otherwise remove it. If it is used dynamically (a framework hook, an entry point), ask the user.";
@@ -56,13 +59,13 @@ pub(crate) struct CondorData {
     config_tables: Vec<Segments>,
     /// Function name prefixes a framework calls by name: their findings are dropped.
     called_by_name: Vec<String>,
-    /// Kinds another rule's tool reports.
+    /// Kinds another rule reports.
     left_to: Vec<LeftTo>,
 }
 
-/// Kinds another rule's tool reports, when that rule is active in the run for the unit (its `tool` and `op` say
-/// which run of it).
+/// Kinds another rule reports, when that rule is active in the run for the unit.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 struct LeftTo {
     /// The rule.
     rule: String,
@@ -100,10 +103,8 @@ struct Hit {
 }
 
 impl Hit {
-    /// A private name: a leading `_`, not a dunder.
     fn private(&self) -> bool {
-        let last = self.name.rsplit('.').next().unwrap_or(&self.name);
-        last.starts_with('_') && !(last.starts_with("__") && last.ends_with("__"))
+        pyast::is_private(&self.name)
     }
 
     /// Whether the finding fails the check (module docs).
@@ -170,7 +171,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
             hits.retain(|h| !l.kinds.contains(&h.kind));
         }
     }
-    let used = library(call.unit())?;
+    let used = if call.req.fact(LIBRARY)? == "yes" { Use::Library } else { Use::Application };
     let (blocking, advice): (Vec<Hit>, Vec<Hit>) = hits
         .into_iter()
         .filter(|h| data.kinds.contains(&h.kind))
@@ -299,56 +300,13 @@ impl Config {
     }
 }
 
-/// Whether the definition at `line` (1-based) of `source` is in a class's body: the first block above it with less
-/// indentation is a `class` (a `def` in between: it is not).
+/// Whether the definition at `line` (from 1) of `source` is in a class's body (under an `if` there too), not in one
+/// of its methods.
 fn in_class_body(source: &str, line: u32) -> bool {
-    let lines: Vec<&str> = source.lines().collect();
-    let Some(at) = usize::try_from(line).ok().and_then(|l| l.checked_sub(1)) else {
+    let Some(module) = pyast::parse(source) else { return false };
+    let root = module.root();
+    let Some(at) = root.dfs().find(|n| (pyast::is_class(n) || pyast::is_def(n)) && pyast::starts_at(n, line)) else {
         return false;
     };
-    let Some(here) = lines.get(at) else {
-        return false;
-    };
-    let indent = |l: &str| l.len() - l.trim_start().len();
-    let mut level = indent(here);
-    for l in lines[..at].iter().rev() {
-        let t = l.trim_start();
-        if level == 0 {
-            return false;
-        }
-        if t.is_empty() || t.starts_with('#') || indent(l) >= level {
-            continue;
-        }
-        if t.starts_with("class ") || t.starts_with("class\t") {
-            return true;
-        }
-        if t.starts_with("def ") || t.starts_with("async def ") {
-            return false;
-        }
-        // `if`, `try`, `with`…: look further up
-        level = indent(l);
-    }
-    false
-}
-
-/// Whether the unit publishes a Python library: its `pyproject.toml` names a project with a build backend, no
-/// scripts, classifiers, none `Private ::`, and the unit has no `manage.py` at its top.
-fn library(unit: &FileView) -> Result<Use, ExtError> {
-    let doc = unit.read_text("pyproject.toml")?.and_then(|t| forge_core::toml_doc::parse(&t).ok());
-    let published = doc.as_ref().is_some_and(publishes) && !unit.is_file("manage.py");
-    Ok(if published { Use::Library } else { Use::Application })
-}
-
-/// Whether a `pyproject.toml` names a project with a build backend, no scripts, and classifiers, none `Private ::`.
-fn publishes(doc: &Value) -> bool {
-    let Some(project) = doc.get("project") else { return false };
-    let classifiers: Vec<&str> = project
-        .get("classifiers")
-        .and_then(Value::as_array)
-        .map(|a| a.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
-    let built = project.get("name").is_some_and(Value::is_string) && doc.get("build-system").is_some();
-    let scripts = project.get("scripts").is_some() || project.get("gui-scripts").is_some();
-    let public = !classifiers.is_empty() && !classifiers.iter().any(|c| c.starts_with("Private ::"));
-    built && !scripts && public
+    at.ancestors().find(|a| pyast::is_class(a) || pyast::is_def(a)).is_some_and(|a| pyast::is_class(&a))
 }

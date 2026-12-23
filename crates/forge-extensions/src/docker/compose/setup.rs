@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_sdk::setup::{DevPackage, SetupResponse};
 use serde::Deserialize;
 
-use super::services::{ComposeService, DATA, Data, Settings};
+use super::services::{DATA, Data, Settings};
 use crate::support::{ExtError, Setup};
 use forge_core::text::and_list;
 
@@ -54,12 +54,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
             why: format!("the data {DATA} names no such language"),
         }
     })?;
-    let mut all: Vec<ComposeService> = Vec::new();
-    for f in &data.compose.files {
-        if let Some(text) = setup.read(f)? {
-            all.extend(data.third_party_services(&text, &settings));
-        }
-    }
+    let all = data.third_party_services(setup.unit(), &data.compose.files, &settings)?;
     let used = data.used_by(&all, lang, &setup.req.active_packs);
     if used.is_empty() {
         return Ok(SetupResponse::NothingToDo);

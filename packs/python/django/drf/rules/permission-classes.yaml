@@ -18,6 +18,17 @@ tests:
     - files:
         core/views.py: "from rest_framework import viewsets\n\n\nclass TenantViewSet(viewsets.ModelViewSet):\n    def get_queryset(self):\n        return super().get_queryset().filter(tenant=self.request.tenant)\n"
         shop/views.py: "from core.views import TenantViewSet\n\n\nclass OrderViewSet(TenantViewSet):\n    queryset = Order.objects.all()\n"
+    # the last assignment of the setting counts
+    - files:
+        proj/settings.py: "REST_FRAMEWORK = {\"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"]}\nREST_FRAMEWORK[\"DEFAULT_PERMISSION_CLASSES\"] = [\"rest_framework.permissions.AllowAny\"]\n"
+        shop/views.py: "from rest_framework import viewsets\n\nfrom .models import Order\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n"
+    # another package's module whose path ends the same is not the one imported
+    - files:
+        manage.py: "import os\nimport sys\n\nif __name__ == \"__main__\":\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"proj.settings\")\n    from django.core.management import execute_from_command_line\n\n    execute_from_command_line(sys.argv)\n"
+        proj/settings.py: "from config.base import *  # noqa: F403\n"
+        config/base.py: "DEBUG = False\n"
+        appconfig/base.py: "REST_FRAMEWORK = {\"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"]}\n"
+        shop/views.py: "from rest_framework import viewsets\n\nfrom .models import Order\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n"
   no_match:
     - files: {shop/views.py: "from rest_framework import permissions, viewsets\nfrom rest_framework.decorators import api_view, permission_classes\nfrom rest_framework.response import Response\n\nfrom .models import Order\nfrom .serializers import OrderSerializer\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n    serializer_class = OrderSerializer\n    permission_classes = [permissions.IsAuthenticated]\n\n\n@api_view([\"POST\"])\n@permission_classes([permissions.IsAdminUser])\ndef refund(request, pk):\n    return Response(status=204)\n"}
     - files:

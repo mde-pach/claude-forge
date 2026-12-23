@@ -1,7 +1,8 @@
 //! INI files as Python's `configparser` reads them (no interpolation): the one INI reader.
 //!
 //! Section names are case-sensitive; keys are lowercased, as `configparser` does. `[DEFAULT]` values are inherited by every section. A line indented deeper
-//! than its key continues the value (joined with `\n`); `#` and `;` start comment lines.
+//! than its key continues the value (joined with `\n`); `#` and `;` start comment lines. [`add_key`] and [`extend`]
+//! edit the text in place, at the lines the reader gives.
 
 /// What makes a text not INI.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -43,13 +44,32 @@ pub enum IniError {
 pub struct Ini {
     defaults: Vec<(String, String)>,
     sections: Vec<(String, Vec<(String, String)>)>,
+    /// Where each header and each key is, in file order.
+    places: Vec<Place>,
+}
+
+/// The lines (from 0) of a section's header, or of a key and its value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Place {
+    section: String,
+    /// The key, lowercased; `None` for the header.
+    key: Option<String>,
+    first: usize,
+    /// Its last line that is not blank.
+    last: usize,
 }
 
 const DEFAULT: &str = "DEFAULT";
 impl Ini {
     /// Parses `text`.
     pub fn parse(text: &str) -> Result<Ini, IniError> {
-        let mut r = Reader { all: vec![(DEFAULT.to_owned(), Vec::new())], sect: None, key: None, indent_level: 0 };
+        let mut r = Reader {
+            all: vec![(DEFAULT.to_owned(), Vec::new())],
+            sect: None,
+            key: None,
+            indent_level: 0,
+            places: Vec::new(),
+        };
         for (n, raw) in text.lines().enumerate() {
             r.line(raw, n + 1)?;
         }
@@ -58,7 +78,7 @@ impl Ini {
         };
         let mut it = r.all.into_iter();
         let defaults = join(it.next().map(|d| d.1).unwrap_or_default());
-        Ok(Ini { defaults, sections: it.map(|(s, e)| (s, join(e))).collect() })
+        Ok(Ini { defaults, sections: it.map(|(s, e)| (s, join(e))).collect(), places: r.places })
     }
 
     /// The section names, in file order (`DEFAULT` excluded).
@@ -102,6 +122,47 @@ impl Ini {
     }
 }
 
+/// `text` with `line` put after its line `at` (from 0).
+fn insert_after(text: &str, at: usize, line: &str) -> String {
+    let mut lines: Vec<&str> = text.lines().collect();
+    lines.insert((at + 1).min(lines.len()), line);
+    lines.iter().map(|l| format!("{l}\n")).collect()
+}
+
+/// `text` with `key = value` added at the end of `section`, which is added when `text` lacks it.
+pub fn add_key(text: &str, section: &str, key: &str, value: &str) -> Result<String, IniError> {
+    let ini = Ini::parse(text)?;
+    let entry = format!("{key} = {value}");
+    Ok(match ini.places.iter().rfind(|p| p.section == section) {
+        Some(end) => insert_after(text, end.last, &entry),
+        None if text.trim().is_empty() => format!("[{section}]\n{entry}\n"),
+        None => format!("{}\n\n[{section}]\n{entry}\n", text.trim_end()),
+    })
+}
+
+/// `text` with `more` added at the end of the value of `key` in `section`, on a line of its own where the value has
+/// several; the key is added when the section lacks it.
+pub fn extend(text: &str, section: &str, key: &str, more: &str) -> Result<String, IniError> {
+    let ini = Ini::parse(text)?;
+    let lowered = key.to_lowercase();
+    let place = ini.places.iter().find(|p| p.section == section && p.key.as_ref() == Some(&lowered));
+    let Some(place) = place else {
+        return add_key(text, section, key, more);
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    let last = lines[place.last];
+    if place.first < place.last {
+        let indent = &last[..last.len() - last.trim_start().len()];
+        return Ok(insert_after(text, place.last, &format!("{indent}{more}")));
+    }
+    let longer = format!("{} {more}", last.trim_end());
+    Ok(lines
+        .iter()
+        .enumerate()
+        .map(|(i, l)| format!("{}\n", if i == place.last { longer.as_str() } else { l }))
+        .collect())
+}
+
 /// A section's keys with their values as lists of lines, joined at the end.
 type Raw = Vec<(String, Vec<String>)>;
 
@@ -111,6 +172,7 @@ struct Reader {
     sect: Option<usize>,
     key: Option<usize>,
     indent_level: usize,
+    places: Vec<Place>,
 }
 
 impl Reader {
@@ -124,6 +186,9 @@ impl Reader {
         if stripped.is_empty() || indent > self.indent_level {
             if let Some(lines) = self.value() {
                 lines.push(stripped.to_owned());
+                if let Some(place) = self.places.last_mut().filter(|_| !stripped.is_empty()) {
+                    place.last = line - 1;
+                }
                 return Ok(());
             }
             if stripped.is_empty() {
@@ -153,6 +218,7 @@ impl Reader {
             }
         };
         self.sect = Some(index);
+        self.places.push(Place { section: name.to_owned(), key: None, first: line - 1, last: line - 1 });
         Ok(())
     }
 
@@ -165,6 +231,7 @@ impl Reader {
         if entries.iter().any(|(ek, _)| *ek == k) {
             return Err(IniError::DuplicateKey { section: section.clone(), key: k, line });
         }
+        self.places.push(Place { section: section.clone(), key: Some(k.clone()), first: line - 1, last: line - 1 });
         entries.push((k, vec![v]));
         self.key = Some(entries.len() - 1);
         Ok(())
