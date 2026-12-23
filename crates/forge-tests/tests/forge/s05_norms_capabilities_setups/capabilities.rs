@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use forge_tests::files::files_below;
-use forge_tests::report::find_id;
+use forge_tests::report::entry;
 use forge_tests::selector::{KEY_VARIABLE, write_selector_config};
 use forge_tests::{Pack, Project, Value, json};
 
@@ -69,7 +69,9 @@ fn apply_user(p: &Project, consent: bool, key: Option<&str>) -> forge_tests::Run
 #[track_caller]
 fn capability_status(p: &Project, id: &str) -> Value {
     let report = p.status_json();
-    find_id(&report["capabilities"], id).cloned().unwrap_or_else(|| panic!("no {id} in capabilities:\n{report:#}"))
+    entry(&report["capabilities"]["active"], id)
+        .cloned()
+        .unwrap_or_else(|| panic!("no {id} in capabilities:\n{report:#}"))
 }
 
 /// The notes recorded so far whose text mentions the selector.

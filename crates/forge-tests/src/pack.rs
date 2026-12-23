@@ -34,11 +34,6 @@ impl Pack {
         Pack { id: id.to_string(), manifest, files: Vec::new(), children: Vec::new() }
     }
 
-    /// The pack's id.
-    pub fn id(&self) -> &str {
-        &self.id
-    }
-
     /// Sets a `pack.yaml` field (`description`, `level`, `when`, `norms`, `settings`, `tool_off`, ...).
     pub fn field(mut self, key: &str, value: Value) -> Self {
         self.manifest.insert(key.into(), value);

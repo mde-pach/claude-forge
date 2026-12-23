@@ -25,7 +25,7 @@ doctest = false
 name = "forge"
 path = "tests/forge/main.rs"
 
-# One trial per test case of every loaded rule, policy and capability (`claude-forge pack test --json`).
+# One trial per test case of every loaded rule, policy and catalogue (`claude-forge pack test --json`).
 [[test]]
 name = "packs"
 path = "tests/packs/main.rs"

@@ -1,4 +1,4 @@
-//! One trial per test case of every loaded rule, policy and capability (spec 02.64–02.69): each case of
+//! One trial per test case of every loaded rule, policy and catalogue (spec 02.64–02.69): each case of
 //! `claude-forge pack test --json` is a trial named `<item>::<expect>[<case>]`, so
 //! `cargo t -E 'binary(packs) and test(/python\/ruff/)'` selects a pack's cases. A case whose tool is unavailable
 //! fails (02.67): nothing is skipped.

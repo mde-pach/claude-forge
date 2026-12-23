@@ -19,20 +19,24 @@ pub fn file_sha256(path: &Path) -> String {
     sha256_hex(fs::read(path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display())))
 }
 
-/// Every file below `dir`, recursively (empty when it does not exist).
+/// Every file below `dir`, recursively and in path order (empty when it does not exist). A symbolic link is a file of
+/// its own, never followed.
 pub fn files_below(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    if let Ok(entries) = fs::read_dir(dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                out.extend(files_below(&path));
-            } else {
-                out.push(path);
-            }
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        if entry.file_type().is_ok_and(|t| t.is_dir()) {
+            out.extend(files_below(&entry.path()));
+        } else {
+            out.push(entry.path());
         }
     }
+    out.sort();
     out
+}
+
+/// The file named `name` anywhere below `dir` (or the link of that name to a file).
+pub fn find_named(dir: &Path, name: &str) -> Option<PathBuf> {
+    files_below(dir).into_iter().find(|path| path.file_name().is_some_and(|n| n == name) && path.is_file())
 }
 
 /// Whether some file below `dir` contains `text`.
@@ -43,33 +47,16 @@ pub fn some_file_has(dir: &Path, text: &str) -> bool {
 /// A snapshot of every file below `dir` (relative path → bytes; a symbolic link as `-> <target>`), skipping the
 /// relative prefixes in `skip`.
 pub fn tree(dir: &Path, skip: &[&str]) -> BTreeMap<String, Vec<u8>> {
-    let mut out = BTreeMap::new();
-    walk(dir, dir, skip, &mut out);
-    out
-}
-
-fn walk(root: &Path, dir: &Path, skip: &[&str], out: &mut BTreeMap<String, Vec<u8>>) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let rel = path.strip_prefix(root).unwrap_or(&path).display().to_string();
-        if skip.iter().any(|s| rel == *s || rel.starts_with(&format!("{s}/"))) {
-            continue;
-        }
-        let Ok(meta) = fs::symlink_metadata(&path) else {
-            continue;
-        };
-        if meta.is_dir() {
-            walk(root, &path, skip, out);
-        } else if meta.file_type().is_symlink() {
-            let target = fs::read_link(&path).map(|t| t.display().to_string()).unwrap_or_default();
-            out.insert(rel, format!("-> {target}").into_bytes());
-        } else {
-            out.insert(rel, fs::read(&path).unwrap_or_default());
-        }
-    }
+    let relative = |path: &Path| path.strip_prefix(dir).unwrap_or(path).display().to_string();
+    files_below(dir)
+        .into_iter()
+        .map(|path| (relative(&path), path))
+        .filter(|(rel, _)| !skip.iter().any(|s| rel == s || rel.starts_with(&format!("{s}/"))))
+        .map(|(rel, path)| match fs::read_link(&path) {
+            Ok(target) => (rel, format!("-> {}", target.display()).into_bytes()),
+            Err(_) => (rel, fs::read(&path).unwrap_or_default()),
+        })
+        .collect()
 }
 
 /// The modification times of every file below `dir` (relative path → mtime), skipping as [`tree`] does.

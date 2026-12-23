@@ -5,8 +5,8 @@
 //! path, headers, body), so a test can see what Forge sent. It lives as long as the test process.
 //!
 //! The mirror ([`mirror_url`]) is Forge's release mirror (`<config>/downloads.yaml`, 12.54), set for every
-//! [`crate::Project`]: a request for `/<host>/<path>` is answered from `<shared cache>/mirror/<host>/<path>/body`, which is fetched
-//! once from `https://<host>/<path>` when absent. So a pinned release, a uv-managed Python, a PyPI file or an npm
+//! [`crate::Project`]: a request for `/<host>/<path>` is answered from `<shared cache>/mirror/<host>/<path>/`, fetched
+//! once from `https://<host>/<path>` when absent ([`upstream`]). So a pinned release, a uv-managed Python, a PyPI file or an npm
 //! package is downloaded from its host once per shared cache, never on every run. The text of an index page (JSON or
 //! HTML) is served with its `https://` links pointing at the mirror, so uv and Bun fetch the files it names through
 //! it too.
@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex, OnceLock};
 
+use crate::files::sha256_hex;
 use crate::paths;
 
 /// One request a [`HttpServer`] got.
@@ -27,8 +28,6 @@ pub struct Request {
     pub method: String,
     /// The request target (`/v1.2.3/SHA256SUMS`).
     pub path: String,
-    /// The `User-Agent` header (lowercase), empty when absent.
-    pub user_agent: String,
     /// Every header, names lowercased, in order.
     pub headers: Vec<(String, String)>,
     /// The body (per `Content-Length`), as text.
@@ -144,11 +143,7 @@ fn read_request(stream: &TcpStream) -> Option<Request> {
             break;
         }
         if let Some((name, value)) = line.split_once(':') {
-            let (name, value) = (name.trim().to_ascii_lowercase(), value.trim().to_string());
-            if name == "user-agent" {
-                request.user_agent = value.to_ascii_lowercase();
-            }
-            request.headers.push((name, value));
+            request.headers.push((name.trim().to_ascii_lowercase(), value.trim().to_string()));
         }
     }
     let length = request.header("content-length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
@@ -198,22 +193,44 @@ pub fn write_mirror_config(config_root: &Path, mirror: &str) {
     fs::write(&path, format!("mirror: {mirror}\n")).unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
 }
 
+/// An upstream file in the shared cache.
+#[derive(Debug, Clone)]
+pub struct Upstream {
+    /// Its file.
+    pub body: PathBuf,
+    /// Its content type.
+    pub content_type: String,
+}
+
+impl Upstream {
+    /// Whether it is an index page (JSON or HTML), which a server may write otherwise for another `Accept`.
+    fn is_index(&self) -> bool {
+        self.content_type.contains("json") || self.content_type.contains("html")
+    }
+}
+
 /// The upstream file `https://<rest>` from the shared cache, fetched once (`curl`, made whole by a rename so
-/// concurrent tests agree): its path. Each URL is a directory `<shared cache>/mirror/<rest>/` holding `body` and its
-/// content `type`, so `…/typescript` and `…/typescript/-/typescript-5.9.2.tgz` both have a place. `accept` is the
-/// request's `Accept` header, passed to the index servers that answer by it. Upstream's refusal is `Err(status)`:
-/// a 4xx (a package that does not exist) is kept as `status` like a file, so it is asked once too; no answer or a
-/// 5xx is `Err(502)` and asked again next time.
-pub fn upstream(rest: &str, accept: Option<&str>) -> Result<PathBuf, u16> {
+/// concurrent tests agree). Each URL is a directory `<shared cache>/mirror/<rest>/`, so `…/typescript` and
+/// `…/typescript/-/typescript-5.9.2.tgz` both have a place: a release file is its `body` with its content `type`; an
+/// index page, whose form depends on the request's `Accept` header (`accept`), is kept per header, as
+/// `body-<hash>` and `type-<hash>`. Upstream's refusal is `Err(status)`: a 4xx (a package that does not exist) is
+/// kept like an index page, as `status-<hash>`, so it is asked once too; no answer or a 5xx is `Err(502)` and asked
+/// again next time.
+pub fn upstream(rest: &str, accept: Option<&str>) -> Result<Upstream, u16> {
     if rest.split('/').any(|s| s == "..") {
         return Err(404);
     }
     let dir = paths::shared_cache().join("mirror").join(rest);
-    let body = dir.join("body");
-    if body.is_file() {
-        return Ok(body);
+    let by_accept = format!("-{}", &sha256_hex(accept.unwrap_or_default())[..8]);
+    for kept in ["", &by_accept] {
+        let body = dir.join(format!("body{kept}"));
+        if body.is_file() {
+            let content_type = fs::read_to_string(dir.join(format!("type{kept}"))).map_err(|_| 502u16)?;
+            return Ok(Upstream { body, content_type });
+        }
     }
-    if let Some(status) = fs::read_to_string(dir.join("status")).ok().and_then(|s| s.trim().parse().ok()) {
+    let refused = dir.join(format!("status{by_accept}"));
+    if let Some(status) = fs::read_to_string(&refused).ok().and_then(|s| s.trim().parse().ok()) {
         return Err(status);
     }
     fs::create_dir_all(&dir).map_err(|_| 502u16)?;
@@ -234,14 +251,20 @@ pub fn upstream(rest: &str, accept: Option<&str>) -> Result<PathBuf, u16> {
     if !out.status.success() || !(200..300).contains(&code) {
         let _ = fs::remove_file(&tmp);
         if (400..500).contains(&code) {
-            let _ = fs::write(dir.join("status"), code.to_string());
+            let _ = fs::write(&refused, code.to_string());
             return Err(code);
         }
         return Err(502);
     }
-    fs::write(dir.join("type"), content_type.trim()).map_err(|_| 502u16)?;
-    fs::rename(&tmp, &body).map_err(|_| 502u16)?;
-    Ok(body)
+    let mut file = Upstream { body: dir.join("body"), content_type: content_type.trim().to_string() };
+    let mut type_file = dir.join("type");
+    if file.is_index() {
+        file.body = dir.join(format!("body{by_accept}"));
+        type_file = dir.join(format!("type{by_accept}"));
+    }
+    fs::write(type_file, &file.content_type).map_err(|_| 502u16)?;
+    fs::rename(&tmp, &file.body).map_err(|_| 502u16)?;
+    Ok(file)
 }
 
 /// The mirror's answer to `r`: the upstream file, an index's links pointing back at the mirror.
@@ -251,13 +274,11 @@ fn mirrored(host: &str, r: &Request) -> Reply {
         Ok(file) => file,
         Err(status) => return Reply::status(status),
     };
-    let Ok(body) = fs::read(&file) else { return Reply::status(502) };
-    let content_type = fs::read_to_string(file.with_file_name("type")).ok().filter(|t| !t.is_empty());
-    let is_index = content_type.as_deref().is_some_and(|t| t.contains("json") || t.contains("html"));
-    let body = if is_index {
+    let Ok(body) = fs::read(&file.body) else { return Reply::status(502) };
+    let body = if file.is_index() {
         String::from_utf8_lossy(&body).replace("https://", &format!("{}/", mirror_url())).into_bytes()
     } else {
         body
     };
-    Reply { status: 200, content_type, body }
+    Reply { status: 200, content_type: Some(file.content_type).filter(|t| !t.is_empty()), body }
 }

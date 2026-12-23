@@ -1,70 +1,46 @@
-//! Python projects installed by a real uv: the one Forge pins (`packs/python/uv/tools/uv.yaml`'s `provision`),
-//! Forge's cached copy when a test already had Forge download it, else the harness's own, unpacked once from the
-//! release mirror and checked against the pin's sha256. Its Pythons and packages come through the mirror
-//! ([`crate::http::package_mirrors`]); its Pythons and download cache are shared by every test.
+//! Python projects installed by a real uv: the one Forge pins ([`crate::pinned`]). Its Pythons and packages come
+//! through the release mirror ([`crate::http::package_mirrors`]); its Pythons and download cache are shared by every
+//! test.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
-use std::sync::OnceLock;
 
-use crate::files::sha256_hex;
 use crate::paths;
+use crate::pinned::pinned;
+use crate::process::must_run;
 use crate::project::Project;
 use crate::run::Forge;
 
-/// This machine's asset key in a tool file's `provision.release.assets`.
-fn asset_key() -> String {
-    let os = if std::env::consts::OS == "macos" { "Darwin" } else { "Linux" };
-    let arch = match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64") => "arm64",
-        (_, "aarch64") => "aarch64",
-        _ => "x86_64",
-    };
-    format!("{os}-{arch}")
+/// Where uv installs the managed Pythons every test shares.
+pub(crate) fn python_dir() -> PathBuf {
+    paths::shared_cache().join("uv-python")
 }
 
-/// The uv Forge pins: Forge's cached copy, else the harness's own, downloaded once.
-pub fn pinned_uv() -> PathBuf {
-    static UV: OnceLock<PathBuf> = OnceLock::new();
-    UV.get_or_init(|| {
-        let provision = &crate::fixtures::bundled_tool("uv")["provision"];
-        let text = |v: &serde_json::Value| v.as_str().expect("uv's provision field is a string").to_owned();
-        let version = text(&provision["version"]);
-        let forge_copy = paths::shared_cache_root().join("tools/uv").join(&version).join("uv");
-        if forge_copy.is_file() {
-            return forge_copy;
-        }
-        let dir = paths::shared_cache().join("harness").join(format!("uv-{version}"));
-        if !dir.join("uv").is_file() {
-            let asset = &provision["release"]["assets"][asset_key()];
-            let url = format!(
-                "{}{}",
-                text(&provision["release"]["url"]).replace("{version}", &version),
-                text(&asset["file"])
-            );
-            download(&url, &text(&asset["sha256"]), &dir);
-        }
-        dir.join("uv")
-    })
-    .clone()
+/// What every uv of the harness runs with: the shared Pythons (managed ones only) and download cache.
+fn shared_env() -> [(&'static str, String); 3] {
+    [
+        ("UV_PYTHON_INSTALL_DIR", python_dir().display().to_string()),
+        ("UV_CACHE_DIR", paths::shared_cache().join("harness/uv-cache").display().to_string()),
+        ("UV_PYTHON_PREFERENCE", "only-managed".to_string()),
+    ]
 }
 
-/// Unpacks the release at `url` into `dir`, its `uv` at the top (made whole by a rename, so concurrent tests agree).
-fn download(url: &str, sha256: &str, dir: &Path) {
-    let tmp = dir.with_extension(format!("tmp-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&tmp);
-    fs::create_dir_all(&tmp).unwrap_or_else(|e| panic!("cannot create {}: {e}", tmp.display()));
-    let archive = crate::http::upstream(url.trim_start_matches("https://"), None)
-        .unwrap_or_else(|status| panic!("cannot download {url}: HTTP {status}"));
-    let bytes = fs::read(&archive).unwrap_or_else(|e| panic!("cannot read {}: {e}", archive.display()));
-    assert_eq!(sha256_hex(&bytes), sha256, "the sha256 of {url}");
-    let out = Command::new("tar").arg("-xzf").arg(&archive).arg("-C").arg(&tmp).arg("--strip-components=1").output();
-    assert!(out.is_ok_and(|o| o.status.success()), "cannot unpack {}", archive.display());
-    if fs::rename(&tmp, dir).is_err() {
-        // Another test made it first.
-        let _ = fs::remove_dir_all(&tmp);
-    }
+/// The pinned uv outside any project, for what every test shares: in a home of the harness's own, since uv links the
+/// Pythons it installs into `~/.local/bin` and reads the person's settings there.
+fn uv_command(args: &[&str]) -> Command {
+    let home = paths::shared_cache().join("harness/home");
+    fs::create_dir_all(&home).unwrap_or_else(|e| panic!("cannot create {}: {e}", home.display()));
+    let mut cmd = Command::new(pinned("uv"));
+    cmd.args(args)
+        .current_dir(&home)
+        .env_clear()
+        .env("HOME", &home)
+        .env("PATH", paths::base_path())
+        .envs(paths::passed_through())
+        .envs(crate::http::package_mirrors())
+        .envs(shared_env());
+    cmd
 }
 
 impl Project {
@@ -74,12 +50,7 @@ impl Project {
         I: IntoIterator<Item = S>,
         S: Into<std::ffi::OsString>,
     {
-        let shared = paths::shared_cache();
-        self.program(pinned_uv())
-            .args(args)
-            .env("UV_PYTHON_INSTALL_DIR", shared.join("uv-python").display().to_string())
-            .env("UV_CACHE_DIR", shared.join("harness/uv-cache").display().to_string())
-            .env("UV_PYTHON_PREFERENCE", "only-managed")
+        shared_env().into_iter().fold(self.program(pinned("uv")).args(args), |cmd, (key, value)| cmd.env(key, value))
     }
 }
 
@@ -110,43 +81,19 @@ pub fn tool_bin(spec: &str) -> PathBuf {
     if done.is_file() {
         return bin;
     }
-    let shared = paths::shared_cache();
-    let mut cmd = Command::new(pinned_uv());
-    cmd.args(["tool", "install", "--quiet", "--force", "--python", "3.12", spec])
-        .env("UV_TOOL_DIR", dir.join("tools"))
-        .env("UV_TOOL_BIN_DIR", &bin)
-        .env("UV_PYTHON_INSTALL_DIR", shared.join("uv-python"))
-        .env("UV_CACHE_DIR", shared.join("harness/uv-cache"))
-        .env("UV_PYTHON_PREFERENCE", "only-managed")
-        .envs(crate::http::package_mirrors());
-    let out = cmd.output().unwrap_or_else(|e| panic!("cannot run {cmd:?}: {e}"));
-    assert!(out.status.success(), "{cmd:?} failed: {}", String::from_utf8_lossy(&out.stderr));
+    must_run(
+        uv_command(&["tool", "install", "--quiet", "--force", "--python", "3.12", spec])
+            .env("UV_TOOL_DIR", dir.join("tools"))
+            .env("UV_TOOL_BIN_DIR", &bin),
+    );
     fs::write(&done, spec).unwrap_or_else(|e| panic!("cannot write {}: {e}", done.display()));
     bin
 }
 
 /// The interpreter of the managed Python 3.12 the pinned uv installs (once, shared).
 pub fn python312() -> PathBuf {
-    let shared = paths::shared_cache();
-    let mut cmd = Command::new(pinned_uv());
-    cmd.args(["python", "find", "--managed-python", "3.12"])
-        .env("UV_PYTHON_INSTALL_DIR", shared.join("uv-python"))
-        .env("UV_CACHE_DIR", shared.join("harness/uv-cache"))
-        .envs(crate::http::package_mirrors());
-    let found = cmd.output().ok().filter(|o| o.status.success());
-    if found.is_none() {
-        let mut install = Command::new(pinned_uv());
-        install
-            .args(["python", "install", "--quiet", "3.12"])
-            .env("UV_PYTHON_INSTALL_DIR", shared.join("uv-python"))
-            .env("UV_CACHE_DIR", shared.join("harness/uv-cache"))
-            .envs(crate::http::package_mirrors());
-        let out = install.output().unwrap_or_else(|e| panic!("cannot run {install:?}: {e}"));
-        assert!(out.status.success(), "{install:?} failed: {}", String::from_utf8_lossy(&out.stderr));
-    }
-    let out = cmd.output().unwrap_or_else(|e| panic!("cannot run {cmd:?}: {e}"));
-    assert!(out.status.success(), "{cmd:?} failed: {}", String::from_utf8_lossy(&out.stderr));
-    PathBuf::from(String::from_utf8_lossy(&out.stdout).trim())
+    must_run(&mut uv_command(&["python", "install", "--quiet", "3.12"]));
+    PathBuf::from(must_run(&mut uv_command(&["python", "find", "3.12"])).trim())
 }
 
 /// The PyPI index of the mirror, as a package manager's index URL.

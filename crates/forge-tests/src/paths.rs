@@ -4,12 +4,13 @@
 //!
 //! | Variable | Default | What |
 //! |---|---|---|
-//! | `FORGE_BIN` | `<target>/debug/claude-forge` | The binary under test. |
-//! | `CARGO_TARGET_DIR` | `<workspace>/target`, else derived from the test executable's path | The target directory. |
+//! | `FORGE_BIN` | `<target>/forge-test/claude-forge` | The binary under test. |
 //! | `FORGE_TEST_CACHE` | `<target>/forge-test-cache` | The shared, writable cache: real tools are downloaded here once. |
 //! | `FORGE_TEST_TOOL_CACHE` | unset | A read-only tool cache (CI's restored cache), passed as `FORGE_TOOL_CACHE`. |
 //! | `FORGE_TEST_TMPDIR` | `/tmp` | Where `ft/<run>/` holds each test's temporary root (short, so sockets fit). |
 //! | `FORGE_TEST_PATH` | `/usr/bin:/bin:/usr/sbin:/sbin` and git's directory | The `PATH` Forge runs with. |
+//!
+//! `<target>` is the target directory this test executable was built into.
 
 use std::env;
 use std::fs;
@@ -26,32 +27,13 @@ fn non_empty(name: &str) -> Option<String> {
     env::var(name).ok().filter(|v| !v.is_empty())
 }
 
-/// The target directory: `CARGO_TARGET_DIR` (relative to the workspace root when relative), else the directory
-/// holding this test executable's profile directory (`<target>/<profile>/deps/<exe>`), else `<workspace>/target`.
-pub fn target_dir() -> PathBuf {
-    static DIR: OnceLock<PathBuf> = OnceLock::new();
-    DIR.get_or_init(|| {
-        if let Some(dir) = non_empty("CARGO_TARGET_DIR") {
-            return workspace_root().join(dir);
-        }
-        if let Some(profile) = profile_dir_of_exe()
-            && let Some(target) = profile.parent()
-        {
-            return target.to_path_buf();
-        }
-        workspace_root().join("target")
-    })
-    .clone()
-}
-
-/// `<target>/<profile>` from `<target>/<profile>/deps/<exe>`.
-fn profile_dir_of_exe() -> Option<PathBuf> {
-    let exe = env::current_exe().ok()?;
-    let deps = exe.parent()?;
-    if deps.file_name()? != "deps" {
-        return None;
-    }
-    Some(deps.parent()?.to_path_buf())
+/// The target directory, from this test executable's own path (`<target>/<profile>/deps/<exe>`).
+fn target_dir() -> PathBuf {
+    let exe = env::current_exe().unwrap_or_else(|e| panic!("this test executable has no path: {e}"));
+    let deps = exe.parent().filter(|dir| dir.file_name().is_some_and(|n| n == "deps"));
+    deps.and_then(|dir| dir.ancestors().nth(2))
+        .unwrap_or_else(|| panic!("{} is not <target>/<profile>/deps/<test executable>", exe.display()))
+        .to_path_buf()
 }
 
 /// The Cargo profile `cargo t` builds the binary under test with (`Cargo.toml`): optimised, since the suite runs
@@ -118,24 +100,26 @@ pub fn readonly_tool_cache() -> Option<PathBuf> {
 fn runs_dir() -> PathBuf {
     let base = match non_empty("FORGE_TEST_TMPDIR") {
         Some(dir) => PathBuf::from(dir),
-        None if cfg!(unix) => PathBuf::from("/tmp"),
-        None => env::temp_dir(),
+        None => PathBuf::from("/tmp"),
     };
     base.join("ft")
 }
 
-/// The lock file of a run's directory: each test process holds it shared while it lives, so that `cargo t` clears
-/// only the runs no process uses ([`clear_old_runs`]).
+/// The lock file of a run's directory: each test process holds it shared while it lives, so that another run clears
+/// only the runs no process uses (`clear_old_runs`).
 const RUN_LOCK: &str = ".lock";
 
 /// This test run's directory, `<runs dir>/<first 8 characters of NEXTEST_RUN_ID>/`, where each test makes its
-/// temporary root. A test nextest kills never removes its root; `cargo t` removes the whole run later. This process
-/// holds the run's lock (shared) until it exits.
+/// temporary root. This process holds the run's lock (shared) until it exits. A test nextest kills never removes its
+/// root: the first process of the next run does (`clear_old_runs`).
 pub fn run_root() -> PathBuf {
     static ROOT: OnceLock<(PathBuf, fs::File)> = OnceLock::new();
     let (dir, _lock) = ROOT.get_or_init(|| {
         let run = non_empty("NEXTEST_RUN_ID").map_or_else(|| "local".to_owned(), |id| id.chars().take(8).collect());
         let dir = runs_dir().join(run);
+        if !dir.is_dir() {
+            clear_old_runs();
+        }
         let locked = || -> std::io::Result<fs::File> {
             fs::create_dir_all(&dir)?;
             let lock = fs::File::create(dir.join(RUN_LOCK))?;
@@ -143,17 +127,28 @@ pub fn run_root() -> PathBuf {
             Ok(lock)
         };
         loop {
-            let lock = locked().unwrap_or_else(|e| panic!("cannot lock {}: {e}", dir.display()));
-            // `cargo t` may have removed the run while this process waited for the lock: then lock a new one.
-            if same_file(&lock, &dir.join(RUN_LOCK)) {
-                return (dir.clone(), lock);
+            match locked() {
+                Ok(lock) if same_file(&lock, &dir.join(RUN_LOCK)) => return (dir.clone(), lock),
+                // Another run removed the directory before this process held its lock: make it again.
+                Ok(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => panic!("cannot lock {}: {e}", dir.display()),
             }
         }
     });
     dir.clone()
 }
 
-#[cfg(unix)]
+/// Where `FORGE_TEST_KEEP=1` puts the temporary roots it keeps: `<runs dir>/kept/`, which no run clears.
+pub fn kept_root() -> PathBuf {
+    let dir = runs_dir().join(KEPT);
+    fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
+    dir
+}
+
+/// [`kept_root`]'s name.
+const KEPT: &str = "kept";
+
 fn same_file(file: &fs::File, path: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     match (file.metadata(), fs::metadata(path)) {
@@ -162,32 +157,18 @@ fn same_file(file: &fs::File, path: &Path) -> bool {
     }
 }
 
-#[cfg(not(unix))]
-fn same_file(_: &fs::File, path: &Path) -> bool {
-    path.exists()
-}
-
-/// How long a project that `forge pack test` installed stays in the shared cache (`<cache root>/test-projects/`).
-/// Forge keys them by their manifests and never removes one, so each change of a case's manifests adds one.
-const TEST_PROJECT_DAYS: u64 = 2;
-
-/// Removes what earlier test runs left: the runs' directories that no test process holds (a test nextest killed
-/// leaves its temporary root), and the shared cache's test projects older than [`TEST_PROJECT_DAYS`] (installed
-/// again when a case needs one), unless a pack test run is going. `cargo t` calls it before nextest.
-pub fn clear_old_runs() {
-    for run in fs::read_dir(runs_dir()).into_iter().flatten().flatten() {
+/// Removes what killed tests left: the runs' directories that no test process holds, once the servers their
+/// sandboxes started are stopped.
+fn clear_old_runs() {
+    for run in fs::read_dir(runs_dir()).into_iter().flatten().flatten().filter(|run| run.file_name() != KEPT) {
         let Ok(lock) = fs::File::create(run.path().join(RUN_LOCK)) else { continue };
-        if lock.try_lock().is_ok() {
-            let _ = fs::remove_dir_all(run.path());
+        if lock.try_lock().is_err() {
+            continue;
         }
-    }
-    let Some(_idle) = crate::pack_test::lock_if_idle() else { return };
-    let max_age = std::time::Duration::from_secs(TEST_PROJECT_DAYS * 24 * 3600);
-    for project in fs::read_dir(shared_cache_root().join("test-projects")).into_iter().flatten().flatten() {
-        let age = project.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
-        if age.is_some_and(|age| age > max_age) {
-            let _ = fs::remove_dir_all(project.path());
+        for root in fs::read_dir(run.path()).into_iter().flatten().flatten().filter(|root| root.path().is_dir()) {
+            crate::serve::stop_left(&root.path(), &[]);
         }
+        let _ = fs::remove_dir_all(run.path());
     }
 }
 
@@ -200,7 +181,7 @@ pub fn base_path() -> String {
             return path;
         }
         let mut dirs: Vec<PathBuf> = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"].iter().map(PathBuf::from).collect();
-        if let Some(git_dir) = find_on_path("git").and_then(|git| git.parent().map(Path::to_path_buf))
+        if let Some(git_dir) = find_in(&machine_path(), "git").and_then(|git| git.parent().map(Path::to_path_buf))
             && !dirs.contains(&git_dir)
         {
             dirs.push(git_dir);
@@ -211,9 +192,9 @@ pub fn base_path() -> String {
 }
 
 /// The machine's `PATH` (the test process's own), for the `packs` binary, whose cases run the machine's real tools
-/// (resolution 225); else `base_path()`.
+/// (resolution 225).
 pub fn machine_path() -> String {
-    env::var("PATH").ok().filter(|p| !p.is_empty()).unwrap_or_else(base_path)
+    non_empty("PATH").unwrap_or_default()
 }
 
 /// The machine's docker configuration directory (`DOCKER_CONFIG`, else `~/.docker` when it exists): where docker finds
@@ -224,9 +205,11 @@ pub fn machine_docker_config() -> Option<PathBuf> {
         .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".docker")).filter(|d| d.is_dir()))
 }
 
-fn find_on_path(name: &str) -> Option<PathBuf> {
-    let path = env::var_os("PATH")?;
-    env::split_paths(&path).map(|dir| dir.join(name)).find(|p| p.is_file())
+/// The first executable file named `name` in the directories of `path` (a `PATH` value).
+pub fn find_in(path: &str, name: &str) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    let executable = |p: &PathBuf| fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0);
+    env::split_paths(path).map(|dir| dir.join(name)).find(executable)
 }
 
 /// Variables passed through from the test process to Forge: proxies and certificates (downloads must work behind

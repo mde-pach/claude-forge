@@ -3,14 +3,14 @@
 
 use std::ffi::OsString;
 use std::fmt;
-use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 use serde_json::Value;
 
 use crate::process::Running;
 use crate::project::Project;
+use crate::report::note_texts;
 use crate::terminal::Terminal;
 
 /// One command to run in a project's sandbox: the sandbox's environment only (the test process's is not
@@ -26,13 +26,20 @@ pub struct Forge<'p> {
     program: PathBuf,
     args: Vec<OsString>,
     env: Vec<(String, Option<String>)>,
-    stdin: Option<Vec<u8>>,
+    stdin: Vec<u8>,
     cwd: PathBuf,
 }
 
 impl<'p> Forge<'p> {
     pub(crate) fn new(project: &'p Project, program: PathBuf) -> Self {
-        Forge { project, program, args: Vec::new(), env: Vec::new(), stdin: None, cwd: project.root().to_path_buf() }
+        Forge {
+            project,
+            program,
+            args: Vec::new(),
+            env: Vec::new(),
+            stdin: Vec::new(),
+            cwd: project.root().to_path_buf(),
+        }
     }
 
     /// Appends one argument.
@@ -76,7 +83,7 @@ impl<'p> Forge<'p> {
 
     /// Bytes on stdin (otherwise stdin is empty).
     pub fn stdin(mut self, input: impl Into<Vec<u8>>) -> Self {
-        self.stdin = Some(input.into());
+        self.stdin = input.into();
         self
     }
 
@@ -100,19 +107,22 @@ impl<'p> Forge<'p> {
 
     /// Runs the command and waits for it.
     pub fn run(self) -> Run {
+        // `forge pack test` uses the shared cache's test projects, which a pack run may clear.
+        let _in_use = (self.args.len() > 1 && self.args[0] == "pack" && self.args[1] == "test")
+            .then(crate::pack_test::use_projects);
         let (cmd, shown, stdin) = self.into_command();
-        run_command(cmd, stdin, shown)
+        Running::start(cmd, stdin, shown).wait()
     }
 
     /// Starts the command in the background, its output captured: interrupt it, wait for a marker, then
-    /// [`Running::finish`]. Killed when dropped.
+    /// [`Running::finish`]. Ended when dropped.
     pub fn spawn(self) -> Running {
         let (cmd, shown, stdin) = self.into_command();
         Running::start(cmd, stdin, shown)
     }
 
     /// Starts the command under a pseudo-terminal (its stdin, stdout and stderr are the terminal), to answer its
-    /// questions with [`Terminal::answer`]. Stdin bytes set with [`Forge::stdin`] are not used.
+    /// questions ([`Terminal::expect`], [`Terminal::press`]). Stdin bytes set with [`Forge::stdin`] are not used.
     pub fn terminal(self) -> Terminal {
         Terminal::start(&self.program, &self.args, &self.cwd, &self.environment(), self.shown())
     }
@@ -139,45 +149,11 @@ impl<'p> Forge<'p> {
     }
 
     /// The process to start, how it is shown, and its stdin: for running it away from the project (another thread).
-    pub(crate) fn into_command(self) -> (Command, String, Option<Vec<u8>>) {
+    pub(crate) fn into_command(self) -> (Command, String, Vec<u8>) {
         let mut cmd = Command::new(&self.program);
         cmd.args(&self.args).current_dir(&self.cwd).env_clear().envs(self.environment());
         (cmd, self.shown(), self.stdin)
     }
-}
-
-/// Runs `cmd` with `stdin` (empty when None) and captures everything.
-pub(crate) fn run_command(mut cmd: Command, stdin: Option<Vec<u8>>, shown: String) -> Run {
-    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = cmd.spawn().unwrap_or_else(|e| panic!("cannot start `{shown}`: {e}"));
-    let input = stdin.unwrap_or_default();
-    let mut pipe = child.stdin.take();
-    // A thread writes stdin, so a child that writes before reading cannot deadlock against us.
-    let writer = std::thread::spawn(move || {
-        if let Some(pipe) = pipe.as_mut() {
-            // A child that exits without reading its stdin closes the pipe: not an error of the test.
-            let _ = pipe.write_all(&input);
-        }
-    });
-    let output = child.wait_with_output().unwrap_or_else(|e| panic!("cannot wait for `{shown}`: {e}"));
-    let _ = writer.join();
-    Run {
-        command: shown,
-        code: exit_code(output.status),
-        stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
-        stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-    }
-}
-
-#[cfg(unix)]
-pub(crate) fn exit_code(status: std::process::ExitStatus) -> i32 {
-    use std::os::unix::process::ExitStatusExt;
-    status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0))
-}
-
-#[cfg(not(unix))]
-pub(crate) fn exit_code(status: std::process::ExitStatus) -> i32 {
-    status.code().unwrap_or(-1)
 }
 
 /// What one run did: its exit code (128 + the signal when killed), stdout and stderr.
@@ -351,7 +327,7 @@ impl Run {
     /// Asserts a note of `kind` whose text contains `text` is in the JSON report.
     #[track_caller]
     pub fn has_note_with(&self, kind: &str, text: &str) -> &Self {
-        if !self.notes().iter().any(|n| n["kind"] == kind && n["text"].as_str().is_some_and(|t| t.contains(text))) {
+        if !note_texts(self, kind).iter().any(|t| t.contains(text)) {
             self.fail(&format!("no note of kind {kind} with {text:?}"));
         }
         self
@@ -415,7 +391,7 @@ pub fn array_at(value: &Value, key: &str) -> Vec<Value> {
     value.get(key).and_then(Value::as_array).cloned().unwrap_or_default()
 }
 
-/// JSON lines, or one JSON array, as values.
+/// JSON lines as values.
 pub fn parse_json_lines(text: &str) -> Result<Vec<Value>, String> {
     text.lines()
         .filter(|l| !l.trim().is_empty())

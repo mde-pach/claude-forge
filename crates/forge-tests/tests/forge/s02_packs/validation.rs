@@ -210,7 +210,7 @@ fn s02_63_cases_run_the_rule_and_the_policy_for_real() {
                     json!({"match": [{"files": {"a.txt": "MARK\n"}}], "no_match": [{"files": {"a.txt": "fine\n"}}]}),
                 ),
             )
-            .policy("no-rm", deny_policy("Recursive deletes are not run here.")),
+            .policy("no-rm", no_rm_policy()),
     );
 
     let run = p.pack_test(&["acme"]);
