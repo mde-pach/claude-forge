@@ -128,11 +128,9 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
             let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
             tool::tool_op(exec, job, &call, budget)
         }
-        Action::Shell { script, tools, settings } => {
-            shell::run(exec, job, shell::Script { text: script, tools, settings }, budget)
-        }
+        Action::Shell(script) => shell::run(exec, job, script, budget),
         Action::Function { function, with } => code::function(exec, job, function, with, budget),
-        Action::Extension { code, with } => code::extension(exec, job, code, with, budget),
+        Action::Extension { code, with, .. } => code::extension(exec, job, code, with, budget),
     }
 }
 

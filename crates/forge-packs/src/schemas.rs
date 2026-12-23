@@ -10,7 +10,7 @@ use crate::wire::Kind;
 /// `capability`, `role`, `tool`, `command`, `setup`, `forge` (forge.yaml), `personal`; then each engine data
 /// name's, as `data/<name>` (`schemas/data/<name>.schema.json`).
 pub fn schemas() -> Vec<(String, Value)> {
-    let kinds = Kind::VARIANTS.iter().map(|k| (<&str>::from(*k).to_owned(), k.schema()));
+    let kinds = Kind::VARIANTS.iter().filter_map(|k| Some((<&str>::from(*k).to_owned(), k.schema()?)));
     kinds
         .chain(
             crate::model::data::EngineData::schemas()

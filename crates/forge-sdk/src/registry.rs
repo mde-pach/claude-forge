@@ -7,10 +7,12 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use forge_packs::ids::DataName;
+use forge_packs::model::ast::AstRule;
 use forge_packs::model::code::kind::{self, Kind};
 use forge_packs::model::code::{Builtin, CodeEntry};
-use forge_packs::{CodeKind, Inventory};
+use forge_packs::{CodeKind, Inventory, refusal};
 use schemars::JsonSchema;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::action::CheckFn;
@@ -136,11 +138,19 @@ pub enum RegistryIssue {
     },
 }
 
+/// The type the code reads a data name as.
+#[derive(Debug)]
+struct DataType {
+    schema: Value,
+    /// Why a file of the data does not read as it, and where.
+    refusal: fn(&Value) -> Option<(String, String)>,
+}
+
 /// Every function compiled into this Forge.
 #[derive(Debug, Default)]
 pub struct Registry {
     code: BTreeMap<(CodeKind, String), Code>,
-    data: BTreeMap<String, Value>,
+    data: BTreeMap<String, DataType>,
     /// The data each function reads (its `data` calls after its `add`).
     reads: BTreeMap<(CodeKind, String), Vec<String>>,
     /// The function the next `data` call is about.
@@ -170,19 +180,21 @@ impl Registry {
         self
     }
 
-    /// Registers the schema of the data `name` as the type `T` the code reads it as (spec 02.38), and that the
+    /// Registers the type `T` the code reads the data `name` as (spec 02.38), and that the
     /// function just added reads it (its code entry must declare it, 02.45). Data files are maps of entries; `T` is
     /// the whole merged map's type.
-    pub fn data<T: JsonSchema>(&mut self, name: &str) -> &mut Registry {
+    pub fn data<T: JsonSchema + DeserializeOwned>(&mut self, name: &str) -> &mut Registry {
         if let Some(last) = &self.last {
             self.reads.entry(last.clone()).or_default().push(name.to_owned());
         }
         let schema = schemars::schema_for!(T).to_value();
         match self.data.get(name) {
-            Some(prev) if *prev != schema => self.issues.push(RegistryIssue::DataConflict { name: name.to_owned() }),
+            Some(prev) if prev.schema != schema => {
+                self.issues.push(RegistryIssue::DataConflict { name: name.to_owned() })
+            }
             Some(_) => {}
             None => {
-                self.data.insert(name.to_owned(), schema);
+                self.data.insert(name.to_owned(), DataType { schema, refusal: refusal::<T> });
             }
         }
         self
@@ -210,7 +222,7 @@ impl Registry {
 
     /// The schema registered for the data `name`.
     pub fn data_schema(&self, name: &str) -> Option<&Value> {
-        self.data.get(name)
+        self.data.get(name).map(|d| &d.schema)
     }
 
     /// The registry's problems, alone and against the bundled `entries` that bind it (02.47).
@@ -247,8 +259,8 @@ impl Registry {
 pub trait Grammars: Sync {
     /// The grammars this Forge parses sources with.
     fn grammars(&self) -> Vec<String>;
-    /// Whether an `ast-grep` rule object compiles for `grammar` (spec 04.22); the error says why not.
-    fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String>;
+    /// Whether an ast-grep rule compiles for its grammar (spec 04.22); the error says why not.
+    fn check_ast_grep(&self, rule: &AstRule) -> Result<(), String>;
 }
 
 /// The loader's [`Inventory`] of a registry and the binary's grammars.
@@ -281,7 +293,11 @@ impl Inventory for Built<'_> {
         self.registry.data_schema(data.as_str()).cloned()
     }
 
-    fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String> {
-        self.grammars.check_ast_grep(grammar, rule)
+    fn data_refusal(&self, data: &DataName, file: &Value) -> Option<(String, String)> {
+        (self.registry.data.get(data.as_str())?.refusal)(file)
+    }
+
+    fn check_ast_grep(&self, rule: &AstRule) -> Result<(), String> {
+        self.grammars.check_ast_grep(rule)
     }
 }

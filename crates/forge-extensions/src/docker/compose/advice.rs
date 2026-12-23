@@ -9,7 +9,7 @@
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, Nowhere};
 
 use super::services::{DATA, Data, Settings, TestLanguage};
-use crate::support::{Answer, Call, ExtError, candidate, pattern};
+use crate::support::{Answer, Call, ExtError, candidate};
 
 /// The role of compose files.
 const COMPOSE: &str = "compose";
@@ -67,14 +67,14 @@ fn usage(call: &Call<'_>, lang: &TestLanguage, tests: &[String]) -> Result<Use, 
     if !declared {
         return Ok(Use::Undeclared);
     }
-    let imports = pattern(&lang.imports, &format!("the data {DATA}'s imports of {}", lang.language))?;
     let setup = match &lang.setup {
         Some(role) => call.role(role)?,
         None => &[],
     };
     for f in tests.iter().chain(setup) {
         let text = call.read(f)?.unwrap_or_default();
-        let hit = if lang.by_line { text.lines().any(|l| imports.is_match(l)) } else { imports.is_match(&text) };
+        let hit =
+            if lang.by_line { text.lines().any(|l| lang.imports.is_match(l)) } else { lang.imports.is_match(&text) };
         if hit {
             return Ok(Use::Used);
         }

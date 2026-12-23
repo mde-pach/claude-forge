@@ -41,7 +41,7 @@ fn uses(tool: &Tool, range: Option<&VersionRange>) -> Node {
 
 fn plan(node: Node) -> Condition<Plan> {
     // dependency atoms are plan-time (03.6)
-    Condition::try_from_node(node).unwrap_or_else(|_| Condition::always())
+    Condition::of(node)
 }
 
 /// The moves a tool file declares: to its `preferred` tool, and from its older releases to its last range.

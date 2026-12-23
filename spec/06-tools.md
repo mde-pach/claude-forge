@@ -289,7 +289,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   - `files` (`none`, `one`, `many`) says whether it takes `{file}` or `{files}`.
 
   The operation's reader (`read.<op>`) declares the template's other placeholders: the names in its `writes`,
-  `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}`. A `{{`…`}}` span is literal text (a
+  `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}` (the absolute path of the directory the
+  operation runs in). A `{{`…`}}` span is literal text (a
   Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
   that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder.
 - **06.160** An operation's template fixes the form of what it prints: a machine format, or the flags that override
@@ -1031,7 +1032,7 @@ is refused at load (06.38).
 | | `{args}` | the call's remaining arguments (`rest`) |
 | | `{file}`, `{files}` | the change's file or files (`files: one`, `many`) |
 | | `{base}` | the change's base copy (`base`) |
-| | the names of `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}` | the reader's files, its report, the run's scratch and cache directories, the file's directory (06.38) |
+| | the names of `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}` | the reader's files, its report, the run's scratch and cache directories, the directory the operation runs in (06.38) |
 | `provision.release` (`url`, `assets.*.file`) | `{version}` | the pin |
 | `provision.installs` (`args`, `env`, `manifest`, `bin`, `launch`) | `{dir}` | the pin's install directory |
 | | `{tools}` | the installer's shared cache and runtimes (`<cache>/tools/.shared/<installer>/`) |

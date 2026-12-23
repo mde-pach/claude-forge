@@ -2,13 +2,12 @@
 //! reach lies. The files to read and the plan come from the caller; this module only parses and orders.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
-use ast_grep_config::RuleConfig;
-use ast_grep_language::SupportLang;
 use forge_core::relpath::{dir_of, under};
 use forge_packs::model::items::{Catalogue, Reach};
 
-use crate::exec::astgrep::{compile, grammar, hits};
+use crate::exec::astgrep::{Compiled, compiled, hits};
 
 /// One entry of a catalogue (05 Definitions).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -32,24 +31,22 @@ impl Entry {
 
 /// A catalogue's entry rule, compiled for its language's grammar.
 pub struct EntryReader {
-    lang: SupportLang,
-    config: RuleConfig<SupportLang>,
+    rule: Arc<Compiled>,
     name: String,
 }
 
 impl EntryReader {
-    /// The catalogue's entry rule compiled for `grammar_name`, or why it cannot be.
-    pub fn new(catalogue: &Catalogue, grammar_name: &str) -> Result<EntryReader, String> {
-        let lang = grammar(grammar_name).ok_or_else(|| format!("this Forge has no grammar {grammar_name}"))?;
-        let config = compile(catalogue.id.as_str(), lang, &catalogue.entry.rule)?;
-        Ok(EntryReader { lang, config, name: catalogue.entry.name.clone() })
+    /// The catalogue's entry rule compiled, or why it cannot be.
+    pub fn new(catalogue: &Catalogue) -> Result<EntryReader, String> {
+        let rule = compiled(catalogue.id.as_str(), &catalogue.entry.rule)?;
+        Ok(EntryReader { rule, name: catalogue.entry.name.clone() })
     }
 
     /// The entries of the file at `path` holding `source`, in line order; a match whose name metavariable binds
     /// nothing is not an entry, and two matches with the same line and name are one (05.95).
     pub fn entries(&self, path: &str, source: &str) -> Vec<Entry> {
         let mut seen = BTreeSet::new();
-        hits(&self.config, self.lang, source, &[self.name.as_str()])
+        hits(&self.rule, source, &[self.name.as_str()])
             .into_iter()
             .filter_map(|h| {
                 let name = h.bindings.get(&self.name)?.text.clone();

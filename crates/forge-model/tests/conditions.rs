@@ -38,7 +38,11 @@ impl Inventory for NoCode {
         None
     }
 
-    fn check_ast_grep(&self, _: &str, _: &Value) -> Result<(), String> {
+    fn data_refusal(&self, _: &DataName, _: &Value) -> Option<(String, String)> {
+        None
+    }
+
+    fn check_ast_grep(&self, _: &forge_packs::model::ast::AstRule) -> Result<(), String> {
         Ok(())
     }
 }
@@ -76,6 +80,9 @@ fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
     let packs = tempfile::tempdir().expect("a temporary directory");
     std::fs::create_dir(packs.path().join("c")).expect("the pack's directory");
     std::fs::write(packs.path().join("c/pack.yaml"), pack.to_string()).expect("the pack");
+    std::fs::create_dir(packs.path().join("c/data")).expect("the pack's data");
+    let formats = json!({"*.toml": "toml", "*.json": "jsonc", "*.cfg": "ini"});
+    std::fs::write(packs.path().join("c/data/config-formats.yaml"), formats.to_string()).expect("the pack's data");
     let inputs = Inputs {
         bundled: FileTree::empty(),
         project: FileTree::packs_dir(packs.path(), "packs").expect("the pack reads"),

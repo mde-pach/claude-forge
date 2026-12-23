@@ -9,6 +9,9 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+use serde_path_to_error::Segment;
+
+use crate::issues::ptr;
 
 /// One value or a list of them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -139,4 +142,19 @@ fn no_empty_default(schema: &mut Schema) {
     if schema.get("default").is_some_and(empty) {
         schema.remove("default");
     }
+}
+
+/// Why `T` does not read `value`, with the pointer of the field it refuses; `None` when it does. The path ends at an
+/// untagged choice, which serde reads without one.
+pub fn refusal<T: DeserializeOwned>(value: &Value) -> Option<(String, String)> {
+    let e = serde_path_to_error::deserialize::<_, T>(value).err()?;
+    let mut at = String::new();
+    for segment in e.path() {
+        at = match segment {
+            Segment::Seq { index } => ptr(&at, index),
+            Segment::Map { key } | Segment::Enum { variant: key } => ptr(&at, key),
+            Segment::Unknown => break,
+        };
+    }
+    Some((at, e.into_inner().to_string()))
 }

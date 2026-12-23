@@ -141,7 +141,7 @@ fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
     rule.enforce.iter().filter_map(Enforcement::run).filter(|r| r.phase == Phase::Lint).find_map(|r| {
         match r.files_action() {
             Action::Tool { tool, .. } => Some(tool),
-            Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
+            Action::Shell(_) | Action::Function { .. } | Action::Extension { .. } => None,
         }
     })
 }

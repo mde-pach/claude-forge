@@ -265,10 +265,9 @@ fn runs_as(exec: &Exec<'_>, job: &Job<'_>) -> Option<String> {
     match &check.whole {
         Action::Tool { tool, op, args } => Some(format!("{op} {args:?}\0{}", tool_there(tool)?)),
         // an extension: each tool its code entry declares, as it would run here
-        Action::Extension { code, with } => {
-            let entry = exec.catalog.code_entry(forge_packs::CodeKind::Check, code.name())?;
-            let tools: Option<Vec<String>> = entry.tools.iter().map(tool_there).collect();
-            Some(format!("{} {with:?}\0{:?}", code.name(), tools?)).filter(|_| !entry.tools.is_empty())
+        Action::Extension { code, with, tools } if !tools.is_empty() => {
+            let there: Option<Vec<String>> = tools.iter().map(tool_there).collect();
+            Some(format!("{} {with:?}\0{:?}", code.name(), there?))
         }
         _ => None,
     }

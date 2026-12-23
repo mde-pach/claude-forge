@@ -308,6 +308,46 @@ fn s04_55_key_findings_read_at_the_key_or_the_file() {
 }
 
 #[test]
+fn s04_55_b_a_new_entry_is_found_at_its_line_in_every_format() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "ignores",
+        keys_rule(
+            "No new ignore.",
+            json!({
+                "files": [{"file": "a.json"}, {"file": "a.yaml"}, {"file": "a.toml"}, {"file": "a.ini"}],
+                "assert": [{
+                    "key": "lint.ignore", "op": "no-new-entries", "split": "lines", "says": "{entry}: {before} to {after}",
+                }],
+            }),
+        ),
+    ));
+    let files = |entries: [&str; 4]| {
+        let [json, yaml, toml, ini] = entries;
+        p.file(
+            "a.json",
+            &format!(
+                "{{\n  \"name\": \"B2\",\n  \"lint\": {{\n    \"ignore\": [\n      \"A1\"{json}\n    ]\n  }}\n}}\n"
+            ),
+        )
+        .file("a.yaml", &format!("name: B2\nlint:\n  ignore:\n    - A1\n{yaml}"))
+        .file("a.toml", &format!("name = \"B2\"\n[lint]\nignore = [\n  \"A1\",\n{toml}]\n"))
+        .file("a.ini", &format!("[main]\nname = B2\n[lint]\nignore =\n  A1\n{ini}"));
+    };
+    files(["", "", "", ""]);
+    base(&p);
+    files([",\n      \"B2\"", "    - B2\n", "  \"B2\",\n", "  B2\n"]);
+    p.stage_all();
+
+    let run = p.check_changed();
+    let texts = run.findings_of("acme/ignores");
+    let mut texts: Vec<&str> = texts.iter().filter_map(|f| f["agent_text"].as_str()).collect();
+    texts.sort_unstable();
+    let at = |place: &str| format!("{place} B2: unset to B2");
+    assert_eq!(texts, [at("a.ini:6"), at("a.json:6"), at("a.toml:5"), at("a.yaml:5")], "{run:?}");
+}
+
+#[test]
 fn s04_128_presence_checks_are_requirements_and_exclude_op() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(

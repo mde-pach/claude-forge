@@ -31,7 +31,7 @@ fn called(e: &Enforcement) -> Vec<(&ToolId, &OpName)> {
     e.actions()
         .filter_map(|a| match a {
             Action::Tool { tool, op, .. } => Some((tool, op)),
-            Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
+            Action::Shell(_) | Action::Function { .. } | Action::Extension { .. } => None,
         })
         .collect()
 }

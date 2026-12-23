@@ -2,130 +2,21 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fancy_regex::{Captures, Regex, RegexBuilder};
 use forge_core::fs::Content;
 use forge_core::output::{Finding, Location, Severity};
-use forge_packs::model::grep::{Grep, selects};
+use forge_packs::model::grep::{Grep, GrepPattern};
 use forge_packs::model::items::PatternMode;
-use serde_json::Value;
 
 use super::{Done, Exec, Job};
-use crate::outcome::{Candidate, Ran, RuleRun, Skip};
-
-/// One pattern ready to match: rendered for its record, compiled.
-pub(crate) struct Compiled {
-    pub(crate) regex: Regex,
-    says: Option<String>,
-    /// The record it was rendered for: its key and fields.
-    record: Option<(String, Value)>,
-    /// A group, and the values that drop the match when the group equals one.
-    unless: Option<(usize, BTreeSet<String>)>,
-}
-
-fn scalar(v: &Value) -> Option<String> {
-    match v {
-        Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
-        Value::Bool(b) => Some(b.to_string()),
-        _ => None,
-    }
-}
-
-/// `{key}` and `{<field>}` of a record in `text`, each value passed through `escape`; `{<n>}` by `group`.
-fn render(
-    text: &str,
-    record: Option<&(String, Value)>,
-    escape: impl Fn(&str) -> String,
-    group: impl Fn(usize) -> Option<String>,
-) -> String {
-    forge_core::template::render(text, |n| {
-        if let Ok(i) = n.parse::<usize>() {
-            return group(i);
-        }
-        let (key, fields) = record?;
-        if n == "key" {
-            return Some(escape(key));
-        }
-        fields.get(n).and_then(scalar).map(|v| escape(&v))
-    })
-}
-
-fn regex_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        if "\\.+*?()|[]{}^$#&-~".contains(c) {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out
-}
-
-fn compile(pattern: &str, ignore_case: bool) -> Result<Regex, String> {
-    RegexBuilder::new(pattern).case_insensitive(ignore_case).build().map_err(|e| e.to_string())
-}
-
-/// The patterns of the enforcement, each rendered once per selected record.
-fn patterns(exec: &Exec<'_>, g: &Grep) -> Result<Vec<Compiled>, String> {
-    let table = g.table.as_ref().and_then(|t| exec.catalog.data(t.as_str()));
-    let mut out = Vec::new();
-    if let Some(p) = &g.pattern {
-        out.push(Compiled { regex: compile(p, g.ignore_case)?, says: None, record: None, unless: None });
-    }
-    for e in &g.patterns {
-        // Without `rows`, the pattern as written; with them, the pattern rendered for each record they select.
-        let records: Vec<Option<(String, Value)>> = match &e.rows {
-            None => vec![None],
-            Some(rows) => table
-                .iter()
-                .flat_map(|t| &t.entries)
-                .filter(|(_, f)| selects(rows, f))
-                .map(|(k, f)| Some((k.clone(), f.clone())))
-                .collect(),
-        };
-        let unless = || {
-            let u = e.unless.as_ref()?;
-            let values = table
-                .map(|t| {
-                    t.entries
-                        .iter()
-                        .filter(|(_, f)| u.rows.as_ref().is_none_or(|r| selects(r, f)))
-                        .map(|(k, _)| k.clone())
-                        .collect()
-                })
-                .unwrap_or_default();
-            Some((u.group as usize, values))
-        };
-        for record in records {
-            let p = match &record {
-                Some(r) => render(&e.pattern, Some(r), regex_escape, |_| None),
-                None => e.pattern.clone(),
-            };
-            out.push(Compiled { regex: compile(&p, g.ignore_case)?, says: e.says.clone(), unless: unless(), record });
-        }
-    }
-    Ok(out)
-}
-
-/// The message of a match (04.35).
-pub(crate) fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str) -> String {
-    let Some(says) = &c.says else {
-        return description.to_owned();
-    };
-    render(says, c.record.as_ref(), str::to_owned, |i| Some(caps.get(i).map_or("", |m| m.as_str()).to_owned()))
-}
-
-pub(crate) fn dropped(c: &Compiled, caps: &Captures<'_, str>) -> bool {
-    c.unless.as_ref().is_some_and(|(group, values)| caps.get(*group).is_some_and(|m| values.contains(m.as_str())))
-}
+use crate::outcome::{Candidate, Ran, RuleRun};
 
 /// The findings in one text: per line, one per distinct message, at the line (04.30, 04.35).
-fn scan(text: &str, compiled: &[Compiled], description: &str) -> Vec<(u32, String)> {
+fn scan(text: &str, patterns: &[GrepPattern], description: &str) -> Vec<(u32, String)> {
     let mut out = Vec::new();
     for (i, line) in text.lines().enumerate() {
-        let messages = compiled.iter().filter_map(|c| {
-            let caps = c.regex.captures(line).ok()??;
-            (!dropped(c, &caps)).then(|| message(c, &caps, description))
+        let messages = patterns.iter().filter_map(|p| {
+            let caps = p.pattern.captures(line).filter(|caps| !p.leaves_out(caps))?;
+            Some(p.message(&caps, None).unwrap_or_else(|| description.to_owned()))
         });
         let mut said = BTreeSet::new();
         let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
@@ -136,10 +27,6 @@ fn scan(text: &str, compiled: &[Compiled], description: &str) -> Vec<(u32, Strin
 
 /// Runs a `grep` enforcement on the job's files.
 pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
-    let compiled = match patterns(exec, g) {
-        Ok(c) => c,
-        Err(e) => return Done::skipped(Skip::DoesNotCompile(e)),
-    };
     let models = match &g.records {
         Some(r) if r.installs.is_some() => exec.catalog.command_models(),
         _ => forge_guard::CommandModels::none(),
@@ -148,14 +35,14 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
     let description = job.rule.description.as_str();
     let asks = g.records.as_ref().map(|records| super::records::Asks {
         records,
-        compiled: &compiled,
+        patterns: &g.patterns,
         description,
         models: &models,
         cwd: &cwd,
     });
     run(exec, job, g.mode, |text| match &asks {
         Some(a) => super::records::scan(a, text),
-        None => scan(text, &compiled, description),
+        None => scan(text, &g.patterns, description),
     })
 }
 

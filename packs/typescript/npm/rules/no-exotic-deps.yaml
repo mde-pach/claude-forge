@@ -8,7 +8,7 @@ enforce:
         - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}.*'
           op: no-new-entries
           values_matching: '^(git\+|git:|github:|gitlab:|bitbucket:|https?://|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(#.*)?$)'
-          says: "{1} {entry} is {value}, not a registry version"
+          says: "{1} {entry} is {after}, not a registry version"
 tests:
   match:
     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.12\"}}\n"}

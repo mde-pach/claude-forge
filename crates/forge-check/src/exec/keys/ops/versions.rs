@@ -2,35 +2,33 @@
 
 use forge_core::output::{Note, NoteKind};
 use forge_core::version::{Version, VersionRange};
-use forge_packs::model::keys::VersionAtLeast;
-use forge_packs::model::values::Pattern;
+use forge_packs::model::keys::{KeyAssert, KeyWord, VersionAtLeast};
 use serde_json::Value;
 
-use forge_core::keypath::{KeyPath, Match, text};
+use forge_core::keypath::{KeyPath, Match, Segments, text};
 
-use super::{Assertion, Failing, Hit, Loaded, all_matches};
+use super::{Failing, Hit, Loaded, all_matches, first_key};
 
 /// `version-at-least`: a value allowing below `version` (`want`: the parameter, or the setup's value).
 pub(crate) fn version_at_least(
-    a: &Assertion<'_>,
+    a: &KeyAssert,
     p: &VersionAtLeast,
     want: &Version,
     doc: &Value,
     l: &Loaded,
 ) -> Vec<Failing> {
-    let pattern = p.pattern.as_ref().map(Pattern::regex);
     let mut values: Vec<String> = Vec::new();
-    let mut at: Vec<(String, bool)> = Vec::new();
-    for (_, m) in all_matches(a.keys, doc) {
+    let mut at: Vec<Segments> = Vec::new();
+    for (_, m) in all_matches(&a.keys, doc) {
         let t = text(&m.value);
-        let v = match &pattern {
-            Some(re) => match re.captures(&t) {
-                Ok(Some(c)) => c.get(1).or_else(|| c.get(0)).map_or(t.clone(), |x| x.as_str().trim().to_owned()),
-                _ => continue,
+        let v = match &p.pattern {
+            Some(re) => match re.first_or_whole(&t) {
+                Some(version) => version.trim().to_owned(),
+                None => continue,
             },
             None => t,
         };
-        at.extend(m.keys.iter().rev().map(|k| (k.clone(), false)));
+        at.push(m.place);
         values.push(v);
     }
     let below = |v: &String| VersionRange::lowest_of(v).is_some_and(|lo| lo < *want);
@@ -42,27 +40,27 @@ pub(crate) fn version_at_least(
         (!old.is_empty()).then(|| old.join(", "))
     };
     let Some(pins) = pins else { return Vec::new() };
-    let key = a.first_key();
+    let key = first_key(a);
     let mut h = Hit::named(l, &key)
-        .var("pins", pins)
-        .var("value", if values.is_empty() { "unset".to_owned() } else { values.join(", ") })
-        .var("want", want.to_string());
+        .var(KeyWord::Pins, pins)
+        .var(KeyWord::Value, if values.is_empty() { "unset".to_owned() } else { values.join(", ") })
+        .var(KeyWord::Want, want.to_string());
     if !at.is_empty() {
-        h.at = at;
+        (h.at, h.lacking) = (at, false);
     }
     vec![(String::new(), h, None)]
 }
 
 /// `satisfies`: the version at `key` outside a range at `of` (`other`: the other file, read on the same side).
 pub(crate) fn satisfies(
-    a: &Assertion<'_>,
+    a: &KeyAssert,
     (file, key): (&str, &[KeyPath]),
     doc: &Value,
     l: &Loaded,
     other: Option<&Value>,
 ) -> Vec<Failing> {
     let Some(odoc) = other else { return Vec::new() };
-    let Some((_, m)) = all_matches(a.keys, doc).into_iter().next() else {
+    let Some((_, m)) = all_matches(&a.keys, doc).into_iter().next() else {
         return Vec::new();
     };
     let raw = text(&m.value).trim().to_owned();
@@ -76,7 +74,10 @@ pub(crate) fn satisfies(
             continue;
         }
         let range_key = r.path();
-        let mut h = Hit::of(&m, l).var("value", raw.clone()).var("range", range).var("range_key", range_key.clone());
+        let mut h = Hit::of(&m, l)
+            .var(KeyWord::Value, raw.clone())
+            .var(KeyWord::Range, range)
+            .var(KeyWord::RangeKey, range_key.clone());
         h.at.clear();
         out.push((range_key, h, Some(file.to_owned())));
     }
@@ -85,7 +86,7 @@ pub(crate) fn satisfies(
 
 /// `same-major`: ranges at `key` and `with` whose lowest majors differ; a pair that is not two ranges is a note.
 pub(crate) fn same_major(
-    a: &Assertion<'_>,
+    a: &KeyAssert,
     with: Option<&[KeyPath]>,
     doc: &Value,
     l: &Loaded,
@@ -94,7 +95,7 @@ pub(crate) fn same_major(
     let Some(with) = with else {
         return (among(a, doc, l), notes);
     };
-    let Some((_, m)) = all_matches(a.keys, doc).into_iter().next() else {
+    let Some((_, m)) = all_matches(&a.keys, doc).into_iter().next() else {
         return (out, notes);
     };
     let have = text(&m.value);
@@ -121,12 +122,12 @@ pub(crate) fn same_major(
             continue;
         }
         let h = Hit::of(&o, l)
-            .var("name", name.clone())
-            .var("value", have.clone())
-            .var("major", x.to_string())
-            .var("with", other)
-            .var("with_value", spec)
-            .var("with_major", y.to_string());
+            .var(KeyWord::Name, name.clone())
+            .var(KeyWord::Value, have.clone())
+            .var(KeyWord::Major, x.to_string())
+            .var(KeyWord::With, other)
+            .var(KeyWord::WithValue, spec)
+            .var(KeyWord::WithMajor, y.to_string());
         out.push((w.to_string(), h, None));
     }
     (out, notes)
@@ -134,8 +135,8 @@ pub(crate) fn same_major(
 
 /// `same-major` without `with`: the key's matches held to the first one that names a lower version; each range on
 /// another major is a finding. A value that is no version range (`workspace:*`, a git source) is not compared.
-fn among(a: &Assertion<'_>, doc: &Value, l: &Loaded) -> Vec<Failing> {
-    let ranged: Vec<(Match, String, u64)> = all_matches(a.keys, doc)
+fn among(a: &KeyAssert, doc: &Value, l: &Loaded) -> Vec<Failing> {
+    let ranged: Vec<(Match, String, u64)> = all_matches(&a.keys, doc)
         .into_iter()
         .filter_map(|(_, m)| {
             let v = text(&m.value);
@@ -152,12 +153,12 @@ fn among(a: &Assertion<'_>, doc: &Value, l: &Loaded) -> Vec<Failing> {
         .map(|(o, spec, y)| {
             let other = o.keys.last().cloned().unwrap_or_default();
             let h = Hit::of(o, l)
-                .var("name", name.clone())
-                .var("value", value.clone())
-                .var("major", major.to_string())
-                .var("with", other.clone())
-                .var("with_value", spec.clone())
-                .var("with_major", y.to_string());
+                .var(KeyWord::Name, name.clone())
+                .var(KeyWord::Value, value.clone())
+                .var(KeyWord::Major, major.to_string())
+                .var(KeyWord::With, other.clone())
+                .var(KeyWord::WithValue, spec.clone())
+                .var(KeyWord::WithMajor, y.to_string());
             (o.path(), h, None)
         })
         .collect()

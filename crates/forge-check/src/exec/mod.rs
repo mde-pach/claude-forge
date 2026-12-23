@@ -230,9 +230,9 @@ pub(crate) enum Voice {
 pub(crate) enum Work<'c> {
     /// A `grep` enforcement.
     Grep(&'c Grep),
-    /// An `ast-grep` enforcement, with its language's grammar and the language its type service answers for
-    /// (`serve.types.language`; `None`: no tool serves its types).
-    AstGrep(&'c AstGrep, &'c str, Option<&'c str>),
+    /// An `ast-grep` enforcement, with the language its type service answers for (`serve.types.language`; `None`: no
+    /// tool serves its types).
+    AstGrep(&'c AstGrep, Option<&'c str>),
     /// A `run` enforcement's action.
     Run {
         /// The enforcement.
@@ -392,7 +392,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>) -> Done {
     }
     match job.work {
         Work::Grep(g) => pattern::grep(exec, job, g),
-        Work::AstGrep(a, grammar, types) => astgrep::run(exec, job, a, grammar, types),
+        Work::AstGrep(a, types) => astgrep::run(exec, job, a, types),
         Work::Run { check, mode, voice } => action::run_check(exec, job, check, mode, voice),
         Work::Keys(k) => keys::run(exec, job, k),
         Work::Files(f) => files::run(exec, job, f),

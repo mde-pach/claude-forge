@@ -27,27 +27,28 @@ pub(super) struct One<'b> {
     pub(super) report: &'b Path,
     pub(super) timeout: Duration,
     pub(super) own: Duration,
-    /// The `each: dir` directory it runs from, unit-relative (`None`: the unit's).
-    pub(super) sub: Option<&'b str>,
+    /// The directory it runs from, unit-relative (`""`: the unit's; `each: dir` runs from each directory, its files
+    /// named from there, 06 Formats, "Runs").
+    pub(super) sub: &'b str,
 }
 
 impl One<'_> {
     /// Runs the operation once on `files` and reads its output; the command line it ran.
-    pub(super) fn run(&self, files: &[String], placeholders: BTreeMap<String, String>) -> (Ended, String) {
+    pub(super) fn run(&self, files: &[String], mut placeholders: BTreeMap<String, String>) -> (Ended, String) {
         let (exec, job) = (self.exec, self.job);
-        let sub = self.sub.unwrap_or_default();
+        let sub = self.sub;
         let in_sub = |f: String| forge_core::relpath::within(sub, &f).map_or_else(|| f.clone(), str::to_owned);
         // the run's directory, repository-relative: the unit's, or its `each: dir` directory
         let run_dir = job.unit.repo_path(sub);
         let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
         let cwd = exec.unit_dir(&run_dir);
         // the reader's copies, laid out under the run's work directory (06 Formats, "Runs")
-        let mirror = self.reader.and_then(|r| r.copies.as_ref()).zip(self.report.parent()).map(|(c, w)| {
-            (
-                w.join("copies"),
-                Copies { texts: c.neutralise.clone(), dir: w.join("copies").join(self.sub.unwrap_or_default()) },
-            )
-        });
+        let mirror =
+            self.reader.and_then(|r| r.copies.as_ref()).zip(self.report.parent()).map(|(c, w)| {
+                (w.join("copies"), Copies { texts: c.neutralise.clone(), dir: w.join("copies").join(sub) })
+            });
+        let dir = mirror.as_ref().map_or(&cwd, |(_, c)| &c.dir);
+        placeholders.insert("dir".to_owned(), dir.to_string_lossy().into_owned());
         let inputs = OpInputs {
             files: given,
             base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),

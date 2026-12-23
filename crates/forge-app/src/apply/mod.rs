@@ -230,9 +230,8 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
         ));
         return;
     }
-    let catalog = a.plan.facts().catalog();
     let by_rules: BTreeSet<ToolId> =
-        a.plan.rules().filter(|r| r.is_active()).flat_map(|r| catalog.tools_run(r.rule)).collect();
+        a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.tools_run()).cloned().collect();
     let run_by_servers: Vec<ToolId> = a.servers.iter().flat_map(ProjectServer::runs_on).collect();
     let tools: Vec<_> = by_rules.iter().chain(&run_by_servers).collect();
     let provisioner = a.tools.provisioner();

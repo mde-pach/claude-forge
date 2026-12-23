@@ -10,8 +10,9 @@ use crate::ids::{
 };
 use crate::issues::{FileRef, Issues, ptr};
 use crate::load::globs;
-use crate::model::condition::{Atom, Condition, DepOf, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site};
-use crate::model::values::{DataEntry, DataFormat, Globs, Pattern, Places};
+use crate::model::condition::{Atom, Condition, DepOf, EvalTime, KeyAtom, KeyTest, Node, Site, Time};
+use crate::model::data::EngineData;
+use crate::model::values::{DataEntry, Globs, Pattern, Places};
 use crate::wire::condition as w;
 use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::KeyPath;
@@ -37,6 +38,8 @@ pub(crate) struct Names {
     pub(crate) tools: BTreeSet<ToolId>,
     /// Every data name, with its merged entries by key.
     pub(crate) data: BTreeMap<DataName, BTreeMap<String, serde_json::Value>>,
+    /// The data the engine itself reads (03.59–03.63).
+    pub(crate) engine: EngineData,
     /// The data names some item reads (02.38).
     pub(crate) data_read: BTreeSet<DataName>,
 }
@@ -173,21 +176,15 @@ impl At<'_> {
     }
 }
 
-pub(crate) fn plan(c: Option<&w::Condition>, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Condition<Plan> {
-    debug_assert_eq!(at.site.time(), EvalTime::Plan);
-    match c.and_then(|c| node(c, at, names, issues)) {
-        // Compile refused every run atom at a plan site already, so this holds; a refused tree degrades to
-        // `always` after its issue was recorded.
-        Some(n) => Condition::<Plan>::try_from_node(n).unwrap_or_else(|_| Condition::always()),
-        None => Condition::always(),
-    }
-}
-
-pub(crate) fn run(c: Option<&w::Condition>, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Condition<Run> {
-    match c.and_then(|c| node(c, at, names, issues)) {
-        Some(n) => Condition::from_tree(n),
-        None => Condition::always(),
-    }
+/// The condition written at `at` (absent: always), of the time `T` its site judges it at: an atom `T` or the site does
+/// not take is an issue, and left out.
+pub(crate) fn compile<T: Time>(
+    c: Option<&w::Condition>,
+    at: &At<'_>,
+    names: &mut Names,
+    issues: &mut Issues,
+) -> Condition<T> {
+    c.and_then(|c| node::<T>(c, at, names, issues)).map_or_else(Condition::always, Condition::of)
 }
 
 fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
@@ -209,7 +206,7 @@ fn range(text: Option<&str>, at: &At<'_>, issues: &mut Issues) -> Result<Option<
 }
 
 /// Checks an atom against its site, then adds it.
-fn push(atoms: &mut Vec<Node>, atom: Atom, at: &At<'_>, issues: &mut Issues) {
+fn push<T: Time>(atoms: &mut Vec<Node>, atom: Atom, at: &At<'_>, issues: &mut Issues) {
     let kind = atom.kind();
     if !at.site.allows(kind) {
         issues.error(
@@ -219,7 +216,7 @@ fn push(atoms: &mut Vec<Node>, atom: Atom, at: &At<'_>, issues: &mut Issues) {
         );
         return;
     }
-    if at.site.time() == EvalTime::Plan && atom.time() == EvalTime::Run {
+    if atom.time() > T::LATEST {
         let what = match &atom {
             Atom::Fact { fact, .. } => format!("the fact {fact} is a machine fact"),
             _ => format!("the {} atom reads the machine", kind.as_str()),
@@ -232,62 +229,73 @@ fn push(atoms: &mut Vec<Node>, atom: Atom, at: &At<'_>, issues: &mut Issues) {
 
 /// A condition's tree: its `all`, `any` and `not`, then its atoms, in this order. A bad `env` or `local_file`
 /// pattern drops the whole condition.
-fn node(c: &w::Condition, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Option<Node> {
+fn node<T: Time>(c: &w::Condition, at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Option<Node> {
     let mut out: Vec<Node> = Vec::new();
     if let Some(list) = &c.all {
-        out.push(Node::All(nodes(list, &at.sub("all"), names, issues)));
+        out.push(Node::All(nodes::<T>(list, &at.sub("all"), names, issues)));
     }
     if let Some(list) = &c.any {
-        out.push(Node::Any(nodes(list, &at.sub("any"), names, issues)));
+        out.push(Node::Any(nodes::<T>(list, &at.sub("any"), names, issues)));
     }
-    if let Some(n) = c.not.as_ref().and_then(|inner| node(inner, &at.sub("not"), names, issues)) {
+    if let Some(n) = c.not.as_ref().and_then(|inner| node::<T>(inner, &at.sub("not"), names, issues)) {
         out.push(Node::Not(Box::new(n)));
     }
     let o = &mut out;
-    add(o, at.sub("files"), issues, |at, issues| files_atom(c.files.as_ref()?, at, issues));
-    add(o, at.sub("sources"), issues, |at, issues| globs_at(c.sources.as_ref()?, at, issues).map(Atom::Sources));
-    add(o, at.sub("content"), issues, |at, issues| content_atom(c.content.as_ref()?, at, names, issues));
-    add(o, at.sub("key"), issues, |at, issues| key_atom(c.key.as_ref()?, at, issues).map(Atom::Key));
-    add(o, at.sub("dep"), issues, |at, issues| dep_atom(c.dep.as_ref()?, at, names, issues));
-    add(o, at.sub("declares"), issues, |at, issues| names.at(c.declares.as_ref()?, at, issues).map(Atom::Declares));
-    add(o, at.sub("library"), issues, |at, issues| names.at(c.library.as_ref()?, at, issues).map(Atom::Library));
-    add(o, at.sub("published"), issues, |at, issues| names.at(c.published.as_ref()?, at, issues).map(Atom::Published));
+    add::<T>(o, at.sub("files"), issues, |at, issues| files_atom(c.files.as_ref()?, at, issues));
+    add::<T>(o, at.sub("sources"), issues, |at, issues| globs_at(c.sources.as_ref()?, at, issues).map(Atom::Sources));
+    add::<T>(o, at.sub("content"), issues, |at, issues| content_atom(c.content.as_ref()?, at, names, issues));
+    add::<T>(o, at.sub("key"), issues, |at, issues| {
+        key_atom(c.key.as_ref()?, at, &names.engine, issues).map(Atom::Key)
+    });
+    add::<T>(o, at.sub("dep"), issues, |at, issues| dep_atom(c.dep.as_ref()?, at, names, issues));
+    add::<T>(o, at.sub("declares"), issues, |at, issues| {
+        names.at(c.declares.as_ref()?, at, issues).map(Atom::Declares)
+    });
+    add::<T>(o, at.sub("library"), issues, |at, issues| names.at(c.library.as_ref()?, at, issues).map(Atom::Library));
+    add::<T>(o, at.sub("published"), issues, |at, issues| {
+        names.at(c.published.as_ref()?, at, issues).map(Atom::Published)
+    });
     for (name, values) in c.facts.iter().flatten() {
-        add(o, at.sub("facts").sub(name), issues, |at, issues| fact_atom(name, values, at, names, issues));
+        add::<T>(o, at.sub("facts").sub(name), issues, |at, issues| fact_atom(name, values, at, names, issues));
     }
-    add(o, at.sub("packs"), issues, |at, issues| names.all_at(c.packs.as_ref()?, at, issues).map(Atom::Packs));
-    add(o, at.sub("roles"), issues, |at, issues| names.all_at(c.roles.as_ref()?, at, issues).map(Atom::Roles));
-    add(o, at.sub("rules"), issues, |at, issues| names.all_at(c.rules.as_ref()?, at, issues).map(Atom::Rules));
-    add(o, at.sub("configured"), issues, |at, issues| {
+    add::<T>(o, at.sub("packs"), issues, |at, issues| names.all_at(c.packs.as_ref()?, at, issues).map(Atom::Packs));
+    add::<T>(o, at.sub("roles"), issues, |at, issues| names.all_at(c.roles.as_ref()?, at, issues).map(Atom::Roles));
+    add::<T>(o, at.sub("rules"), issues, |at, issues| names.all_at(c.rules.as_ref()?, at, issues).map(Atom::Rules));
+    add::<T>(o, at.sub("configured"), issues, |at, issues| {
         names.all_at(c.configured.as_ref()?, at, issues).map(Atom::Configured)
     });
-    add(o, at.sub("environment"), issues, |at, issues| {
+    add::<T>(o, at.sub("environment"), issues, |at, issues| {
         names.at(c.environment.as_ref()?, at, issues).map(Atom::Environment)
     });
-    add(o, at.sub("unit"), issues, |_, _| Some(Atom::Unit(c.unit.clone()?.into_vec())));
+    add::<T>(o, at.sub("unit"), issues, |_, _| Some(Atom::Unit(c.unit.clone()?.into_vec())));
     if let Some(e) = &c.env {
         let at = at.sub("env");
         let matches = optional_pattern(e.matches.as_deref(), &at.sub("matches"), issues).ok()?;
-        push(&mut out, Atom::Env { var: e.var.clone(), matches }, &at, issues);
+        push::<T>(&mut out, Atom::Env { var: e.var.clone(), matches }, &at, issues);
     }
     if let Some(l) = &c.local_file {
         let at = at.sub("local_file");
         let pat = optional_pattern(l.pattern.as_deref(), &at.sub("pattern"), issues).ok()?;
         let places = Places::new(l.places.as_ref());
-        push(&mut out, Atom::LocalFile { file: l.file.clone(), pattern: pat, places }, &at, issues);
+        push::<T>(&mut out, Atom::LocalFile { file: l.file.clone(), pattern: pat, places }, &at, issues);
     }
     if out.len() == 1 { out.pop() } else { Some(Node::All(out)) }
 }
 
 /// The trees of an `all` or `any` list.
-fn nodes(list: &[w::Condition], at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Vec<Node> {
-    list.iter().enumerate().filter_map(|(i, c)| node(c, &at.sub(i), names, issues)).collect()
+fn nodes<T: Time>(list: &[w::Condition], at: &At<'_>, names: &mut Names, issues: &mut Issues) -> Vec<Node> {
+    list.iter().enumerate().filter_map(|(i, c)| node::<T>(c, &at.sub(i), names, issues)).collect()
 }
 
 /// Compiles the atom at `at` with `atom` (none when its field is absent or does not compile), then adds it.
-fn add(out: &mut Vec<Node>, at: At<'_>, issues: &mut Issues, atom: impl FnOnce(&At<'_>, &mut Issues) -> Option<Atom>) {
+fn add<T: Time>(
+    out: &mut Vec<Node>,
+    at: At<'_>,
+    issues: &mut Issues,
+    atom: impl FnOnce(&At<'_>, &mut Issues) -> Option<Atom>,
+) {
     if let Some(a) = atom(&at, issues) {
-        push(out, a, &at, issues);
+        push::<T>(out, a, &at, issues);
     }
 }
 
@@ -361,7 +369,7 @@ fn fact_atom(
     Some(Atom::Fact { fact: fact.clone(), values, time: info.time })
 }
 
-fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom> {
+fn key_atom(k: &w::KeyAtom, at: &At<'_>, engine: &EngineData, issues: &mut Issues) -> Option<KeyAtom> {
     let file = match (&k.file, at.default_file) {
         (Some(f), _) => f.clone(),
         (None, Some(d)) => d.to_owned(),
@@ -374,8 +382,12 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
             return None;
         }
     };
-    let Some(format) = k.format.or_else(|| DataFormat::from_extension(&file)) else {
-        issues.error(at.file, at.pointer.clone(), format!("the format of {file} is not implied by its extension"));
+    let Some(format) = k.format.or_else(|| engine.format_of(&file)) else {
+        issues.error(
+            at.file,
+            at.pointer.clone(),
+            format!("{file} has no format: give format, or a config-formats entry for its name or extension (03.59)"),
+        );
         return None;
     };
     let mut tests = Vec::new();

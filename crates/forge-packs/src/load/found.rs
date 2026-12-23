@@ -4,13 +4,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::Found;
-use super::layout::{ItemKind, Layout};
+use super::layout::Layout;
 use crate::ids::PackId;
 use crate::issues::{FileRef, Issues, Origin};
 use crate::model::Owner;
+use crate::source::Kind;
 
-/// Every file of `kind`: its id and owner, and of two files with one id the one that wins ([`ItemKind::gathering`]).
-pub(super) fn gather(layout: &Layout, kind: ItemKind, issues: &mut Issues) -> Vec<Found> {
+/// Every file of `kind`: its id and owner, and of two files with one id the one that wins ([`Kind::gathering`]).
+pub(super) fn gather(layout: &Layout, kind: Kind, issues: &mut Issues) -> Vec<Found> {
     let scoped = kind.gathering().scoped;
     let mut by_id: BTreeMap<String, Found> = BTreeMap::new();
     let packs = [Origin::Bundled, Origin::Project]
@@ -37,7 +38,7 @@ pub(super) fn gather(layout: &Layout, kind: ItemKind, issues: &mut Issues) -> Ve
 
 /// Of a pack file and the one of its id found before, the one that stands: a project pack's replaces a bundled one
 /// where the kind allows it (06.3, 06.8); else the first stands and the second is refused (02.4).
-fn winner(prev: Option<Found>, found: Found, kind: ItemKind, issues: &mut Issues) -> Found {
+fn winner(prev: Option<Found>, found: Found, kind: Kind, issues: &mut Issues) -> Found {
     let Some(prev) = prev else { return found };
     if kind.gathering().project_pack_replaces && prev.file.file.origin() < found.file.file.origin() {
         return Found { replaced: Some(prev.file), ..found };

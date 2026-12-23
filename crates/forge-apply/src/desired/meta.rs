@@ -35,7 +35,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
         .flatten()
         .map(|role| (role.to_string(), role_globs(facts, role)))
         .collect();
-    let run: BTreeSet<ToolId> = shared.iter().flat_map(|r| facts.catalog().tools_run(r.rule)).collect();
+    let run: BTreeSet<ToolId> = shared.iter().flat_map(|r| r.rule.tools_run()).cloned().collect();
     let capabilities: BTreeMap<String, String> = plan
         .capabilities()
         .filter(|c| c.placement.at().is_some() && c.binding.audience() == Binds::Everyone)

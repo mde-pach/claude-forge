@@ -12,8 +12,9 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::fields::{OneOrMany, one_or_many, schema_of};
+use crate::fields::{OneOrMany, one_or_many, refusal, schema_of};
 use crate::ids::DataName;
+use crate::model::ast::AstRule;
 use crate::model::values::DataFormat;
 
 /// `locks.<manager>` (03.57): what `lock-sync` and `lock-updated` read of a package manager.
@@ -144,7 +145,7 @@ pub struct YamlBlock {
 }
 
 /// One rule of `test-blocks.<language>` (03.63): an ast-grep rule object naming a block.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TestBlock {
     /// What the rule matches.
@@ -158,16 +159,9 @@ pub struct TestBlock {
 }
 
 impl TestBlock {
-    /// The ast-grep rule object: `rule` with its `constraints` and `utils`.
-    pub fn object(&self) -> Map<String, Value> {
-        let mut o = Map::new();
-        o.insert("rule".into(), Value::Object(self.rule.clone()));
-        for (k, v) in [("constraints", &self.constraints), ("utils", &self.utils)] {
-            if let Some(v) = v {
-                o.insert(k.into(), Value::Object(v.clone()));
-            }
-        }
-        o
+    /// Its rule, for the `grammar` of its language.
+    pub(crate) fn compiled(&self, grammar: &str) -> AstRule {
+        AstRule::new(grammar.to_owned(), &self.rule, self.constraints.as_ref(), self.utils.as_ref())
     }
 }
 
@@ -188,8 +182,11 @@ pub enum TestBlockId {
     Support,
 }
 
+/// The data name of the test blocks (03.63).
+pub(crate) const TEST_BLOCKS: &str = "test-blocks";
+
 macro_rules! engine_data {
-    ($($(#[$doc:meta])* $field:ident: $name:literal => $ty:ty,)+) => {
+    ($($(#[$doc:meta])* $field:ident: $name:expr => $ty:ty,)+) => {
         /// The engine data, each name's merged entries by key in its type.
         #[derive(Debug, Clone, Default)]
         pub struct EngineData {
@@ -202,13 +199,13 @@ macro_rules! engine_data {
                 vec![$(($name, schema_of::<BTreeMap<String, $ty>>()),)+]
             }
 
-            /// Why the entry `value` of the data `name` does not read as its type; `None` when it does, or when
-            /// `name` is not engine data.
-            pub(crate) fn entry_error(name: &str, value: &Value) -> Option<String> {
-                match name {
-                    $($name => <$ty>::deserialize(value).err().map(|e| e.to_string()),)+
-                    _ => None,
-                }
+            /// Why a file of the data `name` does not read as its type, with where it does not; `None` when it
+            /// does, or when `name` is not engine data.
+            pub(crate) fn refusal(name: &str, file: &Value) -> Option<(String, String)> {
+                $(if name == $name {
+                    return refusal::<BTreeMap<String, $ty>>(file);
+                })+
+                None
             }
 
             /// The engine data of the merged data (entries that do not read were reported at load).
@@ -229,7 +226,7 @@ engine_data! {
     /// `hook-managers` (10.44), by manager.
     hook_managers: "hook-managers" => HookManager,
     /// `test-blocks` (03.63), by language.
-    test_blocks: "test-blocks" => Vec<TestBlock>,
+    test_blocks: TEST_BLOCKS => Vec<TestBlock>,
 }
 
 fn entries<T: for<'de> Deserialize<'de>>(
@@ -243,6 +240,13 @@ fn entries<T: for<'de> Deserialize<'de>>(
 }
 
 impl EngineData {
+    /// The format of the file at `path`: the `config-formats` entry of its name, else of `*.<extension>` (03.59).
+    pub fn format_of(&self, path: &str) -> Option<DataFormat> {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let by_extension = || self.config_formats.get(&format!("*.{}", name.rsplit_once('.')?.1));
+        self.config_formats.get(name).or_else(by_extension).copied()
+    }
+
     /// The prefixes of a comment line in `path` (unit-relative): its first language's whose globs match its name
     /// or path; none when no language's do.
     pub fn comment_prefixes(&self, path: &str) -> &[String] {

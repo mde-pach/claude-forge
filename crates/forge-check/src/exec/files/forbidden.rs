@@ -1,46 +1,52 @@
 //! `forbidden` (04.62): files that do not belong in the change, each placed once (04.66).
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_packs::model::files::{Forbidden, Placement};
+use forge_packs::model::files::{CopyOf, Forbade, Forbidden, Placement};
 
 use forge_core::relpath::{ancestors, under};
 
-use super::sets::{Globs, Sel, dir_of, join, name_of};
+use super::sets::{Sel, dir_of, join, matches, name_of};
 use super::{Said, Tree};
 
 /// Files that do not belong in the change (04.62): each finding with the file it judged (its attribution), a path
 /// placed once, a finding under a directory that has one being that directory's (04.66).
-pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden, says: &str) -> Result<Vec<(Said, String)>, String> {
-    let sel = Sel::of(t.files.as_ref(), t.content.as_ref(), None)?;
+pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden) -> Vec<(Said, String)> {
+    let sel = Sel::of(t.files.as_ref().map(Cow::Borrowed), t.content.as_ref());
     let check = Check { tree, t, sel, project: tree.project() };
-    let (domain, mut asked_by) = check.domain()?;
+    let (domain, mut asked_by) = check.domain();
     let candidates: Vec<String> = domain.into_iter().filter(|f| check.candidate(f)).collect();
-    let attribute = t.attribute.as_deref().map(|a| {
-        let name = a.trim_start_matches('!').split('=').next().unwrap_or(a);
-        (a, tree.attribute(name, &candidates))
-    });
+    let attribute = t.attribute.as_ref().map(|a| (a, tree.attribute(&a.name, &candidates)));
     let mut placed: Vec<(String, Said, String)> = Vec::new();
     for f in candidates {
-        let held = attribute.as_ref().is_none_or(|(spec, set)| attribute_holds(spec, set.get(&f)));
+        let held = attribute.as_ref().is_none_or(|(a, set)| a.holds(set.get(&f).map(String::as_str)));
         if !held || !check.sized(&f) {
             continue;
         }
-        let Some(vars) = check.vars(&f) else { continue };
+        let original = match &t.copy_of {
+            Some(copy) => match check.original(&f, copy) {
+                Some(original) => tree.repo(&original),
+                None => continue,
+            },
+            None => String::new(),
+        };
         let Some(at) = check.at(&f).filter(|at| placed.iter().all(|(p, _, _)| p != at)) else {
             continue;
         };
-        let refs: Vec<(&str, &str)> = vars.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        let message = forge_core::template::fill(says, &refs);
+        let message = tree.say(&t.says, |hole| match hole {
+            Forbade::File => tree.repo(&f).into(),
+            Forbade::Original => original.as_str().into(),
+        });
         let judged = asked_by.remove(&f).unwrap_or(f);
         placed.push((at.clone(), Said { at: Some(at), line: None, message }, judged));
     }
     let dirs: Vec<String> = placed.iter().filter(|(p, _, _)| p.ends_with('/')).map(|(p, _, _)| p.clone()).collect();
-    Ok(placed
+    placed
         .into_iter()
         .filter(|(at, _, _)| !dirs.iter().any(|d| d != at && at.starts_with(d.as_str())))
         .map(|(_, said, judged)| (said, judged))
-        .collect())
+        .collect()
 }
 
 /// One `forbidden` check over a tree: the data, its set, the project's files.
@@ -59,7 +65,7 @@ impl Check<'_, '_> {
     /// The set's files: changed ones (every project file in the full report), without `files` the rule's files;
     /// and those asked because a `depends_on` file changed, each with that file (the change's finding,
     /// attributed to it).
-    fn domain(&self) -> Result<(BTreeSet<String>, BTreeMap<String, String>), String> {
+    fn domain(&self) -> (BTreeSet<String>, BTreeMap<String, String>) {
         let tree = self.tree;
         let mut domain: BTreeSet<String> = match (self.t.files.is_some(), tree.whole()) {
             (false, _) => tree.scope().filter(|p| tree.exists(p)).cloned().collect(),
@@ -67,11 +73,10 @@ impl Check<'_, '_> {
             (true, false) => tree.existing().into_iter().collect(),
         };
         let Some(depends_on) = self.t.depends_on.as_ref().filter(|_| !tree.whole()) else {
-            return Ok((domain, BTreeMap::new()));
+            return (domain, BTreeMap::new());
         };
         // A changed file of `depends_on` holds for its own directory and below: the set's files there are asked.
-        let deps = Globs::new(depends_on, None)?;
-        let dirs: Vec<&String> = tree.changed().iter().filter(|f| deps.has(tree, f)).collect();
+        let dirs: Vec<&String> = tree.changed().iter().filter(|f| matches(tree, depends_on, f)).collect();
         let asked_by = |f: &String| dirs.iter().find(|dep| under(dir_of(dep), f)).map(|dep| (*dep).clone());
         let asked: BTreeMap<String, String> = self
             .project
@@ -80,13 +85,13 @@ impl Check<'_, '_> {
             .filter_map(|f| Some((f.clone(), asked_by(f)?)))
             .collect();
         domain.extend(asked.keys().cloned());
-        Ok((domain, asked))
+        (domain, asked)
     }
 
     /// Whether a file of the domain is one of the set there now, its content tested, added when `added` asks.
     fn candidate(&self, f: &str) -> bool {
         let tree = self.tree;
-        let added = self.t.added.is_none() || tree.created(f);
+        let added = !self.t.added || tree.created(f);
         self.has(f) && tree.exists(f) && self.sel.test(tree.now(f).as_deref()).is_some() && added
     }
 
@@ -102,23 +107,14 @@ impl Check<'_, '_> {
         over(size) && !(in_change && over(tree.base(f).map(|t| t.len() as u64)))
     }
 
-    /// The message's values for a file: `{file}`, and with `copy_of` the `{original}` it copies (`None`: it is no
-    /// copy).
-    fn vars(&self, f: &str) -> Option<Vec<(&'static str, String)>> {
-        let mut vars = vec![("file", self.tree.repo(f))];
-        let Some(copy) = &self.t.copy_of else {
-            return Some(vars);
-        };
+    /// The file `f` is a copy of, by its name (`copy_of`); `None`: it is no copy.
+    fn original(&self, f: &str, copy: &CopyOf) -> Option<String> {
         let name = name_of(f);
         if !copy.pattern.is_match(name) {
             return None;
         }
-        let orig = join(dir_of(f), &copy.pattern.regex().replace(name, copy.original.as_str()))?;
-        if orig == f || !self.tree.exists(&orig) {
-            return None;
-        }
-        vars.push(("original", self.tree.repo(&orig)));
-        Some(vars)
+        let original = join(dir_of(f), &copy.pattern.replace(name, copy.original.as_str()))?;
+        (original != f && self.tree.exists(&original)).then_some(original)
     }
 
     /// Where a finding is placed (`at`, 04.62): the file, the shallowest directory wholly of the set or holding a
@@ -136,17 +132,5 @@ impl Check<'_, '_> {
             }
             Some(Placement::Sibling(name)) => join(dir_of(f), name).filter(|sib| !self.tree.ignored(sib)),
         }
-    }
-}
-
-/// An attribute test: `name` (set) or `name=value`; `!` before it negates it.
-fn attribute_holds(spec: &str, value: Option<&String>) -> bool {
-    if let Some(spec) = spec.strip_prefix('!') {
-        return !attribute_holds(spec, value);
-    }
-    match (spec.split_once('='), value) {
-        (_, None) => false,
-        (Some((_, want)), Some(v)) => v == want,
-        (None, Some(v)) => v != "false",
     }
 }

@@ -5,12 +5,13 @@
 
 use std::path::Path;
 
+use forge_core::pattern::Captures;
 use forge_guard::model::{Does, OptionClass};
 use forge_guard::{CommandModels, Context, Install, Line, Surroundings};
 use forge_packs::ids::{FactName, RoleName};
-use forge_packs::model::grep::{Installs, InstallsWhich, RecordSyntax, Records};
-
-use super::pattern::{Compiled, message};
+use forge_packs::model::grep::{
+    CommandHole, GrepPattern, Installs, InstallsWhich, InsteadHole, OptionHole, RecordSyntax, Records,
+};
 
 /// The file's records under a syntax: each logical line, its continued lines joined by a space, comment lines left
 /// out.
@@ -22,7 +23,7 @@ fn records(syntax: &RecordSyntax, text: &str) -> Vec<Record> {
         if syntax.comment.as_ref().is_some_and(|c| c.is_match(line)) {
             continue;
         }
-        let (part, goes_on) = match syntax.continued.as_ref().and_then(|c| c.regex().find(line).ok().flatten()) {
+        let (part, goes_on) = match syntax.continued.as_ref().and_then(|c| c.find(line)) {
             Some(m) => (&line[..m.start()], true),
             None => (line, false),
         };
@@ -60,7 +61,7 @@ impl Record {
 /// What a records grep asks: its records, its patterns, how its commands are read.
 pub(crate) struct Asks<'a> {
     pub(crate) records: &'a Records,
-    pub(crate) compiled: &'a [Compiled],
+    pub(crate) patterns: &'a [GrepPattern],
     /// The rule's description, the message of a pattern that says nothing.
     pub(crate) description: &'a str,
     pub(crate) models: &'a CommandModels,
@@ -75,7 +76,7 @@ pub(crate) fn scan(asks: &Asks<'_>, text: &str) -> Vec<(u32, String)> {
     let mut out: Vec<(u32, String)> = Vec::new();
     let mut seen = false;
     for rec in records(&r.syntax, text) {
-        let Ok(Some(head)) = r.syntax.head.regex().captures(&rec.text) else {
+        let Some(head) = r.syntax.head.captures(&rec.text) else {
             continue;
         };
         let key = head.get(1).map_or("", |m| m.as_str()).to_owned();
@@ -100,16 +101,16 @@ pub(crate) fn scan(asks: &Asks<'_>, text: &str) -> Vec<(u32, String)> {
 /// What the patterns match in a record's body (after its head, at `at`), and its installs.
 fn hits(asks: &Asks<'_>, rec: &Record, at: usize, key: &str) -> Vec<(u32, String)> {
     let body = &rec.text[at..];
-    let matched = |c: &Compiled| -> Vec<(u32, String)> {
-        let kept = c.regex.captures_iter(body).flatten().filter(|caps| !super::pattern::dropped(c, caps));
-        let hit = |caps: fancy_regex::Captures<'_, str>| {
+    let matched = |p: &GrepPattern| -> Vec<(u32, String)> {
+        let kept = p.pattern.captures_iter(body).filter(|caps| !p.leaves_out(caps));
+        let hit = |caps: Captures<'_>| {
             let start = caps.get(0).map_or(0, |m| m.start());
-            let message = forge_core::template::fill(&message(c, &caps, asks.description), &[("key", key)]);
+            let message = p.message(&caps, Some(key)).unwrap_or_else(|| asks.description.to_owned());
             (rec.line_at(at + start), message)
         };
         kept.map(hit).collect()
     };
-    let mut found: Vec<(u32, String)> = asks.compiled.iter().flat_map(matched).collect();
+    let mut found: Vec<(u32, String)> = asks.patterns.iter().flat_map(matched).collect();
     if let Some(i) = &asks.records.installs {
         found.extend(installs(asks, rec, at, i));
     }
@@ -167,17 +168,18 @@ fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32,
     out
 }
 
-/// What the data says of an install of `command` it reports, if it reports it.
+/// What the rule says of an install of `command` it reports, if it reports it.
 fn reported(i: &Installs, inst: &Install<'_>, command: &str) -> Option<String> {
-    match (i.which, inst.does) {
+    let says = match (i.which, inst.does) {
         (InstallsWhich::Any, Does::Sync | Does::Add | Does::Install) if !inst.requirements.is_empty() => {
-            says(i, "requirements", command, &[])
+            &i.says.requirements
         }
-        (InstallsWhich::Any, Does::Sync | Does::Add) => says(i, "sync", command, &[]),
-        (InstallsWhich::Unlocked, Does::Add) if !inst.packages.is_empty() => says(i, "packages", command, &[]),
-        (InstallsWhich::Unlocked, Does::Sync | Does::Add) => unlocked(i, inst, command),
-        _ => None,
-    }
+        (InstallsWhich::Any, Does::Sync | Does::Add) => &i.says.sync,
+        (InstallsWhich::Unlocked, Does::Add) if !inst.packages.is_empty() => &i.says.packages,
+        (InstallsWhich::Unlocked, Does::Sync | Does::Add) => return unlocked(i, inst, command),
+        _ => return None,
+    };
+    Some(says.as_ref()?.fill(|CommandHole::Command| command.into()))
 }
 
 /// An install that may not take the lock as it is: the option that makes it take it, or a subcommand that does.
@@ -191,19 +193,15 @@ fn unlocked(i: &Installs, inst: &Install<'_>, command: &str) -> Option<String> {
             let s = subcommands
                 .iter()
                 .find(|s| s.does == Some(Does::Sync) && s.options.of(OptionClass::Locked).is_empty())?;
-            says(i, "instead", command, &[("instead", format!("{} {}", inst.call.name, s.first_name()))])
+            Some(i.says.instead.as_ref()?.fill(|hole| match hole {
+                InsteadHole::Command => command.into(),
+                InsteadHole::Instead => format!("{} {}", inst.call.name, s.first_name()).into(),
+            }))
         }
         (false, _) if inst.has(OptionClass::Locked) => None,
-        (false, _) => says(i, "option", command, &[("options", locked.join(" or "))]),
+        (false, _) => Some(i.says.option.as_ref()?.fill(|hole| match hole {
+            OptionHole::Command => command.into(),
+            OptionHole::Options => locked.join(" or ").into(),
+        })),
     }
-}
-
-/// The data's `says` of `kind` for an install of `command`, with its other values.
-fn says(i: &Installs, kind: &str, command: &str, vars: &[(&str, String)]) -> Option<String> {
-    i.says.get(kind).map(|t| {
-        forge_core::template::render(t, |n| match n {
-            "command" => Some(command.to_owned()),
-            n => vars.iter().find(|(k, _)| *k == n).map(|(_, v)| v.clone()),
-        })
-    })
 }

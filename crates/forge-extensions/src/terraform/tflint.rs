@@ -8,13 +8,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use forge_core::pattern::{Pattern, PatternError, escape};
+use forge_core::template::{Hole, Template, one_of};
 use forge_sdk::action::{ActionResponse, Attribution};
 use forge_sdk::tools::{RunDir, ToolCall};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::text::{ancestors, dir_of, join};
-use crate::support::{Answer, Call, ExtError, pattern};
+use crate::support::{Answer, Call, ExtError};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "tflint";
@@ -27,17 +29,51 @@ const LOCK: &str = ".terraform.lock.hcl";
 
 /// `data/tflint.yaml`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "Written")]
+#[schemars(with = "Written")]
 pub(crate) struct TflintData {
+    config: String,
+    rulesets: Vec<Pinned>,
+    plugin: Plugin,
+}
+
+/// The data as written.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "TflintData")]
+struct Written {
     /// Forge's own config, before the provider rulesets.
     config: String,
     /// The provider rulesets Forge pins: by the provider a lock file names (`hashicorp/<provider>`), the declared
     /// tool that is its ruleset.
     rulesets: BTreeMap<String, String>,
     /// A lock file's line naming the provider (`{provider}`), as a regular expression.
-    used: String,
+    used: Template<UsedHole>,
     /// Where tflint finds a ruleset's plugin, and its config block.
     plugin: Plugin,
+}
+
+/// A provider's pinned ruleset.
+#[derive(Debug, Clone)]
+struct Pinned {
+    provider: String,
+    /// The declared tool that is its ruleset.
+    tool: String,
+    /// A lock file's line naming the provider.
+    used: Pattern,
+}
+
+impl TryFrom<Written> for TflintData {
+    type Error = PatternError;
+
+    fn try_from(w: Written) -> Result<TflintData, PatternError> {
+        let pinned = |(provider, tool): (String, String)| {
+            let used = Pattern::new(&w.used.fill(|UsedHole::Provider| escape(&provider).into()))?;
+            Ok(Pinned { provider, tool, used })
+        };
+        let rulesets = w.rulesets.into_iter().map(pinned).collect::<Result<_, PatternError>>()?;
+        Ok(TflintData { config: w.config, rulesets, plugin: w.plugin })
+    }
 }
 
 /// Where tflint finds a ruleset's plugin, and its config block (`{name}`, `{provider}`, `{version}`).
@@ -45,25 +81,53 @@ pub(crate) struct TflintData {
 #[serde(deny_unknown_fields)]
 struct Plugin {
     /// The directory below `TFLINT_PLUGIN_DIR`.
-    dir: String,
+    dir: Template<PluginHole>,
     /// The config block enabling it.
-    block: String,
+    block: Template<PluginHole>,
+}
+
+/// What `used` holds.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+enum UsedHole {
+    Provider,
+}
+
+impl Hole for UsedHole {
+    fn parse(name: &str) -> Result<UsedHole, String> {
+        one_of(name)
+    }
+}
+
+/// What a plugin's directory and config block hold.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+enum PluginHole {
+    Name,
+    Provider,
+    Version,
+}
+
+impl Hole for PluginHole {
+    fn parse(name: &str) -> Result<PluginHole, String> {
+        one_of(name)
+    }
 }
 
 /// A ruleset in use: its tool id, provider and version.
 struct Ruleset<'a> {
-    name: String,
+    name: &'a str,
     provider: &'a str,
     version: String,
 }
 
 impl Ruleset<'_> {
-    /// `template` with `{name}`, `{provider}` and `{version}` filled in.
-    fn fill(&self, template: &str) -> String {
-        forge_core::template::fill(
-            template,
-            &[("name", &self.name), ("provider", self.provider), ("version", &self.version)],
-        )
+    fn fill(&self, template: &Template<PluginHole>) -> String {
+        template.fill(|hole| match hole {
+            PluginHole::Name => self.name.into(),
+            PluginHole::Provider => self.provider.into(),
+            PluginHole::Version => self.version.as_str().into(),
+        })
     }
 }
 
@@ -82,8 +146,8 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut hcl = format!("config {{\n  plugin_dir = {:?}\n}}\n{}", plugins.display().to_string(), data.config);
     for ruleset in used(call, &data, &locks)? {
         let dir = plugins.join(ruleset.fill(&data.plugin.dir));
-        let program = &call.req.tool(&ruleset.name)?.program;
-        let link = dir.join(&ruleset.name);
+        let program = &call.req.tool(ruleset.name)?.program;
+        let link = dir.join(ruleset.name);
         forge_core::fs::symlink(&link, program).map_err(|source| ExtError::Write { path: link, source })?;
         hcl.push_str(&ruleset.fill(&data.plugin.block));
     }
@@ -122,9 +186,7 @@ fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, Ext
 /// The rulesets a lock file lists the provider of, with their pinned versions.
 fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<Vec<Ruleset<'d>>, ExtError> {
     let mut out = Vec::new();
-    for (provider, name) in &data.rulesets {
-        let source = forge_core::template::fill(&data.used, &[("provider", provider)]);
-        let used = pattern(&source, &format!("the data tflint's used {source:?}"))?;
+    for Pinned { provider, tool: name, used } in &data.rulesets {
         if !locks.iter().any(|t| used.is_match(t)) {
             continue;
         }
@@ -132,7 +194,7 @@ fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<V
             what: format!("the tool {name}"),
             why: "its tool file has no versions, so Forge does not know which release it is".to_owned(),
         })?;
-        out.push(Ruleset { name: name.clone(), provider, version });
+        out.push(Ruleset { name, provider, version });
     }
     Ok(out)
 }

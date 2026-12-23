@@ -2,16 +2,18 @@
 
 use std::collections::BTreeMap;
 
+use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use super::Ctx;
 use super::items::RELATED_KEY;
-use super::layout::{ItemKind, Layout};
-use crate::ids::DataName;
+use super::layout::Layout;
+use crate::ids::{DataName, LanguageId};
 use crate::issues::{FileRef, Issues, ptr};
-use crate::model::data::EngineData;
+use crate::model::data::{EngineData, TEST_BLOCKS, TestBlock};
+use crate::model::ecosystem::Language;
 use crate::model::files::RelatedRule;
-use crate::source::TreeFile;
+use crate::source::{Kind, TreeFile};
 use crate::wire;
 
 /// Each data name's files, with their values as read.
@@ -24,7 +26,7 @@ pub(super) type DataSet = BTreeMap<DataName, BTreeMap<String, Value>>;
 pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFiles) {
     let mut merged: BTreeMap<DataName, BTreeMap<String, (Value, FileRef)>> = BTreeMap::new();
     let mut files = DataFiles::new();
-    let in_packs = layout.packs.values().flat_map(|dir| dir.items.get(&ItemKind::Data).into_iter().flatten());
+    let in_packs = layout.packs.values().flat_map(|dir| dir.items.get(&Kind::Data).into_iter().flatten());
     for (stem, file) in in_packs {
         let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
         let slot = merged.entry(name.clone()).or_default();
@@ -37,7 +39,7 @@ pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFil
             slot.insert(k, (v, file.file.clone()));
         }
     }
-    for (stem, file) in layout.layer.items.get(&ItemKind::Data).into_iter().flatten() {
+    for (stem, file) in layout.layer.items.get(&Kind::Data).into_iter().flatten() {
         let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
         merged.entry(name).or_default().extend(map.into_iter().map(|(k, v)| (k, (v, file.file.clone()))));
     }
@@ -78,7 +80,25 @@ pub(super) fn check_data(data: &DataSet, files: &DataFiles, ctx: &mut Ctx<'_>) {
             check_related(list, &mut ctx.issues);
         }
         let schema = engine.get(name).cloned().or_else(|| ctx.inventory.data_schema(name));
-        check_schema(name, schema, list, &mut ctx.issues);
+        check_schema(name, schema, list, ctx);
+    }
+}
+
+/// 03.63: the test blocks of a language, which has a grammar, compile for it.
+pub(super) fn check_test_blocks(files: &DataFiles, languages: &BTreeMap<LanguageId, Language>, ctx: &mut Ctx<'_>) {
+    let written = files.iter().filter(|(name, _)| name.as_str() == TEST_BLOCKS).flat_map(|(_, list)| list);
+    for (file, value) in written {
+        for (id, blocks) in value.as_object().into_iter().flatten() {
+            let grammar = LanguageId::parse(id).ok().and_then(|id| languages.get(&id)?.grammar.as_deref());
+            let Some(grammar) = grammar else {
+                ctx.issues.error(file, ptr("", id), format!("no language {id} with a grammar is loaded (03.63)"));
+                continue;
+            };
+            // blocks that do not read are reported with their file's schema
+            for (i, block) in Vec::<TestBlock>::deserialize(blocks).into_iter().flatten().enumerate() {
+                ctx.check_ast_rule(file, ptr(&ptr(&ptr("", id), i), "rule"), &block.compiled(grammar));
+            }
+        }
     }
 }
 
@@ -91,19 +111,18 @@ fn check_related(list: &[(FileRef, Value)], issues: &mut Issues) {
     }
 }
 
-/// Each file of `name` matches its consumer's `schema`; what the schema cannot say (a glob that does not compile),
-/// the engine data's type says.
-fn check_schema(name: &DataName, schema: Option<Value>, list: &[(FileRef, Value)], issues: &mut Issues) {
+/// Each file of `name` matches its consumer's `schema`; what the schema cannot say (a pattern that does not compile),
+/// the consumer's type says.
+fn check_schema(name: &DataName, schema: Option<Value>, list: &[(FileRef, Value)], ctx: &mut Ctx<'_>) {
     let Some(validator) = schema.and_then(|s| jsonschema::validator_for(&s).ok()) else { return };
     for (file, value) in list {
         let mut errors = wire::schema_errors(&validator, value);
         if errors.is_empty() {
-            let entries = value.as_object().into_iter().flatten();
-            errors =
-                entries.filter_map(|(k, v)| Some((ptr("", k), EngineData::entry_error(name.as_str(), v)?))).collect();
+            let refused = EngineData::refusal(name.as_str(), value).or_else(|| ctx.inventory.data_refusal(name, value));
+            errors.extend(refused);
         }
         for (at, message) in errors {
-            issues.error(file, at, message);
+            ctx.issues.error(file, at, message);
         }
     }
 }

@@ -25,6 +25,7 @@ use rayon::prelude::*;
 use crate::catalog::Catalog;
 use crate::ids::{CodeName, DataName, PackId, RoleName, RuleId, ToolId};
 use crate::issues::{FileRef, Issues, Origin};
+use crate::model::ast::AstRule;
 use crate::model::code::{Builtin, BuiltinRef, CodeEntry, CodeKind, CodeRef, Inventory, kind};
 use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::data::EngineData;
@@ -36,7 +37,7 @@ use crate::wire::{self, Kind, Reader};
 
 use cond::{At, Names};
 use found::gather;
-use layout::{ItemKind, Layout};
+use layout::Layout;
 
 /// An item file found in the layout, before it is read.
 #[derive(Debug, Clone)]
@@ -75,20 +76,17 @@ pub(crate) struct Ctx<'a> {
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
     /// The data `files_via` names: their `related` entries are checked once read (04.129).
     pub(crate) related_data: BTreeSet<DataName>,
-    /// The engine data, read into its types (03.56).
-    pub(crate) engine: EngineData,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
     pending_code: BTreeMap<(CodeKind, CodeName), code::PendingCode>,
     /// The ast-grep rules to compile (04.22), all at once once the items are read.
-    pub(crate) ast_grep_checks: Vec<AstGrepCheck>,
+    ast_grep_checks: Vec<AstGrepCheck>,
 }
 
-/// An ast-grep enforcement's rule object, to be compiled for its grammar (04.22).
-pub(crate) struct AstGrepCheck {
-    pub(crate) file: FileRef,
-    pub(crate) pointer: String,
-    pub(crate) grammar: String,
-    pub(crate) rule: serde_json::Value,
+/// An ast-grep rule to be compiled for its grammar (04.22), and where it is written.
+struct AstGrepCheck {
+    file: FileRef,
+    pointer: String,
+    rule: AstRule,
 }
 
 /// Compiles every collected ast-grep rule on every core; one that does not compile is a load issue (04.22).
@@ -98,7 +96,7 @@ fn check_ast_grep(ctx: &mut Ctx<'_>) {
         checks.retain(|c| c.file.origin() != Origin::Bundled);
     }
     let inventory = ctx.inventory;
-    let results: Vec<_> = checks.par_iter().map(|c| inventory.check_ast_grep(&c.grammar, &c.rule)).collect();
+    let results: Vec<_> = checks.par_iter().map(|c| inventory.check_ast_grep(&c.rule)).collect();
     for (c, result) in checks.iter().zip(results) {
         if let Err(m) = result {
             ctx.issues.error(&c.file, c.pointer.clone(), format!("the ast-grep rule does not compile: {m} (04.22)"));
@@ -128,7 +126,7 @@ impl Ctx<'_> {
         };
         if let Owner::Pack(p) = owner {
             let free = self.project_packs.contains(p);
-            if !free && !self.composes.get(p).is_some_and(|s| s.contains(&entry.pack)) {
+            if !free && !self.composes(p, &entry.pack) {
                 self.issues.error(
                     file,
                     pointer,
@@ -142,6 +140,21 @@ impl Ctx<'_> {
             }
         }
         Some(CodeRef::new(n, entry.pack.clone()))
+    }
+
+    /// Whether the pack `p` composes `q` (itself included).
+    pub(crate) fn composes(&self, p: &PackId, q: &PackId) -> bool {
+        self.composes.get(p).is_some_and(|s| s.contains(q))
+    }
+
+    /// Has `rule`, written at `pointer`, compiled with the others once the items are read (04.22).
+    pub(crate) fn check_ast_rule(&mut self, file: &FileRef, pointer: String, rule: &AstRule) {
+        self.ast_grep_checks.push(AstGrepCheck { file: file.clone(), pointer, rule: rule.clone() });
+    }
+
+    /// The code entry `code` names.
+    pub(crate) fn code_entry<K: kind::Kind>(&self, code: &CodeRef<K>) -> Option<&CodeEntry> {
+        self.code.get(&(K::KIND, code.name().clone()))
     }
 
     /// The built-in `name` that is a function (`function`) or a decider; `None`: no such built-in is registered.
@@ -176,7 +189,7 @@ impl Ctx<'_> {
         pointer: String,
         site: Site,
     ) -> Condition<Plan> {
-        cond::plan(c, &At { file, pointer, site, default_file: None }, &mut self.names, &mut self.issues)
+        cond::compile(c, &At { file, pointer, site, default_file: None }, &mut self.names, &mut self.issues)
     }
 
     /// A run-time site's condition, written at `pointer` (absent: always).
@@ -187,7 +200,7 @@ impl Ctx<'_> {
         pointer: String,
         site: Site,
     ) -> Condition<Run> {
-        cond::run(c, &At { file, pointer, site, default_file: None }, &mut self.names, &mut self.issues)
+        cond::compile(c, &At { file, pointer, site, default_file: None }, &mut self.names, &mut self.issues)
     }
 }
 
@@ -220,7 +233,6 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
             .collect(),
         code: BTreeMap::new(),
         related_data: BTreeSet::new(),
-        engine: EngineData::default(),
         pending_code: BTreeMap::new(),
         ast_grep_checks: Vec::new(),
     };
@@ -239,11 +251,10 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
 
     // Every other file, found.
     let mut found = |kind| gather(&layout, kind, &mut ctx.issues);
-    let (rules_found, policies_found) = (found(ItemKind::Rule), found(ItemKind::Policy));
+    let (rules_found, policies_found) = (found(Kind::Rule), found(Kind::Policy));
     let (capabilities_found, catalogues_found, setups_found) =
-        (found(ItemKind::Capability), found(ItemKind::Catalogue), found(ItemKind::Setup));
-    let (roles_found, tools_found, commands_found) =
-        (found(ItemKind::Role), found(ItemKind::Tool), found(ItemKind::Command));
+        (found(Kind::Capability), found(Kind::Catalogue), found(Kind::Setup));
+    let (roles_found, tools_found, commands_found) = (found(Kind::Role), found(Kind::Tool), found(Kind::Command));
     let items = [&rules_found, &policies_found, &capabilities_found, &catalogues_found, &setups_found];
     found::check_id_collisions(&layout, items, &mut ctx.issues);
 
@@ -255,7 +266,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     eco::names(&eco_wire, &mut ctx);
     let (data, data_files) = data::read_data(&layout, &mut ctx);
     ctx.names.data.clone_from(&data);
-    ctx.engine = EngineData::read(&data);
+    ctx.names.engine = EngineData::read(&data);
 
     // Compile.
     let mut packs = packs::compile_packs(&layout, pack_wire, &mut ctx);
@@ -290,8 +301,9 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     );
     let mut catalog_items = catalog_items;
     migrations::desugar(&mut packs, &tools, &mut catalog_items.capabilities, &mut ctx.issues);
-    check_ast_grep(&mut ctx);
     data::check_data(&data, &data_files, &mut ctx);
+    data::check_test_blocks(&data_files, &ecosystems.languages, &mut ctx);
+    check_ast_grep(&mut ctx);
     packs::link_children(&mut packs);
 
     let mut issues = std::mem::take(&mut ctx.issues);
@@ -314,7 +326,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
         ecosystems,
         data,
         code,
-        engine: std::mem::take(&mut ctx.engine),
+        engine: std::mem::take(&mut ctx.names.engine),
         warnings: issues,
     })
 }

@@ -159,6 +159,63 @@ pub fn top_list_items(text: &str, key: &str) -> Option<Vec<ListItem>> {
     None
 }
 
+/// A collection being read for [`line_of`]: how many segments of the path lead to it (`None`: it is off the path).
+struct OnPath {
+    depth: Option<usize>,
+    /// In a mapping, the key whose value comes next.
+    key: Option<String>,
+    /// In a list, the index of the next item.
+    index: Option<usize>,
+}
+
+/// The line (from 1) of the value at `path` in `text`, one YAML document: its key's, or its own for an item of a list,
+/// which its index names; `None` when it is not there or the text does not parse.
+pub fn line_of(text: &str, path: &[String]) -> Option<u32> {
+    let mut open: Vec<OnPath> = Vec::new();
+    for item in Parser::new_from_str(text) {
+        let (event, span) = item.ok()?;
+        let opens = match &event {
+            Event::MappingStart(..) => Some(None),
+            Event::SequenceStart(..) => Some(Some(0)),
+            Event::Scalar(..) | Event::Alias(_) => None,
+            Event::MappingEnd | Event::SequenceEnd => {
+                open.pop();
+                continue;
+            }
+            _ => continue,
+        };
+        // how much of the path leads to this node: its parent's part, then its key or index
+        let depth = match open.last_mut() {
+            None => Some(0),
+            Some(parent) => {
+                let on = |name: &str| parent.depth.filter(|d| path.get(*d).is_some_and(|s| s == name)).map(|d| d + 1);
+                let (reached, named) = match (parent.index, parent.key.take()) {
+                    (Some(i), _) => {
+                        let reached = on(&i.to_string());
+                        parent.index = Some(i + 1);
+                        (reached, true)
+                    }
+                    (None, Some(key)) => (on(&key), false),
+                    (None, None) => {
+                        let key = if let Event::Scalar(v, ..) = &event { v.to_string() } else { String::new() };
+                        let reached = on(&key);
+                        parent.key = Some(key);
+                        (reached, true)
+                    }
+                };
+                if named && reached == Some(path.len()) {
+                    return u32::try_from(span.start.line()).ok();
+                }
+                reached
+            }
+        };
+        if let Some(index) = opens {
+            open.push(OnPath { depth, key: None, index });
+        }
+    }
+    None
+}
+
 fn parse(text: &str, lenient: bool) -> Result<Vec<Value>, YamlError> {
     let mut b = Builder {
         stack: Vec::new(),

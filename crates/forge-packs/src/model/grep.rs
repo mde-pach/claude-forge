@@ -1,9 +1,11 @@
-//! A `grep` enforcement (spec 04.30–04.42): line patterns, written directly or rendered for each record of a data
-//! table, or read over logical records whose syntax a data gives.
+//! A `grep` enforcement (spec 04.30–04.42): line patterns, each compiled at load (a table's once per record its entry
+//! selects), or read over logical records whose syntax a data gives.
 
-use std::collections::BTreeMap;
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
 
-use indexmap::IndexMap;
+use forge_core::pattern::Captures;
+use forge_core::template::{Hole, Template, one_of};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -17,74 +19,77 @@ use crate::model::values::Pattern;
 pub struct Grep {
     /// What it counts.
     pub mode: PatternMode,
-    /// The one pattern written directly (`pattern`).
-    pub pattern: Option<String>,
-    /// The patterns written as entries (`patterns`).
+    /// Its patterns: `pattern`, each entry of `patterns`, and an entry with `rows` once per record they select.
     pub patterns: Vec<GrepPattern>,
-    /// The patterns ignore case.
-    pub ignore_case: bool,
-    /// Prose files are left out (`prose: true`).
+    /// Prose files are read too (`prose: true`).
     pub prose: bool,
-    /// The data table its entries' patterns are rendered for (`table`), checked to exist.
-    pub table: Option<DataName>,
     /// The logical records it reads (`records`).
     pub records: Option<Records>,
 }
 
-/// One `patterns` entry (04.33–04.36).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+/// A line pattern (04.33–04.36), compiled for the record it was written for.
+#[derive(Debug, Clone)]
 pub struct GrepPattern {
-    /// The pattern; with `rows`, `{key}` and `{<field>}` of each selected record are filled in.
-    pub pattern: String,
-    /// The records of the table it is rendered for.
-    pub rows: Option<IndexMap<String, RowTest>>,
-    /// Its message.
-    pub says: Option<String>,
-    /// A group whose match leaves the finding out.
-    pub unless: Option<GrepUnless>,
+    /// The pattern.
+    pub pattern: Pattern,
+    /// Its message; absent: the rule's description.
+    pub(crate) says: Option<Template<SaysHole>>,
+    /// The record of the table it was written for.
+    pub(crate) row: Row,
+    /// The matches it leaves out.
+    pub(crate) unless: Option<Unless>,
 }
 
-/// A record selector: a value (equal), a list (one of them), `{present: bool}`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub enum RowTest {
-    /// The field is present, or absent.
-    Present(RowPresent),
-    /// The field is one of these.
-    OneOf(Vec<Value>),
-    /// The field is this.
-    Equals(Value),
+/// A record of a table: its key and its scalar fields, as text.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Row {
+    pub(crate) key: String,
+    pub(crate) fields: BTreeMap<String, String>,
 }
 
-/// `{present: bool}`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RowPresent {
-    /// Whether the field is present.
-    pub present: bool,
+/// A match is left out when the group is one of the values (`unless`, 04.36).
+#[derive(Debug, Clone)]
+pub(crate) struct Unless {
+    pub(crate) group: usize,
+    pub(crate) values: BTreeSet<String>,
 }
 
-/// Whether a record's fields pass every test of `rows` (04.34).
-pub fn selects(rows: &IndexMap<String, RowTest>, fields: &Value) -> bool {
-    rows.iter().all(|(field, test)| {
-        let v = fields.get(field).unwrap_or(&Value::Null);
-        match test {
-            RowTest::Present(p) => p.present != v.is_null(),
-            RowTest::OneOf(items) => items.contains(v),
-            RowTest::Equals(other) => other == v,
-        }
-    })
+/// What a grep's `says` holds (04.35).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SaysHole {
+    /// `{key}`: the record's key.
+    Key,
+    /// `{<n>}`: a group of the match.
+    Group(usize),
+    /// `{<field>}`: a field of the table's record.
+    Field(String),
 }
 
-/// An entry's `unless` (04.36): the finding is left out when its group is the key of a record `rows` selects.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct GrepUnless {
-    /// The group.
-    pub group: u32,
-    /// The records whose keys the group may be.
-    pub rows: Option<IndexMap<String, RowTest>>,
+impl Hole for SaysHole {
+    fn parse(name: &str) -> Result<SaysHole, String> {
+        Ok(match name.parse() {
+            Ok(group) => SaysHole::Group(group),
+            Err(_) if name == "key" => SaysHole::Key,
+            Err(_) => SaysHole::Field(name.to_owned()),
+        })
+    }
+}
+
+impl GrepPattern {
+    /// The message of the match `caps`, whose logical record's key is `key` (04.39); `None` without `says`.
+    pub fn message(&self, caps: &Captures<'_>, key: Option<&str>) -> Option<String> {
+        let says = self.says.as_ref()?;
+        Some(says.fill(|hole| match hole {
+            SaysHole::Key => Cow::Owned(key.unwrap_or(&self.row.key).to_owned()),
+            SaysHole::Group(n) => Cow::Owned(caps.get(*n).map_or("", |m| m.as_str()).to_owned()),
+            SaysHole::Field(field) => Cow::Borrowed(&self.row.fields[field]),
+        }))
+    }
+
+    /// Whether `unless` leaves the match `caps` out (04.36).
+    pub fn leaves_out(&self, caps: &Captures<'_>) -> bool {
+        self.unless.as_ref().is_some_and(|u| caps.get(u.group).is_some_and(|m| u.values.contains(m.as_str())))
+    }
 }
 
 /// `after: {key, pattern}` (04.39): records count only after a record of one of the keys matching the pattern.
@@ -115,7 +120,69 @@ pub struct Installs {
     /// Which installs.
     pub which: InstallsWhich,
     /// The message of each kind of finding.
-    pub says: IndexMap<String, String>,
+    pub says: InstallsSays,
+}
+
+/// The message of each kind of install; a kind without one is not reported.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InstallsSays {
+    /// `any`: an install of a requirements file.
+    pub requirements: Option<Template<CommandHole>>,
+    /// `any`: an install of the project's dependencies.
+    pub sync: Option<Template<CommandHole>>,
+    /// `unlocked`: an install of packages the command names.
+    pub packages: Option<Template<CommandHole>>,
+    /// `unlocked`: an install whose command has options that make it take the lock.
+    pub option: Option<Template<OptionHole>>,
+    /// `unlocked`: an install another subcommand does from the lock.
+    pub instead: Option<Template<InsteadHole>>,
+}
+
+/// What the message of an install holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "lowercase")]
+pub enum CommandHole {
+    /// The command.
+    Command,
+}
+
+impl Hole for CommandHole {
+    fn parse(name: &str) -> Result<CommandHole, String> {
+        one_of(name)
+    }
+}
+
+/// What the `option` message holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "lowercase")]
+pub enum OptionHole {
+    /// The command.
+    Command,
+    /// The options that make it take the lock.
+    Options,
+}
+
+impl Hole for OptionHole {
+    fn parse(name: &str) -> Result<OptionHole, String> {
+        one_of(name)
+    }
+}
+
+/// What the `instead` message holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "lowercase")]
+pub enum InsteadHole {
+    /// The command.
+    Command,
+    /// The subcommand that takes the lock.
+    Instead,
+}
+
+impl Hole for InsteadHole {
+    fn parse(name: &str) -> Result<InsteadHole, String> {
+        one_of(name)
+    }
 }
 
 /// A `records` grep: the record syntax of its data, the keys it reads, and what it asks besides its patterns.

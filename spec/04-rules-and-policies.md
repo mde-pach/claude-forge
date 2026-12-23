@@ -86,7 +86,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.12** A `when` that reads a machine fact (chapter 03) is evaluated when the rule is about to run, on this
   machine; the rule stays in the plan, and a run where it does not hold skips the rule (chapter 08) with the note
   `skipped: <unmet>` when the rule gives `unmet`, else silently.
-- **04.13** `unmet` without a `when` that reads a machine fact is refused at load.
+- **04.13** `unmet` without a `when` that reads this machine (04.82) is refused at load.
 
 #### Severity, hint and review
 
@@ -143,7 +143,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `table` that `rows` selects (absent: any record). A match to leave out by its own text is written in the pattern
   (a look-ahead or look-behind, 03.61).
 - **04.37** A `table` naming an unknown data name, a `{<field>}` no record has, or a placeholder in an entry without
-  `rows`, is refused at load; the data file is part of the rule's content hash (chapter 10).
+  `rows`, is refused at load, and so is a pattern that does not compile with a record's fields, or a `{<n>}` or a
+  `group` its pattern has not; the data file is part of the rule's content hash (chapter 10).
 - **04.38** `records: <name>` reads logical records instead of lines, with the record syntax `data/<name>.yaml`
   gives: `continued` (a line it matches goes on with the next, the matched part dropped, joined by a space),
   `comment` (a line it matches is left out), `head` (a record's start; group 1 its key, the rest its body), `stage`
@@ -196,6 +197,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.49** A `keys` enforcement reads configuration files by format (jsonc, json, yaml, toml, ini, kv-lines, text;
   without `format`, the `config-formats` data's, 03.59) and asserts values at key paths; it names no tool's semantics, only files, keys, operations and messages.
+  A file it names without a format (`assert.file`, `of.file` and `set.file` included), and a placeholder of `says`
+  that the assertion's operation does not say (Formats), are refused at load.
 - **04.50** Its places are `files` (each `{file, format, table, always}`, `table` a key path; an INI file's section is
   its one name) or `config: <tool>`, the tool's configuration locations (chapter 06); `pick: each` (default) asserts
   every matching changed file, `pick: first` only the first place that holds, each side (now, base) on its own; none
@@ -216,8 +219,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   read as `/`, `~0` as `~`, a segment quoted as Formats says), a `yaml` action's `key`; `<value>`: a string as it is,
   any other value as JSON); the action's value of the asserted key is `{setup}` in `says`, and a `version-at-least`
   without `version` takes it from there.
-- **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line, `<file> <says>` when the file lacks
-  it; a changed file that no longer parses is the finding `<file> cannot be parsed (<why>)`.
+- **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line (a value the change
+  unset: the line of the nearest table left around it), `<file> <says>` when the file lacks it; a changed file that
+  no longer parses is the finding `<file> cannot be parsed (<why>)`.
 - **04.128** An assert with `present: required` in place of `op` reports a key path that holds no value; with
   `present: forbidden`, one that holds a value. Both are requirement operations (04.53): only what fails now and did
   not at the base, or fails in a file the change created, is the change's. An assert with both `op` and `present`, or
@@ -266,7 +270,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `mention`, each name of a file whose first related file does not name the file's template is one finding at
   that name's line, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the first related file) and `{name}`.
 - **04.64** In any text of a `files` enforcement, `{<data>[<fact>].<key>}` is the entry of `data/<data>.yaml` named by
-  the unit's fact `<fact>`, its `<key>`, else the fact's value.
+  the unit's fact `<fact>`, its `<key>`, else the fact's value. In a message `{file}` is the file's repository path. A
+  placeholder the form does not say (Formats), or a data or key that does not exist, is refused at load.
 - **04.65** `phase` (default `lint`) and `base` (`change` or `branch`, chapter 08) apply to the enforcement; a rule's
   `files` enforcements share one `phase` and one `base`, and do not mix `forbidden` with another form; otherwise
   refused.
@@ -335,8 +340,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Tests
 
 - **04.82** A rule has `tests` with at least one `match` case, except: a rule whose enforcements are all `tool`
-  enforcements without `settings`; a rule whose `when` reads a machine fact. A missing `tests` otherwise is refused at
-  load.
+  enforcements without `settings`; a rule whose `when` reads this machine (a run atom or a machine fact, chapter 03).
+  A missing `tests` otherwise is refused at load.
 - **04.83** A test case is a fixture `{head, files}`: `head` committed first, `files` written over it as the change;
   `files` names each path. A plain-text case (a string) is allowed only when the rule's scope is
   one literal path (a single glob without `*`, `?`, `[` or `{`): it is that file's text. A text case of any other
@@ -607,23 +612,35 @@ other is a load error.
 | `stays-on` / `stays-off` | a value turned off / turned on | `value` or `unless` |
 | `unchanged` | a value differing from the base's | |
 | `no-loosen` | a value lower than the base's | `levels` or `stricter`, `unset`, `object_key`, `inherit` |
-| `at-least` | a duration below `at_least` (`cooldown` or a duration), or unset | `at_least`, `unit`, `durations` |
+| `at-least` | a duration below `at_least` (a duration, or the `<data>.<key>` entry holding one), or unset | `at_least`, `unit`, `durations` |
 | `version-at-least` | a value allowing below `version` | `version`, `pattern`, `required` |
 | `contains-any` | a list holding none of `values` | `values` |
 | `satisfies` | a version outside the ranges at `of`; a partial version names its line as a version manager reads it (`22` is any 22.x, `v` ignored), and holds when a release of the line is in the range | `of: {file, key}` |
 | `same-major` | ranges whose lowest majors differ | `with` |
 | `in-set` | an entry of `set` whose value `allowed` does not match | `set`, `allowed` |
 
-`cooldown` is Forge's release cooldown: 3 days is the least a rule accepts, 7 days the recommended value, which the
-setups write.
+A duration is `3d`, `72h`, `5m`, `90s`, `500ms`, `2w`, `7 days`, `36 hours`, or ISO 8601's `P1W`, `P3D`, `PT72H`.
+The bundled release-cooldown rules accept no less than 3 days; their setups write 7. `unset` (`no-loosen`) is the level of
+an unset value, one of `levels` (the lowest without it), or `ignore`: an unset value is not compared.
 
 The version operations read values as 03.25 reads versions and ranges (npm syntax): a range allows from its lowest
 (`*` and `<5` from `0.0.0`), a partial version is its first release (`22` is `22.0.0`) except in `satisfies`, where it
 names its line, and a value that is neither is no version.
 
-`says` placeholders: `{key}`, `{table}`, `{file}`, `{1}`…, `{entry}`, `{entry.<path>}`, `{before}`, `{after}`,
-`{value}`, `{want}`, `{duration}`, `{pins}`, `{range}`, `{range_key}`, `{name}`, `{major}`, `{with}`,
-`{with_value}`, `{with_major}`, `{set}`, `{setup}`.
+`says` placeholders: `{key}`, `{table}`, `{file}`, and `{1}`… as many as the key has wildcards; `{setup}` with `setup`;
+and what the operation says, any other being refused at load:
+
+| `op` | Placeholders |
+|---|---|
+| `no-new-entries`, `no-removed-entries` | `{entry}`, `{entry.<path>}`, `{before}`, `{after}` (`unset` on the side that lacks the entry) |
+| `coverage-by-prefix` | `{entry}`, `{entry.<path>}` |
+| `stays-on`, `stays-off`, `unchanged`, `no-loosen` | `{before}`, `{after}` |
+| `present` | `{value}` |
+| `at-least` | `{value}`, `{want}`, `{duration}` |
+| `version-at-least` | `{value}`, `{want}`, `{pins}` |
+| `satisfies` | `{value}`, `{range}`, `{range_key}` |
+| `same-major` | `{name}`, `{value}`, `{major}`, `{with}`, `{with_value}`, `{with_major}` |
+| `in-set` | `{value}`, `{set}` |
 
 ### `files`
 

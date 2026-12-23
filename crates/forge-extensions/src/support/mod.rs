@@ -74,11 +74,6 @@ impl ExtError {
     }
 }
 
-/// The expression `source` of a pack's data or value, `what` naming where it is written.
-pub(crate) fn pattern(source: &str, what: &str) -> Result<regex::Regex, ExtError> {
-    regex::Regex::new(source).map_err(|e| ExtError::Unusable { what: what.to_owned(), why: e.to_string() })
-}
-
 /// What a check's own code returns: its response, or why it could not do its work.
 pub(crate) type Answer = Result<ActionResponse, ExtError>;
 

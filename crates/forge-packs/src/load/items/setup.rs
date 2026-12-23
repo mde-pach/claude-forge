@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use super::rule::op;
+use super::action::op;
 use super::{Env, Here};
 use crate::ids::{ActionId, CapabilityId, SetupId, ToolId};
 use crate::issues::ptr;
@@ -149,7 +149,7 @@ fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut
     }
     if let Some(o) = &a.operation {
         let tool = ctx.resolve::<ToolId>(&o.tool, file, format!("{p}/operation/tool"))?;
-        let op = op(&tool, (&o.op, 0), here, format!("{p}/operation/op"), ctx)?;
+        let op = op(&tool, (&o.op, Some(0)), here, format!("{p}/operation/op"), ctx)?;
         return Some(SetupStep::Operation { tool, op, creates: o.creates.clone() });
     }
     if let Some(x) = &a.extension {

@@ -1145,10 +1145,7 @@
           "description": "Which installs."
         },
         "says": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
+          "$ref": "#/$defs/InstallsSays",
           "description": "The message of each kind of finding."
         }
       },
@@ -1165,6 +1162,48 @@
         "unlocked"
       ],
       "description": "Which installs `installs` reports (04.40)."
+    },
+    "InstallsSays": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requirements": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`any`: an install of a requirements file."
+        },
+        "sync": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`any`: an install of the project's dependencies."
+        },
+        "packages": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`unlocked`: an install of packages the command names."
+        },
+        "option": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`unlocked`: an install whose command has options that make it take the lock."
+        },
+        "instead": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`unlocked`: an install another subcommand does from the lock."
+        }
+      },
+      "description": "The message of each kind of install; a kind without one is not reported."
     },
     "ToolEnforcement": {
       "type": "object",
@@ -1582,7 +1621,7 @@
         "key",
         "says"
       ],
-      "description": "One assertion: a key path, an operation, its parameters and the entry parameters (the model's\n`KeyAssert` is read from it)."
+      "description": "One assertion: a key path, an operation, its parameters and the entry parameters."
     },
     "KeyOp": {
       "type": "string",
@@ -1798,7 +1837,7 @@
       "required": [
         "says"
       ],
-      "description": "A `files` enforcement: `says`, `phase`, `base` and exactly one form.",
+      "description": "A `files` enforcement as written: the four forms as fields, exactly one given.",
       "oneOf": [
         {
           "required": [

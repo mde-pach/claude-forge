@@ -39,7 +39,7 @@ impl<'c> Check<'_, '_, 'c> {
                 .flat_map(|ru| &ru.enforcements)
                 .filter(|h| h.in_effect())
                 .filter_map(|h| h.enforcement.run())
-                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.tools().contains(tool)))
+                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.is_run_of(tool)))
         };
         if self.plan.rules().any(|pr| self.selected(pr.rule) && runs(pr).is_some()) {
             return None;
@@ -54,7 +54,7 @@ impl<'c> Check<'_, '_, 'c> {
                 .rules()
                 .flat_map(|pr| &pr.rule.enforce)
                 .filter_map(Enforcement::run)
-                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.tools().contains(tool)))
+                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.is_run_of(tool)))
         };
         let r = self.plan.rules().find_map(runs).or_else(lent)?;
         let mut data = unit.data.clone();
@@ -145,21 +145,17 @@ impl<'c> Check<'_, '_, 'c> {
         KindJob::due_with(Work::Grep(g), files)
     }
 
-    /// An `ast-grep`: skipped where its language has no grammar; its type questions go to the language's service.
+    /// An `ast-grep`: its type questions go to the language's service.
     fn ast_grep_job(&self, unit: &UnitJobs<'_, 'c>, a: &'c AstGrep) -> KindJob<'c> {
-        let language = unit.ru.scope.language();
-        let Some(grammar) = language.and_then(|l| l.grammar.as_deref()) else {
-            return KindJob::skipped(Skip::DoesNotCompile("its language has no grammar".to_owned()));
-        };
         let mut files = unit.files.clone();
         if a.mode != PatternMode::Forbid {
             files.extend(unit.deleted.iter().cloned());
         }
-        let types = language
+        let types = (unit.ru.scope.language())
             .and_then(|l| l.types.as_ref())
             .and_then(|(tool, _)| self.catalog().tool(tool))
             .and_then(|t| Some(t.serve.as_ref()?.types.as_ref()?.language.as_str()));
-        KindJob::due_with(Work::AstGrep(a, grammar, types), files)
+        KindJob::due_with(Work::AstGrep(a, types), files)
     }
 
     /// A `run`: skipped where its own `when` (04.76, 11.27) or its reader's (06.71) does not hold; its action, voice

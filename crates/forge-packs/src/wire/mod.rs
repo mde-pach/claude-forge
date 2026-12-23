@@ -9,6 +9,8 @@ pub(crate) mod capability;
 pub(crate) mod catalogue;
 pub(crate) mod condition;
 pub(crate) mod ecosystem;
+pub(crate) mod files;
+pub(crate) mod keys;
 pub(crate) mod pack;
 pub(crate) mod policy;
 pub(crate) mod project;
@@ -25,36 +27,19 @@ use serde_json::Value;
 use jsonschema::JsonType;
 use jsonschema::error::{TypeKind, ValidationError, ValidationErrorKind};
 use rayon::prelude::*;
-use serde_path_to_error::Segment;
 
+use crate::fields::refusal;
 use crate::fields::schema_of;
 pub(crate) use crate::fields::{OneOrMany, True, marker, marker_unit, one_or_many, words};
 use crate::issues::{FileRef, Issues};
+pub(crate) use crate::source::Kind;
 use crate::source::TreeFile;
 
-/// The file kinds with a schema (spec 02 Layout, 07 Formats), by the schema's file name stem
-/// (`schemas/<name>.schema.json`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::IntoStaticStr, strum::VariantArray)]
-#[strum(serialize_all = "lowercase")]
-pub(crate) enum Kind {
-    Pack,
-    Ecosystem,
-    Rule,
-    Policy,
-    Capability,
-    Catalogue,
-    Role,
-    Tool,
-    Command,
-    Setup,
-    #[strum(serialize = "forge")]
-    Project,
-    Personal,
-}
-
 impl Kind {
-    pub(crate) fn schema(self) -> Value {
-        match self {
+    /// The schema of its files; `None`: each data name has its own ([`crate::model::data::EngineData`]).
+    pub(crate) fn schema(self) -> Option<Value> {
+        Some(match self {
+            Kind::Data => return None,
             Kind::Pack => schema_of::<pack::PackFile>(),
             Kind::Ecosystem => schema_of::<ecosystem::EcosystemFile>(),
             Kind::Rule => schema_of::<rule::RuleFile>(),
@@ -67,7 +52,7 @@ impl Kind {
             Kind::Setup => schema_of::<setup::SetupFile>(),
             Kind::Project => schema_of::<project::ProjectFile>(),
             Kind::Personal => schema_of::<project::PersonalFile>(),
-        }
+        })
     }
 }
 
@@ -236,7 +221,7 @@ impl Reader {
         let validator = if trusted {
             None
         } else {
-            self.validators.entry(kind).or_insert_with(|| jsonschema::validator_for(&kind.schema()).ok()).as_ref()
+            self.validators.entry(kind).or_insert_with(|| jsonschema::validator_for(&kind.schema()?).ok()).as_ref()
         };
         if let Some(validator) = validator {
             let errors = schema_errors(validator, value);
@@ -249,25 +234,10 @@ impl Reader {
         }
         match T::deserialize(value) {
             Ok(v) => Some(v),
-            Err(e) => {
-                issues.error(file, field_refused::<T>(value), e.to_string());
+            Err(_) => {
+                refusal::<T>(value).into_iter().for_each(|(at, message)| issues.error(file, at, message));
                 None
             }
         }
     }
-}
-
-/// The pointer of the field `T` refuses in `value`: read again with its path followed, which only a refusal pays.
-/// The path ends at an untagged choice, which serde reads without one.
-fn field_refused<T: DeserializeOwned>(value: &Value) -> String {
-    let Err(e) = serde_path_to_error::deserialize::<_, T>(value) else { return String::new() };
-    let mut at = String::new();
-    for segment in e.path() {
-        at = match segment {
-            Segment::Seq { index } => crate::issues::ptr(&at, index),
-            Segment::Map { key } | Segment::Enum { variant: key } => crate::issues::ptr(&at, key),
-            Segment::Unknown => return at,
-        };
-    }
-    at
 }

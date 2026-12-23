@@ -15,8 +15,14 @@ use super::{Budget, Ended, Keyed, Performed, data_entry};
 use crate::exec::{Codes, Exec, Job};
 use crate::outcome::Skip;
 
-/// The files of one run of an operation, and the placeholder naming its file or directory (`each`).
-type Group = (Vec<String>, Option<(&'static str, String)>);
+/// One run of an operation (`each`).
+struct Group {
+    files: Vec<String>,
+    /// Its one file, unit-relative (`each: file`): `{file}`.
+    file: Option<String>,
+    /// The directory it runs from, unit-relative (`""`: the unit's).
+    dir: String,
+}
 
 pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) -> Performed {
     let Budget { files, timeout, own } = budget;
@@ -34,7 +40,6 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
     let report = work.join("report");
     let mut placeholders = BTreeMap::from([
         ("scratch".to_owned(), work.to_string_lossy().into_owned()),
-        ("dir".to_owned(), unit.to_string_lossy().into_owned()),
         ("report".to_owned(), report.to_string_lossy().into_owned()),
     ]);
     if bound.names("state_dir") {
@@ -66,13 +71,11 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
     }
     let runs: Vec<(Ended, String)> = groups
         .into_iter()
-        .map(|(group, extra)| {
-            // `each: dir` runs from each directory, with its files named from there (06 Formats, "Runs")
-            let sub = extra.as_ref().filter(|(k, d)| *k == "dir" && !d.is_empty()).map(|(_, d)| d.clone());
+        .map(|group| {
             let mut placeholders = placeholders.clone();
-            placeholders.extend(extra.map(|(k, v)| (k.to_owned(), v)));
-            let one = One { exec, job, bound: &bound, reader, report: &report, timeout, own, sub: sub.as_deref() };
-            one.run(&group, placeholders)
+            placeholders.extend(group.file.map(|f| ("file".to_owned(), f)));
+            let one = One { exec, job, bound: &bound, reader, report: &report, timeout, own, sub: &group.dir };
+            one.run(&group.files, placeholders)
         })
         .collect();
     let command = runs.iter().map(|(_, line)| line).find(|line| !line.is_empty()).cloned().unwrap_or_default();
@@ -102,7 +105,11 @@ fn call_dir(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, shared: bool) -> Resu
 /// The groups an operation runs on (`each`): each file, each directory's files, or all of them in one run.
 fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
     match each {
-        Some(Each::File) => files.iter().map(|f| (vec![f.clone()], Some(("file", job.unit.relative(f))))).collect(),
+        Some(Each::File) => {
+            let alone =
+                |f: &String| Group { files: vec![f.clone()], file: Some(job.unit.relative(f)), dir: String::new() };
+            files.iter().map(alone).collect()
+        }
         Some(Each::Dir) => {
             let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
             for f in files {
@@ -110,9 +117,9 @@ fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
                 let dir = rel.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_owned());
                 dirs.entry(dir).or_default().push(f.clone());
             }
-            dirs.into_iter().map(|(d, fs)| (fs, Some(("dir", d)))).collect()
+            dirs.into_iter().map(|(dir, files)| Group { files, file: None, dir }).collect()
         }
-        Some(Each::Run) | None => vec![(files.to_vec(), None)],
+        Some(Each::Run) | None => vec![Group { files: files.to_vec(), file: None, dir: String::new() }],
     }
 }
 

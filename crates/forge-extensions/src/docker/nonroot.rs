@@ -3,12 +3,12 @@
 //! are exempt.
 
 use forge_core::lines;
+use forge_core::pattern::Pattern;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
-use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::support::{Answer, Call, ExtError, pattern, regex};
+use crate::support::{Answer, Call, regex};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "docker";
@@ -27,7 +27,7 @@ const MAX_HOPS: usize = 50;
 #[serde(deny_unknown_fields)]
 pub(crate) struct DockerData {
     /// Images that run non-root by default: their name (lower-cased) matches this expression.
-    nonroot_images: String,
+    nonroot_images: Pattern,
 }
 
 /// `data/dockerfile.yaml`.
@@ -35,32 +35,13 @@ pub(crate) struct DockerData {
 #[serde(deny_unknown_fields)]
 pub(crate) struct SyntaxData {
     /// Where a line that goes on with the next one ends.
-    continued: String,
+    continued: Pattern,
     /// A comment line.
-    comment: String,
+    comment: Pattern,
     /// An instruction's name (its first group) and the flags that lead its arguments.
-    head: String,
+    head: Pattern,
     /// The instruction that starts a stage.
     stage: String,
-}
-
-/// How a Dockerfile is written, its expressions compiled.
-struct Syntax {
-    continued: Regex,
-    comment: Regex,
-    head: Regex,
-    stage: String,
-}
-
-impl Syntax {
-    fn of(data: SyntaxData) -> Result<Syntax, ExtError> {
-        Ok(Syntax {
-            continued: pattern(&data.continued, "the data dockerfile's continued")?,
-            comment: pattern(&data.comment, "the data dockerfile's comment")?,
-            head: pattern(&data.head, "the data dockerfile's head")?,
-            stage: data.stage,
-        })
-    }
 }
 
 /// One build stage: its base image, its name (lower-cased, `""` without `AS`), its last `USER` (`""` without).
@@ -72,21 +53,20 @@ struct Stage {
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: DockerData = call.data(DATA)?;
-    let exempt = pattern(&data.nonroot_images, "the data docker's nonroot_images")?;
-    let syntax = Syntax::of(call.data(SYNTAX)?)?;
+    let syntax: SyntaxData = call.data(SYNTAX)?;
     let mut found = Vec::new();
     for f in call.files() {
         if !call.in_role(DOCKERFILE, f)? {
             continue;
         }
         let Some(text) = call.read(f)? else { continue };
-        found.extend(judge(call, f, &stages(&text, &syntax), &exempt));
+        found.extend(judge(call, f, &stages(&text, &syntax), &data.nonroot_images));
     }
     Ok(ActionResponse::ran(found, Attribution::ByFile))
 }
 
 /// The finding of a Dockerfile's stages, if its final stage runs as root.
-fn judge(call: &Call<'_>, file: &str, stages: &[Stage], exempt: &Regex) -> Option<Candidate> {
+fn judge(call: &Call<'_>, file: &str, stages: &[Stage], exempt: &Pattern) -> Option<Candidate> {
     let mut at = stages.len().checked_sub(1)?;
     let mut user = stages[at].user.clone();
     let mut image = stages[at].image.clone();
@@ -112,7 +92,7 @@ fn judge(call: &Call<'_>, file: &str, stages: &[Stage], exempt: &Regex) -> Optio
 }
 
 /// The stages of a Dockerfile, in order.
-fn stages(text: &str, syntax: &Syntax) -> Vec<Stage> {
+fn stages(text: &str, syntax: &SyntaxData) -> Vec<Stage> {
     let mut out: Vec<Stage> = Vec::new();
     let ends = |l: &str| syntax.continued.find(l).map(|m| m.start());
     for record in lines::logical(text, |l| syntax.comment.is_match(l), ends) {

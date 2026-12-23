@@ -1,6 +1,6 @@
 //! The comparisons of values (04.52): `stays-on`, `stays-off`, `unchanged`, `no-loosen`.
 
-use forge_packs::model::keys::{Loosen, Stricter, Switch};
+use forge_packs::model::keys::{KeyAssert, KeyWord, Loosen, Order, Stricter, Switch};
 use serde_json::Value;
 
 use forge_core::keypath::{KeyPath, inherited, text};
@@ -8,10 +8,10 @@ use forge_core::keypath::{KeyPath, inherited, text};
 use forge_core::keypath::is_on;
 
 use super::super::doc::{number, show};
-use super::{Assertion, Hit, Loaded, pairs, read};
+use super::{Hit, Loaded, pairs, read};
 
 /// Whether a value is on: equal to `value`, set to anything but `unless`, or true.
-fn on(a: &Assertion<'_>, sw: &Switch, v: Option<&Value>) -> bool {
+fn on(a: &KeyAssert, sw: &Switch, v: Option<&Value>) -> bool {
     let Some(v) = v.map(|v| read(a, v)) else {
         return false;
     };
@@ -38,7 +38,7 @@ pub(crate) enum Way {
 
 /// `stays-on` and `stays-off`.
 pub(crate) fn switched(
-    a: &Assertion<'_>,
+    a: &KeyAssert,
     sw: &Switch,
     (b, n): (&Value, &Value),
     (bl, nl): (&Loaded, &Loaded),
@@ -59,13 +59,15 @@ pub(crate) fn switched(
             (None, Some(m)) => Hit::of(m, bl),
             _ => continue,
         };
-        out.push(h.var("before", show(vb.map(|v| read(a, v)))).var("after", show(vn.map(|v| read(a, v)))));
+        out.push(
+            h.var(KeyWord::Before, show(vb.map(|v| read(a, v)))).var(KeyWord::After, show(vn.map(|v| read(a, v)))),
+        );
     }
     out
 }
 
 /// `unchanged`: a value differing from the base's.
-pub(crate) fn unchanged(a: &Assertion<'_>, (b, n): (&Value, &Value), (bl, nl): (&Loaded, &Loaded)) -> Vec<Hit> {
+pub(crate) fn unchanged(a: &KeyAssert, (b, n): (&Value, &Value), (bl, nl): (&Loaded, &Loaded)) -> Vec<Hit> {
     let wild = a.keys.iter().any(KeyPath::ends_wild);
     let mut out = Vec::new();
     for (bm, nm) in pairs(a, b, n) {
@@ -82,33 +84,34 @@ pub(crate) fn unchanged(a: &Assertion<'_>, (b, n): (&Value, &Value), (bl, nl): (
             (None, Some(m)) => Hit::of(m, bl),
             _ => continue,
         };
-        out.push(h.var("before", show(vb)).var("after", show(vn)));
+        out.push(h.var(KeyWord::Before, show(vb)).var(KeyWord::After, show(vn)));
     }
     out
 }
 
-/// A value's rank on the assertion's levels (or its number).
-fn rank(lo: &Loosen, v: &Value) -> Option<f64> {
-    if lo.stricter.is_some() {
-        return number(v);
+/// Whether a value went below the base's in `order` (`None`: unset).
+fn lowered(order: &Order, before: Option<&Value>, now: Option<&Value>) -> bool {
+    match order {
+        Order::Levels { levels, unset } => {
+            let level = |v: Option<&Value>| match v.map(text) {
+                Some(t) => levels.iter().position(|l| l.contains(&t)),
+                None => *unset,
+            };
+            level(before).zip(level(now)).is_some_and(|(before, now)| now < before)
+        }
+        Order::Number(stricter) => {
+            let now = now.and_then(number);
+            before.and_then(number).is_some_and(|before| match stricter {
+                Stricter::Higher => now.is_none_or(|now| now < before),
+                Stricter::Lower => before > 0.0 && now.is_none_or(|now| now <= 0.0 || now > before),
+            })
+        }
     }
-    let t = text(v);
-    lo.levels.iter().position(|l| l.contains(&t)).and_then(|i| u32::try_from(i).ok()).map(f64::from)
 }
 
 /// `no-loosen`: a value lower than the base's.
-pub(crate) fn loosened(
-    a: &Assertion<'_>,
-    lo: &Loosen,
-    (b, n): (&Value, &Value),
-    (bl, nl): (&Loaded, &Loaded),
-) -> Vec<Hit> {
+pub(crate) fn loosened(a: &KeyAssert, lo: &Loosen, (b, n): (&Value, &Value), (bl, nl): (&Loaded, &Loaded)) -> Vec<Hit> {
     let mut out = Vec::new();
-    let unset = match lo.unset.as_deref() {
-        Some("ignore") => None,
-        Some(level) => rank(lo, &Value::String(level.to_owned())),
-        None => Some(0.0),
-    };
     for (bm, nm) in pairs(a, b, n) {
         let vb = bm.as_ref().map(|m| read(a, &m.value).clone());
         let vn = match (&nm, &bm) {
@@ -116,26 +119,7 @@ pub(crate) fn loosened(
             (None, Some(m)) if lo.inherit => inherited(n, &m.keys).map(|v| read(a, &v).clone()),
             _ => None,
         };
-        let lowered = match lo.stricter {
-            Some(Stricter::Higher) => {
-                let Some(x) = vb.as_ref().and_then(number) else {
-                    continue;
-                };
-                vn.as_ref().and_then(number).is_none_or(|y| y < x)
-            }
-            Some(Stricter::Lower) => {
-                let Some(x) = vb.as_ref().and_then(number).filter(|x| *x > 0.0) else {
-                    continue;
-                };
-                vn.as_ref().and_then(number).is_none_or(|y| y <= 0.0 || y > x)
-            }
-            None => {
-                let rb = vb.as_ref().map_or(unset, |v| rank(lo, v));
-                let rn = vn.as_ref().map_or(unset, |v| rank(lo, v));
-                matches!((rb, rn), (Some(x), Some(y)) if y < x)
-            }
-        };
-        if !lowered {
+        if !lowered(&lo.order, vb.as_ref(), vn.as_ref()) {
             continue;
         }
         let h = match (&bm, &nm) {
@@ -143,7 +127,7 @@ pub(crate) fn loosened(
             (None, Some(m)) => Hit::of(m, nl),
             _ => continue,
         };
-        out.push(h.var("before", show(vb.as_ref())).var("after", show(vn.as_ref())));
+        out.push(h.var(KeyWord::Before, show(vb.as_ref())).var(KeyWord::After, show(vn.as_ref())));
     }
     out
 }

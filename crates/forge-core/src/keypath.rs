@@ -91,6 +91,8 @@ pub struct Match {
     pub caps: Vec<String>,
     /// The keys it went through.
     pub keys: Vec<String>,
+    /// Where it is in the document: the keys and list indices from its root.
+    pub place: Segments,
     /// The value.
     pub value: Value,
 }
@@ -170,6 +172,14 @@ impl KeyPath {
     /// Whether a segment is a wildcard (`*`, a regex, `[k=*]`): it may reach several values.
     pub fn is_wild(&self) -> bool {
         self.alts.iter().flat_map(|a| &a.segs).any(Seg::wild)
+    }
+
+    /// How many of its matches' `caps` it can fill: its wildcards, name sets among them.
+    pub fn captures(&self) -> usize {
+        let one = |s: &Seg| {
+            usize::from(!matches!(s.sel, Sel::Name(_))) + usize::from(matches!(s.filter, Some(Filter::Index(_))))
+        };
+        self.alts.iter().map(|a| a.segs.iter().map(one).sum()).max().unwrap_or(0)
     }
 
     /// The value it reaches in `doc`, as one: a wildcard path gives the list of what it reached, any other the
@@ -447,7 +457,7 @@ fn unquote(quoted: &str) -> Option<String> {
 }
 
 fn walk(doc: &Value, segs: &[Seg]) -> Vec<Match> {
-    let mut cur = vec![Match { caps: Vec::new(), keys: Vec::new(), value: doc.clone() }];
+    let mut cur = vec![Match { caps: Vec::new(), keys: Vec::new(), place: Segments::default(), value: doc.clone() }];
     for s in segs {
         cur = cur.iter().flat_map(|m| step(m, s)).flat_map(|x| filter(x, s.filter.as_ref())).collect();
     }
@@ -461,20 +471,28 @@ fn with(m: &Match, key: &str, cap: Option<&str>, v: &Value) -> Match {
     }
     let mut keys = m.keys.clone();
     keys.push(key.to_owned());
-    Match { caps, keys, value: v.clone() }
+    Match { caps, keys, place: m.place.child(key), value: v.clone() }
+}
+
+/// `m` at the item `i` of its list.
+fn item(m: Match, i: usize) -> Match {
+    Match { place: m.place.child(&i.to_string()), ..m }
 }
 
 fn step(m: &Match, s: &Seg) -> Vec<Match> {
     match (&s.sel, &m.value) {
         (Sel::Name(n), Value::Object(o)) => o.get(n).map(|v| with(m, n, None, v)).into_iter().collect(),
-        (Sel::Name(n), Value::Array(a)) => a.iter().filter_map(|i| i.get(n)).map(|v| with(m, n, None, v)).collect(),
+        (Sel::Name(n), Value::Array(a)) => {
+            let named = |(i, x): (usize, &Value)| Some(with(&item(m.clone(), i), n, None, x.get(n)?));
+            a.iter().enumerate().filter_map(named).collect()
+        }
         (Sel::Any, Value::Object(o)) => o.iter().map(|(k, v)| with(m, k, Some(k), v)).collect(),
         (Sel::Any, Value::Array(a)) => a
             .iter()
             .enumerate()
-            .map(|(i, item)| {
-                let t = if item.is_object() || item.is_array() { i.to_string() } else { text(item) };
-                with(m, &t, Some(&t), item)
+            .map(|(i, v)| {
+                let t = if v.is_object() || v.is_array() { i.to_string() } else { text(v) };
+                Match { place: m.place.child(&i.to_string()), ..with(m, &t, Some(&t), v) }
             })
             .collect(),
         (Sel::Re(re), Value::Object(o)) => o
@@ -497,11 +515,14 @@ fn filter(m: Match, f: Option<&Filter>) -> Vec<Match> {
     let Some(f) = f else {
         return vec![m];
     };
-    let items: Vec<&Value> = match &m.value {
-        Value::Array(a) => a.iter().collect(),
-        v => vec![v],
-    };
-    items.into_iter().filter(|i| i.is_object()).flat_map(|item| f.keep(&m, item)).collect()
+    match &m.value {
+        Value::Array(a) => {
+            let maps = a.iter().enumerate().filter(|(_, v)| v.is_object());
+            maps.flat_map(|(i, v)| f.keep(&item(m.clone(), i), v)).collect()
+        }
+        v if v.is_object() => f.keep(&m, v),
+        _ => Vec::new(),
+    }
 }
 
 impl Filter {
@@ -525,7 +546,7 @@ impl Filter {
                     }
                     let mut caps = m.caps.clone();
                     caps.push(v);
-                    Match { caps, keys, value: item.clone() }
+                    Match { caps, keys, place: m.place.clone(), value: item.clone() }
                 };
                 values.into_iter().map(indexed).collect()
             }

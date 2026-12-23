@@ -1,8 +1,10 @@
 //! TOML read as JSON values, so every configuration format is navigated the same way; and the one walk of a TOML
 //! document being edited (`toml_edit`, comments and layout kept) to the table at a key path.
 
+use std::ops::Range;
+
 use serde_json::Value;
-use toml_edit::{Document, Item, Table, TableLike};
+use toml_edit::{ArrayOfTables, Document, Item, Table, TableLike};
 
 use crate::keypath::Segments;
 
@@ -27,17 +29,47 @@ pub fn table_mut<'t>(table: &'t mut dyn TableLike, path: &Segments) -> Option<&'
     Some(at)
 }
 
-/// The line (from 1) of the key at `path` in `text`, or of the item at index `item` of the list there; `None` when
-/// it is not there or the text does not parse.
-pub fn line_of(text: &str, path: &Segments, item: Option<usize>) -> Option<u32> {
-    let (last, parent) = path.split_last()?;
+/// The line (from 1) of the value at `path` in `text`: its key's, or its own for an item of a list, which its index
+/// names; `None` when it is not there or the text does not parse.
+pub fn line_of(text: &str, path: &Segments) -> Option<u32> {
     let doc = Document::parse(text).ok()?;
-    let (key, value) = table(doc.as_table(), &parent)?.get_key_value(last)?;
-    let span = match item {
-        Some(i) => value.as_array()?.get(i)?.span(),
-        None => key.span(),
-    };
+    let mut at = Spot::Table(doc.as_table());
+    let mut span = None;
+    for segment in path.segments() {
+        (at, span) = at.step(segment)?;
+    }
     Some(crate::lines::at_offset(text, span?.start))
+}
+
+/// A part of a TOML document that holds others.
+#[derive(Clone, Copy)]
+enum Spot<'d> {
+    Table(&'d dyn TableLike),
+    Tables(&'d ArrayOfTables),
+    Value(&'d toml_edit::Value),
+}
+
+impl<'d> Spot<'d> {
+    /// What `segment`, a key or an index, names in it, and where that is written.
+    fn step(self, segment: &str) -> Option<(Spot<'d>, Option<Range<usize>>)> {
+        match self {
+            Spot::Table(t) => {
+                let (key, item) = t.get_key_value(segment)?;
+                let spot = match (item.as_table_like(), item) {
+                    (Some(table), _) => Spot::Table(table),
+                    (None, Item::ArrayOfTables(tables)) => Spot::Tables(tables),
+                    (None, item) => Spot::Value(item.as_value()?),
+                };
+                Some((spot, key.span()))
+            }
+            Spot::Tables(tables) => tables.get(segment.parse().ok()?).map(|t| (Spot::Table(t), t.span())),
+            Spot::Value(v) => {
+                let item = v.as_array()?.get(segment.parse().ok()?)?;
+                let table = item.as_inline_table().map(|t| Spot::Table(t));
+                Some((table.unwrap_or(Spot::Value(item)), item.span()))
+            }
+        }
+    }
 }
 
 /// A JSON value as a TOML value; `None` for `null`, which TOML lacks.

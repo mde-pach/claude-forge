@@ -1,51 +1,14 @@
 //! The files a `keys` enforcement reads: its places, and the tree now and at the change's base.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use forge_core::glob::Glob;
-use forge_core::keypath::Segments;
-use forge_packs::model::keys::{KeySet, KeysFile};
+use forge_packs::model::keys::{KeySet, KeysFile, OtherFile};
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
 use super::ops::Loaded;
 use super::{Exec, Job};
 use crate::change::Coverage;
-
-/// A place of settings: a file (a glob or path relative to the unit), its format, the table holding the settings,
-/// and whether it holds for `pick: first` without its table.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Place {
-    pub(super) file: Glob,
-    pub(super) format: Option<DataFormat>,
-    pub(super) table: Option<Segments>,
-    pub(super) always: bool,
-}
-
-impl Place {
-    pub(super) fn of(f: &KeysFile) -> Place {
-        Place { file: f.file.clone(), format: f.format, table: f.table.clone(), always: f.always.is_some() }
-    }
-
-    /// A path rather than a glob.
-    pub(super) fn literal(&self) -> bool {
-        self.file.is_literal()
-    }
-
-    pub(super) fn matches(&self, unit_relative: &str) -> bool {
-        self.file.is_match(unit_relative)
-    }
-
-    /// What `{table}` says: `tool.ruff.`, an INI file's `[pytest] ` (its section, the table's one key: 04.50 refuses
-    /// more at load), or nothing.
-    pub(super) fn shown(&self, format: DataFormat) -> String {
-        match (&self.table, format) {
-            (None, _) => String::new(),
-            (Some(t), DataFormat::Ini) => format!("[{}] ", t.segments().first().map_or("", String::as_str)),
-            (Some(t), _) => format!("{t}."),
-        }
-    }
-}
 
 /// The side of the change a file is read on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,8 +21,6 @@ pub(super) enum Side {
 pub(super) struct Tree<'e> {
     pub(super) exec: &'e Exec<'e>,
     pub(super) job: &'e Job<'e>,
-    /// The config-formats data, by file name or `*.<extension>`.
-    pub(super) formats: BTreeMap<String, DataFormat>,
 }
 
 impl Tree<'_> {
@@ -98,59 +59,50 @@ impl Tree<'_> {
         forge_core::relpath::under(&self.job.unit.dir, path)
     }
 
-    /// The format a file's name implies: the config-formats data by its name, else by `*.<extension>` (03.59).
-    fn format_of(&self, path: &str) -> Option<DataFormat> {
-        let name = path.rsplit('/').next().unwrap_or(path);
-        let ext = name.rsplit_once('.').map_or("", |x| x.1);
-        self.formats.get(name).or_else(|| self.formats.get(&format!("*.{ext}"))).copied()
-    }
-
-    /// A file of `place` read on `side`; `path` repository-relative.
-    pub(super) fn load(&self, side: Side, path: &str, place: &Place) -> Loaded {
-        let format = place.format.or_else(|| self.format_of(path)).unwrap_or(DataFormat::Text);
+    /// The file at `path` (repository-relative), of `place`, read on `side`.
+    pub(super) fn load(&self, side: Side, path: &str, place: &KeysFile) -> Loaded {
         let text = self.read(side, path);
-        let (doc, error) = match text.as_deref().map(|t| format.parse(t)) {
+        let (doc, error) = match text.as_deref().map(|t| place.format.settings(t, place.table.as_ref())) {
             None => (None, None),
-            Some(Ok(v)) => {
-                (Some(place.table.as_ref().map_or(Some(&v), |t| t.get(&v)).cloned().unwrap_or(Value::Null)), None)
-            }
+            Some(Ok(settings)) => (Some(settings.unwrap_or(Value::Null)), None),
             Some(Err(e)) => (None, Some(e)),
         };
-        Loaded { path: path.to_owned(), format, table: place.shown(format), text, doc, error }
+        Loaded { path: path.to_owned(), format: place.format, table: place.table.clone(), text, doc, error }
     }
 
-    /// A whole file (unit-relative) parsed on `side`, its format from its name.
-    pub(super) fn document(&self, side: Side, unit_relative: &str) -> Option<Value> {
-        self.document_at(side, &self.repo(unit_relative))
-    }
-
-    /// A whole file (repository-relative) parsed on `side`, its format from its name.
-    fn document_at(&self, side: Side, path: &str) -> Option<Value> {
-        self.format_of(path)?.parse(&self.read(side, path)?).ok()
+    /// A whole file (repository-relative) parsed on `side`.
+    pub(super) fn document(&self, side: Side, path: &str, format: DataFormat) -> Option<Value> {
+        format.parse(&self.read(side, path)?).ok()
     }
 
     /// The documents an `in-set` set reads on `side`: its file in each package of the unit's workspace (its project
     /// root and the root's members, spec 03), or the nearest one.
     pub(super) fn set_documents(&self, side: Side, set: &KeySet) -> Vec<Value> {
-        if set.workspaces.is_none() {
+        if !set.workspaces {
             return self.enclosing_document(side, &set.file).into_iter().collect();
         }
-        let in_package = |d: &String| forge_core::relpath::join(d, &set.file);
-        self.job.unit.project.iter().filter_map(in_package).filter_map(|f| self.document_at(side, &f)).collect()
+        let in_package = |d: &String| forge_core::relpath::join(d, &set.file.path);
+        self.job
+            .unit
+            .project
+            .iter()
+            .filter_map(in_package)
+            .filter_map(|f| self.document(side, &f, set.file.format))
+            .collect()
     }
 
-    /// A file (unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
+    /// A file (its path unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
     /// directory above it up to the repository root (an `in-set` set read in a workspace member, from its project).
-    fn enclosing_document(&self, side: Side, unit_relative: &str) -> Option<Value> {
+    fn enclosing_document(&self, side: Side, file: &OtherFile) -> Option<Value> {
         forge_core::relpath::ancestors(&self.job.unit.dir).find_map(|dir| {
-            let path = forge_core::relpath::join(dir, unit_relative)?;
+            let path = forge_core::relpath::join(dir, &file.path)?;
             let text = self.read(side, &path)?;
-            Some(self.format_of(&path)?.parse(&text).ok())
+            Some(file.format.parse(&text).ok())
         })?
     }
 }
 
 /// Whether a file holds a place for `pick: first`: it is there, and has its table or `always`.
-pub(super) fn holds(l: &Loaded, place: &Place) -> bool {
+pub(super) fn holds(l: &Loaded, place: &KeysFile) -> bool {
     l.text.is_some() && (place.always || place.table.is_none() || l.doc.as_ref().is_some_and(|d| !d.is_null()))
 }

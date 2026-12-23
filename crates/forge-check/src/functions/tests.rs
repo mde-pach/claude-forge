@@ -3,10 +3,9 @@
 //! test support code is advice. [`TestBlocks::edits`] is also what the hooks' test-edit ask reads (09.50).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
-use ast_grep_config::RuleConfig;
 use ast_grep_core::tree_sitter::LanguageExt;
-use ast_grep_language::SupportLang;
 use forge_packs::hook::BlockLanguage;
 use forge_packs::ids::LanguageId;
 use forge_packs::model::data::TestBlockId;
@@ -14,7 +13,7 @@ use forge_packs::model::support::RoleMarker;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Note, NoteKind, Severity};
 
 use super::{Engine, Moments, at_file, nowhere};
-use crate::exec::astgrep::{compile, grammar};
+use crate::exec::astgrep::{Compiled, compiled};
 use crate::policy::{TestEdits, TriggerPolicy};
 
 /// The metavariable naming a block.
@@ -71,8 +70,8 @@ struct Block {
     print: String,
 }
 
-/// A language's grammar and its test block rules, compiled.
-type Rules = (SupportLang, Vec<(TestBlockId, RuleConfig<SupportLang>)>);
+/// A language's test block rules, compiled.
+type Rules = Vec<(TestBlockId, Arc<Compiled>)>;
 
 /// The test blocks of each language that has some (the `test-blocks` data, compiled for the languages' grammars).
 pub struct TestBlocks<'a> {
@@ -111,14 +110,8 @@ impl<'a> TestBlocks<'a> {
     pub fn new(languages: &'a [BlockLanguage]) -> Result<TestBlocks<'a>, String> {
         let mut rules = BTreeMap::new();
         for l in languages {
-            let Some(lang) = grammar(&l.grammar) else { continue };
-            let mut compiled = Vec::new();
-            for b in &l.blocks {
-                let id = <&str>::from(b.id);
-                let rule = compile(id, lang, &b.object()).map_err(|e| format!("test-blocks.{}: {id}: {e}", l.id))?;
-                compiled.push((b.id, rule));
-            }
-            rules.insert(&l.id, (lang, compiled));
+            let blocks = l.blocks.iter().map(|(id, rule)| Ok((*id, compiled(<&str>::from(*id), rule)?)));
+            rules.insert(&l.id, blocks.collect::<Result<Rules, String>>()?);
         }
         Ok(TestBlocks { languages, rules })
     }
@@ -134,13 +127,16 @@ impl<'a> TestBlocks<'a> {
     }
 
     fn blocks(&self, path: &str, source: &str) -> Vec<Block> {
-        let Some((lang, rules)) = self.language(path) else {
+        let Some(rules) = self.language(path) else {
             return Vec::new();
         };
-        let root = lang.ast_grep(source);
+        let Some((_, first)) = rules.first() else {
+            return Vec::new();
+        };
+        let root = first.lang.ast_grep(source);
         let mut hits = Vec::new();
         for (id, r) in rules {
-            for m in root.root().find_all(&r.matcher) {
+            for m in root.root().find_all(&r.config.matcher) {
                 let range = m.range();
                 hits.push(Hit {
                     rule: *id,

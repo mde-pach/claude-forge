@@ -177,7 +177,8 @@
   takes the first entry, by key, whose globs match its name. `compare: {comments: true}` (04.57) and `related`'s
   `comments: true` (04.63) read it; a file no entry matches has no comment lines.
 - **03.59** `config-formats` maps a file name, or `*.<extension>`, to a `keys` format (04.49); a `keys` place without
-  `format` takes its file name's format, else its extension's, else it is refused at load.
+  `format`, and a condition's `key`, take their file name's format, else its extension's, else they are refused at
+  load.
 - **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`), how it is known to be
   installed (`installed`), the command that installs it, and the form of Forge's block in its file; apply's commit
   check uses the first manager found by rank (10.40).
@@ -205,7 +206,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `files` | list of glob, or `{globs, in}` | plan | A file of the unit (of the places `in` names) matches one glob; a glob ending in `/` matches a directory holding a file. |
 | `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
 | `content` | `{files: [glob], pattern: regex \| data: <data>.<key>}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines), written here or held by the data entry. |
-| `key` | `{file, at, format?, is?, equals?, nonempty?, matches?}` | plan | `file` parses (as `format`, absent: as its extension says) and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
+| `key` | `{file, at, format?, is?, equals?, nonempty?, matches?}` | plan | `file` parses (as `format`, absent: as `config-formats` says, 03.59) and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
 | `dep` | `{ecosystem \| source, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit (with `source`: one that named dependency source declares, at its declared version), in the range. |
 | `declares` | dependency source name | plan | That source declares a dependency in the unit. |
 | `library` | ecosystem id | plan | The unit publishes a library to that ecosystem. |
@@ -220,7 +221,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `unit` | `root` \| `project` \| `member`, or a list | plan | The unit is one of these: the root unit, a workspace package that is its own project root, a workspace package a project root's declaration names. |
 | `environment` | ecosystem id | run | The unit's environment of that ecosystem is found on this machine (03.66). Not allowed in a signal's, an environment entry's or a library entry's `when`. |
 
-`files`, `content`, `key`, `dep` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key` reads its file in its `format`, else the format its extension names (`toml`, `json`, `jsonc`, `yaml`, `ini`); a file with neither is refused at load.
+`files`, `content`, `key`, `dep` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key` reads its file in its `format`, else the one `config-formats` gives its name (03.59); a file with neither is refused at load.
 
 ### Sites
 

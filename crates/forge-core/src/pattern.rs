@@ -49,6 +49,11 @@ impl Pattern {
         self.0.as_str()
     }
 
+    /// How many groups it has, the whole match (group 0) aside.
+    pub fn groups(&self) -> usize {
+        self.0.captures_len() - 1
+    }
+
     /// Whether the expression matches somewhere in `text`.
     pub fn is_match(&self, text: &str) -> bool {
         self.0.is_match(text).unwrap_or(false)

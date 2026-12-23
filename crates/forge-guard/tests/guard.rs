@@ -49,7 +49,11 @@ impl Inventory for NoCode {
         None
     }
 
-    fn check_ast_grep(&self, _: &str, _: &Value) -> Result<(), String> {
+    fn data_refusal(&self, _: &DataName, _: &Value) -> Option<(String, String)> {
+        None
+    }
+
+    fn check_ast_grep(&self, _: &forge_packs::model::ast::AstRule) -> Result<(), String> {
         Ok(())
     }
 }

@@ -2,77 +2,31 @@
 
 use std::collections::BTreeMap;
 
-use fancy_regex::Regex;
-use forge_packs::model::keys::{AtLeast, KeySet};
+use forge_packs::model::keys::{AtLeast, DAY, HOUR, KeyAssert, KeySet, KeySetKey, KeyWord, duration};
 use serde_json::Value;
 
 use forge_core::keypath::{KeyPath, Match, text};
 
 use super::super::doc::show;
 use super::entries::entries;
-use super::{Assertion, Failing, Hit, Loaded, all_matches, has_any, render};
+use super::{Failing, Hit, Loaded, all_matches, first_key, has_any, texts};
 
 /// "3 days", "36 hours", "90 seconds".
 fn duration_words(secs: u64) -> String {
     let plural = |n: u64, w: &str| format!("{n} {w}{}", if n == 1 { "" } else { "s" });
-    if secs.is_multiple_of(86_400) {
-        plural(secs / 86_400, "day")
-    } else if secs.is_multiple_of(3600) {
-        plural(secs / 3600, "hour")
+    if secs.is_multiple_of(DAY) {
+        plural(secs / DAY, "day")
+    } else if secs.is_multiple_of(HOUR) {
+        plural(secs / HOUR, "hour")
     } else {
         plural(secs, "second")
     }
 }
 
-/// A duration in seconds: `3d`, `72h`, `90s`, `500ms`, `2w`, `5m`; `7 days`, `36 hours`, `2 weeks`; ISO 8601's
-/// `P1W`, `P3D`, `PT72H`.
-fn duration_seconds(v: &str) -> Option<f64> {
-    let v = v.trim().to_lowercase();
-    let num = |s: &str| s.parse::<f64>().ok();
-    let short = Regex::new(r"^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)$").ok()?;
-    if let Ok(Some(c)) = short.captures(&v) {
-        let n = num(c.get(1)?.as_str())?;
-        let unit = match c.get(2)?.as_str() {
-            "ms" => 0.001,
-            "s" => 1.0,
-            "m" => 60.0,
-            "h" => 3600.0,
-            "d" => 86_400.0,
-            _ => 604_800.0,
-        };
-        return Some(n * unit);
-    }
-    let iso = Regex::new(r"^p(?:([0-9]+)w)?(?:([0-9]+)d)?(?:t(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?)?$").ok()?;
-    if v.len() > 1
-        && !v.ends_with('t')
-        && let Ok(Some(c)) = iso.captures(&v)
-    {
-        let part = |i: usize, s: f64| c.get(i).and_then(|m| num(m.as_str())).map_or(0.0, |n| n * s);
-        return Some(part(1, 604_800.0) + part(2, 86_400.0) + part(3, 3600.0) + part(4, 60.0) + part(5, 1.0));
-    }
-    let words = Regex::new(r"^([0-9]+)[ \t]*(weeks?|days?|hours?|minutes?|seconds?)$").ok()?;
-    if let Ok(Some(c)) = words.captures(&v) {
-        let n = num(c.get(1)?.as_str())?;
-        let unit = match c.get(2)?.as_str().chars().next() {
-            Some('w') => 604_800.0,
-            Some('d') => 86_400.0,
-            Some('h') => 3600.0,
-            Some('m') => 60.0,
-            _ => 1.0,
-        };
-        return Some(n * unit);
-    }
-    None
-}
-
 /// `at-least`: a duration below `at_least`, or unset.
-pub(crate) fn at_least(a: &Assertion<'_>, p: &AtLeast, doc: &Value, l: &Loaded, cooldown: u64) -> Vec<Failing> {
-    let want_secs = match p.at_least.as_deref() {
-        Some("cooldown") | None => cooldown,
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a whole number of seconds")]
-        Some(d) => duration_seconds(d).map_or(cooldown, |s| s as u64),
-    };
-    let m = all_matches(a.keys, doc).into_iter().next();
+pub(crate) fn at_least(a: &KeyAssert, p: &AtLeast, doc: &Value, l: &Loaded) -> Vec<Failing> {
+    let want_secs = p.seconds;
+    let m = all_matches(&a.keys, doc).into_iter().next();
     let value = m.as_ref().map(|(_, m)| m.value.clone());
     #[expect(clippy::cast_precision_loss, reason = "seconds of a duration")]
     let unit = p.unit.map(|u| u.seconds() as f64);
@@ -80,13 +34,13 @@ pub(crate) fn at_least(a: &Assertion<'_>, p: &AtLeast, doc: &Value, l: &Loaded, 
         Value::Number(n) => n.as_f64().and_then(|n| unit.map(|u| n * u)),
         Value::String(s) => match s.trim().parse::<f64>() {
             Ok(n) => unit.map(|u| n * u),
-            Err(_) if p.durations => duration_seconds(s),
+            Err(_) if p.durations => duration(s),
             Err(_) => None,
         },
         _ => None,
     });
     #[expect(clippy::cast_precision_loss, reason = "seconds of a duration")]
-    let (ok, want, duration) = match p.unit {
+    let (ok, want, words) = match p.unit {
         Some(u) => {
             let per = u.seconds();
             let want = want_secs.div_ceil(per).max(1);
@@ -97,25 +51,29 @@ pub(crate) fn at_least(a: &Assertion<'_>, p: &AtLeast, doc: &Value, l: &Loaded, 
     if ok {
         return Vec::new();
     }
-    let key = a.first_key();
+    let key = first_key(a);
     let h = match &m {
         Some((_, m)) => Hit::of(m, l),
         None => Hit::named(l, &key),
     };
-    vec![(key.to_string(), h.var("value", show(value.as_ref())).var("want", want).var("duration", duration), None)]
+    vec![(
+        key.to_string(),
+        h.var(KeyWord::Value, show(value.as_ref())).var(KeyWord::Want, want).var(KeyWord::Duration, words),
+        None,
+    )]
 }
 
 /// `contains-any`: a list holding none of `values`.
-pub(crate) fn contains_any(a: &Assertion<'_>, values: &[String], doc: &Value, l: &Loaded) -> Vec<Failing> {
-    let m = all_matches(a.keys, doc).into_iter().next();
+pub(crate) fn contains_any(a: &KeyAssert, values: &[String], doc: &Value, l: &Loaded) -> Vec<Failing> {
+    let m = all_matches(&a.keys, doc).into_iter().next();
     let have = entries(a, m.as_ref().map(|(_, m)| &m.value));
     let norm = |s: &str| {
-        if a.e.ignore_space { s.replace(' ', "") } else { s.to_owned() }
+        if a.entries.ignore_space { s.replace(' ', "") } else { s.to_owned() }
     };
     if have.iter().any(|e| values.iter().any(|v| norm(v) == e.key)) {
         return Vec::new();
     }
-    let key = a.first_key();
+    let key = first_key(a);
     let h = match &m {
         Some((_, m)) => Hit::of(m, l),
         None => Hit::named(l, &key),
@@ -124,30 +82,29 @@ pub(crate) fn contains_any(a: &Assertion<'_>, values: &[String], doc: &Value, l:
 }
 
 /// `present: required` (a key path holding no value) and `present: forbidden` (one holding a value), 04.128.
-pub(crate) fn presence(a: &Assertion<'_>, required: bool, doc: &Value, l: &Loaded) -> Vec<Failing> {
+pub(crate) fn presence(a: &KeyAssert, required: bool, doc: &Value, l: &Loaded) -> Vec<Failing> {
     let found: Vec<Match> =
-        all_matches(a.keys, doc).into_iter().map(|(_, m)| m).filter(|m| !m.value.is_null()).collect();
+        all_matches(&a.keys, doc).into_iter().map(|(_, m)| m).filter(|m| !m.value.is_null()).collect();
     if required {
         if !found.is_empty() {
             return Vec::new();
         }
-        let key = a.first_key();
-        return vec![(key.to_string(), Hit::named(l, &key).var("value", "unset"), None)];
+        let key = first_key(a);
+        return vec![(key.to_string(), Hit::named(l, &key).var(KeyWord::Value, "unset"), None)];
     }
-    found.iter().map(|m| (m.path(), Hit::of(m, l).var("value", show(Some(&m.value))), None)).collect()
+    found.iter().map(|m| (m.path(), Hit::of(m, l).var(KeyWord::Value, show(Some(&m.value))), None)).collect()
 }
 
 /// The names of an `in-set` set: from the documents its sources read (in order, the first giving a name winning),
 /// each with what `{set}` says for it.
 pub(crate) fn set_names(set: &KeySet, docs: &[Value]) -> BTreeMap<String, String> {
-    let keys: Vec<(&KeyPath, &str)> = set.keys.iter().map(|k| (&k.key, k.as_.as_str())).collect();
     let read = docs.iter().filter(|doc| !set.unless.as_ref().is_some_and(|c| has_any(c, doc)));
     let mut out = BTreeMap::new();
     for doc in read {
-        for (p, as_) in &keys {
-            for m in p.matches(doc) {
-                let said = render(as_, &BTreeMap::new(), &m.caps, (None, &BTreeMap::new()));
-                for n in names_of(p, &m) {
+        for KeySetKey { key, says } in &set.keys {
+            for m in key.matches(doc) {
+                let said = says.fill(|wildcard| wildcard.of(&m.caps).into());
+                for n in names_of(key, &m) {
                     out.entry(n).or_insert_with(|| said.clone());
                 }
             }
@@ -161,19 +118,15 @@ fn names_of(p: &KeyPath, m: &Match) -> Vec<String> {
     if p.ends_wild() {
         return m.caps.last().cloned().into_iter().collect();
     }
-    match &m.value {
-        Value::Array(a) => a.iter().map(text).collect(),
-        Value::Null | Value::Object(_) => Vec::new(),
-        v => vec![text(v)],
-    }
+    texts(&m.value)
 }
 
 /// `in-set`: each entry at `key` whose name (its last capture) is in the set, and whose value `allowed` does not
 /// match; what fails is the entry with its value.
-pub(crate) fn in_set(a: &Assertion<'_>, doc: &Value, l: &Loaded, names: &BTreeMap<String, String>) -> Vec<Failing> {
-    let allowed = a.e.allowed.as_ref();
+pub(crate) fn in_set(a: &KeyAssert, doc: &Value, l: &Loaded, names: &BTreeMap<String, String>) -> Vec<Failing> {
+    let allowed = a.entries.allowed.as_ref();
     let mut out = Vec::new();
-    for (_, m) in all_matches(a.keys, doc) {
+    for (_, m) in all_matches(&a.keys, doc) {
         let Some(said) = m.caps.last().and_then(|n| names.get(n)) else {
             continue;
         };
@@ -182,7 +135,7 @@ pub(crate) fn in_set(a: &Assertion<'_>, doc: &Value, l: &Loaded, names: &BTreeMa
             continue;
         }
         let what = format!("{}\0{value}", m.path());
-        out.push((what, Hit::of(&m, l).var("value", value).var("set", said.clone()), None));
+        out.push((what, Hit::of(&m, l).var(KeyWord::Value, value).var(KeyWord::Set, said.clone()), None));
     }
     out
 }

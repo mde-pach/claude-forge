@@ -56,19 +56,6 @@ impl<'f, 'c> Here<'f, 'c> {
         files
     }
 
-    /// The catalogue's entry reader for its language, or why there is none.
-    fn reader(&self, catalogue: &Catalogue) -> Result<EntryReader, String> {
-        let languages = &self.facts.catalog().ecosystems().languages;
-        let grammar = catalogue
-            .scope
-            .language
-            .as_ref()
-            .and_then(|l| languages.get(l))
-            .and_then(|l| l.grammar.as_deref())
-            .ok_or_else(|| format!("{} has no grammar", catalogue.id))?;
-        EntryReader::new(catalogue, grammar)
-    }
-
     /// The entries of `catalogue` in reach of directory `dir`, nearest first (05.97, 05.98); `also` as
     /// [`Here::scope_files`]. A file that cannot be read is named in `Err`.
     pub(crate) fn listing(
@@ -78,7 +65,7 @@ impl<'f, 'c> Here<'f, 'c> {
         also: &[String],
         read: Read<'_>,
     ) -> Result<Vec<Entry>, String> {
-        let reader = self.reader(catalogue)?;
+        let reader = EntryReader::new(catalogue)?;
         let mut entries = Vec::new();
         for path in self.scope_files(catalogue, dir, also).into_iter().filter(|p| in_reach(catalogue.reach, dir, p)) {
             let text = read(&path).ok_or_else(|| format!("{path} could not be read"))?;
@@ -90,7 +77,7 @@ impl<'f, 'c> Here<'f, 'c> {
 
     /// Every entry of `catalogue` in the repository (05.105).
     pub(crate) fn count(&self, catalogue: &'c Catalogue, read: Read<'_>) -> Result<usize, String> {
-        let reader = self.reader(catalogue)?;
+        let reader = EntryReader::new(catalogue)?;
         let mut n = 0;
         for unit in self.facts.units().all() {
             for path in self.scope_files(catalogue, unit.dir(), &[]) {
@@ -114,7 +101,7 @@ impl<'f, 'c> Here<'f, 'c> {
         path: &str,
         (now, before): (&str, Option<&str>),
     ) -> Result<Vec<Entry>, String> {
-        let reader = self.reader(catalogue)?;
+        let reader = EntryReader::new(catalogue)?;
         let had: BTreeSet<String> =
             before.map(|b| reader.entries(path, b).into_iter().map(|e| e.name).collect()).unwrap_or_default();
         Ok(reader.entries(path, now).into_iter().filter(|e| !had.contains(&e.name)).collect())
