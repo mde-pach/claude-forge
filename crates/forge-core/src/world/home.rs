@@ -367,11 +367,6 @@ impl Home {
     pub fn downloads_configuration(&self) -> Option<PathBuf> {
         self.config_root().map(|c| c.join("downloads.yaml"))
     }
-
-    /// `install.toml`: the install marker its installer writes, naming the install method.
-    pub fn install_marker(&self) -> PathBuf {
-        self.state.join("install.toml")
-    }
 }
 
 /// Where `path` (absolute, lexically normal) is: its directory with symbolic links resolved, its own name kept, so a

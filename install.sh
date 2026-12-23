@@ -9,8 +9,6 @@
 #   FORGE_VERSION      the version to install (default: the release this script came from)
 #   FORGE_INSTALL_DIR  where to install (default: ~/.local/bin)
 #   FORGE_DOWNLOAD_URL where releases are (default: GitHub releases); <url>/v<version>/<asset>
-#   FORGE_HOME         Forge's root; the install marker goes to its state/ (else $XDG_STATE_HOME/forge,
-#                      else ~/.local/state/forge)
 #
 # To check the archive's build provenance as well: gh attestation verify <archive> --repo mde-pach/claude-forge
 set -eu
@@ -23,6 +21,7 @@ dir=${FORGE_INSTALL_DIR:-${HOME:?HOME is not set}/.local/bin}
 
 say() { printf 'claude-forge: %s\n' "$*" >&2; }
 fail() { say "$*"; exit 1; }
+unsupported() { fail "no release for $1; build from source: cargo install --git https://github.com/mde-pach/claude-forge forge-cli"; }
 
 case $version in
   @@*) fail "this install.sh has no version; set FORGE_VERSION (e.g. FORGE_VERSION=0.6.0)" ;;
@@ -32,12 +31,12 @@ esac
 case $(uname -s) in
   Linux) os=unknown-linux-musl ;;
   Darwin) os=apple-darwin ;;
-  *) fail "no release for $(uname -s); build from source: cargo install --git https://github.com/mde-pach/claude-forge forge-cli" ;;
+  *) unsupported "$(uname -s)" ;;
 esac
 case $(uname -m) in
   x86_64|amd64) arch=x86_64 ;;
   aarch64|arm64) arch=aarch64 ;;
-  *) fail "no release for $(uname -m)" ;;
+  *) unsupported "$(uname -m)" ;;
 esac
 target=$arch-$os
 asset=claude-forge-$version-$target.tar.gz
@@ -47,13 +46,8 @@ case $base in
   http://*) proto='=http,https' ;;
   *) proto='=https' ;;
 esac
-if command -v curl >/dev/null 2>&1; then
-  fetch() { curl --proto "$proto" --proto-redir "$proto" -fsSL --retry 2 --connect-timeout 15 -o "$2" "$1"; }
-elif command -v wget >/dev/null 2>&1; then
-  fetch() { wget -q -T 15 -O "$2" "$1"; }
-else
-  fail "curl or wget is needed"
-fi
+command -v curl >/dev/null 2>&1 || fail "curl is needed"
+fetch() { curl --proto "$proto" --proto-redir "$proto" -fsSL --retry 2 --connect-timeout 15 -o "$2" "$1"; }
 if command -v sha256sum >/dev/null 2>&1; then
   sha256() { sha256sum "$1" | cut -d' ' -f1; }
 elif command -v shasum >/dev/null 2>&1; then
@@ -97,18 +91,6 @@ else
   ln -sf claude-forge "$dir/forge"
   say "installed $dir/forge -> claude-forge"
 fi
-
-# The install marker (12.12): the state root of 12.42 names the install method.
-if [ -n "${FORGE_HOME:-}" ]; then
-  state=$FORGE_HOME/state
-elif [ -n "${XDG_STATE_HOME:-}" ]; then
-  state=$XDG_STATE_HOME/forge
-else
-  state=$HOME/.local/state/forge
-fi
-mkdir -p "$state"
-printf 'method = "script"\n' > "$state/install.toml.tmp.$$"
-mv -f "$state/install.toml.tmp.$$" "$state/install.toml"
 
 case :${PATH:-}: in
   *:"$dir":*) ;;

@@ -1,0 +1,4 @@
+#!/bin/sh
+# The second name of claude-forge (spec 12.5): runs the one installed beside this file, wherever a link to it is.
+self=$(readlink -f "$0" 2>/dev/null) || self=$0
+exec "$(dirname "$self")/claude-forge" "$@"

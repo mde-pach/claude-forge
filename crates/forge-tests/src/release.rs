@@ -37,27 +37,33 @@ pub fn release_dir(p: &Project, releases: &[(&str, &Path)], good_sums: bool) -> 
     let root = p.sandbox().join("releases");
     for (version, payload) in releases {
         let dir = root.join(format!("v{version}"));
-        let name = format!("claude-forge-{version}-{}", triple());
-        let stage = p.sandbox().join("stage").join(&name);
-        fs::create_dir_all(&stage).unwrap_or_else(|e| panic!("cannot create the stage: {e}"));
-        fs::copy(payload, stage.join("claude-forge"))
-            .unwrap_or_else(|e| panic!("cannot copy {}: {e}", payload.display()));
-        make_executable(&stage.join("claude-forge"));
-        fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
-        let asset = format!("{name}.tar.gz");
-        p.program("tar")
-            .arg("-czf")
-            .arg(dir.join(&asset))
-            .arg("-C")
-            .arg(p.sandbox().join("stage"))
-            .arg(&name)
-            .run()
-            .success();
+        let asset = archive(p, &dir, (version, &triple()), payload);
         let sum = if good_sums { file_sha256(&dir.join(&asset)) } else { "0".repeat(64) };
         fs::write(dir.join("SHA256SUMS"), format!("{sum}  {asset}\n"))
             .unwrap_or_else(|e| panic!("cannot write SHA256SUMS: {e}"));
     }
     root
+}
+
+/// Writes a release's archive of one platform (12.1) into `dir`, holding `payload` as `claude-forge`; its file name.
+#[track_caller]
+pub fn archive(p: &Project, dir: &Path, (version, triple): (&str, &str), payload: &Path) -> String {
+    let name = format!("claude-forge-{version}-{triple}");
+    let stage = p.sandbox().join("stage").join(&name);
+    fs::create_dir_all(&stage).unwrap_or_else(|e| panic!("cannot create the stage: {e}"));
+    fs::copy(payload, stage.join("claude-forge")).unwrap_or_else(|e| panic!("cannot copy {}: {e}", payload.display()));
+    make_executable(&stage.join("claude-forge"));
+    fs::create_dir_all(dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
+    let asset = format!("{name}.tar.gz");
+    p.program("tar")
+        .arg("-czf")
+        .arg(dir.join(&asset))
+        .arg("-C")
+        .arg(p.sandbox().join("stage"))
+        .arg(&name)
+        .run()
+        .success();
+    asset
 }
 
 /// `<cache>/bin/forge-<version>`: where the launcher finds a cached release (12.23). Use with a private cache.

@@ -15,8 +15,8 @@ the crate that owns it, and turns the result into output and an exit code.
 3. The agent's refusal (11.30) runs before anything else, through `forge_app::check::refuse_agent` with the words
    after the program name. Its one list of the agent's commands (`hook`, `internal`, `serve`, `types`, `use`,
    `pack …`) is the hooks' too (09.46).
-4. The version launcher runs: `forge_launcher::launch`. It is skipped for `--user` commands and user-level hooks,
-   which always run the installed Forge (12.51). When the launcher runs this Forge anyway and has a note to give, it
+4. The version launcher runs: `forge_launcher::launch`. `cli.rs` says what each command is to it
+   (`Command::launch`); `self`, `--user` commands and user-level hooks always run the installed Forge (12.50, 12.51). When the launcher runs this Forge anyway and has a note to give, it
    goes in the `Context` (`launcher`): a report command (`check`, `status`, `explain`) shows it in its report, the
    other commands print it on stderr as `forge: note: …` (11.8). A hook gets it in the same `Context`, and
    SessionStart shows it as `systemMessage` (09.30).
@@ -39,7 +39,7 @@ the crate that owns it, and turns the result into output and an exit code.
 | Module | Holds |
 |---|---|
 | `main.rs` | The steps above and the mapping from flags to use cases. |
-| `cli.rs` | The clap definitions, plus `renders_a_report` (11.8) and `at_user_level` (12.51). |
+| `cli.rs` | The clap definitions, plus `renders_a_report` (11.8) and `launch` (11.35, 12.25). |
 | `terminal.rs` | forge-app's ports over this process: `Out` (stdout for reports, `forge: ` on every stderr line) and `Prompt` (questions on stderr, answers on stdin, echo off for secrets). |
 | `code.rs` | The `Registry` (`forge_ecosystems::register` and `forge_extensions::register`; forge-sdk makes it forge-model's `EcosystemCode`, resolution 163). |
 | `internal.rs` | `forge internal`. |

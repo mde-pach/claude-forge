@@ -5,6 +5,7 @@
 use std::io::Write;
 
 use forge_app::Context;
+use forge_core::ids::ReleaseVersion;
 
 use crate::cli::Internal;
 use crate::stdin_request;
@@ -14,7 +15,8 @@ pub(crate) fn run(ctx: &Context<'_>, internal: &Internal) -> u8 {
     let function = match internal {
         // Detached, with stdio on /dev/null: whatever happens is seen in the cache, not here.
         Internal::DownloadForge { version } => {
-            return u8::from(forge_launcher::background_download(ctx.world, version).is_err());
+            let fetched = ReleaseVersion::parse(version).map(|v| forge_launcher::background_download(ctx.world, &v));
+            return u8::from(!matches!(fetched, Ok(Ok(_))));
         }
         Internal::Function(words) => match words.first() {
             Some(function) => function,

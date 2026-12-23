@@ -2,7 +2,7 @@
 //! the repository's lock pins, rustup-style.
 //!
 //! `forge-cli`'s `main` calls [`launch`] first (or [`dispatch`] then [`perform`]). [`dispatch`] reads what the
-//! decision needs (the arguments, the lock's first key, the cache) and [`decide`] turns it into a [`Decision`]
+//! decision needs (the lock's `forge` key, the cache) and [`decide`] turns it into a [`Decision`]
 //! without touching anything; [`perform`] carries it out: it downloads, starts the detached download, or replaces
 //! this process with the cached release. When [`perform`] returns, this process runs the command, with the
 //! [`LauncherNote`] to record when the pin could not be honoured.
@@ -26,7 +26,7 @@ use forge_core::world::env::Switch;
 use forge_core::world::proc::{Colour, Invocation};
 
 pub use command::{Command, OnMissing};
-pub use download::{DownloadError, Fetched, background_download};
+pub use download::{DownloadError, Fetched, background_download, latest_release};
 pub use note::{Download, LauncherNote, NoDownload};
 pub use pin::{LockError, LockState, read_lock_state};
 
@@ -64,18 +64,12 @@ pub enum Cached {
 }
 
 impl Situation {
-    /// Reads the situation from the world and the full argument list (`argv[0]` included). The repository is found
-    /// from `CLAUDE_PROJECT_DIR`, else the working directory (spec 12.20); the user-level lock is never read
-    /// (spec 12.30).
-    pub fn read(world: &World, args: &[OsString]) -> Situation {
-        let command = Command::classify(args);
-        let start = match (world.env.claude_project_dir(), world.env.cwd()) {
-            (Some(dir), Some(cwd)) => Some(cwd.join(dir)),
-            (Some(dir), None) => Some(dir).filter(|d| d.is_absolute()),
-            (None, cwd) => cwd.map(PathBuf::from),
-        };
+    /// Reads the situation of `command` from the world. The repository is found from `CLAUDE_PROJECT_DIR`, else the
+    /// working directory (spec 12.20); the user-level lock is never read (spec 12.30).
+    pub fn read(world: &World, command: Command) -> Situation {
+        let start = world.env.claude_project_dir().or_else(|| world.env.cwd().map(PathBuf::from));
         let lock = match (command, start) {
-            (Command::Exempt, _) | (_, None) => LockState::Unpinned,
+            (Command::Installed, _) | (_, None) => LockState::Unpinned,
             (_, Some(dir)) => read_lock_state(&dir),
         };
         let cached = match &lock {
@@ -103,7 +97,8 @@ impl Situation {
 /// What the launcher does, decided before any side effect.
 #[derive(Debug)]
 pub enum Decision {
-    /// Run the command in this process: nothing is pinned, the pin is this version, the command is exempt, or
+    /// Run the command in this process: nothing is pinned, the pin is this version, the command is the installed
+    /// Forge's, or
     /// `forge apply --upgrade` (spec 12.40).
     RunHere,
     /// Run the command in this process although the lock pins another version; record the note.
@@ -207,8 +202,8 @@ fn missing(pin: ReleaseVersion, running: &'static str, command: &Command, downlo
 }
 
 /// [`Situation::read`] then [`decide`].
-pub fn dispatch(world: &World, args: &[OsString]) -> Decision {
-    decide(Situation::read(world, args))
+pub fn dispatch(world: &World, command: Command) -> Decision {
+    decide(Situation::read(world, command))
 }
 
 /// Carries out a decision. `args` is the full argument list (`argv[0]` included); the launched release gets the
@@ -238,8 +233,8 @@ pub fn perform(world: &World, decision: Decision, args: &[OsString]) -> Outcome 
 }
 
 /// [`dispatch`] then [`perform`]: what `forge-cli` calls before any command.
-pub fn launch(world: &World, args: &[OsString]) -> Outcome {
-    perform(world, dispatch(world, args), args)
+pub fn launch(world: &World, command: Command, args: &[OsString]) -> Outcome {
+    perform(world, dispatch(world, command), args)
 }
 
 /// Replaces this process with the cached release; returns only when it could not be started (spec 12.28).

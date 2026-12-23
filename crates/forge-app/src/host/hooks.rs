@@ -9,6 +9,7 @@ use forge_project::packs::model::items::Level;
 use serde_json::{Map, Value, json};
 
 use super::{REVIEWER, ToolKind, tools_of};
+use crate::self_update::FETCH_INSTALLER;
 
 #[derive(Debug, Clone, Copy)]
 enum Matcher {
@@ -115,9 +116,6 @@ fn expand(m: Matcher, servers: &[ServerTools]) -> Option<String> {
     }
 }
 
-/// The installer line the not-installed message gives.
-const INSTALL: &str = "curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh";
-
 /// The hook wrapper's command for a hook event (spec 10 Formats "Hook wrapper").
 fn wrapper(level: Level, hook: &str) -> String {
     let call = match level {
@@ -125,7 +123,9 @@ fn wrapper(level: Level, hook: &str) -> String {
         Level::User => format!("hook --user {hook}"),
     };
     let missing = if hook == "session-start" {
-        let message = format!("Forge is not installed, so this project's checks are off. Install it with: {INSTALL}");
+        let message = format!(
+            "Forge is not installed, so this project's checks are off. Install it with: {FETCH_INSTALLER} | sh"
+        );
         let json = json!({ "systemMessage": message }).to_string();
         let escaped = json.replace('"', "\\\"").replace('\'', "\\047");
         format!("{{ printf \"{escaped}\\n\"; exit 0; }}")
