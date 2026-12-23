@@ -3,9 +3,7 @@
 //! lowest version the specifier allows (a dependency's version without a lock, 03.25) and, where it is a range, the
 //! range in npm's syntax (06.158). Versions themselves are forge-core's.
 
-use std::sync::LazyLock;
-
-use regex::Regex;
+use forge_core::pattern::{Fixed, fixed};
 
 pub use forge_core::version::{DepVersion, Version, VersionRange};
 
@@ -21,17 +19,14 @@ pub fn npm_lowest(range: &str) -> DepVersion {
 /// local version are their release, and a development release of a pre-release is that pre-release. `None` for what
 /// is not a PEP 440 version, or one with an epoch.
 pub fn pep440_version(text: &str) -> Option<Version> {
-    static PEP440: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r"(?ix)^v?(?:0!)?
+    static PEP440: Fixed = fixed(
+        r"(?ix)^v?(?:0!)?
             (\d+(?:\.\d+)*)
             (?:[-_.]?(a|alpha|b|beta|rc|c|pre|preview)[-_.]?(\d*))?
             (?:-\d+|[-_.]?(?:post|rev|r)[-_.]?\d*)?
             (?:[-_.]?(dev)[-_.]?(\d*))?
             (?:\+[a-z0-9]+(?:[-_.][a-z0-9]+)*)?$",
-        )
-        .expect("a valid regex")
-    });
+    );
     let c = PEP440.captures(text.trim())?;
     let mut numbers = c[1].split('.').map(|n| n.parse::<u64>().ok());
     let mut next = || numbers.next().flatten().unwrap_or(0);
@@ -154,7 +149,7 @@ pub fn poetry_lowest(constraint: &str) -> DepVersion {
 
 /// A Python distribution's name as PEP 503 compares it: lower case, each run of `-`, `_` and `.` one `-`.
 pub fn pep503(name: &str) -> String {
-    static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("a valid regex"));
+    static RUN: Fixed = fixed(r"[-_.]+");
     RUN.replace_all(&name.to_lowercase(), "-").into_owned()
 }
 
@@ -172,9 +167,7 @@ pub struct Requirement {
 impl Requirement {
     /// Reads a requirement string (`fastapi[all]>=0.110 ; python_version>"3"`); `None` when it names nothing.
     pub fn parse(req: &str) -> Option<Requirement> {
-        static REQ: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*(.*)$").expect("a valid regex")
-        });
+        static REQ: Fixed = fixed(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*(.*)$");
         let c = REQ.captures(req)?;
         let extras = c.get(2).map_or("", |m| m.as_str()).to_owned();
         Some(Requirement { name: c[1].to_owned(), extras, specifier: c[3].to_owned() })

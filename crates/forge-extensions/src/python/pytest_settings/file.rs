@@ -5,10 +5,10 @@ use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 
 use forge_core::ini;
-use forge_core::keypath::{Segments, is_on};
+use forge_core::keypath::{Segments, is_on, scalar};
 use forge_sdk::action::ConfigPlace;
 
-use super::{Forms, Layout, Setting, Want};
+use super::{Forms, Layout, PluginHole, Setting, Want};
 use crate::support::{ExtError, Setup};
 
 /// The file the tool reads its settings from.
@@ -62,7 +62,7 @@ impl Settings {
         let Some(off) = &layout.plugin_off else {
             return false;
         };
-        let value = forge_core::template::fill(&off.value, &[("plugin", plugin)]);
+        let value = off.value.fill(|PluginHole::Plugin| plugin.into());
         self.options.iter().enumerate().any(|(i, t)| {
             *t == format!("{}{value}", off.option)
                 || (*t == off.option && self.options.get(i + 1).is_some_and(|n| *n == value))
@@ -154,15 +154,7 @@ fn settings(opts: &serde_json::Map<String, serde_json::Value>, file: SettingsFil
     let keys = opts
         .iter()
         .filter(|(k, _)| **k != layout.options && **k != layout.list)
-        .filter_map(|(k, v)| {
-            let text = match v {
-                J::String(s) => s.clone(),
-                J::Bool(b) => b.to_string(),
-                J::Number(n) => n.to_string(),
-                _ => return None,
-            };
-            Some((k.clone(), text))
-        })
+        .filter_map(|(k, v)| Some((k.clone(), scalar(v)?)))
         .collect();
     Settings { file, options, keys }
 }

@@ -99,12 +99,14 @@ struct At<'a> {
 }
 
 impl At<'_> {
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn compile(&self, source: &str) -> Result<Pattern, Refused> {
         let compiled = if self.ignore_case { Pattern::ignoring_case(source) } else { Pattern::new(source) };
         compiled.map_err(|e| ("pattern", e.to_string()))
     }
 
     /// 04.37: a pattern beside a table that is written for no record names no placeholder.
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn no_placeholder(&self, source: &str) -> Result<(), Refused> {
         let Some(_) = self.table else { return Ok(()) };
         let template = Template::<RowHole>::parse(source).map_err(|e| ("pattern", e.to_string()))?;
@@ -118,6 +120,7 @@ impl At<'_> {
     }
 
     /// An entry's patterns: one as it is written, or with `rows` one per record they select.
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn entry(&self, entry: &wr::GrepPattern) -> Result<Vec<GrepPattern>, Refused> {
         let says = entry.says.as_deref().map(Template::<SaysHole>::parse).transpose();
         let says = says.map_err(|e| ("says", e.to_string()))?;

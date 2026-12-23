@@ -6,7 +6,7 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::items::Decision;
+use super::permission::Decision;
 use super::values::{FilePatterns, Pattern};
 use crate::wire::{OneOrMany, True};
 
@@ -44,6 +44,7 @@ impl Wild {
 }
 
 /// The regular expression of the field `at`, which an error names.
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn regex(at: &str, pattern: &str) -> Result<Pattern, String> {
     Pattern::new(pattern).map_err(|e| format!("{at}: {e}"))
 }

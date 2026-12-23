@@ -37,9 +37,9 @@ impl Eval<'_> {
     ) -> Vec<(String, String, Finding)> {
         let tree = self.tree;
         let loaded: Vec<Loaded> = if first {
-            self.picked(files, side).into_iter().collect()
+            self.picked(a, files, side).into_iter().collect()
         } else {
-            files.iter().map(|(f, p)| tree.load(side, f, p)).collect()
+            files.iter().map(|(f, p)| tree.load(side, f, p.format, p.table.as_ref())).collect()
         };
         let mut out = Vec::new();
         for l in loaded {

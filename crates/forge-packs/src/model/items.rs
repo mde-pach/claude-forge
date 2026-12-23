@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use forge_core::keypath::Segments;
+use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -22,7 +23,7 @@ use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
 use crate::model::guard::{Behaviour, CommandMatcher};
 use crate::model::keys::Keys;
-use crate::model::setup::{IgnoreEdit, IniEdit, JsonEdit, TomlEdit, YamlEdit};
+use crate::model::setup::{ActionHole, IgnoreEdit, IniEdit, JsonEdit, TomlEdit, WhyHole, YamlEdit};
 use crate::model::shell::Script;
 use crate::model::values::FilePatterns;
 use crate::source::Content;
@@ -716,8 +717,7 @@ impl Rule {
 // ---------------------------------------------------------------------------------------------------------------
 // Policies
 
-pub use crate::model::permission::Decision;
-use crate::model::permission::PermissionRule;
+use crate::model::permission::{Decision, PermissionRule};
 
 /// How a permission reaches Claude Code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
@@ -1141,11 +1141,11 @@ pub struct SetupAction {
     /// Actions it runs after.
     pub after: Vec<ActionId>,
     /// One line: what it does.
-    pub what: String,
+    pub what: Template<ActionHole>,
     /// Why.
     pub why: Option<String>,
     /// What is said when it fails.
-    pub failed: Option<String>,
+    pub failed: Option<Template<ActionHole>>,
     /// The step.
     pub step: SetupStep,
 }
@@ -1164,7 +1164,7 @@ pub struct Setup {
     /// Where it applies (may name rules; its run atoms are judged on this machine when it is proposed).
     pub when: Condition<Run>,
     /// Why it is offered.
-    pub why: Option<String>,
+    pub why: Option<Template<WhyHole>>,
     /// Its actions, never empty.
     pub actions: Vec<SetupAction>,
     /// Its templates, by path relative to its directory.

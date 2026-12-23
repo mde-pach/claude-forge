@@ -9,7 +9,8 @@ use std::path::Path;
 use forge_core::ids::RuleId;
 use forge_packs::Saved;
 use forge_packs::model::guard::Behaviour;
-use forge_packs::model::items::{Decision, Guard as CommandGuard, Judges, Via};
+use forge_packs::model::items::{Guard as CommandGuard, Judges, Via};
+use forge_packs::model::permission::Decision;
 use forge_packs::model::permission::PermissionRule;
 
 use crate::answer::{Answer, Origin, Reason, Verdict, precedence};

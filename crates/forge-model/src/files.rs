@@ -220,6 +220,10 @@ impl RepoFiles {
     /// Whether every one of `answers`, taken of the listing `listing` under `rules`, is still what the files give
     /// (09.20). Only files whose identity changed are read, and the listing is walked only when it is another one: the
     /// same listing answers every question over it the same.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the source of an expression that compiled at load, kept in the snapshot"
+    )]
     pub fn still(&self, answers: &Answers, rules: &PathRules, listing: &str) -> bool {
         answers.inner.as_ref().is_none_or(|inner| *inner == self.inner)
             && answers.reads.iter().all(|(path, read)| self.hash_of(path) == *read)

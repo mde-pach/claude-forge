@@ -8,6 +8,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
+use forge_core::template::{Hole, Template, one_of};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -58,42 +59,10 @@ pub struct HookManager {
     pub rank: u32,
     /// The files whose presence says the project uses it.
     pub detect: Vec<String>,
-    /// How to tell it is installed.
-    pub installed: Installed,
-    /// The command that installs it.
-    pub install: String,
-    /// Its name, said to the user.
-    pub name: Option<String>,
     /// The file the block goes in; absent: the detected one.
     pub file: Option<String>,
     /// The block Forge adds.
     pub block: Block,
-}
-
-/// How a hook manager is seen to be installed.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub enum Installed {
-    /// Git's pre-commit hook matches a pattern.
-    Hook(Hook),
-    /// Git's `core.hooksPath` is one of these.
-    HooksPath(HooksPath),
-}
-
-/// `{hook}`: the pattern git's pre-commit hook matches.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Hook {
-    /// The pattern.
-    pub hook: String,
-}
-
-/// `{hooks_path}`: the values of git's `core.hooksPath` that say it is installed.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct HooksPath {
-    /// The paths.
-    pub hooks_path: Vec<String>,
 }
 
 /// The block a hook manager's file gets.
@@ -135,13 +104,27 @@ pub struct YamlBlock {
     /// The entry's key.
     pub key: Option<String>,
     /// The entry.
-    pub entry: Option<String>,
+    pub entry: Option<Template<CheckHole>>,
     /// A list item.
-    pub item: Option<String>,
+    pub item: Option<Template<CheckHole>>,
     /// Keys whose presence leaves the file alone.
     #[serde(default, deserialize_with = "one_or_many")]
     #[schemars(with = "Option<OneOrMany<String>>")]
     pub unless: Vec<String>,
+}
+
+/// What the text of a hook manager's block holds.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+pub enum CheckHole {
+    /// `{check}`: Forge's command, quoted.
+    Check,
+}
+
+impl Hole for CheckHole {
+    fn parse(name: &str) -> Result<CheckHole, String> {
+        one_of(name)
+    }
 }
 
 /// One rule of `test-blocks.<language>` (03.63): an ast-grep rule object naming a block.

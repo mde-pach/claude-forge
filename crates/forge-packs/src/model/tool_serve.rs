@@ -574,6 +574,7 @@ pub enum McpArg {
 impl TryFrom<String> for McpArg {
     type Error = String;
 
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn try_from(word: String) -> Result<McpArg, String> {
         let written = Template::<ProjectHole>::parse(&word).map_err(|e| e.to_string())?;
         match (written.lone(), written.holes().next()) {

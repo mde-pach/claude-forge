@@ -4,11 +4,11 @@ use forge_packs::ids::RoleName;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::SetupId;
-use forge_core::template::fill;
+use forge_core::template::Template;
 use forge_model::{Judge, Plan, ProjectFacts, UnitId};
 use forge_packs::ids::ActionId;
 use forge_packs::model::items::{NeedRole, Setup, SetupAction, SetupStep};
-use forge_packs::model::setup::IgnoreEdit;
+use forge_packs::model::setup::{ActionHole, IgnoreEdit, IgnoreHole, WhyHole};
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
 
@@ -128,11 +128,17 @@ impl Doing<'_, '_> {
     fn ignore_files(&self, e: &IgnoreEdit) -> Vec<String> {
         let first = |names: Vec<String>| names.iter().find(|n| self.overlay.exists(n)).or(names.last()).cloned();
         let Some(role) = &e.per else {
-            return first(e.file.iter().filter_map(|f| join(self.unit, f)).collect()).into_iter().collect();
+            return first(e.file.iter().filter_map(|f| join(self.unit, f.as_str())).collect()).into_iter().collect();
         };
         let name = |path: &String| {
             let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
-            first(e.file.iter().map(|t| fill(t, &[("path", path.as_str()), ("dir", dir.as_str())])).collect())
+            let filled = |t: &Template<IgnoreHole>| {
+                t.fill(|hole| match hole {
+                    IgnoreHole::Path => path.as_str().into(),
+                    IgnoreHole::Dir => dir.as_str().into(),
+                })
+            };
+            first(e.file.iter().map(filled).collect())
         };
         (self.unit_files)(role).iter().filter_map(name).collect()
     }
@@ -190,7 +196,7 @@ impl Doing<'_, '_> {
             SetupStep::Extension { code, value } => match self.runner.extension(code, unit, value) {
                 SetupResponse::NothingToDo => {}
                 SetupResponse::Failed(why) => return Err(why),
-                SetupResponse::Proposed { edits, packages, .. } => {
+                SetupResponse::Proposed { edits, packages } => {
                     for e in edits {
                         match e {
                             FileEdit::Write { path, content } => self.put(at(&path)?, Some(content))?,
@@ -207,13 +213,19 @@ impl Doing<'_, '_> {
 
 /// A setup's `why` as the question says it (05.70, resolution 162): `{why}` joined from the actions' `why`; a `why`
 /// whose `{why}` no action fills is not said, never shown with the placeholder.
-fn rendered_why(template: Option<&str>, whys: &[String]) -> Option<String> {
+fn rendered_why(template: Option<&Template<WhyHole>>, whys: &[String]) -> Option<String> {
     let joined = whys.join("; ");
-    match template {
-        Some(t) if t.contains("{why}") => (!whys.is_empty()).then(|| fill(t, &[("why", joined.as_str())])),
-        Some(t) => Some(t.to_owned()),
-        None => (!whys.is_empty()).then_some(joined),
+    if whys.is_empty() && template.is_none_or(|t| t.holes().next().is_some()) {
+        return None;
     }
+    Some(template.map_or_else(|| joined.clone(), |t| t.fill(|WhyHole::Why| joined.as_str().into())))
+}
+
+/// What to say when `action` fails (05.75): its `failed` text, else what it does; the files it changes are not known
+/// then, but for the one it names.
+fn failed_text(action: &SetupAction) -> String {
+    let file = action.step.file().unwrap_or("the files it changes");
+    action.failed.as_ref().unwrap_or(&action.what).fill(|ActionHole::Files| file.into())
 }
 
 /// The repository paths of the unit's files of `role`.
@@ -233,7 +245,7 @@ struct Proposing<'a> {
 
 impl Proposing<'_> {
     fn add(&mut self, action: &SetupAction, changed: &[String], commands: Vec<Command>) {
-        let line = fill(&action.what, &[("files", &changed.join(", "))]);
+        let line = action.what.fill(|ActionHole::Files| changed.join(", ").into());
         if !self.what.contains(&line) {
             self.what.push(line);
         }
@@ -256,7 +268,7 @@ impl Proposing<'_> {
             if !when || !action.after.iter().all(|a| made.contains(a)) {
                 continue;
             }
-            let failed = action.failed.as_deref().unwrap_or(&action.what);
+            let failed = &failed_text(action);
             let mut doing = Doing {
                 overlay: &mut self.overlay,
                 unit: &dir,
@@ -370,7 +382,7 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
             setup: setup.id.clone(),
             title: setup.title.clone(),
             what: proposing.what,
-            why: rendered_why(setup.why.as_deref(), &proposing.whys),
+            why: rendered_why(setup.why.as_ref(), &proposing.whys),
             files: proposing.overlay.changes(format),
             commands: proposing.commands,
         });

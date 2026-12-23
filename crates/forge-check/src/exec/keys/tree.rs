@@ -2,8 +2,10 @@
 
 use std::collections::BTreeSet;
 
+use forge_core::keypath::Segments;
 use forge_packs::model::keys::{KeySet, KeysFile, OtherFile};
 use forge_packs::model::values::DataFormat;
+use forge_tools::config::ProjectFiles;
 use serde_json::Value;
 
 use super::ops::Loaded;
@@ -59,15 +61,15 @@ impl Tree<'_> {
         forge_core::relpath::under(&self.job.unit.dir, path)
     }
 
-    /// The file at `path` (repository-relative), of `place`, read on `side`.
-    pub(super) fn load(&self, side: Side, path: &str, place: &KeysFile) -> Loaded {
+    /// The file at `path` (repository-relative), its settings at `table`, read on `side`.
+    pub(super) fn load(&self, side: Side, path: &str, format: DataFormat, table: Option<&Segments>) -> Loaded {
         let text = self.read(side, path);
-        let (doc, error) = match text.as_deref().map(|t| place.format.settings(t, place.table.as_ref())) {
+        let (doc, error) = match text.as_deref().map(|t| format.settings(t, table)) {
             None => (None, None),
             Some(Ok(settings)) => (Some(settings.unwrap_or(Value::Null)), None),
             Some(Err(e)) => (None, Some(e)),
         };
-        Loaded { path: path.to_owned(), format: place.format, table: place.table.clone(), text, doc, error }
+        Loaded { path: path.to_owned(), format, table: table.cloned(), text, doc, error }
     }
 
     /// A whole file (repository-relative) parsed on `side`.
@@ -99,6 +101,22 @@ impl Tree<'_> {
             let text = self.read(side, &path)?;
             Some(file.format.parse(&text).ok())
         })?
+    }
+}
+
+/// The repository's files on one side, as a tool's config locations ask them.
+pub(super) struct SideFiles<'t> {
+    pub(super) tree: &'t Tree<'t>,
+    pub(super) side: Side,
+}
+
+impl ProjectFiles for SideFiles<'_> {
+    fn is_file(&self, path: &str) -> bool {
+        self.text(path).is_some()
+    }
+
+    fn text(&self, path: &str) -> Option<String> {
+        self.tree.read(self.side, path)
     }
 }
 

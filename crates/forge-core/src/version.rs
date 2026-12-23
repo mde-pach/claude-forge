@@ -3,11 +3,9 @@
 //! writes; one npm-syntax [`VersionRange`]; a dependency's [`DepVersion`]; and the version `forge.lock` pins.
 
 use std::fmt;
-use std::sync::LazyLock;
-
-use regex::Regex;
 
 use crate::ids::{IdError, ReleaseVersion};
+use crate::pattern::{Fixed, fixed};
 
 /// Text that is not a version or a range.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -25,23 +23,28 @@ pub enum VersionError {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Version(nodejs_semver::Version);
 
+/// An identifier of a pre-release, as semver writes it.
+macro_rules! identifier {
+    () => {
+        r"(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)"
+    };
+}
+
 /// Semver 2.0.0's own grammar (semver.org).
-static STRICT: LazyLock<Regex> = LazyLock::new(|| {
-    let id = r"(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)";
-    Regex::new(&format!(
-        r"^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-{id}(?:\.{id})*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
-    ))
-    .expect("a valid regex")
-});
+static STRICT: Fixed = fixed(concat!(
+    r"^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-",
+    identifier!(),
+    r"(?:\.",
+    identifier!(),
+    r")*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+));
 
 /// `v1.2`, `22`, `1.2.3-rc.1`, `0.6.0.post1`: the numbers (two or three of them optional), then a pre-release.
-static LENIENT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^v?(\d{1,16})(?:\.(\d{1,16}))?(?:\.(\d{1,16}))?(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?")
-        .expect("a valid regex")
-});
+static LENIENT: Fixed =
+    fixed(r"^v?(\d{1,16})(?:\.(\d{1,16}))?(?:\.(\d{1,16}))?(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?");
 
 /// The first `x.y` of a tool's output (06 "Version").
-static IN_OUTPUT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\d+\.\d+").expect("a valid regex"));
+static IN_OUTPUT: Fixed = fixed(r"\d+\.\d+");
 
 impl Version {
     /// Reads pack data or a file Forge writes: an exact semver version (`1.2.3`, `1.2.3-rc.1`), nothing else.

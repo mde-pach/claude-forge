@@ -1,7 +1,7 @@
 //! A config part's sources and values (spec 03 Formats, `roles/<name>.yaml`: Source, Value): the file a part reads,
 //! and the items each of its values takes from it.
 
-use forge_core::keypath::KeyPath;
+use forge_core::keypath::{KeyPath, scalar};
 use forge_packs::model::role_config::{Invalid, NoteHole, PathBase, RoleValue, Source, Step};
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
@@ -58,9 +58,7 @@ fn at_keys(parsed: Value, keys: &[KeyPath]) -> Option<Value> {
 fn items(v: &Value) -> Vec<String> {
     match v {
         Value::Array(a) => a.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
-        Value::String(s) if !s.is_empty() => vec![s.clone()],
-        Value::Bool(_) | Value::Number(_) => vec![v.to_string()],
-        _ => Vec::new(),
+        v => scalar(v).filter(|s| !s.is_empty()).into_iter().collect(),
     }
 }
 

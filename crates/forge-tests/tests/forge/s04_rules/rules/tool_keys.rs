@@ -188,6 +188,28 @@ fn s04_50_pick_first_asserts_only_the_first_place_that_holds() {
 }
 
 #[test]
+fn s04_50_d_pick_first_reads_the_config_the_tool_reads_for_the_unit() {
+    let p = Project::new();
+    p.pack(&units_pack());
+    p.pack(&Pack::new("acme").rule(
+        "wide",
+        keys_rule(
+            "Ruff's lines are bounded.",
+            json!({"config": "ruff", "pick": "first",
+                "assert": [{"key": "line-length", "present": "required", "says": "{key} is missing"}]}),
+        ),
+    ));
+    unit(&p, "own");
+    unit(&p, "under");
+    // `under` has no config of its own, so ruff reads the root's there
+    p.file("ruff.toml", "preview = true\n")
+        .file("own/pyproject.toml", "[tool.ruff]\npreview = true\n")
+        .file("under/pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n");
+
+    assert_eq!(p.check().finding_paths("acme/wide"), ["own/pyproject.toml", "ruff.toml"]);
+}
+
+#[test]
 fn s04_51_comparisons_pair_each_file_with_its_base_copy() {
     let assert = json!([{"key": "deps", "op": "no-new-entries", "says": "{entry} is new"}]);
     let p = Project::new();

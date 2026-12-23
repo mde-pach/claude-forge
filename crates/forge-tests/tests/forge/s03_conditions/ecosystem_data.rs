@@ -126,8 +126,6 @@ fn s03_60_apply_uses_the_first_hook_manager_found_by_rank() {
             "acmehooks": {
                 "rank": 1,
                 "detect": [".acme-hooks"],
-                "installed": {"hooks_path": [".acme"]},
-                "install": "acmehooks install",
                 "block": "shell",
             },
         }),

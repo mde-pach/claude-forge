@@ -142,6 +142,7 @@ pub struct CodePointer(Vec<Template<CodeAtHole>>);
 
 impl CodePointer {
     /// Reads a JSON pointer (RFC 6901).
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn parse(text: &str) -> Result<CodePointer, String> {
         let path = Segments::from_pointer(text).map_err(|e| e.to_string())?;
         let segments = path.segments().iter().map(|s| Template::parse(s)).collect::<Result<_, TemplateError>>();

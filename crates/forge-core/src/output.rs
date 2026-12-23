@@ -79,7 +79,7 @@ impl Serialize for Location {
 }
 
 /// A problem in the agent's change that it can fix (spec 11 definitions).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Finding {
     /// The rule that found it.
     pub rule: RuleId,

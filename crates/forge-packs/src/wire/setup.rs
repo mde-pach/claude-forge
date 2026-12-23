@@ -1,11 +1,12 @@
 //! `setups/<name>/setup.yaml` (spec 05 Formats).
 
+use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::condition::Condition;
-use crate::model::setup::{IgnoreEdit, IniEdit, JsonEdit, TomlEdit, YamlEdit};
+use crate::model::setup::{ActionHole, IgnoreEdit, IniEdit, JsonEdit, TomlEdit, WhyHole, YamlEdit};
 
 /// A change Forge proposes to the project's own files: actions run in order, under one question.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -15,8 +16,8 @@ pub(crate) struct SetupFile {
     pub(crate) title: String,
     pub(crate) order: Option<i64>,
     pub(crate) when: Option<Condition>,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) why: Option<String>,
+    #[schemars(with = "Option<String>", regex(pattern = r"^[^\n\t]+$"))]
+    pub(crate) why: Option<Template<WhyHole>>,
     #[schemars(length(min = 1))]
     pub(crate) actions: Vec<Action>,
     pub(crate) replaces: Option<Vec<String>>,
@@ -44,12 +45,12 @@ pub(crate) struct Action {
     pub(crate) id: Option<String>,
     pub(crate) when: Option<Condition>,
     pub(crate) after: Option<Vec<String>>,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) what: String,
+    #[schemars(with = "String", regex(pattern = r"^[^\n\t]+$"))]
+    pub(crate) what: Template<ActionHole>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) why: Option<String>,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) failed: Option<String>,
+    #[schemars(with = "Option<String>", regex(pattern = r"^[^\n\t]+$"))]
+    pub(crate) failed: Option<Template<ActionHole>>,
     pub(crate) toml: Option<TomlEdit>,
     pub(crate) json: Option<JsonEdit>,
     pub(crate) yaml: Option<YamlEdit>,

@@ -9,9 +9,6 @@ pub use forge_core::ids::{
     OpName, PackId, RoleName, RuleId, SetupId, SourceName, ToolId,
 };
 
-/// [`IdError`], as the ecosystem loader still calls it.
-pub(crate) type NameError = IdError;
-
 /// Any item a decision applies to, or a pack whose entry decides its items (spec 07): one namespace in
 /// `forge.yaml`'s `decisions`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]

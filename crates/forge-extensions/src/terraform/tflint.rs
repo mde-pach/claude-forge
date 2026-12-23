@@ -66,6 +66,7 @@ struct Pinned {
 impl TryFrom<Written> for TflintData {
     type Error = PatternError;
 
+    #[expect(clippy::disallowed_methods, reason = "the expression holds a provider's name, read from the project")]
     fn try_from(w: Written) -> Result<TflintData, PatternError> {
         let pinned = |(provider, tool): (String, String)| {
             let used = Pattern::new(&w.used.fill(|UsedHole::Provider| escape(&provider).into()))?;

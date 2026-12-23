@@ -187,6 +187,7 @@ pub(crate) fn compile<T: Time>(
     c.and_then(|c| node::<T>(c, at, names, issues)).map_or_else(Condition::always, Condition::of)
 }
 
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
     Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e.to_string())).ok()
 }

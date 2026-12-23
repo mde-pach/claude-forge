@@ -1680,4 +1680,26 @@ mod s04_rules_compiled_texts {
         p.items(Pack::new("").data(name, data));
         p.assert_refused_at(&format!("data/{name}.yaml"), pointer);
     }
+
+    #[rstest::rstest]
+    #[case::what("what", json!("in {file}"), "/actions/0/what", "{file}")]
+    #[case::failed("failed", json!("{why}"), "/actions/0/failed", "{why}")]
+    #[case::ignore("ignore", json!({"file": ["{dir}.gitignore"], "header": "# acme", "patterns": ["x"]}), "/actions/0/ignore/file/0", "`per`")]
+    fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] pointer: &str, #[case] says: &str) {
+        let mut action =
+            json!({"ignore": {"file": [".gitignore"], "header": "# acme", "patterns": ["x"]}, "what": "ignore x"});
+        action[field] = value;
+        let p = Project::new();
+        p.items(Pack::new("").setup("acme", json!({"title": "Acme", "actions": [action]})));
+        let issue = p.assert_refused_at("setups/acme/setup.yaml", pointer);
+        assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+    }
+
+    #[test]
+    fn s03_60_a_hook_managers_block() {
+        let block = json!({"yaml": {"map": ["hooks"], "key": "forge", "entry": "run: {chek}"}});
+        let p = Project::new();
+        p.items(Pack::new("").data("hook-managers", json!({"acme": {"rank": 1, "detect": [".acme"], "block": block}})));
+        p.assert_refused_at("data/hook-managers.yaml", "/acme");
+    }
 }

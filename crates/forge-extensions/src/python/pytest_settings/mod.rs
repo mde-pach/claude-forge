@@ -14,7 +14,7 @@ use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use serde::Deserialize;
 
 use crate::support::{ExtError, Setup};
-use forge_core::text::and_list;
+use forge_core::template::{Hole, Template, one_of};
 
 mod file;
 
@@ -38,8 +38,6 @@ struct SettingsValue {
     /// Dependencies by which the tests connect to this machine (a datastore, a local server).
     #[serde(default)]
     local: Vec<String>,
-    /// `set {settings} in {file}`.
-    what: String,
 }
 
 /// How a tool keeps its settings: `options`, the setting of command-line options; `list`, a setting that is a list
@@ -59,7 +57,21 @@ struct Layout {
 #[derive(Debug, Clone, Deserialize)]
 struct PluginOff {
     option: String,
-    value: String,
+    value: Template<PluginHole>,
+}
+
+/// What the value that switches a plugin off holds.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+enum PluginHole {
+    /// `{plugin}`: its name.
+    Plugin,
+}
+
+impl Hole for PluginHole {
+    fn parse(name: &str) -> Result<PluginHole, String> {
+        one_of(name)
+    }
 }
 
 /// A plugin, offered where the settings do not turn it off, the project has none of `unless_deps`; with its
@@ -154,11 +166,6 @@ impl Want {
         }
         Ok(())
     }
-
-    /// The names of the options and keys added.
-    fn names(&self) -> Vec<String> {
-        self.options.iter().chain(self.keys.iter().map(|(k, _)| k)).cloned().collect()
-    }
 }
 
 impl Plugin {
@@ -215,18 +222,14 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
         // a file it cannot edit: only the plugins that need no setting
         add.retain(|(_, b)| *b == Brings::Nothing);
     }
-    let edit = after.map(|content| {
-        let what = forge_core::template::fill(&value.what, &[("settings", &and_list(&want.names())), ("file", &file)]);
-        (what, FileEdit::Write { path: file, content })
-    });
+    let edit = after.map(|content| FileEdit::Write { path: file, content });
     Ok(proposal(add.into_iter().map(|(a, _)| a).collect(), edit))
 }
 
-/// What the action proposes: the packages it needs (05.82), the settings edit and its words.
-fn proposal(packages: Vec<DevPackage>, edit: Option<(String, FileEdit)>) -> SetupResponse {
+/// What the action proposes: the packages it needs (05.82) and the settings edit.
+fn proposal(packages: Vec<DevPackage>, edit: Option<FileEdit>) -> SetupResponse {
     if packages.is_empty() && edit.is_none() {
         return SetupResponse::NothingToDo;
     }
-    let (set, edit) = edit.unzip();
-    SetupResponse::Proposed { what: set.unwrap_or_default(), edits: edit.into_iter().collect(), packages }
+    SetupResponse::Proposed { edits: edit.into_iter().collect(), packages }
 }

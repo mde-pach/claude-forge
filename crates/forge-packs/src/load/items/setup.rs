@@ -120,6 +120,16 @@ fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut
     {
         ctx.issues.error(file, ptr(p, "ignore/per"), format!("no role {role} is loaded"));
     }
+    if let Some(SetupStep::Ignore(i)) = &edit
+        && i.per.is_none()
+        && let Some(at) = i.file.iter().position(|f| f.holes().next().is_some())
+    {
+        ctx.issues.error(
+            file,
+            format!("{p}/ignore/file/{at}"),
+            "{path} and {dir} are of the files `per` names (05.93)",
+        );
+    }
     if edit.is_some() {
         return edit;
     }

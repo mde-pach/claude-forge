@@ -21,11 +21,10 @@ use forge_sdk::setup::{SetupRequest, SetupResponse};
 use forge_sdk::tools::ToolFinding;
 use serde::de::DeserializeOwned;
 
-/// A regular expression literal compiled once: `regex!(r"^\s*#")` is a `&'static Regex`.
+/// A regular expression literal compiled once: `regex!(r"^\s*#")` is a `&'static Pattern`.
 macro_rules! regex {
     ($src:expr) => {{
-        static RE: std::sync::LazyLock<regex::Regex> =
-            std::sync::LazyLock::new(|| regex::Regex::new($src).expect("a valid regex"));
+        static RE: forge_core::pattern::Fixed = forge_core::pattern::fixed($src);
         &*RE
     }};
 }

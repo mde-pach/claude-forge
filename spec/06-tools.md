@@ -195,8 +195,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.11** A tool is resolved at most once per (tool, unit) in a run. Every enforcement, reader, audit and server in that
   run that uses the tool in that unit gets the same resolution.
-- **06.12** A version is asked at most once per executable identity: the executable's path, size and modification time,
-  and those of the file it resolves to. The answer is kept in `<state>/facts/` (chapter 12) across runs until that
+- **06.12** A version is asked at most once per executable identity: the executable's path and its identity as
+  03.65 defines it, and those of the file it resolves to. The answer is kept in `<state>/facts/` (chapter 12) across runs until that
   identity changes.
   The cache keeps the 200 most recently used entries.
 - **06.13** A version whose tool file says `version.cached: false` is asked once per run and never kept across runs

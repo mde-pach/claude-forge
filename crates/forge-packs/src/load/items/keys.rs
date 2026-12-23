@@ -44,6 +44,7 @@ impl Compile<'_, '_> {
         None
     }
 
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn template<H: Hole>(&mut self, text: &str, pointer: String) -> Option<Template<H>> {
         Template::parse(text).map_err(|e| self.refused::<()>(pointer, e)).ok()
     }

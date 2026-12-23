@@ -179,9 +179,8 @@
 - **03.59** `config-formats` maps a file name, or `*.<extension>`, to a `keys` format (04.49); a `keys` place without
   `format`, and a condition's `key`, take their file name's format, else its extension's, else they are refused at
   load.
-- **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`), how it is known to be
-  installed (`installed`), the command that installs it, and the form of Forge's block in its file; apply's commit
-  check uses the first manager found by rank (10.40).
+- **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`) and the form of Forge's
+  block in its file; apply's commit check uses the first manager found by rank (10.40).
 - **03.63** `test-blocks` holds, per language (its key is a language of chapter 03's `languages`), the ast-grep rules
   that find a test file's blocks: `forge-test` (a test), `forge-test-scope` (a scope around tests) and
   `forge-test-support` (test support code), each block named by what `$NAME` captures; the engine function
@@ -391,7 +390,5 @@ Repository paths: a path relative to a directory is joined to it with its `./` a
 |---|---|---|---|
 | `rank` | integer | yes | Lower is looked for first. |
 | `detect` | list of path | yes | Files or directories at the root that show the manager is used. |
-| `installed` | `{hook: regex}` \| `{hooks_path: [dir]}` | yes | How this clone shows it installed: git's pre-commit hook matching `hook`, or `core.hooksPath` one of `hooks_path`. |
-| `install` | string | yes | The command that installs it, said to the person. |
-| `name`, `file` | path | no | The manager's directory and the file Forge's block goes in, when not one of `detect`. |
+| `file` | path | no | The file Forge's block goes in, when not one of `detect`. |
 | `block` | `shell` \| `{yaml: {map \| list, key?, entry \| item, unless?}}` | yes | Forge's block: shell lines, or a YAML entry under the map path `map` at `key`, or an item appended to the list `list`; `{check}` is the commit check's command; not added where one of `unless` is present. |

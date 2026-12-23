@@ -14,6 +14,7 @@ use crate::model::shell::{Script, ShellHole};
 use crate::wire::rule as wr;
 
 /// The action written at `pointer`; `None` when something it names does not resolve.
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -> Option<Action> {
     let (owner, file) = (here.owner, here.file);
     match a {
@@ -87,6 +88,7 @@ fn names_loaded(hole: &ShellHole, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<
 }
 
 /// An operation of a tool, declared, taking `args` arguments; `None`: the shell command naming it writes them after it.
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 pub(super) fn op(
     tool: &ToolId,
     (name, args): (&str, Option<usize>),

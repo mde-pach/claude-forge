@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::keypath::KeyPath;
+use forge_core::keypath::{KeyPath, scalar};
 pub use forge_packs::model::tool_reader::{FieldPath, FieldSpec, JsonRead, Lookup, Source};
 use serde_json::Value;
 
@@ -20,16 +20,6 @@ pub struct Item {
 /// The values `path` gives from `v`.
 pub fn values(v: &Value, path: &KeyPath) -> Vec<Value> {
     path.matches(v).into_iter().map(|m| m.value).collect()
-}
-
-/// A scalar's text; `None` for null, a list or an object.
-pub fn text(v: &Value) -> Option<String> {
-    match v {
-        Value::String(s) => Some(s.clone()),
-        Value::Number(n) => Some(n.to_string()),
-        Value::Bool(b) => Some(b.to_string()),
-        _ => None,
-    }
 }
 
 /// Whether `doc` has the shape of `items`: its first segment holds (`*`: the document is a list or an object).
@@ -141,13 +131,13 @@ impl Reading<'_> {
             Source::Lookup(l) => {
                 let want = item.fields.get(&l.is).cloned().unwrap_or_default();
                 let mut entries = values(self.doc, &l.list).into_iter();
-                let entry = entries.find(|e| e.get(&l.by).and_then(text).as_deref() == Some(want.as_str()));
-                entry.and_then(|e| e.get(&l.take).and_then(text)).into_iter().collect()
+                let entry = entries.find(|e| e.get(&l.by).and_then(scalar).as_deref() == Some(want.as_str()));
+                entry.and_then(|e| e.get(&l.take).and_then(scalar)).into_iter().collect()
             }
             Source::At(paths) => {
                 let at = |p: &FieldPath| -> Vec<String> {
                     let from = if p.in_holder { outer } else { v };
-                    values(from, &p.path).iter().filter_map(text).map(|t| (self.clean)(&t)).collect()
+                    values(from, &p.path).iter().filter_map(scalar).map(|t| (self.clean)(&t)).collect()
                 };
                 paths.iter().map(at).find(|vals| !vals.is_empty()).unwrap_or_default()
             }

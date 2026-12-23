@@ -102,14 +102,18 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
    and running the type service or an MCP server are reached only through the Project's `Runtime`; the MCP launch
    command is written by `forge_services::mcp::entry` alone. Pack code likewise: `Registry::get`, `Ports::of` and
    `PackTools::new` are called once each, in the pack host (invariant 5).
+10. A pack's text is parsed once, at load: `forge-packs` compiles its templates, regular expressions, globs, key paths
+   and references into types, refuses at the load what does not compile, and gives a caller only the compiled value.
+   Pack code reads its own `value` and data into such types where it is called. The one regular expression is
+   `forge_core::pattern` (clippy `disallowed_methods`; `deny.toml`: `regex` and `fancy-regex` are forge-core's).
 
 ## Design rules
 
 Every crate follows them and the invariants, and every review checks them. A number missing here is a rule the
 invariants state. CI enforces a part:
 
-- `cargo deny check bans` (`deny.toml`): the crate graph.
-- clippy (`[workspace.lints]` in `Cargo.toml`, `clippy.toml`): the methods and types behind invariants 3 and 9 used outside
+- `cargo deny check bans` (`deny.toml`): the crate graph, and which crates reach a regex engine (invariant 10).
+- clippy (`[workspace.lints]` in `Cargo.toml`, `clippy.toml`): the methods and types behind invariants 3, 9 and 10 used outside
   their place, `unwrap`, `unsafe`, unreachable `pub`, functions with too many arguments, functions and structs with too many
   `bool`s.
 - `scripts/ci/architecture.py --strict`: outside `forge-packs`, sections read as JSON, private copies of wire types and

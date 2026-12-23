@@ -471,16 +471,24 @@ pub struct Identity {
 impl Identity {
     /// The identity of the file `path` leads to; `None` when there is none.
     pub fn of(path: &Path) -> Option<Identity> {
-        let m = fs::metadata(path).ok().filter(fs::Metadata::is_file)?;
+        fs::metadata(path).ok().filter(fs::Metadata::is_file).map(|m| Identity::read(&m))
+    }
+
+    /// The identity of what is at `path` itself, a symbolic link not followed; `None` when nothing is.
+    pub fn of_entry(path: &Path) -> Option<Identity> {
+        fs::symlink_metadata(path).ok().map(|m| Identity::read(&m))
+    }
+
+    fn read(m: &fs::Metadata) -> Identity {
         let changed = Duration::new(u64::try_from(m.ctime()).unwrap_or(0), u32::try_from(m.ctime_nsec()).unwrap_or(0));
         let ns = |t: Duration| u64::try_from(t.as_nanos()).unwrap_or(u64::MAX);
-        Some(Identity {
+        Identity {
             len: m.len(),
             modified_ns: m.modified().ok().and_then(since_epoch).map_or(0, ns),
             changed_ns: ns(changed),
             inode: m.ino(),
             mode: m.mode(),
-        })
+        }
     }
 }
 

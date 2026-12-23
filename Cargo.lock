@@ -865,7 +865,6 @@ version = "0.7.0-dev"
 dependencies = [
  "forge-core",
  "forge-sdk",
- "regex",
  "schemars",
  "serde",
  "serde_json",
@@ -880,7 +879,6 @@ dependencies = [
  "ast-grep-language",
  "forge-core",
  "forge-sdk",
- "regex",
  "schemars",
  "serde",
  "serde_json",
@@ -974,7 +972,6 @@ version = "0.7.0-dev"
 dependencies = [
  "forge-core",
  "forge-packs",
- "regex",
  "schemars",
  "serde",
  "serde_json",
@@ -993,7 +990,6 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
- "sha2",
  "strum",
  "tempfile",
  "thiserror 2.0.21",

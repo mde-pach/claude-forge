@@ -5,13 +5,11 @@ mod tsscan;
 mod tsserver;
 mod types;
 
-use std::sync::LazyLock;
-
+use forge_core::pattern::{Fixed, fixed};
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{Declared, Locked, Unreadable, Unwritable, WriteDepsInput, WrittenFile};
 use forge_sdk::kind;
 use forge_sdk::version::{DepVersion, VersionRange, npm_lowest};
-use regex::Regex;
 use serde_json::Value;
 
 /// Registers the typescript pack's code.
@@ -52,7 +50,7 @@ fn pin(input: &Value) -> Vec<Declared> {
 }
 
 fn read_pin(v: &Value) -> Option<(String, String)> {
-    static SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(@?[^@\s]+)@([^+\s]*)").expect("a valid regex"));
+    static SPEC: Fixed = fixed(r"^(@?[^@\s]+)@([^+\s]*)");
     let spec = match v {
         Value::String(s) => s.clone(),
         Value::Object(_) => {

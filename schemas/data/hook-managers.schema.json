@@ -23,21 +23,6 @@
           },
           "description": "The files whose presence says the project uses it."
         },
-        "installed": {
-          "$ref": "#/$defs/Installed",
-          "description": "How to tell it is installed."
-        },
-        "install": {
-          "type": "string",
-          "description": "The command that installs it."
-        },
-        "name": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Its name, said to the user."
-        },
         "file": {
           "type": [
             "string",
@@ -53,55 +38,9 @@
       "required": [
         "rank",
         "detect",
-        "installed",
-        "install",
         "block"
       ],
       "description": "`hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to."
-    },
-    "Installed": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Hook",
-          "description": "Git's pre-commit hook matches a pattern."
-        },
-        {
-          "$ref": "#/$defs/HooksPath",
-          "description": "Git's `core.hooksPath` is one of these."
-        }
-      ],
-      "description": "How a hook manager is seen to be installed."
-    },
-    "Hook": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "hook": {
-          "type": "string",
-          "description": "The pattern."
-        }
-      },
-      "required": [
-        "hook"
-      ],
-      "description": "`{hook}`: the pattern git's pre-commit hook matches."
-    },
-    "HooksPath": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "hooks_path": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The paths."
-        }
-      },
-      "required": [
-        "hooks_path"
-      ],
-      "description": "`{hooks_path}`: the values of git's `core.hooksPath` that say it is installed."
     },
     "Block": {
       "anyOf": [

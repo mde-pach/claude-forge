@@ -35,6 +35,17 @@ disallowed-methods = [
   { path = "forge_services::types::running::Running::new", reason = "ask forge_project::Stages for the tool table, which holds the served port" },
   { path = "forge_services::types::service::serve", reason = "`forge serve types` runs through forge_project::Runtime::serve_types" },
   { path = "forge_services::mcp::run", reason = "`forge serve mcp` runs through forge_project::Runtime::run_mcp" },
+  # A pack's text is parsed once, at load (ARCHITECTURE.md invariant 10): forge-packs alone compiles it, and what a
+  # caller gets is the compiled value. A text that is no pack's says so in its `#[expect]`; a constant expression is
+  # `forge_core::pattern::fixed`.
+  { path = "forge_core::pattern::Pattern::new", reason = "take the Pattern the pack's type holds; a constant one is pattern::fixed" },
+  { path = "forge_core::pattern::Pattern::ignoring_case", reason = "take the Pattern the pack's type holds" },
+  { path = "forge_core::template::Template::parse", reason = "take the Template the pack's type holds" },
+  { path = "forge_core::glob::GlobTemplate::parse", reason = "take the GlobTemplate the pack's type holds" },
+  { path = "forge_packs::ids::OpName::parse", reason = "take the OpName the pack's type holds" },
+  { path = "regex::Regex::new", reason = "use forge_core::pattern" },
+  { path = "fancy_regex::Regex::new", reason = "use forge_core::pattern" },
+  { path = "fancy_regex::RegexBuilder::new", reason = "use forge_core::pattern" },
 ]
 # The network is reached through forge-core's Http port alone; a server of Forge's own listens on a Unix socket.
 disallowed-types = [

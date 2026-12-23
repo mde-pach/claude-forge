@@ -27,6 +27,7 @@ pub enum Word {
 }
 
 impl<'de> Deserialize<'de> for Word {
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Word, D::Error> {
         let text = String::deserialize(d)?;
         let whole = text.strip_prefix('{').and_then(|r| r.strip_suffix('}')).filter(|n| !n.contains(['{', '}']));

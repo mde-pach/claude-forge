@@ -3,10 +3,10 @@
 
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::Segments;
-use regex::Regex;
+use forge_core::pattern::{Pattern, escape};
 use serde_json::Value;
 
-use super::Edits;
+use super::{CreatedHole, Edits};
 
 /// Whether a config edit loads the setup file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,12 +26,11 @@ pub(super) enum Order {
     Kept,
 }
 
-/// A config edit: its new text, and what it added.
+/// A config edit: its new text, and whether it loads the setup file.
 #[derive(Debug, Clone)]
 pub(super) struct RunnerEdit {
     pub(super) text: String,
     pub(super) load: Load,
-    pub(super) order: Order,
 }
 
 impl Load {
@@ -88,26 +87,26 @@ fn members(edit: &Edits, load: Option<&str>, order: Order) -> Option<(Vec<String
     (!items.is_empty()).then_some((items, Load::of(load)))
 }
 
+#[expect(clippy::disallowed_methods, reason = "the expression is a key's name, escaped")]
 fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
     let Some(t) = text else {
         // a created config: the members on lines of their own, where `{members}` is
-        let created = edit.created.as_deref()?;
+        let created = edit.created.as_ref()?;
         let (items, l) = members(edit, load, order)?;
-        let line = created.lines().find(|l| l.contains("{members}"))?;
-        let indent = &line[..line.len() - line.trim_start().len()];
-        let block: String = items.iter().map(|i| format!("{indent}{i},\n")).collect();
-        return Some(RunnerEdit { text: created.replace(&format!("{line}\n"), &block), load: l, order });
+        created.holes().next()?;
+        let text = created.fill_lines(&items, |CreatedHole::Members, item| format!("{item},").into());
+        return Some(RunnerEdit { text, load: l });
     };
-    let word = |w: &str| Regex::new(&format!(r"\b{}\b", regex::escape(w))).is_ok_and(|r| r.is_match(t));
+    let word = |w: &str| Pattern::new(&format!(r"\b{}\b", escape(w))).is_ok_and(|r| r.is_match(t));
     if edit.skip.iter().any(|k| word(k)) {
         return None;
     }
-    let at = single_end(edit.object.as_deref()?, t)?;
+    let at = single_end(edit.object.as_ref()?, t)?;
     let has = |path: &Segments| path.segments().iter().any(|s| word(s));
     let load = load.filter(|_| !has(&edit.setup));
     let order = order.unless(has(&edit.shuffle));
     let (items, l) = members(edit, load, order)?;
-    Some(RunnerEdit { text: insert_members(t, at, &items), load: l, order })
+    Some(RunnerEdit { text: insert_members(t, at, &items), load: l })
 }
 
 fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
@@ -135,7 +134,7 @@ fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Op
     if text.is_empty() {
         out = out.trim_start().to_owned();
     }
-    Some(RunnerEdit { text: out, load: Load::of(load), order })
+    Some(RunnerEdit { text: out, load: Load::of(load) })
 }
 
 /// The edit on JSON, in place. `under`: the key of the object the settings go in (added when absent), else the root.
@@ -161,13 +160,12 @@ fn json_runner(text: &str, under: Option<&str>, edit: &Edits, load: Option<&str>
     if order == Order::Shuffle {
         doc.set_absent(&on, &Value::Bool(true)).ok()?;
     }
-    Some(RunnerEdit { text: doc.text().to_owned(), load: Load::of(load), order })
+    Some(RunnerEdit { text: doc.text().to_owned(), load: Load::of(load) })
 }
 
 /// Where the one match of `pattern` in `text` ends; `None` when there is none or several.
-fn single_end(pattern: &str, text: &str) -> Option<usize> {
-    let re = Regex::new(pattern).ok()?;
-    let mut found = re.find_iter(text);
+fn single_end(pattern: &Pattern, text: &str) -> Option<usize> {
+    let mut found = pattern.find_iter(text);
     let first = found.next()?;
     found.next().is_none().then_some(first.end())
 }

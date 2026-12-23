@@ -12,7 +12,7 @@ type Compared = (Loaded, Loaded, Value, Value);
 
 impl Eval<'_> {
     pub(super) fn compare(&mut self, a: &KeyAssert, op: &Comparison, files: &[(String, KeysFile)]) {
-        let sides = self.sides(files);
+        let sides = self.sides(a, files);
         if matches!(op, Comparison::NoRemovedEntries) {
             return self.no_removed_entries(a, &sides);
         }
@@ -25,14 +25,15 @@ impl Eval<'_> {
     }
 
     /// The changed files a comparison reads (with `pick: first`, the file each side picks) and their settings.
-    fn sides(&mut self, files: &[(String, KeysFile)]) -> Vec<Compared> {
+    fn sides(&mut self, a: &KeyAssert, files: &[(String, KeysFile)]) -> Vec<Compared> {
         let tree = self.tree;
         let pairs: Vec<(Loaded, Loaded)> = if self.keys.pick == Pick::First {
-            let picked = self.picked(files, Side::Base).zip(self.picked(files, Side::Now));
+            let picked = self.picked(a, files, Side::Base).zip(self.picked(a, files, Side::Now));
             picked.filter(|(_, n)| tree.exec.coverage.is_changed(&n.path)).into_iter().collect()
         } else {
             let changed = files.iter().filter(|(f, _)| tree.exec.coverage.is_changed(f));
-            changed.map(|(f, p)| (tree.load(Side::Base, f, p), tree.load(Side::Now, f, p))).collect()
+            let load = |side, f: &str, p: &KeysFile| tree.load(side, f, p.format, p.table.as_ref());
+            changed.map(|(f, p)| (load(Side::Base, f, p), load(Side::Now, f, p))).collect()
         };
         pairs
             .into_iter()

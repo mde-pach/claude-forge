@@ -8,10 +8,10 @@
 //! segments, never a dotted string. It is what Forge writes at (tables, settings entries, setup steps) and the
 //! JSON pointer of a key (RFC 6901) is its other written form.
 
+use crate::pattern::Pattern;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 
-use fancy_regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
@@ -38,7 +38,7 @@ pub fn scalar(v: &Value) -> Option<String> {
 enum Sel {
     Name(String),
     Any,
-    Re(Regex),
+    Re(Pattern),
     Set(Vec<String>),
 }
 
@@ -413,6 +413,7 @@ fn at_segment_start(s: &str, i: usize) -> bool {
     i == 0 || matches!(s[..i].chars().next_back(), Some('.' | '|'))
 }
 
+#[expect(clippy::disallowed_methods, reason = "a key path's own expressions compile with it")]
 fn seg(part: &str) -> Result<Seg, String> {
     let part = part.trim();
     let (body, filter) = match part.strip_suffix(']').and_then(|p| p.rsplit_once('[')) {
@@ -431,7 +432,7 @@ fn seg(part: &str) -> Result<Seg, String> {
     let sel = if body == "*" {
         Sel::Any
     } else if let Some(re) = enclosed('/', '/') {
-        Sel::Re(Regex::new(re).map_err(|e| format!("/{re}/: {e}"))?)
+        Sel::Re(Pattern::new(re).map_err(|e| format!("/{re}/: {}", e.reason))?)
     } else if let Some(inner) = enclosed('{', '}') {
         Sel::Set(inner.split(',').map(|n| n.trim().trim_matches('"').to_owned()).collect())
     } else if body.starts_with('"') {
@@ -503,7 +504,7 @@ fn step(m: &Match, s: &Seg) -> Vec<Match> {
         (Sel::Re(re), Value::Object(o)) => o
             .iter()
             .filter_map(|(k, v)| {
-                let c = re.captures(k).ok()??;
+                let c = re.captures(k)?;
                 Some(with(m, k, Some(c.get(1).map_or(k.as_str(), |g| g.as_str())), v))
             })
             .collect(),

@@ -50,6 +50,7 @@ impl<'w> PackTools<'w> {
 }
 
 impl Tools for PackTools<'_> {
+    #[expect(clippy::disallowed_methods, reason = "the operation pack code asks for by name")]
     fn call(&self, call: &ToolCall) -> Result<ToolAnswer, SdkError> {
         let undeclared = || SdkError::Undeclared { slot: Slot::Tool, name: call.tool.clone() };
         // an unavailable tool is the request's to say (`ToolUnavailable`)

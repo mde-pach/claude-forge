@@ -293,6 +293,7 @@ pub enum Via {
 impl TryFrom<String> for Via {
     type Error = String;
 
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn try_from(text: String) -> Result<Via, String> {
         let path = Template::parse(&text).map_err(|e| e.to_string())?;
         if has_wildcard(&path.fill(|_| "".into())) {
@@ -487,6 +488,7 @@ enum GroupPattern {
 
 impl GroupFiles {
     /// Reads a file-pattern list whose globs may hold `{dir}`.
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     pub(crate) fn parse(list: &[String]) -> Result<GroupFiles, String> {
         let entry = |text: &String| {
             if let Written::Glob { polarity, anchor, glob } = Written::of(text) {

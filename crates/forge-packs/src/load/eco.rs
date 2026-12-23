@@ -3,7 +3,7 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ids::{EcosystemId, FactName, LanguageId, NameError, PackId, SourceName, ToolId};
+use crate::ids::{EcosystemId, FactName, IdError, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::load::cond::{self, At, FactInfo};
 use crate::load::{Ctx, find_cycle, globs};
@@ -66,7 +66,7 @@ impl FactSeen {
 fn parsed<'a, I, T>(
     entries: Option<&'a indexmap::IndexMap<String, T>>,
     section: &str,
-    parse: fn(&str) -> Result<I, NameError>,
+    parse: fn(&str) -> Result<I, IdError>,
     file: &FileRef,
     issues: &mut Issues,
 ) -> Vec<(I, &'a T, String)> {
@@ -291,7 +291,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
 /// [`names`]).
 fn valid<I, T>(
     entries: Option<&indexmap::IndexMap<String, T>>,
-    parse: fn(&str) -> Result<I, NameError>,
+    parse: fn(&str) -> Result<I, IdError>,
 ) -> impl Iterator<Item = (I, &String, &T)> {
     entries.into_iter().flatten().filter_map(move |(name, e)| Some((parse(name).ok()?, name, e)))
 }

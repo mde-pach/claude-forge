@@ -7,7 +7,7 @@ mod package;
 
 use forge_packs::ids::FactName;
 use forge_packs::model::code::Builtin;
-use forge_packs::model::items::Decision;
+use forge_packs::model::permission::Decision;
 
 use crate::context::Context;
 use crate::line::{Line, SimpleCommand};

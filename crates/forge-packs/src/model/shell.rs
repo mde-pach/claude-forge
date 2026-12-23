@@ -30,8 +30,9 @@ pub enum ShellHole {
 }
 
 impl Hole for ShellHole {
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn parse(name: &str) -> Result<ShellHole, String> {
-        let said = |e: crate::ids::NameError| e.to_string();
+        let said = |e: crate::ids::IdError| e.to_string();
         Ok(match name {
             "files" => ShellHole::Files,
             "file" => ShellHole::File,

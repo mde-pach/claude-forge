@@ -42,4 +42,11 @@ deny = [
   { crate = "forge-project", wrappers = ["forge-app"] },
   { crate = "forge-app", wrappers = ["forge-cli"] },
   { crate = "forge-tests", wrappers = ["forge-packs"] },
+  # One regular expression (forge_core::pattern, ARCHITECTURE.md invariant 10): Forge's crates reach the engines
+  # through it. forge-tests is outside the binary and imports no forge crate; the others are third-party crates.
+  { crate = "regex", wrappers = [
+    "forge-core", "forge-tests", "ast-grep-config", "ast-grep-core", "jsonschema", "rstest_macros", "serde_regex",
+    "tree-sitter",
+  ] },
+  { crate = "fancy-regex", wrappers = ["forge-core", "jsonschema"] },
 ]

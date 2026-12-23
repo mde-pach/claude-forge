@@ -97,6 +97,7 @@ impl Glob {
         Ok(glob)
     }
 
+    #[expect(clippy::disallowed_methods, reason = "a glob compiles into an engine here alone")]
     fn compile(pattern: &str, dialect: Dialect) -> Result<Glob, GlobError> {
         let matcher = if has_wildcard(pattern) {
             let chars: Vec<char> = pattern.chars().collect();
@@ -278,6 +279,7 @@ impl<H> GlobTemplate<H> {
 
 /// Pack data writes a glob template of repository files as text, parsed as it is read.
 impl<'de, H: Hole> serde::Deserialize<'de> for GlobTemplate<H> {
+    #[expect(clippy::disallowed_methods, reason = "a glob compiles into an engine here alone")]
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<GlobTemplate<H>, D::Error> {
         GlobTemplate::parse(&String::deserialize(d)?, Dialect::FILES).map_err(serde::de::Error::custom)
     }

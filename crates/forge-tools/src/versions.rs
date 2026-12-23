@@ -5,17 +5,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::OnceLock;
 
-use forge_core::fs::modified;
+use forge_core::fs::Identity as EntryIdentity;
 use forge_core::state::StateFile;
 use forge_core::version::Version;
 use forge_core::world::home::Home;
 use serde::{Deserialize, Serialize};
 
-/// A file's identity: its path, size and modification time, and those of the file it resolves to.
+/// A file's identity: its path and what the file system says of it (03.65), and those of the file it resolves to.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Identity(String);
 
@@ -24,8 +23,8 @@ impl Identity {
     pub fn of(path: &Path) -> Option<Identity> {
         let real = fs::canonicalize(path).ok()?;
         let state = |p: &Path| {
-            let size = fs::symlink_metadata(p).ok()?.size();
-            Some(format!("{}|{size}|{}", p.display(), modified(p)?.as_nanos()))
+            let EntryIdentity { len, modified_ns, changed_ns, inode, mode } = EntryIdentity::of_entry(p)?;
+            Some(format!("{}|{len}|{modified_ns}|{changed_ns}|{inode}|{mode}", p.display()))
         };
         Some(Identity(format!("{}|{}", state(path)?, state(&real)?)))
     }

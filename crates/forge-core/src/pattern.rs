@@ -34,12 +34,14 @@ pub struct Pattern(Regex);
 
 impl Pattern {
     /// Compiles `source`.
+    #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
     pub fn new(source: &str) -> Result<Pattern, PatternError> {
         let error = |e: fancy_regex::Error| PatternError { pattern: source.to_owned(), reason: e.to_string() };
         Regex::new(source).map(Pattern).map_err(error)
     }
 
     /// Compiles `source`, matching letters of either case: the expression `(?i)<source>`.
+    #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
     pub fn ignoring_case(source: &str) -> Result<Pattern, PatternError> {
         Pattern::new(&format!("(?i){source}"))
     }
@@ -119,11 +121,6 @@ impl Pattern {
     pub fn replace_all<'t>(&self, text: &'t str, with: impl Replacer) -> Cow<'t, str> {
         self.0.try_replacen(text, 0, with).unwrap_or(Cow::Borrowed(text))
     }
-
-    /// The compiled expression, for captures and replacements.
-    pub fn regex(&self) -> &Regex {
-        &self.0
-    }
 }
 
 fn first_or_whole<'t>(c: &Captures<'t>) -> Option<&'t str> {
@@ -137,6 +134,7 @@ pub fn escape(text: &str) -> String {
 
 /// A pattern is written as a string and compiled as it is read.
 impl<'de> Deserialize<'de> for Pattern {
+    #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
         Pattern::new(&String::deserialize(d)?).map_err(serde::de::Error::custom)
     }
@@ -178,6 +176,7 @@ pub const fn fixed(source: &'static str) -> Fixed {
 impl Deref for Fixed {
     type Target = Pattern;
 
+    #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
     fn deref(&self) -> &Pattern {
         self.compiled.get_or_init(|| Pattern::new(self.source).expect("a constant expression compiles"))
     }

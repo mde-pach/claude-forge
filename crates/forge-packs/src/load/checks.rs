@@ -149,6 +149,7 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
 }
 
 /// 04.69: a `files` action can receive files.
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     let Some(action) = &r.files else { return };
     // `files_via: tool`: the tool selects the files itself (resolution 68).
