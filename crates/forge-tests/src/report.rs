@@ -5,14 +5,20 @@ use serde_json::Value;
 
 use crate::run::Run;
 
+/// The notes of `kind` among `notes`.
+pub fn of_kind(notes: &[Value], kind: &str) -> Vec<Value> {
+    notes.iter().filter(|n| n["kind"] == kind).cloned().collect()
+}
+
+/// The text of each note.
+pub fn texts(notes: &[Value]) -> Vec<String> {
+    notes.iter().map(|n| n["text"].as_str().unwrap_or_default().to_string()).collect()
+}
+
 /// The texts of a report's notes of `kind`.
 #[track_caller]
 pub fn note_texts(run: &Run, kind: &str) -> Vec<String> {
-    run.notes()
-        .iter()
-        .filter(|n| n["kind"] == kind)
-        .map(|n| n["text"].as_str().unwrap_or_default().to_string())
-        .collect()
+    texts(&of_kind(&run.notes(), kind))
 }
 
 /// Asserts exactly one note about `rule` whose text is `text`, of `kind` (notes are per rule: another rule may carry
@@ -64,20 +70,6 @@ pub fn entry<'a>(section: &'a Value, id: &str) -> Option<&'a Value> {
     match section {
         Value::Array(items) => items.iter().find(|e| e["id"] == id || e.as_str() == Some(id)),
         Value::Object(map) => map.get(id),
-        _ => None,
-    }
-}
-
-/// The first object whose `id` is `id` anywhere below `value` (an entry of a status section).
-pub fn find_id<'a>(value: &'a Value, id: &str) -> Option<&'a Value> {
-    match value {
-        Value::Object(map) => {
-            if map.get("id").and_then(Value::as_str) == Some(id) {
-                return Some(value);
-            }
-            map.values().find_map(|v| find_id(v, id))
-        }
-        Value::Array(items) => items.iter().find_map(|v| find_id(v, id)),
         _ => None,
     }
 }

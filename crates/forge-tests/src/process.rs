@@ -1,18 +1,22 @@
 //! `Running`: a command started in the background, its output captured as it comes. A test waits for a condition
 //! (a marker in the output, a file appearing), sends it a signal, and then collects it as a [`Run`]. A `Running`
-//! that is dropped is killed, so nothing outlives its test.
+//! that is dropped is ended, so nothing outlives its test.
 
 use std::io::{Read, Write};
+use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use crate::run::{Run, exit_code};
+use crate::run::Run;
 
 /// How long [`Running::finish`] waits for the process to end before killing it and failing.
 pub const FINISH_SECS: u64 = 120;
+
+/// How long a process is given to end after SIGTERM before it is killed.
+pub const STOP_SECS: u64 = 10;
 
 /// A signal to send to a running process.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +78,33 @@ pub fn poll(wait: Duration, mut f: impl FnMut() -> bool) -> bool {
     }
 }
 
+/// Ends `child` as a person stopping it would, so that it stops what it started: SIGTERM, then SIGKILL when it still
+/// runs after [`STOP_SECS`].
+pub(crate) fn end(child: &mut Child) {
+    let ended = |child: &mut Child| !matches!(child.try_wait(), Ok(None));
+    if !ended(child) {
+        send_signal(child.id(), Signal::Term);
+        if !poll(Duration::from_secs(STOP_SECS), || ended(child)) {
+            let _ = child.kill();
+        }
+    }
+    let _ = child.wait();
+}
+
+/// Runs `cmd`, which must succeed; its stdout.
+#[track_caller]
+pub(crate) fn must_run(cmd: &mut Command) -> String {
+    let out = cmd.output().unwrap_or_else(|e| panic!("cannot run {cmd:?}: {e}"));
+    let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success(), "{cmd:?} failed ({}):\n{stdout}\n{stderr}", out.status);
+    stdout.into_owned()
+}
+
+/// The exit code of an ended process: 128 + the signal when a signal ended it.
+fn exit_code(status: ExitStatus) -> i32 {
+    status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0))
+}
+
 /// A buffer a reader thread fills.
 pub(crate) type Buffer = Arc<Mutex<Vec<u8>>>;
 
@@ -109,7 +140,7 @@ pub(crate) fn drain(readers: &mut Vec<JoinHandle<()>>) {
 ///
 /// ```ignore
 /// let running = p.forge_cmd().args(["check", "--changed"]).spawn();
-/// running.wait_for_file(&p.path("started"), 60).interrupt();
+/// running.wait_for_file(&p.path("started"), 60).signal(Signal::Int);
 /// running.finish().exit(2);
 /// ```
 pub struct Running {
@@ -121,15 +152,15 @@ pub struct Running {
 }
 
 impl Running {
-    /// Starts `cmd` with `stdin` written then closed (no stdin when None).
-    pub(crate) fn start(mut cmd: Command, stdin: Option<Vec<u8>>, shown: String) -> Running {
-        cmd.stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() })
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+    /// Starts `cmd` with `stdin` written then closed.
+    pub(crate) fn start(mut cmd: Command, stdin: Vec<u8>, shown: String) -> Running {
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = cmd.spawn().unwrap_or_else(|e| panic!("cannot start `{shown}`: {e}"));
-        if let (Some(input), Some(mut pipe)) = (stdin, child.stdin.take()) {
+        if let Some(mut pipe) = child.stdin.take() {
+            // A thread writes stdin, so a child that writes before reading cannot deadlock against us; one that exits
+            // without reading it closes the pipe, which is not an error of the test.
             std::thread::spawn(move || {
-                let _ = pipe.write_all(&input);
+                let _ = pipe.write_all(&stdin);
             });
         }
         let stdout = Buffer::default();
@@ -198,36 +229,47 @@ impl Running {
         self
     }
 
-    /// Sends SIGINT, as Ctrl-C would.
-    #[track_caller]
-    pub fn interrupt(&mut self) -> &mut Self {
-        self.signal(Signal::Int)
-    }
-
-    /// Sends SIGTERM.
-    #[track_caller]
-    pub fn terminate(&mut self) -> &mut Self {
-        self.signal(Signal::Term)
-    }
-
     /// Waits for the process to end (at most [`FINISH_SECS`]) and returns what it did.
     #[track_caller]
     pub fn finish(self) -> Run {
         self.finish_within(Duration::from_secs(FINISH_SECS))
     }
 
-    /// Waits at most `wait` for the process to end and returns what it did; kills it and panics when it does not.
+    /// Waits at most `wait` for the process to end and returns what it did; ends it and panics when it does not.
     #[track_caller]
     pub fn finish_within(mut self, wait: Duration) -> Run {
         if !self.exited_within(wait) {
-            let _ = self.child.as_mut().map(Child::kill);
             panic!(
-                "`{}` did not end within {wait:?}; killed\n--- stdout\n{}\n--- stderr\n{}",
+                "`{}` did not end within {wait:?}\n--- stdout\n{}\n--- stderr\n{}",
                 self.shown,
                 self.stdout(),
                 self.stderr()
             );
         }
+        self.done()
+    }
+
+    /// Waits, however long, for the process to end and its output to be whole, and returns what it did.
+    #[track_caller]
+    pub(crate) fn wait(mut self) -> Run {
+        for reader in std::mem::take(&mut self.readers) {
+            let _ = reader.join();
+        }
+        self.done()
+    }
+
+    /// Stops the process (SIGTERM, then SIGKILL after [`STOP_SECS`]) and returns what it did.
+    #[track_caller]
+    pub fn stop(mut self) -> Run {
+        if let Some(child) = self.child.as_mut() {
+            end(child);
+        }
+        self.done()
+    }
+
+    /// What the ended process did.
+    #[track_caller]
+    fn done(mut self) -> Run {
         let status = self
             .child
             .take()
@@ -236,28 +278,12 @@ impl Running {
         drain(&mut self.readers);
         Run { command: self.shown.clone(), code: exit_code(status), stdout: self.stdout(), stderr: self.stderr() }
     }
-
-    /// Kills the process (SIGKILL) and returns what it did until then.
-    pub fn kill(mut self) -> Run {
-        let status = self.child.take().and_then(|mut c| {
-            let _ = c.kill();
-            c.wait().ok()
-        });
-        drain(&mut self.readers);
-        Run {
-            command: self.shown.clone(),
-            code: status.map_or(-1, exit_code),
-            stdout: self.stdout(),
-            stderr: self.stderr(),
-        }
-    }
 }
 
 impl Drop for Running {
     fn drop(&mut self) {
         if let Some(mut child) = self.child.take() {
-            let _ = child.kill();
-            let _ = child.wait();
+            end(&mut child);
         }
     }
 }

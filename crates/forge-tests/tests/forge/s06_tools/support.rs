@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub(crate) use forge_tests::files::{files_below, some_file_has};
+pub(crate) use forge_tests::files::{files_below, find_named, some_file_has};
 pub(crate) use forge_tests::fixtures::*;
 pub(crate) use forge_tests::gg::*;
 pub(crate) use forge_tests::report::{

@@ -5,7 +5,7 @@
 use std::fs;
 
 use forge_tests::fixtures::{capability, ready};
-use forge_tests::report::find_id;
+use forge_tests::report::entry;
 use forge_tests::{Pack, Project, Selector, Session, Value, json};
 
 /// The description of [`shared`].
@@ -304,7 +304,7 @@ fn s05_104_a_catalogue_that_cannot_be_read_leaves_a_note() {
 fn s05_105_status_lists_each_active_catalogue() {
     let p = billing("inherited");
     let report = p.status_json();
-    let line = find_id(&report["catalogues"], "acme/shared").cloned().unwrap_or_else(|| panic!("{report:#}"));
+    let line = entry(&report["catalogues"], "acme/shared").cloned().unwrap_or_else(|| panic!("{report:#}"));
     assert_eq!(line, json!({"id": "acme/shared", "reach": "inherited", "entries": 5}));
 }
 

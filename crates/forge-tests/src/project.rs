@@ -9,6 +9,7 @@ use tempfile::TempDir;
 
 use crate::pack::{Pack, write};
 use crate::paths;
+use crate::report::of_kind;
 use crate::run::{Forge, Run};
 use crate::session::Session;
 use crate::yaml::Doc;
@@ -36,9 +37,10 @@ const GIT_IDENTITY: &[(&str, &str)] = &[
 /// | `claude-env` | the session's environment file | `CLAUDE_ENV_FILE` (sessions) |
 ///
 /// The cache root is shared by every test ([`paths::shared_cache`]), unless [`Project::private_cache`]. The root is
-/// deleted when the `Project` drops; set `FORGE_TEST_KEEP=1` to keep it (its path is printed).
+/// deleted when the `Project` drops, once the servers Forge started in it are stopped; set `FORGE_TEST_KEEP=1` to keep
+/// it (its path is printed).
 pub struct Project {
-    /// Deleted on drop (errors ignored: a detached service may still be writing).
+    /// Deleted on drop.
     _temp: Option<TempDir>,
     base: PathBuf,
     root: PathBuf,
@@ -63,7 +65,8 @@ impl Project {
     /// A fresh sandbox whose project directory is not a git repository.
     pub fn without_git() -> Self {
         let bin = paths::require_forge_bin();
-        let base = paths::run_root();
+        let keep = std::env::var("FORGE_TEST_KEEP").is_ok_and(|v| !v.is_empty());
+        let base = if keep { paths::kept_root() } else { paths::run_root() };
         let temp = tempfile::Builder::new()
             .prefix("")
             .tempdir_in(&base)
@@ -77,7 +80,6 @@ impl Project {
         link(&bin, &physical.join("bin/forge"));
         fake_claude(&physical.join("bin/claude"));
         crate::http::write_mirror_config(&physical.join("config/forge"), crate::http::mirror_url());
-        let keep = std::env::var("FORGE_TEST_KEEP").is_ok_and(|v| !v.is_empty());
         let temp = if keep {
             eprintln!("forge-tests: keeping {}", physical.display());
             let _ = temp.keep();
@@ -193,8 +195,17 @@ impl Project {
             env.push(("FORGE_TOOL_CACHE".into(), dir.display().to_string()));
         }
         env.extend(paths::passed_through());
-        env.extend(self.env.borrow().iter().cloned());
+        for (key, value) in self.env.borrow().iter() {
+            env.retain(|(k, _)| k != key);
+            env.push((key.clone(), value.clone()));
+        }
         env
+    }
+
+    /// Puts `dir` first on the `PATH` of every later run in this project.
+    pub fn prepend_path(&self, dir: &Path) -> &Self {
+        let path = self.base_env().into_iter().find(|(k, _)| k == "PATH").map(|(_, v)| v).unwrap_or_default();
+        self.env("PATH", &format!("{}:{path}", dir.display()))
     }
 
     // ----- files -----
@@ -429,6 +440,12 @@ impl Project {
         self
     }
 
+    /// Commits everything, applies ([`Project::apply`]) and commits what apply wrote, so the working tree is clean.
+    #[track_caller]
+    pub fn commit_applied(&self) -> &Self {
+        self.commit("init").apply().commit("apply")
+    }
+
     /// `forge apply --user --yes`, which must succeed.
     #[track_caller]
     pub fn apply_user(&self) -> &Self {
@@ -480,7 +497,7 @@ impl Project {
     #[track_caller]
     pub fn assert_note(&self, kind: &str) -> &Self {
         let notes = self.take_notes();
-        assert!(notes.iter().any(|n| n["kind"] == kind), "no note of kind {kind} in {notes:#?}");
+        assert!(!of_kind(&notes, kind).is_empty(), "no note of kind {kind} in {notes:#?}");
         self
     }
 
@@ -490,7 +507,12 @@ impl Project {
     }
 }
 
-#[cfg(unix)]
+impl Drop for Project {
+    fn drop(&mut self) {
+        crate::serve::stop_left(&self.base, &[self.cache_root()]);
+    }
+}
+
 fn link(target: &Path, at: &Path) {
     std::os::unix::fs::symlink(target, at)
         .unwrap_or_else(|e| panic!("cannot link {} to {}: {e}", at.display(), target.display()));
@@ -502,9 +524,4 @@ fn fake_claude(at: &Path) {
     write(at, "#!/bin/sh\necho '999.0.0 (Claude Code)'\n");
     fs::set_permissions(at, fs::Permissions::from_mode(0o755))
         .unwrap_or_else(|e| panic!("cannot make {} executable: {e}", at.display()));
-}
-
-#[cfg(not(unix))]
-fn link(target: &Path, at: &Path) {
-    fs::copy(target, at).unwrap_or_else(|e| panic!("cannot copy {} to {}: {e}", target.display(), at.display()));
 }

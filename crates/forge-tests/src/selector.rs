@@ -203,8 +203,8 @@ impl Selector {
         run
     }
 
-    /// A project on a machine that consented to this selector, its packs applied: `pack`s are written, committed,
-    /// and `forge apply --yes` runs after consent.
+    /// A project on a machine that consented to this selector: `packs` written, committed and applied
+    /// ([`Project::commit_applied`]).
     #[track_caller]
     pub fn project(&self, packs: &[crate::Pack]) -> Project {
         let p = Project::new();
@@ -212,10 +212,8 @@ impl Selector {
         for pack in packs {
             p.pack(pack);
         }
-        p.commit("init");
         self.consent(&p);
-        p.forge(["apply", "--yes"]).success();
-        p.commit("apply");
+        p.commit_applied();
         p
     }
 }

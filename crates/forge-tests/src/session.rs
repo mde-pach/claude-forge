@@ -7,9 +7,10 @@ use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
 
+use crate::fixtures::hook_event_of;
 use crate::process::Running;
 use crate::project::Project;
-use crate::run::{Forge, Run, run_command};
+use crate::run::{Forge, Run};
 
 /// One Claude Code session in a project. Cheap to clone; clones share the session id and the tool-use counter.
 ///
@@ -318,7 +319,7 @@ impl<'p> Session<'p> {
                     let barrier = &barrier;
                     scope.spawn(move || {
                         barrier.wait();
-                        HookResponse { run: run_command(cmd, stdin, shown), input }
+                        HookResponse { run: Running::start(cmd, stdin, shown).wait(), input }
                     })
                 })
                 .collect();
@@ -362,7 +363,7 @@ impl<'p> Session<'p> {
                 }
                 for hook in group["hooks"].as_array().into_iter().flatten() {
                     let command = hook["command"].as_str().unwrap_or_default();
-                    let Some((user, hook_event)) = forge_hook_of(command) else {
+                    let Some((user, hook_event)) = hook_event_of(command) else {
                         continue;
                     };
                     let mut s = self.clone();
@@ -393,13 +394,13 @@ impl<'p> Session<'p> {
             .stdin(stdin)
     }
 
-    /// A command line as the agent's Bash tool runs it in this session: by `sh`, after the session's env file (what
-    /// SessionStart exported), with the agent's variables, in the project root.
+    /// A command line as the agent's Bash tool runs it in this session: by `sh`, after the session's env file when
+    /// there is one (what SessionStart exported), with the agent's variables, in the project root.
     pub fn agent_bash(&self, line: &str) -> Run {
         let p = self.project;
         p.program("sh")
             .arg("-c")
-            .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}"))
+            .arg(format!("[ ! -f \"$CLAUDE_ENV_FILE\" ] || . \"$CLAUDE_ENV_FILE\"; {line}"))
             .from_agent()
             .env("CLAUDE_PROJECT_DIR", p.root().display().to_string())
             .env("CLAUDE_ENV_FILE", p.env_file().display().to_string())
@@ -421,14 +422,14 @@ impl<'p> Session<'p> {
         Cycle { pre, post, batch }
     }
 
-    /// A Bash command carried through: PreToolUse (which must not deny or ask), the command run with `sh -c` in the
-    /// project with the sandbox's environment, PostToolUse (or PostToolUseFailure when it fails), PostToolBatch.
+    /// A Bash command carried through: PreToolUse (which must not deny or ask), the command run as the agent's Bash
+    /// tool runs it ([`Session::agent_bash`]), PostToolUse (or PostToolUseFailure when it fails), PostToolBatch.
     #[track_caller]
     pub fn bash_through(&self, command: &str) -> Cycle {
         let call = self.bash(command);
         let pre = self.pre_tool(&call);
         pre.not_refused();
-        let ran = self.project.program("/bin/sh").args(["-c", command]).from_agent().run();
+        let ran = self.agent_bash(command);
         let post = if ran.code == 0 {
             self.post_tool(&call, json!({"stdout": ran.stdout, "stderr": ran.stderr, "interrupted": false}))
         } else {
@@ -455,18 +456,6 @@ fn matcher_matches(matcher: Option<&str>, tool: Option<&str>) -> bool {
             .unwrap_or_else(|e| panic!("the settings matcher {m:?} is not a regular expression: {e}"))
             .is_match(tool.unwrap_or_default()),
     }
-}
-
-/// `(user level, hook event)` of a settings command that runs `claude-forge hook [--user] <event>`.
-fn forge_hook_of(command: &str) -> Option<(bool, String)> {
-    let at = command.rfind("claude-forge hook ")?;
-    let rest = command[at + "claude-forge hook ".len()..].trim_end_matches('\'').trim();
-    let (user, rest) = match rest.strip_prefix("--user ") {
-        Some(rest) => (true, rest.trim()),
-        None => (false, rest),
-    };
-    let event = rest.split_whitespace().next()?.to_string();
-    Some((user, event))
 }
 
 fn call_fields(call: &ToolCall, response: Option<Value>) -> Value {

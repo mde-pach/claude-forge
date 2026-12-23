@@ -19,7 +19,7 @@
 //! - [`fixtures`]: the test items and projects several chapters share.
 //! - [`gg`]: the `gg` test tool (git) and its rules; [`report`]: note, finding and section assertions;
 //!   [`record`]: record readers; [`files`]: hashes, tree snapshots, waiting.
-//! - [`npm`]: a fixture's project-sourced npm tools installed with the pinned Bun ([`Project::install_npm_tools`]).
+//! - [`pinned`]: the pinned tools the harness runs; [`npm`] and [`uv`]: a fixture's packages installed with them.
 
 // Tests drive the real binary: spawning it (and git) and reading the test runner's environment is this crate's job,
 // so the ports-only rule of clippy.toml does not apply here.
@@ -34,6 +34,7 @@ pub mod npm;
 pub mod pack;
 pub mod pack_test;
 pub mod paths;
+pub mod pinned;
 pub mod process;
 pub mod project;
 pub mod record;

@@ -190,11 +190,7 @@ mod s02_packs_activation {
     #[test]
     fn s02_5_a_rule_and_a_policy_share_one_namespace() {
         let p = Project::new();
-        p.pack(
-            &Pack::new("acme")
-                .rule("guard", marker_rule())
-                .policy("guard", deny_policy("Recursive deletes are not run here.")),
-        );
+        p.pack(&Pack::new("acme").rule("guard", marker_rule()).policy("guard", no_rm_policy()));
         p.assert_refused_saying("acme/guard");
     }
     #[test]
@@ -287,7 +283,7 @@ mod s02_packs_items {
         let policy = Project::new();
         policy.pack(
             &Pack::new("acme")
-                .policy("no-rm", deny_policy("Recursive deletes are not run here."))
+                .policy("no-rm", no_rm_policy())
                 .child(Pack::new("sub").rule("strict-marker", replacing(&["acme/no-rm"]))),
         );
         policy.assert_loads();

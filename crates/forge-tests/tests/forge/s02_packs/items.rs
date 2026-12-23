@@ -118,7 +118,7 @@ fn s02_28_project_policies_capabilities_and_setups_follow_the_same_ids() {
     p.pack(&Pack::new("acme").when(json!({"files": ["on.flag"]})));
     p.capability("notes", capability("Project notes.", "Read NOTES.md first.\n"));
     p.capability("acme/helper", capability("A helper procedure.", "Do it this way.\n"));
-    p.policy("acme/no-rm", deny_policy("Recursive deletes are not run here."));
+    p.policy("acme/no-rm", no_rm_policy());
     p.role(ANY_FILE, any_file_role());
     p.setup("acme/ignores", ignore_setup("acme", "build/"));
 

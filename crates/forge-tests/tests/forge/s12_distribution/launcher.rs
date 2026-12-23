@@ -218,7 +218,7 @@ fn s12_35_downloads_name_forge_as_their_user_agent() {
     let requests = server.requests();
     assert!(!requests.is_empty());
     for r in requests {
-        assert_eq!(r.user_agent, format!("claude-forge/{v}"), "{}", r.path);
+        assert_eq!(r.header("user-agent"), Some(format!("claude-forge/{v}").as_str()), "{}", r.path);
     }
 }
 

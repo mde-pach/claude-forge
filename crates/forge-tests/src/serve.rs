@@ -1,5 +1,6 @@
 //! `Served`: `claude-forge serve <…>` running in the background for one test (06 "Servers"), and talking to its
-//! socket. Always stopped when the test ends: dropping it kills the process.
+//! socket. Always stopped when the test ends: dropping it ends the process. A type service that Forge itself started,
+//! detached, is stopped with its [`Project`] (`stop_left`).
 
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
@@ -9,9 +10,11 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::process::Running;
+use crate::paths;
+use crate::process::{Running, STOP_SECS, Signal, poll, process_alive, send_signal};
 use crate::project::Project;
 use crate::run::Run;
+use crate::state::types_socket_of;
 
 /// How long a server is given to answer on its socket: the start wait of 06.117.
 pub const START_SECS: u64 = 60;
@@ -74,10 +77,9 @@ impl Served<'_> {
         socket
     }
 
-    /// Stops the server (SIGTERM, then SIGKILL after 10 s) and returns what it did.
-    pub fn stop(mut self) -> Run {
-        self.running.terminate();
-        if self.running.exited_within(Duration::from_secs(10)) { self.running.finish() } else { self.running.kill() }
+    /// Stops the server ([`Running::stop`]) and returns what it did.
+    pub fn stop(self) -> Run {
+        self.running.stop()
     }
 }
 
@@ -85,17 +87,45 @@ impl Served<'_> {
 /// [`START_SECS`]).
 #[track_caller]
 pub fn ask_socket(sock: &Path, lines: &[&str]) -> Vec<Value> {
-    let stream = UnixStream::connect(sock).unwrap_or_else(|e| panic!("{} accepts no connection: {e}", sock.display()));
-    stream.set_read_timeout(Some(Duration::from_secs(START_SECS))).unwrap_or_else(|e| panic!("{e}"));
-    let mut writer = stream.try_clone().unwrap_or_else(|e| panic!("{e}"));
+    exchange(sock, lines, START_SECS).unwrap_or_else(|e| panic!("{}: {e}", sock.display()))
+}
+
+/// [`ask_socket`], each answer within `secs`, or why there is none.
+fn exchange(sock: &Path, lines: &[&str], secs: u64) -> Result<Vec<Value>, String> {
+    let stream = UnixStream::connect(sock).map_err(|e| format!("no connection: {e}"))?;
+    stream.set_read_timeout(Some(Duration::from_secs(secs))).map_err(|e| e.to_string())?;
+    let mut writer = stream.try_clone().map_err(|e| e.to_string())?;
     let mut reader = BufReader::new(stream);
     lines
         .iter()
         .map(|line| {
-            writer.write_all(format!("{line}\n").as_bytes()).unwrap_or_else(|e| panic!("cannot send {line:?}: {e}"));
+            writer.write_all(format!("{line}\n").as_bytes()).map_err(|e| format!("cannot send {line:?}: {e}"))?;
             let mut answer = String::new();
-            reader.read_line(&mut answer).unwrap_or_else(|e| panic!("no answer to {line:?}: {e}"));
-            serde_json::from_str(answer.trim()).unwrap_or_else(|e| panic!("not JSON ({e}): {answer}"))
+            reader.read_line(&mut answer).map_err(|e| format!("no answer to {line:?}: {e}"))?;
+            serde_json::from_str(answer.trim()).map_err(|e| format!("not JSON ({e}): {answer}"))
         })
         .collect()
+}
+
+/// Stops the type services that Forge started, detached, in the sandbox at `base` and left running (06.126): for
+/// each repository with state there, the service at its socket under the shared cache, the sandbox's own or one of
+/// `caches` (cache roots) is asked to stop, and killed when it still runs after [`STOP_SECS`].
+pub(crate) fn stop_left(base: &Path, caches: &[PathBuf]) {
+    let known = [paths::shared_cache_root(), base.join("cache/forge")];
+    for repo in std::fs::read_dir(base.join("state/forge")).into_iter().flatten().flatten() {
+        for cache in known.iter().chain(caches) {
+            stop_service(&types_socket_of(cache, &repo.file_name().to_string_lossy(), &base.join("tmp")));
+        }
+    }
+}
+
+/// Stops the type service answering at `sock`, when one does.
+fn stop_service(sock: &Path) {
+    let ask = |line| exchange(sock, &[line], STOP_SECS).ok().and_then(|answers| answers.into_iter().next());
+    let status = ask(r#"{"op":"ping"}"#).unwrap_or_default();
+    let Some(pid) = status["status"]["pid"].as_u64().and_then(|pid| u32::try_from(pid).ok()) else { return };
+    ask(r#"{"op":"stop"}"#);
+    if !poll(Duration::from_secs(STOP_SECS), || !process_alive(pid)) {
+        send_signal(pid, Signal::Kill);
+    }
 }
