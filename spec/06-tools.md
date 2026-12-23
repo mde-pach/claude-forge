@@ -421,7 +421,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `forge apply` nor `forge status` shows a configuration snippet for it (no text of the tool's settings, such as the
   key `audit.effective.at` names, to add to the config).
 - **06.54** A code listed in `codes.renames` is written and read under its `code` on releases from `since`, and on older
-  releases under the last of its `earlier` names, any of which it reports counting as that code. Forge's layer, audit
+  releases under the last of its `earlier` names, any of which it reports counting as that code; its options go with it. Forge's layer, audit
   examples and findings use the name the installed release uses, and the finding is reported under `code`.
 - **06.55** A rule that expects a code which the tool's `codes` does not list loads. Such a code is treated as available
   on every covered release.
@@ -592,7 +592,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   setups, and not pack extensions.
 - **06.98** `forge apply` with `FORGE_NO_DOWNLOAD` set notes
   `Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)`.
-- **06.99** `forge apply` installs the pins of every tool that an active rule calls, of every tool an MCP server it
+- **06.99** `forge apply` installs the pins of every tool that a rule in effect calls (active, and binding everyone or
+  this person: one decided `off`, or `personal` and not taken, needs no tool; the lock's `[tools]` lists those of the
+  rules binding everyone), of every tool an MCP server it
   sets up (10.32) runs on (the server's tool and the tools Forge provides its languages through), of every
   tool their `provided` values come from (06.151), and of every installer they need. It prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is
   shared, such as an installer, is noted once.

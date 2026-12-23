@@ -8,13 +8,12 @@ use std::path::Path;
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan, UnitId};
 use forge_packs::model::support::Tool;
-use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError};
+use forge_tools::config::{self, ConfigWrite, LayerEntry, Layering, RenderError};
 use serde_json::Value;
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Include, OwnedFile};
 use crate::place::{ArtifactPath, PathError};
-use forge_core::keypath::Segments;
 
 /// A tool config apply cannot plan.
 #[derive(Debug, thiserror::Error)]
@@ -51,7 +50,7 @@ fn layer_entry(
     let codes: Vec<&str> = match &e.effect {
         Effect::InEffect => t.codes.iter().map(String::as_str).collect(),
         Effect::SomeCodes { on, .. } => on.clone(),
-        Effect::NotInEffect(NotInEffect::NotConfigured(_)) if counts() => t.codes.iter().map(String::as_str).collect(),
+        Effect::NotInEffect(NotInEffect::NotConfigured { on, .. }) if counts() => on.clone(),
         Effect::NotInEffect(_) => return None,
     };
     // 06.52: a code the installed release does not have is left out, its options with it; an entry whose codes
@@ -61,12 +60,13 @@ fn layer_entry(
     if asked && codes.is_empty() {
         return None;
     }
-    let kept = |k: &String| !t.codes.contains(k) || rename(k).is_some();
-    Some(LayerEntry {
-        codes,
-        options: t.options.iter().filter(|(k, _)| kept(k)).map(|(k, v)| (k.clone(), v.clone())).collect(),
-        settings: Value::Object(t.settings.clone()),
-    })
+    // 06.54: what is said of a code goes by the name the code has there
+    let options = t.options.iter().filter_map(|(k, v)| {
+        let name = if t.codes.contains(k) { rename(k)? } else { k.clone() };
+        Some((name, v.clone()))
+    });
+    let options = options.collect();
+    Some(LayerEntry { codes, options, settings: Value::Object(t.settings.clone()) })
 }
 
 /// `creates(unit)`: apply makes the tool configured in that unit (06.61: the include creates its config, or Forge's
@@ -105,16 +105,6 @@ fn push_new<T: PartialEq>(list: &mut Vec<T>, item: T) {
     }
 }
 
-/// The key path of `rest` under the table the tool's config `file` is found in (a shared file's table).
-fn under(spec: &Tool, root: &Path, file: &str, rest: &Segments) -> Segments {
-    let dir = forge_core::relpath::dir_of(file);
-    let table = match config::location(spec, root, dir) {
-        Some(found) if found.file == file => found.within.table(),
-        _ => Segments::default(),
-    };
-    table.join(rest)
-}
-
 /// What one tool's config facet makes apply write.
 #[derive(Default)]
 pub(crate) struct ToolArtifacts {
@@ -137,16 +127,16 @@ struct ToolAt<'a> {
 }
 
 impl ToolAt<'_> {
-    /// The include of `keys` in the project's config `file`, proposed by the tool's include setup.
-    fn include(&self, file: &str, keys: Vec<(Segments, Value)>, edit: IncludeEdit) -> Result<Include, ToolConfigError> {
+    /// The include (or owned keys) `write` puts in the project's config, proposed by the tool's include setup.
+    fn include(&self, write: ConfigWrite) -> Result<Include, ToolConfigError> {
+        let ConfigWrite { file, keys, edit } = write;
         let setup = self.spec.include_setup().ok_or_else(|| ToolConfigError::NoPack(self.spec.id.clone()))?;
-        Ok(Include { file: ArtifactPath::base(file)?, tool: self.spec.id.clone(), setup, keys, edit })
+        Ok(Include { file: ArtifactPath::base(&file)?, tool: self.spec.id.clone(), setup, keys, edit })
     }
 
     /// Forge's layer of the project's rules, and the include line in the config of each of `dirs`.
     fn include_layer(
         &self,
-        inc: &config::Include,
         entries: &[LayerEntry],
         dirs: &[String],
         out: &mut ToolArtifacts,
@@ -160,10 +150,8 @@ impl ToolAt<'_> {
             }
         }
         out.files.push(plain(&layer, config::render_forge_layer(spec, entries)?, Audience::Shared)?);
-        for ConfigWrite { file, edit } in config::include_edits(spec, root, dirs, self.read)? {
-            let key = under(spec, root, &file, &Segments::new(inc.key.clone()));
-            let value = Value::String(config::relative(&file, &layer, inc.dot));
-            out.includes.push(self.include(&file, vec![(key, value)], edit)?);
+        for write in config::include_edits(spec, root, dirs, self.read)? {
+            out.includes.push(self.include(write)?);
         }
         Ok(())
     }
@@ -171,18 +159,14 @@ impl ToolAt<'_> {
     /// The project's rules' codes as keys at their level in the config of each of `dirs`.
     fn owned_keys(
         &self,
-        owned: &config::OwnedKeys,
         entries: &[LayerEntry],
         dirs: &[String],
         out: &mut ToolArtifacts,
     ) -> Result<(), ToolConfigError> {
         let codes: BTreeSet<&String> = entries.iter().flat_map(|e| &e.codes).collect();
         let codes: Vec<String> = codes.into_iter().cloned().collect();
-        let level = owned_level(&owned.level);
-        for ConfigWrite { file, edit } in config::owned_key_edits(self.spec, self.root, dirs, &codes, self.read)? {
-            let table = under(self.spec, self.root, &file, &owned.table);
-            let keys = codes.iter().map(|c| (table.child(c), level.clone())).collect();
-            out.includes.push(self.include(&file, keys, edit)?);
+        for write in config::owned_key_edits(self.spec, self.root, dirs, &codes, self.read)? {
+            out.includes.push(self.include(write)?);
         }
         Ok(())
     }
@@ -197,8 +181,7 @@ impl ToolAt<'_> {
     ) -> Result<(), ToolConfigError> {
         let Some(layer) = config::own_layer(self.spec) else { return Ok(()) };
         let codes: BTreeSet<&String> = entries.iter().flat_map(|e| &e.codes).collect();
-        let level = owned_level(&owned.level);
-        let keys: Vec<(String, Value)> = codes.into_iter().map(|c| (c.clone(), level.clone())).collect();
+        let keys: Vec<(String, Value)> = codes.into_iter().map(|c| (c.clone(), owned.level.clone())).collect();
         let text = config::render_owned(self.spec, &owned.table, &keys)?;
         out.files.push(plain(&layer, text, Audience::Shared)?);
         Ok(())
@@ -323,9 +306,9 @@ pub(crate) fn artifacts<'s>(
         let (dirs, forge_only): (Vec<String>, Vec<String>) = u.project_dirs.iter().cloned().partition(project_config);
         match layering {
             _ if u.project.is_empty() => {}
-            Layering::Include(inc) => tool.include_layer(inc, &u.project, &dirs, &mut out)?,
+            Layering::Include(_) => tool.include_layer(&u.project, &dirs, &mut out)?,
             Layering::OwnedKeys(owned) => {
-                tool.owned_keys(owned, &u.project, &dirs, &mut out)?;
+                tool.owned_keys(&u.project, &dirs, &mut out)?;
                 if !forge_only.is_empty() {
                     tool.owned_layer(owned, &u.project, &mut out)?;
                 }
@@ -343,15 +326,3 @@ pub(crate) fn artifacts<'s>(
 
 /// The personal directory's ignore file: nothing personal is committed.
 const PERSONAL_IGNORE: &str = ".forge/personal/.gitignore";
-
-/// An owned-keys level as written: a string holding a TOML value (`"\"error\""`) reads as that value (as forge-tools
-/// writes it).
-fn owned_level(v: &Value) -> Value {
-    match v {
-        Value::String(s) => forge_core::toml_doc::parse(&format!("v = {s}"))
-            .ok()
-            .and_then(|d| d.get("v").cloned())
-            .unwrap_or_else(|| v.clone()),
-        other => other.clone(),
-    }
-}

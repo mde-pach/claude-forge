@@ -124,6 +124,11 @@ pub fn under(dir: &str, path: &str) -> bool {
     within(dir, path).is_some()
 }
 
+/// Whether the repository path `path` is below a dot directory of the root (`.claude/`, `.forge/`).
+pub fn in_dot_dir(path: &str) -> bool {
+    path.starts_with('.') && path.contains('/')
+}
+
 /// The deepest of `dirs` (repository directories) at or above `path`: the unit holding it, when `dirs` are units'.
 pub fn deepest<'a, D: AsRef<str> + ?Sized + 'a>(dirs: impl IntoIterator<Item = &'a D>, path: &str) -> Option<&'a D> {
     dirs.into_iter().filter(|d| under(d.as_ref(), path)).max_by_key(|d| d.as_ref().len())

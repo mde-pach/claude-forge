@@ -312,6 +312,39 @@ fn s05_75_a_failing_action_puts_back_every_file_of_its_setup() {
 }
 
 #[test]
+fn s05_75_b_the_failure_says_what_the_action_that_failed_says() {
+    let p = Project::new();
+    let failing = json!({"title": "Acme", "actions": [
+        {"template": {"file": "conf.txt", "template": "conf.txt"}, "what": "create conf.txt", "failed": "free conf.txt"},
+        {"operation": {"tool": "gg", "op": "fail"}, "what": "run gg", "failed": "run gg by hand"},
+    ]});
+    let mut tool = forge_tests::gg::gg_out("printf 'half' > lock.bin; exit 3", None);
+    tool["operations"]["fail"] = tool["operations"]["out"].take();
+    tool["operations"].as_object_mut().expect("operations").remove("out");
+    let ops = &mut tool["versions"]["ranges"][0]["ops"];
+    ops["fail"] = ops["out"].take();
+    ops.as_object_mut().expect("ops").remove("out");
+    let locks = json!({"locks": [{"rank": 90, "ecosystem": "npm", "lock": "lock.bin", "reader": "npm-lock"}]});
+    p.pack(
+        &Pack::new("acme")
+            .tool("gg", tool)
+            .ecosystem(locks)
+            .setup("broken", failing)
+            .file("setups/broken/conf.txt", "conf\n"),
+    );
+    // a lock that is no text is put back as it was too
+    let lock: &[u8] = b"\xff\x00lock";
+    std::fs::write(p.path("lock.bin"), lock).expect("test setup");
+    p.commit("init");
+
+    let run = p.forge(["apply", "--yes"]);
+
+    run.stderr_has("forge: Acme: run gg by hand (");
+    p.assert_absent("conf.txt");
+    assert_eq!(std::fs::read(p.path("lock.bin")).expect("lock.bin"), lock);
+}
+
+#[test]
 fn s05_76_files_an_accepted_setup_changed_are_to_commit_and_never_recorded() {
     let p = ignore_project();
 
@@ -425,6 +458,25 @@ fn s05_81_an_edit_reads_its_table_as_a_key_path_and_an_inline_table_as_a_table()
         .assert_file_has("conf.toml", "extra = \"added\" }")
         .assert_file_lacks("conf.toml", "[tool.acme.lint]")
         .assert_file_lacks("conf.toml", "[inline]");
+}
+
+#[test]
+fn s05_81_an_ini_edit_goes_into_the_section_as_it_is_written_or_before_the_first() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").setup(
+        "conf",
+        json!({"title": "Conf", "actions": [
+            {"ini": {"file": "conf.ini", "section": "acme", "keys": {"level": "low", "extra": "added"}}, "what": "set acme"},
+            {"ini": {"file": "top.ini", "section": "", "keys": {"age": "7", "kind": "new"}}, "what": "set the top"},
+        ]}),
+    ));
+    p.file("conf.ini", "[acme]  # ours\r\nlevel = high\r\n\r\n[other]\r\na = 1\r\n");
+    p.file("top.ini", "always-auth\nage=30\n\n[scope]\na = 1\n").commit("init");
+
+    p.apply();
+
+    p.assert_file_eq("conf.ini", "[acme]  # ours\r\nlevel = high\r\nextra = added\r\n\r\n[other]\r\na = 1\r\n");
+    p.assert_file_eq("top.ini", "always-auth\nage=30\nkind = new\n\n[scope]\na = 1\n");
 }
 
 #[test]

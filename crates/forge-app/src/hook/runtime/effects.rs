@@ -31,9 +31,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         Effect::SweepBases => store.sweep_bases()?,
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
-                CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {
-                    HookError::state(world.home.capability_log(&p.repo), std::io::Error::other(e.to_string()))
-                })?;
+                CapabilityLog::new(&world.home, &p.repo).append(&entries)?;
             }
         }
         Effect::Note(n) => notes.push(n),

@@ -246,6 +246,13 @@ fn check_served(
     file: &crate::issues::FileRef,
     ctx: &mut Ctx<'_>,
 ) {
+    // 10.33, 10.56: apply owns these files, and an owned file is below a dot directory
+    for path in serve.and_then(|s| s.mcp.as_ref()).into_iter().flat_map(|m| m.files.keys()) {
+        if !forge_core::relpath::in_dot_dir(path) {
+            let why = "Forge writes a server's files below a dot directory only (`.<server>/<file>`)";
+            ctx.issues.error(file, format!("/serve/mcp/files/{}", path.replace('/', "~1")), why.to_owned());
+        }
+    }
     let types = serve.and_then(|s| s.types.as_ref());
     if let Some(lsp) = serve.and_then(|s| s.lsp.as_ref())
         && types.and_then(|t| t.server(&lsp.server)).is_none()

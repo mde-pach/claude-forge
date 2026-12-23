@@ -50,7 +50,7 @@ fn not_in_effect(n: &NotInEffect<'_>) -> String {
             format!("every code is switched off: {}", r.join(", "))
         }
         NotInEffect::ExtensionInactive(p) => format!("the pack {p} is not active here"),
-        NotInEffect::NotConfigured(t) => format!("{t} is not configured here"),
+        NotInEffect::NotConfigured { tool, .. } => format!("{tool} is not configured here"),
         NotInEffect::StandIn(t) => format!("a stand-in for {t}, which is in effect here"),
     }
 }
@@ -143,7 +143,7 @@ impl<'c> Sources<'_, '_, 'c> {
     /// An active or replaced policy's line.
     fn policy_line(&self, p: &PlannedPolicy<'_>) -> Option<RuleLine> {
         let replaced = replaced_by(&p.placement);
-        (p.placement.at().is_some() || !replaced.is_empty()).then(|| RuleLine {
+        (p.is_active() || !replaced.is_empty()).then(|| RuleLine {
             id: p.policy.id.to_string(),
             kind: "policy",
             origin: p.policy.provenance.file.origin().into(),

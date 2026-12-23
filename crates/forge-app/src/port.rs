@@ -192,16 +192,35 @@ impl RulesStage {
         self.answered.fill(true);
     }
 
-    /// The answers that differ from what was decided before, each with the id it decides (10.82).
+    /// The answers to record, each with the id it decides (10.82): one that differs from the entry the id had before
+    /// (the answer it follows, when it has none of its own), or an own answer where it had no entry.
     pub(crate) fn changed(&self) -> impl Iterator<Item = (&str, &Decision)> {
-        self.packs.iter().zip(&self.own).zip(&self.rules).flat_map(|((pack, own), rules)| {
-            let pack_answer = (!pack.id.is_empty()).then_some((pack.id.as_str(), own, &pack.decided));
-            let rule_answers = pack.rules.iter().zip(rules).map(|(r, own)| (r.id.as_str(), own, &r.decided));
-            pack_answer
-                .into_iter()
-                .chain(rule_answers)
-                .filter(|(_, own, before)| own != before)
-                .filter_map(|(id, own, _)| own.as_ref().map(|d| (id, d)))
+        self.stands().filter_map(|(id, own, says, before)| {
+            let answer = if before.is_some() { Some(says) } else { own };
+            answer.filter(|a| Some(*a) != before).map(|a| (id, a))
+        })
+    }
+
+    /// The ids whose answer is off, and was not when the stage opened.
+    pub(crate) fn turned_off(&self) -> Vec<String> {
+        let opened = RulesStage::new(self.packs.clone());
+        let off = |says: &Decision| matches!(says, Decision::Off(_));
+        let both = self.stands().zip(opened.stands());
+        both.filter(|((_, _, now, _), (_, _, was, _))| off(now) && !off(was))
+            .map(|((id, ..), _)| id.to_owned())
+            .collect()
+    }
+
+    /// Each pack and rule: its id, its own answer, the one it has, and the entry it had before.
+    fn stands(&self) -> impl Iterator<Item = (&str, Option<&Decision>, &Decision, Option<&Decision>)> {
+        self.packs.iter().enumerate().flat_map(move |(i, pack)| {
+            let own = (pack.id.as_str(), self.own[i].as_ref(), self.pack(i), pack.decided.as_ref());
+            let rules = pack
+                .rules
+                .iter()
+                .enumerate()
+                .map(move |(j, r)| (r.id.as_str(), self.rules[i][j].as_ref(), self.rule(i, j), r.decided.as_ref()));
+            (!pack.id.is_empty()).then_some(own).into_iter().chain(rules)
         })
     }
 }

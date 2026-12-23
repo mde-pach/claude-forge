@@ -11,7 +11,7 @@ use forge_core::keypath::{self, KeyPath, Segments};
 use forge_core::pattern::{self, Pattern};
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
-use forge_core::{lines, template, toml_doc, yaml};
+use forge_core::{lines, template, toml_doc, yaml, yaml_edit};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -824,6 +824,45 @@ fn ini_reads_as_configparser() {
 )]
 fn ini_refusals(#[case] text: &str, #[case] want: IniError) {
     assert_eq!(Ini::parse(text), Err(want));
+}
+
+#[rstest]
+#[case::into_the_map("a:\n    x: 1 # one\n\nb: 2\n", &["a"], Some("a:\n    x: 1 # one\n    k: v\n\nb: 2\n"))]
+#[case::after_its_comments("a:\n  x: 1\n  # more\n# b's\nb: 2\n", &["a"], Some("a:\n  x: 1\n  # more\n  k: v\n# b's\nb: 2\n"))]
+#[case::after_a_block_text("a:\n  x: |\n    k: no\n\nb: 2\n", &["a"], Some("a:\n  x: |\n    k: no\n  k: v\n\nb: 2\n"))]
+#[case::no_value_yet("a: # ours\nb: 2\n", &["a"], Some("a: # ours\n  k: v\nb: 2\n"))]
+#[case::empty_flow("a: {} # ours\r\nb: 2", &["a"], Some("a: # ours\r\n  k: v\r\nb: 2"))]
+#[case::keys_missing("a: 1", &["b", "c"], Some("a: 1\nb:\n  c:\n    k: v\n"))]
+#[case::keys_missing_deeper("a:\n  x: 1\nz: 1\n", &["a", "c"], Some("a:\n  x: 1\n  c:\n    k: v\nz: 1\n"))]
+#[case::nothing_but_comments("# mine\n", &[], Some("# mine\nk: v\n"))]
+#[case::accents("é: \"ü\"\na:\n  é: 1\nb: 2\n", &["a"], Some("é: \"ü\"\na:\n  é: 1\n  k: v\nb: 2\n"))]
+#[case::a_flow_map("a: {x: 1}\n", &["a"], None)]
+#[case::inside_a_flow_map("a: {x: 1}\n", &["a", "c"], None)]
+#[case::a_scalar("a: 1\n", &["a"], None)]
+#[case::two_documents("a: 1\n---\nb: 2\n", &[], None)]
+#[case::an_end_marker("a: 1\n...\n", &[], None)]
+fn yaml_gets_an_entry_and_keeps_everything_else(#[case] text: &str, #[case] at: &[&str], #[case] want: Option<&str>) {
+    let at: Vec<String> = at.iter().map(|k| (*k).to_owned()).collect();
+    assert_eq!(yaml_edit::append(text, &at, &["k: v"]).as_deref(), want);
+}
+
+#[test]
+fn yaml_entries_are_replaced_and_taken_out_in_place() {
+    let path = |k: &str| ["a".to_owned(), k.to_owned()];
+    let text = "a:\r\n  x: 1 # one\r\n  y: {off: \"no\"} # two\r\n  z: >\r\n    long\r\n    text\r\nb: 2\r\n";
+    let replaced = yaml_edit::replace(text, &path("y"), "y: project").expect("a block map");
+    assert_eq!(replaced, text.replace("{off: \"no\"}", "project"));
+    let quoted =
+        "a: {x: 1} # c\nb:\n  c: \"d\" # \"}\n  s: 'it''s' # '\n  q: \"\\\"\" # q\n  e: [\n    1, # ]\n  ] # f\n";
+    let at = |k: &str| ["b".to_owned(), k.to_owned()];
+    assert_eq!(yaml_edit::replace(quoted, &at("c"), "c: 1"), Some(quoted.replace("\"d\"", "1")));
+    assert_eq!(yaml_edit::replace(quoted, &at("s"), "s: 1"), Some(quoted.replace("'it''s'", "1")));
+    assert_eq!(yaml_edit::replace(quoted, &at("q"), "q: 1"), Some(quoted.replace("\"\\\"\"", "1")));
+    assert_eq!(yaml_edit::replace(quoted, &at("e"), "e: 1"), Some(quoted.replace("[\n    1, # ]\n  ]", "1")));
+    let without = yaml_edit::remove(text, &path("z")).expect("a block map");
+    assert_eq!(without, text.replace("  z: >\r\n    long\r\n    text\r\n", ""));
+    assert_eq!(yaml_edit::remove("a: # ours\n  x: 1\n", &path("x")).as_deref(), Some("a: {} # ours\n"));
+    assert_eq!(yaml_edit::remove("a: {x: 1}\n", &path("x")), None);
 }
 
 // ----- line diff (08.12) -----

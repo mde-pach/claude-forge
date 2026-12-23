@@ -23,8 +23,8 @@ use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Ownership};
 use crate::change::{After, Change, Edit};
 use crate::place::{ArtifactPath, Bases};
-use crate::write::perform_all;
-use edit::{file_edit, lacking};
+use crate::write::{Snapshot, holds, perform_all};
+use edit::{Edited, file_edit};
 pub use propose::{Proposer, propose, propose_again};
 
 /// What the caller runs for setups: tool operations and pack extensions, through forge-tools and forge-sdk with the
@@ -35,8 +35,8 @@ pub trait SetupRunner {
     /// The package `add: {tool}` needs: the tool's package of `ecosystem` at the oldest release its tool file drives
     /// (05.83).
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage>;
-    /// Runs a tool operation in the unit.
-    fn operation(&self, unit: &str, tool: &ToolId, op: &OpName) -> Result<(), String>;
+    /// Runs a setup's tool operation in its unit.
+    fn operation(&self, command: &Command) -> Result<(), String>;
     /// The files a command in the unit may change (manifests, locks), repository-relative: put back on failure.
     fn touches(&self, unit: &str) -> Vec<String>;
     /// Calls a `setup-action` extension (forge-sdk) with its value in the unit.
@@ -52,6 +52,17 @@ pub struct Command {
     pub tool: ToolId,
     /// The operation.
     pub op: OpName,
+    /// What to say when it fails: its action's `failed` text, or what the action does.
+    pub failed: String,
+}
+
+/// A file edit of a setup.
+#[derive(Debug, Clone)]
+pub struct FileChange {
+    /// The change, owned by the project once written.
+    pub change: Change,
+    /// What to say when it fails, as a [`Command`]'s: the last action's that edits the file.
+    pub failed: String,
 }
 
 /// One open setup, as it would change the repository now.
@@ -65,10 +76,8 @@ pub struct SetupProposal {
     pub what: Vec<String>,
     /// Why, for the question.
     pub why: Option<String>,
-    /// What to say when an action fails.
-    pub failed: Option<String>,
-    /// Its file edits, as changes owned by the project once written.
-    pub changes: Vec<Change>,
+    /// Its file edits.
+    pub files: Vec<FileChange>,
     /// Its commands, in order, after the edits.
     pub commands: Vec<Command>,
 }
@@ -82,9 +91,9 @@ impl SetupProposal {
         }
     }
 
-    /// The files it changes, for apply's `to commit` line (05.76).
-    pub fn files(&self) -> Vec<&ArtifactPath> {
-        self.changes.iter().map(|c| &c.path).collect()
+    /// Whether a file it edits is no longer as the proposal read it.
+    pub fn is_stale(&self, bases: &Bases) -> bool {
+        self.files.iter().any(|f| !holds(&bases.abs(&f.change.path), f.change.before.as_deref()).unwrap_or(false))
     }
 }
 
@@ -119,55 +128,33 @@ fn setup_written(path: ArtifactPath, before: Option<String>, after: Option<Strin
 /// every file it changed (its edits and the files its commands may change) and says so (05.74, 05.75). Returns the
 /// files it changed.
 pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Result<Vec<ArtifactPath>, SetupFailure> {
-    let fail = |error: String| SetupFailure {
-        title: p.title.clone(),
-        failed: p.failed.clone().unwrap_or_else(|| p.what.join(", ")),
-        error,
-    };
-    let mut watched: BTreeSet<ArtifactPath> = p.changes.iter().map(|c| c.path.clone()).collect();
+    let failure = |failed: String, error: String| SetupFailure { title: p.title.clone(), failed, error };
+    let mut watched: BTreeSet<ArtifactPath> = p.files.iter().map(|f| f.change.path.clone()).collect();
     for c in &p.commands {
         watched.extend(runner.touches(&c.unit).iter().filter_map(|f| ArtifactPath::base(f).ok()));
     }
-    let snapshot: Vec<(ArtifactPath, Option<String>)> = watched
-        .into_iter()
-        .map(|path| {
-            let text = std::fs::read_to_string(bases.abs(&path)).ok();
-            (path, text)
-        })
-        .collect();
-    let put_back = || {
-        let now = |path: &ArtifactPath| std::fs::read_to_string(bases.abs(path)).ok();
-        let undo: Vec<Change> = snapshot
-            .iter()
-            .filter(|(path, was)| now(path) != *was)
-            .map(|(path, was)| setup_written(path.clone(), now(path), was.clone()))
-            .collect();
-        let _ = perform_all(undo.iter(), bases);
+    // a file that cannot be read could not be put back: nothing is changed
+    let before = Snapshot::of(watched, bases).map_err(|e| failure(p.what.join(", "), e.to_string()))?;
+    let write = || match perform_all(p.files.iter().map(|f| &f.change), bases) {
+        (done, Some(e)) => Err((&p.files[done.len()].failed, e.to_string())),
+        (_, None) => Ok(()),
     };
-    let (_, failure) = perform_all(p.changes.iter(), bases);
-    if let Some(e) = failure {
-        put_back();
-        return Err(fail(e.to_string()));
-    }
-    for c in &p.commands {
-        if let Err(e) = runner.operation(&c.unit, &c.tool, &c.op) {
-            put_back();
-            return Err(fail(e));
+    let run = || p.commands.iter().try_for_each(|c| runner.operation(c).map_err(|e| (&c.failed, e)));
+    if let Err((failed, mut error)) = write().and_then(|()| run()) {
+        let left = before.put_back(bases);
+        if !left.is_empty() {
+            error.push_str(&format!("; not put back: {}", left.join(", ")));
         }
+        return Err(failure(failed.clone(), error));
     }
-    Ok(snapshot
-        .into_iter()
-        .filter(|(path, was)| std::fs::read_to_string(bases.abs(path)).ok() != *was)
-        .map(|(path, _)| path)
-        .collect())
+    Ok(before.changed(bases))
 }
 
 /// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;
 /// `None` for an action that edits no single file, an unknown action, or a file its unit's path would put above the
 /// repository's root.
 pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<String> {
-    let step = &setup.actions.iter().find(|a| a.id.as_ref() == Some(action))?.step;
-    step.file().and_then(|f| forge_core::relpath::join(unit, f))
+    setup.action(action)?.step.file().and_then(|f| forge_core::relpath::join(unit, f))
 }
 
 /// One setup action's edit, written.
@@ -175,9 +162,8 @@ pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<Strin
 pub struct ActionWritten {
     /// The file it changed, repository-relative.
     pub file: String,
-    /// Each key it added with the action's value, in the action's order (04.54): a `toml` or `ini` key as `keys`
-    /// names it, a `json` pointer without its leading `/` and with `/` read as `.`, a `yaml` key; a string value as
-    /// it is, any other as JSON.
+    /// Each key it added with the action's value, in the action's order (04.54): its dotted path, under the action's
+    /// table, section or list; a string value as it is, any other as JSON.
     pub added: Vec<(String, String)>,
 }
 
@@ -199,7 +185,7 @@ pub fn write_action(
     unit: &str,
     bases: &Bases,
 ) -> Result<Option<ActionWritten>, String> {
-    let Some(found) = setup.actions.iter().find(|a| a.id.as_ref() == Some(action)) else {
+    let Some(found) = setup.action(action) else {
         return Err(format!("{}: no action {action}", setup.id));
     };
     let Some(file) = action_file(setup, action, unit) else {
@@ -208,14 +194,8 @@ pub fn write_action(
     let path = ArtifactPath::base(&file).map_err(|e| e.to_string())?;
     let actual = Actual::new(bases.clone());
     let before = actual.text(&path).map_err(|e| e.to_string())?;
-    let added = lacking(&found.step, before.as_deref());
-    if added.is_empty() {
-        return Ok(None);
-    }
-    let Some(after) = file_edit(&found.step, before.as_deref()).transpose()? else {
-        return Ok(None);
-    };
-    let change = setup_written(path, before, Some(after));
+    let Some(Edited { text, added }) = file_edit(&found.step, before.as_deref())? else { return Ok(None) };
+    let change = setup_written(path, before, Some(text));
     if let (_, Some(e)) = perform_all(std::iter::once(&change), bases) {
         return Err(e.to_string());
     }

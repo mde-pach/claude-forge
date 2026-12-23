@@ -20,6 +20,18 @@ fn shell_marker_rule(cases: Value) -> Value {
 // ----- Validation -----
 
 #[test]
+fn s02_70_packs_whose_norms_files_would_share_a_name_are_refused() {
+    let p = Project::new();
+    p.pack(&Pack::new("a").child(Pack::new("b"))).pack(&Pack::new("a-b"));
+    p.assert_refused("pack.yaml", "forge-a-b.md");
+
+    // `<pack>-<8 hex digits>` is the file of a pack's norms for some of its units
+    let p = Project::new();
+    p.pack(&Pack::new("a")).pack(&Pack::new("a-deadbeef"));
+    p.assert_refused("pack.yaml", "forge-a-deadbeef.md");
+}
+
+#[test]
 fn s02_51_every_load_issue_is_collected() {
     let p = Project::new();
     let mut named = marker_rule();

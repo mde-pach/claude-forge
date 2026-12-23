@@ -231,6 +231,14 @@ fn s10_43_when_nothing_is_proposed() {
     p.forge(["apply", "--yes", "--pre-commit"]).success();
     p.assert_file_eq(".pre-commit-config.yaml", runs);
 
+    // by its other name, and in a list Forge cannot add to
+    for text in [&runs.replace("claude-forge", "forge"), "repos: [{repo: local, hooks: []}]\n"] {
+        let p = fresh();
+        p.file(".pre-commit-config.yaml", text).commit("pre-commit");
+        p.forge(["apply", "--yes", "--pre-commit"]).success();
+        p.assert_file_eq(".pre-commit-config.yaml", text);
+    }
+
     let p = fresh();
     p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
     p.apply();

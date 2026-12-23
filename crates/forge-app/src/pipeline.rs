@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_apply::desired::{ActiveFormatter, HooksDir, Inputs, SandboxValues, Server, SettingsTarget};
-use forge_apply::setup::SetupRunner;
+use forge_apply::setup::{Command, SetupRunner};
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
 use forge_capabilities::Triggers;
 use forge_core::ids::{SetupId, ToolId};
@@ -281,8 +281,8 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         Some(DevPackage { name, version })
     }
 
-    fn operation(&self, unit: &str, tool: &ToolId, op: &OpName) -> Result<(), String> {
-        self.run_op(unit, tool, op, Vec::new())
+    fn operation(&self, c: &Command) -> Result<(), String> {
+        self.run_op(&c.unit, &c.tool, &c.op, Vec::new())
     }
 
     fn touches(&self, unit: &str) -> Vec<String> {

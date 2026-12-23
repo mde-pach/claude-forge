@@ -1,6 +1,6 @@
 //! How a use case ends (11.31): an [`Exit`] for what it did, or an [`AppError`] when it could not run.
 
-use forge_core::fs::{PathError, WriteError};
+use forge_core::fs::{PathError, ReadError, WriteError};
 use forge_core::world::home::HomeError;
 
 use crate::port::StdoutClosed;
@@ -58,6 +58,9 @@ pub enum AppError {
     /// A file Forge reads or finds.
     #[error(transparent)]
     Io(#[from] PathError),
+    /// A file Forge reads before it edits it.
+    #[error(transparent)]
+    Read(#[from] ReadError),
     /// A file Forge writes.
     #[error(transparent)]
     Write(#[from] WriteError),

@@ -113,10 +113,10 @@ impl SelectorStore {
 /// Writes `text` at `path`, privately, under its lock (12.44).
 fn write(path: &Path, text: &str) -> Result<(), StoreError> {
     let _lock = Lock::of(path, STATE_WAIT)?;
-    write_atomic(path, text.as_bytes(), Mode::Private).map_err(|e| StoreError::Write { path: e.path, source: e.source })
+    Ok(write_atomic(path, text.as_bytes(), Mode::Private)?)
 }
 
 /// A file's text; `None` when it does not exist.
 fn read(path: &Path) -> Result<Option<String>, StoreError> {
-    forge_core::fs::read_optional_text(path).map_err(|source| StoreError::Read { path: path.to_path_buf(), source })
+    Ok(forge_core::fs::read_optional_text(path)?)
 }

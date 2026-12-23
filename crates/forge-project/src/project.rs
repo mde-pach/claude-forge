@@ -67,7 +67,7 @@ impl std::fmt::Debug for Project<'_> {
 
 /// A file's bytes, `None` when it does not exist.
 fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, ProjectError> {
-    forge_core::fs::read_optional(path).map_err(|e| ProjectError::io(path, &e))
+    forge_core::fs::read_optional(path).map_err(|e| ProjectError::io(e.path, &e.source))
 }
 
 impl<'w> Project<'w> {

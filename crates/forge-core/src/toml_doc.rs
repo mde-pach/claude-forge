@@ -1,8 +1,8 @@
 //! TOML read as JSON values, so every configuration format is navigated the same way; and the one walk of a TOML
 //! document being edited (`toml_edit`, comments and layout kept) to the table at a key path.
 
-use serde_json::Value;
-use toml_edit::{Document, Item, Table, TableLike};
+use serde_json::{Map, Value};
+use toml_edit::{Document, DocumentMut, Item, Table, TableLike};
 
 use crate::keypath::Segments;
 
@@ -43,6 +43,56 @@ pub fn line_of(text: &str, path: &Segments, item: Option<usize>) -> Option<u32> 
 /// A JSON value as a TOML value; `None` for `null`, which TOML lacks.
 pub fn value_of(v: &Value) -> Option<toml_edit::Value> {
     serde::Serialize::serialize(v, toml_edit::ser::ValueSerializer::new()).ok()
+}
+
+/// `doc`, parsed from `original` and edited, as text: with the line endings of `original`, which `toml_edit` drops.
+pub fn rendered(doc: &DocumentMut, original: &str) -> String {
+    crate::lines::with_endings_of(original, doc.to_string())
+}
+
+/// Adds to `table` the keys of `keys` it lacks, deeply: a table both have is gone through, any other key it has is left
+/// as it is. The keys added, each with its value: of a missing table, the table's. A null, which TOML lacks, is none.
+pub fn add_missing(table: &mut dyn TableLike, keys: &Map<String, Value>) -> Vec<(Segments, Value)> {
+    let mut added = Vec::new();
+    for (k, v) in keys {
+        if let (Some(child), Value::Object(m)) = (table.get_mut(k).and_then(Item::as_table_like_mut), v) {
+            let under = Segments::new([k]);
+            added.extend(add_missing(child, m).into_iter().map(|(key, v)| (under.join(&key), v)));
+            continue;
+        }
+        if table.contains_key(k) {
+            continue;
+        }
+        let item = match v {
+            Value::Object(m) => {
+                let mut child = Table::new();
+                add_missing(&mut child, m);
+                Item::Table(child)
+            }
+            v => match value_of(v) {
+                Some(x) => Item::Value(x),
+                None => continue,
+            },
+        };
+        table.insert(k, item);
+        added.push((Segments::new([k]), v.clone()));
+    }
+    added
+}
+
+/// Sets `key` of `table` to `new`: left as it is written when it has that value; the comments around it kept.
+pub fn set(table: &mut dyn TableLike, key: &str, mut new: toml_edit::Value) {
+    let Some(item) = table.get_mut(key) else {
+        table.insert(key, Item::Value(new));
+        return;
+    };
+    if let Some(old) = item.as_value() {
+        if old.to_string().trim() == new.to_string().trim() {
+            return;
+        }
+        *new.decor_mut() = old.decor().clone();
+    }
+    *item = Item::Value(new);
 }
 
 /// A text that is not TOML.

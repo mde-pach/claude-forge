@@ -12,6 +12,8 @@ use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
 
 use super::{holds, same_path};
 use forge_core::json_edit::JsonDoc;
+use forge_core::lines::{splice, with_endings_of};
+use forge_core::toml_doc::{self, rendered};
 
 /// A config format's implementation.
 pub trait HasDialect {
@@ -199,7 +201,7 @@ pub struct TomlDialect;
 
 /// A JSON value as a TOML value (`null` has none).
 fn to_toml(v: &Value) -> Result<toml_edit::Value, DialectError> {
-    forge_core::toml_doc::value_of(v).ok_or_else(|| DialectError::Unwritable(format!("{v} has no TOML form")))
+    toml_doc::value_of(v).ok_or_else(|| DialectError::Unwritable(format!("{v} has no TOML form")))
 }
 
 fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError> {
@@ -219,13 +221,13 @@ fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError>
 }
 
 fn table_mut<'d>(doc: &'d mut DocumentMut, path: &Segments) -> Result<&'d mut dyn TableLike, DialectError> {
-    forge_core::toml_doc::table_mut(doc.as_table_mut(), path)
+    toml_doc::table_mut(doc.as_table_mut(), path)
         .ok_or_else(|| DialectError::Manual(format!("{path} is not a table; Forge does not rewrite it")))
 }
 
 impl Dialect for TomlDialect {
     fn read(&self, text: &str) -> Result<Value, DialectError> {
-        forge_core::toml_doc::parse(text).map_err(|e| DialectError::Parse(e.to_string()))
+        toml_doc::parse(text).map_err(|e| DialectError::Parse(e.to_string()))
     }
 
     fn write(&self, value: &Value) -> Result<String, DialectError> {
@@ -273,11 +275,10 @@ impl Dialect for TomlDialect {
                     a.push(path);
                 }
                 Some(toml_edit::Value::String(s)) if at.list == ListForm::List => {
-                    let old = s.value().clone();
-                    let mut a = Array::new();
-                    a.push(old);
-                    a.push(path);
-                    *item = Item::Value(toml_edit::Value::Array(a));
+                    let mut both = Array::new();
+                    both.push(s.value().clone());
+                    both.push(path);
+                    toml_doc::set(table, key, both.into());
                 }
                 Some(other) => {
                     return IncludeEdit::Manual(format!(
@@ -290,21 +291,16 @@ impl Dialect for TomlDialect {
                 }
             },
         }
-        IncludeEdit::Edited(doc.to_string())
+        IncludeEdit::Edited(rendered(&doc, text))
     }
 
     fn set(&self, text: &str, table: &Segments, keys: &[(String, Value)]) -> Result<String, DialectError> {
         let mut doc = text.parse::<DocumentMut>().map_err(|e| DialectError::Parse(e.to_string()))?;
         let t = table_mut(&mut doc, table)?;
         for (k, v) in keys {
-            let new = to_toml(v)?;
-            let same =
-                t.get(k).and_then(Item::as_value).is_some_and(|old| old.to_string().trim() == new.to_string().trim());
-            if !same {
-                t.insert(k, Item::Value(new));
-            }
+            toml_doc::set(t, k, to_toml(v)?);
         }
-        Ok(doc.to_string())
+        Ok(rendered(&doc, text))
     }
 
     fn remove_include(&self, text: &str, key: &Segments, value: &Value, created: bool) -> Removal {
@@ -314,7 +310,7 @@ impl Dialect for TomlDialect {
         if !holds(self.get(text, key).as_ref(), value) || !toml_remove(doc.as_table_mut(), key.segments(), value) {
             return Removal::Absent;
         }
-        let out = doc.to_string();
+        let out = rendered(&doc, text);
         let out = if created && out.trim().is_empty() { Removal::Delete } else { Removal::Text(out) };
         finish(self, &Taking { text, key, value }, out, |removed| toml_collapse(removed, key).into_iter().collect())
     }
@@ -326,10 +322,6 @@ impl Dialect for TomlDialect {
 /// JSON with comments: edits are made at the byte spans of the positional parse, so comments and layout stay.
 #[derive(Debug, Clone, Copy)]
 pub struct JsonDialect;
-
-fn json_text(v: &Value) -> String {
-    serde_json::to_string(v).unwrap_or_default()
-}
 
 impl Dialect for JsonDialect {
     fn read(&self, text: &str) -> Result<Value, DialectError> {
@@ -362,10 +354,7 @@ impl Dialect for JsonDialect {
                 doc.set(&segs, &Value::Array(vec![Value::String(s), Value::String(path.to_owned())]))
             }
             Some(other) => {
-                return IncludeEdit::Manual(format!(
-                    "\"{key}\": {} (Forge's settings need \"{path}\" there)",
-                    json_text(&other)
-                ));
+                return IncludeEdit::Manual(format!("\"{key}\": {} (Forge's settings need \"{path}\" there)", other));
             }
         };
         match edited {
@@ -443,17 +432,17 @@ impl Dialect for YamlDialect {
         if paths_of(at.table.get(&doc).and_then(|t| t.get(key))).iter().any(|p| same_path(p, path)) {
             return IncludeEdit::AlreadyIncluded;
         }
-        // Only a top-level key of a block mapping that lacks it is added (appended); anything else is the person's.
-        let block_root = doc.is_object() && !text.trim_start().starts_with('{');
-        if !at.table.is_empty() || !block_root || doc.get(key).is_some() {
-            return IncludeEdit::Manual(format!("{key}: {}", json_text(&include_value(at, path))));
+        let line = format!("{key}: {}", include_value(at, path));
+        // Only a top-level key of a block mapping that lacks it is added; anything else is the person's.
+        let adds = at.table.is_empty() && doc.is_object() && doc.get(key).is_none();
+        match adds.then(|| forge_core::yaml_edit::append(text, &[], &[&line])).flatten() {
+            Some(edited) => IncludeEdit::Edited(edited),
+            None => IncludeEdit::Manual(line),
         }
-        let sep = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
-        IncludeEdit::Edited(format!("{text}{sep}{key}: {}\n", json_text(&include_value(at, path))))
     }
 
     fn create(&self, at: &IncludeAt<'_>, path: &str) -> String {
-        at.key.map(|k| format!("{k}: {}\n", json_text(&include_value(at, path)))).unwrap_or_default()
+        at.key.map(|k| format!("{k}: {}\n", include_value(at, path))).unwrap_or_default()
     }
 
     fn set(&self, _: &str, table: &Segments, _: &[(String, Value)]) -> Result<String, DialectError> {
@@ -475,19 +464,12 @@ impl Dialect for YamlDialect {
                 return Removal::Delete;
             }
         }
-        let line = format!("{name}: {}", json_text(found));
-        let lines: Vec<&str> = text.lines().collect();
-        let Some(i) = lines.iter().position(|l| *l == line) else {
-            return manual_removal(key, value);
-        };
-        let mut kept = lines.clone();
-        kept.remove(i);
-        let mut out = kept.join("\n");
-        if !out.is_empty() && text.ends_with('\n') {
-            out.push('\n');
-        }
+        let line = format!("{name}: {}", found);
         // a text that lacked its last line break keeps the one the include added: both read the same to the dialect
-        Removal::Text(out)
+        match text.lines().position(|l| l == line) {
+            Some(i) => Removal::Text(splice::<&str>(text, i..i + 1, &[])),
+            None => manual_removal(key, value),
+        }
     }
 }
 
@@ -565,6 +547,7 @@ impl Dialect for EslintFlatDialect {
                 "import forge from \"{path}\"; and spread ...forge last in the exported config (it is computed, so Forge does not edit it)"
             ))
         };
+        let (original, text) = (text, &text.replace("\r\n", "\n"));
         let Some((_, close)) = export_span(text) else {
             return manual();
         };
@@ -600,7 +583,7 @@ impl Dialect for EslintFlatDialect {
                 }
             }
         }
-        IncludeEdit::Edited(out)
+        IncludeEdit::Edited(with_endings_of(original, out))
     }
 
     fn create(&self, _: &IncludeAt<'_>, path: &str) -> String {
@@ -635,7 +618,10 @@ impl Dialect for EslintFlatDialect {
         if text.ends_with('\n') {
             out.push('\n');
         }
-        finish(self, &Taking { text, key, value }, Removal::Text(out), |_| module_candidates(text, path))
+        let out = Removal::Text(with_endings_of(text, out));
+        finish(self, &Taking { text, key, value }, out, |_| {
+            module_candidates(text, path).into_iter().map(|t| with_endings_of(text, t)).collect()
+        })
     }
 }
 
@@ -646,17 +632,13 @@ impl Dialect for EslintFlatDialect {
 fn toml_collapse(text: &str, key: &Segments) -> Option<String> {
     let mut doc = text.parse::<DocumentMut>().ok()?;
     let (last, table) = key.split_last()?;
-    let item = forge_core::toml_doc::table_mut(doc.as_table_mut(), &table)?.get_mut(last)?;
-    let arr = item.as_array()?;
-    let only = match arr.iter().collect::<Vec<_>>().as_slice() {
+    let table = toml_doc::table_mut(doc.as_table_mut(), &table)?;
+    let only = match table.get(last)?.as_array()?.iter().collect::<Vec<_>>().as_slice() {
         [one] => one.as_str()?.to_owned(),
         _ => return None,
     };
-    let decor = arr.decor().clone();
-    let mut v = toml_edit::Value::from(only);
-    *v.decor_mut() = decor;
-    *item = Item::Value(v);
-    Some(doc.to_string())
+    toml_doc::set(table, last, only.into());
+    Some(rendered(&doc, text))
 }
 
 /// Removes the key (or the include path from its list) and the tables it leaves empty; whether it was there.

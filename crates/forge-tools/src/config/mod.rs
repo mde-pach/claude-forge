@@ -242,6 +242,9 @@ pub struct LayerEntry {
 pub struct ConfigWrite {
     /// The file, repository-relative.
     pub file: String,
+    /// Each key Forge owns there and its value: the include key (none for a module's import) and the layer's path from
+    /// the file, or each code and its level.
+    pub keys: Vec<(Segments, Value)>,
     /// What the dialect did: `already-included`, `edited`, `created`, or `manual` (06.62).
     pub edit: IncludeEdit,
 }
@@ -475,7 +478,7 @@ pub fn include_edits(
     let Some(Layering::Include(inc)) = &cfg.layering else {
         return Ok(Vec::new());
     };
-    let layer = format!("{FORGE_LAYERS}/{}", inc.file);
+    let Some(layer) = forge_layer(spec) else { return Ok(Vec::new()) };
     let writes = targets(cfg, spec, root, dirs).into_iter().map(|(file, within)| {
         let path = relative(&file, &layer, inc.dot);
         let table = within.table();
@@ -484,7 +487,8 @@ pub fn include_edits(
             Some(t) => dialect.include(&t, &at, &path),
             None => IncludeEdit::Created(dialect.create(&at, &path)),
         };
-        ConfigWrite { file, edit }
+        let key = table.join(&Segments::new(inc.key.clone()));
+        ConfigWrite { file, keys: vec![(key, Value::String(path))], edit }
     });
     Ok(writes.collect())
 }
@@ -519,7 +523,8 @@ pub fn owned_key_edits(
             },
             None => IncludeEdit::Created(dialect.set("", &table, &keys)?),
         };
-        out.push(ConfigWrite { file, edit });
+        let keys = keys.iter().map(|(code, level)| (table.child(code), level.clone())).collect();
+        out.push(ConfigWrite { file, keys, edit });
     }
     Ok(out)
 }

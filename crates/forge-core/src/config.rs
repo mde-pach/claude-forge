@@ -1,11 +1,11 @@
 //! Configuration files, one reader: a file of the person's (`<config>/<name>.yaml`, absent means the default) or data
 //! embedded in Forge, as strict YAML of one shape.
 
-use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
 
+use crate::fs::ReadError;
 use crate::output::NoteKind;
 use crate::yaml::YamlError;
 
@@ -31,14 +31,8 @@ impl std::fmt::Display for Origin {
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
     /// The file exists but cannot be read.
-    #[error("cannot read {}: {source}", path.display())]
-    Read {
-        /// The file.
-        path: PathBuf,
-        /// Why.
-        #[source]
-        source: io::Error,
-    },
+    #[error(transparent)]
+    Read(#[from] ReadError),
     /// The text is not strict YAML.
     #[error("{origin}: {source}")]
     Yaml {
@@ -64,7 +58,7 @@ impl ConfigError {
         match self {
             ConfigError::Yaml { origin: Origin::Embedded(_), .. }
             | ConfigError::Shape { origin: Origin::Embedded(_), .. } => NoteKind::ForgeFailure,
-            ConfigError::Read { .. } | ConfigError::Yaml { .. } | ConfigError::Shape { .. } => NoteKind::Config,
+            ConfigError::Read(_) | ConfigError::Yaml { .. } | ConfigError::Shape { .. } => NoteKind::Config,
         }
     }
 }
@@ -78,9 +72,7 @@ pub fn parse<T: DeserializeOwned>(text: &str, origin: &Origin) -> Result<T, Conf
 
 /// The person's file at `path`, with where it comes from; `None` when it does not exist.
 pub fn read_optional<T: DeserializeOwned>(path: &Path) -> Result<Option<(T, Origin)>, ConfigError> {
-    let text =
-        crate::fs::read_optional_text(path).map_err(|source| ConfigError::Read { path: path.to_path_buf(), source })?;
-    let Some(text) = text else { return Ok(None) };
+    let Some(text) = crate::fs::read_optional_text(path)? else { return Ok(None) };
     let origin = Origin::File(path.to_path_buf());
     Ok(Some((parse(&text, &origin)?, origin)))
 }

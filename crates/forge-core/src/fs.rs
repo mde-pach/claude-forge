@@ -27,6 +27,24 @@ impl WriteError {
     }
 }
 
+/// A file could not be read.
+#[derive(Debug, thiserror::Error)]
+#[error("cannot read {}: {source}", path.display())]
+pub struct ReadError {
+    /// The file.
+    pub path: PathBuf,
+    /// Why.
+    #[source]
+    pub source: io::Error,
+}
+
+impl ReadError {
+    /// The error of reading `path`, for `map_err`.
+    pub fn at(path: &Path) -> impl FnOnce(io::Error) -> ReadError + '_ {
+        move |source| ReadError { path: path.to_path_buf(), source }
+    }
+}
+
 /// A file or directory could not be read, found or changed.
 #[derive(Debug, thiserror::Error)]
 #[error("{}: {source}", path.display())]
@@ -360,22 +378,24 @@ pub fn drop_unheld(dir: &Path, wanted: impl FnOnce() -> bool) -> Result<(), Writ
     }
 }
 
-/// A file's bytes, `None` when it does not exist.
-pub fn read_optional(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
-    match std::fs::read(path) {
-        Ok(b) => Ok(Some(b)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e),
+/// The errors of reading where there is no file.
+const NO_FILE: [io::ErrorKind; 3] =
+    [io::ErrorKind::NotFound, io::ErrorKind::IsADirectory, io::ErrorKind::NotADirectory];
+
+/// A file's bytes; `None` when there is no file at `path` (nothing, a directory, or a path through a file).
+pub fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, ReadError> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if NO_FILE.contains(&e.kind()) => Ok(None),
+        Err(e) => Err(ReadError::at(path)(e)),
     }
 }
 
-/// A file's text, `None` when it does not exist.
-pub fn read_optional_text(path: &Path) -> io::Result<Option<String>> {
-    match std::fs::read_to_string(path) {
-        Ok(t) => Ok(Some(t)),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e),
-    }
+/// A file's text, as [`read_optional`] reads it; one that is not UTF-8 is an error.
+pub fn read_optional_text(path: &Path) -> Result<Option<String>, ReadError> {
+    let Some(bytes) = read_optional(path)? else { return Ok(None) };
+    let text = String::from_utf8(bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e));
+    text.map(Some).map_err(ReadError::at(path))
 }
 
 /// When `path` itself (a symbolic link not followed) was last modified, since the Unix epoch; `None` when it does not

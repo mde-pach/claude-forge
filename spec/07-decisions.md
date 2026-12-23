@@ -93,7 +93,7 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
   `Me` (each person) or `Off` (with a reason).
 - **07.26** Each answer is recorded in `forge.yaml`'s `decisions` (the file is created when absent); a `Me` answer is recorded as `personal` there and also taken in the personal file.
   Apply then plans again with the new decisions.
-- **07.27** When `decisions` cannot be edited in place (a flow-style mapping), the entries are printed for the person
+- **07.27** When `decisions` cannot be edited in place (a flow-style mapping holding entries), the new entries are printed for the person
   to add, and nothing is written.
 - **07.28** With `--yes`, `--dry-run`, or no terminal, nothing is asked and undecided items stay undecided.
 

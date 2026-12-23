@@ -39,6 +39,8 @@
 - **02.7** A project pack whose id is a bundled pack's id and whose directory holds a `pack.yaml` is rejected.
 - **02.69** A pack id equal to a rule, policy, capability or setup id (`python/uv` as a pack and as a rule of the
   pack `python`) is rejected, so that a key of `forge.yaml`'s decisions names one thing.
+- **02.70** Two packs whose norms files (05.3) could share a name (`a/b` and `a-b`; `a` and `a-0f3c2b1d`, which reads as
+  `a` with a unit set) are rejected: a norm would be read as the other pack's.
 - **02.8** A directory of `.forge/packs/` whose path is a bundled pack's id holds no `pack.yaml` and only child pack directories; its child packs are children of that bundled pack.
 
 ### Nesting and activation

@@ -143,6 +143,7 @@ chapter 06.
   at its indent.
 - **10.33** The server's project files the facet names are owned shared files; the directories it names as its
   runtime state (`serve.mcp.runtime`) are recorded as runtime.
+  Each file is below a dot directory of the repository (10.56): a tool file naming another place is rejected at load.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
 - **10.35** For each Claude Code plugin a server facet conflicts with that the person's user settings enable,
   apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry. A plugin id is
@@ -172,7 +173,9 @@ chapter 06.
   Formats.
 - **10.42** A block is added between the block markers of Formats, recorded with the hash of its lines; the rest
   of the file is never changed.
-- **10.43** Nothing is proposed when the manager's file already runs the check, when `core.hooksPath` is outside
+- **10.43** Nothing is proposed when the manager's file already runs the check (a line, comments left out, runs
+  `forge check`, under either name of the program and with any options), when the file is not YAML or its list or map of hooks
+  is written on one line (`repos: [{…}]`; an empty `[]` or `{}` is filled), when `core.hooksPath` is outside
   the repository, or without a terminal, `--yes` (the git hook) or `--pre-commit`.
 - **10.44** A commit run by Claude Code (`CLAUDECODE` set), or without `claude-forge` on PATH, passes through the
   hook and the block; the git hook says when Forge is missing.
@@ -241,7 +244,10 @@ chapter 06.
   colour (green `Project`, blue `Me`, red `Off`); a rule follows its pack until `←`/`→` answer it alone.
 - **10.82** When the Rules stage ends, its answers are recorded (07.26): a pack's answer when it differs from its
   decision before the tour (an unanswered pack's included) and from its parent's answer; a rule's when it differs
-  from its pack's. An entry whose id `decisions` already holds replaces it. Apply then plans again.
+  from its pack's. An id `decisions` already holds is recorded whenever its answer differs from its entry, its
+  parent's answer included, and replaces the entry in place, so the answer given is what holds. An id answered `Off`
+  that was not is also taken out of the personal file, where it would still bind the person (07.21). Apply then plans
+  again.
 - **10.83** The Your files stage's steps are, in order: Forge's files needing consent (10.7), each listed as new or
   changed, answered `Write them` or `Cancel` (10.8); the commit check (10.40) and each include (05.72), answered
   `Accept` or `Skip`; each setup (05.70), with its diff and commands, answered `Accept` or `Skip`, `Skip` asking the

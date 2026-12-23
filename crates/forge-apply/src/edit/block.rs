@@ -5,6 +5,8 @@ use std::sync::LazyLock;
 
 use forge_core::PROGRAM;
 use forge_core::hash::Sha256Hex;
+use forge_core::lines::splice;
+use forge_core::yaml_edit::append;
 
 use crate::artifact::BlockForm;
 
@@ -23,13 +25,13 @@ pub(crate) struct Found {
     /// The begin marker's indentation.
     indent: String,
     /// The hash of the lines between the markers, indentation removed.
-    pub(crate) hash: String,
+    pub(crate) hash: Sha256Hex,
 }
 
 /// The hash of a block's lines, indentation removed (spec 10 record format).
-pub(crate) fn hash<S: AsRef<str>>(lines: &[S]) -> String {
+pub(crate) fn hash<S: AsRef<str>>(lines: &[S]) -> Sha256Hex {
     let body: Vec<&str> = lines.iter().map(|l| l.as_ref().trim_start()).collect();
-    Sha256Hex::of_bytes(body.join("\n").as_bytes()).to_string()
+    Sha256Hex::of_bytes(body.join("\n").as_bytes())
 }
 
 /// The block in `text`, when both markers are there in order.
@@ -56,127 +58,32 @@ fn render(form: &BlockForm, indent: &str, lines: &[String]) -> Vec<String> {
 }
 
 /// The hash a block of `lines` gets once written in `form`.
-pub(crate) fn written_hash(form: &BlockForm, lines: &[String]) -> String {
+pub(crate) fn written_hash(form: &BlockForm, lines: &[String]) -> Sha256Hex {
     let r = render(form, "", lines);
     hash(&r[1..r.len() - 1])
 }
 
-fn join(lines: &[String], trailing: bool) -> String {
-    let mut s = lines.join("\n");
-    if trailing && !s.is_empty() {
-        s.push('\n');
-    }
-    s
-}
-
-fn indent_of(l: &str) -> usize {
-    l.len() - l.trim_start().len()
-}
-
-/// The index just past the block of a key line at `at` (its more-indented, blank or comment lines; for a top-level
-/// key, also its `- ` items at column 0), trailing blank lines left out.
-fn block_end(lines: &[String], at: usize) -> usize {
-    let own = indent_of(&lines[at]);
-    let mut end = at + 1;
-    let mut last = at + 1;
-    while end < lines.len() {
-        let l = &lines[end];
-        let t = l.trim_start();
-        let inside = t.is_empty() || t.starts_with('#') || indent_of(l) > own || (own == 0 && t.starts_with("- "));
-        if !inside {
-            break;
-        }
-        end += 1;
-        if !t.is_empty() {
-            last = end;
-        }
-    }
-    last
-}
-
-/// The line index of `key:` among `lines[from..to]` at indentation `indent`.
-fn key_line(lines: &[String], from: usize, to: usize, indent: usize, key: &str) -> Option<usize> {
-    (from..to).find(|&i| {
-        let l = &lines[i];
-        indent_of(l) == indent && l.trim_start().strip_prefix(key).is_some_and(|r| r.trim_end().starts_with(':'))
-    })
-}
-
-/// The indentation of the first child line of the key at `at`, if any.
-fn child_indent(lines: &[String], at: usize, end: usize) -> Option<usize> {
-    lines[at + 1..end]
-        .iter()
-        .find(|l| {
-            let t = l.trim_start();
-            !t.is_empty() && !t.starts_with('#')
-        })
-        .map(|l| indent_of(l))
-}
-
-/// `text` (`None`: the file is absent) with the block added in `form`.
-pub(crate) fn insert(text: Option<&str>, form: &BlockForm, lines: &[String]) -> String {
-    let mut all: Vec<String> = text.unwrap_or_default().lines().map(str::to_owned).collect();
+/// `text` (`None`: the file is absent) with the block added in `form`; `None` when a YAML file has no place for it: its
+/// list or map is written on one line, or it is not YAML.
+pub(crate) fn insert(text: Option<&str>, form: &BlockForm, lines: &[String]) -> Option<String> {
+    let text = text.unwrap_or_default();
+    let block = render(form, "", lines);
     match form {
-        BlockForm::Shell => {
-            all.extend(render(form, "", lines));
-        }
-        BlockForm::YamlList { list } => match key_line(&all, 0, all.len(), 0, list) {
-            Some(at) => {
-                let end = block_end(&all, at);
-                let indent = child_indent(&all, at, end).unwrap_or(2);
-                let block = render(form, &" ".repeat(indent), lines);
-                all.splice(end..end, block);
-            }
-            None => {
-                all.push(format!("{list}:"));
-                all.extend(render(form, "  ", lines));
-            }
-        },
-        BlockForm::YamlMap { map } => {
-            let (mut from, mut to, mut indent) = (0, all.len(), 0);
-            for (depth, key) in map.iter().enumerate() {
-                match key_line(&all, from, to, indent, key) {
-                    Some(at) => {
-                        let end = block_end(&all, at);
-                        let child = child_indent(&all, at, end).unwrap_or(indent + 2);
-                        (from, to, indent) = (at + 1, end, child);
-                    }
-                    None => {
-                        let mut add = Vec::new();
-                        for (d, k) in map[depth..].iter().enumerate() {
-                            add.push(format!("{}{k}:", " ".repeat(indent + 2 * d)));
-                        }
-                        let inner = indent + 2 * (map.len() - depth);
-                        add.extend(render(form, &" ".repeat(inner), lines));
-                        all.splice(to..to, add);
-                        return join(&all, true);
-                    }
-                }
-            }
-            all.splice(to..to, render(form, &" ".repeat(indent), lines));
-        }
+        BlockForm::Shell => Some(splice(text, usize::MAX..usize::MAX, &block)),
+        BlockForm::YamlList { list } => append(text, std::slice::from_ref(list), &block),
+        BlockForm::YamlMap { map } => append(text, map, &block),
     }
-    join(&all, true)
 }
 
 /// `text` with the found block replaced by `lines`, at the block's indentation.
 pub(crate) fn replace(text: &str, found: &Found, form: &BlockForm, lines: &[String]) -> String {
-    let mut all: Vec<String> = text.lines().map(str::to_owned).collect();
-    all.splice(found.begin..=found.end, render(form, &found.indent, lines));
-    join(&all, text.ends_with('\n'))
+    splice(text, found.begin..found.end + 1, &render(form, &found.indent, lines))
 }
 
 /// `text` without the found block; `None` when Forge created the file and nothing of the project's is left in it
 /// (only blank lines and the keys Forge added on the way, 10.62).
 pub(crate) fn remove(text: &str, found: &Found, created: bool) -> Option<String> {
-    let mut all: Vec<String> = text.lines().map(str::to_owned).collect();
-    all.drain(found.begin..=found.end);
-    let empty = all.iter().all(|l| {
-        let t = l.trim();
-        t.is_empty() || (t.ends_with(':') && !t.contains(' '))
-    });
-    if created && empty {
-        return None;
-    }
-    Some(join(&all, text.ends_with('\n')))
+    let left = splice::<&str>(text, found.begin..found.end + 1, &[]);
+    let empty = left.lines().map(str::trim).all(|t| t.is_empty() || (t.ends_with(':') && !t.contains(' ')));
+    (!(created && empty)).then_some(left)
 }

@@ -12,13 +12,13 @@ pub(crate) mod tools;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use forge_core::PROGRAM;
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Plan};
 use forge_packs::CodeRef;
 use forge_packs::model::Depth;
 use forge_packs::model::code::kind;
 use forge_packs::model::items::{Decision, Level, Os, SandboxValue, Via};
+use forge_packs::model::norms_file;
 use forge_tools::ToolSpecs;
 use serde_json::Value;
 
@@ -117,9 +117,12 @@ pub enum DesiredError {
     Path(#[from] PathError),
 }
 
-/// Project-level asks always written (10.21): Forge's inputs and outputs are edited only with the person's yes.
-const PROJECT_ASKS: &[&str] =
-    &["Edit(forge.yaml)", "Edit(forge.lock)", "Edit(.forge/**)", "Edit(.claude/rules/forge-*.md)"];
+/// The files whose edits a project always asks about (10.21): Forge's inputs and outputs are edited only with the
+/// person's yes.
+fn project_asks() -> Vec<String> {
+    let norms = format!("{}/{}", norms_file::RULES_DIR, norms_file::ALL);
+    ["forge.yaml", "forge.lock", ".forge/**", &norms].iter().map(|f| format!("Edit({f})")).collect()
+}
 
 /// The reviewer definition's path under Claude Code's configuration directory.
 pub const REVIEWER_FILE: &str = "agents/quality-reviewer.md";
@@ -250,7 +253,7 @@ impl Builder<'_, '_, '_, '_> {
     fn permissions(&mut self) {
         let target = self.shared_target();
         let asks: Vec<String> = match self.plan.level() {
-            Level::Project => PROJECT_ASKS.iter().map(|a| (*a).to_owned()).collect(),
+            Level::Project => project_asks(),
             Level::User => {
                 let lock = self.bases.shared_record();
                 let shown = self.inputs.home.and_then(|h| forge_core::relpath::tilde(&lock, h));
@@ -268,7 +271,7 @@ impl Builder<'_, '_, '_, '_> {
     /// Permission and sandbox policies (10.22, 10.23, 10.25).
     fn policies(&mut self) {
         let mut sandbox: Vec<SandboxHere<'_>> = Vec::new();
-        let mut policies: Vec<_> = self.plan.policies().filter(|p| p.placement.at().is_some()).collect();
+        let mut policies: Vec<_> = self.plan.policies().filter(|p| p.is_active()).collect();
         policies.sort_by_key(|p| std::cmp::Reverse(p.policy.provenance.owner.depth()));
         for p in policies {
             let Some(target) = self.target_of(p.binding.audience()) else {
@@ -342,7 +345,7 @@ impl Builder<'_, '_, '_, '_> {
     /// 10.24: with an active capability, the command printing one is allowed.
     fn capabilities(&mut self) {
         let binds: Vec<Binds> =
-            self.plan.capabilities().filter(|c| c.placement.at().is_some()).map(|c| c.binding.audience()).collect();
+            self.plan.capabilities().filter(|c| c.is_active()).map(|c| c.binding.audience()).collect();
         let target = if binds.contains(&Binds::Everyone) {
             self.target_of(Binds::Everyone)
         } else if binds.contains(&Binds::ThisPerson) {
@@ -351,7 +354,11 @@ impl Builder<'_, '_, '_, '_> {
             None
         };
         if let Some(t) = target {
-            self.entry(t, Segments::new(["permissions", "allow"]), one(format!("Bash({PROGRAM} use *)")));
+            self.entry(
+                t,
+                Segments::new(["permissions", "allow"]),
+                one(format!("Bash({})", forge_core::use_command("*"))),
+            );
         }
     }
 
