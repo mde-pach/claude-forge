@@ -13,6 +13,9 @@ use crate::fs::is_executable;
 /// Where Forge's own releases are downloaded from when `FORGE_DOWNLOAD_URL` is not set (spec 12).
 pub const DEFAULT_DOWNLOAD_URL: &str = "https://github.com/mde-pach/claude-forge/releases/download";
 
+/// The value that switches a feature off ([`Switch`]).
+const OFF: &str = "off";
+
 /// A variable holds a value its accessor does not accept.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{name}={value:?} is not valid: expected {expected}")]
@@ -231,7 +234,7 @@ impl Env {
     }
 
     fn switch(&self, name: &str) -> Switch {
-        if self.get(name) == Some("off") { Switch::Off } else { Switch::On }
+        if self.get(name) == Some(OFF) { Switch::Off } else { Switch::On }
     }
 
     /// `FORGE_CAPABILITIES=off`: no capability is selected.
@@ -271,6 +274,16 @@ impl Env {
     /// `FORGE_EDIT_TYPECHECK`: the type check after an edit.
     pub fn edit_typecheck(&self) -> Result<Forced, EnvError> {
         self.forced("FORGE_EDIT_TYPECHECK")
+    }
+
+    /// The variables holding a value they do not take, each as if it were not set (11.48).
+    pub fn invalid(&self) -> Vec<EnvError> {
+        let switch = |name| {
+            let value = self.get(name).filter(|v| *v != OFF)?.to_owned();
+            Some(EnvError { name, value, expected: OFF })
+        };
+        let forced = [self.ask_review().err(), self.edit_typecheck().err()];
+        [switch("FORGE_SERVERS"), switch("FORGE_CAPABILITIES")].into_iter().chain(forced).flatten().collect()
     }
 
     /// The proxy for downloads: `HTTPS_PROXY`, else `ALL_PROXY` (either case).

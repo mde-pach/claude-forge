@@ -341,16 +341,38 @@ fn s10_74_apply_ends_with_how_much_it_wrote_and_what_to_commit() {
     let (count, files) = first.split_once("; to commit: ").unwrap_or_else(|| panic!("nothing to commit: {first:?}"));
     assert_eq!(count, format!("forge: applied {planned} change(s)"));
     // two setups edited .gitignore: it is listed once
-    let files: Vec<&str> = files.split(", ").collect();
-    assert_eq!(files.iter().filter(|f| **f == ".gitignore").count(), 1, "{first}");
-    assert!(files.is_sorted(), "{first}");
+    assert_eq!(files, uncommitted(&p).join(", "), "{first}");
+    assert!([".gitignore", NORMS, "forge.lock"].iter().all(|f| files.split(", ").any(|l| l == *f)), "{first}");
     assert_eq!(applied_line(&again), None, "{again:?}");
 
-    // nothing of the project's to commit
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("no-todo", TODO_RULE)).forge_yaml(bundled_off()).commit("init");
-    let line = applied_line(&p.forge(["apply", "--yes", "--settings-local"])).unwrap_or_default();
-    assert!(line.starts_with("forge: applied ") && line.ends_with(" change(s)"), "{line:?}");
+    // a norms file taken away, and what git ignores
+    p.pack(&Pack::new("acme").rule("no-todo", TODO_RULE).role(ANY_FILE, any_file_role()));
+    p.file(".gitignore", ".claude/settings.json\n").commit("no more norms");
+    p.remove(".claude/settings.json");
+    let line = applied_line(&p.forge(["apply", "--yes"])).unwrap_or_default();
+    p.assert_absent(NORMS).assert_exists(".claude/settings.json");
+    assert_eq!(line.split_once("; to commit: "), Some(("forge: applied 2 change(s)", &*uncommitted(&p).join(", "))));
+}
+
+/// The files git has to commit, sorted.
+fn uncommitted(p: &Project) -> Vec<String> {
+    let mut files: Vec<String> = p.git(["status", "--porcelain", "-uall"]).lines().map(|l| l[3..].to_owned()).collect();
+    files.sort();
+    files
+}
+
+#[test]
+fn s10_74_b_the_decisions_apply_records_are_to_commit() {
+    let p = undecided();
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.expect_screen("Who should these rules bind?").press(&[Key::Enter]);
+    t.expect_screen("YOUR FILES").press(&[Key::Tab]);
+
+    let run = t.finish();
+
+    let files = uncommitted(&p).join(", ");
+    assert!(files.contains("forge.yaml"), "{files}");
+    run.success().stdout_has(&format!("; to commit: {files}"));
 }
 
 /// `fresh()` with forge.yaml leaving `acme` undecided (bundled packs off), committed.

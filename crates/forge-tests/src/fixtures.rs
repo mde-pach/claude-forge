@@ -352,6 +352,20 @@ pub fn str_upper_rule() -> Value {
     })
 }
 
+/// A rule running ruff's lint, on the whole project and on the changed files: ruff's server answers it.
+pub fn ruff_lint_rule() -> Value {
+    json!({
+        "description": "The files pass ruff.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"run": {
+            "phase": "lint",
+            "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
+            "files": {"tool": "ruff", "op": "lint"}
+        }}],
+        "tests": {"match": [{"files": {"x.py": "import os\n"}}]}
+    })
+}
+
 /// A rule enforcing ruff's `codes` on Python files through the tool enforcement, with `fields` set on its `tool`.
 pub fn ruff_rule(codes: &[&str], fields: Value) -> Value {
     json!({

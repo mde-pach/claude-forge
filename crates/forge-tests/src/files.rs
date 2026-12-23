@@ -83,6 +83,17 @@ pub fn wait_until(secs: u64, f: impl FnMut() -> bool) -> bool {
     crate::process::poll(Duration::from_secs(secs), f)
 }
 
+/// Writes `script` (with its `#!` line) as the program `to`, directories created.
+#[track_caller]
+pub fn write_exe(to: &Path, script: &str) {
+    if let Some(dir) = to.parent() {
+        fs::create_dir_all(dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
+    }
+    fs::write(to, script).unwrap_or_else(|e| panic!("cannot write {}: {e}", to.display()));
+    fs::set_permissions(to, fs::Permissions::from_mode(0o755))
+        .unwrap_or_else(|e| panic!("cannot make {} executable: {e}", to.display()));
+}
+
 /// Copies the program `from` to `to` (directories created), executable: a real program under another name or place.
 #[track_caller]
 pub fn copy_exe(from: &Path, to: &Path) {

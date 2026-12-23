@@ -182,7 +182,7 @@ report of `forge check`, the exit codes, and every command and flag.
   where the system gives it), and one for each state file it found unreadable (`state`: its path, `unreadable`:
   why, 12.44), each with its `pid`; what it prints is unchanged.
 - **11.48** `FORGE_SERVERS` and `FORGE_CAPABILITIES` switch off with the value `off` alone. A non-empty value that a
-  `FORGE_*` variable does not take changes nothing and gives the `config` note
+  `FORGE_*` variable does not take changes nothing and gives, in `forge apply` and `forge status`, the `config` note
   `<variable>="<value>" is not valid: expected <values>`.
 
 - **11.43** `forge statusline` reads Claude Code's status line input on stdin (its `session_id` and

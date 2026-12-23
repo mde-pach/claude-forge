@@ -3,7 +3,7 @@
 //! One test per behaviour, named `s11_<M>_<slug>` after behaviour 11.M.
 
 // Not observable: none. 11.46 (commands are told as `claude-forge`) is held by the texts the tests of each chapter
-// compare; 11.48 (a switch's other values) has no test yet. 11.11 asks the harness's loopback capability selector (`forge_tests::Selector`).
+// compare. 11.11 asks the harness's loopback capability selector (`forge_tests::Selector`).
 
 use std::process::{Command, Stdio};
 
@@ -717,6 +717,35 @@ fn s11_38_pack_dump_prints_the_loaded_packs_as_json() {
     for want in ["acme", "no-todo", "No TODO left in code.", "python", "ruff"] {
         assert!(text.contains(want), "the dump lacks {want}");
     }
+}
+
+#[test]
+fn s11_48_a_value_a_variable_does_not_take_changes_nothing_and_is_noted() {
+    let p = Project::new();
+    p.pack(&pack()).commit("init");
+    let sections = |p: &Project| {
+        let status = p.status_json();
+        (status["servers"].clone(), status["capabilities"].clone())
+    };
+    let without = sections(&p);
+    let said = [
+        "FORGE_SERVERS=\"no\" is not valid: expected off",
+        "FORGE_CAPABILITIES=\"0\" is not valid: expected off",
+        "FORGE_ASK_REVIEW=\"yes\" is not valid: expected always or never",
+        "FORGE_EDIT_TYPECHECK=\"off\" is not valid: expected always or never",
+    ];
+    p.env("FORGE_SERVERS", "no").env("FORGE_CAPABILITIES", "0");
+    p.env("FORGE_ASK_REVIEW", "yes").env("FORGE_EDIT_TYPECHECK", "off");
+
+    let status = p.status_json();
+    let apply = p.forge(["apply", "--yes"]);
+
+    let notes = status["notes"].as_array().cloned().unwrap_or_default();
+    for text in said {
+        assert!(notes.iter().any(|n| n["kind"] == "config" && n["text"] == text), "{text}: {notes:#?}");
+        apply.success().stderr_has(text);
+    }
+    assert_eq!(sections(&p), without);
 }
 
 #[test]

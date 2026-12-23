@@ -135,7 +135,7 @@ The fixture layer (`src/`); each type's methods are in its rustdoc (`cargo doc -
 |---|---|
 | `Project` | One test's repository and sandbox: its files, configuration, project items, git, environment, and runs of Forge (`forge(args)`, `apply`, `check`, `status_json`). |
 | `Pack` | A pack tree, written into `.forge/packs/` with `Project::pack`. Item contents are YAML text or `json!(…)`. |
-| `Forge` | One command to configure (`p.forge_cmd()`, or `p.program(path)` for any other program): arguments, environment, stdin, directory; then `run()`, `spawn()`, `terminal()` or `lsp()`. |
+| `Forge` | One command to configure (`p.forge_cmd()`, or `p.program(path)` for any other program): arguments, environment, stdin, directory; then `run()`, `spawn()`, `terminal()`, `lsp()` or `mcp()`. |
 | `Run` | What a command did: exit code, stdout, stderr, the `--json` report, and assertions that show the whole run when they fail. |
 | `Session` | `p.session()`: `claude-forge hook <event>`, one process per call, as Claude Code runs it: single events, whole tool calls (`write_through`, `write_all`, `bash_through`), a line of the agent's shell (`agent_bash`) and Claude Code's dispatch over the applied settings (`dispatch`). |
 | `HookResponse` | What a hook answered, with assertions (`denies`, `has_context`, `blocks`, …). |

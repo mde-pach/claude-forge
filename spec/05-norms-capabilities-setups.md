@@ -362,8 +362,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   (`{files}` there is the file the action names, else `the files it changes`). The files
   are put back byte for byte; one that cannot be is named after the error (`; not put back: <file>: <why>`), and a file
   that cannot be read beforehand stops the setup before it changes anything.
-- **05.76** The files an accepted setup changed are listed in apply's `to commit` line; the record
-  lists none of them (chapter 10).
+- **05.76** The files an accepted setup changed are listed in apply's `to commit` line, with the others to
+  commit (10.74); the record lists none of them (chapter 10).
 - **05.77** A declined setup is written to `forge.yaml` as `off` with the reason the person types (empty:
   `declined at forge apply`), and is not proposed again while that decision stands.
 - **05.78** After acceptance, the files a setup changed are the project's, but for the include line

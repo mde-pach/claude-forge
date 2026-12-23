@@ -52,6 +52,7 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Result<Vec<Note>, 
     let all = (a.ctx.launcher.cloned().into_iter())
         .chain(hooks)
         .chain(config.map(|t| Note::new(NoteKind::Config, t)))
+        .chain(crate::pipeline::env_notes(a.ctx.world))
         .chain(crate::pipeline::os_notes(a.plan))
         .chain(a.runner.host.failures());
     let mut notes = Vec::new();

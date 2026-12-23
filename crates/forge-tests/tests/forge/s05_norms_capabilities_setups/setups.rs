@@ -1,11 +1,7 @@
 //! Spec chapter 05, setups (05.66–05.93).
 //!
-//! Not observable: none.
-//!
 //! The proposal at a terminal (05.70) and the reason typed when it is declined (05.77) are `s10_apply::tour`'s
 //! (10.83); here, a decision that stands.
-//!
-//! Not tested: 05.88 (no form of a bundled tool's config is named that its dialect cannot edit).
 
 use forge_tests::{Pack, Project, Value, json};
 
@@ -613,6 +609,21 @@ fn s05_87_b_an_include_forge_cannot_write_is_said_once_however_many_rounds_apply
 }
 
 #[test]
+fn s05_88_an_include_the_config_leaves_no_place_for_is_reported_with_the_change_to_make() {
+    // ruff reads one `extend`, and the project's is taken
+    let own = "extend = \"base.toml\"\n";
+    let p = ruff_project(own);
+    p.file("base.toml", "line-length = 100\n").commit("base");
+
+    let open = setups_json(&p);
+    let run = p.forge(["apply", "--yes"]);
+
+    assert!(!open.contains(RUFF_INCLUDE), "{open}");
+    run.stderr_has("forge: ruff.toml: add ruff's include by hand: extend = \"base.toml\" (Forge's settings need extend = \".forge/tools/ruff.toml\"");
+    p.assert_file_eq("ruff.toml", own);
+}
+
+#[test]
 fn s05_89_remove_takes_out_the_include_line_and_nothing_else() {
     let p = ruff_project("line-length = 100\n");
     p.apply();
@@ -905,4 +916,30 @@ fn s05_67_g_a_setup_adds_to_the_jest_configuration_whatever_else_has_its_keys_na
     assert_eq!(package["jest"]["randomize"], true, "{package:#}");
     assert_eq!(package["jest"]["setupFilesAfterEnv"][0], "<rootDir>/test/no-network.cjs", "{package:#}");
     assert_eq!(package["wireit"]["jest"], json!({"command": "jest"}), "{package:#}");
+}
+
+#[test]
+fn s05_108_a_setup_action_that_fails_leaves_its_setup_out_with_a_note_saying_why() {
+    // the pack code of typescript's test-runner setup reads Jest's configuration, which is no text here
+    let jest = |config: &[u8]| {
+        let p = ignore_project();
+        p.file(
+            "package.json",
+            "{\"name\": \"web\", \"devDependencies\": {\"typescript\": \"^5.9.2\", \"jest\": \"^29.7.0\"}}\n",
+        );
+        p.file("src/sum.test.ts", "it(\"adds\", () => expect(1 + 1).toBe(2));\n");
+        std::fs::write(p.path("jest.config.js"), config).expect("test setup");
+        p.commit("jest");
+        p.status_json()
+    };
+    let setups = |status: &Value| status["setups"].to_string();
+    let read = jest(b"module.exports = {\n  testEnvironment: \"node\",\n};\n");
+    let unread = jest(b"module.exports = {\n  testEnvironment: \"\xff\",\n};\n");
+
+    assert!(setups(&read).contains("typescript/test-runner"), "{read:#}");
+    assert!(!setups(&unread).contains("typescript/test-runner"), "{unread:#}");
+    let notes = unread["notes"].as_array().cloned().unwrap_or_default();
+    let said = |n: &Value| n["kind"] == "config" && n["text"].as_str().is_some_and(|t| t.contains("jest.config.js"));
+    assert_eq!(notes.iter().filter(|n| said(n)).count(), 1, "{unread:#}");
+    assert!(setups(&unread).contains("acme/ignore-build"), "the other setups are proposed: {unread:#}");
 }

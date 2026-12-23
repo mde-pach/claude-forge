@@ -194,7 +194,7 @@ impl Bases {
     }
 
     /// The shared record's artifact path.
-    pub(crate) fn shared_record_path(&self) -> ArtifactPath {
+    pub fn shared_record_path(&self) -> ArtifactPath {
         let rel = match self.level {
             Level::Project => SHARED_RECORD,
             Level::User => USER_RECORD,

@@ -30,6 +30,7 @@ pub mod fixtures;
 pub mod gg;
 pub mod http;
 pub mod lsp;
+pub mod mcp;
 pub mod npm;
 pub mod pack;
 pub mod pack_test;
