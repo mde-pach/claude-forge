@@ -11,10 +11,9 @@ use forge_packs::model::values::{FilePattern, FilePatterns};
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
-use crate::line::{Line, SimpleCommand};
 use crate::matcher::Holds;
 use crate::model::CommandModels;
-use forge_packs::model::permission::FileTool;
+use crate::touch::{Act, Touched};
 
 /// A moment, in milliseconds since the Unix epoch (from the caller's clock).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -71,17 +70,6 @@ pub struct ToolCall<'a> {
     pub adds: &'a [String],
 }
 
-/// What a tool call does.
-#[derive(Debug, Clone)]
-pub enum Act<'a> {
-    /// Runs a command line (the shell tool), parsed.
-    Command(&'a Line),
-    /// Reads or edits files: a file tool, or a tool server's read or edit (04.97), with the paths as written.
-    Files(FileTool, Vec<&'a str>),
-    /// Anything else, with its specifier argument when it has one (a permission case's `Tool(<argument>)`, 04.126).
-    Other(Option<&'a str>),
-}
-
 /// Whether the file `written` (as the call names it) matches `files`: a glob meets its repository path (its path as
 /// written when it is outside the repository), a role its files here.
 fn names_file(files: &FilePatterns, written: &str, ctx: &Context<'_>) -> bool {
@@ -102,32 +90,20 @@ fn inert(files: &FilePatterns, ctx: &Context<'_>) -> bool {
     })
 }
 
-/// Whether a word of `cmd` that is not a command name matches `files`.
-fn command_names_file(cmd: &SimpleCommand, files: &FilePatterns, ctx: &Context<'_>) -> bool {
-    cmd.arguments().any(|w| names_file(files, w, ctx))
-}
-
 /// Whether the call matcher `m` holds for `call`.
 fn call_holds(m: &CallMatcher, call: &ToolCall<'_>, ctx: &Context<'_>, models: &CommandModels) -> bool {
     if m.files.as_ref().is_some_and(|f| inert(f, ctx)) {
         return false;
     }
-    match &m.target {
-        CallTarget::Tool(t) => {
-            t.matches(call.tool)
-                && m.files.as_ref().is_none_or(|f| match &call.act {
-                    Act::Files(_, paths) => paths.iter().any(|p| names_file(f, p, ctx)),
-                    Act::Command(_) | Act::Other(_) => false,
-                })
+    let names_one = |files: &[Touched<'_>]| {
+        m.files.as_ref().is_none_or(|f| files.iter().any(|named| names_file(f, &named.path, ctx)))
+    };
+    match (&m.target, &call.act) {
+        (CallTarget::Tool(t), act) => t.matches(call.tool) && names_one(&act.files()),
+        (CallTarget::Command(c), Act::Command(line)) => {
+            line.commands.iter().any(|cmd| c.matches(cmd, line, models) && names_one(&cmd.files))
         }
-        CallTarget::Command(c) => {
-            let Act::Command(line) = &call.act else {
-                return false;
-            };
-            line.commands.iter().any(|cmd| {
-                c.matches(cmd, line, models) && m.files.as_ref().is_none_or(|f| command_names_file(cmd, f, ctx))
-            })
-        }
+        (CallTarget::Command(_), _) => false,
     }
 }
 

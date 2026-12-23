@@ -3,13 +3,13 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use forge_guard::line::Start;
 use forge_guard::{
-    Act, Answer, CommandModels, Context as GuardContext, Guard, Moment, Permissions, Surroundings, ToolCall,
-    TurnChanges,
+    Act, CommandModels, Context as GuardContext, Guard, Line, Moment, Permissions, Surroundings, ToolCall, TurnChanges,
 };
 use forge_project::model::{FactValue, ProjectFacts};
 use forge_project::packs::Catalog;
-use forge_project::packs::hook::ServerTool;
+use forge_project::packs::hook::KnownServer;
 use forge_project::packs::ids::{FactName, RoleName};
 use forge_project::packs::model::items::{Policy, PolicyCase};
 use forge_project::packs::model::permission::{FileTool, tool_and_specifier};
@@ -106,6 +106,8 @@ fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
 struct PolicyRun<'a> {
     ctx: &'a Context<'a>,
     guard: &'a Guard,
+    models: &'a CommandModels,
+    servers: &'a [KnownServer],
     catalog: &'a Catalog,
     home: Option<PathBuf>,
 }
@@ -125,23 +127,27 @@ impl PolicyRun<'_> {
     fn decided(&self, dir: &Path, calls: &[CaseCall], world: &CaseSurroundings<'_, '_>) -> bool {
         let home = self.home.as_deref();
         let gctx = GuardContext { root: dir, cwd: dir, home, world };
+        let start = Start { cwd: dir.to_path_buf(), home: self.home.clone() };
         let mut states = BTreeMap::new();
         let mut now = Moment(1_000_000);
         let mut decided = false;
         for CaseCall { call, specifier, after } in calls {
             now = now.after(*after);
             let line = match &call.tool {
-                Tool::Shell { command } => Some(self.guard.parse(command, dir, home)),
+                Tool::Shell { command } => Some(Line::parse(command, self.models, &start)),
                 _ => None,
             };
-            // a case has no server's facet: it names Claude Code's tools (04.126)
-            let act = match call.act(line.as_ref(), ServerTool::Other, Vec::new()) {
-                Act::Other(_) => Act::Other(specifier.as_deref()),
-                act => act,
+            let server = match &call.tool {
+                Tool::Server { server, .. } => self.servers.iter().find(|s| s.server == *server),
+                _ => None,
+            };
+            let act = match specifier {
+                Some(argument) => Act::Other(Some(argument)),
+                None => call.reading(line.as_ref(), server, dir).act,
             };
             let judged = self.guard.judge(&ToolCall { tool: &call.name, act, adds: &[] }, &gctx);
             let counted = judged.count(&mut states, now);
-            decided = judged.decision(counted).answer != Answer::NoOpinion;
+            decided = !judged.verdicts(counted).is_empty();
             now = now.after(1);
         }
         decided
@@ -158,7 +164,9 @@ pub(super) fn policy_cases(
 ) -> Vec<CaseLine> {
     let item = policy.id.to_string();
     let guard = Guard::new(models.clone(), [(&policy.id, &policy.judges)], Permissions::All);
-    let run = PolicyRun { ctx, guard: &guard, catalog: rc.catalog, home: ctx.world.env.home_dir() };
+    let servers = rc.catalog.known_servers();
+    let home = ctx.world.env.home_dir();
+    let run = PolicyRun { ctx, guard: &guard, models, servers: &servers, catalog: rc.catalog, home };
     let matching = policy.tests.matching.iter().enumerate().map(|(i, c)| (Expect::Match, i, c));
     let not = policy.tests.not_matching.iter().enumerate().map(|(i, c)| (Expect::NoMatch, i, c));
     matching

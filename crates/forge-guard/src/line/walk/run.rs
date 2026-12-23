@@ -2,8 +2,11 @@
 
 use super::{Raw, Scope, Walker};
 use crate::line::args::{self, Arg};
-use crate::line::{Dir, SimpleCommand, Stage, Word, basename, builtins, call, chdir, is_assignment, is_option};
+use crate::line::{
+    Dir, Redirect, SimpleCommand, Stage, Word, basename, builtins, call, chdir, is_assignment, is_option,
+};
 use crate::model::{OptionClass, Options, Runs};
+use crate::touch::{Touch, Touched};
 
 impl Walker<'_> {
     /// Reads a command's wrappers and runners, records it, and walks the command lines it runs.
@@ -39,6 +42,7 @@ impl Walker<'_> {
             Some(e) if cd_to.is_none() => self.runs(&words, e, input.as_deref(), stage),
             _ => Vec::new(),
         };
+        let files = self.files(&words, &positions, &redirects, &dir);
         self.out.commands.push(SimpleCommand {
             assigns,
             words,
@@ -47,6 +51,7 @@ impl Walker<'_> {
             dir: dir.clone(),
             positions,
             stage,
+            files,
             depth: self.depth,
             effective,
         });
@@ -62,6 +67,37 @@ impl Walker<'_> {
         }
         if let Some(d) = cd_to {
             self.dir = d;
+        }
+    }
+
+    /// The files a command names ([`SimpleCommand::files`]): what its last position runs says what it does to its words.
+    fn files(&self, words: &[Word], positions: &[usize], redirects: &[Redirect], dir: &Dir) -> Vec<Touched<'static>> {
+        let home = self.home.as_deref();
+        let call = positions.last().and_then(|&at| call::Call::at(self.models, words, at, dir, home));
+        let touch = if call.as_ref().is_some_and(|c| c.only_reads(words)) { Touch::Reads } else { Touch::Unknown };
+        let runs_in = call.as_ref().map_or(dir, |c| &c.dir);
+        let argued = words.iter().enumerate().filter(|(i, _)| !positions.contains(i));
+        let argued = argued.map(|(_, w)| (self.placed(&w.text, runs_in), touch));
+        let redirected = redirects.iter().filter_map(|r| {
+            let touch = match (r.writes_file(), r.reads_file()) {
+                (true, _) => Touch::Changes,
+                (false, true) => Touch::Reads,
+                (false, false) => return None,
+            };
+            Some((self.placed(&r.target.text, dir), touch))
+        });
+        let named = argued.chain(redirected).filter(|(path, _)| !path.is_empty());
+        named.map(|(path, touch)| Touched { path: path.into(), touch }).collect()
+    }
+
+    /// `path` as a command run in `dir` names it: as written, but from `dir` when it is relative and `dir` is not where
+    /// the line starts.
+    fn placed(&self, path: &str, dir: &Dir) -> String {
+        match dir.known() {
+            Some(dir) if dir != self.start && !path.is_empty() && !path.starts_with(['/', '~', '$']) => {
+                dir.join(path).display().to_string()
+            }
+            _ => path.to_owned(),
         }
     }
 
@@ -91,11 +127,13 @@ impl Walker<'_> {
     /// Where the command at `e` moves the shell when it is `cd`, `pushd` or `popd`.
     fn moves_to(&self, words: &[Word], e: usize, dir: &Dir) -> Option<Dir> {
         let b = basename(&words[e].text);
-        if b == builtins::POPD {
-            return Some(Dir::Unknown);
-        }
-        if !builtins::CHDIR.contains(&b) {
-            return None;
+        // `pushd` alone, or given a place in the stack, goes back to a directory it kept
+        let from_stack = || words.get(e + 1).is_none_or(|w| w.text.starts_with(['+', '-']));
+        match b {
+            builtins::POPD => return Some(Dir::Unknown),
+            builtins::PUSHD if from_stack() => return Some(Dir::Unknown),
+            builtins::PUSHD | builtins::CHDIR => {}
+            _ => return None,
         }
         let target = words[e + 1..].iter().find(|w| !is_option(&w.text));
         Some(chdir(dir, target.map(|w| w.text.as_str()), self.home.as_deref()))

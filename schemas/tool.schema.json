@@ -3399,7 +3399,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Paths it keeps."
+          "description": "The inputs of its tools that name the files they read or change, each a path or a list of paths (04.97)."
         },
         "tools": {
           "anyOf": [
@@ -3414,8 +3414,10 @@
         },
         "edits": {
           "type": "object",
-          "additionalProperties": true,
-          "description": "Its edit tools' inputs."
+          "additionalProperties": {
+            "$ref": "#/$defs/McpEdit"
+          },
+          "description": "What its edit tools' inputs say of their file's text after the edit, by tool (04.97)."
         },
         "conflicts": {
           "anyOf": [
@@ -3630,14 +3632,14 @@
           "items": {
             "type": "string"
           },
-          "description": "Tools that read."
+          "description": "Tools that read. A tool neither here nor in `edit` may read or change the files it names (04.97)."
         },
         "edit": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Tools that edit."
+          "description": "Tools that edit the file they name."
         },
         "refused": {
           "type": "array",
@@ -3670,6 +3672,68 @@
         "says"
       ],
       "description": "Tools of an MCP server the guard refuses."
+    },
+    "McpEdit": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "write": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "write"
+          ],
+          "additionalProperties": false,
+          "description": "The input holding the file's whole new text."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "replace": {
+              "$ref": "#/$defs/McpReplace"
+            }
+          },
+          "required": [
+            "replace"
+          ],
+          "additionalProperties": false,
+          "description": "A text replaced by another."
+        }
+      ],
+      "description": "What an MCP server's edit tool does to its file's text, by the names of its inputs. A tool whose inputs do not tell\nthe text has none (09.50)."
+    },
+    "McpReplace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "find": {
+          "type": "string",
+          "description": "The input holding the text replaced."
+        },
+        "with": {
+          "type": "string",
+          "description": "The input holding what replaces it."
+        },
+        "all": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The input that, `true`, replaces every occurrence; else the first."
+        },
+        "literal": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The inputs a call must have for `find` to hold the text itself (not a pattern); absent: it always does."
+        }
+      },
+      "required": [
+        "find",
+        "with"
+      ],
+      "description": "The inputs of a tool that replaces a text of its file."
     },
     "McpConflicts": {
       "type": "object",

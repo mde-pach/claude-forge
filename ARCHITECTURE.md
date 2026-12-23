@@ -56,7 +56,7 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 | 1 | `forge-packs` | Wire types, the loader, schema generation, validation, the Catalog. | Wire types never leave; downstream sees the Catalog. |
 | 1 | `forge-launcher` | The version launcher, a library `forge-cli` calls before any command: runs the Forge version the record pins, downloading it when allowed. | Depends on `forge-core` only. |
 | 2 | `forge-model` | ProjectFacts, the Condition evaluator, Activation, Decisions, the Plan; `RepoFiles`, which records every question asked of the repository's files with its answer. | Pure: facts in, plan out. |
-| 2 | `forge-guard` | Bash parsing with the command models, policy deciders, behaviour counting. | Pure. |
+| 2 | `forge-guard` | Bash parsing with the command models, what a call does to the files it names (`Act`), policy deciders, behaviour counting. | Pure. |
 | 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access; the registry of compiled code and what is wrong with it. | The only API pack code uses. |
 | 3 | `forge-ecosystems`, `forge-extensions` | Pack code. `forge-ecosystems`: manifest forms, lock readers, name rules, installed modules, environment probes, base-tree preparation, the type servers' code, the machine values sandbox policies name. `forge-extensions`: the `check` and `setup-action` extensions. | Depend on `forge-sdk` and `forge-core` only. |
 | 4 | `forge-tools` | The ToolTable (specs, search path, version cache, provisioning, one resolution per tool and unit), invocation and an operation's outcome, readers, config dialects and layers; the served port (`served::Servers`: what a run asks of a running server). | Every external tool runs through it. |
@@ -74,7 +74,7 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 1. Wire types exist only inside `forge-packs`; everything downstream works on the Catalog.
 2. Each decision has one owner and one function: where a pack applies (Activation), a condition
    (`Condition::eval`), a run's powers (the run policy of its trigger), which binary runs a tool (`ToolTable::resolve`),
-   what a finding becomes (the disposition), the turn (`Turn`), what apply writes (the change set). Its output
+   what a finding becomes (the disposition), what a tool call touches (`Call::reading`, once per call), the turn (`Turn`), what apply writes (the change set). Its output
    carries the reason; nothing else recomputes it or branches on its reason text.
 3. The environment, processes, HTTP and the wall clock enter through `forge-core`'s ports only, built once: no
    `std::env::var`, `Command::new`, HTTP client, `Home::from_env` or `SystemTime::now` elsewhere. Monotonic `Instant`

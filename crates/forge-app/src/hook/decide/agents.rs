@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use forge_core::fs::PathError;
+use forge_guard::Act;
 
 use super::{Ctx, Decision, Effect, STORE, answered, failed};
 use crate::hook::error::HookError;
@@ -13,7 +14,6 @@ use crate::hook::review::{
     self, AskPolicy, Asked, HandOut, REVIEW_ID_LEN, Reviewer, ReviewerEvent, read_answer, texts,
 };
 use crate::host::wire::reviewer_input;
-use forge_project::packs::hook::ServerTool;
 
 fn deny(reason: &str) -> Decision {
     Decision::of(Response::Pre(Pre::Deny(reason.to_owned())))
@@ -82,8 +82,8 @@ fn answer(ctx: &Ctx<'_>, agent: &str, text: &str, how: Reply) -> Decision {
 }
 
 /// A call of a reviewer (09.87, 09.90–09.94, 09.96); `None` lets it through to the refusals and the policies. Past its
-/// time only its answer is taken (09.91).
-pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
+/// time only its answer is taken (09.91). `act`: what the call does.
+pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call, act: &Act<'_>) -> Option<Decision> {
     let caller = caller(ctx);
     match caller {
         Some((_, Reviewer::Closing)) => return Some(deny(texts::RECORDED)),
@@ -94,17 +94,24 @@ pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
         }
         _ => {}
     }
+    match act {
+        Act::Files(tool, _) if tool.edits() => return Some(deny(texts::NO_CHANGES)),
+        Act::Undeclared(_) => return Some(deny(texts::NO_CHANGES)),
+        Act::Files(..) | Act::Command(_) | Act::Other(_) => {}
+    }
     match &call.tool {
         Tool::Handback { message } => Some(match caller {
             Some((agent, Reviewer::Running { .. })) => answer(ctx, agent, message, Reply::Handback),
             _ => Decision::none(),
         }),
         Tool::Message { .. } => Some(deny(texts::NO_MESSAGES)),
-        Tool::Edit { .. } => Some(deny(texts::NO_CHANGES)),
-        Tool::Server { .. } if ctx.server_tool(call) == ServerTool::Read => None,
-        Tool::Server { .. } => Some(deny(texts::NO_CHANGES)),
         Tool::Agent { kind: AgentKind::Reviewer } => Some(deny(texts::NO_REVIEWER)),
-        Tool::Shell { .. } | Tool::Read { .. } | Tool::Agent { kind: AgentKind::Other } | Tool::Other => None,
+        Tool::Shell { .. }
+        | Tool::Read { .. }
+        | Tool::Edit { .. }
+        | Tool::Server { .. }
+        | Tool::Agent { kind: AgentKind::Other }
+        | Tool::Other => None,
     }
 }
 

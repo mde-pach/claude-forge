@@ -87,8 +87,8 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
             .unwrap_or_else(|| panic!("no {event} {hook_event} entry in {entries:#?}"));
         matcher_names(e.matcher.as_deref().unwrap_or_default())
     };
-    let read = ["Read", "NotebookRead", "Grep", "Glob"];
-    let edit = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
+    let read = ["Read", "Grep", "Glob"];
+    let edit = ["Edit", "Write", "NotebookEdit"];
     let agent = ["Agent"];
 
     let pre = matcher_of("PreToolUse", "pre-tool", Some("Bash"));

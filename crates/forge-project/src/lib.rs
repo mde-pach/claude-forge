@@ -102,7 +102,9 @@ pub mod packs {
 
         /// What a tool serves.
         pub mod tool_serve {
-            pub use forge_packs::model::tool_serve::{McpFileHole, McpServe, RequirementHole, TestFile, TestFileHole};
+            pub use forge_packs::model::tool_serve::{
+                McpEdit, McpFileHole, McpServe, RequirementHole, TestFile, TestFileHole,
+            };
         }
 
         /// Values.

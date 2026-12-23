@@ -47,6 +47,7 @@ fn brace_scan_overreads(text: &str) -> bool {
 }
 
 pub(super) fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
+    let from = forge_core::relpath::normalize_lexically(&start.cwd);
     let mut w = Walker {
         models,
         out: Line {
@@ -56,7 +57,8 @@ pub(super) fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
             listed: Vec::new(),
             syntax_error: false,
         },
-        dir: Dir::Known(forge_core::relpath::normalize_lexically(&start.cwd)),
+        dir: Dir::Known(from.clone()),
+        start: from,
         home: start.home.clone(),
         depth: 0,
         next_pipe: 0,
@@ -102,6 +104,8 @@ struct Walker<'m> {
     models: &'m CommandModels,
     out: Line,
     dir: Dir,
+    /// Where the line starts running.
+    start: PathBuf,
     home: Option<PathBuf>,
     depth: u32,
     next_pipe: u32,

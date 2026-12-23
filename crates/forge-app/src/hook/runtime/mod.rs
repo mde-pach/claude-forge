@@ -30,7 +30,7 @@ use forge_core::world::env::Switch;
 use forge_core::world::git::{GitError, PrivateTrees, WrittenTree};
 use forge_core::world::home::placed;
 use forge_core::world::proc::{ExitStatus, Invocation};
-use forge_guard::line::{Call, Start};
+use forge_guard::line::Start;
 use forge_guard::{CommandModels, Context, Guard, Judged, Line, Permissions, Surroundings, ToolCall, TurnChanges};
 use forge_project::model::Places as _;
 use forge_project::packs::ids::{FactName, RoleName};
@@ -268,17 +268,6 @@ impl Ports for Live<'_> {
 
     fn norms_files(&self) -> Written {
         self.scope.project.as_ref().map(|p| Written::read(&p.root)).unwrap_or_default()
-    }
-
-    fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool {
-        let Some(&at) = command.positions.last() else {
-            return false;
-        };
-        let Ok(models) = self.models() else {
-            return false;
-        };
-        let call = Call::at(models, &command.words, at, &command.dir, self.home_dir.as_deref());
-        call.is_some_and(|c| c.only_reads(&command.words))
     }
 
     fn line(&self, command: &str) -> Result<Line, HookError> {

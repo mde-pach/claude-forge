@@ -472,14 +472,14 @@ pub struct McpServe {
     pub start: McpStart,
     /// Its home and settings file.
     pub home: Option<McpHome>,
-    /// Paths it keeps.
+    /// The inputs of its tools that name the files they read or change, each a path or a list of paths (04.97).
     #[serde(default)]
     pub paths: Vec<String>,
     /// Its tools, as the agent sees them.
     pub tools: Option<McpTools>,
-    /// Its edit tools' inputs.
+    /// What its edit tools' inputs say of their file's text after the edit, by tool (04.97).
     #[serde(default)]
-    pub edits: IndexMap<String, Value>,
+    pub edits: IndexMap<String, McpEdit>,
     /// What it conflicts with.
     pub conflicts: Option<McpConflicts>,
     /// The server's runtime-state directories in the repository (10.33).
@@ -613,15 +613,41 @@ pub struct McpSettings {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct McpTools {
-    /// Tools that read.
+    /// Tools that read. A tool neither here nor in `edit` may read or change the files it names (04.97).
     #[serde(default)]
     pub read: Vec<String>,
-    /// Tools that edit.
+    /// Tools that edit the file they name.
     #[serde(default)]
     pub edit: Vec<String>,
     /// Tools refused, with what is said.
     #[serde(default)]
     pub refused: Vec<Refused>,
+}
+
+/// What an MCP server's edit tool does to its file's text, by the names of its inputs. A tool whose inputs do not tell
+/// the text has none (09.50).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
+pub enum McpEdit {
+    /// The input holding the file's whole new text.
+    Write(String),
+    /// A text replaced by another.
+    Replace(McpReplace),
+}
+
+/// The inputs of a tool that replaces a text of its file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct McpReplace {
+    /// The input holding the text replaced.
+    pub find: String,
+    /// The input holding what replaces it.
+    pub with: String,
+    /// The input that, `true`, replaces every occurrence; else the first.
+    pub all: Option<String>,
+    /// The inputs a call must have for `find` to hold the text itself (not a pattern); absent: it always does.
+    #[serde(default)]
+    pub literal: IndexMap<String, Value>,
 }
 
 /// Tools of an MCP server the guard refuses.

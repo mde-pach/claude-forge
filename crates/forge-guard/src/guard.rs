@@ -1,25 +1,24 @@
 //! The active policies, compiled, and the decision on a tool call (spec 04.87–04.124, 09.41).
 //!
 //! Every active policy that judges a call decides it on its own: within a policy its deny entries before its ask
-//! entries, the first that holds giving the reason; across policies, [`precedence`].
+//! entries, the first that holds giving the reason; across policies, [`precedence`](crate::precedence).
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use forge_core::ids::RuleId;
 use forge_packs::Saved;
 use forge_packs::model::guard::Behaviour;
 use forge_packs::model::items::{Decision, Guard as CommandGuard, Judges, Via};
-use forge_packs::model::permission::PermissionRule;
 
-use crate::answer::{Answer, Origin, Reason, Verdict, precedence};
-use crate::behaviour::{self as behaviours, Act, BehaviourState, Class, Moment, ToolCall};
+use crate::answer::{Origin, Reason, Verdict};
+use crate::behaviour::{self as behaviours, BehaviourState, Class, Moment, ToolCall};
 use crate::context::Context;
 use crate::decider::{self, Inputs};
-use crate::line::{Line, SimpleCommand, Start};
+use crate::line::{Line, SimpleCommand};
 use crate::matcher::Holds;
 use crate::model::CommandModels;
-use crate::permission::{PermissionCall, covers};
+use crate::permission::covers;
+use crate::touch::Act;
 
 /// Which permissions the guard decides.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,22 +74,12 @@ impl Judged<'_> {
         verdicts
     }
 
-    /// The decision, with what counting the call decided.
-    pub fn decision(self, counted: Vec<Verdict>) -> CallDecision {
+    /// Every policy's verdict, with those counting the call gave.
+    pub fn verdicts(self, counted: Vec<Verdict>) -> Vec<Verdict> {
         let mut verdicts = self.verdicts;
         verdicts.extend(counted);
-        verdicts.sort_by(|a, b| a.origin.cmp(&b.origin));
-        CallDecision { answer: precedence(verdicts.iter().cloned()), verdicts }
+        verdicts
     }
-}
-
-/// The decision on a call: the combined answer and every policy's verdict.
-#[derive(Debug, Clone)]
-pub struct CallDecision {
-    /// The answer (04.90).
-    pub answer: Answer,
-    /// Each deciding policy's verdict, in id order.
-    pub verdicts: Vec<Verdict>,
 }
 
 /// The verdict of the policy `id` on a call it decides.
@@ -117,16 +106,6 @@ impl Guard {
         Guard { models, policies, permissions }
     }
 
-    /// The command models.
-    pub fn models(&self) -> &CommandModels {
-        &self.models
-    }
-
-    /// Parses a command line run from `cwd` (04.98–04.108).
-    pub fn parse(&self, text: &str, cwd: &Path, home: Option<&Path>) -> Line {
-        Line::parse(text, &self.models, &Start { cwd: cwd.to_path_buf(), home: home.map(Path::to_path_buf) })
-    }
-
     /// `call` as every active policy judges it (04.90): the policies that count calls decide once they counted it.
     pub fn judge(&self, call: &ToolCall<'_>, ctx: &Context<'_>) -> Judged<'_> {
         let mut judged = Judged { verdicts: Vec::new(), steps: Vec::new() };
@@ -147,7 +126,7 @@ impl Guard {
         let judged = |via: Via| self.permissions == Permissions::All || via == Via::Hook;
         for want in [Decision::Deny, Decision::Ask] {
             for x in p.permissions.iter().filter(|x| x.decision == want && judged(x.via)) {
-                if permission_holds(&x.rule, call, ctx) {
+                if covers(&x.rule, call, ctx) {
                     return Some((want, Reason::new(x.reason.clone().unwrap_or_else(|| p.description.clone()))));
                 }
             }
@@ -158,9 +137,7 @@ impl Guard {
                 });
                 if let (Some(g), false) = (adding, call.adds.is_empty()) {
                     let text = g.reason.clone().unwrap_or_else(|| p.description.clone());
-                    let names: Vec<&str> = call.adds.iter().map(String::as_str).collect();
-                    let detail = format!("it adds {}", forge_core::text::and_list(&names));
-                    return Some((want, Reason { text, detail: Some(detail) }));
+                    return Some((want, Reason { text, detail: Some(decider::adds(call.adds)) }));
                 }
                 continue;
             };
@@ -189,17 +166,5 @@ impl Guard {
             }
             None => Some(decider::Found { reason: None, detail: None }),
         }
-    }
-}
-
-/// Whether a permission rule covers the call.
-fn permission_holds(rule: &PermissionRule, call: &ToolCall<'_>, ctx: &Context<'_>) -> bool {
-    match &call.act {
-        Act::Files(tool, paths) => paths.iter().any(|p| {
-            let abs = ctx.absolute(p);
-            covers(rule, PermissionCall::File(*tool, &abs.to_string_lossy()), ctx.root, ctx.home)
-        }),
-        Act::Command(line) => covers(rule, PermissionCall::Command(call.tool, line), ctx.root, ctx.home),
-        Act::Other(arg) => covers(rule, PermissionCall::Other(call.tool, *arg), ctx.root, ctx.home),
     }
 }
