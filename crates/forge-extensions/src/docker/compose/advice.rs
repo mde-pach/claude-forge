@@ -7,10 +7,9 @@
 //! The services `forge.yaml` names in the pack's `not-dependencies` setting do not count.
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, Nowhere};
-use regex::Regex;
 
-use super::services::{ComposeService, DATA, Data, Settings, TestLanguage};
-use crate::support::{Answer, Call, ExtError, candidate};
+use super::services::{DATA, Data, Settings, TestLanguage};
+use crate::support::{Answer, Call, ExtError, candidate, pattern};
 
 /// The role of compose files.
 const COMPOSE: &str = "compose";
@@ -29,14 +28,7 @@ enum Use {
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: Data = call.data(DATA)?;
     let settings = call.req.settings::<Option<Settings>>()?.unwrap_or_default();
-    let mut services: Vec<ComposeService> = Vec::new();
-    for f in call.role(COMPOSE)? {
-        for s in data.third_party_services(&call.read(f)?.unwrap_or_default(), &settings) {
-            if !services.iter().any(|x| x.name == s.name) {
-                services.push(s);
-            }
-        }
-    }
+    let services = data.third_party_services(call.unit(), call.role(COMPOSE)?, &settings)?;
     let mut found = Vec::new();
     for lang in &data.testcontainers.languages {
         let used = data.used_by(&services, lang, &call.req.active_packs);
@@ -75,10 +67,7 @@ fn usage(call: &Call<'_>, lang: &TestLanguage, tests: &[String]) -> Result<Use, 
     if !declared {
         return Ok(Use::Undeclared);
     }
-    let imports = Regex::new(&lang.imports).map_err(|e| ExtError::Unusable {
-        what: format!("the data {DATA}'s imports of {}", lang.language),
-        why: e.to_string(),
-    })?;
+    let imports = pattern(&lang.imports, &format!("the data {DATA}'s imports of {}", lang.language))?;
     let setup = match &lang.setup {
         Some(role) => call.role(role)?,
         None => &[],

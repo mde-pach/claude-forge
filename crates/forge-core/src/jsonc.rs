@@ -134,6 +134,17 @@ pub fn parse_tree(text: &str) -> Result<Node, JsoncError> {
     Ok(node)
 }
 
+/// The line (from 1) of the key at `path` in `text`; `None` when it is not there or the text does not parse.
+pub fn line_of(text: &str, path: &crate::keypath::Segments) -> Option<u32> {
+    let (last, parent) = path.split_last()?;
+    let tree = parse_tree(text).ok()?;
+    let Node::Object { members, .. } = parent.segments().iter().try_fold(&tree, |at, k| at.get(k))? else {
+        return None;
+    };
+    let member = members.iter().rev().find(|m| m.key == last)?;
+    Some(crate::lines::at_offset(text, member.key_start))
+}
+
 /// Parses `text` into a JSON value.
 pub fn parse(text: &str) -> Result<Value, JsoncError> {
     parse_tree(text).map(|n| n.to_value())

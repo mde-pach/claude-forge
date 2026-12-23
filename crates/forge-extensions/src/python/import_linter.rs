@@ -11,6 +11,7 @@
 //! report it. Every chain that counts fails the check: the contracts are the project's declared architecture.
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere};
+use forge_sdk::files::find_python_module;
 use forge_sdk::tools::{Passed, RunDir, ToolCall};
 
 use super::whole::{Located, base_tree, role_dirs, touches};
@@ -209,8 +210,9 @@ fn located(c: &PlacedChain, message: String, call: &Call<'_>) -> Candidate {
 /// A chain with its modules' files; its finding is at the first link whose importer the change touched, else the
 /// first placed one.
 fn place(call: &Call<'_>, py: &[String], chain: Chain) -> PlacedChain {
+    let file = |module: &str| find_python_module(py, module).cloned();
     let files: Vec<(Option<String>, Option<String>)> =
-        chain.links.iter().map(|l| (module_file(py, &l.importer), module_file(py, &l.imported))).collect();
+        chain.links.iter().map(|l| (file(&l.importer), file(&l.imported))).collect();
     let at = files
         .iter()
         .position(|(f, _)| f.as_deref().is_some_and(|f| call.is_changed(f)))
@@ -229,18 +231,6 @@ fn contracts_changed(call: &Call<'_>) -> Result<bool, ExtError> {
         }
     }
     Ok(false)
-}
-
-/// The file of a module among the unit's Python files: `a/b.py` or `a/b/__init__.py`, at the top or under a
-/// directory (`src/`), the shortest path when several match.
-fn module_file(files: &[String], module: &str) -> Option<String> {
-    let base = module.replace('.', "/");
-    let names = [format!("{base}.py"), format!("{base}/__init__.py")];
-    files
-        .iter()
-        .filter(|f| names.iter().any(|n| *f == n || f.ends_with(&format!("/{n}"))))
-        .min_by_key(|f| f.len())
-        .cloned()
 }
 
 /// A package dependency entry without its import count: `.db -> .web (2 imports)` is `.db -> .web`, so a

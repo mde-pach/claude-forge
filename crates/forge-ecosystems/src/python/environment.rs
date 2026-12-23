@@ -6,11 +6,15 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+use forge_core::relpath::relative_to;
 use forge_core::world::proc::Invocation;
 use forge_sdk::Ports;
 use forge_sdk::ecosystem::{EnvVar, NotIsolated, PrepareInput};
 use forge_sdk::files::{EntryKind, FileView};
 use regex::Regex;
+
+use super::installed::package_dirs;
+use super::probe::interpreter;
 
 /// The variable the copy's paths go in.
 const PYTHONPATH: &str = "PYTHONPATH";
@@ -47,10 +51,9 @@ print(" ".join(leak[:5]))
 /// on `PYTHONPATH`; then each venv's python checks it imports no project module from the working tree. No variable
 /// when the venvs add no path.
 pub(super) fn python_paths(input: &PrepareInput<'_>, ports: &Ports<'_>) -> Result<Vec<EnvVar>, NotIsolated> {
-    let repo = FileView::new(input.root);
     let mut paths: Vec<PathBuf> = Vec::new();
     for venv in input.environments {
-        for found in added_paths(&repo, venv) {
+        for found in added_paths(&input.root.join(venv)) {
             if let Ok(rel) = found.strip_prefix(input.root) {
                 let to = input.copy.join(rel);
                 if !paths.contains(&to) {
@@ -66,20 +69,6 @@ pub(super) fn python_paths(input: &PrepareInput<'_>, ports: &Ports<'_>) -> Resul
         check_isolated(input, venv, &joined, ports)?;
     }
     Ok(if paths.is_empty() { Vec::new() } else { vec![EnvVar { name: PYTHONPATH.to_owned(), value: joined }] })
-}
-
-/// The files of a venv's site-packages directories (`lib*/<python>/site-packages`): (path, name).
-fn site_files(repo: &FileView, venv: &str) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    for lib in ["lib", "lib64"] {
-        let lib_dir = format!("{venv}/{lib}");
-        for py in repo.entries(&lib_dir).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::Dir) {
-            let site = format!("{lib_dir}/{}/site-packages", py.name);
-            let files = repo.entries(&site).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::File);
-            out.extend(files.map(|e| (format!("{site}/{}", e.name), e.name)));
-        }
-    }
-    out
 }
 
 /// The paths one site-packages file adds (its text read only when it adds some): a `.pth` file's lines, an editable
@@ -102,10 +91,15 @@ fn file_paths(name: &str, text: impl FnOnce() -> String) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The absolute paths a venv's site-packages add.
-fn added_paths(repo: &FileView, venv: &str) -> Vec<PathBuf> {
-    let read = |path: &str| repo.read_text(path).ok().flatten().unwrap_or_default();
-    site_files(repo, venv).into_iter().flat_map(|(path, name)| file_paths(&name, || read(&path))).collect()
+/// The absolute paths the package directories of the venv at `env` add.
+fn added_paths(env: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for site in package_dirs(env).into_iter().map(FileView::new) {
+        for e in site.entries("").unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::File) {
+            out.extend(file_paths(&e.name, || site.read_text(&e.name).ok().flatten().unwrap_or_default()));
+        }
+    }
+    out
 }
 
 /// The venv's python, run in the copy with `PYTHONPATH`, imports no project module from the working tree.
@@ -115,10 +109,10 @@ fn check_isolated(
     pythonpath: &OsString,
     ports: &Ports<'_>,
 ) -> Result<(), NotIsolated> {
-    let python = input.root.join(venv).join("bin/python");
-    if !python.exists() {
+    let Some(python) = interpreter(&input.root.join(venv)) else {
         return Ok(());
-    }
+    };
+    let shown = relative_to(input.root, &python).unwrap_or_else(|| python.display().to_string());
     let venv_real = std::fs::canonicalize(input.root.join(venv)).unwrap_or_else(|_| input.root.join(venv));
     let inv = Invocation::new(&python)
         .cwd(input.copy)
@@ -126,7 +120,7 @@ fn check_isolated(
         .args(["-c", PY_LEAKS])
         .arg(input.root)
         .arg(&venv_real);
-    let cannot = || NotIsolated(format!("could not check which code {venv}/bin/python imports"));
+    let cannot = || NotIsolated(format!("could not check which code {shown} imports"));
     let out = ports.proc.run(&inv).map_err(|_| cannot())?;
     if !out.status.success() {
         return Err(cannot());
@@ -135,6 +129,6 @@ fn check_isolated(
     if leak.is_empty() {
         Ok(())
     } else {
-        Err(NotIsolated(format!("{venv}/bin/python imports {leak} from the working tree, not from the copy")))
+        Err(NotIsolated(format!("{shown} imports {leak} from the working tree, not from the copy")))
     }
 }

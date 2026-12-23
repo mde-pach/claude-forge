@@ -50,7 +50,7 @@ pub(super) fn python_sysconfig(input: &ProbeInput<'_>, ports: &Ports<'_>) -> Opt
 }
 
 /// The interpreter at `path`: the path itself when it is a file, else the one in its `bin` (`Scripts` on Windows).
-fn interpreter(path: &Path) -> Option<PathBuf> {
+pub(super) fn interpreter(path: &Path) -> Option<PathBuf> {
     if path.is_file() {
         return Some(path.to_path_buf());
     }

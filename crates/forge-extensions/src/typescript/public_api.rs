@@ -5,10 +5,11 @@
 
 use std::collections::{HashMap, HashSet};
 
+use forge_core::lines;
 use forge_sdk::action::{ActionResponse, Attribution};
+use forge_sdk::files::{SCRIPT_EXTENSIONS, Script, script_import};
 use serde_json::Value;
 
-use crate::support::text::{dir_of, line_no};
 use crate::support::{Answer, Call, ExtError, regex};
 
 /// The role of test files: no package's API.
@@ -16,9 +17,6 @@ const TEST_FILES: &str = "test-files";
 
 /// What the person may do about a removal.
 const MAJOR: &str = "if the removal is intended for a major version, ask the user to accept this change";
-
-/// The source extensions an entry point's stem is completed with, in order.
-const SOURCE: &[&str] = &[".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".jsx"];
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
@@ -47,7 +45,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
             if cur.aliases(&now_map) && !info.aliases(&was_map) && !js.documented(cur)? {
                 found.push(call.at_line(
                     &cur.file,
-                    line_no(cur.line),
+                    cur.line,
                     format!(
                         "{name} is now an alias of another export: mark it /** @deprecated Use <new name> */ so its users see the rename"
                     ),
@@ -72,8 +70,8 @@ enum When {
 #[derive(Debug, Clone)]
 struct Export {
     file: String,
-    /// Its line, from 0.
-    line: usize,
+    /// Its line.
+    line: u32,
     at: Option<usize>,
     spec: Option<usize>,
     of: Option<String>,
@@ -127,19 +125,6 @@ impl Js<'_> {
         out
     }
 
-    /// The module a relative specifier of `from` names.
-    fn resolve(&self, from: &str, spec: &str) -> Option<String> {
-        if !spec.starts_with('.') {
-            return None;
-        }
-        let base = regex!(r"\.[cm]?jsx?$").replace(&forge_core::relpath::join(dir_of(from), spec)?, "").into_owned();
-        SOURCE
-            .iter()
-            .map(|e| format!("{base}{e}"))
-            .chain(SOURCE.iter().map(|e| format!("{base}/index{e}").trim_start_matches('/').to_owned()))
-            .find(|c| self.exists(c) || self.call.is_changed(c))
-    }
-
     /// The exports of a module (`export *` followed through relative modules).
     fn exports_of(
         &self,
@@ -160,7 +145,7 @@ impl Js<'_> {
             add(&mut out, name, e);
         }
         for m in regex!(r#"\bexport\s+\*\s+from\s*["']([^"']+)["']"#).captures_iter(&module.text) {
-            let Some(target) = self.resolve(file, &m[1]) else {
+            let Some(target) = script_import(file, &m[1], |p| self.exists(p) || self.call.is_changed(p)) else {
                 continue;
             };
             for (name, info) in self.exports_of(&target, when, seen)?.into_iter().filter(|(n, _)| n != "default") {
@@ -201,15 +186,14 @@ fn add(out: &mut Vec<(String, Export)>, name: String, e: Export) {
 }
 
 /// The source files an entry point's built file `p` may come from: its stem as it is, mapped from a build
-/// directory to `src/`, or to the top, with each source extension (declaration files left out).
+/// directory to `src/`, or to the top, with each source extension.
 fn sources_of(p: &str) -> Vec<String> {
-    let stem = regex!(r"\.d\.[cm]?ts$|\.[cm]?[jt]sx?$").replace(p, "").into_owned();
+    let stem = Script::of(p).map_or(p, |s| s.stem).to_owned();
     let build = regex!(r"^(dist|lib|build|out|esm|cjs|es|types)/");
     let stems = [build.replace(&stem, "src/").into_owned(), build.replace(&stem, "").into_owned()];
     std::iter::once(stem)
         .chain(stems)
-        .flat_map(|s| SOURCE.iter().map(move |ext| format!("{s}{ext}")))
-        .filter(|c| !regex!(r"\.d\.[cm]?ts$").is_match(c))
+        .flat_map(|s| SCRIPT_EXTENSIONS.iter().map(move |ext| format!("{s}.{ext}")))
         .collect()
 }
 
@@ -222,7 +206,7 @@ struct Module<'f> {
 
 impl Module<'_> {
     fn export(&self, offset: usize, at: Option<usize>, spec: Option<usize>, of: Option<String>) -> Export {
-        Export { file: self.file.to_owned(), line: line_at(&self.text, offset), at, spec, of }
+        Export { file: self.file.to_owned(), line: lines::at_offset(&self.text, offset), at, spec, of }
     }
 
     /// `export function f`, `export const a = b` (an alias of `b`), …
@@ -284,11 +268,6 @@ impl Module<'_> {
             .filter_map(|m| Some((m.get(1)?.as_str().to_owned(), self.export(m.get(0)?.start(), None, None, None))))
             .collect()
     }
-}
-
-/// The line (from 0) of a byte offset.
-fn line_at(text: &str, index: usize) -> usize {
-    text[..index].matches('\n').count()
 }
 
 /// The text with its comments blanked, offsets kept.

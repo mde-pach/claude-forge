@@ -29,6 +29,13 @@ tests:
         pyproject.toml: "[project]\nname = \"acme\"\nversion = \"1.0.0\"\nclassifiers = [\"Programming Language :: Python :: 3\"]\n\n[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n"
         src/acme/api.py: "def area(w, h):\n    return w * h\n"
       files: {src/acme/api.py: "def area(w, h):\n    return w * h\n\n\ndef _check(w):\n    return w > 0\n"}
+    # a Django site with a package's metadata is an application
+    - head:
+        pyproject.toml: "[project]\nname = \"acme\"\nversion = \"1.0.0\"\nclassifiers = [\"Programming Language :: Python :: 3\"]\n\n[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n"
+        src/site/manage.py: "print(\"manage\")\n"
+        src/site/shop.py: "def total():\n    return 1\n\n\nprint(total())\n"
+      files:
+        src/site/shop.py: "def total():\n    return 1\n\n\ndef unused_helper():\n    return 2\n\n\nprint(total())\n"
   no_match:
     # the only use is in a file git tracks under a directory .gitignore names (ansible's commands/env/): it counts
     - head:

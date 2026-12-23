@@ -11,19 +11,25 @@
 # `contexts/meta/*/meta.json`).
 docker-socket:
   sockets:
-    # rootless Docker and Podman first: the daemon does not run as root
-    - {runtime: rootless Docker, under: XDG_RUNTIME_DIR, path: docker.sock}
-    - {runtime: Podman, under: XDG_RUNTIME_DIR, path: podman/podman.sock}
+    # rootless Docker and rootless Podman first: the daemon does not run as root
+    - {under: XDG_RUNTIME_DIR, path: docker.sock}
+    - {under: XDG_RUNTIME_DIR, path: podman/podman.sock}
     # Podman's machine on macOS: `podman machine inspect`'s ConnectionInfo.PodmanSocket.Path is
     # $TMPDIR/podman/<machine>-api.sock (Podman 5) or under ~/.local/share (Podman 4)
-    - {runtime: Podman, under: TMPDIR, path: "podman/*-api.sock"}
-    - {runtime: Podman, under: HOME, path: .local/share/containers/podman/machine/podman.sock}
-    - {runtime: "Docker context {name}", context: true}
-    - {runtime: Docker Desktop, under: HOME, path: .docker/run/docker.sock}
-    - {runtime: Docker Desktop, under: HOME, path: .docker/desktop/docker.sock}
-    - {runtime: OrbStack, under: HOME, path: .orbstack/run/docker.sock}
-    - {runtime: Colima, under: HOME, path: .colima/default/docker.sock}
-    - {runtime: Colima, under: HOME, path: .colima/docker.sock}
-    - {runtime: Rancher Desktop, under: HOME, path: .rd/docker.sock}
-    - {runtime: Docker, path: /var/run/docker.sock}
+    - {under: TMPDIR, path: "podman/*-api.sock"}
+    - {under: HOME, path: .local/share/containers/podman/machine/podman.sock}
+    # the Docker CLI's current context
+    - {context: true}
+    # Docker Desktop
+    - {under: HOME, path: .docker/run/docker.sock}
+    - {under: HOME, path: .docker/desktop/docker.sock}
+    # OrbStack
+    - {under: HOME, path: .orbstack/run/docker.sock}
+    # Colima
+    - {under: HOME, path: .colima/default/docker.sock}
+    - {under: HOME, path: .colima/docker.sock}
+    # Rancher Desktop
+    - {under: HOME, path: .rd/docker.sock}
+    # Docker's own
+    - {path: /var/run/docker.sock}
   missing: "no Docker socket found on this machine (DOCKER_HOST, rootless Docker, Podman, the Docker context, Docker Desktop, OrbStack, Colima, /var/run/docker.sock): Claude's sandboxed commands cannot reach Docker; start Docker and run claude-forge apply again"

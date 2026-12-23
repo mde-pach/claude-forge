@@ -2,15 +2,19 @@
 //! from the named stage it builds on. Images that run non-root by default (the data `docker`'s `nonroot_images`)
 //! are exempt.
 
+use forge_core::lines;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
 use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::support::{Answer, Call, ExtError, regex};
+use crate::support::{Answer, Call, ExtError, pattern, regex};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "docker";
+
+/// The data saying how a Dockerfile is written: the record syntax the pack's `grep` rules read too (04.38).
+pub(crate) const SYNTAX: &str = "dockerfile";
 
 /// The role of Dockerfiles.
 const DOCKERFILE: &str = "dockerfile";
@@ -26,6 +30,39 @@ pub(crate) struct DockerData {
     nonroot_images: String,
 }
 
+/// `data/dockerfile.yaml`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SyntaxData {
+    /// Where a line that goes on with the next one ends.
+    continued: String,
+    /// A comment line.
+    comment: String,
+    /// An instruction's name (its first group) and the flags that lead its arguments.
+    head: String,
+    /// The instruction that starts a stage.
+    stage: String,
+}
+
+/// How a Dockerfile is written, its expressions compiled.
+struct Syntax {
+    continued: Regex,
+    comment: Regex,
+    head: Regex,
+    stage: String,
+}
+
+impl Syntax {
+    fn of(data: SyntaxData) -> Result<Syntax, ExtError> {
+        Ok(Syntax {
+            continued: pattern(&data.continued, "the data dockerfile's continued")?,
+            comment: pattern(&data.comment, "the data dockerfile's comment")?,
+            head: pattern(&data.head, "the data dockerfile's head")?,
+            stage: data.stage,
+        })
+    }
+}
+
 /// One build stage: its base image, its name (lower-cased, `""` without `AS`), its last `USER` (`""` without).
 struct Stage {
     image: String,
@@ -35,15 +72,15 @@ struct Stage {
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let data: DockerData = call.data(DATA)?;
-    let exempt = Regex::new(&data.nonroot_images)
-        .map_err(|e| ExtError::Unusable { what: "the data docker's nonroot_images".to_owned(), why: e.to_string() })?;
+    let exempt = pattern(&data.nonroot_images, "the data docker's nonroot_images")?;
+    let syntax = Syntax::of(call.data(SYNTAX)?)?;
     let mut found = Vec::new();
     for f in call.files() {
         if !call.in_role(DOCKERFILE, f)? {
             continue;
         }
         let Some(text) = call.read(f)? else { continue };
-        found.extend(judge(call, f, &stages(&text), &exempt));
+        found.extend(judge(call, f, &stages(&text, &syntax), &exempt));
     }
     Ok(ActionResponse::ran(found, Attribution::ByFile))
 }
@@ -75,58 +112,24 @@ fn judge(call: &Call<'_>, file: &str, stages: &[Stage], exempt: &Regex) -> Optio
 }
 
 /// The stages of a Dockerfile, in order.
-fn stages(text: &str) -> Vec<Stage> {
+fn stages(text: &str, syntax: &Syntax) -> Vec<Stage> {
     let mut out: Vec<Stage> = Vec::new();
-    for rec in records(text) {
-        let instr = rec.split(char::is_whitespace).next().unwrap_or("").to_uppercase();
-        let args = regex!(r"^\s*[A-Za-z]+\s*").replace(&rec, "");
-        let w: Vec<&str> = args.split_whitespace().collect();
-        match instr.as_str() {
-            "FROM" => {
-                let i = w.iter().position(|x| !x.starts_with("--")).unwrap_or(w.len());
-                let image = w.get(i).copied().unwrap_or("").to_owned();
-                let name = match w.get(i + 1) {
-                    Some(a) if a.eq_ignore_ascii_case("as") => {
-                        w.get(i + 2).map(|x| x.to_lowercase()).unwrap_or_default()
-                    }
-                    _ => String::new(),
-                };
-                out.push(Stage { image, name, user: String::new() });
-            }
-            "USER" => {
-                if let Some(s) = out.last_mut() {
-                    w.first().copied().unwrap_or("").clone_into(&mut s.user);
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
-/// The instructions of a Dockerfile: continuation lines joined, comments and blank lines dropped.
-fn records(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur: Option<String> = None;
-    for raw in text.lines() {
-        let line = raw.strip_suffix('\r').unwrap_or(raw);
-        match &cur {
-            None if regex!(r"^\s*(#|$)").is_match(line) => continue,
-            Some(_) if regex!(r"^\s*#").is_match(line) => continue,
-            _ => {}
-        }
-        let mut c = cur.take().unwrap_or_default();
-        if let Some(m) = regex!(r"\\\s*$").find(line) {
-            c.push_str(&line[..m.start()]);
-            c.push(' ');
-            cur = Some(c);
+    let ends = |l: &str| syntax.continued.find(l).map(|m| m.start());
+    for record in lines::logical(text, |l| syntax.comment.is_match(l), ends) {
+        let Some(head) = syntax.head.captures(&record) else {
             continue;
-        }
-        c.push_str(line);
-        if !c.is_empty() {
-            out.push(c);
+        };
+        let words: Vec<&str> = record[head.get(0).map_or(0, |m| m.end())..].split_whitespace().collect();
+        let key = head.get(1).map_or("", |m| m.as_str());
+        if key.eq_ignore_ascii_case(&syntax.stage) {
+            let named = words.get(1).is_some_and(|a| a.eq_ignore_ascii_case("as"));
+            let name = words.get(2).filter(|_| named).map(|n| n.to_lowercase()).unwrap_or_default();
+            out.push(Stage { image: words.first().copied().unwrap_or("").to_owned(), name, user: String::new() });
+        } else if key.eq_ignore_ascii_case("USER")
+            && let Some(stage) = out.last_mut()
+        {
+            words.first().copied().unwrap_or("").clone_into(&mut stage.user);
         }
     }
-    out.extend(cur.filter(|c| !c.is_empty()));
     out
 }

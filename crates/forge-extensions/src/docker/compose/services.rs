@@ -9,9 +9,12 @@
 
 use std::collections::BTreeMap;
 
+use forge_sdk::files::FileView;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
+
+use crate::support::ExtError;
 
 /// The data this code reads.
 pub(crate) const DATA: &str = "compose-services";
@@ -147,27 +150,23 @@ pub(super) struct Settings {
 }
 
 impl Data {
-    /// The third-party services of a compose file's text: `image:` and no `build:`, not one the project's settings
-    /// name (`not_dependencies`). A file that does not parse has none.
-    pub(super) fn third_party_services(&self, text: &str, settings: &Settings) -> Vec<ComposeService> {
-        let Some(doc) = forge_core::yaml::parse_lenient(text).ok().and_then(|d| d.into_iter().next()) else {
-            return Vec::new();
-        };
-        let Some(services) = doc.get("services").and_then(Value::as_object) else {
-            return Vec::new();
-        };
-        let mut out = Vec::new();
-        for (name, s) in services {
-            let s = merged(s);
-            let Some(image) = s.get("image").and_then(Value::as_str) else {
-                continue;
-            };
-            if s.contains_key("build") || settings.not_dependencies.contains(name) {
-                continue;
+    /// The third-party services of the unit's compose files among `files`, each name once (an override file names
+    /// the service again).
+    pub(super) fn third_party_services(
+        &self,
+        unit: &FileView,
+        files: &[String],
+        settings: &Settings,
+    ) -> Result<Vec<ComposeService>, ExtError> {
+        let mut out: Vec<ComposeService> = Vec::new();
+        for f in files {
+            for s in services_of(&unit.read_text(f)?.unwrap_or_default(), settings) {
+                if !out.iter().any(|x| x.name == s.name) {
+                    out.push(s);
+                }
             }
-            out.push(ComposeService { name: name.clone(), image: image.to_owned() });
         }
-        out
+        Ok(out)
     }
 
     /// The services of `services` `lang`'s code depends on, each with its module: those whose module's service pack
@@ -196,6 +195,29 @@ impl Data {
             .find(|(_, images)| images.iter().any(|i| i.matches(image)))
             .map(|(m, _)| m.as_str())
     }
+}
+
+/// The third-party services of a compose file's text: `image:` and no `build:`, not one the project's settings name
+/// (`not_dependencies`). A file that does not parse has none.
+fn services_of(text: &str, settings: &Settings) -> Vec<ComposeService> {
+    let Some(doc) = forge_core::yaml::parse_lenient(text).ok().and_then(|d| d.into_iter().next()) else {
+        return Vec::new();
+    };
+    let Some(services) = doc.get("services").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (name, s) in services {
+        let s = merged(s);
+        let Some(image) = s.get("image").and_then(Value::as_str) else {
+            continue;
+        };
+        if s.contains_key("build") || settings.not_dependencies.contains(name) {
+            continue;
+        }
+        out.push(ComposeService { name: name.clone(), image: image.to_owned() });
+    }
+    out
 }
 
 /// An image's repository: no registry host, tag or digest (`ghcr.io/acme/db:1@sha256:…` → `acme/db`), lower case.

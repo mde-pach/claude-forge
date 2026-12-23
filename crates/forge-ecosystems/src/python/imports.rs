@@ -1,8 +1,16 @@
 //! Python's import statements, read as text.
 
-/// The offset just past the string literal starting at `j` (its quote), or at the end of its line.
+/// The offset of the last quote of the string literal starting at `j` (its quote); of the end of its line when a
+/// single-quoted one is not closed there.
 fn skip_string(b: &[u8], mut j: usize) -> usize {
     let q = b[j];
+    if b[j..].starts_with(&[q; 3]) {
+        j += 3;
+        while j < b.len() && !b[j..].starts_with(&[q; 3]) {
+            j += if b[j] == b'\\' { 2 } else { 1 };
+        }
+        return j + 2;
+    }
     j += 1;
     while j < b.len() && b[j] != q && b[j] != b'\n' {
         j += if b[j] == b'\\' { 2 } else { 1 };

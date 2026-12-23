@@ -9,8 +9,8 @@ use forge_sdk::tools::{RunDir, ToolCall};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::{MIGRATIONS, down_revision_of, heads, revision_of, targets};
-use crate::support::{Answer, Call, ExtError, regex};
+use super::{MIGRATIONS, heads, revision_of, targets};
+use crate::support::{Answer, Call, ExtError};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "squawk";
@@ -96,14 +96,10 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 /// The revision range a revision's upgrade covers (`<down>:<rev>`, or `<rev>` for the first); `None` for a file
 /// without a revision, or a merge revision.
 fn range(text: &str) -> Option<String> {
-    let rev = revision_of(text)?;
-    let down = down_revision_of(text);
-    if down.starts_with('(') || down.starts_with('[') {
-        return None;
+    let revision = revision_of(text)?;
+    match revision.down.as_slice() {
+        [] => Some(revision.id),
+        [down] => Some(format!("{down}:{}", revision.id)),
+        _ => None,
     }
-    if down.is_empty() || down.starts_with("None") {
-        return Some(rev);
-    }
-    let d = regex!(r#"^['"]([^'"]*)['"].*$"#).replace(&down, "$1");
-    Some(format!("{d}:{rev}"))
 }

@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
 
-use super::text::{ancestors, dir_of, line_no};
+use super::text::{ancestors, dir_of};
 use super::{Answer, Call, regex};
 
 /// The role of the `.env` templates.
@@ -22,11 +22,11 @@ pub(crate) enum Default {
     Defaulted,
 }
 
-/// One settings field: its line (from 0), its environment variable, whether it has a default, its class.
+/// One settings field: its line, its environment variable, whether it has a default, its class.
 #[derive(Debug, Clone)]
 pub(crate) struct Field {
-    /// Its line, from 0.
-    pub(crate) line: usize,
+    /// Its line.
+    pub(crate) line: u32,
     /// The environment variable it reads.
     pub(crate) key: String,
     /// Whether it has a default.
@@ -103,7 +103,7 @@ fn missing(file: &str, fields: &[Field], have: &BTreeSet<String>, shown: &str, c
         .map(|fl| {
             call.at_line(
                 file,
-                line_no(fl.line),
+                fl.line,
                 format!(
                     "{} is not in {shown}; add it there (a placeholder value is fine) so the next person to set up the project knows it exists",
                     fl.key

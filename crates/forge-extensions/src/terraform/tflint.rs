@@ -8,14 +8,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution};
 use forge_sdk::tools::{RunDir, ToolCall};
-use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::text::{ancestors, dir_of, join};
-use crate::support::{Answer, Call, ExtError, candidate};
+use crate::support::{Answer, Call, ExtError, pattern};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "tflint";
@@ -96,12 +95,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         let lint = ToolCall::new(TFLINT, "lint")
             .args([".".to_owned(), config.display().to_string()])
             .dir(RunDir::Unit(d.to_owned()));
-        for f in call.read_tool(&lint)? {
-            found.push(match f.file {
-                Some(file) => call.at_line(&file, f.line.unwrap_or(0), f.message),
-                None => candidate(Location::Nowhere(Nowhere::Nowhere), f.message, call.severity()),
-            });
-        }
+        found.extend(call.read_tool(&lint)?.into_iter().map(|f| call.tool_finding(f)));
     }
     Ok(ActionResponse::ran(found, Attribution::ByFile))
 }
@@ -130,10 +124,7 @@ fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<V
     let mut out = Vec::new();
     for (provider, name) in &data.rulesets {
         let source = forge_core::template::fill(&data.used, &[("provider", provider)]);
-        let used = Regex::new(&source).map_err(|e| ExtError::Unusable {
-            what: format!("the data tflint's used {source:?}"),
-            why: e.to_string(),
-        })?;
+        let used = pattern(&source, &format!("the data tflint's used {source:?}"))?;
         if !locks.iter().any(|t| used.is_match(t)) {
             continue;
         }

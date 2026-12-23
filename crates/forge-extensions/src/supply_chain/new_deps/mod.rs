@@ -12,7 +12,7 @@
 //! when `.npmrc` sets another default registry, is not looked up.
 //!
 //! A registry that does not answer is a `machine` note: nothing is reported for the names it would have answered.
-//! The registries' base URLs are the data `new-deps`'s, each replaced by its environment variable when set.
+//! The registries' base URLs are the data `new-deps`'s.
 
 use std::collections::BTreeMap;
 
@@ -44,15 +44,12 @@ pub(crate) struct Data {
     registries: BTreeMap<String, RegistryData>,
 }
 
-/// A registry: its base URL, and the environment variable that replaces it (a mirror; the tests).
+/// A registry.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct RegistryData {
     /// The base URL.
     url: String,
-    /// The variable replacing it when set.
-    #[serde(default)]
-    env: Option<String>,
 }
 
 /// The ecosystem whose registry this action asks.
@@ -128,6 +125,11 @@ impl Run<'_> {
         self.found.extend(messages.into_iter().map(|m| self.call.at_line(at.0, at.1, m)));
     }
 
+    /// The cooldown in days, a started one counting.
+    fn cooldown_days(&self) -> u64 {
+        self.cooldown.div_ceil(DAY)
+    }
+
     /// Whether a time (seconds since the epoch) is within the cooldown.
     fn recent(&self, at: u64) -> bool {
         self.cooldown > 0 && self.now.saturating_sub(at) < self.cooldown
@@ -142,7 +144,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         what: format!("the data {DATA}"),
         why: format!("it gives no registry for {eco}"),
     })?;
-    let base = reg.env.as_deref().and_then(|v| call.ports.var(v)).unwrap_or(&reg.url).trim_end_matches('/').to_owned();
+    let base = reg.url.trim_end_matches('/').to_owned();
     let mut run = Run {
         call,
         base,
@@ -172,11 +174,6 @@ fn changed_named<'c>(call: &'c Call<'_>, name: &'c str) -> impl Iterator<Item = 
         .filter(move |f| f.rsplit('/').next() == Some(name) && !f.split('/').any(|p| p == "node_modules"))
 }
 
-/// The 1-based line of the first line matching `pat`; 0 (the file as a whole) when none does.
-fn line_of(text: &str, pat: impl Fn(&str) -> bool) -> u32 {
-    text.split('\n').position(pat).map_or(0, |i| u32::try_from(i + 1).unwrap_or(u32::MAX))
-}
-
 /// The object at `key` of `m`; empty when there is none.
 fn table<'v>(m: &'v Map<String, Value>, key: &str) -> &'v Map<String, Value> {
     static EMPTY: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new);
@@ -184,21 +181,6 @@ fn table<'v>(m: &'v Map<String, Value>, key: &str) -> &'v Map<String, Value> {
 }
 
 // ---------------------------------------------------------------- dates
-
-/// Whole days in `secs`, a half day rounded to even (Python's `round`).
-fn days_half_even(secs: u64) -> u64 {
-    let (q, r) = (secs / DAY, secs % DAY);
-    match (2 * r).cmp(&DAY) {
-        std::cmp::Ordering::Less => q,
-        std::cmp::Ordering::Greater => q + 1,
-        std::cmp::Ordering::Equal => q + q % 2,
-    }
-}
-
-/// Whole days in `secs`, a half day rounded up.
-fn days_half_up(secs: u64) -> u64 {
-    (secs + DAY / 2) / DAY
-}
 
 /// An ISO 8601 time (`2024-05-01T12:00:00.123Z`, an offset, or a date alone) as whole seconds since the epoch;
 /// `None` before the epoch or when it does not read.

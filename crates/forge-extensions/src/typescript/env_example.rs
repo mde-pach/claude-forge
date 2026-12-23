@@ -27,7 +27,7 @@ fn fields(text: &str) -> Vec<Field> {
             } else {
                 Default::Required
             };
-            Some(Field { line: i, key: c[1].to_owned(), default, class: "env".to_owned() })
+            Some(Field { line: forge_core::lines::number(i), key: c[1].to_owned(), default, class: "env".to_owned() })
         })
         .collect()
 }

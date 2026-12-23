@@ -7,7 +7,7 @@
 //! Not observable from outside (no test):
 //! - 08.12, 08.13 (how added lines are computed: internal to attribution), 08.21 (concurrency inside a phase; its
 //!   result equals a sequential run's), 08.48 (self-attributed findings are taken as they are: no outside
-//!   difference from 08.41), 08.54 and 08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59,
+//!   difference from 08.41), 08.54 and 08.55 (budget accounting and process groups), 08.56, 08.57, 08.59,
 //!   08.60, 08.61, 08.64, 08.65 (the contract between the engine and its functions and pack extensions, which no
 //!   repository can supply).
 //! - 08.26: needs a scratch rule's tool codes and the tool's configuration built from them (ruff's), driven by a
@@ -73,4 +73,5 @@ fn files_rule(phase: &str, files_shell: &str) -> Value {
 const FORMATTER: &str = r#"for f in {files}; do printf 'formatted\n' > "$f"; done"#;
 
 mod change;
+mod pack_code;
 mod steps;
