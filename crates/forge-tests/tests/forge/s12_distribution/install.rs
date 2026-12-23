@@ -102,13 +102,16 @@ fn s12_8_install_sh_installs_its_release_or_forge_version() {
     no_version.exit(1).stderr_has("FORGE_VERSION");
 }
 
-#[test]
-fn s12_9_an_unknown_platform_is_refused_with_the_cargo_line() {
+#[rstest::rstest]
+#[case::system("FreeBSD", "x86_64")]
+#[case::processor("Linux", "riscv64")]
+fn s12_9_an_unknown_platform_is_refused_with_the_cargo_line(#[case] system: &str, #[case] processor: &str) {
     let p = Project::without_git();
     let r = release(&p, true);
     let fake = p.sandbox().join("fake-uname");
     fs::create_dir_all(&fake).expect("dir");
-    fs::write(fake.join("uname"), "#!/bin/sh\ncase $1 in -s) echo FreeBSD;; *) echo riscv64;; esac\n").expect("uname");
+    fs::write(fake.join("uname"), format!("#!/bin/sh\ncase $1 in -s) echo {system};; *) echo {processor};; esac\n"))
+        .expect("uname");
     fs::set_permissions(fake.join("uname"), fs::Permissions::from_mode(0o755)).expect("chmod");
     let path = format!("{}:{}", fake.display(), forge_tests::paths::base_path());
     let dir = r.dir.display().to_string();
@@ -131,6 +134,34 @@ fn s12_10_install_sh_downloads_sums_and_archive_from_the_url() {
 }
 
 #[test]
+fn s12_10_b_install_sh_needs_curl() {
+    let p = Project::without_git();
+    let r = release(&p, true);
+    // The system's programs without curl, beside a wget that would fetch: wget can follow a redirect to plain HTTP.
+    let bin = p.sandbox().join("no-curl");
+    fs::create_dir_all(&bin).expect("dir");
+    for dir in ["/bin", "/usr/bin"] {
+        for program in fs::read_dir(dir).expect("system programs").flatten() {
+            let name = program.file_name();
+            if name != "curl" && name != "wget" {
+                let _ = std::os::unix::fs::symlink(program.path(), bin.join(name));
+            }
+        }
+    }
+    let wget = "#!/bin/sh\nfor a; do case $a in -O) o=1;; http*) url=$a;; *) [ -n \"$o\" ] && out=$a && o=;; esac; done\n\
+                exec /usr/bin/curl -fs -o \"$out\" \"$url\"\n";
+    fs::write(bin.join("wget"), wget).expect("wget");
+    fs::set_permissions(bin.join("wget"), fs::Permissions::from_mode(0o755)).expect("chmod");
+    let (dir, path) = (r.dir.display().to_string(), bin.display().to_string());
+    let mut e = envs(&r, &dir);
+    e.push(("PATH", &path));
+    let run = install(&p, &filled(&p), &e);
+    run.exit(1);
+    assert_eq!(run.stderr, "claude-forge: curl is needed\n");
+    assert!(!r.dir.join("claude-forge").exists());
+}
+
+#[test]
 fn s12_11_an_archive_that_does_not_match_installs_nothing() {
     let p = Project::without_git();
     let r = release(&p, false);
@@ -140,14 +171,13 @@ fn s12_11_an_archive_that_does_not_match_installs_nothing() {
 }
 
 #[test]
-fn s12_12_install_sh_installs_both_names_and_the_marker() {
+fn s12_12_install_sh_installs_both_names_and_nothing_else() {
     let p = Project::without_git();
     let r = release(&p, true);
     let dir = r.dir.display().to_string();
     install(&p, &filled(&p), &envs(&r, &dir)).success();
     assert_eq!(fs::read_link(r.dir.join("forge")).expect("forge link"), PathBuf::from("claude-forge"));
-    let marker = fs::read_to_string(p.state_root().join("install.toml")).expect("install marker");
-    assert!(marker.contains("method = \"script\""), "{marker}");
+    assert!(!p.state_root().join("install.toml").exists(), "install.sh wrote into the state root");
 
     let p = Project::without_git();
     let r = release(&p, true);

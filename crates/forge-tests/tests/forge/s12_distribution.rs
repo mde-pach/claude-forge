@@ -8,10 +8,11 @@
 // Not observable: 12.1, 12.2, 12.3, 12.4 (what the release workflow publishes and how it builds), 12.33 (the detached
 // download's process group and stdio), 12.44 (the same roots on the other operating system), 12.53 (the minimum
 // Rust version of the build).
-// Need a harness helper (the npm and PyPI packages built and installed locally): 12.15, 12.16, 12.17, 12.18, 12.19.
+// Release workflow only: 12.17 (the npm tag of a pre-release).
 
 mod install;
 mod launcher;
+mod packages;
 mod roots;
 mod update;
 

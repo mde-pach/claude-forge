@@ -8,8 +8,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **Release**: one published Forge version: its archives, `install.sh`, `SHA256SUMS`, wheels and npm packages.
 - **Platform**: an operating system and processor pair Forge publishes a binary for.
 - **Archive**: `claude-forge-<version>-<platform triple>.tar.gz`, holding the `claude-forge` binary of one platform.
-- **Install method**: how a person installed Forge: `install.sh`, npm, PyPI, or from source.
-- **Install marker**: `<state>/install.toml`, which `install.sh` alone writes (12.12).
+- **Install method**: how this Forge was installed: npm, PyPI, `cargo install`, `install.sh`, or unknown; read from the
+  place of its executable (12.38).
 - **Version launcher**: the step, before every command, that runs the Forge version the repository's lock pins.
 - **Pinned version**: the Forge version a repository's `forge.lock` names.
 - **Cache root**: the per-user directory of re-downloadable files.
@@ -56,7 +56,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.11** The archive's sha256 must be its line in `SHA256SUMS`; otherwise nothing is installed.
 - **12.12** `claude-forge` is installed into `FORGE_INSTALL_DIR` (default `~/.local/bin`) through a temporary file
   and a rename; `forge` is a symlink to it, unless another program named `forge` is on the PATH or in that directory:
-  then the script warns and leaves `forge` alone. It writes the install marker with `method = "script"`.
+  then the script warns and leaves `forge` alone. It writes nothing else.
 - **12.13** The script says when the directory is not on the PATH.
 - **12.14** The script prints only on stderr, each line starting with `claude-forge: `.
 
@@ -69,9 +69,10 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.16** On a platform without a package, or an install that left optional dependencies out, the npm commands
   fail with one line naming the fix.
 - **12.17** A pre-release is published on npm under the tag `next`, a release under `latest`.
-- **12.18** PyPI: `claude-forge` ships platform wheels holding both executables (musllinux, manylinux and macOS);
-  `uv tool install claude-forge` and `pipx install claude-forge` install it.
-- **12.19** The npm, PyPI and `cargo` installs write no install marker.
+- **12.18** PyPI: `claude-forge` ships platform wheels holding both executables (musllinux, manylinux and macOS), `forge`
+  a script that runs the `claude-forge` beside it; `uv tool install claude-forge` and `pipx install claude-forge`
+  install it.
+- **12.19** No install records its method: the place of the executable tells it (12.38).
 
 ### The version launcher
 
@@ -133,15 +134,21 @@ repository pins, the per-user cache, state and config roots, and how an install 
 
 - **12.36** `forge self update` replaces the installed `claude-forge` with the latest release (or `--version <v>`)
   for this platform, verified as in 12.31, through a temporary file and a rename; the `forge` symlink is kept. The
-  latest release is the version that the text file `<download base>/latest` (`FORGE_DOWNLOAD_URL/latest`) holds on
-  its one line.
+  latest release is the version its `SHA256SUMS` gives this platform's archive, read at `latest/download/SHA256SUMS`
+  beside the download base, as GitHub serves it: `<releases>/latest/download/` for the base `<releases>/download`.
 - **12.37** An install already at that version prints `forge: claude-forge <v> is up to date` and exits 0.
-- **12.38** `forge self update` recognises an npm or PyPI install from the path of its own executable, symbolic links
-  resolved: below `node_modules/@maximedepachtere/` it is npm's; in a `bin/` whose parent directory holds
-  `pyvenv.cfg`, PyPI's. Any other is `install.sh`'s when the install marker is there. An npm or PyPI install is not
-  replaced: it prints the package manager's command (`npm install -g @maximedepachtere/claude-forge@latest`,
-  `uv tool upgrade claude-forge`, `pipx upgrade claude-forge`) and exits 1. With no marker it prints the
-  `cargo install` line of 12.4 and exits 1.
+- **12.38** `forge self update` recognises the install method from the path of its own executable, symbolic links
+  resolved, the first that holds:
+
+  | Place of the executable | Method | `forge self update` |
+  |---|---|---|
+  | below `node_modules/@maximedepachtere/` | npm | prints `npm install -g @maximedepachtere/claude-forge@latest` |
+  | in a `bin/` whose parent directory holds `pyvenv.cfg` | PyPI | prints `uv tool upgrade claude-forge` and `pipx upgrade claude-forge` |
+  | in a `bin/` whose parent directory holds a `.crates.toml` that lists `forge-cli` | `cargo install` | prints the line of 12.4 |
+  | in `~/.local/bin`, or beside a `forge` link to `claude-forge` | `install.sh` | replaces it (12.36) |
+  | anywhere else | unknown | prints the `install.sh` line for that directory (`FORGE_INSTALL_DIR`) |
+
+  An install that is not `install.sh`'s is not replaced: the command exits 1.
 - **12.39** `forge self update` never changes a repository's pinned version.
 - **12.40** `forge apply --upgrade` runs the installed Forge whatever the lock pins, so the lock it writes pins the
   installed version. An installed version older than the pinned one is refused: `forge: this project pins Forge
@@ -159,9 +166,9 @@ repository pins, the per-user cache, state and config roots, and how an install 
   for an executable). A file is written whole, through a temporary sibling with a unique name and a rename, and every
   change of one of Forge's state files is made under its lock (`.<name>.lock` beside it), on the file as it is then,
   so two processes never lose each other's change; a lock another process holds past its wait fails that change with
-  an error. A state file Forge rebuilds (every file of the tables but the machine record, the install marker and the
-  capability selector's consent and key, which hold what was applied or what the person gave) that is absent or cannot
-  be read holds its empty value: a file that cannot be read is told to the debug log (11.39), never an error.
+  an error. A state file Forge rebuilds (every file of the tables but the machine record and the capability
+  selector's consent and key, which hold what was applied or what the person gave) that is absent or
+  cannot be read holds its empty value: a file that cannot be read is told to the debug log (11.39), never an error.
 - **12.45** A repository's state lives under its repo id, computed from its physical path (symbolic links
   resolved): two clones get two ids.
 - **12.46** A path component that comes from outside (a version, a tool id, a session id) is used only when it is
@@ -170,8 +177,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.47** `FORGE_TOOL_CACHE` names a directory laid out as `<cache>/tools/` and `<cache>/bin/`; Forge looks a tool
   or a Forge release up there first, never writes there, and falls back to the cache root.
 - **12.48** Deleting the cache root loses nothing but time: every file in it is downloaded or rebuilt again when
-  needed. Deleting the state root loses notes, session state, rules' state directories (04.131), the machine record (chapter 10), the install
-  marker and the capability selector's consent and key.
+  needed. Deleting the state root loses notes, session state, rules' state directories (04.131), the machine record
+  (chapter 10) and the capability selector's consent and key.
 - **12.49** The config root is `$XDG_CONFIG_HOME/forge`, else `~/.config/forge`; a relative or empty
   `XDG_CONFIG_HOME` is ignored. It holds only files the person writes; Forge never writes there, and a missing
   config root or file means Forge's shipped default.
@@ -216,7 +223,6 @@ repository pins, the per-user cache, state and config roots, and how an install 
 
 | Path | Holds |
 |---|---|
-| `install.toml` | The install marker (12.12, 12.38). |
 | `<repo-id>/notes/` | Notes for the person, read and cleared by `forge status` and `forge apply`. |
 | `<repo-id>/notes/hooks.json` | The notes the repository's hooks record (09 Formats, "Notes file"). |
 | `<repo-id>/record.toml` | The machine record (chapter 10). |

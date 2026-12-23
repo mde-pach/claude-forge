@@ -155,9 +155,11 @@ impl Env {
         self.get("TERM_PROGRAM")
     }
 
-    /// `CLAUDE_PROJECT_DIR`: the repository a hook or the launcher works in; `None` means the working directory.
+    /// `CLAUDE_PROJECT_DIR`, a relative one from the working directory: the repository a hook or the launcher works in;
+    /// `None` means the working directory.
     pub fn claude_project_dir(&self) -> Option<PathBuf> {
-        self.path_var("CLAUDE_PROJECT_DIR")
+        let dir = self.path_var("CLAUDE_PROJECT_DIR")?;
+        if dir.is_absolute() { Some(dir) } else { self.cwd().map(|cwd| cwd.join(dir)) }
     }
 
     /// `HOME`, when absolute.
@@ -213,6 +215,15 @@ impl Env {
     /// `FORGE_DOWNLOAD_URL`, else [`DEFAULT_DOWNLOAD_URL`], without a trailing `/`.
     pub fn download_url(&self) -> &str {
         self.get("FORGE_DOWNLOAD_URL").unwrap_or(DEFAULT_DOWNLOAD_URL).trim_end_matches('/')
+    }
+
+    /// Where the latest release's assets are: `latest/download` beside [`Env::download_url`], as GitHub serves it
+    /// (spec 12.36).
+    pub fn latest_download_url(&self) -> String {
+        let base = self.download_url();
+        let host = base.find("://").map_or(0, |i| i + 3);
+        let releases = base[host..].rfind('/').map_or(base, |i| &base[..host + i]);
+        format!("{releases}/latest/download")
     }
 
     /// `FORGE_LAUNCHED_VERSION`: the version the launcher ran this binary as.

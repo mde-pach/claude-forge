@@ -24,7 +24,8 @@ elsewhere, build from source with `cargo install`.
 
 Every install gives two names, `claude-forge` and `forge`, for the same program. Hook entries and the commit check
 call `claude-forge`, so another program named `forge` on your PATH never runs in their place. `forge self update`
-replaces the installed binary with the latest release (or `--version <v>`).
+replaces a binary `install.sh` installed with the latest release (or `--version <v>`); for an npm, PyPI or cargo
+install it prints the command that updates it.
 
 The installed binary is also a version launcher: in a repository whose `forge.lock` pins another Forge version, it
 runs that version, downloading it when needed. `forge apply --upgrade` runs the installed version instead and moves the

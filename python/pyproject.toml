@@ -1,6 +1,6 @@
 # The PyPI distribution: `uv tool install claude-forge` / `pipx install claude-forge`.
 # maturin builds the Rust CLI and ships its executable (claude-forge) in a
-# platform wheel, one per platform, as ruff does. The release workflow builds the wheels.
+# platform wheel, one per platform, as ruff does, with `forge` from claude_forge.data/scripts. The release workflow builds the wheels.
 [build-system]
 requires = ["maturin>=1.15,<2"]
 build-backend = "maturin"
@@ -25,4 +25,5 @@ Repository = "https://github.com/mde-pach/claude-forge"
 [tool.maturin]
 bindings = "bin"
 manifest-path = "../crates/forge-cli/Cargo.toml"
+data = "claude_forge.data"
 strip = true

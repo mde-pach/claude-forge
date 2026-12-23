@@ -172,7 +172,7 @@ The fixture layer (`src/`):
   `serve::ask_socket(sock, lines)` sends JSON lines and reads one answer line per request.
 - **State accessors** (`state`, spec 12) on `Project`: `repo_id`, `repo_state`, `notes_dir`, `machine_record`,
   `session_store`, `user_session_store`, `rule_state`, `capability_log`, `verdicts_log`, `facts_dir`,
-  `selector_dir`, `install_marker`, `config_root` and `types_socket`. The pack checks are
+  `selector_dir`, `config_root` and `types_socket`. The pack checks are
   `cold(args)` (an empty cache of the test's own with no read-only tool cache), `pack_issues`, `load_errors`,
   `assert_refused` and `assert_loads`. Status reads are `status_section(key)`, `take_notes_of(kind)` and
   `take_note_texts`. On `Run`, `section(key)` reads a section of any `--json` report.

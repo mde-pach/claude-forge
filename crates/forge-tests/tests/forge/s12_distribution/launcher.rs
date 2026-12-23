@@ -223,10 +223,31 @@ fn s12_35_downloads_name_forge_as_their_user_agent() {
 }
 
 #[test]
+fn s12_23_b_an_mcp_server_runs_in_the_pinned_forge() {
+    // what `.mcp.json` runs from the project (10.32, 11.35)
+    let p = pinned("0.0.1");
+    let run = p.forge(["serve", "mcp", "serena"]);
+    run.success();
+    assert_eq!(run.stdout, "launched 0.0.1 serve mcp serena\n");
+}
+
+#[test]
+fn s12_25_b_a_server_of_a_pin_not_downloaded_runs_in_the_installed_forge() {
+    let p = pinned("0.0.1");
+    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let mut served = p.serve(["types"]);
+    served.types_socket();
+    let run = served.stop();
+    run.stderr_has("This project pins Forge 0.0.1, which is not downloaded yet");
+}
+
+#[test]
 fn s12_50_self_commands_are_never_launched() {
     let p = pinned("0.0.1");
     let run = p.forge_cmd().args(["self", "update"]).env("FORGE_NO_DOWNLOAD", "1").run();
     assert!(!launched(&run), "{run:?}");
+    let help = p.forge(["self", "update", "--help"]);
+    assert!(!launched(&help), "{help:?}");
 }
 
 #[test]

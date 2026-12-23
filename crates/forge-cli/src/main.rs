@@ -26,7 +26,7 @@ use forge_app::{AppError, Context, Exit};
 use forge_apply::desired::SettingsTarget;
 use forge_check::AstGrammars;
 use forge_core::world::World;
-use forge_launcher::Outcome;
+use forge_launcher::{Command as Launch, Outcome};
 
 use crate::cli::{Cli, Command, Level, PackCommand, SelfCommand};
 use crate::terminal::{Console, Std};
@@ -43,11 +43,6 @@ fn program(args: &[OsString]) -> String {
         .and_then(|a| Path::new(a).file_name())
         .and_then(|n| n.to_str())
         .map_or_else(|| forge_core::PROGRAM.to_owned(), str::to_owned)
-}
-
-/// Whether the arguments are a hook call: a hook without a home exits 0 silently (12.43).
-fn is_hook(args: &[OsString]) -> bool {
-    args.iter().skip(1).find(|a| !a.as_encoded_bytes().starts_with(b"-")).is_some_and(|a| a == "hook")
 }
 
 /// This process's own CPU time in milliseconds, the processes it ran aside; `None` where it is not read.
@@ -67,14 +62,16 @@ fn cpu_ms() -> Option<u64> {
 
 fn run(args: &[OsString]) -> u8 {
     let started = std::time::Instant::now();
+    let parsed = parse(args);
     let Ok(world) = World::from_process() else {
-        if is_hook(args) {
+        // 12.43: a hook without a home exits 0 silently.
+        if parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Hook(_))) {
             return 0;
         }
         Std.tell(&AppError::NoHome.to_string());
         return Exit::CouldNotRun.code();
     };
-    let code = run_in(&world, args);
+    let code = run_in(&world, parsed, args);
     forge_core::world::debug::log(
         world.env.debug_log().as_deref(),
         serde_json::json!({
@@ -87,14 +84,12 @@ fn run(args: &[OsString]) -> u8 {
     code
 }
 
-fn run_in(world: &World, args: &[OsString]) -> u8 {
+fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
     let name = program(args);
-    let parsed = Cli::command()
-        .name(name.clone())
-        .bin_name(name)
-        .try_get_matches_from(args)
-        .and_then(|m| Cli::from_arg_matches(&m));
+    Cli::command().name(name.clone()).bin_name(name).try_get_matches_from(args).and_then(|m| Cli::from_arg_matches(&m))
+}
 
+fn run_in(world: &World, parsed: Result<Cli, clap::Error>, args: &[OsString]) -> u8 {
     // 08.68: the watcher runs as it is, never through the version launcher
     if parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Reap)) {
         forge_core::world::proc::reap(std::io::stdin().lock());
@@ -122,9 +117,13 @@ fn run_in(world: &World, args: &[OsString]) -> u8 {
         return render(&ctx, Err(e));
     }
 
-    // 11.35: the version launcher runs first; `--user` commands and user-level hooks run the installed Forge (12.51).
-    let at_user_level = parsed.as_ref().is_ok_and(|c| c.command.at_user_level());
-    let launched = if at_user_level { Outcome::Run } else { forge_launcher::launch(world, args) };
+    // 11.35: the version launcher runs first. A line this Forge refuses may be one the pinned Forge knows.
+    let class = match &parsed {
+        Ok(c) => c.command.launch(),
+        Err(_) if args.get(1).is_some_and(|a| a == cli::SELF) => Launch::Installed,
+        Err(_) => Launch::Other,
+    };
+    let launched = forge_launcher::launch(world, class, args);
     let hook = parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Hook(_)));
     let launcher_note = match launched {
         Outcome::Run => None,
