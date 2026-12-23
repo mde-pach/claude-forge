@@ -358,6 +358,13 @@ fn s06_99_apply_installs_the_pins_active_rules_and_mcp_servers_run_on() {
         assert!(installed(&run, ACTIONLINT), "{run:?}");
     }
 
+    // rules decided off, by their packs here, are in effect nowhere: their tool is not installed
+    let p = actionlint_project();
+    p.forge_yaml(json!({"decisions": {"t": {"off": "not here"}, "github-actions": {"off": "not here"}}}));
+    let run = p.cold(["apply", "--yes"]).run();
+    run.success();
+    assert!(!installed(&run, ACTIONLINT), "{run:?}");
+
     // Serena, the MCP server a Python project gets
     let p = Project::new();
     p.file("app.py", "x: int = 1\n");

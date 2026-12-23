@@ -8,16 +8,15 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use crate::process::end;
 use crate::run::Forge;
 
-/// A running LSP client's server side. Killed when dropped.
+/// A running LSP client's server side. Ended when dropped.
 pub struct Lsp {
     child: Child,
     input: ChildStdin,
     messages: Receiver<Value>,
     next: i64,
-    /// The notifications read so far.
-    pub notices: Vec<Value>,
 }
 
 impl Forge<'_> {
@@ -37,7 +36,7 @@ impl Forge<'_> {
                 }
             }
         });
-        Lsp { child, input, messages, next: 0, notices: Vec::new() }
+        Lsp { child, input, messages, next: 0 }
     }
 }
 
@@ -73,8 +72,8 @@ impl Lsp {
         self.send(&json!({"jsonrpc": "2.0", "method": method, "params": params}));
     }
 
-    /// Sends a request and waits up to `secs` for its answer (`result` or `error`), keeping the notifications that
-    /// came first.
+    /// Sends a request and waits up to `secs` for its answer (`result` or `error`), skipping the notifications
+    /// that come first.
     #[track_caller]
     pub fn request(&mut self, method: &str, params: Value, secs: u64) -> Value {
         self.next += 1;
@@ -87,9 +86,6 @@ impl Lsp {
                 .unwrap_or_else(|_| panic!("no answer to {method} within {secs} s"));
             if msg.get("id") == Some(&json!(id)) && msg.get("method").is_none() {
                 return msg;
-            }
-            if msg.get("id").is_none() {
-                self.notices.push(msg);
             }
         }
     }
@@ -108,7 +104,6 @@ impl Lsp {
 
 impl Drop for Lsp {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        end(&mut self.child);
     }
 }

@@ -10,15 +10,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use forge_core::glob::{Dialect, Glob, expand, has_wildcard};
+use forge_core::glob::{Glob, expand};
 use forge_core::ids::ToolId;
-use forge_core::template;
+use forge_core::template::Template;
 use forge_core::world::World;
 use forge_project::PackHost;
 use forge_project::model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry};
-use forge_project::packs::model::environment::{AskInputs, Otherwise, Way};
+use forge_project::packs::model::environment::{AskInputs, MachineHole, Otherwise, Way};
 use forge_sdk::ecosystem::Probed;
 use forge_sdk::files::FileView;
 use forge_tools::ToolTable;
@@ -215,9 +215,10 @@ impl Finder<'_, '_> {
     }
 
     fn way_read(&self, unit: UnitId, way: &Way) -> Vec<(PathBuf, String)> {
-        let holding = |p: &Path, holds: &Option<String>| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h));
+        let holding =
+            |p: &Path, holds: &Option<Box<Glob>>| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h));
         match way {
-            Way::Dir { path, holds } if has_wildcard(path) => {
+            Way::Dir { path, holds } if !path.is_literal() => {
                 // a folder is known by what it holds, whatever its name: hidden ones (`.venv`) too
                 let named = |p: PathBuf| {
                     let name = p.file_name()?.to_string_lossy().into_owned();
@@ -225,7 +226,7 @@ impl Finder<'_, '_> {
                 };
                 self.up(unit)
                     .into_iter()
-                    .flat_map(|d| expand(&d, path).into_iter().filter_map(named))
+                    .flat_map(|d| expand(&d, path.as_str()).into_iter().filter_map(named))
                     .filter(|(p, _)| holding(p, holds))
                     .collect()
             }
@@ -249,9 +250,9 @@ impl Finder<'_, '_> {
             Way::Dir { path, holds } => self
                 .up(unit)
                 .into_iter()
-                .map(|d| d.join(path))
+                .map(|d| d.join(path.as_str()))
                 .find(|p| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h)))
-                .map(|p| (p, path.clone())),
+                .map(|p| (p, path.to_string())),
             Way::File { path } => self.up(unit).into_iter().find_map(|d| {
                 let text = std::fs::read_to_string(d.join(path)).ok()?;
                 let line = text.lines().next()?.trim();
@@ -320,7 +321,7 @@ impl Finder<'_, '_> {
     }
 
     /// A `machine` input's path: `~` the home directory, `{config_dir}` the per-user configuration directory.
-    fn machine_path(&self, written: &str) -> PathBuf {
+    fn machine_path(&self, written: &Template<MachineHole>) -> PathBuf {
         let env = &self.world.env;
         let home = env.home_dir().unwrap_or_default();
         let config = if cfg!(target_os = "macos") {
@@ -328,7 +329,7 @@ impl Finder<'_, '_> {
         } else {
             env.xdg_config_home().unwrap_or_else(|| home.join(".config"))
         };
-        let filled = template::fill(written, &[("config_dir", &config.to_string_lossy())]);
+        let filled = written.fill(|MachineHole::ConfigDir| config.to_string_lossy());
         match filled.strip_prefix("~/") {
             Some(rest) => home.join(rest),
             None => PathBuf::from(filled),
@@ -356,14 +357,13 @@ impl Finder<'_, '_> {
 
 /// Whether `dir` holds the entry `holds` names (03.67): that file or folder, or for a pattern any entry it matches,
 /// a hidden one only where the pattern writes the `.`.
-fn holds_entry(dir: &Path, holds: &str) -> bool {
-    if !has_wildcard(holds) {
-        return dir.join(holds).exists();
+fn holds_entry(dir: &Path, holds: &Glob) -> bool {
+    if holds.is_literal() {
+        return dir.join(holds.as_str()).exists();
     }
-    let Ok(glob) = Glob::new(holds, Dialect::FILES) else { return false };
     std::fs::read_dir(dir)
         .into_iter()
         .flatten()
         .flatten()
-        .any(|e| e.file_name().to_str().is_some_and(|n| glob.is_match(n)))
+        .any(|e| e.file_name().to_str().is_some_and(|n| holds.is_match(n)))
 }

@@ -12,6 +12,8 @@ use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
 
 use super::{holds, same_path};
 use forge_core::json_edit::JsonDoc;
+use forge_core::lines::{splice, with_endings_of};
+use forge_core::toml_doc::{self, rendered};
 
 /// A config format's implementation.
 pub trait HasDialect {
@@ -129,6 +131,10 @@ pub trait Dialect: Sync {
         m.insert(key.to_owned(), include_value(at, path));
         self.write(&Value::Object(m)).unwrap_or_default()
     }
+    /// A layer's document made to stand over the config at `path` (the personal layer, 06.67).
+    fn over(&self, layer: &str, at: &IncludeAt<'_>, path: &str) -> IncludeEdit {
+        self.include(layer, at, path)
+    }
     /// The document with `keys` set under `table` (owned keys, 06.64); the rest left untouched.
     fn set(&self, text: &str, table: &Segments, keys: &[(String, Value)]) -> Result<String, DialectError>;
     /// The document with what Forge added at `key` taken out (10.61): the include path `value` (from the key's
@@ -151,7 +157,7 @@ struct Taking<'a> {
 
 /// For an include path: the removal's text, or the first of `candidates` (then that text) that the dialect's
 /// include turns into the document exactly, so the text before the include was added comes back (an include that
-/// made a string a list, or reflowed a module's export, is undone). Owned keys have no reshaping.
+/// made a string a list is undone). Owned keys have no reshaping.
 fn finish(
     dialect: &dyn Dialect,
     t: &Taking<'_>,
@@ -199,7 +205,7 @@ pub struct TomlDialect;
 
 /// A JSON value as a TOML value (`null` has none).
 fn to_toml(v: &Value) -> Result<toml_edit::Value, DialectError> {
-    forge_core::toml_doc::value_of(v).ok_or_else(|| DialectError::Unwritable(format!("{v} has no TOML form")))
+    toml_doc::value_of(v).ok_or_else(|| DialectError::Unwritable(format!("{v} has no TOML form")))
 }
 
 fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError> {
@@ -219,13 +225,13 @@ fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError>
 }
 
 fn table_mut<'d>(doc: &'d mut DocumentMut, path: &Segments) -> Result<&'d mut dyn TableLike, DialectError> {
-    forge_core::toml_doc::table_mut(doc.as_table_mut(), path)
+    toml_doc::table_mut(doc.as_table_mut(), path)
         .ok_or_else(|| DialectError::Manual(format!("{path} is not a table; Forge does not rewrite it")))
 }
 
 impl Dialect for TomlDialect {
     fn read(&self, text: &str) -> Result<Value, DialectError> {
-        forge_core::toml_doc::parse(text).map_err(|e| DialectError::Parse(e.to_string()))
+        toml_doc::parse(text).map_err(|e| DialectError::Parse(e.to_string()))
     }
 
     fn write(&self, value: &Value) -> Result<String, DialectError> {
@@ -273,11 +279,10 @@ impl Dialect for TomlDialect {
                     a.push(path);
                 }
                 Some(toml_edit::Value::String(s)) if at.list == ListForm::List => {
-                    let old = s.value().clone();
-                    let mut a = Array::new();
-                    a.push(old);
-                    a.push(path);
-                    *item = Item::Value(toml_edit::Value::Array(a));
+                    let mut both = Array::new();
+                    both.push(s.value().clone());
+                    both.push(path);
+                    toml_doc::set(table, key, both.into());
                 }
                 Some(other) => {
                     return IncludeEdit::Manual(format!(
@@ -290,21 +295,16 @@ impl Dialect for TomlDialect {
                 }
             },
         }
-        IncludeEdit::Edited(doc.to_string())
+        IncludeEdit::Edited(rendered(&doc, text))
     }
 
     fn set(&self, text: &str, table: &Segments, keys: &[(String, Value)]) -> Result<String, DialectError> {
         let mut doc = text.parse::<DocumentMut>().map_err(|e| DialectError::Parse(e.to_string()))?;
         let t = table_mut(&mut doc, table)?;
         for (k, v) in keys {
-            let new = to_toml(v)?;
-            let same =
-                t.get(k).and_then(Item::as_value).is_some_and(|old| old.to_string().trim() == new.to_string().trim());
-            if !same {
-                t.insert(k, Item::Value(new));
-            }
+            toml_doc::set(t, k, to_toml(v)?);
         }
-        Ok(doc.to_string())
+        Ok(rendered(&doc, text))
     }
 
     fn remove_include(&self, text: &str, key: &Segments, value: &Value, created: bool) -> Removal {
@@ -314,7 +314,7 @@ impl Dialect for TomlDialect {
         if !holds(self.get(text, key).as_ref(), value) || !toml_remove(doc.as_table_mut(), key.segments(), value) {
             return Removal::Absent;
         }
-        let out = doc.to_string();
+        let out = rendered(&doc, text);
         let out = if created && out.trim().is_empty() { Removal::Delete } else { Removal::Text(out) };
         finish(self, &Taking { text, key, value }, out, |removed| toml_collapse(removed, key).into_iter().collect())
     }
@@ -326,10 +326,6 @@ impl Dialect for TomlDialect {
 /// JSON with comments: edits are made at the byte spans of the positional parse, so comments and layout stay.
 #[derive(Debug, Clone, Copy)]
 pub struct JsonDialect;
-
-fn json_text(v: &Value) -> String {
-    serde_json::to_string(v).unwrap_or_default()
-}
 
 impl Dialect for JsonDialect {
     fn read(&self, text: &str) -> Result<Value, DialectError> {
@@ -362,10 +358,7 @@ impl Dialect for JsonDialect {
                 doc.set(&segs, &Value::Array(vec![Value::String(s), Value::String(path.to_owned())]))
             }
             Some(other) => {
-                return IncludeEdit::Manual(format!(
-                    "\"{key}\": {} (Forge's settings need \"{path}\" there)",
-                    json_text(&other)
-                ));
+                return IncludeEdit::Manual(format!("\"{key}\": {} (Forge's settings need \"{path}\" there)", other));
             }
         };
         match edited {
@@ -443,17 +436,17 @@ impl Dialect for YamlDialect {
         if paths_of(at.table.get(&doc).and_then(|t| t.get(key))).iter().any(|p| same_path(p, path)) {
             return IncludeEdit::AlreadyIncluded;
         }
-        // Only a top-level key of a block mapping that lacks it is added (appended); anything else is the person's.
-        let block_root = doc.is_object() && !text.trim_start().starts_with('{');
-        if !at.table.is_empty() || !block_root || doc.get(key).is_some() {
-            return IncludeEdit::Manual(format!("{key}: {}", json_text(&include_value(at, path))));
+        let line = format!("{key}: {}", include_value(at, path));
+        // Only a top-level key of a block mapping that lacks it is added; anything else is the person's.
+        let adds = at.table.is_empty() && doc.is_object() && doc.get(key).is_none();
+        match adds.then(|| forge_core::yaml_edit::append(text, &[], &[&line])).flatten() {
+            Some(edited) => IncludeEdit::Edited(edited),
+            None => IncludeEdit::Manual(line),
         }
-        let sep = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
-        IncludeEdit::Edited(format!("{text}{sep}{key}: {}\n", json_text(&include_value(at, path))))
     }
 
     fn create(&self, at: &IncludeAt<'_>, path: &str) -> String {
-        at.key.map(|k| format!("{k}: {}\n", json_text(&include_value(at, path)))).unwrap_or_default()
+        at.key.map(|k| format!("{k}: {}\n", include_value(at, path))).unwrap_or_default()
     }
 
     fn set(&self, _: &str, table: &Segments, _: &[(String, Value)]) -> Result<String, DialectError> {
@@ -475,71 +468,85 @@ impl Dialect for YamlDialect {
                 return Removal::Delete;
             }
         }
-        let line = format!("{name}: {}", json_text(found));
-        let lines: Vec<&str> = text.lines().collect();
-        let Some(i) = lines.iter().position(|l| *l == line) else {
-            return manual_removal(key, value);
-        };
-        let mut kept = lines.clone();
-        kept.remove(i);
-        let mut out = kept.join("\n");
-        if !out.is_empty() && text.ends_with('\n') {
-            out.push('\n');
-        }
+        let line = format!("{name}: {}", found);
         // a text that lacked its last line break keeps the one the include added: both read the same to the dialect
-        Removal::Text(out)
+        match text.lines().position(|l| l == line) {
+            Some(i) => Removal::Text(splice::<&str>(text, i..i + 1, &[])),
+            None => manual_removal(key, value),
+        }
     }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // ESLint flat config
 
-/// ESLint's flat config, an ES module exporting a config array: Forge's file is imported and spread last in the
-/// exported array.
+/// ESLint's flat config, an ES module exporting a config array: Forge's file is imported, and its `forge` called
+/// with the exported config.
 #[derive(Debug, Clone, Copy)]
 pub struct EslintFlatDialect;
+
+/// What a layer's module holds after its settings. ESLint refuses a config that states a rule for a file whose
+/// config lacks the rule's plugin, so a plugin's rules are stated beside each entry giving the plugin, for that
+/// entry's files; ESLint's own rules are stated for every file.
+const ESLINT_LAYER: &str = r#"
+// The config with these settings last: a plugin's rules only where an entry of the config gives the plugin.
+export const forge = (config) => {
+  const entries = [config].flat(Infinity);
+  const rules = (stated) => Object.fromEntries(Object.entries(settings.rules ?? {}).filter(([code]) => stated(code)));
+  const has = ([name, plugin], code) => code.startsWith(`${name}/`) && code.slice(name.length + 1) in (plugin.rules ?? {});
+  const given = entries
+    .filter((entry) => entry?.plugins)
+    .map(({ plugins, files, ignores, basePath }) => ({
+      ...(basePath && { basePath }),
+      ...(files && { files }),
+      ...(ignores && { ignores }),
+      rules: rules((code) => Object.entries(plugins).some((plugin) => has(plugin, code))),
+    }));
+  return [...entries, { ...settings, rules: rules((code) => !code.includes("/")) }, ...given];
+};
+"#;
+
+/// What a layer's module exports when it stands over no config.
+const ESLINT_ALONE: &str = "\nexport default forge([]);\n";
 
 /// The module's syntax tree: TypeScript's grammar reads JavaScript too.
 fn module(text: &str) -> AstGrep<StrDoc<SupportLang>> {
     SupportLang::TypeScript.ast_grep(text)
 }
 
-/// The span to insert the spread into, as the offsets of its brackets: the exported array (`export default [`,
-/// `module.exports = [`, an exported call's array argument), or an exported call's argument list.
-fn export_span(text: &str) -> Option<(usize, usize)> {
+/// The place of the config the module exports: the value of `export default` or `module.exports =`.
+fn exported(text: &str) -> Option<std::ops::Range<usize>> {
     let root = module(text);
-    let exported = root.root().dfs().find_map(|n| match &*n.kind() {
-        "export_statement" => n.field("value"),
-        "assignment_expression" if n.field("left").is_some_and(|l| l.text() == "module.exports") => n.field("right"),
-        _ => None,
-    })?;
-    let span = match &*exported.kind() {
-        "array" => exported,
-        "call_expression" => {
-            let args = exported.field("arguments")?;
-            let array = args.children().find(|c| c.kind() == "array");
-            array.unwrap_or(args)
+    root.root().dfs().find_map(|n| match &*n.kind() {
+        "export_statement" => Some(n.field("value")?.range()),
+        "assignment_expression" if n.field("left").is_some_and(|l| l.text() == "module.exports") => {
+            Some(n.field("right")?.range())
         }
-        _ => return None,
-    };
-    let r = span.range();
-    Some((r.start, r.end - 1))
+        _ => None,
+    })
 }
 
-/// The paths the module imports or requires, in order.
-fn import_paths(text: &str) -> Vec<String> {
+/// The places of the module's imports and `require` calls, each with the path it names, in order.
+fn imports(text: &str) -> Vec<(std::ops::Range<usize>, String)> {
     let root = module(text);
     root.root()
         .dfs()
-        .filter_map(|n| match &*n.kind() {
-            "import_statement" => n.field("source"),
-            "call_expression" if n.field("function").is_some_and(|f| f.text() == "require") => {
-                n.field("arguments")?.children().find(|c| c.kind() == "string")
-            }
-            _ => None,
+        .filter_map(|n| {
+            let path = match &*n.kind() {
+                "import_statement" => n.field("source"),
+                "call_expression" if n.field("function").is_some_and(|f| f.text() == "require") => {
+                    n.field("arguments")?.children().find(|c| c.kind() == "string")
+                }
+                _ => None,
+            }?;
+            Some((n.range(), path.text().trim_matches(['"', '\'', '`']).to_owned()))
         })
-        .map(|s| s.text().trim_matches(['"', '\'', '`']).to_owned())
         .collect()
+}
+
+/// The end of the line holding the offset `at`, its line break left out.
+fn line_end(text: &str, at: usize) -> usize {
+    text[at..].find('\n').map_or(text.len(), |n| at + n)
 }
 
 impl Dialect for EslintFlatDialect {
@@ -548,63 +555,49 @@ impl Dialect for EslintFlatDialect {
     }
 
     fn write(&self, value: &Value) -> Result<String, DialectError> {
-        let body = serde_json::to_string_pretty(value).map_err(|e| DialectError::Unwritable(e.to_string()))?;
-        Ok(format!("export default [\n  {}\n];\n", body.replace('\n', "\n  ")))
+        let settings = serde_json::to_string_pretty(value).map_err(|e| DialectError::Unwritable(e.to_string()))?;
+        Ok(format!("const settings = {settings};\n{ESLINT_LAYER}{ESLINT_ALONE}"))
     }
 
     fn included(&self, text: &str, _: &IncludeAt<'_>) -> Result<Vec<String>, DialectError> {
-        Ok(import_paths(text))
+        Ok(imports(text).into_iter().map(|(_, path)| path).collect())
     }
 
-    fn include(&self, text: &str, _: &IncludeAt<'_>, path: &str) -> IncludeEdit {
-        if import_paths(text).iter().any(|p| same_path(p, path)) {
+    fn include(&self, original: &str, _: &IncludeAt<'_>, path: &str) -> IncludeEdit {
+        let text = &original.replace("\r\n", "\n");
+        let imports = imports(text);
+        if imports.iter().any(|(_, p)| same_path(p, path)) {
             return IncludeEdit::AlreadyIncluded;
         }
-        let manual = || {
-            IncludeEdit::Manual(format!(
-                "import forge from \"{path}\"; and spread ...forge last in the exported config (it is computed, so Forge does not edit it)"
-            ))
+        let Some(config) = exported(text) else {
+            return IncludeEdit::Manual(format!(
+                "import {{ forge }} from \"{path}\"; and export forge(<the config>) (Forge finds no exported config to edit)"
+            ));
         };
-        let Some((_, close)) = export_span(text) else {
-            return manual();
-        };
-        let cjs = text.contains("module.exports");
-        let head = text[..close].trim_end();
-        let sep = if head.ends_with(['[', '(', ',']) { "" } else { "," };
-        let body = format!("{head}{sep}\n  ...forge,\n{}", &text[close..]);
-        let import = if cjs {
-            format!("const forge = require(\"{path}\").default;")
+        let head = &text[..config.start];
+        let import = if head.trim_end().ends_with('=') {
+            format!("const {{ forge }} = require(\"{path}\");")
         } else {
-            format!("import forge from \"{path}\";")
+            format!("import {{ forge }} from \"{path}\";")
         };
-        let lines: Vec<&str> = body.lines().collect();
-        let last_import = lines.iter().rposition(|l| l.starts_with("import ") || (cjs && l.contains("require(")));
-        let mut out = String::with_capacity(body.len() + import.len() + 2);
-        match last_import {
-            Some(n) => {
-                for (j, l) in lines.iter().enumerate() {
-                    out.push_str(l);
-                    out.push('\n');
-                    if j == n {
-                        out.push_str(&import);
-                        out.push('\n');
-                    }
-                }
+        let head = match imports.iter().rfind(|(at, _)| at.end <= config.start) {
+            Some((at, _)) => {
+                let (before, after) = head.split_at(line_end(head, at.end));
+                format!("{before}\n{import}{after}")
             }
-            None => {
-                out.push_str(&import);
-                out.push_str("\n\n");
-                out.push_str(&body);
-                if !body.ends_with('\n') {
-                    out.push('\n');
-                }
-            }
-        }
-        IncludeEdit::Edited(out)
+            None => format!("{import}\n\n{head}"),
+        };
+        let edited = format!("{head}forge({}){}", &text[config.clone()], &text[config.end..]);
+        IncludeEdit::Edited(with_endings_of(original, edited))
     }
 
     fn create(&self, _: &IncludeAt<'_>, path: &str) -> String {
-        format!("import forge from \"{path}\";\n\nexport default [...forge];\n")
+        format!("import {{ forge }} from \"{path}\";\n\nexport default forge([]);\n")
+    }
+
+    fn over(&self, layer: &str, _: &IncludeAt<'_>, path: &str) -> IncludeEdit {
+        let own = layer.strip_suffix(ESLINT_ALONE).unwrap_or(layer);
+        IncludeEdit::Edited(format!("import config from \"{path}\";\n\n{own}\nexport default forge(config);\n"))
     }
 
     fn set(&self, _: &str, table: &Segments, _: &[(String, Value)]) -> Result<String, DialectError> {
@@ -612,30 +605,41 @@ impl Dialect for EslintFlatDialect {
     }
 
     fn get(&self, text: &str, _: &Segments) -> Option<Value> {
-        let paths = import_paths(text);
-        (!paths.is_empty()).then(|| Value::Array(paths.into_iter().map(Value::String).collect()))
+        let paths: Vec<Value> = imports(text).into_iter().map(|(_, p)| Value::String(p)).collect();
+        (!paths.is_empty()).then_some(Value::Array(paths))
     }
 
-    /// A module's include is its import (or require) line naming the path and the `...forge` spread the dialect
-    /// added; a module Forge created holding only them goes whole.
-    fn remove_include(&self, text: &str, key: &Segments, value: &Value, created: bool) -> Removal {
+    /// The line of the import goes, with the blank line after it when it is the module's first, and the config is
+    /// exported without the call of `forge`; a module Forge created holding only them goes whole.
+    fn remove_include(&self, original: &str, key: &Segments, value: &Value, created: bool) -> Removal {
+        let text = &original.replace("\r\n", "\n");
         let Some(path) = value.as_str() else {
             return Removal::Absent;
         };
-        let names_path = |l: &str| imports(l, path);
-        if !text.lines().any(names_path) {
+        let Some((import, _)) = imports(text).into_iter().find(|(_, p)| same_path(p, path)) else {
             return Removal::Absent;
-        }
+        };
         let at = IncludeAt { table: &Segments::default(), key: None, list: ListForm::Single };
-        if created && text == self.create(&at, path) {
+        if created && *text == self.create(&at, path) {
             return Removal::Delete;
         }
-        let kept: Vec<&str> = text.lines().filter(|l| !names_path(l) && l.trim() != "...forge,").collect();
-        let mut out = kept.join("\n");
-        if text.ends_with('\n') {
-            out.push('\n');
-        }
-        finish(self, &Taking { text, key, value }, Removal::Text(out), |_| module_candidates(text, path))
+        let Some(call) = exported(text) else {
+            return manual_removal(key, value);
+        };
+        let config = text[call.clone()].strip_prefix("forge(").and_then(|c| c.strip_suffix(')'));
+        let Some(config) = config.filter(|_| import.end <= call.start) else {
+            return manual_removal(key, value);
+        };
+        let line = text[..import.start].rfind('\n');
+        let after = &text[line_end(text, import.end)..call.start];
+        let head = match line {
+            Some(n) => format!("{}{after}", &text[..n]),
+            None => {
+                let after = after.strip_prefix('\n').unwrap_or(after);
+                after.strip_prefix('\n').unwrap_or(after).to_owned()
+            }
+        };
+        Removal::Text(with_endings_of(original, format!("{head}{config}{}", &text[call.end..])))
     }
 }
 
@@ -646,17 +650,13 @@ impl Dialect for EslintFlatDialect {
 fn toml_collapse(text: &str, key: &Segments) -> Option<String> {
     let mut doc = text.parse::<DocumentMut>().ok()?;
     let (last, table) = key.split_last()?;
-    let item = forge_core::toml_doc::table_mut(doc.as_table_mut(), &table)?.get_mut(last)?;
-    let arr = item.as_array()?;
-    let only = match arr.iter().collect::<Vec<_>>().as_slice() {
+    let table = toml_doc::table_mut(doc.as_table_mut(), &table)?;
+    let only = match table.get(last)?.as_array()?.iter().collect::<Vec<_>>().as_slice() {
         [one] => one.as_str()?.to_owned(),
         _ => return None,
     };
-    let decor = arr.decor().clone();
-    let mut v = toml_edit::Value::from(only);
-    *v.decor_mut() = decor;
-    *item = Item::Value(v);
-    Some(doc.to_string())
+    toml_doc::set(table, last, only.into());
+    Some(rendered(&doc, text))
 }
 
 /// Removes the key (or the include path from its list) and the tables it leaves empty; whether it was there.
@@ -697,53 +697,4 @@ fn toml_remove(t: &mut dyn TableLike, segs: &[String], value: &Value) -> bool {
             removed
         }
     }
-}
-
-/// Whether a module's line imports (or requires) `path`: the line read as the module's syntax, as
-/// [`import_paths`] reads the whole module.
-fn imports(line: &str, path: &str) -> bool {
-    import_paths(line).iter().any(|p| same_path(p, path))
-}
-
-/// The texts a module may have been before the dialect added its import and spread: each way of taking the import
-/// line out, each separator and each whitespace the spread's insertion may have trimmed.
-fn module_candidates(text: &str, path: &str) -> Vec<String> {
-    let names_path = |l: &str| imports(l, path);
-    let lines: Vec<&str> = text.lines().collect();
-    let Some(i) = lines.iter().position(|l| names_path(l)) else {
-        return Vec::new();
-    };
-    let mut imports = Vec::new();
-    for skip_blank in [false, true] {
-        let mut kept: Vec<&str> = lines.clone();
-        kept.remove(i);
-        if skip_blank {
-            if kept.get(i).is_some_and(|l| l.trim().is_empty()) {
-                kept.remove(i);
-            } else {
-                continue;
-            }
-        }
-        let mut t = kept.join("\n");
-        if text.ends_with('\n') {
-            t.push('\n');
-        }
-        imports.push(t);
-    }
-    const SPREAD: &str = "\n  ...forge,\n";
-    let mut out = Vec::new();
-    for t in imports {
-        let Some(at) = t.find(SPREAD) else { continue };
-        let (before, after) = (&t[..at], &t[at + SPREAD.len()..]);
-        let heads: Vec<&str> = match before.strip_suffix(',') {
-            Some(h) => vec![h, before],
-            None => vec![before],
-        };
-        for head in heads {
-            for ws in ["", "\n", " ", "\n  ", "\n    ", "\n\t"] {
-                out.push(format!("{head}{ws}{after}"));
-            }
-        }
-    }
-    out
 }

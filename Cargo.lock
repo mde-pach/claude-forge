@@ -797,7 +797,6 @@ dependencies = [
  "ast-grep-config",
  "ast-grep-core",
  "ast-grep-language",
- "fancy-regex",
  "forge-core",
  "forge-guard",
  "forge-model",
@@ -1022,15 +1021,12 @@ version = "0.7.0-dev"
 dependencies = [
  "ast-grep-core",
  "ast-grep-language",
- "fancy-regex",
  "forge-core",
  "forge-packs",
  "forge-sdk",
- "regex",
  "serde",
  "serde_json",
  "strum",
- "tempfile",
  "thiserror 2.0.21",
  "toml_edit",
 ]

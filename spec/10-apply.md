@@ -76,6 +76,14 @@ chapter 06.
 - **10.11** An entry overridden by the person is left as the person set it and reported.
 - **10.12** When a write fails, apply records what it wrote before the failure, reports the failure, and exits 1;
   `forge remove` then undoes what was written.
+- **10.85** A file Forge edits, makes or deletes for a project or a person (its artifacts, the setups' files,
+  `forge.yaml` and the personal file, a file a tool's server formats) is the one its path leads to: where a symbolic
+  link is, the file the link names is replaced whole or deleted, or made when it does not exist, and the link stays.
+- **10.86** A project's file is written nowhere but in the project: where a symbolic link (the file's or a
+  directory's) leads outside it, or back to itself, the write fails with an error naming the path, and a change set
+  holding such a file is not written at all; a directory Forge deletes (10.33) is held to the same. In Claude Code's
+  configuration directory a link may lead anywhere: the directory is the person's. Forge's own files are never written
+  through a link (12.44).
 - **10.13** Shared JSON and the setups' edits (include lines among them) are written as the project's formatter
   would leave them, where an active formatter covers the file: a formatter (06.148) that a rule binding everyone calls
   in effect in the file's unit, with the file in that rule's scope; the first such rule's tool formats it. No scope
@@ -136,13 +144,13 @@ chapter 06.
   `.claude/settings.json`; these are shared entries. A tool is active here when its pack is active (or it is the
   project's own). The `.mcp.json` entry is `{"command": "sh", "args": ["-c", <line>], "alwaysLoad": true}`, its
   line `command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp <server>; exec <without_forge>
-  <args>`: `<without_forge>` is `start.without_forge` with `{tool}`, `{package}`, `{version}` (the tool's pin) and
+  <args>`: `<without_forge>` is `start.without_forge` with `{package}`, `{version}`, `{binary}` (the tool's pinned package) and
   `{runtime}` (its installer's pinned runtime) filled, `<args>` is `start.args` with `{project}` replaced by
   `start.from_cwd`, each word quoted for `sh` when it needs it. `{name}` in a facet file is the repository
-  directory's name as a JSON string, and a `{languages}` line is one `- <id>` line per language that holds (06.141),
-  at its indent.
+  directory's name as a JSON string, and `{languages}` is the JSON list of the languages that hold (06.141).
 - **10.33** The server's project files the facet names are owned shared files; the directories it names as its
   runtime state (`serve.mcp.runtime`) are recorded as runtime.
+  Each file is below a dot directory of the repository (10.56): a tool file naming another place is rejected at load.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
 - **10.35** For each Claude Code plugin a server facet conflicts with that the person's user settings enable,
   apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry. A plugin id is
@@ -172,7 +180,9 @@ chapter 06.
   Formats.
 - **10.42** A block is added between the block markers of Formats, recorded with the hash of its lines; the rest
   of the file is never changed.
-- **10.43** Nothing is proposed when the manager's file already runs the check, when `core.hooksPath` is outside
+- **10.43** Nothing is proposed when the manager's file already runs the check (a line, comments left out, runs
+  `forge check`, under either name of the program and with any options), when the file is not YAML or its list or map of hooks
+  is written on one line (`repos: [{…}]`; an empty `[]` or `{}` is filled), when `core.hooksPath` is outside
   the repository, or without a terminal, `--yes` (the git hook) or `--pre-commit`.
 - **10.44** A commit run by Claude Code (`CLAUDECODE` set), or without `claude-forge` on PATH, passes through the
   hook and the block; the git hook says when Forge is missing.
@@ -241,7 +251,10 @@ chapter 06.
   colour (green `Project`, blue `Me`, red `Off`); a rule follows its pack until `←`/`→` answer it alone.
 - **10.82** When the Rules stage ends, its answers are recorded (07.26): a pack's answer when it differs from its
   decision before the tour (an unanswered pack's included) and from its parent's answer; a rule's when it differs
-  from its pack's. An entry whose id `decisions` already holds replaces it. Apply then plans again.
+  from its pack's. An id `decisions` already holds is recorded whenever its answer differs from its entry, its
+  parent's answer included, and replaces the entry in place, so the answer given is what holds. An id answered `Off`
+  that was not is also taken out of the personal file, where it would still bind the person (07.21). Apply then plans
+  again.
 - **10.83** The Your files stage's steps are, in order: Forge's files needing consent (10.7), each listed as new or
   changed, answered `Write them` or `Cancel` (10.8); the commit check (10.40) and each include (05.72), answered
   `Accept` or `Skip`; each setup (05.70), with its diff and commands, answered `Accept` or `Skip`, `Skip` asking the

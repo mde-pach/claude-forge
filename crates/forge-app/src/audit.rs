@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use forge_core::ids::{RuleId, ToolId};
-use forge_core::template;
 use forge_project::model::{ProjectFacts, UnitId};
 use forge_project::packs::ids::OpName;
 use forge_project::packs::model::items::{Rule, RuleCase, ToolCheck};
+use forge_project::packs::model::tool_audit::{ExampleFileHole, ExampleTextHole};
 use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{Hit, Locating, ReadContext, read_items};
@@ -128,10 +128,7 @@ impl Auditor<'_, '_> {
         let Subject { rule, t, audit } = *s;
         let dir = self.facts.units().get(unit).dir().to_owned();
         let view: &dyn UnitView = self.units.at(&dir);
-        let Ok(op) = OpName::parse(&audit.op) else {
-            return Err(AuditStatus::Unavailable(format!("{} has no operation {}", t.tool, audit.op)));
-        };
-        let bound = self.bind(view, &t.tool, op)?;
+        let bound = self.bind(view, &t.tool, audit.op.clone())?;
         // 06.107: a code this release does not have yet makes the audit unavailable (06.52).
         if let Some(r) = t.codes.iter().find_map(|c| code_on_release(bound.spec(), c, bound.version()).err()) {
             return Err(AuditStatus::of_refusal(&r));
@@ -218,7 +215,7 @@ impl Auditor<'_, '_> {
         let language = s.rule.scope.language.as_ref().and_then(|l| self.facts.catalog().ecosystems().languages.get(l));
         let ext = language.and_then(|l| l.example.clone()).map(|e| format!(".{e}")).unwrap_or_default();
         let name = format!("forge_audit_{}_{}{ext}", std::process::id(), self.names.fetch_add(1, Ordering::Relaxed));
-        let (op, text) = (OpName::parse(eff.op.as_deref()?).ok()?, eff.text.as_ref()?);
+        let (op, text) = (eff.op.clone()?, eff.text.as_ref()?);
         let bound = match self.bind(view, &t.tool, op) {
             Ok(b) => b,
             Err(status) => return Some(status),
@@ -279,13 +276,11 @@ impl Written {
                 let at = cwd.join(name);
                 w.write(&at, &text);
                 let shown = at.to_string_lossy().into_owned();
-                let stem =
-                    Path::new(name).file_stem().map_or_else(|| name.to_owned(), |s| s.to_string_lossy().into_owned());
-                let fill = |s: &str| template::fill(s, &[("stem", &stem), ("file", &shown)]);
-                let config_at = cwd.join(fill(file));
+                let stem = Path::new(name).file_stem().unwrap_or_default();
+                let config_at = cwd.join(file.fill(|ExampleFileHole::Stem| stem.to_string_lossy()));
                 // The project's own file of that name is never overwritten.
                 if !config_at.exists() {
-                    w.write(&config_at, &fill(config));
+                    w.write(&config_at, &config.fill(|ExampleTextHole::File| shown.as_str().into()));
                 }
                 w.args.push(config_at.to_string_lossy().into_owned());
             }

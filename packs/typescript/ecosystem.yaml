@@ -90,7 +90,7 @@ languages:
     parses: [tsx]
     example: tsx
     ecosystem: npm
-    types: {tool: tsc, edits: [tsx]}
+    types: tsc
   typescript:
     description: "TypeScript and JavaScript sources"
     files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
@@ -98,4 +98,4 @@ languages:
     parses: [ts, mts, cts]
     example: ts
     ecosystem: npm
-    types: {tool: tsc, edits: [ts, mts, cts]}
+    types: tsc

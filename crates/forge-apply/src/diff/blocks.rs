@@ -1,12 +1,20 @@
 //! Hook managers' blocks.
 
-use forge_core::PROGRAM;
-
 use super::{DiffError, Differ, replacing};
 use crate::artifact::{Audience, Block, Consent, FileMode, Ownership, Proposal};
 use crate::change::{After, BlockState, Change, Drift, Edit, Notice, RecordOp};
 use crate::edit::block;
 use crate::record::Recorded;
+
+/// Whether a line of a manager's file, a comment left out, runs `forge check`, under either name and by any path.
+fn runs_check(text: &str) -> bool {
+    let between = |c: char| c.is_whitespace() || "\"'`,;&|()[]{}".contains(c);
+    text.lines().filter(|l| !l.trim_start().starts_with('#')).any(|l| {
+        let words: Vec<&str> = l.split(between).filter(|w| !w.is_empty()).collect();
+        let name = |word: &str| word.rsplit('/').next().is_some_and(forge_core::is_forge);
+        words.windows(2).any(|w| name(w[0]) && w[1] == "check")
+    })
+}
 
 impl Differ<'_> {
     pub(super) fn blocks(&mut self, want: &[Block]) -> Result<(), DiffError> {
@@ -63,10 +71,11 @@ impl Differ<'_> {
             (None, Some(f)) if f.hash == want_hash => self.settle.extend(ops),
             (None, Some(f)) => self.changes.push(change(false, proposed, replaced(f), ops)),
             // A manager's file that already runs the check gets no block (10.43).
-            (None, None) if text.as_deref().is_some_and(|t| t.contains(&format!("{PROGRAM} check"))) => {}
+            (None, None) if text.as_deref().is_some_and(runs_check) => {}
+            // Nor does one with no place for it.
             (None, None) => {
-                let t = block::insert(text.as_deref(), &b.form, &b.lines);
-                self.changes.push(change(false, proposed, t, ops));
+                let with = block::insert(text.as_deref(), &b.form, &b.lines);
+                self.changes.extend(with.map(|t| change(false, proposed, t, ops)));
             }
         }
         Ok(())

@@ -3,7 +3,6 @@
 //! its `serve` facet, whoever set the server up (09.2, 09.3).
 
 use forge_capabilities::triggers::TriggerEntry;
-use forge_core::PROGRAM;
 use forge_project::packs::hook::KnownServer;
 use forge_project::packs::model::items::Level;
 use forge_project::packs::model::permission::FileTool;
@@ -150,7 +149,7 @@ fn wrapper(level: Level, hook: EventName) -> String {
     } else {
         "exit 0".to_owned()
     };
-    format!("sh -c 'command -v {PROGRAM} >/dev/null 2>&1 || {missing}; exec {PROGRAM} {call}'")
+    format!("sh -c '{}'", forge_core::launch(&call, &missing).join("; "))
 }
 
 /// The spinner text Claude Code shows while a hook event runs (10.27); `None`: Claude Code's own.

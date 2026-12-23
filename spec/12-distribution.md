@@ -163,10 +163,11 @@ repository pins, the per-user cache, state and config roots, and how an install 
   silently; nothing falls back to running a tool another way.
 - **12.44** The roots are the same on macOS and Linux; their layout is the table in Formats. What Forge writes under
   them is private: each directory it makes is `0700`, each file of the tables it writes and each lock `0600` (`0700`
-  for an executable). A file is written whole, through a temporary sibling with a unique name and a rename, and every
-  change of one of Forge's state files is made under its lock (`.<name>.lock` beside it), on the file as it is then,
-  so two processes never lose each other's change; a lock another process holds past its wait fails that change with
-  an error. A state file Forge rebuilds (every file of the tables but the machine record and the capability
+  for an executable). A file is written whole, through a temporary sibling with a unique name and a rename, which
+  takes the place of a symbolic link there (a project's or a person's file is written where its link leads, 10.85),
+  and every change of one of Forge's state files is made under its lock (`.<name>.lock` beside it), on the file as it
+  is then, so two processes never lose each other's change; a lock another process holds past its wait fails that
+  change with an error. A state file Forge rebuilds (every file of the tables but the machine record and the capability
   selector's consent and key, which hold what was applied or what the person gave) that is absent or
   cannot be read holds its empty value: a file that cannot be read is told to the debug log (11.39), never an error.
 - **12.45** A repository's state lives under its repo id, computed from its physical path (symbolic links

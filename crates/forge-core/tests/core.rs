@@ -11,7 +11,7 @@ use forge_core::keypath::{self, KeyPath, Segments};
 use forge_core::pattern::{self, Pattern};
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
-use forge_core::{lines, template, toml_doc, yaml};
+use forge_core::{failure, file_uri, jsonc, lines, template, toml_doc, yaml, yaml_edit};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -42,12 +42,6 @@ fn template_placeholders(#[case] text: &str, #[case] want: &[&str]) {
 #[case::value_not_read_again("{c}", "{a}")]
 fn template_fill(#[case] text: &str, #[case] want: &str) {
     assert_eq!(template::fill(text, &[("a", "1"), ("b", "2"), ("c", "{a}")]), want);
-}
-
-#[test]
-fn template_per_value_repeats_the_lines_holding_the_name() {
-    let got = template::per_value("head\n- {v}\ntail\n", "v", &["x".into(), "y".into()]);
-    assert_eq!(got, "head\n- x\n- y\ntail\n");
 }
 
 #[rstest]
@@ -246,6 +240,16 @@ fn keypath_wildness(#[case] path: &str, #[case] wild_and_ends_wild: (bool, bool)
 #[case::list(json!([1, "a"]), "[1,\"a\"]")]
 fn keypath_text(#[case] v: Value, #[case] want: &str) {
     assert_eq!(keypath::text(&v), want);
+}
+
+#[rstest]
+#[case::string(json!("a"), Some("a"))]
+#[case::whole_float(json!(3.0), Some("3"))]
+#[case::bool(json!(true), Some("true"))]
+#[case::null(Value::Null, None)]
+#[case::list(json!(["a"]), None)]
+fn keypath_scalar(#[case] v: Value, #[case] want: Option<&str>) {
+    assert_eq!(keypath::scalar(&v).as_deref(), want);
 }
 
 #[test]
@@ -703,6 +707,18 @@ proptest! {
     }
 }
 
+// ----- JSONC -----
+
+#[rstest]
+#[case::comments_and_commas("// a\n{\"a\": [1, /* b */ 2,],}", Some(json!({"a": [1, 2]})))]
+#[case::byte_order_mark("\u{feff}{}", Some(json!({})))]
+#[case::byte_order_mark_inside("{\u{feff}}", None)]
+#[case::unterminated_comment("{} /* a", None)]
+#[case::unterminated_comment_inside("{ /* a }", None)]
+fn jsonc_parse(#[case] text: &str, #[case] want: Option<Value>) {
+    assert_eq!(jsonc::parse(text).ok(), want);
+}
+
 // ----- TOML -----
 
 #[test]
@@ -746,6 +762,32 @@ fn toml_inline_table_is_a_table() {
 #[case::list(json!(["a"]), Some("[\"a\"]"))]
 fn toml_value_of(#[case] v: Value, #[case] want: Option<&str>) {
     assert_eq!(toml_doc::value_of(&v).map(|v| v.to_string()), want.map(str::to_owned));
+}
+
+// ----- file URIs and failures -----
+
+#[test]
+fn file_uri_leads_back_to_a_path_that_is_not_utf_8() {
+    let name: &std::ffi::OsStr = std::os::unix::ffi::OsStrExt::from_bytes(b"/no such/\xff #1");
+    let path = std::path::Path::new(name);
+    assert_eq!(file_uri::uri(path), "file:///no%20such/%FF%20%231");
+    assert_eq!(file_uri::path_of(&file_uri::uri(path)), path);
+}
+
+#[rstest]
+#[case::declared_wherever_it_is("note\nerror: no such path\n", "[]\n", true, "error: no such path")]
+#[case::errors_tail("a\nb\n", "[]\n", false, "a | b")]
+#[case::other_tail("", "1\n2\n3\n4\n5\n6\n", false, "2 | 3 | 4 | 5 | 6")]
+#[case::nothing("  \n", "", false, "it printed nothing")]
+fn s06_73_the_reason_of_a_failure(
+    #[case] errors: &str,
+    #[case] other: &str,
+    #[case] declared: bool,
+    #[case] want: &str,
+) {
+    let is_error = |l: &str| l.starts_with("error:");
+    let declared = declared.then_some(&is_error as &dyn Fn(&str) -> bool);
+    assert_eq!(failure::reason(errors, other, declared), want);
 }
 
 // ----- YAML -----
@@ -824,6 +866,45 @@ fn ini_reads_as_configparser() {
 )]
 fn ini_refusals(#[case] text: &str, #[case] want: IniError) {
     assert_eq!(Ini::parse(text), Err(want));
+}
+
+#[rstest]
+#[case::into_the_map("a:\n    x: 1 # one\n\nb: 2\n", &["a"], Some("a:\n    x: 1 # one\n    k: v\n\nb: 2\n"))]
+#[case::after_its_comments("a:\n  x: 1\n  # more\n# b's\nb: 2\n", &["a"], Some("a:\n  x: 1\n  # more\n  k: v\n# b's\nb: 2\n"))]
+#[case::after_a_block_text("a:\n  x: |\n    k: no\n\nb: 2\n", &["a"], Some("a:\n  x: |\n    k: no\n  k: v\n\nb: 2\n"))]
+#[case::no_value_yet("a: # ours\nb: 2\n", &["a"], Some("a: # ours\n  k: v\nb: 2\n"))]
+#[case::empty_flow("a: {} # ours\r\nb: 2", &["a"], Some("a: # ours\r\n  k: v\r\nb: 2"))]
+#[case::keys_missing("a: 1", &["b", "c"], Some("a: 1\nb:\n  c:\n    k: v\n"))]
+#[case::keys_missing_deeper("a:\n  x: 1\nz: 1\n", &["a", "c"], Some("a:\n  x: 1\n  c:\n    k: v\nz: 1\n"))]
+#[case::nothing_but_comments("# mine\n", &[], Some("# mine\nk: v\n"))]
+#[case::accents("é: \"ü\"\na:\n  é: 1\nb: 2\n", &["a"], Some("é: \"ü\"\na:\n  é: 1\n  k: v\nb: 2\n"))]
+#[case::a_flow_map("a: {x: 1}\n", &["a"], None)]
+#[case::inside_a_flow_map("a: {x: 1}\n", &["a", "c"], None)]
+#[case::a_scalar("a: 1\n", &["a"], None)]
+#[case::two_documents("a: 1\n---\nb: 2\n", &[], None)]
+#[case::an_end_marker("a: 1\n...\n", &[], None)]
+fn yaml_gets_an_entry_and_keeps_everything_else(#[case] text: &str, #[case] at: &[&str], #[case] want: Option<&str>) {
+    let at: Vec<String> = at.iter().map(|k| (*k).to_owned()).collect();
+    assert_eq!(yaml_edit::append(text, &at, &["k: v"]).as_deref(), want);
+}
+
+#[test]
+fn yaml_entries_are_replaced_and_taken_out_in_place() {
+    let path = |k: &str| ["a".to_owned(), k.to_owned()];
+    let text = "a:\r\n  x: 1 # one\r\n  y: {off: \"no\"} # two\r\n  z: >\r\n    long\r\n    text\r\nb: 2\r\n";
+    let replaced = yaml_edit::replace(text, &path("y"), "y: project").expect("a block map");
+    assert_eq!(replaced, text.replace("{off: \"no\"}", "project"));
+    let quoted =
+        "a: {x: 1} # c\nb:\n  c: \"d\" # \"}\n  s: 'it''s' # '\n  q: \"\\\"\" # q\n  e: [\n    1, # ]\n  ] # f\n";
+    let at = |k: &str| ["b".to_owned(), k.to_owned()];
+    assert_eq!(yaml_edit::replace(quoted, &at("c"), "c: 1"), Some(quoted.replace("\"d\"", "1")));
+    assert_eq!(yaml_edit::replace(quoted, &at("s"), "s: 1"), Some(quoted.replace("'it''s'", "1")));
+    assert_eq!(yaml_edit::replace(quoted, &at("q"), "q: 1"), Some(quoted.replace("\"\\\"\"", "1")));
+    assert_eq!(yaml_edit::replace(quoted, &at("e"), "e: 1"), Some(quoted.replace("[\n    1, # ]\n  ]", "1")));
+    let without = yaml_edit::remove(text, &path("z")).expect("a block map");
+    assert_eq!(without, text.replace("  z: >\r\n    long\r\n    text\r\n", ""));
+    assert_eq!(yaml_edit::remove("a: # ours\n  x: 1\n", &path("x")).as_deref(), Some("a: {} # ours\n"));
+    assert_eq!(yaml_edit::remove("a: {x: 1}\n", &path("x")), None);
 }
 
 // ----- line diff (08.12) -----
@@ -977,6 +1058,31 @@ mod state {
         let log = home.state_root().join("x/y.log");
         fs::append(&log, &["one".to_owned()]).expect("appended");
         assert_eq!((mode(&log), mode(log.parent().expect("dir"))), (0o600, 0o700));
+    }
+
+    #[test]
+    fn s12_44_forge_s_own_file_takes_the_place_of_a_link() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        let f = file(&home);
+        let theirs = dir.path().join("theirs");
+        std::fs::write(&theirs, "theirs").expect("a file");
+        fs::symlink(f.path(), &theirs).expect("a link");
+        f.write(&BTreeMap::from([("x".to_owned(), 1)])).expect("written");
+        assert!(!f.path().is_symlink());
+        assert_eq!(std::fs::read_to_string(&theirs).expect("the file"), "theirs");
+    }
+
+    #[test]
+    fn s10_86_a_path_through_a_link_or_a_missing_directory_stays_inside() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().join("p");
+        std::fs::create_dir_all(root.join("in")).expect("a directory");
+        for (link, to) in [("up", ".."), ("near", "in/new.txt"), ("far", "no/../../x")] {
+            fs::symlink(&root.join(link), Path::new(to)).expect("a link");
+        }
+        let inside = |rel: &str| fs::led_to_within(&root.join(rel), &root).is_ok();
+        assert_eq!(["a/b", "near", "up/x", "far"].map(inside), [true, true, false, false]);
     }
 
     #[test]

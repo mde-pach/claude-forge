@@ -24,7 +24,6 @@ read:
   lint:
     args: codes
     files: scope
-    role: "@dockerfile"
     writes:
       config: {file: hadolint.yaml, text: "ignored: []\n"}
     shared: true

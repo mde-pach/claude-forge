@@ -1,29 +1,28 @@
 //! The record's version keys and tables (spec 10 "The record").
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use forge_core::FORGE_VERSION;
 use forge_core::hash::Sha256Hex;
-use forge_core::ids::{ReleaseVersion, RoleName, ToolId};
+use forge_core::ids::{ReleaseVersion, RoleName};
 use forge_model::{Audience as Binds, Plan, ProjectFacts};
 use forge_packs::model::items::ScopeFiles;
 use forge_packs::model::values::Polarity;
 use forge_tools::ToolSpecs;
 
 use super::CLAUDE_CODE_MIN;
-use crate::record::Meta;
+use crate::artifact::Meta;
 
 /// The record's version keys and tables (spec 10 "The record"): only what binds everyone, so the shared record is
 /// the same on every machine (10.53).
 pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
     let facts = plan.facts();
-    let shared: Vec<_> =
-        plan.rules().filter(|r| r.placement.at().is_some() && r.binding.audience() == Binds::Everyone).collect();
+    let shared: Vec<_> = plan.rules().filter(|r| r.is_active() && r.binding.binds_project()).collect();
     let mut rules: BTreeMap<String, String> =
         shared.iter().map(|r| (r.rule.id.to_string(), r.rule.provenance.hash.to_string())).collect();
     rules.extend(
         plan.policies()
-            .filter(|p| p.is_active() && p.binding.audience() == Binds::Everyone)
+            .filter(|p| p.is_active() && p.binding.binds_project())
             .map(|p| (p.policy.id.to_string(), p.policy.provenance.hash.to_string())),
     );
     let roles: BTreeMap<String, Vec<String>> = shared
@@ -35,13 +34,13 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
         .flatten()
         .map(|role| (role.to_string(), role_globs(facts, role)))
         .collect();
-    let run: BTreeSet<ToolId> = shared.iter().flat_map(|r| r.rule.tools_run()).cloned().collect();
     let capabilities: BTreeMap<String, String> = plan
         .capabilities()
-        .filter(|c| c.placement.at().is_some() && c.binding.audience() == Binds::Everyone)
+        .filter(|c| c.is_active() && c.binding.binds_project())
         .map(|c| (c.capability.offer.id.to_string(), c.capability.provenance.hash.to_string()))
         .collect();
-    let tools: BTreeMap<String, String> = run
+    let tools: BTreeMap<String, String> = plan
+        .tools_run(|binds| binds == Binds::Everyone)
         .iter()
         .filter_map(|t| tools.get(t))
         .filter_map(|s| s.provision.as_ref().map(|p| (s.id.to_string(), p.version.to_string())))

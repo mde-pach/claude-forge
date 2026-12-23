@@ -44,7 +44,7 @@ pub use error::FactsError;
 pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 pub use files::{RepoFiles, is_forges_own};
-pub use memory::{Identity, KeptMemory, LineAnswer, MemoryFile, RepoMemory};
+pub use memory::{KeptMemory, LineAnswer, MemoryFile, RepoMemory};
 pub use patterns::{By, PathPattern, PathRules, Places, Vendored};
 pub use plan::{
     Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedCapability, PlannedCatalogue,

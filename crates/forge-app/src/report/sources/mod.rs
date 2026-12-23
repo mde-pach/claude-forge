@@ -178,20 +178,17 @@ impl<'c> Sources<'_, '_, 'c> {
         items.extend(
             self.plan
                 .capabilities()
-                .filter(|c| c.placement.at().is_some())
+                .filter(|c| c.is_active())
                 .map(|c| (Decidable::Capability(c.capability.offer.id.clone()), &c.binding)),
         );
         items.extend(
             self.plan
                 .catalogues()
-                .filter(|c| c.placement.at().is_some())
+                .filter(|c| c.is_active())
                 .map(|c| (Decidable::Catalogue(c.catalogue.id.clone()), &c.binding)),
         );
         items.extend(
-            self.plan
-                .setups()
-                .filter(|s| s.placement.at().is_some())
-                .map(|s| (Decidable::Setup(s.setup.id.clone()), &s.binding)),
+            self.plan.setups().filter(|s| s.is_active()).map(|s| (Decidable::Setup(s.setup.id.clone()), &s.binding)),
         );
         items
     }

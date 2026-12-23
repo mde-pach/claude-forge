@@ -2,12 +2,13 @@
 //! audience. Built by [`crate::desired`] from the plan, the decisions and this machine's facts; the empty desired
 //! state ([`Desired::empty`]) is what `forge remove` applies.
 
-use forge_core::ids::{SetupId, ToolId};
+use std::collections::BTreeMap;
+
+use forge_core::ids::{ReleaseVersion, SetupId, ToolId};
 use forge_packs::model::items::Level;
 use serde_json::Value;
 
 use crate::place::ArtifactPath;
-use crate::record::Meta;
 use forge_core::keypath::Segments;
 
 /// Who an artifact is for (spec 10 "Audience").
@@ -158,6 +159,25 @@ pub struct Include {
 pub struct Runtime {
     /// The directory.
     pub path: ArtifactPath,
+}
+
+/// What the shared record says besides its artifacts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Meta {
+    /// The Forge version that wrote it (the launcher's pin, 12.21).
+    pub forge: ReleaseVersion,
+    /// The Claude Code minimum of that version.
+    pub claude_code_min: String,
+    /// The plan's fingerprint.
+    pub plan: String,
+    /// Each active rule and policy id → sha256 of its definition.
+    pub rules: BTreeMap<String, String>,
+    /// Each active capability id → sha256 of its definition.
+    pub capabilities: BTreeMap<String, String>,
+    /// Each file role the active rules use → its patterns.
+    pub roles: BTreeMap<String, Vec<String>>,
+    /// The tool pins of this Forge version.
+    pub tools: BTreeMap<String, String>,
 }
 
 /// Everything a level wants. Two builds on the same inputs are equal (10.3).

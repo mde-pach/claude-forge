@@ -129,7 +129,7 @@ impl At<'_> {
                 .unwrap_or_default(),
         });
         let checked = |pattern: Pattern, row: Row| {
-            let groups = pattern.groups();
+            let groups = pattern.group_count();
             if let Some(u) = unless.as_ref().filter(|u| u.group > groups) {
                 return Err(("unless", format!("the pattern has no group {} (04.36)", u.group)));
             }

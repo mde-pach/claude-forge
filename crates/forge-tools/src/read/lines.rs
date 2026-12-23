@@ -4,24 +4,14 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use fancy_regex::Regex;
 use forge_core::output::Severity;
+use forge_core::pattern::Pattern;
 
 use super::{Format, Hit, LinePattern, LineRead, LineRole, Locating, Once, ReadContext, json};
 
-fn fields_of(re: &Regex, text: &str) -> Option<Fields> {
-    let c = re.captures(text).ok()??;
-    let mut f = BTreeMap::new();
-    for name in re.capture_names().flatten() {
-        if let Some(m) = c.name(name) {
-            f.insert(name.to_owned(), m.as_str().to_owned());
-        }
-    }
-    Some(f)
-}
-
-fn plain(fields: &Fields) -> impl Fn(&str) -> Option<String> + '_ {
-    move |n| Some(fields.get(n).cloned().unwrap_or_default())
+/// The named groups of `pattern`'s first match in `text`, as fields.
+fn fields_of(pattern: &Pattern, text: &str) -> Option<Fields> {
+    Some(pattern.fields(text)?.into_iter().map(|(name, value)| (name.to_owned(), value.to_owned())).collect())
 }
 
 /// The fields of a GitHub annotation line (`::error file=…,line=…,title=…::message`): `level`, each `key=value`,
@@ -106,7 +96,8 @@ impl ItemRead<'_> {
         let hits = json::items(&doc, spec, &clean, &line_of).into_iter().filter_map(|item| {
             let mut fields = item.fields;
             self.finish(&mut fields);
-            let (fields, p) = if self.r.lines.is_empty() { (fields, None) } else { matched(&self.r.lines, fields)? };
+            let (fields, p) =
+                if self.r.lines.is_empty() { (fields, None) } else { matched(&self.r.lines, fields, self.ctx)? };
             let mut h = self.hit(fields, p)?;
             h.line = h.line.filter(|&l| l != 0);
             h.lists = item.lists;
@@ -122,8 +113,7 @@ impl ItemRead<'_> {
         let mut pending: Option<(Fields, &LinePattern)> = None;
         for raw in text.lines().filter(|raw| !self.ctx.diagnostics.is_some_and(|d| d.is_summary(raw))) {
             let Some((mut fields, subject)) = self.subject(raw) else { continue };
-            let Some((p, got)) =
-                self.r.lines.iter().find_map(|p| fields_of(p.pattern.regex(), &subject).map(|f| (p, f)))
+            let Some((p, got)) = self.r.lines.iter().find_map(|p| fields_of(&p.pattern, &subject).map(|f| (p, f)))
             else {
                 if self.locating.unmatched && !raw.trim().is_empty() {
                     hits.push(Hit::whole(self.ctx.clean(&self.prefixes, raw)));
@@ -163,8 +153,7 @@ impl ItemRead<'_> {
 
     /// A matched line's fields: its pattern's `sets` rendered, the values cleaned, the path the repository's.
     fn line_fields(&self, fields: &mut Fields, p: &LinePattern) {
-        let sets: Vec<(String, String)> =
-            p.sets.iter().map(|(k, t)| (k.clone(), forge_core::template::render(t, plain(fields)))).collect();
+        let sets: Vec<(String, String)> = p.sets.iter().map(|(k, t)| (k.clone(), self.ctx.fill(t, fields))).collect();
         fields.extend(sets);
         for (_, v) in fields.iter_mut().filter(|(k, _)| *k != "path") {
             *v = self.ctx.clean(&self.prefixes, v);
@@ -182,16 +171,20 @@ fn add_missing(to: &mut Fields, from: Fields) {
 
 /// A JSON item's patterns (06.76): each `adds` pattern matching its `on` text adds the fields it lacks; the first
 /// other pattern that matches gives the finding.
-fn matched(patterns: &[LinePattern], mut fields: Fields) -> Option<(Fields, Option<&LinePattern>)> {
+fn matched<'p>(
+    patterns: &'p [LinePattern],
+    mut fields: Fields,
+    ctx: &ReadContext<'_>,
+) -> Option<(Fields, Option<&'p LinePattern>)> {
     for p in patterns {
-        let on = forge_core::template::render(p.on.as_deref().unwrap_or("{message}"), plain(&fields));
-        let Some(mut got) = fields_of(p.pattern.regex(), &on) else {
+        let on = ctx.text(p.on.as_ref(), &fields);
+        let Some(mut got) = fields_of(&p.pattern, &on) else {
             continue;
         };
         let mut both = fields.clone();
         both.extend(got.clone());
         for (k, t) in &p.sets {
-            got.insert(k.clone(), forge_core::template::render(t, plain(&both)));
+            got.insert(k.clone(), ctx.fill(t, &both));
         }
         if p.role == LineRole::Adds {
             add_missing(&mut fields, got);
@@ -225,7 +218,7 @@ fn make_hit(
     let path = fields.get("path").filter(|p| !p.is_empty()).cloned().or(on_file);
     let line = path.as_ref().and_then(|_| number(&fields, "line"));
     let column = line.and_then(|_| number(&fields, "column"));
-    let message = ctx.render(p.and_then(|p| p.says.as_deref()).unwrap_or("{message}"), &fields);
+    let message = ctx.text(p.and_then(|p| p.says.as_ref()), &fields);
     let message = match ctx.dir.filter(|d| !d.is_empty()) {
         Some(d) if path.is_none() => format!("{d}: {message}"),
         _ => message,

@@ -3,7 +3,7 @@
 //! forge-tools' [`forge_tools::format::Formatters`] the coverings; the diff formats through them.
 
 use forge_core::ids::ToolId;
-use forge_model::{Audience as Binds, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
+use forge_model::{Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
 use forge_packs::ids::OpName;
 use forge_packs::model::items::{Action, Enforcement};
 use forge_tools::ToolSpecs;
@@ -40,7 +40,7 @@ fn called(e: &Enforcement) -> Vec<(&ToolId, &OpName)> {
 pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>, specs: &ToolSpecs) -> Vec<ActiveFormatter<'p, 'c>> {
     let is_format = |tool: &ToolId, op: &OpName| specs.get(tool).and_then(|s| format_op(s)) == Some(op);
     let mut out = Vec::new();
-    for r in plan.rules().filter(|r| r.binding.audience() == Binds::Everyone) {
+    for r in plan.rules().filter(|r| r.binding.binds_project()) {
         for u in &r.units {
             let calls = u.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| called(e.enforcement));
             out.extend(calls.filter(|(tool, op)| is_format(tool, op)).map(|(tool, _)| ActiveFormatter {

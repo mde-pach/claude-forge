@@ -36,6 +36,11 @@ disallowed-methods = [
   { path = "forge_services::types::service::serve", reason = "`forge serve types` runs through forge_project::Runtime::serve_types" },
   { path = "forge_services::mcp::run", reason = "`forge serve mcp` runs through forge_project::Runtime::run_mcp" },
 ]
+# The network is reached through forge-core's Http port alone; a server of Forge's own listens on a Unix socket.
+disallowed-types = [
+  { path = "ureq::Agent", reason = "use forge-core's Http port" },
+  { path = "std::net::TcpStream", reason = "use forge-core's Http port" },
+]
 too-many-arguments-threshold = 5
 max-fn-params-bools = 1
 max-struct-bools = 2

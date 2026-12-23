@@ -10,14 +10,13 @@ use forge_core::glob::{GlobEntry, Globs};
 use forge_core::ids::PathComponent;
 use forge_core::output::Note;
 use forge_core::platform::Platform;
-use forge_core::template;
 use forge_core::version::Version;
 use forge_core::world::World;
 use forge_project::model::{By, Plan, ProjectFacts, UnitId};
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_project::packs::model::support::{RoleMarker, Tool};
-use forge_project::packs::model::tool_serve::McpServe;
+use forge_project::packs::model::tool_serve::{McpFileHole, McpServe};
 use forge_project::{ProjectError, ProjectServer, Runtime, Stages};
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
@@ -27,6 +26,7 @@ use forge_services::types::config::{self as types_config, TypesConfig, TypesInpu
 use forge_services::{ServeTarget, ServiceError};
 use forge_tools::unit::UnitView;
 use forge_tools::{ToolSpecs, ToolTable};
+use serde_json::json;
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
@@ -128,8 +128,8 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         (id, dir): (UnitId, &str),
         f: impl FnOnce(Resolution<'_, '_>) -> Result<R, ServiceError>,
     ) -> Result<R, ServiceError> {
-        let installed = |eco: &str, name: &str| self.installed(id, eco, name);
-        let package_dir = |eco: &str, name: &str| self.package_dir(dir, eco, name);
+        let installed = |eco: &EcosystemId, name: &str| self.installed(id, eco, name);
+        let package_dir = |eco: &EcosystemId, name: &str| self.package_dir(dir, eco, name);
         let platform = Platform::current()
             .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
         f(Resolution {
@@ -254,40 +254,27 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// The ecosystem, by id.
-    fn ecosystem(&self, eco: &str) -> Option<&Ecosystem> {
-        let id = EcosystemId::parse(eco).ok()?;
-        self.facts().catalog().ecosystems().ecosystems.get(&id)
+    fn ecosystem(&self, eco: &EcosystemId) -> Option<&Ecosystem> {
+        self.facts().catalog().ecosystems().ecosystems.get(eco)
     }
 
     /// The directory of an installed package (`node_modules/<name>`).
-    fn package_dir(&self, unit: &str, eco: &str, name: &str) -> Option<PathBuf> {
+    fn package_dir(&self, unit: &str, eco: &EcosystemId, name: &str) -> Option<PathBuf> {
         forge_tools::unit::package_dir(self.units.unit(unit), self.ecosystem(eco)?, name)
     }
 
     /// The installed version of a package.
-    fn installed(&self, unit: UnitId, eco: &str, name: &str) -> Option<Version> {
+    fn installed(&self, unit: UnitId, eco: &EcosystemId, name: &str) -> Option<Version> {
         let unit = self.units.unit(self.facts().units().get(unit).dir());
         forge_tools::unit::installed_version(unit, self.ecosystem(eco)?, name)
     }
 }
 
-/// A server's project files (`files`), `{name}` the repository's name as a JSON string and each `{languages}` line
-/// one `- <id>` line per language that holds, at its indent.
+/// A server's project files (`files`), for the repository `name` and the languages that hold.
 fn project_files(mcp: &McpServe, name: &str, languages: &[String]) -> Vec<(String, String)> {
-    let quoted = serde_json::to_string(name).unwrap_or_else(|_| "\"\"".to_owned());
-    mcp.files
-        .iter()
-        .map(|(path, text)| {
-            let text: String = text
-                .split_inclusive('\n')
-                .map(|line| match line.trim_end().strip_suffix("{languages}") {
-                    Some(indent) if indent.trim().is_empty() => {
-                        languages.iter().map(|l| format!("{indent}- {l}\n")).collect()
-                    }
-                    _ => line.to_owned(),
-                })
-                .collect();
-            (path.clone(), template::fill(&text, &[("name", &quoted)]))
-        })
-        .collect()
+    let value = |h: &McpFileHole| match h {
+        McpFileHole::Name => json!(name).to_string().into(),
+        McpFileHole::Languages => json!(languages).to_string().into(),
+    };
+    mcp.files.iter().map(|(path, text)| (path.clone(), text.fill(value))).collect()
 }

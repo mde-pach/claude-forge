@@ -204,17 +204,6 @@ pub(crate) struct Budget<'a> {
     pub(crate) own: Duration,
 }
 
-/// The data entry `<data>.<key>`.
-fn data_entry(exec: &Exec<'_>, entry: &str) -> serde_json::Value {
-    let (name, key) = entry.split_once('.').unwrap_or((entry, ""));
-    exec.catalog.data(name).and_then(|d| d.entries.get(key).cloned()).unwrap_or(serde_json::Value::Null)
-}
-
-/// The data entry `<data>.<key>` as a list of strings.
-fn data_list(exec: &Exec<'_>, entry: &str) -> Vec<String> {
-    data_entry(exec, entry).as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_owned)).collect()
-}
-
 /// The command line as the person runs it: from the unit's directory when it is not the root (08.35).
 pub fn command_line(unit: &str, line: &str) -> String {
     if unit.is_empty() { line.to_owned() } else { format!("(cd {unit} && {line})") }

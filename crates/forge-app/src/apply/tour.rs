@@ -5,26 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_apply::setup::SetupProposal;
 use forge_apply::{ChangeSet, Consent, Proposal};
-use forge_core::PROGRAM;
 use forge_core::ids::{PackId, RuleId};
-use forge_project::model::{PackState, Plan, ProjectSays};
+use forge_core::{CHECK_CHANGED, PROGRAM};
+use forge_project::model::{Decisions, PackState, Plan, ProjectSays};
 use forge_project::packs::ids::Decidable;
 
-use super::DecidedEntry;
+use super::{Decided, DecidedEntry};
 use crate::analysis::Analysis;
 use crate::forge_yaml::Entry;
 use crate::port::{Decision, FileStep, RulesStage, StepKind, TourPack, TourRule};
 use crate::writing::setup_text;
-
-/// What `forge.yaml` decides.
-fn decided(says: &ProjectSays) -> Option<Decision> {
-    match says {
-        ProjectSays::Undecided => None,
-        ProjectSays::Project(_) => Some(Decision::Project),
-        ProjectSays::Personal(_) => Some(Decision::Personal),
-        ProjectSays::Off { reason, .. } => Some(Decision::Off(reason.clone())),
-    }
-}
 
 /// The entry deciding it, when one does.
 fn by(says: &ProjectSays) -> Option<&Decidable> {
@@ -35,7 +25,12 @@ fn by(says: &ProjectSays) -> Option<&Decidable> {
 }
 
 /// 10.80, 10.81: the Rules stage's packs, a parent before its children; `None` when no rule or policy is active.
-pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String, String>>) -> Option<RulesStage> {
+pub(super) fn rules_stage(
+    plan: &Plan<'_, '_>,
+    decisions: &Decisions<'_>,
+    recorded: Option<&BTreeMap<String, String>>,
+) -> Option<RulesStage> {
+    let decided = |id: Decidable| decisions.project().decisions.get(&id).cloned();
     let recorded = recorded.filter(|r| !r.is_empty());
     let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.rule.description, &r.binding.project));
     let policies = plan
@@ -81,39 +76,33 @@ pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String
             parent: id.as_ref().and_then(PackId::parent).and_then(|p| index.get(&Some(p)).copied()),
             description: id.as_ref().and_then(|id| catalog.pack(id)).map(|p| p.description.clone()).unwrap_or_default(),
             why: id.as_ref().and_then(|id| states.get(id)).cloned().unwrap_or_default(),
-            decided: None,
+            decided: id.clone().and_then(|id| decided(Decidable::Pack(id))),
             rules: Vec::new(),
         })
         .collect();
     for (id, description, says) in items {
-        let own = match by(says) {
-            Some(Decidable::Rule(_)) => decided(says),
-            // The deciding pack's entry is that pack's decision.
-            Some(Decidable::Pack(p)) => {
-                if let Some(&deciding) = index.get(&Some(p.clone())) {
-                    packs[deciding].decided = decided(says);
-                }
-                None
-            }
-            _ => None,
-        };
         packs[index[&id.pack()]].rules.push(TourRule {
             id: id.to_string(),
             description: description.clone(),
-            decided: own,
+            decided: decided(Decidable::Rule(id.clone())),
             new: is_new(id, says),
         });
     }
     Some(RulesStage::new(packs))
 }
 
-/// 10.82: the entries the answers make, each where it differs from what decided it before.
-pub(super) fn entries(stage: &RulesStage) -> Vec<DecidedEntry> {
+/// 10.82: the entries the answers make, each where it differs from what decided it before, and the ids turned off that
+/// this person takes.
+pub(super) fn answers(stage: &RulesStage, decisions: &Decisions<'_>) -> Decided {
     let entry = |(id, says): (&str, &Decision)| DecidedEntry {
         entry: Entry { id: id.to_owned(), says: says.clone() },
         personal_too: *says == Decision::Personal,
     };
-    stage.changed().map(entry).collect()
+    let taken: BTreeSet<String> = decisions.personal().takes.iter().map(ToString::to_string).collect();
+    Decided {
+        entries: stage.changed().map(entry).collect(),
+        untaken: stage.turned_off().into_iter().filter(|id| taken.contains(id)).collect(),
+    }
 }
 
 /// The change of a proposal, said for the person.
@@ -121,11 +110,11 @@ fn proposal_step(p: &Proposal, path: &str, title: Option<&str>) -> FileStep {
     let (title, what) = match p {
         Proposal::GitHook => (
             "Commit check".to_owned(),
-            format!("Your own commits are checked too, with {PROGRAM} check --changed (git's pre-commit hook)."),
+            format!("Your own commits are checked too, with {PROGRAM} {CHECK_CHANGED} (git's pre-commit hook)."),
         ),
         Proposal::Block => (
             "Commit check".to_owned(),
-            format!("Your own commits are checked too, with {PROGRAM} check --changed, in {path}."),
+            format!("Your own commits are checked too, with {PROGRAM} {CHECK_CHANGED}, in {path}."),
         ),
         Proposal::Include(setup) => {
             let tool = setup.as_str().rsplit('/').next().unwrap_or(setup.as_str());

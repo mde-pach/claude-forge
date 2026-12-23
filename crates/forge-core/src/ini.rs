@@ -1,8 +1,10 @@
 //! INI files as Python's `configparser` reads them (no interpolation): the one INI reader.
 //!
 //! Section names are case-sensitive; keys are lowercased, as `configparser` does. `[DEFAULT]` values are inherited by every section. A line indented deeper
-//! than its key continues the value (joined with `\n`); `#` and `;` start comment lines. [`add_key`] and [`extend`]
-//! edit the text in place, at the lines the reader gives.
+//! than its key continues the value (joined with `\n`); `#` and `;` start comment lines. [`add_key`], [`add_missing`]
+//! and [`extend`] edit the text in place, at the lines the reader gives.
+
+use crate::lines::splice;
 
 /// What makes a text not INI.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -142,9 +144,7 @@ pub fn line_of(text: &str, path: &crate::keypath::Segments) -> Option<u32> {
 
 /// `text` with `line` put after its line `at` (from 0).
 fn insert_after(text: &str, at: usize, line: &str) -> String {
-    let mut lines: Vec<&str> = text.lines().collect();
-    lines.insert((at + 1).min(lines.len()), line);
-    lines.iter().map(|l| format!("{l}\n")).collect()
+    splice(text, at + 1..at + 1, &[line])
 }
 
 /// `text` with `key = value` added at the end of `section`, which is added when `text` lacks it.
@@ -153,8 +153,55 @@ pub fn add_key(text: &str, section: &str, key: &str, value: &str) -> Result<Stri
     let entry = format!("{key} = {value}");
     Ok(match ini.places.iter().rfind(|p| p.section == section) {
         Some(end) => insert_after(text, end.last, &entry),
-        None if text.trim().is_empty() => format!("[{section}]\n{entry}\n"),
-        None => format!("{}\n\n[{section}]\n{entry}\n", text.trim_end()),
+        None => {
+            let header = format!("[{section}]");
+            let lines = [String::new(), header, entry];
+            let blank_ends = text.lines().last().is_none_or(|l| l.trim().is_empty());
+            splice(text, usize::MAX..usize::MAX, &lines[usize::from(blank_ends)..])
+        }
+    })
+}
+
+/// `text` with the `keys` that `section` lacks added at its end, and those keys. The section `""` is the lines before
+/// the first header, which `configparser` has no name for (an `.npmrc`): there a line is `key=value` or a key alone,
+/// its case kept, and what follows the first header is not read.
+pub fn add_missing<'k>(
+    text: &str,
+    section: &str,
+    keys: impl IntoIterator<Item = (&'k String, &'k String)>,
+) -> Result<(String, Vec<(String, String)>), IniError> {
+    let mut out = text.to_owned();
+    let mut added = Vec::new();
+    for (key, value) in keys {
+        if section.is_empty() {
+            let Some(at) = top_place(&out, key) else { continue };
+            out = splice(&out, at..at, &[format!("{key} = {value}")]);
+        } else {
+            if Ini::parse(&out)?.get(section, &key.to_lowercase()).is_some() {
+                continue;
+            }
+            out = add_key(&out, section, key, value)?;
+        }
+        added.push((key.clone(), value.clone()));
+    }
+    Ok((out, added))
+}
+
+/// The line where `key` is added before the first header of `text`: after the last key there, else before the comment
+/// lines right above the header; `None` when the key is there.
+fn top_place(text: &str, key: &str) -> Option<usize> {
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let header = lines.iter().position(|l| l.starts_with('['));
+    let top = &lines[..header.unwrap_or(lines.len())];
+    let comment = |l: &str| l.starts_with(['#', ';']);
+    let is_key = |l: &str| !l.is_empty() && !comment(l);
+    if top.iter().any(|l| is_key(l) && l.split('=').next().is_some_and(|k| k.trim() == key)) {
+        return None;
+    }
+    Some(match top.iter().rposition(|l| is_key(l)) {
+        Some(last) => last + 1,
+        None if header.is_none() => top.len(),
+        None => top.iter().rposition(|l| !comment(l)).map_or(0, |blank| blank + 1),
     })
 }
 
@@ -167,18 +214,12 @@ pub fn extend(text: &str, section: &str, key: &str, more: &str) -> Result<String
     let Some(place) = place else {
         return add_key(text, section, key, more);
     };
-    let lines: Vec<&str> = text.lines().collect();
-    let last = lines[place.last];
+    let last = text.lines().nth(place.last).unwrap_or_default();
     if place.first < place.last {
         let indent = &last[..last.len() - last.trim_start().len()];
         return Ok(insert_after(text, place.last, &format!("{indent}{more}")));
     }
-    let longer = format!("{} {more}", last.trim_end());
-    Ok(lines
-        .iter()
-        .enumerate()
-        .map(|(i, l)| format!("{}\n", if i == place.last { longer.as_str() } else { l }))
-        .collect())
+    Ok(splice(text, place.last..place.last + 1, &[format!("{} {more}", last.trim_end())]))
 }
 
 /// A section's keys with their values as lists of lines, joined at the end.

@@ -206,7 +206,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `files` | list of glob, or `{globs, in}` | plan | A file of the unit (of the places `in` names) matches one glob; a glob ending in `/` matches a directory holding a file. |
 | `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
 | `content` | `{files: [glob], pattern: regex \| data: <data>.<key>}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines), written here or held by the data entry. |
-| `key` | `{file, at, format?, is?, equals?, nonempty?, matches?}` | plan | `file` parses (as `format`, absent: as `config-formats` says, 03.59) and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
+| `key` | `{file, at, format?, is?, equals?, nonempty?, matches?}` | plan | `file` parses (as `format`, absent: as `config-formats` says, 03.59) and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals` (a number by its value, whichever format writes it: `1.0` is `1`), non-empty, or with an item matching `matches`. |
 | `dep` | `{ecosystem \| source, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit (with `source`: one that named dependency source declares, at its declared version), in the range. |
 | `declares` | dependency source name | plan | That source declares a dependency in the unit. |
 | `library` | ecosystem id | plan | The unit publishes a library to that ecosystem. |
@@ -329,7 +329,7 @@ Language:
 | `parses` | list of extension | no | Extensions parsed with that grammar. |
 | `example` | extension | no | The extension of a test case's file. |
 | `ecosystem` | ecosystem id | no | Its packages' ecosystem. |
-| `types` | `{tool, edits: [extension]}` | no | The tool serving its types (chapter 06) and the extensions it type-checks after an edit. |
+| `types` | tool id | no | The tool serving its types (chapter 06); its operations say which files it checks after an edit. |
 
 ### `roles/<name>.yaml`
 
@@ -347,7 +347,7 @@ Part:
 |---|---|---|
 | `from` | list of Source | The first source found is read; absent (with no `nearest`): the part always applies, source `default`. |
 | `values` | map name → Value | Values read, used as `{name}` in `patterns`. |
-| `patterns` | list of template | `{name}` replaced by the value; a list value gives one pattern per item; an empty segment collapses. |
+| `patterns` | list of template | `{name}` replaced by the value, a name `values`, `each.values` or `nearest` (`{dir}`) of the part gives, checked at load; a list value gives one pattern per item; an empty segment collapses. |
 | `needs` | list of value name | Applies only when one of these values was read non-empty. |
 | `otherwise` | list of glob | Patterns (source `default`) when the part does not apply. |
 | `each` | `{files, matches?, values, needs?, patterns}` | Reads each matching file in turn as the source. |

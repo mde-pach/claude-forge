@@ -20,16 +20,18 @@ use std::time::Duration;
 use forge_core::archive::ArchiveError;
 use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, write_atomic};
 use forge_core::hash::Sha256Hex;
-use forge_core::ids::{ReleaseVersion, ToolId};
+use forge_core::ids::{EcosystemId, ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Libc, Platform};
 use forge_core::release::{self, FetchError};
 use forge_core::state::StateFile;
+use forge_core::template::Template;
 use forge_core::world::home::{Home, LayerAccess, RepoId};
 use forge_core::world::http::{Http, HttpError};
 use forge_core::world::proc::Proc;
 use forge_packs::model::support::Tool;
 pub use forge_packs::model::tool_provision::{Asset, Installs, Package, PinSource, Provision, Release};
+use forge_packs::model::tool_provision::{InstallHole, LauncherHole, VersionHole};
 use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
@@ -150,7 +152,7 @@ pub enum ProvisionError {
         /// Its pin.
         version: ReleaseVersion,
         /// The ecosystem.
-        ecosystem: String,
+        ecosystem: EcosystemId,
     },
     /// The installer failed.
     #[error("{by} could not install {tool} {version} ({why})")]
@@ -382,10 +384,7 @@ impl<'w> Provisioner<'w> {
                 if i.launch.is_some() {
                     return Ok(dir.join("bin").join(&p.binary));
                 }
-                let d = dir.to_string_lossy();
-                let tools = self.shared(installer);
-                let t = tools.to_string_lossy();
-                Ok(dir.join(forge_core::template::fill(&i.bin, &package_vars(pin, p, i, &d, &t))))
+                Ok(Installing { pin, package: p, installs: i, dir, tools: self.shared(installer) }.built())
             }
         }
     }
@@ -487,8 +486,8 @@ impl<'w> Provisioner<'w> {
         };
         let platform = self.platform.ok_or_else(no_platform)?;
         let asset = platform_keys(platform).iter().find_map(|k| r.assets.get(k)).ok_or_else(no_platform)?;
-        let v = [("version", pin.version.as_str())];
-        let url = format!("{}{}", forge_core::template::fill(&r.url, &v), forge_core::template::fill(&asset.file, &v));
+        let at = |t: &Template<VersionHole>| t.fill(|VersionHole::Version| pin.version.as_str().into());
+        let url = format!("{}{}", at(&r.url), at(&asset.file));
         let names: Vec<&str> = r.files.iter().map(String::as_str).collect();
         let (tool, version) = (pin.tool.clone(), pin.version.clone());
         let stage = release::fetch(self.http, &url, &asset.sha256, &names, dir).map_err(|e| match e {
@@ -515,23 +514,20 @@ impl<'w> Provisioner<'w> {
             fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
         }
         forge_core::fs::private_dir(dir).map_err(Self::write_err(pin, "cannot create its directory"))?;
-        let d = dir.to_string_lossy().into_owned();
-        let tools_dir = self.shared(installer);
-        let tools = tools_dir.to_string_lossy().into_owned();
-        let mut vars = package_vars(pin, p, i, &d, &tools);
+        let installing = Installing { pin, package: p, installs: i, dir, tools: self.shared(installer) };
         if let Some(m) = &i.manifest {
-            let text = forge_core::template::fill(&m.text, &vars);
+            let text = installing.fill(&m.text);
             write_atomic(&dir.join(&m.file), text.as_bytes(), Mode::Private)
                 .map_err(Self::write_err(pin, format!("cannot write {}", m.file)))?;
         }
         // From the tool's directory, so no project's or person's config of the installer applies (06.89).
         let argv: Vec<String> = std::iter::once(installer_exe.to_string_lossy().into_owned())
-            .chain(i.args.iter().map(|a| forge_core::template::fill(a, &vars)))
+            .chain(i.args.iter().map(|a| installing.fill(a)))
             .collect();
         let runner = ToolRunner::new(self.proc, &self.search, None);
         let mut inv = runner.invocation(installer_spec, &argv).cwd(dir).timeout(INSTALL_TIMEOUT);
         for (k, v) in &i.env {
-            inv = inv.env(k, forge_core::template::fill(v, &vars));
+            inv = inv.env(k, installing.fill(v));
         }
         for k in &i.unset {
             inv = inv.env_remove(k);
@@ -549,7 +545,7 @@ impl<'w> Provisioner<'w> {
         if !out.status.success() {
             return Err(failed(installer_spec.failure(&out.stdout, &out.stderr)));
         }
-        let built = dir.join(forge_core::template::fill(&i.bin, &vars));
+        let built = installing.built();
         let missing = || {
             let _ = fs::remove_dir_all(dir);
             ProvisionError::NoExecutable {
@@ -567,11 +563,11 @@ impl<'w> Provisioner<'w> {
         let exe = match &i.launch {
             None => built.clone(),
             Some(words) => {
-                let inst = installer_exe.to_string_lossy().into_owned();
-                let bin = built.to_string_lossy().into_owned();
-                vars.push(("installer", &inst));
-                vars.push(("bin", &bin));
-                let argv: Vec<String> = words.iter().map(|w| forge_core::template::fill(w, &vars)).collect();
+                let word = |h: &LauncherHole| match h {
+                    LauncherHole::Installer => installer_exe.to_string_lossy(),
+                    LauncherHole::Bin => built.to_string_lossy(),
+                };
+                let argv: Vec<String> = words.iter().map(|w| w.fill(word)).collect();
                 let exe = dir.join("bin").join(&p.binary);
                 forge_core::shell::write_launcher(&exe, &argv)
                     .map_err(Self::write_err(pin, "cannot write its launcher"))?;
@@ -682,20 +678,27 @@ fn failure_key(pin: &Provision) -> String {
     format!("{}@{}", pin.tool, pin.version)
 }
 
-fn package_vars<'a>(
+/// What the texts installing a pinned package name.
+struct Installing<'a> {
     pin: &'a Provision,
-    p: &'a Package,
-    i: &'a Installs,
-    dir: &'a str,
-    tools: &'a str,
-) -> Vec<(&'a str, &'a str)> {
-    vec![
-        ("dir", dir),
-        ("tools", tools),
-        ("name", pin.tool.as_str()),
-        ("package", p.name.as_str()),
-        ("version", pin.version.as_str()),
-        ("binary", p.binary.as_str()),
-        ("runtime", i.runtime.as_ref().map_or("", |r| r.version.as_str())),
-    ]
+    package: &'a Package,
+    installs: &'a Installs,
+    dir: &'a Path,
+    tools: PathBuf,
+}
+
+impl Installing<'_> {
+    fn fill(&self, text: &Template<InstallHole>) -> String {
+        text.fill(|h| match h {
+            InstallHole::Name => self.pin.tool.as_str().into(),
+            InstallHole::Dir => self.dir.to_string_lossy(),
+            InstallHole::Tools => self.tools.to_string_lossy(),
+            InstallHole::Package(h) => h.value(self.package, &self.pin.version, self.installs.runtime.as_ref()).into(),
+        })
+    }
+
+    /// The executable the installer makes.
+    fn built(&self) -> PathBuf {
+        self.dir.join(self.fill(&self.installs.bin))
+    }
 }

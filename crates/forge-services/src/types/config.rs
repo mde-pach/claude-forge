@@ -3,6 +3,7 @@
 //! (06.152). Only its starters prepare it: they hand it to the service in `load` (06.124), which never reads the
 //! project, so the fingerprint it runs with is the one its starter prepared (06.121).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use forge_tools::serve::{Launchable, NoLaunch};
@@ -10,15 +11,17 @@ use std::path::{Path, PathBuf};
 
 use forge_core::glob::{Dialect, Globs};
 use forge_core::ids::ToolId;
+use forge_core::json_template::{Given, JsonTemplate};
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_diagnostics::Unresolved;
+use forge_packs::model::tool_ops::ValueHole;
 use forge_packs::model::tool_serve::{ServerRoot, TypesServe, Watch};
 use forge_sdk::types::ServerEntry;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
 
-use crate::launch::{Package, Resolution, command_of, path_of, unavailable};
+use crate::launch::{Package, Resolution, command_of, missing, path_of, unavailable};
 use crate::server::Fingerprint;
 
 /// The server a language runs, as resolved: its command line and its rendered configuration.
@@ -136,11 +139,11 @@ fn language(
         }
         let entry = types
             .server_for(package.installed.as_ref().map(Version::major))
-            .ok_or_else(|| declared.map(|p| p.missing.clone()).unwrap_or_default())?;
+            .ok_or_else(|| declared.map(|p| missing(&p.missing, package.installed.as_ref())).unwrap_or_default())?;
         // 06.123: nothing launches where the package is not installed here (its version the lock's): that is the cause
         let not_here = |no: NoLaunch| match (declared, &package.dir, no) {
-            (Some(p), None, NoLaunch::Missing) => p.missing.clone(),
-            (_, _, no) => unavailable(no, &entry.missing, package.installed.as_ref()),
+            (Some(p), None, NoLaunch::Missing) => missing(&p.missing, package.installed.as_ref()),
+            (_, _, no) => unavailable(no, entry.missing.as_ref(), package.installed.as_ref()),
         };
         let launchable = input.resolution.choose(&entry.run, &package, &types.runtimes).map_err(not_here)?;
         // the values its templates may name (06.150, 06.152): its unit's environment's, its provided ones, the files
@@ -151,26 +154,28 @@ fn language(
             let file = input
                 .resolution
                 .choose(&path.candidates, &package, &types.runtimes)
-                .map_err(|no| unavailable(no, &path.missing, package.installed.as_ref()))?;
+                .map_err(|no| unavailable(no, path.missing.as_ref(), package.installed.as_ref()))?;
             values.insert(name.clone(), vec![path_of(&file)]);
         }
         if let Launchable::Tool { resolved, .. } = &launchable {
-            values.clone_from(&resolved.values);
+            values.extend(resolved.values.clone());
             if let Some(path) = &resolved.personal_layer {
                 values.insert("personal_layer".to_owned(), vec![path.to_string_lossy().into_owned()]);
                 layer = std::fs::read(path)
                     .map_or(Value::Null, |b| json!(Fingerprint::of(&json!(String::from_utf8_lossy(&b)))));
             }
         }
-        let rendered = |m: Value| render(&m, &values).unwrap_or(Value::Null);
-        let args: Vec<String> = entry
-            .args
-            .iter()
-            .filter_map(|a| render(&Value::String(a.clone()), &values)?.as_str().map(str::to_owned))
-            .collect();
+        // a string naming a value that has none is left out, as is the key holding it (06.152)
+        let items = |h: &ValueHole| values.get(h.as_str()).map(Vec::as_slice).unwrap_or_default();
+        let given = |h: &ValueHole| Given::Each(items(h).iter().map(|i| json!(i)).collect());
+        let rendered = |section: Vec<(&String, &JsonTemplate<ValueHole>)>| -> Value {
+            Value::Object(section.into_iter().filter_map(|(k, t)| Some((k.clone(), t.fill(&given)?))).collect())
+        };
+        let word = |h: &ValueHole| Some(items(h).join(" ")).filter(|_| !items(h).is_empty()).map(Cow::Owned).ok_or(());
+        let args: Vec<String> = entry.args.iter().filter_map(|a| a.try_fill(word).ok()).collect();
         let (command, version) = command_of(&launchable, &args);
-        let settings = rendered(Value::Object(entry.configuration.clone().into_iter().collect()));
-        let initialization = rendered(Value::Object(entry.initialization.clone().into_iter().collect()));
+        let settings = rendered(entry.configuration.iter().collect());
+        let initialization = rendered(entry.initialization.iter().collect());
         let unresolved = tool.diagnostics.unresolved.clone();
         let (server, repository) = (ServerEntry::of(entry), entry.root == ServerRoot::Repository);
         Ok((Launched { command, server, settings, initialization, unresolved }, (version, layer), repository))
@@ -196,43 +201,6 @@ fn language(
     (language, covered, repository)
 }
 
-/// A `configuration` value with the values its strings name (06.152): a string naming one (`{name}`,
-/// `{environment.<value>}`) with that value's items, and in a list, an item that is only `{name}` with each of its
-/// items. A string naming a value that has none is left out, as is the key holding it.
-fn render(v: &Value, values: &BTreeMap<String, Vec<String>>) -> Option<Value> {
-    match v {
-        Value::String(s) => {
-            let missing = std::cell::Cell::new(false);
-            let text = forge_core::template::render(s, |name| match values.get(name) {
-                Some(items) if !items.is_empty() => Some(items.join(" ")),
-                _ => {
-                    missing.set(true);
-                    None
-                }
-            });
-            (!missing.get()).then_some(Value::String(text))
-        }
-        Value::Array(items) => Some(Value::Array(
-            items
-                .iter()
-                .flat_map(|i| match i.as_str().and_then(lone_placeholder) {
-                    Some(name) => values.get(name).into_iter().flatten().map(|x| Value::String(x.clone())).collect(),
-                    None => render(i, values).into_iter().collect::<Vec<_>>(),
-                })
-                .collect(),
-        )),
-        Value::Object(map) => {
-            Some(Value::Object(map.iter().filter_map(|(k, v)| Some((k.clone(), render(v, values)?))).collect()))
-        }
-        other => Some(other.clone()),
-    }
-}
-
-/// The name of a string that is only one placeholder (`{name}`).
-fn lone_placeholder(s: &str) -> Option<&str> {
-    s.strip_prefix('{').and_then(|s| s.strip_suffix('}')).filter(|n| !n.contains(['{', '}']))
-}
-
 /// Prepares a unit's type service.
 pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
     let (mut languages, mut relays) = (BTreeMap::new(), BTreeMap::new());
@@ -241,23 +209,21 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
     let relayed = std::mem::take(&mut input.relayed);
     let lazy: Vec<&Tool> = relayed.iter().copied().filter(|t| !asked.iter().any(|a| a.id == t.id)).collect();
     for tool in &relayed {
-        let (Some(slot), Some(lsp)) = (tool.server_slot(), tool.serve.as_ref().and_then(|s| s.lsp.as_ref())) else {
+        let (Some((slot, _)), Some(lsp)) = (tool.type_server(), tool.serve.as_ref().and_then(|s| s.lsp.as_ref()))
+        else {
             continue;
         };
-        relays.extend(lsp.languages.iter().map(|l| (l.clone(), slot.clone())));
+        relays.extend(lsp.languages.iter().map(|l| (l.clone(), slot.to_owned())));
     }
     for (tool, lazy) in asked.into_iter().map(|t| (t, false)).chain(lazy.into_iter().map(|t| (t, true))) {
-        let Some(types) = tool.serve.as_ref().and_then(|s| s.types.as_ref()) else {
-            continue;
-        };
+        let Some((slot, types)) = tool.type_server() else { continue };
         let code = tool.type_service.as_ref().map(|code| code.name().as_str().to_owned());
         let (mut language, fp, repository) = language(tool, types, code, &mut input);
         language.lazy = lazy;
-        let slot = tool.server_slot().unwrap_or_else(|| types.language.clone());
         language.folder = if repository { String::new() } else { input.folder.clone() };
         language.key = Fingerprint::of(&json!({"slot": slot, "server": fp, "folder": language.folder}));
-        covered.insert(slot.clone(), json!({"server": fp, "lazy": lazy, "folder": language.folder}));
-        languages.insert(slot, language);
+        covered.insert(slot.to_owned(), json!({"server": fp, "lazy": lazy, "folder": language.folder}));
+        languages.insert(slot.to_owned(), language);
     }
     // not the unit: what its servers run with and where (06.121)
     let fingerprint = Fingerprint::of(&json!({"languages": covered, "relays": relays, "folder": input.folder}));

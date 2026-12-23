@@ -15,16 +15,21 @@ use fancy_regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
-/// A value as text: a string as it is, a whole number without a fraction, a list or map as JSON.
+/// A value as text: a scalar's ([`scalar`]), nothing for null, a list or map as JSON.
 pub fn text(v: &Value) -> String {
     match v {
-        Value::String(s) => s.clone(),
         Value::Null => String::new(),
-        Value::Number(n) => match n.as_f64() {
-            Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs() < 1e15 => format!("{f:.0}"),
-            _ => n.to_string(),
-        },
-        other => other.to_string(),
+        v => scalar(v).unwrap_or_else(|| v.to_string()),
+    }
+}
+
+/// A scalar's text: a string as it is, a whole number without a fraction; `None` for null, a list or a map.
+pub fn scalar(v: &Value) -> Option<String> {
+    match v {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(_) => Some(crate::number::normal(v.clone()).to_string()),
+        Value::Bool(b) => Some(b.to_string()),
+        Value::Null | Value::Array(_) | Value::Object(_) => None,
     }
 }
 

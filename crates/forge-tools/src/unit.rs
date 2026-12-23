@@ -5,10 +5,11 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::relpath::ancestors;
+use forge_core::template::Template;
 use forge_core::version::Version;
 use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::environment::ManifestSays;
+use forge_packs::model::environment::{LaunchHole, ManifestSays};
 use serde::{Deserialize, Serialize};
 
 use forge_packs::model::support::Tool;
@@ -25,8 +26,8 @@ pub struct EnvironmentRecord {
     pub bin: Option<PathBuf>,
     /// Whether its root is inside the repository.
     pub inside: bool,
-    /// How the unit's project tools run instead of from `bin` (`{tool}`), 06.18.
-    pub launch: Option<Vec<String>>,
+    /// How the unit's project tools run instead of from `bin`, 06.18.
+    pub launch: Option<Vec<Template<LaunchHole>>>,
     /// The runtime `launch` runs tools on (06.21).
     pub runtime: Option<String>,
     /// The probe's values (`interpreter`, `packages`, `version`), 03.69.
@@ -38,10 +39,11 @@ pub struct EnvironmentRecord {
 impl EnvironmentRecord {
     /// Where it is, for notes: its root (from the repository `repo` when inside it) and how its tools run.
     pub fn place(&self, repo: &Path) -> String {
+        let launch = |l: &[Template<LaunchHole>]| l.iter().map(Template::as_str).collect::<Vec<_>>().join(" ");
         match (&self.root, &self.launch) {
-            (Some(r), Some(l)) => format!("{}, run by {}", r.strip_prefix(repo).unwrap_or(r).display(), l.join(" ")),
+            (Some(r), Some(l)) => format!("{}, run by {}", r.strip_prefix(repo).unwrap_or(r).display(), launch(l)),
             (Some(r), None) => r.strip_prefix(repo).unwrap_or(r).display().to_string(),
-            (None, Some(l)) => l.join(" "),
+            (None, Some(l)) => launch(l),
             (None, None) => self.found_by.clone(),
         }
     }

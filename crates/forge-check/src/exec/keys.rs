@@ -17,7 +17,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::keypath::Segments;
 use forge_core::output::{Finding, Location, Note, Severity};
-use forge_packs::model::items::SetupStep;
 use forge_packs::model::keys::{KeyAssert, KeyCheck, KeyHole, KeyWord, Keys, KeysFile, Pick};
 use forge_packs::model::values::DataFormat;
 use forge_tools::config::Within;
@@ -143,25 +142,7 @@ fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<Segments, String> {
     let Some((setup, action)) = &keys.setup else {
         return BTreeMap::new();
     };
-    let Some(step) = exec
-        .catalog
-        .setup(setup)
-        .and_then(|s| s.actions.iter().find(|a| a.id.as_ref() == Some(action)))
-        .map(|a| &a.step)
-    else {
-        return BTreeMap::new();
-    };
-    let as_text = |v: &Value| match v {
-        Value::String(s) => s.clone(),
-        other => other.to_string(),
-    };
-    match step {
-        SetupStep::Toml(e) => e.keys.iter().map(|(k, v)| (Segments::new([k]), as_text(v))).collect(),
-        SetupStep::Ini(e) => e.keys.iter().map(|(k, v)| (Segments::new([k]), v.clone())).collect(),
-        SetupStep::Json(e) => BTreeMap::from([(e.pointer.clone(), as_text(&e.value))]),
-        SetupStep::Yaml(e) if e.list.is_none() => BTreeMap::from([(Segments::new([&e.key]), as_text(&e.value))]),
-        _ => BTreeMap::new(),
-    }
+    exec.catalog.setup(setup).and_then(|s| s.action(action)).map(|a| a.step.values()).unwrap_or_default()
 }
 
 impl Eval<'_> {

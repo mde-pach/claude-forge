@@ -87,7 +87,7 @@ fn need(tree: &Tree<'_>, n: &Need, dir: &str) -> (bool, Option<String>) {
         Need::File { set, added } => {
             let sel = Sel::of_group(tree, set, dir);
             let changed = |f: &String| sel.test(tree.now(f).as_deref()).is_some() && sel.differs(tree, f);
-            let existing = tree.existing();
+            let existing = tree.existing_anywhere();
             let mut asked = existing.iter().filter(|f| sel.has(tree, f) && (!added || tree.created(f)));
             (asked.any(changed), None)
         }

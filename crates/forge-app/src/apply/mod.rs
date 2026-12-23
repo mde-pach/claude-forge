@@ -5,11 +5,11 @@ mod ask;
 mod round;
 mod tour;
 
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_apply::ChangeSet;
 use forge_core::PROGRAM;
+use forge_core::fs::{Mode, write_within};
 use forge_core::output::{Note, NoteKind};
 
 use self::ask::{claude_code_refusal, review_new_rules, selector_consent};
@@ -17,14 +17,14 @@ use self::round::round;
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::forge_yaml::{Entry, record};
+use crate::forge_yaml::{Entry, forget, record};
 use crate::hook::NoteStore;
 use crate::port::{Decision, Terminal, Tour};
 use crate::project::{Target, opened};
 use crate::writing::cancelled;
-use forge_core::fs::PathError;
 use forge_core::ids::{SetupId, ToolId};
 use forge_project::ProjectServer;
+use forge_project::model::Audience;
 use forge_project::{PERSONAL_FILE, PROJECT_FILE};
 
 /// At most this many plan-write-setup rounds in one apply (05.80).
@@ -79,13 +79,13 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                     rules_asked = true;
                     match tour.as_deref_mut() {
                         Some(t) => {
-                            if let Some(stage) = tour::rules_stage(a.plan, recorded) {
+                            if let Some(stage) = tour::rules_stage(a.plan, a.decisions, recorded) {
                                 let Some(answered) = t.rules(stage) else {
                                     return Ok(Round::Cancelled);
                                 };
-                                let entries = tour::entries(&answered);
-                                if !entries.is_empty() {
-                                    return Ok(Round::Decided(entries));
+                                let decided = tour::answers(&answered, a.decisions);
+                                if !decided.entries.is_empty() {
+                                    return Ok(Round::Decided(decided));
                                 }
                             }
                         }
@@ -103,8 +103,9 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                 exit = cancelled(ctx);
                 break;
             }
-            Round::Decided(entries) => {
+            Round::Decided(Decided { entries, untaken }) => {
                 record_decisions(ctx, root, &entries)?;
+                untake(ctx, root, &untaken)?;
             }
             Round::Ended { exit: e, declined } => {
                 record_decisions(ctx, root, &declined)?;
@@ -163,11 +164,19 @@ enum Round {
     /// The person ended apply in the tour (10.79).
     Cancelled,
     /// The person decided: record and plan again (07.26).
-    Decided(Vec<DecidedEntry>),
+    Decided(Decided),
     /// Done; with the setups declined.
     Ended { exit: Exit, declined: Vec<DecidedEntry> },
     /// A setup was accepted: plan again (05.80).
     Again { declined: Vec<DecidedEntry> },
+}
+
+/// What the Rules stage decided.
+struct Decided {
+    /// The entries to record.
+    entries: Vec<DecidedEntry>,
+    /// The ids turned off that this person's own file takes: taken, they would still bind this person (07.21).
+    untaken: Vec<String>,
 }
 
 /// An entry and the file it goes to.
@@ -197,11 +206,9 @@ fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEn
             continue;
         }
         let path = root.join(file);
-        let before = forge_core::fs::read_optional(&path)
-            .map_err(PathError::at(&path))?
-            .map(|b| String::from_utf8_lossy(&b).into_owned());
+        let before = forge_core::fs::read_optional_text(&path)?;
         match record(before.as_deref(), &chosen) {
-            Ok(text) => forge_core::fs::write_atomic(&path, text.as_bytes(), forge_core::fs::Mode::Keep)?,
+            Ok(text) => write_within(root, &path, text.as_bytes(), Mode::Keep)?,
             Err(lines) => {
                 ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
                 for l in lines {
@@ -213,6 +220,23 @@ fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEn
     Ok(())
 }
 
+/// Takes `ids`, answered off, out of what this person takes (10.82); one the file's flow mapping holds is said, for the
+/// person to take out.
+fn untake(ctx: &Context<'_>, root: Option<&Path>, ids: &[String]) -> Result<(), AppError> {
+    let Some(root) = root.filter(|_| !ids.is_empty()) else { return Ok(()) };
+    let path = root.join(PERSONAL_FILE);
+    let mut text = forge_core::fs::read_optional_text(&path)?.unwrap_or_default();
+    for id in ids {
+        match forget(&text, id) {
+            Some(without) => text = without,
+            None => ctx.out.tell(&format!(
+                "{PERSONAL_FILE}'s decisions are a flow mapping; take {id} out of it: it still binds you"
+            )),
+        }
+    }
+    Ok(write_within(root, &path, text.as_bytes(), Mode::Keep)?)
+}
+
 /// The drift a write leaves (entries the person overrode, blocks without markers): said, never written (10.11,
 /// 10.49).
 fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
@@ -221,7 +245,7 @@ fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
     }
 }
 
-/// 06.98, 06.99: installs the pins of every tool an active rule calls and of the tools its MCP servers run on.
+/// 06.98, 06.99: installs the pins of the tools the rules in effect run and of those the MCP servers run on.
 fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn Tour + '_)>) {
     if a.tools.downloads() == forge_check::Downloads::Forbidden {
         ctx.out.note(&Note::new(
@@ -230,8 +254,7 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
         ));
         return;
     }
-    let by_rules: BTreeSet<ToolId> =
-        a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.tools_run()).cloned().collect();
+    let by_rules = a.plan.tools_run(|binds| binds != Audience::Nobody);
     let run_by_servers: Vec<ToolId> = a.servers.iter().flat_map(ProjectServer::runs_on).collect();
     let tools: Vec<_> = by_rules.iter().chain(&run_by_servers).collect();
     let provisioner = a.tools.provisioner();

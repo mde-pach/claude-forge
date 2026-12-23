@@ -18,6 +18,9 @@ pub enum Origin {
     SelfAttributed,
     /// It names no file it could be attributed by: it counts as it is.
     Unlocated,
+    /// The failure of its producer, no finding of it: a run stopped at its timeout, or a tool's whose output nothing
+    /// read. It holds the output, and counts as it is (08.31, 08.46).
+    Failure,
     /// The full report: everything counts.
     WholeProject,
 }

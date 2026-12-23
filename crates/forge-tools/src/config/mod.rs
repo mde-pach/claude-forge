@@ -216,6 +216,9 @@ pub struct LayerEntry {
 pub struct ConfigWrite {
     /// The file, repository-relative.
     pub file: String,
+    /// Each key Forge owns there and its value: the include key (none for a module's import) and the layer's path from
+    /// the file, or each code and its level.
+    pub keys: Vec<(Segments, Value)>,
     /// What the dialect did: `already-included`, `edited`, `created`, or `manual` (06.62).
     pub edit: IncludeEdit,
 }
@@ -334,18 +337,6 @@ fn put(doc: &mut Value, pointer: &Segments, value: Value) -> Option<()> {
     Some(())
 }
 
-/// A pointer template's segments filled with a code and the groups of the pattern that matched it.
-fn fill_pointer(template: &Segments, code: &str, groups: &[(String, String)]) -> Segments {
-    let fill = |seg: &String| {
-        let mut out = seg.replace("{code}", code);
-        for (name, v) in groups {
-            out = out.replace(&format!("{{{name}}}"), v);
-        }
-        out
-    };
-    Segments::new(template.segments().iter().map(fill))
-}
-
 /// Where a code goes in a config (06.145).
 struct CodePlace {
     /// The pointer, filled.
@@ -360,20 +351,11 @@ struct CodePlace {
 fn code_place(spec: &Tool, code: &str) -> Option<CodePlace> {
     let eff = spec.audit.as_ref()?.effective.as_ref()?;
     for at in &eff.at {
-        let Ok(Some(c)) = at.code.regex().captures(code) else {
-            continue;
-        };
-        let groups: Vec<(String, String)> = at
-            .code
-            .regex()
-            .capture_names()
-            .flatten()
-            .filter_map(|n| c.name(n).map(|m| (n.to_owned(), m.as_str().to_owned())))
-            .collect();
-        let pointer = fill_pointer(at.pointers.first()?, code, &groups);
+        let Some(parts) = at.code.fields(code) else { continue };
+        let pointer = at.pointers.first()?.of(code, &parts);
         let appends = pointer.segments().last().is_some_and(|s| s == "-");
         let value = if appends { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
-        let options = at.options.as_ref().map(|o| fill_pointer(o, code, &groups));
+        let options = at.options.as_ref().map(|o| o.of(code, &parts));
         return Some(CodePlace { pointer, value, options });
     }
     None
@@ -449,7 +431,7 @@ pub fn include_edits(
     let Some(Layering::Include(inc)) = &cfg.layering else {
         return Ok(Vec::new());
     };
-    let layer = format!("{FORGE_LAYERS}/{}", inc.file);
+    let Some(layer) = forge_layer(spec) else { return Ok(Vec::new()) };
     let writes = targets(cfg, spec, root, dirs).into_iter().map(|(file, within)| {
         let path = relative(&file, &layer, inc.dot);
         let table = within.table();
@@ -458,7 +440,8 @@ pub fn include_edits(
             Some(t) => dialect.include(&t, &at, &path),
             None => IncludeEdit::Created(dialect.create(&at, &path)),
         };
-        ConfigWrite { file, edit }
+        let key = table.join(&Segments::new(inc.key.clone()));
+        ConfigWrite { file, keys: vec![(key, Value::String(path))], edit }
     });
     Ok(writes.collect())
 }
@@ -493,7 +476,8 @@ pub fn owned_key_edits(
             },
             None => IncludeEdit::Created(dialect.set("", &table, &keys)?),
         };
-        out.push(ConfigWrite { file, edit });
+        let keys = keys.iter().map(|(code, level)| (table.child(code), level.clone())).collect();
+        out.push(ConfigWrite { file, keys, edit });
     }
     Ok(out)
 }
@@ -537,7 +521,7 @@ pub fn render_personal_layer(
             };
             let path = relative(&layer, &included, inc.dot);
             let at = IncludeAt { table: &Segments::default(), key: inc.key.as_deref(), list: ListForm::of(inc.list) };
-            let text = match dialect.include(&body, &at, &path) {
+            let text = match dialect.over(&body, &at, &path) {
                 IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t,
                 IncludeEdit::AlreadyIncluded => body,
                 IncludeEdit::Manual(why) => {

@@ -11,18 +11,18 @@ use std::time::Duration;
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use regex::Regex;
 
-use crate::process::{Buffer, FINISH_SECS, drain, poll, pump, text_of};
+use crate::process::{Buffer, FINISH_SECS, STOP_SECS, Signal, drain, poll, pump, send_signal, text_of};
 use crate::run::Run;
 
 /// How long [`Terminal::expect`] waits for a text.
 pub const EXPECT_SECS: u64 = 60;
 
 /// A process running under a pseudo-terminal of 50 rows and 200 columns, with `TERM=xterm-256color` (and the
-/// sandbox's `NO_COLOR=1`). Killed when dropped.
+/// sandbox's `NO_COLOR=1`). Ended when dropped.
 ///
 /// ```ignore
 /// let mut t = p.forge_cmd().arg("apply").terminal();
-/// t.answer("[y/N]", "n");
+/// t.expect("[y/N]").send("n\r");
 /// t.finish().exit(1).stdout_has("forge: cancelled; nothing written");
 /// ```
 pub struct Terminal {
@@ -169,49 +169,19 @@ impl Terminal {
         self
     }
 
-    /// Types `line` and Enter.
-    #[track_caller]
-    pub fn send_line(&mut self, line: &str) -> &mut Self {
-        self.send(&format!("{line}\r"))
-    }
-
-    /// Waits for the question `prompt`, then types `reply` and Enter.
-    #[track_caller]
-    pub fn answer(&mut self, prompt: &str, reply: &str) -> &mut Self {
-        self.expect(prompt).send_line(reply)
-    }
-
-    /// Answers `reply` to every question `prompt` until the process ends (however many it asks, none included),
-    /// then returns what it did as [`Terminal::finish`] does.
-    #[track_caller]
-    pub fn answer_each(mut self, prompt: &str, reply: &str) -> Run {
-        poll(Duration::from_secs(FINISH_SECS), || {
-            if self.consume(prompt) {
-                self.send_line(reply);
-                return false;
-            }
-            !self.running()
-        });
-        self.finish()
-    }
-
-    /// Ctrl-C: the terminal sends SIGINT to its foreground process group.
-    #[track_caller]
-    pub fn interrupt(&mut self) -> &mut Self {
-        self.send("\u{3}")
-    }
-
     /// Waits (at most [`FINISH_SECS`]) for the process to end and returns what it did: its exit code, and the whole
     /// transcript as `stdout` (a terminal mixes stdout and stderr; `stderr` is empty).
     #[track_caller]
     pub fn finish(mut self) -> Run {
         if !poll(Duration::from_secs(FINISH_SECS), || !self.running()) {
-            let _ = self.child.kill();
-            panic!("`{}` did not end within {FINISH_SECS} s; killed\n--- terminal\n{}", self.shown, self.output());
+            panic!("`{}` did not end within {FINISH_SECS} s\n--- terminal\n{}", self.shown, self.output());
         }
         let status = self.child.wait().unwrap_or_else(|e| panic!("cannot wait for `{}`: {e}", self.shown));
         self.writer = None;
         drain(&mut self.readers);
+        if let Some(signal) = status.signal() {
+            panic!("`{}` was ended by a signal ({signal})\n--- terminal\n{}", self.shown, self.output());
+        }
         let code = i32::try_from(status.exit_code()).unwrap_or(i32::MAX);
         Run { command: self.shown.clone(), code, stdout: self.output(), stderr: String::new() }
     }
@@ -219,7 +189,13 @@ impl Terminal {
 
 impl Drop for Terminal {
     fn drop(&mut self) {
-        if self.running() {
+        if !self.running() {
+            return;
+        }
+        if let Some(pid) = self.child.process_id() {
+            send_signal(pid, Signal::Term);
+        }
+        if !poll(Duration::from_secs(STOP_SECS), || !self.running()) {
             let _ = self.child.kill();
             let _ = self.child.wait();
         }
@@ -258,7 +234,7 @@ impl Key {
 fn clean(text: &str) -> String {
     static ESCAPES: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
     let re = ESCAPES.get_or_init(|| {
-        Regex::new(r"\x1b\[[0-9;?<=>]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
+        Regex::new(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
             .unwrap_or_else(|e| panic!("{e}"))
     });
     re.replace_all(text, "").replace("\r\n", "\n").replace('\r', "")

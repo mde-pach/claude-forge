@@ -124,7 +124,12 @@ pub struct SwitchedOff<'c> {
 #[derive(Debug, Clone)]
 pub enum NotInEffect<'c> {
     /// Its tool is not configured in the unit (04.47, 06.20).
-    NotConfigured(&'c ToolId),
+    NotConfigured {
+        /// The tool.
+        tool: &'c ToolId,
+        /// Its codes no active pack switches off: those a config of the tool there would switch on.
+        on: Vec<&'c str>,
+    },
     /// It is a stand-in and the rule's `tool` enforcement of this tool is in effect here (04.42).
     StandIn(&'c ToolId),
     /// The roles its scope is made of hold no file here.
@@ -319,6 +324,13 @@ pub struct PlannedCapability<'c> {
     pub placement: Placement<'c>,
 }
 
+impl PlannedCapability<'_> {
+    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
+    pub fn is_active(&self) -> bool {
+        self.placement.at().is_some()
+    }
+}
+
 /// A catalogue in the plan.
 #[derive(Debug, Clone)]
 pub struct PlannedCatalogue<'c> {
@@ -330,6 +342,13 @@ pub struct PlannedCatalogue<'c> {
     pub placement: Placement<'c>,
 }
 
+impl PlannedCatalogue<'_> {
+    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
+    pub fn is_active(&self) -> bool {
+        self.placement.at().is_some()
+    }
+}
+
 /// A setup in the plan: where it may be open (05.67); whether an action has something to do is apply's to judge.
 #[derive(Debug, Clone)]
 pub struct PlannedSetup<'c> {
@@ -339,6 +358,13 @@ pub struct PlannedSetup<'c> {
     pub binding: Binding,
     /// Where its pack is active and its `when` holds.
     pub placement: Placement<'c>,
+}
+
+impl PlannedSetup<'_> {
+    /// Whether it is active somewhere (its placement holds in a unit), whomever it binds.
+    pub fn is_active(&self) -> bool {
+        self.placement.at().is_some()
+    }
 }
 
 /// A pack's `tool_off` entry, where its pack is active.
@@ -557,9 +583,7 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// The capabilities in effect (05.15): active somewhere and binding someone in this session (decided `off`, or
     /// `personal` and not taken, is not), in id order.
     pub fn capabilities_in_effect(&self) -> impl Iterator<Item = &'c Capability> + '_ {
-        self.capabilities()
-            .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
-            .map(|p| p.capability)
+        self.capabilities().filter(|p| p.is_active() && p.binding.audience() != Audience::Nobody).map(|p| p.capability)
     }
 
     /// The names the agent uses for what is in effect: the capabilities and the catalogues, together (05.57, 05.100).
@@ -580,9 +604,14 @@ impl<'f, 'c> Plan<'f, 'c> {
 
     /// The catalogues in effect (05.94): active somewhere and binding someone in this session, in id order.
     pub fn catalogues_in_effect(&self) -> impl Iterator<Item = &'c Catalogue> + '_ {
-        self.catalogues()
-            .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
-            .map(|p| p.catalogue)
+        self.catalogues().filter(|p| p.is_active() && p.binding.audience() != Audience::Nobody).map(|p| p.catalogue)
+    }
+
+    /// The tools the project needs for the people `binds` holds for (06.99): those its rules in effect run (an active
+    /// rule decided `off`, or `personal` and not taken, runs none).
+    pub fn tools_run(&self, binds: impl Fn(Audience) -> bool) -> BTreeSet<ToolId> {
+        let rules = self.rules().filter(|r| r.is_active() && binds(r.binding.audience()));
+        rules.flat_map(|r| r.rule.tools_run()).cloned().collect()
     }
 
     /// Every setup, by id, placed or not.
@@ -757,9 +786,6 @@ impl<'c> Placer<'_, 'c> {
             return Effect::NotInEffect(NotInEffect::EmptyRoles(roles.clone()));
         }
         if let Some(t) = e.tool_check() {
-            if !self.tools.configured(&t.tool, dir) {
-                return Effect::NotInEffect(NotInEffect::NotConfigured(&t.tool));
-            }
             let catalog = self.facts.catalog();
             let off: Vec<SwitchedOff<'c>> = catalog
                 .packs()
@@ -771,8 +797,11 @@ impl<'c> Placer<'_, 'c> {
             let on: Vec<&'c str> =
                 t.codes.iter().map(String::as_str).filter(|c| !off.iter().any(|o| o.code == *c)).collect();
             return match (on.is_empty(), off.is_empty()) {
-                (_, true) => Effect::InEffect,
                 (true, false) => Effect::NotInEffect(NotInEffect::CodesOff(off)),
+                _ if !self.tools.configured(&t.tool, dir) => {
+                    Effect::NotInEffect(NotInEffect::NotConfigured { tool: &t.tool, on })
+                }
+                (_, true) => Effect::InEffect,
                 (false, false) => Effect::SomeCodes { on, off },
             };
         }
@@ -783,8 +812,6 @@ impl<'c> Placer<'_, 'c> {
     }
 }
 
-/// `placement` without the units where one of `tools` is outside its span (06.158); inactive, with the first miss,
-/// when none is left.
 /// For each tool a `configured` atom of a norm or setup names, the units the project configures it for (06.56).
 fn configured_tools<'c>(facts: &ProjectFacts<'c>, tools: &dyn ToolConfigs) -> BTreeMap<ToolId, BTreeSet<UnitId>> {
     let catalog = facts.catalog();
@@ -828,6 +855,8 @@ fn leave_formatted<'c>(rules: &mut BTreeMap<RuleId, PlannedRule<'c>>) {
     }
 }
 
+/// `placement` without the units where one of `tools` is outside its span (06.158); inactive, with the first miss,
+/// when none is left.
 fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, tools: &[&'c ToolId]) {
     let Placement::Active { at, .. } = placement else { return };
     let missed: Vec<(UnitId, SpanMiss<'c>)> = at

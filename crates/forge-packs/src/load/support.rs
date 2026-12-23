@@ -1,5 +1,6 @@
 //! Roles (spec 03), tools and command models (spec 06).
 
+mod serve;
 mod tool;
 mod versions;
 
@@ -37,6 +38,12 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         let mut part_of = Vec::new();
         for (i, p) in w.part_of.iter().flatten().enumerate() {
             part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
+        }
+        for (i, part) in w.config.iter().flatten().enumerate() {
+            for (at, unknown) in part.unknown() {
+                let why = format!("{{{unknown}}} is no value this part reads (03.44)");
+                ctx.issues.error(&file, format!("/config/{i}{at}"), why);
+            }
         }
         edges.insert(name.clone(), part_of.clone());
         out.insert(

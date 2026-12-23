@@ -9,6 +9,7 @@ publish = false
 build = "build.rs"
 
 [lib]
+test = false
 doctest = false
 
 [dependencies]
@@ -36,6 +37,7 @@ rstest.workspace = true
 tempfile.workspace = true
 
 [build-dependencies]
+schemars.workspace = true
 saphyr-parser.workspace = true
 serde.workspace = true
 serde_json.workspace = true

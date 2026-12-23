@@ -8,6 +8,8 @@ use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 
+use crate::files::find_named;
+use crate::gg::file_case;
 use crate::pack::Pack;
 use crate::project::Project;
 use crate::{paths, report};
@@ -89,7 +91,7 @@ pub fn grep_rule_at(description: &str, pattern: &str, files: &[&str], path: &str
         "description": description,
         "scope": {"files": files},
         "enforce": [{"grep": {"pattern": pattern}}],
-        "tests": {"match": [{"files": {path: sample}}], "no_match": [{"files": {path: "nothing to see\n"}}]},
+        "tests": {"match": [file_case(path, sample)], "no_match": [file_case(path, "nothing to see\n")]},
     })
 }
 
@@ -105,15 +107,6 @@ pub fn capability(description: &str, text: &str) -> Value {
         "relevant": ["The task asks for this procedure."],
         "deliver": "on-demand",
         "text": text,
-    })
-}
-
-/// A policy denying `rm -rf` with `reason`, with its tests.
-pub fn deny_policy(description: &str) -> Value {
-    json!({
-        "description": description,
-        "guards": [{"decision": "deny", "command": {"name": ["rm"], "flags_any": ["-r", "-rf", "--recursive"]}}],
-        "tests": {"match": ["rm -rf build"], "no_match": ["rm build/a.txt"]},
     })
 }
 
@@ -198,33 +191,20 @@ pub fn bundled_off() -> String {
     format!("packs:\n  remove: [{}]\n", top.join(", "))
 }
 
-/// The executable named `name` anywhere below `dir`.
-pub fn find_named(dir: &Path, name: &str) -> Option<PathBuf> {
-    let entries = fs::read_dir(dir).ok()?;
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.file_name().is_some_and(|n| n == name) && path.is_file() {
-            return Some(path);
-        }
-        if path.is_dir()
-            && let Some(found) = find_named(&path, name)
-        {
-            return Some(found);
-        }
-    }
-    None
+/// The executable `exe` of the pin `<tool>/<version>` in Forge's tool cache (the read-only one, then the shared one).
+pub(crate) fn cached_pin(tool: &str, version: &str, exe: &str) -> Option<PathBuf> {
+    let roots = paths::readonly_tool_cache().into_iter().chain([paths::shared_cache_root()]);
+    roots.into_iter().find_map(|root| find_named(&root.join("tools").join(tool).join(version), exe))
 }
 
 /// The installed pin `<tool>/<version>` in the shared cache (or the read-only one), installing it first through a
 /// throwaway project's `forge check` when absent. Returns its executable named `exe`.
 pub fn installed_pin(tool: &str, version: &str, exe: &str, install: impl Fn() -> Project) -> PathBuf {
-    let roots: Vec<PathBuf> = paths::readonly_tool_cache().into_iter().chain([paths::shared_cache_root()]).collect();
-    let lookup = || roots.iter().find_map(|root| find_named(&root.join("tools").join(tool).join(version), exe));
-    if let Some(found) = lookup() {
+    if let Some(found) = cached_pin(tool, version, exe) {
         return found;
     }
     install().check_all();
-    lookup().unwrap_or_else(|| panic!("{tool} {version} was not installed in the shared cache"))
+    cached_pin(tool, version, exe).unwrap_or_else(|| panic!("{tool} {version} was not installed in the shared cache"))
 }
 
 /// Links `target` as `<sandbox>/<dir>/<name>` and puts that directory first on the project's `PATH`.
@@ -233,7 +213,7 @@ pub fn on_path(p: &Project, dir: &str, name: &str, target: &Path) -> PathBuf {
     fs::create_dir_all(&bin).expect("test setup");
     let link = bin.join(name);
     std::os::unix::fs::symlink(target, &link).expect("test setup");
-    p.env("PATH", &format!("{}:{}:{}", bin.display(), p.sandbox_bin().display(), paths::base_path()));
+    p.prepend_path(&bin);
     link
 }
 
@@ -352,9 +332,7 @@ pub fn python_shop(files: &[(&str, &str)]) -> Project {
         p.file(path, text);
     }
     p.uv(["lock", "--quiet"]).run().success();
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.commit_applied();
     p
 }
 
@@ -371,9 +349,7 @@ pub fn ready(packs: &[Pack]) -> Project {
     for pack in packs {
         p.pack(pack);
     }
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.commit_applied();
     p
 }
 
@@ -400,14 +376,8 @@ pub fn user_settings(p: &Project) -> Value {
 
 /// The strings of the array at the dotted `path` of `value` (empty when absent).
 pub fn strings_at(value: &Value, path: &str) -> Vec<String> {
-    let mut v = value;
-    for key in path.split('.') {
-        match v.get(key) {
-            Some(next) => v = next,
-            None => return Vec::new(),
-        }
-    }
-    v.as_array().map(|items| items.iter().filter_map(|i| i.as_str().map(str::to_string)).collect()).unwrap_or_default()
+    let items = value.pointer(&format!("/{}", path.replace('.', "/"))).and_then(Value::as_array);
+    items.into_iter().flatten().filter_map(|i| i.as_str().map(str::to_string)).collect()
 }
 
 /// One hook command as Forge writes it: its event, matcher, hook event, user flag, timeout and options.
@@ -463,13 +433,15 @@ pub fn forge_entries(settings: &Value) -> Vec<Entry> {
     out
 }
 
-/// `(user level, hook event)` of a wrapper command ending `exec claude-forge hook [--user] <event>'`.
-fn hook_event_of(command: &str) -> Option<(bool, String)> {
-    let at = command.rfind("exec claude-forge hook ")?;
-    let rest = command[at + "exec claude-forge hook ".len()..].trim_end_matches('\'').trim();
-    match rest.strip_prefix("--user ") {
-        Some(event) => Some((true, event.trim().to_string())),
-        None => Some((false, rest.to_string())),
+/// `(user level, hook event)` of a wrapper command, which ends `exec claude-forge hook [--user] <event>'`; `None` for
+/// a command that is not Forge's.
+#[track_caller]
+pub(crate) fn hook_event_of(command: &str) -> Option<(bool, String)> {
+    let (_, hook) = command.rsplit_once("exec claude-forge hook ")?;
+    match hook.trim_end_matches('\'').split_whitespace().collect::<Vec<_>>()[..] {
+        [event] => Some((false, event.to_string())),
+        ["--user", event] => Some((true, event.to_string())),
+        _ => panic!("not a hook of one event: {command}"),
     }
 }
 

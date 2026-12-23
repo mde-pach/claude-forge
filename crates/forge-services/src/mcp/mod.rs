@@ -8,10 +8,10 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::{PathComponent, ToolId};
+use forge_core::json_template::{Given, JsonTemplate};
 use forge_core::output::{Note, NoteKind};
-use forge_core::template::fill;
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_serve::McpServe;
+use forge_packs::model::tool_serve::{CommandHole, McpArg, McpServe, RootHole};
 use forge_tools::ToolSpecs;
 use forge_tools::provision::PinSource;
 use serde_json::{Value, json};
@@ -23,13 +23,6 @@ use crate::server::ServerName;
 mod proxy;
 
 pub use proxy::{McpWorld, run};
-
-/// The placeholder of `start.args` that stands for `start.project`.
-const PROJECT: &str = "{project}";
-/// The placeholder of `start.project` and `index` for the repository.
-const ROOT: &str = "root";
-/// The placeholder of `home.settings.entry` for a language server's command.
-const COMMAND: &str = "{command}";
 
 /// What an MCP server runs with.
 #[derive(Debug, Clone, PartialEq)]
@@ -53,8 +46,8 @@ pub struct McpConfig {
 pub struct Settings {
     /// The key whose section Forge writes (`ls_specific_settings`).
     pub key: String,
-    /// Each language's entry (`{command}` filled).
-    pub entry: serde_json::Map<String, Value>,
+    /// Each language's entry.
+    pub entry: Vec<(String, JsonTemplate<CommandHole>)>,
     /// Keys a file the server did not write yet must have.
     pub required: serde_json::Map<String, Value>,
     /// The languages Forge provides, each with its command.
@@ -97,14 +90,13 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
         .resolve(resolution.unit, &tool.id)
         .map_err(|u| ServiceError::Unavailable(format!("{label} could not be started: {u}")))?;
     let root_text = root.to_string_lossy().into_owned();
-    let values = [(ROOT, root_text.as_str())];
-    let project: Vec<String> = mcp.start.project.iter().map(|w| fill(w, &values)).collect();
     let mut command = resolved.argv.clone();
     for arg in &mcp.start.args {
-        if arg == PROJECT {
-            command.extend(project.iter().cloned());
-        } else {
-            command.push(fill(arg, &values));
+        match arg {
+            McpArg::Project => {
+                command.extend(mcp.start.project.iter().map(|w| w.fill(|RootHole::Root| root_text.as_str().into())));
+            }
+            McpArg::Word(word) => command.push(word.clone()),
         }
     }
     let mut notes = Vec::new();
@@ -116,10 +108,8 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
             if !holding.contains(&id) {
                 continue;
             }
-            let failed = provided.iter().find_map(|t| {
-                let t = forge_core::ids::ToolId::parse(t).ok()?;
-                resolution.table.resolve(resolution.unit, &t).err().map(|u| u.to_string())
-            });
+            let failed =
+                provided.iter().find_map(|t| resolution.table.resolve(resolution.unit, t).err().map(|u| u.to_string()));
             match failed {
                 None => servers.push((
                     id.clone(),
@@ -131,7 +121,7 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
                 )),
             }
         }
-        let entry = s.entry.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        let entry = s.entry.iter().map(|(k, t)| (k.clone(), t.clone())).collect();
         let required = s.required.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         let settings = Settings { key: s.key.clone(), entry, required, servers };
         (home.join(&s.file), settings)
@@ -141,30 +131,27 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
 }
 
 /// A server's `.mcp.json` entry (10.32): Forge's `serve mcp <server>` where Forge is installed, else the pinned
-/// server run without Forge (`start.without_forge`, its `{tool}`, `{package}`, `{version}` the tool's pin and
-/// `{runtime}` its installer's pinned runtime; `start.args` from the directory Claude Code started in), each word
+/// server run without Forge (`start.without_forge`, the tool's pinned package; `start.args` from the directory Claude Code started in), each word
 /// quoted for `sh`. The one place the MCP launch command is written.
 pub fn entry(tool: &ToolId, mcp: &McpServe, specs: &ToolSpecs) -> Result<Value, ServiceError> {
     let pin = specs.get(tool).and_then(|s| s.provision.as_ref());
-    let (package, version) = match pin {
-        Some(p) => match &p.source {
-            PinSource::Package(pk) => (pk.name.clone(), p.version.to_string()),
-            PinSource::Release(_) => (tool.to_string(), p.version.to_string()),
-        },
-        None => (tool.to_string(), String::new()),
-    };
-    let runtime = pin
-        .and_then(|p| match &p.source {
-            PinSource::Package(pk) => specs.installer(&pk.ecosystem),
-            PinSource::Release(_) => None,
-        })
-        .and_then(|i| i.provision.as_ref()?.installs.as_ref()?.runtime.as_ref().map(|r| r.version.clone()))
-        .unwrap_or_default();
-    let vars = [("runtime", runtime.as_str()), ("package", &package), ("version", &version), ("tool", tool.as_str())];
-    let mut words: Vec<String> = mcp.start.without_forge.iter().map(|w| fill(w, &vars)).collect();
-    let from_cwd = &mcp.start.from_cwd[..];
-    let args = mcp.start.args.iter().flat_map(|a| if a == PROJECT { from_cwd } else { std::slice::from_ref(a) });
-    words.extend(args.cloned());
+    let package = pin.and_then(|p| match &p.source {
+        PinSource::Package(package) => Some((package, &p.version)),
+        PinSource::Release(_) => None,
+    });
+    // a server without a pinned package has no `without_forge` (checked at load)
+    let mut words: Vec<String> = Vec::new();
+    if let Some((package, version)) = package {
+        let installer = specs.installer(&package.ecosystem).and_then(|i| i.provision.as_ref()?.installs.as_ref());
+        let runtime = installer.and_then(|i| i.runtime.as_ref());
+        words.extend(mcp.start.without_forge.iter().map(|w| w.fill(|h| h.value(package, version, runtime).into())));
+    }
+    for arg in &mcp.start.args {
+        match arg {
+            McpArg::Project => words.extend(mcp.start.from_cwd.iter().cloned()),
+            McpArg::Word(word) => words.push(word.clone()),
+        }
+    }
     let server = PathComponent::parse(&mcp.server).map_err(|e| ServiceError::Name(e.to_string()))?;
     let forge = [forge_core::PROGRAM.to_owned()].into_iter().chain(ServerName::Mcp { server }.serve_args());
     let forge = forge_core::shell::join(&forge.collect::<Vec<_>>());
@@ -195,8 +182,8 @@ pub fn settings_text(settings: &Settings, existing: &str) -> String {
     for (id, cmd) in &settings.servers {
         out.push_str(&format!("  {id}:\n"));
         for (k, v) in &settings.entry {
-            let v = if v.as_str() == Some(COMMAND) { json!(cmd) } else { v.clone() };
-            out.push_str(&format!("    {k}: {}\n", json(&v)));
+            let v = v.fill(&|CommandHole::Command| Given::Value(json!(cmd)));
+            out.push_str(&v.map(|v| format!("    {k}: {}\n", json(&v))).unwrap_or_default());
         }
     }
     out

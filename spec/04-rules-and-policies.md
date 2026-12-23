@@ -215,7 +215,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.54** With `setup: {setup, action}` (an action's `id`, chapter 05), in an after-edit or turn-end run a file of
   that action's edit that the change created gets that edit before it is asserted, and the agent reads the advice
   `<file>: added <key> = <value>.`, one `<key> = <value>` per key the edit added, joined by `, `, in the action's
-  order (`<key>`: a `toml` or `ini` action's key as its `keys` names it, a `json` action's pointer as a key path (`~1`
+  order (`<key>`: a `toml` action's key path under its `table`, down to the highest level the file lacked; an `ini`
+  action's key as its `keys` names it, a `json` action's pointer as a key path (`~1`
   read as `/`, `~0` as `~`, a segment quoted as Formats says), a `yaml` action's `key`; `<value>`: a string as it is,
   any other value as JSON); the action's value of the asserted key is `{setup}` in `says`, and a `version-at-least`
   without `version` takes it from there.
@@ -237,7 +238,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   a comment, per the `comments` data, 03.58), `blocks` (`from` … `through`/`until`/
   `balance`), `indent`, `only`; two texts read alike are no change.
 - **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
-  file in each `needs` set (`added: true`: created; `key`: that key's value differs from the base's; `any`: one of
+  file in each `needs` set (a `/` glob is asked of the whole repository's change; `added: true`: created; `key`: that key's value differs from the base's; `any`: one of
   several sets); with `group: {nearest, unless}` the need is per directory holding `nearest`, `{dir}` in texts; `if`
   sets must exist in the project for the pair to assert. A need whose roles hold no files here makes the pair assert
   nothing.
@@ -358,7 +359,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   opened at the case's head, as `forge check` runs one. The case's `forge.yaml` adds the rule's pack and the packs its
   conditions name outside a `not` (`packs.add`), and decides the rule `project`. The head is committed with the tool configs `forge apply`
   writes for that project (Forge's layers and their includes, 06.59–06.64). A `match` case passes when the rule reports at least one finding (advice
-  counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. A passing case of a
+  counts) and none of its actions failed: a run stopped at its timeout, or a tool that failed with an output nothing
+  reads as findings, is no finding of the rule. A `no_match` case passes when the rule reports no error, and, for a
+  rule whose severity is `advice`, no advice either. A case whose rule run is skipped fails. A passing case of a
   rule that calls an operation a server serves (06.155) is run again with every operation's command line, and passes
   only when both runs find the same. The cases of one
   language and one set of declared packages share a repository: each case's files are written, run and removed in

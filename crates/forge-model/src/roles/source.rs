@@ -2,7 +2,7 @@
 //! and the items each of its values takes from it.
 
 use forge_core::keypath::KeyPath;
-use forge_packs::model::role_config::{Invalid, PathBase, RoleValue, Source, Step};
+use forge_packs::model::role_config::{Invalid, NoteHole, PathBase, RoleValue, Source, Step};
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
@@ -97,9 +97,11 @@ pub(super) fn read_value(
 /// An item a value cannot use: its note is said, and the part fails when the value says so.
 fn invalid(spec: &RoleValue, doc: &Doc, item: &str, raw: &Value, notes: &mut Vec<String>) -> Result<(), Failed> {
     if let Some(n) = &spec.note {
-        let raw = raw.to_string();
-        let vars = [("source", doc.file.as_str()), ("value", item), ("raw", raw.as_str())];
-        notes.push(forge_core::template::fill(n, &vars));
+        notes.push(n.fill(|h| match h {
+            NoteHole::Source => doc.file.as_str().into(),
+            NoteHole::Value => item.into(),
+            NoteHole::Raw => raw.to_string().into(),
+        }));
     }
     if spec.invalid == Invalid::Fail { Err(Failed) } else { Ok(()) }
 }

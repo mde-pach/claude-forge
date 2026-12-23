@@ -10,12 +10,21 @@ use serde_json::Value;
 
 use crate::files::sha256_hex;
 use crate::project::Project;
+use crate::report::{of_kind, texts};
 use crate::run::{Forge, Run};
 
 /// The repo id of a repository root (12 Definitions): the first 16 hex digits of the sha256 of its physical path.
 pub fn repo_id(root: &Path) -> String {
     let physical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     sha256_hex(physical.display().to_string())[..16].to_string()
+}
+
+/// The socket of the type service of repository `repo` (06.124): `<cache>/types/<repo-id>.sock`, else, for a path
+/// longer than 103 bytes, `<tmpdir>/forge-<the first 16 hex digits of its sha256>.sock`.
+pub(crate) fn types_socket_of(cache: &Path, repo: &str, tmpdir: &Path) -> PathBuf {
+    let own = cache.join("types").join(format!("{repo}.sock"));
+    let path = own.display().to_string();
+    if path.len() <= 103 { own } else { tmpdir.join(format!("forge-{}.sock", &sha256_hex(path)[..16])) }
 }
 
 impl Project {
@@ -78,20 +87,9 @@ impl Project {
         self.sandbox().join("config/forge")
     }
 
-    /// The type service socket of this repository where 06.124 puts it, when one exists: `<cache>/types/<repo-id>.sock`,
-    /// else (a path longer than 103 bytes) `$TMPDIR/forge-<16 hex>.sock`.
+    /// The type service's socket of this repository (`types_socket_of`), when it exists.
     pub fn types_socket(&self) -> Option<PathBuf> {
-        let own = self.cache_root().join("types").join(format!("{}.sock", self.repo_id()));
-        if own.exists() {
-            return Some(own);
-        }
-        let re = regex::Regex::new(r"^forge-[0-9a-f]{16}\.sock$").unwrap_or_else(|e| panic!("{e}"));
-        fs::read_dir(self.tmp())
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .find(|path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| re.is_match(n)))
+        Some(types_socket_of(&self.cache_root(), &self.repo_id(), &self.tmp())).filter(|sock| sock.exists())
     }
 
     // ----- a cold cache -----
@@ -188,12 +186,12 @@ impl Project {
     /// The notes recorded so far, of `kind`, read (and cleared) through `forge status --json`.
     #[track_caller]
     pub fn take_notes_of(&self, kind: &str) -> Vec<Value> {
-        self.take_notes().into_iter().filter(|n| n["kind"] == kind).collect()
+        of_kind(&self.take_notes(), kind)
     }
 
     /// The text of every note recorded so far, read (and cleared) through `forge status --json`.
     #[track_caller]
     pub fn take_note_texts(&self) -> Vec<String> {
-        self.take_notes().iter().map(|n| n["text"].as_str().unwrap_or_default().to_string()).collect()
+        texts(&self.take_notes())
     }
 }

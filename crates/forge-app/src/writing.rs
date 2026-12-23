@@ -30,7 +30,7 @@ pub(crate) fn diff_text(cs: &ChangeSet) -> String {
 
 /// A setup's proposal as shown before it is asked: its changes as a diff, then its commands.
 pub(crate) fn setup_text(p: &SetupProposal) -> String {
-    let diffs = p.changes.iter().map(|c| change_line(c).diff);
+    let diffs = p.files.iter().map(|f| change_line(&f.change).diff);
     let commands = p.commands.iter().map(|c| format!("$ {}\n", command_line(&c.unit, &format!("{} {}", c.tool, c.op))));
     diffs.chain(commands).collect()
 }

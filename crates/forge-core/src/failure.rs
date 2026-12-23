@@ -26,21 +26,3 @@ pub fn reason(errors_on: &str, other: &str, declared: Option<&dyn Fn(&str) -> bo
     }
     from[from.len().saturating_sub(TAIL)..].join(" | ")
 }
-
-#[cfg(test)]
-mod tests {
-    use super::reason;
-
-    #[test]
-    fn declared_lines_win_wherever_they_are() {
-        let is_error = |l: &str| l.starts_with("error:");
-        assert_eq!(reason("note\nerror: no such path\n", "[]\n", Some(&is_error)), "error: no such path");
-    }
-
-    #[test]
-    fn otherwise_the_tail_of_the_errors_stream_then_of_the_other() {
-        assert_eq!(reason("a\nb\n", "[]\n", None), "a | b");
-        assert_eq!(reason("", "1\n2\n3\n4\n5\n6\n", None), "2 | 3 | 4 | 5 | 6");
-        assert_eq!(reason("  \n", "", None), "it printed nothing");
-    }
-}

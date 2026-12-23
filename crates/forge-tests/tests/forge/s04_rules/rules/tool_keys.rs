@@ -63,6 +63,20 @@ fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_s
 }
 
 #[test]
+fn s04_47_b_a_code_switched_off_stays_out_of_the_layer_of_a_tool_the_project_does_not_configure() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307", "S102"]}))));
+    p.pack(
+        &Pack::new("off").field("tool_off", json!([{"tool": "ruff", "code": "S307", "reason": "Trusted templates."}])),
+    );
+    p.file("a.py", "x = 1\n").commit("init");
+
+    // the first apply's own change set, before the layer it writes makes the tool configured
+    let run = p.forge(["diff"]);
+    assert!(run.stdout.contains("S102") && !run.stdout.contains("S307"), "{run:?}");
+}
+
+#[test]
 fn s04_48_diagnostics_belong_to_the_rule_that_runs_the_tool() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
@@ -275,6 +289,45 @@ fn s04_54_a_created_file_gets_the_setup_edit_before_it_is_asserted() {
     let cycle = p.session().write_through("tool.toml", "[tool]\nother = 1\n");
     cycle.batch.has_context("tool.toml: added ");
     p.assert_file_has("tool.toml", "mode = \"strict\"");
+}
+
+#[test]
+fn s04_54_b_the_setup_edit_fills_a_nested_key_and_a_yaml_value_is_named() {
+    let p = Project::new();
+    p.forge_yaml("decisions:\n  acme/cfg: {off: \"proposed by hand in this test\"}\n");
+    let keys = |file: Value, action: &str, key: &str| {
+        json!({
+            "description": "The tool is limited.",
+            "enforce": [{"keys": {
+                "files": [file],
+                "setup": {"setup": "acme/cfg", "action": action},
+                "assert": [{"key": key, "present": "required", "says": "set {key} = {setup}"}],
+            }}],
+            "tests": {"match": [{"files": {"README.md": "x\n"}}]},
+        })
+    };
+    p.pack(
+        &Pack::new("acme")
+            .setup(
+                "cfg",
+                json!({"title": "acme", "actions": [
+                    {"id": "nested", "what": "set the limits",
+                     "toml": {"file": "tool.toml", "table": "tool", "keys": {"limits": {"max": 3}}}},
+                    {"id": "age", "what": "set the age", "yaml": {"file": "conf.yaml", "key": "age", "value": 7}},
+                ]}),
+            )
+            .rule("limited", keys(json!({"file": "tool.toml", "table": "tool"}), "nested", "limits.max"))
+            .rule("aged", keys(json!({"file": "conf.yaml"}), "age", "age")),
+    );
+    p.file("README.md", "x\n").file("conf.yaml", "other: 1\n").commit("init");
+    p.apply();
+
+    // the file has the table the action writes into, not the key
+    let cycle = p.session().write_through("tool.toml", "[tool.limits]\nmin = 1\n");
+    cycle.batch.has_context("tool.toml: added limits.max = 3.");
+    p.assert_file_eq("tool.toml", "[tool.limits]\nmin = 1\nmax = 3\n");
+
+    assert_eq!(p.check().finding_messages("acme/aged"), ["set age = 7"]);
 }
 
 #[test]

@@ -40,6 +40,37 @@ pub fn removed<'t>(before: &'t str, now: &str) -> Vec<&'t str> {
     out
 }
 
+/// How `text` ends its lines: as its first one does.
+fn ending(text: &str) -> &'static str {
+    match text.split_once('\n') {
+        Some((first, _)) if first.ends_with('\r') => "\r\n",
+        _ => "\n",
+    }
+}
+
+/// `text` with its lines `at` (from 0) replaced by `with`: the other lines keep their bytes, the new ones end as
+/// `text`'s lines do.
+pub fn splice<S: AsRef<str>>(text: &str, at: Range<usize>, with: &[S]) -> String {
+    let all: Vec<&str> = text.split_inclusive('\n').collect();
+    let (from, to) = (at.start.min(all.len()), at.end.min(all.len()));
+    let ending = ending(text);
+    let mut out = all[..from].concat();
+    if !with.is_empty() && !out.is_empty() && !out.ends_with('\n') {
+        out.push_str(ending);
+    }
+    for line in with {
+        out.push_str(line.as_ref());
+        out.push_str(ending);
+    }
+    out.push_str(&all[to..].concat());
+    out
+}
+
+/// `text`, written with `\n`, with the line endings of `original`.
+pub fn with_endings_of(original: &str, text: String) -> String {
+    if ending(original) == "\r\n" { text.replace('\n', "\r\n") } else { text }
+}
+
 /// The number, from 1, of the line at `index` (from 0).
 pub fn number(index: usize) -> u32 {
     u32::try_from(index + 1).unwrap_or(u32::MAX)

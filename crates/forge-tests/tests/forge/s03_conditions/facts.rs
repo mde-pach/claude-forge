@@ -62,6 +62,19 @@ fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
 }
 
 #[test]
+fn s03_25_c_npm_s_versions_are_read_from_its_shrinkwrap_before_its_lock() {
+    let p = Project::new();
+    p.pack(&marked_when("acme", json!({"dep": {"ecosystem": "npm", "name": "left-pad", "version": ">=2"}})));
+    let locked = |version: &str| {
+        json!({"lockfileVersion": 3, "packages": {"node_modules/left-pad": {"version": version}}}).to_string()
+    };
+    p.file("a.txt", "MARK\n").file("package.json", r#"{"name": "app", "dependencies": {"left-pad": ">=1"}}"#);
+    p.file("npm-shrinkwrap.json", &locked("2.1.0")).file("package-lock.json", &locked("1.0.0"));
+
+    assert!(active_at_root(&p, "acme"));
+}
+
+#[test]
 fn s03_25_b_a_locked_prerelease_sorts_below_its_release() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({})));

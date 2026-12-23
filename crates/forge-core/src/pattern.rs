@@ -50,7 +50,7 @@ impl Pattern {
     }
 
     /// How many groups it has, the whole match (group 0) aside.
-    pub fn groups(&self) -> usize {
+    pub fn group_count(&self) -> usize {
         self.0.captures_len() - 1
     }
 
@@ -94,10 +94,20 @@ impl Pattern {
         self.captures_iter(text).filter_map(|c| first_or_whole(&c))
     }
 
+    /// Its named groups.
+    pub fn groups(&self) -> impl Iterator<Item = &str> {
+        self.0.capture_names().flatten()
+    }
+
     /// The named groups that took part in the first match in `text`, each with its text; `None` when nothing matches.
     pub fn fields<'t>(&self, text: &'t str) -> Option<Vec<(&str, &'t str)>> {
         let c = self.captures(text)?;
         Some(self.0.capture_names().flatten().filter_map(|n| Some((n, c.name(n)?.as_str()))).collect())
+    }
+
+    /// The named group `name` of the first match in `text`, when it took part in it.
+    pub fn named<'t>(&self, text: &'t str, name: &str) -> Option<&'t str> {
+        self.captures(text)?.name(name).map(|m| m.as_str())
     }
 
     /// `text` with its first match replaced (`$1` names a group).

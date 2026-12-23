@@ -30,6 +30,28 @@ fn s03_1_a_condition_is_atoms_all_any_not() {
 }
 
 #[test]
+fn s03_1_b_a_number_equals_itself_in_every_format() {
+    let p = Project::new();
+    let places = ["a.toml", "a.json", "a.jsonc", "a.yaml"].into_iter().flat_map(|f| [(f, "whole"), (f, "float")]);
+    let equals = |to: &str| {
+        let atoms: Vec<String> =
+            places.clone().map(|(f, at)| format!("      - key: {{file: {f}, at: {at}, equals: {to}}}\n")).collect();
+        format!(
+            "description: No MARK left.\nwhen:\n  all:\n{}enforce:\n  - grep: {{pattern: MARK}}\ntests:\n  match: [{{files: {{a.txt: MARK}}}}]\n",
+            atoms.concat().replace("      -", "    -")
+        )
+    };
+    p.pack(&Pack::new("acme").rule("one", equals("1").as_str()).rule("one-dot-zero", equals("1.0").as_str()));
+    let json = "{\"whole\": 1, \"float\": 1.0}\n";
+    p.file("a.toml", "whole = 1\nfloat = 1.0\n").file("a.json", json).file("a.jsonc", json);
+    p.file("a.yaml", "whole: 1\nfloat: 1.0\n").file("a.txt", "MARK\n");
+
+    let run = p.check();
+
+    run.has_finding_at("acme/one", "a.txt").has_finding_at("acme/one-dot-zero", "a.txt");
+}
+
+#[test]
 fn s03_2_an_absent_condition_holds() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("marker", marker_rule()));

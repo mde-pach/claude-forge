@@ -1,14 +1,20 @@
 //! Files Forge writes: whole files that readers never see half-done (a temporary sibling with a unique name, then a
 //! rename), lines appended to a log in one write, and the cross-process lock of a file. Under the state and cache
-//! roots everything is private (spec 12.44): files `0600` (`0700` for an executable), directories `0700`.
+//! roots everything is private (spec 12.44): files `0600` (`0700` for an executable), directories `0700`. A project's
+//! or a person's file is written where its path leads ([`led_to`], [`led_to_within`]), so a link stays one; Forge's own
+//! file takes the place of a link.
 
 use std::ffi::OsStr;
 use std::fs::{self, File, TryLockError};
 use std::io::{self, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
-use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::path::{Component, Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::world::home::physically;
 
 /// A file could not be written.
 #[derive(Debug, thiserror::Error)]
@@ -24,6 +30,24 @@ pub struct WriteError {
 impl WriteError {
     fn at(path: &Path) -> impl FnOnce(io::Error) -> WriteError + '_ {
         move |source| WriteError { path: path.to_path_buf(), source }
+    }
+}
+
+/// A file could not be read.
+#[derive(Debug, thiserror::Error)]
+#[error("cannot read {}: {source}", path.display())]
+pub struct ReadError {
+    /// The file.
+    pub path: PathBuf,
+    /// Why.
+    #[source]
+    pub source: io::Error,
+}
+
+impl ReadError {
+    /// The error of reading `path`, for `map_err`.
+    pub fn at(path: &Path) -> impl FnOnce(io::Error) -> ReadError + '_ {
+        move |source| ReadError { path: path.to_path_buf(), source }
     }
 }
 
@@ -80,8 +104,46 @@ pub fn private_dir(dir: &Path) -> Result<(), WriteError> {
     Ok(())
 }
 
-/// Writes `bytes` to `path` atomically with `mode`, creating its directory.
+/// The symbolic links [`led_to`] goes through at most, as Linux does.
+const MAX_LINKS: usize = 40;
+
+/// The file `path` leads to: itself, or what the symbolic link there names, link after link, whether it exists or not;
+/// an error where the links lead back to themselves.
+pub fn led_to(path: &Path) -> io::Result<PathBuf> {
+    let mut at = path.to_path_buf();
+    for _ in 0..=MAX_LINKS {
+        match fs::read_link(&at) {
+            Ok(to) => at = at.parent().unwrap_or(Path::new("")).join(to),
+            Err(_) => return Ok(at),
+        }
+    }
+    Err(io::Error::other("it is a symbolic link that leads back to itself"))
+}
+
+/// The file `path` leads to ([`led_to`]), its directories' links resolved; an error where it is outside `root`: what is
+/// written was judged as a file of `root`.
+pub fn led_to_within(path: &Path, root: &Path) -> io::Result<PathBuf> {
+    let at = physically(&led_to(path)?);
+    // `..` is left where a directory before it does not exist: where that leads cannot be told
+    if at.starts_with(physically(root)) && !at.components().any(|c| c == Component::ParentDir) {
+        return Ok(at);
+    }
+    Err(io::Error::other(format!(
+        "a symbolic link leads it to {}, outside {}; make it a file, or a link inside",
+        at.display(),
+        root.display()
+    )))
+}
+
+/// [`write_atomic`] of a file of `root`, refused where its path leads outside it ([`led_to_within`]).
+pub fn write_within(root: &Path, path: &Path, bytes: &[u8], mode: Mode) -> Result<(), WriteError> {
+    write_atomic(&led_to_within(path, root).map_err(WriteError::at(path))?, bytes, mode)
+}
+
+/// Writes `bytes` to `path` atomically with `mode`, creating its directory. A project's or a person's file is written
+/// where `path` leads ([`led_to`]); Forge's own replaces what is at `path`, a link too.
 pub fn write_atomic(path: &Path, bytes: &[u8], mode: Mode) -> Result<(), WriteError> {
+    let path = &if mode.private() { path.to_path_buf() } else { led_to(path).map_err(WriteError::at(path))? };
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     if mode.private() {
         private_dir(dir)?;
@@ -360,31 +422,66 @@ pub fn drop_unheld(dir: &Path, wanted: impl FnOnce() -> bool) -> Result<(), Writ
     }
 }
 
-/// A file's bytes, `None` when it does not exist.
-pub fn read_optional(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
-    match std::fs::read(path) {
-        Ok(b) => Ok(Some(b)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e),
+/// The errors of reading where there is no file.
+const NO_FILE: [io::ErrorKind; 3] =
+    [io::ErrorKind::NotFound, io::ErrorKind::IsADirectory, io::ErrorKind::NotADirectory];
+
+/// A file's bytes; `None` when there is no file at `path` (nothing, a directory, or a path through a file).
+pub fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, ReadError> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if NO_FILE.contains(&e.kind()) => Ok(None),
+        Err(e) => Err(ReadError::at(path)(e)),
     }
 }
 
-/// A file's text, `None` when it does not exist.
-pub fn read_optional_text(path: &Path) -> io::Result<Option<String>> {
-    match std::fs::read_to_string(path) {
-        Ok(t) => Ok(Some(t)),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e),
-    }
+/// A file's text, as [`read_optional`] reads it; one that is not UTF-8 is an error.
+pub fn read_optional_text(path: &Path) -> Result<Option<String>, ReadError> {
+    let Some(bytes) = read_optional(path)? else { return Ok(None) };
+    let text = String::from_utf8(bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e));
+    text.map(Some).map_err(ReadError::at(path))
 }
 
 /// When `path` itself (a symbolic link not followed) was last modified, since the Unix epoch; `None` when it does not
 /// exist, or before the epoch.
 pub fn modified(path: &Path) -> Option<Duration> {
-    fs::symlink_metadata(path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+    fs::symlink_metadata(path).and_then(|m| m.modified()).ok().and_then(since_epoch)
+}
+
+fn since_epoch(t: SystemTime) -> Option<Duration> {
+    t.duration_since(UNIX_EPOCH).ok()
+}
+
+/// What the file system says of a file without reading it (03.65): a file with the same identity holds the same bytes,
+/// unless it was modified again within the resolution of the clock that stamps it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Identity {
+    /// Its size in bytes.
+    pub len: u64,
+    /// Its modification time, in nanoseconds since the epoch.
+    pub modified_ns: u64,
+    /// Its status change time, in nanoseconds since the epoch.
+    pub changed_ns: u64,
+    /// Its inode.
+    pub inode: u64,
+    /// Its mode bits.
+    pub mode: u32,
+}
+
+impl Identity {
+    /// The identity of the file `path` leads to; `None` when there is none.
+    pub fn of(path: &Path) -> Option<Identity> {
+        let m = fs::metadata(path).ok().filter(fs::Metadata::is_file)?;
+        let changed = Duration::new(u64::try_from(m.ctime()).unwrap_or(0), u32::try_from(m.ctime_nsec()).unwrap_or(0));
+        let ns = |t: Duration| u64::try_from(t.as_nanos()).unwrap_or(u64::MAX);
+        Some(Identity {
+            len: m.len(),
+            modified_ns: m.modified().ok().and_then(since_epoch).map_or(0, ns),
+            changed_ns: ns(changed),
+            inode: m.ino(),
+            mode: m.mode(),
+        })
+    }
 }
 
 /// Whether `path` is a regular file with an execute bit.

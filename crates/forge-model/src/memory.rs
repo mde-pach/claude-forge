@@ -9,6 +9,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
+use forge_core::fs::Identity;
 use forge_core::hash::Sha256Hex;
 use forge_core::state::{StateError, StateFile};
 use forge_core::world::home::Home;
@@ -43,33 +44,13 @@ impl MemoryFile {
 impl RepoMemory for MemoryFile {
     fn recall(&self) -> (KeptMemory, u64) {
         let kept = self.file.read();
-        let written = std::fs::metadata(self.file.path())
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX));
+        let written = Identity::of(self.file.path()).map_or(0, |id| id.modified_ns);
         (kept, written)
     }
 
     fn keep(&self, kept: &KeptMemory) -> Result<(), StateError> {
         self.file.write(kept)
     }
-}
-
-/// What the file system says of a file without reading it. Equal identities are taken as equal bytes, except for a
-/// file modified within [`RACY_NS`] of when its identity was kept: such a file is checked by its hash.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Identity {
-    /// Its size in bytes.
-    pub len: u64,
-    /// Its modification time, in nanoseconds since the epoch.
-    pub modified_ns: u64,
-    /// Its status change time, in nanoseconds since the epoch (0 where the system has none).
-    pub changed_ns: u64,
-    /// Its inode (0 where the system has none).
-    pub inode: u64,
-    /// Its mode bits (0 where the system has none).
-    pub mode: u32,
 }
 
 /// The clock resolution an identity is not trusted within: a file modified this close to the memory's writing may

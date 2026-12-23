@@ -9,33 +9,14 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
 use crate::fields::{OneOrMany, True, marker, or_default};
 use crate::ids::FactName;
+use crate::model::holes::holes;
 use crate::model::values::Pattern;
-
-/// The closed list of placeholders one text of a command model takes.
-macro_rules! holes {
-    ($($(#[$doc:meta])* $name:ident { $($(#[$each:meta])* $hole:ident),+ $(,)? })+) => {
-        $(
-            $(#[$doc])*
-            #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
-            #[strum(serialize_all = "snake_case")]
-            pub enum $name {
-                $($(#[$each])* $hole,)+
-            }
-
-            impl Hole for $name {
-                fn parse(name: &str) -> Result<$name, String> {
-                    one_of(name)
-                }
-            }
-        )+
-    };
-}
 
 holes! {
     /// What a place a binary is installed in names.

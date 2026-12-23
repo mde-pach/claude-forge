@@ -260,19 +260,6 @@ fn s06_26_a_the_first_substitute_whose_condition_holds_replaces_the_tool() {
 }
 
 #[test]
-fn s06_26_b_a_when_unavailable_substitute_stands_in_only_for_an_unavailable_tool() {
-    let p = Project::new();
-    let mut tool = unavailable();
-    tool["substitutes"] = json!([{"tool": "gg2", "when_unavailable": true}]);
-    p.pack(&Pack::new("t").tool("gg", tool).tool("gg2", gg2()).rule("no-todo", run_rule("gg", "lint")));
-    p.file("app.txt", "TODO one\nFIXME two\n");
-
-    let run = p.check_all();
-
-    assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 2, "FIXME two".to_string())], "{run:?}");
-}
-
-#[test]
 fn s06_27_notes_name_the_substitute_that_runs() {
     let p = Project::new();
     let mut tool = gg();

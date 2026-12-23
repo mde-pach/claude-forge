@@ -8,9 +8,9 @@ use forge_core::ids::ToolId;
 use forge_packs::model::items::Level;
 use serde_json::Value;
 
-use crate::artifact::{Audience, Consent, FileMode, Ownership};
+use crate::artifact::{Audience, Consent, FileMode, Meta, Ownership};
 use crate::place::ArtifactPath;
-use crate::record::{Meta, Record, Recorded};
+use crate::record::{Record, Recorded};
 use forge_core::keypath::Segments;
 
 /// What one change does to its file, typed (what reports name).
@@ -195,11 +195,6 @@ pub enum Drift {
 }
 
 impl Drift {
-    /// Whether a change over it is stuck (spec 10 "Stuck change").
-    pub fn is_stuck(&self) -> bool {
-        matches!(self, Drift::Modified(_) | Drift::NotForges(_) | Drift::BlockModified { .. })
-    }
-
     /// The file it is in.
     pub fn file(&self) -> &ArtifactPath {
         match self {

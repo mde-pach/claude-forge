@@ -13,7 +13,6 @@ use forge_project::model::{Judge, Plan, ProjectFacts, Truth, UnitId};
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::condition::{Condition, Run};
 use forge_project::packs::model::environment::{Installed, ManifestSays};
-use forge_project::packs::model::support::SubstituteWhen;
 use forge_project::packs::model::support::Tool;
 use forge_project::packs::{Catalog, CodeRef};
 use forge_tools::unit::EnvironmentRecord;
@@ -212,10 +211,7 @@ impl forge_check::UnitViews for FactsUnits {
 
 /// Each run-time condition a tool's substitute names, by its form, and whether it holds in the unit.
 fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: UnitId) -> BTreeMap<String, bool> {
-    let conditions = facts.catalog().tools().flat_map(|t| &t.substitutes).filter_map(|s| match &s.when {
-        SubstituteWhen::Holds(c) => Some(c),
-        _ => None,
-    });
+    let conditions = facts.catalog().tools().flat_map(|t| &t.substitutes).map(|s| &s.when);
     conditions.map(|c| (format!("{c:?}"), judge.eval(c, unit).truth == Truth::True)).collect()
 }
 

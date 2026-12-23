@@ -2,34 +2,60 @@
 //! type is the file's schema and the model: read once, its patterns compiled, its defaults applied. The line
 //! reading ([`LineRead`]) is also an audit's report's (06.110).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::glob::Glob;
 use forge_core::keypath::{KeyPath, Segments};
 use forge_core::output::Severity;
+use forge_core::template::Template;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
-pub(crate) use crate::fields::marker as flag;
 use crate::fields::{OneOrMany, True, marker};
 use crate::ids::DataName;
 use crate::model::condition::{Condition, Run};
-use crate::model::values::Pattern;
+use crate::model::holes::{holes, names};
+use crate::model::values::{DataEntry, Pattern};
 
-/// A regular expression, compiled once (02.55).
-pub(crate) fn pattern<'de, D: Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
-    Pattern::new(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+holes! {
+    /// What a reader's note of a run that could not run names (`fails`).
+    FailsHole {
+        /// The tool that ran.
+        Tool,
+        /// The file of an `each: file` run.
+        File,
+        /// The run's directory, repository-relative.
+        Dir,
+        /// Why it failed (06.73).
+        Why,
+        /// Its exit status.
+        Status,
+    }
+    /// What a skip's note names (`skips[].says`).
+    SkipHole {
+        /// The tool that ran.
+        Tool,
+        /// The file of an `each: file` run.
+        File,
+        /// The run's directory, repository-relative.
+        Dir,
+    }
+    /// What the note of a file a reader cannot check names (`cannot[].says`).
+    CannotHole {
+        /// The file, from the unit's directory.
+        File,
+    }
+    /// What a file written for the run names (`writes.<name>.text`): a line holding it is written once per code.
+    CodeHole {
+        /// A code of the rules that call the operation.
+        Code,
+    }
 }
 
-/// Regular expressions, compiled once (02.55).
-pub(crate) fn patterns<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Pattern>, D::Error> {
-    Vec::<String>::deserialize(d)?.iter().map(|p| Pattern::new(p).map_err(serde::de::Error::custom)).collect()
-}
-
-/// An optional regular expression, compiled once (02.55).
-pub(crate) fn pattern_opt<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Pattern>, D::Error> {
-    Option::<String>::deserialize(d)?.map(|p| Pattern::new(&p).map_err(serde::de::Error::custom)).transpose()
+names! {
+    /// A field of what a reader read ([`LineRead::fields`]).
+    FieldHole,
 }
 
 /// What the reader appends to the operation's arguments (`args`).
@@ -126,9 +152,9 @@ pub enum NoBase {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WrittenFrom {
     /// This text.
-    Text(String),
-    /// A `data/<name>.yaml` key's value.
-    Data(String),
+    Text(Template<CodeHole>),
+    /// A data entry's value.
+    Data(DataEntry),
     /// Blocks kept from the project's files.
     Blocks {
         /// The files, the first that exists.
@@ -140,45 +166,35 @@ pub enum WrittenFrom {
     Empty,
 }
 
-#[derive(Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "KeptBlocks")]
-struct KeptBlocks {
-    files: Vec<String>,
-    keep: Vec<String>,
+pub(crate) struct KeptBlocks {
+    pub(crate) files: Vec<String>,
+    pub(crate) keep: Vec<String>,
 }
 
-#[derive(Deserialize, JsonSchema)]
+/// A `writes.<name>` as a tool file writes it.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(rename = "Written")]
-struct WrittenFile {
-    file: String,
-    text: Option<String>,
-    data: Option<String>,
-    blocks: Option<KeptBlocks>,
+#[schemars(
+    rename = "Written",
+    description = "A file Forge writes for the run, named by a placeholder (`writes.<name>`)."
+)]
+pub(crate) struct WrittenFile {
+    pub(crate) file: String,
+    pub(crate) text: Option<Template<CodeHole>>,
+    pub(crate) data: Option<String>,
+    pub(crate) blocks: Option<KeptBlocks>,
 }
 
 /// A file Forge writes for the run, named by a placeholder (`writes.<name>`).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(from = "WrittenFile")]
-#[schemars(with = "WrittenFile")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Written {
     /// Its file name in the scratch directory.
     pub file: String,
     /// What it holds.
     pub from: WrittenFrom,
-}
-
-impl From<WrittenFile> for Written {
-    fn from(w: WrittenFile) -> Written {
-        let from = match (w.text, w.data, w.blocks) {
-            (Some(t), _, _) => WrittenFrom::Text(t),
-            (None, Some(d), _) => WrittenFrom::Data(d),
-            (None, None, Some(b)) => WrittenFrom::Blocks { files: b.files, keep: b.keep },
-            (None, None, None) => WrittenFrom::Empty,
-        };
-        Written { file: w.file, from }
-    }
 }
 
 /// Forge's copies of the files (`copies`): the operation runs from a directory holding only them, so the
@@ -258,7 +274,7 @@ pub struct Cannot {
     #[schemars(with = "Vec<String>")]
     pub names: Vec<Glob>,
     /// The note.
-    pub says: String,
+    pub says: Template<CannotHole>,
 }
 
 fn zero() -> Vec<i32> {
@@ -290,7 +306,7 @@ pub struct Skip {
     /// The pattern.
     pub pattern: Pattern,
     /// The note's text.
-    pub says: String,
+    pub says: Template<SkipHole>,
 }
 
 /// A field taken from another list of the document (`lookup`).
@@ -443,11 +459,11 @@ pub enum LineRole {
 #[serde(deny_unknown_fields)]
 pub struct LinePattern {
     /// The text matched on a JSON item (`{message}` by default).
-    pub on: Option<String>,
+    pub on: Option<Template<FieldHole>>,
     /// The pattern; its named groups become fields.
     pub pattern: Pattern,
     /// The message template (`{message}` by default).
-    pub says: Option<String>,
+    pub says: Option<Template<FieldHole>>,
     /// What it does.
     #[serde(default)]
     pub role: LineRole,
@@ -457,7 +473,7 @@ pub struct LinePattern {
     pub once: bool,
     /// Fields set from templates.
     #[serde(default)]
-    pub sets: BTreeMap<String, String>,
+    pub sets: BTreeMap<String, Template<FieldHole>>,
 }
 
 fn level() -> String {
@@ -513,6 +529,50 @@ pub struct LineRead {
     pub severity: Option<SeverityMap>,
 }
 
+/// The fields every finding has, whatever the output says: what the reader makes of the run and of the line.
+const FIELDS: &[&str] = &["tool", "file", "dir", "status", "path", "line", "column", "code", "message", "level"];
+
+/// The other keys of a GitHub annotation.
+const ANNOTATION: &[&str] = &["col", "title", "endLine", "endColumn"];
+
+impl LineRead {
+    /// The fields what it reads can have: the ones every finding has, its patterns' named groups and `sets`, its JSON
+    /// report's.
+    pub(crate) fn fields(&self) -> BTreeSet<&str> {
+        let groups = self.lines.iter().flat_map(|l| l.pattern.groups());
+        let sets = self.lines.iter().flat_map(|l| l.sets.keys().map(String::as_str));
+        let json = self.json.iter().flat_map(|j| j.fields.iter().map(|(n, _)| n.as_str()));
+        let annotation = ANNOTATION.iter().copied().filter(|_| self.format == Format::Annotations);
+        FIELDS.iter().copied().chain(groups).chain(sets).chain(json).chain(annotation).collect()
+    }
+
+    /// The fields its own texts name, each with where it is written.
+    pub(crate) fn named(&self) -> Vec<(String, &str)> {
+        let mut out = Vec::new();
+        for (i, l) in self.lines.iter().enumerate() {
+            let at = format!("/lines/{i}");
+            let texts =
+                [("on", &l.on), ("says", &l.says)].into_iter().filter_map(|(k, t)| Some((k.to_owned(), t.as_ref()?)));
+            let sets = l.sets.iter().map(|(k, t)| (format!("sets/{k}"), t));
+            for (key, t) in texts.chain(sets) {
+                out.extend(t.holes().map(|h| (format!("{at}/{key}"), h.as_str())));
+            }
+        }
+        if let Some(s) = &self.severity {
+            out.push(("/severity/field".to_owned(), s.field.as_str()));
+        }
+        for (name, f) in self.json.iter().flat_map(|j| &j.fields) {
+            let read = match &f.source {
+                Source::Quoted(q) => Some(q),
+                Source::Lookup(l) => Some(&l.is),
+                Source::At(_) => None,
+            };
+            out.extend(read.into_iter().chain(&f.except).map(|n| (format!("/json/fields/{name}"), n.as_str())));
+        }
+        out
+    }
+}
+
 /// How a reader's findings are located, beyond their fields (an audit's report takes the defaults).
 #[expect(clippy::struct_excessive_bools, reason = "one field per flag of the tool file (06 Formats)")]
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
@@ -536,7 +596,7 @@ pub struct Locating {
 #[serde(deny_unknown_fields)]
 pub struct Attribute {
     /// The template that identifies a finding across the base and the change (never its line).
-    pub key: String,
+    pub key: Template<FieldHole>,
     /// Whether the same run on the base removes findings it also had.
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
@@ -555,17 +615,12 @@ pub struct Reader {
     pub when: Condition<Run>,
     #[serde(rename = "when")]
     pub(crate) when_file: Option<crate::wire::condition::Condition>,
-    /// The data it reads: the data its `keep` names and the data its `writes` write out (resolved at load).
-    #[serde(skip)]
-    pub data: Vec<DataName>,
     /// What it appends to the arguments.
     #[serde(default)]
     pub args: ArgsFrom,
     /// The files it gets.
     #[serde(default)]
     pub files: FilesFrom,
-    /// The role of those files.
-    pub role: Option<String>,
     /// File names (`top`, `cannot`).
     #[serde(default)]
     #[schemars(with = "Vec<String>")]
@@ -574,8 +629,11 @@ pub struct Reader {
     #[serde(default)]
     pub each: Each,
     /// The files it writes, by placeholder.
-    #[serde(default)]
+    #[serde(skip)]
     pub writes: BTreeMap<String, Written>,
+    /// The files it writes, by placeholder.
+    #[serde(default, rename = "writes")]
+    pub(crate) writes_file: BTreeMap<String, WrittenFile>,
     /// Whether it runs on Forge's copies of its files, and what they neutralise.
     pub copies: Option<Copies>,
     /// The base copy it needs.
@@ -594,7 +652,7 @@ pub struct Reader {
     #[serde(default)]
     pub exit: Exit,
     /// The note when it could not run.
-    pub fails: Option<String>,
+    pub fails: Option<Template<FailsHole>>,
     /// That note's kind.
     #[serde(default)]
     pub fails_on: FailsOn,
@@ -607,8 +665,29 @@ pub struct Reader {
     /// How what it reads is located.
     #[serde(flatten)]
     pub locating: Locating,
+    /// The data entry of the codes kept.
+    #[serde(skip)]
+    pub keep: Option<DataEntry>,
     /// A data key of codes kept.
-    pub keep: Option<String>,
+    #[serde(rename = "keep")]
+    pub(crate) keep_file: Option<String>,
     /// Attribution.
     pub attribute: Option<Attribute>,
+}
+
+impl Reader {
+    /// The data it reads: the data its `keep` names and the data its `writes` write out.
+    pub fn data(&self) -> impl Iterator<Item = &DataName> {
+        let written = self.writes.values().filter_map(|w| match &w.from {
+            WrittenFrom::Data(d) => Some(d),
+            WrittenFrom::Text(_) | WrittenFrom::Blocks { .. } | WrittenFrom::Empty => None,
+        });
+        written.chain(&self.keep).map(DataEntry::data)
+    }
+
+    /// The fields what it reads can have, its attribution key's texts among them.
+    pub(crate) fn named(&self) -> Vec<(String, &str)> {
+        let key = self.attribute.iter().flat_map(|a| a.key.holes());
+        self.read.named().into_iter().chain(key.map(|h| ("/attribute/key".to_owned(), h.as_str()))).collect()
+    }
 }

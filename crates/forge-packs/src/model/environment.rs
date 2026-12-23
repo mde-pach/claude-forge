@@ -1,10 +1,13 @@
 //! An ecosystem's installed packages and environment (spec 03 Formats, `ecosystems.<id>.installed` and
 //! `.environment`): the file format and the model are one type.
 
+use forge_core::glob::Glob;
+use forge_core::template::Template;
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use crate::model::holes::holes;
 use crate::model::values::DataFormat;
 
 /// How an installed package's manifest names it and gives its version (`installed`).
@@ -83,7 +86,7 @@ impl Environment {
     /// holds packages hoisted from the unit.
     pub fn default_dir(&self) -> Option<&str> {
         self.find.iter().find_map(|w| match w {
-            Way::Dir { path, .. } if !forge_core::glob::has_wildcard(path) => Some(path.as_str()),
+            Way::Dir { path, .. } if path.is_literal() => Some(path.as_str()),
             _ => None,
         })
     }
@@ -100,6 +103,19 @@ pub struct Install {
     pub into: String,
 }
 
+holes! {
+    /// What the path of a file of the machine names.
+    MachineHole {
+        /// The user's configuration directory.
+        ConfigDir,
+    }
+    /// What a word of an environment's `launch` names.
+    LaunchHole {
+        /// The tool's executable.
+        Tool,
+    }
+}
+
 /// One way of finding an environment (spec 03.67).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
@@ -112,9 +128,11 @@ pub enum Way {
     /// A directory in the unit or the nearest unit above it.
     Dir {
         /// Its path, relative to the unit.
-        path: String,
+        #[schemars(with = "String")]
+        path: Glob,
         /// A file or folder it must hold; a pattern, any entry it matches (hidden ones only written with their `.`).
-        holds: Option<String>,
+        #[schemars(with = "Option<String>")]
+        holds: Option<Box<Glob>>,
     },
     /// The path written on a file's first line.
     File {
@@ -152,7 +170,7 @@ pub struct AskInputs {
     pub files: Vec<String>,
     /// Files of the machine (`~`, `{config_dir}`).
     #[serde(default)]
-    pub machine: Vec<String>,
+    pub machine: Vec<Template<MachineHole>>,
     /// Variables (`NAME*`: every variable it starts).
     #[serde(default)]
     pub vars: Vec<String>,
@@ -177,28 +195,4 @@ pub struct Base {
     pub as_: BaseAs,
     /// The `prepare` code that readies a linked one (resolved on the ecosystem as `prepare`).
     pub prepare: Option<String>,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_installed_manifest_is_another_packages_or_the_packages_with_or_without_a_version() {
-        let installed = Installed {
-            manifest: "package.json".into(),
-            format: DataFormat::Json,
-            name: "name".into(),
-            version: "version".into(),
-        };
-        let says = |text: &str| installed.read(text, "typescript");
-        assert_eq!(says(r#"{"name": "app", "version": "1.0.0"}"#), ManifestSays::Other);
-        assert_eq!(says("not json"), ManifestSays::Other);
-        assert_eq!(
-            says(r#"{"name": "typescript", "version": "5.4"}"#),
-            ManifestSays::Version(Version::read("5.4.0").expect("a version"))
-        );
-        assert_eq!(says(r#"{"name": "typescript", "version": "next"}"#), ManifestSays::Unreadable);
-        assert_eq!(says(r#"{"name": "typescript"}"#), ManifestSays::Unreadable);
-    }
 }

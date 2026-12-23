@@ -3,44 +3,37 @@
 //! alias.out=!<script> out` runs a tiny shell script through a real tool, which lets a test make the tool print, exit
 //! or misbehave exactly as a behaviour needs.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 
+use crate::fixtures::grep_rule_at;
 use crate::pack::Pack;
 use crate::paths;
+use crate::process::must_run;
 use crate::project::Project;
 
 /// The git on the search path Forge runs with.
 pub fn git_exe() -> PathBuf {
-    std::env::split_paths(&paths::base_path())
-        .map(|dir| dir.join("git"))
-        .find(|p| p.is_file())
-        .unwrap_or_else(|| panic!("git is not on the test PATH ({})", paths::base_path()))
+    let path = paths::base_path();
+    paths::find_in(&path, "git").unwrap_or_else(|| panic!("git is not on the test PATH ({path})"))
 }
 
 /// git's own binary (in its exec path, links resolved), which runs under any name: unlike a launcher shim such as
 /// macOS's `/usr/bin/git`, it can be copied or linked as another program.
 pub fn real_git() -> PathBuf {
-    let exec = Command::new(git_exe())
-        .arg("--exec-path")
-        .output()
-        .map(|out| PathBuf::from(String::from_utf8_lossy(&out.stdout).trim()))
-        .unwrap_or_else(|e| panic!("git --exec-path does not run: {e}"));
-    exec.join("git").canonicalize().unwrap_or_else(|_| git_exe().canonicalize().unwrap_or_else(|_| git_exe()))
+    let exec = must_run(Command::new(git_exe()).arg("--exec-path"));
+    let git = Path::new(exec.trim()).join("git");
+    git.canonicalize().unwrap_or_else(|e| panic!("{} is not there: {e}", git.display()))
 }
 
 /// The version Forge reads from that git: the first `x.y[.z]` of `git --version`, as `x.y.z`.
 pub fn git_version() -> String {
     static V: OnceLock<String> = OnceLock::new();
     V.get_or_init(|| {
-        let out = Command::new(git_exe())
-            .arg("--version")
-            .output()
-            .unwrap_or_else(|e| panic!("git --version does not run: {e}"));
-        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let text = must_run(Command::new(git_exe()).arg("--version"));
         let re = regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?").unwrap_or_else(|e| panic!("{e}"));
         let c = re.captures(&text).unwrap_or_else(|| panic!("git prints no version: {text}"));
         format!("{}.{}.{}", &c[1], &c[2], c.get(3).map_or("0", |m| m.as_str()))
@@ -131,15 +124,7 @@ pub fn run_rule(tool: &str, op: &str) -> Value {
 
 /// A rule with one `grep` enforcement of `pattern` over the text files.
 pub fn grep_rule(pattern: &str) -> Value {
-    json!({
-        "description": "No TODO is left in the text files.",
-        "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": pattern}}],
-        "tests": {
-            "match": [file_case("a.txt", &format!("{pattern}\n"))],
-            "no_match": [file_case("a.txt", "fine\n")]
-        }
-    })
+    grep_rule_at("No TODO is left in the text files.", pattern, &["**/*.txt"], "a.txt", &format!("{pattern}\n"))
 }
 
 /// A rule running a shell action in `phase`, over the text files. Its match case holds for a script that exits 1

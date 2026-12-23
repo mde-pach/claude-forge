@@ -1,9 +1,11 @@
 //! `ecosystem.yaml` (spec 03 Formats).
 
+use forge_core::glob::Glob;
+use forge_core::template::Template;
 use indexmap::IndexMap;
 
-use crate::model::environment::{Environment, Installed, Otherwise, Way};
-use crate::model::values::DataFormat;
+use crate::model::environment::{Environment, Installed, LaunchHole, Otherwise, Way};
+use crate::model::values::{DataFormat, Pattern};
 use crate::model::workspace::Members;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -69,7 +71,8 @@ pub(crate) struct DepSource {
     pub(crate) rank: u32,
     pub(crate) name: Option<String>,
     pub(crate) ecosystem: String,
-    pub(crate) files: OneOrMany<String>,
+    #[schemars(with = "OneOrMany<String>")]
+    pub(crate) files: OneOrMany<Glob>,
     pub(crate) format: DataFormat,
     pub(crate) strict: Option<bool>,
     pub(crate) replaces: Option<bool>,
@@ -106,7 +109,7 @@ pub(crate) struct EnvEntry {
     #[serde(default)]
     pub(crate) otherwise: Otherwise,
     #[schemars(length(min = 1))]
-    pub(crate) launch: Option<Vec<String>>,
+    pub(crate) launch: Option<Vec<Template<LaunchHole>>>,
     pub(crate) runtime: Option<String>,
 }
 
@@ -131,7 +134,7 @@ pub(crate) struct Library {
 pub(crate) struct Publish {
     pub(crate) ecosystem: String,
     pub(crate) ci: Vec<String>,
-    pub(crate) matches: String,
+    pub(crate) matches: Pattern,
     pub(crate) files: Option<Vec<String>>,
 }
 
@@ -146,12 +149,5 @@ pub(crate) struct Language {
     pub(crate) parses: Option<Vec<String>>,
     pub(crate) example: Option<String>,
     pub(crate) ecosystem: Option<String>,
-    pub(crate) types: Option<Types>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Types {
-    pub(crate) tool: String,
-    pub(crate) edits: Vec<String>,
+    pub(crate) types: Option<String>,
 }

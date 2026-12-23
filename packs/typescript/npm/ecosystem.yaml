@@ -8,6 +8,8 @@ signals:
           - files: {globs: [package-lock.json], in: [project]}
           - files: {globs: [npm-shrinkwrap.json], in: [project]}
 locks:
+  # npm reads npm-shrinkwrap.json, the same format, before package-lock.json
+  - {rank: 39, ecosystem: npm, lock: npm-shrinkwrap.json, reader: npm-lock}
   - {rank: 40, ecosystem: npm, lock: package-lock.json, reader: npm-lock}
 environments:
   # bin-links=false in .npmrc: npm links no node_modules/.bin (docs.npmjs.com/cli/v11/using-npm/config);

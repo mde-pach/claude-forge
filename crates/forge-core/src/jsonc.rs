@@ -108,6 +108,8 @@ pub enum JsoncProblem {
     InvalidString,
     #[error("unterminated string")]
     UnterminatedString,
+    #[error("unterminated comment")]
+    UnterminatedComment,
     #[error("unexpected end of text")]
     UnexpectedEnd,
 }
@@ -122,12 +124,15 @@ pub struct JsoncError {
     pub problem: JsoncProblem,
 }
 
-/// Parses `text` into a tree with spans.
+/// Parses `text`, which may begin with a byte-order mark, into a tree with spans.
 pub fn parse_tree(text: &str) -> Result<Node, JsoncError> {
     let mut p = Parser { b: text.as_bytes(), s: text, i: 0 };
-    p.skip();
+    if p.rest().starts_with(b"\xEF\xBB\xBF") {
+        p.i = 3;
+    }
+    p.skip()?;
     let node = p.value(0)?;
-    p.skip();
+    p.skip()?;
     if p.i != p.b.len() {
         return Err(p.err(JsoncProblem::TrailingText));
     }
@@ -175,8 +180,8 @@ impl Parser<'_> {
         self.b.get(self.i..).unwrap_or_default()
     }
 
-    /// Skips blanks, comments and a byte-order mark.
-    fn skip(&mut self) {
+    /// Skips blanks and comments.
+    fn skip(&mut self) -> Result<(), JsoncError> {
         loop {
             while self.i < self.b.len() && matches!(self.b[self.i], b' ' | b'\t' | b'\n' | b'\r') {
                 self.i += 1;
@@ -186,14 +191,10 @@ impl Parser<'_> {
                     self.i += 1;
                 }
             } else if self.rest().starts_with(b"/*") {
-                match self.s[self.i + 2..].find("*/") {
-                    Some(k) => self.i += k + 4,
-                    None => self.i = self.b.len(),
-                }
-            } else if self.rest().starts_with(b"\xEF\xBB\xBF") {
-                self.i += 3;
+                let end = self.s[self.i + 2..].find("*/");
+                self.i += end.ok_or_else(|| self.err(JsoncProblem::UnterminatedComment))? + 4;
             } else {
-                return;
+                return Ok(());
             }
         }
     }
@@ -219,7 +220,7 @@ impl Parser<'_> {
         self.i += 1;
         let mut members = Vec::new();
         loop {
-            self.skip();
+            self.skip()?;
             match self.b.get(self.i) {
                 Some(b'}') => {
                     self.i += 1;
@@ -228,15 +229,15 @@ impl Parser<'_> {
                 Some(b'"') => {
                     let key_start = self.i;
                     let key = self.string()?;
-                    self.skip();
+                    self.skip()?;
                     if self.b.get(self.i) != Some(&b':') {
                         return Err(self.err(JsoncProblem::ExpectedColon));
                     }
                     self.i += 1;
-                    self.skip();
+                    self.skip()?;
                     let value = self.value(depth + 1)?;
                     members.push(Member { key, key_start, value });
-                    self.skip();
+                    self.skip()?;
                     match self.b.get(self.i) {
                         Some(b',') => self.i += 1,
                         Some(b'}') => {}
@@ -253,13 +254,13 @@ impl Parser<'_> {
         self.i += 1;
         let mut items = Vec::new();
         loop {
-            self.skip();
+            self.skip()?;
             if self.b.get(self.i) == Some(&b']') {
                 self.i += 1;
                 break;
             }
             items.push(self.value(depth + 1)?);
-            self.skip();
+            self.skip()?;
             match self.b.get(self.i) {
                 Some(b',') => self.i += 1,
                 Some(b']') => {}
@@ -281,7 +282,7 @@ impl Parser<'_> {
         if value.is_object() || value.is_array() || value.is_string() {
             return Err(invalid);
         }
-        Ok(Node::Scalar { start, end: self.i, value })
+        Ok(Node::Scalar { start, end: self.i, value: crate::number::normal(value) })
     }
 
     /// A string starting at the current `"`, unescaped as JSON does.

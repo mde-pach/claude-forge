@@ -2,6 +2,7 @@
 //! template, its placeholders filled into words, refusals typed and rendered once, usage errors read the same
 //! way for every caller, and tool codes mapped across renames.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::PathBuf;
@@ -10,7 +11,6 @@ use std::time::Duration;
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
-use forge_core::template;
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
@@ -19,8 +19,10 @@ use forge_packs::model::support::Usage;
 use crate::output::ToolOutput;
 use crate::read::ArgsFrom;
 use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
+use crate::run_files::RunFiles;
 use crate::runner::{RunFailure, ToolRunner};
 use forge_packs::model::support::{Operation, Tool};
+use forge_packs::model::tool_ops::{OpHole, Word};
 
 use crate::spec::ToolSpecs;
 use crate::unit::UnitView;
@@ -130,12 +132,13 @@ pub struct OpInputs {
     pub files: Vec<String>,
     /// `{base}`: the change's base copy.
     pub base: Option<String>,
-    /// The reader's own placeholders (`{config}` and its other `writes`, `{report}`, `{scratch}`, `{cache}`,
-    /// `{dir}`), declared by the reader.
-    pub reader: BTreeMap<String, String>,
+    /// The files beside the run: `{scratch}`, `{cache}` in it, `{report}` and the reader's `writes` by name.
+    pub run: Option<RunFiles>,
+    /// `{state_dir}`: the calling rule's state directory.
+    pub state_dir: Option<PathBuf>,
     /// Standard input, for an operation that reads it.
     pub stdin: Option<Vec<u8>>,
-    /// The working directory; Forge's own when `None`.
+    /// The working directory (`{dir}`); Forge's own when `None`.
     pub cwd: Option<PathBuf>,
     /// The timeout: the rule run's (chapter 08), else [`OUTSIDE_RUN_TIMEOUT`] (06.165). A served operation is asked
     /// within it too.
@@ -155,7 +158,8 @@ impl Default for OpInputs {
         OpInputs {
             files: Vec::new(),
             base: None,
-            reader: BTreeMap::new(),
+            run: None,
+            state_dir: None,
             stdin: None,
             cwd: None,
             timeout: OUTSIDE_RUN_TIMEOUT,
@@ -266,7 +270,7 @@ pub struct BoundOp {
     version: Version,
     op: OpName,
     decl: Operation,
-    template: Vec<String>,
+    template: Vec<Word>,
     args: Vec<String>,
     codes: Codes,
 }
@@ -320,10 +324,9 @@ impl BoundOp {
         &self.decl
     }
 
-    /// Whether its template names the placeholder `name`.
-    pub fn names(&self, name: &str) -> bool {
-        let p = format!("{{{name}}}");
-        self.template.iter().any(|w| w.contains(&p))
+    /// Whether its template names the calling rule's state directory.
+    pub fn keeps_state(&self) -> bool {
+        self.template.iter().any(|w| matches!(w, Word::Text(t) if t.holes().any(|h| *h == OpHole::StateDir)))
     }
 
     /// The tool's words for this call: the template filled with the call's arguments and `inputs` (06.39), the
@@ -334,19 +337,23 @@ impl BoundOp {
         let mut out = Vec::new();
         let mut took_rest = false;
         for w in &self.template {
-            match w.as_str() {
-                "{args}" => {
+            match w {
+                Word::Args => {
                     out.extend(rest.iter().cloned());
                     took_rest = true;
                 }
-                "{files}" => out.extend(inputs.files.iter().cloned()),
-                _ if self.value_words(w).is_some() => out.extend(self.value_words(w).unwrap_or_default()),
-                _ => {
-                    if template::placeholders(w).contains(&"args") {
-                        took_rest = true;
-                    }
-                    out.push(self.fill(w, positional, rest, inputs));
+                Word::Files => out.extend(inputs.files.iter().cloned()),
+                Word::Flagged { name, flag } => {
+                    out.extend(self.items(name).iter().flat_map(|i| [flag.clone(), i.clone()]));
                 }
+                Word::Text(t) => match t.lone() {
+                    // a word that is only a value's name gives each of its items (06.150)
+                    Some(OpHole::Named(name)) if self.spec.is_value(name) => {
+                        out.extend(self.items(name).iter().cloned())
+                    }
+                    Some(hole) => out.extend(self.value(hole, positional, inputs).map(Cow::into_owned)),
+                    None => out.push(t.fill(|h| self.value(h, positional, inputs).unwrap_or_default())),
+                },
             }
         }
         if self.decl.rest && !took_rest {
@@ -361,33 +368,27 @@ impl BoundOp {
         out
     }
 
-    /// A whole word naming a value (06.150): `{name}` gives each item, `{name:flag}` the flag before each; `None`
-    /// for any other word.
-    fn value_words(&self, word: &str) -> Option<Vec<String>> {
-        let inner = word.strip_prefix('{')?.strip_suffix('}')?;
-        let (name, flag) = inner.split_once(':').map_or((inner, None), |(n, f)| (n, Some(f)));
-        if !name.starts_with("environment.") && !self.spec.provided.contains_key(name) {
-            return None;
-        }
-        let items = self.resolved.values.get(name).cloned().unwrap_or_default();
-        Some(match flag {
-            Some(f) => items.into_iter().flat_map(|i| [f.to_owned(), i]).collect(),
-            None => items,
-        })
+    /// The items of the tool's value `name` in the unit (06.150).
+    fn items(&self, name: &str) -> &[String] {
+        self.resolved.values.get(name).map_or(&[], Vec::as_slice)
     }
 
-    fn fill(&self, word: &str, positional: &[String], rest: &[String], inputs: &OpInputs) -> String {
-        template::render(word, |name| match name {
-            n if self.resolved.values.contains_key(n) => self.resolved.values.get(n).and_then(|v| v.first().cloned()),
-            "args" => Some(rest.join(" ")),
-            "file" => inputs.files.first().cloned(),
-            "files" => Some(inputs.files.join(" ")),
-            "base" => inputs.base.clone(),
-            n => match n.parse::<usize>() {
-                Ok(k) if k >= 1 => positional.get(k - 1).cloned(),
-                _ => inputs.reader.get(n).cloned(),
-            },
-        })
+    /// What `hole` names in a run with `inputs`; `None`: this run has none.
+    fn value<'v>(&'v self, hole: &'v OpHole, positional: &'v [String], inputs: &'v OpInputs) -> Option<Cow<'v, str>> {
+        let path = |p: &'v PathBuf| p.to_string_lossy();
+        let run = inputs.run.as_ref();
+        match hole {
+            OpHole::Param(n) => positional.get(usize::try_from(*n).ok()?.checked_sub(1)?).map(|a| a.as_str().into()),
+            OpHole::File => inputs.files.first().map(|f| f.as_str().into()),
+            OpHole::Base => inputs.base.as_deref().map(Cow::from),
+            OpHole::Report => run.map(|r| path(&r.report)),
+            OpHole::Scratch => run.map(|r| path(&r.scratch)),
+            OpHole::Cache => run.map(|r| r.scratch.join("cache").to_string_lossy().into_owned().into()),
+            OpHole::Dir => inputs.cwd.as_ref().map(path),
+            OpHole::StateDir => inputs.state_dir.as_ref().map(path),
+            OpHole::Named(n) if self.spec.is_value(n) => self.items(n).first().map(|i| i.as_str().into()),
+            OpHole::Named(n) => run.and_then(|r| r.written.get(n)).map(path),
+        }
     }
 
     /// The invocation of this call through `runner` (06.43, 06.44).

@@ -2,7 +2,8 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{PermissionsExt, symlink};
+use std::path::Path;
 
 use forge_tests::{Key, Pack, Project};
 
@@ -199,6 +200,53 @@ fn s10_12_a_failed_write_is_recorded_so_remove_undoes_it() {
         before.into_iter().filter(|(k, _)| !k.starts_with(".claude")).collect()
     );
     assert!(!p.user_claude_dir().join("agents/quality-reviewer.md").exists());
+}
+
+#[test]
+fn s10_85_a_linked_file_is_edited_where_it_is_and_stays_linked() {
+    // a person's settings kept elsewhere (dotfiles)
+    let p = Project::without_git();
+    let (link, kept) = (p.user_claude_dir().join("settings.json"), p.home().join("dotfiles/claude.json"));
+    fs::create_dir_all(p.user_claude_dir()).expect("the configuration directory");
+    fs::create_dir_all(p.home().join("dotfiles")).expect("the dotfiles");
+    fs::write(&kept, "{\"model\": \"opus\"}\n").expect("the settings");
+    symlink(&kept, &link).expect("a link");
+    p.apply_user();
+    assert_eq!(fs::read_link(&link).ok(), Some(kept.clone()), "the link is gone");
+    let text = fs::read_to_string(&kept).expect("the settings");
+    assert!(text.contains("\"model\": \"opus\"") && text.contains("claude-forge"), "{text}");
+
+    // a link to nothing yet, in a project: what it names is made, and removed with what Forge wrote
+    let p = fresh();
+    fs::create_dir_all(p.path(".claude")).expect(".claude");
+    let (link, to) = (p.path(".claude/settings.json"), Path::new("../shared/settings.json"));
+    symlink(to, &link).expect("a link");
+    p.apply();
+    assert_eq!(fs::read_link(&link).ok().as_deref(), Some(to), "the link is gone");
+    p.assert_file_has("shared/settings.json", "Edit(forge.yaml)");
+    p.forge(["remove", "--yes"]).success();
+    assert_eq!(fs::read_link(&link).ok().as_deref(), Some(to), "the link is gone");
+    p.assert_absent("shared/settings.json");
+}
+
+#[test]
+fn s10_86_nothing_is_written_through_a_link_out_of_the_project_or_a_loop() {
+    let p = fresh();
+    fs::create_dir_all(p.path(".claude")).expect(".claude");
+    let outside = p.home().join("settings.json");
+    fs::write(&outside, "{}\n").expect("a file outside the project");
+    let link = p.path(".claude/settings.json");
+    // a loop cannot be read either, so apply cannot plan (exit 2)
+    for (to, code) in [(outside.as_path(), 1), (Path::new("settings.json"), 2)] {
+        symlink(to, &link).expect("a link");
+        let before = tree(p.root(), &[".git"]);
+        let run = p.forge(["apply", "--yes"]);
+        run.exit(code).stderr_has(".claude/settings.json").stderr_has("link");
+        assert_eq!(tree(p.root(), &[".git"]), before, "something was written");
+        assert_eq!(fs::read_link(&link).ok().as_deref(), Some(to), "the link is gone");
+        fs::remove_file(&link).expect("the link");
+    }
+    assert_eq!(fs::read_to_string(&outside).ok().as_deref(), Some("{}\n"));
 }
 
 #[test]

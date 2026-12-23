@@ -10,32 +10,14 @@ use forge_packs::model::items::Level;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::artifact::Audience;
+use crate::artifact::{Audience, Meta};
 use crate::place::{ArtifactPath, Bases, PathError, Root, SettingsFile};
+use forge_core::hash::Sha256Hex;
 use forge_core::ids::ReleaseVersion;
 use forge_core::keypath::Segments;
 
 /// The shared record's first line.
 pub const HEADER: &str = "# Generated file: do not edit.";
-
-/// What the shared record says besides its artifacts.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Meta {
-    /// The Forge version that wrote it (the launcher's pin, 12.21).
-    pub forge: ReleaseVersion,
-    /// The Claude Code minimum of that version.
-    pub claude_code_min: String,
-    /// The plan's fingerprint.
-    pub plan: String,
-    /// Each active rule and policy id → sha256 of its definition.
-    pub rules: BTreeMap<String, String>,
-    /// Each active capability id → sha256 of its definition.
-    pub capabilities: BTreeMap<String, String>,
-    /// Each file role the active rules use → its patterns.
-    pub roles: BTreeMap<String, Vec<String>>,
-    /// The tool pins of this Forge version.
-    pub tools: BTreeMap<String, String>,
-}
 
 /// A recorded value: a string, or any other JSON value as its text (stable order, comparable).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -71,8 +53,8 @@ pub enum Recorded {
     File {
         /// The file.
         path: ArtifactPath,
-        /// Lowercase hex sha256.
-        hash: String,
+        /// The bytes' sha256.
+        hash: Sha256Hex,
     },
     /// A settings entry.
     Entry {
@@ -94,7 +76,7 @@ pub enum Recorded {
         /// Whether Forge created the file.
         created: bool,
         /// The sha256 of the block's lines, indentation removed.
-        hash: String,
+        hash: Sha256Hex,
     },
     /// An include line or owned key.
     Include {
@@ -237,10 +219,6 @@ struct WireRuntime {
 /// The git hook Forge writes as an owned file (10.40), wherever the hooks directory is.
 const COMMIT_HOOK: &str = "pre-commit";
 
-fn is_hash(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-}
-
 /// One store's parse, checked against what Forge writes at this level and audience.
 struct Reader<'a> {
     bases: &'a Bases,
@@ -291,30 +269,32 @@ impl Reader<'_> {
     /// a server's directory), a commit hook, or Claude Code's directory.
     fn owned_place(&mut self, path: &ArtifactPath) {
         let rel = path.rel();
-        let in_dot_dir = rel.starts_with('.') && rel.contains('/');
         if self.bases.level() == Level::Project
             && path.root() == Root::Base
-            && !in_dot_dir
+            && !forge_core::relpath::in_dot_dir(rel)
             && path.name() != COMMIT_HOOK
         {
             self.problems.push(format!("{rel}: Forge writes no owned file there"));
         }
     }
 
-    fn hash(&mut self, at: &str, hash: &str) {
-        if !is_hash(hash) {
+    /// A hash as Forge writes one: lowercase.
+    fn hash(&mut self, at: &str, hash: &str) -> Option<Sha256Hex> {
+        let read = Sha256Hex::parse(hash).ok().filter(|h| h.as_str() == hash);
+        if read.is_none() {
             self.problems.push(format!("{at}: hash is not a lowercase sha256"));
         }
+        read
     }
 
     fn file(&mut self, f: WireFile) -> Option<Recorded> {
-        self.hash(&f.path, &f.hash);
+        let hash = self.hash(&f.path, &f.hash);
         if f.path == crate::place::SHARED_RECORD || f.path == crate::place::USER_RECORD {
             self.problems.push(format!("{}: Forge never writes a record as an owned file", f.path));
         }
         let path = self.path(&f.path)?;
         self.owned_place(&path);
-        Some(Recorded::File { path, hash: f.hash })
+        Some(Recorded::File { path, hash: hash? })
     }
 
     fn entry(&mut self, e: WireEntry, allowed: &[ArtifactPath]) -> Option<Recorded> {
@@ -329,9 +309,9 @@ impl Reader<'_> {
     }
 
     fn block(&mut self, b: WireBlock) -> Option<Recorded> {
-        self.hash(&b.file, &b.hash);
+        let hash = self.hash(&b.file, &b.hash);
         let file = self.path(&b.file)?;
-        Some(Recorded::Block { file, manager: b.manager, created: b.created, hash: b.hash })
+        Some(Recorded::Block { file, manager: b.manager, created: b.created, hash: hash? })
     }
 
     fn include(&mut self, i: WireInclude) -> Option<Recorded> {
@@ -373,13 +353,9 @@ impl Reader<'_> {
 type Store = (Option<Meta>, Vec<Recorded>);
 
 fn read_store(path: &Path, bases: &Bases, audience: Audience) -> Result<Option<Store>, RecordError> {
-    let text = match std::fs::read_to_string(path) {
-        Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => {
-            return Err(RecordError::Unreadable { path: path.to_owned(), message: e.to_string() });
-        }
-    };
+    let text = forge_core::fs::read_optional_text(path)
+        .map_err(|e| RecordError::Unreadable { path: e.path, message: e.source.to_string() })?;
+    let Some(text) = text else { return Ok(None) };
     let wire: Wire = toml::from_str(&text).map_err(|e| {
         let message = e.message().to_owned();
         if message.starts_with("unknown field") {
@@ -452,11 +428,6 @@ impl Record {
         self.meta.as_ref().map(|m| &m.forge)
     }
 
-    /// Whether it lists no artifact.
-    pub fn is_empty(&self) -> bool {
-        self.items.is_empty()
-    }
-
     /// The texts of the stores: the shared (or user) record and the machine record, `None` for a store to delete
     /// (10.54: a record listing no artifact is deleted). Same state, same bytes.
     pub fn render(&self, level: Level) -> (Option<String>, Option<String>) {
@@ -501,7 +472,7 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
     for r in items {
         match r {
             Recorded::File { path, hash } => {
-                w.files.push(WireFile { path: path.recorded(), hash: hash.clone() });
+                w.files.push(WireFile { path: path.recorded(), hash: hash.to_string() });
             }
             Recorded::Entry { file, key, value, file_created } => {
                 let (value, json) = value_keys(value);
@@ -517,7 +488,7 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
                 file: file.recorded(),
                 manager: manager.clone(),
                 created: *created,
-                hash: hash.clone(),
+                hash: hash.to_string(),
             }),
             Recorded::Include { file, tool, key, value, created } => {
                 let (value, json) = value_keys(value);

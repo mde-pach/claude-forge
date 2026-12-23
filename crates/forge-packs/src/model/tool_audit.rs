@@ -5,12 +5,33 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
 use forge_core::keypath::Segments;
+use forge_core::template::{Template, TemplateError};
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
-use crate::model::tool_reader::{LineRead, pattern};
+use crate::ids::{EcosystemId, OpName};
+use crate::model::holes::{holes, names};
+use crate::model::tool_reader::{FieldHole, LineRead};
 use crate::model::values::Pattern;
+
+holes! {
+    /// What the name of a config file that names a test names (`example.config.file`).
+    ExampleFileHole {
+        /// The test file's name without its extension.
+        Stem,
+    }
+    /// What the text of a config file that names a test names (`example.config.text`).
+    ExampleTextHole in json {
+        /// The test's file.
+        File,
+    }
+}
+
+names! {
+    /// What the place of a code in a config names (`effective.at[]`): `code`, or a named group of the entry's pattern.
+    CodeAtHole,
+}
 
 /// How a test is handed to the tool, as a word (`stdin`, `file`, `files`).
 #[derive(Deserialize, JsonSchema)]
@@ -26,8 +47,8 @@ enum ExampleGiven {
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "ExampleConfig")]
 struct ExampleConfig {
-    file: String,
-    text: String,
+    file: Template<ExampleFileHole>,
+    text: Template<ExampleTextHole>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -59,9 +80,9 @@ pub enum Example {
     /// In a config file Forge writes to name it.
     Config {
         /// The config file's name.
-        file: String,
-        /// Its text (`{file}`: the test's file).
-        text: String,
+        file: Template<ExampleFileHole>,
+        /// Its text.
+        text: Template<ExampleTextHole>,
     },
 }
 
@@ -81,10 +102,8 @@ impl From<ExampleFile> for Example {
 #[serde(deny_unknown_fields)]
 pub struct AuditSkip {
     /// The template over the diagnostic's fields.
-    pub on: String,
+    pub on: Template<FieldHole>,
     /// The pattern.
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub pattern: Pattern,
     /// The skip's text.
     pub says: String,
@@ -103,9 +122,56 @@ pub struct AuditReport {
 }
 
 impl AuditReport {
-    /// The skip a diagnostic with these fields matches, if any; `render` fills a skip's `on` template.
-    pub fn skip_for(&self, render: impl Fn(&str) -> String) -> Option<&AuditSkip> {
-        self.skips.iter().find(|s| s.pattern.is_match(&render(&s.on)))
+    /// The skip a diagnostic with these fields matches, if any.
+    pub fn skip_for(&self, fields: &BTreeMap<String, String>) -> Option<&AuditSkip> {
+        let field = |h: &FieldHole| fields.get(h.as_str()).map_or("", String::as_str);
+        self.skips.iter().find(|s| s.pattern.is_match(&s.on.fill(|h| field(h).into())))
+    }
+
+    /// The fields its texts name, each with where it is written.
+    pub(crate) fn named(&self) -> Vec<(String, &str)> {
+        let skips = self.skips.iter().enumerate();
+        let on = skips.flat_map(|(i, s)| s.on.holes().map(move |h| (format!("/skips/{i}/on"), h.as_str())));
+        self.read.named().into_iter().chain(on).collect()
+    }
+}
+
+/// A JSON pointer into a tool's config, its segments templates of a code and its parts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodePointer(Vec<Template<CodeAtHole>>);
+
+impl CodePointer {
+    /// Reads a JSON pointer (RFC 6901).
+    fn parse(text: &str) -> Result<CodePointer, String> {
+        let path = Segments::from_pointer(text).map_err(|e| e.to_string())?;
+        let segments = path.segments().iter().map(|s| Template::parse(s)).collect::<Result<_, TemplateError>>();
+        segments.map(CodePointer).map_err(|e| e.to_string())
+    }
+
+    /// The key path of `code`, whose pattern gave `parts` (its named groups).
+    pub fn of(&self, code: &str, parts: &[(&str, &str)]) -> Segments {
+        let part = |h: &CodeAtHole| match h.as_str() {
+            "code" => code,
+            name => parts.iter().find(|(n, _)| *n == name).map_or("", |(_, v)| v),
+        };
+        Segments::new(self.0.iter().map(|s| s.fill(|h| part(h).into())))
+    }
+
+    /// Its segments before the first that names a part of the code or appends to a list (`-`).
+    pub fn fixed(&self) -> Segments {
+        let fixed = self.0.iter().take_while(|s| s.holes().next().is_none()).map(ToString::to_string);
+        Segments::new(fixed.take_while(|s| s != "-"))
+    }
+
+    /// What it names.
+    fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().flat_map(Template::holes).map(CodeAtHole::as_str)
+    }
+}
+
+impl<'de> Deserialize<'de> for CodePointer {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<CodePointer, D::Error> {
+        CodePointer::parse(&String::deserialize(d)?).map_err(serde::de::Error::custom)
     }
 }
 
@@ -115,17 +181,23 @@ impl AuditReport {
 #[serde(deny_unknown_fields)]
 pub struct CodeAt {
     /// The code pattern.
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub code: Pattern,
     /// The pointers, tried in order.
-    #[serde(deserialize_with = "crate::model::values::pointers")]
     #[schemars(with = "Vec<String>")]
-    pub pointers: Vec<Segments>,
+    pub pointers: Vec<CodePointer>,
     /// Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups.
-    #[serde(default, deserialize_with = "crate::model::values::some_pointer")]
     #[schemars(with = "Option<String>")]
-    pub options: Option<Segments>,
+    pub options: Option<CodePointer>,
+}
+
+impl CodeAt {
+    /// The names its pointers cannot fill, each with where it is written: neither `code` nor a group of its pattern.
+    pub(crate) fn unknown(&self) -> Vec<(String, &str)> {
+        let pointers = self.pointers.iter().enumerate().map(|(i, p)| (format!("/pointers/{i}"), p));
+        let all = pointers.chain(self.options.iter().map(|p| ("/options".to_owned(), p)));
+        let known = |n: &str| n == "code" || self.code.groups().any(|g| g == n);
+        all.flat_map(|(at, p)| p.names().map(move |n| (at.clone(), n))).filter(|(_, n)| !known(n)).collect()
+    }
 }
 
 /// Codes on, read from an operation's text: the lines after the line `after`, until the line `until` (both
@@ -138,8 +210,6 @@ pub struct EffectiveText {
     /// The line that ends it.
     pub until: String,
     /// A code (its `code` group, else the whole match).
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub code: Pattern,
 }
 
@@ -148,7 +218,8 @@ pub struct EffectiveText {
 #[serde(deny_unknown_fields)]
 pub struct Effective {
     /// An operation printing the effective config (given an empty file in the rule's scope).
-    pub op: Option<String>,
+    #[schemars(with = "Option<String>")]
+    pub op: Option<OpName>,
     /// How that operation's text names the codes on.
     pub text: Option<EffectiveText>,
     /// Where codes sit in the config.
@@ -182,13 +253,14 @@ pub struct Applies {
     pub sources: Option<Sources>,
     /// The unit depends on the tool's package, by ecosystem.
     #[serde(default)]
-    pub deps: BTreeMap<String, String>,
+    #[schemars(with = "BTreeMap<String, String>")]
+    pub deps: BTreeMap<EcosystemId, String>,
 }
 
 impl Applies {
     /// Whether the tool applies in a unit with these `files` (06.105): one of its config `files` is there, its
     /// `sources` are, or the unit depends on its package (`depends(ecosystem, package)`).
-    pub fn applies(&self, files: &[String], depends: impl Fn(&str, &str) -> bool) -> bool {
+    pub fn applies(&self, files: &[String], depends: impl Fn(&EcosystemId, &str) -> bool) -> bool {
         let top = |name: &str| files.iter().any(|f| f == name);
         let globbed = |g: &Glob| files.iter().any(|f| g.is_match(f));
         let sources =
@@ -202,7 +274,8 @@ impl Applies {
 #[serde(deny_unknown_fields)]
 pub struct Audit {
     /// The operation run on each test.
-    pub op: String,
+    #[schemars(with = "String")]
+    pub op: OpName,
     /// How a test is handed over.
     pub example: Example,
     /// The reader.

@@ -4,12 +4,13 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
+use forge_core::template::Template;
 
 use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::FileRef;
 use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{Condition, EvalTime, Plan, Run};
-use crate::model::environment::{Environment, Installed, Otherwise, Way};
+use crate::model::environment::{Environment, Installed, LaunchHole, Otherwise, Way};
 use crate::model::values::Globs;
 use crate::model::workspace::Members;
 
@@ -162,8 +163,8 @@ pub struct EnvEntry {
     pub find: Vec<Way>,
     /// When none finds one.
     pub otherwise: Otherwise,
-    /// How the unit's project tools run (`{tool}`), instead of from the environment's `bin` (06.18).
-    pub launch: Option<Vec<String>>,
+    /// How the unit's project tools run, instead of from the environment's `bin` (06.18).
+    pub launch: Option<Vec<Template<LaunchHole>>>,
     /// The runtime `launch` runs tools on (06.21).
     pub runtime: Option<String>,
 }
@@ -211,8 +212,8 @@ pub struct Language {
     pub example: Option<String>,
     /// Its ecosystem.
     pub ecosystem: Option<EcosystemId>,
-    /// The tool serving its types, and the edits that restart it.
-    pub types: Option<(ToolId, Vec<String>)>,
+    /// The tool serving its types.
+    pub types: Option<ToolId>,
 }
 
 /// Every ecosystem declaration of every loaded pack, merged.

@@ -18,7 +18,8 @@ use forge_core::version::Version;
 use forge_core::world::home::{Home, RepoId};
 use forge_core::world::http::Http;
 use forge_core::world::proc::Proc;
-use forge_packs::model::support::{SourceSpec, SubstituteWhen};
+use forge_packs::model::environment::LaunchHole;
+use forge_packs::model::support::SourceSpec;
 use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
@@ -416,22 +417,8 @@ impl<'w> ToolTable<'w> {
         let Some(spec) = self.specs.get(tool) else {
             return Err(Unavailable::NoTool { tool: tool.clone() });
         };
-        let mut fallback = None;
-        for s in &spec.substitutes {
-            match &s.when {
-                SubstituteWhen::Holds(c) if unit.holds(c) => {
-                    return self.resolve_one(unit, tool, &s.tool);
-                }
-                SubstituteWhen::Holds(_) => {}
-                SubstituteWhen::Unavailable => {
-                    fallback.get_or_insert(&s.tool);
-                }
-            }
-        }
-        match (self.resolve_one(unit, tool, tool), fallback) {
-            (Err(why), Some(sub)) => self.resolve_one(unit, tool, sub).map_err(|_| why),
-            (r, _) => r,
-        }
+        let substitute = spec.substitutes.iter().find(|s| unit.holds(&s.when));
+        self.resolve_one(unit, tool, substitute.map_or(tool, |s| &s.tool))
     }
 
     fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId) -> Resolution {
@@ -588,7 +575,7 @@ impl<'w> ToolTable<'w> {
             if let Some(launch) = env.launch.as_ref().filter(|_| same_runtime)
                 && (installed.is_some() || (env.bin.is_none() && unit.declares(spec)))
             {
-                let words = launch.iter().map(|w| forge_core::template::fill(w, &[("tool", &names[0])])).collect();
+                let words = launch.iter().map(|w| w.fill(|LaunchHole::Tool| names[0].as_str().into())).collect();
                 if let Some(argv) = self.launch_words(unit, spec, words) {
                     return Some(Found {
                         exe: PathBuf::from(&argv[0]),

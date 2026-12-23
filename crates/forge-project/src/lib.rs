@@ -68,7 +68,7 @@ pub mod packs {
         /// Environments.
         pub mod environment {
             pub use forge_packs::model::environment::{
-                AskInputs, Environment, Installed, ManifestSays, Otherwise, Way,
+                AskInputs, Environment, Installed, MachineHole, ManifestSays, Otherwise, Way,
             };
         }
 
@@ -76,7 +76,7 @@ pub mod packs {
         pub mod items {
             pub use forge_packs::model::items::{
                 Action, Catalogue, CatalogueCase, Enforcement, Level, Os, Phase, Policy, PolicyCase, Rule, RuleCase,
-                Setup, ToolCheck, type_tools,
+                Setup, Severity, ToolCheck, type_tools,
             };
         }
 
@@ -92,12 +92,17 @@ pub mod packs {
 
         /// Roles, tools and sources.
         pub mod support {
-            pub use forge_packs::model::support::{RoleMarker, SourceSpec, SubstituteWhen, Tool};
+            pub use forge_packs::model::support::{RoleMarker, SourceSpec, Tool};
+        }
+
+        /// What a tool's audit runs.
+        pub mod tool_audit {
+            pub use forge_packs::model::tool_audit::{ExampleFileHole, ExampleTextHole};
         }
 
         /// What a tool serves.
         pub mod tool_serve {
-            pub use forge_packs::model::tool_serve::{McpServe, TestFile};
+            pub use forge_packs::model::tool_serve::{McpFileHole, McpServe, RequirementHole, TestFile, TestFileHole};
         }
 
         /// Values.

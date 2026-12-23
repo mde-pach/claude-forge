@@ -13,6 +13,7 @@
 
 use std::path::PathBuf;
 
+use forge_core::fs::Identity;
 use forge_core::world::env::Env;
 use forge_packs::CodeRef;
 use forge_packs::model::code::{Declared, Locked, kind};
@@ -31,7 +32,7 @@ pub trait ReadFile: Send + Sync {
 
     /// What the file system says of the file at `path` without reading it (03.65); `None` when it does not exist or
     /// the reader has no such answer, and then nothing observed of it is kept.
-    fn identity(&self, _path: &str) -> Option<crate::Identity> {
+    fn identity(&self, _path: &str) -> Option<Identity> {
         None
     }
 }
@@ -58,23 +59,8 @@ impl ReadFile for WorkTree {
         self.root.join(path).is_file()
     }
 
-    fn identity(&self, path: &str) -> Option<crate::Identity> {
-        let m = std::fs::metadata(self.root.join(path)).ok().filter(std::fs::Metadata::is_file)?;
-        let ns = |t: std::io::Result<std::time::SystemTime>| {
-            t.ok()
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX))
-        };
-        #[cfg(unix)]
-        let (changed_ns, inode, mode) = {
-            use std::os::unix::fs::MetadataExt;
-            let changed =
-                u64::try_from(m.ctime()).unwrap_or(0) * 1_000_000_000 + u64::try_from(m.ctime_nsec()).unwrap_or(0);
-            (changed, m.ino(), m.mode())
-        };
-        #[cfg(not(unix))]
-        let (changed_ns, inode, mode) = (ns(m.created()), 0, 0);
-        Some(crate::Identity { len: m.len(), modified_ns: ns(m.modified()), changed_ns, inode, mode })
+    fn identity(&self, path: &str) -> Option<Identity> {
+        Identity::of(&self.root.join(path))
     }
 }
 

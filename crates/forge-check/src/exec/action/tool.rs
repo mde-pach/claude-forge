@@ -2,27 +2,23 @@
 //! for, the runs' readings added up.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Note, NoteKind};
+use forge_packs::model::values::DataEntry;
 use forge_tools::OpCall;
-use forge_tools::read::{Diagnostics, Each, FilesFrom, Reader, ReportFile, WrittenFrom};
+use forge_tools::read::{CannotHole, Diagnostics, Each, FilesFrom, Reader};
+use forge_tools::run_files::RunFiles;
 
 use super::once::One;
-use super::{Budget, Ended, Keyed, Performed, data_entry};
+use super::{Budget, Ended, Keyed, Performed};
 use crate::exec::{Codes, Exec, Job};
 use crate::outcome::Skip;
 
-/// One run of an operation (`each`).
-struct Group {
-    files: Vec<String>,
-    /// Its one file, unit-relative (`each: file`): `{file}`.
-    file: Option<String>,
-    /// The directory it runs from, unit-relative (`""`: the unit's).
-    dir: String,
-}
+/// The files of one run of an operation, and the directory it runs from, unit-relative (`""`: the unit's).
+type Group = (Vec<String>, String);
 
 pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) -> Performed {
     let Budget { files, timeout, own } = budget;
@@ -37,25 +33,14 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
         Err(skip) => return Performed::ended(Ended::Skipped(skip)),
     };
     let unit = exec.unit_dir(&job.unit.dir);
-    let report = work.join("report");
-    let mut placeholders = BTreeMap::from([
-        ("scratch".to_owned(), work.to_string_lossy().into_owned()),
-        ("report".to_owned(), report.to_string_lossy().into_owned()),
-    ]);
-    if bound.names("state_dir") {
-        match super::super::shell::state_dir(exec, job) {
-            Ok(dir) => placeholders.insert("state_dir".to_owned(), dir.to_string_lossy().into_owned()),
-            Err(skip) => return Performed::ended(Ended::Skipped(skip)),
-        };
-    }
-    if let Some(r) = reader
-        && let Err(why) = write_files(exec, (r, &unit), &rule_codes(job, &call.tool), &work, &mut placeholders)
-    {
-        return Performed::ended(Ended::Skipped(Skip::ByAction(why)));
-    }
-    let report = match reader.map(|r| &r.report) {
-        Some(ReportFile::Named(name)) => work.join(name),
-        _ => report,
+    let state_dir = match bound.keeps_state().then(|| super::super::shell::state_dir(exec, job)).transpose() {
+        Ok(dir) => dir,
+        Err(skip) => return Performed::ended(Ended::Skipped(skip)),
+    };
+    let data = |entry: &DataEntry| Ok(exec.catalog.entry(entry).clone());
+    let run_files = match RunFiles::write(&work, reader, &rule_codes(job, &call.tool), &unit, data) {
+        Ok(files) => files,
+        Err(why) => return Performed::ended(Ended::Skipped(Skip::ByAction(why.to_string()))),
     };
     let (files, mut notes) = reader_files(job, reader, files);
     // what the resolution says of the tool in the unit: a declared tool not installed, a provider that gave nothing
@@ -71,11 +56,19 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
     }
     let runs: Vec<(Ended, String)> = groups
         .into_iter()
-        .map(|group| {
-            let mut placeholders = placeholders.clone();
-            placeholders.extend(group.file.map(|f| ("file".to_owned(), f)));
-            let one = One { exec, job, bound: &bound, reader, report: &report, timeout, own, sub: &group.dir };
-            one.run(&group.files, placeholders)
+        .map(|(group, sub)| {
+            let one = One {
+                exec,
+                job,
+                bound: &bound,
+                reader,
+                run_files: &run_files,
+                state_dir: state_dir.as_deref(),
+                timeout,
+                own,
+                sub: &sub,
+            };
+            one.run(&group)
         })
         .collect();
     let command = runs.iter().map(|(_, line)| line).find(|line| !line.is_empty()).cloned().unwrap_or_default();
@@ -105,11 +98,7 @@ fn call_dir(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, shared: bool) -> Resu
 /// The groups an operation runs on (`each`): each file, each directory's files, or all of them in one run.
 fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
     match each {
-        Some(Each::File) => {
-            let alone =
-                |f: &String| Group { files: vec![f.clone()], file: Some(job.unit.relative(f)), dir: String::new() };
-            files.iter().map(alone).collect()
-        }
+        Some(Each::File) => files.iter().map(|f| (vec![f.clone()], String::new())).collect(),
         Some(Each::Dir) => {
             let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
             for f in files {
@@ -117,9 +106,9 @@ fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
                 let dir = rel.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_owned());
                 dirs.entry(dir).or_default().push(f.clone());
             }
-            dirs.into_iter().map(|(dir, files)| Group { files, file: None, dir }).collect()
+            dirs.into_iter().map(|(dir, files)| (files, dir)).collect()
         }
-        Some(Each::Run) | None => vec![Group { files: files.to_vec(), file: None, dir: String::new() }],
+        Some(Each::Run) | None => vec![(files.to_vec(), String::new())],
     }
 }
 
@@ -205,7 +194,7 @@ fn reader_files(job: &Job<'_>, reader: Option<&Reader>, given: &[String]) -> (Ve
             let Some(says) = r.cannot.iter().find(|c| any(&c.names, f)).map(|c| &c.says) else {
                 return true;
             };
-            let text = forge_core::template::fill(says, &[("file", &job.unit.relative(f))]);
+            let text = says.fill(|CannotHole::File| job.unit.relative(f).into());
             notes.push(Note::new(NoteKind::NotEnforced, text).about(&job.rule.id));
             false
         })
@@ -224,51 +213,4 @@ fn rule_codes(job: &Job<'_>, tool: &ToolId) -> Vec<String> {
         .filter_map(|e| e.tool_check().filter(|t| &t.tool == tool).map(|t| t.codes.clone()))
         .flatten()
         .collect()
-}
-
-/// The reader's `writes` (06 Formats, "Runs"), each under `work` and named by its placeholder.
-fn write_files(
-    exec: &Exec<'_>,
-    (r, unit): (&Reader, &Path),
-    codes: &[String],
-    work: &Path,
-    placeholders: &mut BTreeMap<String, String>,
-) -> Result<(), String> {
-    for (name, w) in &r.writes {
-        let text = match &w.from {
-            WrittenFrom::Text(t) => forge_core::template::per_value(t, "code", codes),
-            WrittenFrom::Empty => String::new(),
-            WrittenFrom::Data(entry) => match data_entry(exec, entry) {
-                serde_json::Value::String(s) => s,
-                other => other.to_string(),
-            },
-            WrittenFrom::Blocks { files, keep } => files
-                .iter()
-                .find_map(|f| std::fs::read_to_string(unit.join(f)).ok())
-                .map(|text| kept_blocks(&text, keep))
-                .unwrap_or_default(),
-        };
-        let path = work.join(&w.file);
-        std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
-        placeholders.insert(name.clone(), path.to_string_lossy().into_owned());
-    }
-    Ok(())
-}
-
-/// The top-level blocks of a YAML file whose key is one of `keep`, as written (a block: its key's line and the
-/// indented, blank or comment lines after it).
-fn kept_blocks(text: &str, keep: &[String]) -> String {
-    let mut out = String::new();
-    let mut kept = false;
-    for line in text.split_inclusive('\n') {
-        let top = !line.starts_with([' ', '\t', '#', '\n', '\r']) && !line.trim().is_empty();
-        if top {
-            let key = line.split_once(':').map_or("", |(k, _)| k.trim().trim_matches(['"', '\'']));
-            kept = keep.iter().any(|k| k == key);
-        }
-        if kept {
-            out.push_str(line);
-        }
-    }
-    out
 }

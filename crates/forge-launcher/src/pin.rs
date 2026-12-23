@@ -1,9 +1,9 @@
 //! The Forge version the repository's `forge.lock` pins (spec 12.20, 12.21), read with forge-core's one reader of
 //! the lock's `forge` key.
 
-use std::io;
 use std::path::{Path, PathBuf};
 
+use forge_core::fs::ReadError;
 use forge_core::ids::ReleaseVersion;
 use forge_core::version::{LOCK_FILE, PinError, lock_pin};
 
@@ -11,14 +11,8 @@ use forge_core::version::{LOCK_FILE, PinError, lock_pin};
 #[derive(Debug, thiserror::Error)]
 pub enum LockError {
     /// The file cannot be read.
-    #[error("cannot read {}: {source}", path.display())]
-    Io {
-        /// The lock.
-        path: PathBuf,
-        /// Why.
-        #[source]
-        source: io::Error,
-    },
+    #[error(transparent)]
+    Read(#[from] ReadError),
     /// It pins no exact version.
     #[error("{}: {source}", path.display())]
     Pin {
@@ -71,6 +65,6 @@ fn find_lock(start: &Path) -> Option<PathBuf> {
 
 /// Reads the pin of the lock at `path`.
 fn read_pin(path: &Path) -> Result<ReleaseVersion, LockError> {
-    let text = std::fs::read_to_string(path).map_err(|source| LockError::Io { path: path.to_path_buf(), source })?;
+    let text = std::fs::read_to_string(path).map_err(ReadError::at(path))?;
     lock_pin(&text).map_err(|source| LockError::Pin { path: path.to_path_buf(), source })
 }

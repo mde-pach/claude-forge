@@ -257,6 +257,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     let (roles_found, tools_found, commands_found) = (found(Kind::Role), found(Kind::Tool), found(Kind::Command));
     let items = [&rules_found, &policies_found, &capabilities_found, &catalogues_found, &setups_found];
     found::check_id_collisions(&layout, items, &mut ctx.issues);
+    found::check_norms_files(&layout, &mut ctx.issues);
 
     // Names.
     ctx.names.roles = roles_found.iter().filter_map(|f| RoleName::parse(&f.id).ok()).collect();

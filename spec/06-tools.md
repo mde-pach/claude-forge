@@ -91,7 +91,7 @@ text): `toml`, `json` (JSON with comments), `yaml`, `eslint-flat` (ESLint's flat
 
 **Layering.** How settings that Forge generates reach a tool:
 - `include`: the project's config includes Forge's file with the tool's own include mechanism (ruff `extend`,
-  Biome `extends`, tsconfig `extends`, an ESLint import and spread).
+  Biome `extends`, tsconfig `extends`, an ESLint import whose `forge` the exported config is given to).
 - `owned-keys`: the tool has no include mechanism, so Forge writes owned keys into the project's config (ty's
   `rules` table).
 
@@ -243,8 +243,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.25** A pinned tool whose search path has a copy that reports a different version resolves to `pin-missing`; its
   note names both versions, in the `pin-missing` text of 06.29.
 - **06.26** Substitutes are evaluated once per unit, in order. The first substitute whose `when` condition holds (chapter 03)
-  replaces the tool in that unit. A substitute with `when_unavailable: true` replaces the tool only when the tool
-  itself resolves as unavailable. When no substitute applies, the tool itself is used.
+  replaces the tool in that unit. When no substitute applies, the tool itself is used.
 - **06.27** A resolved tool carries the id that actually runs after substitution (`tofu`). Notes and findings name that
   id. Rules keep naming the tool (`terraform`).
 - **06.28** A tool whose `version.uncovered` is `absent` resolves to `not-covered` when no range covers its version. For
@@ -290,9 +289,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
   The operation's reader (`read.<op>`) declares the template's other placeholders: the names in its `writes`,
   `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}` (the absolute path of the directory the
-  operation runs in). A `{{`…`}}` span is literal text (a
+  operation runs in). `{args}`, `{files}` and
+  `{<name>:<flag>}` (06.150) stand for words, so each is a whole word. A `{{`…`}}` span is literal text (a
   Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
-  that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder.
+  that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder; so is
+  a placeholder, a pattern, a glob, an operation or a data entry that any other text of a tool file, a role, an
+  environment or an ecosystem names and that its place does not have.
 - **06.160** An operation's template fixes the form of what it prints: a machine format, or the flags that override
   every presentation setting the project's config can make (mypy's `--no-pretty`, `--hide-column-numbers`, …), so
   its reader reads the same output whatever the project configures. An operation that reads (not a `fix` or
@@ -421,7 +423,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `forge apply` nor `forge status` shows a configuration snippet for it (no text of the tool's settings, such as the
   key `audit.effective.at` names, to add to the config).
 - **06.54** A code listed in `codes.renames` is written and read under its `code` on releases from `since`, and on older
-  releases under the last of its `earlier` names, any of which it reports counting as that code. Forge's layer, audit
+  releases under the last of its `earlier` names, any of which it reports counting as that code; its options go with it. Forge's layer, audit
   examples and findings use the name the installed release uses, and the finding is reported under `code`.
 - **06.55** A rule that expects a code which the tool's `codes` does not list loads. Such a code is treated as available
   on every covered release.
@@ -452,14 +454,14 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   there are given it with `config.personal.arg` when no personal layer applies. The project's own tools are never
   displaced: a tool Forge prefers reaches the project only through its move (05).
 - **06.62** The dialect reports, for each location, one of: `already-included`, `edited`, `created`, or `manual` (with
-  the reason it cannot edit structurally, such as a computed value in an `eslint-flat` module). A `manual` result is a `config`
+  the reason it cannot edit structurally, such as an `eslint-flat` module that exports no config). A `manual` result is a `config`
   note that shows the line to add.
 - **06.63** Detecting the include and following the includes of a config use the same dialect operation as writing it.
   A path is matched whether it is written with or without `./`.
 - **06.149** Taking the include (or an owned key) out of a config is the same dialect's operation, from the recorded
   key path and value alone, for every dialect (`yaml` included): the include path leaves the key's list, or the key
   goes, and the tables or objects it leaves empty go too. Where the dialect's own include turns an earlier text into the
-  config exactly (a string the include made a list, a module export it reflowed, a line it appended), that earlier
+  config exactly (a string the include made a list, a line it appended), that earlier
   text is the result, so the config is back byte for byte (10.61). A config the dialect cannot take it out of is a
   `config` note with what to take out by hand.
 - **06.64** With `layering: owned-keys`, Forge writes each expected code at `level` under `table` in the project's config
@@ -471,7 +473,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.145** A tool whose codes rules switch on declares where they go: `audit.effective.at`. Apply writes a code at
   the first pointer of the first `at` pattern that matches it, filled with the pattern's named groups: the first level
   of `effective.on` there, or, for a pointer ending in `/-` (a list, ruff's `extend-select`), the code itself
-  appended once. A rule whose `tool` enforcement switches on codes of a tool without `audit.effective.at` is refused
+  appended once. In an `eslint-flat` layer a plugin's code is stated only for the files of the project's config entries
+  that give the plugin, where the plugin has the rule: ESLint refuses a config stating it anywhere else. A rule whose
+  `tool` enforcement switches on codes of a tool without `audit.effective.at` is refused
   when it loads.
 - **06.146** A code's options (04.127) go where the `options` of the `audit.effective.at` entry that placed the
   code says: a pointer filled with `{code}` and that entry's named groups (ESLint `/rules/{rule}/1`, Biome
@@ -535,7 +539,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.79** `severity` maps a finding's level to `error` (it blocks), `advice` (it never blocks; 08 says when it is
   shown), or no finding. Without `severity`, every finding is an error.
 - **06.80** An operation without a reader, run by a phase enforcement (chapter 08), has its output read with the diagnostics
-  forms of exactly the tools that the enforcement calls. The location form `path:line[:column]` always applies.
+  forms of exactly the tools that the enforcement calls. The location form `path:line[:column]` always applies. A form
+  without a `path` group says that the run's failure is what the tool found, not the tool failing (04.84, 08.47).
 - **06.81** A fix summary (`diagnostics.fixes`) names the files a fix run changed and the codes it fixed. The note about a
   file the fix changed names those codes.
 - **06.82** `diagnostics.unresolved` turns an unresolved-import line into the module name and the ecosystem whose declared
@@ -592,7 +597,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   setups, and not pack extensions.
 - **06.98** `forge apply` with `FORGE_NO_DOWNLOAD` set notes
   `Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)`.
-- **06.99** `forge apply` installs the pins of every tool that an active rule calls, of every tool an MCP server it
+- **06.99** `forge apply` installs the pins of every tool that a rule in effect calls (active, and binding everyone or
+  this person: one decided `off`, or `personal` and not taken, needs no tool; the lock's `[tools]` lists those of the
+  rules binding everyone), of every tool an MCP server it
   sets up (10.32) runs on (the server's tool and the tools Forge provides its languages through), of every
   tool their `provided` values come from (06.151), and of every installer they need. It prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is
   shared, such as an installer, is noted once.
@@ -903,7 +910,7 @@ source:
 packages: {pypi: ruff}
 ```
 
-**Substitute.** `{tool, when}` (a condition, 03) or `{tool, when_unavailable: true}`.
+**Substitute.** `{tool, when}` (a condition, 03).
 
 **`version`.**
 
@@ -969,7 +976,7 @@ directory (04.131), for any operation.
 
 | Group | Fields |
 |---|---|
-| Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `role`, `names`, `when` (condition, 03) |
+| Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `names`, `when` (condition, 03) |
 | Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared` |
 | Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
 | Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, role?, once?, sets?}]` (`role`: `finding` (default) \| `start` \| `adds` \| `end`), `unmatched`, `on_file`, `zero_based` |
@@ -980,7 +987,7 @@ directory (04.131), for any operation.
 
 | Field | Meaning |
 |---|---|
-| `lines` | `[{pattern, message?, header?}]`: forms of a line that names a file (`path` group). |
+| `lines` | `[{pattern, message?, header?}]`: forms of a line that says what the tool found, about the file its `path` group names, else about the whole run (06.80). |
 | `summary` | Patterns of summary lines (06.78). |
 | `unresolved` | `{pattern, ecosystem, relative}` (06.82). |
 | `fixes` | `{start, file, code}` (06.81). |
@@ -1016,7 +1023,7 @@ Exactly one of `release` and `package` is given. sha256 values are 64 lowercase 
 |---|---|
 | `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `preload`, `watch: [ext]` (the extensions of its language's files, at least one: a changed file with another is none of its business), `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, root? (`unit`, the default, or `repository`: the folder it opens, 06.124), protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), initialization (`initializationOptions`, templates: 06.152), paths (`{<name>: {candidates: [launch candidate], missing}}`: the file its first available candidate names, a value its `args`, `configuration` and `initialization` name as `{<name>}`), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
 | `lsp` | `languages: [id]`, `server` (a name from this tool's `types.servers`: the server its clients are relayed to, 06.133) |
-| `mcp` | `server`, `label`, `languages: [{id, pack?, files?, exts, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `index`, `probe`, `paths`, `tools: {read, edit, own, refused: [{tools, says}], other}`, `edits`, `conflicts: {plugins}` |
+| `mcp` | `server`, `label`, `languages: [{id, pack?, files?, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `paths`, `tools: {read, edit, refused: [{tools, says}]}`, `edits`, `conflicts: {plugins}` |
 
 **Launch candidate.** `{tool, file?}` | `{project: <path>, version: {ecosystem, package, min?, max?, absent?}}` |
 `{native: <path>, platforms, arches}` | `{script: <path>}` (run on the first `runtimes` tool that resolves).
@@ -1032,7 +1039,9 @@ is refused at load (06.38).
 | | `{args}` | the call's remaining arguments (`rest`) |
 | | `{file}`, `{files}` | the change's file or files (`files: one`, `many`) |
 | | `{base}` | the change's base copy (`base`) |
-| | the names of `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}` | the reader's files, its report, the run's scratch and cache directories, the directory the operation runs in (06.38) |
+| | the names of `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}` | the reader's files, its report, the run's scratch and cache directories, the directory the operation runs in (absolute) (06.38) |
+| | `{state_dir}` | the calling rule's state directory (04.131) |
+| | `{environment.<value>}`, `{<provided>}`, and as a whole word `{<name>:<flag>}` | the tool's values in the unit (06.150) |
 | `provision.release` (`url`, `assets.*.file`) | `{version}` | the pin |
 | `provision.installs` (`args`, `env`, `manifest`, `bin`, `launch`) | `{dir}` | the pin's install directory |
 | | `{tools}` | the installer's shared cache and runtimes (`<cache>/tools/.shared/<installer>/`) |
@@ -1043,7 +1052,18 @@ is refused at load (06.38).
 | | `{bin}` | the installed package's executable |
 | `audit.effective.at[].pointers` | the `at` pattern's named groups | the code's parts (06.145) |
 | `audit.effective.at[].options` | `{code}`, the `at` pattern's named groups | the code and its parts (06.146) |
-| `audit.example.config` | `{stem}`, `{file}` | the test file's stem and name (06.109) |
+| `audit.example.config` | `{stem}` (in `file`), `{file}` (in `text`) | the test file's stem and name (06.109) |
+| `read.<op>` `writes.*.text` | `{code}` | a rule's code: a line naming it is written once per code |
+| `read.<op>` `lines[].says`, `json.fields`, `attribute.key` | a named group or field the reader reads | the finding's field (06.75) |
+| `read.<op>` `cannot[].says` | `{file}` | the file, from the unit's directory |
+| `read.<op>` `skips[].says`, `fails` | `{tool}`, `{file}`, `{dir}`; in `fails` also `{why}`, `{status}` | the tool, the file of an `each: file` run, the run's directory; why it failed (06.73) and its exit status |
+| `serve.types.servers[]` `missing`, `serve.types.package.missing` | `{version}` | the installed version |
+| `serve.types.servers[]` `args`, `configuration`, `initialization` | `{<path>}`, the values of 06.150, `{personal_layer}` | the server's `paths` and the tool's values (06.152) |
+| `serve.types.tests` `files`, `requirement` | `{dependencies}`, `{types}`, `{requirements}`; `{name}`, `{version}` | the test project's packages; one package |
+| `serve.mcp` `files` | `{name}`, `{languages}` | the repository's name and the languages that hold, as JSON (10.32) |
+| `serve.mcp.start` `project` | `{root}` | the repository |
+| `serve.mcp.start` `args`; `without_forge` | `{project}`; `{package}`, `{version}`, `{binary}`, `{runtime}` | `start.project`'s words; the tool's pinned package (10.32) |
+| `serve.mcp.home.settings.entry` | `{command}` | the language server's command, a list |
 
 ### Type service requests
 

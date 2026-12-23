@@ -21,17 +21,6 @@ pub(crate) fn pointer<'de, D: Deserializer<'de>>(d: D) -> Result<Segments, D::Er
     Segments::from_pointer(&String::deserialize(d)?).map_err(serde::de::Error::custom)
 }
 
-/// JSON pointers, each read as the key path it names.
-pub(crate) fn pointers<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Segments>, D::Error> {
-    let texts = Vec::<String>::deserialize(d)?;
-    texts.iter().map(|p| Segments::from_pointer(p)).collect::<Result<_, _>>().map_err(serde::de::Error::custom)
-}
-
-/// A JSON pointer that may be left out.
-pub(crate) fn some_pointer<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Segments>, D::Error> {
-    pointer(d).map(Some)
-}
-
 /// Where a scope glob is anchored (spec 04.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Anchor {
@@ -307,7 +296,7 @@ impl DataFormat {
         use serde_json::Value;
         match self {
             DataFormat::Toml => forge_core::toml_doc::parse(text).map_err(|e| e.to_string()),
-            DataFormat::Json => serde_json::from_str(text).map_err(|e| e.to_string()),
+            DataFormat::Json => serde_json::from_str(text).map(forge_core::number::normal).map_err(|e| e.to_string()),
             DataFormat::Jsonc => forge_core::jsonc::parse(text).map_err(|e| e.to_string()),
             DataFormat::Yaml => forge_core::yaml::parse_strict(text).map_err(|e| e.to_string()),
             DataFormat::Ini => forge_core::ini::Ini::parse(text).map(|i| i.to_json()).map_err(|e| e.to_string()),
@@ -322,7 +311,9 @@ impl DataFormat {
         match self {
             DataFormat::Toml => forge_core::toml_doc::line_of(text, path),
             DataFormat::Json | DataFormat::Jsonc => forge_core::jsonc::line_of(text, path),
-            DataFormat::Yaml => forge_core::yaml::line_of(text, path.segments()),
+            DataFormat::Yaml => {
+                forge_core::yaml::offset_of(text, path.segments()).map(|at| forge_core::lines::at_offset(text, at))
+            }
             DataFormat::Ini => forge_core::ini::line_of(text, path),
             DataFormat::KvLines => {
                 let (key, index) = match path.segments() {
