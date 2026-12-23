@@ -1,6 +1,7 @@
 //! The setup edits of 04.54, made before a run asserts, and the run itself.
 
 use forge_apply::setup::{ActionWritten, action_file, write_action};
+use forge_check::{Before, TurnStart};
 use forge_project::model::{Plan, ProjectFacts};
 use forge_project::packs::Catalog;
 use forge_project::packs::ids::ActionId;
@@ -10,7 +11,7 @@ use super::Live;
 use super::checks::{self, Asked, RunAsk};
 use crate::hook::decide::TurnView;
 use crate::hook::error::HookError;
-use crate::hook::turn::{RunSummary, TurnBase};
+use crate::hook::turn::RunSummary;
 
 /// Each setup action a `keys` enforcement in effect names (`setup`), with the unit it is in effect in, once.
 fn named_actions<'c>(
@@ -37,14 +38,12 @@ fn named_actions<'c>(
 
 impl Live<'_> {
     pub(super) fn run(&self, asked: Asked<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
-        let store = &self.scope.store;
         let written = match asked {
             Asked::AfterEdit(files) => self.setup_edits(Some(files), turn.base)?,
             Asked::TurnEnd => self.setup_edits(None, turn.base)?,
             Asked::Outside(_) => Vec::new(),
         };
-        let mut summary =
-            checks::run(self, &RunAsk { asked, turn, bases: &store.bases_dir(), mirror: &store.mirror_dir() })?;
+        let mut summary = checks::run(self, &RunAsk { asked, turn, mirror: &self.scope.store.mirror_dir() })?;
         summary.written = written.iter().map(|w| (w.file.clone(), w.advice())).collect();
         Ok(summary)
     }
@@ -52,7 +51,7 @@ impl Live<'_> {
     /// The setup edits of 04.54, made before a run asserts: each file of a setup action a `keys` enforcement in
     /// effect names (`setup`) that the change created (absent at the turn's base, present now; with `only`, one of
     /// those files) gets that action's edit, written by forge-apply's one writer.
-    fn setup_edits(&self, only: Option<&[String]>, base: Option<&TurnBase>) -> Result<Vec<ActionWritten>, HookError> {
+    fn setup_edits(&self, only: Option<&[String]>, base: Option<&TurnStart>) -> Result<Vec<ActionWritten>, HookError> {
         let project = self.project()?;
         let wanted = named_actions(self.stages.plan()?, self.stages.facts()?, self.stages.catalog()?);
         let world = self.world;
@@ -67,7 +66,7 @@ impl Live<'_> {
             };
             let created = only.is_none_or(|files| files.contains(&file))
                 && project.root.join(&file).is_file()
-                && self.base_text(&file, base)?.is_none();
+                && self.before(&file, base)? == Before::Absent;
             if created {
                 out.extend(
                     write_action(setup, action, &dir, &bases).map_err(|e| HookError::Plan(format!("{file}: {e}")))?,

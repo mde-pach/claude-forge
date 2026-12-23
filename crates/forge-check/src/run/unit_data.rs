@@ -2,11 +2,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_model::{FactValue, UnitId};
+use forge_model::{FactValue, Places as _, UnitId};
 use forge_packs::ids::PackId;
 use forge_packs::model::Owner;
 use forge_packs::model::items::{Action, Enforcement, Rule};
-use forge_packs::model::support::RoleMarker;
 
 use super::Check;
 use crate::exec::UnitData;
@@ -68,12 +67,7 @@ impl Check<'_, '_, '_> {
     fn unit_listing(&self, unit: UnitId) -> (Vec<String>, BTreeMap<String, String>) {
         let facts = self.facts();
         let u = facts.units().get(unit);
-        let listing = u
-            .files()
-            .iter()
-            .filter(|f| u.path_of(f).is_some_and(|p| !facts.is_marked(RoleMarker::Excluded, &p)))
-            .cloned()
-            .collect();
+        let listing = u.files().iter().filter(|f| u.path_of(f).is_some_and(|p| facts.is_judged(&p))).cloned().collect();
         let known = facts
             .facts_of(unit)
             .into_iter()

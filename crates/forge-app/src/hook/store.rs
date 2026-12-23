@@ -18,8 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::hook::error::HookError;
 use crate::hook::event::ToolUseId;
-use crate::hook::response::Verdict;
-use crate::hook::review::{AskKey, Review};
+use crate::hook::review::{Review, Reviewer};
 use crate::hook::turn::Turn;
 
 /// Findings held for a batch (09.61): each file judged and its finding lines.
@@ -73,12 +72,10 @@ type BehaviourCounts = BTreeMap<String, BehaviourStates>;
 pub(crate) struct SessionState {
     /// The turn.
     pub turn: Turn,
-    /// Reviews, oldest first.
+    /// The reviews; the unanswered ones in the order they are given.
     pub reviews: Vec<Review>,
-    /// Verdicts per ask key.
-    pub verdicts: BTreeMap<AskKey, Verdict>,
-    /// The session's reviewers' agent ids.
-    pub reviewers: BTreeSet<String>,
+    /// The session's reviewers, by agent id.
+    pub reviewers: BTreeMap<String, Reviewer>,
     /// Capabilities told (spec 09 "told").
     pub told: CapabilityMemory,
     /// The outside mirror: each absolute path written outside the repository this turn, its previous copy.
@@ -91,7 +88,6 @@ pub(crate) struct SessionState {
 enum Item {
     Turn,
     Reviews,
-    Verdicts,
     Reviewers,
     Told,
     Behaviour,
@@ -157,13 +153,10 @@ impl SessionStore {
 
     /// What a hook reads (a missing item is its default).
     pub(crate) fn load(&self) -> SessionState {
-        let reviews: Vec<Review> = self.read(Item::Reviews);
-        let verdicts: Vec<(AskKey, Verdict)> = self.read(Item::Verdicts);
         let mirror: Vec<(String, Mirrored)> = self.read(Item::Mirror);
         SessionState {
             turn: self.read(Item::Turn),
-            reviews,
-            verdicts: verdicts.into_iter().collect(),
+            reviews: self.read(Item::Reviews),
             reviewers: self.read(Item::Reviewers),
             told: self.read(Item::Told),
             mirror: mirror.into_iter().collect(),
@@ -189,19 +182,12 @@ impl SessionStore {
         self.update(Item::Behaviour, |b: &mut BehaviourCounts| change(b.entry(agent.to_owned()).or_default()))
     }
 
-    /// Records a verdict.
-    pub(crate) fn add_verdict(&self, key: &AskKey, verdict: &Verdict) -> Result<(), HookError> {
-        self.update(Item::Verdicts, |v: &mut Vec<(AskKey, Verdict)>| {
-            v.retain(|(k, _)| k != key);
-            v.push((key.clone(), verdict.clone()));
-        })
-    }
-
-    /// Adds a reviewer.
-    pub(crate) fn add_reviewer(&self, agent: &str) -> Result<(), HookError> {
-        self.update(Item::Reviewers, |r: &mut BTreeSet<String>| {
-            r.insert(agent.to_owned());
-        })
+    /// A change of the reviewers, with its answer.
+    pub(crate) fn reviewers<R>(
+        &self,
+        change: impl FnOnce(&mut BTreeMap<String, Reviewer>) -> R,
+    ) -> Result<R, HookError> {
+        self.update(Item::Reviewers, change)
     }
 
     /// Takes in what a run judged (09.63): each rule not enforced joins the list with why, each other leaves it. The

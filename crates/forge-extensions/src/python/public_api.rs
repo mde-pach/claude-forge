@@ -27,14 +27,14 @@ const CATEGORIES: &[&str] = &["DeprecationWarning", "FutureWarning", "PendingDep
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
-    let (Some(change), Some(base)) = (call.change(), call.base()) else {
+    let Some(change) = call.change() else {
         return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
     };
     let tests = call.role(TEST_FILES)?;
     let mut index: Option<Index> = None;
     let modules = change.changed.iter().filter(|p| p.ends_with(".py") && !tests.contains(*p));
     for path in modules.filter(|p| !regex!(r"(^|/)migrations/").is_match(p)) {
-        let Some((_, base_all)) = base.read_text(path)?.as_deref().and_then(with_all).filter(|(_, a)| !a.is_empty())
+        let Some((_, base_all)) = call.before(path)?.as_deref().and_then(with_all).filter(|(_, a)| !a.is_empty())
         else {
             continue;
         };

@@ -59,6 +59,9 @@ impl<'c> Check<'_, '_, 'c> {
                 notes: done.notes,
             });
         }
+        for path in coverage.change().into_iter().flat_map(|c| &c.unknown) {
+            output.note(Note::new(NoteKind::NotEnforced, unknown_before(path)));
+        }
         for (why, rules) in untyped {
             output.note(crate::outcome::untyped(&why, &rules));
         }
@@ -112,6 +115,14 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
+/// What a run says of a changed path whose content at the turn's start nothing kept (08.11).
+fn unknown_before(path: &str) -> String {
+    format!(
+        "{path}: uncommitted at the start of the turn and too large to copy, so what this change added to it is \
+         unknown: nothing in it counts as added"
+    )
+}
+
 /// A job's findings after the steps: what names a file a fix rewrote is the change's (08.34), what only unchanged
 /// files hold as the policy says (08.43, 08.44).
 fn attribute(policy: &RunPolicy, coverage: &Coverage, job: &Job<'_>, done: &mut Done) {
@@ -120,7 +131,7 @@ fn attribute(policy: &RunPolicy, coverage: &Coverage, job: &Job<'_>, done: &mut 
     };
     // A file a fix rewrote is the change's from then on (08.34): what names it is re-attributed.
     if let Some(change) = coverage.change() {
-        let changed = |c: &&mut Candidate| c.finding.paths().any(|p| change.changed.iter().any(|x| x == p));
+        let changed = |c: &&mut Candidate| c.finding.paths().any(|p| change.is_changed(p));
         let rewritten = cands.iter_mut().filter(|c| c.origin == Origin::InUnchangedFile).filter(changed);
         rewritten.for_each(|c| c.origin = Origin::InChangedFile);
     }

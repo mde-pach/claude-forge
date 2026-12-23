@@ -5,11 +5,11 @@
 //! patterns and shell actions of the test pack `t`, and `gg` (git, see `s06_tools::support`) where a tool is needed.
 //!
 //! Not observable from outside (no test):
-//! - 08.12, 08.13, 08.14 (how added lines are computed and formatted base copies kept: internal to attribution),
-//!   08.21 (concurrency inside a phase; its result equals a sequential run's), 08.44 (how the base tree copy is
-//!   built), 08.48 (self-attributed findings are taken as they are: no outside difference from 08.41), 08.54 and
-//!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
-//!   contract between the engine and its functions and pack extensions, which no repository can supply).
+//! - 08.12, 08.13 (how added lines are computed: internal to attribution), 08.21 (concurrency inside a phase; its
+//!   result equals a sequential run's), 08.48 (self-attributed findings are taken as they are: no outside
+//!   difference from 08.41), 08.54 and 08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59,
+//!   08.60, 08.61, 08.64, 08.65 (the contract between the engine and its functions and pack extensions, which no
+//!   repository can supply).
 //! - 08.26: needs a scratch rule's tool codes and the tool's configuration built from them (ruff's), driven by a
 //!   session's scratch directory; left to the session chapter's tests.
 

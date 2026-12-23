@@ -22,7 +22,6 @@ use forge_core::world::home::RepoId;
 use forge_model::{Decisions, Machine, Plan, ProjectFacts, UnitId};
 use forge_packs::Catalog;
 use forge_packs::ids::PackId;
-use forge_packs::model::support::RoleMarker;
 use forge_sdk::Registry;
 use serde_json::Value;
 
@@ -220,9 +219,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         root: &Path,
         scratch: &Path,
     ) -> Result<RunResult, CheckError> {
-        let facts = self.facts();
-        let excluded = |p: &str| facts.is_marked(RoleMarker::Excluded, p);
-        let ground = Ground { root, git: self.git, scratch, excluded: &excluded };
+        let ground = Ground { root, git: self.git, scratch, places: self.facts() };
         let mut coverage = ground.coverage(request)?;
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
         let mut planned = self.prepare(policy, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));

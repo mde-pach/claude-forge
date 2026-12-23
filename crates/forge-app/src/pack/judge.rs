@@ -170,9 +170,7 @@ impl RuleCases<'_> {
             commit(&git, true)?;
         }
         self.tell_changed(shared, committed.into_iter().chain(files).chain(configs).collect());
-        let head = git.run(&["rev-parse", "HEAD"]).map_err(|e| e.to_string())?;
-        let turn =
-            TurnStart { head: Some(String::from_utf8_lossy(&head).trim().to_owned()), uncommitted: BTreeMap::new() };
+        let turn = TurnStart::at_head(&git).map_err(|e| e.to_string())?;
         let request = Request::TurnEnd { turn: Some(turn) };
         checking(self.ctx, o, |c| self.run_case(c, case, shared, &request)).map_err(err)?
     }

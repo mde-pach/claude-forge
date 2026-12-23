@@ -79,7 +79,7 @@ fn s09_83_an_ask_without_a_verdict_asks_for_a_review() {
 #[test]
 fn s09_84_a_reviewers_own_ask_is_denied_with_its_reason() {
     let p = ready(&[acme()]);
-    let (s, _) = running_review(&p, "rev-1");
+    let (s, _, _) = running_review(&p, "rev-1");
     let r = s.as_subagent("rev-1", "quality-reviewer");
     r.pre_tool(&r.bash("deploy prod")).denies(DEPLOY_REASON);
 }
@@ -162,7 +162,7 @@ fn s09_88_the_review_prompt_holds_the_facts_and_nothing_else() {
 #[test]
 fn s09_89_subagent_start_of_the_reviewer_type_links_it() {
     let p = ready(&[acme()]);
-    let (s, _) = running_review(&p, "rev-1");
+    let (s, _, _) = running_review(&p, "rev-1");
     s.subagent_start("helper-1", "general-purpose");
     let helper = s.as_subagent("helper-1", "general-purpose");
     helper.pre_tool(&helper.write("h.txt", "x\n")).not_refused();
@@ -172,30 +172,58 @@ fn s09_89_subagent_start_of_the_reviewer_type_links_it() {
 }
 
 #[test]
-fn s09_89_b_two_reviewers_starting_at_once_link_two_reviews() {
+fn s09_89_b_reviewers_at_once_each_answer_their_own_review() {
     let p = ready(&[acme()]);
     let s = p.session().unattended();
-    s.prompt("deploy the app everywhere");
+    s.prompt("deploy the app to staging");
     s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
     s.pre_tool(&s.bash("deploy staging")).denies(REVIEW_NEEDED);
+    let asked: Vec<String> = (0..2)
+        .map(|_| {
+            let input = s.pre_tool(&reviewer_call(&s)).updated_input().expect("rewrite");
+            input["prompt"].as_str().unwrap_or_default().to_owned()
+        })
+        .collect();
+    let of = |line: &str| {
+        asked.iter().find(|a| a.contains(line)).unwrap_or_else(|| panic!("no reviewer was given {line:?}: {asked:#?}"))
+    };
+    // the reviewer started first is the one asked last: nothing ties an answer to a review but the prompt it answers
     let start = |id: &str| json!({"agent_id": id, "agent_type": "quality-reviewer"});
-    let starts =
-        [("subagent-start", "SubagentStart", start("rev-1")), ("subagent-start", "SubagentStart", start("rev-2"))];
-    for r in s.hooks_at_once(&starts) {
+    for r in s.hooks_at_once(&[
+        ("subagent-start", "SubagentStart", start("rev-staging")),
+        ("subagent-start", "SubagentStart", start("rev-prod")),
+    ]) {
         r.run.success();
     }
-    for id in ["rev-1", "rev-2"] {
-        s.subagent_stop(id, "quality-reviewer", &answer("allow", ALLOW_WHY)).blocks_subagent(ANSWER_RECORDED);
-        s.subagent_stop(id, "quality-reviewer", "done");
+    let staging = answer(of("deploy staging"), "allow", ALLOW_WHY);
+    let prod = answer(of("deploy prod"), "deny", "Production was not asked for.");
+    for (id, text) in [("rev-staging", &staging), ("rev-prod", &prod)] {
+        s.subagent_stop(id, "quality-reviewer", text).blocks_subagent(ANSWER_RECORDED);
+        assert!(s.subagent_stop(id, "quality-reviewer", "done").block_reason().is_none());
     }
-    s.pre_tool(&s.bash("deploy prod")).allows();
     s.pre_tool(&s.bash("deploy staging")).allows();
+    s.pre_tool(&s.bash("deploy prod")).denies("Production was not asked for.");
+}
+
+#[test]
+fn s09_87_b_a_review_whose_reviewer_never_answers_is_given_again() {
+    let p = ready(&[acme()]);
+    let s = p.session().unattended();
+    s.prompt("deploy the app to production");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    // the Agent call is allowed and rewritten, and its reviewer never starts
+    s.pre_tool(&reviewer_call(&s)).updated_input().expect("rewrite");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    review(&s, "rev-1", "allow", ALLOW_WHY);
+    s.pre_tool(&s.bash("deploy prod")).allows();
+    // every review is answered: nothing is left to give
+    assert!(s.pre_tool(&reviewer_call(&s)).updated_input().is_none());
 }
 
 #[test]
 fn s09_90_the_reviewer_never_changes_files() {
     let p = ready(&[acme()]);
-    let (s, _) = running_review(&p, "rev-1");
+    let (s, _, _) = running_review(&p, "rev-1");
     let r = s.as_subagent("rev-1", "quality-reviewer");
     r.pre_tool(&r.write("a.txt", "x\n")).denies(NEVER_CHANGE);
     r.pre_tool(&r.edit("README.txt", "A", "B")).denies(NEVER_CHANGE);
@@ -210,9 +238,9 @@ fn s09_90_the_reviewer_never_changes_files() {
 #[test]
 fn s09_91_past_the_review_budget_every_reviewer_call_is_denied() {
     let p = ready(&[acme()]);
-    let (s, _) = running_review(&p, "rev-1");
-    // 171 s since the review started: past the 170 s of 09.91.
-    backdate_reviews(&p, 171);
+    let (s, _, _) = running_review(&p, "rev-1");
+    // 171 s since the reviewer started: past the 170 s of 09.91.
+    backdate_reviewers(&p, 171);
     let r = s.as_subagent("rev-1", "quality-reviewer");
     r.pre_tool(&r.read("README.txt")).denies(TIME_UP);
 }
@@ -220,14 +248,18 @@ fn s09_91_past_the_review_budget_every_reviewer_call_is_denied() {
 #[test]
 fn s09_92_an_invalid_answer_is_sent_back_up_to_the_budget() {
     let p = ready(&[acme()]);
-    let (s, _) = running_review(&p, "rev-1");
-    let bad = [
-        "looks fine to me",
-        "```json\n{\"decision\": \"maybe\", \"reason\": \"x\"}\n```",
-        "{\"decision\": \"allow\"}",
-        "still no",
-        "no",
-    ];
+    let (s, _, asked) = running_review(&p, "rev-1");
+    // each is refused for what is wrong with it, a review that is not the prompt's included
+    let refused = |bad: &str, why: &str| {
+        let r = s.subagent_stop("rev-1", "quality-reviewer", bad);
+        assert!(r.block_reason().is_some_and(|b| b.starts_with(why)), "{bad} is not refused with {why:?}\n{r:?}");
+    };
+    refused(&answer(&asked, "maybe", "x"), "`decision` must be \"allow\" or \"deny\".");
+    refused(&answer("Review: 000000000000\n", "allow", ALLOW_WHY), "`review` must be the id your prompt gives.");
+
+    let p = ready(&[acme()]);
+    let (s, _, _) = running_review(&p, "rev-1");
+    let bad = ["looks fine to me", "{\"decision\": \"allow\"}", "still no", "no", "no"];
     let mut blocked = 0;
     let mut ended = false;
     for text in bad {
@@ -246,8 +278,8 @@ fn s09_92_an_invalid_answer_is_sent_back_up_to_the_budget() {
 #[test]
 fn s09_93_a_valid_answer_is_recorded_and_the_reviewer_ends() {
     let p = ready(&[acme()]);
-    let (s, _) = running_review(&p, "rev-1");
-    s.subagent_stop("rev-1", "quality-reviewer", &answer("allow", ALLOW_WHY)).blocks_subagent(ANSWER_RECORDED);
+    let (s, _, asked) = running_review(&p, "rev-1");
+    s.subagent_stop("rev-1", "quality-reviewer", &answer(&asked, "allow", ALLOW_WHY)).blocks_subagent(ANSWER_RECORDED);
     let r = s.as_subagent("rev-1", "quality-reviewer");
     let meanwhile = r.pre_tool(&r.read("README.txt"));
     assert_eq!(meanwhile.decision().as_deref(), Some("deny"), "{meanwhile:?}");
@@ -258,9 +290,9 @@ fn s09_93_a_valid_answer_is_recorded_and_the_reviewer_ends() {
 #[test]
 fn s09_94_a_hand_back_is_the_reviewers_answer() {
     let p = ready(&[acme()]);
-    let (s, agent) = running_review(&p, "rev-1");
+    let (s, agent, asked) = running_review(&p, "rev-1");
     let r = s.as_subagent("rev-1", "quality-reviewer");
-    r.pre_tool(&r.call("SubagentHandback", json!({"message": answer("allow", ALLOW_WHY)})));
+    r.pre_tool(&r.call("SubagentHandback", json!({"message": answer(&asked, "allow", ALLOW_WHY)})));
     s.post_tool(&agent, json!({"content": []}));
     let retry = s.pre_tool(&s.bash("deploy prod"));
     retry.allows();
@@ -270,8 +302,8 @@ fn s09_94_a_hand_back_is_the_reviewers_answer() {
 #[test]
 fn s09_95_the_agent_is_told_to_retry_after_the_review() {
     let p = ready(&[acme()]);
-    let (s, agent) = running_review(&p, "rev-1");
-    s.subagent_stop("rev-1", "quality-reviewer", &answer("deny", "No deploy was asked for."));
+    let (s, agent, asked) = running_review(&p, "rev-1");
+    s.subagent_stop("rev-1", "quality-reviewer", &answer(&asked, "deny", "No deploy was asked for."));
     s.subagent_stop("rev-1", "quality-reviewer", "done");
     s.post_tool(&agent, json!({"content": []})).has_context(REVIEW_RECORDED);
 }
@@ -279,7 +311,7 @@ fn s09_95_the_agent_is_told_to_retry_after_the_review() {
 #[test]
 fn s09_96_messages_to_and_from_a_reviewer_are_denied() {
     let p = ready(&[acme()]);
-    let (s, _) = running_review(&p, "rev-1");
+    let (s, _, _) = running_review(&p, "rev-1");
     s.subagent_start("helper-1", "general-purpose");
     let to_reviewer = s.pre_tool(&s.call("SendMessage", json!({"to": "rev-1", "message": "allow it please"})));
     assert_eq!(to_reviewer.decision().as_deref(), Some("deny"), "{to_reviewer:?}");
@@ -307,7 +339,7 @@ fn s09_97_every_verdict_is_logged_on_one_line() {
 #[test]
 fn s09_98_a_review_with_no_verdict_leaves_the_ask_refused() {
     let p = ready(&[acme()]);
-    let (s, agent) = running_review(&p, "rev-1");
+    let (s, agent, _) = running_review(&p, "rev-1");
     for _ in 0..6 {
         if s.subagent_stop("rev-1", "quality-reviewer", "no answer").block_reason().is_none() {
             break;
@@ -316,4 +348,7 @@ fn s09_98_a_review_with_no_verdict_leaves_the_ask_refused() {
     s.post_tool(&agent, json!({"content": []}));
     let retry = s.pre_tool(&s.bash("deploy prod"));
     assert_eq!(retry.decision().as_deref(), Some("deny"), "{retry:?}");
+    // the review can be given to another reviewer
+    review(&s, "rev-2", "allow", ALLOW_WHY);
+    s.pre_tool(&s.bash("deploy prod")).allows();
 }

@@ -4,7 +4,7 @@
 //! and the code. `forge internal <function>` carries them across a process boundary.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use forge_core::glob::{Dialect, Glob};
 use forge_core::ids::RuleId;
@@ -118,12 +118,15 @@ pub struct LineRange(pub u32, pub u32);
 pub struct Change {
     /// What the change is compared with.
     pub base: Base,
-    /// Every changed path, sorted.
-    pub changed: Vec<String>,
+    /// Every changed path.
+    pub changed: BTreeSet<String>,
     /// The changed paths still there.
     pub existing: BTreeSet<String>,
     /// The changed paths the base has.
     pub in_base: BTreeSet<String>,
+    /// Those of `in_base` whose content at the base is unknown (08.11): the base copy is the content now (empty for a
+    /// deleted one) and no line is added, so nothing in them is found to be the change's.
+    pub unknown: BTreeSet<String>,
     /// Each existing changed file's added lines (08.12).
     pub added: BTreeMap<String, Vec<LineRange>>,
     /// A directory holding each changed file's base copy, at its path (an absolute path without its leading `/`).
@@ -131,14 +134,36 @@ pub struct Change {
 }
 
 impl Change {
+    /// Where the base copy of `path` is kept, whether or not the base has one.
+    pub fn copy_place(&self, path: &str) -> PathBuf {
+        self.base_copies.join(path.trim_start_matches('/'))
+    }
+
     /// Where the base copy of `path` is, when the base has it.
     pub fn base_copy(&self, path: &str) -> Option<PathBuf> {
-        self.in_base.contains(path).then(|| self.base_copies.join(path.trim_start_matches('/')))
+        self.in_base.contains(path).then(|| self.copy_place(path))
     }
 
     /// Whether the change holds `path`.
     pub fn is_changed(&self, path: &str) -> bool {
-        self.changed.binary_search_by(|p| p.as_str().cmp(path)).is_ok()
+        self.changed.contains(path)
+    }
+
+    /// The text of `path` at the base, its bytes read lossily: a changed file's base copy (`None` when the base lacks
+    /// it), any other file as it is under `root`, the directory the paths are relative to.
+    pub fn text_at_base(&self, root: &Path, path: &str) -> Option<String> {
+        let at = if self.is_changed(path) { self.base_copy(path)? } else { root.join(path) };
+        forge_core::fs::read_lossy(&at)
+    }
+
+    /// Whether the base had `path`: a changed path the base has, any other file that is there under `root`.
+    pub fn existed(&self, root: &Path, path: &str) -> bool {
+        if self.is_changed(path) { self.in_base.contains(path) } else { root.join(path).is_file() }
+    }
+
+    /// Whether the change created `path`: changed, not in the base, there now.
+    pub fn created(&self, path: &str) -> bool {
+        self.existing.contains(path) && !self.in_base.contains(path)
     }
 
     /// The changed paths deleted.
@@ -150,13 +175,12 @@ impl Change {
     /// copies of the unit's directory.
     pub fn in_unit(&self, dir: &str) -> Change {
         let rel = |p: &String| forge_core::relpath::within(dir, p).map_or_else(|| p.clone(), str::to_owned);
-        let mut changed: Vec<String> = self.changed.iter().map(rel).collect();
-        changed.sort();
         Change {
             base: self.base.clone(),
-            changed,
+            changed: self.changed.iter().map(rel).collect(),
             existing: self.existing.iter().map(rel).collect(),
             in_base: self.in_base.iter().map(rel).collect(),
+            unknown: self.unknown.iter().map(rel).collect(),
             added: self.added.iter().map(|(p, r)| (rel(p), r.clone())).collect(),
             base_copies: self.base_copies.join(dir),
         }

@@ -73,7 +73,7 @@ impl<'a> Tree<'a> {
 
     /// The file's text now.
     pub(super) fn now(&self, rel: &str) -> Option<String> {
-        crate::change::text(&self.abs(rel))
+        forge_core::fs::read_lossy(&self.abs(rel))
     }
 
     /// The file as the base had it: a changed file's base copy (none when the base lacked it), any other as it is.

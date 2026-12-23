@@ -95,7 +95,7 @@ impl<'r> Moments<'r> {
 
     /// Its text now.
     fn now(&self, path: &str) -> Option<String> {
-        read(&self.now_path(path))
+        forge_core::fs::read_lossy(&self.now_path(path))
     }
 
     /// Whether it exists now.
@@ -105,27 +105,18 @@ impl<'r> Moments<'r> {
 
     /// Its text at the base, when the base had it; `None` in the full report.
     fn base(&self, path: &str) -> Option<String> {
-        let c = self.change()?;
-        c.in_base.iter().any(|p| p == path).then(|| read(&c.base_copies.join(path))).flatten()
+        self.change()?.text_at_base(&self.request.unit_dir(), path)
     }
 
     /// Whether the base had it: a changed path the base had, or an unchanged path that exists.
     fn existed(&self, path: &str) -> bool {
-        match self.change() {
-            None => self.exists(path),
-            Some(c) if c.changed.iter().any(|p| p == path) => c.in_base.iter().any(|p| p == path),
-            Some(_) => self.exists(path),
-        }
+        self.change().map_or_else(|| self.exists(path), |c| c.existed(&self.request.unit_dir(), path))
     }
 
     /// Whether the change changed it.
     fn changed(&self, path: &str) -> bool {
-        self.change().is_some_and(|c| c.changed.iter().any(|p| p == path))
+        self.change().is_some_and(|c| c.is_changed(path))
     }
-}
-
-fn read(path: &std::path::Path) -> Option<String> {
-    std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
 }
 
 /// A candidate about `file` (unit-relative) as a whole.

@@ -15,7 +15,6 @@ pub(crate) mod response;
 mod review;
 mod runtime;
 mod scope;
-mod snapshot;
 mod statusline;
 pub(crate) mod store;
 mod turn;
@@ -125,9 +124,7 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
     project.with(|stages| {
         let live = Live::new(ctx, scope, *stages, &kept, (envelope, &state, fixed.budgets));
         let reviewer = match &envelope.actor {
-            Actor::Subagent { id, kind: AgentKind::Reviewer } => {
-                state.reviewers.contains(id) || state.reviews.iter().any(|r| r.agent() == Some(id))
-            }
+            Actor::Subagent { id, kind: AgentKind::Reviewer } => state.reviewers.contains_key(id),
             Actor::Subagent { kind: AgentKind::Other, .. } | Actor::Main => false,
         };
         let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed, reviewer };

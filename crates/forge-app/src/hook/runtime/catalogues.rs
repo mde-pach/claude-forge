@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 
+use forge_check::{Before, TurnStart};
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::dir_of;
 
@@ -10,13 +11,12 @@ use super::Live;
 use crate::catalogue::{Here, active, given_text};
 use crate::hook::decide::CatalogueAnswer;
 use crate::hook::error::HookError;
-use crate::hook::turn::TurnBase;
 
 impl Live<'_> {
     pub(super) fn catalogues_after(
         &self,
         files: &[String],
-        base: Option<&TurnBase>,
+        base: Option<&TurnStart>,
         given: &BTreeSet<String>,
     ) -> Result<CatalogueAnswer, HookError> {
         let plan = self.stages.plan()?;
@@ -30,8 +30,12 @@ impl Live<'_> {
             for file in files.iter().filter(|f| here.holds(cat.catalogue, f)) {
                 let give = || -> Result<Option<String>, String> {
                     let now = read(file).ok_or_else(|| format!("{file} could not be read"))?;
-                    let before = self.base_text(file, base).map_err(|e| e.to_string())?;
-                    let before = before.map(|b| String::from_utf8_lossy(&b).into_owned());
+                    let before = match self.before(file, base).map_err(|e| e.to_string())? {
+                        Before::Absent => None,
+                        Before::Content(bytes) => Some(String::from_utf8_lossy(&bytes).into_owned()),
+                        // which of its entries are new cannot be told
+                        Before::Unknown { .. } => return Ok(None),
+                    };
                     let added = here.added(cat.catalogue, file, (&now, before.as_deref()))?;
                     if added.is_empty() {
                         return Ok(None);

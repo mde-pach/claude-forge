@@ -40,11 +40,11 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   or its snapshot could not be taken), **open** (with its base, its turn request, its stop record and its advice
   ledger, chapter 08), **ended**.
 - **Turn snapshot (base)**: the state of the working tree when the turn opened: HEAD, a tree hash of HEAD and
-  every uncommitted path, the uncommitted paths with their blobs (or deleted), which of them were untracked, and a
-  copy of each uncommitted file. It is the base of the turn's change (chapter 08).
+  every uncommitted path, and what each uncommitted path was: deleted, there with a copy of its content, or there and
+  too large to copy (its blob id only), with whether git tracked it. It is the base of the turn's change (chapter 08).
 - **Turn request**: the person's prompts of the turn, in order.
 - **Stop record**: the turn's count of blocked stops and, per tree hash, the last outcome at Stop: **passed**,
-  **failed** (with the text shown), **advised**.
+  **failed** (its findings shown), **advised**.
 - **Tree hash**: a hash of HEAD and the content of every uncommitted path, ignored files excluded.
 - **Response**: the answer of one hook process, one of: **no opinion**, **allow**, **deny**, **ask** (each of the
   three with a reason), **rewrite** (a tool input replaced), **context** (text for the agent), **block** (keep the
@@ -59,9 +59,11 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `sdk-ts`, `sdk-py` or `claude-code-github-action`.
 - **Reviewer**: Forge's own subagent (agent type `quality-reviewer`, defined by chapter 10) that answers one ask
   for an unattended session.
-- **Review**: one ask waiting for or under review. Its states: **waiting**, **running** (linked to a reviewer,
-  with its start time and the number of answers refused), **closing** (its verdict recorded, the reviewer told
-  to end).
+  Its states: **running** (with its start time and the number of its answers refused), **closing** (its answer
+  recorded, told to end), **ended**.
+- **Review**: one ask routed to the reviewer, named by an id its prompt gives. Its states: **waiting** (for a
+  reviewer), **handed out** (its prompt given to a reviewer that has not answered it), **answered** (with its
+  verdict).
 - **Verdict**: `allow` or `deny`, with a reason.
 - **Held findings**: the findings of an after-edit run, kept until the end of the tool batch of the call that
   caused them.
@@ -201,8 +203,11 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   request is the prompt.
 - **09.34** A person's prompt with the turn open (queued while the agent worked, or sent after an interrupt)
   continues it: the base and the stop record stay, and the prompt is appended to the turn request.
-- **09.35** The snapshot leaves out ignored files, `.git/`, and `.claude/worktrees/`; it copies each uncommitted
-  file up to the copy budget.
+- **09.35** The snapshot leaves out ignored files, `.git/`, `.claude/worktrees/`, submodules and other repositories
+  (08.5); it copies each uncommitted file up to the copy budget. Of a larger one it keeps the blob id: whether the
+  turn changed it is known, what it held is not. What needs its earlier text says nothing of it: no line of it counts
+  as added by the turn (08.11), an edit of it asks nothing about its tests (09.50), gives no catalogue (05.101) and no
+  type error (09.66).
 - **09.36** A snapshot that cannot be taken (git fails) leaves the turn none and leaves a `forge-failure` note; it
   never deletes an earlier turn's base.
 - **09.37** Opening a turn resets the stop record, the turn's capabilities, the approved test edits (09.51) and
@@ -260,8 +265,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.55** The files a call changed are: an edit tool's file; for a shell call or a server edit call, the
   files added or modified between its two snapshots that still exist.
 - **09.56** A failed or interrupted Bash call's changes are collected the same way.
-- **09.57** Files under `.forge/`, `.claude/` or `.git/` at any depth (03.52), and files of roles marked `excluded`, are
-  never collected.
+- **09.57** Files under `.forge/`, `.claude/` or `.git/` at any depth (03.52), and files of roles marked `excluded`,
+  are never collected (08.5). When which files these are cannot be told, none is judged after the edit, with the
+  `forge-failure` note `Which of the edited files are judged could not be told: <error>`; Stop judges them.
 - **09.58** At most the edit-files budget of files are judged per call; Stop judges the rest.
 - **09.59** The collected files are judged by an after-edit run against the turn's base (before the first
   prompt, against HEAD), and the run's fixes are written to the files at once. A `files` check that judges a file
@@ -316,10 +322,12 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.69** A stop that does not continue a blocked one resets the turn's block count.
 - **09.70** With the tree hash equal to the base's, the stop is let through without a run.
 - **09.71** A tree that already passed is let through without a run.
-- **09.72** A tree that already failed, and whose findings the agent was shown, is let through with the note
-  `Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.`
-- **09.73** With the block count at the stop-blocks budget, the stop is let through with the note `The Stop check
-  failed <n> times in one turn, so Claude was let stop with the failures left; run forge check to see them.`
+- **09.72** A tree that already failed, and whose findings the agent was shown, is let through with the
+  `findings-left` note `Claude stopped with the Stop check's findings left after being shown them once; run forge
+  check to see them.`
+- **09.73** With the block count at the stop-blocks budget, the stop is let through with the `findings-left` note `The
+  Stop check failed <n> times in one turn, so Claude was let stop with the failures left; run forge check to see
+  them.`
 - **09.74** Otherwise the turn's change is run (chapter 08): error findings block with the findings (errors
   first, then advice, within the stop text budget) and record the tree as failed; advice only blocks once and
   records the tree as advised, after which the same tree is let through; anything else is let through and records
@@ -340,12 +348,13 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   session's permission mode is not `dontAsk`; `FORGE_ASK_REVIEW=never` routes every ask to the person.
 - **09.81** An ask routed to the person is answered `ask` with its reason; in an attended session the reason is
   the concern, then the rule's `review` question on a line of its own when it has one, then a line `forge: <rule id>`.
-- **09.82** An ask whose verdict is already recorded for the same rule, tool input (whitespace aside), concern and
-  turn request is settled: answered `allow` or `deny` with `Reviewed by an independent session, nobody being there to
+- **09.82** An ask whose review is already answered for the same rule, tool input (whitespace aside), concern and turn
+  request is settled: answered `allow` or `deny` with `Reviewed by an independent session, nobody being there to
   answer: <reason>`.
 - **09.83** An ask routed to the reviewer with no verdict yet is answered `deny` with: `An independent review is
   needed before this call: call the Agent tool with subagent_type "quality-reviewer" (any prompt: the tooling sets
-  it), then retry the same call unchanged.`, and a review is added, waiting.
+  it), then retry the same call unchanged.`, and its review waits for a reviewer: a new one, or the ask's own when it
+  has one not answered yet, also when a reviewer was given it.
 - **09.84** A reviewer's own ask is never routed to a reviewer: it is denied with its reason.
 - **09.85** A new person's prompt makes earlier verdicts of the turn no longer settle an ask whose turn request
   changed.
@@ -354,24 +363,33 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 ### The reviewer
 
-- **09.87** The main agent's Agent call for the reviewer agent type is rewritten: its prompt replaced by the
-  oldest waiting review's, its model removed, and it runs in the foreground.
-- **09.88** The review prompt holds the repository, the tool and its input, the concern and question, the turn
-  request (in `<request>` tags, `(not recorded)` when none), and the files the turn created and changed (at most the
-  reviewer-facts budget of each); never the agent's conversation or reasons.
-- **09.89** SubagentStart of the reviewer agent type links it to the oldest waiting review, which becomes running.
+- **09.87** The main agent's Agent call for the reviewer agent type is rewritten: its prompt replaced by a review's,
+  its model removed, and it runs in the foreground. The call hands the review out, in one transition (09.107): the
+  oldest waiting one, so two calls made at once give two reviews; with none waiting, the one handed out the longest
+  ago and not answered yet, as its reviewer may never have started. With every review answered, the call is left as it
+  is.
+- **09.88** The review prompt holds the review's id (a line `Review: <id>`, the first 12 hex digits of its ask's key),
+  the repository, the tool and its input, the concern and question, the turn request (in `<request>` tags, `(not
+  recorded)` when none), and the files the turn created and changed (at most the reviewer-facts budget of each); never
+  the agent's conversation or reasons.
+- **09.89** SubagentStart of the reviewer agent type, while a review is not answered, makes it one of the session's
+  reviewers, running. Claude Code gives that event no prompt and no `tool_use_id`, so nothing says then which review
+  the reviewer was given: its answer does, by the id its prompt gave it (09.92). Reviewers may start and answer in any
+  order.
 - **09.90** The reviewer's edit calls, and a server's tools other than its read tools, are denied with `You never
   change the project's files.`
 - **09.91** Past the review budget, every call of the reviewer is denied with `Time is up: end now with your
   answer as it stands.`
-- **09.92** At SubagentStop, an answer that is not one JSON object `{decision: allow|deny, reason}` in exactly one
-  ```` ```json ```` block (with `reason` a non-empty text) is refused. The review-answers budget (3) counts refused
-  answers: the 1st and 2nd are sent back (block) with what is wrong; the 3rd ends the review with no verdict (09.98)
-  and lets the reviewer stop (no opinion). What is wrong is one of `Your answer holds <n> json blocks.`, `The json
-  block does not parse (<error>).`, `` `decision` must be "allow" or "deny".``, `` `reason` must say why.``, each
-  followed by ` Answer with one JSON object in a json block: {"decision": "allow" or "deny", "reason": "<why>"}.`
-- **09.93** A valid answer records the verdict and makes the review closing: the reviewer is sent back once with
-  `Your answer is recorded. End now with only the word: done.`, its calls are denied meanwhile, and its next stop
+- **09.92** At SubagentStop, an answer that is not one JSON object `{review, decision: allow|deny, reason}` in exactly
+  one ```` ```json ```` block (with `reason` a non-empty text and `review` the id of a review of the session) is
+  refused. The review-answers budget (3) counts refused answers: the 1st and 2nd are sent back (block) with what is
+  wrong; the 3rd ends the reviewer with no verdict (09.98) and lets it stop (no opinion). What is wrong is one of
+  `Your answer holds <n> json blocks.`, `The json block does not parse (<error>).`, `` `decision` must be "allow" or
+  "deny".``, `` `reason` must say why.``, `` `review` must be the id your prompt gives.``, each followed by ` Answer
+  with one JSON object in a json block: {"review": "<id>", "decision": "allow" or "deny", "reason": "<why>"}.`
+- **09.93** A valid answer records the verdict of the review it names, which is answered, and makes the reviewer
+  closing (when another reviewer answered that review before, the first verdict stays): the reviewer is sent back once
+  with `Your answer is recorded. End now with only the word: done.`, its calls are denied meanwhile, and its next stop
   ends it.
 - **09.94** A reviewer's hand-back (SubagentHandback) is its answer, handled as at SubagentStop.
 - **09.95** PostToolUse of the main agent's Agent call for the reviewer gives `The review is recorded: retry the
@@ -381,7 +399,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `tool_input.to` (else `tool_input.recipient`); it names a reviewer when it equals the `agent_id` a reviewer's
   SubagentStart gave. A SendMessage with neither field is to no reviewer.
 - **09.97** Every verdict reached is logged, one line each: time, session, verdict, tool, input, reason.
-- **09.98** A review with no verdict leaves the ask refused.
+- **09.98** A review with no verdict leaves the ask refused, and can be given to another reviewer (09.87).
 
 ### Capability triggers (`trigger` and the events above)
 
@@ -408,8 +426,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.106** The store holds exactly the items of the Formats table; no item is meant by a file's existence alone.
 - **09.107** Two concurrent hook processes of one session never lose each other's update of the same item, and never
   answer from the same state of it: each update is one transition made on the item as it is then, under that item's
-  lock (12.44), and an answer that depends on what the event changes (a behaviour's count and its limit, the review a
-  reviewer is given, the turn a prompt joins, the stop count, what is told once) is what the transition returns.
+  lock (12.44), and an answer that depends on what the event changes (a behaviour's count and its limit, the review an
+  Agent call hands out, the turn a prompt joins, the stop count, what is told once) is what the transition returns.
   Nothing slow (a run, a listing, a plan, the selector) happens inside a transition, and no lock covers the session.
 
 ### Failure
@@ -474,9 +492,8 @@ out, and a response with no part left gives no context or message.
 | Item | Holds | Lifetime |
 |---|---|---|
 | turn | state (none, open, ended), base snapshot, turn request, stop record, advice ledger (chapter 08), approved test edits (path and test, 09.51) | replaced when a turn opens |
-| reviews | each review: key, prompt, state, reviewer id, start time, answers refused | until closed or the session's sweep |
-| verdicts | per ask key: verdict, reason | the session |
-| reviewers | the ids of the session's reviewers | the session |
+| reviews | each review: ask key, prompt, tool, input, state (its verdict and reason once answered) | the session |
+| reviewers | per agent id of the session's reviewers: state, start time, answers refused | the session |
 | told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys), the rules told as not enforced and why (09.63) | the session |
 | behaviour counts | per agent and behaviour policy: counts by kind, last counted call, quiet period end | the session |
 | held findings | per `tool_use_id`: files judged, findings | until its batch ends, or the held-findings sweep |
@@ -495,7 +512,7 @@ outside any project. It is one JSON array, oldest first, of at most the notes bu
 | Field | Value |
 |---|---|
 | `at` | when it was recorded, in whole seconds since the Unix epoch |
-| `kind` | the note's kind (chapter 11 "Note kinds": `missing-tool`, `not-enforced`, `not-applicable`, `machine`, `config`, `forge-failure`) |
+| `kind` | the note's kind (chapter 11 "Note kinds": `missing-tool`, `not-enforced`, `not-applicable`, `findings-left`, `machine`, `config`, `forge-failure`) |
 | `about` | the id of the rule, capability or tool it is about, or `null` (each note is 11 Formats' `<note>`, with `at`) |
 | `text` | what it says; no two notes of the file have the same kind, `about` and text (one recorded again moves to the end, 11.10) |
 | `next` | its next step (11.40), `{"by": "claude" \| "person", "say": str}`; absent when it has none |

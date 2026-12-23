@@ -6,50 +6,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::world::git::{Diff, GitRepo, Listed};
+use forge_model::Places;
 use forge_sdk::action::LineRange;
 pub use forge_sdk::action::{Base, Change};
 
 use crate::error::CheckError;
 use crate::policy::{Area, Trigger};
-
-/// What a path was when the turn opened, as the turn snapshot holds it (chapter 09 owns the snapshot; its reader
-/// gives this value).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AtTurnStart {
-    /// Deleted (or not there) while HEAD had it.
-    Deleted,
-    /// Uncommitted, with this copy of its content.
-    Copy(PathBuf),
-}
-
-/// The turn snapshot, as a run reads it (09 Definitions): HEAD when the turn opened and each path uncommitted then.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct TurnStart {
-    /// HEAD when the turn opened; `None` before the first commit.
-    pub head: Option<String>,
-    /// Each path uncommitted at the turn's start (repository-relative), with what it was.
-    pub uncommitted: BTreeMap<String, AtTurnStart>,
-}
-
-impl TurnStart {
-    /// The content of each path when the turn opened (08.11): its copy when it was uncommitted, else HEAD's then; a
-    /// path absent then is left out.
-    pub fn contents(&self, git: &GitRepo, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, CheckError> {
-        let committed: Vec<String> = paths.iter().filter(|p| !self.uncommitted.contains_key(*p)).cloned().collect();
-        let mut out = match self.head.as_deref() {
-            Some(rev) if !committed.is_empty() => git.show_many(rev, &committed)?.into_iter().collect(),
-            _ => BTreeMap::new(),
-        };
-        for p in paths {
-            if let Some(AtTurnStart::Copy(copy)) = self.uncommitted.get(p) {
-                let bytes =
-                    std::fs::read(copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?;
-                out.insert(p.clone(), bytes);
-            }
-        }
-        Ok(out)
-    }
-}
+use crate::turn::{Before, TurnStart, at_rev};
 
 /// One file a file tool changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,7 +69,7 @@ pub type Lines = LineRange;
 
 /// Keeps `bytes` as the base copy of `path`.
 fn keep_base(change: &mut Change, path: &str, bytes: &[u8]) -> Result<(), CheckError> {
-    let copy = change.base_copies.join(path.trim_start_matches('/'));
+    let copy = change.copy_place(path);
     if let Some(dir) = copy.parent() {
         std::fs::create_dir_all(dir).map_err(|e| CheckError::io("creating the base copies", e))?;
     }
@@ -123,8 +86,7 @@ pub(crate) fn take_in(change: &mut Change, root: &Path, path: &str, before: Opti
         if let Some(b) = before {
             keep_base(change, path, b)?;
         }
-        change.changed.push(path.to_owned());
-        change.changed.sort();
+        change.changed.insert(path.to_owned());
     }
     let base = match change.base_copy(path) {
         Some(copy) => Some(std::fs::read(&copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?),
@@ -133,7 +95,9 @@ pub(crate) fn take_in(change: &mut Change, root: &Path, path: &str, before: Opti
     match std::fs::read(root.join(path)) {
         Ok(now) => {
             change.existing.insert(path.to_owned());
-            change.added.insert(path.to_owned(), added_lines(base.as_deref(), &now));
+            if !change.unknown.contains(path) {
+                change.added.insert(path.to_owned(), added_lines(base.as_deref(), &now));
+            }
         }
         Err(_) => {
             change.existing.remove(path);
@@ -141,11 +105,6 @@ pub(crate) fn take_in(change: &mut Change, root: &Path, path: &str, before: Opti
         }
     }
     Ok(())
-}
-
-/// A file's text (bytes read lossily), when it can be read.
-pub(crate) fn text(path: &Path) -> Option<String> {
-    std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
 }
 
 /// What a run judges.
@@ -179,26 +138,22 @@ impl Coverage {
         self.change().is_some_and(|c| c.is_changed(path))
     }
 
-    /// `path` as the base had it: a changed file's base copy (`None` when the base lacked it), any other file as
-    /// it is now.
+    /// The text of `path` at the base ([`Change::text_at_base`]); in the whole project, its text now.
     pub(crate) fn text_at_base(&self, root: &Path, path: &str) -> Option<String> {
         match self.change() {
-            Some(c) if c.is_changed(path) => c.base_copy(path).and_then(|p| text(&p)),
-            _ => text(&root.join(path)),
+            Some(c) => c.text_at_base(root, path),
+            None => forge_core::fs::read_lossy(&root.join(path)),
         }
     }
 
-    /// Whether the base had `path`: a changed path the base had, any other path that is there.
+    /// Whether the base had `path` ([`Change::existed`]); in the whole project, whether it is there.
     pub(crate) fn existed(&self, root: &Path, path: &str) -> bool {
-        match self.change() {
-            Some(c) if c.is_changed(path) => c.in_base.contains(path),
-            _ => root.join(path).is_file(),
-        }
+        self.change().map_or_else(|| root.join(path).is_file(), |c| c.existed(root, path))
     }
 
-    /// Whether the change created `path`: changed, not in the base, there now.
+    /// Whether the change created `path`; never in the whole project.
     pub(crate) fn created(&self, path: &str) -> bool {
-        self.change().is_some_and(|c| c.is_changed(path) && !c.in_base.contains(path) && c.existing.contains(path))
+        self.change().is_some_and(|c| c.created(path))
     }
 }
 
@@ -207,12 +162,13 @@ pub(crate) struct Ground<'a> {
     pub(crate) root: &'a Path,
     pub(crate) git: &'a GitRepo,
     pub(crate) scratch: &'a Path,
-    pub(crate) excluded: &'a dyn Fn(&str) -> bool,
+    /// Which files are judged (08.5).
+    pub(crate) places: &'a dyn Places,
 }
 
 impl Ground<'_> {
-    fn judged(&self, path: &str) -> bool {
-        !forge_model::is_forges_own(path) && !(self.excluded)(path)
+    fn judged(&self, paths: impl IntoIterator<Item = String>) -> Vec<String> {
+        paths.into_iter().filter(|p| self.places.is_judged(p)).collect()
     }
 
     fn current(&self, path: &str) -> Option<Vec<u8>> {
@@ -220,8 +176,10 @@ impl Ground<'_> {
         std::fs::read(p).ok()
     }
 
+    /// The untracked files; the directory of another repository (`<dir>/`) is not one (08.5).
     fn untracked(&self) -> Result<Vec<String>, CheckError> {
-        Ok(self.git.ls_files(Listed::Untracked, &[])?)
+        let listed = self.git.ls_files(Listed::Untracked, &[])?;
+        Ok(listed.into_iter().filter(|p| !p.ends_with('/')).collect())
     }
 
     /// The coverage of `request` (08.7–08.12).
@@ -229,64 +187,59 @@ impl Ground<'_> {
         match request {
             Request::FullReport => {
                 let files = self.git.ls_files(Listed::TrackedAndUntracked, &[])?;
-                Ok(Coverage::Whole(
-                    files.into_iter().filter(|p| self.judged(p) && self.root.join(p).is_file()).collect(),
-                ))
+                Ok(Coverage::Whole(self.judged(files.into_iter().filter(|p| self.root.join(p).is_file()))))
             }
             Request::AfterEdit { area: Area::Repo, files, turn, .. } => {
-                let paths: Vec<String> = files.iter().map(|f| f.path.clone()).filter(|p| self.judged(p)).collect();
+                let paths = self.judged(files.iter().map(|f| f.path.clone()));
                 match turn {
                     // 08.6 after-edit `base`: the turn's start, else HEAD, else none.
                     Some(t) => {
-                        let contents = self.at_turn(t, &paths)?;
-                        self.change(Base::Turn, paths, contents).map(Coverage::Change)
+                        let before = t.before(self.git, &paths)?;
+                        self.change(Base::Turn, paths, before).map(Coverage::Change)
                     }
                     None => self.against_head(paths).map(Coverage::Change),
                 }
             }
             Request::AfterEdit { files, .. } => {
-                let mut contents = BTreeMap::new();
-                for f in files {
-                    if let Some(p) = &f.previous
-                        && let Ok(bytes) = std::fs::read(p)
-                    {
-                        contents.insert(f.path.clone(), bytes);
-                    }
-                }
+                let previous = |f: &Edited| f.previous.as_ref().and_then(|p| std::fs::read(p).ok());
+                let before = files
+                    .iter()
+                    .map(|f| (f.path.clone(), previous(f).map_or(Before::Absent, Before::Content)))
+                    .collect();
                 let paths = files.iter().map(|f| f.path.clone()).collect();
-                self.change(Base::Previous, paths, contents).map(Coverage::Change)
+                self.change(Base::Previous, paths, before).map(Coverage::Change)
             }
             Request::TurnEnd { turn: Some(turn) } => self.turn_change(turn).map(Coverage::Change),
             Request::TurnEnd { turn: None } => {
-                let paths = self.git.status_paths()?;
-                self.against_head(paths.into_iter().filter(|p| self.judged(p)).collect()).map(Coverage::Change)
+                self.against_head(self.judged(self.git.status()?.paths.into_keys())).map(Coverage::Change)
             }
             Request::Commit => {
-                let paths = match self.git.head()? {
-                    Some(_) => self.git.diff_names(&Diff::Staged)?,
-                    None => self.git.ls_files(Listed::Tracked, &[])?,
-                };
-                self.against_head(paths.into_iter().filter(|p| self.judged(p)).collect()).map(Coverage::Change)
+                self.against_head(self.judged(self.git.diff_names(&Diff::Staged)?)).map(Coverage::Change)
             }
             Request::PullRequest { reference } => {
                 let Some(rev) = self.git.merge_base(reference, "HEAD")? else {
                     return Err(CheckError::NoMergeBase { reference: reference.clone() });
                 };
                 let base = Base::MergeBase { reference: reference.clone(), rev: rev.clone() };
-                self.since(base, &rev, &[]).map(Coverage::Change)
+                self.since(base, &rev, std::iter::empty()).map(Coverage::Change)
             }
         }
     }
 
     /// The change since `rev` (committed, uncommitted, untracked), plus `also` (08.9, 08.15).
-    pub(crate) fn since(&self, base: Base, rev: &str, also: &[String]) -> Result<Change, CheckError> {
+    pub(crate) fn since<'s>(
+        &self,
+        base: Base,
+        rev: &str,
+        also: impl Iterator<Item = &'s String>,
+    ) -> Result<Change, CheckError> {
         let mut paths: BTreeSet<String> =
             self.git.diff_names(&Diff::WorktreeAgainst(rev.to_owned()))?.into_iter().collect();
         paths.extend(self.untracked()?);
-        paths.extend(also.iter().cloned());
-        let paths: Vec<String> = paths.into_iter().filter(|p| self.judged(p)).collect();
-        let contents = self.at_rev(Some(rev), &paths)?;
-        self.change(base, paths, contents)
+        paths.extend(also.cloned());
+        let paths = self.judged(paths);
+        let before = at_rev(self.git, Some(rev), &paths)?;
+        self.change(base, paths, before)
     }
 
     /// What a `base: branch` enforcement judges in a run whose policy compares it with branch-start (08.15, 08.16):
@@ -301,50 +254,42 @@ impl Ground<'_> {
         let Some(rev) = start else {
             return Ok(Err(format!("no merge base with {default}")));
         };
-        self.since(Base::BranchStart { rev: rev.clone() }, &rev, &run.changed).map(Ok)
+        self.since(Base::BranchStart { rev: rev.clone() }, &rev, run.changed.iter()).map(Ok)
     }
 
     /// The change of `paths` against HEAD (none before the first commit).
     fn against_head(&self, paths: Vec<String>) -> Result<Change, CheckError> {
         let head = self.git.head()?;
-        let contents = self.at_rev(head.as_deref(), &paths)?;
-        self.change(head.map_or(Base::None, |rev| Base::Head { rev }), paths, contents)
+        let before = at_rev(self.git, head.as_deref(), &paths)?;
+        self.change(head.map_or(Base::None, |rev| Base::Head { rev }), paths, before)
     }
 
-    fn at_rev(&self, rev: Option<&str>, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, CheckError> {
-        match rev {
-            Some(rev) if !paths.is_empty() => Ok(self.git.show_many(rev, paths)?.into_iter().collect()),
-            _ => Ok(BTreeMap::new()),
-        }
-    }
-
-    fn at_turn(&self, turn: &TurnStart, paths: &[String]) -> Result<BTreeMap<String, Vec<u8>>, CheckError> {
-        turn.contents(self.git, paths)
-    }
-
-    /// Every path whose content differs from the turn snapshot (08.7).
+    /// Every path whose content differs from the turn's start (08.7).
     fn turn_change(&self, turn: &TurnStart) -> Result<Change, CheckError> {
-        let mut paths: BTreeSet<String> = match &turn.head {
-            Some(h) => self.git.diff_names(&Diff::WorktreeAgainst(h.clone()))?.into_iter().collect(),
+        let mut paths: BTreeSet<String> = match turn.head() {
+            Some(h) => self.git.diff_names(&Diff::WorktreeAgainst(h.to_owned()))?.into_iter().collect(),
             None => self.git.ls_files(Listed::Tracked, &[])?.into_iter().collect(),
         };
         paths.extend(self.untracked()?);
-        paths.extend(turn.uncommitted.keys().cloned());
-        let paths: Vec<String> = paths.into_iter().filter(|p| self.judged(p)).collect();
-        let contents = self.at_turn(turn, &paths)?;
-        let differ: Vec<String> =
-            paths.into_iter().filter(|p| contents.get(p).map(Vec::as_slice) != self.current(p).as_deref()).collect();
-        self.change(Base::Turn, differ, contents)
+        paths.extend(turn.uncommitted().map(|(p, _)| p.to_owned()));
+        let paths = self.judged(paths);
+        let before = turn.before(self.git, &paths)?;
+        let unknown: Vec<String> =
+            paths.iter().filter(|p| matches!(before.get(*p), Some(Before::Unknown { .. }))).cloned().collect();
+        let blobs: BTreeMap<String, String> = self.git.hash_objects(&unknown)?.into_iter().collect();
+        let differs = |p: &String| match before.get(p) {
+            Some(Before::Content(b)) => self.current(p).as_ref() != Some(b),
+            Some(Before::Unknown { blob }) => blobs.get(p) != Some(blob),
+            Some(Before::Absent) | None => self.current(p).is_some(),
+        };
+        let differ = paths.into_iter().filter(differs).collect();
+        self.change(Base::Turn, differ, before)
     }
 
-    /// A change of `paths` against `contents` (the base's, by path; a path it lacks is absent from the base): base
-    /// copies written under the run's scratch directory, added lines computed.
-    fn change(
-        &self,
-        base: Base,
-        paths: Vec<String>,
-        contents: BTreeMap<String, Vec<u8>>,
-    ) -> Result<Change, CheckError> {
+    /// A change of `paths` against what they were at the base (`before`, by path): base copies written under the run's
+    /// scratch directory, added lines computed. What a path of unknown content had is unknown too (08.11): its base
+    /// copy is its content now, and no line of it is added.
+    fn change(&self, base: Base, paths: Vec<String>, before: BTreeMap<String, Before>) -> Result<Change, CheckError> {
         let base_copies = self.scratch.join(match base {
             Base::BranchStart { .. } => "branch-base",
             _ => "base",
@@ -352,25 +297,36 @@ impl Ground<'_> {
         std::fs::create_dir_all(&base_copies).map_err(|e| CheckError::io("creating the base copies", e))?;
         let mut change = Change {
             base,
-            changed: Vec::new(),
+            changed: paths.into_iter().collect(),
             existing: BTreeSet::new(),
             in_base: BTreeSet::new(),
+            unknown: BTreeSet::new(),
             added: BTreeMap::new(),
             base_copies,
         };
-        let mut sorted = paths;
-        sorted.sort();
-        sorted.dedup();
-        for p in sorted {
-            let before = contents.get(&p);
-            if let Some(b) = before {
-                keep_base(&mut change, &p, b)?;
+        for p in change.changed.clone() {
+            let now = self.current(&p);
+            match before.get(&p) {
+                Some(Before::Content(b)) => keep_base(&mut change, &p, b)?,
+                Some(Before::Unknown { .. }) => {
+                    keep_base(&mut change, &p, now.as_deref().unwrap_or_default())?;
+                    change.unknown.insert(p.clone());
+                }
+                Some(Before::Absent) | None => {}
             }
-            if let Some(now) = self.current(&p) {
-                change.existing.insert(p.clone());
-                change.added.insert(p.clone(), added_lines(before.map(Vec::as_slice), &now));
+            let Some(now) = now else {
+                continue;
+            };
+            match before.get(&p) {
+                Some(Before::Unknown { .. }) => {}
+                Some(Before::Content(b)) => {
+                    change.added.insert(p.clone(), added_lines(Some(b), &now));
+                }
+                Some(Before::Absent) | None => {
+                    change.added.insert(p.clone(), added_lines(None, &now));
+                }
             }
-            change.changed.push(p);
+            change.existing.insert(p);
         }
         Ok(change)
     }

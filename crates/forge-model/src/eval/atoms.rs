@@ -15,7 +15,7 @@ use crate::LineAnswer;
 use crate::deps::Dependency;
 use crate::doc;
 use crate::facts::FactValue;
-use crate::patterns::{By, PathPattern};
+use crate::patterns::{By, PathPattern, Places as _};
 use crate::ports::Machine;
 use crate::units::{UnitId, UnitKind};
 use forge_core::glob::{GlobEntry, list_matches};

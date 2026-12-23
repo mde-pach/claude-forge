@@ -1,10 +1,11 @@
 //! Where an ask goes (09.80–09.88): denied to the reviewer itself, to the person, or to the reviewer, whose
 //! settled verdict answers it once kept.
 
-use super::{Ctx, Effect, ReviewChange};
+use super::{Ctx, Effect, answered};
 use crate::hook::event::Call;
 use crate::hook::response::{AllowDeny, Pre, Response};
-use crate::hook::review::{AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, texts};
+use crate::hook::review::{self, AskKey, AskPolicy, Asked, PromptFacts, Review, ReviewState, prompt, texts};
+use forge_core::world::git::Tracking;
 use forge_guard::Verdict;
 
 /// The files the turn created and changed, for the reviewer (09.88).
@@ -12,13 +13,16 @@ fn turn_files(ctx: &Ctx<'_>) -> (Vec<String>, Vec<String>) {
     let Ok(now) = ctx.ports.status() else {
         return (Vec::new(), Vec::new());
     };
-    let before = ctx.state.turn.base().map(|b| &b.uncommitted);
+    let base = ctx.state.turn.base();
     let (mut created, mut changed) = (Vec::new(), Vec::new());
-    for (path, blob) in &now.dirty {
-        if before.is_some_and(|b| b.contains_key(path)) || blob.is_none() {
+    for (path, now) in now.uncommitted {
+        if now.blob.is_none() || base.is_some_and(|b| b.was_uncommitted(&path)) {
             continue;
         }
-        if now.untracked.contains(path) { created.push(path.clone()) } else { changed.push(path.clone()) }
+        match now.tracking {
+            Tracking::Untracked => created.push(path),
+            Tracking::Tracked => changed.push(path),
+        }
     }
     (created, changed)
 }
@@ -54,8 +58,8 @@ fn person_reason(ctx: &Ctx<'_>, concern: &str, review: Option<&str>, rule: &str)
     lines.join("\n")
 }
 
-/// An ask routed to the reviewer (09.82–09.85, 09.86): the settled verdict and its text when one is kept for its
-/// key; else `None`, the review queued once per key (its prompt names the turn's `files`, created and changed).
+/// An ask routed to the reviewer (09.82–09.85, 09.86): the settled verdict and its text when its review is answered;
+/// else `None`, its review waiting for a reviewer (its prompt names the turn's `files`, created and changed).
 pub(super) fn ask_reviewer(
     ctx: &Ctx<'_>,
     call: &Call,
@@ -65,13 +69,11 @@ pub(super) fn ask_reviewer(
 ) -> Option<(AllowDeny, String)> {
     let request = ctx.state.turn.request();
     let key = AskKey::of(asked, &call.name, &call.input, request);
-    if let Some(v) = ctx.state.verdicts.get(&key) {
-        return Some((v.decision, texts::settled(&v.reason)));
-    }
-    if !ctx.state.reviews.iter().any(|r| r.key == key) {
+    let settled = review::verdict(&ctx.state.reviews, &key).cloned().or_else(|| {
         let (created, changed) = files();
         let repository = ctx.scope.root().display().to_string();
         let facts = PromptFacts {
+            id: key.id(),
             repository: &repository,
             tool: &call.name,
             input: &call.input,
@@ -81,13 +83,14 @@ pub(super) fn ask_reviewer(
             created: &created,
             changed: &changed,
         };
-        effects.push(Effect::Review(ReviewChange::Add(Review {
-            key,
+        let review = Review {
             prompt: prompt(&facts, ctx.fixed.budgets),
+            key,
             tool: call.name.clone(),
             input: call.input.clone(),
-            state: ReviewState::Waiting { since: ctx.fixed.now },
-        })));
-    }
-    None
+            state: ReviewState::Waiting,
+        };
+        answered(ctx.scope.store.reviews(|all| review::ask(all, review)), effects).flatten()
+    })?;
+    Some((settled.decision, texts::settled(&settled.reason)))
 }

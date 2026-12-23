@@ -508,7 +508,7 @@ impl Enforcement {
     pub fn served_tools<'e>(&'e self, catalog: &'e crate::Catalog) -> impl Iterator<Item = &'e ToolId> {
         let served = move |tool: &ToolId, op: Option<&OpName>| {
             catalog.tool(tool).is_some_and(|t| match op {
-                Some(op) => t.operations.get(op).is_some_and(|o| o.served.is_some()),
+                Some(op) => t.is_served(op.as_str()),
                 None => t.operations.values().any(|o| o.served.is_some()),
             })
         };

@@ -26,7 +26,7 @@ pub(super) fn link_environments(dir: &Path, installed: &[Installed]) -> std::io:
     for i in installed {
         let link = dir.join(&i.dir);
         if link.symlink_metadata().is_err() {
-            std::os::unix::fs::symlink(&i.at, &link)?;
+            forge_core::fs::symlink(&link, &i.at)?;
             exclude.push_str(&format!("/{}\n", i.dir));
         }
     }

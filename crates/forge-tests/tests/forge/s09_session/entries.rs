@@ -198,7 +198,7 @@ fn s09_8_every_hook_exits_0() {
 #[test]
 fn s09_9_the_reviewer_is_judged_by_refusals_and_guards_but_never_by_runs() {
     let p = ready(&[acme()]);
-    let (s, _) = running_review(&p, "rev-1");
+    let (s, _, _) = running_review(&p, "rev-1");
     let r = s.as_subagent("rev-1", "quality-reviewer");
 
     r.pre_tool(&r.read(&p.state_root().join("x").display().to_string())).denies(INTERNALS);
@@ -270,11 +270,12 @@ fn s09_15_with_the_user_level_the_reviewer_is_handled_by_it_only() {
 
     let agent = reviewer_call(&s);
     s.pre_tool(&agent).no_opinion();
-    assert!(u.pre_tool(&agent).updated_input().is_some(), "the user level did not rewrite the reviewer call");
+    let rewritten = u.pre_tool(&agent).updated_input().expect("the user level did not rewrite the reviewer call");
+    let given = answer(rewritten["prompt"].as_str().unwrap_or_default(), "allow", "asked for");
     s.subagent_start("rev-1", "quality-reviewer").no_opinion();
     u.subagent_start("rev-1", "quality-reviewer");
-    s.subagent_stop("rev-1", "quality-reviewer", &answer("allow", "asked for")).no_opinion();
-    u.subagent_stop("rev-1", "quality-reviewer", &answer("allow", "asked for")).blocks_subagent(ANSWER_RECORDED);
+    s.subagent_stop("rev-1", "quality-reviewer", &given).no_opinion();
+    u.subagent_stop("rev-1", "quality-reviewer", &given).blocks_subagent(ANSWER_RECORDED);
     u.subagent_stop("rev-1", "quality-reviewer", "done");
     let done = json!({"content": [{"type": "text", "text": "done"}]});
     s.post_tool(&agent, done.clone()).no_opinion();

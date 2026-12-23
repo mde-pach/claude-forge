@@ -58,11 +58,15 @@ fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<E
     (files, effects)
 }
 
-/// The files of a call an after-edit run or the type check judges: collectable, not excluded, within the
-/// edit-files budget (09.57, 09.58).
-fn judged(ctx: &Ctx<'_>, files: Vec<String>) -> Vec<String> {
-    let mut files: Vec<String> =
-        files.into_iter().filter(|f| !forge_project::model::is_forges_own(f) && !ctx.ports.excluded(f)).collect();
+/// The files of a call an after-edit run or the type check judges, within the edit-files budget (09.57, 09.58).
+fn judged(ctx: &Ctx<'_>, files: Vec<String>, effects: &mut Vec<Effect>) -> Vec<String> {
+    if files.is_empty() {
+        return files;
+    }
+    let mut files = ctx.ports.judged(files).unwrap_or_else(|e| {
+        effects.push(failed(&e, "Which of the edited files are judged could not be told"));
+        Vec::new()
+    });
     files.truncate(ctx.fixed.budgets.edit_files);
     files
 }
@@ -183,7 +187,7 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     }
     let (files, more) = changed_files(ctx, &project.root, call);
     effects.extend(more);
-    let files = judged(ctx, files);
+    let files = judged(ctx, files, &mut effects);
     if files.is_empty() {
         return Decision::of(Response::context(caps)).with(effects);
     }
@@ -283,7 +287,7 @@ pub(super) fn post_tool_types(ctx: &Ctx<'_>, calls: &[Call]) -> Decision {
     }
     files.sort();
     files.dedup();
-    let files = judged(ctx, files);
+    let files = judged(ctx, files, &mut effects);
     if files.is_empty() {
         return Decision::none().with(effects);
     }

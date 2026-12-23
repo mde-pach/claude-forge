@@ -273,11 +273,7 @@ fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
 /// and a shell command names none: it would paste a command line, which never asks the server (06.51).
 fn served_ops(action: &wr::Action, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     let served = |tool: &str, op: &str| {
-        ToolId::parse(tool)
-            .ok()
-            .and_then(|id| s.tools.get(&id))
-            .and_then(|t| t.operations.iter().find(|(n, _)| n.as_str() == op))
-            .is_some_and(|(_, o)| o.served.is_some())
+        ToolId::parse(tool).ok().and_then(|id| s.tools.get(&id)).is_some_and(|t| t.is_served(op))
     };
     match action {
         wr::Action::Tool(t) if served(&t.tool, &t.op) => {

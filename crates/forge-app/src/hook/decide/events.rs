@@ -9,13 +9,13 @@ use forge_core::relpath::{normalize_lexically, relative_to};
 use forge_core::text::paragraphs;
 
 use super::{
-    Ctx, Decision, Effect, EnvFile, PersonalLayer, Terminal, TypesEffect, answered, capability_effects, failed,
+    Ctx, Decision, Effect, EnvFile, PersonalLayer, RepoSummary, Terminal, TypesEffect, answered, capability_effects,
+    failed,
 };
 use crate::hook::budgets::Budgets;
 use crate::hook::event::{Call, Prompt, StartSource, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::scope::{Applied, Level, Project};
-use crate::hook::snapshot::RepoSummary;
 use crate::hook::turn::Opened;
 use forge_project::Snapshot;
 
@@ -165,17 +165,19 @@ fn open_turn(ctx: &Ctx<'_>, prompt: &str, effects: &mut Vec<Effect>) {
             return;
         }
     };
-    let changed: Vec<String> = base.uncommitted.keys().cloned().collect();
+    let changed: Vec<String> = base.uncommitted().map(|(path, _)| path.to_owned()).collect();
     match answered(store.turn(|t| t.opened(prompt, base)), effects) {
         Some(Opened::New { replaced }) => {
-            effects.extend(replaced.map(|old| Effect::DropBase(old.id)));
+            effects.extend(replaced.map(|old| Effect::DropBase(old.copies().to_owned())));
             if !changed.is_empty() {
                 effects.push(Effect::Types(TypesEffect::Changed(changed)));
             }
             effects.push(Effect::ClearMirror);
             answered(store.change(CapabilityMemory::turn_opened), effects);
         }
-        Some(Opened::Joined { unused }) => effects.extend(unused.map(|base| Effect::DropBase(base.id))),
+        Some(Opened::Joined { unused }) => {
+            effects.extend(unused.map(|base| Effect::DropBase(base.copies().to_owned())))
+        }
         None => {}
     }
 }

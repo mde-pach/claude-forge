@@ -14,8 +14,9 @@ use serde_json::{Value, json};
 
 use super::imports::{import_spans, line_end};
 use super::reach::Reach;
-use crate::lsp::{Loc, Lsp, Pos, Protocol, as_array, index_of, next_word, position, read_text};
+use crate::lsp::{Loc, Lsp, Pos, Protocol, as_array, index_of, next_word, position};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
+use forge_core::fs::read_lossy;
 
 /// The `type-service` code `ty`.
 pub(crate) const TY: TypeServiceCode = TypeServiceCode { start };
@@ -407,7 +408,7 @@ fn hierarchy(s: &mut TypeService<Python>, loc: &Loc) -> Result<Vec<Decl>, Server
     let file = path_of(&loc.uri);
     if items.is_empty() {
         let (package, module) = declared_in(&s.root, &file);
-        push_new(&mut out, Decl { package, module, name: read_text(&file).and_then(|t| word_at(&t, loc.pos)) });
+        push_new(&mut out, Decl { package, module, name: read_lossy(&file).and_then(|t| word_at(&t, loc.pos)) });
     }
     let mut todo = items;
     while let Some(item) = todo.pop().filter(|_| seen.len() < 64) {

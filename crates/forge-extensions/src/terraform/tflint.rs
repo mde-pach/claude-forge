@@ -83,14 +83,9 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     let mut hcl = format!("config {{\n  plugin_dir = {:?}\n}}\n{}", plugins.display().to_string(), data.config);
     for ruleset in used(call, &data, &locks)? {
         let dir = plugins.join(ruleset.fill(&data.plugin.dir));
-        create_dir(&dir)?;
         let program = &call.req.tool(&ruleset.name)?.program;
         let link = dir.join(&ruleset.name);
-        #[cfg(unix)]
-        let linked = std::os::unix::fs::symlink(program, &link);
-        #[cfg(not(unix))]
-        let linked = std::fs::copy(program, &link).map(drop);
-        linked.map_err(|source| ExtError::Write { path: link, source })?;
+        forge_core::fs::symlink(&link, program).map_err(|source| ExtError::Write { path: link, source })?;
         hcl.push_str(&ruleset.fill(&data.plugin.block));
     }
     let config = work.join("tflint.hcl");

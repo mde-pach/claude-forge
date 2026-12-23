@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use forge_check::{Before, TurnStart};
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
@@ -23,7 +24,6 @@ use super::Live;
 use crate::hook::decide::{TypeAnswer, TypesEffect};
 use crate::hook::error::HookError;
 use crate::hook::scope::Project;
-use crate::hook::turn::TurnBase;
 
 /// A hook asks a type service briefly: a ping, a registration.
 const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS };
@@ -194,7 +194,7 @@ fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String),
 
 /// The new type errors of `files` against the turn's base (HEAD without a turn), from the running services only
 /// (09.66, 09.67): a service not running, or still loading the language, says nothing.
-pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>) -> Result<TypeAnswer, HookError> {
+pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnStart>) -> Result<TypeAnswer, HookError> {
     live.project()?;
     let mut answer = TypeAnswer::default();
     let asked = asked(live, files)?;
@@ -213,11 +213,16 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>)
         }
         let mut diag = Vec::new();
         for f in &files {
-            let base = match live.base_text(f, base)? {
-                Some(bytes) => copies.write(f, &bytes),
-                None => None,
+            let base = match live.before(f, base)? {
+                Before::Content(bytes) => copies.write(f, &bytes),
+                Before::Absent => None,
+                // which of its errors are new cannot be told
+                Before::Unknown { .. } => continue,
             };
             diag.push(DiagFile { path: f.clone(), base });
+        }
+        if diag.is_empty() {
+            continue;
         }
         match client.diagnostics(&lang, &diag, false) {
             Ok(found) => answer.lines.extend(found.iter().map(line)),

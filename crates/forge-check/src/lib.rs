@@ -20,9 +20,10 @@ mod run;
 mod scratch;
 mod settle;
 mod tools;
+mod turn;
 mod writes;
 
-pub use change::{AtTurnStart, Base, Change, Coverage, Edited, Lines, Request, TurnStart};
+pub use change::{Base, Change, Coverage, Edited, Lines, Request};
 pub use error::CheckError;
 pub use exec::EngineFunctions;
 pub use exec::astgrep::AstGrammars;
@@ -36,3 +37,4 @@ pub use policy::{
 pub use run::{Check, RunResult};
 pub use settle::{AdviceLedger, Disposition, Dispositions, RunCandidates, Settled, Settlement};
 pub use tools::{ToolBench, Tools, UnitViews};
+pub use turn::{Before, TreeState, TurnStart};

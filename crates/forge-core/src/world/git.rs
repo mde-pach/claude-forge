@@ -3,8 +3,11 @@
 //! Every call runs `git -c core.quotePath=false -c maintenance.auto=false` with `GIT_OPTIONAL_LOCKS=0` (Forge never
 //! takes the index lock for a read) and stdin null; NUL-separated output is parsed here, nowhere else.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
+
+use serde::{Deserialize, Serialize};
 
 use crate::fs::is_executable;
 use crate::state::StateFile;
@@ -147,6 +150,28 @@ pub enum Diff {
     WorktreeAgainst(String),
 }
 
+/// Whether git tracks a path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tracking {
+    /// Tracked.
+    Tracked,
+    /// Untracked (not ignored).
+    Untracked,
+}
+
+/// What `git status` says: HEAD, the branch and the uncommitted paths. A submodule is a repository of its own, never
+/// an uncommitted path (08.5); nor is another repository's directory.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Status {
+    /// HEAD's commit; `None` before the first commit.
+    pub head: Option<String>,
+    /// The branch; `None` on a detached HEAD.
+    pub branch: Option<String>,
+    /// Each path changed against HEAD or untracked (files, one by one).
+    pub paths: BTreeMap<String, Tracking>,
+}
+
 /// One repository, by its root.
 #[derive(Debug, Clone)]
 pub struct GitRepo {
@@ -197,9 +222,9 @@ impl GitRepo {
         Ok(states.into_iter().map(|(_, p)| p).filter(|p| seen.insert(p.clone())).collect())
     }
 
-    /// The paths a diff changes (renames as a deletion and an addition).
+    /// The paths a diff changes (renames as a deletion and an addition), submodules aside (08.5).
     pub fn diff_names(&self, diff: &Diff) -> Result<Vec<String>, GitError> {
-        let mut args = vec!["diff", "--name-only", "-z", "--no-renames"];
+        let mut args = vec!["diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=all"];
         match diff {
             Diff::Staged => args.push("--cached"),
             Diff::WorktreeAgainst(rev) => args.push(rev),
@@ -208,10 +233,38 @@ impl GitRepo {
         Ok(split_nul(&self.run(&args)?).collect())
     }
 
-    /// The paths `git status` reports changed or untracked (untracked files listed one by one).
-    pub fn status_paths(&self) -> Result<Vec<String>, GitError> {
-        let out = self.run(&["status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"])?;
-        Ok(split_nul(&out).filter_map(|l| l.get(3..).map(str::to_owned)).collect())
+    /// The working tree's state against HEAD, in one `git status`.
+    pub fn status(&self) -> Result<Status, GitError> {
+        let out = self.run(&[
+            "status",
+            "--porcelain=v2",
+            "-z",
+            "--branch",
+            "--no-renames",
+            "--untracked-files=all",
+            "--ignore-submodules=all",
+        ])?;
+        let mut status = Status::default();
+        for rec in split_nul(&out) {
+            if let Some(rest) = rec.strip_prefix("# branch.oid ") {
+                status.head = (rest != "(initial)").then(|| rest.to_owned());
+            } else if let Some(rest) = rec.strip_prefix("# branch.head ") {
+                status.branch = (rest != "(detached)").then(|| rest.to_owned());
+            } else if let Some(path) = rec.strip_prefix("? ") {
+                if !path.ends_with('/') {
+                    status.paths.insert(path.to_owned(), Tracking::Untracked);
+                }
+            } else {
+                // `1 <7 fields> <path>` a change, `u <9 fields> <path>` a conflict
+                let path = match rec.split_once(' ') {
+                    Some(("1", rest)) => rest.splitn(8, ' ').nth(7),
+                    Some(("u", rest)) => rest.splitn(10, ' ').nth(9),
+                    _ => None,
+                };
+                status.paths.extend(path.map(|p| (p.to_owned(), Tracking::Tracked)));
+            }
+        }
+        Ok(status)
     }
 
     /// The object id `rev` names (`rev-parse --verify`), `None` when it names nothing.
@@ -250,11 +303,19 @@ impl GitRepo {
 
     /// Many files' contents at `rev` in one call (`cat-file --batch`); paths the revision lacks are left out.
     pub fn show_many(&self, rev: &str, paths: &[String]) -> Result<Vec<(String, Vec<u8>)>, GitError> {
-        let input: String = paths.iter().map(|p| format!("{rev}:{p}\n")).collect();
-        let out = self.run_with_input(&["cat-file", "--batch"], input.into_bytes())?;
+        // the batch reads one path per line: a path holding a line break is asked for alone
+        let (alone, lines): (Vec<&String>, Vec<&String>) = paths.iter().partition(|p| p.contains('\n'));
         let mut files = Vec::new();
+        for p in alone {
+            files.extend(self.show(rev, p)?.map(|bytes| (p.clone(), bytes)));
+        }
+        if lines.is_empty() {
+            return Ok(files);
+        }
+        let input: String = lines.iter().map(|p| format!("{rev}:{p}\n")).collect();
+        let out = self.run_with_input(&["cat-file", "--batch"], input.into_bytes())?;
         let mut i = 0;
-        for p in paths {
+        for p in lines {
             let Some(nl) = out[i..].iter().position(|b| *b == b'\n') else {
                 break;
             };
@@ -276,14 +337,21 @@ impl GitRepo {
 
     /// Each path's blob id in the working tree (`hash-object`), for paths that are files.
     pub fn hash_objects(&self, paths: &[String]) -> Result<Vec<(String, String)>, GitError> {
-        let present: Vec<&String> = paths.iter().filter(|p| self.root.join(p).is_file()).collect();
-        if present.is_empty() {
-            return Ok(Vec::new());
+        let present = paths.iter().filter(|p| self.root.join(p).is_file());
+        // git reads one path per line: a path holding a line break is hashed alone
+        let (alone, lines): (Vec<&String>, Vec<&String>) = present.partition(|p| p.contains('\n'));
+        let mut blobs = Vec::new();
+        for p in alone {
+            let out = self.run(&["hash-object", "--", p])?;
+            blobs.push((p.clone(), String::from_utf8_lossy(&out).trim().to_owned()));
         }
-        let input: String = present.iter().map(|p| format!("{p}\n")).collect();
-        let out = self.run_with_input(&["hash-object", "--stdin-paths"], input.into_bytes())?;
-        let text = String::from_utf8_lossy(&out);
-        Ok(present.into_iter().cloned().zip(text.lines().map(str::to_owned)).collect())
+        if !lines.is_empty() {
+            let input: String = lines.iter().map(|p| format!("{p}\n")).collect();
+            let out = self.run_with_input(&["hash-object", "--stdin-paths"], input.into_bytes())?;
+            let text = String::from_utf8_lossy(&out);
+            blobs.extend(lines.into_iter().cloned().zip(text.lines().map(str::to_owned)));
+        }
+        Ok(blobs)
     }
 
     /// Whether HEAD is on `branch` (a remote one, `origin/<name>`, counts as `<name>`).

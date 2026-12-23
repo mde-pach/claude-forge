@@ -6,7 +6,7 @@ use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::tool_reader::flag;
@@ -193,9 +193,8 @@ pub struct TypesServe {
     #[serde(default, deserialize_with = "flag")]
     #[schemars(with = "Option<True>")]
     pub preload: bool,
-    /// The extensions a changed file must have to be re-sent (empty: any).
-    #[serde(default)]
-    pub watch: Vec<String>,
+    /// Which files are its language's.
+    pub watch: Watch,
     /// The project package its servers come from.
     pub package: Option<TypesPackage>,
     /// The runtime tools that may run a script candidate.
@@ -222,6 +221,35 @@ impl TypesServe {
     /// Its server named `name`.
     pub fn server(&self, name: &str) -> Option<&TypesServer> {
         self.servers.iter().find(|s| s.name == name)
+    }
+}
+
+/// The files of a server's language, by their extensions (at least one): those a change of which it is told, those it
+/// is shown and asked about (06.128, 06.155, 06.156).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(try_from = "Vec<String>", into = "Vec<String>")]
+#[schemars(extend("minItems" = 1))]
+pub struct Watch(Vec<String>);
+
+impl Watch {
+    /// Whether `path` is one of them.
+    pub fn takes(&self, path: &str) -> bool {
+        let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str());
+        ext.is_some_and(|e| self.0.iter().any(|w| w == e))
+    }
+}
+
+impl TryFrom<Vec<String>> for Watch {
+    type Error = &'static str;
+
+    fn try_from(extensions: Vec<String>) -> Result<Watch, &'static str> {
+        if extensions.is_empty() { Err("names no extension") } else { Ok(Watch(extensions)) }
+    }
+}
+
+impl From<Watch> for Vec<String> {
+    fn from(watch: Watch) -> Vec<String> {
+        watch.0
     }
 }
 

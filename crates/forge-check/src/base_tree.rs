@@ -9,6 +9,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use forge_core::fs::symlink;
 use forge_core::world::World;
 use forge_core::world::git::{GitRepo, Listed};
 use forge_packs::Catalog;
@@ -73,11 +74,8 @@ fn environment_at<'e, 'c>(
 
 fn copy_rec(src: &Path, dst: &Path) -> std::io::Result<()> {
     let m = std::fs::symlink_metadata(src)?;
-    if let Some(d) = dst.parent() {
-        std::fs::create_dir_all(d)?;
-    }
     if m.file_type().is_symlink() {
-        std::os::unix::fs::symlink(std::fs::read_link(src)?, dst)
+        symlink(dst, &std::fs::read_link(src)?)
     } else if m.is_dir() {
         std::fs::create_dir_all(dst)?;
         for e in std::fs::read_dir(src)?.flatten() {
@@ -85,15 +83,11 @@ fn copy_rec(src: &Path, dst: &Path) -> std::io::Result<()> {
         }
         Ok(())
     } else {
+        if let Some(d) = dst.parent() {
+            std::fs::create_dir_all(d)?;
+        }
         std::fs::copy(src, dst).map(|_| ())
     }
-}
-
-fn link(to: &Path, at: &Path) -> std::io::Result<()> {
-    if let Some(d) = at.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    std::os::unix::fs::symlink(to, at)
 }
 
 fn size(p: &Path) -> u64 {
@@ -130,11 +124,11 @@ fn packages(root: &Path, rel: &str, dest: &Path, tool_cache: &dyn Fn(&str) -> bo
             {
                 to = dest.join(inside);
             }
-            link(&to, &dest.join(&entry))?;
+            symlink(&dest.join(&entry), &to)?;
         } else if ft.is_dir() && holds_links(&src) {
             packages(root, &entry, dest, tool_cache)?;
         } else {
-            link(&src, &dest.join(&entry))?;
+            symlink(&dest.join(&entry), &src)?;
         }
     }
     Ok(())
@@ -173,8 +167,8 @@ impl Ground<'_> {
             .git
             .ls_files(Listed::TrackedAndUntracked, &[])
             .map_err(|e| format!("the files of the tree could not be listed ({e})"))?;
-        let changed = |p: &str| change.changed.iter().any(|c| c == p);
-        let unchanged = seen.iter().filter(|f| !changed(f) && !(self.tool_cache)(f)).map(|f| (root.join(f), f));
+        let unchanged =
+            seen.iter().filter(|f| !change.is_changed(f) && !(self.tool_cache)(f)).map(|f| (root.join(f), f));
         let base = change.in_base.iter().filter_map(|f| Some((change.base_copy(f)?, f)));
         for (src, f) in unchanged.filter(|(src, _)| src.symlink_metadata().is_ok()).chain(base) {
             copy_rec(&src, &dest.join(f)).map_err(|e| format!("{f} could not be copied ({e})"))?;
@@ -197,7 +191,7 @@ impl Ground<'_> {
             let not_linked = |e: std::io::Error| format!("{f} could not be linked ({e})");
             match environment_at(envs, self.environments, root, &f) {
                 Some((i, k)) if k.env.base.as_ == BaseAs::Link => {
-                    link(&root.join(&f), &dest.join(&f)).map_err(not_linked)?;
+                    symlink(&dest.join(&f), &root.join(&f)).map_err(not_linked)?;
                     match linked.iter_mut().find(|(x, _)| *x == i) {
                         Some((_, dirs)) => dirs.push(f),
                         None => linked.push((i, vec![f])),

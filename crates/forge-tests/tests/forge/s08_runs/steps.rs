@@ -673,6 +673,84 @@ fn s08_43_diagnostics_only_in_unchanged_files_are_compared_with_a_base_run() {
     );
 }
 
+/// The commit check of a one-line change to `new.txt`, where the lint `t/no-todo` (extra items from `extra`) prints
+/// `old.txt:1:<word>`: `there` in a directory where the shell test `at_base` holds, else `here`. What it reports is in
+/// an unchanged file, so it runs again on the base tree (08.43): it counts when that run printed the other word.
+fn compared_where(at_base: &str, extra: impl FnOnce(Pack) -> Pack, setup: impl FnOnce(&Project)) -> forge_tests::Run {
+    let p = Project::new();
+    let script = format!("if [ {at_base} ]; then echo old.txt:1:there; else echo old.txt:1:here; fi #");
+    let pack = Pack::new("t").tool("gg", gg_out(&script, Some(out_reader()))).rule("no-todo", run_rule("gg", "out"));
+    p.pack(&extra(pack));
+    setup(&p);
+    p.file("old.txt", "old\n").file("new.txt", "x\n").commit("init");
+    p.file("new.txt", "y\n").stage(&["new.txt"]);
+    p.check_changed()
+}
+
+#[test]
+fn s08_44_a_the_base_tree_leaves_out_tool_caches_and_copies_other_ignored_files() {
+    let ignored = |p: &Project| {
+        p.file(".gitignore", ".kitcache/\n").file(".kitcache/state", "warm\n");
+    };
+    let cache = json!({"description": "The kit's cache.", "files": [".kitcache"], "marks": ["tool_cache"]});
+
+    let left_out = compared_where("! -e .kitcache/state", |t| t.role("kit-cache", cache), ignored);
+    let copied = compared_where("! -e .kitcache/state", |t| t, ignored);
+
+    left_out.exit(1).has_finding(RULE);
+    copied.success().no_finding(RULE);
+}
+
+#[test]
+fn s08_44_b_a_repository_environment_is_linked_or_rebuilt_from_its_packages() {
+    let env = |p: &Project| {
+        p.file(".gitignore", "kit/\n").file("kit/tool/lib.txt", "a package\n").file("kit.lock", "");
+    };
+    let ecosystem = |base: &str| {
+        json!({
+            "ecosystems": {"kiteco": {
+                "description": "Test packages.",
+                "manager": "kit.pm",
+                "environment": {"find": [{"dir": {"path": "kit"}}], "bin": "bin", "base": {"as": base}}
+            }},
+            "facts": {"kit.pm": {"description": "The package manager.", "otherwise": "none"}},
+            "signals": {"kit.pm": [{"rank": 10, "value": "kitpm", "when": {"files": ["kit.lock"]}}]},
+        })
+    };
+
+    let linked = compared_where("-L kit", |t| t.ecosystem(ecosystem("link")), env);
+    let rebuilt = compared_where("-L kit/tool -a ! -L kit", |t| t.ecosystem(ecosystem("packages")), env);
+    let no_environment = compared_where("-L kit -o -L kit/tool", |t| t, env);
+
+    linked.exit(1).has_finding(RULE);
+    rebuilt.exit(1).has_finding(RULE);
+    no_environment.success().no_finding(RULE);
+}
+
+#[test]
+fn s08_44_c_without_a_base_tree_all_of_it_counts_with_a_note() {
+    let run = compared_where(
+        "-e .",
+        |t| t,
+        |p| {
+            p.file(".gitignore", "/huge.bin\n");
+            // past what a copy takes; sparse, so it takes no room
+            let huge = fs::File::create(p.path("huge.bin")).expect("huge.bin");
+            huge.set_len(300 << 20).expect("huge.bin's length");
+        },
+    );
+
+    run.exit(1).has_finding(RULE);
+    let notes = note_texts(&run, "forge-failure");
+    assert!(
+        notes.iter().any(|n| n.starts_with("could not be compared with HEAD (")
+            && n.ends_with(
+                "): the files git ignores here (307200 KiB, huge.bin among them) are too large to copy; all of it counts"
+            )),
+        "{notes:#?}"
+    );
+}
+
 #[test]
 fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() {
     let p = Project::new();

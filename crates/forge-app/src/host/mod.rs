@@ -7,7 +7,7 @@ pub(crate) mod transcript;
 pub(crate) mod wire;
 
 use forge_project::packs::model::items::FileTool;
-use serde_json::Value;
+use serde_json::{Value, json};
 use strum::IntoEnumIterator as _;
 
 /// The class the hook edge gives a tool call (spec 09 "Tool kind").
@@ -66,6 +66,16 @@ const COMMAND_KEY: &str = "command";
 /// The input keys naming a file tool's file (`Read`, `Edit`, `Write`, the notebook tools), then the path a search
 /// tool searches (`Grep`, `Glob`): resolution 158.
 const PATH_KEYS: [&str; 3] = ["file_path", "notebook_path", "path"];
+
+/// The input of a shell call running `command`.
+pub(crate) fn shell_input(command: &str) -> Value {
+    json!({ COMMAND_KEY: command })
+}
+
+/// The input of a file tool's call on `path`.
+pub(crate) fn file_input(path: &str) -> Value {
+    json!({ PATH_KEYS[0]: path })
+}
 
 /// The command line of a shell call's input.
 pub(crate) fn command(input: &Value) -> Option<&str> {

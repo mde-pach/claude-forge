@@ -8,7 +8,7 @@ use forge_core::fs::modified;
 use forge_core::output::Note;
 
 use super::{Live, types};
-use crate::hook::decide::{Effect, ReviewChange, STORE};
+use crate::hook::decide::{Effect, STORE};
 use crate::hook::error::HookError;
 
 /// Performs effects; the notes they make are returned for recording.
@@ -28,8 +28,8 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
     let store = &scope.store;
     let secs = live.now.as_secs();
     match effect {
-        Effect::DropBase(id) => {
-            let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
+        Effect::DropBase(copies) => {
+            let _ = std::fs::remove_dir_all(copies);
         }
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
@@ -39,19 +39,12 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
             }
         }
         Effect::Note(n) => notes.push(n),
-        Effect::Review(change) => store.reviews(|reviews| match change {
-            ReviewChange::Add(r) => {
-                if !reviews.iter().any(|x| x.key == r.key) {
-                    reviews.push(r);
-                }
-            }
-            ReviewChange::Remove(k) => reviews.retain(|x| x.key != k),
-        })?,
-        Effect::Verdict(key, verdict) => store.add_verdict(&key, &verdict)?,
+        Effect::Reviewer(agent, state) => {
+            store.reviewers(|all| all.insert(agent, state))?;
+        }
         Effect::LogVerdict(line) => {
             forge_core::fs::append(&world.home.verdicts_log(scope.project.as_ref().map(|p| &p.repo)), &[line])?;
         }
-        Effect::Reviewer(id) => store.add_reviewer(&id)?,
         Effect::Hold(id, held) => store.hold(&id, &held, secs.saturating_sub(live.budgets.held_sweep.as_secs()))?,
         Effect::Bash(id, snap) => store.set_bash(&id, &snap)?,
         Effect::DropBash(id) => store.drop_bash(&id),

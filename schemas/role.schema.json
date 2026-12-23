@@ -42,7 +42,8 @@
       "items": {
         "$ref": "#/$defs/RoleMarker"
       },
-      "description": "What the role's files are, for the engine (03.51)."
+      "description": "What the role's files are, for the engine (03.51).",
+      "default": []
     }
   },
   "required": [
@@ -463,8 +464,7 @@
         "prose",
         "tool_cache",
         "type_environment",
-        "packaging",
-        "formatter_config"
+        "packaging"
       ],
       "description": "What a role's files are, for the engine (spec 03 `roles/<name>.yaml`, 03.51)."
     }

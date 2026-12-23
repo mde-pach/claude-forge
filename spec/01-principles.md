@@ -365,7 +365,7 @@ chapter that restates a term uses this definition.
 - **Norms file**: `.claude/rules/forge-<pack>[-<unit set>].md`, one pack's norms that hold in one set of units (05).
 - **Note**: a message for the person, with a kind, what it is about and a text; it never reaches the agent and never
   blocks (11).
-- **Note kind**: one of `missing-tool`, `not-enforced`, `not-applicable`, `machine`, `config`, `forge-failure` (11).
+- **Note kind**: one of `missing-tool`, `not-enforced`, `not-applicable`, `findings-left`, `machine`, `config`, `forge-failure` (11).
 - **Off**: the decision that nobody is bound by an item, with its reason (07).
 - **On-demand**: the delivery of a capability as one line naming `claude-forge use <name>` (05).
 - **Open setup**: a setup proposed in a unit and not yet accepted or declined (05).

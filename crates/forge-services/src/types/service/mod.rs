@@ -7,7 +7,7 @@
 //! the project of a language that preloads.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
@@ -417,12 +417,8 @@ impl Service<'_> {
             let Some(server) = slot.server.as_mut() else {
                 continue;
             };
-            let watch = self.config.languages.get(lang).map_or(&[][..], |l| l.watch.as_slice());
-            let watched = |p: &&String| {
-                let ext = Path::new(p).extension().and_then(|e| e.to_str());
-                watch.is_empty() || ext.is_some_and(|e| watch.iter().any(|w| w == e))
-            };
-            for p in paths.iter().filter(watched) {
+            let watch = self.config.languages.get(lang).map(|l| &l.watch);
+            for p in paths.iter().filter(|p| watch.is_some_and(|w| w.takes(p))) {
                 server.changed(&root.join(p));
             }
         }

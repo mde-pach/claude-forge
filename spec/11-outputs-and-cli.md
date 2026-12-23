@@ -42,6 +42,7 @@ report of `forge check`, the exit codes, and every command and flag.
   | `missing-tool` | a tool a rule or capability needs is not on this machine; what needs it is skipped here |
   | `not-enforced` | an active rule cannot be enforced here: the installed release cannot do what it asks, the tool config lacks what it needs, or a service is unavailable |
   | `not-applicable` | a rule says nothing in this run: it holds what a change does, and the run has no change |
+  | `findings-left` | Claude was let stop with the Stop check's findings left (09.72, 09.73) |
   | `machine` | the machine or the network got in the way: a download failed, a service of the machine is missing, the capability selector did not answer in time |
   | `config` | configuration the person must fix: `forge.yaml`, the personal file, a project pack, a checksum that does not match, a refused key |
   | `forge-failure` | Forge itself failed: a pack extension broke, a budget ran out, a service crashed |

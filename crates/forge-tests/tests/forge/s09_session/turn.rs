@@ -1,4 +1,4 @@
-//! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.35, 09.39 and 09.40: see the chapter's module).
+//! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.39 and 09.40: see the chapter's module).
 
 use forge_tests::{Pack, json};
 
@@ -49,6 +49,107 @@ fn s09_34_b_two_prompts_at_once_are_both_in_the_turns_request() {
     for want in ["the first request", "the second request", "a third request", "a fourth request"] {
         assert!(text.contains(want), "{want:?} is not in the request: {text}");
     }
+}
+
+/// Text past the copy budget of 09.35 (1 MiB) holding no marker.
+fn long_text() -> String {
+    "a line of a large file\n".repeat(50_000)
+}
+
+#[test]
+fn s09_35_a_a_large_file_the_turn_leaves_alone_is_not_its_change() {
+    let p = ready(&[todo_pack()]);
+    p.file("big.txt", &long_text()).commit("big");
+    p.file("big.txt", &format!("{}TODO of the person\n", long_text()));
+    p.file("new.txt", &format!("{}TODO of the person\n", long_text()));
+    let s = p.session();
+    s.prompt("write the notes");
+    p.file("notes.txt", "fine\n");
+    s.stop().no_opinion();
+}
+
+#[test]
+fn s09_35_b_the_lines_a_large_file_had_before_the_turn_are_not_the_agents() {
+    let p = ready(&[Pack::new("acme").rule("hacks", NO_MORE_HACKS)]);
+    p.file("big.txt", &format!("{}HACK\n", long_text())).commit("big");
+    p.file("big.txt", &format!("{}HACK\nHACK of the person\n", long_text()));
+    let s = p.session();
+    s.prompt("add a line");
+    p.file("big.txt", &format!("{}HACK\nHACK of the person\none more line\n", long_text()));
+    s.stop().no_opinion();
+    let notes = p.take_note_texts();
+    assert!(
+        notes.iter().any(|n| n
+            == "big.txt: uncommitted at the start of the turn and too large to copy, so what this change added to it is unknown: nothing in it counts as added"),
+        "{notes:#?}"
+    );
+}
+
+/// The names of the files the turn's base holds copies of.
+fn copied(p: &forge_tests::Project) -> Vec<String> {
+    let in_base = |f: &std::path::PathBuf| f.components().any(|c| c.as_os_str() == "bases");
+    forge_tests::files::files_below(&p.state_root())
+        .into_iter()
+        .filter(in_base)
+        .filter_map(|f| Some(f.file_name()?.to_string_lossy().into_owned()))
+        .collect()
+}
+
+#[test]
+fn s09_35_c_the_snapshot_leaves_out_ignored_files_and_other_worktrees() {
+    let p = ready(&[Pack::new("acme").rule("marker", MARKER)]);
+    p.file(".gitignore", "*.log\n").commit("ignore");
+    let left_out = |text: &str| {
+        p.file("ignored.log", text).file(".claude/worktrees/w/other.txt", text).file(".git/private.txt", text);
+    };
+    left_out("before");
+    p.file("kept.txt", "small\n").file("large.txt", &long_text());
+    let s = p.session();
+    s.prompt("write");
+    assert_eq!(copied(&p), ["kept.txt"]);
+
+    // the tree is the base's: the stop is let through without a run (09.70)
+    left_out("after");
+    s.stop().no_opinion();
+    assert!(!p.rule_state("acme/marker").join("runs").exists(), "a run was made for files the snapshot leaves out");
+
+    p.file("kept.txt", "changed\n");
+    s.stop().no_opinion();
+    assert!(p.rule_state("acme/marker").join("runs").exists(), "no run was made for a changed file");
+}
+
+#[test]
+fn s09_35_d_a_submodule_is_no_part_of_the_change_with_a_turn_or_without() {
+    // its run is due when the library is in the change, and leaves a mark
+    let rule = json!({
+        "description": "The library stays.",
+        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "date >> {state_dir}/runs"}, "when_changed": ["lib"]}}],
+        "scope": {"files": ["a.txt"]},
+        "tests": {"match": [{"files": {"a.txt": "x\n"}}]}
+    });
+    let p = ready(&[Pack::new("acme").rule("library", rule)]);
+    let judged = || p.rule_state("acme/library").join("runs").exists();
+    let from = forge_tests::Project::new();
+    from.file("lib.txt", "one\n").commit("lib");
+    let url = from.root().display().to_string();
+    p.git(["-c", "protocol.file.allow=always", "submodule", "add", "-q", &url, "lib"]);
+    p.commit("lib");
+    let move_lib = |text: &str| {
+        p.file("lib/lib.txt", text);
+        p.git(["-C", "lib", "commit", "-q", "-am", text]);
+        p.file("lib/new.txt", text);
+    };
+
+    move_lib("two");
+    p.session().stop().no_opinion();
+    assert!(!judged(), "without a turn, the submodule is in the change");
+
+    let s = p.session().with_id("with-a-turn");
+    s.prompt("write the notes");
+    move_lib("three");
+    p.file("notes.txt", "fine\n");
+    s.stop().no_opinion();
+    assert!(!judged(), "with a turn, the submodule is in the change");
 }
 
 #[test]

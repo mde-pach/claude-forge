@@ -250,11 +250,6 @@ pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
         }
 }
 
-/// A file's text, lossily.
-pub(crate) fn read_text(path: &Path) -> Option<String> {
-    std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
-}
-
 /// Whether `b` may start an identifier (`$` too when `dollar`).
 pub(crate) fn is_word_start(b: u8, dollar: bool) -> bool {
     b.is_ascii_alphabetic() || b == b'_' || (dollar && b == b'$')

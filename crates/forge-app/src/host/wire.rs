@@ -142,7 +142,8 @@ fn batch_call(v: &Value) -> Option<Call> {
     call_from(text("tool_name"), v.get("tool_input").unwrap_or(&Value::Null), text("tool_use_id"))
 }
 
-fn call_from(name: Option<&str>, input: &Value, id: Option<&str>) -> Option<Call> {
+/// The call of the tool `name` with `input`, as Claude Code gives it; `None` without a name.
+pub(crate) fn call_from(name: Option<&str>, input: &Value, id: Option<&str>) -> Option<Call> {
     let name = name.filter(|n| !n.is_empty())?.to_owned();
     let tool_input = if input.is_object() { input.clone() } else { json!({}) };
     Some(Call { id: id.and_then(safe).map(ToolUseId), tool: tool_of(&name, &tool_input), name, input: tool_input })

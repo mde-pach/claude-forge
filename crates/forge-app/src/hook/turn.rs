@@ -3,90 +3,17 @@
 //! base is the turn snapshot; its stop record decides Stop (09.69–09.77).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
 
-use forge_check::{AdviceLedger, ApprovedTests, AtTurnStart, TurnStart};
+use forge_check::{AdviceLedger, ApprovedTests, TurnStart};
 use forge_core::PROGRAM;
 use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Note, NoteKind, Severity};
+use forge_core::world::git::Tracking;
 use forge_guard::TurnChanges;
 use serde::{Deserialize, Serialize};
 
 use crate::hook::budgets::Budgets;
 use crate::hook::event::Continuing;
-
-/// Whether git tracked a path when the snapshot was taken.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Tracking {
-    /// Tracked.
-    Tracked,
-    /// Untracked (not ignored).
-    Untracked,
-}
-
-/// What an uncommitted path was when the turn opened.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum BaseState {
-    /// Deleted.
-    Deleted,
-    /// Copied into the base's directory.
-    Copied,
-    /// Larger than the copy budget: not copied (09.35).
-    TooLarge,
-}
-
-/// One uncommitted path of the base.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct BaseEntry {
-    /// What it was.
-    pub state: BaseState,
-    /// Whether git tracked it.
-    pub tracking: Tracking,
-}
-
-/// The turn snapshot (spec 09 "Turn snapshot"): HEAD, the tree hash, every uncommitted path; the copies live in
-/// the session store's directory named by `id`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct TurnBase {
-    /// The directory under the session's `bases/` holding the copies.
-    pub id: String,
-    /// HEAD; `None` before the first commit.
-    pub head: Option<String>,
-    /// The tree hash.
-    pub tree: String,
-    /// Each uncommitted path.
-    pub uncommitted: BTreeMap<String, BaseEntry>,
-}
-
-impl TurnBase {
-    /// Where the copy of `path` is, under `bases` (the session's `bases/` directory).
-    pub(crate) fn copy_of(&self, bases: &Path, path: &str) -> PathBuf {
-        bases.join(&self.id).join("files").join(path)
-    }
-
-    /// The base as a run reads it (chapter 08).
-    pub(crate) fn turn_start(&self, bases: &Path) -> TurnStart {
-        let uncommitted = self
-            .uncommitted
-            .iter()
-            .filter_map(|(p, e)| match e.state {
-                BaseState::Deleted => Some((p.clone(), AtTurnStart::Deleted)),
-                BaseState::Copied => Some((p.clone(), AtTurnStart::Copy(self.copy_of(bases, p)))),
-                BaseState::TooLarge => None,
-            })
-            .collect();
-        TurnStart { head: self.head.clone(), uncommitted }
-    }
-
-    /// The tracked paths uncommitted when the turn opened (04.115).
-    pub(crate) fn changes(&self) -> TurnChanges {
-        TurnChanges::Known(
-            self.uncommitted.iter().filter(|(_, e)| e.tracking == Tracking::Tracked).map(|(p, _)| p.clone()).collect(),
-        )
-    }
-}
 
 /// The last outcome at Stop for one tree (spec 09 "Stop record").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -94,11 +21,8 @@ impl TurnBase {
 pub(crate) enum StopOutcome {
     /// The run passed.
     Passed,
-    /// It failed, and the agent was shown this text.
-    Failed {
-        /// The text shown.
-        shown: String,
-    },
+    /// It failed, and the agent was shown its findings.
+    Failed,
     /// Only advice: shown once.
     Advised,
 }
@@ -130,8 +54,8 @@ pub(crate) struct StopRecord {
 /// An open or ended turn's data.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct TurnData {
-    /// The base.
-    pub base: TurnBase,
+    /// The turn snapshot.
+    pub base: TurnStart,
     /// The person's prompts, in order.
     pub request: Vec<String>,
     /// The stop record.
@@ -190,8 +114,16 @@ impl Turn {
     }
 
     /// The base, when there is one.
-    pub(crate) fn base(&self) -> Option<&TurnBase> {
+    pub(crate) fn base(&self) -> Option<&TurnStart> {
         self.data().map(|d| &d.base)
+    }
+
+    /// The tracked paths uncommitted when the turn opened (04.115).
+    pub(crate) fn changes(&self) -> TurnChanges {
+        self.base().map_or(TurnChanges::Unknown, |base| {
+            let tracked = base.uncommitted().filter(|(_, tracking)| *tracking == Tracking::Tracked);
+            TurnChanges::Known(tracked.map(|(path, _)| path.to_owned()).collect())
+        })
     }
 
     /// The turn request, when a turn is open or ended.
@@ -254,11 +186,13 @@ impl Turn {
 
     /// A person's prompt with the snapshot taken for it (09.33): a new turn opens from `base`, unless another prompt
     /// opened one since, which it joins.
-    pub(crate) fn opened(&mut self, prompt: &str, base: TurnBase) -> Opened {
+    pub(crate) fn opened(&mut self, prompt: &str, base: TurnStart) -> Opened {
         if self.continued(prompt) {
-            return Opened::Joined { unused: Some(base).filter(|b| self.base().is_none_or(|kept| kept.id != b.id)) };
+            return Opened::Joined {
+                unused: Some(base).filter(|b| self.base().is_none_or(|kept| kept.copies() != b.copies())),
+            };
         }
-        let replaced = self.base().filter(|old| old.id != base.id).cloned();
+        let replaced = self.base().filter(|old| old.copies() != base.copies()).cloned();
         *self = Turn::Open(TurnData {
             base,
             request: vec![prompt.to_owned()],
@@ -291,13 +225,13 @@ impl Turn {
             Turn::None { stops } => (None, stops),
             Turn::Open(d) | Turn::Ended(d) => (Some(d), &d.stops),
         };
-        if data.is_some_and(|d| d.base.tree == input.tree) {
+        if data.is_some_and(|d| d.base.tree() == input.tree) {
             return Some(None);
         }
-        let left = |text: String| Some(Some(Note::new(NoteKind::NotEnforced, text)));
+        let left = |text: String| Some(Some(Note::new(NoteKind::FindingsLeft, text)));
         match stops.outcomes.get(input.tree) {
             Some(StopOutcome::Passed | StopOutcome::Advised) => Some(None),
-            Some(StopOutcome::Failed { .. }) => left(shown_once()),
+            Some(StopOutcome::Failed) => left(shown_once()),
             None if stops.blocks >= input.budgets.stop_blocks => left(gave_up(stops.blocks)),
             None => None,
         }
@@ -351,7 +285,7 @@ impl Turn {
         self.claim_advice(run);
         let block = run.blocks(input.budgets);
         let outcome = match &block {
-            Some(text) if run.fails => StopOutcome::Failed { shown: text.clone() },
+            Some(_) if run.fails => StopOutcome::Failed,
             Some(_) => StopOutcome::Advised,
             None => StopOutcome::Passed,
         };
@@ -376,12 +310,12 @@ pub(crate) enum Opened {
     /// It opened a turn; the earlier base, if any, can go.
     New {
         /// The base it replaces.
-        replaced: Option<TurnBase>,
+        replaced: Option<TurnStart>,
     },
     /// It joined the turn another prompt opened since; its own snapshot, unless the turn stands on the same one.
     Joined {
         /// The base nothing uses.
-        unused: Option<TurnBase>,
+        unused: Option<TurnStart>,
     },
 }
 

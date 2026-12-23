@@ -46,8 +46,6 @@ pub enum RoleMarker {
     TypeEnvironment,
     /// Packaging.
     Packaging,
-    /// A formatter's configuration.
-    FormatterConfig,
 }
 
 /// A named set of repository files (spec 03).
@@ -461,6 +459,11 @@ impl Tool {
     /// Why a run of it failed, as its output says (06.73).
     pub fn failure(&self, stdout: &str, stderr: &str) -> String {
         Errors::failure(self.errors.as_ref(), stdout, stderr)
+    }
+
+    /// Whether a running server answers its operation `op` (06.155).
+    pub fn is_served(&self, op: &str) -> bool {
+        self.operations.get(op).is_some_and(|o| o.served.is_some())
     }
 
     /// The type service's slot its server runs in (06.155): its language's when its `serve.types` has code (the

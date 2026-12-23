@@ -2,6 +2,7 @@
 //! `run` whose findings are only in unchanged files run again on a copy of the base tree.
 
 use forge_core::output::{Note, NoteKind};
+use forge_model::Places as _;
 use forge_packs::model::items::{Action, BaseRef, Enforcement, FilesVia, RunCheck};
 use forge_packs::model::support::RoleMarker;
 
@@ -192,14 +193,9 @@ fn shown(exec: &Exec<'_>, mode: ActionMode, check: &RunCheck, change: &crate::ch
     let Some(spec) = exec.tools.spec(tool) else {
         return false;
     };
-    let served = spec.operations.get(op).is_some_and(|d| d.served.is_some());
-    let Some(types) = spec.serve.as_ref().and_then(|s| s.types.as_ref()).filter(|_| served) else {
-        return false;
-    };
-    let watched = |p: &str| {
-        std::path::Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e))
-    };
-    !change.changed.iter().any(|p| watched(p) && !(change.in_base.contains(p) && change.existing.contains(p)))
+    let types = spec.serve.as_ref().and_then(|s| s.types.as_ref()).filter(|_| spec.is_served(op.as_str()));
+    let edited = |p: &String| change.in_base.contains(p) && change.existing.contains(p);
+    types.is_some_and(|t| change.changed.iter().all(|p| edited(p) || !t.watch.takes(p)))
 }
 
 /// The change's files as the base has them (06.156): each changed one's base text.
@@ -208,7 +204,7 @@ fn overlay(change: &crate::change::Change) -> Vec<forge_sdk::types::Overlaid> {
         .changed
         .iter()
         .filter_map(|path| {
-            let text = std::fs::read_to_string(change.base_copy(path)?).ok()?;
+            let text = forge_core::fs::read_lossy(&change.base_copy(path)?)?;
             Some(forge_sdk::types::Overlaid { path: path.clone(), text })
         })
         .collect()
@@ -227,9 +223,7 @@ pub(super) fn only_the_runs(run: &crate::change::Change, done: &mut Done) {
     let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
         return;
     };
-    cands.retain(|c| {
-        c.finding.paths().next().is_none() || c.finding.paths().any(|p| run.changed.iter().any(|x| x == p))
-    });
+    cands.retain(|c| c.finding.paths().next().is_none() || c.finding.paths().any(|p| run.is_changed(p)));
     if cands.is_empty() {
         done.run = RuleRun::Ran(Ran::Clean);
     }

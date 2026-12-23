@@ -12,7 +12,7 @@ use forge_core::glob::{Dialect, Globs};
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_serve::{ServerRoot, TypesServe};
+use forge_packs::model::tool_serve::{ServerRoot, TypesServe, Watch};
 use forge_sdk::Registry;
 use forge_sdk::kind::TypeService;
 use forge_sdk::types::ServerEntry;
@@ -52,8 +52,8 @@ pub struct Language {
     /// Whether its server loads the project in the background once started (`preload`); else it waits for the
     /// first question.
     pub preload: bool,
-    /// The extensions a changed file must have to be re-sent to it (`watch`; empty: any).
-    pub watch: Vec<String>,
+    /// The files of its language (`watch`): those a change of which it is told.
+    pub watch: Watch,
     /// Whether it starts only when an LSP client is relayed to it (06.133): no rule of the unit asks it.
     pub lazy: bool,
     /// The folder its server opens, repository-relative: the unit's (its [`TypesConfig::folder`]), or the

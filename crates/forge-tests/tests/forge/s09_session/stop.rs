@@ -6,17 +6,6 @@ use forge_tests::{Pack, Project};
 
 use super::support::*;
 
-/// A rule whose every run appends a line to its state directory's `runs`: whether Stop ran is read from there.
-const MARKER: &str = r#"
-description: Every run leaves a mark.
-enforce:
-  - run:
-      phase: lint
-      whole: {shell: "date >> {state_dir}/runs"}
-tests:
-  match: [{files: {a.txt: "x\n"}}]
-"#;
-
 fn marked() -> Pack {
     Pack::new("acme").rule("no-todo", TODO_RULE).rule("notes", NOTE_RULE).rule("marker", MARKER)
 }

@@ -27,8 +27,6 @@ pub(crate) enum Asked<'a> {
 pub(crate) struct RunAsk<'a> {
     pub(crate) asked: Asked<'a>,
     pub(crate) turn: TurnView<'a>,
-    /// The session's `bases/` directory (the turn base's copies).
-    pub(crate) bases: &'a Path,
     /// The session's `mirror/` directory (the outside mirror's copies).
     pub(crate) mirror: &'a Path,
 }
@@ -49,7 +47,7 @@ pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookE
         root: project.root.as_path(),
         runtime: live.stages.project().runtime(live.ctx.exe),
     };
-    let turn = ask.turn.base.map(|b| b.turn_start(ask.bases));
+    let turn = ask.turn.base.cloned();
     let request = match ask.asked {
         Asked::Outside(file) => Request::AfterEdit {
             area: match file.area {

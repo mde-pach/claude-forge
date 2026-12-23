@@ -7,15 +7,20 @@ use forge_guard::{
     Act, Answer, CommandModels, Context as GuardContext, Guard, Moment, Permissions, Surroundings, ToolCall,
     TurnChanges,
 };
+use forge_project::ServerTool;
 use forge_project::model::{FactValue, ProjectFacts};
 use forge_project::packs::Catalog;
 use forge_project::packs::ids::{FactName, RoleName};
 use forge_project::packs::model::items::{FileTool, Policy, PolicyCase};
 use forge_tools::audit::Expect;
 
+use serde_json::Value;
+
 use super::files::case_project;
 use super::{CaseLine, RuleCases};
 use crate::context::Context;
+use crate::hook::event::{Call, Tool};
+use crate::host::wire::call_from;
 
 /// A temporary repository's facts, as a guard reads its surroundings.
 struct CaseSurroundings<'a, 'c> {
@@ -43,53 +48,55 @@ impl Surroundings for CaseSurroundings<'_, '_> {
     }
 }
 
-/// One call of a policy case: the tool, its command text or its path.
+/// One call of a policy case, as Claude Code would make it.
 struct CaseCall {
-    tool: String,
-    text: Option<String>,
-    path: Option<String>,
+    call: Call,
+    /// The argument of a `Tool(<argument>)` that is neither a command line nor a file's path (04.126).
+    specifier: Option<String>,
     after: u64,
 }
 
-fn shell(text: &str) -> CaseCall {
-    CaseCall { tool: crate::host::SHELL.to_owned(), text: Some(text.to_owned()), path: None, after: 0 }
+impl CaseCall {
+    fn of(tool: &str, input: &Value) -> Option<CaseCall> {
+        Some(CaseCall { call: call_from(Some(tool), input, None)?, specifier: None, after: 0 })
+    }
+}
+
+fn shell(command: &str) -> Option<CaseCall> {
+    CaseCall::of(crate::host::SHELL, &crate::host::shell_input(command))
 }
 
 /// A case's `Tool(specifier)`, else a command string.
-fn text_call(t: &str) -> CaseCall {
-    match t.split_once('(') {
-        Some((tool, rest)) if t.ends_with(')') && tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') => {
-            let arg = rest[..rest.len() - 1].to_owned();
-            if tool == crate::host::SHELL {
-                shell(&arg)
-            } else {
-                CaseCall { tool: tool.to_owned(), text: None, path: Some(arg), after: 0 }
-            }
+fn text_call(t: &str) -> Option<CaseCall> {
+    let named = t.split_once('(').and_then(|(tool, rest)| Some((tool, rest.strip_suffix(')')?)));
+    let named = named.filter(|(tool, _)| tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
+    match named {
+        None => shell(t),
+        Some((crate::host::SHELL, command)) => shell(command),
+        Some((tool, path)) if tool.parse::<FileTool>().is_ok() => CaseCall::of(tool, &crate::host::file_input(path)),
+        Some((tool, argument)) => {
+            CaseCall::of(tool, &Value::Null).map(|c| CaseCall { specifier: Some(argument.to_owned()), ..c })
         }
-        _ => shell(t),
     }
 }
 
 /// The calls of a case (04.126): `Tool(specifier)`, a command string, `{command, files}`, or a list of calls.
 fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
     match case {
-        PolicyCase::Text(t) => (vec![text_call(t)], BTreeMap::new()),
+        PolicyCase::Text(t) => (text_call(t).into_iter().collect(), BTreeMap::new()),
         PolicyCase::Command(c) => {
             let files = c.files.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-            (vec![shell(&c.command)], files)
+            (shell(&c.command).into_iter().collect(), files)
         }
         PolicyCase::Calls(list) => {
-            let calls = list
-                .iter()
-                .filter_map(|c| {
-                    if let Some(cmd) = &c.command {
-                        return Some(CaseCall { after: c.after, ..shell(cmd) });
-                    }
-                    let path = c.input.as_ref().and_then(|i| crate::host::paths(i).first().map(|p| (*p).to_owned()));
-                    Some(CaseCall { tool: c.tool.clone()?, text: None, path, after: c.after })
-                })
-                .collect();
-            (calls, BTreeMap::new())
+            let calls = list.iter().filter_map(|c| {
+                let call = match &c.command {
+                    Some(command) => shell(command),
+                    None => CaseCall::of(c.tool.as_deref()?, c.input.as_ref().unwrap_or(&Value::Null)),
+                };
+                call.map(|made| CaseCall { after: c.after, ..made })
+            });
+            (calls.collect(), BTreeMap::new())
         }
     }
 }
@@ -120,15 +127,18 @@ impl PolicyRun<'_> {
         let mut states = BTreeMap::new();
         let mut now = Moment(1_000_000);
         let mut decided = false;
-        for call in calls {
-            now = now.after(call.after);
-            let line = call.text.as_ref().map(|t| self.guard.parse(t, dir, home));
-            let act = match (&line, &call.path, call.tool.parse::<FileTool>().ok()) {
-                (Some(l), _, _) => Act::Command(l),
-                (None, Some(p), Some(ft)) => Act::Files(ft, vec![p.as_str()]),
-                _ => Act::Other(call.path.as_deref()),
+        for CaseCall { call, specifier, after } in calls {
+            now = now.after(*after);
+            let line = match &call.tool {
+                Tool::Shell { command } => Some(self.guard.parse(command, dir, home)),
+                _ => None,
             };
-            let judged = self.guard.judge(&ToolCall { tool: &call.tool, act, adds: &[] }, &gctx);
+            // a case has no server's facet: it names Claude Code's tools (04.126)
+            let act = match call.act(line.as_ref(), ServerTool::Other, Vec::new()) {
+                Act::Other(_) => Act::Other(specifier.as_deref()),
+                act => act,
+            };
+            let judged = self.guard.judge(&ToolCall { tool: &call.name, act, adds: &[] }, &gctx);
             let counted = judged.count(&mut states, now);
             decided = judged.decision(counted).answer != Answer::NoOpinion;
             now = now.after(1);

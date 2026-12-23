@@ -1,6 +1,7 @@
 //! The runtime: the ports decision code asks, and the effects it returns, performed against the session store,
 //! the state root and the services.
 
+mod bash;
 mod catalogues;
 pub(crate) mod checks;
 mod edits;
@@ -20,7 +21,7 @@ use forge_capabilities::{
     Capabilities, DeliveryBudget, DigestLimits, HookCall, LogEntry, ModelSelector, OffReason, Places, SelectorConfig,
     SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope, Triggers, at_trigger,
 };
-use forge_check::TestBlocks;
+use forge_check::{Before, TestBlocks, TreeState, TurnStart};
 use forge_core::is_forge;
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::World;
@@ -31,21 +32,20 @@ use forge_guard::line::Start;
 use forge_guard::{CommandModels, Context, Guard, Judged, Line, Permissions, Surroundings, ToolCall, TurnChanges};
 use forge_project::model::Places as _;
 use forge_project::packs::ids::{FactName, RoleName};
-use forge_project::packs::model::support::RoleMarker;
 use forge_project::{Exposed, ProjectError, Session, Snapshot, Stages};
 
+use self::bash::BashTrees;
 use self::checks::Asked;
 use crate::hook::budgets::Budgets;
 use crate::hook::decide::{
-    Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, TestEdits, TestText, TurnView,
-    TypeAnswer,
+    Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, RepoSummary, TestEdits, TestText,
+    TurnView, TypeAnswer,
 };
 use crate::hook::error::HookError;
 use crate::hook::event::{EditChange, Envelope, ToolUseId};
 use crate::hook::scope::{Level, Project, Scope};
-use crate::hook::snapshot::{self, BashTrees, RepoSummary, Status};
 use crate::hook::store::{BashSnap, SessionState};
-use crate::hook::turn::{BaseState, RunSummary, TurnBase};
+use crate::hook::turn::RunSummary;
 
 /// How often `post-tool-types` looks whether `post-tool` collected a call's files.
 const COLLECT_POLL: Duration = Duration::from_millis(50);
@@ -204,25 +204,15 @@ impl<'a> Live<'a> {
         self.triggers.get_or_init(|| Triggers::embedded().ok()).as_ref()
     }
 
-    /// A repository file's text at the turn's base (HEAD without a turn); `None` when the base did not have it.
-    pub(super) fn base_text(&self, path: &str, base: Option<&TurnBase>) -> Result<Option<Vec<u8>>, HookError> {
+    /// What a repository file was at the turn's base (HEAD without a turn).
+    pub(super) fn before(&self, path: &str, base: Option<&TurnStart>) -> Result<Before, HookError> {
         let git = &self.project()?.git;
-        let head = match base {
-            Some(b) => {
-                if let Some(entry) = b.uncommitted.get(path) {
-                    return Ok(match entry.state {
-                        BaseState::Copied => std::fs::read(b.copy_of(&self.scope.store.bases_dir(), path)).ok(),
-                        BaseState::Deleted | BaseState::TooLarge => None,
-                    });
-                }
-                b.head.clone()
-            }
-            None => git.head()?,
+        let paths = [path.to_owned()];
+        let mut before = match base {
+            Some(base) => base.before(git, &paths)?,
+            None => TurnStart::at_head(git)?.before(git, &paths)?,
         };
-        match head {
-            Some(rev) => Ok(git.show(&rev, path)?),
-            None => Ok(None),
-        }
+        Ok(before.remove(path).unwrap_or(Before::Absent))
     }
 
     /// The full capability path: the capabilities in effect, the selector.
@@ -272,7 +262,7 @@ impl Surroundings for Around<'_> {
     }
 
     fn turn_changes(&self) -> TurnChanges {
-        self.state.turn.base().map_or(TurnChanges::Unknown, TurnBase::changes)
+        self.state.turn.changes()
     }
 
     fn has_role(&self, path: &str, role: &RoleName) -> bool {
@@ -346,17 +336,34 @@ impl Ports for Live<'_> {
     }
 
     fn summary(&self) -> Result<RepoSummary, HookError> {
-        snapshot::summary(&self.project()?.git, self.budgets)
-    }
-
-    fn status(&self) -> Result<Status, HookError> {
-        snapshot::status(&self.project()?.git)
-    }
-
-    fn snapshot(&self) -> Result<TurnBase, HookError> {
         let git = &self.project()?.git;
-        let st = snapshot::status(git)?;
-        snapshot::write_base(git, &st, &self.scope.store.bases_dir(), self.budgets)
+        let status = git.status()?;
+        // An unborn branch has a name but no commit: it is `(no commits yet)` whatever the branch (09.24).
+        let branch = match (&status.head, status.branch) {
+            (None, _) => "(no commits yet)".to_owned(),
+            (Some(_), Some(b)) => b,
+            (Some(h), None) => format!("(detached at {})", h.chars().take(7).collect::<String>()),
+        };
+        let commits = match &status.head {
+            None => Vec::new(),
+            Some(_) => {
+                let log = git.run(&["log", &format!("-{}", self.budgets.start_commits), "--format=%h %s"])?;
+                String::from_utf8_lossy(&log)
+                    .lines()
+                    .filter(|l| !l.is_empty())
+                    .map(|l| l.chars().take(self.budgets.commit_chars).collect())
+                    .collect()
+            }
+        };
+        Ok(RepoSummary { branch, changed: status.paths.into_keys().collect(), commits })
+    }
+
+    fn status(&self) -> Result<TreeState, HookError> {
+        Ok(TreeState::read(&self.project()?.git)?)
+    }
+
+    fn snapshot(&self) -> Result<TurnStart, HookError> {
+        Ok(TurnStart::take(&self.project()?.git, &self.scope.store.bases_dir(), self.budgets.copy_bytes)?)
     }
 
     fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError> {
@@ -399,7 +406,7 @@ impl Ports for Live<'_> {
         &self,
         path: &str,
         text: TestText<'_>,
-        base: Option<&TurnBase>,
+        base: Option<&TurnStart>,
     ) -> Result<Option<TestEdits>, HookError> {
         let Some(rule) = self.snapshot()?.test_edit_rule(path) else {
             return Ok(None);
@@ -408,12 +415,13 @@ impl Ports for Live<'_> {
         if !blocks.knows(path) {
             return Ok(None);
         }
-        let Some(before) = self.base_text(path, base)? else {
+        // a test edit is one of a test that is known to have existed (09.50)
+        let Before::Content(before) = self.before(path, base)? else {
             return Ok(None);
         };
         let before = String::from_utf8_lossy(&before);
         let file = self.project()?.root.join(path);
-        let now = std::fs::read(&file).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
+        let now = forge_core::fs::read_lossy(&file);
         let after = match text {
             TestText::OnDisk => now,
             TestText::Proposed(change) => match change.apply(now.as_deref()) {
@@ -442,7 +450,7 @@ impl Ports for Live<'_> {
         }
     }
 
-    fn type_errors(&self, files: &[String], base: Option<&TurnBase>) -> TypeAnswer {
+    fn type_errors(&self, files: &[String], base: Option<&TurnStart>) -> TypeAnswer {
         types::errors(self, files, base).unwrap_or_else(|e| TypeAnswer {
             lines: Vec::new(),
             notes: vec![Note::new(NoteKind::ForgeFailure, format!("The type check after an edit could not run: {e}"))],
@@ -513,15 +521,17 @@ impl Ports for Live<'_> {
             .unwrap_or_default()
     }
 
-    fn catalogues(&self, files: &[String], base: Option<&TurnBase>, given: &BTreeSet<String>) -> CatalogueAnswer {
+    fn catalogues(&self, files: &[String], base: Option<&TurnStart>, given: &BTreeSet<String>) -> CatalogueAnswer {
         self.catalogues_after(files, base, given).unwrap_or_else(|e| CatalogueAnswer {
             notes: vec![Note::new(NoteKind::Machine, format!("The catalogues could not be read after an edit: {e}"))],
             ..CatalogueAnswer::default()
         })
     }
 
-    fn excluded(&self, path: &str) -> bool {
-        self.snapshot().is_ok_and(|s| s.paths.is_marked(RoleMarker::Excluded, path))
+    fn judged(&self, mut files: Vec<String>) -> Result<Vec<String>, HookError> {
+        let paths = &self.snapshot()?.paths;
+        files.retain(|f| paths.is_judged(f));
+        Ok(files)
     }
 
     fn internal(&self, path: &Path) -> Internal {

@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 
 use forge_capabilities::deliver::ON_DEMAND_HEADING;
 use forge_core::is_forge;
-use forge_guard::{Act, Answer, Decision as Kind, Line, Moment, Origin, Reason, ToolCall, Verdict};
-use forge_project::packs::model::items::FileTool;
+use forge_guard::{Answer, Decision as Kind, Line, Moment, Origin, Reason, ToolCall, Verdict};
 
 use super::ask::route;
 use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
@@ -102,21 +101,6 @@ fn command_line(ctx: &Ctx<'_>, line: &Line) -> Option<String> {
     Some(if offered.is_empty() { by_hand } else { format!("{by_hand}\n\n{ON_DEMAND_HEADING}\n{}", offered.join("\n")) })
 }
 
-/// What the guard reads a call as.
-fn act<'a>(ctx: &Ctx<'_>, call: &'a Call, line: Option<&'a Line>) -> Act<'a> {
-    match (&call.tool, line) {
-        (Tool::Shell { .. }, Some(l)) => Act::Command(l),
-        (Tool::Read { tool, paths }, _) => Act::Files(*tool, paths.iter().map(String::as_str).collect()),
-        (Tool::Edit { tool, path, .. }, _) => Act::Files(*tool, path.iter().map(String::as_str).collect()),
-        (Tool::Server { .. }, _) => match ctx.server_tool(call) {
-            ServerTool::Read => Act::Files(FileTool::Read, ctx.server_paths(call)),
-            ServerTool::Edit => Act::Files(FileTool::Edit, ctx.server_paths(call)),
-            _ => Act::Other(None),
-        },
-        _ => Act::Other(None),
-    }
-}
-
 /// Every policy of this level on the call, with the server facet's refusal, under the one precedence (09.41).
 fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<Effect>) -> Result<Answer, HookError> {
     if !ctx.scope.applied() {
@@ -124,7 +108,11 @@ fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<E
     }
     ctx.ports.session_plan()?;
     let adds = manifest_adds(ctx, call)?;
-    let judged = ctx.ports.judge(&ToolCall { tool: &call.name, act: act(ctx, call, line), adds: &adds })?;
+    let judged = ctx.ports.judge(&ToolCall {
+        tool: &call.name,
+        act: call.act(line, ctx.server_tool(call), ctx.server_paths(call)),
+        adds: &adds,
+    })?;
     // the call is counted once, at this moment, whatever another policy says of it (04.118)
     let counted = if judged.counts() {
         let now = Moment(ctx.fixed.now.saturating_mul(1000));

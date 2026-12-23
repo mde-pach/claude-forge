@@ -136,8 +136,16 @@ pub trait Places {
     fn unit_dir(&self, path: &str) -> &str;
     /// Whether `role` holds the repository path `path`.
     fn has_role(&self, path: &str, role: &RoleName) -> bool;
+    /// Whether a role carrying `marker` holds the repository path `path` (03.51).
+    fn is_marked(&self, marker: RoleMarker, path: &str) -> bool;
     /// The vendored directories.
     fn vendored(&self) -> &Vendored;
+
+    /// Whether the repository path `path` is one Forge judges (08.5): not Forge's, git's or Claude Code's own, nor of
+    /// a role marked `excluded`.
+    fn is_judged(&self, path: &str) -> bool {
+        !crate::files::is_forges_own(path) && !self.is_marked(RoleMarker::Excluded, path)
+    }
 }
 
 /// A role as [`PathRules`] keeps it.
@@ -175,11 +183,6 @@ impl PathRules {
         &self.units
     }
 
-    /// Whether a role carrying `marker` holds the repository path `path` (03.51).
-    pub fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
-        self.roles.values().filter(|r| r.marks.contains(&marker)).any(|r| self.role_holds(r, path))
-    }
-
     fn role_holds(&self, role: &RoleRule, path: &str) -> bool {
         PathPattern::read_all(&role.patterns).is_some_and(|p| holds(&p, &self.vendored, self.unit_dir(path), path))
     }
@@ -192,6 +195,10 @@ impl Places for PathRules {
 
     fn has_role(&self, path: &str, role: &RoleName) -> bool {
         self.roles.get(role).is_some_and(|r| self.role_holds(r, path))
+    }
+
+    fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
+        self.roles.values().filter(|r| r.marks.contains(&marker)).any(|r| self.role_holds(r, path))
     }
 
     fn vendored(&self) -> &Vendored {

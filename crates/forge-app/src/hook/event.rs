@@ -4,6 +4,8 @@
 use std::path::PathBuf;
 
 use forge_core::ids::SessionId;
+use forge_guard::{Act, Line};
+use forge_project::ServerTool;
 use forge_project::packs::model::items::FileTool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -200,6 +202,24 @@ pub(crate) struct Call {
     pub tool: Tool,
     /// The tool input as given (the reviewer's prompt and ask keys read it; a rewrite replaces it).
     pub input: Value,
+}
+
+impl Call {
+    /// What the guard reads the call as: `line` is a shell call's command line, parsed; `kind` and `paths` are what the
+    /// server facet says of a server's tool call (04.97).
+    pub(crate) fn act<'a>(&'a self, line: Option<&'a Line>, kind: ServerTool<'_>, paths: Vec<&'a str>) -> Act<'a> {
+        match (&self.tool, line) {
+            (Tool::Shell { .. }, Some(l)) => Act::Command(l),
+            (Tool::Read { tool, paths }, _) => Act::Files(*tool, paths.iter().map(String::as_str).collect()),
+            (Tool::Edit { tool, path, .. }, _) => Act::Files(*tool, path.iter().map(String::as_str).collect()),
+            (Tool::Server { .. }, _) => match kind {
+                ServerTool::Read => Act::Files(FileTool::Read, paths),
+                ServerTool::Edit => Act::Files(FileTool::Edit, paths),
+                _ => Act::Other(None),
+            },
+            _ => Act::Other(None),
+        }
+    }
 }
 
 /// How a tool call ended (PostToolUse or PostToolUseFailure).

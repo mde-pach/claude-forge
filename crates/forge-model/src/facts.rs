@@ -354,14 +354,6 @@ impl<'c> ProjectFacts<'c> {
     pub fn facts_of(&self, unit: UnitId) -> Vec<(&'c FactName, FactValue<'c>)> {
         self.catalog.ecosystems().facts.values().map(|f| (&f.name, self.repo_fact(&f.name, unit))).collect()
     }
-
-    /// Whether the repository path is a file of a role carrying `marker` (03.51).
-    pub fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
-        match self.at(path) {
-            Some(at) => self.index.is_marked(at, marker),
-            None => self.roles.marked(marker).any(|r| self.matches(r, path)),
-        }
-    }
 }
 
 impl Places for ProjectFacts<'_> {
@@ -371,6 +363,13 @@ impl Places for ProjectFacts<'_> {
 
     fn has_role(&self, path: &str, role: &RoleName) -> bool {
         ProjectFacts::has_role(self, path, role)
+    }
+
+    fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
+        match self.at(path) {
+            Some(at) => self.index.is_marked(at, marker),
+            None => self.roles.marked(marker).any(|r| self.matches(r, path)),
+        }
     }
 
     fn vendored(&self) -> &Vendored {

@@ -11,7 +11,8 @@ use forge_sdk::types::{
     ServerError, TypeServer,
 };
 
-use crate::lsp::{Loc, Locations, Protocol, index_of, last_word, position, read_text, same_file};
+use crate::lsp::{Loc, Locations, Protocol, index_of, last_word, position, same_file};
+use forge_core::fs::read_lossy;
 
 /// One question's metavariable: (match index, metavariable, start, end).
 pub(crate) type Item = (usize, String, usize, usize);
@@ -92,7 +93,7 @@ impl<L: Language> TypeService<L> {
 
     /// The file as it is on disk, shown when it differs from what the server has.
     pub(crate) fn sync(&mut self, file: &Path) -> Result<String, ServerError> {
-        let text = read_text(file).ok_or_else(|| failed(format!("cannot read {}", file.display())))?;
+        let text = read_lossy(file).ok_or_else(|| failed(format!("cannot read {}", file.display())))?;
         if self.texts.get(file) != Some(&text) {
             self.server.show(file, &text);
             self.texts.insert(file.to_path_buf(), text.clone());
@@ -148,7 +149,7 @@ impl<L: Language> TypeService<L> {
         let mut decls: Vec<Decl> = Vec::new();
         for (l, module) in locs {
             let f = path_of(&l.uri);
-            let body = if same_file(&f, file) { Some(shown.to_owned()) } else { read_text(&f) };
+            let body = if same_file(&f, file) { Some(shown.to_owned()) } else { read_lossy(&f) };
             // the server stopped at an import it could not resolve
             let Some(body) = body.filter(|b| !L::in_import(b, index_of(b, l.pos))) else { continue };
             push_new(&mut decls, L::decl(self, &f, &body, &l, module));
@@ -350,11 +351,11 @@ impl<L: Language> TypeServer for TypeService<L> {
         let mut out = Vec::new();
         for f in files {
             let path = self.root.join(&f.path);
-            let Some(now) = read_text(&path) else {
+            let Some(now) = read_lossy(&path) else {
                 out.push(FileDiagnostics { path: f.path.clone(), now: vec![], base: vec![] });
                 continue;
             };
-            let base = match f.base.as_ref().and_then(|b| read_text(b)) {
+            let base = match f.base.as_ref().and_then(|b| read_lossy(b)) {
                 Some(b) => {
                     self.server.show(&path, &b);
                     self.server.diagnostics(&path, &f.path)?

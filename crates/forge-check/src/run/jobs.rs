@@ -1,6 +1,6 @@
 //! One enforcement's job in a unit: what its kind runs, on which files, and whether it is already decided.
 
-use forge_model::{EnforcementHere, Judge, ProjectFacts, RuleInUnit};
+use forge_model::{EnforcementHere, Judge, Places as _, ProjectFacts, RuleInUnit};
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{

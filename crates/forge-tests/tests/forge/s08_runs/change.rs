@@ -376,6 +376,34 @@ fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
     );
 }
 
+#[test]
+fn s08_14_the_base_copy_is_formatted_as_the_formatter_is_configured_now() {
+    // the formatter takes the `#` off each line's start where style.txt says `bare`
+    let filter = ": {file}; if grep -q bare style.txt; then sed 's/^#//'; else cat; fi";
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule(
+        "format",
+        json!({
+            "description": "The requirements are formatted.",
+            "scope": {"files": ["requirements.txt"]},
+            "enforce": [{"run": {
+                "phase": "format",
+                "whole": {"shell": "! grep -qs BROKEN requirements.txt"},
+                "format_stdin": {"shell": filter}
+            }}],
+            "tests": {"match": [file_case("requirements.txt", "BROKEN==1\n")]}
+        }),
+    ));
+    p.file("requirements.txt", "flask==3.1.0\n#numpy\n").file("style.txt", "as written\n").commit("init");
+    let s = turn(&p);
+    p.file("requirements.txt", "flask==3.1.0\nnumpy\n");
+
+    // python/pinned-requirements reads the lines the change added: `numpy` is one, then only what the formatter does
+    s.stop().blocks("`numpy` has no exact version");
+    p.file("style.txt", "bare\n");
+    s.stop_again().no_opinion();
+}
+
 /// A rule pairing each changed `src/*.txt` with a CHANGELOG.md change since the branch's start.
 fn changelog_rule() -> Value {
     json!({

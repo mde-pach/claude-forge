@@ -208,6 +208,8 @@ pub enum NoteKind {
     NotEnforced,
     /// A rule says nothing in this run: it holds what a change does, and the run has no change.
     NotApplicable,
+    /// Claude was let stop with the Stop check's findings left (09.72, 09.73).
+    FindingsLeft,
     /// The machine or the network got in the way.
     Machine,
     /// Configuration the person must fix.

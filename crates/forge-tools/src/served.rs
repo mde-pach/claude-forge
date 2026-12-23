@@ -80,8 +80,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         Vec::new()
     };
     // the files of its language only: the others are not the server's to read
-    let watched =
-        |p: &str| Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e));
+    let watched = |p: &str| types.watch.takes(p);
     let copies = inputs
         .copies
         .iter()

@@ -88,10 +88,10 @@ it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_
    `Tool`, `Actor`); `host::wire::render` writes the response.
 2. `scope::resolve` finds the project of the call (`forge.lock`, else `forge.yaml`, under the git toplevel), whether
    each level is applied, which level holds the duties (09 "Deferral rule"), the session store and the notes file.
-3. The session store (`store.rs`) is read once. One file per item (`turn.json`, `reviews.json`, `verdicts.json`,
-   `reviewers.json`, `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `norms.json`, `bash/`, `bases/`),
-   private, written atomically, each under its own lock. An answer that depends on state the event changes is what one
-   transition on the item returns, on the item as it is then (09.107); no lock covers a decision.
+3. The session store (`store.rs`) is read once. One file per item (`turn.json`, `reviews.json`, `reviewers.json`,
+  `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `norms.json`, `bash/`, `bases/`), private,
+  written atomically, each under its own lock. An answer that depends on state the event changes is what one
+  transition on the item returns, on the item as it is then (09.107); no lock covers a decision.
 4. `decide::decide(&Ctx) -> Decision { response, effects }`, per event (`decide/`: `events.rs`, `pre.rs`,
    `agents.rs` for the reviewer and permissions, `stop.rs`). It reaches the world only through the narrow `Ports`
    trait and the store's transitions.
@@ -110,9 +110,11 @@ it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_
 6. A panic or failure inside becomes a `forge-failure` note (`notes/hooks.json`) and no opinion.
 
 State machines: `turn.rs` (`Turn::{None, Open, Ended}`, its transitions `continued`, `opened`, `stopping`, `stopped` for 09.33–09.77) and
-`review.rs` (`ReviewState::{Waiting, Running, Closing}`, the ask key, the reviewer's prompt and answer).
-`snapshot.rs` holds the git side: the turn base with its copies, the SessionStart summary, and the per-call Bash
-trees in a private index and object directory.
+`review.rs` (`ReviewState::{Waiting, HandedOut, Answered}` and `Reviewer::{Running, Closing, Ended}`, the ask key, the
+reviewer's prompt and answer; an answer names its review by the id the prompt gave, 09.92). The turn's snapshot is
+forge-check's `TurnStart`, stored as it is. `Call::act` (`event.rs`) is the one reading of a tool call for the guard,
+for the hooks and for a policy's cases (04.126). `runtime/bash.rs` keeps the per-call Bash trees in a private index and
+object directory.
 
 ### After an edit
 

@@ -45,6 +45,17 @@ tests:
 "#;
 pub(crate) const DEPLOY_REASON: &str = "Deploying to production needs a yes.";
 
+/// A rule whose every run appends a line to its state directory's `runs`: whether Stop ran is read from there.
+pub(crate) const MARKER: &str = r#"
+description: Every run leaves a mark.
+enforce:
+  - run:
+      phase: lint
+      whole: {shell: "date >> {state_dir}/runs"}
+tests:
+  match: [{files: {a.txt: "x\n"}}]
+"#;
+
 /// The `acme` pack: the TODO rule, the deploy ask and the shipit deny.
 pub(crate) fn acme() -> Pack {
     Pack::new("acme").rule("no-todo", TODO_RULE).policy("deploy", DEPLOY_ASK).policy("shipit", SHIPIT_DENY)
@@ -78,9 +89,10 @@ pub(crate) fn reviewer_call(s: &Session) -> ToolCall {
     )
 }
 
-/// A reviewer's answer in a json block.
-pub(crate) fn answer(decision: &str, reason: &str) -> String {
-    format!("```json\n{}\n```", json!({"decision": decision, "reason": reason}))
+/// A reviewer's answer in a json block, to the review the prompt `asked` gives.
+pub(crate) fn answer(asked: &str, decision: &str, reason: &str) -> String {
+    let id = asked.lines().find_map(|l| l.strip_prefix("Review: ")).unwrap_or("(the prompt gives no id)");
+    format!("```json\n{}\n```", json!({"review": id, "decision": decision, "reason": reason}))
 }
 
 /// Carries one review through: the Agent call (rewritten), the reviewer's start, its answer (sent back once), its
@@ -91,7 +103,8 @@ pub(crate) fn review(s: &Session, reviewer_id: &str, decision: &str, reason: &st
     let pre = s.pre_tool(&agent);
     let rewritten = pre.updated_input().unwrap_or_else(|| panic!("the reviewer call is not rewritten\n{pre:?}"));
     s.subagent_start(reviewer_id, "quality-reviewer");
-    s.subagent_stop(reviewer_id, "quality-reviewer", &answer(decision, reason)).blocks_subagent(ANSWER_RECORDED);
+    let given = answer(rewritten["prompt"].as_str().unwrap_or_default(), decision, reason);
+    s.subagent_stop(reviewer_id, "quality-reviewer", &given).blocks_subagent(ANSWER_RECORDED);
     let last = s.subagent_stop(reviewer_id, "quality-reviewer", "done");
     assert!(last.block_reason().is_none(), "the reviewer is sent back again\n{last:?}");
     s.post_tool(&agent, json!({"content": [{"type": "text", "text": "done"}]})).has_context(REVIEW_RECORDED);
@@ -99,22 +112,22 @@ pub(crate) fn review(s: &Session, reviewer_id: &str, decision: &str, reason: &st
 }
 
 /// An unattended session of `p` (which holds [`acme`]) with one review waiting for `deploy prod` and the reviewer
-/// `reviewer_id` linked to it (running). Returns the session and the main agent's Agent call.
+/// `reviewer_id` started for it. Returns the session, the main agent's Agent call and the prompt the reviewer got.
 #[track_caller]
-pub(crate) fn running_review<'p>(p: &'p Project, reviewer_id: &str) -> (Session<'p>, ToolCall) {
+pub(crate) fn running_review<'p>(p: &'p Project, reviewer_id: &str) -> (Session<'p>, ToolCall, String) {
     let s = p.session().unattended();
     s.session_start("startup");
     s.prompt("deploy the app to production");
     s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
     let agent = reviewer_call(&s);
-    s.pre_tool(&agent);
+    let rewritten = s.pre_tool(&agent).updated_input().unwrap_or_default();
     s.subagent_start(reviewer_id, "quality-reviewer");
-    (s, agent)
+    (s, agent, rewritten["prompt"].as_str().unwrap_or_default().to_owned())
 }
 
-/// Moves the start of every review of the project's sessions `secs` seconds into the past, in the session state
-/// (`reviews.json`, chapter 09 "Session state"), as if that time had passed since the reviews started.
-pub(crate) fn backdate_reviews(p: &Project, secs: u64) {
+/// Moves the start of every reviewer of the project's sessions `secs` seconds into the past, in the session state
+/// (`reviewers.json`, chapter 09 "Session store"), as if that time had passed since they started.
+pub(crate) fn backdate_reviewers(p: &Project, secs: u64) {
     fn shift(v: &mut Value, secs: u64) {
         match v {
             Value::Object(map) => {
@@ -134,7 +147,7 @@ pub(crate) fn backdate_reviews(p: &Project, secs: u64) {
             let path = entry.path();
             if path.is_dir() {
                 walk(&path, secs, found);
-            } else if path.file_name().is_some_and(|n| n == "reviews.json") {
+            } else if path.file_name().is_some_and(|n| n == "reviewers.json") {
                 let text = fs::read(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
                 let mut doc: Value =
                     serde_json::from_slice(&text).unwrap_or_else(|e| panic!("{} is not JSON: {e}", path.display()));
@@ -146,5 +159,5 @@ pub(crate) fn backdate_reviews(p: &Project, secs: u64) {
     }
     let mut found = 0;
     walk(&p.state_root(), secs, &mut found);
-    assert!(found > 0, "no reviews.json under {}", p.state_root().display());
+    assert!(found > 0, "no reviewers.json under {}", p.state_root().display());
 }

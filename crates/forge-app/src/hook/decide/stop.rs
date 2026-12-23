@@ -13,7 +13,7 @@ pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
         return Decision::none();
     }
     let tree = match ctx.ports.status() {
-        Ok(s) => s.tree_hash(),
+        Ok(s) => s.hash(),
         Err(e) => {
             return Decision::none().with([failed(&e, "The Stop check could not read the working tree")]);
         }

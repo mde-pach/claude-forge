@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_capabilities::{HookCall, LogEntry, TriggerOutcome};
-use forge_check::{AdviceLedger, ApprovedTests, TestEdit};
+use forge_check::{AdviceLedger, ApprovedTests, TestEdit, TreeState, TurnStart};
 use forge_core::ids::RuleId;
 use forge_core::output::Note;
 use forge_core::world::env::Forced;
@@ -24,12 +24,11 @@ use forge_guard::{Judged, Line, ToolCall};
 use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
 use crate::hook::event::{Call, EditChange, Envelope, HookEvent, Tool, ToolUseId};
-use crate::hook::response::{Response, Verdict};
-use crate::hook::review::{AskKey, Attendance, Review};
+use crate::hook::response::Response;
+use crate::hook::review::{Attendance, Reviewer};
 use crate::hook::scope::Scope;
-use crate::hook::snapshot::{RepoSummary, Status};
 use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
-use crate::hook::turn::{RunSummary, Turn, TurnBase};
+use crate::hook::turn::{RunSummary, Turn};
 use forge_apply::desired::norms::Written;
 use forge_project::{Exposed, ServerTool, Snapshot};
 
@@ -44,9 +43,9 @@ pub(crate) trait Ports {
     /// The repository facts SessionStart gives.
     fn summary(&self) -> Result<RepoSummary, HookError>;
     /// The uncommitted state now.
-    fn status(&self) -> Result<Status, HookError>;
+    fn status(&self) -> Result<TreeState, HookError>;
     /// Takes a turn snapshot (its copies are written under the store's `bases/`).
-    fn snapshot(&self) -> Result<TurnBase, HookError>;
+    fn snapshot(&self) -> Result<TurnStart, HookError>;
     /// The working tree as a git tree, for a call's snapshot (`fresh`: before the call).
     fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError>;
     /// A call's snapshot as the store keeps it.
@@ -66,7 +65,7 @@ pub(crate) trait Ports {
         &self,
         path: &str,
         text: TestText<'_>,
-        base: Option<&TurnBase>,
+        base: Option<&TurnStart>,
     ) -> Result<Option<TestEdits>, HookError>;
     /// The packages a proposed edit adds to a dependency manifest (04.111): the names the file declares after
     /// `change` that it does not now; `path` is repository-relative. None when the text after cannot be told.
@@ -76,7 +75,7 @@ pub(crate) trait Ports {
     fn collected(&self, id: &ToolUseId) -> Option<Vec<String>>;
     /// The type errors edits of `files` added against the turn's base, asked of the running type services
     /// (09.66, 09.67).
-    fn type_errors(&self, files: &[String], base: Option<&TurnBase>) -> TypeAnswer;
+    fn type_errors(&self, files: &[String], base: Option<&TurnStart>) -> TypeAnswer;
     /// Whether Claude Code reads this session's input as a stream (09.68).
     fn streaming_input(&self) -> bool;
     /// Where a file outside the repository is: in the session's temporary directories, or elsewhere (09.60).
@@ -85,10 +84,10 @@ pub(crate) trait Ports {
     fn trigger(&self, call: &HookCall<'_>) -> TriggerOutcome;
     /// The capability loads a Bash line makes (05.60).
     fn loads(&self, line: &Line) -> Vec<LogEntry>;
-    /// Whether a repository path is never collected after an edit (09.57: a role marked `excluded`).
-    fn excluded(&self, path: &str) -> bool;
+    /// Those of `files` a check judges (03.52): what an edit of the others changes is never collected (09.57).
+    fn judged(&self, files: Vec<String>) -> Result<Vec<String>, HookError>;
     /// The catalogues an edit of `files` gives (05.101–05.104), those in `given` left out.
-    fn catalogues(&self, files: &[String], base: Option<&TurnBase>, given: &BTreeSet<String>) -> CatalogueAnswer;
+    fn catalogues(&self, files: &[String], base: Option<&TurnStart>, given: &BTreeSet<String>) -> CatalogueAnswer;
     /// The project's norms files as written (`.claude/rules/forge-*.md`): file name and content.
     fn norms_files(&self) -> Written;
     /// What a path is to Forge's internals (09.42–09.45).
@@ -150,7 +149,7 @@ impl Activations {
 #[derive(Debug, Clone)]
 pub(crate) struct TurnView<'a> {
     /// The base, when a turn has one.
-    pub base: Option<&'a TurnBase>,
+    pub base: Option<&'a TurnStart>,
     /// The advice shown.
     pub advice: AdviceLedger,
     /// The test edits approved (09.51).
@@ -281,13 +280,15 @@ pub enum EnvFile {
     Absent,
 }
 
-/// A change to the reviews no answer depends on.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ReviewChange {
-    /// Add one, unless one with its key is there.
-    Add(Review),
-    /// Remove the one with this key.
-    Remove(AskKey),
+/// The repository facts SessionStart gives (09.23–09.24).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct RepoSummary {
+    /// The branch line's name: the branch, `(detached at <7 hex>)` or `(no commits yet)`.
+    pub branch: String,
+    /// The changed paths.
+    pub changed: Vec<String>,
+    /// The last commits: short hash and subject.
+    pub commits: Vec<String>,
 }
 
 /// What the type service is told (09.29, 09.39, 09.102).
@@ -323,20 +324,16 @@ pub(crate) struct CatalogueAnswer {
 /// What the runtime performs after a decision: writes no answer of the same event depends on.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Effect {
-    /// Remove a turn base's copies.
-    DropBase(String),
+    /// Remove a turn snapshot's copies: this directory.
+    DropBase(std::path::PathBuf),
     /// Append to the capability log.
     CapabilityLog(Vec<LogEntry>),
     /// Record a note.
     Note(Note),
-    /// Change the reviews.
-    Review(ReviewChange),
-    /// Record a verdict.
-    Verdict(AskKey, Verdict),
+    /// A reviewer is in this state from now on.
+    Reviewer(String, Reviewer),
     /// Log a verdict line (09.97).
     LogVerdict(String),
-    /// Remember a reviewer.
-    Reviewer(String),
     /// Hold a call's findings for its batch.
     Hold(ToolUseId, Held),
     /// Record a call's snapshot.

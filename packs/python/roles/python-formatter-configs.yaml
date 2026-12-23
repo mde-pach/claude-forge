@@ -1,3 +1,0 @@
-description: "Python formatters' configs at the root"
-files: ["pyproject.toml", "ruff.toml", ".ruff.toml"]
-part_of: [formatter-configs]

@@ -640,17 +640,8 @@ mod s03_conditions_roles {
         p.assert_refused_at(".forge/packs/acme/roles/gen.yaml", "/marks/0");
 
         let q = Project::new();
-        let markers = [
-            "vendored",
-            "non_source",
-            "excluded",
-            "tests",
-            "prose",
-            "tool_cache",
-            "type_environment",
-            "packaging",
-            "formatter_config",
-        ];
+        let markers =
+            ["vendored", "non_source", "excluded", "tests", "prose", "tool_cache", "type_environment", "packaging"];
         let mut pack = Pack::new("acme");
         for (i, marker) in markers.iter().enumerate() {
             let mut fields = json!({"files": [format!("m{i}/**")]});

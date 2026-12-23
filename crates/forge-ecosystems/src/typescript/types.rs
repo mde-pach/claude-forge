@@ -17,8 +17,9 @@ use serde_json::{Value, json};
 
 use super::tsscan::{NameAt, alias_members, heritage, in_import, key_position, name_at, skip_trivia, top_level_names};
 use super::tsserver::TsServer;
-use crate::lsp::{Loc, Locations, Lsp, Pos, Protocol, as_array, index_of, position, read_text, same_file};
+use crate::lsp::{Loc, Locations, Lsp, Pos, Protocol, as_array, index_of, position, same_file};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
+use forge_core::fs::read_lossy;
 
 /// The `type-service` code `typescript`.
 pub(crate) const TYPESCRIPT: TypeServiceCode = TypeServiceCode { start };
@@ -168,7 +169,7 @@ impl Language for TypeScript {
         wanted: &[Item],
         named: &[Item],
     ) -> Result<Findings, ServerError> {
-        let text = read_text(file).ok_or_else(|| ServerError::Failed(format!("cannot read {}", file.display())))?;
+        let text = read_lossy(file).ok_or_else(|| ServerError::Failed(format!("cannot read {}", file.display())))?;
         if wanted.is_empty() {
             s.sync(file)?;
             return s.declared(file, &text, named, (&text, &[]));
@@ -349,7 +350,7 @@ fn hierarchy(s: &mut TypeService<TypeScript>, loc: &Loc) -> Result<Vec<Decl>, Se
             continue;
         }
         let file = path_of(&l.uri);
-        let Some((at, text)) = read_text(&file).and_then(|text| Some((name_at(&text, index_of(&text, l.pos))?, text)))
+        let Some((at, text)) = read_lossy(&file).and_then(|text| Some((name_at(&text, index_of(&text, l.pos))?, text)))
         else {
             continue;
         };

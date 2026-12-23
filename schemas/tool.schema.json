@@ -2868,12 +2868,8 @@
           "default": false
         },
         "watch": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The extensions a changed file must have to be re-sent (empty: any).",
-          "default": []
+          "$ref": "#/$defs/Watch",
+          "description": "Which files are its language's."
         },
         "package": {
           "anyOf": [
@@ -2917,9 +2913,18 @@
       "required": [
         "language",
         "label",
+        "watch",
         "servers"
       ],
       "description": "`serve.types`: a language of the type service."
+    },
+    "Watch": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The files of a server's language, by their extensions (at least one): those a change of which it is told, those it\nis shown and asked about (06.128, 06.155, 06.156).",
+      "minItems": 1
     },
     "TypesPackage": {
       "type": "object",

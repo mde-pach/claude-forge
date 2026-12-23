@@ -147,7 +147,8 @@ fn s11_6_a_note_has_one_of_the_kinds() {
     let status = p.forge(["status", "--json"]);
     let notes = status.notes();
     assert!(notes.iter().any(|n| n["kind"] == "config"), "{notes:#?}");
-    let kinds = ["missing-tool", "not-enforced", "not-applicable", "machine", "config", "forge-failure"];
+    let kinds =
+        ["missing-tool", "not-enforced", "not-applicable", "findings-left", "machine", "config", "forge-failure"];
     for n in notes.iter().chain(check.notes().iter()) {
         assert!(kinds.contains(&n["kind"].as_str().unwrap_or_default()), "{n}");
     }
@@ -814,6 +815,23 @@ fn s11_43_c_a_blocked_stop_comes_first() {
     s.write_through("app.txt", "TODO\n");
     s.stop().blocks("TODO");
     assert_eq!(statusline(&p, s.id()), "forge ✗ stop blocked");
+}
+
+#[test]
+fn s11_43_d_findings_left_at_a_stop_are_not_counted_as_unchecked() {
+    let p = ready(&[Pack::new("acme").rule("no-todo", TODO_RULE)]);
+    let s = p.session();
+    s.prompt("write");
+    p.file("app.txt", "TODO\n");
+    s.stop().blocks("TODO");
+    // let through with the findings left (09.72), then a turn that ends clear
+    s.stop_again().no_opinion();
+    assert_eq!(statusline(&p, s.id()), "forge ✗ findings left (claude-forge check)");
+    s.prompt("finish");
+    p.file("app.txt", "done\n");
+    s.stop().no_opinion();
+    assert_eq!(statusline(&p, s.id()), "forge ●");
+    p.assert_note("findings-left");
 }
 
 #[test]

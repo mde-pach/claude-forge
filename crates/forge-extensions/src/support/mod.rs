@@ -94,23 +94,18 @@ pub(crate) fn propose(
     code(&Setup::new(request)).unwrap_or_else(|e| SetupResponse::Failed(e.to_string()))
 }
 
-/// One call of a check: its request, its ports, and views of the unit and of the base copies.
+/// One call of a check: its request, its ports, and a view of the unit.
 pub(crate) struct Call<'a> {
     /// The request.
     pub(crate) req: &'a ActionRequest,
     /// The ports.
     pub(crate) ports: &'a Ports<'a>,
     unit: FileView,
-    base: Option<FileView>,
 }
 
 impl<'a> Call<'a> {
     fn new(req: &'a ActionRequest, ports: &'a Ports<'a>) -> Call<'a> {
-        let base = match &req.change {
-            Coverage::Change(c) => Some(FileView::new(&c.base_copies)),
-            Coverage::Whole => None,
-        };
-        Call { req, ports, unit: FileView::new(req.unit_dir()), base }
+        Call { req, ports, unit: FileView::new(req.unit_dir()) }
     }
 
     /// The unit's files.
@@ -145,11 +140,9 @@ impl<'a> Call<'a> {
     /// The text of `rel` at the base: its base copy when the change touched it, the file itself when not; `None`
     /// when the base has no such file (or there is no base).
     pub(crate) fn before(&self, rel: &str) -> Result<Option<String>, ExtError> {
-        match (&self.base, self.is_changed(rel)) {
-            (Some(base), true) => Ok(base.read_text(rel)?),
-            (Some(_), false) => self.read(rel),
-            (None, _) => Ok(None),
-        }
+        // a path that leaves the unit is refused, as `read` refuses it
+        self.unit.path(rel)?;
+        Ok(self.change().and_then(|c| c.text_at_base(&self.req.unit_dir(), rel)))
     }
 
     /// The lines of `rel` the change added (08.12), each with its number from 1; none for the whole project.
@@ -188,11 +181,6 @@ impl<'a> Call<'a> {
     pub(crate) fn listed_where(&self, skip: &[String], keep: impl Fn(&str) -> bool) -> Vec<String> {
         let skipped = |f: &str| skip.iter().any(|d| forge_core::relpath::under(d, f));
         self.req.listing.iter().filter(|f| !skipped(f) && keep(f)).cloned().collect()
-    }
-
-    /// The base copies' view, `None` for the whole project.
-    pub(crate) fn base(&self) -> Option<&FileView> {
-        self.base.as_ref()
     }
 
     /// The files of the declared role `name`, unit-relative.

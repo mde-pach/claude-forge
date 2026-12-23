@@ -103,6 +103,20 @@ pub fn copy_private(src: &Path, dst: &Path) -> Result<(), WriteError> {
     Ok(())
 }
 
+/// A file's text, its bytes read lossily; `None` when it cannot be read.
+pub fn read_lossy(path: &Path) -> Option<String> {
+    fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+/// Makes `link` a symbolic link to `target`, its missing directories made; an error when something is there. In a
+/// tree Forge builds for a run; [`symlink_atomic`] is for a link others read.
+pub fn symlink(link: &Path, target: &Path) -> io::Result<()> {
+    if let Some(dir) = link.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    std::os::unix::fs::symlink(target, link)
+}
+
 /// Makes `link` a symbolic link to `target` atomically (made beside it under a unique name, then renamed over what
 /// is there), its missing directories made `0700`; nothing when it already is one.
 pub fn symlink_atomic(link: &Path, target: &Path) -> Result<(), WriteError> {
@@ -111,9 +125,7 @@ pub fn symlink_atomic(link: &Path, target: &Path) -> Result<(), WriteError> {
     }
     let dir = link.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     private_dir(dir)?;
-    let tmp = tempfile::Builder::new()
-        .make_in(dir, |p| std::os::unix::fs::symlink(target, p))
-        .map_err(WriteError::at(dir))?;
+    let tmp = tempfile::Builder::new().make_in(dir, |p| symlink(p, target)).map_err(WriteError::at(dir))?;
     tmp.persist(link).map_err(|e| WriteError::at(link)(e.error))?;
     Ok(())
 }

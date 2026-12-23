@@ -102,6 +102,8 @@ serve:
     language: typescript
     label: TypeScript
     preload: true
+    # json: an imported JSON module has a type
+    watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs, json]
     package:
       ecosystem: npm
       name: typescript

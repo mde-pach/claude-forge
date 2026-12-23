@@ -16,6 +16,12 @@ std::process::exit(result.exit_code());
 - `Request`: `AfterEdit { area, files, turn, part }`, `TurnEnd { turn }`, `Commit`, `PullRequest { reference }`,
   `FullReport`. The hooks send the first two. forge-cli sends the others: `--changed`, `--since <ref>`,
   `--all`, and the pre-commit check.
+- `TurnStart` (`turn.rs`) is the one model of the repository at a turn's start: HEAD, its tree hash, and what each
+  uncommitted path was (deleted, copied, not copied). `TurnStart::take` makes it (09.35), `at_head` is a clean tree's,
+  `before(git, paths)` says what a path was (`Before::{Absent, Content, Unknown}`, 08.11). The session stores it as it
+  is. `TreeState` is the working tree now and its tree hash.
+- The change a run judges is forge-sdk's `Change`, made by `change.rs` alone: its methods say whether a path is
+  changed, existed, its base copy, its text there and its added lines, for the engine and for pack code.
 - `TriggerPolicy::policy(&Trigger) -> RunPolicy` is the whole of 08.6, in one table. `traits(Phase) -> PhaseTraits`
   is 08.24. No other code branches on the trigger or the phase. Executors read policy fields instead.
 - Decisions are the plan's: a rule decided `off`, or `personal` and not taken, has no units there and never runs.
@@ -56,7 +62,7 @@ std::process::exit(result.exit_code());
 | fix | `exec/action/fix.rs` | applied or not applied |
 | `keys` | `exec/keys.rs`, `exec/keys/` | key paths, every op and `present`, formats, `config: <tool>` places; 04.54's setup edit is not written (only its value is read) |
 | `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |
-| `format_stdin` | `exec/filter.rs` | a tool's formatting operation (`formats: true`) through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13; not cached with the turn snapshot, 08.14) |
+| `format_stdin` | `exec/filter.rs` | a tool's formatting operation (`formats: true`) through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13), formatted in each run (08.14) |
 
 A run reaches the type service only through the served port its ToolTable holds (`Check::servers`, forge-tools'
 `served::Servers`, which forge-project hands in; it never starts one, 06.126): each `where` question is asked

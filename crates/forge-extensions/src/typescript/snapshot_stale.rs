@@ -85,7 +85,7 @@ fn importers<'s>(
     let Some(text) = call.read(t)? else {
         return Ok(Vec::new());
     };
-    if !uses.is_match(&text) || (change.changed.iter().any(|c| c == t) && !uses_files.is_match(&text)) {
+    if !uses.is_match(&text) || (change.is_changed(t) && !uses_files.is_match(&text)) {
         return Ok(Vec::new());
     }
     let dir = dir_of(t);

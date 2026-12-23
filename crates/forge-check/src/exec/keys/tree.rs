@@ -74,7 +74,7 @@ impl Tree<'_> {
 
     pub(super) fn read(&self, side: Side, path: &str) -> Option<String> {
         match side {
-            Side::Now => crate::change::text(&self.exec.root.join(path)),
+            Side::Now => forge_core::fs::read_lossy(&self.exec.root.join(path)),
             Side::Base => self.exec.coverage.text_at_base(self.exec.root, path),
         }
     }
