@@ -22,7 +22,6 @@ forge-tools.workspace = true
 ast-grep-config.workspace = true
 ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript", "tree-sitter-yaml"] }
-fancy-regex.workspace = true
 imara-diff.workspace = true
 rayon.workspace = true
 serde.workspace = true

@@ -6,6 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use forge_core::lines;
+use forge_core::pattern::Captures;
 use forge_sdk::action::{ActionResponse, Attribution};
 use forge_sdk::files::{SCRIPT_EXTENSIONS, Script, script_import};
 use serde_json::Value;
@@ -251,9 +252,9 @@ impl Module<'_> {
                 if p.is_empty() {
                     continue;
                 }
-                let mut it = regex!(r"\s+as\s+").splitn(&p, 2);
-                let local = it.next().unwrap_or("").trim().to_owned();
-                let name = it.next().map_or_else(|| local.clone(), |x| x.trim().to_owned());
+                let renamed = regex!(r"\s+as\s+").find(&p).map(|m| (&p[..m.start()], &p[m.end()..]));
+                let (local, name) = renamed.unwrap_or((&p, &p));
+                let (local, name) = (local.trim().to_owned(), name.trim().to_owned());
                 let of = (local != name && name != "default").then_some(local);
                 out.push((name, self.export(whole.start(), Some(whole.start()), Some(spec), of)));
             }
@@ -275,8 +276,8 @@ fn strip_comments(t: &str) -> String {
     let blank = |m: &str| -> String {
         m.chars().map(|c| if c == '\n' { "\n".to_owned() } else { " ".repeat(c.len_utf8()) }).collect()
     };
-    let s = regex!(r"(?s)/\*.*?\*/").replace_all(t, |c: &regex::Captures<'_>| blank(&c[0]));
+    let s = regex!(r"(?s)/\*.*?\*/").replace_all(t, |c: &Captures<'_>| blank(&c[0]));
     regex!(r#"(^|[^:"'`\\])(//[^\n]*)"#)
-        .replace_all(&s, |c: &regex::Captures<'_>| format!("{}{}", &c[1], blank(&c[2])))
+        .replace_all(&s, |c: &Captures<'_>| format!("{}{}", &c[1], blank(&c[2])))
         .into_owned()
 }

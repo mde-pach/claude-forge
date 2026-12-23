@@ -129,6 +129,22 @@ fn s04_61_immutable_reports_modified_and_deleted_base_files() {
 }
 
 #[test]
+fn s04_61_b_a_message_names_the_file_by_its_repository_path() {
+    let p = Project::new();
+    p.pack(&units_pack());
+    let mut rule =
+        files_rule("Frozen files stay.", json!({"says": "{file} was {what}", "immutable": {"files": ["frozen/*"]}}));
+    rule["when"] = json!({"files": ["unit.toml"]});
+    p.pack(&Pack::new("acme").rule("frozen", rule));
+    unit(&p, "svc");
+    p.file("svc/frozen/a.txt", "a\n");
+    p.commit("base");
+    p.file("svc/frozen/a.txt", "a2\n").stage_all();
+
+    assert_eq!(p.check_changed().finding_messages("acme/frozen"), ["svc/frozen/a.txt was modified"]);
+}
+
+#[test]
 fn s04_62_forbidden_reports_each_changed_file_of_the_set() {
     let p = Project::new();
     p.pack(

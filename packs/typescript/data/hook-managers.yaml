@@ -6,8 +6,5 @@
 husky:
   rank: 1
   detect: [.husky]
-  name: .husky
   file: .husky/pre-commit
-  installed: {hooks_path: [.husky, .husky/_]}
-  install: "npx husky (Husky sets core.hooksPath; usually run by the prepare script on install)"
   block: shell

@@ -1,0 +1,145 @@
+//! The wire types of a `files` enforcement (spec 04.56–04.66): `says`, `phase`, `base` and its form as written; compiled
+//! by `load/items/files.rs`.
+
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use crate::model::files::{Compare, Content, CopyOf, Group, Matching, Names, Placement, Report};
+use crate::model::items::{BaseRef, Phase};
+use crate::model::values::{Pattern, True};
+
+/// A `files` enforcement as written: the four forms as fields, exactly one given.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(extend("oneOf" = [{"required": ["pair"]}, {"required": ["immutable"]}, {"required": ["forbidden"]}, {"required": ["related"]}]))]
+pub(crate) struct Files {
+    pub(crate) phase: Option<Phase>,
+    pub(crate) base: Option<BaseRef>,
+    #[schemars(length(min = 1))]
+    pub(crate) says: String,
+    pub(crate) pair: Option<Pair>,
+    pub(crate) immutable: Option<Selection>,
+    pub(crate) forbidden: Option<Forbidden>,
+    pub(crate) related: Option<Related>,
+}
+
+/// A file set (04.57): globs and `@role`s narrowed by `matching` and `content`, a change counted as `compare`
+/// reads it. The `immutable` form is one.
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Selection {
+    /// Globs and `@role`s, unit-relative (`/glob` anchored at the root, `!` excludes, `{dir}` a group's
+    /// directory); absent: the rule's files.
+    pub(crate) files: Option<Vec<String>>,
+    /// Name globs the files also match.
+    pub(crate) matching: Option<Matching>,
+    /// A content test the files pass.
+    pub(crate) content: Option<Content>,
+    /// What counts as a change.
+    pub(crate) compare: Option<Compare>,
+}
+
+/// A file set of a pair: a selection, or `any` of several sets.
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FileSet {
+    /// The selection.
+    #[serde(flatten)]
+    pub(crate) set: Selection,
+    /// Only files the change created.
+    pub(crate) added: Option<True>,
+    /// Deleted files count too.
+    pub(crate) deleted: Option<True>,
+    /// A key path of the set's first file whose value must change.
+    #[schemars(with = "Option<String>")]
+    pub(crate) key: Option<forge_core::keypath::KeyPath>,
+    /// Any of these sets.
+    pub(crate) any: Option<Vec<FileSet>>,
+}
+
+/// `pair` (04.58–04.60).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Pair {
+    /// The files whose change asks for the others.
+    pub(crate) changed: Option<FileSet>,
+    /// Groups the change by the nearest directory holding a file.
+    pub(crate) group: Option<Group>,
+    /// What must change too.
+    pub(crate) needs: Option<Vec<FileSet>>,
+    /// Each file's companion.
+    pub(crate) companion: Option<Companion>,
+    /// Preconditions that must hold in the project.
+    #[serde(rename = "if")]
+    pub(crate) if_: Option<Vec<FileSet>>,
+    /// How it reports.
+    pub(crate) report: Option<Report>,
+}
+
+/// A pair's companion of each file.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Companion {
+    /// Path templates, the first existing one chosen.
+    pub(crate) first: Vec<String>,
+    /// A line the companion holds.
+    pub(crate) line: Pattern,
+    /// The message when the companion lacks it.
+    pub(crate) unmatched: String,
+}
+
+/// `forbidden` (04.62).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Forbidden {
+    /// Globs and `@role`s; absent: the rule's files.
+    pub(crate) files: Option<Vec<String>>,
+    /// A content test.
+    pub(crate) content: Option<Content>,
+    /// A git attribute (`name` or `name=value`) the files have; `!` before it: they do not have it.
+    pub(crate) attribute: Option<String>,
+    /// Only files the change created.
+    pub(crate) added: Option<True>,
+    /// Only files over this size.
+    pub(crate) size_over: Option<u64>,
+    /// Copies of another file.
+    pub(crate) copy_of: Option<CopyOf>,
+    /// Where a finding is placed; absent: at the file.
+    pub(crate) at: Option<Placement>,
+    /// Files whose change asks the set's files below their directory.
+    pub(crate) depends_on: Option<Vec<String>>,
+}
+
+/// `related` (04.63).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Related {
+    /// Globs and `@role`s; absent: the rule's files.
+    pub(crate) files: Option<Vec<String>>,
+    /// Name globs.
+    pub(crate) named: Option<Vec<String>>,
+    /// How names are read.
+    pub(crate) names: Names,
+    /// The related files.
+    pub(crate) related: RelatedFiles,
+    /// The markers of a package directory (`{module}`).
+    pub(crate) package: Option<Vec<String>>,
+    /// The file's mention its related files hold, instead of its names.
+    pub(crate) mention: Option<String>,
+    /// The mention is asked only where the first related file names another file of the set.
+    pub(crate) established: Option<True>,
+    /// Comment lines of the related files left out.
+    pub(crate) comments: Option<True>,
+}
+
+/// The related files of a file: path templates, or the set's files sharing a template's value.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RelatedFiles {
+    /// Path templates.
+    pub(crate) templates: Option<Vec<String>>,
+    /// Globs of the files `same` compares.
+    pub(crate) files: Option<Vec<String>>,
+    /// A template whose value the related files share.
+    pub(crate) same: Option<String>,
+}

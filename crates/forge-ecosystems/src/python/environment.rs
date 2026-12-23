@@ -4,14 +4,13 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
 
+use forge_core::pattern::{Fixed, fixed};
 use forge_core::relpath::relative_to;
 use forge_core::world::proc::Invocation;
 use forge_sdk::Ports;
 use forge_sdk::ecosystem::{EnvVar, NotIsolated, PrepareInput};
 use forge_sdk::files::{EntryKind, FileView};
-use regex::Regex;
 
 use super::installed::package_dirs;
 use super::probe::interpreter;
@@ -74,7 +73,7 @@ pub(super) fn python_paths(input: &PrepareInput<'_>, ports: &Ports<'_>) -> Resul
 /// The paths one site-packages file adds (its text read only when it adds some): a `.pth` file's lines, an editable
 /// finder's mapped packages' parents.
 fn file_paths(name: &str, text: impl FnOnce() -> String) -> Vec<PathBuf> {
-    static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("a valid regex"));
+    static MAPPING: Fixed = fixed(r#"'(/[^']+)'|"(/[^"]+)""#);
     if name.ends_with(".pth") {
         return text().lines().filter(|l| !l.starts_with("import") && !l.starts_with('#')).map(PathBuf::from).collect();
     }

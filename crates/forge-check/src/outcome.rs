@@ -46,8 +46,6 @@ pub enum Skip {
     BudgetSpent(Duration),
     /// Its action could not start.
     CouldNotStart(String),
-    /// Its pattern does not compile.
-    DoesNotCompile(String),
     /// The type service cannot answer its `where`, and why.
     NeedsTypeService(String),
     /// Its action skipped itself (a shell command's exit 77, a function's or extension's skip), saying why.
@@ -74,7 +72,6 @@ impl Skip {
             Skip::CouldNotStart(why) => {
                 not_checked(NoteKind::ForgeFailure, &format!("the check could not start ({why})")).about(rule)
             }
-            Skip::DoesNotCompile(why) => not_checked(NoteKind::ForgeFailure, why).about(rule),
             Skip::NeedsTypeService(why) => untyped(why, [rule]),
             Skip::Unserved(why) => forge_tools::ops::unserved_note(why).about(rule),
         }
@@ -87,7 +84,7 @@ impl Skip {
 }
 
 /// The note of what was not checked, and why (08.29): `forge-failure` when Forge could not check it (the budget, a
-/// start, a pattern that does not compile), `not-enforced` when a service cannot settle it here.
+/// start), `not-enforced` when a service cannot settle it here.
 pub(crate) fn not_checked(kind: NoteKind, why: &str) -> Note {
     Note::new(kind, format!("not checked: {why}"))
 }

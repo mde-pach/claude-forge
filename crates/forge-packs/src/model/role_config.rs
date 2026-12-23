@@ -46,6 +46,7 @@ pub struct RoleGlob {
 }
 
 impl<'de> Deserialize<'de> for RoleGlob {
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<RoleGlob, D::Error> {
         let text = String::deserialize(d)?;
         let (polarity, glob) =

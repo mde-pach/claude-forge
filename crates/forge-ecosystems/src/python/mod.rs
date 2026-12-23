@@ -11,9 +11,8 @@ mod probe;
 mod reach;
 mod types;
 
-use std::sync::LazyLock;
-
 use forge_core::keypath::Segments;
+use forge_core::pattern::{Fixed, fixed};
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{Declared, Locked, Unreadable, Unwritable, WriteDepsInput, WrittenFile};
 use forge_sdk::kind;
@@ -21,7 +20,6 @@ use forge_sdk::version::{
     DepVersion, Requirement, Version, VersionRange, pep440_dep, pep440_lowest, pep440_range, pep440_version, pep503,
     poetry_lowest, poetry_range, requirements_lines,
 };
-use regex::Regex;
 use serde_json::Value;
 
 /// Registers the python pack's code.
@@ -87,11 +85,8 @@ fn python_classifiers(input: &Value) -> Vec<Declared> {
 /// Form `setup-py-python`: a `setup.py`'s `python_requires="…"`, else its Python classifiers, as the dependency
 /// `python`.
 fn setup_py_python(input: &Value) -> Vec<Declared> {
-    static REQUIRES: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r#"python_requires\s*=\s*['"]([^'"]+)['"]"#).expect("a valid regex"));
-    static CLASSIFIER: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"['"]Programming Language :: Python :: ([0-9][0-9.]*)['"]"#).expect("a valid regex")
-    });
+    static REQUIRES: Fixed = fixed(r#"python_requires\s*=\s*['"]([^'"]+)['"]"#);
+    static CLASSIFIER: Fixed = fixed(r#"['"]Programming Language :: Python :: ([0-9][0-9.]*)['"]"#);
     let Some(text) = input.as_str() else { return Vec::new() };
     if let Some(c) = REQUIRES.captures(text) {
         return vec![language(&c[1])];

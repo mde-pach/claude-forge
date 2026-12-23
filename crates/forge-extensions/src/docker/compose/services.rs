@@ -9,6 +9,8 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::pattern::Pattern;
+use forge_core::template::{Hole, Template, one_of};
 use forge_sdk::files::FileView;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -112,13 +114,26 @@ pub(super) struct TestLanguage {
     /// Dependency names (`@scope/*`: a scope's packages).
     pub(super) declares: Vec<String>,
     /// An import of it in a source file's text.
-    pub(super) imports: String,
+    pub(super) imports: Pattern,
     /// `imports` is matched line by line.
     #[serde(default)]
     pub(super) by_line: bool,
     /// The pack, with `{module}`, active where this language's code uses the module's service
     /// (`python/{module}`).
-    pub(super) service_pack: String,
+    pub(super) service_pack: Template<ServicePack>,
+}
+
+/// What `service_pack` holds.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+pub(super) enum ServicePack {
+    Module,
+}
+
+impl Hole for ServicePack {
+    fn parse(name: &str) -> Result<ServicePack, String> {
+        one_of(name)
+    }
 }
 
 impl TestLanguage {
@@ -181,7 +196,7 @@ impl Data {
             .iter()
             .filter_map(|s| {
                 let module = self.module_of(&s.image)?;
-                let pack = forge_core::template::fill(&lang.service_pack, &[("module", module)]);
+                let pack = lang.service_pack.fill(|ServicePack::Module| module.into());
                 active.contains(&pack).then(|| (s, module.to_owned()))
             })
             .collect()

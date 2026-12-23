@@ -200,6 +200,7 @@ impl<H> fmt::Display for Template<H> {
 
 /// A template is written as a string and parsed as it is read.
 impl<'de, H: Hole> Deserialize<'de> for Template<H> {
+    #[expect(clippy::disallowed_methods, reason = "the wire form of a template")]
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Template<H>, D::Error> {
         Template::parse(&String::deserialize(d)?).map_err(serde::de::Error::custom)
     }
@@ -223,16 +224,11 @@ pub(crate) enum Braces {
 
 /// A piece of a template.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Part<'a> {
+enum Part<'a> {
     /// Literal text.
     Text(&'a str),
     /// A `{name}` placeholder, by name.
     Placeholder(&'a str),
-}
-
-/// The pieces of `template`, in order.
-pub fn parts(template: &str) -> Vec<Part<'_>> {
-    scan(template, Braces::Text)
 }
 
 /// The pieces of `template`, in order, its other braces being `braces`.
@@ -263,57 +259,4 @@ fn scan(template: &str, braces: Braces) -> Vec<Part<'_>> {
         out.push(Part::Text(&template[text_from..]));
     }
     out
-}
-
-/// The placeholder names of `template`, in order.
-pub fn placeholders(template: &str) -> Vec<&str> {
-    parts(template)
-        .into_iter()
-        .filter_map(|p| match p {
-            Part::Placeholder(n) => Some(n),
-            Part::Text(_) => None,
-        })
-        .collect()
-}
-
-/// `template` filled by `value`, which may fail; a placeholder it gives `None` for is kept as written.
-pub fn try_render<E>(template: &str, mut value: impl FnMut(&str) -> Result<Option<String>, E>) -> Result<String, E> {
-    let mut out = String::with_capacity(template.len());
-    for part in parts(template) {
-        match part {
-            Part::Text(t) => out.push_str(t),
-            Part::Placeholder(n) => match value(n)? {
-                Some(v) => out.push_str(&v),
-                None => {
-                    out.push('{');
-                    out.push_str(n);
-                    out.push('}');
-                }
-            },
-        }
-    }
-    Ok(out)
-}
-
-/// `template` filled by `value`; a placeholder it gives `None` for is kept as written.
-pub fn render(template: &str, value: impl Fn(&str) -> Option<String>) -> String {
-    match try_render(template, |n| Ok::<_, std::convert::Infallible>(value(n))) {
-        Ok(s) => s,
-        Err(never) => match never {},
-    }
-}
-
-/// `template` with each placeholder of `vars` replaced by its value; others kept.
-pub fn fill(template: &str, vars: &[(&str, &str)]) -> String {
-    render(template, |n| vars.iter().find(|(k, _)| *k == n).map(|(_, v)| (*v).to_owned()))
-}
-
-/// A glob template filled with `vars`, as glob text: an empty value is no path segment (`{dir}/**` with `dir` empty
-/// is `**`), and the template's leading and trailing `/` are kept (a trailing `/` is a directory glob's).
-pub fn fill_glob(template: &str, vars: &[(&str, &str)]) -> String {
-    let filled = fill(template, vars);
-    let body = filled.split('/').filter(|s| !s.is_empty()).collect::<Vec<_>>().join("/");
-    let lead = if template.starts_with('/') { "/" } else { "" };
-    let trail = if template.ends_with('/') && !body.is_empty() { "/" } else { "" };
-    format!("{lead}{body}{trail}")
 }

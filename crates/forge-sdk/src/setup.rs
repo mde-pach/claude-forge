@@ -69,10 +69,8 @@ pub struct DevPackage {
 pub enum SetupResponse {
     /// Nothing to do in this unit: the action is left out of the proposal (05.67).
     NothingToDo,
-    /// Edits and the packages they need, and what the proposal says of them (`<what>`, 05.70).
+    /// Edits and the packages they need.
     Proposed {
-        /// One line for the question.
-        what: String,
         /// The file edits, in order.
         edits: Vec<FileEdit>,
         /// The packages the edits need: while the unit lacks one, the setup waits (05.82).

@@ -8,8 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::files_below::yaml_stem;
 use crate::ids::{PackId, is_segment};
 use crate::issues::{Issues, Origin};
-pub(crate) use crate::source::ItemKind;
-use crate::source::{Content, FileTree, Inputs, TreeFile};
+use crate::source::{Content, FileTree, Inputs, Kind, TreeFile};
 
 /// Who wins when two files define one id of a kind (02.3, 02.4, 02.24–02.32, 06.3, 06.8). Data files are not
 /// items: they merge by key.
@@ -20,14 +19,12 @@ pub(crate) struct Gathering {
     pub(crate) project_pack_replaces: bool,
 }
 
-impl ItemKind {
+impl Kind {
     pub(crate) fn gathering(self) -> Gathering {
         let (scoped, project_pack_replaces) = match self {
-            ItemKind::Rule | ItemKind::Policy | ItemKind::Capability | ItemKind::Catalogue | ItemKind::Setup => {
-                (true, false)
-            }
-            ItemKind::Role | ItemKind::Data => (false, false),
-            ItemKind::Command | ItemKind::Tool => (false, true),
+            Kind::Rule | Kind::Policy | Kind::Capability | Kind::Catalogue | Kind::Setup => (true, false),
+            Kind::Role | Kind::Data | Kind::Pack | Kind::Ecosystem | Kind::Project | Kind::Personal => (false, false),
+            Kind::Command | Kind::Tool => (false, true),
         };
         Gathering { scoped, project_pack_replaces }
     }
@@ -38,12 +35,12 @@ pub(crate) type ItemFiles<'a> = Vec<(&'a String, &'a TreeFile, Option<&'a BTreeM
 
 /// The files of `kind` among `items` (by stem or id path) and `setups`.
 fn files_of<'a>(
-    kind: ItemKind,
-    items: &'a BTreeMap<ItemKind, BTreeMap<String, TreeFile>>,
+    kind: Kind,
+    items: &'a BTreeMap<Kind, BTreeMap<String, TreeFile>>,
     setups: &'a BTreeMap<String, SetupDir>,
 ) -> ItemFiles<'a> {
     match kind {
-        ItemKind::Setup => setups.iter().map(|(name, s)| (name, &s.file, Some(&s.templates))).collect(),
+        Kind::Setup => setups.iter().map(|(name, s)| (name, &s.file, Some(&s.templates))).collect(),
         _ => items.get(&kind).into_iter().flatten().map(|(stem, f)| (stem, f, None)).collect(),
     }
 }
@@ -62,7 +59,7 @@ pub(crate) struct PackDir {
     pub(crate) pack: TreeFile,
     pub(crate) ecosystem: Option<TreeFile>,
     /// By kind, then file stem.
-    pub(crate) items: BTreeMap<ItemKind, BTreeMap<String, TreeFile>>,
+    pub(crate) items: BTreeMap<Kind, BTreeMap<String, TreeFile>>,
     /// By setup name.
     pub(crate) setups: BTreeMap<String, SetupDir>,
 }
@@ -73,7 +70,7 @@ impl PackDir {
     }
 
     /// Its files of `kind`, by stem.
-    pub(crate) fn files(&self, kind: ItemKind) -> ItemFiles<'_> {
+    pub(crate) fn files(&self, kind: Kind) -> ItemFiles<'_> {
         files_of(kind, &self.items, &self.setups)
     }
 }
@@ -82,14 +79,14 @@ impl PackDir {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Layer {
     /// By kind, then id path (`rules/python/x.yaml` → `python/x`).
-    pub(crate) items: BTreeMap<ItemKind, BTreeMap<String, TreeFile>>,
+    pub(crate) items: BTreeMap<Kind, BTreeMap<String, TreeFile>>,
     /// By id path.
     pub(crate) setups: BTreeMap<String, SetupDir>,
 }
 
 impl Layer {
     /// Its files of `kind`, by id path.
-    pub(crate) fn files(&self, kind: ItemKind) -> ItemFiles<'_> {
+    pub(crate) fn files(&self, kind: Kind) -> ItemFiles<'_> {
         files_of(kind, &self.items, &self.setups)
     }
 }
@@ -120,7 +117,7 @@ impl Layout {
 fn tools_in_their_packs(layout: &mut Layout, issues: &mut Issues) {
     let homes: BTreeMap<String, PackId> = layout.packs.keys().map(|id| (id.last().to_owned(), id.clone())).collect();
     for (pack, dir) in &mut layout.packs {
-        let Some(tools) = dir.items.get_mut(&ItemKind::Tool) else {
+        let Some(tools) = dir.items.get_mut(&Kind::Tool) else {
             continue;
         };
         tools.retain(|stem, file| match homes.get(stem).filter(|home| *home != pack) {
@@ -153,12 +150,12 @@ fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Is
     for (path, file) in files {
         let segs: Vec<&str> = path.split('/').collect();
         let Some((dir, rest)) = segs.split_first() else { continue };
-        let Some(kind) = ItemKind::of_dir(dir) else { continue };
-        if kind == ItemKind::Setup {
+        let Some(kind) = Kind::of_dir(dir) else { continue };
+        if kind == Kind::Setup {
             setup_files.push((rest.iter().map(|s| (*s).to_owned()).collect(), file));
             continue;
         }
-        match layer_item(kind, rest) {
+        match layer_item((dir, kind), rest) {
             Ok(id) => _ = layer.items.entry(kind).or_default().insert(id, file),
             Err(message) => issues.error(&file.file, "", message),
         }
@@ -167,10 +164,10 @@ fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Is
 }
 
 /// The id path of the layer file `rest` of a kind's directory, or why it is refused (02 Layout, 02.6).
-fn layer_item(kind: ItemKind, rest: &[&str]) -> Result<String, String> {
-    let (dir, joined) = (kind.dir(), rest.join("/"));
+fn layer_item((dir, kind): (&str, Kind), rest: &[&str]) -> Result<String, String> {
+    let joined = rest.join("/");
     let id = yaml_stem(&joined).ok_or_else(|| format!(".forge/{dir}/ holds only .yaml files"))?;
-    if matches!(kind, ItemKind::Role | ItemKind::Command | ItemKind::Data) && rest.len() != 1 {
+    if matches!(kind, Kind::Role | Kind::Command | Kind::Data) && rest.len() != 1 {
         return Err(format!(".forge/{dir}/ holds only <name>.yaml files, no directory"));
     }
     if !id.split('/').all(is_segment) {

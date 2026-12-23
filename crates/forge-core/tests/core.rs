@@ -2,6 +2,8 @@
 //! and editors (JSON(C), TOML, YAML, INI) and the line diff. The behaviour suite (crates/forge-tests) checks each
 //! through the binary once; these tables check the reading itself.
 
+#![expect(clippy::disallowed_methods, reason = "these tables check the parsers themselves")]
+
 use std::borrow::Cow;
 
 use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs};
@@ -11,7 +13,7 @@ use forge_core::keypath::{self, KeyPath, Segments};
 use forge_core::pattern::{self, Pattern};
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
-use forge_core::{failure, file_uri, jsonc, lines, template, toml_doc, yaml, yaml_edit};
+use forge_core::{failure, file_uri, jsonc, lines, toml_doc, yaml, yaml_edit};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -21,61 +23,6 @@ fn keys(path: &str) -> Segments {
 }
 
 // ----- templates -----
-
-#[rstest]
-#[case::plain("hello", &[])]
-#[case::one("run {tool} now", &["tool"])]
-#[case::two_in_order("{a}{b}", &["a", "b"])]
-#[case::empty_name("{} stays", &[])]
-#[case::space_in_name("{a b}", &[])]
-#[case::go_action("{{ .Name }} and {x}", &["x"])]
-#[case::unclosed("{open", &[])]
-#[case::nested_open("{a{b}", &["b"])]
-fn template_placeholders(#[case] text: &str, #[case] want: &[&str]) {
-    assert_eq!(template::placeholders(text), want);
-}
-
-#[rstest]
-#[case::filled("{a}-{b}", "1-2")]
-#[case::unknown_kept("{a}-{zz}", "1-{zz}")]
-#[case::go_action_literal("{{a}}", "{{a}}")]
-#[case::value_not_read_again("{c}", "{a}")]
-fn template_fill(#[case] text: &str, #[case] want: &str) {
-    assert_eq!(template::fill(text, &[("a", "1"), ("b", "2"), ("c", "{a}")]), want);
-}
-
-#[rstest]
-#[case::empty_dir_is_no_segment("{dir}/**", "", "**")]
-#[case::directory_glob_keeps_its_slash("{dir}/", "pkg", "pkg/")]
-#[case::directory_glob_at_the_top("{dir}/build/", "", "build/")]
-#[case::anchored("/{dir}/*.py", "a/b", "/a/b/*.py")]
-#[case::value_with_slashes("{dir}/**/*.md", "a/b", "a/b/**/*.md")]
-fn template_fill_glob_keeps_glob_text(#[case] t: &str, #[case] dir: &str, #[case] want: &str) {
-    assert_eq!(template::fill_glob(t, &[("dir", dir)]), want);
-}
-
-#[test]
-fn template_try_render_stops_at_the_first_error() {
-    let got = template::try_render("{a}{b}", |n| if n == "b" { Err(n.to_owned()) } else { Ok(Some("1".into())) });
-    assert_eq!(got, Err("b".to_owned()));
-}
-
-proptest! {
-    /// A text with no brace renders as itself, and its parts join back to it.
-    #[test]
-    fn template_without_braces_is_text(text in "[^{}]*") {
-        prop_assert_eq!(template::fill(&text, &[("a", "1")]), text.clone());
-        prop_assert!(template::placeholders(&text).is_empty());
-    }
-
-    /// Rendering with a lookup that knows no name gives the template back.
-    #[test]
-    fn template_unknown_names_render_as_written(text in "[a-z {}]{0,40}") {
-        prop_assert_eq!(template::render(&text, |_| None), text);
-    }
-}
-
-// ----- compiled templates -----
 
 /// A place that takes `{dir}` and `{name}`, and whose own braces are a shell's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]

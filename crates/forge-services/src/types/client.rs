@@ -62,9 +62,10 @@ impl TypesError {
 
 /// A session's hold on a type service: the open connection that registered it.
 #[derive(Debug)]
-pub struct Held(
-    #[allow(dead_code, reason = "held open: closing it leaves the service")] std::os::unix::net::UnixStream,
-);
+pub struct Held {
+    /// Held open: closing it leaves the service.
+    _connection: UnixStream,
+}
 
 /// A client of the type service, for one unit (06.124).
 #[derive(Debug, Clone)]
@@ -138,7 +139,7 @@ impl TypesClient {
     pub fn hold(&self, session: &str) -> Result<Held, TypesError> {
         let req = Request::Register { session: session.to_owned(), held: true };
         let (stream, _): (_, Response) = socket::opened(&self.socket, &self.addressed(&req), self.waits.ping)?;
-        Ok(Held(stream))
+        Ok(Held { _connection: stream })
     }
 
     /// Unregisters a session (06.129): the last one to leave stops the service.

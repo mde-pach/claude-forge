@@ -21,11 +21,10 @@ use forge_sdk::setup::{SetupRequest, SetupResponse};
 use forge_sdk::tools::ToolFinding;
 use serde::de::DeserializeOwned;
 
-/// A regular expression literal compiled once: `regex!(r"^\s*#")` is a `&'static Regex`.
+/// A regular expression literal compiled once: `regex!(r"^\s*#")` is a `&'static Pattern`.
 macro_rules! regex {
     ($src:expr) => {{
-        static RE: std::sync::LazyLock<regex::Regex> =
-            std::sync::LazyLock::new(|| regex::Regex::new($src).expect("a valid regex"));
+        static RE: forge_core::pattern::Fixed = forge_core::pattern::fixed($src);
         &*RE
     }};
 }
@@ -72,11 +71,6 @@ impl ExtError {
             other => ActionResponse::failure(&other),
         }
     }
-}
-
-/// The expression `source` of a pack's data or value, `what` naming where it is written.
-pub(crate) fn pattern(source: &str, what: &str) -> Result<regex::Regex, ExtError> {
-    regex::Regex::new(source).map_err(|e| ExtError::Unusable { what: what.to_owned(), why: e.to_string() })
 }
 
 /// What a check's own code returns: its response, or why it could not do its work.

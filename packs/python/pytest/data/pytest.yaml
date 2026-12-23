@@ -6,5 +6,5 @@ related:
   # a test file is its own test
   - named: ["test_*.py", "*_test.py"]
     related: ["{file}"]
-  - named: ["*.py", "!__init__.py", "!conftest.py"]
+  - named: ["*.py"]
     related: ["tests/**/test_{name}"]

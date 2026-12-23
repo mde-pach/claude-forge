@@ -2,28 +2,23 @@
 //! values only through placeholders, expanded and shell-quoted; exit 0 passes, 1 reports, 77 skips, anything else is
 //! Forge's failure.
 
-use std::collections::BTreeMap;
-use std::sync::OnceLock;
-
-use fancy_regex::Regex;
-use forge_core::ids::ToolId;
-use forge_core::keypath::Segments;
+use forge_core::ids::{OpName, ToolId};
 use forge_core::output::{Finding, Location, Position, Severity};
+use forge_core::pattern::{self, Fixed};
 use forge_core::shell::quote;
 use forge_core::world::proc::{ExitStatus, Invocation};
+use forge_packs::model::shell::{Script, ShellHole};
 use forge_tools::{OpCall, OpInputs};
 
 use super::action::{Budget, Ended, Performed, Reading, Readout, command_line};
 use super::{Exec, Job};
 use crate::outcome::Skip;
 
-/// A shell action as written.
-pub(crate) struct Script<'a> {
-    pub(crate) text: &'a str,
-    pub(crate) tools: &'a [ToolId],
-    /// Its `{setting.<key>}` keys, read at load.
-    pub(crate) settings: &'a BTreeMap<String, Segments>,
-}
+/// A line `path:line[:col] message` (04.74).
+static LOCATION_LINE: Fixed =
+    pattern::fixed(r"^(?P<path>[^:\s][^:]*?):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$");
+/// A line `path: message` about a whole file, when `path` is a file of the unit (04.74).
+static FILE_LINE: Fixed = pattern::fixed(r"^(?P<path>[^:\s][^:]*?): (?P<message>.*)$");
 
 /// The exit status that skips the enforcement for this run (04.130).
 const SKIP_STATUS: i32 = 77;
@@ -31,16 +26,16 @@ const SKIP_STATUS: i32 = 77;
 const FOUND_STATUS: i32 = 1;
 
 /// Runs a shell action.
-pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Budget<'_>) -> Performed {
+pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budget<'_>) -> Performed {
     let Budget { files, timeout, own } = budget;
-    let text = match expand(exec, job, &script, files) {
+    let text = match expand(exec, job, script, files) {
         Ok(t) => t,
         Err(skip) => {
             return Performed { ended: Ended::Skipped(skip), command: String::new(), notes: Vec::new() };
         }
     };
     let command = command_line(&job.unit.dir, &text);
-    let path = match tool_path(exec, job, script.tools) {
+    let path = match tool_path(exec, job, &script.path) {
         Ok(p) => p,
         Err(skip) => {
             return Performed { ended: Ended::Skipped(skip), command, notes: Vec::new() };
@@ -101,20 +96,6 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
     Performed { ended, command, notes: Vec::new() }
 }
 
-fn location_line() -> Option<&'static Regex> {
-    static RE: OnceLock<Option<Regex>> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"^(?P<path>[^:\s][^:]*?):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok()
-    })
-    .as_ref()
-}
-
-/// A line `path: message` about a whole file, when `path` is a file of the unit (04.74).
-fn file_line() -> Option<&'static Regex> {
-    static RE: OnceLock<Option<Regex>> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^(?P<path>[^:\s][^:]*?): (?P<message>.*)$").ok()).as_ref()
-}
-
 /// The findings of a shell command's output (04.74): `path:line[:col] message` lines, and `path: message` lines whose
 /// path `is_file`; any other line ends the finding before it.
 fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Finding> {
@@ -123,8 +104,8 @@ fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Findi
         if raw.trim().is_empty() {
             continue;
         }
-        let caps = location_line().and_then(|re| re.captures(raw).ok().flatten());
-        let whole_file = caps.is_none().then(|| file_line().and_then(|re| re.captures(raw).ok().flatten())).flatten();
+        let caps = LOCATION_LINE.captures(raw);
+        let whole_file = caps.is_none().then(|| FILE_LINE.captures(raw)).flatten();
         if let Some(c) = whole_file.filter(|c| c.name("path").is_some_and(|m| is_file(m.as_str()))) {
             let path = c.name("path").map_or("", |m| m.as_str());
             let message = c.name("message").map_or("", |m| m.as_str()).trim().to_owned();
@@ -155,48 +136,34 @@ fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Findi
 }
 
 /// The script with its placeholders expanded and quoted (04.73).
-pub(crate) fn expand(exec: &Exec<'_>, job: &Job<'_>, script: &Script<'_>, files: &[String]) -> Result<String, Skip> {
-    forge_core::template::try_render(script.text, |name| value(exec, job, script, name, files))
+pub(crate) fn expand(exec: &Exec<'_>, job: &Job<'_>, script: &Script, files: &[String]) -> Result<String, Skip> {
+    let unit = &job.unit;
+    script.text.try_fill(|hole| {
+        Ok(match hole {
+            ShellHole::Files => quoted_list(files.iter().map(|f| unit.relative(f))),
+            ShellHole::File => quote(&files.first().map(|f| unit.relative(f)).unwrap_or_default()),
+            ShellHole::Base => {
+                let copies = exec.coverage.change().map(|c| c.base_copies.join(&unit.dir));
+                quote(&copies.unwrap_or_default().to_string_lossy())
+            }
+            ShellHole::Tmp => quote(&exec.scratch.to_string_lossy()),
+            ShellHole::StateDir => quote(&state_dir(exec, job)?.to_string_lossy()),
+            ShellHole::Role(role) => {
+                let files = unit.roles.get(role.as_str()).map(|files| files.join("\n"));
+                quote(&files.unwrap_or_default())
+            }
+            ShellHole::Fact(fact) => quote(unit.facts.get(fact.as_str()).map_or("", String::as_str)),
+            ShellHole::Setting(key) => {
+                quote(&key.get(&unit.settings).map(forge_core::keypath::text).unwrap_or_default())
+            }
+            ShellHole::Op(tool, op) => op_line(exec, job, tool, op)?,
+        }
+        .into())
+    })
 }
 
 fn quoted_list(items: impl IntoIterator<Item = String>) -> String {
     items.into_iter().map(|i| quote(&i)).collect::<Vec<_>>().join(" ")
-}
-
-fn value(
-    exec: &Exec<'_>,
-    job: &Job<'_>,
-    script: &Script<'_>,
-    name: &str,
-    files: &[String],
-) -> Result<Option<String>, Skip> {
-    let unit = &job.unit;
-    Ok(match name {
-        "files" => Some(quoted_list(files.iter().map(|f| unit.relative(f)))),
-        "file" => files.first().map(|f| quote(&unit.relative(f))),
-        "base" => exec.coverage.change().map(|c| quote(&c.base_copies.join(&unit.dir).to_string_lossy())),
-        "tmp" => Some(quote(&exec.scratch.to_string_lossy())),
-        "state_dir" => Some(quote(&state_dir(exec, job)?.to_string_lossy())),
-        n => {
-            if let Some(role) = n.strip_prefix("role:") {
-                let files = unit.roles.get(role).cloned().unwrap_or_default();
-                Some(quote(&files.join("\n")))
-            } else if let Some(fact) = n.strip_prefix("fact:") {
-                Some(quote(unit.facts.get(fact).map_or("", String::as_str)))
-            } else if let Some(key) = n.strip_prefix("setting.").and_then(|k| script.settings.get(k)) {
-                let v = key.get(&unit.settings);
-                Some(quote(&match v {
-                    Some(serde_json::Value::String(s)) => s.clone(),
-                    Some(serde_json::Value::Null) | None => String::new(),
-                    Some(other) => other.to_string(),
-                }))
-            } else if let Some(op) = n.strip_prefix("op:") {
-                Some(op_line(exec, job, op)?)
-            } else {
-                None
-            }
-        }
-    })
 }
 
 /// The rule's state directory (04.131), created.
@@ -207,15 +174,9 @@ pub(crate) fn state_dir(exec: &Exec<'_>, job: &Job<'_>) -> Result<std::path::Pat
 }
 
 /// `{op:<tool>/<op>}`: the operation's resolved command line.
-fn op_line(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Result<String, Skip> {
-    let (tool, op) =
-        text.split_once('/').ok_or_else(|| Skip::DoesNotCompile(format!("{{op:{text}}} names no operation")))?;
-    let tool = ToolId::parse(tool).map_err(|e| Skip::DoesNotCompile(e.to_string()))?;
-    let op = forge_packs::ids::OpName::parse(op).map_err(|e| Skip::DoesNotCompile(e.to_string()))?;
-    let bound = exec
-        .tools
-        .bind(&job.unit.dir, &OpCall { tool, op, args: Vec::new() })
-        .map_err(|r| Skip::Unavailable(r.note()))?;
+fn op_line(exec: &Exec<'_>, job: &Job<'_>, tool: &ToolId, op: &OpName) -> Result<String, Skip> {
+    let call = OpCall { tool: tool.clone(), op: op.clone(), args: Vec::new() };
+    let bound = exec.tools.bind(&job.unit.dir, &call).map_err(|r| Skip::Unavailable(r.note()))?;
     let state_dir = bound.keeps_state().then(|| state_dir(exec, job)).transpose()?;
     let inputs = OpInputs { state_dir, ..OpInputs::default() };
     let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();

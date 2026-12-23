@@ -14,6 +14,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
+use crate::model::ast::AstRule;
 use crate::model::permission::Decision;
 
 /// The code kinds, written once: the [`CodeKind`] enum (its words as written in `code:`) and the [`kind`] marker
@@ -283,7 +284,10 @@ pub trait Inventory: Sync {
     /// code declares one (02.38).
     fn data_schema(&self, data: &DataName) -> Option<Value>;
 
-    /// Whether an `ast-grep` enforcement's rule object (`rule`, with its `constraints` and `utils`) compiles for
-    /// a grammar (04.22); the error says why not.
-    fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String>;
+    /// Why a file of a data name does not read as the type of the compiled code that reads it (a pattern that does
+    /// not compile), with the pointer of the refused field (02.38).
+    fn data_refusal(&self, data: &DataName, file: &Value) -> Option<(String, String)>;
+
+    /// Whether an ast-grep rule compiles for its grammar (04.22); the error says why not.
+    fn check_ast_grep(&self, rule: &AstRule) -> Result<(), String>;
 }

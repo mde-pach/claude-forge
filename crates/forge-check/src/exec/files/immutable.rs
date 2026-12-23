@@ -1,13 +1,13 @@
 //! `immutable` (04.61): files the base had that the change may not modify or delete.
 
-use forge_packs::model::files::Selection;
+use forge_packs::model::files::{Changed, Immutable};
 
 use super::sets::Sel;
 use super::{Said, Tree};
 
 /// Files the base had that the change modified or deleted (04.61).
-pub(super) fn immutable(tree: &Tree<'_>, m: &Selection, says: &str) -> Result<Vec<Said>, String> {
-    let sel = Sel::new(tree, m, None)?;
+pub(super) fn immutable(tree: &Tree<'_>, m: &Immutable) -> Vec<Said> {
+    let sel = Sel::new(tree, &m.set);
     // Whether two texts of a file are the same, as `compare` reads them.
     let same = |f: &str, was: &str, now: &str| match &sel.compare {
         Some(l) => l.read(f, Some(was)) == l.read(f, Some(now)),
@@ -23,8 +23,11 @@ pub(super) fn immutable(tree: &Tree<'_>, m: &Selection, says: &str) -> Result<Ve
             Some(now) if !same(f, &was, &now) => "modified",
             Some(_) => continue,
         };
-        let message = forge_core::template::fill(says, &[("file", f), ("what", what)]);
+        let message = tree.say(&m.says, |hole| match hole {
+            Changed::File => tree.repo(f).into(),
+            Changed::What => what.into(),
+        });
         out.push(Said { at: Some(f.clone()), line: None, message });
     }
-    Ok(out)
+    out
 }

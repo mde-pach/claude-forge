@@ -52,7 +52,45 @@ pub enum FilePattern {
     },
 }
 
+/// An entry of a file-pattern list as written, its marks read.
+pub(crate) enum Written<'a> {
+    /// `@<role>`.
+    Role { polarity: Polarity, name: &'a str },
+    /// A glob, without `!` or leading `/`.
+    Glob { polarity: Polarity, anchor: Anchor, glob: &'a str },
+}
+
+impl Written<'_> {
+    pub(crate) fn of(text: &str) -> Written<'_> {
+        let (polarity, text) = match text.strip_prefix('!') {
+            Some(rest) => (Polarity::Exclude, rest),
+            None => (Polarity::Include, text),
+        };
+        if let Some(name) = text.strip_prefix('@') {
+            return Written::Role { polarity, name };
+        }
+        match text.strip_prefix('/') {
+            Some(glob) => Written::Glob { polarity, anchor: Anchor::Repository, glob },
+            None => Written::Glob { polarity, anchor: Anchor::Unit, glob: text },
+        }
+    }
+}
+
 impl FilePattern {
+    /// Compiles one entry.
+    pub(crate) fn parse(text: &str) -> Result<FilePattern, String> {
+        Ok(match Written::of(text) {
+            Written::Role { polarity, name } => {
+                FilePattern::Role { polarity, role: RoleName::parse(name).map_err(|e| format!("{text}: {e}"))? }
+            }
+            Written::Glob { polarity, anchor, glob } => FilePattern::Glob {
+                polarity,
+                anchor,
+                glob: Glob::new(glob, Dialect::FILES).map_err(|e| e.to_string())?,
+            },
+        })
+    }
+
     /// Whether it adds or removes.
     pub fn polarity(&self) -> Polarity {
         match self {
@@ -106,26 +144,12 @@ impl FilePatterns {
     /// Compiles the written entries: `!` excludes, `@<role>` names a role, a glob starting with `/` is anchored at the
     /// repository root (04.8), any other at the unit; every glob in the repository-file dialect (03.15).
     pub fn parse<S: AsRef<str>>(list: &[S]) -> Result<FilePatterns, String> {
-        let mut entries = Vec::new();
-        for p in list {
-            let p = p.as_ref();
-            let (polarity, text) = match p.strip_prefix('!') {
-                Some(rest) => (Polarity::Exclude, rest),
-                None => (Polarity::Include, p),
-            };
-            if let Some(name) = text.strip_prefix('@') {
-                let role = RoleName::parse(name).map_err(|e| format!("{p}: {e}"))?;
-                entries.push(FilePattern::Role { polarity, role });
-                continue;
-            }
-            let (anchor, text) = match text.strip_prefix('/') {
-                Some(rest) => (Anchor::Repository, rest),
-                None => (Anchor::Unit, text),
-            };
-            let glob = Glob::new(text, Dialect::FILES).map_err(|e| e.to_string())?;
-            entries.push(FilePattern::Glob { polarity, anchor, glob });
-        }
-        Ok(FilePatterns { entries })
+        list.iter().map(|p| FilePattern::parse(p.as_ref())).collect::<Result<_, _>>().map(FilePatterns::from_entries)
+    }
+
+    /// The list of `entries`.
+    pub(crate) fn from_entries(entries: Vec<FilePattern>) -> FilePatterns {
+        FilePatterns { entries }
     }
 
     /// The entries, in written order.
@@ -245,56 +269,6 @@ impl Default for Places {
     }
 }
 
-/// A one-line text with `{name}` placeholders, kept as written: its consumer fills the placeholders it defines.
-/// Placeholders a site cannot fill are refused at load.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize)]
-#[serde(transparent)]
-pub struct Template(String);
-
-impl JsonSchema for Template {
-    fn inline_schema() -> bool {
-        true
-    }
-
-    fn schema_name() -> Cow<'static, str> {
-        String::schema_name()
-    }
-
-    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        String::json_schema(generator)
-    }
-}
-
-impl Template {
-    /// The text as written.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl fmt::Display for Template {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-/// The `{name}` placeholders of `text`: a `{` followed by characters other than braces and whitespace, then `}`.
-pub(crate) fn placeholders(text: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(start) = rest.find('{') {
-        let after = &rest[start + 1..];
-        match after.find(['}', '{', ' ', '\n', '\t']) {
-            Some(end) if after.as_bytes()[end] == b'}' && end > 0 => {
-                out.push(&after[..end]);
-                rest = &after[end + 1..];
-            }
-            _ => rest = after,
-        }
-    }
-    out
-}
-
 /// A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -331,34 +305,39 @@ impl DataFormat {
         }
     }
 
-    /// The format a file several tools share is read as by its name: TOML, YAML, else JSON with comments.
-    pub fn shared(file: &str) -> DataFormat {
-        match DataFormat::from_extension(file) {
-            Some(format @ (DataFormat::Toml | DataFormat::Yaml)) => format,
-            _ => DataFormat::Jsonc,
-        }
-    }
-
-    /// The line of the key at `path` of `text`, or of the item `item` of the list there; `None` for a format whose
-    /// parser keeps no lines.
-    pub fn line_of(self, text: &str, path: &Segments, item: Option<usize>) -> Option<u32> {
+    /// The line of the value at `path` in `text`: its key's, or its own for an item of a list, which its index names
+    /// (in a text of several lines, a line).
+    pub fn line_of(self, text: &str, path: &Segments) -> Option<u32> {
         match self {
-            DataFormat::Toml => forge_core::toml_doc::line_of(text, path, item),
+            DataFormat::Toml => forge_core::toml_doc::line_of(text, path),
             DataFormat::Json | DataFormat::Jsonc => forge_core::jsonc::line_of(text, path),
-            DataFormat::Yaml | DataFormat::Ini | DataFormat::KvLines | DataFormat::Text => None,
+            DataFormat::Yaml => {
+                forge_core::yaml::offset_of(text, path.segments()).map(|at| forge_core::lines::at_offset(text, at))
+            }
+            DataFormat::Ini => forge_core::ini::line_of(text, path),
+            DataFormat::KvLines => {
+                let (key, index) = match path.segments() {
+                    [key] => (key, 0),
+                    [key, index] => (key, index.parse().ok()?),
+                    _ => return None,
+                };
+                let holds = |(_, l): &(usize, &str)| kv_line(l).is_some_and(|(k, _, _)| k == key);
+                text.lines().enumerate().filter(holds).nth(index).map(|(n, _)| forge_core::lines::number(n))
+            }
+            DataFormat::Text => match path.segments() {
+                [line] => line.parse().ok().map(forge_core::lines::number),
+                _ => None,
+            },
         }
     }
 
-    /// The format a file's extension implies, if any (`.toml`, `.json`, `.jsonc`, `.yaml`/`.yml`, `.ini`/`.cfg`).
-    pub fn from_extension(file: &str) -> Option<DataFormat> {
-        let ext = file.rsplit_once('.').map(|(_, e)| e)?;
-        Some(match ext {
-            "toml" => DataFormat::Toml,
-            "json" => DataFormat::Json,
-            "jsonc" => DataFormat::Jsonc,
-            "yaml" | "yml" => DataFormat::Yaml,
-            "ini" | "cfg" => DataFormat::Ini,
-            _ => return None,
+    /// The settings `text` holds: the value at `table` (an INI file's section is its one name), the whole document
+    /// without one; `Ok(None)` when it has no such table, `Err` when it does not parse.
+    pub fn settings(self, text: &str, table: Option<&Segments>) -> Result<Option<serde_json::Value>, String> {
+        let doc = self.parse(text)?;
+        Ok(match table {
+            Some(t) => t.get(&doc).cloned(),
+            None => Some(doc),
         })
     }
 }

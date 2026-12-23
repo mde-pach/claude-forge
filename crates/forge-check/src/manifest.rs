@@ -65,7 +65,9 @@ impl Manifests<'_> {
             let (found, _) = forge_model::declarations(eco, self.code, source, &value);
             found.into_iter().filter(|d| !matches!(d.shape, FormShape::Pin | FormShape::Value)).map(|d| NewDependency {
                 ecosystem: source.ecosystem.to_string(),
-                line: d.at.and_then(|(key, item)| source.format.line_of(text, &key, item)),
+                line: d.at.and_then(|(key, item)| {
+                    source.format.line_of(text, &item.map_or(key.clone(), |i| key.child(&i.to_string())))
+                }),
                 name: d.name,
                 written: d.written,
                 value: d.value,

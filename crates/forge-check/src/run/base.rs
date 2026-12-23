@@ -245,7 +245,7 @@ fn uncompared(change: &crate::change::Change, job: &Job<'_>, done: &mut Done, wh
     };
     let counts = match mode.action(check) {
         Action::Function { .. } | Action::Extension { .. } => "only what is about the changed files counts",
-        Action::Tool { .. } | Action::Shell { .. } => "all of it counts",
+        Action::Tool { .. } | Action::Shell(_) => "all of it counts",
     };
     done.notes.push(not_compared(change, job, why, counts));
     exec::action::attribute_by_key(done, None, change);

@@ -2,7 +2,7 @@
 //! finding blocks, is advice, is accepted, is out of scope, is not the change's, was already said, or is past the
 //! cap; the run status is computed after, never patched.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Severity};
@@ -47,7 +47,7 @@ impl AdviceLedger {
 }
 
 /// What a candidate becomes (08 Definitions).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Disposition {
     /// It blocks.
     Blocks,
@@ -85,7 +85,7 @@ pub struct RunCandidates {
 
 /// One settled candidate: the finding as the agent reads it (severity after the policy, the cap's count added) and
 /// its disposition.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Settled {
     /// The finding.
     pub finding: Finding,
@@ -140,23 +140,28 @@ impl std::fmt::Debug for Dispositions<'_> {
 
 impl Dispositions<'_> {
     /// Settles every candidate of every rule run, in this order: scope, attribution, accept, severity by policy,
-    /// once, cap (08.50).
+    /// once, cap (08.50). What a run settles as an earlier one did (two units under one config) is said once.
     pub fn settle(&self, runs: Vec<RunCandidates>) -> Settlement {
         let mut out = Settlement::default();
+        let mut said: HashSet<Settled> = HashSet::new();
         for run in runs {
             let mut kept = 0usize;
             let mut capped: Vec<Settled> = Vec::new();
             for c in run.candidates {
                 let (finding, disposition) = self.one(run.severity, c, &out.shown_advice);
-                let disposition = match (disposition, self.policy.cap) {
-                    (d, Cap::AtMost(n)) if d.shown() && kept >= n => Disposition::BeyondCap,
-                    (d, _) => d,
-                };
-                if disposition.shown() {
-                    kept += 1;
+                let mut settled = Settled { finding, disposition };
+                if said.contains(&settled) {
+                    continue;
                 }
-                capped.push(Settled { finding, disposition });
+                if settled.disposition.shown() {
+                    match self.policy.cap {
+                        Cap::AtMost(n) if kept >= n => settled.disposition = Disposition::BeyondCap,
+                        _ => kept += 1,
+                    }
+                }
+                capped.push(settled);
             }
+            said.extend(capped.iter().cloned());
             Self::count_beyond(&mut capped);
             for s in &capped {
                 if s.disposition == Disposition::Advice && self.policy.advice == AdviceShown::OncePerTurn {

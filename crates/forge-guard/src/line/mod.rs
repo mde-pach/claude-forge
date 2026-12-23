@@ -21,6 +21,7 @@ mod walk;
 use std::path::{Path, PathBuf};
 
 use crate::model::CommandModels;
+use crate::touch::Touched;
 
 pub use call::Call;
 
@@ -30,7 +31,9 @@ pub const MAX_DEPTH: u32 = 8;
 /// The shell's own builtins the reading follows. These are the shell language, not a pack's knowledge.
 pub mod builtins {
     /// Move the directory later commands run in (04.101).
-    pub(crate) const CHDIR: &[&str] = &["cd", "pushd"];
+    pub(crate) const CHDIR: &str = "cd";
+    /// Moves it too, keeping a stack of directories.
+    pub(crate) const PUSHD: &str = "pushd";
     /// Leaves the directory unknown (04.101).
     pub(crate) const POPD: &str = "popd";
     /// Prints its arguments: piped into a shell, they are a script (04.99).
@@ -91,6 +94,11 @@ pub struct Redirect {
 }
 
 impl Redirect {
+    /// Whether it only reads a file.
+    pub fn reads_file(&self) -> bool {
+        self.op.trim_start_matches(|c: char| c.is_ascii_digit()) == "<"
+    }
+
     /// Whether it writes a file (not a descriptor copy such as `2>&1`).
     pub fn writes_file(&self) -> bool {
         let op = self.op.trim_start_matches(|c: char| c.is_ascii_digit());
@@ -126,6 +134,10 @@ pub struct SimpleCommand {
     pub positions: Vec<usize>,
     /// Its pipeline stage.
     pub stage: Option<Stage>,
+    /// The files it names, and what it does to each: its words that are no command name, read or not as its command
+    /// model says (09.43), then what it is redirected from and to. A relative path is written from the directory the
+    /// command runs in when a `cd` moved it.
+    pub files: Vec<Touched<'static>>,
     /// How deep in nested scripts it is (0: the line itself).
     pub depth: u32,
     /// The command its wrappers run: the last wrapper position, before any runner.
@@ -141,12 +153,6 @@ impl SimpleCommand {
     /// The basename of the word at `i` (`/usr/bin/git` → `git`).
     pub fn name_at(&self, i: usize) -> &str {
         self.words.get(i).map_or("", |w| basename(&w.text))
-    }
-
-    /// The words that are no command name, in order: each may name a file.
-    pub fn arguments(&self) -> impl Iterator<Item = &str> {
-        let named = |i: &usize| self.positions.contains(i);
-        self.words.iter().enumerate().filter(move |(i, _)| !named(i)).map(|(_, w)| w.text.as_str())
     }
 
     /// The words from `i` on, as a command line.

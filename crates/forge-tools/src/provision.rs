@@ -22,7 +22,7 @@ use forge_core::fs::{Lock, LockError, Mode, WriteError, is_executable, write_ato
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{EcosystemId, ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind};
-use forge_core::platform::{Libc, Platform};
+use forge_core::platform::Platform;
 use forge_core::release::{self, FetchError};
 use forge_core::state::StateFile;
 use forge_core::template::Template;
@@ -43,15 +43,6 @@ pub const MARKER: &str = ".forge-installed";
 
 // ---------------------------------------------------------------------------------------------------------------
 // The pin
-
-/// The asset keys of `platform`, most specific first (`Linux-x86_64-musl`, then `Linux-x86_64`).
-pub fn platform_keys(platform: Platform) -> Vec<String> {
-    let base = format!("{}-{}", platform.os_name(), platform.arch_name());
-    match platform.libc {
-        Libc::Musl => vec![format!("{base}-musl"), base],
-        Libc::System => vec![base],
-    }
-}
 
 /// How long an installer may run (06.165): Forge's pins' and a pack test case's packages (04.83) alike.
 pub const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
@@ -485,7 +476,7 @@ impl<'w> Provisioner<'w> {
             platform: self.platform,
         };
         let platform = self.platform.ok_or_else(no_platform)?;
-        let asset = platform_keys(platform).iter().find_map(|k| r.assets.get(k)).ok_or_else(no_platform)?;
+        let asset = platform.asset_keys().iter().find_map(|k| r.assets.get(k)).ok_or_else(no_platform)?;
         let at = |t: &Template<VersionHole>| t.fill(|VersionHole::Version| pin.version.as_str().into());
         let url = format!("{}{}", at(&r.url), at(&asset.file));
         let names: Vec<&str> = r.files.iter().map(String::as_str).collect();
@@ -584,7 +575,7 @@ impl<'w> Provisioner<'w> {
                 }
             };
             let platform = self.platform.ok_or_else(no_platform)?;
-            let want = platform_keys(platform).iter().find_map(|k| p.sha256.get(k)).ok_or_else(no_platform)?;
+            let want = platform.asset_keys().iter().find_map(|k| p.sha256.get(k)).ok_or_else(no_platform)?;
             let got = Sha256Hex::of_file(&built).map_err(Self::cache_err(pin, "cannot read the installed binary"))?;
             if &got != want {
                 let _ = fs::remove_dir_all(dir);

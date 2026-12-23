@@ -128,7 +128,7 @@ def criteria(product, unused_deps, literals, schema_measures):
         ("files matching on Enforcement:: kinds outside forge-packs",
          files_matching(r"Enforcement::[A-Z]", product, ("crates/forge-packs/",)), 2),
         ("Claude Code tool-name literals outside the host adapter",
-         count_lines(r'"(Bash|Edit|MultiEdit|Write|Read|NotebookEdit|NotebookRead|Grep|Glob)"', product,
+         count_lines(r'"(Bash|Edit|Write|Read|NotebookEdit|Grep|Glob)"', product,
                      ("crates/forge-app/src/host/",)), 0),
         # forge-packs' build.rs includes forge-core's YAML reader by #[path] and uses only its parser.
         ("#[allow(dead_code)] in product code",

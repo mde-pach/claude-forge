@@ -82,6 +82,17 @@ fn s10_33_server_files_are_owned_and_its_state_is_runtime() {
 }
 
 #[test]
+fn s10_33_b_the_bundled_policy_reads_the_languages_in_the_file_apply_wrote() {
+    let p = served();
+    p.apply();
+    let s = p.session();
+    // the third read of code in a row is refused once: the role `code/serena-code` holds Python's files here
+    s.pre_tool(&s.read("shop.py")).not_refused();
+    s.pre_tool(&s.read("shop.py")).not_refused();
+    s.pre_tool(&s.read("shop.py")).denies("Serena");
+}
+
+#[test]
 fn s10_34_settings_local_sets_up_no_server() {
     let p = served();
     let run = p.forge(["apply", "--yes", "--settings-local"]);

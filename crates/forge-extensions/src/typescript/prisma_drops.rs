@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use forge_core::lines::number;
+use forge_core::pattern::Pattern;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
 
 use crate::support::{Answer, Call, regex};
@@ -204,7 +205,7 @@ fn unquote(t: &str) -> String {
 }
 
 /// The name right after the part of `stmt` that `prefix` matches.
-fn name_after(stmt: &str, prefix: &regex::Regex) -> String {
+fn name_after(stmt: &str, prefix: &Pattern) -> String {
     let Some(m) = prefix.find(stmt) else {
         return String::new();
     };

@@ -11,12 +11,13 @@
 use std::collections::BTreeMap;
 
 use forge_core::keypath::Segments;
+use forge_core::pattern::Pattern;
+use forge_core::template::{Hole, Template, one_of};
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_sdk::version::{DepVersion, VersionRange, npm_lowest};
 use serde::Deserialize;
 
 use crate::support::{ExtError, Setup};
-use forge_core::text::and_list;
 
 mod edit;
 
@@ -29,10 +30,6 @@ struct RunnersValue {
     ecosystem: String,
     runners: Vec<Runner>,
     network: Network,
-    /// `add {added} to {file}`.
-    what: String,
-    /// `create {file} with {added}`.
-    what_created: String,
 }
 
 /// The setup file's package; not where the project declares one of `unless`.
@@ -64,7 +61,6 @@ struct Runner {
     setup: SetupFile,
     #[serde(default)]
     version: Option<RunnerVersion>,
-    texts: Texts,
 }
 
 /// Where a runner's settings go in its config, by the config's kind: JSON (the object `under` names for the file,
@@ -77,9 +73,9 @@ struct Edits {
     setup: Segments,
     shuffle: Segments,
     #[serde(default)]
-    object: Option<String>,
+    object: Option<Pattern>,
     #[serde(default)]
-    created: Option<String>,
+    created: Option<Template<CreatedHole>>,
     #[serde(default)]
     table: Option<Segments>,
     #[serde(default)]
@@ -104,13 +100,18 @@ struct RunnerVersion {
     shuffle: String,
 }
 
-/// What the settings are called, `{setup}` naming the file; `prefix` before both where the config is the manifest.
-#[derive(Debug, Clone, Deserialize)]
-struct Texts {
-    setup: String,
-    shuffle: String,
-    #[serde(default)]
-    prefix: BTreeMap<String, String>,
+/// What the text of a created config holds.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+enum CreatedHole {
+    /// `{members}`: a line of each member added.
+    Members,
+}
+
+impl Hole for CreatedHole {
+    fn parse(name: &str) -> Result<CreatedHole, String> {
+        one_of(name)
+    }
 }
 
 pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
@@ -118,7 +119,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let eco = value.ecosystem.as_str();
     let net = &value.network;
     let network_wanted = !net.unless.iter().any(|d| setup.req.depends_on(eco, d));
-    let mut planned: Vec<Planned<'_>> = Vec::new();
+    let mut planned: Vec<Planned> = Vec::new();
     for r in &value.runners {
         planned.extend(plan(setup, r, eco, network_wanted)?);
     }
@@ -134,37 +135,19 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
         })
         .into_iter()
         .collect();
-    let added = packages.iter().map(|p| format!("add {}", p.name));
-    let what = added.chain(planned.iter().map(|p| p.what(&value))).collect::<Vec<_>>().join("; ");
     let edits = planned.into_iter().map(|p| FileEdit::Write { path: p.file, content: p.edit.text }).collect();
-    Ok(SetupResponse::Proposed { what, edits, packages })
+    Ok(SetupResponse::Proposed { edits, packages })
 }
 
-/// A runner's config edit: the runner, its config, the config's text before (`None`: it is created), the edit.
-struct Planned<'v> {
-    runner: &'v Runner,
+/// A runner's config edit: its config, and the edit.
+struct Planned {
     file: String,
-    before: Option<String>,
     edit: RunnerEdit,
-}
-
-impl Planned<'_> {
-    /// What it adds, in words.
-    fn what(&self, value: &RunnersValue) -> String {
-        let r = self.runner;
-        let prefix = r.texts.prefix.get(&self.file).map_or("", String::as_str);
-        let setup = (self.edit.load == Load::Setup)
-            .then(|| forge_core::template::fill(&r.texts.setup, &[("setup", &r.setup.named)]));
-        let shuffle = (self.edit.order == Order::Shuffle).then(|| r.texts.shuffle.clone());
-        let parts: Vec<String> = setup.into_iter().chain(shuffle).map(|p| format!("{prefix}{p}")).collect();
-        let template = if self.before.is_none() { &value.what_created } else { &value.what };
-        forge_core::template::fill(template, &[("added", &and_list(&parts)), ("file", &self.file)])
-    }
 }
 
 /// The edit of a runner's config, where the runner counts (a config of its exists, or its rule is active) and the
 /// config exists or is created; `None` when it gets none.
-fn plan<'v>(setup: &Setup<'_>, r: &'v Runner, eco: &str, network: bool) -> Result<Option<Planned<'v>>, ExtError> {
+fn plan(setup: &Setup<'_>, r: &Runner, eco: &str, network: bool) -> Result<Option<Planned>, ExtError> {
     let own = first_existing(setup, &r.configs)?;
     if own.is_none() && !setup.req.active_rules.iter().any(|a| a.as_str() == r.rule) {
         return Ok(None);
@@ -186,7 +169,7 @@ fn plan<'v>(setup: &Setup<'_>, r: &'v Runner, eco: &str, network: bool) -> Resul
     let load = loads.then_some(r.setup.named.as_str());
     let order = if shuffle_ok { Order::Shuffle } else { Order::Kept };
     let edit = with_runner_setup(&file, before.as_deref(), &r.edit, load, order);
-    Ok(edit.map(|edit| Planned { runner: r, file, before, edit }))
+    Ok(edit.map(|edit| Planned { file, edit }))
 }
 
 /// The first of `configs` that is a file of the unit.

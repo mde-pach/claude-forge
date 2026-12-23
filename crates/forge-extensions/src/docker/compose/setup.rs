@@ -13,7 +13,7 @@ use serde::Deserialize;
 
 use super::services::{DATA, Data, Settings};
 use crate::support::{ExtError, Setup};
-use forge_core::text::and_list;
+use forge_core::template::{Hole, Template, one_of};
 
 /// The action's value.
 #[derive(Debug, Clone, Deserialize)]
@@ -32,16 +32,46 @@ struct Value {
 struct Modules {
     /// The first package with the modules as extras (`"{package}[{modules}]"`).
     #[serde(default)]
-    extras: Option<String>,
+    extras: Option<Template<ExtrasHole>>,
     /// One package per module (`"@testcontainers/{module}"`).
     #[serde(default)]
-    package: Option<String>,
+    package: Option<Template<ModuleHole>>,
     /// A module's name here, when it differs (`postgres: postgresql`).
     #[serde(default)]
     rename: BTreeMap<String, String>,
     /// Modules without a package here.
     #[serde(default)]
     skip: Vec<String>,
+}
+
+/// What the first package with the modules as extras holds.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+enum ExtrasHole {
+    /// `{package}`: the package.
+    Package,
+    /// `{modules}`: the modules, joined by `,`.
+    Modules,
+}
+
+impl Hole for ExtrasHole {
+    fn parse(name: &str) -> Result<ExtrasHole, String> {
+        one_of(name)
+    }
+}
+
+/// What a module's own package holds.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+enum ModuleHole {
+    /// `{module}`: the module.
+    Module,
+}
+
+impl Hole for ModuleHole {
+    fn parse(name: &str) -> Result<ModuleHole, String> {
+        one_of(name)
+    }
 }
 
 pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
@@ -68,14 +98,15 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let mut packages = value.packages.clone();
     if let (Some(t), false, Some(first)) = (&value.services.extras, modules.is_empty(), packages.first_mut()) {
         let joined = modules.iter().cloned().collect::<Vec<_>>().join(",");
-        *first = forge_core::template::fill(t, &[("package", first), ("modules", &joined)]);
+        *first = t.fill(|hole| match hole {
+            ExtrasHole::Package => first.as_str().into(),
+            ExtrasHole::Modules => joined.as_str().into(),
+        });
     }
     if let Some(t) = &value.services.package {
-        packages.extend(modules.iter().map(|m| forge_core::template::fill(t, &[("module", m)])));
+        packages.extend(modules.iter().map(|m| t.fill(|ModuleHole::Module| m.as_str().into())));
     }
-    let names: Vec<String> = used.iter().map(|(s, _)| s.name.clone()).collect();
     Ok(SetupResponse::Proposed {
-        what: format!("add {} for the Compose services {}", and_list(&packages), and_list(&names)),
         edits: Vec::new(),
         packages: packages.into_iter().map(|name| DevPackage { name, version: String::new() }).collect(),
     })

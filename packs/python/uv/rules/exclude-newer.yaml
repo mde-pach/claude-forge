@@ -13,7 +13,7 @@ enforce:
       assert:
         - key: exclude-newer
           op: at-least
-          at_least: cooldown
+          at_least: 3d
           durations: true
           says: "{key} is {value}; set a relative duration of at least {duration}, e.g. exclude-newer = \"7 days\", so a freshly published (possibly compromised) version is not resolved."
       # the version is the setup step's (required-version = ">=0.9.17")

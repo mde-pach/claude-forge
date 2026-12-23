@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use forge_core::keypath::Segments;
+use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -15,13 +16,15 @@ use crate::ids::{
     ToolId,
 };
 use crate::model::Provenance;
+use crate::model::ast::AstRule;
 use crate::model::code::{BuiltinRef, CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
 use crate::model::guard::{Behaviour, CommandMatcher};
 use crate::model::keys::Keys;
-use crate::model::setup::{IgnoreEdit, IniEdit, JsonEdit, TomlEdit, YamlEdit};
+use crate::model::setup::{ActionHole, IgnoreEdit, IniEdit, JsonEdit, TomlEdit, WhyHole, YamlEdit};
+use crate::model::shell::Script;
 use crate::model::values::FilePatterns;
 use crate::source::Content;
 
@@ -239,8 +242,8 @@ pub struct Need {
 pub struct AstGrep {
     /// What it counts.
     pub mode: PatternMode,
-    /// The rule object (`rule`, `constraints`, `utils`), as ast-grep reads it.
-    pub rule: Map<String, Value>,
+    /// What it matches.
+    pub rule: AstRule,
     /// Type tests by metavariable.
     pub where_: Vec<(String, TypeTest)>,
     /// Dependencies it needs.
@@ -329,33 +332,34 @@ pub enum Action {
         code: CodeRef<kind::Check>,
         /// Its arguments.
         with: Map<String, Value>,
-    },
-    /// A shell command.
-    Shell {
-        /// The script.
-        script: String,
-        /// The tools it runs (put on its PATH).
+        /// The tools its code entry declares.
         tools: Vec<ToolId>,
-        /// Its `{setting.<key>}` placeholders' keys, read at load, by the key as written (04.73).
-        settings: BTreeMap<String, Segments>,
     },
+    /// A shell command (04.73).
+    Shell(Script),
 }
 
 impl Action {
-    /// The tools it calls: a tool operation's tool, a shell command's tools.
-    pub fn tools(&self) -> &[ToolId] {
+    /// Every tool it runs: a tool operation's tool, those of a shell command, those an extension's code entry declares.
+    pub fn tools(&self) -> Vec<&ToolId> {
         match self {
-            Action::Tool { tool, .. } => std::slice::from_ref(tool),
-            Action::Shell { tools, .. } => tools,
-            Action::Function { .. } | Action::Extension { .. } => &[],
+            Action::Tool { tool, .. } => vec![tool],
+            Action::Shell(script) => script.tools().collect(),
+            Action::Extension { tools, .. } => tools.iter().collect(),
+            Action::Function { .. } => Vec::new(),
         }
+    }
+
+    /// Whether it is an operation of `tool` itself, whose output gives the tool's diagnostics.
+    pub fn is_run_of(&self, tool: &ToolId) -> bool {
+        matches!(self, Action::Tool { tool: t, .. } if t == tool)
     }
 
     /// The pack of the extension it runs.
     pub fn extension_pack(&self) -> Option<&PackId> {
         match self {
             Action::Extension { code, .. } => Some(code.pack()),
-            Action::Tool { .. } | Action::Function { .. } | Action::Shell { .. } => None,
+            Action::Tool { .. } | Action::Function { .. } | Action::Shell(_) => None,
         }
     }
 }
@@ -375,8 +379,8 @@ pub struct RunCheck {
     pub when_changed: FilePatterns,
     /// Configuration files whose change triggers a whole run.
     pub config_files: FilePatterns,
-    /// Its timeout.
-    pub timeout: Duration,
+    /// Its own time limit; `None`: the run policy's.
+    pub timeout: Option<Duration>,
     /// Where it runs, at run time.
     pub when: Condition<Run>,
     /// Which files its `files` action gets.
@@ -523,7 +527,7 @@ impl Enforcement {
         self.tool_check().map(|t| &t.tool).filter(move |t| served(t, None)).into_iter().chain(actions)
     }
 
-    /// The tools it calls an operation of (06.101): a `tool` enforcement's tool, its actions' tools.
+    /// Every tool it runs (06.101): a `tool` enforcement's tool, its actions' tools.
     pub fn tools(&self) -> Vec<&ToolId> {
         self.tool_check().map(|t| &t.tool).into_iter().chain(self.actions().flat_map(Action::tools)).collect()
     }
@@ -693,10 +697,15 @@ pub struct Rule {
 }
 
 impl Rule {
-    /// Every tool it runs or is about: its enforcements', its fix's, and its `tools` (06.158).
-    pub fn all_tools(&self) -> impl Iterator<Item = &ToolId> {
+    /// Every tool it runs: its enforcements', its fix's.
+    pub fn tools_run(&self) -> impl Iterator<Item = &ToolId> {
         let enforced = self.enforce.iter().flat_map(Enforcement::tools);
-        enforced.chain(self.fix.iter().flat_map(Fix::actions).flat_map(Action::tools)).chain(&self.tools)
+        enforced.chain(self.fix.iter().flat_map(Fix::actions).flat_map(Action::tools))
+    }
+
+    /// Every tool it runs or is about: those it runs, and its `tools` (06.158).
+    pub fn all_tools(&self) -> impl Iterator<Item = &ToolId> {
+        self.tools_run().chain(&self.tools)
     }
 
     /// Every action it runs: its `run` enforcements' and its fix's.
@@ -708,8 +717,7 @@ impl Rule {
 // ---------------------------------------------------------------------------------------------------------------
 // Policies
 
-pub use crate::model::permission::Decision;
-use crate::model::permission::PermissionRule;
+use crate::model::permission::{Decision, PermissionRule};
 
 /// How a permission reaches Claude Code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
@@ -999,8 +1007,8 @@ pub enum Reach {
 /// What one entry of a catalogue is (spec 05).
 #[derive(Debug, Clone)]
 pub struct EntryRule {
-    /// The rule object (`rule`, `constraints`), as ast-grep reads it.
-    pub rule: Map<String, Value>,
+    /// What it matches.
+    pub rule: AstRule,
     /// The metavariable that names an entry, without `$`.
     pub name: String,
 }
@@ -1133,11 +1141,11 @@ pub struct SetupAction {
     /// Actions it runs after.
     pub after: Vec<ActionId>,
     /// One line: what it does.
-    pub what: String,
+    pub what: Template<ActionHole>,
     /// Why.
     pub why: Option<String>,
     /// What is said when it fails.
-    pub failed: Option<String>,
+    pub failed: Option<Template<ActionHole>>,
     /// The step.
     pub step: SetupStep,
 }
@@ -1156,7 +1164,7 @@ pub struct Setup {
     /// Where it applies (may name rules; its run atoms are judged on this machine when it is proposed).
     pub when: Condition<Run>,
     /// Why it is offered.
-    pub why: Option<String>,
+    pub why: Option<Template<WhyHole>>,
     /// Its actions, never empty.
     pub actions: Vec<SetupAction>,
     /// Its templates, by path relative to its directory.

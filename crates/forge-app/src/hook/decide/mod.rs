@@ -25,7 +25,7 @@ use forge_guard::{Judged, Line, ToolCall};
 
 use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
-use crate::hook::event::{Call, EditChange, Envelope, HookEvent, Tool, ToolUseId};
+use crate::hook::event::{Call, EditChange, Envelope, HookEvent, Reading, Tool, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::review::{Attendance, ReviewerEvent};
 use crate::hook::scope::Scope;
@@ -97,8 +97,6 @@ pub(crate) trait Ports {
     fn norms_files(&self) -> Written;
     /// What a path is to Forge's internals (09.42–09.45).
     fn internal(&self, path: &Path) -> Internal;
-    /// Whether the command a simple command runs (its last command position) only reads, by its command model.
-    fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool;
     /// The person's home directory (`~`, `$HOME`).
     fn home_dir(&self) -> Option<&Path>;
     /// The PATH directories of the exposed tools' launchers, written when missing (06.101, 09.26).
@@ -387,27 +385,21 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// How a server's tool counts; `Other` for every other call, and for a server the packs do not know.
-    pub(crate) fn server_tool(&self, call: &Call) -> ServerTool<'a> {
-        match (&call.tool, self.server(call)) {
-            (Tool::Server { tool, .. }, Some(server)) => server.kind(tool),
-            _ => ServerTool::Other,
-        }
-    }
-
-    /// The paths a server's tool call names: its input fields under the server's `paths` keys, the empty ones left
-    /// out (04.97); none for every other call.
-    pub(crate) fn server_paths<'c>(&self, call: &'c Call) -> Vec<&'c str> {
-        let (Tool::Server { fields, .. }, Some(server)) = (&call.tool, self.server(call)) else {
-            return Vec::new();
-        };
-        let given = server.paths.iter().filter_map(|key| fields.iter().find(|(field, _)| field == key));
-        given.map(|(_, path)| path.as_str()).filter(|path| !path.is_empty()).collect()
+    /// What the call does; `line`: a shell call's command line, parsed.
+    pub(crate) fn reading<'c>(&self, call: &'c Call, line: Option<&'c Line>) -> Reading<'c>
+    where
+        'a: 'c,
+    {
+        call.reading(line, self.server(call), self.scope.root())
     }
 
     /// Whether the call changes the tree in ways only a snapshot sees (09.52, 09.55): Bash, or a server's edit tool.
     pub(crate) fn snapshotted(&self, call: &Call) -> bool {
-        matches!(call.tool, Tool::Shell { .. }) || self.server_tool(call) == ServerTool::Edit
+        match &call.tool {
+            Tool::Shell { .. } => true,
+            Tool::Server { tool, .. } => self.server(call).is_some_and(|s| s.kind(tool) == ServerTool::Edit),
+            _ => false,
+        }
     }
 }
 

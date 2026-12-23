@@ -5,12 +5,11 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use forge_core::FORGE_VERSION;
-use forge_core::hash::hex;
+use forge_core::hash::Sha256Hex;
 use forge_core::ids::PathComponent;
 use forge_core::world::home::{Home, RepoId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
 use crate::error::ServiceError;
 use crate::socket;
@@ -109,11 +108,7 @@ pub struct Fingerprint(String);
 impl Fingerprint {
     /// The fingerprint of `configuration` (everything the server runs with, as JSON) under this Forge.
     pub fn of(configuration: &Value) -> Fingerprint {
-        let mut h = Sha256::new();
-        h.update(FORGE_VERSION.as_bytes());
-        h.update(b"\n");
-        h.update(configuration.to_string().as_bytes());
-        Fingerprint(hex(&h.finalize()))
+        Fingerprint(Sha256Hex::of_bytes(format!("{FORGE_VERSION}\n{configuration}").as_bytes()).to_string())
     }
 }
 

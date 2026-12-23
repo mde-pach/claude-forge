@@ -158,7 +158,12 @@ pub(super) fn installs<'a>(
 pub(super) fn package_add(inputs: &Inputs<'_>) -> Option<String> {
     installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx)
         .find(|i| i.does != Does::Change && i.source != Source::DryRun && !i.packages.is_empty())
-        .map(|i| format!("it adds {}", and_list(&i.packages)))
+        .map(|i| adds(&i.packages))
+}
+
+/// What `package-add` says of an install, or an edit of a manifest, that adds `packages` (04.113).
+pub(crate) fn adds(packages: &[impl AsRef<str>]) -> String {
+    format!("it adds {}", and_list(packages))
 }
 
 /// The manager's command for what an install would have done.

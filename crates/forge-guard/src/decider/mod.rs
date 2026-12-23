@@ -7,13 +7,14 @@ mod package;
 
 use forge_packs::ids::FactName;
 use forge_packs::model::code::Builtin;
-use forge_packs::model::items::Decision;
+use forge_packs::model::permission::Decision;
 
 use crate::context::Context;
 use crate::line::{Line, SimpleCommand};
 use crate::model::CommandModels;
 
 pub use package::Install;
+pub(crate) use package::adds;
 
 /// What a decider found.
 #[derive(Debug, Clone, PartialEq, Eq)]

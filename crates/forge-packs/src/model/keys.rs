@@ -1,17 +1,17 @@
 //! A `keys` enforcement (spec 04.49–04.55, 04.128): the configuration files it reads and its assertions, each
-//! operation with only the parameters it takes, every regular expression compiled as it is read.
+//! operation with only the parameters it takes, every text compiled.
 
-use std::collections::BTreeMap;
-
+use forge_core::glob::Glob;
 use forge_core::keypath::{KeyPath, Segments};
+use forge_core::pattern::{self, Fixed};
+use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{ActionId, SetupId, ToolId};
-use crate::model::values::{DataFormat, Pattern, Template, True};
-use crate::wire::rule::Assert;
+use crate::model::values::{DataFormat, Pattern};
 
 /// A `keys` enforcement.
 #[derive(Debug, Clone)]
@@ -37,21 +37,17 @@ impl Keys {
     }
 }
 
-/// A file a `keys` enforcement reads: a glob or path relative to the unit, its format, the table holding the
-/// settings, and whether it holds for `pick: first` without its table.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+/// A file a `keys` enforcement reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeysFile {
-    /// The glob or path.
-    #[schemars(with = "String")]
-    pub file: forge_core::glob::Glob,
-    /// Its format; absent: the `config-formats` data's.
-    pub format: Option<DataFormat>,
-    /// The table holding the settings, a key path (an INI file's section is its one name).
-    #[schemars(with = "Option<String>")]
+    /// Its path, or a glob, relative to the unit.
+    pub file: Glob,
+    /// Its format.
+    pub format: DataFormat,
+    /// The table holding the settings (an INI file's section is its one name).
     pub table: Option<Segments>,
     /// It holds for `pick: first` without its table.
-    pub always: Option<True>,
+    pub always: bool,
 }
 
 /// Which places a `keys` enforcement reads (04.50).
@@ -73,39 +69,6 @@ pub enum Pick {
 pub enum Absent {
     /// As an empty document.
     Empty,
-}
-
-/// The `keys` operations (spec 04 Formats), as written.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
-pub enum KeyOp {
-    /// `no-new-entries`.
-    NoNewEntries,
-    /// `no-removed-entries`.
-    NoRemovedEntries,
-    /// `coverage-by-prefix`.
-    CoverageByPrefix,
-    /// `stays-on`.
-    StaysOn,
-    /// `stays-off`.
-    StaysOff,
-    /// `unchanged`.
-    Unchanged,
-    /// `no-loosen`.
-    NoLoosen,
-    /// `at-least`.
-    AtLeast,
-    /// `version-at-least`.
-    VersionAtLeast,
-    /// `contains-any`.
-    ContainsAny,
-    /// `satisfies`.
-    Satisfies,
-    /// `same-major`.
-    SameMajor,
-    /// `in-set`.
-    InSet,
 }
 
 /// Whether a key must be present or absent.
@@ -143,15 +106,51 @@ pub enum DurationUnit {
     Seconds,
 }
 
+/// The seconds of an hour.
+pub const HOUR: u64 = 3600;
+/// The seconds of a day.
+pub const DAY: u64 = 86_400;
+
 impl DurationUnit {
     /// Its length in seconds.
     pub fn seconds(self) -> u64 {
         match self {
-            DurationUnit::Days => 86_400,
+            DurationUnit::Days => DAY,
             DurationUnit::Minutes => 60,
             DurationUnit::Seconds => 1,
         }
     }
+}
+
+/// `3d`, `1.5h`, `500ms`; `7 days`, `36 hours`.
+static AMOUNT: Fixed =
+    pattern::fixed(r"^([0-9]+(?:\.[0-9]+)?)(ms|[smhdw])$|^([0-9]+)[ \t]*(week|day|hour|minute|second)s?$");
+/// ISO 8601: `P1W`, `P3D`, `PT72H`.
+static ISO: Fixed = pattern::fixed(r"^p(?:([0-9]+)w)?(?:([0-9]+)d)?(?:t(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?)?$");
+
+/// The seconds a text gives as a duration: `3d`, `72h`, `90s`, `500ms`, `2w`, `5m`; `7 days`, `36 hours`, `2 weeks`;
+/// ISO 8601's `P1W`, `P3D`, `PT72H`.
+pub fn duration(text: &str) -> Option<f64> {
+    let text = text.trim().to_lowercase();
+    #[expect(clippy::cast_precision_loss, reason = "the seconds of a unit")]
+    let of = |number: &str, unit: &str| {
+        let seconds = match unit {
+            "ms" => 0.001,
+            "s" | "second" => 1.0,
+            "m" | "minute" => 60.0,
+            "h" | "hour" => HOUR as f64,
+            "d" | "day" => DAY as f64,
+            _ => (7 * DAY) as f64,
+        };
+        number.parse::<f64>().ok().map(|n| n * seconds)
+    };
+    if let Some(c) = AMOUNT.captures(&text) {
+        let (number, unit) = c.get(1).zip(c.get(2)).or_else(|| c.get(3).zip(c.get(4)))?;
+        return of(number.as_str(), unit.as_str());
+    }
+    let c = ISO.captures(&text).filter(|_| text.len() > 1 && !text.ends_with('t'))?;
+    let part = |(i, unit): (usize, &str)| c.get(i).and_then(|m| of(m.as_str(), unit));
+    Some([(1, "w"), (2, "d"), (3, "h"), (4, "m"), (5, "s")].into_iter().filter_map(part).sum())
 }
 
 /// A precondition on the document (`if`): the key's entries include one of `any`.
@@ -166,30 +165,34 @@ pub struct KeyIf {
 }
 
 /// The names an `in-set` holds entries to.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct KeySet {
     /// The file the names are read from.
-    pub file: String,
+    pub file: OtherFile,
     /// Read in each package of the unit's workspace.
-    pub workspaces: Option<True>,
+    pub workspaces: bool,
     /// A document where this holds gives no names.
     pub unless: Option<KeyIf>,
     /// Where the names are, and what `{set}` says for them.
-    #[schemars(length(min = 1))]
     pub keys: Vec<KeySetKey>,
 }
 
+/// One file a requirement reads beside the asserted one.
+#[derive(Debug, Clone)]
+pub struct OtherFile {
+    /// Its path.
+    pub path: String,
+    /// Its format.
+    pub format: DataFormat,
+}
+
 /// Names of a set and what `{set}` says for them.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct KeySetKey {
     /// The key path.
-    #[schemars(with = "String")]
     pub key: KeyPath,
     /// What `{set}` says.
-    #[serde(rename = "as")]
-    pub as_: String,
+    pub says: Template<Captured>,
 }
 
 /// How a text value splits into entries (`split`).
@@ -261,23 +264,33 @@ pub struct NewEntries {
 }
 
 /// `no-loosen`'s parameters.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Loosen {
-    /// The levels, lowest first (each one name or several).
-    pub levels: Vec<Vec<String>>,
-    /// Numbers compared instead, this way.
-    pub stricter: Option<Stricter>,
-    /// The level of an unset value (`ignore`: not compared).
-    pub unset: Option<String>,
+    /// What orders the values.
+    pub order: Order,
     /// A removed value reads its inherited one.
     pub inherit: bool,
 }
 
+/// What orders the values of a `no-loosen`.
+#[derive(Debug, Clone)]
+pub enum Order {
+    /// Their level.
+    Levels {
+        /// The levels, lowest first (each one name or several).
+        levels: Vec<Vec<String>>,
+        /// The level of an unset value; `None`: it is not compared (`unset: ignore`).
+        unset: Option<usize>,
+    },
+    /// Their number.
+    Number(Stricter),
+}
+
 /// `at-least`'s parameters.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct AtLeast {
-    /// The duration (default: the release cooldown).
-    pub at_least: Option<String>,
+    /// The duration, in seconds.
+    pub seconds: u64,
     /// The unit of a bare number.
     pub unit: Option<DurationUnit>,
     /// Texts like `3d` are read as durations.
@@ -328,7 +341,7 @@ pub enum Requirement {
     /// A version inside a range at a key of another file.
     Satisfies {
         /// The other file.
-        file: String,
+        file: OtherFile,
         /// The range's key paths.
         key: Vec<KeyPath>,
     },
@@ -350,7 +363,122 @@ pub enum KeyCheck {
     Require(Requirement),
 }
 
-/// One `keys` assertion, read from its text by the loader.
+/// A word a message of an assertion can hold in braces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+pub enum KeyWord {
+    /// The file.
+    File,
+    /// The table of the file holding the settings, before a key.
+    Table,
+    /// The key's path.
+    Key,
+    /// The setup action's value of the key.
+    Setup,
+    /// The entry.
+    Entry,
+    /// The value at the base.
+    Before,
+    /// The value now.
+    After,
+    /// The value.
+    Value,
+    /// What is asked for.
+    Want,
+    /// What is asked for, as a duration in words.
+    Duration,
+    /// The ranges that allow too low a version.
+    Pins,
+    /// The range of the other file.
+    Range,
+    /// That range's key path.
+    RangeKey,
+    /// The key's name.
+    Name,
+    /// The key's major version.
+    Major,
+    /// The name of the key held to it.
+    With,
+    /// That key's value.
+    WithValue,
+    /// That key's major version.
+    WithMajor,
+    /// What the set says of the entry.
+    Set,
+}
+
+impl KeyCheck {
+    /// The words its messages can hold, beside the file, its table and the key.
+    pub(crate) fn words(&self) -> &'static [KeyWord] {
+        use KeyWord as W;
+        match self {
+            KeyCheck::Compare(c) => match c {
+                Comparison::NoNewEntries(_) | Comparison::NoRemovedEntries => &[W::Entry, W::Before, W::After],
+                Comparison::CoverageByPrefix(_) => &[W::Entry],
+                Comparison::StaysOn(_) | Comparison::StaysOff(_) | Comparison::Unchanged | Comparison::NoLoosen(_) => {
+                    &[W::Before, W::After]
+                }
+            },
+            KeyCheck::Require(r) => match r {
+                Requirement::Present(_) => &[W::Value],
+                Requirement::AtLeast(_) => &[W::Value, W::Want, W::Duration],
+                Requirement::VersionAtLeast(_) => &[W::Value, W::Want, W::Pins],
+                Requirement::ContainsAny(_) => &[],
+                Requirement::Satisfies { .. } => &[W::Value, W::Range, W::RangeKey],
+                Requirement::SameMajor { .. } => &[W::Name, W::Value, W::Major, W::With, W::WithValue, W::WithMajor],
+                Requirement::InSet(_) => &[W::Value, W::Set],
+            },
+        }
+    }
+}
+
+/// A placeholder of an assertion's message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KeyHole {
+    /// A word of the operation.
+    Word(KeyWord),
+    /// `{1}`…: what a wildcard of the key matched.
+    Captured(Captured),
+    /// `{entry.<path>}`: a key of the entry, its texts joined by spaces.
+    EntryAt(KeyPath),
+}
+
+impl Hole for KeyHole {
+    fn parse(name: &str) -> Result<KeyHole, String> {
+        if name.starts_with(|c: char| c.is_ascii_digit()) {
+            return Captured::parse(name).map(KeyHole::Captured);
+        }
+        match name.strip_prefix("entry.") {
+            Some(path) => KeyPath::parse(path).map(KeyHole::EntryAt),
+            None => one_of(name).map(KeyHole::Word),
+        }
+    }
+}
+
+/// `{1}`…: what the wildcard of this number, from 1, matched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Captured(usize);
+
+impl Captured {
+    /// Its number, from 1.
+    pub fn number(self) -> usize {
+        self.0
+    }
+
+    /// Its text among `caps`, what a match's wildcards matched.
+    pub fn of(self, caps: &[String]) -> &str {
+        caps.get(self.0 - 1).map_or("", String::as_str)
+    }
+}
+
+impl Hole for Captured {
+    fn parse(name: &str) -> Result<Captured, String> {
+        let number = name.parse().ok().filter(|n| *n > 0);
+        number.map(Captured).ok_or_else(|| "{1} is what the first wildcard matched, {2} the second".to_owned())
+    }
+}
+
+/// One `keys` assertion.
 #[derive(Debug, Clone)]
 pub struct KeyAssert {
     /// The key paths, the first present one read.
@@ -358,156 +486,11 @@ pub struct KeyAssert {
     /// What it checks.
     pub check: KeyCheck,
     /// The finding's message.
-    pub says: Template,
-    /// The key paths its `{entry.<path>}` placeholders read, by their text.
-    pub entry_paths: BTreeMap<String, KeyPath>,
-    /// The one file it reads, instead of the enforcement's: a glob compiled at load.
-    pub file: Option<forge_core::glob::Glob>,
+    pub says: Template<KeyHole>,
+    /// The one file it reads, instead of the enforcement's.
+    pub file: Option<KeysFile>,
     /// A precondition on the document.
     pub if_: Option<KeyIf>,
     /// How the entries of a value are read.
     pub entries: EntryRead,
-}
-
-impl TryFrom<Assert> for KeyAssert {
-    type Error = String;
-
-    fn try_from(a: Assert) -> Result<KeyAssert, String> {
-        let keys = a.key.into_vec();
-        let at = keys.first().map(ToString::to_string).unwrap_or_default();
-        let fail = |why: String| format!("the assertion of {at}: {why}");
-        // `{entry.<path>}` in the message reads a key path of the entry
-        let entry_paths = crate::model::values::placeholders(a.says.as_str())
-            .into_iter()
-            .filter_map(|n| n.strip_prefix("entry."))
-            .map(|p| {
-                let path = KeyPath::parse(p).map_err(|e| fail(format!("the placeholder {{entry.{p}}}: {e}")))?;
-                Ok((p.to_owned(), path))
-            })
-            .collect::<Result<_, String>>()?;
-        // Each parameter an operation takes, by name; a parameter given to another operation is refused.
-        let mut given: Vec<&'static str> = Vec::new();
-        let mut take = |name: &'static str, set: bool| {
-            if set {
-                given.push(name);
-            }
-        };
-        take("by", a.by.is_some());
-        take("all", a.all.is_some());
-        take("by_default", a.by_default.is_some());
-        take("values_matching", a.values_matching.is_some());
-        take("value", a.value.is_some());
-        take("unless", a.unless.is_some());
-        take("levels", a.levels.is_some());
-        take("stricter", a.stricter.is_some());
-        take("unset", a.unset.is_some());
-        take("inherit", a.inherit.is_some());
-        take("at_least", a.at_least.is_some());
-        take("unit", a.unit.is_some());
-        take("durations", a.durations.is_some());
-        take("version", a.version.is_some());
-        take("pattern", a.pattern.is_some());
-        take("required", a.required.is_some());
-        take("values", a.values.is_some());
-        take("of", a.of.is_some());
-        take("with", a.with.is_some());
-        take("set", a.set.is_some());
-        let by = || By { by: a.by.clone().map(|b| b.into_vec()), all: a.all.clone() };
-        let switch = || Switch { value: a.value.clone(), unless: a.unless.clone() };
-        let (check, takes): (KeyCheck, &[&str]) = match (a.op, a.present) {
-            (None, Some(p)) => (KeyCheck::Require(Requirement::Present(p)), &[]),
-            (Some(op), None) => match op {
-                KeyOp::NoNewEntries => (
-                    KeyCheck::Compare(Comparison::NoNewEntries(NewEntries {
-                        by: by(),
-                        by_default: a.by_default.clone().unwrap_or_default(),
-                        values_matching: a.values_matching.clone(),
-                    })),
-                    &["by", "all", "by_default", "values_matching"],
-                ),
-                KeyOp::NoRemovedEntries => (KeyCheck::Compare(Comparison::NoRemovedEntries), &[]),
-                KeyOp::CoverageByPrefix => (KeyCheck::Compare(Comparison::CoverageByPrefix(by())), &["by", "all"]),
-                KeyOp::StaysOn => (KeyCheck::Compare(Comparison::StaysOn(switch())), &["value", "unless"]),
-                KeyOp::StaysOff => (KeyCheck::Compare(Comparison::StaysOff(switch())), &["value", "unless"]),
-                KeyOp::Unchanged => (KeyCheck::Compare(Comparison::Unchanged), &[]),
-                KeyOp::NoLoosen => (
-                    KeyCheck::Compare(Comparison::NoLoosen(Loosen {
-                        levels: a.levels.clone().unwrap_or_default().into_iter().map(|l| l.into_vec()).collect(),
-                        stricter: a.stricter,
-                        unset: a.unset.clone(),
-                        inherit: a.inherit.is_some(),
-                    })),
-                    &["levels", "stricter", "unset", "inherit"],
-                ),
-                KeyOp::AtLeast => (
-                    KeyCheck::Require(Requirement::AtLeast(AtLeast {
-                        at_least: a.at_least.clone(),
-                        unit: a.unit,
-                        durations: a.durations.is_some(),
-                    })),
-                    &["at_least", "unit", "durations"],
-                ),
-                KeyOp::VersionAtLeast => {
-                    let version = match &a.version {
-                        Some(v) => Some(Version::parse(v).map_err(|e| fail(format!("the version {v:?}: {e}")))?),
-                        None => None,
-                    };
-                    (
-                        KeyCheck::Require(Requirement::VersionAtLeast(VersionAtLeast {
-                            version,
-                            pattern: a.pattern.clone(),
-                            required: a.required.is_some(),
-                        })),
-                        &["version", "pattern", "required"],
-                    )
-                }
-                KeyOp::ContainsAny => {
-                    (KeyCheck::Require(Requirement::ContainsAny(a.values.clone().unwrap_or_default())), &["values"])
-                }
-                KeyOp::Satisfies => {
-                    let of = a.of.clone().ok_or_else(|| fail("satisfies needs of".to_owned()))?;
-                    (KeyCheck::Require(Requirement::Satisfies { file: of.file, key: of.key.into_vec() }), &["of"])
-                }
-                KeyOp::SameMajor => (
-                    KeyCheck::Require(Requirement::SameMajor { with: a.with.clone().map(|w| w.into_vec()) }),
-                    &["with"],
-                ),
-                KeyOp::InSet => {
-                    let set = a.set.clone().ok_or_else(|| fail("in-set needs set".to_owned()))?;
-                    (KeyCheck::Require(Requirement::InSet(set)), &["set"])
-                }
-            },
-            _ => return Err(fail("an assertion gives op or present, one of them".to_owned())),
-        };
-        if let Some(p) = given.iter().find(|p| !takes.contains(p)) {
-            return Err(fail(format!("{p} is not a parameter of its operation")));
-        }
-        let split = a.split.map(|s| match s.as_str() {
-            "words" => Split::Words,
-            "lines" => Split::Lines,
-            _ => Split::On(s),
-        });
-        Ok(KeyAssert {
-            keys,
-            check,
-            says: a.says,
-            entry_paths,
-            file: a
-                .file
-                .map(|f| forge_core::glob::Glob::new(&f, forge_core::glob::Dialect::FILES))
-                .transpose()
-                .map_err(|e| fail(e.to_string()))?,
-            if_: a.if_,
-            entries: EntryRead {
-                split,
-                value_flags: a.value_flags.unwrap_or_default(),
-                each: a.each,
-                allowed: a.allowed,
-                patterns: a.patterns.unwrap_or_default(),
-                matching: a.matching,
-                ignore_space: a.ignore_space.is_some(),
-                object_key: a.object_key,
-            },
-        })
-    }
 }

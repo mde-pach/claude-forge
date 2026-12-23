@@ -19,11 +19,16 @@ mod embedded {
     include!(concat!(env!("OUT_DIR"), "/bundled.rs"));
 }
 
-/// The kinds of file a pack and the project layer hold in a directory each: one file per item, a setup a directory
+/// The kinds of file the loader reads, by name (a kind's schema is `schemas/<name>.schema.json`). A pack and the
+/// project layer hold a directory of each kind [`Kind::dir`] names: one file per item, a setup a directory
 /// (`setups/<name>/setup.yaml` and its templates).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::Display, strum::VariantArray)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::Display, strum::IntoStaticStr, strum::VariantArray,
+)]
 #[strum(serialize_all = "lowercase")]
-pub(crate) enum ItemKind {
+pub(crate) enum Kind {
+    Pack,
+    Ecosystem,
     Rule,
     Policy,
     Capability,
@@ -33,34 +38,40 @@ pub(crate) enum ItemKind {
     Command,
     Data,
     Setup,
+    /// `forge.yaml`.
+    #[strum(serialize = "forge")]
+    Project,
+    /// A person's own settings.
+    Personal,
 }
 
-impl ItemKind {
-    /// The directory holding its files (02.34).
-    pub(crate) fn dir(self) -> &'static str {
+impl Kind {
+    /// The directory holding its files (02.34); `None`: a kind that is one file.
+    pub(crate) fn dir(self) -> Option<&'static str> {
         match self {
-            ItemKind::Rule => "rules",
-            ItemKind::Policy => "policies",
-            ItemKind::Capability => "capabilities",
-            ItemKind::Catalogue => "catalogues",
-            ItemKind::Role => "roles",
-            ItemKind::Tool => "tools",
-            ItemKind::Command => "commands",
-            ItemKind::Data => "data",
-            ItemKind::Setup => "setups",
+            Kind::Pack | Kind::Ecosystem | Kind::Project | Kind::Personal => None,
+            Kind::Rule => Some("rules"),
+            Kind::Policy => Some("policies"),
+            Kind::Capability => Some("capabilities"),
+            Kind::Catalogue => Some("catalogues"),
+            Kind::Role => Some("roles"),
+            Kind::Tool => Some("tools"),
+            Kind::Command => Some("commands"),
+            Kind::Data => Some("data"),
+            Kind::Setup => Some("setups"),
         }
     }
 
     /// The kind whose directory is `dir`.
-    pub(crate) fn of_dir(dir: &str) -> Option<ItemKind> {
-        ItemKind::VARIANTS.iter().copied().find(|k| k.dir() == dir)
+    pub(crate) fn of_dir(dir: &str) -> Option<Kind> {
+        Kind::VARIANTS.iter().copied().find(|k| k.dir() == Some(dir))
     }
 }
 
 /// The directories of `.forge/` the loader reads (02 Layout): its packs, and the project's own items of every kind
 /// but tools. `.forge/tools/` and `.forge/personal/` are Forge's own outputs.
 fn project_dirs() -> impl Iterator<Item = &'static str> {
-    let kinds = ItemKind::VARIANTS.iter().filter(|k| **k != ItemKind::Tool).map(|k| k.dir());
+    let kinds = Kind::VARIANTS.iter().filter(|k| **k != Kind::Tool).filter_map(|k| k.dir());
     std::iter::once("packs").chain(kinds)
 }
 

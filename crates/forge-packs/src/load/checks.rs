@@ -4,17 +4,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::keypath::Segments;
+use forge_core::template::Template;
 use serde_json::{Map, Value};
 
-use crate::ids::{DataName, ToolId};
+use crate::ids::ToolId;
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::code::Builtin;
 use crate::model::condition::{Condition, EvalTime, Run};
-use crate::model::files::{FilesCheck, FilesForm};
 use crate::model::items::{BaseRef, PatternMode, Phase};
+use crate::model::shell::ShellHole;
 use crate::model::support::{OpFiles, Tool};
-use crate::model::values::{DataFormat, placeholders};
+use crate::wire::files as wf;
 use crate::wire::rule as wr;
 
 /// The rule being checked: its file, its tools and its compiled `when`.
@@ -32,9 +33,7 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
         let p = ptr("/enforce", i);
         match e {
             wr::Enforcement::AstGrep(a) => ast_grep(a, &ptr(&p, "ast-grep"), s.file, ctx),
-            wr::Enforcement::Grep(g) => grep(g, &ptr(&p, "grep"), s.file, ctx),
             wr::Enforcement::Tool(t) => tool_settings(t, &ptr(&p, "tool"), s, ctx),
-            wr::Enforcement::Keys(k) => keys_formats(k, &ptr(&p, "keys"), s.file, ctx),
             wr::Enforcement::Run(r) => {
                 let p = ptr(&p, "run");
                 files_action(r, &p, s, ctx);
@@ -46,15 +45,8 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
                     }
                 }
             }
-            wr::Enforcement::Files(f) => {
-                let p = ptr(&p, "files");
-                companion(f, &p, s.file, ctx);
-                for (at, patterns) in f.patterns() {
-                    if let Err(e) = crate::load::globs::loaded(patterns, &ctx.names.roles) {
-                        ctx.issues.error(s.file, format!("{p}{at}"), e);
-                    }
-                }
-            }
+            // compiled whole, with their checks (`items::{grep, files, keys}`)
+            wr::Enforcement::Grep(_) | wr::Enforcement::Files(_) | wr::Enforcement::Keys(_) => {}
         }
     }
     if let Some(fix) = &w.fix {
@@ -91,45 +83,26 @@ fn one_per_kind(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
 
 /// 04.65: a rule's `files` enforcements share one phase and one base, and `forbidden` mixes with no other form.
 fn files_agree(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let files: Vec<&FilesCheck> = w
+    let files: Vec<&wf::Files> = w
         .enforce
         .iter()
         .filter_map(|e| match e {
-            wr::Enforcement::Files(f) => Some(f),
+            wr::Enforcement::Files(f) => Some(&**f),
             _ => None,
         })
         .collect();
-    let phase_bases: BTreeSet<(Phase, bool)> = files.iter().map(|f| (f.phase, f.base == BaseRef::Branch)).collect();
+    let phase_bases: BTreeSet<(Phase, bool)> =
+        files.iter().map(|f| (f.phase.unwrap_or(Phase::Lint), f.base == Some(BaseRef::Branch))).collect();
     if phase_bases.len() > 1 {
         ctx.issues.error(file, "/enforce", "a rule's files enforcements share one phase and one base (04.65)");
     }
-    let forbidden: BTreeSet<bool> = files.iter().map(|f| matches!(f.form, FilesForm::Forbidden(_))).collect();
+    let forbidden: BTreeSet<bool> = files.iter().map(|f| f.forbidden.is_some()).collect();
     if forbidden.len() > 1 {
         ctx.issues.error(
             file,
             "/enforce",
             "a rule's files enforcements do not mix forbidden with another form (04.65)",
         );
-    }
-}
-
-/// 04.59: a companion's `first` templates take only `{file}` and `{dir}`.
-fn companion(f: &FilesCheck, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let FilesForm::Pair(pair) = &f.form else {
-        return;
-    };
-    let Some(c) = &pair.companion else {
-        return;
-    };
-    let p = format!("{p}/pair/companion");
-    for (i, text) in c.first.iter().enumerate() {
-        for name in placeholders(text).into_iter().filter(|n| !["file", "dir"].contains(n)) {
-            ctx.issues.error(
-                file,
-                format!("{p}/first/{i}"),
-                format!("{{{name}}}: a companion template takes only {{file}} and {{dir}} (04.59)"),
-            );
-        }
     }
 }
 
@@ -142,45 +115,6 @@ fn ast_grep(a: &wr::AstGrep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
     if !has_where && a.needs.as_ref().is_some_and(|n| !n.is_empty()) {
         ctx.issues.error(file, ptr(p, "needs"), "needs is given only with where (04.27)");
     }
-}
-
-/// 04.33, 04.37, 04.41: a grep's shape, and its table's references.
-fn grep(g: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
-    if g.pattern.is_some() && g.patterns.is_some() {
-        ctx.issues.error(file, p, "a grep gives pattern or patterns, not both (04.41)");
-    }
-    if g.table.is_some() && g.records.is_some() {
-        ctx.issues.error(file, p, "a grep gives table or records, not both (04.33)");
-    }
-    let Some(table) = g.table.as_deref() else {
-        return;
-    };
-    let fields: Option<BTreeSet<String>> = DataName::parse(table)
-        .ok()
-        .and_then(|n| ctx.names.data.get(&n))
-        .map(|entries| entries.values().filter_map(Value::as_object).flat_map(|o| o.keys().cloned()).collect());
-    if let Some(name) = g.pattern.as_deref().and_then(|pattern| fields_named(pattern).first().copied()) {
-        ctx.issues.error(
-            file,
-            ptr(p, "pattern"),
-            format!("{{{name}}}: a pattern without rows names no placeholder (04.37)"),
-        );
-    }
-    let unknown = |name: &str| name != "key" && fields.as_ref().is_some_and(|f| !f.contains(name));
-    let named = g.patterns.iter().flatten().enumerate();
-    for (j, entry, name) in named.flat_map(|(j, e)| fields_named(&e.pattern).into_iter().map(move |n| (j, e, n))) {
-        let message = match entry.rows {
-            None => format!("{{{name}}}: an entry without rows names no placeholder (04.37)"),
-            Some(_) if unknown(name) => format!("{{{name}}}: no record of {table} has the field {name} (04.37)"),
-            Some(_) => continue,
-        };
-        ctx.issues.error(file, format!("{p}/patterns/{j}/pattern"), message);
-    }
-}
-
-/// The placeholders of a table pattern: a regex quantifier (`{6}`, `{2,}`) is none.
-fn fields_named(pattern: &str) -> Vec<&str> {
-    placeholders(pattern).into_iter().filter(|n| !n.chars().all(|c| c.is_ascii_digit() || c == ',')).collect()
 }
 
 /// 04.46: `settings` never writes where the tool's codes are switched on or given options.
@@ -214,34 +148,8 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
     }
 }
 
-/// 03.59: each `keys` place has a format: its own, else the `config-formats` data's for its name, else for its
-/// extension.
-fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let formats = &ctx.engine.config_formats;
-    let format_of = |place: &str| {
-        let name = place.rsplit('/').next().unwrap_or(place);
-        let ext = name.rsplit_once('.').map(|(_, ext)| format!("*.{ext}"));
-        formats.get(name).or_else(|| ext.and_then(|e| formats.get(&e))).copied()
-    };
-    for (j, f) in k.files.iter().flatten().enumerate() {
-        let Some(format) = f.format.or_else(|| format_of(f.file.as_str())) else {
-            let m = format!(
-                "{} has no format: give format, or a config-formats entry for its name or extension (03.59)",
-                f.file
-            );
-            ctx.issues.error(file, format!("{p}/files/{j}"), m);
-            continue;
-        };
-        // 04.50: an INI file's section is one name.
-        if format == DataFormat::Ini && f.table.as_ref().is_some_and(|t| t.segments().len() > 1) {
-            let table = f.table.as_ref().map(ToString::to_string).unwrap_or_default();
-            let m = format!("{} is an INI file: its table is one section's name, not {table} (04.50)", f.file);
-            ctx.issues.error(file, format!("{p}/files/{j}/table"), m);
-        }
-    }
-}
-
 /// 04.69: a `files` action can receive files.
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     let Some(action) = &r.files else { return };
     // `files_via: tool`: the tool selects the files itself (resolution 68).
@@ -250,7 +158,9 @@ fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     }
     let receives = match action {
         wr::Action::Function(_) | wr::Action::Extension(_) => true,
-        wr::Action::Shell(sh) => placeholders(&sh.shell).contains(&"files"),
+        wr::Action::Shell(sh) => {
+            Template::<ShellHole>::parse(&sh.shell).is_ok_and(|t| t.holes().any(|h| *h == ShellHole::Files))
+        }
         wr::Action::Tool(t) => {
             let decl = ToolId::parse(&t.tool)
                 .ok()
@@ -269,40 +179,25 @@ fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     }
 }
 
-/// 06.155: an operation a server answers is given no option, which no server request carries (a path selects files),
-/// and a shell command names none: it would paste a command line, which never asks the server (06.51).
+/// 06.155: an operation a server answers is given no option, which no server request carries (a path selects files).
 fn served_ops(action: &wr::Action, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
-    let served = |tool: &str, op: &str| {
-        ToolId::parse(tool).ok().and_then(|id| s.tools.get(&id)).is_some_and(|t| t.is_served(op))
-    };
-    match action {
-        wr::Action::Tool(t) if served(&t.tool, &t.op) => {
-            for (i, arg) in t.args.iter().flatten().enumerate().filter(|(_, a)| a.starts_with('-')) {
-                ctx.issues.error(
-                    s.file,
-                    ptr(&ptr(p, "args"), i),
-                    format!("{} {} is answered by its server, which takes no option ({arg}): a setting is the tool's configuration (06.155)", t.tool, t.op),
-                );
-            }
-        }
-        wr::Action::Shell(sh) => {
-            for named in placeholders(&sh.shell).into_iter().filter_map(|n| n.strip_prefix("op:")) {
-                if named.split_once('/').is_some_and(|(tool, op)| served(tool, op)) {
-                    ctx.issues.error(
-                        s.file,
-                        ptr(p, "shell"),
-                        format!("{{op:{named}}} is answered by its server, which a shell command cannot ask: run it as a tool action (06.51)"),
-                    );
-                }
-            }
-        }
-        wr::Action::Tool(_) | wr::Action::Function(_) | wr::Action::Extension(_) => {}
+    let wr::Action::Tool(t) = action else { return };
+    let tool = ToolId::parse(&t.tool).ok().and_then(|id| s.tools.get(&id));
+    if !tool.is_some_and(|tool| tool.is_served(&t.op)) {
+        return;
+    }
+    for (i, arg) in t.args.iter().flatten().enumerate().filter(|(_, a)| a.starts_with('-')) {
+        ctx.issues.error(
+            s.file,
+            ptr(&ptr(p, "args"), i),
+            format!("{} {} is answered by its server, which takes no option ({arg}): a setting is the tool's configuration (06.155)", t.tool, t.op),
+        );
     }
 }
 
 /// 04.77: `base: branch` takes no rule `fix`.
 fn branch_and_fix(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let branch = w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Files(f) if f.base == BaseRef::Branch));
+    let branch = w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Files(f) if f.base == Some(BaseRef::Branch)));
     if branch && w.fix.is_some() {
         ctx.issues.error(file, "/fix", "a rule with a base: branch enforcement has no fix (04.77)");
     }
@@ -347,7 +242,7 @@ fn review(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
 }
 
 /// 04.82: tests with a `match` case, unless every enforcement is a `tool` enforcement without `settings`, or the
-/// rule's `when` reads a machine fact.
+/// rule's `when` reads this machine.
 fn tests(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     let tool_only = !w.enforce.is_empty()
         && w.enforce

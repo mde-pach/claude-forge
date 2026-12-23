@@ -44,6 +44,7 @@ impl Given {
 
 impl<H: Hole> JsonTemplate<H> {
     /// Reads `v`; a `{name}` in one of its strings that `H` does not define is an error.
+    #[expect(clippy::disallowed_methods, reason = "the wire form of a template")]
     pub fn parse(v: Value) -> Result<JsonTemplate<H>, TemplateError> {
         Ok(match v {
             Value::String(s) => JsonTemplate::Text(Template::parse(&s)?),

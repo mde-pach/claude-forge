@@ -7,8 +7,6 @@
 lefthook:
   rank: 2
   detect: [lefthook.yml, lefthook.yaml, .lefthook.yml]
-  installed: {hook: '(?i)lefthook'}
-  install: lefthook install
   block:
     yaml:
       map: [pre-commit, commands]

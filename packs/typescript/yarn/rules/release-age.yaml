@@ -6,7 +6,7 @@ enforce:
       files: [file: .yarnrc.yml]
       assert:
       # a duration such as 7d from Yarn 4.11
-        - {key: npmMinimalAgeGate, op: at-least, at_least: cooldown, unit: minutes, durations: true, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in npmPreapprovedPackages."}
+        - {key: npmMinimalAgeGate, op: at-least, at_least: 3d, unit: minutes, durations: true, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in npmPreapprovedPackages."}
         - file: package.json
           key: ["devEngines.packageManager[name=yarn].version", packageManager]
           op: version-at-least

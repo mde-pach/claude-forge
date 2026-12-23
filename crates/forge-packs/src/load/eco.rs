@@ -3,7 +3,7 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ids::{EcosystemId, FactName, LanguageId, NameError, PackId, SourceName, ToolId};
+use crate::ids::{EcosystemId, FactName, IdError, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::load::cond::{self, At, FactInfo};
 use crate::load::{Ctx, find_cycle, globs};
@@ -66,7 +66,7 @@ impl FactSeen {
 fn parsed<'a, I, T>(
     entries: Option<&'a indexmap::IndexMap<String, T>>,
     section: &str,
-    parse: fn(&str) -> Result<I, NameError>,
+    parse: fn(&str) -> Result<I, IdError>,
     file: &FileRef,
     issues: &mut Issues,
 ) -> Vec<(I, &'a T, String)> {
@@ -291,7 +291,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
 /// [`names`]).
 fn valid<I, T>(
     entries: Option<&indexmap::IndexMap<String, T>>,
-    parse: fn(&str) -> Result<I, NameError>,
+    parse: fn(&str) -> Result<I, IdError>,
 ) -> impl Iterator<Item = (I, &String, &T)> {
     entries.into_iter().flatten().filter_map(move |(name, e)| Some((parse(name).ok()?, name, e)))
 }
@@ -430,7 +430,7 @@ fn check_managers(index: &EcosystemIndex, runs: &[(EnvEntry, FileRef, String)], 
 fn library(l: &w::Library, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Library> {
     let ecosystem = ctx.resolve::<EcosystemId>(&l.ecosystem, file, ptr(&p, "ecosystem"))?;
     let at = At { file, pointer: ptr(&p, "when"), site: Site::Library, default_file: Some(&l.file) };
-    let when = cond::plan(Some(&l.when), &at, &mut ctx.names, &mut ctx.issues);
+    let when = cond::compile(Some(&l.when), &at, &mut ctx.names, &mut ctx.issues);
     Some(Library { ecosystem, file: l.file.clone(), when })
 }
 

@@ -8,10 +8,8 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use forge_core::hash::hex;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use sha2::{Digest, Sha256};
 
 use crate::error::{CallError, ServiceError};
 
@@ -23,8 +21,7 @@ pub fn address(path: &Path, tmpdir: &Path) -> PathBuf {
     if path.as_os_str().len() <= SUN_PATH_MAX {
         return path.to_path_buf();
     }
-    let digest = Sha256::digest(path.as_os_str().as_encoded_bytes());
-    tmpdir.join(format!("forge-{}.sock", hex(&digest[..8])))
+    tmpdir.join(format!("forge-{}.sock", forge_core::hash::short(path.as_os_str().as_encoded_bytes())))
 }
 
 /// The identity of the socket file (device, inode); `None` when it is gone.

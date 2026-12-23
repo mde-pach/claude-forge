@@ -44,6 +44,24 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
 }
 
 #[test]
+fn s06_38_b_dir_is_the_absolute_directory_an_operation_runs_in() {
+    let p = Project::new();
+    let mut reader = message_reader();
+    reader["files"] = json!("scope");
+    reader["each"] = json!("dir");
+    p.pack(
+        &Pack::new("t")
+            .tool("gg", gg_out(r"cd / && test -f '{dir}/app.txt' && echo found", Some(reader)))
+            .rule("no-todo", run_rule("gg", "out")),
+    );
+    p.file("svc/app.txt", "x\n");
+
+    let run = p.check_all();
+
+    assert_eq!(run.finding_messages(RULE), ["svc: found"], "{run:?}");
+}
+
+#[test]
 fn s06_46_terminal_escapes_are_removed_from_tool_output() {
     let p = out_project(
         r"printf '\033[31mapp.txt\033[0m:1:\033]8;;https://x.invalid\007red\033]8;;\007 \033[2Kword\n'",

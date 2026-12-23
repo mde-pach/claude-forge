@@ -66,6 +66,26 @@ fn s04_101_cd_moves_the_directory_of_later_commands() {
 }
 
 #[test]
+fn s04_101_b_a_pushd_without_a_directory_goes_back_to_one_it_kept() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy(
+        "manager",
+        json!({
+            "description": "Packages go in through the project's package manager.",
+            "guards": [{"decision": "deny", "decider": "package-manager", "fact": "python.pm"}],
+            "tests": {"match": ["pip install requests"], "no_match": ["true"]},
+        }),
+    ));
+    p.file("pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n").file("uv.lock", "").commit("init");
+    p.apply();
+    let s = p.session();
+    // Outside the repository, only the question on a named package is left
+    s.pre_tool(&s.bash("pushd /usr && pip install requests")).asks("it adds requests");
+    s.pre_tool(&s.bash("pushd /usr && pushd && pip install requests")).denies("uv");
+    s.pre_tool(&s.bash("pushd /usr && pushd +1 && pip install requests")).denies("uv");
+}
+
+#[test]
 fn s04_102_each_simple_command_is_read_through_its_model_else_the_shell_grammar() {
     let p = ready(&[Pack::new("acme").policy(
         "no-push",
@@ -235,6 +255,25 @@ fn s04_113_b_an_edit_adding_a_package_to_a_manifest_asks_naming_it() {
     // A version bump or another key adds nothing
     s.pre_tool(&s.edit("pyproject.toml", "django>=5", "django>=5.1")).not_refused();
     s.pre_tool(&s.edit("pyproject.toml", "version = \"0\"", "version = \"1\"")).not_refused();
+}
+
+#[test]
+fn s04_113_c_a_servers_edit_adding_a_package_to_a_manifest_asks_too() {
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme").policy(
+            "adds",
+            decider_policy("Adding a package needs a yes.", "ask", "package-add", "pip install requests"),
+        ),
+    );
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [\"django>=5\"]\n");
+    p.commit("init");
+    p.apply();
+    let s = p.session();
+    let adds = json!({
+        "relative_path": "pyproject.toml", "needle": "[\"django>=5\"]", "repl": "[\"django>=5\", \"httpx\"]", "mode": "literal",
+    });
+    s.pre_tool(&s.call("mcp__serena__replace_content", adds)).asks("Adding a package needs a yes.").asks("httpx");
 }
 
 #[test]

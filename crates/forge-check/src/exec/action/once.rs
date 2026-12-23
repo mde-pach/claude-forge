@@ -14,7 +14,7 @@ use forge_tools::run_files::RunFiles;
 use forge_tools::runner::RunFailure;
 use forge_tools::{BoundOp, OpInputs, OpOutcome};
 
-use super::{Ended, Keyed, Reading, Readout, command_line, data_list, repo_path};
+use super::{Ended, Keyed, Reading, Readout, command_line, repo_path};
 use crate::exec::{Exec, Job, Reads};
 use crate::outcome::Skip;
 
@@ -28,15 +28,16 @@ pub(super) struct One<'b> {
     pub(super) state_dir: Option<&'b Path>,
     pub(super) timeout: Duration,
     pub(super) own: Duration,
-    /// The `each: dir` directory it runs from, unit-relative (`None`: the unit's).
-    pub(super) sub: Option<&'b str>,
+    /// The directory it runs from, unit-relative (`""`: the unit's; `each: dir` runs from each directory, its files
+    /// named from there, 06 Formats, "Runs").
+    pub(super) sub: &'b str,
 }
 
 impl One<'_> {
     /// Runs the operation once on `files` and reads its output; the command line it ran.
     pub(super) fn run(&self, files: &[String]) -> (Ended, String) {
         let (exec, job) = (self.exec, self.job);
-        let sub = self.sub.unwrap_or_default();
+        let sub = self.sub;
         let in_sub = |f: String| forge_core::relpath::within(sub, &f).map_or_else(|| f.clone(), str::to_owned);
         // the run's directory, repository-relative: the unit's, or its `each: dir` directory
         let run_dir = job.unit.repo_path(sub);
@@ -107,8 +108,7 @@ impl One<'_> {
             ReadOutcome::Hits(hits) => hits,
             ReadOutcome::Skipped(note) => return Ended::Skipped(Skip::Unavailable(note)),
         };
-        let kept = r.keep.as_ref().map(|entry| data_list(exec, entry));
-        let listed = |h: &&Hit| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c)));
+        let listed = |h: &&Hit| self.run_files.keeps(h.code.as_deref());
         let once = |h: &&Hit| h.once == Once::Each || self.job.reads == Reads::First;
         let hits: Vec<&Hit> = hits.iter().filter(listed).filter(|h| self.keeps(h)).filter(once).collect();
         let keyed = r.attribute.as_ref().filter(|a| a.rerun).map(|a| Keyed {

@@ -18,6 +18,8 @@ pub struct RunFiles {
     pub(crate) report: PathBuf,
     /// The files written for it, by the placeholder naming each.
     pub(crate) written: BTreeMap<String, PathBuf>,
+    /// The codes its reader keeps, when it keeps some only (`keep`).
+    kept: Option<Vec<String>>,
 }
 
 impl RunFiles {
@@ -35,10 +37,7 @@ impl RunFiles {
             let text = match &w.from {
                 WrittenFrom::Text(t) => t.fill_lines(codes, |_, code| code.as_str().into()),
                 WrittenFrom::Empty => String::new(),
-                WrittenFrom::Data(entry) => match data(entry)? {
-                    Value::String(s) => s,
-                    other => other.to_string(),
-                },
+                WrittenFrom::Data(entry) => forge_core::keypath::text(&data(entry)?),
                 WrittenFrom::Blocks { files, keep } => files
                     .iter()
                     .find_map(|f| std::fs::read_to_string(unit.join(f)).ok())
@@ -53,7 +52,15 @@ impl RunFiles {
             Some(ReportFile::Named(name)) => scratch.join(name),
             _ => scratch.join("report"),
         };
-        Ok(RunFiles { scratch: scratch.to_owned(), report, written })
+        let kept = reader.and_then(|r| r.keep.as_ref()).map(&data).transpose()?;
+        let code = |c: Value| c.as_str().map(str::to_owned);
+        let kept = kept.map(|v| v.as_array().into_iter().flatten().cloned().filter_map(code).collect());
+        Ok(RunFiles { scratch: scratch.to_owned(), report, written, kept })
+    }
+
+    /// Whether the reader keeps a finding of `code`: every one, or one of the codes its `keep` names.
+    pub fn keeps(&self, code: Option<&str>) -> bool {
+        self.kept.as_ref().is_none_or(|kept| code.is_some_and(|c| kept.iter().any(|k| k == c)))
     }
 
     /// The text of the report `reader` reads, when it reads one and the tool left it.

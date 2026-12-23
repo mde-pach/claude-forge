@@ -38,6 +38,7 @@ pub(super) fn declared_op(
 
 /// The operations; 06.148: a formatting operation reads standard input and takes one file, and a tool has
 /// at most one.
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 pub(super) fn operations(
     w: &wt::ToolFile,
     file: &crate::issues::FileRef,

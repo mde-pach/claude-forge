@@ -14,7 +14,6 @@ use std::time::Duration;
 use forge_core::output::{Finding, Note, NoteKind};
 use forge_core::relpath::relative_to;
 use forge_packs::model::items::Action;
-use forge_packs::model::values::DataEntry;
 use forge_sdk::action::{Attribution, BaseRun};
 
 use super::{Exec, Job, shell};
@@ -129,11 +128,9 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
             let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
             tool::tool_op(exec, job, &call, budget)
         }
-        Action::Shell { script, tools, settings } => {
-            shell::run(exec, job, shell::Script { text: script, tools, settings }, budget)
-        }
+        Action::Shell(script) => shell::run(exec, job, script, budget),
         Action::Function { function, with } => code::function(exec, job, function, with, budget),
-        Action::Extension { code, with } => code::extension(exec, job, code, with, budget),
+        Action::Extension { code, with, .. } => code::extension(exec, job, code, with, budget),
     }
 }
 
@@ -205,12 +202,6 @@ pub(crate) struct Budget<'a> {
     pub(crate) timeout: Duration,
     /// Its own timeout.
     pub(crate) own: Duration,
-}
-
-/// A data entry's value, a list of strings.
-fn data_list(exec: &Exec<'_>, entry: &DataEntry) -> Vec<String> {
-    let entry = exec.catalog.entry(entry);
-    entry.as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_owned)).collect()
 }
 
 /// The command line as the person runs it: from the unit's directory when it is not the root (08.35).

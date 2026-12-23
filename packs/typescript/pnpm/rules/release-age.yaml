@@ -3,7 +3,7 @@ enforce:
   - keys:
       files: [file: pnpm-workspace.yaml]
       assert:
-        - {key: minimumReleaseAge, op: at-least, at_least: cooldown, unit: minutes, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in minimumReleaseAgeExclude."}
+        - {key: minimumReleaseAge, op: at-least, at_least: 3d, unit: minutes, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in minimumReleaseAgeExclude."}
         - file: package.json
           key: ["devEngines.packageManager[name=pnpm].version", packageManager]
           op: version-at-least

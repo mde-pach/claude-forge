@@ -92,6 +92,20 @@ fn s03_59_config_formats_give_a_keys_place_its_format() {
     p.file("settings.acme", "other = 2\n").stage(&["settings.acme"]);
     p.check_changed().no_finding("acme/named");
 
+    // a condition's `key` reads the file in the same format
+    let c = Project::new();
+    c.pack(&Pack::new("acme").data("config-formats", json!({"settings.acme": "toml"})).rule(
+        "strict",
+        json!({
+            "description": "A strict project keeps no a.txt.",
+            "when": {"key": {"file": "settings.acme", "at": "strict"}},
+            "enforce": [{"files": {"says": "{file} is there", "forbidden": {"files": ["a.txt"]}}}],
+            "tests": {"match": [{"files": {"settings.acme": "strict = true\n", "a.txt": "x\n"}}]},
+        }),
+    ));
+    c.file("settings.acme", "strict = true\n").file("a.txt", "x\n");
+    c.check().has_finding_at("acme/strict", "a.txt");
+
     let q = Project::new();
     q.pack(&Pack::new("acme").rule("named", json!({
         "description": "settings.zzz names the project.",
@@ -110,8 +124,6 @@ fn s03_60_apply_uses_the_first_hook_manager_found_by_rank() {
             "acmehooks": {
                 "rank": 1,
                 "detect": [".acme-hooks"],
-                "installed": {"hooks_path": [".acme"]},
-                "install": "acmehooks install",
                 "block": "shell",
             },
         }),

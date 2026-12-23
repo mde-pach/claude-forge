@@ -12,22 +12,22 @@ mod ops;
 mod require;
 mod tree;
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::ids::ToolId;
 use forge_core::keypath::Segments;
-use forge_core::output::{Finding, Location, Note, Severity};
-use forge_packs::model::keys::{KeyAssert, KeyCheck, Keys, Pick};
-use forge_tools::config::Within;
+use forge_core::output::{self, Finding, Note, Severity};
+use forge_packs::model::keys::{KeyAssert, KeyCheck, KeyHole, KeyWord, Keys, KeysFile, Pick};
+use forge_packs::model::values::DataFormat;
+use forge_tools::config::{self, Location};
 use serde_json::Value;
 
-use self::doc::locate;
-use self::ops::{Assertion, Hit, Loaded};
-use self::tree::{Place, Side, Tree, holds};
+use self::doc::line;
+use self::ops::{Hit, Loaded};
+use self::tree::{Side, SideFiles, Tree, holds};
 use super::{Done, Exec, Job};
 use crate::outcome::{Candidate, Ran, RuleRun};
-
-/// Forge's release cooldown (`at_least: cooldown`): a version published less than this long ago is not resolved.
-const COOLDOWN_SECONDS: u64 = 3 * 86_400;
 
 /// Whether the assertion's precondition (`if`) holds on a document.
 fn precondition(k: &KeyAssert, doc: &Value) -> bool {
@@ -42,7 +42,7 @@ struct Out {
     /// Files already said not to parse.
     broken: BTreeSet<String>,
     /// The places of the rule's earlier `keys` enforcements, which say their files do not parse.
-    said_elsewhere: Vec<Place>,
+    said_elsewhere: Vec<KeysFile>,
 }
 
 /// One run of an enforcement over the tree.
@@ -58,10 +58,7 @@ struct Eval<'t> {
 /// Runs a `keys` enforcement.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
     let all_places = places_of(exec, keys);
-    let asserted: Vec<Assertion<'_>> =
-        keys.asserts.iter().map(|k| Assertion { k, keys: &k.keys, says: k.says.as_str(), e: &k.entries }).collect();
-    let formats = exec.catalog.engine().config_formats.clone();
-    let tree = Tree { exec, job, formats };
+    let tree = Tree { exec, job };
     // a file another `keys` enforcement of the rule reads before this one says it cannot be parsed there
     let said_elsewhere = earlier_places(exec, job);
     let mut eval = Eval {
@@ -72,17 +69,16 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
         out: Out { broken: BTreeSet::new(), said_elsewhere, ..Out::default() },
     };
     let files = eval.files(&all_places);
-    for (i, a) in asserted.iter().enumerate() {
-        let k = a.k;
+    for (i, a) in keys.asserts.iter().enumerate() {
         let own;
-        let files: &[(String, Place)] = match &k.file {
+        let files: &[(String, KeysFile)] = match &a.file {
             Some(f) => {
-                own = [(tree.repo(f.as_str()), Place { file: f.clone(), format: None, table: None, always: true })];
+                own = [(tree.repo(f.file.as_str()), f.clone())];
                 &own
             }
             None => &files,
         };
-        match &k.check {
+        match &a.check {
             KeyCheck::Compare(op) if !tree.whole() => eval.compare(a, op, files),
             KeyCheck::Compare(_) => {}
             KeyCheck::Require(req) => eval.require(i, a, req, files),
@@ -97,16 +93,16 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
 }
 
 /// The places of a `keys` enforcement: its `files`, then its tool's configuration locations.
-fn places_of(exec: &Exec<'_>, keys: &Keys) -> Vec<Place> {
-    let mut all: Vec<Place> = keys.files.iter().map(Place::of).collect();
+fn places_of(exec: &Exec<'_>, keys: &Keys) -> Vec<KeysFile> {
+    let mut all = keys.files.clone();
     if let Some(tool) = &keys.config {
-        all.extend(config_places(exec, tool, keys.pick));
+        all.extend(config_places(exec, tool));
     }
     all
 }
 
 /// The places of the `keys` enforcements of the job's rule before the job's own.
-fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<Place> {
+fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<KeysFile> {
     let crate::outcome::Part::Enforcement(own) = job.part else {
         return Vec::new();
     };
@@ -117,29 +113,21 @@ fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<Place> {
         .collect()
 }
 
-/// The places of a tool's configuration locations (`config: <tool>`, 04.50, chapter 06): in any directory of the
-/// unit, or with `pick: first` the unit's own, in the tool's search order.
-fn config_places(exec: &Exec<'_>, tool: &forge_core::ids::ToolId, pick: Pick) -> Vec<Place> {
-    let Some(config) = exec.tools.spec(tool).and_then(|s| s.config.as_ref()) else {
-        return Vec::new();
+/// The places of a tool's configuration locations (`config: <tool>`, 04.50, chapter 06), in any directory of the unit.
+fn config_places(exec: &Exec<'_>, tool: &ToolId) -> Vec<KeysFile> {
+    let locations = exec.tools.spec(tool).and_then(|s| s.config.as_ref()).map_or(&[][..], |c| &c.locations);
+    let place = |l: &Location| KeysFile {
+        file: l.anywhere.clone(),
+        format: config_format(exec, &l.file),
+        table: l.within.settings(),
+        always: l.always,
     };
-    config
-        .locations
-        .iter()
-        .map(|l| Place {
-            file: match pick {
-                Pick::First => l.here.clone(),
-                Pick::Each => l.anywhere.clone(),
-            },
-            format: None,
-            table: match &l.within {
-                Within::File => None,
-                Within::Table(t) => Some(t.clone()),
-                Within::Section(s) => Some(Segments::new([s])),
-            },
-            always: l.always || l.ends_search,
-        })
-        .collect()
+    locations.iter().map(place).collect()
+}
+
+/// The format of a tool's configuration file.
+fn config_format(exec: &Exec<'_>, file: &str) -> DataFormat {
+    exec.catalog.engine().format_of(file).unwrap_or(DataFormat::Text)
 }
 
 /// The setup action's value of each key its edit writes (04.54), as written in the setup.
@@ -151,45 +139,56 @@ fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<Segments, String> {
 }
 
 impl Eval<'_> {
-    /// The files the enforcement reads: with `pick: first`, every place (each side picks its own); else every
+    /// The files the enforcement reads: with `pick: first`, those of its `files` (each side picks its own); else every
     /// literal place, and the judged files a glob place matches.
-    fn files(&self, places: &[Place]) -> Vec<(String, Place)> {
+    fn files(&self, places: &[KeysFile]) -> Vec<(String, KeysFile)> {
         let tree = self.tree;
         if self.keys.pick == Pick::First {
-            return places.iter().map(|p| (tree.repo(p.file.as_str()), p.clone())).collect();
+            return self.keys.files.iter().map(|p| (tree.repo(p.file.as_str()), p.clone())).collect();
         }
-        let mut out: Vec<(String, Place)> = Vec::new();
+        let mut out: Vec<(String, KeysFile)> = Vec::new();
         // a file may hold several places (pyproject.toml's tables)
-        let mut push = |f: String, p: &Place| {
+        let mut push = |f: String, p: &KeysFile| {
             if !out.iter().any(|(g, q)| *g == f && q == p) {
                 out.push((f, p.clone()));
             }
         };
-        for p in places.iter().filter(|p| p.literal()) {
+        for p in places.iter().filter(|p| p.file.is_literal()) {
             push(tree.repo(p.file.as_str()), p);
         }
         for c in tree.candidates() {
             let rel = tree.job.unit.relative(&c);
-            for p in places.iter().filter(|p| !p.literal() && p.matches(&rel)) {
+            for p in places.iter().filter(|p| !p.file.is_literal() && p.file.is_match(&rel)) {
                 push(c.clone(), p);
             }
         }
         out
     }
 
-    /// The file `pick: first` reads on a side.
-    fn picked(&self, files: &[(String, Place)], side: Side) -> Option<Loaded> {
-        files.iter().find_map(|(f, p)| {
-            let l = self.tree.load(side, f, p);
-            holds(&l, p).then_some(l)
-        })
+    /// The file `pick: first` reads on a side for an assertion: the first of `files` that holds, else, unless the
+    /// assertion names its own, the tool's config there (06.57).
+    fn picked(&self, a: &KeyAssert, files: &[(String, KeysFile)], side: Side) -> Option<Loaded> {
+        let mut read = files.iter().map(|(f, p)| (self.tree.load(side, f, p.format, p.table.as_ref()), p));
+        let own = read.find_map(|(l, p)| holds(&l, p).then_some(l));
+        own.or_else(|| self.keys.config.as_ref().filter(|_| a.file.is_none()).and_then(|t| self.configured(t, side)))
+    }
+
+    /// The file a tool reads its settings from in the unit, on a side.
+    fn configured(&self, tool: &ToolId, side: Side) -> Option<Loaded> {
+        let (tree, exec) = (self.tree, self.tree.exec);
+        let found = config::location(exec.tools.spec(tool)?, &SideFiles { tree, side }, &tree.job.unit.dir)?;
+        Some(tree.load(side, &found.file, config_format(exec, &found.file), found.within.settings().as_ref()))
     }
 
     /// A changed file that no longer parses (04.55), said once.
     fn unparsed(&mut self, l: &Loaded) {
         let Some(e) = &l.error else { return };
         let rel = self.tree.job.unit.relative(&l.path);
-        if self.out.said_elsewhere.iter().any(|p| p.matches(&rel) || p.file.as_str().trim_start_matches("**/") == rel)
+        if self
+            .out
+            .said_elsewhere
+            .iter()
+            .any(|p| p.file.is_match(&rel) || p.file.as_str().trim_start_matches("**/") == rel)
             || !self.out.broken.insert(l.path.clone())
         {
             return;
@@ -197,23 +196,32 @@ impl Eval<'_> {
         let first = e.lines().next().unwrap_or(e);
         self.out.findings.push(
             Finding::new(self.tree.job.rule.id.clone(), self.severity, format!("cannot be parsed ({first})"))
-                .at(Location::file(l.path.clone())),
+                .at(output::Location::file(l.path.clone())),
         );
     }
 
-    /// The finding of `hit` about `l` (04.55): at the key's or entry's line, the whole file when it lacks it.
-    fn finding(&self, a: &Assertion<'_>, l: &Loaded, h: &Hit) -> Finding {
-        let mut vars = h.vars.clone();
-        vars.entry("file".into()).or_insert_with(|| l.path.clone());
-        vars.entry("table".into()).or_insert_with(|| l.table.clone());
-        if let Some(v) = a.keys.first().and_then(|k| self.setup.get(&k.first().literal()?)) {
-            vars.entry("setup".into()).or_insert_with(|| v.clone());
-        }
-        let message = ops::render(a.says, &vars, &h.caps, (h.entry.as_ref(), &a.k.entry_paths));
-        let line = l.text.as_deref().and_then(|t| h.at.iter().find_map(|(n, item)| locate(t, l.format, n, *item)));
-        let location = match line {
-            Some(n) => Location::line(l.path.clone(), n),
-            None => Location::file(l.path.clone()),
+    /// The finding of `h` about `l` (04.55): at the key's or entry's line, the whole file when it lacks it.
+    fn finding(&self, a: &KeyAssert, l: &Loaded, h: &Hit) -> Finding {
+        let word = |word: &KeyWord| -> Cow<'_, str> {
+            match word {
+                KeyWord::File => l.path.as_str().into(),
+                KeyWord::Table => l.shown_table().into(),
+                KeyWord::Setup => {
+                    let key = a.keys.first().and_then(|k| k.first().literal());
+                    key.and_then(|k| self.setup.get(&k)).map_or("", String::as_str).into()
+                }
+                KeyWord::Entry => h.entry.as_ref().map_or("", |(shown, _)| shown).into(),
+                word => h.vars.get(word).map_or("", String::as_str).into(),
+            }
+        };
+        let message = a.says.fill(|hole| match hole {
+            KeyHole::Word(w) => word(w),
+            KeyHole::Captured(c) => c.of(&h.caps).into(),
+            KeyHole::EntryAt(path) => h.entry.as_ref().map_or_else(String::new, |(_, v)| ops::texts_at(path, v)).into(),
+        });
+        let location = match line(l, h) {
+            Some(n) => output::Location::line(l.path.clone(), n),
+            None => output::Location::file(l.path.clone()),
         };
         Finding::new(self.tree.job.rule.id.clone(), self.severity, message).at(location)
     }

@@ -195,6 +195,28 @@ pub fn locate(text: &str) -> Option<Node> {
     Some(root.unwrap_or(Node { at: 0..0, flow: false, kind: Kind::Scalar }))
 }
 
+/// Where the value at `path` starts in `text`: its key, or itself for an item of a list, which its index names; `None`
+/// when it is not there or [`locate`] finds no document.
+pub fn offset_of(text: &str, path: &[String]) -> Option<usize> {
+    let mut at = locate(text)?;
+    let mut start = None;
+    for segment in path {
+        (at, start) = match at.kind {
+            Kind::Map(members) => {
+                let member = members.into_iter().rev().find(|m| m.key == *segment)?;
+                (member.value, Some(member.at.start))
+            }
+            Kind::List(items) => {
+                let item = items.into_iter().nth(segment.parse().ok()?)?;
+                let start = item.at.start;
+                (item, Some(start))
+            }
+            Kind::Scalar => return None,
+        };
+    }
+    start
+}
+
 /// A scalar's node: to its closing quote, or without the line breaks a block scalar's span takes in.
 fn scalar(text: &str, start: usize, end: usize) -> Node {
     let written = &text[start..end.max(start)];

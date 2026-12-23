@@ -3,11 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{ItemKind, Layout, PackDir, place_setups};
+use super::{Layout, PackDir, place_setups};
 use crate::files_below::yaml_stem;
 use crate::ids::{PackId, is_segment};
 use crate::issues::{Issues, Origin};
-use crate::source::TreeFile;
+use crate::source::{Kind, TreeFile};
 
 /// The pack directories of one tree and whose ids are grafts (a bundled pack's id a project pack cannot take).
 struct PackDirs<'a> {
@@ -78,7 +78,7 @@ pub(super) fn read_packs(
 fn pack_dirs(files: &BTreeMap<String, TreeFile>, issues: &mut Issues) -> BTreeMap<String, TreeFile> {
     let found = files.iter().filter_map(|(path, file)| {
         let dir = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some(""))?;
-        Some((dir, file)).filter(|_| !dir.split('/').any(|s| ItemKind::of_dir(s).is_some()))
+        Some((dir, file)).filter(|_| !dir.split('/').any(|s| Kind::of_dir(s).is_some()))
     });
     let mut dirs = BTreeMap::new();
     for (dir, file) in found {
@@ -100,6 +100,13 @@ fn graft_message(dir: &str) -> String {
     format!("{dir}/ is a bundled pack's directory: it holds only child packs (02.8)")
 }
 
+/// Where a file stands under a reserved directory (02.34): the directory's name and kind, the path below it.
+struct Reserved<'p> {
+    name: &'p str,
+    kind: Kind,
+    rest: &'p [&'p str],
+}
+
 impl Placing<'_, '_> {
     /// One file, walked down its directories: an item of a pack's reserved directory, a pack's own file, or
     /// reported where it stands outside what a pack directory holds (02.34, 02.35, 02.6).
@@ -114,8 +121,8 @@ impl Placing<'_, '_> {
             if rest.is_empty() {
                 return self.own_file(&dir, name, file);
             }
-            if let Some(kind) = ItemKind::of_dir(name) {
-                return self.reserved_file((&dir, kind, rest), file);
+            if let Some(kind) = Kind::of_dir(name) {
+                return self.reserved_file(&dir, &Reserved { name, kind, rest }, file);
             }
             if !is_segment(name) {
                 let message = format!("the directory {name:?} must match [a-z][a-z0-9-]* (02.6)");
@@ -143,11 +150,11 @@ impl Placing<'_, '_> {
         self.issues.error(&file.file, "", message);
     }
 
-    /// A file under the directory of `kind` in `dir`, at `rest`: an item of the pack there (02.34, 02.8); at
+    /// A file under a reserved directory of `dir`: an item of the pack there (02.34, 02.8); at
     /// the top, a directory no pack takes (02.35).
-    fn reserved_file(&mut self, (dir, kind, rest): (&str, ItemKind, &[&str]), file: &TreeFile) {
+    fn reserved_file(&mut self, dir: &str, at: &Reserved<'_>, file: &TreeFile) {
         if dir.is_empty() {
-            let name = kind.dir();
+            let name = at.name;
             let message =
                 format!("{name}/ is a reserved directory name: no pack, top-level or child, takes it (02.35)");
             return self.once(name.to_owned(), file, message);
@@ -156,20 +163,20 @@ impl Placing<'_, '_> {
             return self.issues.error(&file.file, "", graft_message(dir));
         }
         if let Ok(id) = PackId::parse(dir) {
-            self.place_item(id, kind, rest, file);
+            self.place_item(id, at, file);
         }
     }
 
-    /// An item file of the pack `id`, under the directory of `kind`, at `rest`.
-    fn place_item(&mut self, id: PackId, kind: ItemKind, rest: &[&str], file: &TreeFile) {
+    /// An item file of the pack `id`, under one of its reserved directories.
+    fn place_item(&mut self, id: PackId, at: &Reserved<'_>, file: &TreeFile) {
+        let Reserved { name: reserved, kind, rest } = *at;
         let origin = self.packs.origin;
         let entry = self.layout.packs.entry(id.clone()).or_insert_with(|| PackDir::new(origin, file.clone()));
-        if kind == ItemKind::Setup {
+        if kind == Kind::Setup {
             // `setups/` files are placed once every file is read (02.36).
             let item = (rest.iter().map(|s| (*s).to_owned()).collect(), file.clone());
             return self.setup_files.entry(id).or_default().push(item);
         }
-        let reserved = kind.dir();
         let message = match (rest, rest.first().and_then(|name| yaml_stem(name))) {
             ([_], Some(stem)) if is_segment(stem) => {
                 entry.items.entry(kind).or_default().insert(stem.to_owned(), file.clone());

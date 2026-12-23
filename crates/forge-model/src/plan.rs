@@ -611,7 +611,7 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// rule decided `off`, or `personal` and not taken, runs none).
     pub fn tools_run(&self, binds: impl Fn(Audience) -> bool) -> BTreeSet<ToolId> {
         let rules = self.rules().filter(|r| r.is_active() && binds(r.binding.audience()));
-        rules.flat_map(|r| self.facts.catalog().tools_run(r.rule)).collect()
+        rules.flat_map(|r| r.rule.tools_run()).cloned().collect()
     }
 
     /// Every setup, by id, placed or not.

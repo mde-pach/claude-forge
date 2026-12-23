@@ -61,6 +61,15 @@ pub enum Within {
 }
 
 impl Within {
+    /// The key path of its settings in the file, a section's its one name; `None` for the whole file.
+    pub fn settings(&self) -> Option<Segments> {
+        match self {
+            Within::File => None,
+            Within::Table(t) => Some(t.clone()),
+            Within::Section(s) => Some(Segments::new([s])),
+        }
+    }
+
     /// The key path of a table location; empty for the whole file or an INI section.
     pub fn table(&self) -> Segments {
         match self {
@@ -93,8 +102,6 @@ struct LocationFile {
 pub struct Location {
     /// The file name.
     pub file: String,
-    /// The file in the unit's own directory, as a glob compiled at load (a `keys` enforcement's `pick: first`).
-    pub here: Glob,
     /// The file in any directory of the unit, as a glob compiled at load (`**/<file>`).
     pub anywhere: Glob,
     /// The part of it.
@@ -114,9 +121,8 @@ impl TryFrom<LocationFile> for Location {
             (None, Some(s)) => Within::Section(s),
             (None, None) => Within::File,
         };
-        let here = Glob::new(&l.file, Dialect::FILES)?;
         let anywhere = Glob::new(&format!("**/{}", l.file), Dialect::FILES)?;
-        Ok(Location { file: l.file, here, anywhere, within, always: l.always, ends_search: l.ends_search })
+        Ok(Location { file: l.file, anywhere, within, always: l.always, ends_search: l.ends_search })
     }
 }
 

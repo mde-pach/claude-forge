@@ -5,15 +5,15 @@
 
 use std::collections::BTreeSet;
 
+use forge_core::pattern::Pattern;
 use forge_sdk::action::{ActionResponse, Attribution};
 use forge_sdk::files::EntryKind;
 use forge_sdk::tools::ToolCall;
-use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::text::{ancestors, dir_of, join};
-use crate::support::{Answer, Call, ExtError, pattern};
+use crate::support::{Answer, Call, ExtError};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "kubernetes";
@@ -23,9 +23,9 @@ pub(crate) const DATA: &str = "kubernetes";
 #[serde(deny_unknown_fields)]
 pub(crate) struct Data {
     /// A line giving a Kubernetes kind.
-    kind: String,
+    kind: Pattern,
     /// A line giving the API version of a Kubernetes group.
-    api_version: String,
+    api_version: Pattern,
 }
 
 /// The tool.
@@ -57,10 +57,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     let with: With = call.with()?;
     let Op::Lint = with.op;
     let data: Data = call.data(DATA)?;
-    let says = [
-        pattern(&data.kind, "the data kubernetes's kind")?,
-        pattern(&data.api_version, "the data kubernetes's api_version")?,
-    ];
+    let says = [data.kind, data.api_version];
     let charts: Vec<&str> = call.role(CHARTS)?.iter().map(|c| dir_of(c)).collect();
     let mut dirs = BTreeSet::new();
     // a run's YAML file that is not there (deleted, or the base tree's run of a file the change adds) still names
@@ -92,7 +89,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 
 /// Whether `path` is a Kubernetes manifest: a `.yaml` / `.yml` with a line one of `says` takes, not a template of a
 /// Helm chart.
-fn is_manifest(call: &Call<'_>, says: &[Regex], charts: &[&str], path: &str) -> Result<bool, ExtError> {
+fn is_manifest(call: &Call<'_>, says: &[Pattern], charts: &[&str], path: &str) -> Result<bool, ExtError> {
     if !(path.ends_with(".yaml") || path.ends_with(".yml")) {
         return Ok(false);
     }

@@ -195,8 +195,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.11** A tool is resolved at most once per (tool, unit) in a run. Every enforcement, reader, audit and server in that
   run that uses the tool in that unit gets the same resolution.
-- **06.12** A version is asked at most once per executable identity: the executable's path, size and modification time,
-  and those of the file it resolves to. The answer is kept in `<state>/facts/` (chapter 12) across runs until that
+- **06.12** A version is asked at most once per executable identity: the executable's path and its identity as
+  03.65 defines it, and those of the file it resolves to. The answer is kept in `<state>/facts/` (chapter 12) across runs until that
   identity changes.
   The cache keeps the 200 most recently used entries.
 - **06.13** A version whose tool file says `version.cached: false` is asked once per run and never kept across runs
@@ -288,7 +288,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   - `files` (`none`, `one`, `many`) says whether it takes `{file}` or `{files}`.
 
   The operation's reader (`read.<op>`) declares the template's other placeholders: the names in its `writes`,
-  `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}`. `{args}`, `{files}` and
+  `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}` (the absolute path of the directory the
+  operation runs in). `{args}`, `{files}` and
   `{<name>:<flag>}` (06.150) stand for words, so each is a whole word. A `{{`…`}}` span is literal text (a
   Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
   that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder; so is
@@ -859,7 +860,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.141** A language of an MCP server holds when its pack is active, or when one of its `files` is at the root, and its
   `version` condition holds on the project's installed package (or on the package the root manifest declares).
 - **06.142** What apply writes for an MCP server (its `.mcp.json` entry, `files`, settings, plugin conflicts) and how hooks
-  treat its tools (`tools`, `edits`, `paths`) are in 10 and 09. The data comes from `serve.mcp`.
+  treat its tools (`tools`, `edits`, `paths`) are in 10, 04 (04.97) and 09. The data comes from `serve.mcp`. `edits` says,
+  for a tool of `tools.edit` whose call tells the file's text after the edit, which inputs hold it: `write`, the whole
+  text; `replace`, the text found (`find`), what replaces it (`with`), the input that replaces every occurrence (`all`),
+  and the inputs a call must have for `find` to be the text itself (`literal`). An edit without one, or not `literal`, is
+  judged once made (09.50). An `edits` entry for a tool outside `tools.edit` is refused at load.
 - **06.144** A tool version a tool file writes (`verified`, a range's `from`/`to`, a rename's `since`) is exact semver
   (`2.16.0`); `2.16` or `v2.16.0` is a load issue (02.55).
 
@@ -1022,7 +1027,7 @@ Exactly one of `release` and `package` is given. sha256 values are 64 lowercase 
 |---|---|
 | `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `preload`, `watch: [ext]` (the extensions of its language's files, at least one: a changed file with another is none of its business), `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, root? (`unit`, the default, or `repository`: the folder it opens, 06.124), protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), initialization (`initializationOptions`, templates: 06.152), paths (`{<name>: {candidates: [launch candidate], missing}}`: the file its first available candidate names, a value its `args`, `configuration` and `initialization` name as `{<name>}`), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
 | `lsp` | `languages: [id]`, `server` (a name from this tool's `types.servers`: the server its clients are relayed to, 06.133) |
-| `mcp` | `server`, `label`, `languages: [{id, pack?, files?, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `paths`, `tools: {read, edit, refused: [{tools, says}]}`, `edits`, `conflicts: {plugins}` |
+| `mcp` | `server`, `label`, `languages: [{id, pack?, files?, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `paths`, `tools: {read, edit, refused: [{tools, says}]}`, `edits: {<tool>: {write: <input>} \| {replace: {find, with, all?, literal?: {<input>: <value>}}}}` (06.142), `conflicts: {plugins}` |
 
 **Launch candidate.** `{tool, file?}` | `{project: <path>, version: {ecosystem, package, min?, max?, absent?}}` |
 `{native: <path>, platforms, arches}` | `{script: <path>}` (run on the first `runtimes` tool that resolves).

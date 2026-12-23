@@ -17,8 +17,8 @@ use super::{Budget, Ended, Keyed, Performed};
 use crate::exec::{Codes, Exec, Job};
 use crate::outcome::Skip;
 
-/// The files of one run of an operation, and the directory it runs from, unit-relative (`each: dir`).
-type Group = (Vec<String>, Option<String>);
+/// The files of one run of an operation, and the directory it runs from, unit-relative (`""`: the unit's).
+type Group = (Vec<String>, String);
 
 pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) -> Performed {
     let Budget { files, timeout, own } = budget;
@@ -57,8 +57,6 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
     let runs: Vec<(Ended, String)> = groups
         .into_iter()
         .map(|(group, sub)| {
-            // `each: dir` runs from each directory, with its files named from there (06 Formats, "Runs")
-            let sub = sub.as_deref().filter(|d| !d.is_empty());
             let one = One {
                 exec,
                 job,
@@ -68,7 +66,7 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
                 state_dir: state_dir.as_deref(),
                 timeout,
                 own,
-                sub,
+                sub: &sub,
             };
             one.run(&group)
         })
@@ -100,7 +98,7 @@ fn call_dir(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, shared: bool) -> Resu
 /// The groups an operation runs on (`each`): each file, each directory's files, or all of them in one run.
 fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
     match each {
-        Some(Each::File) => files.iter().map(|f| (vec![f.clone()], None)).collect(),
+        Some(Each::File) => files.iter().map(|f| (vec![f.clone()], String::new())).collect(),
         Some(Each::Dir) => {
             let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
             for f in files {
@@ -108,9 +106,9 @@ fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
                 let dir = rel.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_owned());
                 dirs.entry(dir).or_default().push(f.clone());
             }
-            dirs.into_iter().map(|(d, fs)| (fs, Some(d))).collect()
+            dirs.into_iter().map(|(dir, files)| (files, dir)).collect()
         }
-        Some(Each::Run) | None => vec![(files.to_vec(), None)],
+        Some(Each::Run) | None => vec![(files.to_vec(), String::new())],
     }
 }
 

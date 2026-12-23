@@ -3,10 +3,10 @@
 
 use std::sync::LazyLock;
 
-use forge_core::template::fill;
+use forge_core::template::Template;
 use forge_core::{CHECK_CHANGED, PROGRAM, launch};
 use forge_packs::Catalog;
-use forge_packs::model::data::{Block as ManagerBlock, HookManager};
+use forge_packs::model::data::{Block as ManagerBlock, CheckHole, HookManager};
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Block, BlockForm, Consent, FileMode, OwnedFile, Proposal};
@@ -50,11 +50,13 @@ fn block_of(block: &ManagerBlock, file_text: Option<&str>) -> Option<(BlockForm,
         ManagerBlock::Yaml(y) => &y.yaml,
     };
     let check = serde_json::to_string(&*CHECK).ok()?;
-    let lines_of = |t: &str| -> Vec<String> { fill(t, &[("check", &check)]).lines().map(str::to_owned).collect() };
+    let lines_of = |t: &Template<CheckHole>| -> Vec<String> {
+        t.fill(|CheckHole::Check| check.as_str().into()).lines().map(str::to_owned).collect()
+    };
     if let Some(list) = &yaml.list {
-        return Some((BlockForm::YamlList { list: list.clone() }, lines_of(yaml.item.as_deref()?)));
+        return Some((BlockForm::YamlList { list: list.clone() }, lines_of(yaml.item.as_ref()?)));
     }
-    let (key, entry) = (yaml.key.as_deref()?, yaml.entry.as_deref()?);
+    let (key, entry) = (yaml.key.as_deref()?, yaml.entry.as_ref()?);
     if let Some(text) = file_text {
         let doc = forge_core::yaml::parse_strict(text).ok()?;
         let at = forge_core::keypath::Segments::new(&yaml.map).get(&doc);

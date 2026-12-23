@@ -4,7 +4,7 @@
 //!
 //! A condition written at a plan-time site is a [`Condition<Plan>`]: the loader refuses a run atom there, and a
 //! fact atom naming a machine fact (03.6), so the type says it reads nothing from the machine. A run-time site's
-//! condition is a [`Condition<Run>`]; every plan condition is also a run condition ([`Condition::into_run`]).
+//! condition is a [`Condition<Run>`]; a run condition may ask what a plan condition does, and the machine.
 
 use std::fmt;
 use std::marker::PhantomData;
@@ -76,6 +76,12 @@ impl<T: Time> Condition<T> {
         Condition { node: Node::All(Vec::new()), _time: PhantomData }
     }
 
+    /// The condition `node`, whose atoms the loader took for `T` ([`crate::load`]).
+    pub(crate) fn of(node: Node) -> Condition<T> {
+        debug_assert!(node.time() <= T::LATEST);
+        Condition { node, _time: PhantomData }
+    }
+
     /// Whether this is the empty conjunction (an absent `when`).
     pub fn is_always(&self) -> bool {
         matches!(&self.node, Node::All(children) if children.is_empty())
@@ -103,25 +109,6 @@ impl<T: Time> Condition<T> {
         let mut out = Vec::new();
         self.node.collect_affirmed(&mut out);
         out
-    }
-}
-
-impl Condition<Plan> {
-    /// The same condition at a run-time site (Plan ⊂ Run).
-    pub fn into_run(self) -> Condition<Run> {
-        Condition { node: self.node, _time: PhantomData }
-    }
-
-    /// A plan condition from a tree, refused (given back) when an atom is judged at run time.
-    pub fn try_from_node(node: Node) -> Result<Condition<Plan>, Box<Node>> {
-        if node.time() == EvalTime::Plan { Ok(Condition { node, _time: PhantomData }) } else { Err(Box::new(node)) }
-    }
-}
-
-impl Condition<Run> {
-    /// A run condition from any tree: a residual that forge-model leaves to judge at run time.
-    pub fn from_tree(node: Node) -> Condition<Run> {
-        Condition { node, _time: PhantomData }
     }
 }
 
@@ -390,7 +377,7 @@ impl AtomKind {
     }
 }
 
-/// A place a condition is written (spec 03, Sites): it fixes the condition's time and the atoms it may use.
+/// A place a condition is written (spec 03, Sites): it fixes the atoms the condition may use, its [`Time`] when they are judged.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::Display)]
 pub enum Site {
     /// `pack.yaml` `when`.
@@ -441,27 +428,6 @@ pub enum Site {
 }
 
 impl Site {
-    /// When the site's condition is judged.
-    pub fn time(self) -> EvalTime {
-        match self {
-            Site::Rule
-            | Site::Enforcement
-            | Site::Substitute
-            | Site::Reader
-            | Site::Signal
-            | Site::Environment
-            | Site::Setup
-            | Site::SetupAction => EvalTime::Run,
-            Site::Pack
-            | Site::Norm
-            | Site::Capability
-            | Site::Catalogue
-            | Site::Policy
-            | Site::Expose
-            | Site::Library => EvalTime::Plan,
-        }
-    }
-
     /// Whether an atom of this kind may be written here (the Sites table; time is checked apart).
     pub fn allows(self, kind: AtomKind) -> bool {
         match kind {

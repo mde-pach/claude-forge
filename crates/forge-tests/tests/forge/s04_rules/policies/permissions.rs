@@ -112,3 +112,63 @@ fn s04_97_a_tool_servers_reads_and_edits_are_matched_on_their_paths() {
     let other = s.call("mcp__serena__read_file", json!({"relative_path": "docs/a.md"}));
     s.pre_tool(&other).not_refused();
 }
+
+#[test]
+fn s04_96_b_a_rule_without_a_path_covers_a_search_that_names_none() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy(
+        "no-grep",
+        json!({
+            "description": "Search by symbol.",
+            "permissions": [{"decision": "deny", "rule": "Grep", "via": "hook"}],
+            "tests": {"match": ["Grep(src)"], "no_match": ["Read(src/a.py)"]},
+        }),
+    ));
+    p.file("app.txt", "x\n").commit("init");
+    p.apply();
+    let s = p.session();
+    s.pre_tool(&s.call("Grep", json!({"pattern": "total"}))).denies("Search by symbol.");
+}
+
+#[test]
+fn s04_97_b_a_server_tool_that_is_neither_read_nor_edit_is_held_to_both_on_the_files_it_names() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy(
+        "paths",
+        json!({
+            "description": "These files are the person's.",
+            "permissions": [
+                {"decision": "deny", "rule": "Read(docs/secret.md)", "via": "hook"},
+                {"decision": "deny", "rule": "Edit(conf/**)", "via": "hook"},
+                {"decision": "deny", "rule": "Write(**/setup.py)", "via": "hook"},
+            ],
+            "tests": {
+                "match": [[{"tool": "mcp__serena__rename_symbol", "input": {"relative_path": "conf/app.py"}}]],
+                "no_match": [[{"tool": "mcp__serena__find_symbol", "input": {"relative_path": "conf/app.py"}}]],
+            },
+        }),
+    ));
+    p.file("app.txt", "x\n").file("sub/a.txt", "x\n").commit("init");
+    p.apply();
+    let s = p.session();
+    let rename = |path: &str| json!({"relative_path": path, "name_path": "total", "new_name": "sum"});
+    s.pre_tool(&s.call("mcp__serena__rename_symbol", rename("conf/app.py"))).denies("These files are the person's.");
+    s.pre_tool(&s.call("mcp__serena__rename_symbol", rename("docs/secret.md"))).denies("These files are the person's.");
+    s.pre_tool(&s.call("mcp__serena__rename_symbol", rename("src/app.py"))).not_refused();
+    // A tool declared as one that reads is no edit
+    s.pre_tool(&s.call("mcp__serena__find_symbol", json!({"relative_path": "conf/app.py"}))).not_refused();
+    // One that writes a whole file is a Write, one that replaces a text an Edit
+    let write = json!({"relative_path": "setup.py", "content": "x = 1\n"});
+    s.pre_tool(&s.call("mcp__serena__create_text_file", write)).denies("These files are the person's.");
+    let replace = json!({"relative_path": "setup.py", "needle": "1", "repl": "2", "mode": "literal"});
+    s.pre_tool(&s.call("mcp__serena__replace_content", replace)).not_refused();
+    // The server runs at the project's root, wherever the session's shell is
+    let from_sub = json!({
+        "cwd": p.path("sub"), "tool_name": "mcp__serena__rename_symbol", "tool_input": rename("conf/app.py"),
+    });
+    s.hook("pre-tool", "PreToolUse", from_sub).denies("These files are the person's.");
+    // A policy's cases are read as a session's calls are (04.126)
+    let run = p.pack_test(&["acme/paths"]);
+    run.success();
+    run.assert_cases_pass("acme/paths");
+}

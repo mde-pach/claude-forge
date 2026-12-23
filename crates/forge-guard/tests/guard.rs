@@ -6,15 +6,15 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-use forge_core::ids::{CommandId, RoleName};
+use forge_core::ids::RoleName;
 use forge_guard::line::{Line, Start};
 use forge_guard::{
     Act, Answer, CommandModels, Context, Decision, Guard, Moment, Permissions, Surroundings, ToolCall, TurnChanges,
+    Verdict, precedence,
 };
 use forge_packs::ids::{DataName, FactName};
-use forge_packs::model::command::Command;
 use forge_packs::model::permission::FileTool;
-use forge_packs::{BundledChecks, Catalog, CodeKind, FileTree, Inputs, Inventory, Saved};
+use forge_packs::{BundledChecks, Catalog, CodeKind, FileTree, Inputs, Inventory};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -49,7 +49,11 @@ impl Inventory for NoCode {
         None
     }
 
-    fn check_ast_grep(&self, _: &str, _: &Value) -> Result<(), String> {
+    fn data_refusal(&self, _: &DataName, _: &Value) -> Option<(String, String)> {
+        None
+    }
+
+    fn check_ast_grep(&self, _: &forge_packs::model::ast::AstRule) -> Result<(), String> {
         Ok(())
     }
 }
@@ -99,7 +103,6 @@ impl Surroundings for World {
 struct Acme {
     policies: Vec<(&'static str, Value)>,
     commands: Vec<(&'static str, Value)>,
-    ecosystem: Option<Value>,
 }
 
 impl Acme {
@@ -113,15 +116,10 @@ impl Acme {
         self
     }
 
-    fn ecosystem(mut self, doc: Value) -> Acme {
-        self.ecosystem = Some(doc);
-        self
-    }
-
-    /// The guard of the bundled command models, this pack's models and this pack's policies (every permission). A
+    /// The bundled command models and this pack's, and the guard of this pack's policies (every permission). A
     /// policy without tests gets placeholder ones: they are judged by `forge pack test`, not here.
     #[expect(clippy::disallowed_methods, reason = "a test of the guard alone loads its test pack")]
-    fn guard(&self) -> Guard {
+    fn load(&self) -> Loaded {
         let packs = tempfile::tempdir().expect("a directory");
         let write = |path: String, text: String| {
             let path = packs.path().join("acme").join(path);
@@ -136,49 +134,53 @@ impl Acme {
             }
             write(format!("policies/{name}.yaml"), doc.to_string());
         }
+        for (name, text) in bundled_commands() {
+            write(format!("commands/{name}"), text.clone());
+        }
         for (name, doc) in &self.commands {
             write(format!("commands/{name}.yaml"), doc.to_string());
         }
-        if let Some(doc) = &self.ecosystem {
-            write("ecosystem.yaml".to_owned(), doc.to_string());
-        }
+        // the facts the bundled command models name
+        let manager = json!({"description": "The manager.", "otherwise": "none"});
+        write("ecosystem.yaml".to_owned(), json!({"facts": {"python.pm": manager, "js.pm": manager}}).to_string());
         let inputs = Inputs {
             bundled: FileTree::empty(),
             project: FileTree::packs_dir(packs.path(), "packs").expect("the pack reads"),
             bundled_checks: BundledChecks::Full,
         };
         let catalog = Catalog::load(&inputs, &NoCode).unwrap_or_else(|e| panic!("the test pack loads: {e:?}"));
-        let own = catalog.commands().map(|m| (m.id.clone(), m.model.clone()));
-        let models = CommandModels::new(bundled_commands().iter().cloned().chain(own));
-        Guard::new(models, catalog.policies().map(|p| (&p.id, &p.judges)), Permissions::All)
+        let models = catalog.command_models();
+        let guard = Guard::new(models.clone(), catalog.policies().map(|p| (&p.id, &p.judges)), Permissions::All);
+        Loaded { guard, models }
     }
 }
 
-/// The bundled command models (`packs/**/commands/<cmd>.yaml`), read once from the repository.
-fn bundled_commands() -> &'static [(CommandId, Saved<Command>)] {
-    fn walk(dir: &Path, out: &mut Vec<(CommandId, Saved<Command>)>) {
-        let mut entries: Vec<PathBuf> =
-            std::fs::read_dir(dir).expect("packs/ is readable").map(|e| e.expect("an entry").path()).collect();
-        entries.sort();
-        for path in entries {
+/// The bundled command models (`packs/**/commands/<cmd>.yaml`): each file's name and text, read once.
+fn bundled_commands() -> &'static [(String, String)] {
+    fn walk(dir: &Path, out: &mut Vec<(String, String)>) {
+        for entry in std::fs::read_dir(dir).expect("packs/ is readable") {
+            let path = entry.expect("an entry").path();
             if path.is_dir() {
                 walk(&path, out);
             } else if path.parent().is_some_and(|p| p.ends_with("commands"))
-                && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
+                && let Some(name) = path.file_name().and_then(|s| s.to_str())
             {
-                let text = std::fs::read_to_string(&path).expect("a command model is text");
-                let json = forge_core::yaml::parse_strict(&text).expect("a bundled command model is YAML");
-                let model = serde_json::from_value(json).expect("a bundled command model reads");
-                out.push((CommandId::parse(stem).expect("a command name"), model));
+                out.push((name.to_owned(), std::fs::read_to_string(&path).expect("a command model is text")));
             }
         }
     }
-    static COMMANDS: LazyLock<Vec<(CommandId, Saved<Command>)>> = LazyLock::new(|| {
+    static COMMANDS: LazyLock<Vec<(String, String)>> = LazyLock::new(|| {
         let mut out = Vec::new();
         walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs"), &mut out);
         out
     });
     &COMMANDS
+}
+
+/// What the test pack and the bundled command models load as: the guard of its policies, and the command models.
+struct Loaded {
+    guard: Guard,
+    models: CommandModels,
 }
 
 fn guard(description: &str, decision: &str, command: Value) -> Value {
@@ -198,28 +200,31 @@ fn ephemeral() -> Acme {
     Acme::default().policy("ephemeral", decider(FETCH, "ask", "ephemeral-exec"))
 }
 
-/// The answer on `call`, judged from the root.
-fn answer(guard: &Guard, world: &World, act: Act<'_>, tool: &str) -> Answer {
+/// The verdict on a call, judged from the root; `None`: no opinion.
+fn verdict(guard: &Guard, world: &World, act: Act<'_>, tool: &str) -> Option<Verdict> {
     let ctx = Context { root: Path::new(ROOT), cwd: Path::new(ROOT), home: Some(Path::new(HOME)), world };
     let judged = guard.judge(&ToolCall { tool, act, adds: &[] }, &ctx);
     let counted = judged.count(&mut BTreeMap::new(), Moment(0));
-    judged.decision(counted).answer
+    match precedence(judged.verdicts(counted)) {
+        Answer::NoOpinion => None,
+        Answer::Decided(verdict) => Some(verdict),
+    }
 }
 
 /// The reason of the answer on the Bash line `line`, `None` for no opinion; panics when the decision is not `want`.
-fn on_line(guard: &Guard, world: &World, line: &str, want: Option<Decision>) -> Option<String> {
-    let parsed = guard.parse(line, Path::new(ROOT), Some(Path::new(HOME)));
-    let got = answer(guard, world, Act::Command(&parsed), "Bash");
-    assert_eq!(got.verdict().map(|v| v.decision), want, "{line:?}: {got:?}");
-    got.verdict().map(|v| v.reason.to_string())
+fn on_line(loaded: &Loaded, world: &World, line: &str, want: Option<Decision>) -> Option<String> {
+    let parsed = Line::parse(line, &loaded.models, &start());
+    let got = verdict(&loaded.guard, world, Act::Command(&parsed), "Bash");
+    assert_eq!(got.as_ref().map(|v| v.decision), want, "{line:?}: {got:?}");
+    got.map(|v| v.reason.to_string())
 }
 
 fn denies(acme: &Acme, line: &str) -> String {
-    on_line(&acme.guard(), &World::default(), line, Some(Decision::Deny)).unwrap_or_default()
+    on_line(&acme.load(), &World::default(), line, Some(Decision::Deny)).unwrap_or_default()
 }
 
 fn passes(acme: &Acme, line: &str) {
-    on_line(&acme.guard(), &World::default(), line, None);
+    on_line(&acme.load(), &World::default(), line, None);
 }
 
 #[rstest]
@@ -301,7 +306,7 @@ fn s04_100_command_positions_follow_the_command_models(#[case] line: &str, #[cas
 fn s04_101_cd_moves_the_directory_of_later_commands(#[case] line: &str, #[case] asks: bool) {
     let world = World::with_files(&["web/node_modules/.bin/cowsay"]);
     let want = asks.then_some(Decision::Ask);
-    on_line(&ephemeral().guard(), &world, line, want);
+    on_line(&ephemeral().load(), &world, line, want);
 }
 
 #[rstest]
@@ -379,7 +384,7 @@ fn s04_105_run_makes_a_command_position_and_exec_fetches_unless_installed(
         .command("runner", json!({"does": "run", "options": {"value": ["--env"]}}))
         .policy("ephemeral", decider(FETCH, "ask", "ephemeral-exec"));
     let world = World::with_files(&["web/node_modules/.bin/cowsay"]);
-    on_line(&acme.guard(), &world, line, want);
+    on_line(&acme.load(), &world, line, want);
 }
 
 #[rstest]
@@ -406,8 +411,8 @@ fn s04_106_scripts_stdin_and_arguments_a_command_interprets_are_parsed(#[case] l
 #[test]
 fn s04_106_eval_runs_in_the_same_shell() {
     let world = World::with_files(&["web/node_modules/.bin/cowsay"]);
-    on_line(&ephemeral().guard(), &world, "eval cd web; npx cowsay hi", None);
-    on_line(&ephemeral().guard(), &world, "sh -c 'cd web'; npx cowsay hi", Some(Decision::Ask));
+    on_line(&ephemeral().load(), &world, "eval cd web; npx cowsay hi", None);
+    on_line(&ephemeral().load(), &world, "sh -c 'cd web'; npx cowsay hi", Some(Decision::Ask));
 }
 
 #[rstest]
@@ -469,7 +474,7 @@ fn s04_109_a_guard_with_command_and_decider_decides_the_matched_commands_only(
             "guards": [{"decision": "ask", "command": {"name": ["npm"]}, "decider": "ephemeral-exec"}],
         }),
     );
-    on_line(&acme.guard(), &World::default(), line, want);
+    on_line(&acme.load(), &World::default(), line, want);
 }
 
 #[rstest]
@@ -525,7 +530,7 @@ fn s04_110_an_empty_matcher_holds_for_any_simple_command(#[case] line: &str) {
 #[case::local_module("deno run main.ts", false)]
 fn s04_112_ephemeral_exec_finds_launchers_that_would_fetch(#[case] line: &str, #[case] asks: bool) {
     let world = World::with_files(&["node_modules/.bin/cowsay", "node_modules/.bin/create-vite"]);
-    on_line(&ephemeral().guard(), &world, line, asks.then_some(Decision::Ask));
+    on_line(&ephemeral().load(), &world, line, asks.then_some(Decision::Ask));
 }
 
 #[rstest]
@@ -540,7 +545,7 @@ fn s04_112_ephemeral_exec_finds_launchers_that_would_fetch(#[case] line: &str, #
 #[case::dry_run("pip install --dry-run requests", false)]
 fn s04_113_package_add_finds_installs_naming_a_package(#[case] line: &str, #[case] asks: bool) {
     let acme = Acme::default().policy("adds", decider("Adding a package needs a yes.", "ask", "package-add"));
-    on_line(&acme.guard(), &World::default(), line, asks.then_some(Decision::Ask));
+    on_line(&acme.load(), &World::default(), line, asks.then_some(Decision::Ask));
 }
 
 #[rstest]
@@ -552,17 +557,15 @@ fn s04_113_package_add_finds_installs_naming_a_package(#[case] line: &str, #[cas
 #[case::environment_here("virtualenv -p /usr/bin/python3 .venv", true)]
 #[case::environment_elsewhere("virtualenv -p python3.12 /tmp/venv", false)]
 fn s04_114_package_manager_finds_packages_put_in_around_the_manager(#[case] line: &str, #[case] denied: bool) {
-    let acme = Acme::default()
-        .ecosystem(json!({"facts": {"python.pm": {"description": "The manager.", "otherwise": "none"}}}))
-        .policy(
-            "manager",
-            json!({
-                "description": "Packages go in through the project's package manager.",
-                "guards": [{"decision": "deny", "decider": "package-manager", "fact": "python.pm"}],
-            }),
-        );
+    let acme = Acme::default().policy(
+        "manager",
+        json!({
+            "description": "Packages go in through the project's package manager.",
+            "guards": [{"decision": "deny", "decider": "package-manager", "fact": "python.pm"}],
+        }),
+    );
     let world = World { facts: BTreeMap::from([("python.pm".to_owned(), "uv".to_owned())]), ..World::default() };
-    let reason = on_line(&acme.guard(), &world, line, denied.then_some(Decision::Deny));
+    let reason = on_line(&acme.load(), &world, line, denied.then_some(Decision::Deny));
     if denied {
         assert!(reason.unwrap_or_default().contains("uv"), "{line:?}");
     }
@@ -582,12 +585,12 @@ fn s04_115_pre_turn_changes_finds_discards_of_the_persons_work(#[case] line: &st
         }),
     );
     let world = World { turn: Some(vec!["a.txt".to_owned()]), ..World::default() };
-    let reason = on_line(&acme.guard(), &world, line, found.map(|_| Decision::Deny));
+    let reason = on_line(&acme.load(), &world, line, found.map(|_| Decision::Deny));
     if let Some(path) = found {
         assert!(reason.unwrap_or_default().contains(path), "{line:?}");
     }
     // No turn snapshot: the command is found, with no detail.
-    let unknown = on_line(&acme.guard(), &World::default(), line, Some(Decision::Deny));
+    let unknown = on_line(&acme.load(), &World::default(), line, Some(Decision::Deny));
     assert!(!unknown.unwrap_or_default().contains("Here:"), "{line:?}");
 }
 
@@ -597,7 +600,7 @@ fn s04_115_pre_turn_changes_finds_discards_of_the_persons_work(#[case] line: &st
 #[case::anchored_at_the_root(FileTool::Read, "other/docs/a.md", false)]
 #[case::edit_covers_write(FileTool::Write, "conf/deep/app.toml", true)]
 #[case::edit(FileTool::Edit, "conf/app.toml", true)]
-#[case::edit_covers_multi_edit(FileTool::MultiEdit, "conf/app.toml", true)]
+#[case::edit_covers_notebook_edit(FileTool::NotebookEdit, "conf/app.toml", true)]
 #[case::home(FileTool::Read, "/home/me/.netrc", true)]
 #[case::absolute(FileTool::Read, "/etc/hosts", true)]
 #[case::any_depth(FileTool::Read, "a/b/private.key", true)]
@@ -622,13 +625,13 @@ fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule(
         }),
     );
     let name = format!("{tool:?}");
-    let got = answer(&acme.guard(), &World::default(), Act::Files(tool, vec![path]), &name);
-    assert_eq!(got.verdict().map(|v| v.decision), denied.then_some(Decision::Deny), "{path}: {got:?}");
+    let got = verdict(&acme.load().guard, &World::default(), Act::Files(tool, vec![path.into()]), &name);
+    assert_eq!(got.as_ref().map(|v| v.decision), denied.then_some(Decision::Deny), "{path}: {got:?}");
 }
 
 /// The bundled command models, read once.
 fn bundled_models() -> &'static CommandModels {
-    static MODELS: LazyLock<CommandModels> = LazyLock::new(|| Acme::default().guard().models().clone());
+    static MODELS: LazyLock<CommandModels> = LazyLock::new(|| Acme::default().load().models);
     &MODELS
 }
 

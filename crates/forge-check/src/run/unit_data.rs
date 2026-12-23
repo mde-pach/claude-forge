@@ -6,6 +6,7 @@ use forge_model::UnitId;
 use forge_packs::ids::PackId;
 use forge_packs::model::Owner;
 use forge_packs::model::items::{Action, Enforcement, Rule};
+use forge_packs::model::shell::ShellHole;
 
 use super::Check;
 use crate::exec::UnitData;
@@ -48,7 +49,10 @@ impl Check<'_, '_, '_> {
         let every = || self.facts().roles().all().map(|r| r.name().as_str().to_owned());
         let mut names: BTreeSet<String> = BTreeSet::new();
         rule.actions().for_each(|a| match a {
-            Action::Shell { script, .. } => names.extend(shell_roles(script).map(str::to_owned)),
+            Action::Shell(script) => names.extend(script.text.holes().filter_map(|h| match h {
+                ShellHole::Role(name) => Some(name.as_str().to_owned()),
+                _ => None,
+            })),
             Action::Extension { code, .. } => {
                 let entry = self.catalog().code_entry(forge_packs::CodeKind::Check, code.name());
                 names.extend(entry.into_iter().flat_map(|e| &e.roles).map(|r| r.as_str().to_owned()));
@@ -77,11 +81,6 @@ fn pack_of(rule: &Rule) -> Option<&PackId> {
         Owner::Pack(p) => Some(p),
         Owner::Project => None,
     }
-}
-
-/// The `{role:x}` placeholders of a shell script.
-fn shell_roles(script: &str) -> impl Iterator<Item = &str> {
-    script.split("{role:").skip(1).filter_map(|s| s.split_once('}').map(|(r, _)| r))
 }
 
 /// Whether the rule's actions, `keys` or `files` enforcements read the unit's roles, facts and listing.

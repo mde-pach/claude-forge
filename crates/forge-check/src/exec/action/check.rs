@@ -27,14 +27,14 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
     // A whole tool operation or shell judges the unit itself; a function or extension is given the run's files
     // either way (08 Formats, action request `files`).
     let files: &[String] = match (mode, action) {
-        (ActionMode::Whole, Action::Tool { .. } | Action::Shell { .. }) => &[],
+        (ActionMode::Whole, Action::Tool { .. } | Action::Shell(_)) => &[],
         (ActionMode::Whole | ActionMode::Files, _) => &job.files,
     };
     let restores = exec.policy.rewrites == Rewrites::Restored && mode == ActionMode::Files;
     // A silent action keeps what it rewrites (08.24): which files it rewrote is said after a Bash edit (09.59).
     let keeps = !restores && voice == Voice::Silent && mode == ActionMode::Files;
     let before = if restores || keeps { snapshot(exec.root, files) } else { Vec::new() };
-    let performed = perform(exec, job, action, files, check.timeout);
+    let performed = perform(exec, job, action, files, check.timeout.unwrap_or(exec.policy.default_timeout));
     let judge = Judge { exec, job, check, mode, traits: traits(check.phase) };
     let restored = if restores { restore(exec.root, &before) } else { Vec::new() };
     let mut candidates: Vec<Candidate> = restored.iter().map(|p| judge.rewritten(p, &performed.command)).collect();

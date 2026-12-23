@@ -59,6 +59,8 @@ struct Place {
     first: usize,
     /// Its last line that is not blank.
     last: usize,
+    /// The line of each line of its value.
+    value: Vec<usize>,
 }
 
 const DEFAULT: &str = "DEFAULT";
@@ -122,6 +124,22 @@ impl Ini {
         });
         serde_json::Value::Object(sections.collect())
     }
+}
+
+/// The line (from 1) in `text` of what `path` names in the file's JSON: a section, its key (`DEFAULT`'s where it is
+/// inherited), or a line of the key's value by its index; `None` when it is not there or the text does not parse.
+pub fn line_of(text: &str, path: &crate::keypath::Segments) -> Option<u32> {
+    let ini = Ini::parse(text).ok()?;
+    let (section, key, index) = match path.segments() {
+        [section] => (section, None, None),
+        [section, key] => (section, Some(key), None),
+        [section, key, index] => (section, Some(key), Some(index.parse::<usize>().ok()?)),
+        _ => return None,
+    };
+    let of = |section: &str| ini.places.iter().find(|p| p.section == section && p.key.as_ref() == key);
+    let place = of(section).or_else(|| of(DEFAULT).filter(|_| key.is_some()))?;
+    let line = index.map_or(Some(place.first), |i| place.value.get(i).copied())?;
+    Some(crate::lines::number(line))
 }
 
 /// `text` with `line` put after its line `at` (from 0).
@@ -227,8 +245,11 @@ impl Reader {
         if stripped.is_empty() || indent > self.indent_level {
             if let Some(lines) = self.value() {
                 lines.push(stripped.to_owned());
-                if let Some(place) = self.places.last_mut().filter(|_| !stripped.is_empty()) {
-                    place.last = line - 1;
+                if let Some(place) = self.places.last_mut() {
+                    place.value.push(line - 1);
+                    if !stripped.is_empty() {
+                        place.last = line - 1;
+                    }
                 }
                 return Ok(());
             }
@@ -259,7 +280,13 @@ impl Reader {
             }
         };
         self.sect = Some(index);
-        self.places.push(Place { section: name.to_owned(), key: None, first: line - 1, last: line - 1 });
+        self.places.push(Place {
+            section: name.to_owned(),
+            key: None,
+            first: line - 1,
+            last: line - 1,
+            value: Vec::new(),
+        });
         Ok(())
     }
 
@@ -272,7 +299,13 @@ impl Reader {
         if entries.iter().any(|(ek, _)| *ek == k) {
             return Err(IniError::DuplicateKey { section: section.clone(), key: k, line });
         }
-        self.places.push(Place { section: section.clone(), key: Some(k.clone()), first: line - 1, last: line - 1 });
+        self.places.push(Place {
+            section: section.clone(),
+            key: Some(k.clone()),
+            first: line - 1,
+            last: line - 1,
+            value: vec![line - 1],
+        });
         entries.push((k, vec![v]));
         self.key = Some(entries.len() - 1);
         Ok(())

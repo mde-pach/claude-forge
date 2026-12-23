@@ -1,10 +1,10 @@
 //! Configuration files as values (04.49): a table taken out of a file read by its format, values shown and
 //! compared as text, and the line of a key found for a finding (04.55).
 
-use fancy_regex::Regex;
-use forge_core::keypath::text;
-use forge_packs::model::values::DataFormat;
+use forge_core::keypath::{Segments, text};
 use serde_json::Value;
+
+use super::ops::{Hit, Loaded};
 
 /// A value as the agent reads it: `unset` when absent, `{…}` for a map.
 pub(crate) fn show(v: Option<&Value>) -> String {
@@ -25,28 +25,44 @@ pub(crate) fn number(v: &Value) -> Option<f64> {
     }
 }
 
-/// The line of `text` that holds `name` as a key (or, with `item`, as a list item), from 1.
-pub(crate) fn locate(text: &str, format: DataFormat, name: &str, item: bool) -> Option<u32> {
-    if name.is_empty() {
-        return None;
+/// The line of `l` a hit is about, from 1: its entry's, else its key's, else, for a key it had, that of the nearest
+/// table around it; `None` when the file lacks them.
+pub(crate) fn line(l: &Loaded, h: &Hit) -> Option<u32> {
+    let (text, table) = (l.text.as_deref()?, l.table.clone().unwrap_or_default());
+    let find = |place: &Segments| l.format.line_of(text, &table.join(place));
+    h.at.iter().find_map(|place| {
+        let entry = || {
+            let (shown, value) = h.entry.as_ref()?;
+            find(&place.child(&child(at(l.doc.as_ref()?, place)?, shown, value)?))
+        };
+        let around = || {
+            let above = |p: &Segments| p.split_last().map(|(_, table)| table);
+            std::iter::successors(above(place), above).find_map(|p| find(&p)).filter(|_| !h.lacking)
+        };
+        entry().or_else(|| find(place)).or_else(around)
+    })
+}
+
+/// The value at `place`, its keys and list indices, in `doc`.
+fn at<'v>(doc: &'v Value, place: &Segments) -> Option<&'v Value> {
+    place.segments().iter().try_fold(doc, |v, segment| match v {
+        Value::Array(items) => items.get(segment.parse::<usize>().ok()?),
+        _ => v.get(segment),
+    })
+}
+
+/// The key or the index, in `within`, of the entry read as `shown` with this `value`: an item of a list that is it or
+/// holds it, a key of a map, a line of a text.
+fn child(within: &Value, shown: &str, value: &Value) -> Option<String> {
+    let bare = |s: &str| s.replace(' ', "");
+    let holds = |s: &str| bare(s).contains(&bare(shown));
+    match within {
+        Value::Array(items) => {
+            let index = items.iter().position(|i| i == value).or_else(|| items.iter().position(|i| holds(&text(i))));
+            index.map(|i| i.to_string())
+        }
+        Value::Object(o) => o.contains_key(shown).then(|| shown.to_owned()),
+        Value::String(s) => s.lines().position(holds).map(|i| i.to_string()),
+        _ => None,
     }
-    let n = fancy_regex::escape(name);
-    let q = r#"["']?"#;
-    let pattern = match (format, item) {
-        (DataFormat::Json | DataFormat::Jsonc, false) => format!(r#""{n}"\s*:"#),
-        (DataFormat::Json | DataFormat::Jsonc, true) => format!(r#""{n}""#),
-        (DataFormat::Yaml, false) => format!(r"^\s*(-\s+)?{q}{n}{q}\s*:"),
-        (DataFormat::Yaml, true) => {
-            format!(r#"(^\s*-\s*{q}{n}{q}\s*(#.*)?$)|([\[,]\s*{q}{n}{q}\s*[\],])"#)
-        }
-        (DataFormat::Toml, false) => format!(r"(^\s*{q}{n}{q}\s*=)|(^\s*\[.*\b{n}\]\s*$)"),
-        (DataFormat::Toml, true) => format!(r#"["']{n}["']"#),
-        (DataFormat::Ini | DataFormat::KvLines, false) => {
-            format!(r"(?i)(^\s*{n}(\[\])?\s*[=:])|(^\s*\[{n}\]\s*$)")
-        }
-        (DataFormat::Ini | DataFormat::KvLines, true) | (DataFormat::Text, _) => n.into_owned(),
-    };
-    let re = Regex::new(&format!("(?m){pattern}")).ok()?;
-    let at = re.find(text).ok()??.start();
-    u32::try_from(text[..at].matches('\n').count() + 1).ok()
 }

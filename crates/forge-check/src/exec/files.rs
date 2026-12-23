@@ -9,18 +9,18 @@ mod pair;
 mod related;
 mod sets;
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use forge_core::fs::Content;
 use forge_core::output::{Finding, Location};
-use forge_packs::model::files::{FilesCheck, FilesForm};
+use forge_packs::model::files::{self, FilesCheck, FilesForm, Says};
 
 use super::{Done, Exec, Job};
 use crate::change::Change;
-use crate::outcome::{Candidate, Ran, RuleRun, Skip};
+use crate::outcome::{Candidate, Ran, RuleRun};
 pub(crate) use related::files_via;
-use sets::Entries;
 
 /// The change (or the project) as one `files` job reads it: paths relative to the rule's unit.
 pub(super) struct Tree<'a> {
@@ -144,14 +144,17 @@ impl<'a> Tree<'a> {
         self.roles.get(name).is_some_and(|fs| fs.contains(rel))
     }
 
-    /// The entries of a data name.
-    pub(super) fn data(&self, name: &str) -> Option<&'a Entries> {
-        self.exec.catalog.data(name).map(|d| &d.entries)
-    }
-
-    /// A fact of the unit.
-    pub(super) fn fact(&self, name: &str) -> Option<String> {
-        self.job.unit.facts.get(name).cloned()
+    /// `says` filled: what its form gives by `value`, and the entries of data by the unit's facts (04.64).
+    pub(super) fn say<'v, H>(&'v self, says: &'v Says<H>, mut value: impl FnMut(&'v H) -> Cow<'v, str>) -> String {
+        says.fill(|hole| match hole {
+            files::Said::Form(hole) => value(hole),
+            files::Said::Entry(e) => {
+                let fact = self.job.unit.facts.get(e.fact.as_str()).map_or("", String::as_str);
+                let entry =
+                    self.exec.catalog.data(e.data.as_str()).and_then(|d| d.entries.get(fact)?.get(&e.key)?.as_str());
+                entry.unwrap_or(fact).into()
+            }
+        })
     }
 
     fn git(&self) -> forge_core::world::git::GitRepo {
@@ -185,39 +188,33 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, check: &FilesCheck) -> Done {
         return Done::of(RuleRun::NotApplicable);
     }
     let tree = Tree::new(exec, job);
-    let says = check.says.as_str();
-    let found: Result<Vec<Candidate>, String> = match &check.form {
-        FilesForm::Pair(p) => pair::pair(&tree, p, says).map(|s| self_attributed(&tree, s)),
-        FilesForm::Immutable(m) => immutable::immutable(&tree, m, says).map(|s| self_attributed(&tree, s)),
-        FilesForm::Related(r) => related::related(&tree, r, says).map(|s| self_attributed(&tree, s)),
-        FilesForm::Forbidden(f) => forbidden::forbidden(&tree, f, says).map(|placed| {
-            placed
-                .into_iter()
-                .map(|(said, judged)| Candidate {
-                    finding: located(&tree, said),
-                    origin: exec.origin_by_file(Some(&tree.repo(&judged))),
-                })
-                .collect()
-        }),
+    let own = |said: Vec<Said>| -> Vec<Candidate> {
+        said.into_iter().map(|s| Candidate { finding: located(&tree, s), origin: exec.self_origin() }).collect()
     };
-    match found {
-        Err(why) => Done::skipped(Skip::DoesNotCompile(why)),
-        Ok(cands) if cands.is_empty() => Done::of(RuleRun::Ran(Ran::Clean)),
-        Ok(cands) => Done::of(RuleRun::Ran(Ran::Found(cands))),
-    }
+    let found = match &check.form {
+        FilesForm::Pair(p) => own(pair::pair(&tree, p)),
+        FilesForm::Companion(c) => own(pair::companion(&tree, c)),
+        FilesForm::Immutable(m) => own(immutable::immutable(&tree, m)),
+        FilesForm::Related(r) => own(related::related(&tree, r)),
+        FilesForm::Forbidden(f) => {
+            let by_file = |(said, judged): (Said, String)| Candidate {
+                finding: located(&tree, said),
+                origin: exec.origin_by_file(Some(&tree.repo(&judged))),
+            };
+            forbidden::forbidden(&tree, f).into_iter().map(by_file).collect()
+        }
+    };
+    Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
 }
 
-/// The finding of a form's text: placeholders of data by fact filled (04.64), placed at its path.
+/// The finding of a form, placed at its path.
 fn located(tree: &Tree<'_>, said: Said) -> Finding {
-    let message = sets::fact_data(tree, &said.message);
-    let f = Finding::new(tree.job.rule.id.clone(), super::rule_severity(tree.job.rule), message);
+    let f = Finding::new(tree.job.rule.id.clone(), super::rule_severity(tree.job.rule), said.message);
+    // a directory is `<dir>/` (04.62)
+    let slash = |p: &str| if p.ends_with('/') { "/" } else { "" };
     match (said.at, said.line) {
         (Some(p), Some(l)) => f.at(Location::line(tree.repo(&p), l)),
-        (Some(p), None) => f.at(Location::file(tree.repo(&p))),
+        (Some(p), None) => f.at(Location::file(tree.repo(&p) + slash(&p))),
         (None, _) => f,
     }
-}
-
-fn self_attributed(tree: &Tree<'_>, said: Vec<Said>) -> Vec<Candidate> {
-    said.into_iter().map(|s| Candidate { finding: located(tree, s), origin: tree.exec.self_origin() }).collect()
 }

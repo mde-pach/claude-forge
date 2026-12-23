@@ -6,11 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::RuleId;
+use forge_core::keypath::Segments;
 pub use forge_core::output::{NextBy, Note, NoteKind, NoteSubject, Severity};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use forge_packs::model::tool_config::{Location as ConfigLocation, Within};
+use forge_packs::model::tool_config::{DialectKind, Location as ConfigLocation, Within};
 use forge_packs::model::values::DataFormat;
 
 use crate::data::DataSet;
@@ -240,7 +241,7 @@ pub struct ConfigPlace {
     /// The file name, relative to the directory searched.
     pub file: String,
     /// The table of a shared TOML or JSON file (a key path).
-    pub table: Option<forge_core::keypath::Segments>,
+    pub table: Option<Segments>,
     /// The INI section of a shared file.
     pub section: Option<String>,
     /// Whether the file is the tool's even without its table or section.
@@ -263,13 +264,15 @@ impl ConfigPlace {
     /// parse.
     pub fn read(&self, text: &str) -> Result<Option<Value>, String> {
         if let Some(section) = &self.section {
-            let ini = forge_core::ini::Ini::parse(text).map_err(|e| e.to_string())?;
-            let keys = || ini.items(section).into_iter().map(|(k, v)| (k, Value::String(v))).collect();
-            Ok(ini.has_section(section).then(|| Value::Object(keys())))
+            DataFormat::Ini.settings(text, Some(&Segments::new([section])))
         } else if let Some(table) = &self.table {
             // a shared file is TOML, YAML or JSON, which its tools read with comments
-            let doc = DataFormat::shared(&self.file).parse(text)?;
-            Ok(table.get(&doc).filter(|v| v.is_object()).cloned())
+            let format = match DialectKind::of_file(&self.file) {
+                Some(DialectKind::Toml) => DataFormat::Toml,
+                Some(DialectKind::Yaml) => DataFormat::Yaml,
+                _ => DataFormat::Jsonc,
+            };
+            Ok(format.settings(text, Some(table))?.filter(Value::is_object))
         } else {
             Ok(Some(Value::String(text.to_owned())))
         }

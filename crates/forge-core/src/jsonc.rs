@@ -139,15 +139,23 @@ pub fn parse_tree(text: &str) -> Result<Node, JsoncError> {
     Ok(node)
 }
 
-/// The line (from 1) of the key at `path` in `text`; `None` when it is not there or the text does not parse.
+/// The line (from 1) of the value at `path` in `text`: its key's, or its own for an item of a list, which its index
+/// names; `None` when it is not there or the text does not parse.
 pub fn line_of(text: &str, path: &crate::keypath::Segments) -> Option<u32> {
-    let (last, parent) = path.split_last()?;
     let tree = parse_tree(text).ok()?;
-    let Node::Object { members, .. } = parent.segments().iter().try_fold(&tree, |at, k| at.get(k))? else {
-        return None;
-    };
-    let member = members.iter().rev().find(|m| m.key == last)?;
-    Some(crate::lines::at_offset(text, member.key_start))
+    let (mut at, mut start) = (&tree, None);
+    for segment in path.segments() {
+        (at, start) = match at {
+            Node::Object { members, .. } => {
+                members.iter().rev().find(|m| m.key == *segment).map(|m| (&m.value, Some(m.key_start)))?
+            }
+            Node::Array { items, .. } => {
+                items.get(segment.parse::<usize>().ok()?).map(|item| (item, Some(item.start())))?
+            }
+            Node::Scalar { .. } => return None,
+        };
+    }
+    Some(crate::lines::at_offset(text, start?))
 }
 
 /// Parses `text` into a JSON value.

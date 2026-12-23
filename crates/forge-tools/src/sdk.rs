@@ -17,7 +17,7 @@ use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
 use crate::ops::{BoundOp, Copies, OpCall, OpInputs, bind_resolved};
-use crate::read::{ArgsFrom, ReadContext, ReadOutcome, Reader};
+use crate::read::{ArgsFrom, ReadContext, ReadOutcome};
 use crate::resolve::ResolvedTool;
 use crate::run_files::RunFiles;
 use crate::runner::ToolRunner;
@@ -50,6 +50,7 @@ impl<'w> PackTools<'w> {
 }
 
 impl Tools for PackTools<'_> {
+    #[expect(clippy::disallowed_methods, reason = "the operation pack code asks for by name")]
     fn call(&self, call: &ToolCall) -> Result<ToolAnswer, SdkError> {
         let undeclared = || SdkError::Undeclared { slot: Slot::Tool, name: call.tool.clone() };
         // an unavailable tool is the request's to say (`ToolUnavailable`)
@@ -83,7 +84,10 @@ impl PackTools<'_> {
             RunDir::Unit(d) => (req.unit_dir().join(d), req.unit_dir(), Some(d.as_str()).filter(|d| !d.is_empty())),
             RunDir::Own(p) => (p.clone(), p.clone(), None),
         };
-        let data = |entry: &DataEntry| data_entry(req, entry);
+        let data = |entry: &DataEntry| {
+            let all: serde_json::Value = req.data.get(entry.data().as_str())?;
+            Ok(all.get(entry.key()).cloned().unwrap_or(serde_json::Value::Null))
+        };
         let run = RunFiles::write(&work, reader.as_ref(), &call.codes, &req.unit_dir(), data)?;
         let copies = run.copies();
         let mut neutralise = None;
@@ -127,11 +131,9 @@ impl PackTools<'_> {
             ReadOutcome::Hits(h) => h,
             ReadOutcome::Skipped(note) => return Err(SdkError::ToolUnavailable(note)),
         };
-        let kept = kept_codes(req, &reader)?;
         let found = hits
             .into_iter()
-            .filter(|h| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c))))
-            .filter(|h| bound.keeps(h.code.as_deref()))
+            .filter(|h| run.keeps(h.code.as_deref()) && bound.keeps(h.code.as_deref()))
             .map(|h| ToolFinding {
                 file: h.path,
                 line: h.line,
@@ -149,21 +151,6 @@ impl PackTools<'_> {
 /// A call Forge itself cannot make: its `forge-failure` note.
 fn failure(why: String) -> SdkError {
     SdkError::ToolUnavailable(Note::new(NoteKind::ForgeFailure, why))
-}
-
-/// The value of a data entry of the request.
-fn data_entry(req: &UnitRequest, entry: &DataEntry) -> Result<serde_json::Value, SdkError> {
-    let all: serde_json::Value = req.data.get(entry.data().as_str())?;
-    Ok(all.get(entry.key()).cloned().unwrap_or(serde_json::Value::Null))
-}
-
-/// The codes `keep` names, when the reader has one.
-fn kept_codes(req: &UnitRequest, r: &Reader) -> Result<Option<Vec<String>>, SdkError> {
-    let Some(entry) = &r.keep else {
-        return Ok(None);
-    };
-    let v = data_entry(req, entry)?;
-    Ok(Some(v.as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_owned)).collect()))
 }
 
 fn make_dir(dir: &Path) -> Result<(), SdkError> {

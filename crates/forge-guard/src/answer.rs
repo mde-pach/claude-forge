@@ -4,7 +4,7 @@
 use std::fmt;
 
 use forge_core::ids::{RuleId, ToolId};
-pub use forge_packs::model::items::Decision;
+pub use forge_packs::model::permission::Decision;
 
 /// The reason the agent reads (04.91): the entry's reason (or its policy's description), followed by
 /// ` Here: <detail>.` when a decider found a detail. It never names a rule id or Forge.
@@ -70,16 +70,6 @@ pub enum Answer {
     NoOpinion,
     /// Decided.
     Decided(Verdict),
-}
-
-impl Answer {
-    /// The verdict, when there is one.
-    pub fn verdict(&self) -> Option<&Verdict> {
-        match self {
-            Answer::NoOpinion => None,
-            Answer::Decided(v) => Some(v),
-        }
-    }
 }
 
 /// How strong a decision is: deny over ask.

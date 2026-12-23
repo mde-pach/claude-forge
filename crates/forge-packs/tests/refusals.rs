@@ -1590,3 +1590,116 @@ mod s06_tools_versions {
         p.assert_refused("rules/no-todo.yaml", "invalid rule: gg has no operation nope");
     }
 }
+
+/// Every text of an enforcement or of a condition is read once, at load, over the placeholders of its place: an unknown
+/// one, a pattern that does not compile or a reference to nothing is refused at its field.
+mod s04_rules_compiled_texts {
+    use super::Load as Project;
+    use forge_tests::{Pack, Value, json};
+
+    /// A rule of one enforcement, beside a data `acme-data` with one record.
+    fn refused(enforcement: Value, pointer: &str, says: &str) {
+        let p = Project::new();
+        let rule = json!({
+            "description": "Texts.",
+            "enforce": [enforcement],
+            "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
+        });
+        p.pack(&Pack::new("acme").rule("texts", rule).data("acme-data", json!({"a": {"kind": "x", "none": null}})));
+        let issue = p.assert_refused_at("acme/rules/texts.yaml", &format!("/enforce/0/{pointer}"));
+        assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+    }
+
+    #[rstest::rstest]
+    #[case::pattern_of_a_record("pattern", json!({"pattern": "{key}(", "rows": {"kind": "x"}}), "does not compile")]
+    #[case::unknown_field("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{colour}"}), "colour")]
+    #[case::field_without_value("says", json!({"pattern": "{key}", "rows": {"kind": "x"}, "says": "{none}"}), "none")]
+    #[case::unknown_group("says", json!({"pattern": "(M)ARK", "says": "{2}"}), "{2}")]
+    #[case::unless_group("unless", json!({"pattern": "(M)ARK", "unless": {"group": 2}}), "group 2")]
+    fn s04_37_a_table_entry(#[case] field: &str, #[case] entry: Value, #[case] says: &str) {
+        let grep = json!({"grep": {"table": "acme-data", "patterns": [entry]}});
+        refused(grep, &format!("grep/patterns/0/{field}"), says);
+    }
+
+    #[test]
+    fn s04_40_an_installs_message() {
+        let installs = json!({"which": "unlocked", "says": {"packages": "{command}: {options}"}});
+        refused(
+            json!({"grep": {"records": "dockerfile", "installs": installs}}),
+            "grep/installs/says/packages",
+            "{options}",
+        );
+    }
+
+    #[rstest::rstest]
+    #[case::unknown("cat {bogus}", "{bogus}")]
+    #[case::role("cat {role:no-such-role}", "no-such-role")]
+    #[case::fact("echo {fact:no.such-fact}", "no.such-fact")]
+    #[case::no_operation("{op:ruff}", "{op:ruff}")]
+    #[case::operation("{op:ruff/no-such-op}", "no-such-op")]
+    fn s04_73_a_shell_command(#[case] shell: &str, #[case] says: &str) {
+        refused(json!({"run": {"phase": "lint", "whole": {"shell": shell}}}), "run/whole/shell", says);
+    }
+
+    #[rstest::rstest]
+    #[case::pair(json!({"pair": {"needs": [{"files": ["b"]}]}, "says": "{files}"}), "{files}")]
+    #[case::immutable(json!({"immutable": {"files": ["b"]}, "says": "{was}"}), "{was}")]
+    #[case::forbidden(json!({"forbidden": {"files": ["b"]}, "says": "{original}"}), "{original}")]
+    #[case::fact(json!({"forbidden": {"files": ["b"]}, "says": "{locks[no.such-fact].exec}"}), "no.such-fact")]
+    #[case::data(json!({"forbidden": {"files": ["b"]}, "says": "{no-data[js.pm].exec}"}), "no-data")]
+    #[case::data_key(json!({"forbidden": {"files": ["b"]}, "says": "{locks[js.pm].no-key}"}), "no-key")]
+    #[case::related(json!({"related": {"names": {"first": [{"pattern": "(a)"}]}, "related": {"templates": ["{modul}"]}}, "says": "x"}), "{modul}")]
+    #[case::group_dir(json!({"pair": {"needs": [{"files": ["{dir}/b"]}]}, "says": "x"}), "{dir}")]
+    #[case::matching(json!({"immutable": {"matching": ["!b"]}, "says": "x"}), "!b")]
+    fn s04_56_a_files_text(#[case] files: Value, #[case] says: &str) {
+        refused(json!({"files": files}), "files", says);
+    }
+
+    #[test]
+    fn s04_76_when_changed_excludes_nothing() {
+        let run = json!({"phase": "lint", "whole": {"shell": "true"}, "when_changed": ["*.lock", "!b.lock"]});
+        refused(json!({"run": run}), "run/when_changed", "!b.lock");
+    }
+
+    #[rstest::rstest]
+    #[case::unknown(json!({"key": "a", "present": "required", "says": "{valeu}"}), "says", "{valeu}")]
+    #[case::other_operation(json!({"key": "a", "present": "required", "says": "{range}"}), "says", "{range}")]
+    #[case::at_least(json!({"key": "a", "op": "at-least", "at_least": "3 moons", "says": "x"}), "at_least", "3 moons")]
+    #[case::level(json!({"key": "a", "op": "no-loosen", "levels": ["off", "on"], "unset": "maybe", "says": "x"}), "unset", "maybe")]
+    fn s04_49_a_keys_assertion(#[case] assert: Value, #[case] field: &str, #[case] says: &str) {
+        let keys = json!({"files": [{"file": "a.toml"}], "assert": [assert]});
+        refused(json!({"keys": keys}), &format!("keys/assert/0/{field}"), says);
+    }
+
+    /// Code data and engine data hold patterns and structural rules too: each is compiled with its file.
+    #[rstest::rstest]
+    #[case::code_pattern("docker", json!({"nonroot_images": "("}), "/nonroot_images")]
+    #[case::test_block("test-blocks", json!({"python": [{"id": "forge-test", "rule": {"kind": "no_such_kind"}}]}), "/python")]
+    fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: &str) {
+        let p = Project::new();
+        p.items(Pack::new("").data(name, data));
+        p.assert_refused_at(&format!("data/{name}.yaml"), pointer);
+    }
+
+    #[rstest::rstest]
+    #[case::what("what", json!("in {file}"), "/actions/0/what", "{file}")]
+    #[case::failed("failed", json!("{why}"), "/actions/0/failed", "{why}")]
+    #[case::ignore("ignore", json!({"file": ["{dir}.gitignore"], "header": "# acme", "patterns": ["x"]}), "/actions/0/ignore/file/0", "`per`")]
+    fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] pointer: &str, #[case] says: &str) {
+        let mut action =
+            json!({"ignore": {"file": [".gitignore"], "header": "# acme", "patterns": ["x"]}, "what": "ignore x"});
+        action[field] = value;
+        let p = Project::new();
+        p.items(Pack::new("").setup("acme", json!({"title": "Acme", "actions": [action]})));
+        let issue = p.assert_refused_at("setups/acme/setup.yaml", pointer);
+        assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+    }
+
+    #[test]
+    fn s03_60_a_hook_managers_block() {
+        let block = json!({"yaml": {"map": ["hooks"], "key": "forge", "entry": "run: {chek}"}});
+        let p = Project::new();
+        p.items(Pack::new("").data("hook-managers", json!({"acme": {"rank": 1, "detect": [".acme"], "block": block}})));
+        p.assert_refused_at("data/hook-managers.yaml", "/acme");
+    }
+}

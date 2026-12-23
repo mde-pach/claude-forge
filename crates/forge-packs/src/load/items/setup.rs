@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use super::rule::op;
+use super::action::op;
 use super::{Env, Here};
 use crate::ids::{ActionId, CapabilityId, SetupId, ToolId};
 use crate::issues::ptr;
@@ -120,6 +120,16 @@ fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut
     {
         ctx.issues.error(file, ptr(p, "ignore/per"), format!("no role {role} is loaded"));
     }
+    if let Some(SetupStep::Ignore(i)) = &edit
+        && i.per.is_none()
+        && let Some(at) = i.file.iter().position(|f| f.holes().next().is_some())
+    {
+        ctx.issues.error(
+            file,
+            format!("{p}/ignore/file/{at}"),
+            "{path} and {dir} are of the files `per` names (05.93)",
+        );
+    }
     if edit.is_some() {
         return edit;
     }
@@ -149,7 +159,7 @@ fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut
     }
     if let Some(o) = &a.operation {
         let tool = ctx.resolve::<ToolId>(&o.tool, file, format!("{p}/operation/tool"))?;
-        let op = op(&tool, (&o.op, 0), here, format!("{p}/operation/op"), ctx)?;
+        let op = op(&tool, (&o.op, Some(0)), here, format!("{p}/operation/op"), ctx)?;
         return Some(SetupStep::Operation { tool, op, creates: o.creates.clone() });
     }
     if let Some(x) = &a.extension {

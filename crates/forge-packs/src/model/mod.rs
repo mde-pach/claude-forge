@@ -1,6 +1,7 @@
 //! The domain: what the loader produces from the wire types, once (ARCHITECTURE.md design rule 1). Every id is validated, every
 //! reference between items resolved, every condition compiled for its site, every pattern compiled.
 
+pub mod ast;
 pub mod code;
 pub mod command;
 pub mod condition;
@@ -18,6 +19,7 @@ pub mod permission;
 pub mod project;
 pub mod role_config;
 pub mod setup;
+pub mod shell;
 pub mod support;
 pub mod tool_audit;
 pub mod tool_config;

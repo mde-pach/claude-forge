@@ -1,8 +1,12 @@
 //! Rules and policies (spec 04), capabilities and setups (spec 05): compiled, then checked against each other
 //! (replaces 02.20–02.22, `keys` setup references) and linted (warnings, 02.60).
 
+mod action;
 mod catalogue;
 mod enforce;
+mod files;
+mod grep;
+mod keys;
 mod policy;
 mod rule;
 mod setup;
@@ -15,10 +19,10 @@ use serde_json::Value;
 use crate::ids::{ActionId, CapabilityId, CatalogueId, LanguageId, PackId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found, globs};
-use crate::model::Owner;
 use crate::model::items::{Capability, Catalogue, Policy, Rule, Setup, Shape};
 use crate::model::support::Tool;
 use crate::model::values::FilePatterns;
+use crate::model::{Owner, Provenance};
 use crate::wire::{Kind, capability as wc, catalogue as wk, policy as wp, rule as wr, setup as ws};
 
 /// The item files found in the layout.
@@ -38,6 +42,23 @@ pub(crate) struct Items {
     pub(crate) capabilities: BTreeMap<CapabilityId, Capability>,
     pub(crate) catalogues: BTreeMap<CatalogueId, Catalogue>,
     pub(crate) setups: BTreeMap<SetupId, Setup>,
+}
+
+impl Items {
+    /// Where the item `id` of `kind` is from; rules and policies count as one kind (02.22).
+    fn provenance(&self, kind: Kind, id: &str) -> Option<&Provenance> {
+        match kind {
+            Kind::Rule | Kind::Policy => {
+                let id = RuleId::parse(id).ok()?;
+                let policy = || self.policies.get(&id).map(|p| &p.provenance);
+                self.rules.get(&id).map(|r| &r.provenance).or_else(policy)
+            }
+            Kind::Capability => self.capabilities.get(&CapabilityId::parse(id).ok()?).map(|c| &c.provenance),
+            Kind::Catalogue => self.catalogues.get(&CatalogueId::parse(id).ok()?).map(|c| &c.provenance),
+            Kind::Setup => self.setups.get(&SetupId::parse(id).ok()?).map(|s| &s.provenance),
+            _ => None,
+        }
+    }
 }
 
 /// What a rule's checks need from elsewhere.
@@ -66,27 +87,24 @@ pub(crate) fn compile(
     ctx.names.capabilities = found.capabilities.iter().filter_map(|f| CapabilityId::parse(&f.id).ok()).collect();
     let env = Env { tools, grammars, settings };
     let (mut items, mut setup_refs, mut replaces) = (Items::default(), Vec::new(), Vec::new());
-    let rules = read::<wr::RuleFile, RuleId>(found.rules, (Kind::Rule, ItemClass::Rule), (&mut replaces, ctx));
+    let rules = read::<wr::RuleFile, RuleId>(found.rules, Kind::Rule, (&mut replaces, ctx));
     for (id, f, (w, _)) in rules {
         items.rules.extend(rule::rule(id.clone(), (&f, w), &env, &mut setup_refs, ctx).map(|r| (id, r)));
     }
-    let policies =
-        read::<wp::PolicyFile, RuleId>(found.policies, (Kind::Policy, ItemClass::Rule), (&mut replaces, ctx));
+    let policies = read::<wp::PolicyFile, RuleId>(found.policies, Kind::Policy, (&mut replaces, ctx));
     for (id, f, read) in policies {
         items.policies.extend(policy::policy(id.clone(), &f, read, ctx).map(|p| (id, p)));
     }
     policy::check_sandbox_keys(&items.policies, ctx);
-    let class = (Kind::Capability, ItemClass::Capability);
+    let class = Kind::Capability;
     for (id, f, (w, _)) in read::<wc::CapabilityFile, CapabilityId>(found.capabilities, class, (&mut replaces, ctx)) {
         items.capabilities.extend(setup::capability(id.clone(), &f, w, ctx).map(|c| (id, c)));
     }
-    let class = (Kind::Catalogue, ItemClass::Catalogue);
+    let class = Kind::Catalogue;
     for (id, f, (w, _)) in read::<wk::CatalogueFile, CatalogueId>(found.catalogues, class, (&mut replaces, ctx)) {
         items.catalogues.extend(catalogue::catalogue(id.clone(), &f, w, &env, ctx).map(|c| (id, c)));
     }
-    for (id, f, (w, _)) in
-        read::<ws::SetupFile, SetupId>(found.setups, (Kind::Setup, ItemClass::Setup), (&mut replaces, ctx))
-    {
+    for (id, f, (w, _)) in read::<ws::SetupFile, SetupId>(found.setups, Kind::Setup, (&mut replaces, ctx)) {
         items.setups.extend(setup::setup(id.clone(), (&f, w), &env, ctx).map(|s| (id, s)));
     }
     check_setup_refs(setup_refs, &items.setups, ctx);
@@ -130,13 +148,13 @@ impl ItemFile for ws::SetupFile {
     }
 }
 
-/// An item file's `replaces`, checked once every item is compiled: its file, owner, class and targets.
-type Replaces = (FileRef, Owner, ItemClass, Vec<String>);
+/// An item file's `replaces`, checked once every item is compiled: its file, owner, kind and targets.
+type Replaces = (FileRef, Owner, Kind, Vec<String>);
 
 /// The files of one kind that read and whose id parses, each with its JSON, its `replaces` noted.
 fn read<W: ItemFile, I: std::str::FromStr>(
     found: Vec<Found>,
-    (kind, class): (Kind, ItemClass),
+    kind: Kind,
     (replaces, ctx): (&mut Vec<Replaces>, &mut Ctx<'_>),
 ) -> Vec<(I, Found, (W, Value))> {
     let mut out = Vec::new();
@@ -147,7 +165,7 @@ fn read<W: ItemFile, I: std::str::FromStr>(
             continue;
         };
         let Ok(id) = f.id.parse::<I>() else { continue };
-        replaces.push((f.file.file.clone(), f.owner.clone(), class, w.replaces().cloned().unwrap_or_default()));
+        replaces.push((f.file.file.clone(), f.owner.clone(), kind, w.replaces().cloned().unwrap_or_default()));
         out.push((id, f, (w, written)));
     }
     out
@@ -172,43 +190,17 @@ fn check_setup_refs(refs: Vec<SetupRef>, setups: &BTreeMap<SetupId, Setup>, ctx:
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ItemClass {
-    Rule,
-    Capability,
-    Catalogue,
-    Setup,
-}
-
 /// 02.20–02.22.
 fn check_replaces(list: Vec<Replaces>, items: &Items, ctx: &mut Ctx<'_>) {
-    for (file, owner, class, targets) in list {
+    for (file, owner, kind, targets) in list {
         for (i, t) in targets.iter().enumerate() {
             let pointer = ptr("/replaces", i);
-            let target_owner = match class {
-                ItemClass::Rule => RuleId::parse(t).ok().and_then(|id| {
-                    items
-                        .rules
-                        .get(&id)
-                        .map(|r| r.provenance.owner.clone())
-                        .or_else(|| items.policies.get(&id).map(|p| p.provenance.owner.clone()))
-                }),
-                ItemClass::Capability => CapabilityId::parse(t)
-                    .ok()
-                    .and_then(|id| items.capabilities.get(&id).map(|c| c.provenance.owner.clone())),
-                ItemClass::Catalogue => CatalogueId::parse(t)
-                    .ok()
-                    .and_then(|id| items.catalogues.get(&id).map(|c| c.provenance.owner.clone())),
-                ItemClass::Setup => {
-                    SetupId::parse(t).ok().and_then(|id| items.setups.get(&id).map(|s| s.provenance.owner.clone()))
-                }
-            };
-            let Some(target_owner) = target_owner else {
+            let Some(target) = items.provenance(kind, t) else {
                 ctx.issues.error(&file, pointer, format!("{t} names no loaded item of this kind (02.22)"));
                 continue;
             };
-            if let (Owner::Pack(p), Owner::Pack(q)) = (&owner, &target_owner)
-                && !ctx.composes.get(p).is_some_and(|s| s.contains(q))
+            if let (Owner::Pack(p), Owner::Pack(q)) = (&owner, &target.owner)
+                && !ctx.composes(p, q)
             {
                 ctx.issues.error(&file, pointer, format!("{t} is of {q}, which {p} does not compose (02.21)"));
             }

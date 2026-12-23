@@ -75,7 +75,7 @@ impl RuleCases<'_> {
         let from_project = |id: &ToolId| {
             self.catalog.tool(id).is_some_and(|t| t.sources.iter().any(|s| matches!(s, SourceSpec::Project { .. })))
         };
-        if self.catalog.tools_run(rule).iter().any(from_project) {
+        if rule.tools_run().any(from_project) {
             out.extend(declared.iter().map(|(e, _)| e.clone()));
         }
         out

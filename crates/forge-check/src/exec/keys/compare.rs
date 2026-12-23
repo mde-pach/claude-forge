@@ -1,18 +1,18 @@
 //! The comparisons (04.51, 04.52): each changed file compared with its base copy.
 
 use forge_core::output::Finding;
-use forge_packs::model::keys::{Absent, Comparison, Pick};
+use forge_packs::model::keys::{Absent, Comparison, KeyAssert, KeysFile, Pick};
 use serde_json::{Map, Value};
 
-use super::ops::{self, Assertion, Hit, Loaded, Way};
-use super::{Eval, Place, Side, precondition};
+use super::ops::{self, Hit, Loaded, Way};
+use super::{Eval, Side, precondition};
 
 /// A changed file compared: its base and its copy now, each with its settings.
 type Compared = (Loaded, Loaded, Value, Value);
 
 impl Eval<'_> {
-    pub(super) fn compare(&mut self, a: &Assertion<'_>, op: &Comparison, files: &[(String, Place)]) {
-        let sides = self.sides(files);
+    pub(super) fn compare(&mut self, a: &KeyAssert, op: &Comparison, files: &[(String, KeysFile)]) {
+        let sides = self.sides(a, files);
         if matches!(op, Comparison::NoRemovedEntries) {
             return self.no_removed_entries(a, &sides);
         }
@@ -25,14 +25,15 @@ impl Eval<'_> {
     }
 
     /// The changed files a comparison reads (with `pick: first`, the file each side picks) and their settings.
-    fn sides(&mut self, files: &[(String, Place)]) -> Vec<Compared> {
+    fn sides(&mut self, a: &KeyAssert, files: &[(String, KeysFile)]) -> Vec<Compared> {
         let tree = self.tree;
         let pairs: Vec<(Loaded, Loaded)> = if self.keys.pick == Pick::First {
-            let picked = self.picked(files, Side::Base).zip(self.picked(files, Side::Now));
+            let picked = self.picked(a, files, Side::Base).zip(self.picked(a, files, Side::Now));
             picked.filter(|(_, n)| tree.exec.coverage.is_changed(&n.path)).into_iter().collect()
         } else {
             let changed = files.iter().filter(|(f, _)| tree.exec.coverage.is_changed(f));
-            changed.map(|(f, p)| (tree.load(Side::Base, f, p), tree.load(Side::Now, f, p))).collect()
+            let load = |side, f: &str, p: &KeysFile| tree.load(side, f, p.format, p.table.as_ref());
+            changed.map(|(f, p)| (load(Side::Base, f, p), load(Side::Now, f, p))).collect()
         };
         pairs
             .into_iter()
@@ -64,16 +65,16 @@ impl Eval<'_> {
 
     /// `no-removed-entries`: what each file's base had and it has not now, unless the entry moved to another file
     /// of the enforcement.
-    fn no_removed_entries(&mut self, a: &Assertion<'_>, sides: &[Compared]) {
-        let entry = |h: &Hit| h.vars.get("entry").cloned().unwrap_or_default();
+    fn no_removed_entries(&mut self, a: &KeyAssert, sides: &[Compared]) {
+        let entry = |h: &Hit| h.entry.as_ref().map(|(shown, _)| shown.clone()).unwrap_or_default();
         let mut removed: Vec<(usize, Finding, String)> = Vec::new();
         let mut added: Vec<(usize, String)> = Vec::new();
         for (fi, (b, n, bd, nd)) in sides.iter().enumerate() {
             // the precondition holds on each side for its own entries
-            if precondition(a.k, nd) {
+            if precondition(a, nd) {
                 added.extend(ops::entries_hits(a, (bd, nd), n, None).iter().map(|h| (fi, entry(h))));
             }
-            if !precondition(a.k, bd) {
+            if !precondition(a, bd) {
                 continue;
             }
             for h in ops::entries_hits(a, (nd, bd), b, None) {
@@ -97,8 +98,8 @@ impl Eval<'_> {
 }
 
 /// What a comparison other than `no-removed-entries` finds: the precondition holds on the side it watches.
-fn compared(a: &Assertion<'_>, op: &Comparison, (bd, nd): (&Value, &Value), (b, n): (&Loaded, &Loaded)) -> Vec<Hit> {
-    let (on_base, on_now) = (precondition(a.k, bd), precondition(a.k, nd));
+fn compared(a: &KeyAssert, op: &Comparison, (bd, nd): (&Value, &Value), (b, n): (&Loaded, &Loaded)) -> Vec<Hit> {
+    let (on_base, on_now) = (precondition(a, bd), precondition(a, nd));
     match op {
         Comparison::NoNewEntries(p) if on_now => ops::entries_hits(a, (bd, nd), n, Some(p)),
         Comparison::CoverageByPrefix(by) if on_base => ops::coverage(a, by, bd, nd, b),

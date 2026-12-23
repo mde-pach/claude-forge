@@ -21,8 +21,6 @@ actions:
           unless: [msw]
           why: reaches a host other than this machine
         shuffle_why: depends on the order the tests run in
-        what: add {added} to {file}
-        what_created: create {file} with {added}
         runners:
         # Vitest's config is code: the keys go at the start of its one `test: {…}` object
           - rule: typescript/vitest/run
@@ -42,14 +40,12 @@ actions:
             otherwise: vitest.config.ts
             create: true
             setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
-            texts: {setup: "test.setupFiles {setup}", shuffle: test.sequence.shuffle}
           - rule: typescript/bun/test
             edit: {table: test, setup: preload, shuffle: randomize}
             configs: [bunfig.toml]
             otherwise: bunfig.toml
             create: true
             setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
-            texts: {setup: "[test] preload {setup}", shuffle: "[test] randomize"}
         # jest.config.* first: Jest refuses a project with both it and package.json's "jest".
         # The setup file is CommonJS, which Jest loads untransformed in every project, from Jest
         # 28 (whose node environment first has the fetch globals nock needs); randomize from 29.5.
@@ -67,8 +63,4 @@ actions:
             otherwise: package.json
             setup: {file: test/no-network.cjs, template: no-network.cjs, as: "<rootDir>/test/no-network.cjs"}
             version: {package: jest, setup: ">=28.0.0", shuffle: ">=29.5.0"}
-            texts:
-              setup: "setupFilesAfterEnv {setup}"
-              shuffle: randomize
-              prefix: {package.json: "jest."}
     what: make the test runners shuffle the tests and load the setup that refuses other hosts, in {files}

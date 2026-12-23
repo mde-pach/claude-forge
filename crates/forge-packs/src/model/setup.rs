@@ -1,6 +1,7 @@
 //! The file edits of setup actions (spec 05 Formats, `actions`): the same types are the file's schema and the model.
 
 use forge_core::keypath::Segments;
+use forge_core::template::{Hole, Template, one_of};
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -67,7 +68,7 @@ pub struct IniEdit {
 pub struct IgnoreEdit {
     /// Where the ignore file goes (`{path}`, `{dir}` with `per`): the first that exists, else the last.
     #[schemars(length(min = 1))]
-    pub file: Vec<String>,
+    pub file: Vec<Template<IgnoreHole>>,
     /// One ignore file per file of this role; absent: one file of the unit.
     #[schemars(with = "Option<String>")]
     pub per: Option<crate::ids::RoleName>,
@@ -79,4 +80,48 @@ pub struct IgnoreEdit {
     /// A file holding a line one of these matches already ignores what the patterns would.
     #[serde(default)]
     pub unless: Vec<Pattern>,
+}
+
+/// What an ignore file's place holds, with `per` (05.93).
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+pub enum IgnoreHole {
+    /// `{path}`: the role file's path.
+    Path,
+    /// `{dir}`: its directory, a `/` after it.
+    Dir,
+}
+
+/// What an action's `what` and `failed` hold.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+pub enum ActionHole {
+    /// `{files}`: the files it changes.
+    Files,
+}
+
+/// What a setup's `why` holds.
+#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "snake_case")]
+pub enum WhyHole {
+    /// `{why}`: its actions' `why`, joined.
+    Why,
+}
+
+impl Hole for IgnoreHole {
+    fn parse(name: &str) -> Result<IgnoreHole, String> {
+        one_of(name)
+    }
+}
+
+impl Hole for ActionHole {
+    fn parse(name: &str) -> Result<ActionHole, String> {
+        one_of(name)
+    }
+}
+
+impl Hole for WhyHole {
+    fn parse(name: &str) -> Result<WhyHole, String> {
+        one_of(name)
+    }
 }

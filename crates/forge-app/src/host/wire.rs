@@ -68,9 +68,7 @@ fn text(v: &Value, key: &str) -> Option<String> {
 
 fn tool_of(name: &str, input: &Value) -> Tool {
     if let Some((server, tool)) = server_tool(name) {
-        let fields = input.as_object().into_iter().flatten();
-        let fields = fields.filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
-        return Tool::Server { server, tool, fields };
+        return Tool::Server { server, tool };
     }
     if let Ok(tool) = name.parse::<FileTool>() {
         let mut paths = crate::host::paths(input).into_iter().map(str::to_owned);
@@ -89,7 +87,7 @@ fn tool_of(name: &str, input: &Value) -> Tool {
     }
 }
 
-/// One replacement of an Edit or MultiEdit input (`old_string`, `new_string`, `replace_all`).
+/// The replacement of an Edit input (`old_string`, `new_string`, `replace_all`).
 fn replacement(v: &Value) -> Option<Replacement> {
     Some(Replacement {
         old: text(v, "old_string")?,
@@ -98,16 +96,12 @@ fn replacement(v: &Value) -> Option<Replacement> {
     })
 }
 
-/// What an edit tool's input writes: Write's `content`, Edit's replacement, MultiEdit's `edits`.
+/// What an edit tool's input writes: Write's `content`, Edit's replacement.
 fn edit_change(input: &Value) -> EditChange {
     if let Some(content) = text(input, "content") {
         return EditChange::Whole(content);
     }
-    if let Some(edits) = input.get("edits").and_then(Value::as_array) {
-        let steps: Option<Vec<Replacement>> = edits.iter().map(replacement).collect();
-        return steps.map_or(EditChange::Unknown, EditChange::Replace);
-    }
-    replacement(input).map_or(EditChange::Unknown, |r| EditChange::Replace(vec![r]))
+    replacement(input).map_or(EditChange::Unknown, EditChange::Replace)
 }
 
 fn call(input: &Input) -> Option<Call> {

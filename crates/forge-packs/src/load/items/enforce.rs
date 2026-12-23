@@ -2,41 +2,36 @@
 
 use std::time::Duration;
 
-use serde_json::{Map, Value};
+use serde_json::Map;
 
-use super::rule::action;
-use super::{Here, RELATED_KEY, SetupRef, patterns};
-use crate::ids::{ActionId, EcosystemId, SetupId, ToolId};
+use super::action::action;
+use super::{Here, RELATED_KEY, patterns};
+use crate::ids::{EcosystemId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
+use crate::model::ast::AstRule;
 use crate::model::condition::Site;
-use crate::model::grep::{Grep, RecordSyntax, Records};
 use crate::model::items::{Action, AstGrep, FilesVia, Need, RunCheck, Scope, ToolCheck};
-use crate::model::keys::{KeyAssert, Keys};
 use crate::model::support::Tool;
-use crate::model::values::Pattern;
+use crate::model::values::Polarity;
 use crate::wire::rule as wr;
 
 /// An `ast-grep` enforcement: its rule is compiled against the scope language's grammar once the grammars
 /// load.
-pub(super) fn ast_grep(a: &wr::AstGrep, p: String, here: &Here<'_>, scope: &Scope, ctx: &mut Ctx<'_>) -> AstGrep {
+pub(super) fn ast_grep(
+    a: &wr::AstGrep,
+    p: String,
+    here: &Here<'_>,
+    scope: &Scope,
+    ctx: &mut Ctx<'_>,
+) -> Option<AstGrep> {
     let file = here.file;
-    let mut rule_obj = Map::new();
-    rule_obj.insert("rule".into(), Value::Object(a.rule.clone()));
-    for (k, v) in [("constraints", &a.constraints), ("utils", &a.utils)] {
-        if let Some(v) = v {
-            rule_obj.insert(k.into(), Value::Object(v.clone()));
-        }
-    }
-    match scope.language.as_ref().and_then(|l| here.env.grammars.get(l).cloned().flatten()) {
-        Some(grammar) => ctx.ast_grep_checks.push(crate::load::AstGrepCheck {
-            file: file.clone(),
-            pointer: ptr(&p, "rule"),
-            grammar,
-            rule: Value::Object(rule_obj.clone()),
-        }),
-        None => ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar"),
-    }
+    let Some(grammar) = scope.language.as_ref().and_then(|l| here.env.grammars.get(l).cloned().flatten()) else {
+        ctx.issues.error(file, p, "an ast-grep enforcement needs scope.language with a grammar");
+        return None;
+    };
+    let rule = AstRule::new(grammar, &a.rule, a.constraints.as_ref(), a.utils.as_ref());
+    ctx.check_ast_rule(file, ptr(&p, "rule"), &rule);
     let needs = a
         .needs
         .iter()
@@ -47,64 +42,13 @@ pub(super) fn ast_grep(a: &wr::AstGrep, p: String, here: &Here<'_>, scope: &Scop
             Some(Need { ecosystem, name: n.name.clone() })
         })
         .collect();
-    AstGrep {
+    Some(AstGrep {
         mode: a.mode.unwrap_or_default(),
-        rule: rule_obj,
+        rule,
         where_: a.where_.clone().unwrap_or_default().into_iter().collect(),
         needs,
         stand_in: a.stand_in.is_some(),
-    }
-}
-
-/// A `grep` enforcement: its patterns compile (a table's once rendered); `records` reads its record syntax
-/// from the data of that name.
-pub(super) fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Grep {
-    let table = g.table.as_deref().and_then(|t| ctx.data_name(t, file, ptr(&p, "table")));
-    let records = g.records.as_deref().and_then(|r| ctx.data_name(r, file, ptr(&p, "records"))).and_then(|data| {
-        let entries = ctx.names.data.get(&data).cloned().unwrap_or_default();
-        RecordSyntax::of(&entries).map_err(|e| ctx.issues.error(file, ptr(&p, "records"), e)).ok().map(|syntax| {
-            Records {
-                data,
-                syntax,
-                key: g.key.clone().unwrap_or_default(),
-                after: g.after.clone(),
-                installs: g.installs.clone(),
-            }
-        })
-    });
-    let list: Vec<(String, &str)> = g
-        .pattern
-        .iter()
-        .map(|pt| (ptr(&p, "pattern"), pt.as_str()))
-        .chain(
-            g.patterns
-                .iter()
-                .flatten()
-                .enumerate()
-                .map(|(j, gp)| (format!("{p}/patterns/{j}/pattern"), gp.pattern.as_str())),
-        )
-        .collect();
-    if list.is_empty() && table.is_none() && g.records.is_none() {
-        ctx.issues.error(file, p.clone(), "a grep enforcement gives pattern, patterns, table or records");
-    }
-    for (pp, text) in list {
-        // A table's patterns hold placeholders filled per entry; they compile once rendered.
-        if table.is_some() && !crate::model::values::placeholders(text).is_empty() {
-            continue;
-        }
-        if let Err(m) = Pattern::new(text) {
-            ctx.issues.error(file, pp, m.to_string());
-        }
-    }
-    Grep {
-        mode: g.mode.unwrap_or_default(),
-        pattern: g.pattern.clone(),
-        patterns: g.patterns.clone().unwrap_or_default(),
-        ignore_case: g.ignore_case == Some(true),
-        prose: g.prose.is_some(),
-        table,
-        records,
-    }
+    })
 }
 
 /// A `tool` enforcement (04.43): its tool has an audit, and declares a place for the codes and options it sets
@@ -151,42 +95,6 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ct
     })
 }
 
-/// A `keys` enforcement: its setup reference is checked once setups are compiled.
-pub(super) fn keys(k: &wr::Keys, p: String, file: &FileRef, setup_refs: &mut Vec<SetupRef>, ctx: &mut Ctx<'_>) -> Keys {
-    let config = k.config.as_deref().and_then(|t| ctx.resolve::<ToolId>(t, file, ptr(&p, "config")));
-    let setup = k.setup.as_ref().and_then(|s| match (SetupId::parse(&s.setup), ActionId::parse(&s.action)) {
-        (Ok(setup), Ok(action)) => {
-            setup_refs.push(SetupRef {
-                file: file.clone(),
-                pointer: ptr(&p, "setup"),
-                setup: setup.clone(),
-                action: action.clone(),
-            });
-            Some((setup, action))
-        }
-        _ => {
-            ctx.issues.error(file, ptr(&p, "setup"), "setup names a setup id and an action id");
-            None
-        }
-    });
-    let asserts = k
-        .assert
-        .iter()
-        .enumerate()
-        .filter_map(|(j, a)| {
-            KeyAssert::try_from(a.clone()).map_err(|why| ctx.issues.error(file, format!("{p}/assert/{j}"), why)).ok()
-        })
-        .collect();
-    Keys {
-        files: k.files.clone().unwrap_or_default(),
-        config,
-        pick: k.pick.unwrap_or_default(),
-        absent: k.absent,
-        setup,
-        asserts,
-    }
-}
-
 /// A `run` enforcement: its actions, file lists, `when`, and which files its `files` action gets (04.129).
 pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
     let file = here.file;
@@ -194,6 +102,10 @@ pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'
     let files = r.files.as_ref().and_then(|a| action(a, here, ptr(&p, "files"), ctx));
     let format_stdin = r.format_stdin.as_ref().and_then(|a| action(a, here, ptr(&p, "format_stdin"), ctx));
     let when_changed = patterns(r.when_changed.as_ref(), file, ptr(&p, "when_changed"), ctx);
+    if let Some(e) = when_changed.entries().iter().find(|e| e.polarity() == Polarity::Exclude) {
+        let written = e.written();
+        ctx.issues.error(file, ptr(&p, "when_changed"), format!("{written}: when_changed excludes nothing (04.76)"));
+    }
     let config_files = patterns(r.config_files.as_ref(), file, ptr(&p, "config_files"), ctx);
     let when = ctx.run(r.when.as_ref(), file, ptr(&p, "when"), Site::Enforcement);
     let files_via = files_via(r.files_via.as_ref(), whole.as_ref(), ptr(&p, "files_via"), file, ctx);
@@ -204,7 +116,7 @@ pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'
         format_stdin,
         when_changed,
         config_files,
-        timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),
+        timeout: r.timeout.map(|s| Duration::from_secs(u64::from(s))),
         when,
         files_via,
         fail_on_warnings: r.fail_on_warnings.is_some(),
@@ -245,6 +157,3 @@ fn files_via(
         }
     }
 }
-
-/// A `run` enforcement's timeout when it gives none (04, 08.6).
-const DEFAULT_TIMEOUT_SECS: u32 = 300;

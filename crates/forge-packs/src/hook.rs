@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Deref;
 use std::sync::Arc;
 
+use indexmap::IndexMap;
 use serde::de::{DeserializeOwned, Error as _};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
@@ -14,11 +15,12 @@ use serde_json::Value;
 use crate::catalog::Catalog;
 use crate::ids::{CapabilityId, CommandId, FactName, LanguageId, RuleId, ToolId};
 use crate::load::globs;
+use crate::model::ast::AstRule;
 use crate::model::command::Command;
-use crate::model::data::TestBlock;
+use crate::model::data::TestBlockId;
 use crate::model::ecosystem::most_specific;
 use crate::model::items::{Judges, Offer};
-use crate::model::tool_serve::McpTools;
+use crate::model::tool_serve::{McpEdit, McpTools};
 use crate::model::values::Globs;
 
 /// A value with the JSON it was read from: saved as that JSON, read back by the same type. Two are equal when they
@@ -85,7 +87,7 @@ impl CommandModels {
 
     /// The command models, each with its command name (spec 06 Formats). A model's own name is its own whatever
     /// another's aliases; two models of one alias are refused at load (06.9).
-    pub fn new(models: impl IntoIterator<Item = (CommandId, Saved<Command>)>) -> CommandModels {
+    fn new(models: impl IntoIterator<Item = (CommandId, Saved<Command>)>) -> CommandModels {
         let models: BTreeMap<CommandId, Saved<Command>> = models.into_iter().collect();
         let aliases = models.iter().flat_map(|(id, m)| m.aliases.iter().map(move |a| (a.clone(), id.clone())));
         let mut names: HashMap<String, CommandId> = aliases.collect();
@@ -147,10 +149,8 @@ pub struct BlockLanguage {
     #[serde(serialize_with = "written_names", deserialize_with = "read_names")]
     files: Globs,
     parses: Vec<String>,
-    /// The grammar parsing it.
-    pub grammar: String,
-    /// Its test block rules.
-    pub blocks: Vec<TestBlock>,
+    /// Its test block rules, each with what it matches.
+    pub blocks: Vec<(TestBlockId, AstRule)>,
 }
 
 fn written_names<S: Serializer>(files: &Globs, s: S) -> Result<S::Ok, S::Error> {
@@ -171,9 +171,7 @@ impl BlockLanguage {
 impl PartialEq for BlockLanguage {
     fn eq(&self, other: &BlockLanguage) -> bool {
         let of = |l: &BlockLanguage| l.files.patterns().collect::<Vec<_>>();
-        (&self.id, &self.parses, &self.grammar, &self.blocks)
-            == (&other.id, &other.parses, &other.grammar, &other.blocks)
-            && of(self) == of(other)
+        (&self.id, &self.parses, &self.blocks) == (&other.id, &other.parses, &other.blocks) && of(self) == of(other)
     }
 }
 
@@ -188,6 +186,8 @@ pub struct KnownServer {
     pub tools: McpTools,
     /// The input keys naming paths (04.97).
     pub paths: Vec<String>,
+    /// What its edit tools' inputs say of the text after the edit, by tool (09.50).
+    pub edits: IndexMap<String, McpEdit>,
 }
 
 /// How a server's tool counts (09 "Tool kind").
@@ -199,8 +199,8 @@ pub enum ServerTool<'a> {
     Edit,
     /// The server's tool file refuses it, with this reason.
     Refused(&'a str),
-    /// Anything else.
-    Other,
+    /// Its tool file does not say: it may read or change the files it names.
+    Undeclared,
 }
 
 impl KnownServer {
@@ -214,7 +214,7 @@ impl KnownServer {
         } else if holds(&self.tools.read) {
             ServerTool::Read
         } else {
-            ServerTool::Other
+            ServerTool::Undeclared
         }
     }
 }
@@ -254,10 +254,11 @@ impl Catalog {
 
     /// The languages with test blocks and a grammar, in name order (03.63).
     pub fn block_languages(&self) -> Vec<BlockLanguage> {
-        let blocks = |id: &LanguageId| self.engine.test_blocks.get(id.as_str()).cloned();
         let of = |(id, l): (&LanguageId, &crate::model::ecosystem::Language)| {
-            let (blocks, grammar) = (blocks(id)?, l.grammar.clone()?);
-            Some(BlockLanguage { id: id.clone(), files: l.files.clone(), parses: l.parses.clone(), grammar, blocks })
+            let grammar = l.grammar.as_deref()?;
+            let blocks = self.engine.test_blocks.get(id.as_str())?;
+            let blocks = blocks.iter().map(|b| (b.id, b.compiled(grammar))).collect();
+            Some(BlockLanguage { id: id.clone(), files: l.files.clone(), parses: l.parses.clone(), blocks })
         };
         self.ecosystems.languages.iter().filter_map(of).collect()
     }
@@ -271,6 +272,7 @@ impl Catalog {
                 server: mcp.server.clone(),
                 tools: mcp.tools.clone().unwrap_or_default(),
                 paths: mcp.paths.clone(),
+                edits: mcp.edits.clone(),
             })
         };
         self.tools.iter().filter_map(of).collect()

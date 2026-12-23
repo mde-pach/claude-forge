@@ -1,106 +1,17 @@
 //! A rule file (spec 04): its scope, actions, enforcements, fix and tests.
 
-use std::collections::BTreeMap;
-
-use forge_core::keypath::Segments;
-
-use super::enforce::{ast_grep, grep, keys, run_check, tool_check};
+use super::action::action;
+use super::enforce::{ast_grep, run_check, tool_check};
+use super::grep::grep;
+use super::keys::keys;
 use super::{Env, Here, SetupRef, patterns};
-use crate::ids::{EcosystemId, OpName, RuleId, ToolId};
+use crate::ids::{EcosystemId, RuleId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
-use crate::model::Owner;
-use crate::model::code::kind;
 use crate::model::condition::Site;
-use crate::model::items::{Action, Enforcement, Fix, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, TestDep};
+use crate::model::items::{Enforcement, Fix, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, TestDep};
 use crate::model::values::{FilePattern, Polarity};
 use crate::wire::rule as wr;
-
-pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -> Option<Action> {
-    let (owner, file) = (here.owner, here.file);
-    match a {
-        wr::Action::Tool(t) => {
-            let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&pointer, "tool"))?;
-            op(&tool, (&t.op, t.args.as_ref().map_or(0, Vec::len)), here, ptr(&pointer, "op"), ctx)
-                .map(|op| Action::Tool { tool, op, args: t.args.clone().unwrap_or_default() })
-        }
-        wr::Action::Function(f) => match ctx.builtin(&f.function, true) {
-            Some(function) => Some(Action::Function { function, with: f.with.clone().unwrap_or_default() }),
-            None => {
-                ctx.issues.error(file, ptr(&pointer, "function"), format!("no engine function {}", f.function));
-                None
-            }
-        },
-        wr::Action::Extension(x) => {
-            let code = ctx.code_ref::<kind::Check>(&x.extension, owner, file, ptr(&pointer, "extension"))?;
-            Some(Action::Extension { code, with: x.with.clone().unwrap_or_default() })
-        }
-        wr::Action::Shell(s) => {
-            let mut tools = Vec::new();
-            for (i, t) in s.tools.iter().flatten().enumerate() {
-                tools.push(ctx.resolve::<ToolId>(t, file, ptr(&ptr(&pointer, "tools"), i))?);
-            }
-            let settings = setting_keys(&s.shell, here, &ptr(&pointer, "shell"), ctx)?;
-            Some(Action::Shell { script: s.shell.clone(), tools, settings })
-        }
-    }
-}
-
-/// The keys of a shell command's `{setting.<key>}` placeholders, each one its pack's `settings` Shape declares
-/// (04.73); `None` when one is not.
-fn setting_keys(script: &str, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<BTreeMap<String, Segments>> {
-    let shape = match here.owner {
-        Owner::Pack(id) => here.env.settings.get(id),
-        Owner::Project => None,
-    };
-    let mut out = BTreeMap::new();
-    let mut ok = true;
-    for written in forge_core::template::placeholders(script).into_iter().filter_map(|n| n.strip_prefix("setting.")) {
-        let declared = Segments::parse(written).map_err(|e| format!("{{setting.{written}}}: {e}")).and_then(|key| {
-            if shape.is_some_and(|s| s.declares(&key)) {
-                Ok(key)
-            } else {
-                Err(format!("{{setting.{written}}} names a key the pack's settings do not declare (04.73)"))
-            }
-        });
-        match declared {
-            Ok(key) => {
-                out.insert(written.to_owned(), key);
-            }
-            Err(why) => {
-                ctx.issues.error(here.file, pointer, why);
-                ok = false;
-            }
-        }
-    }
-    ok.then_some(out)
-}
-
-/// An operation of a tool, declared, taking `args` arguments.
-pub(super) fn op(
-    tool: &ToolId,
-    (name, args): (&str, usize),
-    here: &Here<'_>,
-    pointer: String,
-    ctx: &mut Ctx<'_>,
-) -> Option<OpName> {
-    let (file, env) = (here.file, here.env);
-    let n = OpName::parse(name).map_err(|e| ctx.issues.error(file, pointer.clone(), e.to_string())).ok()?;
-    // A tool whose own file has issues is reported there; its operations are not judged twice.
-    let Some(t) = env.tools.get(tool) else {
-        return Some(n);
-    };
-    let Some(decl) = t.operations.get(&n) else {
-        ctx.issues.error(file, pointer, format!("invalid rule: {tool} has no operation {n}"));
-        return None;
-    };
-    let params = usize::try_from(decl.params).unwrap_or(usize::MAX);
-    let fits = args == params || (args > params && decl.rest);
-    if !fits {
-        ctx.issues.error(file, pointer, format!("{tool} {n} takes {params} argument(s), {args} given"));
-    }
-    Some(n)
-}
 
 /// A rule file: its scope, `when`, enforcements, fix and hint, each converted by its own function below; the
 /// cross-checks of 04 are in [`crate::load::checks::rule`].
@@ -175,11 +86,13 @@ fn enforcement(
     ctx: &mut Ctx<'_>,
 ) -> Option<Enforcement> {
     match e {
-        wr::Enforcement::AstGrep(a) => Some(Enforcement::AstGrep(ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx))),
+        wr::Enforcement::AstGrep(a) => ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx).map(Enforcement::AstGrep),
         wr::Enforcement::Grep(g) => Some(Enforcement::Grep(Box::new(grep(g, ptr(&p, "grep"), here.file, ctx)))),
         wr::Enforcement::Tool(t) => tool_check(t, ptr(&p, "tool"), here, ctx).map(Enforcement::Tool),
-        wr::Enforcement::Keys(k) => Some(Enforcement::Keys(keys(k, ptr(&p, "keys"), here.file, setup_refs, ctx))),
-        wr::Enforcement::Files(fl) => Some(Enforcement::Files(Box::new(fl.clone()))),
+        wr::Enforcement::Keys(k) => Some(Enforcement::Keys(keys(k, &ptr(&p, "keys"), here.file, setup_refs, ctx))),
+        wr::Enforcement::Files(f) => {
+            super::files::files(f, &ptr(&p, "files"), here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
+        }
         wr::Enforcement::Run(r) => run_check(r, ptr(&p, "run"), here, ctx).map(|r| Enforcement::Run(Box::new(r))),
     }
 }

@@ -358,7 +358,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   again on them as they are, before it is asked.
 - **05.75** An action that fails stops its setup, puts back every file the setup's actions changed
   (including manifests and locks its tool operations may change), and prints
-  `forge: <title>: <failed text> (<error>)`: the `failed` text of the action that failed, else its `what`. The files
+  `forge: <title>: <failed text> (<error>)`: the `failed` text of the action that failed, else its `what`
+  (`{files}` there is the file the action names, else `the files it changes`). The files
   are put back byte for byte; one that cannot be is named after the error (`; not put back: <file>: <why>`), and a file
   that cannot be read beforehand stops the setup before it changes anything.
 - **05.76** The files an accepted setup changed are listed in apply's `to commit` line, with the others to
@@ -545,7 +546,7 @@ Each action has exactly one action key and these fields:
 | `id` | string | no | Named by a later action's `after`. |
 | `when` | Condition | no | The action has something to do only when it holds. |
 | `after` | list of action ids | no | Only when those actions made a change. |
-| `what` | string | yes | What it does, for the person (`{files}`: the files it changes). |
+| `what` | string | yes | What it does, for the person (`{files}`: the files it changes). A placeholder a text of a setup does not have is refused at load. |
 | `why` | string | no | Why, for the person. |
 | `failed` | string | no | What to do when it fails. |
 

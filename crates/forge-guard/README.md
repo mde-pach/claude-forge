@@ -16,9 +16,10 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 | `line` | `Line::parse`: tree-sitter-bash, then a walk that follows lists, pipelines, subshells, substitutions, compound bodies, and from the models: wrappers (`sudo`, `env`, `xargs`, …) and runners (`npx`, `uv run`, `python -m`) as command positions, and the command lines a model `runs` (script options `sh -c` / `env -S`, its input, its arguments `eval`, nested words `find -exec … ;`), `cd`; a plain tokenizer when the tree has a syntax error, or when a `{` is followed (after digits, or a `1..` range start) by a character past U+00FF, which tree-sitter-bash 0.25.1's scanner reads out of bounds (tree-sitter-bash#361). `args`: the one reading of a command's options, over its model's vocabulary (wrapper, shell and stdin options are classes of it). `Call` reads one command position through its model. |
 | `matcher` (private) | How a `CommandMatcher` (forge-packs `model::guard`), the structural matcher of guards and call matchers, holds on a line (04.110). |
 | `decider` (private) | The engine deciders `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes` (one table of name, declaration and function; `builtins()` gives the declarations to register); `installs()` for rules reading install commands (04.40). |
+| `touch` | `Act`: what a call does, with the files it names; `Touched`: one of them, read, changed, or not known which. A command's files are told as its line is parsed (`SimpleCommand::files`), a file or server tool's by the caller; `Act::files` is the one answer the rest reads (04.97, 04.123, 09.42, 09.90). |
 | `permission` (private) | Whether a forge-packs `PermissionRule`, read at load, covers a call (04.96): a file tool's path pattern, a command tool's command line, any other tool's specifier as written. |
 | `behaviour` (private) | Counting per behaviour policy: classify a call without reading state, then step a `BehaviourState`. |
-| `guard` | `Guard`: models + the policies in effect; `decide` → `CallDecision { answer, verdicts, effects }`. |
+| `guard` | `Guard`: models + the policies in effect; `judge` → `Judged`, whose `verdicts` are every policy's. |
 | `answer` | `Verdict`, `Reason` (renders ` Here: <detail>.`), `Origin`, `Answer`, and `precedence`. |
 
 ## Public API
@@ -28,11 +29,11 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
   `Hooked` for PreToolUse (only `via: hook`
   permissions), `All` for `forge explain` and policy tests.
 - `guard.judge(&ToolCall { tool, act, adds }, &Context) -> Judged`: what holds whatever the session counted. `act` is
-  `Act::Command(&Line)`, `Act::Files(FileTool, paths)` (a file tool, or a tool server's read/edit as `Read`/`Edit`,
-  04.97) or `Act::Other(specifier)`. `tool` is the host's tool name; the guard knows no tool name of its own. When
+  `Act::Command(&Line)`, `Act::Files(FileTool, paths)` (a file tool, or a server's tool declared as one, 04.97),
+  `Act::Undeclared(paths)` (a server's tool that may do either) or `Act::Other(specifier)`. `tool` is the host's tool name; the guard knows no tool name of its own. When
   `counts()`, `Judged::count(&mut BehaviourStates, now) -> Vec<Verdict>` is the one transition that counts the call and
   answers from the counts as they are then (04.118, 04.119): the caller makes it under the counts' lock.
-  `Judged::decision(counted) -> CallDecision` puts the two together.
+  `Judged::verdicts(counted) -> Vec<Verdict>` puts the two together.
 - `precedence(verdicts) -> Answer`: callers combining other answers (a server tool's refusal, the test-edit ask)
   add their `Verdict`s and call it again; the result does not depend on order.
 - `installs(&Line, &CommandModels, &Context) -> Vec<Install>`.

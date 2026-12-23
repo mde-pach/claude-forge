@@ -263,6 +263,18 @@ fn s04_123_c_an_unknown_role_in_a_call_matcher_is_a_load_issue() {
 }
 
 #[test]
+fn s04_123_c_files_hold_on_what_a_redirection_names_from_where_the_command_runs() {
+    let p = behaviour_project(json!({
+        "count": [{"kind": "log", "limit": 2, "calls": [{"command": {}, "files": ["out.log"]}]}],
+        "decision": "deny",
+    }));
+    let s = p.session();
+    s.pre_tool(&s.bash("echo x > other.log")).not_refused();
+    s.pre_tool(&s.bash("echo x > out.log")).not_refused();
+    s.pre_tool(&s.bash("cd sub && wc -l < ../out.log")).denies(REASON);
+}
+
+#[test]
 fn s04_124_a_call_matching_no_kind_changes_nothing() {
     let p = behaviour_project(json!({"count": [makes("build", 2)], "decision": "deny"}));
     let s = p.session();

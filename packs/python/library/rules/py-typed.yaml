@@ -15,7 +15,7 @@ enforce:
               for top in tops:
                   if top + "/py.typed" not in names:
                       bad = 1
-                      print(f"{wheel}: package {top} has no py.typed: add an empty py.typed file next to its __init__.py (PEP 561), included in the wheel")
+                      print(wheel + ": package " + top + " has no py.typed: add an empty py.typed file next to its __init__.py (PEP 561), included in the wheel")
           sys.exit(bad)
           ' {tmp}/wheel
       when_changed: ["pyproject.toml", "**/py.typed"]
