@@ -134,6 +134,20 @@ fn s09_3_a_server_tool_reaches_the_entries_of_its_kind() {
 }
 
 #[test]
+fn s09_3_b_a_known_servers_tools_reach_the_entries_where_forge_does_not_set_it_up() {
+    // no language of Serena's here: Forge adds no server, a person may
+    let p = ready(&[acme()]);
+    assert!(!p.path(".mcp.json").exists(), "Forge set a server up");
+    let entries = forge_entries(&json_at(&p, ".claude/settings.json"));
+    let reads = |event: &str, tool: &str| {
+        let named = |m: &str| matcher_names(m).iter().any(|n| n == tool);
+        entries.iter().any(|e| e.event == event && e.matcher.as_deref().is_some_and(named))
+    };
+    assert!(reads("PreToolUse", "mcp__serena__read_file"), "{entries:?}");
+    assert!(reads("PostToolUse", "mcp__serena__replace_content"), "{entries:?}");
+}
+
+#[test]
 fn s09_4_input_that_is_not_json_is_read_as_empty() {
     let p = ready(&[acme()]);
     let s = p.session();

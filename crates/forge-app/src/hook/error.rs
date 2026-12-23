@@ -33,9 +33,6 @@ pub enum HookError {
     /// is refused, git cannot list the files (09.22), as every command says it.
     #[error(transparent)]
     Project(#[from] forge_project::ProjectError),
-    /// The guard could not be built.
-    #[error(transparent)]
-    Guard(#[from] forge_guard::GuardError),
     /// A run could not run.
     #[error(transparent)]
     Check(#[from] forge_check::CheckError),

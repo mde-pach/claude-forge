@@ -165,19 +165,6 @@ impl FileTree {
         Ok(FileTree { files })
     }
 
-    /// A project tree from files in memory, by path relative to `.forge/` (a session's cached plan, a test
-    /// fixture); each shown as `.forge/<path>`.
-    pub fn project_from_files(files: impl IntoIterator<Item = (String, Vec<u8>)>) -> FileTree {
-        let files = files
-            .into_iter()
-            .map(|(rel, bytes)| {
-                let file = FileRef::new(Origin::Project, format!(".forge/{rel}"));
-                (rel, TreeFile { file, content: Content::Shared(bytes.into()), json: None })
-            })
-            .collect();
-        FileTree { files }
-    }
-
     pub(crate) fn files(&self) -> impl Iterator<Item = (&str, &TreeFile)> {
         self.files.iter().map(|(k, v)| (k.as_str(), v))
     }

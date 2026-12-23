@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::fields::{OneOrMany, one_or_many, schema_of};
@@ -144,7 +144,7 @@ pub struct YamlBlock {
 }
 
 /// One rule of `test-blocks.<language>` (03.63): an ast-grep rule object naming a block.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TestBlock {
     /// What the rule matches.
@@ -172,7 +172,7 @@ impl TestBlock {
 }
 
 /// What a test block rule matches.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema, strum::IntoStaticStr)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, strum::IntoStaticStr)]
 pub enum TestBlockId {
     /// A test.
     #[serde(rename = "forge-test")]

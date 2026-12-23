@@ -902,7 +902,7 @@ dependencies = [
  "rstest",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "tempfile",
  "tree-sitter",
  "tree-sitter-bash",
 ]
@@ -942,7 +942,6 @@ dependencies = [
  "indexmap",
  "jsonschema",
  "rayon",
- "regex",
  "rstest",
  "saphyr-parser",
  "schemars",

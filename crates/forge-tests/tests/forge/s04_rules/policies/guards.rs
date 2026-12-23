@@ -190,6 +190,23 @@ fn s04_110_a_matcher_holds_at_one_command_position_and_an_empty_one_holds_for_an
 }
 
 #[test]
+fn s04_110_b_a_dot_does_not_match_a_newline_unless_the_expression_says_so() {
+    let p = Project::new();
+    let named = |re: &str| json!({"name": "note", "arg_regex": re});
+    p.pack(
+        &Pack::new("acme")
+            .policy("one-line", guard("On one line.", "deny", named("alpha.*beta")))
+            .policy("any-line", guard("On any line.", "deny", named("(?s)gamma.*delta"))),
+    );
+    p.file("app.txt", "x\n").commit("init");
+    p.apply();
+    let s = p.session();
+    s.pre_tool(&s.bash("note 'alpha beta'")).denies("On one line.");
+    s.pre_tool(&s.bash("note 'alpha\nbeta'")).no_opinion();
+    s.pre_tool(&s.bash("note 'gamma\ndelta'")).denies("On any line.");
+}
+
+#[test]
 fn s04_112_ephemeral_exec_finds_launchers_that_would_fetch() {
     let p = ephemeral_project(&["node_modules/.bin/cowsay"]);
     let s = p.session();

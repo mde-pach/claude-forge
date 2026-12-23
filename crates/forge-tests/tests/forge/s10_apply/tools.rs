@@ -68,6 +68,8 @@ fn s10_32_a_server_is_added_to_mcp_json_and_allowed() {
     assert!(strings_at(&s, "permissions.allow").contains(&"mcp__serena".to_string()));
     let entries = record_table(&p.path("forge.lock"), "entries");
     assert!(entries.iter().any(|e| e.get("file").map(String::as_str) == Some(".mcp.json")), "{entries:?}");
+    // the server status names is the one apply set up (06.119)
+    p.forge(["status"]).success().stdout_has("mcp-serena");
 }
 
 #[test]

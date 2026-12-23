@@ -39,6 +39,7 @@ pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookE
     let config = live.stages.project().config()?;
     // 06.96: the tool table downloads as the hook's trigger allows (an after-edit run takes tools from the cache).
     let level = Level {
+        stages: live.stages,
         plan: live.stages.plan()?,
         decisions: live.stages.decisions()?,
         settings: &config.settings,

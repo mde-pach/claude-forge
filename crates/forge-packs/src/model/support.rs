@@ -9,6 +9,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::hook::Saved;
 use crate::ids::{CommandId, DataName, EcosystemId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
 use crate::model::condition::{Condition, Run};
@@ -571,7 +572,7 @@ pub struct CommandModel {
     /// Where it was read.
     pub provenance: Provenance,
     /// The model; its facts are checked to exist.
-    pub model: crate::model::command::Command,
+    pub model: Saved<crate::model::command::Command>,
 }
 
 /// One data name's merged value (02.37, 02.31): top-level keys from every pack, project keys overriding.

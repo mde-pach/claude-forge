@@ -3,7 +3,6 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use forge_guard::CommandModels;
 use forge_project::packs::Catalog;
 use forge_project::packs::model::items::Rule;
 use forge_services::policy::WAITS;
@@ -82,7 +81,7 @@ fn tested(
     let rules = RuleCases { ctx, catalog, scratch: &scratch, started: Arc::clone(&started), tools };
     let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
     rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
-    let models = CommandModels::from_catalog(catalog).map_err(|e| AppError::Other(e.to_string()))?;
+    let models = catalog.command_models();
     for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
         for l in policy_cases(ctx, &rules, &models, policy) {
             tally.emit(ctx, &l);

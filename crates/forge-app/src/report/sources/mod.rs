@@ -9,6 +9,7 @@ use forge_apply::setup::SetupProposal;
 use forge_apply::{Audience as ApplyAudience, ChangeSet, Record};
 use forge_core::FORGE_VERSION;
 use forge_core::output::Note;
+use forge_project::ProjectServer;
 use forge_project::model::{
     Binding, Cause, Decisions, Inactive, Inactivity, PackState, PerUnit, PersonSays, Plan, ProjectSays, Reason, Truth,
     Verdict,
@@ -37,6 +38,8 @@ pub(crate) struct Sources<'a, 'f, 'c> {
     pub(crate) decisions: &'a Decisions<'c>,
     pub(crate) prepared: &'a Prepared,
     pub(crate) table: &'a Resolutions<'a>,
+    /// The MCP servers the project has (10.32).
+    pub(crate) servers: &'a [ProjectServer<'c>],
     pub(crate) specs: &'a ToolSpecs,
     pub(crate) setups: &'a [SetupProposal],
     pub(crate) notes: Vec<Note>,
@@ -175,7 +178,7 @@ impl<'c> Sources<'_, '_, 'c> {
             self.plan
                 .capabilities()
                 .filter(|c| c.placement.at().is_some())
-                .map(|c| (Decidable::Capability(c.capability.id.clone()), &c.binding)),
+                .map(|c| (Decidable::Capability(c.capability.offer.id.clone()), &c.binding)),
         );
         items.extend(
             self.plan

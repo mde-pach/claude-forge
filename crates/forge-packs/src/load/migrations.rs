@@ -11,7 +11,7 @@ use crate::ids::{CapabilityId, PackId, ToolId};
 use crate::issues::Issues;
 use crate::model::Provenance;
 use crate::model::condition::{Atom, Condition, DepOf, Node, Plan};
-use crate::model::items::{Capability, Deliver, Migration, Norm, Pack};
+use crate::model::items::{Capability, Deliver, Migration, Norm, Offer, Pack};
 use crate::model::support::{Guide, Tool};
 use crate::model::values::Places;
 
@@ -139,21 +139,23 @@ pub(crate) fn desugar(
         capabilities.insert(
             id.clone(),
             Capability {
-                id,
+                offer: Offer {
+                    id,
+                    description: format!("Moving the project from {} to {}, which Forge prefers.", m.from, m.to),
+                    relevant: vec![format!("The task moves the project from {} to {}.", m.from, m.to)],
+                    threshold: None,
+                    deliver: Deliver::OnDemand,
+                    text: format!(
+                        "{} → {}\n\n{}\n\nFrom the official documentation:\n{}\n",
+                        m.from,
+                        m.to,
+                        m.guide.guide.trim_end(),
+                        sources.join("\n")
+                    ),
+                    yields_to: Vec::new(),
+                },
                 provenance,
-                description: format!("Moving the project from {} to {}, which Forge prefers.", m.from, m.to),
-                relevant: vec![format!("The task moves the project from {} to {}.", m.from, m.to)],
-                threshold: None,
-                deliver: Deliver::OnDemand,
-                text: format!(
-                    "{} → {}\n\n{}\n\nFrom the official documentation:\n{}\n",
-                    m.from,
-                    m.to,
-                    m.guide.guide.trim_end(),
-                    sources.join("\n")
-                ),
                 when: m.when.clone(),
-                yields_to: Vec::new(),
                 replaces: Vec::new(),
                 moves: Some((m.from.to_string(), m.to.to_string())),
             },

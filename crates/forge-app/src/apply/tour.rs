@@ -52,8 +52,10 @@ fn with_parents(pack: &str) -> Vec<String> {
 pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String, String>>) -> Option<Vec<TourPack>> {
     let recorded = recorded.filter(|r| !r.is_empty());
     let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.rule.description, &r.binding.project));
-    let policies =
-        plan.policies().filter(|p| p.is_active()).map(|p| (&p.policy.id, &p.policy.description, &p.binding.project));
+    let policies = plan
+        .policies()
+        .filter(|p| p.is_active())
+        .map(|p| (&p.policy.id, &p.policy.judges.description, &p.binding.project));
     let items: Vec<_> = rules.chain(policies).collect();
     let is_new = |id: &forge_core::ids::RuleId, says: &ProjectSays| {
         recorded.is_some_and(|r| !r.contains_key(id.as_str())) && matches!(by(says), Some(Decidable::Pack(_)))

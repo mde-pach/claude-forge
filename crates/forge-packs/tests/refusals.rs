@@ -707,6 +707,38 @@ mod s04_rules_policies_guards {
         p.assert_refused_at("acme/policies/deny-ephemeral.yaml", "/guards");
         p.assert_refused_at("acme/policies/ask-manager.yaml", "/guards");
     }
+
+    #[test]
+    fn s04_114_a_fact_without_its_decider_is_refused() {
+        let p = Project::new();
+        let mut policy = decider_policy("Packages go through the manager.", "deny", "package-manager");
+        policy["guards"] = json!([{"decision": "deny", "command": {"name": "pip"}, "fact": "python.pm"}]);
+        p.pack(&Pack::new("acme").policy("manager", policy));
+        p.assert_refused_at("acme/policies/manager.yaml", "/guards/0/fact");
+    }
+}
+
+/// From crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs.
+mod s04_rules_policies_permissions {
+    use super::Load as Project;
+    use forge_tests::{Pack, json};
+
+    #[rstest::rstest]
+    #[case::unclosed("Read(docs/**", "is no permission rule: write Tool or Tool(specifier) (04.96)")]
+    #[case::a_glob_that_does_not_compile("Read(docs/[a)", "docs/[a")]
+    fn s04_96_a_malformed_permission_rule_is_refused(#[case] rule: &str, #[case] says: &str) {
+        let p = Project::new();
+        p.pack(&Pack::new("acme").policy(
+            "paths",
+            json!({
+                "description": "These files are the person's.",
+                "permissions": [{"decision": "deny", "rule": rule, "via": "hook"}],
+                "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(a.md)"]},
+            }),
+        ));
+        p.assert_refused("acme/policies/paths.yaml", says);
+        p.assert_refused_at("acme/policies/paths.yaml", "/permissions");
+    }
 }
 
 /// From crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs.
@@ -1333,6 +1365,16 @@ mod s06_tools_files {
         p.pack(&Pack::new("t").command("mytool", json!({"managed_by": "no.such-fact"})));
 
         p.assert_refused_at("commands/mytool.yaml", "/managed_by");
+    }
+    #[test]
+    fn s06_9_b_two_command_models_answering_to_one_alias_are_refused() {
+        // the bundled `fly` answers to `flyctl` too
+        let p = Project::new();
+        p.pack(&Pack::new("t").command("airfly", json!({"aliases": ["af", "flyctl"]})));
+
+        let issue = p.assert_refused_at("t/commands/airfly.yaml", "/aliases/1");
+        let said = issue["message"].as_str().unwrap_or_default();
+        assert!(said.contains("airfly") && said.contains("fly") && said.contains("flyctl"), "{said}");
     }
     #[test]
     fn s06_151_a_provider_that_is_the_tool_itself_or_leads_back_to_it_is_refused() {

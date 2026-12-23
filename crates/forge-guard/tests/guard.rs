@@ -1,5 +1,5 @@
 //! The guard's decisions on command lines and file calls (spec 04.96, 04.98–04.115), through `Guard::judge` on
-//! the bundled command models and a project pack held in memory, and properties of `Line::parse`. The behaviour
+//! the bundled command models and a project pack, and properties of `Line::parse`. The behaviour
 //! suite (crates/forge-tests) checks one line of each behaviour through the hook; these tables check the reading.
 
 use std::collections::BTreeMap;
@@ -14,7 +14,7 @@ use forge_guard::{
 use forge_packs::ids::{DataName, FactName};
 use forge_packs::model::command::Command;
 use forge_packs::model::permission::FileTool;
-use forge_packs::{BundledChecks, Catalog, CodeKind, FileTree, Inputs, Inventory};
+use forge_packs::{BundledChecks, Catalog, CodeKind, FileTree, Inputs, Inventory, Saved};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -116,38 +116,43 @@ impl Acme {
 
     /// The guard of the bundled command models, this pack's models and this pack's policies (every permission). A
     /// policy without tests gets placeholder ones: they are judged by `forge pack test`, not here.
-    #[expect(clippy::disallowed_methods, reason = "a test of the guard alone loads its test pack from memory")]
+    #[expect(clippy::disallowed_methods, reason = "a test of the guard alone loads its test pack")]
     fn guard(&self) -> Guard {
-        let mut files = vec![("packs/acme/pack.yaml".to_owned(), b"description: The acme test pack.\n".to_vec())];
+        let packs = tempfile::tempdir().expect("a directory");
+        let write = |path: String, text: String| {
+            let path = packs.path().join("acme").join(path);
+            std::fs::create_dir_all(path.parent().expect("a file of the pack")).expect("the pack's directory");
+            std::fs::write(path, text).expect("a file of the pack");
+        };
+        write("pack.yaml".to_owned(), "description: The acme test pack.\n".to_owned());
         for (name, doc) in &self.policies {
             let mut doc = doc.clone();
             if doc.get("tests").is_none() {
                 doc["tests"] = json!({"match": ["deploy prod"], "no_match": ["true"]});
             }
-            files.push((format!("packs/acme/policies/{name}.yaml"), doc.to_string().into_bytes()));
+            write(format!("policies/{name}.yaml"), doc.to_string());
         }
         for (name, doc) in &self.commands {
-            files.push((format!("packs/acme/commands/{name}.yaml"), doc.to_string().into_bytes()));
+            write(format!("commands/{name}.yaml"), doc.to_string());
         }
         if let Some(doc) = &self.ecosystem {
-            files.push(("packs/acme/ecosystem.yaml".to_owned(), doc.to_string().into_bytes()));
+            write("ecosystem.yaml".to_owned(), doc.to_string());
         }
         let inputs = Inputs {
             bundled: FileTree::empty(),
-            project: FileTree::project_from_files(files),
+            project: FileTree::packs_dir(packs.path(), "packs").expect("the pack reads"),
             bundled_checks: BundledChecks::Full,
         };
         let catalog = Catalog::load(&inputs, &NoCode).unwrap_or_else(|e| panic!("the test pack loads: {e:?}"));
         let own = catalog.commands().map(|m| (m.id.clone(), m.model.clone()));
-        let models =
-            CommandModels::new(bundled_commands().iter().cloned().chain(own)).expect("the command models read");
-        Guard::new(models, catalog.policies(), Permissions::All).expect("the policies compile")
+        let models = CommandModels::new(bundled_commands().iter().cloned().chain(own));
+        Guard::new(models, catalog.policies().map(|p| (&p.id, &p.judges)), Permissions::All)
     }
 }
 
 /// The bundled command models (`packs/**/commands/<cmd>.yaml`), read once from the repository.
-fn bundled_commands() -> &'static [(CommandId, Command)] {
-    fn walk(dir: &Path, out: &mut Vec<(CommandId, Command)>) {
+fn bundled_commands() -> &'static [(CommandId, Saved<Command>)] {
+    fn walk(dir: &Path, out: &mut Vec<(CommandId, Saved<Command>)>) {
         let mut entries: Vec<PathBuf> =
             std::fs::read_dir(dir).expect("packs/ is readable").map(|e| e.expect("an entry").path()).collect();
         entries.sort();
@@ -164,7 +169,7 @@ fn bundled_commands() -> &'static [(CommandId, Command)] {
             }
         }
     }
-    static COMMANDS: LazyLock<Vec<(CommandId, Command)>> = LazyLock::new(|| {
+    static COMMANDS: LazyLock<Vec<(CommandId, Saved<Command>)>> = LazyLock::new(|| {
         let mut out = Vec::new();
         walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs"), &mut out);
         out

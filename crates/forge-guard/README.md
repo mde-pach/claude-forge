@@ -12,19 +12,20 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 
 | Module | Holds |
 |---|---|
-| `model` | `CommandModels`: forge-packs' command models (`model::command::Command`, each `commands/<cmd>.yaml` read once), found by name, alias or versioned name (`python3.12`). |
+| `model` | `CommandModels`: forge-packs' command models (`forge_packs::hook`), found by name, alias or versioned name (`python3.12`). |
 | `line` | `Line::parse`: tree-sitter-bash, then a walk that follows lists, pipelines, subshells, substitutions, compound bodies, and from the models: wrappers (`sudo`, `env`, `xargs`, …) and runners (`npx`, `uv run`, `python -m`) as command positions, and the command lines a model `runs` (script options `sh -c` / `env -S`, its input, its arguments `eval`, nested words `find -exec … ;`), `cd`; a plain tokenizer when the tree has a syntax error, or when a `{` is followed (after digits, or a `1..` range start) by a character past U+00FF, which tree-sitter-bash 0.25.1's scanner reads out of bounds (tree-sitter-bash#361). `args`: the one reading of a command's options, over its model's vocabulary (wrapper, shell and stdin options are classes of it). `Call` reads one command position through its model. |
 | `matcher` (private) | How a `CommandMatcher` (forge-packs `model::guard`), the structural matcher of guards and call matchers, holds on a line (04.110). |
 | `decider` (private) | The engine deciders `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes` (one table of name, declaration and function; `builtins()` gives the declarations to register); `installs()` for rules reading install commands (04.40). |
-| `permission` (private) | `PermissionRule`: `Tool(specifier)` read as Claude Code reads it (04.96): a file tool's (forge-packs' `FileTool`) path pattern, a command tool's command line, any other tool's specifier as written. A path pattern that does not compile is an error, never a pattern that silently matches nothing. |
+| `permission` (private) | Whether a forge-packs `PermissionRule`, read at load, covers a call (04.96): a file tool's path pattern, a command tool's command line, any other tool's specifier as written. |
 | `behaviour` (private) | Counting per behaviour policy: classify a call without reading state, then step a `BehaviourState`. |
-| `guard` | `Guard`: models + active policies compiled; `decide` → `CallDecision { answer, verdicts, effects }`. |
+| `guard` | `Guard`: models + the policies in effect; `decide` → `CallDecision { answer, verdicts, effects }`. |
 | `answer` | `Verdict`, `Reason` (renders ` Here: <detail>.`), `Origin`, `Answer`, and `precedence`. |
 
 ## Public API
 
-- `CommandModels::from_catalog(&Catalog)` / `new(iter of (CommandId, Command))`.
-- `Guard::new(models, active_policies, Permissions::{Hooked, All})` — `Hooked` for PreToolUse (only `via: hook`
+- `Guard::new(models, policies, Permissions::{Hooked, All})`: the policies in effect as id and `Judges`, from the
+  catalog or from the session's snapshot, whose values are of the same types; every pattern was compiled at load.
+  `Hooked` for PreToolUse (only `via: hook`
   permissions), `All` for `forge explain` and policy tests.
 - `guard.judge(&ToolCall { tool, act, adds }, &Context) -> Judged`: what holds whatever the session counted. `act` is
   `Act::Command(&Line)`, `Act::Files(FileTool, paths)` (a file tool, or a tool server's read/edit as `Read`/`Edit`,

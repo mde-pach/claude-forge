@@ -69,6 +69,8 @@ fn s09_43_reading_a_record_is_not_refused() {
         .not_refused();
     s.pre_tool(&s.bash("cat forge.lock")).not_refused();
     s.pre_tool(&s.bash("grep -n rules forge.lock | head -3")).not_refused();
+    // an option before the subcommand changes nothing of what the command does (04.102)
+    s.pre_tool(&s.bash("git -c color.ui=never diff forge.lock")).not_refused();
 }
 
 #[test]

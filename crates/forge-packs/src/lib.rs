@@ -5,6 +5,7 @@
 //! - `wire` (private): one serde + schemars type per file kind, exactly the spec's Formats.
 //! - [`model`]: the domain the loader produces once: ids resolved, conditions compiled for their site,
 //!   patterns compiled, code references typed by kind.
+//! - [`hook`]: what the guard and a hook read of the packs, saved with a session and read back.
 //! - [`Catalog::load`]: every check of spec 02–06, all issues collected ([`Issues`]).
 //! - [`schemas`]: the JSON Schemas generated from the wire types.
 
@@ -13,6 +14,7 @@
 mod catalog;
 mod fields;
 mod files_below;
+pub mod hook;
 pub mod ids;
 pub mod issues;
 mod load;
@@ -22,6 +24,7 @@ pub mod source;
 mod wire;
 
 pub use catalog::Catalog;
+pub use hook::{CommandModels, HookPacks, Saved};
 pub use issues::{FileRef, Issue, IssueLevel, Issues, Origin};
 pub use model::code::{CodeKind, CodeRef, Inventory};
 pub use model::condition::{Atom, Condition, EvalTime, Node, Plan, Run, Site};

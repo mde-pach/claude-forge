@@ -9,16 +9,13 @@ use forge_core::relpath::{normalize_lexically, relative_to};
 use forge_core::text::paragraphs;
 use forge_core::world::home::placed;
 
-use super::{
-    Ctx, Decision, Effect, EnvFile, PersonalLayer, RepoSummary, Terminal, TypesEffect, answered, capability_effects,
-    failed,
-};
+use super::{Ctx, Decision, Effect, EnvFile, RepoSummary, Terminal, TypesEffect, answered, capability_effects, failed};
 use crate::hook::budgets::Budgets;
 use crate::hook::event::{Call, Prompt, StartSource, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::scope::{Applied, Level, Project};
 use crate::hook::turn::Opened;
-use forge_project::Snapshot;
+use forge_project::{LayerGiven, Snapshot};
 
 /// The project of a project-level entry, when it was applied (09.7, 09.21).
 pub(super) fn applied_project<'a>(ctx: &Ctx<'a>) -> Option<&'a Project> {
@@ -67,9 +64,11 @@ fn session_env(ctx: &Ctx<'_>, plan: &Snapshot, effects: &mut Vec<Effect>) -> Opt
     // 09.27: a personal layer is a variable when the tool reads one, else the option the agent passes.
     let mut options = Vec::new();
     for layer in ctx.ports.personal_layers() {
-        match layer {
-            PersonalLayer::Variable(var, path) => exports.push(format!("export {var}='{}'", path.display())),
-            PersonalLayer::Option(tool, arg, path) => options.push(format!("run {tool} with {arg} {path}")),
+        match &layer.given {
+            LayerGiven::Variable(var) => {
+                exports.push(format!("export {var}='{}'", ctx.scope.root().join(&layer.file).display()));
+            }
+            LayerGiven::Option(arg) => options.push(format!("run {} with {arg} {}", layer.tool, layer.file)),
         }
     }
     let options = paragraphs([said, Some(options.join("\n"))].into_iter().flatten());

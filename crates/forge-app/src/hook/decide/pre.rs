@@ -14,7 +14,7 @@ use crate::hook::error::HookError;
 use crate::hook::event::{AgentKind, Call, Tool};
 use crate::hook::response::{Pre, Response};
 use crate::hook::store::BashSnap;
-use forge_project::ServerTool;
+use forge_project::packs::hook::ServerTool;
 
 /// 09.42.
 const INTERNALS: &str = "Internal files of this project's quality tooling: its checks run by themselves after each edit and when you stop; nothing here is needed for your task.";
@@ -123,10 +123,10 @@ fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<E
     };
     let mut verdicts = judged.decision(counted).verdicts;
     verdicts.extend(test_edit_ask(ctx, call)?);
-    if let ServerTool::Refused(tool, says) = ctx.server_tool(call) {
+    if let (ServerTool::Refused(says), Some(server)) = (ctx.server_tool(call), ctx.server(call)) {
         verdicts.push(Verdict {
             decision: Kind::Deny,
-            origin: Origin::Tool(tool.clone()),
+            origin: Origin::Tool(server.tool.clone()),
             reason: Reason::new(says),
             review: None,
         });

@@ -595,7 +595,7 @@
         },
         "reason": {
           "type": "string",
-          "description": "The reason of a refusal.",
+          "description": "The reason of a refusal (`{other}`).",
           "pattern": "^[^\\n\\t]+$"
         },
         "detail": {

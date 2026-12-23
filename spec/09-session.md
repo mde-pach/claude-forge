@@ -29,9 +29,10 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   now, which the hooks read as its snapshot (09.20).
 - **Tool kind**: the class the edge gives each tool call, once, from its tool name and input: `shell` (Bash),
   `read` (Read, NotebookRead, Grep, Glob, a server's read tools), `edit` (Edit, Write, MultiEdit, NotebookEdit, a
-  server's edit tools), `server-other` (any other tool of a tool's server), `agent` (Agent, Task), `handback`
-  (SubagentHandback), `message` (SendMessage), `other`. A server's tools and their kinds come from the `serve`
-  facet of its tool (chapter 06).
+  server's edit tools), `server-other` (any other tool of a known server), `agent` (Agent, Task), `handback`
+  (SubagentHandback), `message` (SendMessage), `other`. A server is known when a tool of any pack names
+  it in its `serve` facet (chapter 06), which gives its tools' kinds and paths; it counts whoever set the server up,
+  Forge or the person.
 - **Actor**: who made a call: the **main agent**, a **subagent**, or the **reviewer** (a subagent of the reviewer
   agent type that Forge linked to a review).
 - **Prompt**: a UserPromptSubmit input. A **person's prompt** is one the person wrote; a **delivered prompt** is
@@ -113,9 +114,12 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   inner repositories (08.5) and the roles' effective patterns, which place any path; the policies in effect for someone, each with its units; the rules
   running `test-edits` in effect for someone, each with the files it judges; the units where a rule needs the type
   service (09.29); the repository facts at the root; whether each role a policy in effect names in its file patterns
-  holds no file (04.123); the capabilities in effect; the tools put on the agent's PATH (06.101); the tools' servers;
-  each pack's norms that hold (05.11); and the `config` notes of 07.13. It is saved with what it was built from: this
-  Forge's version; the bytes, as the build read them, of the record, `forge.yaml`, the personal file and the project's
+  holds no file (04.123); the tools put on the agent's PATH (06.101); each pack's norms that
+  hold (05.11); where each tool's root personal layer is and how the tool is given it (09.27); the `config` notes of
+  07.13; and, of the packs, as their files write it: the command models, what each policy in effect judges calls by,
+  what each capability in effect offers, the test blocks of each language (03.63), and the known servers with their
+  tools' kinds and paths. It is saved with what it was built from: this
+  Forge's version; the digest of its bundled packs; the bytes, as the build read them, of the record, `forge.yaml`, the personal file and the project's
   packs and items (`.forge/`); and every question the build asked of the repository's files, with the answer it used:
   whether a path is a file, a file's text, where the inner repositories are (08.5), a pattern's first matching line in a file, the files or directories a list
   of patterns holds in a unit or anywhere. The files of roles marked `packaging` and whether a tool is configured
@@ -460,7 +464,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 ### Hook entries
 
-Matchers named in angle brackets are generated from the tool-kind table and the active tools' servers.
+Matchers named in angle brackets are generated from the tool-kind table and the known servers' tools.
 
 | Claude Code event | Matcher | Hook event | Levels | Timeout | Options |
 |---|---|---|---|---|---|

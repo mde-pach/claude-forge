@@ -16,6 +16,7 @@ use super::Inputs;
 use crate::line::args::{self, Arg};
 use crate::line::{Call, Dir, SimpleCommand, Word, basename};
 use crate::model::{Does, Exec, Installed, OptionClass, Options};
+use forge_packs::model::command::InstalledHole;
 
 enum Seen {
     /// Fetched: the detail.
@@ -52,7 +53,7 @@ fn finding(seen: Seen, inputs: &Inputs<'_>) -> Option<String> {
     if installed(&places, &d, &name, inputs) {
         return None;
     }
-    let first = places.first().map(|i| forge_core::template::fill(&i.path, &[("name", &name)])).unwrap_or_default();
+    let first = places.first().map(|i| place(i, &name)).unwrap_or_default();
     let place = if d == ctx.root {
         "in the repository root".to_owned()
     } else {
@@ -104,12 +105,17 @@ fn dynamic_name(cmd: &SimpleCommand, e: usize, inputs: &Inputs<'_>) -> Option<St
     found.then(|| format!("the command name {t} is expanded when the command runs, so what it runs cannot be checked"))
 }
 
+/// Where `i` installs the binary `name`.
+fn place(i: &Installed, name: &str) -> String {
+    i.path.fill(|InstalledHole::Name| name.into())
+}
+
 fn installed(places: &[Installed], start: &Path, name: &str, inputs: &Inputs<'_>) -> bool {
     let ctx = inputs.ctx;
     let mut d = start.to_path_buf();
     loop {
         let hit = places.iter().any(|i| {
-            let p = d.join(forge_core::template::fill(&i.path, &[("name", name)]));
+            let p = d.join(place(i, name));
             if i.executable { ctx.world.is_executable(&p) } else { ctx.world.exists(&p) }
         });
         if hit {

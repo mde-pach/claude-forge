@@ -605,8 +605,7 @@
         },
         "rule": {
           "type": "string",
-          "description": "The permission rule as Claude Code reads it: `Tool` or `Tool(specifier)`.",
-          "pattern": "^[A-Za-z][A-Za-z0-9_*-]*(\\(.+\\))?$"
+          "description": "The permission rule as Claude Code reads it: `Tool` or `Tool(specifier)`."
         },
         "via": {
           "$ref": "#/$defs/Via",
@@ -648,7 +647,8 @@
       "additionalProperties": false,
       "properties": {
         "decision": {
-          "$ref": "#/$defs/Decision"
+          "$ref": "#/$defs/Decision",
+          "description": "The decision."
         },
         "command": {
           "anyOf": [
@@ -658,32 +658,37 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The commands it matches, by structure (any of them); absent: every command of the line."
         },
         "decider": {
           "type": [
             "string",
             "null"
           ],
+          "description": "The engine decider that judges the matched commands (04.111); absent: matching is enough.",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "fact": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The fact the decider reads."
         },
         "reason": {
           "type": [
             "string",
             "null"
           ],
+          "description": "Why, for the agent.",
           "pattern": "^[^\\n\\t]+$"
         }
       },
       "required": [
         "decision"
-      ]
+      ],
+      "description": "A command guard: a command, a decider of its decision, or both."
     },
     "OneOrMany4": {
       "anyOf": [

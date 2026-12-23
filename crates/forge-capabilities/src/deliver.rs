@@ -29,7 +29,7 @@ pub fn on_demand_line(cap: &ActiveCapability<'_>) -> String {
     format!(
         "- {name}: {description} To use it, run: {PROGRAM} {USE} {name}",
         name = cap.name,
-        description = cap.capability.description.trim()
+        description = cap.offer.description.trim()
     )
 }
 
@@ -85,7 +85,7 @@ pub fn deliver(
     let mut out = Delivery::default();
     let selected_ids: BTreeSet<&CapabilityId> = selected.iter().map(|c| c.id()).collect();
     let yields = |c: &ActiveCapability<'_>| {
-        c.capability.yields_to.iter().any(|y| selected_ids.contains(y) || given_before.contains(y))
+        c.offer.yields_to.iter().any(|y| selected_ids.contains(y) || given_before.contains(y))
     };
     let (yielded, offered): (Vec<_>, Vec<_>) =
         selected.iter().copied().filter(|c| !given_before.contains(c.id())).partition(|c| yields(c));
@@ -103,7 +103,7 @@ pub fn deliver(
     }
     let mut texts: Vec<(&ActiveCapability<'_>, String)> = Vec::new();
     for c in inject {
-        texts.push((c, c.capability.text.trim_end().to_owned()));
+        texts.push((c, c.offer.text.trim_end().to_owned()));
         if total_len(&texts, &lines) > budget.chars {
             texts.pop();
             out.as_lines.push(c.id().clone());

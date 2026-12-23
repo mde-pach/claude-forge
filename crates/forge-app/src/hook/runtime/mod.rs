@@ -29,11 +29,11 @@ use forge_core::world::env::Switch;
 use forge_core::world::git::{GitError, PrivateTrees, WrittenTree};
 use forge_core::world::home::placed;
 use forge_core::world::proc::{ExitStatus, Invocation};
-use forge_guard::line::Start;
+use forge_guard::line::{Call, Start};
 use forge_guard::{CommandModels, Context, Guard, Judged, Line, Permissions, Surroundings, ToolCall, TurnChanges};
 use forge_project::model::Places as _;
 use forge_project::packs::ids::{FactName, RoleName};
-use forge_project::{Exposed, ProjectError, Session, Snapshot, Stages};
+use forge_project::{Exposed, PersonalLayer, ProjectError, Session, Snapshot, Stages};
 
 use self::checks::Asked;
 use crate::hook::budgets::Budgets;
@@ -61,7 +61,6 @@ const PS_TIMEOUT: Duration = Duration::from_secs(2);
 pub(crate) struct Kept {
     snapshot: OnceCell<Result<Session, Failed>>,
     guard: OnceCell<Result<Guard, Failed>>,
-    models: OnceCell<Result<CommandModels, Failed>>,
 }
 
 /// A failure kept for every asker: the Project's, typed (09.22), or another, as text.
@@ -162,27 +161,21 @@ impl<'a> Live<'a> {
 
     /// The capabilities in effect, as the snapshot names them, once per process.
     fn capabilities(&self) -> Result<&Capabilities<'a>, HookError> {
-        kept(&self.capabilities, || {
-            let catalog = self.stages.catalog()?;
-            let ids = &self.snapshot()?.capabilities;
-            Ok(Capabilities::of(ids.iter().filter_map(|id| catalog.capability(id)).collect()))
-        })
+        kept(&self.capabilities, || Ok(Capabilities::of(&self.snapshot()?.packs.capabilities)))
     }
 
     /// The command models.
     pub(crate) fn models(&self) -> Result<&'a CommandModels, HookError> {
-        kept(&self.kept.models, || Ok(CommandModels::from_catalog(self.stages.catalog()?)?))
+        Ok(&self.snapshot()?.packs.commands)
     }
 
     /// The guard over this level's active policies placed where the call is made (09.41).
     pub(crate) fn guard(&self) -> Result<&'a Guard, HookError> {
         kept(&self.kept.guard, || {
-            let catalog = self.stages.catalog()?;
             // the root is physical: so is the directory the call is made from (a symbolic link resolved)
             let cwd = self.scope.cwd.canonicalize().unwrap_or_else(|_| self.scope.cwd.clone());
             let here = forge_core::relpath::relative_to(self.scope.root(), &cwd).unwrap_or_default();
-            let policies = self.snapshot()?.policies_at(&here).filter_map(|id| catalog.policy(id));
-            Ok(Guard::new(self.models()?.clone(), policies, Permissions::Hooked)?)
+            Ok(Guard::new(self.models()?.clone(), self.snapshot()?.policies_at(&here), Permissions::Hooked))
         })
     }
 
@@ -274,28 +267,11 @@ impl Ports for Live<'_> {
         self.scope.notes.read()
     }
 
-    fn personal_layers(&self) -> Vec<crate::hook::decide::PersonalLayer> {
-        use crate::hook::decide::PersonalLayer;
-        let (Some(p), Ok(catalog)) = (&self.scope.project, self.stages.catalog()) else {
+    fn personal_layers(&self) -> Vec<&PersonalLayer> {
+        let (Some(p), Ok(snapshot)) = (&self.scope.project, self.snapshot()) else {
             return Vec::new();
         };
-        let root = p.root.as_path();
-        catalog
-            .tools()
-            .filter_map(|spec| {
-                let personal = spec.config.as_ref()?.personal.clone();
-                let rel = forge_tools::config::personal_layer_path(spec, root, "")?;
-                let path = root.join(&rel);
-                if !path.is_file() {
-                    return None;
-                }
-                match (personal.env, personal.arg) {
-                    (Some(var), _) => Some(PersonalLayer::Variable(var, path)),
-                    (None, Some(arg)) => Some(PersonalLayer::Option(spec.id.to_string(), arg, rel)),
-                    (None, None) => None,
-                }
-            })
-            .collect()
+        snapshot.personal_layers.iter().filter(|l| p.root.join(&l.file).is_file()).collect()
     }
 
     fn norms_files(&self) -> Written {
@@ -309,8 +285,8 @@ impl Ports for Live<'_> {
         let Ok(models) = self.models() else {
             return false;
         };
-        let args: Vec<&str> = command.words.iter().skip(at + 1).map(|w| w.text.as_str()).collect();
-        models.get(command.name_at(at)).and_then(|m| m.does_with(&args)) == Some(forge_guard::Does::Read)
+        let call = Call::at(models, &command.words, at, &command.dir, self.home_dir.as_deref());
+        call.and_then(|c| c.does()) == Some(forge_guard::Does::Read)
     }
 
     fn line(&self, command: &str) -> Result<Line, HookError> {
@@ -411,7 +387,7 @@ impl Ports for Live<'_> {
         let Some(rule) = self.snapshot()?.test_edit_rule(path) else {
             return Ok(None);
         };
-        let blocks = TestBlocks::of_catalog(self.stages.catalog()?).map_err(HookError::Plan)?;
+        let blocks = TestBlocks::new(&self.snapshot()?.packs.test_blocks).map_err(HookError::Plan)?;
         if !blocks.knows(path) {
             return Ok(None);
         }

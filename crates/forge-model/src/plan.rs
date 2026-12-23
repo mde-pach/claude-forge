@@ -433,13 +433,13 @@ impl<'f, 'c> Plan<'f, 'c> {
         }
         let items: Vec<Item<'c>> = catalog
             .capabilities()
-            .map(|c| Item::new(Decidable::Capability, &c.id, &c.provenance, When::Plan(&c.when), &c.replaces))
+            .map(|c| Item::new(Decidable::Capability, &c.offer.id, &c.provenance, When::Plan(&c.when), &c.replaces))
             .collect();
         let capabilities = catalog
             .capabilities()
             .zip(placer.placements(decisions, &judge, &items))
             .map(|(capability, (binding, placement))| {
-                (capability.id.clone(), PlannedCapability { capability, binding, placement })
+                (capability.offer.id.clone(), PlannedCapability { capability, binding, placement })
             })
             .collect();
         let items: Vec<Item<'c>> = catalog

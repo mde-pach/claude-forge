@@ -5,13 +5,13 @@ use std::collections::BTreeSet;
 
 use forge_core::ids::CapabilityId;
 use forge_model::Plan;
-use forge_packs::model::items::{Capability, Deliver};
+use forge_packs::model::items::{Deliver, Offer};
 
 /// An active capability, with the name the agent calls it by.
 #[derive(Debug, Clone)]
 pub struct ActiveCapability<'c> {
-    /// The capability.
-    pub capability: &'c Capability,
+    /// What it offers.
+    pub offer: &'c Offer,
     /// Its capability name (05 "Capability name").
     pub name: String,
 }
@@ -19,12 +19,12 @@ pub struct ActiveCapability<'c> {
 impl ActiveCapability<'_> {
     /// Its id.
     pub fn id(&self) -> &CapabilityId {
-        &self.capability.id
+        &self.offer.id
     }
 
     /// How it is delivered.
     pub fn deliver(&self) -> Deliver {
-        self.capability.deliver
+        self.offer.deliver
     }
 }
 
@@ -37,14 +37,14 @@ pub struct Capabilities<'c> {
 impl<'c> Capabilities<'c> {
     /// The plan's active capabilities (05.15, `Plan::capabilities_in_effect`).
     pub fn gather(plan: &Plan<'_, 'c>) -> Capabilities<'c> {
-        Capabilities::of(plan.capabilities_in_effect().collect())
+        Capabilities::of(plan.capabilities_in_effect().map(|c| &c.offer))
     }
 
-    /// These active capabilities, each with its capability name.
-    pub fn of(caps: Vec<&'c Capability>) -> Capabilities<'c> {
-        let active = forge_core::ids::agent_named(caps, |c| c.id.as_str())
+    /// The active capabilities offering these, each with its capability name.
+    pub fn of(offers: impl IntoIterator<Item = &'c Offer>) -> Capabilities<'c> {
+        let active = forge_core::ids::agent_named(offers.into_iter().collect(), |o: &&Offer| o.id.as_str())
             .into_iter()
-            .map(|(capability, name)| ActiveCapability { capability, name })
+            .map(|(offer, name)| ActiveCapability { offer, name })
             .collect();
         Capabilities { active }
     }

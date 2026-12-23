@@ -141,10 +141,7 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
         Err(e) => return Done::skipped(Skip::DoesNotCompile(e)),
     };
     let models = match &g.records {
-        Some(r) if r.installs.is_some() => match forge_guard::CommandModels::from_catalog(exec.catalog) {
-            Ok(m) => m,
-            Err(e) => return Done::skipped(Skip::DoesNotCompile(e.to_string())),
-        },
+        Some(r) if r.installs.is_some() => exec.catalog.command_models(),
         _ => forge_guard::CommandModels::none(),
     };
     let cwd = exec.unit_dir(&job.unit.dir);

@@ -1,10 +1,10 @@
 //! The hook entries Forge registers (spec 09 Formats, "Hook entries") and the hook wrapper each runs (spec 10
-//! Formats). Claude Code's tools join the matchers by kind; a server's tools join their kinds from its `serve`
-//! facet (09.2, 09.3).
+//! Formats). Claude Code's tools join the matchers by kind; the tools of every server the packs know join theirs from
+//! its `serve` facet, whoever set the server up (09.2, 09.3).
 
-use forge_apply::desired::ServerTools;
 use forge_capabilities::triggers::TriggerEntry;
 use forge_core::PROGRAM;
+use forge_project::packs::hook::KnownServer;
 use forge_project::packs::model::items::Level;
 use serde_json::{Map, Value, json};
 
@@ -83,12 +83,12 @@ const TRIGGER_HOOK: &str = "trigger";
 /// A trigger entry's timeout.
 const TRIGGER_TIMEOUT: u32 = 10;
 
-fn names(kind: ToolKind, servers: &[ServerTools]) -> Vec<String> {
+fn names(kind: ToolKind, servers: &[KnownServer]) -> Vec<String> {
     let mut out = tools_of(kind);
     for s in servers {
         let tools: Vec<String> = match kind {
-            ToolKind::Read => s.read.clone(),
-            ToolKind::Edit => s.edit.clone(),
+            ToolKind::Read => s.tools.read.clone(),
+            ToolKind::Edit => s.tools.edit.clone(),
             ToolKind::ServerOther => vec![".*".to_owned()],
             _ => Vec::new(),
         };
@@ -97,7 +97,7 @@ fn names(kind: ToolKind, servers: &[ServerTools]) -> Vec<String> {
     out
 }
 
-fn expand(m: Matcher, servers: &[ServerTools]) -> Option<String> {
+fn expand(m: Matcher, servers: &[KnownServer]) -> Option<String> {
     match m {
         Matcher::None => None,
         Matcher::Fixed(s) => Some(s.to_owned()),
@@ -173,7 +173,7 @@ fn group(level: Level, event_matcher: Option<String>, hook: &str, timeout: u32, 
 
 /// A level's matcher groups, each `(Claude Code event, group)`: spec 09's rows for the level, then (project level)
 /// one `trigger` entry per trigger event and tools no row answers.
-pub(crate) fn groups(level: Level, servers: &[ServerTools], triggers: &[TriggerEntry]) -> Vec<(String, Value)> {
+pub(crate) fn groups(level: Level, servers: &[KnownServer], triggers: &[TriggerEntry]) -> Vec<(String, Value)> {
     let mine = |r: &&Row| match (r.levels, level) {
         (Levels::Both, _) | (Levels::Project, Level::Project) | (Levels::User, Level::User) => true,
         (Levels::Project, Level::User) | (Levels::User, Level::Project) => false,

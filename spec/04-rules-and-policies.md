@@ -401,9 +401,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   holds a behaviour alone (04.87): a permission on a search is a permission policy's.
 - **04.96** A hook permission matches a call as Claude Code reads the rule: `Read(…)` covers Read and NotebookRead,
   `Edit(…)` every tool that edits a file, `Write(…)` Write; paths are gitignore-style (`*`, `?` stop at `/`, `**`
-  crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything else relative to the project root.
+  crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything else relative to the project root. A rule that is
+  neither `Tool` nor `Tool(specifier)`, or whose path pattern does not compile, is refused at load.
 - **04.97** A tool server's file reads and edits (chapter 06) are matched as `Read` and `Edit` on the paths its
-  `paths` arguments name.
+  `paths` arguments name, for every server a pack's tool describes, whoever set it up (09 "Tool kind").
 
 #### Command guards
 
@@ -446,7 +447,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   decider judges only the simple commands `command` matched; with `decider` alone, the whole line. Neither is refused.
 - **04.110** A matcher holds when every field it gives holds at one command position (Formats); names and values are
   matched whole with `*` wildcards; a raw regular expression over the whole line is not a field; an empty
-  matcher (`{}`) holds for any simple command.
+  matcher (`{}`) holds for any simple command. In `arg_regex`, as in every expression (03.61), `.` does not match a
+  newline: one read over the lines of a script argument says `(?s)`.
 - **04.111** Each decider has its decision: `ephemeral-exec` and `package-add` ask, `package-manager` and
   `pre-turn-changes` deny; an entry giving the other decision is refused at load.
 - **04.112** `ephemeral-exec` finds a launcher that would fetch what it runs: one that `always` fetches, one given a
@@ -473,7 +475,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.116** A sandbox entry `{key, value, os}` is written under `sandbox.<key>` of the settings file of its level
   (chapter 10), only where Claude Code's sandbox runs on `os` when given. Two entries setting one key (for one `os`)
   merge when both values are lists; otherwise the entry of the deeper pack wins (the project layer deepest), and two
-  from packs at the same depth setting different values are refused at load.
+  from packs at the same depth setting different values are refused at load. Where one of those two is found on the
+  machine (04.117), they are compared at apply: values that do not combine are both left out, with a note naming the
+  key and the policies.
   No bundled pack sets `enabled`: whether Claude's commands run in Claude Code's sandbox is the person's choice
   (`/sandbox`); a bundled pack's entries say only what its stack needs to work inside one.
 - **04.117** A value `"{<name>}"` is resolved by the pack extension of kind `sandbox-value` named `<name>` bound in the

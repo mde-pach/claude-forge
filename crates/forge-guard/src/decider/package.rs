@@ -8,8 +8,11 @@
 //! `interpreter` outside the repository, an `environment` command run by a path outside the repository, its
 //! `environment_var` set outside the repository, or when it runs outside the repository.
 
+use std::borrow::Cow;
+
 use forge_core::text::and_list;
 use forge_packs::ids::FactName;
+use forge_packs::model::command::{BypassHole, DeclaredHole, OtherHole};
 
 use super::Inputs;
 use crate::context::Context;
@@ -206,9 +209,12 @@ fn bypass_at(
     if std::ptr::eq(call.model, manager) && matches!(does, Does::Add | Does::Sync | Does::Change) {
         return None;
     }
-    let reason = forge_core::template::fill(&m.reason, &[("other", &call.name)]);
+    let reason = m.reason.fill(|OtherHole::Other| (&call.name).into());
     let detail = |computed: &dyn Fn() -> String| match &m.detail {
-        Some(d) => forge_core::template::fill(d, &[("command", &call.typed), ("other", &call.name)]),
+        Some(d) => d.fill(|hole| match hole {
+            BypassHole::Command => (&call.typed).into(),
+            BypassHole::Other => (&call.name).into(),
+        }),
         None => computed(),
     };
     let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
@@ -249,7 +255,7 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
         and_list(&all)
     };
     let pin = d.pin.as_deref().unwrap_or_default();
-    let pinned = quoted(&|p| {
+    let pinned = |p: &str| {
         if !pin.is_empty() && p.contains(pin) {
             p.to_owned()
         } else {
@@ -257,12 +263,14 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
             let name = d.spec.as_ref().and_then(|re| re.find(p)).map_or(p, |m| &p[..m.start()]);
             format!("{}{pin}<version>", name.trim())
         }
-    });
-    let names: Vec<String> = packages.iter().map(|p| forge_core::shell::quote(p)).collect();
-    forge_core::template::fill(
-        &d.detail,
-        &[("packages", &quoted(&|p| p.to_owned())), ("pinned", &pinned), ("names", &names.join(" "))],
-    )
+    };
+    d.detail.fill(|hole| {
+        Cow::Owned(match hole {
+            DeclaredHole::Packages => quoted(&|p| p.to_owned()),
+            DeclaredHole::Pinned => quoted(&pinned),
+            DeclaredHole::Names => packages.iter().map(|p| forge_core::shell::quote(p)).collect::<Vec<_>>().join(" "),
+        })
+    })
 }
 
 /// `package-manager`: the reason and the detail for packages put into the project's packages around the way the
