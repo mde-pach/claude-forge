@@ -13,6 +13,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
+use crate::model::permission::Decision;
 
 /// The code kinds, written once: the [`CodeKind`] enum (its words as written in `code:`) and the [`kind`] marker
 /// types, so a reference says what it may be called as.
@@ -35,7 +36,7 @@ macro_rules! code_kinds {
         )]
         #[serde(rename_all = "kebab-case")]
         #[strum(serialize_all = "kebab-case")]
-        #[schemars(transform = crate::wire::words)]
+        #[schemars(transform = crate::fields::words)]
         pub enum CodeKind {
             $($(#[$doc])* $name,)+
         }
@@ -144,7 +145,7 @@ impl<K: kind::Kind> Eq for CodeRef<K> {}
 /// What a manifest entry read by a `form` looks like.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum FormShape {
     /// A list of requirement strings.
     List,
@@ -161,7 +162,7 @@ pub enum FormShape {
 /// A trigger a `check` entry's `runs` names (spec 08 "Triggers").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum RunsAt {
     /// After an edit.
     AfterEdit,
@@ -211,7 +212,7 @@ pub enum Builtin {
     /// A decider.
     Decider {
         /// The decision of a guard naming it (04.111).
-        decision: crate::model::items::Decision,
+        decision: Decision,
         /// Whether it reads a fact, which its guard then names (04.114).
         reads_fact: bool,
     },

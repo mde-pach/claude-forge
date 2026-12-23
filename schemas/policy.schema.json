@@ -1101,8 +1101,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The files, by path: their text.",
-          "default": {}
+          "description": "The files, by path: their text."
         }
       },
       "required": [

@@ -12,6 +12,7 @@ pub mod grep;
 pub mod guard;
 pub mod items;
 pub mod keys;
+pub mod permission;
 pub mod project;
 pub mod role_config;
 pub mod setup;

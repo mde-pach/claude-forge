@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use forge_core::ids::SessionId;
 use forge_guard::{Act, Line};
 use forge_project::ServerTool;
-use forge_project::packs::model::items::FileTool;
+use forge_project::packs::model::permission::FileTool;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use strum::EnumProperty as _;

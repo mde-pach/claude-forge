@@ -93,7 +93,7 @@ pub(super) fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -
             continue;
         }
         if let Err(m) = Pattern::new(text) {
-            ctx.issues.error(file, pp, m);
+            ctx.issues.error(file, pp, m.to_string());
         }
     }
     Grep {
@@ -223,9 +223,10 @@ fn files_via(
     match via {
         None => FilesVia::Changed,
         Some(wr::FilesVia::Data(d)) => {
-            let Some((name, _)) = ctx.data_entry(&format!("{}.{RELATED_KEY}", d.data), file, ptr(&p, "data")) else {
+            let Some(entry) = ctx.data_entry(&format!("{}.{RELATED_KEY}", d.data), file, ptr(&p, "data")) else {
                 return FilesVia::Changed;
             };
+            let name = entry.data().clone();
             ctx.related_data.insert(name.clone());
             let rules = ctx
                 .names

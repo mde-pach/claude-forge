@@ -14,7 +14,7 @@ use forge_project::{Project, Snapshot, Stages};
 use forge_sdk::{Built, Registry};
 use serde_json::json;
 
-/// A repository, its state root, and packs in memory: a pack `c` with a norm, active where `a.txt` says `on` or
+/// A repository, its state root, and a pack loaded beside them: a pack `c` with a norm, active where `a.txt` says `on` or
 /// `b.txt` exists.
 struct Repo {
     dir: tempfile::TempDir,
@@ -24,7 +24,7 @@ struct Repo {
 }
 
 impl Repo {
-    #[expect(clippy::disallowed_methods, reason = "a test of the stages alone loads its own pack from memory")]
+    #[expect(clippy::disallowed_methods, reason = "a test of the stages alone loads its own pack")]
     fn new() -> Repo {
         let dir = tempfile::tempdir().expect("tempdir");
         let vars: Vec<(OsString, OsString)> = vec![
@@ -38,9 +38,12 @@ impl Repo {
             "norms": [{"text": "Say it."}],
         });
         let registry = Registry::new();
+        let packs = dir.path().join("packs");
+        std::fs::create_dir_all(packs.join("c")).expect("the pack's directory");
+        std::fs::write(packs.join("c/pack.yaml"), pack.to_string()).expect("the pack");
         let inputs = Inputs {
             bundled: FileTree::empty(),
-            project: FileTree::project_from_files([("packs/c/pack.yaml".to_owned(), pack.to_string().into_bytes())]),
+            project: FileTree::packs_dir(&packs, "packs").expect("the pack reads"),
             bundled_checks: BundledChecks::Full,
         };
         let catalog = Catalog::load(&inputs, &Built { registry: &registry, grammars: &AstGrammars })

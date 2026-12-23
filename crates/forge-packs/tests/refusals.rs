@@ -1,4 +1,4 @@
-//! Load refusals (spec 02–06), each a set of pack files loaded in memory beside the bundled packs, with the code
+//! Load refusals (spec 02–06), each a set of pack files loaded from a repository beside the bundled packs, with the code
 //! this Forge is built with: what `forge pack validate` reports, without a process or a sandbox per case. Each
 //! module is the behaviour-suite file (crates/forge-tests/tests/forge) the cases came from; that suite keeps what
 //! needs a command: the message as printed, the exit code, the commands a load issue stops, the positive halves.
@@ -23,7 +23,7 @@ static REGISTRY: LazyLock<Registry> = LazyLock::new(|| {
     registry
 });
 
-/// A repository's `.forge/` held in memory, with the harness's `Project` vocabulary for packs and load issues.
+/// The files of a repository's `.forge/`, with the harness's `Project` vocabulary for packs and load issues.
 #[derive(Default)]
 pub(crate) struct Load {
     files: RefCell<Vec<(String, Vec<u8>)>>,
@@ -56,9 +56,15 @@ impl Load {
     /// Whether the load failed, and its load issues as `forge pack validate --json` prints them.
     #[expect(clippy::disallowed_methods, reason = "the refusal fixtures are checked against the loader itself")]
     fn issues(&self) -> (bool, Vec<Value>) {
+        let repo = tempfile::tempdir().expect("a temporary directory");
+        for (rel, bytes) in self.files.borrow().iter() {
+            let path = repo.path().join(".forge").join(rel);
+            std::fs::create_dir_all(path.parent().expect("a file below .forge/")).expect("its directory");
+            std::fs::write(path, bytes).expect("the file");
+        }
         let inputs = Inputs {
             bundled: FileTree::bundled(),
-            project: FileTree::project_from_files(self.files.borrow().clone()),
+            project: FileTree::project(repo.path()).expect("the repository reads"),
             bundled_checks: BundledChecks::Trusted,
         };
         let inventory = Built { registry: &REGISTRY, grammars: &AstGrammars };
@@ -400,6 +406,19 @@ mod s02_packs_validation {
         range
             .pack(&marked("acme").when(json!({"dep": {"ecosystem": "npm", "name": "react", "version": ">>>18 nope"}})));
         range.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
+    }
+    /// A value its type refuses is reported at its field, not at the file (02.52).
+    #[test]
+    fn s02_55_a_bad_regex_in_a_role_is_reported_at_its_field() {
+        let p = Project::new();
+        let each = json!({"files": ["*.toml"], "matches": "MARK(", "values": {}, "patterns": ["src/**"]});
+        p.pack(
+            &Pack::new("acme")
+                .role("notes", json!({"description": "Notes.", "files": ["notes/**"], "config": [{"each": each}]})),
+        );
+        let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/matches");
+        let message = issue["message"].as_str().unwrap_or_default();
+        assert!(message.contains("the regular expression \"MARK(\" does not compile"), "{message}");
     }
     #[test]
     fn s02_68_a_marker_is_true_or_absent() {

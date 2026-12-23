@@ -11,9 +11,10 @@
 #![warn(missing_docs)]
 
 mod catalog;
+mod fields;
+mod files_below;
 pub mod ids;
 pub mod issues;
-mod litter;
 mod load;
 pub mod model;
 mod schemas;

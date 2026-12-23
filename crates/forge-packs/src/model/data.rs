@@ -9,12 +9,12 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::{Map, Value};
 
+use crate::fields::{OneOrMany, one_or_many, schema_of};
 use crate::ids::DataName;
 use crate::model::values::DataFormat;
-use crate::wire::OneOrMany;
 
 /// `locks.<manager>` (03.57): what `lock-sync` and `lock-updated` read of a package manager.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -143,10 +143,6 @@ pub struct YamlBlock {
     pub unless: Vec<String>,
 }
 
-fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
-    Option::<OneOrMany<String>>::deserialize(d).map(|o| o.map(OneOrMany::into_vec).unwrap_or_default())
-}
-
 /// One rule of `test-blocks.<language>` (03.63): an ast-grep rule object naming a block.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -203,7 +199,7 @@ macro_rules! engine_data {
         impl EngineData {
             /// The engine data names, each with the schema of one of its files (a map from key to entry).
             pub(crate) fn schemas() -> Vec<(&'static str, Value)> {
-                vec![$(($name, schemars::schema_for!(BTreeMap<String, $ty>).to_value()),)+]
+                vec![$(($name, schema_of::<BTreeMap<String, $ty>>()),)+]
             }
 
             /// Why the entry `value` of the data `name` does not read as its type; `None` when it does, or when

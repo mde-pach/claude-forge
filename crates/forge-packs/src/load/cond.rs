@@ -156,7 +156,7 @@ pub(crate) fn run(c: Option<&w::Condition>, at: &At<'_>, names: &Names, issues: 
 }
 
 fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
-    Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+    Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e.to_string())).ok()
 }
 
 /// A pattern that may be left out; `Err` when it is given and does not compile.

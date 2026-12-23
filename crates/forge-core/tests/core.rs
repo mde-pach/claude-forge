@@ -2,10 +2,14 @@
 //! and editors (JSON(C), TOML, YAML, INI) and the line diff. The behaviour suite (crates/forge-tests) checks each
 //! through the binary once; these tables check the reading itself.
 
-use forge_core::glob::{Dialect, Glob, Globs};
+use std::borrow::Cow;
+
+use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs};
 use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{self, KeyPath, Segments};
+use forge_core::pattern::{self, Pattern};
+use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
 use forge_core::{lines, template, toml_doc, yaml};
 use proptest::prelude::*;
@@ -75,6 +79,106 @@ proptest! {
     fn template_unknown_names_render_as_written(text in "[a-z {}]{0,40}") {
         prop_assert_eq!(template::render(&text, |_| None), text);
     }
+}
+
+// ----- compiled templates -----
+
+/// A place that takes `{dir}` and `{name}`, and whose own braces are a shell's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
+#[strum(serialize_all = "lowercase")]
+enum Word {
+    Dir,
+    Name,
+}
+
+impl Hole for Word {
+    fn parse(name: &str) -> Result<Word, String> {
+        one_of(name)
+    }
+
+    fn is_text(before: &str, _: &str) -> bool {
+        before.ends_with('$')
+    }
+}
+
+#[rstest]
+#[case::filled("{dir}/{name}", "a/{dir}")]
+#[case::own_syntax("${dir} {name}", "${dir} {dir}")]
+#[case::go_action("{{dir}} {dir}", "{{dir}} a")]
+#[case::other_braces("{} {a b} {dir}", "{} {a b} a")]
+fn template_fills_in_one_pass(#[case] text: &str, #[case] want: &str) {
+    let t: Template<Word> = Template::parse(text).expect("a template");
+    let got = t.fill(|w| Cow::Borrowed(if *w == Word::Dir { "a" } else { "{dir}" }));
+    assert_eq!((got.as_str(), t.to_string().as_str()), (want, text));
+}
+
+#[test]
+fn template_an_unknown_placeholder_is_refused() {
+    let e = Template::<Word>::parse("{dir}/{nme}").expect_err("no {nme}");
+    assert_eq!(e.to_string(), "{nme} is no placeholder here: only {dir}, {name} can stand here");
+}
+
+#[test]
+fn template_fill_lines_repeats_the_lines_holding_a_placeholder() {
+    let t: Template<Word> = Template::parse("head\n- {name}\ntail").expect("a template");
+    assert_eq!(t.fill_lines(&["x", "y"], |_, v| Cow::Borrowed(*v)), "head\n- x\n- y\ntail");
+}
+
+#[rstest]
+#[case::text_matches_itself("{dir}/*.py", "app/[slug]", "app/[slug]/x.py", true)]
+#[case::text_is_no_class("{dir}/*.py", "app/[slug]", "app/s/x.py", false)]
+#[case::text_in_alternatives("{{dir},lib}/x", "a,b", "a,b/x", true)]
+#[case::text_in_alternatives_is_one("{{dir},lib}/x", "a,b", "a/x", false)]
+#[case::empty_is_no_segment("{dir}/**/*.{ts,tsx}", "", "x/y.tsx", true)]
+fn glob_template_text_is_literal(#[case] t: &str, #[case] dir: &str, #[case] path: &str, #[case] want: bool) {
+    let t: GlobTemplate<Word> = GlobTemplate::parse(t, Dialect::FILES).expect("a glob template");
+    assert_eq!(t.fill(|_| Filling::Text(Cow::Borrowed(dir))).is_match(path), want, "{t} with {dir}: {path}");
+}
+
+#[test]
+fn glob_template_a_glob_keeps_its_wildcards() {
+    let t: GlobTemplate<Word> = GlobTemplate::parse("{dir}/**/{name}", Dialect::FILES).expect("a glob template");
+    let names = Glob::new("test_*.py", Dialect::FILES).expect("a glob");
+    let glob = t.fill(|w| if *w == Word::Dir { Filling::Text("t".into()) } else { Filling::Glob(&names) });
+    assert!(glob.is_match("t/a/test_x.py") && !glob.is_match("t/a/x.py"));
+}
+
+#[rstest]
+#[case::unknown_placeholder("{root}/*")]
+#[case::placeholder_in_a_class("[{dir}]/*")]
+#[case::unclosed("{dir}/[a")]
+fn glob_template_refusals(#[case] text: &str) {
+    assert!(GlobTemplate::<Word>::parse(text, Dialect::FILES).is_err(), "{text}");
+}
+
+// ----- patterns -----
+
+#[test]
+fn pattern_gives_its_groups() {
+    let p = Pattern::new(r"(?<file>\w+):(?<line>\d+)?").expect("a pattern");
+    assert_eq!(p.fields("a: b:2"), Some(vec![("file", "a")]));
+    assert_eq!(p.firsts("a: b:2").collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(p.replace_all("a: b:2", "$file"), "a b");
+}
+
+#[test]
+fn pattern_ignoring_case_covers_every_alternative() {
+    let p = Pattern::ignoring_case("a|b").expect("a pattern");
+    assert!(p.is_match("A") && p.is_match("B"));
+}
+
+#[test]
+fn pattern_beyond_the_backtracking_limit_matches_nothing() {
+    let p = Pattern::new(r"(a+)+\1b$").expect("a pattern");
+    let text = "a".repeat(60);
+    assert!(!p.is_match(&text));
+    assert_eq!(p.replace_all(&text, "x"), text);
+}
+
+#[test]
+fn pattern_escape_matches_the_text_in_a_class_too() {
+    let p = Pattern::new(&format!("^[{}]+$", pattern::escape("a-c"))).expect("a pattern");
+    assert!(p.is_match("a-c") && !p.is_match("b"));
 }
 
 // ----- key paths -----

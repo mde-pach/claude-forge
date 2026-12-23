@@ -13,7 +13,7 @@ use forge_guard::{
 };
 use forge_packs::ids::{DataName, FactName};
 use forge_packs::model::command::Command;
-use forge_packs::model::items::FileTool;
+use forge_packs::model::permission::FileTool;
 use forge_packs::{BundledChecks, Catalog, CodeKind, FileTree, Inputs, Inventory};
 use proptest::prelude::*;
 use rstest::rstest;

@@ -704,17 +704,7 @@ impl Rule {
 // ---------------------------------------------------------------------------------------------------------------
 // Policies
 
-/// What a permission, guard or behaviour decides.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
-#[strum(serialize_all = "lowercase")]
-pub enum Decision {
-    /// Refused.
-    Deny,
-    /// The person is asked.
-    Ask,
-}
+pub use crate::model::permission::Decision;
 
 /// How a permission reaches Claude Code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
@@ -726,46 +716,6 @@ pub enum Via {
     Settings,
     /// Decided by Forge's hook.
     Hook,
-}
-
-/// A file tool a permission rule names (04.95): one that reads or edits files, or searches them, by its Claude Code
-/// name (`Read`, `MultiEdit`). A `via: hook` permission names only these.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, Hash, strum::Display, strum::EnumString, strum::EnumIter, strum::VariantNames,
-)]
-pub enum FileTool {
-    /// `Read`.
-    Read,
-    /// `NotebookRead`.
-    NotebookRead,
-    /// `Grep`, on the path it searches.
-    Grep,
-    /// `Glob`, on the path it lists.
-    Glob,
-    /// `Edit`.
-    Edit,
-    /// `Write`.
-    Write,
-    /// `MultiEdit`.
-    MultiEdit,
-    /// `NotebookEdit`.
-    NotebookEdit,
-}
-
-impl FileTool {
-    /// Whether it edits files (else it reads or searches them).
-    pub fn edits(self) -> bool {
-        matches!(self, FileTool::Edit | FileTool::Write | FileTool::MultiEdit | FileTool::NotebookEdit)
-    }
-
-    /// The tools a permission rule naming this tool covers (04.96): `Read` covers the reads, `Edit` every edit.
-    pub fn covers(self, tool: FileTool) -> bool {
-        match self {
-            FileTool::Read => matches!(tool, FileTool::Read | FileTool::NotebookRead),
-            FileTool::Edit => tool.edits(),
-            other => other == tool,
-        }
-    }
 }
 
 /// A permission rule (`Tool(specifier)`).

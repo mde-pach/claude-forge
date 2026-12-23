@@ -381,7 +381,8 @@
           ],
           "format": "uint32",
           "minimum": 0,
-          "description": "Positionals before its paths (`git checkout <ref> <path>`)."
+          "description": "Positionals before its paths (`git checkout <ref> <path>`).",
+          "default": 0
         }
       },
       "required": [

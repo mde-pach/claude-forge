@@ -96,11 +96,6 @@ impl Issues {
         self.list.is_empty()
     }
 
-    /// The number of issues.
-    pub fn len(&self) -> usize {
-        self.list.len()
-    }
-
     /// Every issue, errors and warnings, sorted by file then pointer.
     pub fn iter(&self) -> impl Iterator<Item = &Issue> {
         self.list.iter()
