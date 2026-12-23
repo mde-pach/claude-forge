@@ -93,8 +93,8 @@ serve:
   # What each Serena tool is, as the built-in tool it stands next to: `read`
   # (reads or navigates: as Read, Grep, Glob), `edit` (edits the one file it names: as Edit and
   # Write), `refused` (its configuration and its shell). A tool not listed (its notes and
-  # instructions, a newer Serena's) is taken as one that may edit any number of files, as a
-  # Bash command.
+  # instructions, a rename across files, a newer Serena's) may read or change the files it names,
+  # so what protects them from either holds; every tool that only reads is listed for that.
     tools:
       read: [find_symbol, find_referencing_symbols, get_symbols_overview, find_declaration, find_implementations, get_diagnostics_for_file, read_file, list_dir, find_file, search_for_pattern]
       edit: [replace_content, replace_symbol_body, insert_before_symbol, insert_after_symbol, create_text_file]
@@ -104,14 +104,12 @@ serve:
         - tools: [activate_project, remove_project, get_current_config, open_dashboard, switch_modes]
           says: Serena's project and configuration are fixed in this project; use its code tools.
 
-  # What each edit does to its file, for the test-edit ask: a symbol edit of a test changes or
-  # removes that test; an insertion around a symbol changes none.
+  # The file's text after an edit, where the call gives it: a changed test asks before the edit, and a
+  # package added to a manifest too. The symbol tools name a symbol only their language server can place:
+  # their edits are judged once made.
     edits:
-      replace_content: {replace: {find: needle, with: repl, regex: {mode: regex}, all: allow_multiple_occurrences}}
+      replace_content: {replace: {find: needle, with: repl, literal: {mode: literal}, all: allow_multiple_occurrences}}
       create_text_file: {write: content}
-      replace_symbol_body: {body: {symbol: [name_path, name_path_pattern], separator: "/", text: body}}
-      insert_before_symbol: insert
-      insert_after_symbol: insert
 
   # A Serena plugin the person enabled would give the agent a second Serena.
     conflicts:

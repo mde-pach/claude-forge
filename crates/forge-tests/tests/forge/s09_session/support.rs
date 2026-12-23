@@ -2,9 +2,8 @@
 //! harness modules its tests use (`forge_tests::{fixtures, record, files}`).
 
 use std::fs;
-use std::path::Path;
 
-pub(crate) use forge_tests::files::{age, tree, wait_until};
+pub(crate) use forge_tests::files::{age, files_below, tree, wait_until};
 pub(crate) use forge_tests::fixtures::*;
 pub(crate) use forge_tests::record::pin_version;
 
@@ -164,22 +163,14 @@ pub(crate) fn backdate_reviewers(p: &Project, secs: u64) {
             _ => {}
         }
     }
-    fn walk(dir: &Path, secs: u64, found: &mut usize) {
-        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                walk(&path, secs, found);
-            } else if path.file_name().is_some_and(|n| n == "reviewers.json") {
-                let text = fs::read(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
-                let mut doc: Value =
-                    serde_json::from_slice(&text).unwrap_or_else(|e| panic!("{} is not JSON: {e}", path.display()));
-                shift(&mut doc, secs);
-                fs::write(&path, doc.to_string()).unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
-                *found += 1;
-            }
-        }
+    let stores: Vec<_> = files_below(&p.state_root())
+        .into_iter()
+        .filter(|f| f.file_name().is_some_and(|n| n == "reviewers.json"))
+        .collect();
+    for path in &stores {
+        let mut doc = read_json(path);
+        shift(&mut doc, secs);
+        fs::write(path, doc.to_string()).unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
     }
-    let mut found = 0;
-    walk(&p.state_root(), secs, &mut found);
-    assert!(found > 0, "no reviewers.json under {}", p.state_root().display());
+    assert!(!stores.is_empty(), "no reviewers.json under {}", p.state_root().display());
 }

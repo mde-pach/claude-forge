@@ -13,35 +13,32 @@ fn drift_json(p: &Project, args: &[&str]) -> Value {
 fn s10_45_every_command_reports_the_same_drift() {
     let p = fresh();
     p.apply();
-    let norms = norms_file(&p);
-    p.file(&norms, "edited by hand\n");
+    p.file(NORMS, "edited by hand\n");
     let diff = drift_json(&p, &["diff"]);
     assert_eq!(drift_json(&p, &["status"]), diff);
-    assert!(diff.to_string().contains(&norms), "{diff}");
-    assert!(p.forge(["apply", "--yes"]).output().contains(&norms));
-    assert!(p.forge(["remove", "--dry-run"]).output().contains(&norms));
+    assert!(diff.to_string().contains(NORMS), "{diff}");
+    assert!(p.forge(["apply", "--yes"]).output().contains(NORMS));
+    assert!(p.forge(["remove", "--dry-run"]).output().contains(NORMS));
 }
 
 #[test]
 fn s10_46_an_owned_file_with_another_hash_is_modified() {
     let p = fresh();
     p.apply();
-    let norms = norms_file(&p);
-    p.file(&norms, "edited by hand\n");
+    p.file(NORMS, "edited by hand\n");
     let run = p.forge(["diff"]);
     run.exit(1);
-    assert!(run.stdout.lines().any(|l| l.contains(&norms) && l.contains("modified")), "{}", run.stdout);
+    assert!(run.stdout.lines().any(|l| l.contains(NORMS) && l.contains("modified")), "{}", run.stdout);
 }
 
 #[test]
 fn s10_47_a_file_where_forge_would_create_one_is_not_forges() {
     // The norms file of the `acme` pack is an owned path the desired state claims (10 Formats, "Ownership").
     let p = fresh();
-    p.file(".claude/rules/forge-acme.md", "mine\n").commit("mine");
+    p.file(NORMS, "mine\n").commit("mine");
     let run = p.forge(["diff"]);
     run.exit(1);
-    let line = ".claude/rules/forge-acme.md: not forge's (forge would create it)";
-    assert!(run.stdout.lines().any(|l| l.trim() == line), "{}", run.stdout);
+    assert!(run.stdout.lines().any(|l| l.contains(NORMS) && l.contains("not forge's")), "{}", run.stdout);
 }
 
 #[test]
@@ -56,29 +53,24 @@ fn s10_48_entry_missing_and_entry_overridden() {
     let mut local = json_at(&p, ".claude/settings.local.json");
     local["sandbox"][SANDBOX_KEY] = false.into();
     p.file(".claude/settings.local.json", &local.to_string());
-    let out = p.forge(["diff"]).stdout;
-    // 10.73: `<file>: <key> <value> is missing`; `<file>: <key> is <actual> (forge wrote <recorded>)`.
-    let missing = ".claude/settings.json: permissions.ask \"Edit(forge.lock)\" is missing";
-    assert!(out.lines().any(|l| l.trim() == missing), "{out}");
-    let overridden = format!(".claude/settings.local.json: sandbox.{SANDBOX_KEY} is false (forge wrote true)");
-    assert!(out.lines().any(|l| l.trim() == overridden), "{out}");
+    let drift = drift_json(&p, &["diff"]);
+    let lines: Vec<&str> = drift.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    let [missing, overridden] = lines.as_slice() else { panic!("not two drifts: {drift}") };
+    assert!(missing.contains("Edit(forge.lock)") && missing.contains("missing"), "{missing}");
+    assert!(overridden.contains(SANDBOX_KEY) && overridden.contains("forge wrote"), "{overridden}");
 }
 
 #[test]
 fn s10_49_a_changed_or_unmarked_block_is_block_modified() {
-    let p = fresh();
-    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
-    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let p = hooked();
     let text = p.read(".pre-commit-config.yaml");
     p.file(".pre-commit-config.yaml", &text.replace("claude-forge check --changed", "claude-forge check --all"));
     let out = p.forge(["diff"]).stdout;
-    assert!(out.lines().any(|l| l.trim() == ".pre-commit-config.yaml: forge's block was modified"), "{out}");
+    assert!(out.contains("block was modified"), "{out}");
 
-    let unmarked = unmarked(&text);
-    p.file(".pre-commit-config.yaml", &unmarked);
+    p.file(".pre-commit-config.yaml", &unmarked(&text));
     let out = p.forge(["diff"]).stdout;
-    let gone = ".pre-commit-config.yaml: forge's block markers are gone; remove its lines by hand";
-    assert!(out.lines().any(|l| l.trim() == gone), "{out}");
+    assert!(out.contains("block markers are gone"), "{out}");
 }
 
 #[test]
@@ -95,8 +87,7 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     let pyproject = p.read("pyproject.toml");
     p.file("pyproject.toml", &pyproject.replace("extend = \".forge/tools/ruff.toml\"\n", ""));
     let out = p.forge(["diff"]).stdout;
-    let gone = "pyproject.toml: tool.ruff.extend is absent (forge wrote \".forge/tools/ruff.toml\")";
-    assert!(out.lines().any(|l| l.trim() == gone), "{out}");
+    assert!(out.contains("tool.ruff.extend is absent"), "{out}");
     // Without a terminal or --yes the include is not written back: 05.72's line; exit 1 (11, "a confirmation was
     // needed without a terminal").
     p.forge(["apply"]).exit(1).stderr_has("setup is incomplete; re-run with --yes");
@@ -107,10 +98,10 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     let includes = record_table(&p.path("forge.lock"), "includes");
     let owned = includes
         .iter()
-        .find(|i| i.get("tool").map(String::as_str) == Some("ty") && key_path(i).is_some_and(|k| k.contains('.')))
+        .find(|i| text_of(i, "tool") == Some("ty") && key_path(i).is_some_and(|k| k.contains('.')))
         .unwrap_or_else(|| panic!("no owned key of ty recorded: {includes:?}"));
     let key = key_path(owned).expect("path");
-    let file = owned.get("file").expect("file").clone();
+    let file = text_of(owned, "file").expect("file").to_owned();
     let leaf = key.rsplit('.').next().expect("leaf").trim_matches('"').to_string();
     let text = p.read(&file);
     p.file(
@@ -136,4 +127,54 @@ fn s10_51_machine_artifacts_are_never_drift_on_another_clone() {
     b.git(["pull", "-q", &a.root().display().to_string(), "main"]);
     let drift = drift_json(&b, &["diff"]);
     assert_eq!(drift, serde_json::json!([]), "{drift}");
+}
+
+#[test]
+fn s10_73_each_drift_is_one_line_in_the_words_of_its_kind() {
+    let p = Project::new();
+    p.pack(&normed().policy("sandbox", SANDBOX_ON)).pack(&Pack::new("beta").norm("Names are whole words."));
+    let config = format!("{PYPROJECT}\n[tool.ruff]\nline-length = 100\n");
+    p.file("pyproject.toml", &config).file("shop.py", "print(1)\n").file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG);
+    p.commit("init");
+    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let drift = || {
+        let doc = drift_json(&p, &["diff"]);
+        let mut lines: Vec<String> =
+            doc.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
+        lines.sort();
+        lines
+    };
+    assert!(drift().is_empty(), "{:#?}", drift());
+
+    p.file(NORMS, "edited by hand\n").remove(".claude/rules/forge-beta.md");
+    p.pack(&Pack::new("gamma").norm("Files are short.")).file(".claude/rules/forge-gamma.md", "mine\n");
+    let shared = p.read(".claude/settings.json").replace("\"Edit(forge.lock)\"", "\"Edit(mine)\"");
+    p.file(".claude/settings.json", &shared);
+    let mut local = json_at(&p, ".claude/settings.local.json");
+    local["sandbox"][SANDBOX_KEY] = false.into();
+    p.file(".claude/settings.local.json", &local.to_string());
+    let (block, include) = (p.read(".pre-commit-config.yaml"), p.read("pyproject.toml"));
+    p.file(".pre-commit-config.yaml", &block.replace("check --changed", "check --all"));
+    p.file("pyproject.toml", &include.replace(".forge/tools/ruff.toml", "mine.toml"));
+    let mut want = vec![
+        format!("{NORMS}: modified since forge wrote it"),
+        ".claude/rules/forge-beta.md: missing".to_owned(),
+        ".claude/rules/forge-gamma.md: not forge's (forge would create it)".to_owned(),
+        ".claude/settings.json: permissions.ask \"Edit(forge.lock)\" is missing".to_owned(),
+        format!(".claude/settings.local.json: sandbox.{SANDBOX_KEY} is false (forge wrote true)"),
+        ".pre-commit-config.yaml: forge's block was modified".to_owned(),
+        "pyproject.toml: tool.ruff.extend is \"mine.toml\" (forge wrote \".forge/tools/ruff.toml\")".to_owned(),
+    ];
+    want.sort();
+    assert_eq!(drift(), want);
+
+    p.file(".pre-commit-config.yaml", &unmarked(&block));
+    p.file("pyproject.toml", &include.replace("extend = \".forge/tools/ruff.toml\"\n", ""));
+    let gone = drift();
+    for line in [
+        ".pre-commit-config.yaml: forge's block markers are gone; remove its lines by hand",
+        "pyproject.toml: tool.ruff.extend is absent (forge wrote \".forge/tools/ruff.toml\")",
+    ] {
+        assert!(gone.iter().any(|l| l == line), "no line {line:?} in {gone:#?}");
+    }
 }

@@ -135,15 +135,15 @@ fn s07_26_answers_are_recorded_and_each_person_is_taken_in_the_personal_file() {
 #[test]
 fn s07_27_a_flow_style_decisions_mapping_is_printed_not_edited() {
     let p = project();
-    let file = "decisions: {t/child: project, code: project, git: project, secrets: project, safety: project, yaml: project}\n";
-    p.forge_yaml(file);
+    let file = format!("{}decisions: {{t/child: project}}\n", bundled_off());
+    p.forge_yaml(file.as_str());
     let mut t = apply_at_terminal(&p);
 
     t.press(&[Key::Enter]);
     let run = finish(t);
 
     assert!(run.stdout.contains("t: project"), "the entry is not printed:\n{run:?}");
-    p.assert_file_eq("forge.yaml", file);
+    p.assert_file_eq("forge.yaml", &file);
 }
 
 #[test]
@@ -176,7 +176,7 @@ fn s07_29_b_an_accept_entry_names_a_rule_never_a_pack() {
 
     let run = p.forge(["check", "--all"]);
 
-    run.exit(2);
+    run.exit(2).stderr_has("forge: forge.yaml: /accept/0/rule");
 }
 
 /// A project whose `t/no-todo` says `TODO <word> is left` for each TODO, over two files, with this `accept` list.
@@ -197,18 +197,13 @@ fn accepted(accept: Value) -> Project {
     p
 }
 
-/// The messages of `t/no-todo`'s findings.
-fn messages(run: &Run) -> Vec<String> {
-    run.finding_messages(RULE)
-}
-
 #[test]
 fn s07_30_a_a_file_glob_holds_the_findings_of_its_rule() {
     let p = accepted(json!([{"rule": RULE, "file": "notes/**", "reason": "notes are drafts"}]));
 
     let run = p.check_all();
 
-    assert_eq!(messages(&run), vec!["TODO one is left", "TODO two is left"], "{run:?}");
+    assert_eq!(run.finding_messages(RULE), vec!["TODO one is left", "TODO two is left"], "{run:?}");
 }
 
 #[test]
@@ -217,7 +212,7 @@ fn s07_30_b_a_text_holds_the_finding_whose_message_it_equals() {
 
     let run = p.check_all();
 
-    assert_eq!(messages(&run), vec!["TODO two is left", "TODO three is left"], "{run:?}");
+    assert_eq!(run.finding_messages(RULE), vec!["TODO two is left", "TODO three is left"], "{run:?}");
 }
 
 #[test]
@@ -226,7 +221,7 @@ fn s07_30_c_a_text_with_its_path_line_prefix_holds_the_finding() {
 
     let run = p.check_all();
 
-    assert_eq!(messages(&run), vec!["TODO two is left", "TODO three is left"], "{run:?}");
+    assert_eq!(run.finding_messages(RULE), vec!["TODO two is left", "TODO three is left"], "{run:?}");
 }
 
 #[test]
@@ -343,8 +338,7 @@ fn s07_34_b_roles_set_replaces_them() {
 
     let run = p.check_all();
 
-    let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
-    assert_eq!(paths, vec!["notes/b.txt"], "{run:?}");
+    assert_eq!(run.finding_paths(RULE), ["notes/b.txt"], "{run:?}");
 }
 
 #[test]

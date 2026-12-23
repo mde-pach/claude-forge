@@ -47,7 +47,9 @@ fn envs<'a>(r: &'a Release, dir: &'a str) -> Vec<(&'a str, &'a str)> {
 #[test]
 fn s12_5_hooks_and_the_commit_check_run_claude_forge() {
     let p = ready(&[todo_pack()]);
-    for e in forge_entries(&json_at(&p, ".claude/settings.json")) {
+    let entries = forge_entries(&json_at(&p, ".claude/settings.json"));
+    assert!(!entries.is_empty(), "no hook entry");
+    for e in entries {
         assert!(e.command.contains("exec claude-forge hook "), "{e:?}");
     }
     p.assert_file_has(".git/hooks/pre-commit", "exec claude-forge check --changed");
@@ -222,5 +224,6 @@ fn s12_14_install_sh_prints_only_prefixed_lines_on_stderr() {
     let dir = r.dir.display().to_string();
     let run = install(&p, &filled(&p), &envs(&r, &dir));
     run.success().stdout_empty();
+    assert!(!run.stderr.is_empty(), "install.sh said nothing");
     assert!(run.stderr.lines().all(|l| l.starts_with("claude-forge: ")), "{}", run.stderr);
 }

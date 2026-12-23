@@ -110,8 +110,7 @@ fn s09_35_f_a_file_that_cannot_be_read_is_named_and_the_rest_is_judged() {
     p.file("notes.txt", "TODO\n");
     let stop = s.stop();
     stop.blocks(&format!("notes.txt:1 {TODO_MSG}"));
-    let said = stop.block_reason().unwrap_or_default();
-    assert!(!said.contains("mine.txt"), "the person's file is judged, so the turn has no base: {said}");
+    stop.context_lacks("mine.txt"); // the person's file: judged only if the turn had no base
     let notes = p.take_note_texts();
     assert_eq!(notes, ["secret.txt: it cannot be read, so it is not judged"]);
 }

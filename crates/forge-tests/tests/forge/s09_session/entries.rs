@@ -87,8 +87,8 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
             .unwrap_or_else(|| panic!("no {event} {hook_event} entry in {entries:#?}"));
         matcher_names(e.matcher.as_deref().unwrap_or_default())
     };
-    let read = ["Read", "NotebookRead", "Grep", "Glob"];
-    let edit = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
+    let read = ["Read", "Grep", "Glob"];
+    let edit = ["Edit", "Write", "NotebookEdit"];
     let agent = ["Agent"];
 
     let pre = matcher_of("PreToolUse", "pre-tool", Some("Bash"));
@@ -113,19 +113,20 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
 fn s09_3_a_server_tool_reaches_the_entries_of_its_kind() {
     // A Python project: Serena (the code pack's server) serves its language, so its tool is active.
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("shop.py", "print(1)\n");
     p.pack(&todo_pack());
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.commit_applied();
     let entries = forge_entries(&json_at(&p, ".claude/settings.json"));
     let pre = entries
         .iter()
         .find(|e| e.event == "PreToolUse" && e.matcher.as_deref() != Some("Bash"))
         .and_then(|e| e.matcher.clone())
         .unwrap_or_default();
-    assert!(pre.split('|').any(|m| m.starts_with("mcp__serena__")), "no Serena tool in the PreToolUse matcher: {pre}");
+    assert!(
+        matcher_names(&pre).iter().any(|m| m.starts_with("mcp__serena__")),
+        "no Serena tool in the PreToolUse matcher: {pre}"
+    );
 
     let s = p.session();
     let state_file = p.state_root().join("notes.txt").display().to_string();

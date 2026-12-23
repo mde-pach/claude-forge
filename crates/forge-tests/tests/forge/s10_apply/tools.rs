@@ -41,16 +41,16 @@ fn s10_31_the_projects_config_includes_forges() {
     p.assert_file_has("pyproject.toml", "extend = \".forge/tools/ruff.toml\"");
     p.assert_file_has("pyproject.toml", "line-length = 100");
     let includes = record_table(&p.path("forge.lock"), "includes");
-    let ruff = includes.iter().find(|i| i.get("tool").map(String::as_str) == Some("ruff")).expect("a ruff include");
-    assert_eq!(ruff.get("file").map(String::as_str), Some("pyproject.toml"));
-    assert_eq!(ruff.get("created").map(String::as_str), Some("false"));
+    let ruff = includes.iter().find(|i| text_of(i, "tool") == Some("ruff")).expect("a ruff include");
+    assert_eq!(text_of(ruff, "file"), Some("pyproject.toml"));
+    assert_eq!(ruff.get("created").and_then(|c| c.as_bool()), Some(false));
 
     let p = python(None);
     p.apply();
     let includes = record_table(&p.path("forge.lock"), "includes");
-    let ruff = includes.iter().find(|i| i.get("tool").map(String::as_str) == Some("ruff")).expect("a ruff include");
-    assert_eq!(ruff.get("created").map(String::as_str), Some("true"));
-    let file = ruff.get("file").expect("file");
+    let ruff = includes.iter().find(|i| text_of(i, "tool") == Some("ruff")).expect("a ruff include");
+    assert_eq!(ruff.get("created").and_then(|c| c.as_bool()), Some(true));
+    let file = text_of(ruff, "file").expect("file");
     p.assert_file_has(file, ".forge/tools/ruff.toml");
 }
 
@@ -67,7 +67,7 @@ fn s10_32_a_server_is_added_to_mcp_json_and_allowed() {
     assert!(strings_at(&s, "enabledMcpjsonServers").contains(&"serena".to_string()));
     assert!(strings_at(&s, "permissions.allow").contains(&"mcp__serena".to_string()));
     let entries = record_table(&p.path("forge.lock"), "entries");
-    assert!(entries.iter().any(|e| e.get("file").map(String::as_str) == Some(".mcp.json")), "{entries:?}");
+    assert!(entries.iter().any(|e| text_of(e, "file") == Some(".mcp.json")), "{entries:?}");
     // the server status names is the one apply set up (06.119)
     p.forge(["status"]).success().stdout_has("mcp-serena");
 }
@@ -78,7 +78,18 @@ fn s10_33_server_files_are_owned_and_its_state_is_runtime() {
     p.apply();
     assert!(recorded_files(&p.path("forge.lock")).contains(&".serena/project.yml".to_string()));
     let runtime = record_table(&p.machine_record(), "runtime");
-    assert!(runtime.iter().any(|r| r.get("path").map(String::as_str) == Some(".serena/cache")), "{runtime:?}");
+    assert!(runtime.iter().any(|r| text_of(r, "path") == Some(".serena/cache")), "{runtime:?}");
+}
+
+#[test]
+fn s10_33_b_the_bundled_policy_reads_the_languages_in_the_file_apply_wrote() {
+    let p = served();
+    p.apply();
+    let s = p.session();
+    // the third read of code in a row is refused once: the role `code/serena-code` holds Python's files here
+    s.pre_tool(&s.read("shop.py")).not_refused();
+    s.pre_tool(&s.read("shop.py")).not_refused();
+    s.pre_tool(&s.read("shop.py")).denies("Serena");
 }
 
 #[test]
@@ -175,9 +186,7 @@ fn s10_40_apply_proposes_the_commit_check_where_commits_are_hooked() {
     p.apply();
     p.assert_file_eq(".git/hooks/pre-commit", GIT_HOOK);
 
-    let p = fresh();
-    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
-    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let p = hooked();
     p.assert_file_has(".pre-commit-config.yaml", "claude-forge check --changed");
     p.assert_absent(".git/hooks/pre-commit");
 }
@@ -195,32 +204,22 @@ fn s10_41_the_git_hook_is_created_only_when_absent() {
 
 #[test]
 fn s10_42_a_block_is_marked_and_the_rest_of_the_file_kept() {
-    let p = fresh();
-    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
-    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let p = hooked();
     let text = p.read(".pre-commit-config.yaml");
-    let begin = text.find("# forge: begin (claude-forge remove deletes this block)").expect("begin marker");
-    let end = text.find("# forge: end").expect("end marker");
-    assert!(begin < end);
-    let outside: String = {
-        let mut lines = Vec::new();
-        let mut inside = false;
-        for l in text.lines() {
-            if l.trim_start().starts_with("# forge: begin") {
-                inside = true;
-            } else if l.trim_start().starts_with("# forge: end") {
-                inside = false;
-            } else if !inside {
-                lines.push(format!("{l}\n"));
-            }
-        }
-        lines.concat()
+    let lines: Vec<&str> = text.lines().collect();
+    let at = |marker: &str| {
+        let found: Vec<usize> = (0..lines.len()).filter(|i| lines[*i].trim() == marker).collect();
+        let [one] = found.as_slice() else { panic!("{marker:?} is on lines {found:?} of:\n{text}") };
+        *one
     };
+    let (begin, end) = (at(BLOCK_BEGIN), at(BLOCK_END));
+    assert!(begin < end, "{text}");
+    let outside: String = [&lines[..begin], &lines[end + 1..]].concat().iter().map(|l| format!("{l}\n")).collect();
     assert_eq!(outside, PRE_COMMIT_CONFIG);
     let blocks = record_table(&p.path("forge.lock"), "blocks");
     assert_eq!(blocks.len(), 1, "{blocks:?}");
-    assert_eq!(blocks[0].get("manager").map(String::as_str), Some("pre-commit"));
-    assert!(blocks[0].get("hash").is_some_and(|h| h.len() == 64));
+    assert_eq!(text_of(&blocks[0], "manager"), Some("pre-commit"));
+    assert!(text_of(&blocks[0], "hash").is_some_and(|h| h.len() == 64));
 }
 
 #[test]
@@ -279,9 +278,7 @@ fn s10_44_commits_by_claude_or_without_forge_pass_through() {
         "forge: claude-forge is not installed, so this commit is not checked\n"
     );
 
-    let p = fresh();
-    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
-    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let p = hooked();
     let text = p.read(".pre-commit-config.yaml");
     assert!(
         text.contains("[ -z \"$CLAUDECODE\" ] || exit 0") || text.contains("[ -z \\\"$CLAUDECODE\\\" ] || exit 0"),

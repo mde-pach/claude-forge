@@ -2,6 +2,7 @@
 
 use std::process::Command;
 
+use forge_tests::paths::{find_in, machine_path};
 use forge_tests::{Pack, Project, Value};
 
 use super::*;
@@ -67,7 +68,7 @@ fn s10_17_an_entry_present_before_forge_is_never_recorded_or_removed() {
     p.commit("settings");
     p.apply();
     let recorded = record_table(&p.path("forge.lock"), "entries");
-    assert!(!recorded.iter().any(|e| e.get("value").map(String::as_str) == Some("Edit(forge.yaml)")), "{recorded:?}");
+    assert!(!recorded.iter().any(|e| text_of(e, "value") == Some("Edit(forge.yaml)")), "{recorded:?}");
     p.forge(["remove", "--yes"]).success();
     assert_eq!(strings_at(&settings(&p), "permissions.ask"), vec!["Edit(forge.yaml)".to_string()]);
 }
@@ -144,11 +145,7 @@ fn s10_22_settings_permissions_add_entries_hook_permissions_none() {
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD).policy("secrets", READ_SECRETS));
     p.apply();
     assert!(strings_at(&settings(&p), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
-    let all = format!(
-        "{}{}",
-        p.read(".claude/settings.json"),
-        std::fs::read_to_string(p.path(".claude/settings.local.json")).unwrap_or_default()
-    );
+    let all = format!("{}{}", p.read(".claude/settings.json"), p.read_or_empty(".claude/settings.local.json"));
     assert!(!all.contains("secrets/"), "a hook permission was written to settings");
 }
 
@@ -164,7 +161,7 @@ fn s10_23_sandbox_entries_go_to_the_machine_settings() {
 
 #[test]
 fn s10_24_an_active_capability_allows_claude_forge_use() {
-    let p = project_with(Pack::new("acme").capability("web-check", forge_tests::fixtures::WEB_CHECK));
+    let p = project_with(Pack::new("acme").capability("web-check", WEB_CHECK));
     p.apply();
     assert!(strings_at(&settings(&p), "permissions.allow").contains(&"Bash(claude-forge use *)".to_string()));
 }
@@ -184,11 +181,7 @@ fn s10_25_personal_rules_write_machine_entries_off_rules_none() {
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD));
     p.forge_yaml("decisions:\n  acme/no-rm: {off: not wanted here}\n");
     p.apply();
-    let all = format!(
-        "{}{}",
-        p.read(".claude/settings.json"),
-        std::fs::read_to_string(p.path(".claude/settings.local.json")).unwrap_or_default()
-    );
+    let all = format!("{}{}", p.read(".claude/settings.json"), p.read_or_empty(".claude/settings.local.json"));
     assert!(!all.contains("rm -rf build"), "an off rule wrote its entry");
 }
 
@@ -223,6 +216,9 @@ fn wrapper(event: &str, user: bool) -> String {
     format!("sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook {flag}{event}'")
 }
 
+/// The exact wrapper of session-start (10 Formats): it says so where Forge is not installed.
+const SESSION_START: &str = r#"sh -c 'command -v claude-forge >/dev/null 2>&1 || { printf "{\"systemMessage\":\"Forge is not installed, so this project\047s checks are off. Install it with: curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh\"}\n"; exit 0; }; exec claude-forge hook session-start'"#;
+
 const NOT_INSTALLED: &str = "Forge is not installed, so this project's checks are off. Install it with: curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh";
 
 #[test]
@@ -233,14 +229,7 @@ fn s10_27_each_command_is_the_hook_wrapper() {
     for (s, user) in [(settings(&p), false), (user_settings(&p), true)] {
         for e in forge_entries(&s) {
             if e.hook_event == "session-start" {
-                let script = format!(
-                    "command -v claude-forge >/dev/null 2>&1 || {{ printf \"{}\\n\"; exit 0; }}; exec claude-forge hook session-start",
-                    serde_json::json!({"systemMessage": NOT_INSTALLED})
-                        .to_string()
-                        .replace('"', "\\\"")
-                        .replace('\'', "\\047")
-                );
-                assert_eq!(e.command, format!("sh -c '{script}'"));
+                assert_eq!(e.command, SESSION_START);
             } else {
                 assert_eq!(e.command, wrapper(&e.hook_event, user));
             }
@@ -269,8 +258,11 @@ fn s10_28_without_forge_the_wrapper_is_silent_but_at_session_start() {
     let p = fresh();
     p.apply();
     let entries = forge_entries(&settings(&p));
-    for shell in [&["/bin/sh"][..], &["dash"][..], &["bash", "--posix"][..]] {
-        let shell_path = which(shell[0]);
+    for shell in [&["sh"][..], &["dash"][..], &["bash", "--posix"][..]] {
+        let shell_path = find_in(&machine_path(), shell[0])
+            .unwrap_or_else(|| panic!("{} is not installed: the wrapper must be checked under it", shell[0]))
+            .display()
+            .to_string();
         let mut argv = vec![shell_path.as_str()];
         argv.extend(&shell[1..]);
         for e in &entries {
@@ -286,18 +278,6 @@ fn s10_28_without_forge_the_wrapper_is_silent_but_at_session_start() {
             }
         }
     }
-}
-
-/// The absolute path of a program, from the machine's `PATH`.
-fn which(name: &str) -> String {
-    if name.starts_with('/') {
-        return name.to_string();
-    }
-    forge_tests::paths::machine_path()
-        .split(':')
-        .map(|dir| format!("{dir}/{name}"))
-        .find(|path| std::path::Path::new(path).is_file())
-        .unwrap_or_else(|| panic!("{name} is not installed: the wrapper must be checked under it"))
 }
 
 #[test]

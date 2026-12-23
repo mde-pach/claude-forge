@@ -28,11 +28,16 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **Session plan**: the plan (rules, policies, norms, capabilities and their decisions) of the repository as it is
   now, which the hooks read as its snapshot (09.20).
 - **Tool kind**: the class the edge gives each tool call, once, from its tool name and input: `shell` (Bash),
-  `read` (Read, NotebookRead, Grep, Glob, a server's read tools), `edit` (Edit, Write, MultiEdit, NotebookEdit, a
-  server's edit tools), `server-other` (any other tool of a known server), `agent` (Agent), `handback`
+  `read` (Read, Grep, Glob, a server's read tools), `edit` (Edit, Write, NotebookEdit, a server's edit tools),
+  `server-other` (any other tool of a known server: it may read or change the files it names, 04.97), `agent` (Agent), `handback`
   (SubagentHandback), `message` (SendMessage), `other`. A server is known when a tool of any pack names
   it in its `serve` facet (chapter 06), which gives its tools' kinds and paths; it counts whoever set the server up,
   Forge or the person.
+- **What a call does**: told once per call, and read by the internals refusal, the policies, the behaviours, the
+  reviewer's gate and the test-edit ask: the files it names and, for each, whether it reads it, changes it, or may do
+  either. A file tool and a server's `read` and `edit` tools say which; a command reads its words when its model says it
+  only reads (09.43), else may do either, reads what `<` names and changes what its other redirections name; a
+  `server-other` tool may do either. What may be a change is held to what refuses a change.
 - **Actor**: who made a call: the **main agent**, a **subagent**, or the **reviewer** (a subagent of the reviewer
   agent type that Forge linked to a review).
 - **Prompt**: a UserPromptSubmit input. A **person's prompt** is one the person wrote; a **delivered prompt** is
@@ -232,7 +237,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   guard and the test-edit ask together, with the precedence of 04.90 (deny wins over ask over no opinion, whatever
   the order).
 - **09.42** A call that names a path inside Forge's cache or state roots, or changes a record file
-  (`forge.lock`, the user lock), is denied with: `Internal files of this project's quality tooling: its checks
+  (`forge.lock`, the user lock) or may change one, is denied with: `Internal files of this project's quality tooling: its checks
   run by themselves after each edit and when you stop; nothing here is needed for your task.`
 - **09.43** A read of a record file (Read, Grep, a server's read tool, or a Bash command that only reads: its
   model says `does: read` and no `writes` option is given, 04.104) is not refused.
@@ -248,18 +253,20 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.48** A permission policy decided by the hook (chapter 04) refuses or asks with its reason, never with
   Claude Code's own words.
 - **09.49** A server tool its tool's `serve` facet refuses is denied with the facet's reason.
-- **09.50** At project level, an edit tool's call on a repository file that an active rule running the engine
+- **09.50** At project level, an edit of a repository file (an edit tool's call, Claude Code's or a server's) that an active rule running the engine
   function `test-edits` (04.72) judges (the file in the rule's scope and in a role marked `tests`) compares the
-  file's text after the edit (Write's content, or Edit's and MultiEdit's replacements applied to the file as it is
-  now) with its text at the turn's base (HEAD before the first prompt), by the `test-blocks` data (03.63). When it
+  file's text after the edit (Write's content, or Edit's replacement applied to the file as it is now; for a server's
+  tool, what its `serve.mcp.edits` read of the call's input, 06.142) with its text at the turn's base (HEAD before the first prompt), by the `test-blocks` data (03.63). When it
   removes, or changes beyond formatting, a test the base had and whose edit is not approved (09.51), the call asks
   with the reason `Changing tests that existed before this turn needs approval: <file>: "<test>" changed, "<test>"
   removed.` (each such test once, `changed` or `removed`, in the blocks' order), the rule's id and its `review`
   question. New tests and support code do not ask; an edit whose text after it cannot be told before it runs (a
-  replacement whose text is not in the file, a notebook cell) does not ask.
-- **09.51** When an edit tool's call on such a file ran, the tests the file as it is now changes or removes against
+  replacement whose text is not in the file, a notebook cell, a server's edit by pattern or by symbol) does not ask: Stop
+  judges what it did.
+- **09.51** When such an edit, its text after it told by the call, ran, the tests the file as it is now changes or removes against
   the turn's base are approved for the rest of the turn: no later edit asks about them, and neither the call's
-  after-edit run nor Stop reports them. A test changed by any other means (a shell command) is not approved.
+  after-edit run nor Stop reports them. A test changed by any other means (a shell command, an edit that could not be
+  compared before it ran) is not approved.
 - **09.52** After a shell call or a server edit call that is not denied, the hook snapshots the working tree
   without writing the repository's index or object store.
 - **09.53** A Bash snapshot past the snapshot budget is recorded as skipped and leaves a `machine` note once per

@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, json};
 
-use super::{notes_text, rule_with};
+use super::rule_with;
 use forge_tests::fixtures::*;
 
 // ----- the rule file -----
@@ -61,7 +61,7 @@ fn s04_5_without_scope_every_file_of_the_unit_is_judged() {
 #[test]
 fn s04_6_scope_language_judges_only_that_language_and_an_unknown_one_is_refused() {
     let p = Project::new();
-    p.forge_yaml(forge_tests::fixtures::bundled_off());
+    p.forge_yaml(bundled_off());
     let mut rule = marker_rule();
     rule["scope"] = json!({"language": "python"});
     p.pack(&Pack::new("acme").rule("marker", rule));
@@ -181,6 +181,7 @@ fn s04_10_a_finding_out_of_scope_is_dropped() {
 
 // ----- when -----
 
+/// Its two conditions apart are 02.9's and 03.3's; here, a rule's `when` added to an active pack's.
 #[test]
 fn s04_11_a_rule_is_active_where_its_pack_is_and_its_when_holds() {
     let p = Project::new();
@@ -194,45 +195,31 @@ fn s04_11_a_rule_is_active_where_its_pack_is_and_its_when_holds() {
     p.check().has_finding_at("acme/marker", "a.txt");
 }
 
-/// A pack declaring the machine fact `acme.mode` (`on` where `ACME_MODE` is set) and a rule that needs it on.
-fn machine_fact_pack(unmet: Option<&str>) -> Pack {
-    let mut rule = json!({
-        "description": "No MARK while the mode is on.",
-        "scope": {"files": ["**/*.txt"]},
-        "when": {"facts": {"acme.mode": "on"}},
-        "enforce": [{"grep": {"pattern": "MARK"}}],
-    });
-    if let Some(unmet) = unmet {
-        rule["unmet"] = json!(unmet);
-    }
-    Pack::new("acme")
-        .ecosystem(json!({
-            "facts": {"acme.mode": {"description": "Whether the acme mode is on here.", "otherwise": "off"}},
-            "signals": {"acme.mode": [{"rank": 10, "value": "on", "when": {"env": {"var": "ACME_MODE"}}}]},
-        }))
-        .rule("moded", rule)
-}
-
+/// The condition's truth at run time is 03.10's and 03.32's; here, what a rule it skips says.
 #[test]
-fn s04_12_a_machine_fact_when_is_judged_when_the_rule_runs() {
+fn s04_12_a_rule_a_machine_fact_skips_says_its_unmet_and_nothing_without_one() {
+    let mode_on = |unmet: Option<&str>| {
+        let mut rule = marker_rule();
+        rule["when"] = json!({"facts": {"acme.mode": "on"}});
+        if let Some(unmet) = unmet {
+            rule["unmet"] = json!(unmet);
+        }
+        rule
+    };
     let p = Project::new();
-    p.pack(&machine_fact_pack(Some("set ACME_MODE to check this")));
+    p.pack(&facts_pack());
+    p.pack(&Pack::new("acme").rule("said", mode_on(Some("set ACME_MODE to check this"))).rule("silent", mode_on(None)));
     p.file("a.txt", "MARK\n");
 
     let run = p.check();
-    run.no_finding("acme/moded");
-    assert!(notes_text(&run).contains("skipped: set ACME_MODE to check this"), "{run:?}");
 
-    let run = p.forge_cmd().args(["check", "--json"]).env("ACME_MODE", "1").run();
-    run.has_finding_at("acme/moded", "a.txt");
-
-    // Without `unmet`, the skip is silent.
-    let p = Project::new();
-    p.pack(&machine_fact_pack(None));
-    p.file("a.txt", "MARK\n");
-    let run = p.check();
-    run.no_finding("acme/moded");
-    assert!(!notes_text(&run).contains("skipped:"), "{run:?}");
+    run.no_finding("acme/said").no_finding("acme/silent");
+    let notes: Vec<_> =
+        run.notes().into_iter().filter(|n| n["text"].as_str().is_some_and(|t| t.contains("skipped:"))).collect();
+    assert_eq!(notes.len(), 1, "{run:?}");
+    assert_eq!(notes[0]["about"], "acme/said", "{run:?}");
+    assert!(notes[0]["text"].as_str().is_some_and(|t| t.contains("set ACME_MODE to check this")), "{run:?}");
+    p.check_with("ACME_MODE", "1").has_finding_at("acme/said", "a.txt").has_finding_at("acme/silent", "a.txt");
 }
 
 // ----- severity, hint and review -----

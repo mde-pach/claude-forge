@@ -1,6 +1,6 @@
 //! Claude Code permission rules (`Tool` or `Tool(specifier)`), read the way Claude Code reads them (spec 04.96).
 //!
-//! - The tool: `Read` covers Read and NotebookRead; `Edit` covers every tool that edits a file; `Write` covers Write;
+//! - The tool: `Edit` covers every tool that edits a file; any other file tool covers itself;
 //!   `mcp__<server>` covers that server's tools; any other name covers itself.
 //! - A file tool's specifier is a path pattern, gitignore-style: `*` and `?` stop at `/`, `**` crosses directories
 //!   ([`Anchor`] says where it starts).
@@ -14,15 +14,13 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
 /// A file tool a permission rule names (04.95): one that reads or edits files, or searches them, by its Claude Code
-/// name (`Read`, `MultiEdit`). A `via: hook` permission names only these.
+/// name (`Read`, `NotebookEdit`). A `via: hook` permission names only these.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, strum::Display, strum::EnumString, strum::EnumIter, strum::VariantNames,
 )]
 pub enum FileTool {
     /// `Read`.
     Read,
-    /// `NotebookRead`.
-    NotebookRead,
     /// `Grep`, on the path it searches.
     Grep,
     /// `Glob`, on the path it lists.
@@ -31,8 +29,6 @@ pub enum FileTool {
     Edit,
     /// `Write`.
     Write,
-    /// `MultiEdit`.
-    MultiEdit,
     /// `NotebookEdit`.
     NotebookEdit,
 }
@@ -40,13 +36,12 @@ pub enum FileTool {
 impl FileTool {
     /// Whether it edits files (else it reads or searches them).
     pub fn edits(self) -> bool {
-        matches!(self, FileTool::Edit | FileTool::Write | FileTool::MultiEdit | FileTool::NotebookEdit)
+        matches!(self, FileTool::Edit | FileTool::Write | FileTool::NotebookEdit)
     }
 
-    /// The tools a permission rule naming this tool covers (04.96): `Read` covers the reads, `Edit` every edit.
+    /// The tools a permission rule naming this tool covers (04.96): `Edit` covers every edit, any other itself.
     pub fn covers(self, tool: FileTool) -> bool {
         match self {
-            FileTool::Read => matches!(tool, FileTool::Read | FileTool::NotebookRead),
             FileTool::Edit => tool.edits(),
             other => other == tool,
         }

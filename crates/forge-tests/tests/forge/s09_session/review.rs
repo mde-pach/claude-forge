@@ -358,33 +358,37 @@ fn s09_91_b_a_hand_back_past_the_review_budget_is_taken() {
 }
 
 #[test]
-fn s09_92_an_invalid_answer_is_sent_back_up_to_the_budget() {
+fn s09_92_an_invalid_answer_is_sent_back_twice_with_what_is_wrong() {
     let p = ready(&[acme()]);
-    let (s, _, asked) = running_review(&p, "rev-1");
-    // each is refused for what is wrong with it, a review that is not the prompt's included
-    let refused = |bad: &str, why: &str| {
-        let r = s.subagent_stop("rev-1", "quality-reviewer", bad);
-        assert!(r.block_reason().is_some_and(|b| b.starts_with(why)), "{bad} is not refused with {why:?}\n{r:?}");
-    };
-    refused(&answer(&asked, "maybe", "x"), "`decision` must be \"allow\" or \"deny\".");
-    refused(&answer("Review: 000000000000\n", "allow", ALLOW_WHY), "`review` must be the id your prompt gives.");
-
-    let p = ready(&[acme()]);
-    let (s, _, _) = running_review(&p, "rev-1");
-    let bad = ["looks fine to me", "{\"decision\": \"allow\"}", "still no", "no", "no"];
-    let mut blocked = 0;
-    let mut ended = false;
-    for text in bad {
-        let r = s.subagent_stop("rev-1", "quality-reviewer", text);
-        if r.block_reason().is_some() {
-            assert!(!ended, "sent back after the review ended");
-            blocked += 1;
-        } else {
-            ended = true;
+    // each reviewer is sent back twice; its third invalid answer ends it with no verdict
+    let refused = |reviewer: &str, bad: &dyn Fn(&str) -> [(String, &'static str); 2]| {
+        let (s, _, asked) = running_review(&p, reviewer);
+        for (text, why) in bad(&asked) {
+            let r = s.subagent_stop(reviewer, "quality-reviewer", &text);
+            let said = r.block_reason().unwrap_or_default();
+            assert!(said.starts_with(why) && said.contains("Answer with one JSON object"), "not {why:?}\n{r:?}");
         }
-    }
-    assert!((1..=3).contains(&blocked), "{blocked} answers sent back");
-    assert!(ended, "the review never ended");
+        s.subagent_stop(reviewer, "quality-reviewer", "no").no_opinion();
+    };
+    refused("rev-1", &|asked| {
+        [
+            (answer(asked, "maybe", "x"), "`decision` must be \"allow\" or \"deny\"."),
+            // a review that is not the prompt's
+            (answer("Review: 000000000000\n", "allow", ALLOW_WHY), "`review` must be the id your prompt gives."),
+        ]
+    });
+    refused("rev-2", &|asked| {
+        [
+            ("looks fine to me".to_owned(), "Your answer holds 0 json blocks."),
+            (answer(asked, "allow", ALLOW_WHY).repeat(2), "Your answer holds 2 json blocks."),
+        ]
+    });
+    refused("rev-3", &|asked| {
+        [
+            ("```json\n{\"review\": \n```".to_owned(), "The json block does not parse ("),
+            (answer(asked, "allow", " "), "`reason` must say why."),
+        ]
+    });
 }
 
 #[test]

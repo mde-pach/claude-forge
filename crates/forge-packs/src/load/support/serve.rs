@@ -79,6 +79,10 @@ fn check_mcp(mcp: &McpServe, file: &FileRef, ctx: &mut Ctx<'_>) {
         let why = "Forge writes a server's files below a dot directory only (`.<server>/<file>`)";
         ctx.issues.error(file, ptr("/serve/mcp/files", path), why.to_owned());
     }
+    let edits = |tool: &String| mcp.tools.as_ref().is_some_and(|t| t.edit.contains(tool));
+    for tool in mcp.edits.keys().filter(|tool| !edits(tool)) {
+        ctx.issues.error(file, ptr("/serve/mcp/edits", tool), format!("{tool} is not one of the server's tools.edit"));
+    }
     for (i, language) in mcp.languages.iter().enumerate() {
         let p = ptr("/serve/mcp/languages", i);
         package(language.version.as_ref(), &p, file, ctx);

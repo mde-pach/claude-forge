@@ -52,6 +52,20 @@ impl Project {
     {
         shared_env().into_iter().fold(self.program(pinned("uv")).args(args), |cmd, (key, value)| cmd.env(key, value))
     }
+
+    /// An empty virtual environment of the managed Python 3.12 at `dir`.
+    #[track_caller]
+    pub fn venv(&self, dir: &str) -> &Self {
+        self.uv(["venv", "--quiet", "--python", "3.12", dir]).run().success();
+        self
+    }
+
+    /// [`Project::venv`] with the project itself installed in it, editable.
+    #[track_caller]
+    pub fn venv_with_project(&self, dir: &str) -> &Self {
+        self.venv(dir).uv(["pip", "install", "--quiet", "--python", dir, "-e", "."]).run().success();
+        self
+    }
 }
 
 /// A uv project declaring `six`, locked for Python 3.12, with `pyproject_extra` after its `[project]` table: `app.py`

@@ -72,16 +72,6 @@ pub enum Answer {
     Decided(Verdict),
 }
 
-impl Answer {
-    /// The verdict, when there is one.
-    pub fn verdict(&self) -> Option<&Verdict> {
-        match self {
-            Answer::NoOpinion => None,
-            Answer::Decided(v) => Some(v),
-        }
-    }
-}
-
 /// How strong a decision is: deny over ask.
 fn strength(d: Decision) -> u8 {
     match d {

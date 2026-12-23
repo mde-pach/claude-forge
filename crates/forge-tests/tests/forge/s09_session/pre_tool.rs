@@ -62,6 +62,18 @@ fn s09_42_the_cache_state_and_records_are_internal() {
 }
 
 #[test]
+fn s09_42_b_what_a_command_reads_from_or_reaches_after_a_cd_is_internal_too() {
+    let p = ready(&[todo_pack()]);
+    let s = p.session();
+    let state = p.state_root().display().to_string();
+    s.pre_tool(&s.bash(&format!("wc -l < {state}/notes"))).denies(INTERNALS);
+    s.pre_tool(&s.bash(&format!("cd {state}/.. && cat {}/notes", state.rsplit('/').next().unwrap_or_default())))
+        .denies(INTERNALS);
+    s.pre_tool(&s.bash("cd sub && echo x > ../forge.lock")).denies(INTERNALS);
+    s.pre_tool(&s.bash("wc -l < forge.lock")).not_refused();
+}
+
+#[test]
 fn s09_43_reading_a_record_is_not_refused() {
     let p = ready(&[todo_pack()]);
     let s = p.session();
@@ -79,21 +91,20 @@ fn s09_43_reading_a_record_is_not_refused() {
 
 #[test]
 fn s09_44_the_agents_path_dirs_may_be_read_not_changed() {
-    let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
-    p.file("shop.py", "print(1)\n");
-    p.commit("init");
-    p.apply();
-    let dir = p.cache_root().join("path/ruff");
+    // the project configures ruff: its launcher is on the agent's PATH (06.101)
+    let p = python_shop(&[("ruff.toml", "line-length = 100\n")]);
     let s = p.session();
-    s.pre_tool(&s.read(&dir.join("ruff").display().to_string())).not_refused();
-    s.pre_tool(&s.bash(&format!("ls {}", dir.display()))).not_refused();
-    s.pre_tool(&s.write(&dir.join("ruff").display().to_string(), "x")).denies(INTERNALS);
-    s.pre_tool(&s.read(&format!("{}/../../tools", dir.display()))).denies(INTERNALS);
-    // reached through a link to the cache root, the same dir is still a PATH dir
+    // reached through a link to the cache root, a PATH dir is still one
     std::os::unix::fs::symlink(p.cache_root(), p.path("cache")).expect("link");
-    s.pre_tool(&s.read("cache/path/ruff/ruff")).not_refused();
-    s.pre_tool(&s.write("cache/path/ruff/ruff", "x")).denies(INTERNALS);
+    for name in ["path/ruff", "launch/ruff"] {
+        let dir = p.cache_root().join(name);
+        s.pre_tool(&s.read(&dir.join("ruff").display().to_string())).not_refused();
+        s.pre_tool(&s.bash(&format!("ls {}", dir.display()))).not_refused();
+        s.pre_tool(&s.write(&dir.join("ruff").display().to_string(), "x")).denies(INTERNALS);
+        s.pre_tool(&s.read(&format!("{}/../../tools", dir.display()))).denies(INTERNALS);
+        s.pre_tool(&s.read(&format!("cache/{name}/ruff"))).not_refused();
+        s.pre_tool(&s.write(&format!("cache/{name}/ruff"), "x")).denies(INTERNALS);
+    }
 }
 
 #[test]
@@ -183,6 +194,27 @@ fn s09_50_changing_an_existing_test_asks() {
     r.asks("test_total");
     s.pre_tool(&s.write("tests/test_cart.py", ADDED_TEST)).not_refused();
     s.pre_tool(&s.write("tests/helpers.py", "def make() -> int:\n    return 1\n")).not_refused();
+}
+
+#[test]
+fn s09_50_b_a_servers_edit_of_a_test_is_judged_as_claude_codes_own() {
+    let p = pytest_project();
+    let s = p.session();
+    s.prompt("the total changes to 90 for this cart");
+    let replace =
+        |mode: &str| json!({"relative_path": "tests/test_cart.py", "needle": "== 100", "repl": "== 90", "mode": mode});
+    let write = |text: &str| json!({"relative_path": "tests/test_cart.py", "content": text});
+    s.pre_tool(&s.call("mcp__serena__create_text_file", write(CHANGED_TEST))).asks("\"test_total\" changed");
+    s.pre_tool(&s.call("mcp__serena__create_text_file", write(ADDED_TEST))).not_refused();
+    // The text after a regular expression's replacement is not told by the call: Stop judges it
+    s.pre_tool(&s.call("mcp__serena__replace_content", replace("regex"))).not_refused();
+    // 09.51: the edit that asked, once it ran, is approved for the turn
+    let call = s.call("mcp__serena__replace_content", replace("literal"));
+    s.pre_tool(&call).asks("\"test_total\" changed");
+    p.file("tests/test_cart.py", CHANGED_TEST);
+    s.post_tool(&call, json!("OK"));
+    s.batch_end(&[&call]).context_lacks("test_total");
+    s.stop().context_lacks("test_cart");
 }
 
 #[test]

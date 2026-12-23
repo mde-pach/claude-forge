@@ -64,6 +64,7 @@ fn s02_8_project_children_of_a_bundled_pack() {
 
 // ----- Nesting and activation -----
 
+/// A pack's condition; a rule's own is judged per unit in 03.3's test.
 #[test]
 fn s02_9_a_root_pack_is_active_where_its_condition_holds() {
     let p = Project::new();
@@ -171,7 +172,7 @@ fn s02_14_packs_atoms_order_evaluation_and_cycles_are_refused() {
     cycle.pack(&Pack::new("two").when(json!({"packs": ["one"]})));
     cycle.assert_refused_at("pack.yaml", "/when");
 
-    // naming itself or its own subtree: crates/forge-cli/tests/refusals.rs
+    // naming itself or its own subtree: crates/forge-packs/tests/refusals.rs
 }
 
 #[test]

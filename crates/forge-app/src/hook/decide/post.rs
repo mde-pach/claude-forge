@@ -8,7 +8,7 @@ use forge_core::world::env::Forced;
 
 use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
 use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TestText, TurnView, answered, capability_effects, failed};
-use crate::hook::event::{AgentKind, Call, Ended, Tool, ToolUseId};
+use crate::hook::event::{AgentKind, Call, EditChange, Ended, Tool, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::review::{self, texts};
 use crate::hook::store::{BashSnap, Held};
@@ -78,12 +78,14 @@ fn judged(ctx: &Ctx<'_>, files: Vec<String>, effects: &mut Vec<Effect>) -> Vec<S
     files
 }
 
-/// The test edits a call that ran approved (09.51): an edit tool's file, as it is now, against the turn's base.
+/// The test edits a call that ran approved (09.51): the file it edits, as it is now, against the turn's base. An edit
+/// whose text its call did not tell asked nothing, so it approves nothing.
 fn approvals(ctx: &Ctx<'_>, root: &Path, call: &Call, ended: Ended) -> Vec<Effect> {
-    let (Tool::Edit { path: Some(p), .. }, Ended::Ran) = (&call.tool, ended) else {
+    let edit = ctx.reading(call, None).edit.filter(|e| *e.change != EditChange::Unknown);
+    let (Some(edit), Ended::Ran) = (edit, ended) else {
         return Vec::new();
     };
-    let Some(path) = repo_path(ctx, root, p) else {
+    let Some(path) = repo_path(ctx, root, &edit.path) else {
         return Vec::new();
     };
     if ctx.ports.session_plan().is_err() {

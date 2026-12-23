@@ -137,8 +137,7 @@ fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
 
     let run = p.check_changed();
 
-    let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
-    assert_eq!(paths, vec!["a.txt"], "{run:?}");
+    assert_eq!(run.finding_paths(RULE), ["a.txt"], "{run:?}");
 }
 
 #[test]
@@ -150,7 +149,7 @@ fn s08_24_a_a_failing_test_phase_has_its_header() {
     let run = p.check_changed();
 
     run.exit(1);
-    let message = run.findings_of(RULE)[0]["message"].as_str().unwrap_or_default().to_string();
+    let message = run.finding_messages(RULE).remove(0);
     assert!(message.starts_with("Tests failed:") && message.contains("boom"), "{run:?}");
 }
 
@@ -163,7 +162,7 @@ fn s08_24_b_a_failing_codegen_phase_has_its_header() {
     let run = p.check_changed();
 
     run.exit(1);
-    let message = run.findings_of(RULE)[0]["message"].as_str().unwrap_or_default().to_string();
+    let message = run.finding_messages(RULE).remove(0);
     assert!(message.starts_with("The generated code is not up to date:"), "{run:?}");
 }
 
@@ -174,8 +173,8 @@ fn s08_25_a_rule_runs_in_each_unit_and_its_paths_are_repository_relative() {
         "enforce": [{"run": {"phase": "lint", "whole": {"shell": "echo \"note.txt:1 found\"; exit 1"}}}],
         "tests": {"match": [file_case("note.txt", "x\n")]}
     }));
-    p.file("pyproject.toml", "[project]\nname = \"root\"\nversion = \"0\"\n");
-    p.file("pkg/pyproject.toml", "[project]\nname = \"pkg\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
+    p.file("pkg/pyproject.toml", &pyproject("pkg"));
     p.file("note.txt", "x\n").file("pkg/note.txt", "x\n");
 
     let run = p.check_all();
@@ -208,7 +207,7 @@ fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) {
         }),
     ));
     for dir in ["", "pkgs/a/", "pkgs/b/"] {
-        p.file(&format!("{dir}pyproject.toml"), "[project]\nname = \"x\"\nversion = \"0\"\n");
+        p.file(&format!("{dir}pyproject.toml"), PYPROJECT);
         p.file(&format!("{dir}note.txt"), "TODO\n");
     }
     for dir in apart {
@@ -285,52 +284,42 @@ fn s08_67_e_a_shared_run_reading_the_rules_files_is_given_every_units() {
         }),
     ));
     for dir in ["", "pkgs/a/", "pkgs/b/"] {
-        p.file(&format!("{dir}pyproject.toml"), "[project]\nname = \"x\"\nversion = \"0\"\n");
+        p.file(&format!("{dir}pyproject.toml"), PYPROJECT);
         p.file(&format!("{dir}note.txt"), "TODO\n");
     }
     p.commit("init");
 
     let run = p.check_all();
 
-    let mut paths = run.finding_paths(RULE);
-    paths.sort();
-    assert_eq!(paths, ["note.txt", "pkgs/a/note.txt", "pkgs/b/note.txt"], "{run:?}");
+    assert_eq!(run.finding_paths(RULE), ["note.txt", "pkgs/a/note.txt", "pkgs/b/note.txt"], "{run:?}");
 }
 
 #[test]
 fn s08_67_d_an_extensions_tool_runs_once_for_the_units_that_would_run_it_the_same() {
     // python/no-dead-code is the condor extension: each unit's call runs from the highest unit that runs it the same
     let p = Project::new();
-    let log = p.tmp().join("forge-debug.log");
-    p.env("FORGE_DEBUG", &log.display().to_string());
+    let log = p.debug_log();
     for dir in ["", "pkgs/a/", "pkgs/b/"] {
-        p.file(&format!("{dir}pyproject.toml"), "[project]\nname = \"x\"\nversion = \"0\"\n");
+        p.file(&format!("{dir}pyproject.toml"), PYPROJECT);
         p.file(&format!("{dir}app.py"), "def main():\n    return 1\n\n\ndef _helper():\n    return 2\n\n\nmain()\n");
     }
     p.commit("init");
 
     let run = p.check_all();
 
-    let text = fs::read_to_string(&log).unwrap_or_default();
-    let condor = text.lines().filter(|l| l.contains("\"ran\"") && l.contains("condor")).count();
-    assert_eq!(condor, 1, "{text}");
-    let mut paths = run.finding_paths("python/no-dead-code");
-    paths.sort();
-    assert_eq!(paths, ["app.py", "pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
+    let condor = log.take_runs(&["condor"]);
+    assert_eq!(condor.len(), 1, "{condor:#?}");
+    assert_eq!(run.finding_paths("python/no-dead-code"), ["app.py", "pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
 
     // a change in two units: one run of the tree as it is, one of it as it was
-    fs::remove_file(&log).ok();
     for dir in ["pkgs/a/", "pkgs/b/"] {
         p.file(&format!("{dir}app.py"), "def main():\n    return 1\n\n\ndef _other():\n    return 3\n\n\nmain()\n");
     }
     let run = p.stage_all().check_changed();
 
-    let text = fs::read_to_string(&log).unwrap_or_default();
-    let condor = text.lines().filter(|l| l.contains("\"ran\"") && l.contains("condor")).count();
-    assert_eq!(condor, 2, "{text}");
-    let mut paths = run.finding_paths("python/no-dead-code");
-    paths.sort();
-    assert_eq!(paths, ["pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
+    let condor = log.take_runs(&["condor"]);
+    assert_eq!(condor.len(), 2, "{condor:#?}");
+    assert_eq!(run.finding_paths("python/no-dead-code"), ["pkgs/a/app.py", "pkgs/b/app.py"], "{run:?}");
 }
 
 // ----- rule runs -----
@@ -410,13 +399,30 @@ fn s08_31_a_run_past_its_timeout_is_stopped_and_is_a_finding() {
     let run = p.check_all();
 
     run.exit(1);
-    let message = run.findings_of(RULE)[0]["message"].as_str().unwrap_or_default().to_string();
+    let message = run.finding_messages(RULE).remove(0);
     assert!(
         message.starts_with(
             "timed out after 1s and was stopped (a hung test, or a service that never answers?); its output until then:"
         ) && message.contains("started"),
         "{run:?}"
     );
+}
+
+#[test]
+fn s08_55_what_a_stopped_action_started_is_stopped_with_it() {
+    let p = Project::new();
+    let sleeper = p.sleeper();
+    // the action's own child, in the background: only stopping the whole group reaches it
+    let mut rule =
+        shell_rule("lint", &format!("({}) & sleep 300", sleeper.action.replace("$$", "$(exec sh -c 'echo $PPID')")));
+    rule["enforce"][0]["run"]["timeout"] = json!(3);
+    p.pack(&Pack::new("t").rule("no-todo", rule));
+    p.file("app.txt", "x\n");
+
+    let run = p.check_all();
+
+    assert!(run.finding_messages(RULE)[0].starts_with("timed out after 3s and was stopped"), "{run:?}");
+    sleeper.assert_stopped();
 }
 
 #[test]
@@ -528,32 +534,21 @@ fn s08_38_an_interrupt_stops_the_actions_puts_the_edits_back_and_ends_not_run(
     #[values(forge_tests::Signal::Int, forge_tests::Signal::Hup, forge_tests::Signal::Term)]
     signal: forge_tests::Signal,
 ) {
-    use forge_tests::files::wait_until;
-    use forge_tests::process::process_alive;
-
     let p = Project::new();
-    let started = p.sandbox().join("started");
-    let writing = p.sandbox().join("started.tmp");
-    // The action writes its process id, then becomes a long sleep with that id.
-    let action = format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
-    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&action))));
+    let sleeper = p.sleeper();
+    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&sleeper.action))));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
     p.file("app.txt", "y\nunstaged\n");
 
     let mut running = p.forge_cmd().args(["check", "--changed", "--json"]).spawn();
-    running.wait_for_file(&started, 120).signal(signal);
+    running.wait_for_file(&sleeper.started, 120).signal(signal);
     let run = running.finish_within(std::time::Duration::from_secs(60));
 
     run.exit(2);
     assert!(run.stdout.trim().is_empty() || run.json()["status"] == "not-run", "SIG{}: {run:?}", signal.name());
     p.assert_file_eq("app.txt", "y\nunstaged\n").assert_absent(".git/forge-unstaged.patch");
-    let pid: u32 = std::fs::read_to_string(&started)
-        .unwrap_or_default()
-        .trim()
-        .parse()
-        .unwrap_or_else(|e| panic!("the action wrote no process id: {e}"));
-    assert!(wait_until(10, || !process_alive(pid)), "SIG{}: the action's process {pid} still runs", signal.name());
+    sleeper.assert_stopped();
 }
 
 #[test]
@@ -570,45 +565,32 @@ fn s08_67_c_a_run_with_no_files_action_drops_the_findings_of_the_units_that_run_
 
 #[test]
 fn s08_38_b_an_interrupted_full_report_stops_its_actions_and_ends_not_run() {
-    use forge_tests::files::wait_until;
-    use forge_tests::process::process_alive;
-
     let p = Project::new();
-    let started = p.sandbox().join("started");
-    let writing = p.sandbox().join("started.tmp");
-    let action = format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
-    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&action))));
+    let sleeper = p.sleeper();
+    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&sleeper.action))));
     p.file("app.txt", "x\n").commit("init");
 
     let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
-    running.wait_for_file(&started, 120).signal(forge_tests::Signal::Int);
+    running.wait_for_file(&sleeper.started, 120).signal(forge_tests::Signal::Int);
     let run = running.finish_within(std::time::Duration::from_secs(60));
 
     run.exit(2);
     assert!(run.stdout.trim().is_empty() || run.json()["status"] == "not-run", "{run:?}");
-    let pid: u32 = fs::read_to_string(&started).unwrap_or_default().trim().parse().unwrap_or_default();
-    assert!(wait_until(10, || !process_alive(pid)), "the action's process {pid} still runs");
+    sleeper.assert_stopped();
 }
 
 #[test]
 fn s08_68_a_forge_killed_outright_still_stops_the_process_groups_it_started() {
-    use forge_tests::files::wait_until;
-    use forge_tests::process::process_alive;
-
     let p = Project::new();
-    let started = p.sandbox().join("started");
-    let writing = p.sandbox().join("started.tmp");
-    // The action writes its process id, then becomes a long sleep with that id; Forge gets no chance to stop it.
-    let action = format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
-    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&action))));
+    let sleeper = p.sleeper();
+    p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&sleeper.action))));
     p.file("app.txt", "x\n").commit("init");
 
     let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
-    running.wait_for_file(&started, 120).signal(forge_tests::Signal::Kill);
+    running.wait_for_file(&sleeper.started, 120).signal(forge_tests::Signal::Kill);
     assert!(running.exited_within(std::time::Duration::from_secs(10)), "Forge outlived SIGKILL");
 
-    let pid: u32 = fs::read_to_string(&started).unwrap_or_default().trim().parse().unwrap_or_default();
-    assert!(wait_until(10, || !process_alive(pid)), "the action's process {pid} outlived the Forge that started it");
+    sleeper.assert_stopped();
 }
 
 #[test]
@@ -754,7 +736,7 @@ fn s08_44_c_without_a_base_tree_all_of_it_counts_with_a_note() {
 #[test]
 fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() {
     let p = Project::new();
-    p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
+    p.pack(&Pack::new("t").rule("types", ty_rule()));
     // A distribution no machine has installed (a system Python may well have `requests`).
     // Nor has one opencv-contrib-python, whose module is not its name.
     p.file(
@@ -796,7 +778,7 @@ fn s08_47_an_empty_failing_output_reads_it_printed_nothing() {
     let run = p.check_changed();
 
     run.exit(1);
-    let message = run.findings_of(RULE)[0]["message"].as_str().unwrap_or_default().to_string();
+    let message = run.finding_messages(RULE).remove(0);
     assert!(message.contains("(it printed nothing)"), "{run:?}");
 }
 
@@ -853,6 +835,7 @@ fn s08_52_advice_is_shown_once_per_turn() {
     second.batch.context_lacks(SAYS);
 }
 
+/// The status; the exit code it gives is 08.62's.
 #[test]
 fn s08_53_the_run_status_follows_the_settled_candidates() {
     let failing = grep_project(&[]);

@@ -73,10 +73,10 @@ fn s08_60_a_function_whose_tool_is_not_here_is_skipped_with_what_to_do() {
 }
 
 #[test]
-fn s08_71_code_a_change_moves_does_not_bring_its_findings_along() {
+fn s08_71_a_code_a_change_moves_does_not_bring_its_findings_along() {
     let p = Project::new();
     let dead = |name: &str| format!("def {name}():\n    return 1\n");
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("app/util.py", &dead("old_helper")).file("app/main.py", "print(1)\n").commit("init");
     fs::remove_file(p.path("app/util.py")).expect("util.py goes");
     p.file("app/helpers.py", &(dead("old_helper") + "\n\n" + &dead("new_helper")));
@@ -84,19 +84,16 @@ fn s08_71_code_a_change_moves_does_not_bring_its_findings_along() {
 
     let run = p.check_changed();
 
-    let found: Vec<String> = run.findings_of("python/no-dead-code").iter().map(|f| f["message"].to_string()).collect();
+    let found = run.finding_messages("python/no-dead-code");
     assert!(matches!(&found[..], [one] if one.contains("new_helper")), "{found:#?}\n{run:?}");
 }
 
 #[test]
 fn s08_57_a_change_outside_the_unit_is_not_taken_for_its_file_of_the_same_name() {
     let p = Project::new();
-    let manifest = |name: &str| format!("[project]\nname = \"{name}\"\nversion = \"0\"\n");
-    p.file("pyproject.toml", &manifest("root")).file("README.md", "# Root\n");
-    p.file("pkg/pyproject.toml", &manifest("pkg")).file("pkg/README.md", "# Pkg\n\nCall `load_everything()`.\n");
-    p.file("pkg/app.py", "def load_everything():\n    return 1\n\n\nprint(load_everything())\n").commit("init");
-    p.apply();
-    p.commit("apply");
+    p.file("pyproject.toml", &pyproject("root")).file("README.md", "# Root\n");
+    p.file("pkg/pyproject.toml", &pyproject("pkg")).file("pkg/README.md", "# Pkg\n\nCall `load_everything()`.\n");
+    p.file("pkg/app.py", "def load_everything():\n    return 1\n\n\nprint(load_everything())\n").commit_applied();
     let s = p.session();
     s.prompt("rename it");
     p.file("README.md", "# The root\n");
@@ -109,11 +106,11 @@ fn s08_57_a_change_outside_the_unit_is_not_taken_for_its_file_of_the_same_name()
 /// 08.71: a tool that can read other texts for files is run at the base in the working tree, whatever git ignores there;
 /// the units that share a run (08.67) share that one too.
 #[test]
-fn s08_71_dead_code_a_change_leaves_elsewhere_is_found_beside_a_large_ignored_directory() {
+fn s08_71_b_dead_code_a_change_leaves_elsewhere_is_found_beside_a_large_ignored_directory() {
     let p = Project::new();
     p.file(".gitignore", "/data/\n");
     for unit in ["", "svc/"] {
-        p.file(&format!("{unit}pyproject.toml"), "[project]\nname = \"app\"\nversion = \"0\"\n");
+        p.file(&format!("{unit}pyproject.toml"), PYPROJECT);
         p.file(&format!("{unit}app/util.py"), "def helper():\n    return 1\n\n\ndef already():\n    return 2\n");
         p.file(&format!("{unit}app/main.py"), "from app.util import helper\n\nprint(helper())\n");
     }
@@ -136,7 +133,7 @@ fn s08_71_dead_code_a_change_leaves_elsewhere_is_found_beside_a_large_ignored_di
 
 /// 08.44: a tool an extension runs on the base tree has the variables that make the environment import from the copy.
 #[test]
-fn s08_44_an_import_cycle_is_found_in_a_project_installed_editable() {
+fn s08_44_d_an_import_cycle_is_found_in_a_project_installed_editable() {
     let p = Project::new();
     p.file(".gitignore", ".venv/\n");
     p.file(

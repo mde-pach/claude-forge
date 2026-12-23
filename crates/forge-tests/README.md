@@ -123,7 +123,7 @@ fn s08_12_a_blocking_finding_fails_the_commit_check() {
 #[test]
 fn s09_47_running_forge_by_hand_is_denied() {
     let p = Project::new();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
     s.pre_tool(&s.bash("forge check")).denies("they are not run by hand");
 }
@@ -137,15 +137,17 @@ The fixture layer (`src/`); each type's methods are in its rustdoc (`cargo doc -
 | `Pack` | A pack tree, written into `.forge/packs/` with `Project::pack`. Item contents are YAML text or `json!(…)`. |
 | `Forge` | One command to configure (`p.forge_cmd()`, or `p.program(path)` for any other program): arguments, environment, stdin, directory; then `run()`, `spawn()`, `terminal()` or `lsp()`. |
 | `Run` | What a command did: exit code, stdout, stderr, the `--json` report, and assertions that show the whole run when they fail. |
-| `Session` | `p.session()`: `claude-forge hook <event>`, one process per call, as Claude Code runs it: single events, whole tool calls (`write_through`, `bash_through`) and Claude Code's dispatch over the applied settings (`dispatch`). |
+| `Session` | `p.session()`: `claude-forge hook <event>`, one process per call, as Claude Code runs it: single events, whole tool calls (`write_through`, `write_all`, `bash_through`), a line of the agent's shell (`agent_bash`) and Claude Code's dispatch over the applied settings (`dispatch`). |
 | `HookResponse` | What a hook answered, with assertions (`denies`, `has_context`, `blocks`, …). |
 | `Terminal` | The binary under a pseudo-terminal: `expect` a text, `send` text or `press` keys, `finish`. |
 | `Running` | A command in the background: wait for a condition, send a signal, `finish` or `stop`. Dropping it ends the process. |
+| `Sleeper` | `p.sleeper()`: a command that sleeps (`action`) and marks its start (`started`), to show that what a stopped run started is stopped too (`assert_stopped`). |
+| `DebugLog` | `p.debug_log()`: `FORGE_DEBUG` set for every later run; `take()` gives the lines written since, `take_runs(&["ls-files"])` the processes whose command line holds those words. |
 | `Served` | `p.serve(["types"])`: `forge serve <…>` in the background, and its socket; `loaded()` has the project's units loaded too. `serve::ask_socket` sends JSON lines to a socket. |
 | `Selector` | The loopback capability selector (above). |
 | `HttpServer` | A loopback HTTP server: `serve(handler)`, or `files(root)` for a directory. It records each request. |
 
 The modules `state` (where Forge keeps a project's state, `forge pack validate` and `forge status`), `report` (notes,
-findings and sections of a `--json` report), `record` (the lock and the machine record), `files` (hashes, snapshots,
+findings and sections of a `--json` report), `record` (the lock and the machine record, as TOML tables), `files` (hashes, snapshots,
 searches), `release` (local releases, launcher stubs), `gg` (git as a test tool, and rules that call it), `fixtures`
 (items and projects several chapters share), `pinned`, `npm` and `uv` (real tools the harness runs) hold functions.

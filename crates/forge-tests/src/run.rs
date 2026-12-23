@@ -371,6 +371,14 @@ impl Run {
         self.findings_of(rule).iter().map(|f| f["message"].as_str().unwrap_or_default().to_owned()).collect()
     }
 
+    /// [`Run::finding_messages`], sorted: for findings whose order is not what the test shows.
+    #[track_caller]
+    pub fn sorted_messages(&self, rule: &str) -> Vec<String> {
+        let mut messages = self.finding_messages(rule);
+        messages.sort();
+        messages
+    }
+
     /// Asserts `forge pack test --json` (02.67) has cases of `item` and every one passed.
     #[track_caller]
     pub fn assert_cases_pass(&self, item: &str) -> &Self {

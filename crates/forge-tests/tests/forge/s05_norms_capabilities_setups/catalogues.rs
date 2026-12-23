@@ -4,8 +4,7 @@
 
 use std::fs;
 
-use forge_tests::fixtures::{capability, ready};
-use forge_tests::report::entry;
+use forge_tests::fixtures::{capability, ready, status_entry};
 use forge_tests::{Pack, Project, Selector, Session, Value, json};
 
 /// The description of [`shared`].
@@ -42,15 +41,10 @@ fn billing(reach: &str) -> Project {
     p
 }
 
-/// `claude-forge use <args>` as the agent runs it, from `dir`.
-fn use_from(p: &Project, dir: &str, args: &[&str]) -> forge_tests::Run {
-    p.forge_cmd().from_agent().cwd(dir).arg("use").args(args).run()
-}
-
 /// The entry lines `claude-forge use shared` prints from `dir` (its description line left out).
 #[track_caller]
 fn listed(p: &Project, dir: &str) -> Vec<String> {
-    let run = use_from(p, dir, &["shared"]);
+    let run = p.agent_use(dir, &["shared"]);
     run.success();
     run.stdout.lines().skip(1).map(str::to_owned).collect()
 }
@@ -63,11 +57,11 @@ fn s05_94_a_catalogue_is_active_where_its_pack_and_when_hold_and_it_is_not_off()
     let mut gated = shared("inherited");
     gated["when"] = json!({"files": ["gate.txt"]});
     p.pack(&Pack::new("acme").catalogue("shared", gated));
-    use_from(&p, ".", &["shared"]).exit(1).stderr_has("No capability named \"shared\" is available here.");
+    p.agent_use(".", &["shared"]).exit(1).stderr_has("No capability named \"shared\" is available here.");
     p.file("gate.txt", "x\n");
-    use_from(&p, ".", &["shared"]).success().stdout_has("shared.py:1  def slugify() -> int:");
+    p.agent_use(".", &["shared"]).success().stdout_has("shared.py:1  def slugify() -> int:");
     p.forge_yaml(json!({"decisions": {"acme/shared": {"off": "not used here"}}}));
-    use_from(&p, ".", &["shared"]).exit(1);
+    p.agent_use(".", &["shared"]).exit(1);
 }
 
 #[test]
@@ -98,8 +92,8 @@ fn s05_96_a_catalogue_that_cannot_read_entries_is_refused() {
     {
         p.pack(&Pack::new("acme").catalogue("shared", cat));
         let run = p.forge(["pack", "validate"]);
-        assert_ne!(run.code, 0, "{run:?}");
-        assert!(format!("{}{}", run.stdout, run.stderr).contains(says), "{says} not said:\n{run:?}");
+        run.exit(1);
+        assert!(run.output().contains(says), "{says} not said:\n{run:?}");
     }
 }
 
@@ -139,7 +133,7 @@ fn s05_98_inherited_lists_only_the_directory_and_those_above() {
 #[test]
 fn s05_99_use_prints_the_description_and_the_entries_in_reach_of_a_path() {
     let p = billing("inherited");
-    let run = use_from(&p, "billing", &["shared", "invoices/create.py"]);
+    let run = p.agent_use("billing", &["shared", "invoices/create.py"]);
     run.success();
     assert_eq!(
         run.stdout,
@@ -152,7 +146,7 @@ fn s05_99_use_prints_the_description_and_the_entries_in_reach_of_a_path() {
     let empty = Project::new();
     empty.pack(&Pack::new("acme").catalogue("shared", shared("inherited")));
     empty.file("app.py", "x = 1\n").commit("x");
-    let run = use_from(&empty, ".", &["shared"]);
+    let run = empty.agent_use(".", &["shared"]);
     run.success();
     assert_eq!(run.stdout, format!("{HELPERS_SAYS}\n(none yet)\n"));
 }
@@ -161,12 +155,12 @@ fn s05_99_use_prints_the_description_and_the_entries_in_reach_of_a_path() {
 fn s05_100_a_name_two_active_items_share_is_the_whole_id_whatever_their_kinds() {
     let p = billing("inherited");
     p.pack(&Pack::new("other").catalogue("shared", shared("project")));
-    use_from(&p, ".", &["shared"]).exit(1);
-    use_from(&p, ".", &["acme/shared"]).success().stdout_has(HELPERS_SAYS);
-    use_from(&p, ".", &["other/shared"]).success();
+    p.agent_use(".", &["shared"]).exit(1);
+    p.agent_use(".", &["acme/shared"]).success().stdout_has(HELPERS_SAYS);
+    p.agent_use(".", &["other/shared"]).success();
 
     p.pack(&Pack::new("procs").capability("shared", capability("A procedure.", "The procedure's text.")));
-    use_from(&p, ".", &["acme/shared"]).success().stdout_has(HELPERS_SAYS);
+    p.agent_use(".", &["acme/shared"]).success().stdout_has(HELPERS_SAYS);
 
     // one catalogue and one capability share it: neither is chosen, and the agent is told the whole id
     let selector = Selector::start();
@@ -178,9 +172,9 @@ fn s05_100_a_name_two_active_items_share_is_the_whole_id_whatever_their_kinds() 
         Pack::new("acme").catalogue("shared", shared("project")),
         Pack::new("procs").capability("shared", procedure),
     ]);
-    use_from(&both, ".", &["shared"]).exit(1).stderr_has("No capability named \"shared\" is available here.");
-    use_from(&both, ".", &["acme/shared"]).success().stdout_has(HELPERS_SAYS);
-    use_from(&both, ".", &["procs/shared"]).success().stdout_has("The procedure's text.");
+    both.agent_use(".", &["shared"]).exit(1).stderr_has("No capability named \"shared\" is available here.");
+    both.agent_use(".", &["acme/shared"]).success().stdout_has(HELPERS_SAYS);
+    both.agent_use(".", &["procs/shared"]).success().stdout_has("The procedure's text.");
     let s = both.session();
     s.session_start("startup");
     s.prompt("Do it.").has_context("- procs/shared: A procedure. To use it, run: claude-forge use procs/shared");
@@ -192,8 +186,8 @@ fn s05_100_a_name_two_active_items_share_is_the_whole_id_whatever_their_kinds() 
             .capability("shared", capability("A procedure.", "The procedure's text.")),
     );
     let run = same.forge(["pack", "validate"]);
-    assert_ne!(run.code, 0, "{run:?}");
-    assert!(format!("{}{}", run.stdout, run.stderr).contains("both named acme/shared"), "{run:?}");
+    run.exit(1);
+    assert!(run.output().contains("both named acme/shared"), "{run:?}");
 }
 
 // ----- after an edit -----
@@ -303,9 +297,10 @@ fn s05_104_a_catalogue_that_cannot_be_read_leaves_a_note() {
 #[test]
 fn s05_105_status_lists_each_active_catalogue() {
     let p = billing("inherited");
-    let report = p.status_json();
-    let line = entry(&report["catalogues"], "acme/shared").cloned().unwrap_or_else(|| panic!("{report:#}"));
-    assert_eq!(line, json!({"id": "acme/shared", "reach": "inherited", "entries": 5}));
+    assert_eq!(
+        status_entry(&p, "catalogues", "acme/shared"),
+        json!({"id": "acme/shared", "reach": "inherited", "entries": 5})
+    );
 }
 
 #[test]
@@ -328,7 +323,7 @@ fn s05_106_a_catalogues_cases_list_its_entries() {
     untested["tests"] = json!([]);
     p.pack(&Pack::new("acme").catalogue("shared", untested));
     let run = p.forge(["pack", "validate"]);
-    assert_ne!(run.code, 0, "{run:?}");
+    run.exit(1);
 }
 
 #[test]

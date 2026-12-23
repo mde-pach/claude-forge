@@ -1,18 +1,15 @@
 //! Sandbox entries, behaviours and policy tests (04.116–04.126).
 
+use forge_tests::fixtures::{PYPROJECT, json_at, ready, strings_at};
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{behaviour_policy, deploy_guard, here_and_other, json_file, strings};
+use super::{behaviour_policy, deploy_guard, here_and_other};
 
 const REASON: &str = "Several builds in a row";
 
 /// A committed project holding the behaviour policy `acme/builds` around `behaviour`, applied.
 fn behaviour_project(behaviour: Value) -> Project {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy("builds", behaviour_policy(behaviour)));
-    p.file("app.txt", "x\n").commit("init");
-    p.apply();
-    p
+    ready(&[Pack::new("acme").policy("builds", behaviour_policy(behaviour))])
 }
 
 /// `make` counted under `kind` up to `limit`.
@@ -27,17 +24,18 @@ fn sandbox_policy(entries: Value) -> Value {
 #[test]
 fn s04_116_a_no_bundled_pack_turns_the_sandbox_on() {
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("package.json", "{\"name\": \"web\", \"dependencies\": {\"react\": \"19.0.0\"}}\n");
     p.file("shop.py", "x = 1\n").commit("init");
     p.apply();
 
-    let local = std::fs::read_to_string(p.root().join(".claude/settings.local.json")).unwrap_or_default();
-    assert!(!local.contains("\"enabled\""), "{local}");
+    // where a pack's `enabled` entry goes, as the next test shows
+    let local = json_at(&p, ".claude/settings.local.json");
+    assert!(local["sandbox"]["enabled"].is_null(), "{local:#}");
 }
 
 #[test]
-fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_winning() {
+fn s04_116_c_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_winning() {
     let (_, other) = here_and_other();
     let p = Project::new();
     p.pack(
@@ -59,10 +57,10 @@ fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_wi
     p.file("app.txt", "x\n").commit("init");
     p.apply();
 
-    let settings = json_file(&p, ".claude/settings.local.json");
+    let settings = json_at(&p, ".claude/settings.local.json");
     let sandbox = &settings["sandbox"];
     assert_eq!(sandbox["enabled"], json!(false), "the deeper pack wins: {settings:#}");
-    let mut domains = strings(&sandbox["network"]["allowedDomains"]);
+    let mut domains = strings_at(sandbox, "network.allowedDomains");
     domains.sort();
     assert_eq!(domains, ["github.com", "pypi.org"], "{settings:#}");
     assert!(sandbox["network"].get("allowLocalBinding").is_none(), "{settings:#}");
@@ -186,7 +184,7 @@ fn s04_122_after_deciding_a_behaviour_is_quiet() {
 }
 
 #[test]
-fn s04_123_call_matcher_files_hold_when_the_call_names_a_matching_file() {
+fn s04_123_a_call_matcher_files_hold_when_the_call_names_a_matching_file() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
@@ -227,7 +225,7 @@ fn s04_123_call_matcher_files_hold_when_the_call_names_a_matching_file() {
 
 /// One file-pattern list everywhere (03 Formats): `!@role` takes the role's files out of a call matcher's `files`.
 #[test]
-fn s04_123_call_matcher_files_exclude_a_role_with_bang_at() {
+fn s04_123_b_call_matcher_files_exclude_a_role_with_bang_at() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
@@ -250,7 +248,7 @@ fn s04_123_call_matcher_files_exclude_a_role_with_bang_at() {
 
 /// An `@role` naming no loaded role is a load issue in a call matcher's `files`, as in every pattern list.
 #[test]
-fn s04_123_an_unknown_role_in_a_call_matcher_is_a_load_issue() {
+fn s04_123_c_an_unknown_role_in_a_call_matcher_is_a_load_issue() {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
         "py",
@@ -262,6 +260,18 @@ fn s04_123_an_unknown_role_in_a_call_matcher_is_a_load_issue() {
     ));
     let issue = p.assert_refused_at("acme/policies/py.yaml", "/behaviour/decides/0/files");
     assert!(issue.to_string().contains("acme-nowhere"), "{issue}");
+}
+
+#[test]
+fn s04_123_c_files_hold_on_what_a_redirection_names_from_where_the_command_runs() {
+    let p = behaviour_project(json!({
+        "count": [{"kind": "log", "limit": 2, "calls": [{"command": {}, "files": ["out.log"]}]}],
+        "decision": "deny",
+    }));
+    let s = p.session();
+    s.pre_tool(&s.bash("echo x > other.log")).not_refused();
+    s.pre_tool(&s.bash("echo x > out.log")).not_refused();
+    s.pre_tool(&s.bash("cd sub && wc -l < ../out.log")).denies(REASON);
 }
 
 #[test]
@@ -291,13 +301,13 @@ fn found_beside(key: &str, literal: Value) -> (Project, String) {
 fn s04_116_b_a_found_value_beside_a_written_one_at_one_depth_is_settled_at_apply() {
     // two lists merge
     let (p, _) = found_beside("network.allowUnixSockets", json!(["/tmp/a.sock"]));
-    let sandbox = &json_file(&p, ".claude/settings.local.json")["sandbox"];
-    let sockets = strings(&sandbox["network"]["allowUnixSockets"]);
+    let sandbox = &json_at(&p, ".claude/settings.local.json")["sandbox"];
+    let sockets = strings_at(sandbox, "network.allowUnixSockets");
     assert!(["/tmp/a.sock", "/tmp/found.sock"].iter().all(|s| sockets.iter().any(|x| x == s)), "{sockets:?}");
 
     // a list and a value that is none: neither is written, and it is said
     let (p, said) = found_beside("network.allowLocalBinding", json!(true));
-    let local = std::fs::read_to_string(p.root().join(".claude/settings.local.json")).unwrap_or_default();
+    let local = p.read_or_empty(".claude/settings.local.json");
     assert!(!local.contains("allowLocalBinding"), "{local}");
     let named = ["acme/found", "beta/written", "sandbox.network.allowLocalBinding"];
     assert!(named.iter().all(|n| said.contains(n)), "{said}");
@@ -310,7 +320,7 @@ fn s04_125_tests_are_required_except_for_sandbox_only_policies() {
         "no-tests",
         json!({"description": "No deploys.", "guards": [{"decision": "deny", "command": {"name": ["deploy"]}}]}),
     ));
-    p.assert_refused_at("acme/policies/no-tests.yaml", "");
+    p.assert_refused("acme/policies/no-tests.yaml", "a policy has tests, unless it is made only of sandbox entries");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": true}]))));

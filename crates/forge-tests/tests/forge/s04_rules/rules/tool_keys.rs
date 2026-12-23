@@ -2,17 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::base;
 use forge_tests::fixtures::*;
-
-/// A rule switching on ruff's `S307` (`eval`) with this `tool` entry and a `match` case.
-fn ruff_rule(tool: Value) -> Value {
-    json!({
-        "description": "No eval.",
-        "enforce": [{"tool": tool}],
-        "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]},
-    })
-}
 
 /// A rule with one `keys` entry and a `match` case.
 fn keys_rule(description: &str, keys: Value) -> Value {
@@ -33,10 +23,7 @@ fn first_enforced(p: &Project, rule: &str) -> bool {
 #[test]
 fn s04_45_apply_writes_codes_and_settings_into_forges_layer() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"], "settings": {"line-length": 100}}))),
-    );
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({"settings": {"line-length": 100}}))));
     p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "x = 1\n").commit("init");
 
     p.apply();
@@ -46,7 +33,7 @@ fn s04_45_apply_writes_codes_and_settings_into_forges_layer() {
 #[test]
 fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_switched_off() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({}))));
     p.file("a.py", "x = 1\n");
     assert!(!first_enforced(&p, "acme/no-eval"));
 
@@ -65,7 +52,7 @@ fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_s
 #[test]
 fn s04_47_b_a_code_switched_off_stays_out_of_the_layer_of_a_tool_the_project_does_not_configure() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307", "S102"]}))));
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307", "S102"], json!({}))));
     p.pack(
         &Pack::new("off").field("tool_off", json!([{"tool": "ruff", "code": "S307", "reason": "Trusted templates."}])),
     );
@@ -77,9 +64,9 @@ fn s04_47_b_a_code_switched_off_stays_out_of_the_layer_of_a_tool_the_project_doe
 }
 
 #[test]
-fn s04_48_diagnostics_belong_to_the_rule_that_runs_the_tool() {
+fn s04_48_a_diagnostics_belong_to_the_rule_that_runs_the_tool() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({}))));
     p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "eval('1')\n").commit("init");
     p.apply();
 
@@ -89,9 +76,9 @@ fn s04_48_diagnostics_belong_to_the_rule_that_runs_the_tool() {
 }
 
 #[test]
-fn s04_48_a_tool_rule_run_alone_runs_its_tool() {
+fn s04_48_b_a_tool_rule_run_alone_runs_its_tool() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
+    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({}))));
     p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "eval('1')\nimport os\n").commit("init");
     p.apply();
 
@@ -104,7 +91,7 @@ fn s04_48_a_tool_rule_run_alone_runs_its_tool() {
 // ----- keys -----
 
 #[test]
-fn s04_49_keys_assert_values_by_format() {
+fn s04_49_a_keys_assert_values_by_format() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "named",
@@ -124,7 +111,7 @@ fn s04_49_keys_assert_values_by_format() {
 }
 
 #[test]
-fn s04_49_a_quoted_segment_names_one_key_holding_a_dot() {
+fn s04_49_b_a_quoted_segment_names_one_key_holding_a_dot() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "named",
@@ -144,7 +131,7 @@ fn s04_49_a_quoted_segment_names_one_key_holding_a_dot() {
 }
 
 #[test]
-fn s04_49_a_key_path_that_does_not_parse_is_a_load_issue() {
+fn s04_49_c_a_key_path_that_does_not_parse_is_a_load_issue() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "named",
@@ -225,7 +212,7 @@ fn s04_51_comparisons_pair_each_file_with_its_base_copy() {
             ),
     );
     p.file("conf/a.json", "{\"deps\": [\"one\"]}\n");
-    base(&p);
+    p.commit("base");
     p.file("conf/a.json", "{\"deps\": [\"one\", \"two\"]}\n")
         .file("conf/b.json", "{\"deps\": [\"three\"]}\n")
         .stage_all();
@@ -248,7 +235,7 @@ fn s04_52_a_config_ratchet_refuses_loosening_only() {
         ),
     ));
     p.file("app.json", "{\"level\": \"warn\"}\n");
-    base(&p);
+    p.commit("base");
 
     p.file("app.json", "{\"level\": \"error\"}\n").stage_all();
     p.check_changed().no_finding("acme/level");
@@ -270,7 +257,7 @@ fn s04_53_a_requirement_the_base_already_failed_is_not_the_changes() {
         ),
     ));
     p.file("conf/old.json", "{\"tags\": [\"dev\"]}\n");
-    base(&p);
+    p.commit("base");
     p.file("conf/old.json", "{\"tags\": [\"dev\"], \"x\": 1}\n")
         .file("conf/new.json", "{\"tags\": [\"dev\"]}\n")
         .stage_all();
@@ -366,7 +353,7 @@ fn s04_55_key_findings_read_at_the_key_or_the_file() {
         ),
     ));
     p.file("conf/a.json", "{\n  \"name\": \"a\"\n}\n").file("conf/broken.json", "{\n  \"name\": \"b\"\n}\n");
-    base(&p);
+    p.commit("base");
     p.file("conf/a.json", "{\n  \"debug\": true\n}\n").file("conf/broken.json", "{\n").stage_all();
 
     let run = p.check_changed();
@@ -410,7 +397,7 @@ fn s04_55_b_a_new_entry_is_found_at_its_line_in_every_format() {
         .file("a.ini", &format!("[main]\nname = B2\n[lint]\nignore =\n  A1\n{ini}"));
     };
     files(["", "", "", ""]);
-    base(&p);
+    p.commit("base");
     files([",\n      \"B2\"", "    - B2\n", "  \"B2\",\n", "  B2\n"]);
     p.stage_all();
 
@@ -435,7 +422,7 @@ fn s04_128_presence_checks_are_requirements_and_exclude_op() {
         ),
     ));
     p.file("conf/old.json", "{\"debug\": true}\n").file("conf/b.json", "{}\n");
-    base(&p);
+    p.commit("base");
     p.file("conf/old.json", "{\"debug\": true, \"x\": 1}\n").file("conf/b.json", "{\"debug\": false}\n").stage_all();
     assert_eq!(p.check_changed().finding_paths("acme/debug"), ["conf/b.json"]);
 

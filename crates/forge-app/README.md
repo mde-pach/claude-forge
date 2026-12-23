@@ -115,14 +115,16 @@ it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_
 State machines: `turn.rs` (`Turn::{None, Open, Ended}`, its transitions `continued`, `opened`, `stopping`, `stopped` for 09.33–09.77) and
 `review.rs` (`ReviewState::{Waiting, HandedOut, Answered}` and `Reviewer::{Running, Closing, Ended}`, the ask key, the
 reviewer's prompt and answer; an answer names its review by the id the prompt gave, 09.92). The turn's snapshot is
-forge-check's `TurnStart`, stored as it is. `Call::act` (`event.rs`) is the one reading of a tool call for the guard,
-for the hooks and for a policy's cases (04.126). `runtime/bash.rs` keeps the per-call Bash trees in a private index and
+forge-check's `TurnStart`, stored as it is. `Call::reading` (`event.rs`) is the one reading of a tool call, made once per
+call for the hooks and for a policy's cases (04.126): what it does to the files it names (forge-guard's `Act`), the edit
+it makes to one file (Claude Code's own or a server's, by its `serve.mcp.edits`), and the tool file refusing it. The
+internals refusal, the policies, the reviewer's gate, the test-edit ask and the approvals all take it. `runtime/bash.rs` keeps the per-call Bash trees in a private index and
 object directory.
 
 ### After an edit
 
-- `pre-tool`: the test-edit ask (09.50) compares the edit's resulting text (Write's content, Edit's and MultiEdit's
-  replacements, `EditChange` from the wire) with the turn's base by forge-check's `TestBlocks`, for a file an active
+- `pre-tool`: the test-edit ask (09.50) compares the edit's resulting text (`EditChange`: Write's content, Edit's
+  replacement, or what a server's call tells) with the turn's base by forge-check's `TestBlocks`, for a file an active
   rule running `test-edits` judges; it joins the policies' verdicts under the one precedence. An edit tool's write
   outside the repository mirrors the file's content first (`mirror.json`, once per turn, 09.60).
 - `post-tool`: the call's tests changed against the base are approved for the turn (`turn.json`'s `approved`,

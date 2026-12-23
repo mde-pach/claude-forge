@@ -406,15 +406,19 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   holds for the command line equal to `<text>` (surrounding whitespace aside); `Bash` alone holds for every command
   line.
 - **04.95** A permission `via: hook` is decided by Forge's PreToolUse hook and gives its reason; only file tools
-  (`Read`, `NotebookRead`, `Edit`, `MultiEdit`, `Write`, `NotebookEdit`) and the searches `Grep`, `Glob` (on the path
+  (`Read`, `Edit`, `Write`, `NotebookEdit`) and the searches `Grep`, `Glob` (on the path
   they search) are accepted; another tool is refused at load. `reason` is accepted only `via: hook`. A behaviour
   holds a behaviour alone (04.87): a permission on a search is a permission policy's.
-- **04.96** A hook permission matches a call as Claude Code reads the rule: `Read(…)` covers Read and NotebookRead,
-  `Edit(…)` every tool that edits a file, `Write(…)` Write; paths are gitignore-style (`*`, `?` stop at `/`, `**`
+- **04.96** A hook permission matches a call as Claude Code reads the rule: `Edit(…)` covers every tool that edits a
+  file, any other name its own tool; a rule without a path covers a search that names none; paths are gitignore-style (`*`, `?` stop at `/`, `**`
   crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything else relative to the project root. A rule that is
   neither `Tool` nor `Tool(specifier)`, or whose path pattern does not compile, is refused at load.
-- **04.97** A tool server's file reads and edits (chapter 06) are matched as `Read` and `Edit` on the paths its
-  `paths` arguments name, for every server a pack's tool describes, whoever set it up (09 "Tool kind").
+- **04.97** A tool server's calls are matched on the paths its `paths` arguments name (a path or a list of them; a
+  relative one is from the project's root, where the server runs, wherever the session's shell is), for every server a
+  pack's tool describes, whoever set it up (09 "Tool kind"): a tool declared under `tools.read` as `Read`; one under
+  `tools.edit` as `Write` when its `edits` say it writes the whole file, else as `Edit`. A tool declared as neither may
+  read or change the files it names, so a `Read(…)`, an `Edit(…)` or a `Write(…)` on one of them covers it. A tool file
+  therefore declares under `tools.read` every tool that only reads or searches and takes a path.
 
 #### Command guards
 
@@ -430,7 +434,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   bob nice -n 5 npx prisma migrate reset` has positions at `sudo`, `nice`, `npx`, `prisma`; `command -v x` runs
   nothing.
 - **04.101** `cd` and `pushd` move the directory of later commands, a model's `chdir` option the wrapped command's; a
-  target with a `$` expansion other than `$HOME`, a `` ` `` or a glob, `cd -` and `popd` leave it unknown, and an
+  target with a `$` expansion other than `$HOME`, a `` ` `` or a glob, `cd -`, `popd` and a `pushd` without a directory
+  (alone, `+1`) leave it unknown, and an
   absolute target makes it known again.
 - **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
   command without a model is read by the shell grammar alone.
@@ -468,7 +473,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   or a command name expanded at run time holding a launcher is found.
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
   paths, requirements files and editable installs name none, `with` options do, `dry_run` installs nothing.
-  A `package-add` entry without `command` also judges an edit tool's call on a file a dependency source reads
+  A `package-add` entry without `command` also judges an edit (09.50) of a file a dependency source reads
   (03.24): it finds the packages the file declares once edited that it does not declare now, and its detail names
   them (`it adds <names>`). An edit whose text afterwards cannot be told before it runs finds none; a shell command
   that edits a manifest is judged by what it runs, not by the file it writes.
@@ -508,8 +513,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `decides` is refused at load.
 - **04.122** After deciding a call, the behaviour is quiet for `quiet` seconds, or the rest of the session with
   `quiet: session`: calls go through and nothing is counted.
-- **04.123** A call matcher's `files` (globs, `@role`) hold when the call names a matching file (a file tool's path
-  argument as written, a word of the matched command that is not a command name); `files` made only of roles holding
+- **04.123** A call matcher's `files` (globs, `@role`) hold when the call names a matching file, whatever it does to it:
+  a path a file tool or a server's tool names (04.97), a word of the matched command that is not a command name, or a
+  file it is redirected from or to; a command's relative path is from the directory it runs in (04.101). `files` made only of roles holding
   no files here match nothing.
 - **04.124** A call matching no kind decides nothing and changes no count.
 
@@ -518,7 +524,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.125** Tests are required, except for a policy made only of `sandbox` entries.
 - **04.126** A permission case is a string `Tool` or `Tool(<argument>)`, the call the agent would make: for `Bash`
   the argument is a command line (`Bash(rm -rf build/x)`), judged as in 04.94; for a file tool (04.95) a path,
-  judged as in 04.96; for any other tool its specifier, compared as written. `match` means a permission of the
+  judged as in 04.96; for any other tool its specifier, compared as written. A call of a server's tool written with its
+  input is read as in 04.97. `match` means a permission of the
   policy covers the case. A guard case is a
   command string or `{command, files}` (run from a directory holding `files`, each executable, its repository root;
   the files are what the case is about, never its configuration: a `forge.yaml` among them is not read, and the case

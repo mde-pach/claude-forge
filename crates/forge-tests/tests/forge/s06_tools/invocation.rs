@@ -107,10 +107,10 @@ fn s06_48_a_stdin_operation_is_never_a_usage_error() {
 
     let run = p.check_all();
 
-    assert!(
-        !run.notes().iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("rejected the command"))),
-        "{run:?}"
-    );
+    // it failed all the same: the note is the reader's, not a usage error's
+    run.no_finding(RULE).has_note_with("forge-failure", "gg");
+    let notes = run.notes();
+    assert!(!notes.iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("rejected the command"))), "{run:?}");
 }
 
 #[test]
@@ -258,8 +258,10 @@ fn s06_52_d_the_config_forge_writes_for_each_bundled_ruff_code_is_one_older_ruff
         );
         p.file("ruff.toml", "line-length = 100\n");
         p.file("app.py", "x = 1\n");
-        p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
-        p.uv(["pip", "install", "--quiet", "--python", ".venv", &format!("ruff=={version}")]).run().success();
+        p.venv(".venv")
+            .uv(["pip", "install", "--quiet", "--python", ".venv", &format!("ruff=={version}")])
+            .run()
+            .success();
 
         p.apply();
 
@@ -295,13 +297,15 @@ fn s06_52_g_the_config_forge_writes_for_each_bundled_ty_code_is_one_older_ty_rel
             &format!("[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ndev = [\"ty=={version}\"]\n\n[tool.ty]\n"),
         );
         p.file("app.py", "x = 1\n");
-        p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
-        p.uv(["pip", "install", "--quiet", "--python", ".venv", &format!("ty=={version}")]).run().success();
+        p.venv(".venv")
+            .uv(["pip", "install", "--quiet", "--python", ".venv", &format!("ty=={version}")])
+            .run()
+            .success();
 
         p.apply();
 
         let run = p.program(p.path(".venv/bin/ty")).args(["check", "--output-format", "concise", "app.py"]).run();
-        let out = format!("{}{}", run.stdout, run.stderr);
+        let out = run.output();
         assert!(
             !out.contains("unknown-rule") && !out.contains("Unknown") && run.code == 0,
             "ty {version} does not take Forge's config as it is:\n{out}\n{}",
@@ -363,7 +367,7 @@ fn s06_52_e_the_config_forge_writes_for_each_bundled_biome_code_is_one_older_bio
 
         let run = p.program(p.path("node_modules/.bin/biome")).args(["lint", "."]).run();
 
-        let out = format!("{}{}", run.stdout, run.stderr);
+        let out = run.output();
         assert!(
             !out.contains("unknown key") && !out.contains("deserialize") && matches!(run.code, 0 | 1),
             "biome {version} does not take Forge's config as it is:\n{out}"
@@ -380,7 +384,7 @@ fn s06_52_f_the_config_forge_writes_for_each_bundled_oxlint_code_is_one_older_ox
 
         let run = p.program(p.path("node_modules/.bin/oxlint")).args(["a.ts"]).run();
 
-        let out = format!("{}{}", run.stdout, run.stderr);
+        let out = run.output();
         assert!(
             !out.contains("not found") && !out.contains("Failed to parse") && matches!(run.code, 0 | 1),
             "oxlint {version} does not take Forge's config as it is:\n{out}"

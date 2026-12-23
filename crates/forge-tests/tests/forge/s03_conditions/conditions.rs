@@ -18,15 +18,14 @@ fn s03_1_a_condition_is_atoms_all_any_not() {
         }),
     ));
     p.file("a.txt", "MARK\n").file("one.flag", "");
-    let active = |p: &Project| !p.check().findings_of("acme/marker").is_empty();
 
-    assert!(!active(&p), "one.flag alone: the `any` fails");
+    assert!(!active_at_root(&p, "acme"), "one.flag alone: the `any` fails");
     p.file("three.flag", "");
-    assert!(!active(&p), "three.flag without four.flag: the inner `all` fails");
+    assert!(!active_at_root(&p, "acme"), "three.flag without four.flag: the inner `all` fails");
     p.file("four.flag", "");
-    assert!(active(&p), "one.flag, and the inner `all`");
+    assert!(active_at_root(&p, "acme"), "one.flag, and the inner `all`");
     p.file("off.flag", "");
-    assert!(!active(&p), "the `not` fails");
+    assert!(!active_at_root(&p, "acme"), "the `not` fails");
 }
 
 #[test]
@@ -140,7 +139,10 @@ fn s03_5_a_run_atom_at_plan_time_reads_nothing() {
 
     without.success();
     with.success();
-    assert_eq!(entry(&without.json()["rules"], "acme/marker"), entry(&with.json()["rules"], "acme/marker"));
+    let (without, with) = (without.json(), with.json());
+    let marker = entry(&without["rules"], "acme/marker");
+    assert!(marker.is_some(), "the rule is not in effect while its atom waits for the run: {without:#}");
+    assert_eq!(marker, entry(&with["rules"], "acme/marker"));
 }
 
 #[test]
@@ -153,7 +155,7 @@ fn s03_9_a_plan_time_false_deactivates_and_unknown_keeps() {
     p.file("api/on.flag", "").file("api/a.txt", "MARK\n").file("web/a.txt", "MARK\n");
 
     // api: unknown at plan time, so active, and its run atom holds at run time; web: false at plan time
-    let run = checked_with(&p, "ACME_X", "1");
+    let run = p.check_with("ACME_X", "1");
 
     assert_eq!(run.finding_paths("acme/marker"), ["api/a.txt"]);
 }
@@ -174,9 +176,9 @@ fn s03_10_a_run_judges_the_remaining_run_atoms() {
             && n["text"].as_str().is_some_and(|t| t.contains("skipped: set ACME_MODE to check text files"))),
         "{skipped:?}"
     );
-    assert!(!forge_tests::run::array_at(&skipped.json(), "ran").iter().any(|r| r == "acme/marker"));
+    skipped.not_ran("acme/marker");
 
-    checked_with(&p, "ACME_MODE", "1").has_finding_at("acme/marker", "a.txt");
+    p.check_with("ACME_MODE", "1").has_finding_at("acme/marker", "a.txt");
 }
 
 #[test]
@@ -218,12 +220,4 @@ fn s03_13_a_deferred_condition_is_shown_as_judged_when_it_runs() {
 
     let line = text.lines().find(|l| l.contains("judged when it runs: ")).unwrap_or_else(|| panic!("{text}"));
     assert!(line.contains("ACME_X"), "{line}");
-}
-
-/// `forge check --json` with one more variable, which must run.
-#[track_caller]
-fn checked_with(p: &Project, key: &str, value: &str) -> forge_tests::Run {
-    let run = p.forge_cmd().args(["check", "--json"]).env(key, value).run();
-    assert!(matches!(run.code, 0 | 1), "the check did not run\n{run:?}");
-    run
 }

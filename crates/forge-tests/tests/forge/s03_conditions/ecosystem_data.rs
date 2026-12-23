@@ -4,8 +4,6 @@ use forge_tests::{Pack, Project, json};
 
 use forge_tests::fixtures::*;
 
-// ----- `ecosystem.yaml` -----
-
 // ----- Data the engine reads -----
 
 #[test]
