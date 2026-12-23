@@ -3,6 +3,7 @@
 //! Every active policy that judges a call decides it on its own: within a policy its deny entries before its ask
 //! entries, the first that holds giving the reason; across policies, [`precedence`].
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use forge_core::ids::RuleId;
@@ -28,43 +29,66 @@ pub enum Permissions {
     All,
 }
 
-/// The agent's behaviour states, read only for the policies a call touches (09.47). Implemented by the caller.
-pub trait BehaviourCounts {
-    /// The state of `policy` for the calling agent (default when there is none).
-    fn state(&self, policy: &RuleId) -> BehaviourState;
+/// One agent's state of each behaviour policy (none: the default state, 04.118).
+pub type BehaviourStates = BTreeMap<RuleId, BehaviourState>;
+
+/// A call as every active policy judges it, before any count is read: the verdicts that need none, and the step of
+/// each behaviour the call touches (04.118).
+#[derive(Debug)]
+pub struct Judged<'g> {
+    verdicts: Vec<Verdict>,
+    steps: Vec<Step<'g>>,
 }
 
-/// No state recorded: a fresh session.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct FreshSession;
+/// What a call is to one behaviour policy that it touches.
+#[derive(Debug)]
+struct Step<'g> {
+    policy: &'g Compiled,
+    behaviour: &'g Behaviour,
+    class: Class,
+}
 
-impl BehaviourCounts for FreshSession {
-    fn state(&self, _: &RuleId) -> BehaviourState {
-        BehaviourState::default()
+impl Judged<'_> {
+    /// Whether the call touches a behaviour: its counts are read for no other call (09.47).
+    pub fn counts(&self) -> bool {
+        !self.steps.is_empty()
+    }
+
+    /// Counts the call in `states` at `now`: the one transition of the agent's behaviours. What each decides comes
+    /// from the state it finds there, so a caller that holds the states while it counts has every call counted, and
+    /// decided, once (04.118, 04.119).
+    pub fn count(&self, states: &mut BehaviourStates, now: Moment) -> Vec<Verdict> {
+        let mut verdicts = Vec::new();
+        for Step { policy, behaviour, class } in &self.steps {
+            let state = states.remove(&policy.id).unwrap_or_default();
+            let (decided, after) = behaviours::step(behaviour, *class, state, now);
+            if after != BehaviourState::default() {
+                states.insert(policy.id.clone(), after);
+            }
+            if decided {
+                let text = behaviour.reason.clone().unwrap_or_else(|| policy.description.clone());
+                verdicts.push(policy.verdict(behaviour.decision, Reason::new(text)));
+            }
+        }
+        verdicts
+    }
+
+    /// The decision, with what counting the call decided.
+    pub fn decision(self, counted: Vec<Verdict>) -> CallDecision {
+        let mut verdicts = self.verdicts;
+        verdicts.extend(counted);
+        verdicts.sort_by(|a, b| a.origin.cmp(&b.origin));
+        CallDecision { answer: precedence(verdicts.iter().cloned()), verdicts }
     }
 }
 
-/// A behaviour state to record for the calling agent (the default state: forget it): the call's step, which
-/// [`Guard::after`] takes again on the state as it is when it is recorded, so two calls at once both count (09.107).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BehaviourEffect {
-    /// The behaviour policy.
-    pub policy: RuleId,
-    /// Its state after the call, from the state the decision read.
-    pub state: BehaviourState,
-    class: Class,
-    now: Moment,
-}
-
-/// The decision on a call: the combined answer, every policy's verdict, and the states to record.
+/// The decision on a call: the combined answer and every policy's verdict.
 #[derive(Debug, Clone)]
 pub struct CallDecision {
     /// The answer (04.90).
     pub answer: Answer,
     /// Each deciding policy's verdict, in id order.
     pub verdicts: Vec<Verdict>,
-    /// The behaviour states that changed.
-    pub effects: Vec<BehaviourEffect>,
 }
 
 #[derive(Debug, Clone)]
@@ -96,6 +120,12 @@ struct Compiled {
     description: String,
     review: Option<String>,
     body: Body,
+}
+
+impl Compiled {
+    fn verdict(&self, decision: Decision, reason: Reason) -> Verdict {
+        Verdict { decision, origin: Origin::Item(self.id.clone()), reason, review: self.review.clone() }
+    }
 }
 
 /// The guard: the command models and the active policies, compiled once.
@@ -159,60 +189,23 @@ impl Guard {
         Line::parse(text, &self.models, &Start { cwd: cwd.to_path_buf(), home: home.map(Path::to_path_buf) })
     }
 
-    /// Whether some active policy is a behaviour: a caller with none need not keep counts.
-    pub fn has_behaviours(&self) -> bool {
-        self.policies.iter().any(|p| matches!(p.body, Body::Behaviour(_)))
-    }
-
-    /// The state of `effect`'s policy after its call, from `state`, the state as it is now: the step the decision took,
-    /// taken again (`effect.state` when nothing changed since the decision read it).
-    pub fn after(&self, effect: &BehaviourEffect, state: &BehaviourState) -> BehaviourState {
-        match self.policies.iter().find(|p| p.id == effect.policy).map(|p| &p.body) {
-            Some(Body::Behaviour(b)) => behaviours::step(b, effect.class, state, effect.now).1,
-            _ => effect.state.clone(),
-        }
-    }
-
-    /// The decision of every active policy on `call` at `now`, combined (04.90). Behaviour states are read from
-    /// `counts` only for the policies the call touches; the states that change come back as effects.
-    pub fn decide(
-        &self,
-        call: &ToolCall<'_>,
-        ctx: &Context<'_>,
-        counts: &dyn BehaviourCounts,
-        now: Moment,
-    ) -> CallDecision {
-        let mut verdicts = Vec::new();
-        let mut effects = Vec::new();
-        for p in &self.policies {
-            let found = match &p.body {
-                Body::Controls { .. } => self.controls(p, call, ctx),
-                Body::Behaviour(behaviour) => {
-                    let class = behaviours::classify(behaviour, call, ctx, &self.models);
-                    if class == Class::Untouched {
-                        continue;
-                    }
-                    let before = counts.state(&p.id);
-                    let (decided, after) = behaviours::step(behaviour, class, &before, now);
-                    if after != before {
-                        effects.push(BehaviourEffect { policy: p.id.clone(), state: after, class, now });
-                    }
-                    decided.then(|| {
-                        let text = behaviour.reason.clone().unwrap_or_else(|| p.description.clone());
-                        (behaviour.decision, Reason::new(text))
-                    })
+    /// `call` as every active policy judges it (04.90): the policies that count calls decide once they counted it.
+    pub fn judge(&self, call: &ToolCall<'_>, ctx: &Context<'_>) -> Judged<'_> {
+        let mut judged = Judged { verdicts: Vec::new(), steps: Vec::new() };
+        for policy in &self.policies {
+            match &policy.body {
+                Body::Controls { .. } => {
+                    let found = self.controls(policy, call, ctx);
+                    judged.verdicts.extend(found.map(|(decision, reason)| policy.verdict(decision, reason)));
                 }
-            };
-            if let Some((decision, reason)) = found {
-                verdicts.push(Verdict {
-                    decision,
-                    origin: Origin::Item(p.id.clone()),
-                    reason,
-                    review: p.review.clone(),
-                });
+                Body::Behaviour(behaviour) => {
+                    if let Some(class) = behaviours::classify(behaviour, call, ctx, &self.models) {
+                        judged.steps.push(Step { policy, behaviour, class });
+                    }
+                }
             }
         }
-        CallDecision { answer: precedence(verdicts.iter().cloned()), verdicts, effects }
+        judged
     }
 
     /// A controls policy's own decision on `call`: its deny entries, then its ask entries; the first that holds.

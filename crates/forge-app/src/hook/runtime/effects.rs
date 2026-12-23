@@ -8,7 +8,7 @@ use forge_core::fs::modified;
 use forge_core::output::Note;
 
 use super::{Live, types};
-use crate::hook::decide::{Effect, ReviewChange};
+use crate::hook::decide::{Effect, ReviewChange, STORE};
 use crate::hook::error::HookError;
 
 /// Performs effects; the notes they make are returned for recording.
@@ -16,7 +16,7 @@ pub(crate) fn perform(live: &Live<'_>, effects: Vec<Effect>) -> Vec<Note> {
     let mut notes = Vec::new();
     for effect in effects {
         if let Err(e) = perform_one(live, effect, &mut notes) {
-            notes.push(Note::new(forge_core::output::NoteKind::ForgeFailure, format!("The session store: {e}")));
+            notes.push(Note::new(forge_core::output::NoteKind::ForgeFailure, format!("{STORE}: {e}")));
         }
     }
     notes
@@ -28,15 +28,9 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
     let store = &scope.store;
     let secs = live.now.as_secs();
     match effect {
-        Effect::Turn(change) => store.update_turn(|t| t.changed(&change))?,
-        Effect::Advice(ledger) => store.update_turn(|t| t.with_advice(&ledger))?,
-        Effect::Catalogues(ids) => store.update_turn(|t| t.with_catalogues(&ids))?,
         Effect::DropBase(id) => {
             let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
         }
-        Effect::Told(change) => store.change_told(&change)?,
-        Effect::NormsTold(told) => store.add_norms_told(&told)?,
-        Effect::NotEnforced(changes) => store.change_not_enforced(&changes)?,
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
                 CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {
@@ -45,20 +39,12 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
             }
         }
         Effect::Note(n) => notes.push(n),
-        Effect::Behaviour { agent, step } => {
-            let guard = live.guard()?;
-            store.change_behaviour(&agent, &step.policy, |state| guard.after(&step, state))?;
-        }
-        Effect::Review(change) => store.update_reviews(|reviews| match change {
+        Effect::Review(change) => store.reviews(|reviews| match change {
             ReviewChange::Add(r) => {
                 if !reviews.iter().any(|x| x.key == r.key) {
                     reviews.push(r);
                 }
             }
-            ReviewChange::Set(r) => match reviews.iter_mut().find(|x| x.key == r.key) {
-                Some(x) => *x = r,
-                None => reviews.push(r),
-            },
             ReviewChange::Remove(k) => reviews.retain(|x| x.key != k),
         })?,
         Effect::Verdict(key, verdict) => store.add_verdict(&key, &verdict)?,
@@ -67,11 +53,10 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         }
         Effect::Reviewer(id) => store.add_reviewer(&id)?,
         Effect::Hold(id, held) => store.hold(&id, &held, secs.saturating_sub(live.budgets.held_sweep.as_secs()))?,
-        Effect::Release(ids) => store.release(&ids)?,
         Effect::Bash(id, snap) => store.set_bash(&id, &snap)?,
         Effect::DropBash(id) => store.drop_bash(&id),
         Effect::BashChanged(id, files) => store.bash_changed(&id, &files)?,
-        Effect::Approve { path, tests } => store.update_turn(|t| t.with_approved(&path, &tests))?,
+        Effect::Approve { path, tests } => store.turn(|t| t.approve(&path, &tests))?,
         Effect::Mirror(path) => store.mirror(&path, live.budgets.copy_bytes)?,
         Effect::ClearMirror => store.clear_mirror()?,
         Effect::Export(lines) => {
@@ -92,7 +77,7 @@ fn older_than(path: &Path, age: Duration, now: Duration) -> bool {
     modified(path).is_some_and(|t| now.saturating_sub(t) > age)
 }
 
-/// When a session store was last touched: the newest of its directory and its entries, the lock file or not.
+/// When a session store was last touched: the newest of its directory and its entries.
 fn last_touched(store: &Path) -> Option<Duration> {
     let entries = std::fs::read_dir(store).into_iter().flatten().flatten().filter_map(|e| modified(&e.path()));
     modified(store).into_iter().chain(entries).max()

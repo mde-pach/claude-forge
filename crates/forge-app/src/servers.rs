@@ -13,10 +13,10 @@ use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
 use forge_project::Runtime;
-use forge_project::model::{Plan, ProjectFacts, UnitId};
+use forge_project::model::{By, Plan, ProjectFacts, UnitId};
 use forge_project::packs::ids::{EcosystemId, PackId};
 use forge_project::packs::model::ecosystem::Ecosystem;
-use forge_project::packs::model::support::{RoleAnchor, RoleMarker, Tool};
+use forge_project::packs::model::support::{RoleMarker, Tool};
 use forge_project::packs::model::tool_serve::McpServe;
 use forge_sdk::Registry;
 use forge_sdk::tools::NoTools;
@@ -300,10 +300,10 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let facts = self.facts();
         let entries = (facts.roles().marked(RoleMarker::TypeEnvironment).flat_map(|r| r.patterns()))
             .map(|p| GlobEntry {
-                polarity: p.polarity,
-                glob: match p.anchor {
-                    RoleAnchor::Unit if !unit.is_empty() => p.glob.anchored(unit),
-                    RoleAnchor::Unit | RoleAnchor::Repository => p.glob.clone(),
+                polarity: p.pattern.polarity,
+                glob: match p.pattern.by {
+                    By::Unit if !unit.is_empty() => p.pattern.glob.anchored(unit),
+                    By::Unit | By::Repository | By::Name => p.pattern.glob.clone(),
                 },
             })
             .collect();

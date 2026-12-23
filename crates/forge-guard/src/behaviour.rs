@@ -2,7 +2,7 @@
 //! reached, then a quiet period.
 //!
 //! No storage here: the caller hands over the agent's [`BehaviourState`] of a policy (only for a call the policy
-//! counts, resets or decides, 09.47) and records the state the decision returns.
+//! counts, resets or decides, 09.47) and keeps the state the step leaves.
 
 use std::collections::BTreeMap;
 
@@ -131,23 +131,20 @@ fn call_holds(m: &CallMatcher, call: &ToolCall<'_>, ctx: &Context<'_>, models: &
     }
 }
 
-/// What `call` is to the behaviour `b`, before any state is read.
-pub(crate) fn classify(b: &Behaviour, call: &ToolCall<'_>, ctx: &Context<'_>, models: &CommandModels) -> Class {
+/// What `call` is to the behaviour `b`, before any state is read; `None`: `b` does not count, reset or decide it, and
+/// no state is read (09.47).
+pub(crate) fn classify(b: &Behaviour, call: &ToolCall<'_>, ctx: &Context<'_>, models: &CommandModels) -> Option<Class> {
     let holds = |m: &CallMatcher| call_holds(m, call, ctx, models);
     if b.reset.iter().any(holds) {
-        return Class::Reset;
+        return Some(Class::Reset);
     }
-    match b.kinds.iter().position(|k| k.calls.iter().any(holds)) {
-        Some(i) => Class::Counted(i, b.decides.as_ref().is_none_or(|ms| ms.iter().any(holds))),
-        None => Class::Untouched,
-    }
+    let kind = b.kinds.iter().position(|k| k.calls.iter().any(holds))?;
+    Some(Class::Counted(kind, b.decides.as_ref().is_none_or(|ms| ms.iter().any(holds))))
 }
 
-/// The call of class `class` against `state` at `now`: whether the behaviour `b` decides it, and the state after it.
-pub(crate) fn step(b: &Behaviour, class: Class, state: &BehaviourState, now: Moment) -> (bool, BehaviourState) {
-    let mut st = state.clone();
+/// The call of class `class` against the state `st` at `now`: whether the behaviour `b` decides it, and the state after it.
+pub(crate) fn step(b: &Behaviour, class: Class, mut st: BehaviourState, now: Moment) -> (bool, BehaviourState) {
     let decided = match class {
-        Class::Untouched => false,
         Class::Reset => {
             st.counts.clear();
             false
@@ -188,8 +185,6 @@ pub(crate) fn step(b: &Behaviour, class: Class, state: &BehaviourState, now: Mom
 /// What a call is to one behaviour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Class {
-    /// Not counted, reset or decided: no state is read (09.47).
-    Untouched,
     /// Restarts the counts.
     Reset,
     /// Counted as the kind at this index; decided, when true, if it brings a count to its bound.

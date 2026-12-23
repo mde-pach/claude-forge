@@ -8,12 +8,12 @@ use std::path::{Path, PathBuf};
 
 use forge_core::world::World;
 use forge_project::packs::Catalog;
-use forge_project::{Project, Repository};
+use forge_project::{Repository, Stages};
 use forge_tools::launch::KeptBy;
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
-use crate::project::{HOT_PATH, PROJECT, within};
+use crate::project::{HOT_PATH, PROJECT};
 use crate::wiring::FactsUnits;
 
 /// One environment activated (09.114).
@@ -82,17 +82,29 @@ struct Kept {
     vars: Vec<String>,
     /// Their identities when it was found.
     identities: String,
-    /// The environments activated.
+    /// The environments found that can be activated.
     active: Vec<Activated>,
+    /// The ecosystems the root unit uses with none found: id and label.
+    missing: Vec<(String, String)>,
+    /// The environments `forge activate` last gave the shell.
+    given: Vec<Activated>,
+}
+
+/// The root unit's environments (09.114).
+pub(crate) struct RootEnvironments {
+    /// Those found that can be activated.
+    pub(crate) active: Vec<Activated>,
+    /// The ecosystems it uses with none found: id and label.
+    pub(crate) missing: Vec<(String, String)>,
 }
 
 impl Kept {
-    /// The identities of what it read, now: a variable naming an environment it activated counts as unset, so the
+    /// The identities of what it read, now: a variable naming an environment `forge activate` gave counts as unset, so the
     /// activation's own export changes nothing.
     fn now(&self, world: &World) -> String {
         let vars = self.vars.iter().map(|v| {
             let value = world.env.get(v).unwrap_or("");
-            let own = self.active.iter().any(|a| &a.var == v && a.root == Path::new(value));
+            let own = self.given.iter().any(|a| &a.var == v && a.root == Path::new(value));
             format!("{v}={}", if own { "" } else { value })
         });
         let vars: Vec<String> = vars.collect();
@@ -101,25 +113,40 @@ impl Kept {
     }
 }
 
-/// Prints the shell lines that activate the root unit's environments in the agent's shell; always succeeds.
-pub fn activate(ctx: &Context<'_>) -> u8 {
-    let world = ctx.world;
-    let Ok(project) = crate::project::project(ctx, PROJECT, HOT_PATH) else { return 0 };
-    let Some(Repository { root, id: repo }) = project.repository() else { return 0 };
-    let file = forge_core::state::StateFile::<Option<Kept>>::new(&world.home, world.home.activation(repo));
+/// The environments of the root unit, as SessionStart says them (09.114): the kept answer while it holds.
+pub(crate) fn found(ctx: &Context<'_>, stages: &Stages<'_, '_>) -> RootEnvironments {
+    let kept = keep(ctx, stages, false).map(|(_, now)| now).unwrap_or_default();
+    RootEnvironments { active: kept.active, missing: kept.missing }
+}
+
+/// What `forge activate` gave the shell before, and what is found now, kept: the kept answer while nothing it read
+/// changed, else a new one. `given`: the shell is given what is found.
+fn keep(ctx: &Context<'_>, stages: &Stages<'_, '_>, given: bool) -> Option<(Vec<Activated>, Kept)> {
+    let (world, project) = (ctx.world, stages.project());
+    let Repository { root, id } = project.repository()?;
+    let file = forge_core::state::StateFile::<Option<Kept>>::new(&world.home, world.home.activation(id));
     let plan = project.snapshot_key();
     let kept = file.read();
-    let before = kept.as_ref().map(|k| k.active.clone()).unwrap_or_default();
-    let now = match kept.filter(|k| k.plan == plan && k.identities == k.now(world)) {
-        Some(k) => k.active,
-        None => {
-            let found = look(ctx, &project, root, plan);
-            // An activation that cannot be kept is looked for again next time.
-            let _ = file.write(&Some(found.clone()));
-            found.active
+    let before = kept.as_ref().map(|k| k.given.clone()).unwrap_or_default();
+    let held = kept.filter(|k| k.plan == plan && k.identities == k.now(world));
+    let same = held.as_ref().is_some_and(|k| !given || k.given == k.active);
+    let mut now = held.unwrap_or_else(|| look(ctx, stages, root, plan, &before));
+    if !same {
+        if given {
+            now.given.clone_from(&now.active);
+            now.identities = now.now(world);
         }
-    };
-    let lines = lines(world, &before, &now);
+        // An answer that cannot be kept is looked for again next time.
+        let _ = file.write(&Some(now.clone()));
+    }
+    Some((before, now))
+}
+
+/// Prints the shell lines that activate the root unit's environments in the agent's shell; always succeeds.
+pub fn activate(ctx: &Context<'_>) -> u8 {
+    let Ok(project) = crate::project::project(ctx, PROJECT, HOT_PATH) else { return 0 };
+    let Some((before, now)) = project.with(|stages| keep(ctx, stages, true)) else { return 0 };
+    let lines = lines(ctx.world, &before, &now.active);
     if !lines.is_empty() {
         use std::io::Write;
         let _ = writeln!(std::io::stdout().lock(), "{}", lines.join("\n"));
@@ -127,22 +154,20 @@ pub fn activate(ctx: &Context<'_>) -> u8 {
     0
 }
 
-/// The environments found now, with what finding them read.
-fn look(ctx: &Context<'_>, project: &Project<'_>, root: &Path, plan: String) -> Kept {
-    let mut kept = Kept { plan, ..Kept::default() };
-    let found = within(ctx, project, PROJECT, |o| {
-        crate::check::checking(ctx, o, |c| {
-            let (active, _) = of(c.plan.facts().catalog(), root, c.units);
-            (active, c.units.read().clone())
-        })
-    })
-    .ok();
-    if let Some((active, read)) = found {
+/// The environments found now, with what finding them read; `given`: what the shell was given last.
+fn look(ctx: &Context<'_>, stages: &Stages<'_, '_>, root: &Path, plan: String, given: &[Activated]) -> Kept {
+    let mut kept = Kept { plan, given: given.to_vec(), ..Kept::default() };
+    if let (Ok(plan), Ok(tools)) = (stages.plan(), stages.tools()) {
+        let machine = crate::wiring::machine(ctx.world, root);
+        let units = FactsUnits::of(plan, root, &machine, ctx, tools.versions());
+        let (active, missing) = of(plan.facts().catalog(), root, &units);
+        let read = units.read().clone();
         let mut paths: BTreeSet<PathBuf> = read.paths;
         paths.extend(active.iter().flat_map(|a| [a.root.clone(), a.bin.clone()]));
         kept.paths = paths.iter().map(|p| p.display().to_string()).collect();
         kept.vars = read.vars.into_iter().collect();
         kept.active = active;
+        kept.missing = missing;
     }
     kept.identities = kept.now(ctx.world);
     kept

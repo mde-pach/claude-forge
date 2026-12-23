@@ -14,9 +14,10 @@ use crate::error::FactsError;
 use forge_core::relpath::join;
 
 use crate::files::RepoFiles;
+use crate::patterns::{self, By, PathPattern};
 use crate::ports::{EcosystemCode, FormEntry, FormInput, Locked};
 use crate::units::{Unit, UnitKind};
-use forge_core::glob::Glob;
+use forge_core::glob::{Glob, Polarity};
 
 impl Dependency {
     /// Whether it is certainly in `range` (03.25): its locked or exact version is; a declared range is when every
@@ -164,7 +165,13 @@ impl DepReader<'_> {
     /// against the unit's files.
     fn manifests(&mut self, source: &DepSource, unit: &Unit) -> Result<Vec<(String, Value)>, FactsError> {
         let glob_hits = |glob: &Glob| -> Vec<String> {
-            unit.files().iter().filter(|r| self.files.hits(glob, unit.dir(), r)).cloned().collect()
+            let pattern = PathPattern { polarity: Polarity::Include, by: By::Unit, glob: glob.clone() };
+            let list = [pattern];
+            self.files.asked_files(&list, Some(unit.dir()));
+            let holds = |r: &&String| {
+                unit.path_of(r).is_some_and(|p| patterns::holds(&list, self.files.vendored(), unit.dir(), &p))
+            };
+            unit.files().iter().filter(holds).cloned().collect()
         };
         let names: Vec<String> = (source.files.iter())
             .flat_map(|f| if f.is_literal() { vec![f.as_str().to_owned()] } else { glob_hits(f) })

@@ -38,24 +38,25 @@ fn s09_19_a_new_package_manager_brings_its_guard_at_the_next_call() {
     s.pre_tool(&s.bash("uv add httpx")).denies("");
 }
 
-/// The session plan's snapshot as built: its directories' times left out, which a hook that found every answer the
-/// same keeps up to date.
+/// The session plan's snapshot as built: the answers it keeps of the repository's listing left out, which a hook
+/// that found every other answer the same keeps up to date.
 fn built(p: &Project) -> Value {
     let path = p.repo_state().join("snapshot.json");
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("no snapshot at {}: {e}", path.display()));
     let mut snapshot: Value = serde_json::from_str(&text).expect("the snapshot is JSON");
-    snapshot["built"].as_object_mut().expect("what it was built from").remove("dirs");
+    snapshot["built"].as_object_mut().expect("what it was built from").remove("listing");
     snapshot
 }
 
-/// Whether the hooks that wrote `log` (`FORGE_DEBUG`) listed the repository's files (`git ls-files`); the log is
-/// emptied.
-fn listed(log: &Path) -> bool {
+/// How many times the hooks that wrote `log` (`FORGE_DEBUG`) listed the repository's files (`git ls-files`); the log
+/// is emptied.
+fn listings(log: &Path) -> usize {
     let text = std::fs::read_to_string(log).unwrap_or_default();
     let _ = std::fs::remove_file(log);
     text.lines()
         .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .any(|l| l["args"].as_array().is_some_and(|a| a.iter().any(|x| x == "ls-files")))
+        .filter(|l| l["args"].as_array().is_some_and(|a| a.iter().any(|x| x == "ls-files")))
+        .count()
 }
 
 #[test]
@@ -96,21 +97,55 @@ fn s09_20_b_an_edit_that_changes_no_answer_leaves_the_plan() {
 }
 
 #[test]
-fn s09_20_c_a_snapshot_found_unchanged_is_read_without_listing_the_repository() {
+fn s09_20_c_a_hook_on_a_snapshot_found_the_same_lists_the_repository_at_most_once() {
     let p = ready(&[acme()]);
     p.session().pre_tool(&p.session().bash("shipit now")).denies(SHIPIT_REASON);
+    let first = built(&p);
     let log = p.tmp().join("debug.log");
     let s = p.session().env("FORGE_DEBUG", &log.display().to_string());
 
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
-    assert!(!listed(&log), "a hook listed the repository though nothing changed");
+    assert!(listings(&log) <= 1, "a Bash call listed the repository more than once");
+    s.pre_tool(&s.read("README.txt")).not_refused();
+    assert!(listings(&log) <= 1, "a Read listed the repository more than once");
+    s.pre_tool(&s.write("notes.txt", "x\n")).not_refused();
+    assert!(listings(&log) <= 1, "a Write listed the repository more than once");
+    assert_eq!(built(&p), first, "the plan was rebuilt with no input changed");
+}
 
-    // a new file changes its directory: the files are listed once to see whether a condition's glob matches it
-    p.file("notes.txt", "an unrelated file\n");
+#[test]
+fn s09_20_f_a_file_in_a_directory_that_was_empty_rebuilds_the_plan() {
+    let p = ready(&[acme().when(json!({"files": ["conf/release.cfg"]}))]);
+    std::fs::create_dir(p.root().join("conf")).expect("the directory is made");
+    let s = p.session();
+    s.pre_tool(&s.bash("shipit now")).no_opinion();
+    p.file("conf/release.cfg", "channel = stable\n");
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
-    assert!(listed(&log), "a new file in the repository was never looked at");
+}
+
+#[test]
+fn s09_20_g_a_gitignore_edited_in_place_rebuilds_the_plan() {
+    let p = ready(&[acme().when(json!({"files": ["release.cfg"]}))]);
+    p.file(".gitignore", "release.cfg\n").file("release.cfg", "channel = stable\n");
+    let s = p.session();
+    s.pre_tool(&s.bash("shipit now")).no_opinion();
+    p.file(".gitignore", "other.cfg\n");
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
-    assert!(!listed(&log), "the repository was listed again though nothing changed since");
+}
+
+#[test]
+fn s09_20_h_a_file_only_a_fact_signal_names_rebuilds_the_plan() {
+    // .yarnrc.yml, a packaging file: a yarn project with it is yarn 2 or later
+    let p = Project::new();
+    p.file("package.json", "{\"name\": \"web\"}\n").file("yarn.lock", "# yarn lockfile v1\n");
+    p.pack(&acme().when(json!({"facts": {"js.yarn": "berry"}})));
+    p.commit("init");
+    p.apply();
+    p.commit("apply");
+    let s = p.session();
+    s.pre_tool(&s.bash("shipit now")).no_opinion();
+    p.file(".yarnrc.yml", "nodeLinker: node-modules\n");
+    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
 }
 
 #[test]
@@ -199,4 +234,18 @@ fn s09_22_b_the_note_names_every_load_issue_a_command_prints() {
     for issue in issues {
         assert!(notes.iter().any(|n| n.contains(issue)), "the hook's note lacks {issue:?}: {notes:#?}");
     }
+}
+
+#[test]
+fn s09_20_l_a_plan_that_cannot_be_saved_is_read_and_said() {
+    let p = ready(&[acme()]);
+    let s = p.session();
+    // a directory where the snapshot goes: nothing can be renamed over it
+    let at = p.repo_state().join("snapshot.json");
+    let _ = std::fs::remove_file(&at);
+    std::fs::create_dir_all(at.join("in-the-way")).expect("the directory is made");
+    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    let said = p.take_notes_of("forge-failure");
+    let said: Vec<&str> = said.iter().filter_map(|n| n["text"].as_str()).collect();
+    assert!(said.iter().any(|t| t.contains("The session plan could not be saved")), "{said:?}");
 }

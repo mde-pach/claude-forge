@@ -106,18 +106,22 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.19** A project moved from one package manager to another during the session gets the new manager's command
   guard and loses the old one's at the next call.
 - **09.20** The hooks read the session plan as its snapshot, one value saved under the state root (chapter 12)
-  holding what their decisions read of it, each as the commands read it: the units; the policies, and the rules
-  running `test-edits`, in effect for someone, each with its units; the units where a rule needs the type service
-  (09.29); the repository facts at the root; whether each role a policy in effect names in its file patterns holds
-  no file (04.123); the capabilities in effect; the tools put on the agent's PATH (06.101); the tools' servers; each
-  pack's norms that hold (05.11); and the `config` notes of 07.13. It is built again only when an answer it was built
-  from changed: the bytes of the record, `forge.yaml`, the personal file, a project pack or project item (`.forge/`)
-  and the files of roles marked `packaging`; the files a condition's globs, or those roles' globs, match (a file the
-  plan was built without that now matches counts; the repository's files are listed again only when a directory
-  holding one of them changed); what it read of the repository's files (each file read whole, and each pattern's
-  first matching line in each file it asked); and the tool table's answer for each tool and unit it asked. A hook
-  that finds none changed reads the snapshot without planning; otherwise it plans once, saves the new snapshot and
-  reads it. An edit that changes none of these answers leaves the snapshot as it is.
+  holding what their decisions read of it, each as the commands read it: the units, the vendored directories and the
+  roles' effective patterns, which place any path; the policies in effect for someone, each with its units; the rules
+  running `test-edits` in effect for someone, each with the files it judges; the units where a rule needs the type
+  service (09.29); the repository facts at the root; whether each role a policy in effect names in its file patterns
+  holds no file (04.123); the capabilities in effect; the tools put on the agent's PATH (06.101); the tools' servers;
+  each pack's norms that hold (05.11); and the `config` notes of 07.13. It is saved with what it was built from: this
+  Forge's version; the bytes, as the build read them, of the record, `forge.yaml`, the personal file and the project's
+  packs and items (`.forge/`); and every question the build asked of the repository's files, with the answer it used:
+  whether a path is a file, a file's text, a pattern's first matching line in a file, the files or directories a list
+  of patterns holds in a unit or anywhere. The files of roles marked `packaging` and whether a tool is configured
+  (06.20) are such questions. A hook asks the same questions again of the files as they are now, listing the
+  repository at most once: when every answer is the same it reads the snapshot without planning, otherwise it plans
+  once, saves the new snapshot and reads it. A question one file answers (whether some file matches) has the same
+  answer while that file is there. A change made during the build is found by the next hook. An edit that changes
+  none of these answers leaves the snapshot as it is. A snapshot that cannot be saved is read by the hook that built
+  it, with a `forge-failure` note.
 - **09.112** A hook's own work after an edit does not grow with the size of the repository: the tools it runs
   aside, the same edit costs Forge about as much in a repository ten times larger.
 - **09.21** Without a record, the project has no active policy and the project-level hooks give no opinion on tool
@@ -180,10 +184,10 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   Code runs before each Bash command, when the root unit uses an ecosystem that can be activated. `forge activate`
   (hidden) prints the lines that give the shell the environments found now: `export PATH='…'` with their `bin`
   first and the directories it activated before taken out, `export <var>='<root>'`, and `unset <var>` for one it
-  activated before that is gone and the variable still names. It keeps what it found with what finding it read (the
-  directories a way lists or looks in, the paths tried, their package directories, the variables; 03.67) and the
-  session plan's key, in `<state>/<repo-id>/activation.json`; while their identities (size and modification time)
-  and the key are unchanged it plans nothing, else it finds the environments again. A variable naming an
+  activated before that is gone and the variable still names. SessionStart and `forge activate` keep what they found
+  with what finding it read (the directories a way lists or looks in, the paths tried, their package directories, the
+  variables; 03.67) and the session plan's key, in `<state>/<repo-id>/activation.json`; while their identities (size and modification time)
+  and the key are unchanged neither plans, else the environments are found again. A variable naming an
   environment it activated counts as unset. So an environment made during the session, whatever its name, is
   activated before the first command after the project is installed in it, and one removed is deactivated.
 - **09.31** The hook removes this session's Bash snapshots older than the sweep budget and other sessions' stores
@@ -402,8 +406,11 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.105** `<session>` is the input's `session_id` with characters outside `[A-Za-z0-9_-]` replaced by `_`
   (`default` when absent); `<repo-id>` is the root's repo id (chapter 12).
 - **09.106** The store holds exactly the items of the Formats table; no item is meant by a file's existence alone.
-- **09.107** Two concurrent hook processes of one session never lose each other's update of the same item: each
-  update is made on the item as it is then, under that item's lock (12.44); no hook holds a lock while it decides.
+- **09.107** Two concurrent hook processes of one session never lose each other's update of the same item, and never
+  answer from the same state of it: each update is one transition made on the item as it is then, under that item's
+  lock (12.44), and an answer that depends on what the event changes (a behaviour's count and its limit, the review a
+  reviewer is given, the turn a prompt joins, the stop count, what is told once) is what the transition returns.
+  Nothing slow (a run, a listing, a plan, the selector) happens inside a transition, and no lock covers the session.
 
 ### Failure
 

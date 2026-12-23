@@ -415,6 +415,20 @@ fn s06_101_c_a_pinned_tool_the_project_configures_is_on_the_sessions_path() {
 }
 
 #[test]
+fn s06_101_e_a_file_only_a_tools_expose_condition_names_counts_from_the_next_session() {
+    // gitleaks' `expose.when`: the project has its config file, which no rule and no other condition reads
+    let p = ty_project();
+    p.apply();
+    p.session().session_start("startup");
+    assert!(!launched(&p, "gitleaks"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+
+    p.file(".gitleaks.toml", "title = \"ours\"\n");
+    p.session().session_start("startup");
+
+    assert!(launched(&p, "gitleaks"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+}
+
+#[test]
 fn s06_102_a_a_project_tool_an_active_rule_calls_is_on_the_sessions_path() {
     let p = gg_project();
     p.apply();

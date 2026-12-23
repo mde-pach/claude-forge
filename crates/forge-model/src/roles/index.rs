@@ -76,8 +76,9 @@ impl RoleIndex {
             let set = kept.as_ref().and_then(|k| k.get(path.as_str())).cloned().unwrap_or_else(|| {
                 matched += 1;
                 let mut set = RoleSet::default();
+                let unit = units.get(units.of_path(path)).dir();
                 for (i, role) in all.iter().enumerate() {
-                    if role.matches(files, units, path) {
+                    if role.matches(files.vendored(), unit, path) {
                         set.insert(i);
                     }
                 }
@@ -158,13 +159,13 @@ fn key(roles: &Roles, files: &RepoFiles, units: &Units) -> String {
     for role in roles.all() {
         let _ = writeln!(text, "role {} {:?}", role.name(), role.markers());
         for p in role.patterns() {
-            let _ = writeln!(text, "  {:?} {:?} {}", p.polarity, p.anchor, p.glob);
+            let _ = writeln!(text, "  {}", p.pattern);
         }
     }
     for unit in units.all() {
         let _ = writeln!(text, "unit {}", unit.dir());
     }
-    for dir in files.vendored() {
+    for dir in files.vendored().dirs() {
         let _ = writeln!(text, "vendored {dir}");
     }
     Sha256Hex::of_bytes(text.as_bytes()).as_str().to_owned()

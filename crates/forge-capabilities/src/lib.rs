@@ -11,7 +11,7 @@
 //! - [`config`]: the selector configuration (shipped, or `<config>/selector.yaml`) and the disclosure.
 //! - [`store`]: this machine's consent and key (`<state>/user/selector/`).
 //! - [`select`]: thresholds and decisions; [`deliver`]: inject and on-demand texts within the budget.
-//! - [`session`]: [`at_trigger`], the pure decision a hook makes at a trigger, returning effects; [`loads`].
+//! - [`session`]: [`at_trigger`], what a hook gives at a trigger, over the session's [`MemoryStore`]; [`loads`].
 //! - [`log`]: the capability log; [`use_cmd`]: `forge use`.
 
 #![warn(missing_docs)]
@@ -38,7 +38,7 @@ pub use log::{CapabilityLog, Counts, LogEntry};
 pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};
 pub use selector::{CapabilitySelector, ModelSelector, SelectorAnswer, SelectorCall};
 pub use session::{
-    CapabilityEffect, CapabilityMemory, MemoryChange, SelectorHere, TriggerOutcome, TriggerScope, at_trigger, loads,
+    CapabilityEffect, CapabilityMemory, MemoryStore, SelectorHere, TriggerOutcome, TriggerScope, at_trigger, loads,
 };
 pub use store::{OffReason, SelectorKey, SelectorState, SelectorStore};
 pub use triggers::{HookCall, Triggers};

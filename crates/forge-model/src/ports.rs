@@ -25,6 +25,11 @@ pub trait ReadFile: Send + Sync {
     /// cannot be read.
     fn read(&self, path: &str) -> Option<Vec<u8>>;
 
+    /// Whether there is a file at `path`.
+    fn exists(&self, path: &str) -> bool {
+        self.read(path).is_some()
+    }
+
     /// What the file system says of the file at `path` without reading it (03.65); `None` when it does not exist or
     /// the reader has no such answer, and then nothing observed of it is kept.
     fn identity(&self, _path: &str) -> Option<crate::Identity> {
@@ -48,6 +53,10 @@ impl WorkTree {
 impl ReadFile for WorkTree {
     fn read(&self, path: &str) -> Option<Vec<u8>> {
         std::fs::read(self.root.join(path)).ok()
+    }
+
+    fn exists(&self, path: &str) -> bool {
+        self.root.join(path).is_file()
     }
 
     fn identity(&self, path: &str) -> Option<crate::Identity> {

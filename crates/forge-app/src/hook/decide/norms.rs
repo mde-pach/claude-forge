@@ -3,7 +3,7 @@
 
 use forge_apply::desired::norms::Written;
 
-use super::{Ctx, Effect};
+use super::{Ctx, Effect, answered};
 use forge_project::PackNorms;
 
 /// A pack's name as the agent reads it: the last segment of its id.
@@ -32,17 +32,12 @@ fn updates(packs: &[PackNorms], files: &Written) -> Vec<String> {
     retracted
 }
 
-/// The norm updates not told yet this session, as one text, and the effect remembering them.
-pub(super) fn untold(ctx: &Ctx<'_>) -> (Option<String>, Option<Effect>) {
-    let Ok(snapshot) = ctx.ports.session_plan() else {
-        return (None, None);
-    };
-    let fresh: Vec<String> = updates(&snapshot.norms, &ctx.ports.norms_files())
-        .into_iter()
-        .filter(|u| !ctx.state.norms_told.contains(u))
-        .collect();
-    if fresh.is_empty() {
-        return (None, None);
+/// The norm updates not told yet this session, as one text, now told.
+pub(super) fn untold(ctx: &Ctx<'_>, effects: &mut Vec<Effect>) -> Option<String> {
+    let snapshot = ctx.ports.session_plan().ok()?;
+    let updates = updates(&snapshot.norms, &ctx.ports.norms_files());
+    if updates.is_empty() {
+        return None;
     }
-    (forge_core::text::paragraphs(&fresh), Some(Effect::NormsTold(fresh)))
+    forge_core::text::paragraphs(&answered(ctx.scope.store.claim_norms(updates), effects)?)
 }

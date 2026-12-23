@@ -1,10 +1,11 @@
-//! Stop (09.69–09.79): the turn's transition, with the run asked for only when nothing settles the stop first.
+//! Stop (09.69–09.79): the turn's two transitions, before and after the run, which is asked for only when nothing
+//! settles the stop first.
 
 use super::events::applied_project;
-use super::{Ctx, Decision, Effect, TurnView, failed};
+use super::{Ctx, Decision, Effect, TurnView, answered, failed};
 use crate::hook::event::Continuing;
 use crate::hook::response::Response;
-use crate::hook::turn::{StopInput, on_stop};
+use crate::hook::turn::{StopInput, Stopping};
 
 /// Stop.
 pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
@@ -18,23 +19,31 @@ pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
         }
     };
     let input = StopInput { continuing, tree: &tree, budgets: ctx.fixed.budgets };
-    let approved = ctx.state.turn.approved();
-    let step = on_stop(ctx.state.turn.clone(), input, |base, advice| {
-        ctx.ports.turn_end(TurnView { base, advice, approved: &approved })
-    });
-    let mut effects: Vec<Effect> = step.notes.into_iter().map(Effect::Note).collect();
-    // A Stop that blocks puts the norm updates not told yet before its findings (05.13).
-    let response = match step.block {
-        Some(findings) => {
-            let (norms, told) = super::norms::untold(ctx);
-            effects.extend(told);
-            Response::Block(match norms {
-                Some(n) => format!("{n}\n\n{findings}"),
-                None => findings,
-            })
+    let store = &ctx.scope.store;
+    let mut effects = Vec::new();
+    let judged = match answered(store.turn(|t| t.stopping(input)), &mut effects) {
+        Some(Stopping::Judge(turn)) => turn,
+        Some(Stopping::Through(note)) => return Decision::none().with(note.map(Effect::Note)),
+        None => return Decision::none().with(effects),
+    };
+    let mut run = match ctx.ports.turn_end(TurnView::of(&judged)) {
+        Ok(run) => Some(run),
+        Err(e) => {
+            effects.push(failed(&e, "The Stop check could not run"));
+            None
         }
+    };
+    effects.extend(run.iter_mut().flat_map(|r| std::mem::take(&mut r.notes)).map(Effect::Note));
+    let stopped = answered(store.turn(|t| t.stopped(input, &judged, run.as_mut())), &mut effects);
+    let (block, note) = stopped.unwrap_or_default();
+    effects.extend(note.map(Effect::Note));
+    // A Stop that blocks puts the norm updates not told yet before its findings (05.13).
+    let response = match block {
+        Some(findings) => Response::Block(match super::norms::untold(ctx, &mut effects) {
+            Some(norms) => format!("{norms}\n\n{findings}"),
+            None => findings,
+        }),
         None => Response::NoOpinion,
     };
-    effects.push(Effect::Turn(step.change));
     Decision::of(response).with(effects)
 }

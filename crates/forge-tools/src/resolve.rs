@@ -409,18 +409,6 @@ impl<'w> ToolTable<'w> {
         all.get(&(tool.clone(), unit_dir.to_owned()))?.get().cloned()
     }
 
-    /// Whether `tool` is configured for the unit at `unit_dir` (06.20, 06.56, 04.47): the one answer, the plan's, the
-    /// run's and the hook cache's check of a plan's answers (09.20). A tool Forge does not know counts as configured,
-    /// so the plan places it and the run reports it.
-    pub fn configured(&self, tool: &ToolId, unit_dir: &str) -> bool {
-        self.specs.get(tool).is_none_or(|s| crate::config::configured(s, &self.root, unit_dir))
-    }
-
-    /// Whether the project itself configures `tool` for the unit at `unit_dir` (05.68): Forge's own layer aside.
-    pub fn project_configures(&self, tool: &ToolId, unit_dir: &str) -> bool {
-        self.specs.get(tool).is_some_and(|s| crate::config::project_configures(s, &self.root, unit_dir))
-    }
-
     /// Resolves `tool` in `unit`: substitutes first (06.26), then the tool's sources in order. Asked by
     /// [`ToolTable::resolve`] at most once per (tool, unit).
     fn resolve_now(&self, unit: &dyn UnitView, tool: &ToolId) -> Resolution {

@@ -15,14 +15,13 @@ use forge_packs::model::items::{
     Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup, ToolOff,
 };
 use forge_packs::model::{Owner, Provenance};
-pub use scope::{ScopePath, UnitScope};
+pub use scope::{SavedScope, ScopePath, UnitScope};
 
 use crate::activation::Activation;
 use crate::decisions::Audience;
 use crate::decisions::{Binding, Decisions};
 use crate::eval::{Judge, Moment, PerUnit, PlanState, Truth, Verdict};
 use crate::facts::ProjectFacts;
-use crate::inputs::ConditionInputs;
 use crate::ports::{Machine, ToolConfigs};
 use crate::units::{UnitId, Where};
 
@@ -358,7 +357,6 @@ pub struct Plan<'f, 'c> {
     catalogues: BTreeMap<CatalogueId, PlannedCatalogue<'c>>,
     setups: BTreeMap<SetupId, PlannedSetup<'c>>,
     tool_off: Vec<PlannedToolOff<'c>>,
-    inputs: ConditionInputs,
 }
 
 impl<'f, 'c> Plan<'f, 'c> {
@@ -470,26 +468,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             .collect();
         drop(judge);
 
-        Plan {
-            facts,
-            level,
-            activation,
-            state,
-            rules,
-            policies,
-            norms,
-            capabilities,
-            catalogues,
-            setups,
-            tool_off,
-            inputs: ConditionInputs::of(catalog, facts.files()),
-        }
-    }
-
-    /// The files the conditions of packs and items read, and those they matched (09.20): a session plan is rebuilt
-    /// when they change.
-    pub fn condition_inputs(&self) -> &ConditionInputs {
-        &self.inputs
+        Plan { facts, level, activation, state, rules, policies, norms, capabilities, catalogues, setups, tool_off }
     }
 
     /// The facts it was planned on.
@@ -515,13 +494,7 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// The directories of the units where a rule `only` keeps asks the type service (06.126), sorted: what a check
     /// or a session loads. A unit with no file the rule judges asks it nothing.
     pub fn type_units(&self, only: impl Fn(&RuleId) -> bool) -> Vec<String> {
-        let judges = |u: &&RuleInUnit<'c>| {
-            let unit = self.facts.units().get(u.unit);
-            unit.files()
-                .iter()
-                .filter_map(|f| unit.path_of(f))
-                .any(|p| u.scope.contains(self.facts, ScopePath::Repository(&p)))
-        };
+        let judges = |u: &&RuleInUnit<'c>| u.scope.first_file(self.facts).is_some();
         let mut out: Vec<String> = self
             .rules()
             .filter(|r| only(&r.rule.id))
@@ -736,8 +709,8 @@ impl<'c> Placer<'_, 'c> {
                 _ => Gate::Holds,
             };
             let dir = self.facts.units().get(unit).dir().to_owned();
-            let scope = UnitScope::compile(&rule.scope, unit, &dir, self.facts);
-            let empty = scope.empty_roles(self.facts);
+            let scope = UnitScope::compile(&rule.scope, unit, &dir, self.facts.catalog());
+            let empty = scope::empty_roles(&rule.scope, unit, self.facts);
             let mut enforcements: Vec<EnforcementHere<'c>> = rule
                 .enforce
                 .iter()

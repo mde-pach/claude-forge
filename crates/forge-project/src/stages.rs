@@ -3,7 +3,6 @@
 
 use std::cell::OnceCell;
 use std::marker::PhantomData;
-use std::sync::{Mutex, PoisonError};
 
 use forge_check::{Downloads, TriggerPolicy};
 use forge_core::ids::ToolId;
@@ -13,23 +12,12 @@ use forge_model::ports::WorkTree;
 use forge_model::{Decisions, EveryToolConfigured, MemoryFile, Plan, ProjectFacts, RepoFiles, ToolConfigs};
 use forge_packs::Catalog;
 use forge_packs::model::items::Level;
+use forge_tools::config::ProjectFiles;
 use forge_tools::{TableParts, ToolSpecs, ToolTable};
-use serde::{Deserialize, Serialize};
 
 use crate::error::ProjectError;
 use crate::inputs::Listing;
 use crate::project::Project;
-
-/// The tool table's answer to whether a tool is configured for a unit, as a plan asked it (09.20).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct ToolAnswer {
-    /// The tool.
-    pub tool: ToolId,
-    /// The unit's directory.
-    pub unit: String,
-    /// The answer.
-    pub configured: bool,
-}
 
 /// The cells of one scope.
 #[derive(Default)]
@@ -39,7 +27,6 @@ pub(crate) struct Cells<'s> {
     facts: OnceCell<Result<ProjectFacts<'s>, ProjectError>>,
     plan: OnceCell<Result<Plan<'s, 's>, ProjectError>>,
     tools: OnceCell<Result<ToolTable<'s>, ProjectError>>,
-    asked: Mutex<Vec<ToolAnswer>>,
 }
 
 /// The stages of a Project, built at most once in the scope that holds them (`'s`). `'e` is what the caller's
@@ -64,26 +51,34 @@ fn kept<T>(
     cell.get_or_init(make).as_ref().map_err(Clone::clone)
 }
 
-/// The tool table's answers, as the plan asks them, each recorded for the snapshot's freshness (09.20).
-struct ToolsConfigured<'a, 'w> {
-    table: &'a ToolTable<'w>,
-    asked: &'a Mutex<Vec<ToolAnswer>>,
+/// Whether each tool is configured (06.20, 06.56), asked of the repository's files: each file looked for or read is a
+/// recorded question, as the facts' are (09.20).
+struct ToolsConfigured<'a, 'c> {
+    catalog: &'c Catalog,
+    files: Recorded<'a>,
+}
+
+/// The repository's files, every question recorded.
+struct Recorded<'a>(&'a RepoFiles);
+
+impl ProjectFiles for Recorded<'_> {
+    fn is_file(&self, path: &str) -> bool {
+        self.0.on_disk(path)
+    }
+
+    fn text(&self, path: &str) -> Option<String> {
+        self.0.text(path).map(|t| t.to_string())
+    }
 }
 
 impl ToolConfigs for ToolsConfigured<'_, '_> {
+    /// A tool Forge does not know counts as configured, so the plan places it and the run reports it.
     fn configured(&self, tool: &ToolId, unit_dir: &str) -> bool {
-        let configured = self.table.configured(tool, unit_dir);
-        let answer = ToolAnswer { tool: tool.clone(), unit: unit_dir.to_owned(), configured };
-        let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
-        if !asked.contains(&answer) {
-            asked.push(answer);
-        }
-        configured
+        self.catalog.tool(tool).is_none_or(|t| forge_tools::config::configured(t, &self.files, unit_dir))
     }
 
     fn project_configures(&self, tool: &ToolId, unit_dir: &str) -> bool {
-        // what setups ask (05.68): it does not change which rules the plan holds, so nothing is recorded
-        self.table.project_configures(tool, unit_dir)
+        self.catalog.tool(tool).is_some_and(|t| forge_tools::config::project_configures(t, &self.files, unit_dir))
     }
 }
 
@@ -113,7 +108,7 @@ impl<'s, 'e> Stages<'s, 'e> {
 
     /// The repository's files as the stages read them, with what Forge observed of them kept between commands
     /// (03.65); none without a root.
-    pub fn repo_files(&self) -> Result<RepoFiles, ProjectError> {
+    pub(crate) fn repo_files(&self) -> Result<RepoFiles, ProjectError> {
         let inputs = &self.project.inputs;
         let Some(root) = inputs.root() else {
             return Ok(RepoFiles::new(Vec::new(), Box::new(WorkTree::new("."))));
@@ -158,7 +153,7 @@ impl<'s, 'e> Stages<'s, 'e> {
             Ok(match self.project.root() {
                 None => Plan::build(facts, decisions, level, &EveryToolConfigured),
                 Some(_) => {
-                    let tools = ToolsConfigured { table: self.tools()?, asked: &self.cells.asked };
+                    let tools = ToolsConfigured { catalog: self.catalog()?, files: Recorded(facts.files()) };
                     Plan::build(facts, decisions, level, &tools)
                 }
             })
@@ -185,10 +180,5 @@ impl<'s, 'e> Stages<'s, 'e> {
             let path = world.env.path_dirs();
             Ok(ToolTable::new(TableParts { home, http, proc, specs, base, path, servers, downloads }))
         })
-    }
-
-    /// The tool table's answers the plan was built with (09.20).
-    pub(crate) fn tool_answers(&self) -> Vec<ToolAnswer> {
-        self.cells.asked.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 }

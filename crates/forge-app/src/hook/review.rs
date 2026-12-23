@@ -1,5 +1,6 @@
 //! Routing an ask and the reviewer (spec 09.80–09.98): where an ask goes, the review lifecycle as one state enum,
-//! and reading a reviewer's answer. Pure: the session store holds the values; the decisions return the next ones.
+//! and reading a reviewer's answer. Pure: the session store holds the reviews; each transition is made on them as they are
+//! under its lock, and gives back the review it changed (09.107).
 
 use std::time::Duration;
 
@@ -171,6 +172,36 @@ impl Review {
             ReviewState::Waiting { .. } | ReviewState::Closing { .. } => false,
         }
     }
+}
+
+/// Links `agent` to the oldest waiting review at `now` (09.89): that review, `None` when none waits.
+pub(crate) fn link(reviews: &mut [Review], agent: &str, now: u64) -> Option<Review> {
+    let review = reviews.iter_mut().find(|r| matches!(r.state, ReviewState::Waiting { .. }))?;
+    review.state = ReviewState::Running { agent: agent.to_owned(), since: now, refused: 0 };
+    Some(review.clone())
+}
+
+/// `agent` gave its verdict: its running review closes (09.93). That review, `None` when it has none running.
+pub(crate) fn close(reviews: &mut [Review], agent: &str) -> Option<Review> {
+    let review = reviews.iter_mut().find(|r| r.agent() == Some(agent))?;
+    let ReviewState::Running { agent, .. } = &review.state else { return None };
+    review.state = ReviewState::Closing { agent: agent.clone() };
+    Some(review.clone())
+}
+
+/// `agent`'s answer is not valid (09.92): whether it is sent back; past `max` answers its review is removed.
+pub(crate) fn refuse(reviews: &mut Vec<Review>, agent: &str, max: u32) -> bool {
+    let running = reviews.iter_mut().enumerate().find_map(|(i, r)| match &mut r.state {
+        ReviewState::Running { agent: a, refused, .. } if a == agent => Some((i, refused)),
+        _ => None,
+    });
+    let Some((i, refused)) = running else { return false };
+    *refused += 1;
+    let again = *refused < max;
+    if !again {
+        reviews.remove(i);
+    }
+    again
 }
 
 /// The texts of routing and review the agent reads (09.83, 09.90–09.95).

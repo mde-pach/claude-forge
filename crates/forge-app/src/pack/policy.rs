@@ -3,10 +3,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use forge_core::ids::RuleId;
 use forge_guard::{
-    Act, Answer, BehaviourCounts, BehaviourState, CommandModels, Context as GuardContext, Guard, Moment, Permissions,
-    Surroundings, ToolCall, TurnChanges,
+    Act, Answer, CommandModels, Context as GuardContext, Guard, Moment, Permissions, Surroundings, ToolCall,
+    TurnChanges,
 };
 use forge_project::model::{FactValue, ProjectFacts};
 use forge_project::packs::Catalog;
@@ -41,14 +40,6 @@ impl Surroundings for CaseSurroundings<'_, '_> {
 
     fn role_is_empty(&self, role: &RoleName) -> bool {
         self.facts.role_is_empty(role)
-    }
-}
-
-struct NoCounts<'a>(&'a BTreeMap<String, BehaviourState>);
-
-impl BehaviourCounts for NoCounts<'_> {
-    fn state(&self, policy: &RuleId) -> BehaviourState {
-        self.0.get(policy.as_str()).cloned().unwrap_or_default()
     }
 }
 
@@ -137,9 +128,9 @@ impl PolicyRun<'_> {
                 (None, Some(p), Some(ft)) => Act::Files(ft, vec![p.as_str()]),
                 _ => Act::Other(call.path.as_deref()),
             };
-            let d = self.guard.decide(&ToolCall { tool: &call.tool, act, adds: &[] }, &gctx, &NoCounts(&states), now);
-            states.extend(d.effects.into_iter().map(|e| (e.policy.to_string(), e.state)));
-            decided = d.answer != Answer::NoOpinion;
+            let judged = self.guard.judge(&ToolCall { tool: &call.tool, act, adds: &[] }, &gctx);
+            let counted = judged.count(&mut states, now);
+            decided = judged.decision(counted).answer != Answer::NoOpinion;
             now = now.after(1);
         }
         decided

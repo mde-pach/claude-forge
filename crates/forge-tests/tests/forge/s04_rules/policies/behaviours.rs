@@ -102,6 +102,20 @@ fn s04_119_the_call_reaching_a_limit_or_the_total_is_decided_and_counts_restart(
 }
 
 #[test]
+fn s04_119_b_the_call_reaching_a_limit_is_decided_when_two_are_counted_at_once() {
+    let p = behaviour_project(json!({"count": [makes("build", 3)], "decision": "deny"}));
+    let s = p.session();
+    let make = |id: &str| json!({"tool_name": "Bash", "tool_input": {"command": "make build"}, "tool_use_id": id});
+    for round in 0..3 {
+        s.pre_tool(&s.bash("make build")).not_refused();
+        // the second and the third in a row, at the same moment: the third is refused, and the counts restart
+        let two = s.hooks_at_once(&[("pre-tool", "PreToolUse", make("a")), ("pre-tool", "PreToolUse", make("b"))]);
+        let denied = two.iter().filter(|r| r.decision().as_deref() == Some("deny")).count();
+        assert_eq!(denied, 1, "round {round}: {two:?}");
+    }
+}
+
+#[test]
 fn s04_120_a_reset_call_or_a_gap_restarts_the_counts() {
     let behaviour = json!({
         "count": [makes("build", 2)],

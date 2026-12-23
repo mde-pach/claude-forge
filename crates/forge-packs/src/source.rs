@@ -10,6 +10,8 @@ use std::io;
 use std::path::Path;
 use std::sync::Arc;
 
+use forge_core::hash::Sha256Hex;
+
 use crate::issues::{FileRef, Origin};
 
 mod embedded {
@@ -95,6 +97,12 @@ impl FileTree {
             }
         }
         Ok(FileTree { origin: Origin::Project, files })
+    }
+
+    /// Its files as read, each by its path and the hash of its bytes: two trees with the same lines load the same.
+    pub fn digest(&self) -> String {
+        let line = |(path, f): (&String, &TreeFile)| format!("{path}\t{}\n", Sha256Hex::of_bytes(f.content.as_bytes()));
+        self.files.iter().map(line).collect()
     }
 
     /// A directory laid out as `.forge/packs/` (`forge pack validate <dir>`, 02.59), each file shown as

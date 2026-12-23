@@ -20,8 +20,7 @@ pub(super) struct Doc {
 /// The first of `s`'s file that exists, at its key, of its kind, through its steps; `None` when it gives nothing.
 pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
     if let Some(path) = &s.exists {
-        let prefix = format!("{}/", path.trim_end_matches('/'));
-        let exists = files.contains(path) || files.paths().iter().any(|f| f.starts_with(&prefix));
+        let exists = files.contains(path) || files.holds_dir(path);
         return exists.then(|| Doc { file: path.clone(), value: Value::String(path.clone()) });
     }
     let file = s.file.as_ref()?;

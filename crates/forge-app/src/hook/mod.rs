@@ -133,9 +133,7 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
         let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed, reviewer };
         let decision = decide(&ctx);
         let mut notes = runtime::perform(&live, decision.effects);
-        if let Some(snapshot) = live.read_snapshot() {
-            notes.extend(snapshot.notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
-        }
+        notes.extend(live.snapshot_notes());
         (decision.response, notes)
     })
 }

@@ -3,16 +3,15 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_check::{AdviceLedger, Area, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
-use forge_core::ids::RuleId;
-use forge_core::output::{NoteKind, Severity};
+use forge_check::{Area, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
+use forge_core::output::NoteKind;
 
 use super::Live;
 use crate::check::{Level, ready};
 use crate::hook::decide::{Outside, OutsideArea, TurnView};
 use crate::hook::error::HookError;
 use crate::hook::store::Mirrored;
-use crate::hook::turn::{RunSummary, RunVerdict};
+use crate::hook::turn::RunSummary;
 
 /// What a run is asked.
 pub(crate) enum Asked<'a> {
@@ -73,40 +72,24 @@ pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookE
         },
         Asked::TurnEnd => Request::TurnEnd { turn },
     };
-    let result = ready(&live.ctx, &level, |c| c.run_in(&request, None, ask.turn.approved, ask.turn.advice))?;
-    Ok(summary(&result))
+    let result = ready(&live.ctx, &level, |c| c.run_in(&request, None, &ask.turn.approved, &ask.turn.advice))?;
+    Ok(summary(result))
 }
 
-/// A run result as the session reads it: errors first, each judged file's lines, the advice shown.
-fn summary(r: &RunResult) -> RunSummary {
-    let verdict = match r.status {
-        RunStatus::Fail => RunVerdict::Fails,
-        RunStatus::AdviceOnly => RunVerdict::Advises,
-        RunStatus::Pass | RunStatus::NotRun => RunVerdict::Passes,
-    };
-    let mut findings: Vec<_> = r.output.findings.iter().collect();
+/// A run result as the session reads it, errors first.
+fn summary(r: RunResult) -> RunSummary {
+    let enforced = enforced(&r);
+    let mut findings = r.output.findings;
     findings.sort_by_key(|f| f.severity);
-    // A rule's hint is read once, after its last finding (04.18); a finding without a path is held under "".
-    let last_of = |rule: &RuleId| findings.iter().rposition(|f| &f.rule == rule);
-    let mut by_file: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut advice = AdviceLedger::new();
-    let mut lines = Vec::new();
-    for (i, f) in findings.iter().enumerate() {
-        let mut said = vec![f.agent_text()];
-        if let Some((_, hint)) = r.hints.iter().find(|(rule, _)| rule == &f.rule)
-            && last_of(&f.rule) == Some(i)
-        {
-            said.push(hint.clone());
-        }
-        by_file.entry(f.paths().next().unwrap_or_default().to_owned()).or_default().extend(said.iter().cloned());
-        lines.extend(said);
-        if f.severity == Severity::Advice {
-            advice.add(f);
-        }
+    RunSummary {
+        fails: r.status == RunStatus::Fail,
+        written: Vec::new(),
+        findings,
+        hints: r.hints,
+        notes: r.output.notes,
+        formatted: r.formatted,
+        enforced,
     }
-    let text = lines.join("\n");
-    let (notes, formatted) = (r.output.notes.clone(), r.formatted.clone());
-    RunSummary { verdict, text, by_file, advice, notes, formatted, enforced: enforced(r) }
 }
 
 /// Each rule the run was due to judge, and why it did not when it did not (09.63): its tool cannot run here, its

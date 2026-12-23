@@ -145,9 +145,9 @@ impl Sources<'_, '_, '_> {
                     .patterns()
                     .iter()
                     .map(|p| RolePatternLine {
-                        pattern: match p.polarity {
-                            Polarity::Include => p.glob.to_string(),
-                            Polarity::Exclude => format!("!{}", p.glob),
+                        pattern: match p.pattern.polarity {
+                            Polarity::Include => p.pattern.glob.to_string(),
+                            Polarity::Exclude => format!("!{}", p.pattern.glob),
                         },
                         from: p.source.to_string(),
                     })

@@ -1,6 +1,7 @@
 //! `decide`: one hook event → a [`Response`] and the [`Effect`]s the runtime performs (ARCHITECTURE invariant 7,
-//! design rule 12, ARCHITECTURE.md). Decision code reads the session state and asks the narrow [`Ports`]; it never writes a file,
-//! the store or the state root itself.
+//! design rule 12, ARCHITECTURE.md). Decision code reads the session state and asks the narrow [`Ports`]. What it decides from a state
+//! its own event changes is the answer of one transition of the session store, made on the item as it is then (09.107);
+//! every other write is an effect.
 
 mod agents;
 mod ask;
@@ -10,15 +11,15 @@ mod post;
 mod pre;
 mod stop;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
-use forge_capabilities::{CapabilityMemory, HookCall, LogEntry, MemoryChange, TriggerOutcome};
+use forge_capabilities::{HookCall, LogEntry, TriggerOutcome};
 use forge_check::{AdviceLedger, ApprovedTests, TestEdit};
 use forge_core::ids::RuleId;
 use forge_core::output::Note;
 use forge_core::world::env::Forced;
-use forge_guard::{BehaviourCounts, BehaviourEffect, CallDecision, Line, Moment, ToolCall};
+use forge_guard::{Judged, Line, ToolCall};
 
 use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
@@ -28,7 +29,7 @@ use crate::hook::review::{AskKey, Attendance, Review};
 use crate::hook::scope::Scope;
 use crate::hook::snapshot::{RepoSummary, Status};
 use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
-use crate::hook::turn::{RunSummary, TurnBase, TurnChange};
+use crate::hook::turn::{RunSummary, Turn, TurnBase};
 use forge_apply::desired::norms::Written;
 use forge_project::{Exposed, ServerTool, Snapshot};
 
@@ -38,8 +39,8 @@ pub(crate) trait Ports {
     fn session_plan(&self) -> Result<&Snapshot, HookError>;
     /// A command line, parsed with the command models.
     fn line(&self, command: &str) -> Result<Line, HookError>;
-    /// Every active policy's verdict on a call (09.41).
-    fn guard(&self, call: &ToolCall<'_>, counts: &dyn BehaviourCounts, now: Moment) -> Result<CallDecision, HookError>;
+    /// A call as every active policy judges it (09.41), before any count is read.
+    fn judge(&self, call: &ToolCall<'_>) -> Result<Judged<'_>, HookError>;
     /// The repository facts SessionStart gives.
     fn summary(&self) -> Result<RepoSummary, HookError>;
     /// The uncommitted state now.
@@ -59,12 +60,11 @@ pub(crate) trait Ports {
     /// A turn-end run against the turn's base (every uncommitted change without one).
     fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
     /// The tests of a repository file that existed at the turn's base (HEAD without one) and that the file's text
-    /// changes or removes, `text` being the text after a proposed edit or the file as it is now; `None` when none of
-    /// `rules` (the rules running `test-edits` in effect in its unit) judges the file (09.50, 09.51).
+    /// changes or removes, `text` being the text after a proposed edit or the file as it is now; `None` when no rule
+    /// running `test-edits` in effect in its unit judges the file (09.50, 09.51).
     fn test_edits(
         &self,
         path: &str,
-        rules: &[RuleId],
         text: TestText<'_>,
         base: Option<&TurnBase>,
     ) -> Result<Option<TestEdits>, HookError>;
@@ -81,8 +81,8 @@ pub(crate) trait Ports {
     fn streaming_input(&self) -> bool;
     /// Where a file outside the repository is: in the session's temporary directories, or elsewhere (09.60).
     fn outside_area(&self, path: &Path) -> OutsideArea;
-    /// What a call gives at its capability triggers.
-    fn trigger(&self, call: &HookCall<'_>, memory: &CapabilityMemory) -> TriggerOutcome;
+    /// What a call gives at its capability triggers, the session's memory of them changed.
+    fn trigger(&self, call: &HookCall<'_>) -> TriggerOutcome;
     /// The capability loads a Bash line makes (05.60).
     fn loads(&self, line: &Line) -> Vec<LogEntry>;
     /// Whether a repository path is never collected after an edit (09.57: a role marked `excluded`).
@@ -147,14 +147,21 @@ impl Activations {
 }
 
 /// What a run reads of the turn: its base, its advice ledger, its approved test edits.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(crate) struct TurnView<'a> {
     /// The base, when a turn has one.
     pub base: Option<&'a TurnBase>,
     /// The advice shown.
-    pub advice: &'a AdviceLedger,
+    pub advice: AdviceLedger,
     /// The test edits approved (09.51).
-    pub approved: &'a ApprovedTests,
+    pub approved: ApprovedTests,
+}
+
+impl<'a> TurnView<'a> {
+    /// What a run reads of `turn`.
+    pub(crate) fn of(turn: &'a Turn) -> TurnView<'a> {
+        TurnView { base: turn.base(), advice: turn.advice(), approved: turn.approved() }
+    }
 }
 
 /// A file the session wrote outside the repository, as an after-edit run judges it (09.60).
@@ -274,13 +281,11 @@ pub enum EnvFile {
     Absent,
 }
 
-/// A change to the reviews.
+/// A change to the reviews no answer depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ReviewChange {
     /// Add one, unless one with its key is there.
     Add(Review),
-    /// Replace the one with its key.
-    Set(Review),
     /// Remove the one with this key.
     Remove(AskKey),
 }
@@ -309,43 +314,21 @@ pub(crate) enum PersonalLayer {
 /// What the catalogues give after an edit (05.101–05.104).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct CatalogueAnswer {
-    /// Each catalogue's text, in catalogue-id order.
-    pub(crate) texts: Vec<String>,
-    /// The catalogues given.
-    pub(crate) given: Vec<String>,
+    /// Each catalogue's id and text, in catalogue-id order.
+    pub(crate) texts: Vec<(String, String)>,
     /// What could not be read.
     pub(crate) notes: Vec<Note>,
 }
 
-/// What the runtime performs after a decision.
+/// What the runtime performs after a decision: writes no answer of the same event depends on.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Effect {
-    /// Change the turn as it is then.
-    Turn(TurnChange),
-    /// Add advice shown to the current turn's ledger.
-    Advice(AdviceLedger),
-    /// Remember catalogues as given in the current turn (05.102).
-    Catalogues(Vec<String>),
     /// Remove a turn base's copies.
     DropBase(String),
-    /// Change the capability memory as it is then.
-    Told(MemoryChange),
-    /// Remember norm updates as told (05.11–05.13).
-    NormsTold(Vec<String>),
-    /// Change the rules told as not enforced (09.63): each rule judged leaves the list (`None`), each not judged
-    /// joins it with why.
-    NotEnforced(BTreeMap<String, Option<String>>),
     /// Append to the capability log.
     CapabilityLog(Vec<LogEntry>),
     /// Record a note.
     Note(Note),
-    /// Record an agent's behaviour state.
-    Behaviour {
-        /// The agent's key.
-        agent: String,
-        /// The policy's step, taken on its state as it is then.
-        step: BehaviourEffect,
-    },
     /// Change the reviews.
     Review(ReviewChange),
     /// Record a verdict.
@@ -356,8 +339,6 @@ pub(crate) enum Effect {
     Reviewer(String),
     /// Hold a call's findings for its batch.
     Hold(ToolUseId, Held),
-    /// Release held findings.
-    Release(Vec<ToolUseId>),
     /// Record a call's snapshot.
     Bash(ToolUseId, BashSnap),
     /// Forget a call's snapshot.
@@ -472,13 +453,20 @@ pub(crate) fn failed(e: &HookError, what: &str) -> Effect {
     })
 }
 
+/// A transition's answer; the store it could not be made in is a `forge-failure` note, and `None` (09.108).
+pub(crate) fn answered<T>(transition: Result<T, HookError>, effects: &mut Vec<Effect>) -> Option<T> {
+    transition.map_err(|e| effects.push(failed(&e, STORE))).ok()
+}
+
+/// What a note says could not be read or changed when the session store fails.
+pub(crate) const STORE: &str = "The session store";
+
 /// Capability effects as session effects.
 pub(crate) fn capability_effects(outcome: TriggerOutcome) -> (Option<String>, Vec<Effect>) {
     let effects = outcome
         .effects
         .into_iter()
         .map(|e| match e {
-            forge_capabilities::CapabilityEffect::Remember(m) => Effect::Told(m),
             forge_capabilities::CapabilityEffect::Log(l) => Effect::CapabilityLog(l),
             forge_capabilities::CapabilityEffect::Note(n) => Effect::Note(n),
         })

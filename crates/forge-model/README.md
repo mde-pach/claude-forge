@@ -31,7 +31,10 @@ The crate does no I/O of its own. The caller builds these at the edge, with the 
 - `Roles`: each role's effective patterns — defaults, the config parts that apply, `part_of`, `forge.yaml` `roles`.
   Each file's roles are read from one index (03.64). What was observed of the files (their identity, hash,
   pattern answers and roles) is kept between commands through the `RepoMemory` port (03.65); `RepoFiles` records
-  what a computation read as a `Trace`, which the session plan replays to know whether it still holds (09.20).
+  every question asked of the files (`Answers`: a path, a text, a pattern's first line, the files a pattern list
+  holds), and `still` asks them again, which says whether the session plan holds (09.20).
+- `PathPattern` and `Vendored`: one pattern of a list and the vendored rule; `PathRules` (owned, saved) and
+  `ProjectFacts` answer where any path belongs through the one trait `Places`.
 - `ProjectFacts::gather`: units, dependencies (rank order, locks at the project root), libraries, publishing
   evidence and repository facts. `FactValue::Unknown` for machine facts at plan time. `FactNote`s list what could
   not be read; only a strict root manifest that does not parse is an error.

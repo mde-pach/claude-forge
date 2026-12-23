@@ -37,19 +37,17 @@ everywhere else (`clippy.toml`), and forge-app depends on neither forge-packs no
   configuration directory at user level), `repository()` (`Repository { root, id }`, found together), `catalog()` (loaded
   once; every load issue fails it, 02.51–02.53), `load_issues()`, `config()`, `config_exists()`, `unknown_ids()`
   and `refuse_unknown_ids()` (07.13).
-- `project.with(|stages| ..)`: the scope the other stages live in. `Stages` builds `decisions()`, `repo_files()`,
-  `facts()` and `plan()` at most once while the closure runs (the plan borrows the facts and the catalog, so they
+- `project.with(|stages| ..)`: the scope the other stages live in. `Stages` builds `decisions()`, `facts()` and
+  `plan()` at most once while the closure runs (the plan borrows the facts and the catalog, so they
   share that frame and never outlive the Project), `tools()`: the ToolTable every user of a tool in the scope asks
-  (06.11), and records the tool table's answers the plan asked
-  (`tool_answers()`, `ToolAnswer`).
+  (06.11), and `snapshot(records)`: what the hooks read of the session plan (`Snapshot`), saved with the questions it
+  was built from and read back while they have the same answers (09.20).
 - `project.runtime(forge)`: the repository's servers (`Runtime`): where each lives (`place`, `types_socket`), the one
   Starter (`start_types(configs, holder)`: started when none answers, the holder registered, each unit loaded with
   the configuration handed in, 06.124, 06.126), `types_answer(units, waits)` (a hook's wait for the starter it
   launched, 09.29), `types_client` (ask, never start), `status` (`forge status`), `serve_types` and `run_mcp`
   (`forge serve types | mcp`). The ToolTable's served port is this runtime's `Running`. `Place::of`, `Starter::of`,
   `Running::new`, `service::serve` and `mcp::run` are clippy `disallowed_methods` everywhere else.
-- The hook cache's checks: `fingerprint(also, files)` over what the stages are built from, and the stages'
-  `tools_same(answers)`, asked of the one tool table (09.20).
 - `ProjectError`: why a Project or a stage failed, cloned so a stage fails the same way for every asker. A command
   prints it (`forge: <error>`, exit 2); a hook records it as a note, a refused `forge.yaml` or personal file as a
   `config` note (07.3, 09.22).

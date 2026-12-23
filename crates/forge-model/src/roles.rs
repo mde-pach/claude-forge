@@ -11,15 +11,14 @@ mod source;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, Glob, GlobEntry, list_matches};
+use forge_core::glob::{Dialect, GlobEntry, list_matches};
 use forge_packs::ids::RoleName;
 use forge_packs::model::project::RoleChange;
-use forge_packs::model::support::{RoleAnchor, RoleMarker};
-use forge_packs::model::values::Polarity;
+use forge_packs::model::support::RoleMarker;
 use forge_packs::{Catalog, ProjectConfig};
 
 use crate::files::RepoFiles;
-use crate::units::Units;
+use crate::patterns::{By, PathPattern, Vendored};
 pub(crate) use index::RoleIndex;
 use parts::from_config;
 
@@ -50,12 +49,8 @@ impl std::fmt::Display for PatternSource {
 /// One effective pattern of a role.
 #[derive(Debug, Clone)]
 pub struct RolePattern {
-    /// Whether it adds or removes.
-    pub polarity: Polarity,
-    /// The glob, without its `!`.
-    pub glob: Glob,
-    /// What the glob is relative to (03.62): the role's `in` for its own globs, else the repository root.
-    pub anchor: RoleAnchor,
+    /// The pattern: relative to the unit for the role's own globs, else to the repository root (03.62).
+    pub pattern: PathPattern,
     /// Where it comes from.
     pub source: PatternSource,
 }
@@ -90,19 +85,15 @@ impl EffectiveRole {
         &self.notes
     }
 
-    /// Whether the repository path `path` is one of its files: a unit-relative glob is matched against the path
-    /// within the deepest unit holding it (03.62).
-    pub fn matches(&self, files: &RepoFiles, units: &Units, path: &str) -> bool {
-        let dir = units.get(units.of_path(path)).dir();
-        let within = forge_core::relpath::within(dir, path).unwrap_or(path);
-        list_matches(
-            &self.patterns,
-            |r| r.polarity,
-            |r| match r.anchor {
-                RoleAnchor::Repository => files.hits(&r.glob, "", path),
-                RoleAnchor::Unit => files.hits(&r.glob, dir, within),
-            },
-        )
+    /// Whether the repository path `path`, in the unit at `unit` (the deepest holding it, 03.62), is one of its files.
+    pub fn matches(&self, vendored: &Vendored, unit: &str, path: &str) -> bool {
+        let hits = |p: &PathPattern| vendored.hits(p.by, &p.glob, unit, path);
+        list_matches(&self.patterns, |r| r.pattern.polarity, |r| hits(&r.pattern))
+    }
+
+    /// Its patterns alone.
+    pub(crate) fn list(&self) -> Vec<PathPattern> {
+        self.patterns.iter().map(|p| p.pattern.clone()).collect()
     }
 }
 
@@ -110,7 +101,7 @@ impl EffectiveRole {
 type Own<'r> = BTreeMap<&'r RoleName, (Vec<Anchored>, Vec<String>)>;
 
 /// A pattern as written, where it comes from, and what it is relative to.
-type Anchored = (String, PatternSource, RoleAnchor);
+type Anchored = (String, PatternSource, By);
 
 /// Every role's effective patterns.
 #[derive(Debug, Clone, Default)]
@@ -134,11 +125,6 @@ impl Roles {
         self.roles.values().filter(move |r| r.markers.contains(&marker))
     }
 
-    /// Whether a repository path is a file of some role carrying `marker`.
-    pub fn is_marked(&self, files: &RepoFiles, units: &Units, marker: RoleMarker, path: &str) -> bool {
-        self.marked(marker).any(|r| r.matches(files, units, path))
-    }
-
     /// Computes every role (03.43, 03.48).
     pub(crate) fn compute(catalog: &Catalog, config: &ProjectConfig, files: &RepoFiles) -> Roles {
         // Each role's own patterns: its config parts that apply, else its files; or forge.yaml's `set`.
@@ -155,8 +141,8 @@ impl Roles {
                 .into_iter()
                 .map(|(g, source)| {
                     let anchor = match source {
-                        PatternSource::Default => RoleAnchor::Unit,
-                        _ => RoleAnchor::Repository,
+                        PatternSource::Default => By::Unit,
+                        _ => By::Repository,
                     };
                     (g, source, anchor)
                 })
@@ -167,7 +153,7 @@ impl Roles {
         let mut roles = BTreeMap::new();
         for role in catalog.roles() {
             let mut patterns: Vec<Anchored> = Vec::new();
-            let project = |g| (g, PatternSource::ProjectConfig, RoleAnchor::Repository);
+            let project = |g| (g, PatternSource::ProjectConfig, By::Repository);
             match config.roles.get(&role.name) {
                 // `set` replaces them all (03.43).
                 Some(RoleChange::Set(globs)) => patterns.extend(globs.patterns().map(project)),
@@ -182,12 +168,12 @@ impl Roles {
             let mut seen = BTreeSet::new();
             let patterns = patterns
                 .into_iter()
-                .filter(|(g, _, anchor)| seen.insert((g.clone(), *anchor)))
-                .filter_map(|(g, source, anchor)| {
+                .filter(|(g, _, by)| seen.insert((g.clone(), *by == By::Unit)))
+                .filter_map(|(g, source, by)| {
                     // A pattern a tool's config gave may not compile: it is said under the role (03.47).
                     let GlobEntry { polarity, glob } =
                         GlobEntry::parse(&g, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
-                    Some(RolePattern { polarity, glob, anchor, source })
+                    Some(RolePattern { pattern: PathPattern { polarity, by, glob }, source })
                 })
                 .collect();
             roles.insert(

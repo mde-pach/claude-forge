@@ -22,7 +22,7 @@ pub use error::ProjectError;
 pub use inputs::{PERSONAL_FILE, PROJECT_FILE, Repository, UnknownId};
 pub use project::Project;
 pub use runtime::Runtime;
-pub use snapshot::{Exposed, PackNorms, ServerTool, Snapshot};
+pub use snapshot::{Exposed, PackNorms, ServerTool, Session, Snapshot};
 pub use stages::Stages;
 
 /// The packs' types (forge-packs) the use cases read, by name.
@@ -75,7 +75,7 @@ pub mod packs {
 
         /// Roles, tools and sources.
         pub mod support {
-            pub use forge_packs::model::support::{RoleAnchor, RoleMarker, SourceSpec, SubstituteWhen, Tool};
+            pub use forge_packs::model::support::{RoleMarker, SourceSpec, SubstituteWhen, Tool};
         }
 
         /// What a tool serves.
@@ -93,10 +93,9 @@ pub mod packs {
 /// The project facts', the decisions' and the plan's types (forge-model) the use cases read, by name.
 pub mod model {
     pub use forge_model::{
-        Audience, Binding, Cause, ConditionInputs, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive,
-        Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Plan, PlannedPolicy, PlannedRule,
-        ProjectFacts, ProjectSays, Reason, RepoFiles, ScopePath, Trace, Truth, UnitId, UnitScope, Units, Verdict,
-        Where, is_forges_own,
+        Audience, Binding, By, Cause, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive, Inactivity, Judge,
+        NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedPolicy, PlannedRule, ProjectFacts,
+        ProjectSays, Reason, ScopePath, Truth, UnitId, UnitScope, Units, Verdict, Where, is_forges_own,
     };
 
     /// What run atoms read from this machine.

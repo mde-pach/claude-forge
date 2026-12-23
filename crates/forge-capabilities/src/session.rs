@@ -1,5 +1,6 @@
 //! Capabilities in a session (05.21–05.61, 09.37, 09.40, 09.99): what a hook call gives the agent at a trigger,
-//! decided purely from the call, the session's capability memory and the selector port. The hook runtime
+//! decided from the call, the session's capability memory and the selector port. What a trigger fires and what is
+//! given are each one change of the memory ([`MemoryStore`]); the selector is asked between the two. The hook runtime
 //! performs the returned effects (design rule 12, ARCHITECTURE.md).
 
 use std::collections::BTreeSet;
@@ -13,9 +14,9 @@ use serde::{Deserialize, Serialize};
 
 use forge_core::is_forge;
 
-use crate::deliver::{DeliveryBudget, USE, deliver};
+use crate::deliver::{Delivery, DeliveryBudget, USE, deliver};
 use crate::digest::{Digest, DigestLimits, LastTurn, Places};
-use crate::gates::Capabilities;
+use crate::gates::{ActiveCapability, Capabilities};
 use crate::log::LogEntry;
 use crate::select::{Verdict, call_for, decide};
 use crate::selector::CapabilitySelector;
@@ -33,11 +34,6 @@ pub struct CapabilityMemory {
 }
 
 impl CapabilityMemory {
-    /// The capabilities given in this session (05.53).
-    pub fn given(&self) -> &BTreeSet<CapabilityId> {
-        &self.given
-    }
-
     /// The on-demand lines offered so far in this session, in order (09.46).
     pub fn offered(&self) -> &[String] {
         &self.offered
@@ -48,46 +44,31 @@ impl CapabilityMemory {
     pub fn after_compaction(&self) -> Option<String> {
         forge_core::text::paragraphs(&self.turn)
     }
-}
 
-/// What a hook call changes of the session's capability memory, made on the memory as it is then so a change
-/// another hook process made since this one read it is kept (09.107): what it adds, and whether a turn opened.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct MemoryChange {
-    opened: bool,
-    given: BTreeSet<CapabilityId>,
-    turn: Vec<String>,
-    offered: Vec<String>,
-    triggers: TriggerMemory,
-}
-
-impl MemoryChange {
     /// A turn opened: the turn's capabilities are forgotten (09.37).
-    pub fn turn_opened() -> MemoryChange {
-        MemoryChange { opened: true, ..MemoryChange::default() }
+    pub fn turn_opened(&mut self) {
+        self.turn.clear();
     }
 
-    /// Makes the change on `memory`.
-    pub fn apply(&self, memory: &mut CapabilityMemory) {
-        if self.opened {
-            memory.turn.clear();
+    /// Gives what fits of `selected`, those given since they were chosen left out (05.53): what the agent reads.
+    fn give(&mut self, selected: &[&ActiveCapability<'_>], budget: DeliveryBudget) -> Delivery {
+        let delivery = deliver(selected, &self.given, budget);
+        self.given.extend(delivery.given.iter().cloned());
+        self.offered.extend(delivery.lines.iter().cloned());
+        if !delivery.text.is_empty() {
+            self.turn.push(delivery.text.clone());
         }
-        memory.given.extend(self.given.iter().cloned());
-        memory.turn.extend(self.turn.iter().cloned());
-        memory.offered.extend(self.offered.iter().cloned());
-        memory.triggers.add(&self.triggers);
+        delivery
     }
+}
 
-    /// `memory` with the change made.
-    pub fn applied(&self, memory: &CapabilityMemory) -> CapabilityMemory {
-        let mut out = memory.clone();
-        self.apply(&mut out);
-        out
-    }
+/// Where a session's capability memory is kept.
+pub trait MemoryStore {
+    /// Why it could not be changed.
+    type Error;
 
-    fn is_empty(&self) -> bool {
-        *self == MemoryChange::default()
-    }
+    /// Changes the memory as it is now, no other hook process changing it meanwhile: `change`'s answer.
+    fn change<R>(&self, change: impl FnOnce(&mut CapabilityMemory) -> R) -> Result<R, Self::Error>;
 }
 
 /// Whether the selector is asked in this session.
@@ -132,8 +113,6 @@ pub struct TriggerScope<'a, 'c> {
 /// What the runtime does after a trigger.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CapabilityEffect {
-    /// Change the session's capability memory.
-    Remember(MemoryChange),
     /// Append to the capability log.
     Log(Vec<LogEntry>),
     /// Record a note for the person.
@@ -150,20 +129,19 @@ pub struct TriggerOutcome {
 }
 
 /// What `call` gives the agent. `last_turn` reads the session's last turn, only when the selector is asked.
-pub fn at_trigger(
+pub fn at_trigger<M: MemoryStore>(
     scope: &TriggerScope<'_, '_>,
     call: &HookCall<'_>,
-    memory: &CapabilityMemory,
+    memory: &M,
     last_turn: &dyn Fn() -> Option<LastTurn>,
-) -> TriggerOutcome {
+) -> Result<TriggerOutcome, M::Error> {
     let mut outcome = TriggerOutcome::default();
-    let fired = scope.triggers.fire(call, &memory.triggers);
-    let mut change = MemoryChange { triggers: fired.added, ..MemoryChange::default() };
-    let request = forge_core::text::paragraphs(fired.requests.iter().map(|r| r.text.as_str())).unwrap_or_default();
-    let candidates = scope.capabilities.candidates(&memory.given);
+    let (requests, given) = memory.change(|m| (scope.triggers.fire(call, &mut m.triggers), m.given.clone()))?;
+    let request = forge_core::text::paragraphs(requests.iter().map(|r| r.text.as_str())).unwrap_or_default();
+    let candidates = scope.capabilities.candidates(&given);
     let selector = match scope.selector {
         SelectorHere::On(s) if !request.is_empty() && !candidates.is_empty() => s,
-        _ => return remember(outcome, change),
+        _ => return Ok(outcome),
     };
 
     let digest = Digest::of(&request, last_turn(), &scope.places, &scope.limits);
@@ -173,7 +151,7 @@ pub fn at_trigger(
         Ok(a) => a,
         Err(e) => {
             outcome.effects.push(CapabilityEffect::Note(e.note()));
-            return remember(outcome, change);
+            return Ok(outcome);
         }
     };
     let decisions = decide(&caps, &answer);
@@ -185,23 +163,12 @@ pub fn at_trigger(
             .map(|decision| LogEntry::Decision { at: scope.now, session: scope.session.clone(), decision })
             .collect(),
     ));
-
-    let delivery = deliver(&selected, &memory.given, scope.budget);
-    outcome.effects.extend(delivery.notes().into_iter().map(CapabilityEffect::Note));
-    change.given.extend(delivery.given.iter().cloned());
-    change.offered.extend(delivery.lines.iter().cloned());
-    if !delivery.text.is_empty() {
-        change.turn.push(delivery.text.clone());
-        outcome.context = Some(delivery.text);
+    if !selected.is_empty() {
+        let delivery = memory.change(|m| m.give(&selected, scope.budget))?;
+        outcome.effects.extend(delivery.notes().into_iter().map(CapabilityEffect::Note));
+        outcome.context = (!delivery.text.is_empty()).then_some(delivery.text);
     }
-    remember(outcome, change)
-}
-
-fn remember(mut outcome: TriggerOutcome, change: MemoryChange) -> TriggerOutcome {
-    if !change.is_empty() {
-        outcome.effects.push(CapabilityEffect::Remember(change));
-    }
-    outcome
+    Ok(outcome)
 }
 
 /// The loads a Bash call the guard let through makes: one per `claude-forge use <name>` naming an active

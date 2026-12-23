@@ -964,6 +964,8 @@ dependencies = [
  "forge-services",
  "forge-tools",
  "serde",
+ "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 

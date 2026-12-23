@@ -15,9 +15,10 @@ use crate::LineAnswer;
 use crate::deps::Dependency;
 use crate::doc;
 use crate::facts::FactValue;
+use crate::patterns::{By, PathPattern};
 use crate::ports::Machine;
 use crate::units::{UnitId, UnitKind};
-use forge_core::glob::list_matches;
+use forge_core::glob::{GlobEntry, list_matches};
 use forge_core::relpath::join;
 
 impl<'a, 'c> Judge<'a, 'c> {
@@ -26,7 +27,6 @@ impl<'a, 'c> Judge<'a, 'c> {
     fn first_file(&self, globs: &Globs, unit: UnitId, extra: &dyn Fn(&str) -> bool) -> Option<String> {
         let files = self.facts.files();
         let u = self.facts.units().get(unit);
-        let hits = |rel: &str| list_matches(globs.entries(), |e| e.polarity, |e| files.hits(&e.glob, u.dir(), rel));
         let literal = globs
             .entries()
             .iter()
@@ -39,7 +39,19 @@ impl<'a, 'c> Judge<'a, 'c> {
                 .filter_map(|e| u.path_of(e.glob.as_str()))
                 .find(|p| files.contains(p) && self.facts.units().of_path(p) == unit && extra(p));
         }
-        u.files().iter().filter(|rel| hits(rel)).filter_map(|rel| u.path_of(rel)).find(|p| extra(p))
+        let hits = |p: &String| {
+            let hit = |e: &GlobEntry| files.vendored().hits(By::Unit, &e.glob, u.dir(), p);
+            list_matches(globs.entries(), |e| e.polarity, hit)
+        };
+        let first = u.files().iter().filter_map(|rel| u.path_of(rel)).filter(hits).find(|p| extra(p));
+        match &first {
+            // one file answers it: while it is there, no other changes the answer
+            Some(p) => {
+                files.contains(p);
+            }
+            None => files.asked_files(&PathPattern::of(globs, By::Unit), Some(u.dir())),
+        }
+        first
     }
 
     pub(super) fn atom(&self, atom: &'c Atom, unit: UnitId) -> (Truth, Seen) {
@@ -145,8 +157,7 @@ impl<'a, 'c> Judge<'a, 'c> {
     fn roles(&self, roles: &[RoleName], unit: UnitId) -> (Truth, Seen) {
         let facts = self.facts;
         let role_file = roles.iter().find_map(|name| {
-            let path = facts.units().get(unit).path_of(facts.role_files_in(name, unit).next()?)?;
-            Some(Seen::RoleFile { role: name.clone(), path })
+            Some(Seen::RoleFile { role: name.clone(), path: facts.first_role_file(name, unit)?.to_owned() })
         });
         hit(role_file, Seen::NoRoleFile)
     }

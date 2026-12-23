@@ -18,8 +18,10 @@ use crate::eval::{Judge, Moment, PlanState, Truth, Verdict};
 use forge_core::relpath::within;
 
 use crate::files::RepoFiles;
+use crate::patterns::{By, PathPattern, PathRules, Places, Vendored};
 use crate::ports::{EcosystemCode, ReadFile};
-use crate::roles::{RoleIndex, Roles};
+use crate::questions::Answers;
+use crate::roles::{EffectiveRole, RoleIndex, Roles};
 use crate::units::{UnitId, Units};
 
 /// Where a fact's value is true: the repository (the same on every machine, 03.33) or this machine (03.32, 03.34).
@@ -116,8 +118,7 @@ impl<'c> ProjectFacts<'c> {
         mut files: RepoFiles,
     ) -> Result<ProjectFacts<'c>, FactsError> {
         let roles = Roles::compute(catalog, config, &files);
-        // Vendored directories are found before units, so they are matched from the repository root (03.62).
-        files.set_vendored(vendored_dirs(&roles, &files, &Units::root_only(&files)));
+        files.set_vendored(vendored_dirs(&roles, &files));
         let units = Units::discover(catalog.ecosystems(), &files)?;
         let index = RoleIndex::build(&roles, &files, &units);
         let mut reader =
@@ -154,7 +155,7 @@ impl<'c> ProjectFacts<'c> {
     /// The facts of the user level (02.17): no repository, one unit with no file.
     pub fn user_level(catalog: &'c Catalog, code: &'c dyn EcosystemCode) -> ProjectFacts<'c> {
         let files = RepoFiles::new(Vec::new(), Box::new(NoFiles));
-        let units = Units::root_only(&files);
+        let units = Units::root_only();
         let roles = Roles::compute(catalog, &ProjectConfig::default(), &files);
         let index = RoleIndex::build(&roles, &files, &units);
         ProjectFacts {
@@ -193,25 +194,71 @@ impl<'c> ProjectFacts<'c> {
     pub fn has_role(&self, path: &str, role: &RoleName) -> bool {
         match self.at(path).and_then(|at| self.index.has(at, role)) {
             Some(has) => has,
-            None => self.roles.get(role).is_some_and(|r| r.matches(&self.files, &self.units, path)),
+            None => self.roles.get(role).is_some_and(|r| self.matches(r, path)),
         }
+    }
+
+    /// Whether `role`'s patterns match the repository-relative `path`.
+    fn matches(&self, role: &EffectiveRole, path: &str) -> bool {
+        role.matches(self.files.vendored(), self.units.get(self.units.of_path(path)).dir(), path)
     }
 
     /// Whether `role` holds no file here.
     pub fn role_is_empty(&self, role: &RoleName) -> bool {
-        self.index.members(role).is_empty()
+        self.first_of(role, self.role_paths(role).next(), None).is_none()
+    }
+
+    /// The first file of `role` in `unit` (the deepest unit holding it), as a repository path.
+    pub fn first_role_file(&self, role: &RoleName, unit: UnitId) -> Option<&str> {
+        let first = self.role_paths(role).find(|p| self.units.of_path(p) == unit);
+        self.first_of(role, first, Some(unit))
+    }
+
+    /// `first`, the question it answers recorded: while that file is there no other changes the answer; without one,
+    /// which files the role holds in `unit` (everywhere when `None`).
+    fn first_of<'a>(&'a self, role: &RoleName, first: Option<&'a str>, unit: Option<UnitId>) -> Option<&'a str> {
+        match first {
+            Some(p) => {
+                self.files.contains(p);
+            }
+            None => self.asked_role(role, unit),
+        }
+        first
+    }
+
+    fn asked_role(&self, role: &RoleName, unit: Option<UnitId>) {
+        if let Some(r) = self.roles.get(role) {
+            self.files.asked_files(&r.list(), unit.map(|u| self.units.get(u).dir()));
+        }
+    }
+
+    /// The repository files of `role`, sorted, from the index alone.
+    fn role_paths(&self, role: &RoleName) -> impl Iterator<Item = &str> {
+        self.index.members(role).iter().map(|at| self.files.paths()[*at].as_str())
     }
 
     /// The repository files of `role`, sorted.
     pub fn role_files(&self, role: &RoleName) -> impl Iterator<Item = &str> {
-        self.index.members(role).iter().map(|at| self.files.paths()[*at].as_str())
+        self.asked_role(role, None);
+        self.role_paths(role)
     }
 
     /// The files of `role` in `unit` (the deepest unit holding each), relative to the unit's directory: the form
     /// pack code is given them in (spec 08 Formats, "Action request"); sorted.
     pub fn role_files_in(&self, role: &RoleName, unit: UnitId) -> impl Iterator<Item = &str> {
+        self.asked_role(role, Some(unit));
         let dir = self.units.get(unit).dir();
-        self.role_files(role).filter(move |p| self.units.of_path(p) == unit).filter_map(move |p| within(dir, p))
+        self.role_paths(role).filter(move |p| self.units.of_path(p) == unit).filter_map(move |p| within(dir, p))
+    }
+
+    /// What decides where any path belongs here, owned (09.20).
+    pub fn path_rules(&self) -> PathRules {
+        PathRules::new(self.units.dirs(), self.files.vendored().clone(), self.roles.all())
+    }
+
+    /// Every question asked of the repository's files so far, with its answer (09.20).
+    pub fn answers(&self) -> Answers {
+        self.files.answers(&self.path_rules())
     }
 
     /// The position of a repository file in [`RepoFiles::paths`].
@@ -243,13 +290,6 @@ impl<'c> ProjectFacts<'c> {
     /// A package name as its ecosystem compares it (03.27).
     pub fn normalise(&self, ecosystem: &EcosystemId, name: &str) -> String {
         crate::deps::normalise(self.catalog.ecosystems(), self.code, ecosystem, name)
-    }
-
-    /// The packages a manifest's text declares (03.24), as `<ecosystem>:<name>` normalised: every dependency source
-    /// whose files name `path` (relative to its unit) read from `text`; none when no source reads it or it does not
-    /// parse.
-    pub fn declared_in(&self, path: &str, text: &str) -> BTreeSet<(EcosystemId, String)> {
-        crate::deps::declared_in(self.catalog, self.code, path, text)
     }
 
     /// The ecosystem of the named dependency source.
@@ -319,32 +359,37 @@ impl<'c> ProjectFacts<'c> {
     pub fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
         match self.at(path) {
             Some(at) => self.index.is_marked(at, marker),
-            None => self.roles.is_marked(&self.files, &self.units, marker, path),
+            None => self.roles.marked(marker).any(|r| self.matches(r, path)),
         }
     }
 }
 
-/// The directories inside which a path is a file of a role marked `vendored` (03.15).
-fn vendored_dirs(roles: &Roles, files: &RepoFiles, units: &Units) -> BTreeSet<String> {
-    let mut dirs: BTreeSet<&str> = BTreeSet::new();
-    for f in files.paths() {
-        for (i, _) in f.match_indices('/') {
-            dirs.insert(&f[..i]);
-        }
+impl Places for ProjectFacts<'_> {
+    fn unit_dir(&self, path: &str) -> &str {
+        self.units.get(self.units.of_path(path)).dir()
     }
-    let vendored: Vec<_> = roles.marked(RoleMarker::Vendored).collect();
-    // A directory is judged by a probe path inside it; under a vendored directory every directory is.
-    let mut out: BTreeSet<String> = BTreeSet::new();
-    for d in dirs {
-        if out.iter().any(|v| d.starts_with(v.as_str()) && d.as_bytes().get(v.len()) == Some(&b'/')) {
-            continue;
-        }
-        let probe = format!("{d}/_");
-        if vendored.iter().any(|r| r.matches(files, units, &probe)) {
-            out.insert(d.to_owned());
-        }
+
+    fn has_role(&self, path: &str, role: &RoleName) -> bool {
+        ProjectFacts::has_role(self, path, role)
     }
-    out
+
+    fn vendored(&self) -> &Vendored {
+        self.files.vendored()
+    }
+}
+
+/// The directories inside which a path is a file of a role marked `vendored` (03.15): the topmost, since every
+/// directory under a vendored one is. They are found before the units, so every pattern is matched from the repository
+/// root (03.62).
+fn vendored_dirs(roles: &Roles, files: &RepoFiles) -> Vendored {
+    let from_root = |r: &EffectiveRole| {
+        let mut list = r.list();
+        list.iter_mut().for_each(|p| p.by = By::Repository);
+        files.whole_dirs(&list)
+    };
+    let all: BTreeSet<String> = roles.marked(RoleMarker::Vendored).flat_map(from_root).collect();
+    let topmost = |d: &&String| !d.match_indices('/').any(|(i, _)| all.contains(&d[..i]));
+    Vendored(all.iter().filter(topmost).cloned().collect())
 }
 
 /// The ecosystems with publishing evidence (03.38): a CI file holding a matching line, or one of the files.
@@ -355,8 +400,8 @@ fn published(catalog: &Catalog, files: &RepoFiles) -> BTreeSet<EcosystemId> {
             out.insert(p.ecosystem.clone());
             continue;
         }
-        let mut ci = files.paths().iter().filter(|f| p.ci.entries().iter().any(|e| files.hits(&e.glob, "", f)));
-        let found = ci.any(|f| matches!(files.first_line(f, &p.matches), crate::LineAnswer::At(_)));
+        let ci = files.matching(&PathPattern::of(&p.ci, By::Repository));
+        let found = ci.iter().any(|f| matches!(files.first_line(f, &p.matches), crate::LineAnswer::At(_)));
         if found {
             out.insert(p.ecosystem.clone());
         }

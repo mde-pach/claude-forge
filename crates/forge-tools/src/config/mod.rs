@@ -54,9 +54,28 @@ fn holds_part(file: &str, text: &str, within: &Within) -> bool {
     }
 }
 
+/// The project's files as the config locations ask them, by repository path.
+pub trait ProjectFiles {
+    /// Whether there is a file at `path`.
+    fn is_file(&self, path: &str) -> bool;
+    /// Its text; `None` when it cannot be read.
+    fn text(&self, path: &str) -> Option<String>;
+}
+
+/// The files of the checkout at a root directory, on disk.
+impl ProjectFiles for Path {
+    fn is_file(&self, path: &str) -> bool {
+        self.join(path).is_file()
+    }
+
+    fn text(&self, path: &str) -> Option<String> {
+        std::fs::read_to_string(self.join(path)).ok()
+    }
+}
+
 /// Where the project configures `spec`'s tool for `dir` (06.56): the first location, in the tool's order, found
 /// in `dir` or the nearest directory above it, up to the root. The one answer every consumer gets (06.57).
-pub fn location(spec: &Tool, root: &Path, dir: &str) -> Option<FoundConfig> {
+pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> Option<FoundConfig> {
     let cfg = spec.config.as_ref()?;
     // 06.159: the files of releases before the first range are the project's config too, after the tool's own
     let current = cfg.locations.iter().map(|l| (l, false));
@@ -65,13 +84,12 @@ pub fn location(spec: &Tool, root: &Path, dir: &str) -> Option<FoundConfig> {
     while let Some(at) = d {
         for &(l, before) in &all {
             let Some(rel) = join(at, &l.file) else { continue };
-            let path = root.join(&rel);
-            if !path.is_file() {
+            if !files.is_file(&rel) {
                 continue;
             }
             let holds = l.within == Within::File
                 || l.always
-                || std::fs::read_to_string(&path).is_ok_and(|s| holds_part(&l.file, &s, &l.within));
+                || files.text(&rel).is_some_and(|s| holds_part(&l.file, &s, &l.within));
             if holds {
                 return Some(FoundConfig { file: rel, dir: at.to_owned(), within: l.within.clone(), before });
             }
@@ -105,20 +123,21 @@ pub fn places(spec: &Tool) -> Vec<forge_sdk::action::ConfigPlace> {
 }
 
 /// Whether the tool counts as configured for `dir`: the tool has no `config` (06.58), a location is found, or
-/// Forge's layer, which its runs are given there, has been written (06.61).
-pub fn configured(spec: &Tool, root: &Path, dir: &str) -> bool {
+/// Forge's layer, which its runs are given there, has been written (06.61). The one answer to 06.20 and 04.47, the
+/// plan's; only files decide it.
+pub fn configured<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> bool {
     // 06.159: asked before the release is resolved, the config of any release counts
     spec.at_each_release().any(|spec| {
         spec.config.as_ref().is_none_or(|c| c.locations.is_empty())
-            || location(&spec, root, dir).is_some()
-            || (forge_runs_layer(&spec) && own_layer(&spec).is_some_and(|l| root.join(l).is_file()))
+            || location(&spec, files, dir).is_some()
+            || (forge_runs_layer(&spec) && own_layer(&spec).is_some_and(|l| files.is_file(&l)))
     })
 }
 
 /// Whether the project configures the tool for `dir` (06.56) in the config of any release it describes (06.159),
 /// as the plan asks before the release is resolved.
-pub fn project_configures(spec: &Tool, root: &Path, dir: &str) -> bool {
-    spec.at_each_release().any(|spec| location(&spec, root, dir).is_some())
+pub fn project_configures<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> bool {
+    spec.at_each_release().any(|spec| location(&spec, files, dir).is_some())
 }
 
 /// Whether Forge can give its own runs its layer where the project has no config for the tool (06.61): the tool

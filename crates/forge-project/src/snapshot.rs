@@ -1,29 +1,24 @@
 //! The session plan's snapshot (09.18–09.20): what the hooks' decisions read of a Project's stages, one owned value,
-//! saved with what it was built from. A hook reads the saved one while every answer it was built from is the same,
-//! else the stages build it again ([`Stages::snapshot`]). Each field is taken from the stage a command reads.
+//! saved with the questions it was built from and their answers. A hook reads the saved one while the same questions
+//! have the same answers, else the stages build it again ([`Stages::snapshot`]). Each field is taken from the stage a
+//! command reads.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::path::PathBuf;
 
-use forge_core::fs::modified;
-use forge_core::hash::Sha256Hex;
 use forge_core::ids::{CapabilityId, RuleId, ToolId};
-use forge_core::state::StateFile;
-use forge_model::ports::WorkTree;
-use forge_model::{Audience, ConditionInputs, FactValue, Plan, RepoFiles, Trace, UnitId, Where};
+use forge_core::state::{StateError, StateFile};
+use forge_model::{Answers, Audience, FactValue, PathRules, Places, Plan, RepoFiles, SavedScope, UnitId, Where};
 use forge_packs::Catalog;
 use forge_packs::ids::RoleName;
 use forge_packs::model::code::Builtin;
 use forge_packs::model::items::{Action, Enforcement, PolicyBody};
 use forge_packs::model::support::{RoleMarker, Tool};
-use forge_packs::source::PROJECT_DIRS;
 use serde::{Deserialize, Serialize};
 
 use crate::error::ProjectError;
-use crate::inputs::{PERSONAL_FILE, PROJECT_FILE};
 use crate::project::Project;
-use crate::stages::{Stages, ToolAnswer};
+use crate::stages::Stages;
 
 /// Where an item is in effect: every unit, or these units' directories.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,45 +95,46 @@ pub struct PackNorms {
     pub holding: Vec<String>,
 }
 
-/// Whether a saved snapshot still holds.
-enum Freshness {
-    /// Every answer is the same.
-    Same,
-    /// Every answer is the same, a directory changed: its listing gave these times.
-    Listed(BTreeMap<String, Duration>),
-    /// An answer changed.
-    Changed,
+/// A rule in effect for someone whose enforcement in effect runs `test-edits` (09.50).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TestEditRule {
+    /// The rule.
+    pub id: RuleId,
+    /// Its review question.
+    pub review: Option<String>,
+    /// The files it judges, unit by unit.
+    scopes: Vec<SavedScope>,
 }
 
-/// What the snapshot was built from, besides the bytes its fingerprint covers (09.20).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// What the snapshot was built from (09.20).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Built {
-    /// The fingerprint.
-    key: String,
-    /// The files of roles marked `packaging`, covered by their bytes.
-    packaging: Vec<String>,
-    /// The tool table's answers the plan asked.
-    tools: Vec<ToolAnswer>,
-    /// What the plan read of the repository's files, with what it found.
-    trace: Trace,
-    /// The globs of the conditions and of the roles the policies in effect name, and the repository files they
-    /// matched.
-    globs: Vec<String>,
-    matched: Vec<String>,
-    /// Each directory holding a repository file, and the root (`""`), with its modification time: a file added or
-    /// removed changes its directory's, so the listing is asked again only then.
-    dirs: BTreeMap<String, Duration>,
+    /// The fingerprint of what the project writes of its configuration ([`Project::fingerprint`]).
+    fingerprint: String,
+    /// The hash of the listing the answers were last taken of: the same listing answers every question over it alike.
+    listing: String,
+    /// Every question asked of the repository's files while it was built, with its answer.
+    answers: Answers,
+}
+
+/// A snapshot as a hook has it.
+#[derive(Debug)]
+pub struct Session {
+    /// The snapshot.
+    pub snapshot: Snapshot,
+    /// Why it could not be saved: the next hook builds it again.
+    pub unsaved: Option<StateError>,
 }
 
 /// What the hooks' decisions read of a Project: one value, built only from its stages (plan decision 7).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot {
-    /// The units' directories (the root as `""`).
-    units: Vec<String>,
+    /// The units, the vendored directories and the roles: where any path belongs.
+    pub paths: PathRules,
     /// The policies in effect for someone.
     policies: Vec<InEffect>,
     /// The rules in effect for someone whose enforcement in effect runs `test-edits` (09.50).
-    test_edits: Vec<InEffect>,
+    test_edits: Vec<TestEditRule>,
     /// The units where an active rule needs the type service (09.29, `Plan::type_units`).
     pub type_units: Vec<String>,
     /// The repository facts at the root, by fact name.
@@ -161,7 +157,12 @@ pub struct Snapshot {
 impl Snapshot {
     /// The directory of the unit holding `path` (repository-relative): the deepest unit holding it, as the facts say.
     pub fn unit_of(&self, path: &str) -> &str {
-        forge_core::relpath::deepest(&self.units, path).map_or("", String::as_str)
+        self.paths.unit_dir(path)
+    }
+
+    /// The key of what it was built from: the same while every answer is, so what is kept under it holds as it does.
+    pub fn key(&self) -> String {
+        format!("{} {}", self.built.fingerprint, self.built.answers.key())
     }
 
     /// Whether `at` holds the unit of `path`.
@@ -177,9 +178,10 @@ impl Snapshot {
         self.policies.iter().filter(move |p| self.covers(&p.at, path)).map(|p| &p.id)
     }
 
-    /// The rules running `test-edits` in effect in the unit holding `path` (09.50).
-    pub fn test_edit_rules_at(&self, path: &str) -> impl Iterator<Item = &RuleId> {
-        self.test_edits.iter().filter(move |p| self.covers(&p.at, path)).map(|p| &p.id)
+    /// The first rule running `test-edits` that judges the test file `path` (09.50); `None` for any other file.
+    pub fn test_edit_rule(&self, path: &str) -> Option<&TestEditRule> {
+        let judges = |r: &&TestEditRule| r.scopes.iter().any(|s| s.contains(&self.paths, path));
+        self.test_edits.iter().find(judges).filter(|_| self.paths.is_marked(RoleMarker::Tests, path))
     }
 
     /// Whether a role a policy in effect names holds no file here.
@@ -292,134 +294,51 @@ fn pack_norms(plan: &Plan<'_, '_>, catalog: &Catalog) -> Vec<PackNorms> {
         .collect()
 }
 
-/// The modification time of each directory holding one of `paths` (repository-relative) under `root`, and of the
-/// root.
-fn dir_times(root: &Path, paths: &[String]) -> BTreeMap<String, Duration> {
-    let mut dirs: BTreeSet<&str> = BTreeSet::from([""]);
-    for p in paths {
-        dirs.extend(p.match_indices('/').map(|(i, _)| &p[..i]));
-    }
-    dirs.into_iter().filter_map(|d| Some((d.to_owned(), modified(&root.join(d))?))).collect()
-}
-
-fn add_file(text: &mut String, shown: &str, path: &Path) {
-    let digest =
-        std::fs::read(path).map_or_else(|_| "absent".to_owned(), |b| Sha256Hex::of_bytes(&b).as_str().to_owned());
-    text.push_str(&format!("{shown}\t{digest}\n"));
-}
-
-fn add_tree(text: &mut String, root: &Path, dir: &Path) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
-        return;
-    };
-    let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
-    entries.sort();
-    for p in entries {
-        let shown = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().into_owned();
-        if p.is_dir() {
-            add_tree(text, root, &p);
-        } else {
-            add_file(text, &shown, &p);
-        }
-    }
-}
-
 impl Project<'_> {
     fn snapshot_file(&self) -> StateFile<Option<Snapshot>> {
         let home = &self.world.home;
         StateFile::new(home, home.snapshot_file(self.repository().map(|r| &r.id)))
     }
 
-    /// The fingerprint of the saved snapshot, whatever its freshness; empty when there is none: what `forge exec`
-    /// keeps its launches for (06.102).
+    /// The key of the saved snapshot ([`Snapshot::key`]), whatever its freshness; empty when there is none: what
+    /// `forge exec` keeps its launches for (06.102) and `forge activate` its environments (09.115).
     pub fn snapshot_key(&self) -> String {
-        self.snapshot_file().read().map(|s| s.built.key).unwrap_or_default()
+        self.snapshot_file().read().map(|s| s.key()).unwrap_or_default()
     }
 }
 
 impl Stages<'_, '_> {
     /// The snapshot of these stages for the hooks of the level whose records are `records` (09.18–09.20): the saved one
-    /// when every answer it was built from is the same, else built from the stages and saved. A snapshot that
-    /// cannot be saved is still read; the next hook builds it again.
-    pub fn snapshot(&self, records: &[PathBuf]) -> Result<Snapshot, ProjectError> {
+    /// when every question it was built from has the same answer, else built from the stages and saved. A snapshot
+    /// that cannot be saved is still read; the next hook builds it again.
+    ///
+    /// The fingerprint is taken first and covers the bytes the stages parse, and each answer is recorded as the stages
+    /// got it: a change made during the build is one the next hook finds.
+    pub fn snapshot(&self, records: &[PathBuf]) -> Result<Session, ProjectError> {
         let file = self.project().snapshot_file();
-        if let Some(mut saved) = file.read() {
-            match self.freshness(records, &saved) {
-                Freshness::Same => return Ok(saved),
-                Freshness::Listed(dirs) => {
-                    // the same answers in changed directories: kept, with their times now
-                    saved.built.dirs = dirs;
-                    let _ = file.write(&Some(saved.clone()));
-                    return Ok(saved);
-                }
-                Freshness::Changed => {}
+        let fingerprint = self.project().fingerprint(records)?;
+        if let Some(saved) = file.read().filter(|s| s.built.fingerprint == fingerprint) {
+            let files = self.repo_files()?;
+            if files.still(&saved.built.answers, &saved.paths, &saved.built.listing) {
+                return Ok(self.reread(&file, &files, saved));
             }
         }
-        let snapshot = self.build_snapshot(records)?;
-        let _ = file.write(&Some(snapshot.clone()));
-        Ok(snapshot)
+        let snapshot = self.build_snapshot(fingerprint)?;
+        Ok(Session { unsaved: file.write(&Some(snapshot.clone())).err(), snapshot })
     }
 
-    /// The fingerprint of what a snapshot was built from (09.20): this Forge's version, the records, `forge.yaml`, the
-    /// personal file and the project's packs and items (the `.forge/` directories the loader reads) by their bytes, the
-    /// `packaging` files by theirs, and the tool table's answer to each question in `tools` now.
-    fn fingerprint(&self, records: &[PathBuf], packaging: &[String], tools: &[ToolAnswer]) -> String {
-        let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
-        for r in records {
-            add_file(&mut text, &r.to_string_lossy(), r);
+    /// `saved`, which still holds; saved again when the same answers are now those of another listing, so the next hook
+    /// compares the listing alone.
+    fn reread(&self, file: &StateFile<Option<Snapshot>>, files: &RepoFiles, mut saved: Snapshot) -> Session {
+        let listing = files.listing();
+        if saved.built.listing == listing {
+            return Session { snapshot: saved, unsaved: None };
         }
-        if let Some(root) = self.project().root() {
-            add_file(&mut text, PROJECT_FILE, &root.join(PROJECT_FILE));
-            add_file(&mut text, PERSONAL_FILE, &root.join(PERSONAL_FILE));
-            // the directories of `.forge/` the packs load from, as the loader reads them
-            for dir in PROJECT_DIRS {
-                add_tree(&mut text, root, &root.join(".forge").join(dir));
-            }
-            for p in packaging {
-                add_file(&mut text, p, &root.join(p));
-            }
-        }
-        if !tools.is_empty() {
-            let table = self.tools().ok();
-            for a in tools {
-                let now = table.map(|t| t.configured(&a.tool, &a.unit));
-                text.push_str(&format!("tool {} {} {now:?}\n", a.tool, a.unit));
-            }
-        }
-        Sha256Hex::of_bytes(text.as_bytes()).as_str().to_owned()
+        saved.built.listing = listing;
+        Session { unsaved: file.write(&Some(saved.clone())).err(), snapshot: saved }
     }
 
-    /// Whether every answer `saved` was built from is the same now (09.20): its fingerprint, what the plan read of
-    /// the repository's files, and the files its conditions' globs match, the repository listed only when a
-    /// directory changed.
-    fn freshness(&self, records: &[PathBuf], saved: &Snapshot) -> Freshness {
-        let built = &saved.built;
-        if built.key != self.fingerprint(records, &built.packaging, &built.tools) {
-            return Freshness::Changed;
-        }
-        let Some(root) = self.project().root() else {
-            return Freshness::Same;
-        };
-        // a reader of the traced paths, without listing the repository; without the memory, which keeps only the files
-        // a listing holds
-        if !RepoFiles::new(Vec::new(), Box::new(WorkTree::new(root))).still(&built.trace) {
-            return Freshness::Changed;
-        }
-        if built.dirs.iter().all(|(d, t)| modified(&root.join(d)).as_ref() == Some(t)) {
-            return Freshness::Same;
-        }
-        let (Some(globs), Ok(files)) = (ConditionInputs::from_globs(built.globs.iter().cloned()), self.repo_files())
-        else {
-            return Freshness::Changed;
-        };
-        if globs.matching(files.paths().iter().map(String::as_str)).iter().eq(built.matched.iter()) {
-            Freshness::Listed(dir_times(root, files.paths()))
-        } else {
-            Freshness::Changed
-        }
-    }
-
-    fn build_snapshot(&self, records: &[PathBuf]) -> Result<Snapshot, ProjectError> {
+    fn build_snapshot(&self, fingerprint: String) -> Result<Snapshot, ProjectError> {
         let plan = self.plan()?;
         let catalog = self.catalog()?;
         let facts = plan.facts();
@@ -430,7 +349,7 @@ impl Stages<'_, '_> {
             .iter()
             .filter_map(|p| Some(InEffect { id: p.policy.id.clone(), at: Placed::of(p.placement.at()?, plan) }))
             .collect();
-        // the roles a behaviour's file patterns name (04.123): whether each holds a file, and its globs as inputs
+        // the roles a behaviour's file patterns name (04.123)
         let named: BTreeSet<&RoleName> = in_effect
             .iter()
             .filter_map(|p| match &p.policy.body {
@@ -439,28 +358,18 @@ impl Stages<'_, '_> {
             })
             .flat_map(|b| b.files().flat_map(|(_, f)| f.roles()))
             .collect();
-        let role_globs = named
-            .iter()
-            .filter_map(|r| facts.roles().get(r))
-            .flat_map(|r| r.patterns().iter().map(|p| p.glob.as_str().to_owned()));
-        let globs: Vec<String> = plan.condition_inputs().globs().into_iter().chain(role_globs).collect();
-        let matched = ConditionInputs::from_globs(globs.iter().cloned())
-            .map(|g| g.matching(facts.files().paths().iter().map(String::as_str)).into_iter().collect())
-            .unwrap_or_default();
         // a rule's units are where it is in effect for someone (`PlannedRule::units`)
         let test_edits = plan
             .rules()
-            .map(|r| {
-                let mut dirs: Vec<String> = r
-                    .units
-                    .iter()
+            .map(|r| TestEditRule {
+                id: r.rule.id.clone(),
+                review: r.rule.review.clone(),
+                scopes: (r.units.iter())
                     .filter(|u| u.enforcements.iter().any(|e| e.in_effect() && runs_test_edits(e.enforcement)))
-                    .map(|u| facts.units().get(u.unit).dir().to_owned())
-                    .collect();
-                dirs.sort();
-                InEffect { id: r.rule.id.clone(), at: Placed::Units(dirs) }
+                    .map(|u| u.scope.saved())
+                    .collect(),
             })
-            .filter(|r| !matches!(&r.at, Placed::Units(d) if d.is_empty()))
+            .filter(|r| !r.scopes.is_empty())
             .collect();
         let root_facts = facts
             .facts_of(UnitId::ROOT)
@@ -470,22 +379,14 @@ impl Stages<'_, '_> {
                 FactValue::Unknown => None,
             })
             .collect();
-        let files = facts.files();
-        let packaging: Vec<String> =
-            files.paths().iter().filter(|p| facts.is_marked(RoleMarker::Packaging, p)).cloned().collect();
-        let tools = self.tool_answers();
-        let dirs = self.project().root().map(|r| dir_times(r, files.paths())).unwrap_or_default();
-        let built = Built {
-            key: self.fingerprint(records, &packaging, &tools),
-            packaging,
-            tools,
-            trace: files.observed(),
-            globs,
-            matched,
-            dirs,
-        };
-        Ok(Snapshot {
-            units: facts.units().all().iter().map(|u| u.dir().to_owned()).collect(),
+        // a change to a `packaging` file rebuilds the snapshot (03.51): which they are and their bytes are asked
+        for role in facts.roles().marked(RoleMarker::Packaging) {
+            for path in facts.role_files(role.name()) {
+                facts.files().text(path);
+            }
+        }
+        let mut snapshot = Snapshot {
+            paths: facts.path_rules(),
             policies,
             test_edits,
             type_units: plan.type_units(|_| true),
@@ -496,7 +397,10 @@ impl Stages<'_, '_> {
             servers: catalog.tools().filter_map(server_of).collect(),
             norms: pack_norms(plan, catalog),
             notes: self.project().unknown_ids()?.iter().map(ToString::to_string).collect(),
-            built,
-        })
+            built: Built { fingerprint, listing: facts.files().listing(), answers: Answers::default() },
+        };
+        // last: every field above asked its questions
+        snapshot.built.answers = facts.answers();
+        Ok(snapshot)
     }
 }

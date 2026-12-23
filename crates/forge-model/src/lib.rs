@@ -27,10 +27,11 @@ mod error;
 mod eval;
 mod facts;
 mod files;
-mod inputs;
 mod memory;
+mod patterns;
 mod plan;
 pub mod ports;
+mod questions;
 mod roles;
 mod units;
 
@@ -43,13 +44,14 @@ pub use error::FactsError;
 pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 pub use files::{RepoFiles, is_forges_own};
-pub use inputs::ConditionInputs;
-pub use memory::{Identity, KeptMemory, LineAnswer, MemoryFile, RepoMemory, Trace};
+pub use memory::{Identity, KeptMemory, LineAnswer, MemoryFile, RepoMemory};
+pub use patterns::{By, PathPattern, PathRules, Places, Vendored};
 pub use plan::{
     Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedCapability, PlannedCatalogue,
-    PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff, Replacement, RuleInUnit, ScopePath,
-    SwitchedOff, UnitScope,
+    PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff, Replacement, RuleInUnit, SavedScope,
+    ScopePath, SwitchedOff, UnitScope,
 };
 pub use ports::{EcosystemCode, EveryToolConfigured, Machine, ReadFile, ToolConfigs};
+pub use questions::Answers;
 pub use roles::{EffectiveRole, PatternSource, RolePattern, Roles};
 pub use units::{Unit, UnitId, UnitKind, Units, Where};

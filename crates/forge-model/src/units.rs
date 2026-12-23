@@ -11,6 +11,8 @@ use crate::error::FactsError;
 use forge_core::relpath::{ancestors, dir_of, join, under, within};
 
 use crate::files::RepoFiles;
+use crate::patterns::{By, PathPattern};
+use crate::questions::dirs_of;
 use forge_packs::model::workspace::Members;
 
 /// A unit, by its index in [`Units`]; the root is always the first.
@@ -135,16 +137,15 @@ impl Units {
         (!dir.is_empty()).then(|| self.of_path(forge_core::relpath::dir_of(dir)))
     }
 
-    /// The units of a repository with no package: the root alone, holding every file.
-    pub(crate) fn root_only(files: &RepoFiles) -> Units {
-        Units {
-            units: vec![Unit {
-                id: UnitId::ROOT,
-                dir: String::new(),
-                kind: UnitKind::Root,
-                files: files.paths().to_vec(),
-            }],
-        }
+    /// The units of no repository: the root alone, holding no file.
+    pub(crate) fn root_only() -> Units {
+        let root = Unit { id: UnitId::ROOT, dir: String::new(), kind: UnitKind::Root, files: Vec::new() };
+        Units { units: vec![root] }
+    }
+
+    /// The units' directories, in order.
+    pub(crate) fn dirs(&self) -> Vec<String> {
+        self.units.iter().map(|u| u.dir.clone()).collect()
     }
 
     /// Finds the units (03.19–03.21).
@@ -209,19 +210,14 @@ fn candidates<'f>(eco: &EcosystemIndex, files: &'f RepoFiles) -> (BTreeSet<&'f s
         !is_safe(dir)
             || ancestors(dir).filter(|d| !d.is_empty()).any(|d| {
                 let seg = d.rsplit('/').next().unwrap_or(d);
-                eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.is_vendored(d)
+                eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.vendored().holds(d)
             })
     };
-    let mut manifests: BTreeSet<&str> = BTreeSet::new();
-    let mut candidates: BTreeSet<&str> = BTreeSet::new();
-    for f in files.paths() {
-        if let Some((dir, name)) = f.rsplit_once('/')
-            && eco.workspace_packages.iter().any(|p| p == name)
-        {
-            manifests.insert(dir);
-        }
-        candidates.extend(ancestors(dir_of(f)).take_while(|a| !a.is_empty()));
-    }
+    let packages: Vec<PathPattern> = eco.workspace_packages.iter().filter_map(|p| PathPattern::named(p)).collect();
+    let manifests: BTreeSet<&str> =
+        files.matching(&packages).into_iter().map(dir_of).filter(|d| !d.is_empty()).collect();
+    // the directories a declaration names are asked with it ([`declared`])
+    let candidates = dirs_of(files.paths().iter().map(String::as_str));
     let mut ordered: Vec<&str> = candidates.into_iter().filter(|d| !skipped(d)).collect();
     ordered.sort_by_key(|d| (d.matches('/').count(), *d));
     (manifests, ordered)
@@ -271,7 +267,15 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
         }
     }
     let members = Globs::from_entries(entries);
-    Ok((!members.is_empty()).then_some(Declared { members }))
+    if members.is_empty() {
+        return Ok(None);
+    }
+    let mut named = PathPattern::of(&members, By::Repository);
+    if !base.is_empty() {
+        named.iter_mut().for_each(|p| p.glob = p.glob.anchored(base));
+    }
+    files.asked_dirs(&named);
+    Ok(Some(Declared { members }))
 }
 
 /// Where something applies (spec 03.3): every unit (it holds in the root unit, or is placed everywhere), or some

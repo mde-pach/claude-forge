@@ -3,18 +3,20 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use forge_capabilities::{HookCall, MemoryChange};
+use forge_capabilities::{CapabilityMemory, HookCall, MemoryStore};
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::{normalize_lexically, relative_to};
 use forge_core::text::paragraphs;
 
-use super::{Ctx, Decision, Effect, EnvFile, PersonalLayer, Terminal, TypesEffect, capability_effects, failed};
+use super::{
+    Ctx, Decision, Effect, EnvFile, PersonalLayer, Terminal, TypesEffect, answered, capability_effects, failed,
+};
 use crate::hook::budgets::Budgets;
 use crate::hook::event::{Call, Prompt, StartSource, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::scope::{Applied, Level, Project};
 use crate::hook::snapshot::RepoSummary;
-use crate::hook::turn::{PromptStep, TurnChange, on_person_prompt};
+use crate::hook::turn::Opened;
 use forge_project::Snapshot;
 
 /// The project of a project-level entry, when it was applied (09.7, 09.21).
@@ -143,25 +145,39 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
         return Decision::none();
     }
     let mut effects = Vec::new();
-    let mut memory = ctx.state.told.clone();
-    match on_person_prompt(ctx.state.turn.clone(), text, ctx.fixed.budgets, || ctx.ports.snapshot()) {
-        PromptStep::Continued(change) => effects.push(Effect::Turn(change)),
-        PromptStep::Opened { turn, replaced } => {
-            if let Some(old) = replaced.filter(|o| turn.base().is_none_or(|b| b.id != o.id)) {
-                effects.push(Effect::DropBase(old.id));
-            }
-            if let Some(base) = turn.base().filter(|b| !b.uncommitted.is_empty()) {
-                effects.push(Effect::Types(TypesEffect::Changed(base.uncommitted.keys().cloned().collect())));
-            }
-            effects.push(Effect::Turn(TurnChange::New(turn)));
-            effects.push(Effect::ClearMirror);
-            memory = MemoryChange::turn_opened().applied(&memory);
-            effects.push(Effect::Told(MemoryChange::turn_opened()));
-        }
-        PromptStep::NoSnapshot(turn, note) => effects.extend([Effect::Turn(TurnChange::New(turn)), Effect::Note(note)]),
+    let prompt: String = text.chars().take(ctx.fixed.budgets.prompt_chars).collect();
+    let store = &ctx.scope.store;
+    if answered(store.turn(|t| t.continued(&prompt)), &mut effects) == Some(false) {
+        open_turn(ctx, &prompt, &mut effects);
     }
-    let (context, more) = capability_effects(ctx.ports.trigger(&hook_call(ctx, None), &memory));
+    let (context, more) = capability_effects(ctx.ports.trigger(&hook_call(ctx, None)));
     Decision::of(Response::context(context)).with(effects).with(more)
+}
+
+/// A turn opens with `prompt` (09.33, 09.36, 09.37).
+fn open_turn(ctx: &Ctx<'_>, prompt: &str, effects: &mut Vec<Effect>) {
+    let store = &ctx.scope.store;
+    let base = match ctx.ports.snapshot() {
+        Ok(base) => base,
+        Err(e) => {
+            effects.push(failed(&e, "The turn's snapshot could not be taken"));
+            answered(store.turn(|t| t.unopened(prompt)), effects);
+            return;
+        }
+    };
+    let changed: Vec<String> = base.uncommitted.keys().cloned().collect();
+    match answered(store.turn(|t| t.opened(prompt, base)), effects) {
+        Some(Opened::New { replaced }) => {
+            effects.extend(replaced.map(|old| Effect::DropBase(old.id)));
+            if !changed.is_empty() {
+                effects.push(Effect::Types(TypesEffect::Changed(changed)));
+            }
+            effects.push(Effect::ClearMirror);
+            answered(store.change(CapabilityMemory::turn_opened), effects);
+        }
+        Some(Opened::Joined { unused }) => effects.extend(unused.map(|base| Effect::DropBase(base.id))),
+        None => {}
+    }
 }
 
 /// A path a call names, absolute and normalised.
@@ -177,18 +193,14 @@ pub(super) fn repo_path(ctx: &Ctx<'_>, root: &Path, written: &str) -> Option<Str
 
 /// PostToolBatch (09.64, 09.65).
 pub(super) fn batch_end(ctx: &Ctx<'_>, ids: &[ToolUseId]) -> Decision {
-    let mut last: BTreeMap<&str, &Vec<String>> = BTreeMap::new();
-    let mut held = Vec::new();
-    for id in ids {
-        if let Some(h) = ctx.state.held.get(id) {
-            held.push(id.clone());
-            for (file, lines) in &h.files {
-                last.insert(file, lines);
-            }
-        }
-    }
-    if held.is_empty() {
+    if ids.is_empty() || !ctx.scope.applied() {
         return Decision::none();
+    }
+    let mut effects = Vec::new();
+    let held = answered(ctx.scope.store.take_held(ids), &mut effects).unwrap_or_default();
+    let mut last: BTreeMap<&str, &Vec<String>> = BTreeMap::new();
+    for (file, lines) in held.iter().flat_map(|h| &h.files) {
+        last.insert(file, lines);
     }
     let text: Vec<String> = last.values().flat_map(|l| l.iter().cloned()).collect();
     let response = if text.is_empty() {
@@ -196,7 +208,7 @@ pub(super) fn batch_end(ctx: &Ctx<'_>, ids: &[ToolUseId]) -> Decision {
     } else {
         Response::Context(ctx.fixed.budgets.edit_lines.apply(&text.join("\n")))
     };
-    Decision::of(response).with([Effect::Release(held)])
+    Decision::of(response).with(effects)
 }
 
 /// A capability trigger's own entry (09.99).
@@ -204,7 +216,7 @@ pub(super) fn trigger(ctx: &Ctx<'_>, call: Option<&Call>) -> Decision {
     if applied_project(ctx).is_none() {
         return Decision::none();
     }
-    let (context, effects) = capability_effects(ctx.ports.trigger(&hook_call(ctx, call), &ctx.state.told));
+    let (context, effects) = capability_effects(ctx.ports.trigger(&hook_call(ctx, call)));
     Decision::of(Response::context(context)).with(effects)
 }
 

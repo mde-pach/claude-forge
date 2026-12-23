@@ -3,12 +3,11 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_core::ids::RuleId;
 use forge_core::text::paragraphs;
 use forge_core::world::env::Forced;
 
 use super::events::{absolute_path, applied_project, hook_call, repo_path};
-use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TestText, TurnView, capability_effects, failed};
+use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TestText, TurnView, answered, capability_effects, failed};
 use crate::hook::event::{AgentKind, Call, Ended, Tool, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::review::texts;
@@ -76,12 +75,10 @@ fn approvals(ctx: &Ctx<'_>, root: &Path, call: &Call, ended: Ended) -> Vec<Effec
     let Some(path) = repo_path(ctx, root, p) else {
         return Vec::new();
     };
-    let rules: Vec<RuleId> =
-        ctx.ports.session_plan().map(|s| s.test_edit_rules_at(&path).cloned().collect()).unwrap_or_default();
-    if rules.is_empty() {
+    if ctx.ports.session_plan().is_err() {
         return Vec::new();
     }
-    match ctx.ports.test_edits(&path, &rules, TestText::OnDisk, ctx.state.turn.base()) {
+    match ctx.ports.test_edits(&path, TestText::OnDisk, ctx.state.turn.base()) {
         Ok(Some(found)) if !found.tests.is_empty() => {
             vec![Effect::Approve { tests: found.tests.into_iter().map(|t| t.key).collect(), path }]
         }
@@ -91,60 +88,53 @@ fn approvals(ctx: &Ctx<'_>, root: &Path, call: &Call, ended: Ended) -> Vec<Effec
 }
 
 /// How an after-edit run's findings reach the agent: held for the call's batch, or at once without a
-/// `tool_use_id` (09.61, 09.62).
+/// `tool_use_id` (09.61, 09.62). Advice the turn has shown since the run began is left out (08.52).
 fn give(
     ctx: &Ctx<'_>,
     call: &Call,
     files: &[String],
-    run: &RunSummary,
+    mut run: RunSummary,
     caps: Option<String>,
 ) -> (Response, Vec<Effect>) {
-    let mut effects: Vec<Effect> = run.notes.iter().cloned().map(Effect::Note).collect();
-    if !run.advice.is_empty() {
-        effects.push(Effect::Advice(run.advice.clone()));
+    let store = &ctx.scope.store;
+    let mut effects: Vec<Effect> = std::mem::take(&mut run.notes).into_iter().map(Effect::Note).collect();
+    if !run.findings.is_empty() {
+        answered(store.turn(|t| t.claim_advice(&mut run)), &mut effects);
     }
-    let (unenforced, told) = not_enforced(&ctx.state.not_enforced, run);
-    effects.extend(told);
+    let unenforced = not_enforced(ctx, &run, &mut effects);
     let caps = paragraphs([unenforced, caps].into_iter().flatten());
     // After a Bash edit Claude Code says nothing of a file a hook rewrote: the formatter's rewrite is said (09.59).
     let caps = match &call.tool {
         Tool::Shell { .. } => paragraphs([caps, formatted(&run.formatted)].into_iter().flatten()),
         _ => caps,
     };
-    let mut by_file: BTreeMap<String, Vec<String>> = files.iter().map(|f| (f.clone(), Vec::new())).collect();
-    by_file.extend(run.by_file.clone());
     match &call.id {
         Some(id) => {
+            let mut by_file: BTreeMap<String, Vec<String>> = files.iter().map(|f| (f.clone(), Vec::new())).collect();
+            by_file.extend(run.by_file());
             effects.push(Effect::Hold(id.clone(), Held { at: ctx.fixed.now, files: by_file }));
             (Response::context(caps), effects)
         }
         None => {
-            let findings = (!run.text.is_empty()).then(|| ctx.fixed.budgets.edit_lines.apply(&run.text));
+            let text = run.text();
+            let findings = (!text.is_empty()).then(|| ctx.fixed.budgets.edit_lines.apply(&text));
             (Response::context(paragraphs([findings, caps].into_iter().flatten())), effects)
         }
     }
 }
 
 /// What the agent is told of the rules not enforced (09.63), when this run changes it: the rules it judged leave
-/// the list, the ones it could not judge join it with why. One line, and the effect remembering it.
-fn not_enforced(told: &BTreeMap<String, String>, run: &RunSummary) -> (Option<String>, Option<Effect>) {
-    let mut now = told.clone();
-    for (rule, why) in &run.enforced {
-        match why {
-            Some(why) => now.insert(rule.clone(), why.clone()),
-            None => now.remove(rule),
-        };
+/// the list, the ones it could not judge join it with why. One line.
+fn not_enforced(ctx: &Ctx<'_>, run: &RunSummary, effects: &mut Vec<Effect>) -> Option<String> {
+    if run.enforced.is_empty() {
+        return None;
     }
-    if &now == told {
-        return (None, None);
+    let now = answered(ctx.scope.store.not_enforced(&run.enforced), effects).flatten()?;
+    if now.is_empty() {
+        return Some("Forge checks every rule again.".to_owned());
     }
-    let line = if now.is_empty() {
-        "Forge checks every rule again.".to_owned()
-    } else {
-        let each: Vec<String> = now.iter().map(|(rule, why)| format!("{rule} ({why})")).collect();
-        format!("Forge is not checking these rules now: {}.", each.join("; "))
-    };
-    (Some(line), Some(Effect::NotEnforced(run.enforced.clone())))
+    let each: Vec<String> = now.iter().map(|(rule, why)| format!("{rule} ({why})")).collect();
+    Some(format!("Forge is not checking these rules now: {}.", each.join("; ")))
 }
 
 /// A file an edit tool wrote outside the repository, judged with the project's rules against its mirrored copy
@@ -152,13 +142,11 @@ fn not_enforced(told: &BTreeMap<String, String>, run: &RunSummary) -> (Option<St
 fn outside_edit(ctx: &Ctx<'_>, call: &Call, written: &str, caps: Option<String>) -> Decision {
     let path = absolute_path(ctx, written);
     let key = path.to_string_lossy().into_owned();
-    let turn = &ctx.state.turn;
-    let (advice, approved) = (turn.advice(), turn.approved());
-    let view = TurnView { base: turn.base(), advice: &advice, approved: &approved };
+    let view = TurnView::of(&ctx.state.turn);
     let file = Outside { path: &path, area: ctx.ports.outside_area(&path), previous: ctx.state.mirror.get(&key) };
     match ctx.ports.outside_edit(&file, view) {
         Ok(run) => {
-            let (response, effects) = give(ctx, call, &[key], &run, caps);
+            let (response, effects) = give(ctx, call, &[key], run, caps);
             Decision::of(response).with(effects)
         }
         Err(e) => Decision::of(Response::context(caps)).with([failed(&e, "The after-edit check could not run")]),
@@ -174,12 +162,11 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
             Decision::none()
         };
     }
-    let (caps, mut effects) = capability_effects(ctx.ports.trigger(&hook_call(ctx, Some(call)), &ctx.state.told));
+    let (caps, mut effects) = capability_effects(ctx.ports.trigger(&hook_call(ctx, Some(call))));
     let Some(project) = applied_project(ctx) else {
         return Decision::of(Response::context(caps)).with(effects);
     };
-    let (norms, told) = super::norms::untold(ctx);
-    effects.extend(told);
+    let norms = super::norms::untold(ctx, &mut effects);
     let caps = paragraphs([norms, caps].into_iter().flatten());
     if let (Tool::Shell { command }, Ended::Ran) = (&call.tool, ended)
         && let Ok(line) = ctx.ports.line(command)
@@ -203,21 +190,17 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     let turn = &ctx.state.turn;
     let cats = ctx.ports.catalogues(&files, turn.base(), &turn.catalogues());
     effects.extend(cats.notes.into_iter().map(Effect::Note));
-    if !cats.given.is_empty() {
-        effects.push(Effect::Catalogues(cats.given));
-    }
-    let caps = paragraphs([caps, paragraphs(&cats.texts)].into_iter().flatten());
+    let caps = paragraphs([caps, catalogues(ctx, cats.texts, &mut effects)].into_iter().flatten());
     let approve = approvals(ctx, &project.root, call, ended);
-    let (advice, mut approved) = (turn.advice(), turn.approved());
+    let mut view = TurnView::of(turn);
     for a in &approve {
         if let Effect::Approve { path, tests } = a {
             for t in tests {
-                approved.approve(path, t);
+                view.approved.approve(path, t);
             }
         }
     }
     effects.extend(approve);
-    let view = TurnView { base: turn.base(), advice: &advice, approved: &approved };
     let run = match ctx.ports.after_edit(&files, view) {
         Ok(r) => r,
         Err(e) => {
@@ -225,8 +208,18 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
             return Decision::of(Response::context(caps)).with(effects);
         }
     };
-    let (response, more) = give(ctx, call, &files, &run, caps);
+    let (response, more) = give(ctx, call, &files, run, caps);
     Decision::of(response).with(effects).with(more)
+}
+
+/// The catalogue texts this turn had not given, now given (05.102).
+fn catalogues(ctx: &Ctx<'_>, found: Vec<(String, String)>, effects: &mut Vec<Effect>) -> Option<String> {
+    if found.is_empty() {
+        return None;
+    }
+    let ids = found.iter().map(|(id, _)| id.clone()).collect();
+    let given = answered(ctx.scope.store.turn(|t| t.claim_catalogues(ids)), effects)?;
+    paragraphs(found.into_iter().filter(|(id, _)| given.contains(id)).map(|(_, text)| text))
 }
 
 /// What each formatter rewrote, one line per formatter: "`a.py` and `b.py` were formatted with ruff."

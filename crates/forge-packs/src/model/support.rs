@@ -24,7 +24,9 @@ use crate::model::values::{Globs, Pattern};
 // Roles
 
 /// What a role's files are, for the engine (spec 03 `roles/<name>.yaml`, 03.51).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, schemars::JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 #[schemars(transform = crate::wire::words)]
 pub enum RoleMarker {
@@ -65,15 +67,6 @@ pub struct Role {
     pub part_of: Vec<RoleName>,
     /// Its markers.
     pub markers: BTreeSet<RoleMarker>,
-}
-
-/// What a role's pattern is relative to (03.62).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum RoleAnchor {
-    /// The unit holding the file: a role's own globs.
-    Unit,
-    /// The repository root: patterns read from a tool's configuration or `forge.yaml` (never written in a pack).
-    Repository,
 }
 
 // ---------------------------------------------------------------------------------------------------------------

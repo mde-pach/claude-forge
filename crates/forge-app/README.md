@@ -90,17 +90,15 @@ it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_
    each level is applied, which level holds the duties (09 "Deferral rule"), the session store and the notes file.
 3. The session store (`store.rs`) is read once. One file per item (`turn.json`, `reviews.json`, `verdicts.json`,
    `reviewers.json`, `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `norms.json`, `bash/`, `bases/`),
-   private, written atomically,
-   under one file lock. Quick events hold the lock while deciding. `post-tool`, `post-tool-types`, `stop` and
-   `session-start` decide unlocked and apply their effects under the lock.
-4. `decide::decide(&Ctx) -> Decision { response, effects }` is pure per event (`decide/`: `events.rs`, `pre.rs`,
-   `agents.rs` for the reviewer and permissions, `stop.rs`). It reads the world only through the narrow `Ports`
-   trait.
+   private, written atomically, each under its own lock. An answer that depends on state the event changes is what one
+   transition on the item returns, on the item as it is then (09.107); no lock covers a decision.
+4. `decide::decide(&Ctx) -> Decision { response, effects }`, per event (`decide/`: `events.rs`, `pre.rs`,
+   `agents.rs` for the reviewer and permissions, `stop.rs`). It reaches the world only through the narrow `Ports`
+   trait and the store's transitions.
 5. `runtime/` implements the ports and performs the effects. The catalog, configs, facts and plan are the stages
    of the call's forge-project `Project` (`Project::hook`, over the repository its scope resolved), each built
-   lazily at most once, and the hook cache (`cache.rs`, keyed by a fingerprint of the records,
-   `forge.yaml`, the personal file, `.forge/`, the packaging files and the files the conditions matched, and stale
-   when a repository file newly matches a condition's glob) answers most calls without them. It also carries the
+   lazily at most once, and the session plan's snapshot (`Stages::snapshot`, read while every question it was
+   built from has the same answer, 09.20) answers most calls without them. It also carries the
    `config` notes of `forge.yaml` (07.13), every pack's holding norms (for the norm updates of 05.11–05.13, told once
    per session from `norms.json`, retractions first) and the exposed tools (06.101: the pinned tools an active rule
    calls, or whose `expose.when` holds). Runs go
@@ -111,7 +109,7 @@ it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_
    asked after an edit, and left at SessionEnd.
 6. A panic or failure inside becomes a `forge-failure` note (`notes/hooks.json`) and no opinion.
 
-State machines: `turn.rs` (`Turn::{None, Open, Ended}`, `on_person_prompt`, `on_stop` for 09.69–09.77) and
+State machines: `turn.rs` (`Turn::{None, Open, Ended}`, its transitions `continued`, `opened`, `stopping`, `stopped` for 09.33–09.77) and
 `review.rs` (`ReviewState::{Waiting, Running, Closing}`, the ask key, the reviewer's prompt and answer).
 `snapshot.rs` holds the git side: the turn base with its copies, the SessionStart summary, and the per-call Bash
 trees in a private index and object directory.

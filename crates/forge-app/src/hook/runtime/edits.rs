@@ -45,11 +45,7 @@ impl Live<'_> {
         };
         let mut summary =
             checks::run(self, &RunAsk { asked, turn, bases: &store.bases_dir(), mirror: &store.mirror_dir() })?;
-        for w in written.iter().rev() {
-            let advice = w.advice();
-            summary.by_file.entry(w.file.clone()).or_default().insert(0, advice.clone());
-            summary.text = if summary.text.is_empty() { advice } else { format!("{advice}\n{}", summary.text) };
-        }
+        summary.written = written.iter().map(|w| (w.file.clone(), w.advice())).collect();
         Ok(summary)
     }
 

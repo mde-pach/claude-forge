@@ -1,17 +1,18 @@
 //! The turn (spec 09 "Turn"): from a person's prompt to the stop Forge lets through, as one state enum with its
-//! transitions. Its base is the turn snapshot; its stop record decides Stop (09.69–09.77).
+//! transitions, each made on the turn as it is under the store's lock and answering what the hook decides (09.107). Its
+//! base is the turn snapshot; its stop record decides Stop (09.69–09.77).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_check::{AdviceLedger, ApprovedTests, AtTurnStart, TurnStart};
 use forge_core::PROGRAM;
-use forge_core::output::{Note, NoteKind};
+use forge_core::ids::RuleId;
+use forge_core::output::{Finding, Note, NoteKind, Severity};
 use forge_guard::TurnChanges;
 use serde::{Deserialize, Serialize};
 
 use crate::hook::budgets::Budgets;
-use crate::hook::error::HookError;
 use crate::hook::event::Continuing;
 
 /// Whether git tracked a path when the snapshot was taken.
@@ -212,21 +213,19 @@ impl Turn {
         out
     }
 
-    /// The same turn with the edits of `tests` of `path` approved; a turn without a base approves nothing (09.51
-    /// approves for the turn).
-    pub(crate) fn with_approved(mut self, path: &str, tests: &[String]) -> Turn {
+    /// Approves the edits of `tests` of `path`; a turn without a base approves nothing (09.51 approves for the turn).
+    pub(crate) fn approve(&mut self, path: &str, tests: &[String]) {
         if let Some(d) = self.data_mut() {
             d.approved.extend(tests.iter().map(|k| (path.to_owned(), k.clone())));
         }
-        self
     }
 
-    /// The same turn with `advice` added to its ledger.
-    pub(crate) fn with_advice(mut self, advice: &AdviceLedger) -> Turn {
+    /// Keeps of `run` the advice this turn has not shown, now shown (08.52); without a turn, all of it.
+    pub(crate) fn claim_advice(&mut self, run: &mut RunSummary) {
         if let Some(d) = self.data_mut() {
-            d.advice.extend(advice);
+            run.leave_out(&d.advice);
+            d.advice.extend(&run.advice());
         }
-        self
     }
 
     /// The catalogues given this turn (05.102).
@@ -234,123 +233,178 @@ impl Turn {
         self.data().map(|d| d.catalogues.clone()).unwrap_or_default()
     }
 
-    /// The same turn with `ids` given.
-    pub(crate) fn with_catalogues(mut self, ids: &[String]) -> Turn {
-        if let Some(d) = self.data_mut() {
-            d.catalogues.extend(ids.iter().cloned());
+    /// Which of the catalogues `ids` this turn had not given, now given (05.102); without a turn, all of them.
+    pub(crate) fn claim_catalogues(&mut self, ids: Vec<String>) -> BTreeSet<String> {
+        match self.data_mut() {
+            Some(d) => ids.into_iter().filter(|id| d.catalogues.insert(id.clone())).collect(),
+            None => ids.into_iter().collect(),
         }
-        self
     }
 
-    /// The turn as it is now with `change` made (09.107): a prompt or a stop changes only what it decided, so an
-    /// update made since it read the turn is kept.
-    pub(crate) fn changed(self, change: &TurnChange) -> Turn {
-        match (change, self) {
-            (TurnChange::New(turn), _) => turn.clone(),
-            (TurnChange::Prompt(text), Turn::Open(mut d)) => {
-                d.request.push(text.clone());
-                Turn::Open(d)
+    /// A person's prompt during an open turn: it joins the request (09.34). Whether a turn is open.
+    pub(crate) fn continued(&mut self, prompt: &str) -> bool {
+        match self {
+            Turn::Open(d) => {
+                d.request.push(prompt.to_owned());
+                true
             }
-            (TurnChange::Prompt(_), other) => other,
-            (TurnChange::Stopped { stops, .. }, Turn::None { .. }) => Turn::None { stops: stops.clone() },
-            (TurnChange::Stopped { stops, advice, open }, Turn::Open(mut d) | Turn::Ended(mut d)) => {
-                d.stops = stops.clone();
-                d.advice.extend(advice);
-                if *open { Turn::Open(d) } else { Turn::Ended(d) }
+            Turn::None { .. } | Turn::Ended(_) => false,
+        }
+    }
+
+    /// A person's prompt with the snapshot taken for it (09.33): a new turn opens from `base`, unless another prompt
+    /// opened one since, which it joins.
+    pub(crate) fn opened(&mut self, prompt: &str, base: TurnBase) -> Opened {
+        if self.continued(prompt) {
+            return Opened::Joined { unused: Some(base).filter(|b| self.base().is_none_or(|kept| kept.id != b.id)) };
+        }
+        let replaced = self.base().filter(|old| old.id != base.id).cloned();
+        *self = Turn::Open(TurnData {
+            base,
+            request: vec![prompt.to_owned()],
+            stops: StopRecord::default(),
+            advice: AdviceLedger::new(),
+            approved: BTreeSet::new(),
+            catalogues: BTreeSet::new(),
+        });
+        Opened::New { replaced }
+    }
+
+    /// A person's prompt whose snapshot could not be taken: there is no turn (09.36), unless another prompt opened one
+    /// since, which it joins.
+    pub(crate) fn unopened(&mut self, prompt: &str) {
+        if !self.continued(prompt) {
+            *self = Turn::default();
+        }
+    }
+
+    fn stops_mut(&mut self) -> &mut StopRecord {
+        match self {
+            Turn::None { stops } => stops,
+            Turn::Open(d) | Turn::Ended(d) => &mut d.stops,
+        }
+    }
+
+    /// Whether the stop is settled with no run (09.70–09.73): let through, with what the person is told.
+    fn settled(&self, input: StopInput<'_>) -> Option<Option<Note>> {
+        let (data, stops) = match self {
+            Turn::None { stops } => (None, stops),
+            Turn::Open(d) | Turn::Ended(d) => (Some(d), &d.stops),
+        };
+        if data.is_some_and(|d| d.base.tree == input.tree) {
+            return Some(None);
+        }
+        let left = |text: String| Some(Some(Note::new(NoteKind::NotEnforced, text)));
+        match stops.outcomes.get(input.tree) {
+            Some(StopOutcome::Passed | StopOutcome::Advised) => Some(None),
+            Some(StopOutcome::Failed { .. }) => left(shown_once()),
+            None if stops.blocks >= input.budgets.stop_blocks => left(gave_up(stops.blocks)),
+            None => None,
+        }
+    }
+
+    /// The stop is let through, `last` saying how: the turn ends (09.76).
+    fn let_through(&mut self, last: LastStop) {
+        self.stops_mut().last = last;
+        if let Turn::Open(d) = self {
+            *self = Turn::Ended(d.clone());
+        }
+    }
+
+    /// Settled: let through with `note`.
+    fn settle(&mut self, note: Option<Note>) -> Option<Note> {
+        self.let_through(if note.is_some() { LastStop::Left } else { LastStop::Clear });
+        note
+    }
+
+    /// A stop begins (09.69–09.73): let through when the record settles it, else to be judged against the turn as it
+    /// is now.
+    pub(crate) fn stopping(&mut self, input: StopInput<'_>) -> Stopping {
+        if input.continuing == Continuing::Fresh {
+            self.stops_mut().blocks = 0;
+        }
+        match self.settled(input) {
+            Some(note) => Stopping::Through(self.settle(note)),
+            None => Stopping::Judge(Box::new(self.clone())),
+        }
+    }
+
+    /// The stop's run is done, judged against the turn `judged` (09.74–09.76); `None`: it could not run. The text that
+    /// blocks the stop, and what the person is told. A stop another one settled since is let through; a turn opened
+    /// since is left as it is.
+    pub(crate) fn stopped(
+        &mut self,
+        input: StopInput<'_>,
+        judged: &Turn,
+        run: Option<&mut RunSummary>,
+    ) -> (Option<String>, Option<Note>) {
+        if self.base() != judged.base() {
+            return (run.and_then(|r| r.blocks(input.budgets)), None);
+        }
+        if let Some(note) = self.settled(input) {
+            return (None, self.settle(note));
+        }
+        let Some(run) = run else {
+            self.let_through(LastStop::Clear);
+            return (None, None);
+        };
+        self.claim_advice(run);
+        let block = run.blocks(input.budgets);
+        let outcome = match &block {
+            Some(text) if run.fails => StopOutcome::Failed { shown: text.clone() },
+            Some(_) => StopOutcome::Advised,
+            None => StopOutcome::Passed,
+        };
+        let stops = self.stops_mut();
+        stops.outcomes.insert(input.tree.to_owned(), outcome);
+        if block.is_none() {
+            self.let_through(LastStop::Clear);
+        } else {
+            stops.blocks += 1;
+            stops.last = LastStop::Blocked;
+            if let Turn::Ended(d) = self {
+                *self = Turn::Open(d.clone());
             }
         }
+        (block, None)
     }
 }
 
-/// What a prompt or a stop changes of the turn, made on the turn as it is then.
+/// What a prompt whose snapshot was taken did to the turn.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum TurnChange {
-    /// The open turn's request gets this prompt (09.34).
-    Prompt(String),
-    /// A new turn, or none (09.33, 09.36).
-    New(Turn),
-    /// A stop's outcome: its stop record, the advice its run showed, and whether the turn stays open (09.69–09.77).
-    Stopped {
-        /// The stop record.
-        stops: StopRecord,
-        /// The advice the run showed.
-        advice: AdviceLedger,
-        /// Whether the stop blocked.
-        open: bool,
-    },
-}
-
-/// What a person's prompt did to the turn.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PromptStep {
-    /// The open turn continues with the prompt (09.34).
-    Continued(TurnChange),
-    /// A new turn opened (09.33); the earlier base, if any, can go.
-    Opened {
-        /// The new turn.
-        turn: Turn,
+pub(crate) enum Opened {
+    /// It opened a turn; the earlier base, if any, can go.
+    New {
         /// The base it replaces.
         replaced: Option<TurnBase>,
     },
-    /// The snapshot could not be taken: the turn is none, the earlier base is kept (09.36).
-    NoSnapshot(Turn, Note),
+    /// It joined the turn another prompt opened since; its own snapshot, unless the turn stands on the same one.
+    Joined {
+        /// The base nothing uses.
+        unused: Option<TurnBase>,
+    },
 }
 
-fn keep_prompt(text: &str, budgets: &Budgets) -> String {
-    text.chars().take(budgets.prompt_chars).collect()
-}
-
-/// A person's prompt (09.33–09.38). `snapshot` is taken only when a turn opens.
-pub(crate) fn on_person_prompt(
-    turn: Turn,
-    text: &str,
-    budgets: &Budgets,
-    snapshot: impl FnOnce() -> Result<TurnBase, HookError>,
-) -> PromptStep {
-    match turn {
-        Turn::Open(_) => PromptStep::Continued(TurnChange::Prompt(keep_prompt(text, budgets))),
-        other => match snapshot() {
-            Ok(base) => PromptStep::Opened {
-                replaced: other.base().cloned(),
-                turn: Turn::Open(TurnData {
-                    base,
-                    request: vec![keep_prompt(text, budgets)],
-                    stops: StopRecord::default(),
-                    advice: AdviceLedger::new(),
-                    approved: BTreeSet::new(),
-                    catalogues: BTreeSet::new(),
-                }),
-            },
-            Err(e) => PromptStep::NoSnapshot(
-                Turn::None { stops: StopRecord::default() },
-                Note::new(NoteKind::ForgeFailure, format!("The turn's snapshot could not be taken: {e}")),
-            ),
-        },
-    }
-}
-
-/// How a Stop run went.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum RunVerdict {
-    /// An error finding blocks.
-    Fails,
-    /// Only advice.
-    Advises,
-    /// Nothing to say.
-    Passes,
+/// How a stop begins.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Stopping {
+    /// Let through with no run, with what the person is told.
+    Through(Option<Note>),
+    /// To be judged against this turn.
+    Judge(Box<Turn>),
 }
 
 /// A finished run as the session reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RunSummary {
-    /// How it went.
-    pub verdict: RunVerdict,
-    /// The findings for the agent, errors first, one per line group.
-    pub text: String,
-    /// Each judged file's findings (after-edit runs: what is held for the batch).
-    pub by_file: BTreeMap<String, Vec<String>>,
-    /// The advice the run showed.
-    pub advice: AdviceLedger,
+    /// Whether an error finding blocks.
+    pub fails: bool,
+    /// What the run wrote before it judged (04.54): each file and its line.
+    pub written: Vec<(String, String)>,
+    /// The findings, errors first.
+    pub findings: Vec<Finding>,
+    /// Each rule's hint (04.18).
+    pub hints: Vec<(RuleId, String)>,
     /// Notes for the person.
     pub notes: Vec<Note>,
     /// The files its formatter rewrote in place, and what rewrote them (08.24).
@@ -359,15 +413,53 @@ pub(crate) struct RunSummary {
     pub enforced: BTreeMap<String, Option<String>>,
 }
 
-/// What Stop decided.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct StopStep {
-    /// Block with this text, or let through.
-    pub block: Option<String>,
-    /// What it changes of the turn.
-    pub change: TurnChange,
-    /// Notes for the person.
-    pub notes: Vec<Note>,
+impl RunSummary {
+    /// The advice among its findings.
+    fn advice(&self) -> AdviceLedger {
+        let mut advice = AdviceLedger::new();
+        self.findings.iter().filter(|f| f.severity == Severity::Advice).for_each(|f| advice.add(f));
+        advice
+    }
+
+    /// Leaves out the advice `shown` holds.
+    fn leave_out(&mut self, shown: &AdviceLedger) {
+        self.findings.retain(|f| f.severity != Severity::Advice || !shown.holds(f));
+    }
+
+    /// The text a stop is blocked with (09.74): it fails, or it advises; `None` when it passes.
+    fn blocks(&self, budgets: &Budgets) -> Option<String> {
+        (self.fails || !self.advice().is_empty()).then(|| budgets.stop_text.apply(&self.text()))
+    }
+
+    /// What the agent reads, each line group with the file it is about (the empty path for a finding about none).
+    fn said(&self) -> Vec<(String, String)> {
+        let mut said = self.written.clone();
+        for (i, f) in self.findings.iter().enumerate() {
+            let path = f.paths().next().unwrap_or_default().to_owned();
+            said.push((path.clone(), f.agent_text()));
+            // A rule's hint is read once, after its last finding (04.18).
+            if !self.findings[i + 1..].iter().any(|later| later.rule == f.rule) {
+                said.extend(
+                    self.hints.iter().filter(|(rule, _)| rule == &f.rule).map(|(_, h)| (path.clone(), h.clone())),
+                );
+            }
+        }
+        said
+    }
+
+    /// The findings for the agent, one per line group.
+    pub(crate) fn text(&self) -> String {
+        self.said().into_iter().map(|(_, text)| text).collect::<Vec<_>>().join("\n")
+    }
+
+    /// Each file's findings: what is held for the batch (09.61).
+    pub(crate) fn by_file(&self) -> BTreeMap<String, Vec<String>> {
+        let mut by_file: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for (file, text) in self.said() {
+            by_file.entry(file).or_default().push(text);
+        }
+        by_file
+    }
 }
 
 fn shown_once() -> String {
@@ -382,7 +474,7 @@ fn gave_up(n: u32) -> String {
     )
 }
 
-/// The inputs of a Stop decision besides the turn.
+/// What a stop is decided on besides the turn.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct StopInput<'a> {
     /// Whether this stop continues a blocked one.
@@ -391,77 +483,4 @@ pub(crate) struct StopInput<'a> {
     pub tree: &'a str,
     /// The budgets.
     pub budgets: &'a Budgets,
-}
-
-/// Stop (09.69–09.77). `run` judges the turn's change against its base (or every uncommitted change without one)
-/// with the turn's advice ledger; it is called only when nothing settles the stop first.
-pub(crate) fn on_stop(
-    turn: Turn,
-    input: StopInput<'_>,
-    run: impl FnOnce(Option<&TurnBase>, &AdviceLedger) -> Result<RunSummary, HookError>,
-) -> StopStep {
-    let (data, mut stops) = match turn {
-        Turn::None { stops } => (None, stops),
-        Turn::Open(d) | Turn::Ended(d) => {
-            let s = d.stops.clone();
-            (Some(d), s)
-        }
-    };
-    if input.continuing == Continuing::Fresh {
-        stops.blocks = 0;
-    }
-    let mut notes = Vec::new();
-    let settled = if data.as_ref().is_some_and(|d| d.base.tree == input.tree) {
-        Some(None)
-    } else {
-        match stops.outcomes.get(input.tree) {
-            Some(StopOutcome::Passed | StopOutcome::Advised) => Some(None),
-            Some(StopOutcome::Failed { .. }) => Some(Some(shown_once())),
-            None if stops.blocks >= input.budgets.stop_blocks => Some(Some(gave_up(stops.blocks))),
-            None => None,
-        }
-    };
-    let advice = data.as_ref().map(|d| d.advice.clone()).unwrap_or_default();
-    let mut shown = AdviceLedger::new();
-    stops.last = LastStop::Clear;
-    let block = match settled {
-        Some(note) => {
-            if note.is_some() {
-                stops.last = LastStop::Left;
-            }
-            notes.extend(note.map(|n| Note::new(NoteKind::NotEnforced, n)));
-            None
-        }
-        None => match run(data.as_ref().map(|d| &d.base), &advice) {
-            Err(e) => {
-                notes.push(Note::new(NoteKind::ForgeFailure, format!("The Stop check could not run: {e}")));
-                None
-            }
-            Ok(r) => {
-                notes.extend(r.notes.iter().cloned());
-                shown.extend(&r.advice);
-                let text = input.budgets.stop_text.apply(&r.text);
-                match r.verdict {
-                    RunVerdict::Fails => {
-                        stops.outcomes.insert(input.tree.to_owned(), StopOutcome::Failed { shown: text.clone() });
-                        Some(text)
-                    }
-                    RunVerdict::Advises => {
-                        stops.outcomes.insert(input.tree.to_owned(), StopOutcome::Advised);
-                        Some(text)
-                    }
-                    RunVerdict::Passes => {
-                        stops.outcomes.insert(input.tree.to_owned(), StopOutcome::Passed);
-                        None
-                    }
-                }
-            }
-        },
-    };
-    if block.is_some() {
-        stops.blocks += 1;
-        stops.last = LastStop::Blocked;
-    }
-    let change = TurnChange::Stopped { stops, advice: shown, open: block.is_some() };
-    StopStep { block, change, notes }
 }

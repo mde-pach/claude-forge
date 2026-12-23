@@ -26,11 +26,12 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 - `CommandModels::from_catalog(&Catalog)` / `new(iter of (CommandId, Command))`.
 - `Guard::new(models, active_policies, Permissions::{Hooked, All})` — `Hooked` for PreToolUse (only `via: hook`
   permissions), `All` for `forge explain` and policy tests.
-- `guard.parse(text, cwd, home) -> Line`; then `guard.decide(&ToolCall { tool, act, adds }, &Context, &dyn BehaviourCounts,
-  Moment) -> CallDecision`. `act` is `Act::Command(&Line)`, `Act::Files(FileTool, paths)` (a file tool, or a tool
-  server's read/edit as `Read`/`Edit`, 04.97) or `Act::Other(specifier)`. `tool` is the host's tool name; the
-  guard knows no tool name of its own. `BehaviourCounts::state` is called only for a
-  behaviour policy the call touches; `effects` are the states to record for the calling agent.
+- `guard.judge(&ToolCall { tool, act, adds }, &Context) -> Judged`: what holds whatever the session counted. `act` is
+  `Act::Command(&Line)`, `Act::Files(FileTool, paths)` (a file tool, or a tool server's read/edit as `Read`/`Edit`,
+  04.97) or `Act::Other(specifier)`. `tool` is the host's tool name; the guard knows no tool name of its own. When
+  `counts()`, `Judged::count(&mut BehaviourStates, now) -> Vec<Verdict>` is the one transition that counts the call and
+  answers from the counts as they are then (04.118, 04.119): the caller makes it under the counts' lock.
+  `Judged::decision(counted) -> CallDecision` puts the two together.
 - `precedence(verdicts) -> Answer`: callers combining other answers (a server tool's refusal, the test-edit ask)
   add their `Verdict`s and call it again; the result does not depend on order.
 - `installs(&Line, &CommandModels, &Context) -> Vec<Install>`.
@@ -43,6 +44,6 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 - Parsing never fails; nested scripts are followed 8 levels deep.
 - One policy gives at most one verdict (its deny entries before its ask entries); `precedence` alone combines them.
 - Reasons never carry a rule id: the `Origin` is for the person and the logs.
-- Tested in `tests/guard.rs`: rstest tables of command lines and file calls through `Guard::decide`, and properties of
+- Tested in `tests/guard.rs`: rstest tables of command lines and file calls through `Guard::judge`, and properties of
   `Line::parse` (never panics; a quoted word reads back as one word). The behaviour suite checks one line of each
   behaviour through the hook.

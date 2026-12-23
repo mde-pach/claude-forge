@@ -174,24 +174,27 @@ impl GitRepo {
         self.git.output(&self.git.invocation(&self.root, args)?.stdin(input), args)
     }
 
-    /// Repository-relative paths `ls-files` lists, limited to `pathspecs` when any; each path once, in git's order.
+    /// Repository-relative paths `ls-files` lists, limited to `pathspecs` when any; each path once, in git's order, by
+    /// one git process.
     pub fn ls_files(&self, listed: Listed, pathspecs: &[&str]) -> Result<Vec<String>, GitError> {
         let mut args = vec!["ls-files", "-z"];
         args.extend_from_slice(match listed {
             Listed::Tracked => &["--cached"][..],
             Listed::Untracked => &["--others", "--exclude-standard"][..],
-            Listed::TrackedAndUntracked => &["--cached", "--others", "--exclude-standard"][..],
+            // `-t` puts each path's state before it: a file deleted from the working tree is also listed as `R`
+            Listed::TrackedAndUntracked => &["-t", "--cached", "--others", "--deleted", "--exclude-standard"][..],
         });
         args.push("--");
         args.extend_from_slice(pathspecs);
         let out = self.run(&args)?;
         let mut seen = std::collections::HashSet::new();
-        if listed == Listed::TrackedAndUntracked {
-            let mut deleted_args = vec!["ls-files", "-z", "--deleted", "--"];
-            deleted_args.extend_from_slice(pathspecs);
-            seen.extend(split_nul(&self.run(&deleted_args)?));
+        if listed != Listed::TrackedAndUntracked {
+            return Ok(split_nul(&out).filter(|p| seen.insert(p.clone())).collect());
         }
-        Ok(split_nul(&out).filter(|p| seen.insert(p.clone())).collect())
+        let states: Vec<(String, String)> =
+            split_nul(&out).filter_map(|l| l.split_once(' ').map(|(s, p)| (s.to_owned(), p.to_owned()))).collect();
+        seen.extend(states.iter().filter(|(s, _)| s == "R").map(|(_, p)| p.clone()));
+        Ok(states.into_iter().map(|(_, p)| p).filter(|p| seen.insert(p.clone())).collect())
     }
 
     /// The paths a diff changes (renames as a deletion and an addition).

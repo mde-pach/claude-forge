@@ -249,7 +249,7 @@ pub(crate) fn artifacts<'s>(
             let u = facts.units().get(unit);
             let depends = |eco: &str, pkg: &str| facts.depends_on(unit, eco, pkg);
             cfg.create.is_some()
-                && config::location(spec, &root, u.dir()).is_none()
+                && config::location(spec, root.as_path(), u.dir()).is_none()
                 && spec.audit.as_ref().is_some_and(|a| {
                     if forges {
                         a.applies.deps.iter().any(|(eco, pkg)| depends(eco, pkg))
@@ -260,10 +260,10 @@ pub(crate) fn artifacts<'s>(
         };
         // What Forge's layer carries: the units that get the project's config, and those where the tool is Forge's.
         let counts = |unit: UnitId| {
-            creates(unit) || (forges && config::location(spec, &root, facts.units().get(unit).dir()).is_none())
+            creates(unit) || (forges && config::location(spec, root.as_path(), facts.units().get(unit).dir()).is_none())
         };
         let project_config = |dir: &String| {
-            config::location(spec, &root, dir).is_some() || facts.units().of_dir(dir).is_some_and(&creates)
+            config::location(spec, root.as_path(), dir).is_some() || facts.units().of_dir(dir).is_some_and(&creates)
         };
         // 06.54: each code under the name the installed release uses; 06.52: a code it does not have yet is left
         // out (the release refuses a config naming it), and said once per tool.
@@ -294,7 +294,7 @@ pub(crate) fn artifacts<'s>(
         }
         // 06.159: the config of releases before the tool's first range is the project's; Forge writes nothing to it
         let mut before = |dirs: &mut BTreeSet<String>| {
-            dirs.retain(|dir| match config::location(spec, &root, dir) {
+            dirs.retain(|dir| match config::location(spec, root.as_path(), dir) {
                 Some(found) if found.before => {
                     let from = spec.oldest().map_or_else(String::new, ToString::to_string);
                     push_new(

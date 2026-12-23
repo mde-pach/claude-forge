@@ -1,6 +1,6 @@
 //! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.35, 09.39 and 09.40: see the chapter's module).
 
-use forge_tests::Pack;
+use forge_tests::{Pack, json};
 
 use super::support::*;
 
@@ -34,6 +34,21 @@ fn s09_34_a_prompt_during_an_open_turn_continues_it() {
     s.prompt("and keep them short");
     // The base stayed: the file written after the first prompt is the turn's change.
     s.stop().blocks(&format!("b.txt:1 {TODO_MSG}"));
+}
+
+#[test]
+fn s09_34_b_two_prompts_at_once_are_both_in_the_turns_request() {
+    let p = ready(&[Pack::new("acme").policy("deploy", DEPLOY_ASK)]);
+    let s = p.session().unattended();
+    let prompt = |text: &str| ("prompt", "UserPromptSubmit", json!({"prompt": text}));
+    s.hooks_at_once(&[prompt("opening the first request"), prompt("opening the second request")]);
+    s.hooks_at_once(&[prompt("then a third request"), prompt("then a fourth request")]);
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let rewritten = s.pre_tool(&reviewer_call(&s)).updated_input().expect("rewrite");
+    let text = rewritten["prompt"].as_str().unwrap_or_default();
+    for want in ["the first request", "the second request", "a third request", "a fourth request"] {
+        assert!(text.contains(want), "{want:?} is not in the request: {text}");
+    }
 }
 
 #[test]

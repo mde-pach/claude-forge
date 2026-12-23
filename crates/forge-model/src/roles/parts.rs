@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::{Dialect, Glob, has_wildcard};
+use forge_core::glob::{Dialect, Glob, Polarity, has_wildcard};
 use forge_packs::model::role_config::{Each, Nearest, Part, RoleValue};
 use forge_packs::model::support::Role;
 use serde_json::Value;
@@ -13,6 +13,7 @@ use super::source::{Doc, read_source, read_value};
 use forge_core::relpath::dir_of;
 
 use crate::files::RepoFiles;
+use crate::patterns::{By, PathPattern};
 
 /// Patterns as written, with where they come from.
 type Patterns = Vec<(String, PatternSource)>;
@@ -79,7 +80,10 @@ fn each_file(each: &Each, read: &Read, files: &RepoFiles, notes: &mut Vec<String
 /// The repository files a glob reaches; a glob that does not compile is noted.
 fn glob_files(entry: &str, files: &RepoFiles, notes: &mut Vec<String>) -> Vec<String> {
     match Glob::new(entry, Dialect::FILES) {
-        Ok(glob) => files.paths().iter().filter(|f| glob.is_match(f) && files.reaches(entry, f)).cloned().collect(),
+        Ok(glob) => {
+            let pattern = PathPattern { polarity: Polarity::Include, by: By::Repository, glob };
+            files.matching(&[pattern]).into_iter().map(str::to_owned).collect()
+        }
         Err(e) => {
             notes.push(e.to_string());
             Vec::new()
@@ -95,11 +99,10 @@ fn filled(templates: &[String], read: &Read, source: &PatternSource) -> Patterns
 /// Each manifest whose key equals the value selects its directory, down to the manifests below it that do not
 /// (excluded). Templates without `{dir}` are given once.
 fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Patterns> {
-    let suffix = format!("/{}", n.file);
+    let named = PathPattern::named(&n.file)?;
     let skipped = |f: &str| dir_of(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg));
-    let manifests: Vec<&String> =
-        files.paths().iter().filter(|f| (**f == n.file || f.ends_with(&suffix)) && !skipped(f)).collect();
-    let selects = |f: &&&String| {
+    let manifests: Vec<&str> = files.matching(&[named]).into_iter().filter(|f| !skipped(f)).collect();
+    let selects = |f: &&&str| {
         let value = files.text(f).and_then(|t| n.format.parse(&t).ok()).and_then(|v| n.key.value(&v));
         value.is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
     };

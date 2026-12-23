@@ -41,8 +41,7 @@ impl Live<'_> {
                 };
                 match give() {
                     Ok(Some(text)) => {
-                        answer.texts.push(text);
-                        answer.given.push(cat.catalogue.id.to_string());
+                        answer.texts.push((cat.catalogue.id.to_string(), text));
                         break;
                     }
                     Ok(None) => {}

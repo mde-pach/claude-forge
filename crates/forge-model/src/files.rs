@@ -1,17 +1,18 @@
-//! Repository files (spec 03): the one list of files every site matches, the one glob reach rule, and the one
-//! place file content is read during planning.
+//! Repository files (spec 03): the one list of files every site matches, and the one place file content is read during
+//! planning. Every question asked of them (a path, a pattern list, a file's text) is recorded as it is answered, so
+//! what was computed from the answers holds while they are the same (09.20, [`Answers`]).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use forge_core::glob::Glob;
+use forge_core::glob::{Dialect, Glob, Polarity};
 use forge_core::hash::Sha256Hex;
-use forge_core::relpath::{join, under};
 use forge_packs::model::values::Pattern;
 
-use crate::memory::RepoMemory;
-use crate::memory::{KeptRoles, LineAnswer, Memory, Trace};
+use crate::memory::{Identity, KeptRoles, LineAnswer, Memory, RepoMemory};
+use crate::patterns::{By, PathPattern, PathRules, Vendored, holds};
 use crate::ports::ReadFile;
+use crate::questions::{Answers, Asked, Of, Walk, dirs_of, whole};
 
 /// The directories whose files are Forge's, git's or Claude Code's own, never the project's (03.52).
 const NEVER_SOURCES: [&str; 3] = [".forge", ".git", ".claude"];
@@ -25,16 +26,25 @@ pub fn is_forges_own(path: &str) -> bool {
 /// The most bytes a `content` atom reads of a file (spec 03 Formats).
 pub(crate) const CONTENT_LIMIT: usize = 1 << 20;
 
+/// A file's text (`None`: it could not be read), with the identity it had before it was read: a change made while it is
+/// read shows as another identity.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ReadText {
+    pub(crate) id: Option<Identity>,
+    pub(crate) text: Option<Arc<str>>,
+}
+
 /// The repository's files, read once per command: tracked files and untracked files git does not ignore (03.14),
 /// with what was read of them.
 pub struct RepoFiles {
     paths: Vec<String>,
     set: HashSet<String>,
     reader: Box<dyn ReadFile>,
-    texts: Mutex<HashMap<String, Option<Arc<str>>>>,
-    vendored: BTreeSet<String>,
+    texts: Mutex<HashMap<String, ReadText>>,
+    /// The vendored directories; `None` until the roles that say them are computed.
+    vendored: Option<Vendored>,
     memory: Option<Mutex<Memory>>,
-    trace: Mutex<Trace>,
+    asked: Mutex<Asked>,
 }
 
 impl Drop for RepoFiles {
@@ -66,9 +76,9 @@ impl RepoFiles {
             set,
             reader,
             texts: Mutex::new(HashMap::new()),
-            vendored: BTreeSet::new(),
+            vendored: None,
             memory: None,
-            trace: Mutex::new(Trace::default()),
+            asked: Mutex::new(Asked::default()),
         }
     }
 
@@ -80,49 +90,95 @@ impl RepoFiles {
         self
     }
 
-    /// Every file, sorted.
+    /// Every file, sorted. Not a recorded question: what a computation takes from the list it asks with
+    /// [`RepoFiles::matching`] and the questions beside it.
     pub fn paths(&self) -> &[String] {
         &self.paths
     }
 
-    /// Whether `path` is a repository file.
+    /// Whether `path` is a repository file (recorded).
     pub fn contains(&self, path: &str) -> bool {
-        self.set.contains(path)
+        let listed = self.set.contains(path);
+        self.asked().listed.insert(path.to_owned(), listed);
+        listed
     }
 
-    /// The vendored directories (03.15): directories a path inside which matches a role marked `vendored`.
-    pub fn vendored(&self) -> &BTreeSet<String> {
-        &self.vendored
+    /// Whether `path` is a file on disk, listed or not (recorded).
+    pub fn on_disk(&self, path: &str) -> bool {
+        let there = self.reader.exists(path);
+        self.asked().on_disk.insert(path.to_owned(), there);
+        there
     }
 
-    pub(crate) fn set_vendored(&mut self, vendored: BTreeSet<String>) {
-        self.vendored = vendored;
+    /// The files `patterns` hold, matched from the repository root, sorted (recorded).
+    pub(crate) fn matching(&self, patterns: &[PathPattern]) -> Vec<&str> {
+        self.ask(Of::Files, patterns, None);
+        self.paths.iter().map(String::as_str).filter(|p| holds(patterns, self.vendored(), "", p)).collect()
     }
 
-    /// Whether `dir` (repository-relative) is a vendored directory.
-    pub fn is_vendored(&self, dir: &str) -> bool {
-        self.vendored.contains(dir)
+    /// Records the question of which files `patterns` hold in the unit at `unit` (everywhere when `None`), its answer
+    /// found by the caller.
+    pub(crate) fn asked_files(&self, patterns: &[PathPattern], unit: Option<&str>) {
+        self.ask(Of::Files, patterns, unit);
+    }
+
+    /// Records the question of which directories holding a file `patterns` match as paths.
+    pub(crate) fn asked_dirs(&self, patterns: &[PathPattern]) {
+        self.ask(Of::Dirs, patterns, None);
+    }
+
+    /// The topmost directories any path inside which `patterns` hold (recorded).
+    pub(crate) fn whole_dirs(&self, patterns: &[PathPattern]) -> Vec<String> {
+        self.ask(Of::Whole, patterns, None);
+        whole(patterns, dirs_of(self.paths.iter().map(String::as_str)))
+    }
+
+    /// Whether a file is under the directory `dir` (recorded).
+    pub(crate) fn holds_dir(&self, dir: &str) -> bool {
+        let dir = dir.trim_end_matches('/');
+        let prefix = format!("{dir}/");
+        let first = self.paths.partition_point(|p| p.as_str() < prefix.as_str());
+        match self.paths.get(first).filter(|p| p.starts_with(&prefix)) {
+            Some(p) => self.contains(p),
+            None => {
+                if let Ok(glob) = Glob::new(dir, Dialect::FILES) {
+                    self.asked_dirs(&[PathPattern { polarity: Polarity::Include, by: By::Repository, glob }]);
+                }
+                false
+            }
+        }
+    }
+
+    fn ask(&self, of: Of, patterns: &[PathPattern], unit: Option<&str>) {
+        self.asked().walk(Walk::new(of, patterns, self.vendored.is_some()), unit);
+    }
+
+    /// The vendored directories (03.15); none while the roles that say them are computed.
+    pub(crate) fn vendored(&self) -> &Vendored {
+        static NONE: Vendored = Vendored(std::collections::BTreeSet::new());
+        self.vendored.as_ref().unwrap_or(&NONE)
+    }
+
+    pub(crate) fn set_vendored(&mut self, vendored: Vendored) {
+        self.vendored = Some(vendored);
     }
 
     /// The text of a file (lossy UTF-8), read once; `None` when it cannot be read. A path that is not a repository
-    /// file is read too: a manifest named without wildcards is read from disk (spec 03). The read is part of this
-    /// command's [`Trace`].
+    /// file is read too: a manifest named without wildcards is read from disk (spec 03). Recorded with the hash of the
+    /// text given here.
     pub fn text(&self, path: &str) -> Option<Arc<str>> {
-        let text = self.read_text(path);
-        let hash = self.hash_of(path, text.as_deref());
-        self.trace().reads.insert(path.to_owned(), hash);
+        let text = self.read_text(path).text;
+        self.asked().reads.entry(path.to_owned()).or_insert_with(|| text.as_deref().map(hash));
         text
     }
 
     /// The first line of `path`'s text that `pattern` matches (03.65): the kept answer while the file's identity
-    /// holds, else read; a file larger than the content limit is unreadable. The answer is part of this command's
-    /// [`Trace`].
+    /// holds, else read; a file larger than the content limit is unreadable (recorded).
     pub fn first_line(&self, path: &str, pattern: &Pattern) -> LineAnswer {
         let source = pattern.as_str();
-        let text = || self.read_text(path);
-        let kept = self.memory().and_then(|mut m| m.line(path, source, self.reader.as_ref(), &text));
+        let kept = self.memory().and_then(|mut m| m.line(path, source, self.reader.as_ref(), &|| self.read_text(path)));
         let answer = kept.unwrap_or_else(|| {
-            let answer = match self.read_text(path).filter(|t| t.len() <= CONTENT_LIMIT) {
+            let answer = match self.read_text(path).text.filter(|t| t.len() <= CONTENT_LIMIT) {
                 None => LineAnswer::Unreadable,
                 Some(t) => {
                     t.lines().position(|l| pattern.is_match(l)).map_or(LineAnswer::None, |i| LineAnswer::At(i + 1))
@@ -133,24 +189,33 @@ impl RepoFiles {
             }
             answer
         });
-        self.trace().lines.entry(source.to_owned()).or_default().insert(path.to_owned(), answer);
+        self.asked().lines.entry(source.to_owned()).or_default().insert(path.to_owned(), answer);
         answer
     }
 
-    /// What this command has read of the files so far, with what it found.
-    pub fn observed(&self) -> Trace {
-        self.trace().clone()
+    /// Every question asked so far with its answer, under the units and vendored directories of `rules`.
+    pub(crate) fn answers(&self, rules: &PathRules) -> Answers {
+        self.asked().answers(&self.paths, rules)
     }
 
-    /// Whether every answer of `trace` is still what the files give (09.20): each file read whole has the same
-    /// hash, each pattern the same answer in each file it asked. Only files whose identity changed are read.
-    pub fn still(&self, trace: &Trace) -> bool {
-        let reads = trace.reads.iter().all(|(path, hash)| self.hash_of(path, None).as_ref() == hash.as_ref());
-        reads
-            && trace.lines.iter().all(|(source, files)| {
+    /// Whether every one of `answers`, taken of the listing `listing` under `rules`, is still what the files give
+    /// (09.20). Only files whose identity changed are read, and the listing is walked only when it is another one: the
+    /// same listing answers every question over it the same.
+    pub fn still(&self, answers: &Answers, rules: &PathRules, listing: &str) -> bool {
+        answers.reads.iter().all(|(path, read)| self.hash_of(path) == *read)
+            && answers.on_disk.iter().all(|(path, there)| self.reader.exists(path) == *there)
+            && answers.lines.iter().all(|(source, files)| {
                 Pattern::new(source)
                     .is_ok_and(|p| files.iter().all(|(path, answer)| self.first_line(path, &p) == *answer))
             })
+            && (self.listing() == listing
+                || answers.listed.iter().all(|(path, listed)| self.set.contains(path) == *listed)
+                    && answers.same_walks(&self.paths, rules))
+    }
+
+    /// The hash of the listing.
+    pub fn listing(&self) -> String {
+        crate::questions::hash_of(&self.paths)
     }
 
     /// The files' roles kept under `key`.
@@ -165,60 +230,35 @@ impl RepoFiles {
         }
     }
 
-    /// The hash of `path`'s text: kept while its identity holds, else of `text` (read when not given).
-    fn hash_of(&self, path: &str, text: Option<&str>) -> Option<String> {
-        let read = || self.read_text(path);
-        if let Some(h) = self.memory().and_then(|mut m| m.hash(path, self.reader.as_ref(), &read)) {
-            return Some(h);
-        }
-        match text {
-            Some(t) => Some(Sha256Hex::of_bytes(t.as_bytes()).as_str().to_owned()),
-            None => read().map(|t| Sha256Hex::of_bytes(t.as_bytes()).as_str().to_owned()),
-        }
+    /// The hash of `path`'s text: kept while its identity holds, else of the text read.
+    fn hash_of(&self, path: &str) -> Option<String> {
+        let kept = self.memory().and_then(|mut m| m.hash(path, self.reader.as_ref(), &|| self.read_text(path)));
+        kept.or_else(|| self.read_text(path).text.as_deref().map(hash))
     }
 
     fn memory(&self) -> Option<std::sync::MutexGuard<'_, Memory>> {
         self.memory.as_ref().map(|m| m.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
     }
 
-    fn trace(&self) -> std::sync::MutexGuard<'_, Trace> {
-        self.trace.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    fn asked(&self) -> std::sync::MutexGuard<'_, Asked> {
+        self.asked.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// The text of a file, read once per command.
-    fn read_text(&self, path: &str) -> Option<Arc<str>> {
+    fn read_text(&self, path: &str) -> ReadText {
         let mut texts = self.texts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(t) = texts.get(path) {
             return t.clone();
         }
-        let t: Option<Arc<str>> = self.reader.read(path).map(|b| Arc::from(String::from_utf8_lossy(&b).as_ref()));
-        texts.insert(path.to_owned(), t.clone());
-        t
+        let id = self.reader.identity(path);
+        let text = self.reader.read(path).map(|b| Arc::from(String::from_utf8_lossy(&b).as_ref()));
+        let read = ReadText { id, text };
+        texts.insert(path.to_owned(), read.clone());
+        read
     }
+}
 
-    /// Whether `glob`, as written, reaches the repository path `path` under the vendored rule (03.15, 03.16): each
-    /// vendored directory on the path is named literally by a segment of the glob. Hidden segments are the glob
-    /// dialect's (forge-core's `Hidden::Skipped`).
-    pub fn reaches(&self, glob: &str, path: &str) -> bool {
-        self.reaches_from("", glob, path)
-    }
-
-    /// [`RepoFiles::reaches`] for a glob written relative to `base`: the directories at or above `base` are named
-    /// literally.
-    fn reaches_from(&self, base: &str, glob: &str, path: &str) -> bool {
-        if self.vendored.is_empty() {
-            return true;
-        }
-        // Each directory of the path, as a prefix of it: no allocation on the path every glob of every file takes.
-        path.match_indices('/').all(|(end, _)| {
-            let dir = &path[..end];
-            let seg = &dir[dir.rfind('/').map_or(0, |i| i + 1)..];
-            !self.vendored.contains(dir) || under(dir, base) || glob.split('/').any(|g| g == seg)
-        })
-    }
-
-    /// Whether `glob` matches `rel` (a path relative to `base`, a unit's directory) and reaches it.
-    pub(crate) fn hits(&self, glob: &Glob, base: &str, rel: &str) -> bool {
-        glob.is_match(rel) && join(base, rel).is_some_and(|p| self.reaches_from(base, glob.as_str(), &p))
-    }
+/// The hash of a text.
+fn hash(text: &str) -> String {
+    Sha256Hex::of_bytes(text.as_bytes()).as_str().to_owned()
 }

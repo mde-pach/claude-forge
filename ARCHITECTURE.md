@@ -37,8 +37,10 @@ Servers: Project.runtime() ─► the one Starter (fingerprint, supervision reco
          project. A check reaches the type service only through the ToolTable's served port (forge-tools `Servers`,
          implemented by forge-services' `Running`)
 Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, Snapshot) ─► (Response, Effects) ─► JSON at the
-         edge; the Snapshot read when fresh, else built once from the Project's stages and saved; each effect applied
-         to the store item as it is then, under that item's lock (no lock held while deciding)
+         edge; the Snapshot read while every question it was built from has the same answer, else built once from the
+         Project's stages and saved; an answer that depends on state the event changes is the return value of one
+         transition on the store item, under that item's lock; an effect is an update whose result no answer reads
+         (nothing slow under a lock, no lock over the session)
 Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of Change{Ownership} ─► one writer ─► Record
          remove = apply(Desired::empty);  drift = Actual vs Record
 ```
@@ -52,7 +54,7 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 |---|---|---|---|
 | 0 | `forge-core` | Ids, outputs (Finding, Note, Severity), errors, the World ports and their real implementations, utilities (globs, JSONC, strict YAML, TOML/INI, version ranges, atomic writes, hashing, shell words), the cache and state paths. | The only crate that touches the environment, processes, HTTP or the clock. |
 | 1 | `forge-packs` | Wire types, the loader, schema generation, validation, the Catalog. | Wire types never leave; downstream sees the Catalog. |
-| 2 | `forge-model` | ProjectFacts, the Condition evaluator, Activation, Decisions, the Plan. | Pure: facts in, plan out. |
+| 2 | `forge-model` | ProjectFacts, the Condition evaluator, Activation, Decisions, the Plan; `RepoFiles`, which records every question asked of the repository's files with its answer. | Pure: facts in, plan out. |
 | 2 | `forge-guard` | Bash parsing with the command models, policy deciders, behaviour counting. | Pure. |
 | 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access. | The only API pack code uses. |
 | 3 | `forge-ecosystems`, `forge-extensions` | Pack code: ecosystem readers (locks, manifests), pack extensions. | Depend on `forge-sdk` and `forge-core` only. |
@@ -61,7 +63,7 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 | 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). Depends on `forge-tools`, never on `forge-services`. | Reaches a server only through the served port it is handed. |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
 | 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
-| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. Its `Runtime`: where each server lives, the one Starter, the served port the ToolTable holds. Its `Snapshot`: what the hooks read of the session plan, taken from the stages' own answers and saved under the Project's one fingerprint (09.20). | The only crate that assembles the stages or starts a server; it re-exports their types, never their builders. |
+| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. Its `Runtime`: where each server lives, the one Starter, the served port the ToolTable holds. Its `Snapshot`: what the hooks read of the session plan, taken from the stages' own answers and saved with the questions `RepoFiles` recorded while they were built (09.20). | The only crate that assembles the stages or starts a server; it re-exports their types, never their builders. |
 | 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
 | — | `forge-launcher` | The version launcher: runs the Forge version the record pins. | A small separate binary. |
 | 7 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
@@ -78,7 +80,8 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 4. No pack, tool, language or role name as a literal in an engine crate: they are pack data.
 5. Pack code talks to the engine only through `forge-sdk`; processes exchange typed JSON.
 6. Every file apply touches is a `Change` with an `Ownership`; `remove` is applying the empty desired state.
-7. Hook decision code is pure: it returns a response and effects; the runtime performs the effects. Claude Code's
+7. Hook decision code reaches the world only through its ports and the session store's transitions; it returns a
+   response and effects, and the runtime performs the effects. Claude Code's
    tool names, hook JSON and transcript are known only in forge-app's `host` module.
 8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,

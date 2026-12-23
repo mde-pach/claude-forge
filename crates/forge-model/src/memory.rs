@@ -8,13 +8,13 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use forge_core::hash::Sha256Hex;
 use forge_core::state::{StateError, StateFile};
 use forge_core::world::home::Home;
 use serde::{Deserialize, Serialize};
 
+use crate::files::ReadText;
 use crate::ports::ReadFile;
 
 /// Where what Forge observed of the repository's files is kept between commands (03.64, 03.65): the last memory,
@@ -89,16 +89,6 @@ pub enum LineAnswer {
     At(usize),
 }
 
-/// What a computation read of the repository's files, with what it found: the hash of each file read whole, and
-/// each pattern's answer in each file it asked. A computation over the same answers gives the same result (09.20).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Trace {
-    /// Each file read whole, with the hash of its text (`None`: it could not be read).
-    pub reads: BTreeMap<String, Option<String>>,
-    /// By pattern (as written), each file asked and its answer.
-    pub lines: BTreeMap<String, BTreeMap<String, LineAnswer>>,
-}
-
 /// A file as it was observed.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Seen {
@@ -157,8 +147,8 @@ impl Memory {
     }
 
     /// Makes `path`'s observation valid now: kept as it is when its identity holds, its answers kept when its bytes
-    /// did not change, else started anew from `text` (read only when needed). Whether the file has one.
-    fn check(&mut self, path: &str, reader: &dyn ReadFile, text: &dyn Fn() -> Option<Arc<str>>) -> bool {
+    /// did not change, else started anew from `read` (called only when needed). Whether the file has one.
+    fn check(&mut self, path: &str, reader: &dyn ReadFile, read: &dyn Fn() -> ReadText) -> bool {
         if let Some(now) = self.checked.get(path) {
             return matches!(now, Now::Valid);
         }
@@ -169,7 +159,8 @@ impl Memory {
         let written = self.kept.written_ns;
         let trusted = self.kept.files.get(path).is_some_and(|s| s.id == id && s.id.modified_ns + RACY_NS < written);
         if !trusted {
-            let Some(t) = text() else {
+            // the identity the text was read under, not one seen after
+            let ReadText { id: Some(id), text: Some(t) } = read() else {
                 self.checked.insert(path.to_owned(), Now::Unknown);
                 return false;
             };
@@ -186,13 +177,8 @@ impl Memory {
     }
 
     /// The hash of `path`'s text, from its observation when it is valid.
-    pub(crate) fn hash(
-        &mut self,
-        path: &str,
-        reader: &dyn ReadFile,
-        text: &dyn Fn() -> Option<Arc<str>>,
-    ) -> Option<String> {
-        if self.check(path, reader, text) { self.kept.files.get(path).map(|s| s.hash.clone()) } else { None }
+    pub(crate) fn hash(&mut self, path: &str, reader: &dyn ReadFile, read: &dyn Fn() -> ReadText) -> Option<String> {
+        if self.check(path, reader, read) { self.kept.files.get(path).map(|s| s.hash.clone()) } else { None }
     }
 
     /// The kept answer of `pattern` over `path`, when its observation is valid and holds it.
@@ -201,9 +187,9 @@ impl Memory {
         path: &str,
         pattern: &str,
         reader: &dyn ReadFile,
-        text: &dyn Fn() -> Option<Arc<str>>,
+        read: &dyn Fn() -> ReadText,
     ) -> Option<LineAnswer> {
-        if !self.check(path, reader, text) {
+        if !self.check(path, reader, read) {
             return None;
         }
         self.kept.files.get(path).and_then(|s| s.lines.get(pattern).copied())

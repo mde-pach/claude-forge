@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use forge_check::Trigger;
+use forge_core::hash::Sha256Hex;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_packs::ids::EcosystemId;
@@ -42,8 +43,21 @@ pub struct Project<'w> {
     /// The trigger the command or hook runs under (08.69): its run policy decides the downloads (06.96).
     trigger: Trigger,
     catalog: CatalogCell<'w>,
+    /// What the project writes of its configuration, by its bytes, each read once: what the stages parse is what the
+    /// snapshot's fingerprint covers (09.20).
+    written: Written,
     configs: OnceCell<Result<Configs, ProjectError>>,
 }
+
+/// The bytes of the project's configuration files, each read once.
+#[derive(Default)]
+struct Written {
+    config: Read<Option<Vec<u8>>>,
+    personal: Read<Option<Vec<u8>>>,
+    packs: Read<FileTree>,
+}
+
+type Read<T> = OnceCell<Result<T, ProjectError>>;
 
 impl std::fmt::Debug for Project<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -63,7 +77,7 @@ impl<'w> Project<'w> {
         (inputs, trigger): (Inputs, Trigger),
         catalog: CatalogCell<'w>,
     ) -> Project<'w> {
-        Project { world, code, inputs, trigger, catalog, configs: OnceCell::new() }
+        Project { world, code, inputs, trigger, catalog, written: Written::default(), configs: OnceCell::new() }
     }
 
     fn loading(world: &'w World, code: Built<'w>, at: (Inputs, Trigger), packs: Packs) -> Project<'w> {
@@ -196,14 +210,48 @@ impl<'w> Project<'w> {
         }
     }
 
+    /// The project's own packs and items (`.forge/`), as the loader reads them, read once; none without a root.
+    fn own_packs(&self) -> Result<&FileTree, ProjectError> {
+        let read = || match self.root() {
+            Some(root) => FileTree::project(root).map_err(|e| ProjectError::io(root.join(".forge"), &e)),
+            None => Ok(FileTree::empty()),
+        };
+        self.written.packs.get_or_init(read).as_ref().map_err(Clone::clone)
+    }
+
+    /// The bytes of `forge.yaml`, read once.
+    fn config_bytes(&self, root: &Path) -> Result<Option<&Vec<u8>>, ProjectError> {
+        let read = || read_optional(&root.join(PROJECT_FILE));
+        self.written.config.get_or_init(read).as_ref().map(Option::as_ref).map_err(Clone::clone)
+    }
+
+    /// The bytes of the personal file, read once.
+    fn personal_bytes(&self, root: &Path) -> Result<Option<&Vec<u8>>, ProjectError> {
+        let read = || read_optional(&root.join(PERSONAL_FILE));
+        self.written.personal.get_or_init(read).as_ref().map(Option::as_ref).map_err(Clone::clone)
+    }
+
+    /// The fingerprint of what the stages are built from besides the repository's files (09.20): this Forge's version,
+    /// the records, and `forge.yaml`, the personal file and the project's packs and items as the stages read them.
+    pub(crate) fn fingerprint(&self, records: &[PathBuf]) -> Result<String, ProjectError> {
+        let hash = |b: Option<&Vec<u8>>| b.map_or_else(|| "absent".to_owned(), |b| Sha256Hex::of_bytes(b).to_string());
+        let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
+        for r in records {
+            text.push_str(&format!("{}\t{}\n", r.display(), hash(read_optional(r)?.as_ref())));
+        }
+        if let Some(root) = self.root() {
+            text.push_str(&format!("{PROJECT_FILE}\t{}\n", hash(self.config_bytes(root)?)));
+            text.push_str(&format!("{PERSONAL_FILE}\t{}\n", hash(self.personal_bytes(root)?)));
+            text.push_str(&self.own_packs()?.digest());
+        }
+        Ok(Sha256Hex::of_bytes(text.as_bytes()).to_string())
+    }
+
     #[expect(clippy::disallowed_methods, reason = "the Project is the one place the packs are loaded")]
     fn load(&self, packs: &Packs) -> Result<Catalog, ProjectError> {
-        let (project, bundled_checks) = match (packs, self.root()) {
-            (Packs::Level(checks), Some(root)) => {
-                (FileTree::project(root).map_err(|e| ProjectError::io(root.join(".forge"), &e))?, *checks)
-            }
-            (Packs::Level(checks), None) => (FileTree::empty(), *checks),
-            (Packs::Dir(dir), _) => {
+        let (project, bundled_checks) = match packs {
+            Packs::Level(checks) => (self.own_packs()?.clone(), *checks),
+            Packs::Dir(dir) => {
                 let shown = dir.to_string_lossy().into_owned();
                 (FileTree::packs_dir(dir, &shown).map_err(|e| ProjectError::io(dir, &e))?, BundledChecks::Full)
             }
@@ -225,12 +273,12 @@ impl<'w> Project<'w> {
                 });
             };
             let refused = |i: forge_packs::Issues| ProjectError::Refused(i.errors().cloned().collect());
-            let (config, config_exists) = match read_optional(&root.join(PROJECT_FILE))? {
-                Some(b) => (ProjectConfig::parse(catalog, PROJECT_FILE, &b).map_err(refused)?, true),
+            let (config, config_exists) = match self.config_bytes(root)? {
+                Some(b) => (ProjectConfig::parse(catalog, PROJECT_FILE, b).map_err(refused)?, true),
                 None => (ProjectConfig::default(), false),
             };
-            let personal = match read_optional(&root.join(PERSONAL_FILE))? {
-                Some(b) => PersonalConfig::parse(catalog, PERSONAL_FILE, &b).map_err(refused)?,
+            let personal = match self.personal_bytes(root)? {
+                Some(b) => PersonalConfig::parse(catalog, PERSONAL_FILE, b).map_err(refused)?,
                 None => PersonalConfig::default(),
             };
             Ok(Configs { config, personal, config_exists })

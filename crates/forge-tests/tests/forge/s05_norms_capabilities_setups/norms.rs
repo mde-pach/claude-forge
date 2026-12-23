@@ -221,6 +221,29 @@ fn s05_11_a_pack_that_became_active_in_the_session_tells_its_norms_once() {
 }
 
 #[test]
+fn s05_11_b_two_hooks_at_once_tell_a_packs_norms_once() {
+    let p = Project::new();
+    p.pack(&packaging_role(&["late"]))
+        .pack(&Pack::new("late").when(json!({"files": ["late.toml"]})).norm("Late is now true."));
+    p.commit("init");
+    p.apply();
+    let s = p.session();
+    s.session_start("startup");
+    s.prompt("add late.toml");
+    let (a, b) = (s.write("a.txt", "x\n"), s.write("b.txt", "x\n"));
+    for c in [&a, &b] {
+        s.pre_tool(c);
+    }
+    p.file("a.txt", "x\n").file("b.txt", "x\n").file("late.toml", "x = 1\n");
+
+    let posts = s.post_tools_at_once(&[(&a, json!({"type": "create"})), (&b, json!({"type": "create"}))]);
+    let batch = s.batch_end(&[&a, &b]);
+
+    let told = posts.iter().chain([&batch]).filter_map(|r| r.context()).filter(|c| c.contains("uses late:")).count();
+    assert_eq!(told, 1, "{posts:?}\n{batch:?}");
+}
+
+#[test]
 fn s05_12_norms_that_stopped_holding_are_retracted_once() {
     let p = Project::new();
     p.pack(&packaging_role(&["gone"]))

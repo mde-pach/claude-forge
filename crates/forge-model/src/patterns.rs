@@ -1,0 +1,200 @@
+//! Patterns over repository paths: one pattern of a list (a role's, a scope's, a condition's), what its glob is
+//! matched against, and the vendored rule every one of them follows (03.15, 03.16). A path's unit, its roles and the
+//! scopes holding it are decided from these alone, never from the repository's listing: [`PathRules`] answers them
+//! without one.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+use forge_core::glob::{Dialect, Glob, GlobEntry, Globs, Polarity, list_matches};
+use forge_core::relpath::{deepest, under, within};
+use forge_packs::ids::RoleName;
+use forge_packs::model::support::RoleMarker;
+use serde::{Deserialize, Serialize};
+
+/// What a pattern's glob is matched against.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum By {
+    /// The path within the unit holding it (03.62).
+    Unit,
+    /// The repository path.
+    Repository,
+    /// The file's name alone, hidden names included (a language's files, 03.39).
+    Name,
+}
+
+/// One pattern of a list. Written (its `Display`) and read back as text: `!` when it removes, `u:`, `r:` or `n:` for
+/// what it is matched against, then the glob.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathPattern {
+    /// Whether it adds or removes.
+    pub polarity: Polarity,
+    /// What its glob is matched against.
+    pub by: By,
+    /// The glob, without its `!`.
+    pub glob: Glob,
+}
+
+impl fmt::Display for PathPattern {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let bang = if self.polarity == Polarity::Exclude { "!" } else { "" };
+        let by = match self.by {
+            By::Unit => 'u',
+            By::Repository => 'r',
+            By::Name => 'n',
+        };
+        write!(f, "{bang}{by}:{}", self.glob)
+    }
+}
+
+impl PathPattern {
+    /// The entries of `globs`, each matched against `by`.
+    pub(crate) fn of(globs: &Globs, by: By) -> Vec<PathPattern> {
+        let of = |e: &GlobEntry| PathPattern { polarity: e.polarity, by, glob: e.glob.clone() };
+        globs.entries().iter().map(of).collect()
+    }
+
+    /// The files named `name`, wherever they are; `None` when `name` is no glob.
+    pub(crate) fn named(name: &str) -> Option<PathPattern> {
+        let glob = Glob::new(name, Dialect::NAMES).ok()?;
+        Some(PathPattern { polarity: Polarity::Include, by: By::Name, glob })
+    }
+
+    /// The pattern its text says; `None` when it is not one.
+    pub(crate) fn read(text: &str) -> Option<PathPattern> {
+        let (polarity, rest) =
+            text.strip_prefix('!').map_or((Polarity::Include, text), |rest| (Polarity::Exclude, rest));
+        let (by, glob) = rest.split_once(':')?;
+        let (by, dialect) = match by {
+            "u" => (By::Unit, Dialect::FILES),
+            "r" => (By::Repository, Dialect::FILES),
+            "n" => (By::Name, Dialect::NAMES),
+            _ => return None,
+        };
+        Some(PathPattern { polarity, by, glob: Glob::new(glob, dialect).ok()? })
+    }
+
+    /// The patterns their texts say; `None` when one is not a pattern.
+    pub(crate) fn read_all(texts: &[String]) -> Option<Vec<PathPattern>> {
+        texts.iter().map(|t| PathPattern::read(t)).collect()
+    }
+}
+
+/// Whether the list `patterns` holds the repository path `path`, in the unit at `unit`.
+pub(crate) fn holds(patterns: &[PathPattern], vendored: &Vendored, unit: &str, path: &str) -> bool {
+    list_matches(patterns, |p| p.polarity, |p| vendored.hits(p.by, &p.glob, unit, path))
+}
+
+/// The vendored directories (03.15): directories a path inside which matches a role marked `vendored`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Vendored(pub(crate) BTreeSet<String>);
+
+impl Vendored {
+    /// The directories.
+    pub(crate) fn dirs(&self) -> impl Iterator<Item = &String> {
+        self.0.iter()
+    }
+
+    /// Whether `dir` (repository-relative) is one.
+    pub(crate) fn holds(&self, dir: &str) -> bool {
+        self.0.contains(dir)
+    }
+
+    /// Whether `glob`, matched against `by`, matches `path` in the unit at `unit` and reaches it (03.15, 03.16): each
+    /// vendored directory on the path below what the glob is relative to is named literally by a segment of the glob.
+    /// A name reaches wherever the file is.
+    pub(crate) fn hits(&self, by: By, glob: &Glob, unit: &str, path: &str) -> bool {
+        match by {
+            By::Unit => within(unit, path).is_some_and(|rel| glob.is_match(rel)) && self.reaches(unit, glob, path),
+            By::Repository => glob.is_match(path) && self.reaches("", glob, path),
+            By::Name => glob.is_match(name_of(path)),
+        }
+    }
+
+    fn reaches(&self, base: &str, glob: &Glob, path: &str) -> bool {
+        if self.0.is_empty() {
+            return true;
+        }
+        // Each directory of the path, as a prefix of it: no allocation on the path every glob of every file takes.
+        path.match_indices('/').all(|(end, _)| {
+            let dir = &path[..end];
+            let seg = &dir[dir.rfind('/').map_or(0, |i| i + 1)..];
+            !self.0.contains(dir) || under(dir, base) || glob.as_str().split('/').any(|g| g == seg)
+        })
+    }
+}
+
+/// The last segment of a path.
+pub(crate) fn name_of(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+/// What decides where a path belongs: its unit, and whether a role holds it.
+pub trait Places {
+    /// The directory of the unit holding `path`: the deepest at or above it.
+    fn unit_dir(&self, path: &str) -> &str;
+    /// Whether `role` holds the repository path `path`.
+    fn has_role(&self, path: &str, role: &RoleName) -> bool;
+    /// The vendored directories.
+    fn vendored(&self) -> &Vendored;
+}
+
+/// A role as [`PathRules`] keeps it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct RoleRule {
+    marks: BTreeSet<RoleMarker>,
+    patterns: Vec<String>,
+}
+
+/// The units, the vendored directories and the roles' patterns of a repository, owned: what [`Places`] answers for any
+/// path, listed or not, as the project facts answer it. Patterns are kept as text and compiled when a role is asked.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PathRules {
+    units: Vec<String>,
+    vendored: Vendored,
+    roles: BTreeMap<RoleName, RoleRule>,
+}
+
+impl PathRules {
+    /// The rules of these units' directories, vendored directories and roles.
+    pub(crate) fn new<'r>(
+        units: Vec<String>,
+        vendored: Vendored,
+        roles: impl Iterator<Item = &'r crate::EffectiveRole>,
+    ) -> PathRules {
+        let rule = |r: &crate::EffectiveRole| RoleRule {
+            marks: r.markers().clone(),
+            patterns: r.patterns().iter().map(|p| p.pattern.to_string()).collect(),
+        };
+        PathRules { units, vendored, roles: roles.map(|r| (r.name().clone(), rule(r))).collect() }
+    }
+
+    /// The units' directories (the root as `""`).
+    pub(crate) fn units(&self) -> &[String] {
+        &self.units
+    }
+
+    /// Whether a role carrying `marker` holds the repository path `path` (03.51).
+    pub fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
+        self.roles.values().filter(|r| r.marks.contains(&marker)).any(|r| self.role_holds(r, path))
+    }
+
+    fn role_holds(&self, role: &RoleRule, path: &str) -> bool {
+        PathPattern::read_all(&role.patterns).is_some_and(|p| holds(&p, &self.vendored, self.unit_dir(path), path))
+    }
+}
+
+impl Places for PathRules {
+    fn unit_dir(&self, path: &str) -> &str {
+        deepest(&self.units, path).map_or("", String::as_str)
+    }
+
+    fn has_role(&self, path: &str, role: &RoleName) -> bool {
+        self.roles.get(role).is_some_and(|r| self.role_holds(r, path))
+    }
+
+    fn vendored(&self) -> &Vendored {
+        &self.vendored
+    }
+}

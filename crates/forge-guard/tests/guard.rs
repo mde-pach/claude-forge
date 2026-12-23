@@ -1,4 +1,4 @@
-//! The guard's decisions on command lines and file calls (spec 04.96, 04.98–04.115), through `Guard::decide` on
+//! The guard's decisions on command lines and file calls (spec 04.96, 04.98–04.115), through `Guard::judge` on
 //! the bundled command models and a project pack held in memory, and properties of `Line::parse`. The behaviour
 //! suite (crates/forge-tests) checks one line of each behaviour through the hook; these tables check the reading.
 
@@ -9,8 +9,7 @@ use std::sync::LazyLock;
 use forge_core::ids::{CommandId, RoleName};
 use forge_guard::line::{Line, Start};
 use forge_guard::{
-    Act, Answer, CommandModels, Context, Decision, FreshSession, Guard, Moment, Permissions, Surroundings, ToolCall,
-    TurnChanges,
+    Act, Answer, CommandModels, Context, Decision, Guard, Moment, Permissions, Surroundings, ToolCall, TurnChanges,
 };
 use forge_packs::ids::{DataName, FactName};
 use forge_packs::model::command::Command;
@@ -193,7 +192,9 @@ fn ephemeral() -> Acme {
 /// The answer on `call`, judged from the root.
 fn answer(guard: &Guard, world: &World, act: Act<'_>, tool: &str) -> Answer {
     let ctx = Context { root: Path::new(ROOT), cwd: Path::new(ROOT), home: Some(Path::new(HOME)), world };
-    guard.decide(&ToolCall { tool, act, adds: &[] }, &ctx, &FreshSession, Moment(0)).answer
+    let judged = guard.judge(&ToolCall { tool, act, adds: &[] }, &ctx);
+    let counted = judged.count(&mut BTreeMap::new(), Moment(0));
+    judged.decision(counted).answer
 }
 
 /// The reason of the answer on the Bash line `line`, `None` for no opinion; panics when the decision is not `want`.

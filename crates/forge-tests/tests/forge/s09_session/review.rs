@@ -172,6 +172,27 @@ fn s09_89_subagent_start_of_the_reviewer_type_links_it() {
 }
 
 #[test]
+fn s09_89_b_two_reviewers_starting_at_once_link_two_reviews() {
+    let p = ready(&[acme()]);
+    let s = p.session().unattended();
+    s.prompt("deploy the app everywhere");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    s.pre_tool(&s.bash("deploy staging")).denies(REVIEW_NEEDED);
+    let start = |id: &str| json!({"agent_id": id, "agent_type": "quality-reviewer"});
+    let starts =
+        [("subagent-start", "SubagentStart", start("rev-1")), ("subagent-start", "SubagentStart", start("rev-2"))];
+    for r in s.hooks_at_once(&starts) {
+        r.run.success();
+    }
+    for id in ["rev-1", "rev-2"] {
+        s.subagent_stop(id, "quality-reviewer", &answer("allow", ALLOW_WHY)).blocks_subagent(ANSWER_RECORDED);
+        s.subagent_stop(id, "quality-reviewer", "done");
+    }
+    s.pre_tool(&s.bash("deploy prod")).allows();
+    s.pre_tool(&s.bash("deploy staging")).allows();
+}
+
+#[test]
 fn s09_90_the_reviewer_never_changes_files() {
     let p = ready(&[acme()]);
     let (s, _) = running_review(&p, "rev-1");
