@@ -126,8 +126,12 @@ impl PolicyRun<'_> {
     /// Whether the policy decides the last of `calls`, made in turn from `dir` in `world`.
     fn decided(&self, dir: &Path, calls: &[CaseCall], world: &CaseSurroundings<'_, '_>) -> bool {
         let home = self.home.as_deref();
-        let gctx = GuardContext { root: dir, cwd: dir, home, world };
-        let start = Start { cwd: dir.to_path_buf(), home: self.home.clone() };
+        let gctx = GuardContext { root: dir, home, world };
+        let start = Start {
+            home: self.home.clone(),
+            variables: vec![("CLAUDE_PROJECT_DIR".to_owned(), dir.display().to_string())],
+            ..Start::at(dir)
+        };
         let mut states = BTreeMap::new();
         let mut now = Moment(1_000_000);
         let mut decided = false;
@@ -142,10 +146,10 @@ impl PolicyRun<'_> {
                 _ => None,
             };
             let act = match specifier {
-                Some(argument) => Act::Other(Some(argument)),
-                None => call.reading(line.as_ref(), server, dir).act,
+                Some(argument) => Act::other(Some(argument)),
+                None => call.reading(line.as_ref(), server, &start).act,
             };
-            let judged = self.guard.judge(&ToolCall { tool: &call.name, act, adds: &[] }, &gctx);
+            let judged = self.guard.judge(&ToolCall { tool: &call.name, act: &act, adds: &[] }, &gctx);
             let counted = judged.count(&mut states, now);
             decided = !judged.verdicts(counted).is_empty();
             now = now.after(1);

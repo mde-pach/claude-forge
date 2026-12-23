@@ -228,15 +228,28 @@ pub struct CallMatcher {
     pub target: CallTarget,
     /// The files the call names (04.123).
     pub files: Option<FilePatterns>,
+    /// What it does to them; `None`: anything.
+    pub touch: Option<TouchKind>,
 }
 
-/// `{tool}` or `{command}`, with optional `files`.
+/// What a call does to the files a call matcher names (04.123).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TouchKind {
+    /// It reads them, or may.
+    Read,
+    /// It changes them, or may.
+    Change,
+}
+
+/// `{tool}` or `{command}`, with optional `files` and what the call does to them.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct CallFile {
     tool: Option<String>,
     command: Option<CommandMatcher>,
     files: Option<FilePatterns>,
+    touch: Option<TouchKind>,
 }
 
 impl TryFrom<CallFile> for CallMatcher {
@@ -248,7 +261,10 @@ impl TryFrom<CallFile> for CallMatcher {
             (None, Some(c)) => CallTarget::Command(Box::new(c)),
             _ => return Err("a call matcher gives `tool` or `command`".into()),
         };
-        Ok(CallMatcher { target, files: w.files })
+        if w.touch.is_some() && w.files.is_none() {
+            return Err("`touch` says what the call does to its `files`".into());
+        }
+        Ok(CallMatcher { target, files: w.files, touch: w.touch })
     }
 }
 

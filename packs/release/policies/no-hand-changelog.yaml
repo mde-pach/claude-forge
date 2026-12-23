@@ -1,6 +1,6 @@
-description: "CHANGELOG.md is written by the release tooling, never by hand: add a changeset, a news fragment or a conventional commit instead."
+description: "CHANGELOG.md is written by the release tooling, never by hand: add a changeset, a news fragment or a conventional commit instead. The tool writes the file itself (git cliff -o CHANGELOG.md), without a redirection."
 permissions:
   - {decision: deny, rule: "Edit(**/CHANGELOG.md)", via: hook}
 tests:
-  match: ["Edit(CHANGELOG.md)", "Edit(packages/core/CHANGELOG.md)"]
-  no_match: ["Edit(.changeset/brave-dogs-sing.md)", "Edit(docs/changelog-policy.md)", "Read(CHANGELOG.md)"]
+  match: ["Edit(CHANGELOG.md)", "Edit(packages/core/CHANGELOG.md)", "Bash(git cliff > CHANGELOG.md)"]
+  no_match: ["Edit(.changeset/brave-dogs-sing.md)", "Edit(docs/changelog-policy.md)", "Read(CHANGELOG.md)", "Bash(git cliff -o CHANGELOG.md)", "Bash(git log --oneline > notes.md)"]

@@ -117,6 +117,8 @@ pub enum OptionClass {
     Module,
     /// Takes a file listing paths.
     FilesFrom,
+    /// Takes a file the command writes.
+    Output,
     /// Installs a local package in place.
     Editable,
     /// Aims the command at another environment than the project's.
@@ -152,6 +154,7 @@ impl OptionClass {
                 | OptionClass::Package
                 | OptionClass::Module
                 | OptionClass::FilesFrom
+                | OptionClass::Output
                 | OptionClass::Script
                 | OptionClass::Split
         )
@@ -212,7 +215,7 @@ impl Options {
     }
 }
 
-/// Option classes: the first eight take the next word, the others take none.
+/// Option classes: the first nine take the next word, the others take none.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct OptionClasses {
@@ -224,6 +227,7 @@ struct OptionClasses {
     package: Option<Vec<String>>,
     module: Option<Vec<String>>,
     files_from: Option<Vec<String>>,
+    output: Option<Vec<String>>,
     editable: Option<Vec<String>>,
     elsewhere: Option<Vec<String>>,
     dry_run: Option<Vec<String>>,
@@ -244,6 +248,7 @@ impl From<OptionClasses> for Options {
             (OptionClass::Package, w.package),
             (OptionClass::Module, w.module),
             (OptionClass::FilesFrom, w.files_from),
+            (OptionClass::Output, w.output),
             (OptionClass::Editable, w.editable),
             (OptionClass::Elsewhere, w.elsewhere),
             (OptionClass::DryRun, w.dry_run),
@@ -462,6 +467,16 @@ pub struct Stdin {
     pub before: Vec<String>,
 }
 
+/// The operand naming the file a command writes (spec 06, `output`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Output {
+    /// The last of several, or each other's name below it when it is a directory (`cp a b`).
+    Last,
+    /// The one starting with this (`dd of=x`).
+    Prefix(String),
+}
+
 /// What the guard knows about a command line beyond the shell. Its name is the file stem.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(try_from = "CommandFile")]
@@ -481,6 +496,8 @@ pub struct Command {
     pub options: Options,
     /// What it does, without subcommands.
     pub does: Option<Does>,
+    /// The operand naming the file it writes, without subcommands.
+    pub output: Option<Output>,
     /// What it launches, without subcommands.
     pub exec: Option<Exec>,
     /// Its subcommands.
@@ -546,6 +563,7 @@ struct CommandFile {
     versioned: Option<True>,
     options: Option<Options>,
     does: Option<Does>,
+    output: Option<Output>,
     subcommands: Option<Vec<Subcommand>>,
     exec: Option<Exec>,
     bins: Option<True>,
@@ -652,6 +670,7 @@ impl TryFrom<CommandFile> for Command {
             environment: w.environment.is_some(),
             options,
             does: w.does,
+            output: w.output,
             exec: w.exec,
             subcommands: w.subcommands.unwrap_or_default(),
             alone: w.alone,

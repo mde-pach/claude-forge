@@ -21,7 +21,7 @@ mod walk;
 use std::path::{Path, PathBuf};
 
 use crate::model::CommandModels;
-use crate::touch::Touched;
+use crate::touch::File;
 
 pub use call::Call;
 
@@ -36,6 +36,8 @@ pub mod builtins {
     pub(crate) const PUSHD: &str = "pushd";
     /// Leaves the directory unknown (04.101).
     pub(crate) const POPD: &str = "popd";
+    /// Leave the shell, or the function: what follows does not run.
+    pub(crate) const LEAVE: &[&str] = &["exit", "return"];
     /// Prints its arguments: piped into a shell, they are a script (04.99).
     pub(crate) const ECHO: &str = "echo";
     /// Set variables for later commands (`export NAME=value`).
@@ -62,6 +64,60 @@ impl Dir {
         match self {
             Dir::Known(p) => Some(p),
             Dir::Unknown => None,
+        }
+    }
+}
+
+/// The directories a command may run in (04.101), the likeliest first: where the `cd`s before it lead, then where it runs
+/// when one of them did not happen.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Dirs(Vec<Dir>);
+
+impl Dirs {
+    /// Past this many, the others are not told apart: one is unknown.
+    const MOST: usize = 16;
+
+    /// One directory.
+    pub(crate) fn one(dir: Dir) -> Dirs {
+        Dirs(vec![dir])
+    }
+
+    /// The likeliest.
+    pub fn likely(&self) -> &Dir {
+        self.0.first().unwrap_or(&Dir::Unknown)
+    }
+
+    /// Each.
+    pub fn iter(&self) -> impl Iterator<Item = &Dir> {
+        self.0.iter()
+    }
+
+    /// None: nothing runs there.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// These, then the ones of `other`.
+    pub(crate) fn or(mut self, other: &Dirs) -> Dirs {
+        for dir in &other.0 {
+            self.add(dir.clone());
+        }
+        self
+    }
+
+    /// Where each leads.
+    pub(crate) fn map(&self, to: impl Fn(&Dir) -> Dir) -> Dirs {
+        let mut out = Dirs::default();
+        for dir in &self.0 {
+            out.add(to(dir));
+        }
+        out
+    }
+
+    fn add(&mut self, dir: Dir) {
+        let dir = if self.0.len() < Dirs::MOST { dir } else { Dir::Unknown };
+        if !self.0.contains(&dir) {
+            self.0.push(dir);
         }
     }
 }
@@ -94,6 +150,11 @@ pub struct Redirect {
 }
 
 impl Redirect {
+    /// Whether it writes the whole file, not at its end nor in place.
+    pub(crate) fn writes_whole(&self) -> bool {
+        !self.op.contains(">>") && !self.op.contains('<')
+    }
+
     /// Whether it only reads a file.
     pub fn reads_file(&self) -> bool {
         self.op.trim_start_matches(|c: char| c.is_ascii_digit()) == "<"
@@ -116,7 +177,7 @@ pub struct Stage {
     pub index: u32,
 }
 
-/// One simple command.
+/// One simple command, or the redirections of a statement that is none (`(…) > f`, `> f`): then it has no words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SimpleCommand {
     /// `NAME=value` before the command (and after `env`), in order.
@@ -127,17 +188,13 @@ pub struct SimpleCommand {
     pub redirects: Vec<Redirect>,
     /// The heredoc body or here-string fed to it.
     pub input: Option<String>,
-    /// Where it runs.
-    pub dir: Dir,
+    /// Where it may run.
+    pub dirs: Dirs,
     /// Indices into `words` of its command positions (04.100): the command, then what each wrapper or runner runs.
     /// Empty for a bare assignment.
     pub positions: Vec<usize>,
     /// Its pipeline stage.
     pub stage: Option<Stage>,
-    /// The files it names, and what it does to each: its words that are no command name, read or not as its command
-    /// model says (09.43), then what it is redirected from and to. A relative path is written from the directory the
-    /// command runs in when a `cd` moved it.
-    pub files: Vec<Touched<'static>>,
     /// How deep in nested scripts it is (0: the line itself).
     pub depth: u32,
     /// The command its wrappers run: the last wrapper position, before any runner.
@@ -167,8 +224,19 @@ impl SimpleCommand {
 pub struct Start {
     /// The directory it runs in (absolute).
     pub cwd: PathBuf,
+    /// The project's root (absolute): the likeliest of the directories a line does not tell.
+    pub root: PathBuf,
     /// `~` and `$HOME`; `None`: a `cd ~` cannot be followed.
     pub home: Option<PathBuf>,
+    /// The variables whose value is known before the line runs.
+    pub variables: Vec<(String, String)>,
+}
+
+impl Start {
+    /// In `dir`, itself the root, nothing known of the environment.
+    pub fn at(dir: &Path) -> Start {
+        Start { cwd: dir.to_path_buf(), root: dir.to_path_buf(), home: None, variables: Vec::new() }
+    }
 }
 
 /// A command line, parsed.
@@ -178,6 +246,9 @@ pub struct Line {
     pub text: String,
     /// The simple commands it runs, in the order they appear.
     pub commands: Vec<SimpleCommand>,
+    /// The files its commands name, and what each does to it (04.123): a command's words that are no command name and its
+    /// options' values, as its command model says (09.43), and what a statement is redirected from and to.
+    pub files: Vec<File>,
     /// `NAME=value` assignments that are statements of their own (`N=npx; $N cowsay`).
     pub variables: Vec<(String, String)>,
     /// The words no command holds: a `for` list's, a `case`'s, a test's.

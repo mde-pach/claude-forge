@@ -1,0 +1,3 @@
+does: read
+output: last
+options: {value: [-f, --skip-fields, -s, --skip-chars, -w, --check-chars]}

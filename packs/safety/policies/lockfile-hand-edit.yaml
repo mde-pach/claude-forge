@@ -20,5 +20,5 @@ permissions:
   - {decision: deny, rule: "Edit(**/composer.lock)", via: hook}
   - {decision: deny, rule: "Edit(**/packages.lock.json)", via: hook}
 tests:
-  match: ["Edit(pnpm-lock.yaml)", "Edit(packages/web/package-lock.json)", "Edit(yarn.lock)", "Edit(bun.lock)", "Edit(uv.lock)", "Edit(poetry.lock)", "Edit(crates/Cargo.lock)", "Edit(deno.lock)", "Edit(pdm.lock)", "Edit(pixi.lock)", "Edit(Pipfile.lock)", "Edit(infra/.terraform.lock.hcl)", "Edit(flake.lock)", "Edit(mise.lock)", "Edit(go.sum)", "Edit(Gemfile.lock)", "Edit(composer.lock)", "Edit(src/App/packages.lock.json)"]
-  no_match: ["Edit(package.json)", "Edit(pyproject.toml)", "Edit(docs/pnpm-lock.yaml.md)", "Read(pnpm-lock.yaml)", "Edit(go.mod)", "Edit(Gemfile)", "Edit(infra/main.tf)"]
+  match: ["Edit(pnpm-lock.yaml)", "Edit(packages/web/package-lock.json)", "Edit(yarn.lock)", "Edit(bun.lock)", "Edit(uv.lock)", "Edit(poetry.lock)", "Edit(crates/Cargo.lock)", "Edit(deno.lock)", "Edit(pdm.lock)", "Edit(pixi.lock)", "Edit(Pipfile.lock)", "Edit(infra/.terraform.lock.hcl)", "Edit(flake.lock)", "Edit(mise.lock)", "Edit(go.sum)", "Edit(Gemfile.lock)", "Edit(composer.lock)", "Edit(src/App/packages.lock.json)", "Bash(git show main:uv.lock > uv.lock)"]
+  no_match: ["Edit(package.json)", "Edit(pyproject.toml)", "Edit(docs/pnpm-lock.yaml.md)", "Read(pnpm-lock.yaml)", "Edit(go.mod)", "Edit(Gemfile)", "Edit(infra/main.tf)", "Bash(uv lock)", "Bash(git checkout main -- uv.lock)"]

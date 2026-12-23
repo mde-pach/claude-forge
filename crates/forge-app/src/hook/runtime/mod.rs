@@ -28,10 +28,12 @@ use forge_core::text::first;
 use forge_core::world::World;
 use forge_core::world::env::Switch;
 use forge_core::world::git::{GitError, PrivateTrees, WrittenTree};
-use forge_core::world::home::placed;
+use forge_core::world::home::{physically, placed};
 use forge_core::world::proc::{ExitStatus, Invocation};
 use forge_guard::line::Start;
-use forge_guard::{CommandModels, Context, Guard, Judged, Line, Permissions, Surroundings, ToolCall, TurnChanges};
+use forge_guard::{
+    CommandModels, Context, File, Guard, Judged, Line, Permissions, Surroundings, ToolCall, TurnChanges,
+};
 use forge_project::model::Places as _;
 use forge_project::packs::ids::{FactName, RoleName};
 use forge_project::{Exposed, PersonalLayer, ProjectError, Session, Snapshot, Stages};
@@ -39,11 +41,11 @@ use forge_project::{Exposed, PersonalLayer, ProjectError, Session, Snapshot, Sta
 use self::checks::Asked;
 use crate::hook::budgets::Budgets;
 use crate::hook::decide::{
-    Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, RepoSummary, TestEdits, TestText,
-    TurnView, TypeAnswer,
+    Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, RepoSummary, TestEdits, TurnView,
+    TypeAnswer,
 };
 use crate::hook::error::{HookError, failure};
-use crate::hook::event::{EditChange, Envelope, ToolUseId};
+use crate::hook::event::{EditChange, Envelope, ToolUseId, unix_lines};
 use crate::hook::scope::{Level, Project, Scope};
 use crate::hook::store::{BashSnap, SessionState};
 use crate::hook::turn::RunSummary;
@@ -105,6 +107,37 @@ pub(crate) struct Live<'a> {
     kept: &'a Kept,
     triggers: OnceCell<Option<Triggers>>,
     capabilities: OnceCell<Result<Capabilities<'a>, Failed>>,
+    internals: OnceCell<Internals>,
+}
+
+/// Forge's own places (09.42–09.44), each as it is written and once its symbolic links are followed.
+struct Internals {
+    /// The directories it puts on the agent's PATH.
+    path_dirs: Vec<PathBuf>,
+    /// The record files.
+    records: Vec<PathBuf>,
+    /// The cache and state roots.
+    roots: Vec<PathBuf>,
+}
+
+impl Internals {
+    fn of(live: &Live<'_>) -> Internals {
+        let home = &live.world.home;
+        let both = |paths: Vec<PathBuf>| paths.into_iter().flat_map(|p| [physically(&p), p]).collect();
+        let mut records = Vec::new();
+        if let Some(p) = &live.scope.project {
+            records.push(p.root.join(forge_apply::place::SHARED_RECORD));
+            records.push(home.machine_record(&p.repo));
+        }
+        if let Some(c) = live.world.env.claude_config_dir() {
+            records.push(c.join(forge_apply::place::USER_RECORD));
+        }
+        Internals {
+            path_dirs: both(vec![home.path_root(), home.launch_root()]),
+            records: both(records),
+            roots: both(home.roots().map(Path::to_path_buf).to_vec()),
+        }
+    }
 }
 
 impl<'a> Live<'a> {
@@ -129,6 +162,7 @@ impl<'a> Live<'a> {
             kept,
             triggers: OnceCell::new(),
             capabilities: OnceCell::new(),
+            internals: OnceCell::new(),
         }
     }
 
@@ -271,15 +305,25 @@ impl Ports for Live<'_> {
     }
 
     fn line(&self, command: &str) -> Result<Line, HookError> {
-        let start = Start { cwd: self.scope.cwd.clone(), home: self.home_dir.clone() };
-        Ok(Line::parse(command, self.models()?, &start))
+        Ok(Line::parse(command, self.models()?, &self.start()))
+    }
+
+    fn start(&self) -> Start {
+        let root = self.scope.root();
+        let project = self.world.env.claude_project_dir().unwrap_or_else(|| root.to_path_buf());
+        Start {
+            cwd: self.scope.cwd.clone(),
+            root: root.to_path_buf(),
+            home: self.home_dir.clone(),
+            variables: vec![("CLAUDE_PROJECT_DIR".to_owned(), project.display().to_string())],
+        }
     }
 
     fn judge(&self, call: &ToolCall<'_>) -> Result<Judged<'_>, HookError> {
         let guard = self.guard()?;
         let around = Around { state: self.state, snapshot: self.snapshot()? };
         let scope = self.scope;
-        let ctx = Context { root: scope.root(), cwd: &scope.cwd, home: self.home_dir.as_deref(), world: &around };
+        let ctx = Context { root: scope.root(), home: self.home_dir.as_deref(), world: &around };
         Ok(guard.judge(call, &ctx))
     }
 
@@ -362,7 +406,7 @@ impl Ports for Live<'_> {
     fn test_edits(
         &self,
         path: &str,
-        text: TestText<'_>,
+        change: &EditChange,
         base: Option<&TurnStart>,
     ) -> Result<Option<TestEdits>, HookError> {
         let Some(rule) = self.snapshot()?.test_edit_rule(path) else {
@@ -376,17 +420,12 @@ impl Ports for Live<'_> {
         let Before::Content(before) = self.before(path, base)? else {
             return Ok(None);
         };
-        let before = String::from_utf8_lossy(before.bytes());
-        let file = self.project()?.root.join(path);
-        let now = forge_core::fs::read_lossy(&file);
-        let after = match text {
-            TestText::OnDisk => now,
-            TestText::Proposed(change) => match change.apply(now.as_deref()) {
-                Some(t) => Some(t),
-                None => return Ok(None),
-            },
+        let now = forge_core::fs::read_lossy(&self.project()?.root.join(path));
+        let Some(after) = change.apply(now.as_deref()) else {
+            return Ok(None);
         };
-        let tests = blocks.edits(path, &before, after.as_deref()).into_iter().filter(|e| !e.support).collect();
+        let before = String::from_utf8_lossy(before.bytes());
+        let tests = blocks.edits(path, &unix_lines(&before), Some(&after)).into_iter().filter(|e| !e.support).collect();
         Ok(Some(TestEdits { rule: rule.id.clone(), review: rule.review.clone(), tests }))
     }
 
@@ -485,31 +524,18 @@ impl Ports for Live<'_> {
         Ok(files)
     }
 
-    fn internal(&self, path: &Path) -> Internal {
-        let world = self.world;
-        let home = &world.home;
-        if home.in_path_dirs(path) {
-            return Internal::PathDir;
-        }
-        let mut records = Vec::new();
-        if let Some(p) = &self.scope.project {
-            records.push(p.root.join(forge_apply::place::SHARED_RECORD));
-            records.push(home.machine_record(&p.repo));
-        }
-        if let Some(c) = world.env.claude_config_dir() {
-            records.push(c.join(forge_apply::place::USER_RECORD));
-        }
-        if records.iter().any(|r| r == path) {
+    fn internal(&self, file: &File) -> Internal {
+        let internals = self.internals.get_or_init(|| Internals::of(self));
+        let under = |dirs: &[PathBuf]| file.places.iter().any(|place| dirs.iter().any(|dir| place.starts_with(dir)));
+        if under(&internals.path_dirs) {
+            Internal::PathDir
+        } else if internals.records.iter().any(|record| file.may_be(record)) {
             Internal::Record
-        } else if home.contains(path) {
+        } else if under(&internals.roots) {
             Internal::Root
         } else {
             Internal::No
         }
-    }
-
-    fn home_dir(&self) -> Option<&Path> {
-        self.home_dir.as_deref()
     }
 
     fn activations(&self) -> Activations {

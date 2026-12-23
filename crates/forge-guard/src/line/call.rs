@@ -6,6 +6,7 @@ use std::path::Path;
 use super::args::{self, Arg, Opt};
 use super::{Dir, Word, basename, chdir, is_option};
 use crate::model::{Command, CommandModels, Does, Exec, OptionClass, Options, Subcommand};
+use crate::touch::Touch;
 
 /// The command at one position, read through its model.
 #[derive(Debug, Clone)]
@@ -24,43 +25,23 @@ pub struct Call<'a> {
     pub rest: usize,
     /// The options before the subcommand.
     pub(crate) pre: Vec<Opt<'a>>,
-    /// Where it runs, its directory options followed.
-    pub dir: Dir,
     /// Whether it is alone (no subcommand, only the options its `alone` allows).
     pub alone: bool,
 }
 
 impl<'a> Call<'a> {
     /// The command at `at` of `words`, run from `dir`, when it has a model.
-    pub fn at(
-        models: &'a CommandModels,
-        words: &'a [Word],
-        at: usize,
-        dir: &Dir,
-        home: Option<&Path>,
-    ) -> Option<Call<'a>> {
+    pub fn at(models: &'a CommandModels, words: &'a [Word], at: usize) -> Option<Call<'a>> {
         let name = basename(&words.get(at)?.text).to_owned();
         let model = models.get(&name)?;
-        let mut call = Call {
-            model,
-            typed: name.clone(),
-            name,
-            at,
-            sub: None,
-            rest: at + 1,
-            pre: Vec::new(),
-            dir: dir.clone(),
-            alone: false,
-        };
+        let mut call =
+            Call { model, typed: name.clone(), name, at, sub: None, rest: at + 1, pre: Vec::new(), alone: false };
         if model.subcommands.is_empty() && model.alone.is_none() {
             return Some(call);
         }
         for arg in args::tokens(words, at + 1, &model.options) {
             let Arg::Opt(o) = arg else { break };
             call.pre.push(o);
-            if o.is(&model.options, OptionClass::Dir) {
-                call.dir = o.value.map_or(Dir::Unknown, |v| chdir(&call.dir, Some(v), home));
-            }
             call.rest = o.next;
         }
         let j = call.rest;
@@ -78,6 +59,12 @@ impl<'a> Call<'a> {
         Some(call)
     }
 
+    /// Where it runs, started in `dir`: its directory options followed.
+    pub fn runs_in(&self, dir: &Dir, home: Option<&Path>) -> Dir {
+        let moves = self.pre.iter().filter(|o| o.is(&self.model.options, OptionClass::Dir));
+        moves.fold(dir.clone(), |dir, o| o.value.map_or(Dir::Unknown, |v| chdir(&dir, Some(v), home)))
+    }
+
     /// Its subcommand.
     pub fn subcommand(&self) -> Option<&'a Subcommand> {
         self.sub.and_then(|i| self.model.subcommands.get(i))
@@ -93,12 +80,11 @@ impl<'a> Call<'a> {
         }
     }
 
-    /// Whether it only reads: that is what it does, and no option of it makes it write (`sed -i`).
-    pub fn only_reads(&self, words: &[Word]) -> bool {
-        self.does() == Some(Does::Read)
-            && !args::tokens(words, self.rest, self.options())
-                .iter()
-                .any(|arg| matches!(arg, Arg::Opt(o) if o.is(self.options(), OptionClass::Writes)))
+    /// What it does to the files `args` (its arguments) name but for those it says it writes: it only reads them when
+    /// that is what it does and no option makes it write (`sed -i`).
+    pub(crate) fn touch(&self, args: &[Arg<'_>]) -> Touch {
+        let writes = |arg: &Arg<'_>| matches!(arg, Arg::Opt(o) if o.is(self.options(), OptionClass::Writes));
+        if self.does() == Some(Does::Read) && !args.iter().any(writes) { Touch::Reads } else { Touch::Unknown }
     }
 
     /// The options of what it does: its subcommand's, else the command's.
@@ -149,7 +135,7 @@ pub(crate) enum Runs {
 /// launches (`does: exec`, not a module launcher) the command after its options, or a project binary in a
 /// subcommand's place (`bins`).
 pub(crate) fn runs_at(models: &CommandModels, words: &[Word], at: usize) -> Option<Runs> {
-    let call = Call::at(models, words, at, &Dir::Unknown, None)?;
+    let call = Call::at(models, words, at)?;
     match call.does() {
         Some(Does::Run) => command_after(words, call.rest, call.options()),
         Some(Does::Exec) if call.exec().is_none_or(|x| x.fetches.is_empty()) => {

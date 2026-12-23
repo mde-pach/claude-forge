@@ -159,7 +159,7 @@ impl RawTarget {
 /// Each command of a line as its program and subcommand, `; `-separated, shell setup left out (05.30). A line with a
 /// syntax error names none: what its commands are is a guess, and a word taken for a program may be an argument.
 fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> Option<String> {
-    let start = Start { cwd: places.root.to_path_buf(), home: places.home.map(Path::to_path_buf) };
+    let start = Start { home: places.home.map(Path::to_path_buf), ..Start::at(places.root) };
     let line = Line::parse(command, places.models, &start);
     if line.syntax_error {
         return None;
@@ -185,6 +185,6 @@ fn program(c: &SimpleCommand, places: &Places<'_>) -> Option<String> {
     if name.is_empty() || builtins::SETUP.contains(&name) {
         return None;
     }
-    let call = Call::at(places.models, &c.words, at, &c.dir, places.home);
+    let call = Call::at(places.models, &c.words, at);
     Some(call.map_or_else(|| name.to_owned(), |call| call.typed))
 }

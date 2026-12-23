@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use forge_core::ids::RuleId;
 use forge_packs::Saved;
 use forge_packs::model::guard::Behaviour;
-use forge_packs::model::items::{Guard as CommandGuard, Judges, Via};
-use forge_packs::model::permission::Decision;
+use forge_packs::model::items::{Guard as CommandGuard, Judges, Permission, Via};
+use forge_packs::model::permission::{Decision, RuleTool};
 
 use crate::answer::{Origin, Reason, Verdict};
 use crate::behaviour::{self as behaviours, BehaviourState, Class, Moment, ToolCall};
@@ -19,12 +19,13 @@ use crate::line::{Line, SimpleCommand};
 use crate::matcher::Holds;
 use crate::model::CommandModels;
 use crate::permission::covers;
-use crate::touch::Act;
+use crate::touch::Deed;
 
 /// Which permissions the guard decides.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Permissions {
-    /// Only `via: hook` ones: Claude Code decides the others from its settings (PreToolUse, 04.94).
+    /// Only `via: hook` ones, and those on files for a server's tool: Claude Code decides the others from its settings
+    /// (PreToolUse, 04.94, 04.97).
     Hooked,
     /// Every one: what the call's answer would be with the settings applied too (`forge explain`, policy tests).
     All,
@@ -124,14 +125,20 @@ impl Guard {
 
     /// The decision of a policy's permissions and guards on `call`: its deny entries, then its ask entries; the first that holds.
     fn controls(&self, p: &Judges, call: &ToolCall<'_>, ctx: &Context<'_>) -> Option<(Decision, Reason)> {
-        let judged = |via: Via| self.permissions == Permissions::All || via == Via::Hook;
+        // Claude Code matches no file rule of its settings against a server's tool (04.97)
+        let served = matches!(call.act.deed, Deed::Served(_));
+        let judged = |x: &Permission| {
+            self.permissions == Permissions::All
+                || x.via == Via::Hook
+                || (served && matches!(x.rule.tool(), RuleTool::File(_)))
+        };
         for want in [Decision::Deny, Decision::Ask] {
-            for x in p.permissions.iter().filter(|x| x.decision == want && judged(x.via)) {
-                if covers(&x.rule, call, ctx) {
+            for x in p.permissions.iter().filter(|x| x.decision == want && judged(x)) {
+                if covers(&x.rule, want, call, ctx) {
                     return Some((want, Reason::new(x.reason.clone().unwrap_or_else(|| p.description.clone()))));
                 }
             }
-            let Act::Command(line) = &call.act else {
+            let Deed::Command(line) = call.act.deed else {
                 // 04.111: `package-add` alone also judges an edit that adds packages to a dependency manifest
                 let adding = (p.guards.iter()).find(|g| {
                     g.decision == want && g.commands.is_none() && g.decider.as_deref() == Some("package-add")

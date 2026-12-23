@@ -62,7 +62,9 @@ impl Walker<'_> {
     /// Walks `n` when it is a command or process substitution, else the substitutions anywhere below it.
     fn substitution(&mut self, n: Node, src: &[u8]) {
         match n.kind() {
-            "command_substitution" | "process_substitution" => self.nested(Scope::Own, |s| s.children(n, src)),
+            "command_substitution" | "process_substitution" => {
+                self.nested(Scope::Own, |s| s.sequence(n, src));
+            }
             _ => {
                 for k in named(n) {
                     self.substitution(k, src);

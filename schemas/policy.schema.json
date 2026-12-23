@@ -1019,9 +1019,34 @@
           "items": {
             "type": "string"
           }
+        },
+        "touch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TouchKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "description": "A call matcher: `{tool}` or `{command}`, with optional `files` (spec 04 Formats)."
+    },
+    "TouchKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "read",
+          "description": "It reads them, or may."
+        },
+        {
+          "type": "string",
+          "const": "change",
+          "description": "It changes them, or may."
+        }
+      ],
+      "description": "What a call does to the files a call matcher names (04.123)."
     },
     "Quiet": {
       "anyOf": [

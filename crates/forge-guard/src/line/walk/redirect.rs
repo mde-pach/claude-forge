@@ -2,7 +2,8 @@
 
 use tree_sitter::Node;
 
-use super::{Pending, Walker, index, named, text};
+use super::flow::After;
+use super::{Pending, Raw, Walker, index, named, text};
 use crate::line::{Redirect, Stage, Word};
 
 /// Where a heredoc's parts go.
@@ -13,7 +14,7 @@ struct HeredocParts<'t, 'p> {
 }
 
 impl Walker<'_> {
-    pub(super) fn redirected(&mut self, n: Node, src: &[u8]) {
+    pub(super) fn redirected(&mut self, n: Node, src: &[u8]) -> After {
         let mut pending = Pending::default();
         let mut continuation: Vec<Node> = Vec::new();
         let mut right: Vec<Node> = Vec::new();
@@ -32,53 +33,68 @@ impl Walker<'_> {
                 _ => {}
             }
         }
-        let Some(body) = body else { return };
+        let Some(body) = body else { return self.redirections(pending) };
         // a heredoc piped on (`cat <<EOF | sh`): the body command is the pipeline's first stage
         let pipe = (!continuation.is_empty()).then(|| self.new_pipeline());
-        self.body_with(body, src, pending, pipe);
+        let mut after = self.body_with(body, src, pending, pipe);
         if let Some(id) = pipe {
+            after = self.stays();
             for (i, k) in continuation.into_iter().enumerate() {
                 self.stage(k, src, Stage { pipeline: id, index: index(i) + 1 }, true);
             }
         }
         for k in right {
-            self.stmt(k, src);
+            self.goes_on(&after);
+            after = self.stmt(k, src);
         }
+        after
+    }
+
+    /// The redirections of what is no simple command (`(…) > f`, `> f`), opened where the shell is.
+    pub(super) fn redirections(&mut self, pending: Pending) -> After {
+        let Pending { redirects, input } = pending;
+        if redirects.is_empty() {
+            return self.stays();
+        }
+        self.emit(Raw { assigns: vec![], words: vec![], redirects, input, stage: None })
     }
 
     /// Walks the body of a redirected statement, its redirections and input going to the command they apply to:
     /// the command itself, a pipeline's last stage, or (tree-sitter attaches them to a whole `a && b <<EOF` list)
     /// the list's last command.
-    fn body_with(&mut self, body: Node, src: &[u8], mut pending: Pending, pipe: Option<u32>) {
+    fn body_with(&mut self, body: Node, src: &[u8], mut pending: Pending, pipe: Option<u32>) -> After {
         match body.kind() {
             "command" => {
                 self.pending = Some(pending);
                 if let Some(id) = pipe {
                     self.stage = Some(Stage { pipeline: id, index: 0 });
                 }
-                self.command(body, src);
+                let after = self.command(body, src);
                 self.pending = None;
+                after
             }
             "pipeline" => {
                 let id = self.new_pipeline();
                 let stages = named(body);
                 let last = stages.len().saturating_sub(1);
                 for (i, k) in stages.into_iter().enumerate() {
-                    if i == last && k.kind() == "command" {
-                        self.pending = Some(std::mem::take(&mut pending));
+                    if i == last {
+                        let pending = std::mem::take(&mut pending);
+                        if k.kind() == "command" {
+                            self.pending = Some(pending);
+                        } else {
+                            self.redirections(pending);
+                        }
                     }
                     self.stage(k, src, Stage { pipeline: id, index: index(i) }, true);
                 }
+                self.stays()
             }
-            "list" => {
-                let kids = named(body);
-                let Some((last, init)) = kids.split_last() else { return };
-                for k in init {
-                    self.stmt(*k, src);
-                }
-                self.body_with(*last, src, pending, pipe);
+            "list" => self.list(body, src, |w, last, src| w.body_with(last, src, pending, pipe)),
+            _ => {
+                self.redirections(pending);
+                self.stmt(body, src)
             }
-            _ => self.stmt(body, src),
         }
     }
 

@@ -145,9 +145,9 @@ impl Surroundings for Detached {
 /// those that do not take the lock as it is (`unlocked`: each).
 fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32, String)> {
     let body = &rec.text[at..];
-    let start = forge_guard::line::Start { cwd: asks.cwd.to_path_buf(), home: None };
+    let start = forge_guard::line::Start::at(asks.cwd);
     let line = Line::parse(body, asks.models, &start);
-    let ctx = Context { root: asks.cwd, cwd: asks.cwd, home: None, world: &Detached };
+    let ctx = Context { root: asks.cwd, home: None, world: &Detached };
     let mut out = Vec::new();
     let mut cursor = 0usize;
     for c in &line.commands {

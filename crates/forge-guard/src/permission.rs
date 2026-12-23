@@ -3,55 +3,63 @@
 //! can be judged. A command tool's `prefix:*` covers a command line one of whose simple commands, at one of its command
 //! positions, starts with the words of `prefix` (04.94: the line as the command models parse it).
 
-use std::borrow::Cow;
 use std::path::Path;
 
 use forge_core::glob::Glob;
-use forge_packs::model::permission::{Anchor, FileTool, PermissionRule, RuleTool, Spec};
+use forge_packs::model::permission::{Anchor, Decision, FileTool, PermissionRule, RuleTool, Spec};
 
 use crate::behaviour::ToolCall;
 use crate::context::Context;
 use crate::line::Line;
-use crate::touch::Act;
+use crate::touch::{Act, Deed, File, Named, Touch};
 
-/// Whether `rule` covers `call`. An undeclared server tool is covered by a rule on reading, editing or writing a file it
-/// names (04.97); a rule without a path covers a file tool that names none (a search of the working directory).
-pub(crate) fn covers(rule: &PermissionRule, call: &ToolCall<'_>, ctx: &Context<'_>) -> bool {
+/// Whether `rule`, which decides `decision`, covers `call`.
+pub(crate) fn covers(rule: &PermissionRule, decision: Decision, call: &ToolCall<'_>, ctx: &Context<'_>) -> bool {
     let spec = rule.spec();
-    let on = |path: &Cow<'_, str>| match spec {
-        Spec::Any => true,
-        Spec::Path(anchor, glob) => path_matches(*anchor, glob, &ctx.absolute(path), ctx),
-        Spec::Prefix(_) | Spec::Exact(_) => false,
+    let named = match rule.tool() {
+        RuleTool::File(tool) => return covers_file(*tool, spec, decision, call.act, ctx),
+        RuleTool::Named(named) => named,
     };
-    match (rule.tool(), &call.act) {
-        (RuleTool::File(named), Act::Files(tool, paths)) => {
-            named.covers(*tool) && (*spec == Spec::Any || paths.iter().any(on))
+    if let Deed::Command(line) = call.act.deed {
+        return named == call.tool
+            && match spec {
+                Spec::Any => true,
+                Spec::Prefix(words) => starts_with(line, words),
+                Spec::Exact(s) => line.text.trim() == s,
+                Spec::Path(..) => false,
+            };
+    }
+    let arg = if let Deed::Other(arg) = call.act.deed { arg } else { None };
+    let tool_ok = named == call.tool || call.tool.strip_prefix(named.as_str()).is_some_and(|r| r.starts_with("__"));
+    tool_ok
+        && match spec {
+            Spec::Any => true,
+            Spec::Exact(s) => arg == Some(s.as_str()),
+            Spec::Prefix(words) => arg.is_some_and(|a| a.split_whitespace().take(words.len()).eq(words)),
+            Spec::Path(..) => false,
         }
-        (RuleTool::File(named), Act::Undeclared(paths)) => {
-            matches!(named, FileTool::Read | FileTool::Edit | FileTool::Write) && paths.iter().any(on)
+}
+
+/// Whether a rule on `tool` covers what `act` does to a file `spec` names: `Read` a call that reads it (a deny, one that
+/// changes it too), `Edit` one that changes it, `Write` one that writes it whole, another its own tool (04.96). A server's
+/// tool that may do anything reads and edits it (04.97). A file a command only names as a word is a command guard's to
+/// judge.
+fn covers_file(tool: FileTool, spec: &Spec, decision: Decision, act: &Act<'_>, ctx: &Context<'_>) -> bool {
+    let does = |touch: Touch| match tool {
+        FileTool::Read => touch.may_read() || decision == Decision::Deny,
+        FileTool::Edit => touch.may_change(),
+        FileTool::Write => touch == Touch::Writes,
+        FileTool::NotebookEdit | FileTool::Grep | FileTool::Glob => {
+            matches!(act.deed, Deed::Tool(made) | Deed::Served(Some(made)) if made == tool)
         }
-        (RuleTool::File(_), Act::Command(_) | Act::Other(_)) => false,
-        (RuleTool::Named(named), Act::Command(line)) => {
-            named == call.tool
-                && match spec {
-                    Spec::Any => true,
-                    Spec::Prefix(words) => starts_with(line, words),
-                    Spec::Exact(s) => line.text.trim() == s,
-                    Spec::Path(..) => false,
-                }
-        }
-        (RuleTool::Named(named), act) => {
-            let arg = if let Act::Other(arg) = act { *arg } else { None };
-            let tool_ok =
-                named == call.tool || call.tool.strip_prefix(named.as_str()).is_some_and(|r| r.starts_with("__"));
-            tool_ok
-                && match spec {
-                    Spec::Any => true,
-                    Spec::Exact(s) => arg == Some(s.as_str()),
-                    Spec::Prefix(words) => arg.is_some_and(|a| a.split_whitespace().take(words.len()).eq(words)),
-                    Spec::Path(..) => false,
-                }
-        }
+    };
+    let there = |file: &File, anchor: Anchor, glob: &Glob| {
+        file.named == Named::File && does(file.touch) && file.places.iter().any(|p| path_matches(anchor, glob, p, ctx))
+    };
+    match spec {
+        Spec::Any => act.touches().into_iter().any(does),
+        Spec::Path(anchor, glob) => act.files.iter().any(|file| there(file, *anchor, glob)),
+        Spec::Prefix(_) | Spec::Exact(_) => false,
     }
 }
 

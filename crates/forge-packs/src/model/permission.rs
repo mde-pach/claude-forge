@@ -1,6 +1,6 @@
 //! Claude Code permission rules (`Tool` or `Tool(specifier)`), read the way Claude Code reads them (spec 04.96).
 //!
-//! - The tool: `Edit` covers every tool that edits a file; any other file tool covers itself;
+//! - The tool: `Read`, `Edit` and `Write` cover what a call does to a file; any other file tool covers itself;
 //!   `mcp__<server>` covers that server's tools; any other name covers itself.
 //! - A file tool's specifier is a path pattern, gitignore-style: `*` and `?` stop at `/`, `**` crosses directories
 //!   ([`Anchor`] says where it starts).
@@ -37,14 +37,6 @@ impl FileTool {
     /// Whether it edits files (else it reads or searches them).
     pub fn edits(self) -> bool {
         matches!(self, FileTool::Edit | FileTool::Write | FileTool::NotebookEdit)
-    }
-
-    /// The tools a permission rule naming this tool covers (04.96): `Edit` covers every edit, any other itself.
-    pub fn covers(self, tool: FileTool) -> bool {
-        match self {
-            FileTool::Edit => tool.edits(),
-            other => other == tool,
-        }
     }
 }
 
@@ -101,6 +93,9 @@ pub enum PermissionError {
     /// It is not `Tool` or `Tool(specifier)`.
     #[error("{0:?} is no permission rule: write Tool or Tool(specifier) (04.96)")]
     Form(String),
+    /// It names the path of a search, which `Read` covers.
+    #[error("{0:?}: a rule on the path a search reads is a Read rule: write Read({1}) (04.95)")]
+    Search(String, String),
     /// Its path pattern does not compile.
     #[error("{rule:?}: {source}")]
     Path {
@@ -129,6 +124,9 @@ impl PermissionRule {
         let tool = tool.parse().map_or_else(|_| RuleTool::Named(tool.to_owned()), RuleTool::File);
         let spec = match (&tool, specifier.filter(|s| !s.is_empty())) {
             (_, None) => Spec::Any,
+            (RuleTool::File(FileTool::Grep | FileTool::Glob), Some(s)) => {
+                return Err(PermissionError::Search(rule.to_owned(), s.to_owned()));
+            }
             (RuleTool::File(_), Some(s)) => {
                 path(s).map_err(|source| PermissionError::Path { rule: rule.to_owned(), source })?
             }
