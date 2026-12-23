@@ -1,5 +1,0 @@
-.env*
-!.env.example
-.git
-.venv
-__pycache__
