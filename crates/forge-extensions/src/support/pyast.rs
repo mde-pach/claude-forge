@@ -20,9 +20,21 @@ pub(crate) fn parse(text: &str) -> Option<Root> {
     (!bad).then_some(root)
 }
 
-/// The 1-based line a node starts on.
-pub(crate) fn line(n: &N) -> usize {
-    n.start_pos().line() + 1
+/// The line (from 1) a node starts on.
+pub(crate) fn line(n: &N) -> u32 {
+    forge_core::lines::number(n.start_pos().line())
+}
+
+/// Whether the definition `n` starts at `line`: its own, or its first decorator's.
+pub(crate) fn starts_at(n: &N, line: u32) -> bool {
+    let decorated = n.parent().filter(|p| p.kind() == "decorated_definition");
+    self::line(n) == line || decorated.is_some_and(|p| self::line(&p) == line)
+}
+
+/// Whether a (dotted) name is private: a leading `_` in its last part, not a dunder.
+pub(crate) fn is_private(name: &str) -> bool {
+    let last = name.rsplit('.').next().unwrap_or(name);
+    last.starts_with('_') && !(last.starts_with("__") && last.ends_with("__"))
 }
 
 /// Every node below `n` (itself included), breadth first as `ast.walk` visits them; named nodes

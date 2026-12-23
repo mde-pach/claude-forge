@@ -76,7 +76,7 @@ fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError>
     let work = call.req.tmp.join("helm");
     let cache = work.join("kubeconform-cache");
     std::fs::create_dir_all(&cache).map_err(|source| ExtError::Write { path: cache.clone(), source })?;
-    let file = work.join(format!("{}.yaml", chart.replace('/', "_")));
+    let file = work.join(format!("{}.yaml", chart.replace('/', "-")));
     std::fs::write(&file, &rendered.stdout).map_err(|source| ExtError::Write { path: file.clone(), source })?;
     match call.req.downloads {
         Downloads::Allowed => {

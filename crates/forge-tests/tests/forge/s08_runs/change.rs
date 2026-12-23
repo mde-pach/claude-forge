@@ -121,6 +121,66 @@ fn s08_5_c_any_file_name_is_taken_as_it_is() {
     run.has_finding_at(RULE, "odd name.txt").has_finding_at(RULE, "tab\tname.txt");
 }
 
+/// A rule on every text file, which holds no more `HACK` than before.
+fn no_more_hacks() -> Value {
+    json!({
+        "description": "No more HACK than before.",
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"grep": {"pattern": "HACK", "mode": "no-increase"}}],
+        "tests": {"match": [{"head": {"a.txt": "HACK\n"}, "files": {"a.txt": "HACK\nHACK\n"}}]}
+    })
+}
+
+/// A repository of its own at `dir`, one file committed in it.
+fn repository_at(p: &Project, dir: &str) {
+    p.file(&format!("{dir}/v.txt"), "HACK vendor\n");
+    p.git(["-C", dir, "init", "-q"]);
+    p.git(["-C", dir, "add", "-A"]);
+    p.git(["-C", dir, "commit", "-q", "-m", "vendor"]);
+}
+
+#[test]
+fn s08_5_d_an_edit_inside_an_inner_repository_is_never_judged() {
+    let from = Project::new();
+    from.file("v.txt", "HACK vendor\n").commit("lib");
+    let p = one_rule(no_more_hacks());
+    let url = from.root().display().to_string();
+    p.git(["-c", "protocol.file.allow=always", "submodule", "add", "-q", &url, "lib"]);
+    p.file("app.txt", "x\n").commit("init");
+    repository_at(&p, "vendor/one");
+    let s = turn(&p);
+
+    // the second appears once the session's snapshot is made
+    s.write_through("app.txt", "y\n").batch.no_opinion();
+    repository_at(&p, "vendor/two");
+    for dir in ["lib", "vendor/one", "vendor/two"] {
+        s.write_through(&format!("{dir}/v.txt"), "HACK vendor\nmore\n").batch.no_opinion();
+    }
+
+    s.stop().no_opinion();
+    s.write_through("app.txt", "HACK\n").batch.has_context("No more HACK than before. (0 -> 1)");
+}
+
+#[test]
+fn s08_70_a_symbolic_link_holds_its_link_text() {
+    let p = one_rule(no_more_hacks());
+    p.file("b.txt", "HACK one\nHACK two\n");
+    std::os::unix::fs::symlink("b.txt", p.path("l.txt")).expect("a link");
+    p.commit("init");
+    let s = turn(&p);
+
+    s.write_through("l.txt", "HACK one\nHACK two\nmore\n").batch.no_opinion();
+    s.stop().no_opinion();
+
+    // an edit made through the link is one of the file it points to
+    let batch = s.write_through("l.txt", "HACK one\nHACK two\nHACK three\n").batch;
+    batch.has_context("(2 -> 3)").has_context("b.txt").context_lacks("l.txt");
+    // a link the turn makes adds its link text, not the lines of what it points to
+    p.file("b.txt", "HACK one\nHACK two\n");
+    std::os::unix::fs::symlink("b.txt", p.path("new.txt")).expect("a link");
+    s.stop().no_opinion();
+}
+
 // ----- the run policy (08.6), one test per cell -----
 
 #[test]
@@ -282,6 +342,26 @@ fn s08_7_the_persons_work_before_the_turn_is_not_the_turns_change() {
 
     stop.not_refused();
     assert!(stop.block_reason().is_none(), "{stop:?}");
+}
+
+#[test]
+fn s08_11_b_the_base_is_read_as_git_checks_it_out() {
+    let p = one_rule(json!({
+        "description": SAYS,
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"grep": {"pattern": "Id: ", "mode": "no-increase"}}],
+        "tests": {"match": [{"head": {"a.txt": "a\n"}, "files": {"a.txt": "Id: 1\n"}}]}
+    }));
+    // git keeps `$Id$`, and checks it out as `$Id: <hash> $`
+    p.file(".gitattributes", "*.txt ident\n").file("app.txt", "$Id: 1 $\n").commit("init");
+    assert_eq!(p.git(["show", "HEAD:app.txt"]).trim(), "$Id$");
+    let s = turn(&p);
+
+    p.file("app.txt", "$Id: 1 $\nmore\n");
+    s.stop().no_opinion();
+
+    p.file("app.txt", "$Id: 1 $\nId: 2\n");
+    s.stop().blocks("(1 -> 2)");
 }
 
 #[test]

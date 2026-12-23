@@ -36,8 +36,8 @@ pub use crate::hook::scope::Level;
 pub use crate::hook::statusline::statusline;
 pub use crate::host::wire::Emitted;
 
-use crate::hook::decide::{Ctx, Fixed, decide};
-use crate::hook::event::{Actor, AgentKind, Envelope};
+use crate::hook::decide::{Ctx, Fixed, STORE, decide, failed};
+use crate::hook::event::{Actor, AgentKind, Envelope, HookEvent};
 use crate::hook::response::Response;
 use crate::hook::review::Attendance;
 use crate::hook::runtime::Kept;
@@ -113,7 +113,17 @@ fn keeps_state(scope: &Scope) -> bool {
 /// Decides one event over the session's state as read once, then performs its effects, each a change the store makes
 /// under its own lock on the item as it is then (09.107).
 fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_>) -> (Response, Vec<Note>) {
-    let state = if keeps_state(scope) { scope.store.load() } else { store::SessionState::default() };
+    let mut unheld = None;
+    // held while the hook runs: it may read the turn's copies (09.36)
+    let (state, _held) = match &envelope.event {
+        _ if !keeps_state(scope) => (store::SessionState::default(), None),
+        // a prompt reads none, and may open a turn, which removes those nothing holds
+        HookEvent::Prompt(_) => (scope.store.load(), None),
+        _ => scope.store.load_held().unwrap_or_else(|e| {
+            unheld = Some(e);
+            (scope.store.load(), None)
+        }),
+    };
     let repository = match scope.level {
         Level::Project => scope.project.as_ref().map(|p| (p.root.as_path(), &p.repo)),
         Level::User => None,
@@ -129,7 +139,9 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
         };
         let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed, reviewer };
         let decision = decide(&ctx);
-        let mut notes = runtime::perform(&live, decision.effects);
+        let mut effects = decision.effects;
+        effects.extend(unheld.map(|e| failed(&e, STORE)));
+        let mut notes = runtime::perform(&live, effects);
         notes.extend(live.snapshot_notes());
         (decision.response, notes)
     })

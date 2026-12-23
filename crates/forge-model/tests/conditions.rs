@@ -1,5 +1,5 @@
 //! The condition evaluator (spec 03.1–03.13, 03 Formats "Condition"), case by case: a project pack whose `when` is
-//! the condition, loaded from memory, judged at plan time over a repository held in memory. The behaviour suite
+//! the condition, loaded from a directory of its own, judged at plan time over a repository held in memory. The behaviour suite
 //! (crates/forge-tests, chapter 03) checks the conditions through the binary; this table checks the atoms and the
 //! logic.
 
@@ -65,13 +65,16 @@ impl ReadFile for Files {
 /// The truth of `when` (a pack's condition) in the root unit of a repository holding `files`.
 #[expect(
     clippy::disallowed_methods,
-    reason = "a test of the model alone builds its own catalog and facts from a pack in memory"
+    reason = "a test of the model alone builds its own catalog and facts from a pack of its own"
 )]
 fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
     let pack = json!({"description": "The condition under test.", "when": when});
+    let packs = tempfile::tempdir().expect("a temporary directory");
+    std::fs::create_dir(packs.path().join("c")).expect("the pack's directory");
+    std::fs::write(packs.path().join("c/pack.yaml"), pack.to_string()).expect("the pack");
     let inputs = Inputs {
         bundled: FileTree::empty(),
-        project: FileTree::project_from_files([("packs/c/pack.yaml".to_owned(), pack.to_string().into_bytes())]),
+        project: FileTree::packs_dir(packs.path(), "packs").expect("the pack reads"),
         bundled_checks: BundledChecks::Full,
     };
     let catalog = Catalog::load(&inputs, &NoCode).unwrap_or_else(|e| panic!("the condition loads: {e:?}"));

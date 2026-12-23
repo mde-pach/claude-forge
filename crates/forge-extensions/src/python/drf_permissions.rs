@@ -10,13 +10,14 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
+use forge_sdk::files::{find_python_module, python_module};
 
 use super::public_api::python_files;
 use crate::support::pyast::{
     self, N, Root, args, assign, bases, body, decorators, elements, ident, is_class, is_def, last_name, name_of,
     string, walk,
 };
-use crate::support::text::{dir_of, join, line_no};
+use crate::support::text::{dir_of, join};
 use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The role of test files: no views of the project's.
@@ -45,7 +46,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         };
         for node in walk(&tree.root()) {
             if let Some(message) = unguarded(&classes, &node) {
-                found.push(call.at_line(p, line_no(pyast::line(&node).saturating_sub(1)), message));
+                found.push(call.at_line(p, pyast::line(&node), message));
             }
         }
     }
@@ -120,22 +121,22 @@ fn entry_settings(parsed: &Parsed<'_>, path: &str) -> Vec<String> {
     let root = dir_of(path);
     let root_src = join(root, "src").unwrap_or_default();
     let bases = [root, "", "src", &root_src];
-    walk(&tree).iter().filter_map(settings_module).flat_map(|m| bases.map(|b| module_files(b, &m))).flatten().collect()
+    walk(&tree).iter().filter_map(settings_module).flat_map(|m| bases.map(|b| below(b, &m))).flatten().collect()
 }
 
-/// The module a `…("DJANGO_SETTINGS_MODULE", "<module>")` call sets, as a slash-separated path.
+/// The module a `…("DJANGO_SETTINGS_MODULE", "<module>")` call sets.
 fn settings_module(node: &N) -> Option<String> {
     if node.kind() != "call" {
         return None;
     }
     let a = args(node).pos;
     let (key, value) = (a.first().and_then(string)?, a.get(1).and_then(string)?);
-    (key == "DJANGO_SETTINGS_MODULE").then(|| value.replace('.', "/"))
+    (key == "DJANGO_SETTINGS_MODULE").then_some(value)
 }
 
-/// The files module `module` (slash-separated) is under `base`: `module.py` or `module/__init__.py`.
-fn module_files(base: &str, module: &str) -> Vec<String> {
-    [format!("{module}.py"), format!("{module}/__init__.py")].iter().filter_map(|f| join(base, f)).collect()
+/// The files the module `module` (dotted) may be under the directory `base`.
+fn below(base: &str, module: &str) -> Vec<String> {
+    python_module(module).iter().filter_map(|f| join(base, f)).collect()
 }
 
 /// The modules a settings module imports with `*`, as paths.
@@ -153,18 +154,15 @@ fn star_imports(path: &str, tree: &N, files: &[String]) -> Vec<String> {
 /// The files `from <m> import *` may read, `pkg` being the importing module's package.
 fn imported(pkg: &str, m: &N, files: &[String]) -> Vec<String> {
     if m.kind() != "relative_import" {
-        let module = m.text().replace('.', "/");
-        let ends = module_files("", &module);
-        return files.iter().filter(|c| ends.iter().any(|e| c.ends_with(e.as_str()))).cloned().collect();
+        return find_python_module(files, &m.text()).into_iter().cloned().collect();
     }
     let dots = m
         .children()
         .find(|c| c.kind() == "import_prefix")
         .map_or(0, |p| p.text().chars().filter(|c| *c == '.').count());
-    let module =
-        m.children().find(|c| c.kind() == "dotted_name").map(|d| d.text().replace('.', "/")).unwrap_or_default();
+    let module = m.children().find(|c| c.kind() == "dotted_name").map(|d| d.text().into_owned()).unwrap_or_default();
     let base = (1..dots).fold(pkg, |b, _| dir_of(b));
-    module_files(base, &module)
+    below(base, &module)
 }
 
 /// Whether the settings Django runs with set `DEFAULT_PERMISSION_CLASSES` to something other than `AllowAny`.
@@ -178,7 +176,7 @@ fn default_is_restricted(parsed: &Parsed<'_>, files: &[String]) -> bool {
         let Some(tree) = parsed.get(&path) else {
             continue;
         };
-        if let Some(v) = walk(&tree).iter().flat_map(permission_values).last() {
+        if let Some(v) = tree.dfs().flat_map(|n| permission_values(&n)).last() {
             return restricted(&v);
         }
         todo.extend(star_imports(&path, &tree, files));

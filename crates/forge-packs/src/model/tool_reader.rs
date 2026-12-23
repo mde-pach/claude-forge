@@ -11,15 +11,11 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
+pub(crate) use crate::fields::marker as flag;
+use crate::fields::{OneOrMany, True, marker};
 use crate::ids::DataName;
 use crate::model::condition::{Condition, Run};
 use crate::model::values::Pattern;
-use crate::wire::{OneOrMany, True};
-
-/// A field that may only be `true`, read as a bool (absent: `false`).
-pub(crate) fn flag<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
-    True::deserialize(d).map(|_| true)
-}
 
 /// A regular expression, compiled once (02.55).
 pub(crate) fn pattern<'de, D: Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
@@ -39,7 +35,7 @@ pub(crate) fn pattern_opt<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Patt
 /// What the reader appends to the operation's arguments (`args`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 #[schemars(rename = "ReaderArgs")]
 pub enum ArgsFrom {
     /// Nothing (absent).
@@ -55,7 +51,7 @@ pub enum ArgsFrom {
 /// Which files the reader gets (`files`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 #[schemars(rename = "ReaderFiles")]
 pub enum FilesFrom {
     /// The files the caller gives.
@@ -74,7 +70,7 @@ pub enum FilesFrom {
 /// How often the operation runs (`each`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 #[schemars(rename = "ReaderEach")]
 pub enum Each {
     /// Once.
@@ -89,7 +85,7 @@ pub enum Each {
 /// The output format (`format`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum Format {
     /// Lines.
     #[default]
@@ -103,7 +99,7 @@ pub enum Format {
 /// Which note a run that could not run gives (`fails_on`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum FailsOn {
     /// `forge-failure` (absent).
     #[default]
@@ -116,7 +112,7 @@ pub enum FailsOn {
 /// What a finding without a base becomes (`attribute.no_base`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum NoBase {
     /// As read (absent).
     #[default]
@@ -200,8 +196,8 @@ pub struct Copies {
 #[schemars(rename = "BaseCopy")]
 struct BaseFile {
     files: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     tree: bool,
 }
 
@@ -292,8 +288,6 @@ impl Default for Exit {
 #[serde(deny_unknown_fields)]
 pub struct Skip {
     /// The pattern.
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub pattern: Pattern,
     /// The note's text.
     pub says: String,
@@ -431,7 +425,7 @@ impl TryFrom<JsonReadFile> for JsonRead {
 /// What a line pattern does (`role`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum LineRole {
     /// It gives a finding (the default).
     #[default]
@@ -451,8 +445,6 @@ pub struct LinePattern {
     /// The text matched on a JSON item (`{message}` by default).
     pub on: Option<String>,
     /// The pattern; its named groups become fields.
-    #[serde(deserialize_with = "pattern")]
-    #[schemars(with = "String")]
     pub pattern: Pattern,
     /// The message template (`{message}` by default).
     pub says: Option<String>,
@@ -460,8 +452,8 @@ pub struct LinePattern {
     #[serde(default)]
     pub role: LineRole,
     /// Only the first enforcement that reads the run reports its findings (06.72).
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub once: bool,
     /// Fields set from templates.
     #[serde(default)]
@@ -526,16 +518,16 @@ pub struct LineRead {
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
 pub struct Locating {
     /// Whether lines no pattern matches are findings without a location.
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub unmatched: bool,
     /// Whether a finding without a path is about the run's file.
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub on_file: bool,
     /// Whether lines and columns count from 0.
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub zero_based: bool,
 }
 
@@ -546,8 +538,8 @@ pub struct Attribute {
     /// The template that identifies a finding across the base and the change (never its line).
     pub key: String,
     /// Whether the same run on the base removes findings it also had.
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub rerun: bool,
     /// What a finding becomes without a base.
     #[serde(default)]
@@ -595,8 +587,8 @@ pub struct Reader {
     #[serde(default)]
     pub cannot: Vec<Cannot>,
     /// Whether one run serves every enforcement that reads it (06.72).
-    #[serde(default, deserialize_with = "flag")]
-    #[schemars(with = "True")]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub shared: bool,
     /// The exit statuses.
     #[serde(default)]

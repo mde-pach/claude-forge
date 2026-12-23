@@ -1,4 +1,4 @@
-//! Path normalisation, lexical only (symbolic links are never followed here).
+//! Path normalisation, lexical only (symbolic links are never followed here, [`real_relative_to`] excepted).
 
 use std::path::{Component, Path, PathBuf};
 
@@ -9,6 +9,13 @@ pub fn relative_to(root: &Path, path: &Path) -> Option<String> {
     let rest = rest.strip_prefix(normalize_lexically(root)).ok()?;
     let s = rest.to_str()?;
     Some(s.to_owned())
+}
+
+/// The repository-relative form of the file `path` is once its symbolic links are followed, under `root` (a real
+/// path); `None` when it is outside.
+pub fn real_relative_to(root: &Path, path: &Path) -> Option<String> {
+    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    relative_to(root, &real)
 }
 
 /// A path a command or a call names, as the shell reads it, absolute and normalised: `~`, `$HOME` and `${HOME}`

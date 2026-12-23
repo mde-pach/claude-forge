@@ -12,7 +12,6 @@ build = "build.rs"
 doctest = false
 
 [dependencies]
-fancy-regex.workspace = true
 forge-core.workspace = true
 indexmap.workspace = true
 jsonschema.workspace = true
@@ -22,6 +21,7 @@ strum.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+serde_path_to_error.workspace = true
 thiserror.workspace = true
 
 # The load refusals (tests/refusals.rs) load with the code this Forge is built with, composed as forge-cli composes
@@ -34,10 +34,13 @@ forge-guard.workspace = true
 forge-sdk.workspace = true
 forge-tests = { path = "../forge-tests" }
 rstest.workspace = true
+tempfile.workspace = true
 
 [build-dependencies]
 saphyr-parser.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
 
 

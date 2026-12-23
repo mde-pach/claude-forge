@@ -8,7 +8,7 @@
 //!
 //! Not tested: 05.88 (no form of a bundled tool's config is named that its dialect cannot edit).
 
-use forge_tests::{Pack, Project, json};
+use forge_tests::{Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
 
@@ -859,4 +859,24 @@ fn s05_82_b_pytest_s_setup_waits_for_its_plugins_then_writes_their_settings() {
     p.apply();
 
     p.assert_file_has("pyproject.toml", "--disable-socket").assert_file_has("pyproject.toml", "timeout = 120");
+}
+
+#[test]
+fn s05_67_g_a_setup_adds_to_the_jest_configuration_whatever_else_has_its_keys_name() {
+    // package.json has the key `jest` twice: the script and the configuration
+    let p = Project::new();
+    p.file(
+        "package.json",
+        "{\n  \"name\": \"web\",\n  \"wireit\": {\"jest\": {\"command\": \"jest\"}},\n  \"jest\": {\"testEnvironment\": \"node\"},\n  \"devDependencies\": {\"typescript\": \"^5.9.2\", \"jest\": \"^29.7.0\", \"nock\": \"^14.0.0\"}\n}\n",
+    );
+    p.file("src/sum.test.ts", "it(\"adds\", () => expect(1 + 1).toBe(2));\n");
+    // the setup file is there, so the configuration loads it
+    p.file("test/no-network.cjs", "require(\"nock\").disableNetConnect();\n").commit("init");
+
+    p.apply();
+
+    let package: Value = serde_json::from_str(&p.read("package.json")).expect("package.json is JSON");
+    assert_eq!(package["jest"]["randomize"], true, "{package:#}");
+    assert_eq!(package["jest"]["setupFilesAfterEnv"][0], "<rootDir>/test/no-network.cjs", "{package:#}");
+    assert_eq!(package["wireit"]["jest"], json!({"command": "jest"}), "{package:#}");
 }

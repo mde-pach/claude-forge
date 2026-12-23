@@ -206,7 +206,7 @@ fn keep_before(ctx: &Ctx<'_>, call: &Call, effects: &mut Vec<Effect>) {
     };
     if let Some(id) = call.id.as_ref().filter(|_| ctx.snapshotted(call)) {
         match ctx.ports.bash_tree(id, Fresh::Before) {
-            Ok(tree) => effects.push(Effect::Bash(id.clone(), BashSnap::Before { tree })),
+            Ok(before) => effects.push(Effect::Bash(id.clone(), BashSnap::Before { tree: before.tree })),
             Err(HookError::SnapshotBudget(d)) => {
                 effects.push(Effect::Bash(id.clone(), BashSnap::Skipped));
                 effects.push(machine(format!(

@@ -2,14 +2,17 @@
 //! mention an identifier whose definition the change removed or changed, where docs reference code: an inline code
 //! span, a fenced code block, or a qualified name in the text; never a word of the prose. A removed parameter counts
 //! in a fenced block only where code uses it (`name=`, `name(`, `.name`): common words fill configuration and shell
-//! examples. The code compares with the base itself, so its one candidate is taken as it is.
+//! examples. The code compares with the base itself, so its candidates, one per line, are taken as they are.
 
 use std::collections::{BTreeSet, HashSet};
 
-use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
+use forge_core::lines;
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, Nowhere};
+use forge_sdk::files::Script;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use crate::support::pyast::is_private;
 use crate::support::text::{has_word, occurrences};
 use crate::support::{Answer, Call, ExtError, candidate, regex};
 
@@ -21,9 +24,6 @@ const TESTS: &str = "test-files";
 
 /// The role of documentation files.
 const DOCS: &str = "docs";
-
-/// How many mentions the candidate lists.
-const SHOWN: usize = 5;
 
 /// The shortest identifier worth looking for.
 const MIN_LEN: usize = 4;
@@ -45,14 +45,12 @@ enum Lang {
 }
 
 impl Lang {
-    /// The language of a path, by its extension.
+    /// The language of a path.
     fn of(path: &str) -> Option<Lang> {
-        let ext = path.rsplit_once('.').map(|(_, e)| e)?;
-        match ext {
-            "py" | "pyi" => Some(Lang::Python),
-            "ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs" => Some(Lang::Script),
-            _ => None,
+        if path.ends_with(".py") || path.ends_with(".pyi") {
+            return Some(Lang::Python);
         }
+        Script::of(path).map(|_| Lang::Script)
     }
 
     /// The definitions of one changed line, read as the language.
@@ -74,14 +72,11 @@ enum Side {
 }
 
 pub(crate) fn check(call: &Call<'_>) -> Answer {
-    let hits = hits(call)?;
-    let found =
-        (!hits.is_empty()).then(|| candidate(Location::Nowhere(Nowhere::Nowhere), message(&hits), call.severity()));
-    Ok(ActionResponse::ran(found.into_iter().collect(), Attribution::SelfAttributed))
+    Ok(ActionResponse::ran(stale(call)?, Attribution::SelfAttributed))
 }
 
-/// The doc lines that mention a changed identifier, as `file:line id`; none when a doc changed.
-fn hits(call: &Call<'_>) -> Result<Vec<String>, ExtError> {
+/// The doc lines that mention a changed identifier; none when a doc changed.
+fn stale(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
     let change = call.the_change()?;
     let docs = call.role(DOCS)?;
     if change.changed.iter().any(|f| docs.contains(f)) {
@@ -92,31 +87,23 @@ fn hits(call: &Call<'_>) -> Result<Vec<String>, ExtError> {
     if ids.ids.is_empty() {
         return Ok(Vec::new());
     }
-    let mut hits = Vec::new();
+    let mut found = Vec::new();
     for f in docs {
         let Some(text) = call.read(f)? else { continue };
         if ids.ids.iter().any(|id| text.contains(id.as_str())) {
-            hits.extend(mentions(&text, &ids).into_iter().map(|(line, id)| format!("{f}:{line} {id}")));
+            // the doc is out of the rule's scope (code): the finding names it, and is about no file
+            found.extend(mentions(&text, &ids).into_iter().map(|(line, id)| {
+                let message =
+                    format!("{f}:{line} mentions {id}, which you changed; check it still describes the behaviour");
+                candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity())
+            }));
         }
     }
-    Ok(hits)
-}
-
-/// The candidate's message: the first hits, and how many more.
-fn message(hits: &[String]) -> String {
-    let mut msg = String::from("These docs mention identifiers you changed; check they still describe the behaviour:");
-    for h in hits.iter().take(SHOWN) {
-        msg.push_str("\n  - ");
-        msg.push_str(h);
-    }
-    if hits.len() > SHOWN {
-        msg.push_str(&format!("\n  (and {} more)", hits.len() - SHOWN));
-    }
-    msg
+    Ok(found)
 }
 
 /// The lines (from 1) of a doc's text that mention a changed identifier, with the identifier.
-fn mentions<'i>(text: &str, ids: &'i ChangedIds) -> Vec<(usize, &'i str)> {
+fn mentions<'i>(text: &str, ids: &'i ChangedIds) -> Vec<(u32, &'i str)> {
     let mut out = Vec::new();
     let mut fence = false;
     for (i, l) in text.lines().enumerate() {
@@ -125,7 +112,7 @@ fn mentions<'i>(text: &str, ids: &'i ChangedIds) -> Vec<(usize, &'i str)> {
             continue;
         }
         if let Some(id) = ids.ids.iter().find(|id| ids.in_line(l, id, fence)) {
-            out.push((i + 1, id.as_str()));
+            out.push((lines::number(i), id.as_str()));
         }
     }
     out
@@ -179,8 +166,8 @@ impl Defs {
 /// declarations, optional properties, typed members and methods with a modifier. A name counts when a definition
 /// line of it was removed and not added back as it was; a parameter only when it is gone from the function.
 /// Private (`_x`), short and common names are dropped.
-fn changed_ids(call: &Call<'_>, common: &HashSet<String>) -> Result<ChangedIds, crate::support::ExtError> {
-    let keep = |id: &str| id.len() >= MIN_LEN && !id.starts_with('_') && !common.contains(id);
+fn changed_ids(call: &Call<'_>, common: &HashSet<String>) -> Result<ChangedIds, ExtError> {
+    let keep = |id: &str| id.len() >= MIN_LEN && !is_private(id) && !common.contains(id);
     let tests = call.role(TESTS)?;
     let deleted: Vec<String> = call.change().map(|c| c.deleted().cloned().collect()).unwrap_or_default();
     let mut defs = Defs::default();

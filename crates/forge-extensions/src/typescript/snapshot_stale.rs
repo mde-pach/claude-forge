@@ -1,22 +1,19 @@
-//! `snapshot-stale`: at the turn's end only (its entry's `runs`). A changed source file whose added lines hold a string literal in an
-//! expression or an object literal key, imported directly (a relative import) by a test that compares output with
-//! snapshots or golden files, while no snapshot or golden file changed in the turn. A test that uses only inline
-//! snapshots counts as updated when it changed.
+//! `snapshot-stale`: at the turn's end only (its entry's `runs`). A changed source file whose added lines hold a
+//! string literal in an expression or an object literal key, imported directly (a relative import) by a test that
+//! compares output with snapshots or golden files, while no snapshot or golden file changed in the turn. A test that
+//! uses only inline snapshots counts as updated when it changed.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::Tsx;
 use forge_sdk::action::{ActionResponse, Attribution, Change, LineRange, Location, Nowhere};
+use forge_sdk::files::script_import;
 
-use crate::support::text::{dir_of, join};
 use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// What the agent reads after the files whose snapshots are stale.
 const HINT: &str = "Output-producing code changed but its snapshots did not: run the snapshot tests with inputs that exercise the new output and update them.";
-
-/// At most this many stale files are shown.
-const MAX_SHOWN: usize = 10;
 
 /// The role of the test files that may compare output with snapshots.
 const TESTS: &str = "js-test-files";
@@ -50,14 +47,13 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     if sources.is_empty() {
         return Ok(ActionResponse::ran(found, Attribution::ByFile));
     }
-    let by_stem: BTreeMap<String, &String> = sources.iter().map(|s| (stem(s), s)).collect();
     let mut stale: BTreeSet<(&String, String)> = BTreeSet::new();
     for t in call.role(TESTS)? {
-        for f in importers(call, change, t, &by_stem)? {
+        for f in imported(call, change, t, &sources)? {
             stale.insert((f, t.clone()));
         }
     }
-    for (f, t) in stale.into_iter().take(MAX_SHOWN) {
+    for (f, t) in stale {
         found.push(call.at_file(f, format!("imported by {t}, which compares output with snapshots or golden files")));
     }
     if !found.is_empty() {
@@ -66,13 +62,13 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     Ok(ActionResponse::ran(found, Attribution::ByFile))
 }
 
-/// The sources (of `by_stem`) the test `t` imports, when it compares output with snapshots or golden files and was
+/// Those of `sources` the test `t` imports, when it compares output with snapshots or golden files and was
 /// not itself updated.
-fn importers<'s>(
+fn imported<'s>(
     call: &Call<'_>,
     change: &Change,
     t: &str,
-    by_stem: &BTreeMap<String, &'s String>,
+    sources: &'s BTreeSet<String>,
 ) -> Result<Vec<&'s String>, ExtError> {
     // a snapshot matcher, a string naming a path under testdata/ or golden/, or a .golden file (never the word
     // "golden" in prose)
@@ -88,26 +84,17 @@ fn importers<'s>(
     if !uses.is_match(&text) || (change.is_changed(t) && !uses_files.is_match(&text)) {
         return Ok(Vec::new());
     }
-    let dir = dir_of(t);
     Ok(regex!(r#"(?:from|require\(|import\()\s*["'](\.[^"']*)["']"#)
         .captures_iter(&text)
-        .filter_map(|c| {
-            let s = stem(&join(dir, &c[1])?);
-            by_stem.get(&s).or_else(|| by_stem.get(&format!("{s}/index"))).copied()
-        })
+        .filter_map(|c| sources.get(&script_import(t, &c[1], |p| call.unit().is_file(p))?))
         .collect())
-}
-
-/// A module path without its extension.
-fn stem(p: &str) -> String {
-    regex!(r"\.(d\.)?[cm]?[jt]sx?$").replace(p, "").into_owned()
 }
 
 /// Whether an added line holds an output value: a string literal in an expression (not in an import, a re-export, a
 /// type annotation, a literal type, an interface, a type alias or type arguments), or an object literal key.
 fn output_values_added(text: &str, added: &[LineRange]) -> bool {
     let on_added = |line: usize| {
-        let l = u32::try_from(line + 1).unwrap_or(u32::MAX);
+        let l = forge_core::lines::number(line);
         added.iter().any(|r| r.0 <= l && l <= r.1)
     };
     let root = Tsx.ast_grep(text);

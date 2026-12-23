@@ -447,7 +447,7 @@ fn library(l: &w::Library, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Opti
 fn publish(pb: &w::Publish, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Publish> {
     let ecosystem = ctx.resolve::<EcosystemId>(&pb.ecosystem, file, ptr(&p, "ecosystem"))?;
     let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&p, "ci"), e)).ok();
-    let matches = Pattern::new(&pb.matches).map_err(|e| ctx.issues.error(file, ptr(&p, "matches"), e)).ok();
+    let matches = Pattern::new(&pb.matches).map_err(|e| ctx.issues.error(file, ptr(&p, "matches"), e.to_string())).ok();
     Some(Publish { ecosystem, ci: ci?, matches: matches?, files: pb.files.clone().unwrap_or_default() })
 }
 

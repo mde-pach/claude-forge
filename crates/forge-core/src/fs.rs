@@ -2,9 +2,11 @@
 //! rename), lines appended to a log in one write, and the cross-process lock of a file. Under the state and cache
 //! roots everything is private (spec 12.44): files `0600` (`0700` for an executable), directories `0700`.
 
+use std::ffi::OsStr;
 use std::fs::{self, File, TryLockError};
 use std::io::{self, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -106,6 +108,86 @@ pub fn copy_private(src: &Path, dst: &Path) -> Result<(), WriteError> {
 /// A file's text, its bytes read lossily; `None` when it cannot be read.
 pub fn read_lossy(path: &Path) -> Option<String> {
     fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+/// What git keeps of a path: a file's bytes, or a symbolic link's text, whatever it points to (08.70).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Held {
+    /// A file, with its bytes.
+    File(Vec<u8>),
+    /// A symbolic link, with the path it is written with.
+    Link(Vec<u8>),
+}
+
+impl Held {
+    /// The content.
+    pub fn bytes(&self) -> &[u8] {
+        match self {
+            Held::File(bytes) | Held::Link(bytes) => bytes,
+        }
+    }
+
+    /// Writes a copy of it at `path`, its missing directories made (0700 and 0600: only this user reads it), whole for
+    /// whoever reads it meanwhile; a copy is not worth waiting for the disk.
+    pub fn write(&self, path: &Path) -> Result<(), WriteError> {
+        if Content::read(path).held().as_ref() == Some(self) {
+            return Ok(());
+        }
+        match self {
+            Held::File(bytes) => {
+                let dir = path.parent().unwrap_or(Path::new("."));
+                private_dir(dir)?;
+                let mut tmp = tempfile::Builder::new().tempfile_in(dir).map_err(WriteError::at(dir))?;
+                tmp.write_all(bytes).map_err(WriteError::at(path))?;
+                tmp.persist(path).map(drop).map_err(|e| WriteError::at(path)(e.error))
+            }
+            Held::Link(text) => {
+                let _ = fs::remove_file(path);
+                symlink(path, Path::new(OsStr::from_bytes(text))).map_err(WriteError::at(path))
+            }
+        }
+    }
+}
+
+/// What a path of a working tree holds now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Content {
+    /// No file is there (a directory is none).
+    Absent,
+    /// This.
+    Held(Held),
+    /// A file is there and cannot be read.
+    Unreadable,
+}
+
+impl Content {
+    /// What `path` holds.
+    pub fn read(path: &Path) -> Content {
+        let read = match fs::symlink_metadata(path) {
+            Ok(m) if m.is_symlink() => fs::read_link(path).map(|to| Held::Link(to.into_os_string().into_vec())),
+            Ok(m) if m.is_file() => fs::read(path).map(Held::File),
+            Ok(_) => return Content::Absent,
+            Err(e) => Err(e),
+        };
+        match read {
+            Ok(held) => Content::Held(held),
+            Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => Content::Absent,
+            Err(_) => Content::Unreadable,
+        }
+    }
+
+    /// What is held, when there is something to read.
+    pub fn held(self) -> Option<Held> {
+        match self {
+            Content::Held(held) => Some(held),
+            Content::Absent | Content::Unreadable => None,
+        }
+    }
+
+    /// Its text, read lossily, when there is something to read.
+    pub fn text(self) -> Option<String> {
+        self.held().map(|h| String::from_utf8_lossy(h.bytes()).into_owned())
+    }
 }
 
 /// Makes `link` a symbolic link to `target`, its missing directories made; an error when something is there. In a
@@ -215,6 +297,48 @@ impl Lock {
                 Err(TryLockError::WouldBlock) => std::thread::sleep(LOCK_POLL),
             }
         }
+    }
+}
+
+/// A directory held by what reads it (a shared lock on the directory itself, so nothing is written in or beside it):
+/// while any process holds it, [`drop_unheld`] leaves it. The system releases it when its holder exits.
+#[derive(Debug)]
+pub struct HeldDir {
+    _dir: File,
+}
+
+impl HeldDir {
+    /// Holds `dir`; `None` when it is not there (any more).
+    pub fn of(dir: &Path) -> io::Result<Option<HeldDir>> {
+        let opened = match File::open(dir) {
+            Ok(f) => f,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        opened.lock_shared()?;
+        // dropped between its opening and the lock: another directory may have its name
+        let held = opened.metadata()?;
+        let same = fs::metadata(dir).is_ok_and(|now| now.dev() == held.dev() && now.ino() == held.ino());
+        Ok(same.then_some(HeldDir { _dir: opened }))
+    }
+}
+
+/// Removes the directory `dir` unless a process holds it ([`HeldDir`]) or `wanted` says, once nothing can take hold of
+/// it, that it is still of use.
+pub fn drop_unheld(dir: &Path, wanted: impl FnOnce() -> bool) -> Result<(), WriteError> {
+    let opened = match File::open(dir) {
+        Ok(f) => f,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(WriteError::at(dir)(e)),
+    };
+    match opened.try_lock() {
+        Ok(()) if wanted() => Ok(()),
+        Ok(()) => match fs::remove_dir_all(dir) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(WriteError::at(dir)(e)),
+            _ => Ok(()),
+        },
+        Err(TryLockError::WouldBlock) => Ok(()),
+        Err(TryLockError::Error(e)) => Err(WriteError::at(dir)(e)),
     }
 }
 

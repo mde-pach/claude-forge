@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 
 use forge_core::ids::SessionId;
-use forge_project::packs::model::items::FileTool;
+use forge_project::packs::model::permission::FileTool;
 use serde::Deserialize;
 use serde_json::{Value, json};
 

@@ -42,8 +42,7 @@
       "items": {
         "$ref": "#/$defs/RoleMarker"
       },
-      "description": "What the role's files are, for the engine (03.51).",
-      "default": []
+      "description": "What the role's files are, for the engine (03.51)."
     }
   },
   "required": [
@@ -76,24 +75,21 @@
           "items": {
             "type": "string"
           },
-          "description": "The pattern templates.",
-          "default": []
+          "description": "The pattern templates."
         },
         "needs": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "It applies only when one of these values was read non-empty.",
-          "default": []
+          "description": "It applies only when one of these values was read non-empty."
         },
         "otherwise": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The patterns when it does not apply.",
-          "default": []
+          "description": "The patterns when it does not apply."
         },
         "each": {
           "anyOf": [
@@ -399,8 +395,7 @@
           "items": {
             "type": "string"
           },
-          "description": "It gives patterns only when one of these values was read non-empty.",
-          "default": []
+          "description": "It gives patterns only when one of these values was read non-empty."
         },
         "patterns": {
           "type": "array",
@@ -430,8 +425,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Directory names whose manifests are not read.",
-          "default": []
+          "description": "Directory names whose manifests are not read."
         },
         "format": {
           "$ref": "#/$defs/DataFormat",

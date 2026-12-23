@@ -37,4 +37,4 @@ pub use policy::{
 pub use run::{Check, RunResult};
 pub use settle::{AdviceLedger, Disposition, Dispositions, RunCandidates, Settled, Settlement};
 pub use tools::{ToolBench, Tools, UnitViews};
-pub use turn::{Before, TreeState, TurnStart};
+pub use turn::{Before, OTHER_WORKTREES, TreeState, TurnFiles, TurnStart};

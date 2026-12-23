@@ -153,8 +153,7 @@
               "type": "null"
             }
           ],
-          "description": "The mapping path the entry goes under.",
-          "default": []
+          "description": "The mapping path the entry goes under."
         },
         "list": {
           "type": [
@@ -193,8 +192,7 @@
               "type": "null"
             }
           ],
-          "description": "Keys whose presence leaves the file alone.",
-          "default": []
+          "description": "Keys whose presence leaves the file alone."
         }
       },
       "description": "Where a YAML hook block goes and what it is."

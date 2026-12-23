@@ -20,8 +20,3 @@ pub(crate) fn occurrences<'t>(text: &'t str, id: &'t str) -> impl Iterator<Item 
 pub(crate) fn has_word(text: &str, id: &str) -> bool {
     occurrences(text, id).next().is_some()
 }
-
-/// A 1-based line number as a candidate's line.
-pub(crate) fn line_no(index: usize) -> u32 {
-    u32::try_from(index + 1).unwrap_or(u32::MAX)
-}

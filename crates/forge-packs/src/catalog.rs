@@ -3,15 +3,17 @@
 
 use std::collections::BTreeMap;
 
+use serde_json::Value;
+
 use crate::ids::{
     CapabilityId, CatalogueId, CodeName, CommandId, DataName, Decidable, PackId, RoleName, RuleId, SetupId, ToolId,
 };
 use crate::issues::Issues;
-use crate::model::code::{CodeEntry, CodeKind, Inventory};
+use crate::model::code::{CodeEntry, CodeKind};
 use crate::model::ecosystem::EcosystemIndex;
 use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
 use crate::model::support::{CommandModel, Data, Role, Tool};
-use crate::source::Inputs;
+use crate::model::values::DataEntry;
 
 /// Everything the loaded packs and the project layer define, checked (spec 02).
 #[derive(Debug, Clone, Default)]
@@ -100,13 +102,6 @@ impl Catalog {
             .or_else(|| self.tools.values().find(|t| t.include_setup().as_ref() == Some(id)).map(|t| &t.provenance))
     }
 
-    /// Loads the bundled packs and the project tree, collecting every load issue of every file (02.51). On
-    /// success the warnings (content lints, missing tests) are in [`Catalog::warnings`]; on failure the
-    /// [`Issues`] hold the errors and the warnings, sorted by file then pointer.
-    pub fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
-        crate::load::load(inputs, inventory)
-    }
-
     /// The warnings of the load (02.60): they never stop a command.
     pub fn warnings(&self) -> &Issues {
         &self.warnings
@@ -120,6 +115,11 @@ impl Catalog {
     /// One data name's merged entries (`name` as written; none when it is not a data name).
     pub fn data(&self, name: &str) -> Option<&Data> {
         DataName::parse(name).ok().and_then(|n| self.data.get(&n))
+    }
+
+    /// The value of an entry the loader found.
+    pub fn entry(&self, entry: &DataEntry) -> &Value {
+        &self.data[entry.data()].entries[entry.key()]
     }
 
     /// The engine data, each name in its type (03.56).

@@ -6,11 +6,11 @@ use std::path::Path;
 use forge_core::text::paragraphs;
 use forge_core::world::env::Forced;
 
-use super::events::{absolute_path, applied_project, hook_call, repo_path};
+use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
 use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TestText, TurnView, answered, capability_effects, failed};
 use crate::hook::event::{AgentKind, Call, Ended, Tool, ToolUseId};
 use crate::hook::response::Response;
-use crate::hook::review::texts;
+use crate::hook::review::{self, texts};
 use crate::hook::store::{BashSnap, Held};
 use crate::hook::turn::RunSummary;
 
@@ -43,8 +43,15 @@ fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<E
             return (Vec::new(), effects);
         }
     };
-    let files = match ctx.ports.bash_tree(id, Fresh::After).and_then(|after| ctx.ports.changed(&before, &after)) {
-        Ok(files) => files.into_iter().filter(|f| root.join(f).is_file()).collect(),
+    let after = ctx.ports.bash_tree(id, Fresh::After);
+    let changed = after.and_then(|after| Ok((ctx.ports.changed(&before, &after.tree)?, after.left_out)));
+    let files = match changed {
+        Ok((files, left_out)) => {
+            effects.extend(left_out.map(|why| {
+                machine(format!("Some of the files a command changed are not known, git could not read them: {why}"))
+            }));
+            files.into_iter().filter(|f| root.join(f).is_file()).collect()
+        }
         Err(e) => {
             effects.push(failed(&e, "The files the call changed could not be found"));
             Vec::new()
@@ -161,7 +168,8 @@ fn outside_edit(ctx: &Ctx<'_>, call: &Call, written: &str, caps: Option<String>)
 pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     if matches!(&call.tool, Tool::Agent { kind: AgentKind::Reviewer }) {
         return if ctx.scope.holds_duties() {
-            Decision::of(Response::Context(texts::RETRY.to_owned()))
+            let settled = review::settled_by(&ctx.state.reviews, call.id.as_ref());
+            Decision::of(Response::Context(if settled { texts::RETRY } else { texts::NO_VERDICT }.to_owned()))
         } else {
             Decision::none()
         };

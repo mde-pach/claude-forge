@@ -28,9 +28,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
     let store = &scope.store;
     let secs = live.now.as_secs();
     match effect {
-        Effect::DropBase(copies) => {
-            let _ = std::fs::remove_dir_all(copies);
-        }
+        Effect::SweepBases => store.sweep_bases()?,
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
                 CapabilityLog::new(&world.home, &p.repo).append(&entries).map_err(|e| {
@@ -39,8 +37,8 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
             }
         }
         Effect::Note(n) => notes.push(n),
-        Effect::Reviewer(agent, state) => {
-            store.reviewers(|all| all.insert(agent, state))?;
+        Effect::Reviewer(agent, event) => {
+            store.reviewer(&agent, event)?;
         }
         Effect::LogVerdict(line) => {
             forge_core::fs::append(&world.home.verdicts_log(scope.project.as_ref().map(|p| &p.repo)), &[line])?;

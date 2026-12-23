@@ -5,28 +5,11 @@ mod tree;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ids::PackId;
+use crate::files_below::yaml_stem;
+use crate::ids::{PackId, is_segment};
 use crate::issues::{Issues, Origin};
+pub(crate) use crate::source::ItemKind;
 use crate::source::{Content, FileTree, Inputs, TreeFile};
-
-/// The reserved directories of a pack (02.34).
-const RESERVED: &[&str] =
-    &["rules", "policies", "capabilities", "catalogues", "roles", "tools", "commands", "setups", "data"];
-
-/// The item kinds of a pack: one file each, a setup a directory (`setups/<name>/setup.yaml` and its templates).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, strum::Display)]
-#[strum(serialize_all = "lowercase")]
-pub(crate) enum ItemKind {
-    Rule,
-    Policy,
-    Capability,
-    Catalogue,
-    Role,
-    Tool,
-    Command,
-    Data,
-    Setup,
-}
 
 /// Who wins when two files define one id of a kind (02.3, 02.4, 02.24–02.32, 06.3, 06.8). Data files are not
 /// items: they merge by key.
@@ -62,22 +45,6 @@ fn files_of<'a>(
     match kind {
         ItemKind::Setup => setups.iter().map(|(name, s)| (name, &s.file, Some(&s.templates))).collect(),
         _ => items.get(&kind).into_iter().flatten().map(|(stem, f)| (stem, f, None)).collect(),
-    }
-}
-
-impl ItemKind {
-    fn of_dir(dir: &str) -> Option<ItemKind> {
-        Some(match dir {
-            "rules" => ItemKind::Rule,
-            "policies" => ItemKind::Policy,
-            "capabilities" => ItemKind::Capability,
-            "catalogues" => ItemKind::Catalogue,
-            "roles" => ItemKind::Role,
-            "tools" => ItemKind::Tool,
-            "commands" => ItemKind::Command,
-            "data" => ItemKind::Data,
-            _ => return None,
-        })
     }
 }
 
@@ -180,49 +147,36 @@ fn split_project(tree: &FileTree) -> (BTreeMap<String, TreeFile>, Vec<(String, T
     (packs, layer)
 }
 
-fn segment_ok(s: &str) -> bool {
-    crate::ids::is_segment(s)
-}
-
-fn stem_of(name: &str) -> Option<&str> {
-    name.strip_suffix(".yaml")
-}
-
 /// The project layer's files: items by kind and id path, and setups (02 Layout).
 fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Issues) {
     let mut setup_files: Vec<(Vec<String>, TreeFile)> = Vec::new();
     for (path, file) in files {
         let segs: Vec<&str> = path.split('/').collect();
-        let Some((&dir, rest)) = segs.split_first() else { continue };
-        if dir == "setups" {
+        let Some((dir, rest)) = segs.split_first() else { continue };
+        let Some(kind) = ItemKind::of_dir(dir) else { continue };
+        if kind == ItemKind::Setup {
             setup_files.push((rest.iter().map(|s| (*s).to_owned()).collect(), file));
             continue;
         }
-        match layer_item(dir, rest) {
-            Ok((kind, id)) => _ = layer.items.entry(kind).or_default().insert(id, file),
+        match layer_item(kind, rest) {
+            Ok(id) => _ = layer.items.entry(kind).or_default().insert(id, file),
             Err(message) => issues.error(&file.file, "", message),
         }
     }
     place_setups(setup_files, true, &mut layer.setups, issues);
 }
 
-/// The kind and id path of the layer file `.forge/<dir>/<rest>`, or why it is refused (02 Layout, 02.6).
-fn layer_item(dir: &str, rest: &[&str]) -> Result<(ItemKind, String), String> {
-    let kind = ItemKind::of_dir(dir).ok_or("a file outside the directories .forge/ reads (02 Layout)")?;
-    let joined = rest.join("/");
-    let id = stem_of(&joined).ok_or_else(|| format!(".forge/{dir}/ holds only .yaml files"))?;
+/// The id path of the layer file `rest` of a kind's directory, or why it is refused (02 Layout, 02.6).
+fn layer_item(kind: ItemKind, rest: &[&str]) -> Result<String, String> {
+    let (dir, joined) = (kind.dir(), rest.join("/"));
+    let id = yaml_stem(&joined).ok_or_else(|| format!(".forge/{dir}/ holds only .yaml files"))?;
     if matches!(kind, ItemKind::Role | ItemKind::Command | ItemKind::Data) && rest.len() != 1 {
         return Err(format!(".forge/{dir}/ holds only <name>.yaml files, no directory"));
     }
-    if kind == ItemKind::Tool {
-        return Err(
-            "a tool is defined in a project pack's tools/, not in .forge/tools/ (Forge's own output)".to_owned()
-        );
-    }
-    if !id.split('/').all(segment_ok) {
+    if !id.split('/').all(is_segment) {
         return Err(format!("every segment of {id:?} must match [a-z][a-z0-9-]* (02.6)"));
     }
-    Ok((kind, id.to_owned()))
+    Ok(id.to_owned())
 }
 
 /// Places the files under a `setups/` directory, each as its path's segments (02.36). Setup directories are those
@@ -241,7 +195,7 @@ fn place_setups(
     let (dirs, templates): (Vec<_>, Vec<_>) = files.into_iter().partition(|(segs, _)| is_setup(segs));
     for (segs, file) in dirs {
         let dir = segs[..segs.len() - 1].join("/");
-        if !dir.split('/').all(segment_ok) {
+        if !dir.split('/').all(is_segment) {
             issues.error(&file.file, "", format!("the setup name {dir:?} must match [a-z][a-z0-9-]* (02.6)"));
             continue;
         }

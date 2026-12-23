@@ -241,8 +241,7 @@
         },
         "holds_project": {
           "type": "boolean",
-          "description": "A path its own lookup finds is the unit's environment only where the unit's project, or one of the\npackages it declares, is installed in it (03.67); the next way is tried otherwise.",
-          "default": false
+          "description": "A path its own lookup finds is the unit's environment only where the unit's project, or one of the\npackages it declares, is installed in it (03.67); the next way is tried otherwise."
         },
         "bin": {
           "type": "string",
@@ -398,24 +397,21 @@
           "items": {
             "type": "string"
           },
-          "description": "Files of the unit and the units above it.",
-          "default": []
+          "description": "Files of the unit and the units above it."
         },
         "machine": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Files of the machine (`~`, `{config_dir}`).",
-          "default": []
+          "description": "Files of the machine (`~`, `{config_dir}`)."
         },
         "vars": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Variables (`NAME*`: every variable it starts).",
-          "default": []
+          "description": "Variables (`NAME*`: every variable it starts)."
         }
       },
       "description": "What an `ask` answer depends on (spec 03.68)."
@@ -1268,8 +1264,7 @@
         },
         "exclude": {
           "type": "boolean",
-          "description": "Whether its globs remove packages instead of adding them.",
-          "default": false
+          "description": "Whether its globs remove packages instead of adding them."
         },
         "default": {
           "type": [

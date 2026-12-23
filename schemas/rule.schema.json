@@ -878,8 +878,7 @@
               "type": "null"
             }
           ],
-          "description": "The packages.",
-          "default": []
+          "description": "The packages."
         },
         "module": {
           "anyOf": [
@@ -890,8 +889,7 @@
               "type": "null"
             }
           ],
-          "description": "The modules (or prefixes by whole segments).",
-          "default": []
+          "description": "The modules (or prefixes by whole segments)."
         },
         "name": {
           "anyOf": [
@@ -902,8 +900,7 @@
               "type": "null"
             }
           ],
-          "description": "The names.",
-          "default": []
+          "description": "The names."
         }
       },
       "description": "A type or declaration a `where` test names: `{package, module, name}`, each any of its values; an empty part\nmatches any."

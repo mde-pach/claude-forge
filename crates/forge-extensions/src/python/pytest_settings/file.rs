@@ -4,11 +4,12 @@
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 
-use forge_core::keypath::Segments;
+use forge_core::ini;
+use forge_core::keypath::{Segments, is_on};
 use forge_sdk::action::ConfigPlace;
 
 use super::{Forms, Layout, Setting, Want};
-use crate::support::{ExtError, Setup, regex};
+use crate::support::{ExtError, Setup};
 
 /// The file the tool reads its settings from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,15 +73,15 @@ impl Settings {
         self.keys.contains_key(key)
     }
 
-    fn key_true(&self, key: &str) -> bool {
-        self.keys.get(key).is_some_and(|v| matches!(v.to_lowercase().as_str(), "true" | "1" | "yes" | "on"))
+    fn key_on(&self, key: &str) -> bool {
+        self.keys.get(key).is_some_and(|v| is_on(&serde_json::Value::from(v.as_str())))
     }
 
     /// Whether the project has a setting in one of its forms.
     pub(super) fn has(&self, set: &Forms) -> bool {
         set.options.iter().any(|o| self.has_opt(o))
             || set.keys.iter().any(|k| self.has_key(k))
-            || set.on.iter().any(|k| self.key_true(k))
+            || set.on.iter().any(|k| self.key_on(k))
     }
 }
 
@@ -122,11 +123,10 @@ fn place_settings(p: &ConfigPlace, text: &str, layout: &Layout) -> ControlFlow<O
     let Some(table) = &p.table else {
         return ControlFlow::Continue(());
     };
-    if forge_core::toml_doc::parse(text).is_err() {
-        return ControlFlow::Break(None);
-    }
     let Some(tool) = opts else {
-        return ControlFlow::Continue(());
+        // a file that does not parse holds settings nobody can read: nothing is added elsewhere
+        let unreadable = p.file.ends_with(".toml") && forge_core::toml_doc::parse(text).is_err();
+        return if unreadable { ControlFlow::Break(None) } else { ControlFlow::Continue(()) };
     };
     let (form, opts) = match layout.legacy.as_deref().and_then(|l| tool.get(l)).and_then(serde_json::Value::as_object) {
         Some(o) => (TomlForm::Legacy, o),
@@ -200,32 +200,6 @@ fn toml_options(t: &mut dyn toml_edit::TableLike, form: TomlForm, key: &str, opt
     Some(())
 }
 
-/// An INI section's header line and the line after its last.
-fn ini_section(text: &str, section: &str) -> Option<(usize, usize)> {
-    let lines: Vec<&str> = text.lines().collect();
-    let header = format!("[{section}]");
-    let head = lines.iter().position(|l| l.trim() == header)?;
-    let end =
-        lines[head + 1..].iter().position(|l| l.trim_start().starts_with('[')).map_or(lines.len(), |i| head + 1 + i);
-    Some((head, end))
-}
-
-/// Each key of an INI section: (key, first line, last line of its value).
-fn ini_keys(lines: &[&str], head: usize, end: usize) -> Vec<(String, usize, usize)> {
-    let mut out: Vec<(String, usize, usize)> = Vec::new();
-    for (i, l) in lines.iter().enumerate().take(end).skip(head + 1) {
-        if let Some(c) = regex!(r"^([A-Za-z0-9_.-]+)\s*[=:]").captures(l) {
-            out.push((c[1].to_owned(), i, i));
-            continue;
-        }
-        let continued = l.starts_with([' ', '\t']) && !l.trim().is_empty();
-        if let Some(last) = out.last_mut().filter(|last| continued && last.2 + 1 == i) {
-            last.2 = i;
-        }
-    }
-    out
-}
-
 /// The text of the settings file with `want` added; `None` when it cannot be edited as such.
 pub(super) fn with_settings(text: &str, cfg: &Settings, layout: &Layout, want: &Want) -> Option<String> {
     match &cfg.file {
@@ -239,29 +213,14 @@ pub(super) fn with_settings(text: &str, cfg: &Settings, layout: &Layout, want: &
 }
 
 fn ini_with(text: &str, section: &str, layout: &Layout, want: &Want) -> Option<String> {
-    let Some((head, end)) = ini_section(text, section) else {
-        // an empty file: the section is added
-        return if text.trim().is_empty() { ini_with(&format!("[{section}]\n"), section, layout, want) } else { None };
-    };
-    let lines: Vec<&str> = text.lines().collect();
-    let mut out: Vec<String> = lines.iter().map(|l| (*l).to_owned()).collect();
-    let mut new_keys: Vec<String> = Vec::new();
-    let options = ini_keys(&lines, head, end).into_iter().find(|(n, _, _)| *n == layout.options);
-    let opts = want.options.join(" ");
-    match options.map(|(_, first, last)| (first, last)) {
-        _ if want.options.is_empty() => {}
-        Some((first, last)) if last == first => out[first] = format!("{} {opts}", lines[first].trim_end()),
-        Some((_, last)) => {
-            let l = lines[last];
-            out.insert(last + 1, format!("{}{opts}", &l[..l.len() - l.trim_start().len()]));
-        }
-        None => new_keys.push(format!("{} = {opts}", layout.options)),
+    let mut out = text.to_owned();
+    if !want.options.is_empty() {
+        out = ini::extend(&out, section, &layout.options, &want.options.join(" ")).ok()?;
     }
-    new_keys.extend(want.keys.iter().map(|(k, v)| format!("{k} = {}", v.text())));
-    if !new_keys.is_empty() {
-        out.insert(head + 1, new_keys.join("\n"));
+    for (k, v) in &want.keys {
+        out = ini::add_key(&out, section, k, &v.text()).ok()?;
     }
-    Some(out.iter().map(|l| format!("{l}\n")).collect())
+    Some(out)
 }
 
 /// The settings added in TOML: in the table itself (native: options a list, a number a string), else in its

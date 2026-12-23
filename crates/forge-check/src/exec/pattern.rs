@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fancy_regex::{Captures, Regex, RegexBuilder};
+use forge_core::fs::Content;
 use forge_core::output::{Finding, Location, Severity};
 use forge_packs::model::grep::{Grep, selects};
 use forge_packs::model::items::PatternMode;
@@ -171,7 +172,8 @@ pub(crate) fn run(
     scan: impl Fn(&str) -> Vec<(u32, String)>,
 ) -> Done {
     let read = |path: &std::path::Path| {
-        std::fs::read(path).ok().filter(|b| !super::is_binary(b)).map(|b| String::from_utf8_lossy(&b).into_owned())
+        let held = Content::read(path).held().filter(|h| !super::is_binary(h.bytes()))?;
+        Some(String::from_utf8_lossy(held.bytes()).into_owned())
     };
     let severity = super::rule_severity(job.rule);
     match (mode, exec.coverage.change()) {

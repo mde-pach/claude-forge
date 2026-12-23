@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_capabilities::{CapabilityMemory, MemoryStore};
-use forge_core::fs::{Mode, write_atomic};
+use forge_core::fs::{HeldDir, Mode, write_atomic};
 use forge_core::state::StateFile;
 use forge_core::world::home::Home;
 use forge_guard::BehaviourStates;
@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::hook::error::HookError;
 use crate::hook::event::ToolUseId;
-use crate::hook::review::{Review, Reviewer};
+use crate::hook::review::{self, Review, Reviewer, ReviewerEvent};
 use crate::hook::turn::Turn;
 
 /// Findings held for a batch (09.61): each file judged and its finding lines.
@@ -163,6 +163,33 @@ impl SessionStore {
         }
     }
 
+    /// What a hook that may read the turn's copies reads: the state, with a hold on them (09.36) while the hook runs. A
+    /// turn opened between the two is the one read.
+    pub(crate) fn load_held(&self) -> Result<(SessionState, Option<HeldDir>), HookError> {
+        let mut state = self.load();
+        while let Some(base) = state.turn.base() {
+            if let Some(held) = base.hold()? {
+                return Ok((state, Some(held)));
+            }
+            let now = self.load();
+            if now.turn.base().is_none_or(|b| b.copies() == base.copies()) {
+                // removed by hand: what needs them says so
+                return Ok((now, None));
+            }
+            state = now;
+        }
+        Ok((state, None))
+    }
+
+    /// Removes every directory of copies that is not the current turn's and that no run holds (09.36).
+    pub(crate) fn sweep_bases(&self) -> Result<(), HookError> {
+        for dir in std::fs::read_dir(self.bases_dir()).into_iter().flatten().flatten().map(|e| e.path()) {
+            let current = || self.read::<Turn>(Item::Turn).base().is_some_and(|b| b.copies() == dir);
+            forge_core::fs::drop_unheld(&dir, current)?;
+        }
+        Ok(())
+    }
+
     /// A change of the turn, with its answer.
     pub(crate) fn turn<R>(&self, change: impl FnOnce(&mut Turn) -> R) -> Result<R, HookError> {
         self.update(Item::Turn, change)
@@ -182,12 +209,9 @@ impl SessionStore {
         self.update(Item::Behaviour, |b: &mut BehaviourCounts| change(b.entry(agent.to_owned()).or_default()))
     }
 
-    /// A change of the reviewers, with its answer.
-    pub(crate) fn reviewers<R>(
-        &self,
-        change: impl FnOnce(&mut BTreeMap<String, Reviewer>) -> R,
-    ) -> Result<R, HookError> {
-        self.update(Item::Reviewers, change)
+    /// What happens to the reviewer `agent`: where it is then; `None` for an agent that is no reviewer.
+    pub(crate) fn reviewer(&self, agent: &str, event: ReviewerEvent) -> Result<Option<Reviewer>, HookError> {
+        self.update(Item::Reviewers, |all| review::advance(all, agent, event))
     }
 
     /// Takes in what a run judged (09.63): each rule not enforced joins the list with why, each other leaves it. The

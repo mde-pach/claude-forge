@@ -41,7 +41,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   ledger, chapter 08), **ended**.
 - **Turn snapshot (base)**: the state of the working tree when the turn opened: HEAD, a tree hash of HEAD and
   every uncommitted path, and what each uncommitted path was: deleted, there with a copy of its content, or there and
-  too large to copy (its blob id only), with whether git tracked it. It is the base of the turn's change (chapter 08).
+  not copied, as it is too large (its blob id only) or cannot be read, with whether git tracked it. It is the base of the turn's change (chapter 08).
 - **Turn request**: the person's prompts of the turn, in order.
 - **Stop record**: the turn's count of blocked stops and, per tree hash, the last outcome at Stop: **passed**,
   **failed** (its findings shown), **advised**.
@@ -61,9 +61,10 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   for an unattended session.
   Its states: **running** (with its start time and the number of its answers refused), **closing** (its answer
   recorded, told to end), **ended**.
-- **Review**: one ask routed to the reviewer, named by an id its prompt gives. Its states: **waiting** (for a
-  reviewer), **handed out** (its prompt given to a reviewer that has not answered it), **answered** (with its
-  verdict).
+- **Review**: one ask routed to the reviewer, with what its prompt says. Its states: **waiting** (for a reviewer),
+  **handed out** (its prompt given to a reviewer that has not answered it), **answered** (with its verdict). Each
+  hand-out gives the prompt an id of its own, drawn at random; the review keeps the last one, with the Agent call that
+  got it.
 - **Verdict**: `allow` or `deny`, with a reason.
 - **Held findings**: the findings of an after-edit run, kept until the end of the tool batch of the call that
   caused them.
@@ -108,15 +109,15 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.19** A project moved from one package manager to another during the session gets the new manager's command
   guard and loses the old one's at the next call.
 - **09.20** The hooks read the session plan as its snapshot, one value saved under the state root (chapter 12)
-  holding what their decisions read of it, each as the commands read it: the units, the vendored directories and the
-  roles' effective patterns, which place any path; the policies in effect for someone, each with its units; the rules
+  holding what their decisions read of it, each as the commands read it: the units, the vendored directories, the
+  inner repositories (08.5) and the roles' effective patterns, which place any path; the policies in effect for someone, each with its units; the rules
   running `test-edits` in effect for someone, each with the files it judges; the units where a rule needs the type
   service (09.29); the repository facts at the root; whether each role a policy in effect names in its file patterns
   holds no file (04.123); the capabilities in effect; the tools put on the agent's PATH (06.101); the tools' servers;
   each pack's norms that hold (05.11); and the `config` notes of 07.13. It is saved with what it was built from: this
   Forge's version; the bytes, as the build read them, of the record, `forge.yaml`, the personal file and the project's
   packs and items (`.forge/`); and every question the build asked of the repository's files, with the answer it used:
-  whether a path is a file, a file's text, a pattern's first matching line in a file, the files or directories a list
+  whether a path is a file, a file's text, where the inner repositories are (08.5), a pattern's first matching line in a file, the files or directories a list
   of patterns holds in a unit or anywhere. The files of roles marked `packaging` and whether a tool is configured
   (06.20) are such questions. A hook asks the same questions again of the files as they are now, listing the
   repository at most once: when every answer is the same it reads the snapshot without planning, otherwise it plans
@@ -203,13 +204,17 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   request is the prompt.
 - **09.34** A person's prompt with the turn open (queued while the agent worked, or sent after an interrupt)
   continues it: the base and the stop record stay, and the prompt is appended to the turn request.
-- **09.35** The snapshot leaves out ignored files, `.git/`, `.claude/worktrees/`, submodules and other repositories
-  (08.5); it copies each uncommitted file up to the copy budget. Of a larger one it keeps the blob id: whether the
-  turn changed it is known, what it held is not. What needs its earlier text says nothing of it: no line of it counts
+- **09.35** The snapshot leaves out ignored files, `.git/`, `.claude/worktrees/` and submodules; an untracked repository
+  is one path, as git gives it, whatever it holds (08.5). It copies each uncommitted file up to the copy budget. Of a
+  larger one it keeps the blob id: whether the turn changed it is known, what it held is not. One that cannot be read
+  is kept as such, and does not keep the turn from having a base. What needs its earlier text says nothing of it: no line of it counts
   as added by the turn (08.11), an edit of it asks nothing about its tests (09.50), gives no catalogue (05.101) and no
   type error (09.66).
-- **09.36** A snapshot that cannot be taken (git fails) leaves the turn none and leaves a `forge-failure` note; it
-  never deletes an earlier turn's base.
+- **09.36** A snapshot that cannot be taken (git fails) leaves the turn none and leaves a `forge-failure` note. A
+  hook that reads a turn's copies holds them while it runs (a shared lock on their directory). Opening a turn removes
+  every directory of copies of the session that is neither its own nor held: the earlier turns', and what a snapshot
+  that failed left. One held then goes at the next opening, so a turn that opens during a stop's run never takes away
+  what the run compares with.
 - **09.37** Opening a turn resets the stop record, the turn's capabilities, the approved test edits (09.51) and
   the outside mirror's copies.
 - **09.38** The turn request keeps the first characters of each prompt, up to the prompt budget.
@@ -261,9 +266,12 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 ### PostToolUse and PostToolUseFailure (`post-tool`)
 
 - **09.55** The files a call changed are: an edit tool's file; for a shell call or a server edit call, the
-  files added or modified between its two snapshots that still exist.
+  files added or modified between its two snapshots that still exist. A symbolic link an edit tool writes through
+  stands for the file it leads to (08.70). When git cannot read some files into a snapshot, the others are compared, with
+  a `machine` note giving what git said; when it fails otherwise, nothing is judged after the call, with a
+  `forge-failure` note, and Stop judges the change.
 - **09.56** A failed or interrupted Bash call's changes are collected the same way.
-- **09.57** Files under `.forge/`, `.claude/` or `.git/` at any depth (03.52), and files of roles marked `excluded`,
+- **09.57** Files under `.forge/`, `.claude/` or `.git/` at any depth (03.52), files of an inner repository, and files of roles marked `excluded`,
   are never collected (08.5). When which files these are cannot be told, none is judged after the edit, with the
   `forge-failure` note `Which of the edited files are judged could not be told: <error>`; Stop judges them.
 - **09.58** At most the edit-files budget of files are judged per call; Stop judges the rest.
@@ -352,46 +360,55 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.83** An ask routed to the reviewer with no verdict yet is answered `deny` with: `An independent review is
   needed before this call: call the Agent tool with subagent_type "quality-reviewer" (any prompt: the tooling sets
   it), then retry the same call unchanged.`, and its review waits for a reviewer: a new one, or the ask's own when it
-  has one not answered yet, also when a reviewer was given it.
+  has one not answered yet, also when a reviewer was given it; its prompt then says what the ask made again says, with
+  the files the turn changed by then.
 - **09.84** A reviewer's own ask is never routed to a reviewer: it is denied with its reason.
 - **09.85** A new person's prompt makes earlier verdicts of the turn no longer settle an ask whose turn request
-  changed.
+  changed. An unanswered review of a turn request that is no longer the current one is dropped at the next ask or Agent
+  call for the reviewer: no ask could use its verdict.
 - **09.86** A permission request is routed the same way (with its own key: tool, input, turn request) and judged
   against the fixed permission criteria; its answer is a verdict.
 
 ### The reviewer
 
 - **09.87** The main agent's Agent call for the reviewer agent type is rewritten: its prompt replaced by a review's,
-  its model removed, and it runs in the foreground. The call hands the review out, in one transition (09.107): the
-  oldest waiting one, so two calls made at once give two reviews; with none waiting, the one handed out the longest
-  ago and not answered yet, as its reviewer may never have started. With every review answered, the call is left as it
-  is.
-- **09.88** The review prompt holds the review's id (a line `Review: <id>`, the first 12 hex digits of its ask's key),
-  the repository, the tool and its input, the concern and question, the turn request (in `<request>` tags, `(not
-  recorded)` when none), and the files the turn created and changed (at most the reviewer-facts budget of each); never
-  the agent's conversation or reasons.
-- **09.89** SubagentStart of the reviewer agent type, while a review is not answered, makes it one of the session's
+  its model removed, and it runs in the foreground. The call hands the review out, in one transition (09.107), under a
+  new random id: the oldest waiting one, so two calls made at once give two reviews; with none waiting, the one handed
+  out the longest ago and not answered yet, as its reviewer may never have started. The id of an earlier hand-out of the
+  review settles nothing from then on. No reviewer starts without Forge's prompt: with no review left to answer the call
+  is denied with `No call waits for a review: the reviewer is called only when a refused call asks for it. Go on, or
+  retry the refused call unchanged.`; when the review cannot be handed out (the session store fails), with `The review
+  could not be given to the reviewer, so it is not started: call it again.` and a `forge-failure` note. A reviewer's own
+  Agent call for the reviewer agent type is denied with `You are the reviewer: give your own answer, never another
+  reviewer's.`
+- **09.88** The review prompt holds the hand-out's id (a line `Review: <id>`, 12 random hex digits), the repository, the
+  tool and its input, the concern and question, the turn request (in `<request>` tags, `(not recorded)` when none), and
+  the files the turn created, changed and deleted (08.7, those changed since HEAD without a turn; at most the
+  reviewer-facts budget of each), or `The files this turn changed could not be read: <why>`; never the agent's
+  conversation or reasons. It is the same for a permission request.
+- **09.89** SubagentStart of the reviewer agent type, while a review given to a reviewer is not answered, makes it one of the session's
   reviewers, running. Claude Code gives that event no prompt and no `tool_use_id`, so nothing says then which review
   the reviewer was given: its answer does, by the id its prompt gave it (09.92). Reviewers may start and answer in any
   order.
 - **09.90** The reviewer's edit calls, and a server's tools other than its read tools, are denied with `You never
   change the project's files.`
-- **09.91** Past the review budget, every call of the reviewer is denied with `Time is up: end now with your
+- **09.91** Past the review budget, every call of the reviewer but its hand-back (09.94) is denied with `Time is up: end now with your
   answer as it stands.`
 - **09.92** At SubagentStop, an answer that is not one JSON object `{review, decision: allow|deny, reason}` in exactly
-  one ```` ```json ```` block (with `reason` a non-empty text and `review` the id of a review of the session) is
+  one ```` ```json ```` block (with `reason` a non-empty text and `review` the id an unanswered review was last handed out under) is
   refused. The review-answers budget (3) counts refused answers: the 1st and 2nd are sent back (block) with what is
   wrong; the 3rd ends the reviewer with no verdict (09.98) and lets it stop (no opinion). What is wrong is one of
   `Your answer holds <n> json blocks.`, `The json block does not parse (<error>).`, `` `decision` must be "allow" or
   "deny".``, `` `reason` must say why.``, `` `review` must be the id your prompt gives.``, each followed by ` Answer
   with one JSON object in a json block: {"review": "<id>", "decision": "allow" or "deny", "reason": "<why>"}.`
 - **09.93** A valid answer records the verdict of the review it names, which is answered, and makes the reviewer
-  closing (when another reviewer answered that review before, the first verdict stays): the reviewer is sent back once
+  closing: the reviewer is sent back once
   with `Your answer is recorded. End now with only the word: done.`, its calls are denied meanwhile, and its next stop
   ends it.
 - **09.94** A reviewer's hand-back (SubagentHandback) is its answer, handled as at SubagentStop.
 - **09.95** PostToolUse of the main agent's Agent call for the reviewer gives `The review is recorded: retry the
-  same call unchanged.`
+  same call unchanged.` when the review handed out to that call is answered, else `The reviewer ended without a verdict,
+  so the call is still refused: retry it unchanged to ask for another review.`
 - **09.96** A SendMessage to a reviewer of the session, and any SendMessage of a reviewer, is denied with `Messages to
   or from the reviewer are not allowed.`; messages between other agents are left alone. The recipient is the call's
   `tool_input.to` (else `tool_input.recipient`); it names a reviewer when it equals the `agent_id` a reviewer's
@@ -432,7 +449,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 - **09.108** A failure inside Forge (a missing record, an unreadable plan, git failing, the type service or the
   capability selector failing, a run crashing) answers no opinion and leaves a `forge-failure` note; it never
-  denies, asks or blocks.
+  denies, asks or blocks, except the Agent call that would start a reviewer without Forge's prompt (09.87).
 - **09.109** A panic in a hook is caught and answered with no opinion and a `forge-failure` note.
 - **09.110** Hooks never print notes (the session line of 09.113 aside): they record them for `forge status` (chapter 11), keeping the newest
   notes-budget of them, each note once (11.10: its kind, `about` and text).
@@ -490,7 +507,7 @@ out, and a response with no part left gives no context or message.
 | Item | Holds | Lifetime |
 |---|---|---|
 | turn | state (none, open, ended), base snapshot, turn request, stop record, advice ledger (chapter 08), approved test edits (path and test, 09.51) | replaced when a turn opens |
-| reviews | each review: ask key, prompt, tool, input, state (its verdict and reason once answered) | the session |
+| reviews | each review: ask key, what its prompt says (tool, input, concern, question, turn request, files), state (the last hand-out's id and Agent call; its verdict and reason once answered) | the session |
 | reviewers | per agent id of the session's reviewers: state, start time, answers refused | the session |
 | told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys), the rules told as not enforced and why (09.63) | the session |
 | behaviour counts | per agent and behaviour policy: counts by kind, last counted call, quiet period end | the session |

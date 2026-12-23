@@ -6,26 +6,34 @@ pub(crate) mod squawk;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::support::{Call, ExtError, regex};
+use crate::support::pyast::{self, N, assign, body, elements, ident, string};
+use crate::support::{Call, ExtError};
 
 /// The role of Alembic's revision files.
 const MIGRATIONS: &str = "alembic-migrations";
 
-/// The quoted ids of a line's value (`["a", "b"]`, `"a"`).
-fn quoted_ids(s: &str) -> Vec<String> {
-    regex!(r#"["']([^"']+)["']"#).captures_iter(s).map(|c| c[1].to_owned()).collect()
+/// What a revision file says it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Revision {
+    /// Its own id (`revision = "0002"`).
+    id: String,
+    /// The revisions it follows (`down_revision`): none for the first, several for a merge.
+    down: Vec<String>,
 }
 
-/// A revision file's own id (`revision = "0002"`).
-fn revision_of(text: &str) -> Option<String> {
-    text.lines().find_map(|l| regex!(r#"^revision[^=]*=[ \t]*['"]([^'"]*)['"]"#).captures(l).map(|c| c[1].to_owned()))
-}
-
-/// The value of a revision file's `down_revision` as written (`""` without one).
-fn down_revision_of(text: &str) -> String {
-    text.lines()
-        .find_map(|l| regex!(r"^down_revision[^=]*=[ \t]*(.*)$").captures(l).map(|c| c[1].to_owned()))
-        .unwrap_or_default()
+/// The revision a file's module is; `None` for one that names none, or does not parse.
+fn revision_of(text: &str) -> Option<Revision> {
+    let module = pyast::parse(text)?;
+    let root = module.root();
+    let value = |name: &str| {
+        let named = |t: &N| ident(t).as_deref() == Some(name);
+        body(&root).iter().rev().find_map(|st| assign(st).filter(|a| a.targets.iter().any(named))?.value)
+    };
+    let ids = |v: N| match elements(&v) {
+        Some(items) => items.iter().filter_map(string).collect(),
+        None => string(&v).into_iter().collect(),
+    };
+    Some(Revision { id: string(&value("revision")?)?, down: value("down_revision").map(ids).unwrap_or_default() })
 }
 
 /// The revision files to examine: the run's revision files, else the head revisions' (no file names them as a
@@ -45,11 +53,10 @@ fn heads(call: &Call<'_>, revisions: &[String]) -> Result<Vec<String>, ExtError>
     let mut ids: BTreeMap<String, String> = BTreeMap::new();
     let mut down: BTreeSet<String> = BTreeSet::new();
     for f in revisions.iter().filter(|f| f.ends_with(".py")) {
-        let Some(t) = call.read(f)? else { continue };
-        if let Some(id) = revision_of(&t) {
-            ids.insert(f.clone(), id);
+        if let Some(revision) = call.read(f)?.as_deref().and_then(revision_of) {
+            ids.insert(f.clone(), revision.id);
+            down.extend(revision.down);
         }
-        down.extend(quoted_ids(&down_revision_of(&t)));
     }
     Ok(ids.into_iter().filter(|(_, id)| !down.contains(id)).map(|(f, _)| f).collect())
 }

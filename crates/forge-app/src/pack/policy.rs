@@ -11,7 +11,8 @@ use forge_project::ServerTool;
 use forge_project::model::{FactValue, ProjectFacts};
 use forge_project::packs::Catalog;
 use forge_project::packs::ids::{FactName, RoleName};
-use forge_project::packs::model::items::{FileTool, Policy, PolicyCase};
+use forge_project::packs::model::items::{Policy, PolicyCase};
+use forge_project::packs::model::permission::FileTool;
 use forge_tools::audit::Expect;
 
 use serde_json::Value;

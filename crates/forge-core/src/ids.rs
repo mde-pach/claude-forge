@@ -40,6 +40,30 @@ pub enum IdKind {
     /// A command model's id.
     #[strum(to_string = "command id")]
     Command,
+    /// A fact's name (`python.pm`).
+    #[strum(to_string = "fact name")]
+    Fact,
+    /// An ecosystem's id (`pypi`).
+    #[strum(to_string = "ecosystem id")]
+    Ecosystem,
+    /// A language's name (`python`).
+    #[strum(to_string = "language name")]
+    Language,
+    /// A data name (the stem of `data/<name>.yaml`).
+    #[strum(to_string = "data name")]
+    Data,
+    /// A code entry's name.
+    #[strum(to_string = "code name")]
+    Code,
+    /// A tool operation's name (`lint`, `format-check`).
+    #[strum(to_string = "operation name")]
+    Operation,
+    /// A setup action's `id`.
+    #[strum(to_string = "setup action id")]
+    Action,
+    /// A dependency source's `name`.
+    #[strum(to_string = "dependency source name")]
+    DependencySource,
     /// A session id.
     #[strum(to_string = "session id")]
     Session,
@@ -58,6 +82,8 @@ pub enum IdProblem {
     Empty,
     /// A segment does not match `^[a-z][a-z0-9-]*$`.
     Segment,
+    /// A `.`-separated part does not match `^[a-z][a-z0-9-]*$`.
+    Part,
     /// The id must be one segment and holds a `/`.
     NotOneSegment,
     /// A path component is not 1 to 128 bytes of `[A-Za-z0-9._+-]` starting with a letter or digit.
@@ -71,6 +97,7 @@ impl fmt::Display for IdProblem {
         f.write_str(match self {
             IdProblem::Empty => "it is empty or has an empty segment",
             IdProblem::Segment => "each segment must match [a-z][a-z0-9-]*",
+            IdProblem::Part => "each '.'-separated part must match [a-z][a-z0-9-]*",
             IdProblem::NotOneSegment => "it must be one segment, without '/'",
             IdProblem::Component => "it must be 1 to 128 characters of [A-Za-z0-9._+-] starting with a letter or digit",
             IdProblem::NotExact => "it must be an exact version like 1.2.3",
@@ -90,7 +117,8 @@ pub struct IdError {
     pub problem: IdProblem,
 }
 
-fn is_segment(s: &str) -> bool {
+/// Whether `s` matches `^[a-z][a-z0-9-]*$` (02.6).
+pub fn is_segment(s: &str) -> bool {
     let b = s.as_bytes();
     !b.is_empty()
         && b[0].is_ascii_lowercase()
@@ -116,6 +144,11 @@ fn check_segment(kind: IdKind, s: &str) -> Result<(), IdError> {
     } else {
         Err(err(IdProblem::Segment))
     }
+}
+
+fn check_dotted(kind: IdKind, s: &str) -> Result<(), IdError> {
+    let ok = s.split('.').all(is_segment);
+    if ok { Ok(()) } else { Err(IdError { kind, value: s.to_owned(), problem: IdProblem::Part }) }
 }
 
 /// Spec 12: 1 to 128 bytes of `[A-Za-z0-9_+-]` (and `.` when `allow_dot`), starting with a letter or digit.
@@ -262,6 +295,11 @@ impl PackId {
         !self.0.contains('/')
     }
 
+    /// The root pack it is under; itself for a root pack.
+    pub fn root(&self) -> PackId {
+        self.ancestors().last().unwrap_or_else(|| self.clone())
+    }
+
     /// The parent pack's id; `None` for a root pack.
     pub fn parent(&self) -> Option<PackId> {
         let (parent, _) = self.0.rsplit_once('/')?;
@@ -319,6 +357,62 @@ id_type!(
 );
 path_methods!(SetupId);
 item_methods!(SetupId);
+
+id_type!(
+    /// A fact's name: `.`-separated segments (`python.pm`, `db.url`), declared once by an `ecosystem.yaml`.
+    FactName,
+    IdKind::Fact,
+    |s| check_dotted(IdKind::Fact, s)
+);
+
+id_type!(
+    /// An ecosystem's id (`pypi`, `npm`), declared once by an `ecosystem.yaml`.
+    EcosystemId,
+    IdKind::Ecosystem,
+    |s| check_segment(IdKind::Ecosystem, s)
+);
+
+id_type!(
+    /// A language's name (`python`, `typescript`), declared once by an `ecosystem.yaml`.
+    LanguageId,
+    IdKind::Language,
+    |s| check_segment(IdKind::Language, s)
+);
+
+id_type!(
+    /// A data name: the stem of `data/<name>.yaml` (spec 02).
+    DataName,
+    IdKind::Data,
+    |s| check_segment(IdKind::Data, s)
+);
+
+id_type!(
+    /// A code entry's name, unique per code kind across packs (spec 02.41).
+    CodeName,
+    IdKind::Code,
+    |s| check_segment(IdKind::Code, s)
+);
+
+id_type!(
+    /// A tool operation's name (`lint`, `format-check`), declared in its tool's `operations`.
+    OpName,
+    IdKind::Operation,
+    |s| check_segment(IdKind::Operation, s)
+);
+
+id_type!(
+    /// A setup action's `id`, named by a later action's `after` and by a `keys` enforcement's `setup`.
+    ActionId,
+    IdKind::Action,
+    |s| check_segment(IdKind::Action, s)
+);
+
+id_type!(
+    /// A dependency source's `name`, which `declares` atoms use (spec 03).
+    SourceName,
+    IdKind::DependencySource,
+    |s| check_segment(IdKind::DependencySource, s)
+);
 
 id_type!(
     /// A tool's id: the stem of its `tools/<tool>.yaml`, unique across loaded packs (spec 02).

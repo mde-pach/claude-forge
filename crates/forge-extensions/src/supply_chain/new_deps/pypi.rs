@@ -1,12 +1,14 @@
 //! PyPI: the names a changed `pyproject.toml` gains, looked up on PyPI.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
-use forge_core::keypath::KeyPath;
+use forge_core::keypath::{KeyPath, Match, Segments};
+use forge_core::toml_doc;
+use forge_sdk::version::{Requirement, pep503};
 use serde_json::{Map, Value};
 
-use super::{Run, changed_named, date_of, days_half_even, line_of, parse_iso8601, table};
-use crate::support::{ExtError, regex};
+use super::{Run, changed_named, date_of, parse_iso8601, table};
+use crate::support::ExtError;
 
 /// pyproject.toml's keys holding lists of PEP 508 requirement strings (`*`: every entry of a table).
 const REQUIREMENT_KEYS: &[&str] =
@@ -19,15 +21,10 @@ const CONSTRAINT_KEYS: &[&str] =
 /// The names a constraint table holds that are no package.
 const NOT_PACKAGES: &[&str] = &["python"];
 
-/// PEP 503: lower case, each run of `-`, `_` and `.` one `-`.
-fn norm(n: &str) -> String {
-    regex!(r"[-_.]+").replace_all(n, "-").to_lowercase()
-}
-
 /// The values at each of `keys` in a document.
-fn at_keys(doc: &Value, keys: &[&str]) -> Vec<Value> {
+fn at_keys(doc: &Value, keys: &[&str]) -> Vec<Match> {
     let paths = keys.iter().map(|k| KeyPath::parse(k).expect("a key path"));
-    paths.flat_map(|p| p.matches(doc).into_iter().map(|m| m.value)).collect()
+    paths.flat_map(|p| p.matches(doc)).collect()
 }
 
 /// A value as a list: an array's items, a single value alone.
@@ -39,9 +36,10 @@ fn items(v: Option<&Value>) -> Vec<&Value> {
     }
 }
 
-/// Poetry's constraint tables of a pyproject.toml.
-fn constraint_tables(doc: &Value) -> Vec<Map<String, Value>> {
-    at_keys(doc, CONSTRAINT_KEYS).into_iter().filter_map(|v| v.as_object().cloned()).collect()
+/// Poetry's constraint tables of a pyproject.toml, each at its key.
+fn constraint_tables(doc: &Value) -> Vec<(Segments, Map<String, Value>)> {
+    let found = at_keys(doc, CONSTRAINT_KEYS).into_iter();
+    found.filter_map(|m| Some((Segments::new(&m.keys), m.value.as_object()?.clone()))).collect()
 }
 
 /// Normalised names a private index (or a source that is not an index) serves.
@@ -63,7 +61,7 @@ fn private(doc: &Value) -> HashSet<String> {
                 && (s.get("index").is_some_and(|i| explicit.contains(&i))
                     || ["path", "git", "url", "workspace"].iter().any(|k| s.contains_key(*k)))
             {
-                out.insert(norm(name));
+                out.insert(pep503(name));
             }
         }
     }
@@ -75,14 +73,14 @@ fn private(doc: &Value) -> HashSet<String> {
             (s.get("priority").and_then(Value::as_str) == Some("explicit")).then(|| s.get("name")).flatten()
         })
         .collect();
-    for t in constraint_tables(doc) {
+    for (_, t) in constraint_tables(doc) {
         for (name, spec) in &t {
             for s in items(Some(spec)) {
                 if let Value::Object(s) = s
                     && (s.get("source").is_some_and(|x| sources.contains(&x))
                         || ["path", "git", "url"].iter().any(|k| s.contains_key(*k)))
                 {
-                    out.insert(norm(name));
+                    out.insert(pep503(name));
                 }
             }
         }
@@ -90,33 +88,28 @@ fn private(doc: &Value) -> HashSet<String> {
     out
 }
 
-/// The dependency names of a pyproject.toml, sorted (a requirement naming a URL is not looked up).
-fn py_deps(doc: Option<&Value>) -> BTreeSet<String> {
-    let Some(doc) = doc else { return BTreeSet::new() };
-    let lists = at_keys(doc, REQUIREMENT_KEYS);
-    let mut out: BTreeSet<String> =
-        lists.iter().flat_map(|v| items(Some(v))).flat_map(strings).filter_map(requirement_name).collect();
-    for t in constraint_tables(doc) {
-        out.extend(t.keys().filter(|k| !NOT_PACKAGES.iter().any(|x| norm(x) == norm(k))).cloned());
+/// Where a pyproject.toml declares a dependency: a key, or an item of the list there.
+type Place = (Segments, Option<usize>);
+
+/// The dependencies of a pyproject.toml, by name as written, each where it is declared first (a requirement naming
+/// its source is not looked up).
+fn py_deps(doc: Option<&Value>) -> BTreeMap<String, Place> {
+    let mut out = BTreeMap::new();
+    let Some(doc) = doc else { return out };
+    for m in at_keys(doc, REQUIREMENT_KEYS) {
+        let key = Segments::new(&m.keys);
+        for (i, v) in m.value.as_array().into_iter().flatten().enumerate() {
+            if let Some(r) = v.as_str().and_then(Requirement::parse).filter(|r| !r.is_direct()) {
+                out.entry(r.name).or_insert((key.clone(), Some(i)));
+            }
+        }
+    }
+    for (key, t) in constraint_tables(doc) {
+        for name in t.keys().filter(|k| !NOT_PACKAGES.contains(&pep503(k).as_str())) {
+            out.entry(name.clone()).or_insert((key.child(name), None));
+        }
     }
     out
-}
-
-/// A string, or an array's strings.
-fn strings(v: &Value) -> Vec<&str> {
-    match v {
-        Value::String(s) => vec![s.as_str()],
-        Value::Array(a) => a.iter().filter_map(Value::as_str).collect(),
-        _ => Vec::new(),
-    }
-}
-
-/// The name a PEP 508 requirement names; `None` for one naming a URL.
-fn requirement_name(s: &str) -> Option<String> {
-    if s.split(';').next().unwrap_or("").contains('@') {
-        return None;
-    }
-    regex!(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)").captures(s).map(|c| c[1].to_owned())
 }
 
 /// What PyPI says of a project: whether every release file is yanked, and the first upload.
@@ -154,17 +147,18 @@ pub(super) fn new_deps(run: &mut Run<'_>) -> Result<(), ExtError> {
         let Some(text) = run.call.read(path)? else {
             continue;
         };
-        let Ok(now) = forge_core::toml_doc::parse(&text) else {
+        let Ok(now) = toml_doc::parse(&text) else {
             continue;
         };
-        let base = run.call.before(path)?.and_then(|t| forge_core::toml_doc::parse(&t).ok());
-        let then: HashSet<String> = py_deps(base.as_ref()).iter().map(|n| norm(n)).collect();
+        let base = run.call.before(path)?.and_then(|t| toml_doc::parse(&t).ok());
+        let then: HashSet<String> = py_deps(base.as_ref()).keys().map(|n| pep503(n)).collect();
         let skip = private(&now);
-        let added = py_deps(Some(&now)).into_iter().filter(|n| !then.contains(&norm(n)) && !skip.contains(&norm(n)));
-        for name in added {
-            let pat = regex::Regex::new(&format!(r#"(?i)(^|["'\s]){}(["'\s\[<>=!~;,]|$)"#, regex::escape(&name)))
-                .map_err(|e| ExtError::Unusable { what: format!("the name {name}"), why: e.to_string() })?;
-            let line = line_of(&text, |l| pat.is_match(l));
+        for (name, (key, item)) in py_deps(Some(&now)) {
+            let normal = pep503(&name);
+            if then.contains(&normal) || skip.contains(&normal) {
+                continue;
+            }
+            let line = toml_doc::line_of(&text, &key, item).unwrap_or(0);
             let url = format!("{}/pypi/{name}/json", run.base);
             run.look_up(&url, (path, line), (&name, "PyPI"), |doc, run| pypi_findings(&pypi_facts(doc), &name, run));
         }
@@ -179,7 +173,7 @@ fn pypi_findings(f: &PypiFacts, name: &str, run: &Run<'_>) -> Vec<String> {
         format!(
             "{name} was first uploaded {}, less than {} days ago; a new package needs the user's review before it is used",
             date_of(first),
-            days_half_even(run.cooldown)
+            run.cooldown_days()
         )
     });
     yanked.into_iter().chain(recent).collect()

@@ -6,9 +6,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+use forge_core::lines::number;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate};
 
-use crate::support::text::line_no;
 use crate::support::{Answer, Call, regex};
 
 /// The role of the migrations' SQL files.
@@ -29,7 +29,7 @@ enum Target {
 /// A table dropped for a redefinition still to come.
 struct Dropped {
     cols: Cols,
-    line: usize,
+    line: u32,
     text: String,
 }
 
@@ -52,9 +52,9 @@ struct Reader {
     found: Vec<Candidate>,
 }
 
-/// One statement: where it starts (line from 0), its first line as written, its whole text.
+/// One statement: where it starts, its first line as written, its whole text.
 struct Statement {
-    line: usize,
+    line: u32,
     first: String,
     text: String,
 }
@@ -68,9 +68,9 @@ struct File<'f> {
 }
 
 impl File<'_> {
-    fn report(&self, found: &mut Vec<Candidate>, line: usize, message: String) {
+    fn report(&self, found: &mut Vec<Candidate>, line: u32, message: String) {
         if self.target == Target::Reported {
-            found.push(self.call.at_line(self.path, line_no(line), message));
+            found.push(self.call.at_line(self.path, line, message));
         }
     }
 }
@@ -169,8 +169,11 @@ fn statements(text: &str) -> Vec<Statement> {
         if stmt.is_none() && l.trim().is_empty() {
             continue;
         }
-        let s =
-            stmt.get_or_insert_with(|| Statement { line: i, first: l.trim_start().to_owned(), text: String::new() });
+        let s = stmt.get_or_insert_with(|| Statement {
+            line: number(i),
+            first: l.trim_start().to_owned(),
+            text: String::new(),
+        });
         s.text.push(' ');
         s.text.push_str(l);
         if l.contains(';') {

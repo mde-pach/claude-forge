@@ -188,11 +188,8 @@ impl Turn {
     /// opened one since, which it joins.
     pub(crate) fn opened(&mut self, prompt: &str, base: TurnStart) -> Opened {
         if self.continued(prompt) {
-            return Opened::Joined {
-                unused: Some(base).filter(|b| self.base().is_none_or(|kept| kept.copies() != b.copies())),
-            };
+            return Opened::Joined;
         }
-        let replaced = self.base().filter(|old| old.copies() != base.copies()).cloned();
         *self = Turn::Open(TurnData {
             base,
             request: vec![prompt.to_owned()],
@@ -201,7 +198,7 @@ impl Turn {
             approved: BTreeSet::new(),
             catalogues: BTreeSet::new(),
         });
-        Opened::New { replaced }
+        Opened::New
     }
 
     /// A person's prompt whose snapshot could not be taken: there is no turn (09.36), unless another prompt opened one
@@ -305,18 +302,12 @@ impl Turn {
 }
 
 /// What a prompt whose snapshot was taken did to the turn.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Opened {
-    /// It opened a turn; the earlier base, if any, can go.
-    New {
-        /// The base it replaces.
-        replaced: Option<TurnStart>,
-    },
-    /// It joined the turn another prompt opened since; its own snapshot, unless the turn stands on the same one.
-    Joined {
-        /// The base nothing uses.
-        unused: Option<TurnStart>,
-    },
+    /// It opened a turn.
+    New,
+    /// It joined the turn another prompt opened since.
+    Joined,
 }
 
 /// How a stop begins.

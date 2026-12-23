@@ -2,7 +2,7 @@
 //! document being edited (`toml_edit`, comments and layout kept) to the table at a key path.
 
 use serde_json::Value;
-use toml_edit::{Item, Table, TableLike};
+use toml_edit::{Document, Item, Table, TableLike};
 
 use crate::keypath::Segments;
 
@@ -25,6 +25,19 @@ pub fn table_mut<'t>(table: &'t mut dyn TableLike, path: &Segments) -> Option<&'
         at = at.get_mut(k)?.as_table_like_mut()?;
     }
     Some(at)
+}
+
+/// The line (from 1) of the key at `path` in `text`, or of the item at index `item` of the list there; `None` when
+/// it is not there or the text does not parse.
+pub fn line_of(text: &str, path: &Segments, item: Option<usize>) -> Option<u32> {
+    let (last, parent) = path.split_last()?;
+    let doc = Document::parse(text).ok()?;
+    let (key, value) = table(doc.as_table(), &parent)?.get_key_value(last)?;
+    let span = match item {
+        Some(i) => value.as_array()?.get(i)?.span(),
+        None => key.span(),
+    };
+    Some(crate::lines::at_offset(text, span?.start))
 }
 
 /// A JSON value as a TOML value; `None` for `null`, which TOML lacks.

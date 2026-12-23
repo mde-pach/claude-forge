@@ -17,108 +17,20 @@ pub(crate) mod rule;
 pub(crate) mod setup;
 pub(crate) mod tool;
 
-use std::borrow::Cow;
 use std::collections::HashMap;
 
-use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use jsonschema::JsonType;
 use jsonschema::error::{TypeKind, ValidationError, ValidationErrorKind};
 use rayon::prelude::*;
+use serde_path_to_error::Segment;
 
+use crate::fields::schema_of;
+pub(crate) use crate::fields::{OneOrMany, True, marker, marker_unit, one_or_many, words};
 use crate::issues::{FileRef, Issues};
 use crate::source::TreeFile;
-
-/// One value or a list of them.
-#[derive(Debug, Clone, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum OneOrMany<T> {
-    One(T),
-    Many(Vec<T>),
-}
-
-// A list is the many, anything else the one, each read with its own error (an untagged enum would lose it).
-impl<'de, T: DeserializeOwned> Deserialize<'de> for OneOrMany<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<OneOrMany<T>, D::Error> {
-        let read = match Value::deserialize(d)? {
-            Value::Array(items) => items.into_iter().map(T::deserialize).collect::<Result<_, _>>().map(OneOrMany::Many),
-            one => T::deserialize(one).map(OneOrMany::One),
-        };
-        read.map_err(serde::de::Error::custom)
-    }
-}
-
-impl<T> OneOrMany<T> {
-    pub(crate) fn into_vec(self) -> Vec<T> {
-        match self {
-            OneOrMany::One(v) => vec![v],
-            OneOrMany::Many(v) => v,
-        }
-    }
-}
-
-/// A field written as one value or a list, read as the list (`#[serde(default, deserialize_with = "one_or_many")]`
-/// with `#[schemars(with = "Option<OneOrMany<T>>")]`).
-pub(crate) fn one_or_many<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Vec<T>, D::Error> {
-    OneOrMany::deserialize(d).map(OneOrMany::into_vec)
-}
-
-/// A marker field read as a `bool`: only `true` is accepted, absent is `false` (`#[serde(default, deserialize_with =
-/// "marker")]` with `#[schemars(with = "Option<True>")]`).
-pub(crate) fn marker<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
-    True::deserialize(d).map(|_| true)
-}
-
-/// A unit variant written as a marker (`{deprecated: true}`).
-pub(crate) fn marker_unit<'de, D: Deserializer<'de>>(d: D) -> Result<(), D::Error> {
-    True::deserialize(d).map(|_| ())
-}
-
-/// The schema of an enum of words whose variants are documented: schemars writes one `const` per word, with its
-/// doc, where a file holds one of the words (`#[schemars(transform = words)]`).
-pub(crate) fn words(schema: &mut Schema) {
-    let Some(Value::Array(one_of)) = schema.get("oneOf") else { return };
-    let Some(words) = one_of.iter().map(|v| v.get("const").cloned()).collect::<Option<Vec<Value>>>() else { return };
-    let mut map = serde_json::Map::new();
-    map.insert("type".into(), "string".into());
-    map.insert("enum".into(), Value::Array(words));
-    if let Some(rest) = schema.as_object() {
-        map.extend(rest.iter().filter(|(k, _)| *k != "oneOf").map(|(k, v)| (k.clone(), v.clone())));
-    }
-    *schema = Schema::from(map);
-}
-
-/// A field that may only be `true` (a marker: absent means no).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct True;
-
-impl<'de> Deserialize<'de> for True {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<True, D::Error> {
-        match bool::deserialize(d)? {
-            true => Ok(True),
-            false => Err(serde::de::Error::custom("only `true` is accepted here; leave the field out instead")),
-        }
-    }
-}
-
-impl JsonSchema for True {
-    fn schema_name() -> Cow<'static, str> {
-        "True".into()
-    }
-
-    fn inline_schema() -> bool {
-        true
-    }
-
-    fn json_schema(_: &mut SchemaGenerator) -> Schema {
-        let mut map = serde_json::Map::new();
-        map.insert("const".into(), Value::Bool(true));
-        Schema::from(map)
-    }
-}
 
 /// The file kinds with a schema (spec 02 Layout, 07 Formats), by the schema's file name stem
 /// (`schemas/<name>.schema.json`).
@@ -142,22 +54,19 @@ pub(crate) enum Kind {
 
 impl Kind {
     pub(crate) fn schema(self) -> Value {
-        fn of<T: JsonSchema>() -> Value {
-            schemars::schema_for!(T).to_value()
-        }
         match self {
-            Kind::Pack => of::<pack::PackFile>(),
-            Kind::Ecosystem => of::<ecosystem::EcosystemFile>(),
-            Kind::Rule => of::<rule::RuleFile>(),
-            Kind::Policy => of::<policy::PolicyFile>(),
-            Kind::Capability => of::<capability::CapabilityFile>(),
-            Kind::Catalogue => of::<catalogue::CatalogueFile>(),
-            Kind::Role => of::<role::RoleFile>(),
-            Kind::Tool => of::<tool::ToolFile>(),
-            Kind::Command => of::<crate::model::command::Command>(),
-            Kind::Setup => of::<setup::SetupFile>(),
-            Kind::Project => of::<project::ProjectFile>(),
-            Kind::Personal => of::<project::PersonalFile>(),
+            Kind::Pack => schema_of::<pack::PackFile>(),
+            Kind::Ecosystem => schema_of::<ecosystem::EcosystemFile>(),
+            Kind::Rule => schema_of::<rule::RuleFile>(),
+            Kind::Policy => schema_of::<policy::PolicyFile>(),
+            Kind::Capability => schema_of::<capability::CapabilityFile>(),
+            Kind::Catalogue => schema_of::<catalogue::CatalogueFile>(),
+            Kind::Role => schema_of::<role::RoleFile>(),
+            Kind::Tool => schema_of::<tool::ToolFile>(),
+            Kind::Command => schema_of::<crate::model::command::Command>(),
+            Kind::Setup => schema_of::<setup::SetupFile>(),
+            Kind::Project => schema_of::<project::ProjectFile>(),
+            Kind::Personal => schema_of::<project::PersonalFile>(),
         }
     }
 }
@@ -339,12 +248,27 @@ impl Reader {
                 return None;
             }
         }
-        match serde_json::from_value::<T>(value) {
+        match T::deserialize(&value) {
             Ok(v) => Some(v),
             Err(e) => {
-                issues.error(file, "", e.to_string());
+                issues.error(file, field_refused::<T>(&value), e.to_string());
                 None
             }
         }
     }
+}
+
+/// The pointer of the field `T` refuses in `value`: read again with its path followed, which only a refusal pays.
+/// The path ends at an untagged choice, which serde reads without one.
+fn field_refused<T: DeserializeOwned>(value: &Value) -> String {
+    let Err(e) = serde_path_to_error::deserialize::<_, T>(value) else { return String::new() };
+    let mut at = String::new();
+    for segment in e.path() {
+        at = match segment {
+            Segment::Seq { index } => crate::issues::ptr(&at, index),
+            Segment::Map { key } | Segment::Enum { variant: key } => crate::issues::ptr(&at, key),
+            Segment::Unknown => return at,
+        };
+    }
+    at
 }

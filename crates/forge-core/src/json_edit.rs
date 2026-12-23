@@ -185,6 +185,24 @@ impl JsonDoc {
         }
     }
 
+    /// Puts `item` first in the array at `key` (created when absent), unless it holds it.
+    pub fn prepend(&mut self, key: &Segments, item: &Value) -> Result<(), JsonEditError> {
+        let tree = self.tree()?;
+        let Some(Node::Array { items, .. }) = node_at(&tree, key.segments()) else {
+            return self.append(key, item);
+        };
+        let Some(first) = items.first().map(Node::start).filter(|_| !self.has_item(key, item)) else {
+            return self.append(key, item);
+        };
+        let start = self.text[..first].rfind('\n').map_or(0, |i| i + 1);
+        let own_line = self.text[start..first].trim().is_empty();
+        let indent = if own_line { &self.text[start..first] } else { "" };
+        let after = if own_line { format!(",\n{indent}") } else { ", ".to_owned() };
+        let ins = format!("{}{after}", value_text(item, &unit(&self.text), indent));
+        self.text.insert_str(first, &ins);
+        Ok(())
+    }
+
     /// Sets `value` at `key` when the path is absent (10.15).
     pub fn set_absent(&mut self, key: &Segments, value: &Value) -> Result<(), JsonEditError> {
         self.put(key.segments(), value.clone())

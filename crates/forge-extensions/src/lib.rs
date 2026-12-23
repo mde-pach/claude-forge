@@ -74,13 +74,15 @@ macro_rules! check {
 /// Registers every extension of this crate: one line each, by pack.
 pub fn register(r: &mut Registry) {
     r.add::<kind::Check>("docker-nonroot", check!(docker::nonroot::check))
-        .data::<docker::nonroot::DockerData>(docker::nonroot::DATA);
+        .data::<docker::nonroot::DockerData>(docker::nonroot::DATA)
+        .data::<docker::nonroot::SyntaxData>(docker::nonroot::SYNTAX);
     r.add::<kind::Check>("testcontainers-advice", check!(advice::check)).data::<services::Data>(services::DATA);
     r.add::<kind::SetupAction>("compose-services", |req, _| propose(req, setup::code))
         .data::<services::Data>(services::DATA);
     r.add::<kind::Check>("docs-mentions", check!(docs::mentions::check))
         .data::<docs::mentions::Data>(docs::mentions::DATA);
-    r.add::<kind::Check>("kube-manifests", check!(kubernetes::manifests::check));
+    r.add::<kind::Check>("kube-manifests", check!(kubernetes::manifests::check))
+        .data::<kubernetes::manifests::Data>(kubernetes::manifests::DATA);
     r.add::<kind::Check>("helm", check!(lint::check));
     r.add::<kind::Check>("openapi-specs", check!(openapi::specs::check));
     r.add::<kind::Check>("condor", check!(python::condor::check))

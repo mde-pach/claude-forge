@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use forge_core::file_uri::path_of;
+use forge_core::relpath::real_relative_to;
 use forge_sdk::Ports;
 use forge_sdk::types::{Decl, Findings, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode};
 use serde_json::{Value, json};
@@ -394,8 +395,7 @@ fn typeshed_rel(p: &str) -> Option<String> {
 
 /// A project file's path in the repository, `src/` left out.
 fn project_rel(root: &Path, path: &Path) -> Option<String> {
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let r = real.strip_prefix(root).ok()?.to_string_lossy().into_owned();
+    let r = real_relative_to(root, path)?;
     Some(r.strip_prefix("src/").map(str::to_owned).unwrap_or(r))
 }
 

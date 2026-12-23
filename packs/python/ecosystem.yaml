@@ -57,7 +57,14 @@ facts:
   python.pm:
     description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."
     otherwise: none
+  python.library:
+    description: "Whether the place is a published Python library, whose public names are used from outside."
+    otherwise: "no"
 signals:
+  python.library:
+    - rank: 10
+      value: "yes"
+      when: {library: pypi}
   python.pm:
     # a pyproject.toml that declares the project, no manager's mark: any installer's (`pip install -e .`)
     - rank: 70

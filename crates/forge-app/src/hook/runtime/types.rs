@@ -214,7 +214,7 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnStart>
         let mut diag = Vec::new();
         for f in &files {
             let base = match live.before(f, base)? {
-                Before::Content(bytes) => copies.write(f, &bytes),
+                Before::Content(held) => copies.write(f, held.bytes()),
                 Before::Absent => None,
                 // which of its errors are new cannot be told
                 Before::Unknown { .. } => continue,

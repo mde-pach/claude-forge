@@ -16,32 +16,17 @@ use forge_sdk::Ports;
 /// How long a daemon has to answer `GET /_ping`.
 const PING_TIMEOUT: Duration = Duration::from_millis(400);
 
-/// The Docker CLI's current context, when it is not `default`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Context {
-    /// Its name.
-    pub(super) name: String,
-    /// Its Docker endpoint (`unix:///…`, `tcp://…`).
-    pub(super) host: String,
-}
-
 /// The socket a Docker endpoint (`unix:///p`) names; `None` for another scheme (`tcp://`, `ssh://`).
 pub(super) fn unix_socket(host: &str) -> Option<PathBuf> {
     host.strip_prefix("unix://").map(PathBuf::from)
 }
 
-/// The socket `DOCKER_HOST` names: `None` when it is unset, `Some(None)` when it names another scheme.
-pub(super) fn host_socket(ports: &Ports<'_>) -> Option<Option<PathBuf>> {
-    ports.var("DOCKER_HOST").map(unix_socket)
-}
-
-/// The Docker CLI's current context, when it is not `default`: `DOCKER_CONTEXT`, else `currentContext` in
-/// `config.json` (in `DOCKER_CONFIG`, else `~/.docker`), looked up in `contexts/meta/*/meta.json` by name.
-pub(super) fn context(ports: &Ports<'_>) -> Option<Context> {
-    let dir = ports
-        .var("DOCKER_CONFIG")
-        .map(PathBuf::from)
-        .or_else(|| ports.var("HOME").map(|h| Path::new(h).join(".docker")))?;
+/// The Docker endpoint (`unix:///…`, `tcp://…`) of the Docker CLI's current context, when it is not `default`:
+/// `DOCKER_CONTEXT`, else `currentContext` in `config.json` of the CLI's directory (`DOCKER_CONFIG`, else
+/// `~/.docker`), looked up by its name under `contexts/meta`.
+pub(super) fn context(ports: &Ports<'_>) -> Option<String> {
+    let dir =
+        ports.var("DOCKER_CONFIG").map(PathBuf::from).or_else(|| ports.env.home_dir().map(|h| h.join(".docker")))?;
     let name = match ports.var("DOCKER_CONTEXT") {
         Some(n) => n.to_owned(),
         None => {
@@ -60,8 +45,7 @@ pub(super) fn context(ports: &Ports<'_>) -> Option<Context> {
             continue;
         };
         if meta.get("Name").and_then(Value::as_str) == Some(name.as_str()) {
-            let host = meta.pointer("/Endpoints/docker/Host")?.as_str()?.to_owned();
-            return Some(Context { name, host });
+            return meta.pointer("/Endpoints/docker/Host")?.as_str().map(str::to_owned);
         }
     }
     None

@@ -1,6 +1,7 @@
-//! What a declaration's version specifier allows, one reader per notation: npm ranges, PEP 440 specifiers, Poetry
-//! and Pipenv constraints. Each gives the lowest version the specifier allows (a dependency's version without a
-//! lock, 03.25) and, where it is a range, the range in npm's syntax (06.158). Versions themselves are forge-core's.
+//! What a declaration's version specifier allows, one reader per notation: npm ranges, PEP 440 specifiers (in PEP 508
+//! requirements and pip's requirements files), Poetry and Pipenv constraints; and PEP 503 names. Each reader gives the
+//! lowest version the specifier allows (a dependency's version without a lock, 03.25) and, where it is a range, the
+//! range in npm's syntax (06.158). Versions themselves are forge-core's.
 
 use std::sync::LazyLock;
 
@@ -149,4 +150,64 @@ pub fn poetry_lowest(constraint: &str) -> DepVersion {
     } else {
         pep440_lowest(s)
     }
+}
+
+/// A Python distribution's name as PEP 503 compares it: lower case, each run of `-`, `_` and `.` one `-`.
+pub fn pep503(name: &str) -> String {
+    static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("a valid regex"));
+    RUN.replace_all(&name.to_lowercase(), "-").into_owned()
+}
+
+/// A PEP 508 requirement: its name as written and what it asks of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Requirement {
+    /// The distribution's name as written (`FastAPI`).
+    pub name: String,
+    /// Its extras as written, brackets included (`[all]`); empty without.
+    pub extras: String,
+    /// The text after the name and its extras, markers included (`>=0.110 ; python_version>"3"`, `@ https://…`).
+    pub specifier: String,
+}
+
+impl Requirement {
+    /// Reads a requirement string (`fastapi[all]>=0.110 ; python_version>"3"`); `None` when it names nothing.
+    pub fn parse(req: &str) -> Option<Requirement> {
+        static REQ: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*(.*)$").expect("a valid regex")
+        });
+        let c = REQ.captures(req)?;
+        let extras = c.get(2).map_or("", |m| m.as_str()).to_owned();
+        Some(Requirement { name: c[1].to_owned(), extras, specifier: c[3].to_owned() })
+    }
+
+    /// Reads a requirements file's line: `None` for a blank line, a comment, an option, an include, an editable
+    /// install, a path or a URL without a name.
+    pub fn of_line(line: &str) -> Option<Requirement> {
+        let line = line.find(" #").map_or(line, |i| &line[..i]).trim();
+        let r = Requirement::parse(line)?;
+        // what follows a name is a specifier, a marker, options or `@ <url>`: anything else is a path or a URL
+        let follows = r.specifier.is_empty() || r.specifier.starts_with(['=', '<', '>', '!', '~', ';', '@', '(', '-']);
+        follows.then_some(r)
+    }
+
+    /// Whether it names its source (`name @ https://…`), not a version.
+    pub fn is_direct(&self) -> bool {
+        self.specifier.starts_with('@')
+    }
+
+    /// Whether it pins an exact version (`==1.2.3`, `===1.2.3`).
+    pub fn is_pinned(&self) -> bool {
+        pep440_clauses(&self.specifier)
+            .is_some_and(|cs| cs.iter().any(|(op, v)| matches!(*op, "==" | "===") && !v.contains('*')))
+    }
+
+    /// The lowest version its specifier allows.
+    pub fn lowest(&self) -> DepVersion {
+        pep440_lowest(&self.specifier)
+    }
+}
+
+/// A requirements file's requirements, in order.
+pub fn requirements_lines(text: &str) -> Vec<Requirement> {
+    text.lines().filter_map(Requirement::of_line).collect()
 }

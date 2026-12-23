@@ -9,7 +9,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::{path_of, uri};
+use forge_core::relpath::real_relative_to;
 use forge_sdk::Ports;
+use forge_sdk::files::Script;
 use forge_sdk::types::{
     Decl, Findings, Found, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
 };
@@ -45,10 +47,7 @@ fn start(
 
 /// One source file of each tsconfig project among the unit's files, so the server loads them early.
 fn preload(root: &Path, files: &[String]) -> Vec<PathBuf> {
-    let is_source = |f: &str| {
-        [".ts", ".tsx", ".mts", ".cts"].iter().any(|e| f.ends_with(e))
-            && ![".d.ts", ".d.mts", ".d.cts"].iter().any(|e| f.ends_with(e))
-    };
+    let is_source = |f: &str| Script::of(f).is_some_and(|s| s.typescript && !s.declaration);
     let sources: Vec<&String> = files.iter().filter(|f| is_source(f)).collect();
     let mut picked: Vec<PathBuf> = Vec::new();
     for t in files.iter().filter(|f| f.as_str() == "tsconfig.json" || f.ends_with("/tsconfig.json")) {
@@ -290,9 +289,8 @@ fn first_unbound(
 }
 
 /// A declaration file's path without its extension.
-fn without_ext(s: &str) -> String {
-    let exts = [".d.ts", ".d.mts", ".d.cts", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
-    exts.iter().find_map(|e| s.strip_suffix(e)).unwrap_or(s).to_owned()
+fn without_ext(s: &str) -> &str {
+    Script::of(s).map_or(s, |f| f.stem)
 }
 
 /// The name of one of TypeScript's own lib files (shipped in typescript or its native `@typescript/*` package), from
@@ -313,8 +311,7 @@ fn lib_file<'a>(segs: &[&'a str]) -> Option<&'a str> {
 fn declared_in(root: &Path, file: &Path) -> (Option<String>, Option<String>) {
     let p = file.to_string_lossy().replace('\\', "/");
     let Some(i) = p.rfind("/node_modules/") else {
-        let real = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
-        return (None, real.strip_prefix(root).ok().map(|r| without_ext(&r.to_string_lossy())));
+        return (None, real_relative_to(root, file).map(|r| without_ext(&r).to_owned()));
     };
     let segs: Vec<&str> = p[i + "/node_modules/".len()..].split('/').collect();
     if let Some(name) = lib_file(&segs) {

@@ -1,10 +1,9 @@
 //! `env-example-py`: a pydantic-settings class's fields in a changed file are in the `.env` template next to it
 //! (the core: [`crate::support::env_template`]).
 
-use std::collections::{BTreeMap, BTreeSet};
-
 use crate::support::env_template::{self, Default, Field, Settings};
-use crate::support::{Answer, Call, regex};
+use crate::support::pyast::{self, N, args, assign, bases, body, ident, is_class, last_name, line, name_of, string};
+use crate::support::{Answer, Call};
 
 /// The check: the settings fields of a changed file are in its `.env` template.
 pub(crate) fn check(call: &Call<'_>) -> Answer {
@@ -14,91 +13,58 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 /// pydantic-settings' `BaseSettings` classes.
 const SETTINGS: Settings = Settings { fits: |text| text.contains("BaseSettings"), fields };
 
-/// A line of a settings class's body.
-struct BodyLine {
-    index: usize,
-    class: String,
-    indent: usize,
-    body_indent: usize,
-}
-
-/// The fields of each `BaseSettings` subclass (`env_prefix`, `alias`, `case_sensitive` applied); fields with
-/// `AliasChoices` or `AliasPath` are left out.
+/// The fields of each `BaseSettings` subclass at the module's top (`env_prefix`, `alias`, `case_sensitive` applied);
+/// fields with `AliasChoices` or `AliasPath` are left out.
 fn fields(text: &str) -> Vec<Field> {
-    let lines: Vec<&str> = text.lines().map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
-    let body = body_lines(&lines);
-    let mut prefix: BTreeMap<&str, String> = BTreeMap::new();
-    let mut sensitive: BTreeSet<&str> = BTreeSet::new();
-    for b in &body {
-        let line = lines[b.index];
-        if let Some(c) = regex!(r#"env_prefix[ \t]*=[ \t]*["']([^"']*)["']"#).captures(line) {
-            prefix.insert(&b.class, c[1].to_owned());
-        }
-        if regex!(r"case_sensitive[ \t]*=[ \t]*True").is_match(line) {
-            sensitive.insert(&b.class);
-        }
-    }
+    let Some(module) = pyast::parse(text) else { return Vec::new() };
+    let settings = |st: &N| is_class(st) && bases(st).iter().any(|b| last_name(b).contains("BaseSettings"));
+    body(&module.root()).iter().filter(|st| settings(st)).flat_map(class_fields).collect()
+}
+
+/// The fields of one settings class.
+fn class_fields(class: &N) -> Vec<Field> {
+    let prefix = option(class, "env_prefix").and_then(|v| string(&v)).unwrap_or_default();
+    let sensitive = option(class, "case_sensitive").is_some_and(|v| v.text() == "True");
     let mut out = Vec::new();
-    for b in body.iter().filter(|b| b.indent == b.body_indent) {
-        let Some(c) = regex!(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*:(.*)$").captures(lines[b.index]) else {
+    for st in body(class) {
+        let (Some(a), Some(annotation)) = (assign(&st), st.field("type")) else { continue };
+        let Some(name) = a.targets.first().and_then(ident).filter(|n| n != "model_config") else { continue };
+        let names = |name: &str| st.dfs().any(|n| ident(&n).as_deref() == Some(name));
+        if annotation.text().contains("ClassVar") || names("AliasChoices") || names("AliasPath") {
             continue;
-        };
-        let (name, rest) = (&c[1], &c[2]);
-        if name == "model_config" || regex!(r"ClassVar|AliasChoices|AliasPath").is_match(rest) {
-            continue;
         }
-        let mut key = format!("{}{name}", prefix.get(b.class.as_str()).map_or("", String::as_str));
-        if let Some(a) = regex!(r#"(?:validation_alias|alias)[ \t]*=[ \t]*["']([^"']+)["']"#).captures(rest) {
-            key = a[1].to_owned();
-        }
-        if !sensitive.contains(b.class.as_str()) {
-            key = key.to_uppercase();
-        }
-        out.push(Field { line: b.index, key, default: default_of(rest), class: b.class.clone() });
+        let alias = ["validation_alias", "alias"].iter().find_map(|k| string(&option(&st, k)?));
+        let key = alias.unwrap_or_else(|| format!("{prefix}{name}"));
+        out.push(Field {
+            line: line(&st),
+            key: if sensitive { key } else { key.to_uppercase() },
+            default: default_of(a.value.as_ref()),
+            class: name_of(class),
+        });
     }
     out
 }
 
-/// The lines of the settings classes' bodies.
-fn body_lines(lines: &[&str]) -> Vec<BodyLine> {
-    let mut out = Vec::new();
-    let mut class = String::new();
-    let mut body_indent: Option<usize> = None;
-    for (index, line) in lines.iter().enumerate() {
-        if regex!(r"^class[ \t]").is_match(line) {
-            class = if regex!(r"\(.*BaseSettings.*\)[ \t]*:").is_match(line) {
-                regex!(r"^class[ \t]+([A-Za-z0-9_]*)").captures(line).map(|c| c[1].to_owned()).unwrap_or_default()
-            } else {
-                String::new()
-            };
-            body_indent = None;
-            continue;
-        }
-        if regex!(r"^[^ \t#]").is_match(line) {
-            class.clear();
-            continue;
-        }
-        if class.is_empty() || regex!(r"^[ \t]*(#|$)").is_match(line) {
-            continue;
-        }
-        let indent = line.len() - line.trim_start_matches([' ', '\t']).len();
-        let body_indent = *body_indent.get_or_insert(indent);
-        out.push(BodyLine { index, class: class.clone(), indent, body_indent });
-    }
-    out
+/// The value `node` gives `name`: a keyword argument (`SettingsConfigDict(env_prefix=…)`) or an assignment
+/// (`class Config: env_prefix = …`).
+fn option<'r>(node: &N<'r>, name: &str) -> Option<N<'r>> {
+    node.dfs().find_map(|n| match &*n.kind() {
+        "keyword_argument" => n.field("name").filter(|k| k.text() == name).and_then(|_| n.field("value")),
+        "assignment" => n.field("left").filter(|k| k.text() == name).and_then(|_| n.field("right")),
+        _ => None,
+    })
 }
 
-/// Whether a field's annotation and value (`: int = 3`, `: str = Field(...)`) give it a default.
-fn default_of(rest: &str) -> Default {
-    let Some(m) = regex!(r"[ \t]=(?:[ \t]|$)").find(rest) else {
-        return Default::Required;
-    };
-    let v = rest[m.end()..].trim_start_matches([' ', '\t']);
-    if !regex!(r"^(?:[A-Za-z_]+\.)?Field\(").is_match(v) {
+/// Whether a field's value (`3`, `Field(...)`) gives it a default.
+fn default_of(value: Option<&N>) -> Default {
+    let Some(value) = value else { return Default::Required };
+    if value.kind() != "call" || last_name(value) != "Field" {
         return Default::Defaulted;
     }
-    let v = regex!(r"^[^(]*\([ \t]*").replace(v, "");
-    let required = regex!(r"^(?:\.\.\.|\))").is_match(&v)
-        || (regex!(r"^[a-z_]+[ \t]*=").is_match(&v) && !regex!(r"default(?:_factory)?[ \t]*=").is_match(&v));
-    if required { Default::Required } else { Default::Defaulted }
+    let a = args(value);
+    let named = a.kw.iter().find(|(k, _)| k == "default" || k == "default_factory").map(|(_, v)| v);
+    match a.pos.first().or(named) {
+        Some(v) if v.kind() != "ellipsis" => Default::Defaulted,
+        _ => Default::Required,
+    }
 }

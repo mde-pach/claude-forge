@@ -65,7 +65,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
 
 /// The finding of a deleted module whose `__all__` had public names.
 fn deleted(call: &Call<'_>, path: &str, base_all: &BTreeSet<String>) -> Option<Candidate> {
-    let gone: Vec<&str> = base_all.iter().filter(|n| !n.starts_with('_')).map(String::as_str).collect();
+    let gone: Vec<&str> = base_all.iter().filter(|n| !pyast::is_private(n)).map(String::as_str).collect();
     (!gone.is_empty()).then(|| {
         call.at_file(
             path,

@@ -3,7 +3,10 @@
 //! Every call runs `git -c core.quotePath=false -c maintenance.auto=false` with `GIT_OPTIONAL_LOCKS=0` (Forge never
 //! takes the index lock for a read) and stdin null; NUL-separated output is parsed here, nowhere else.
 
-use std::collections::BTreeMap;
+mod contents;
+mod trees;
+
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -14,6 +17,9 @@ use crate::state::StateFile;
 use crate::world::env::Env;
 use crate::world::home::Home;
 use crate::world::proc::{ExitStatus, Invocation, Proc, ProcError};
+
+pub use contents::ContentId;
+pub use trees::{PrivateTrees, WrittenTree};
 
 /// A git operation failed.
 #[derive(Debug, thiserror::Error)]
@@ -37,6 +43,9 @@ pub enum GitError {
     /// git could not be run.
     #[error(transparent)]
     Proc(#[from] ProcError),
+    /// A file Forge gives git to work on could not be written.
+    #[error(transparent)]
+    Write(#[from] crate::fs::WriteError),
 }
 
 #[derive(Debug)]
@@ -134,11 +143,18 @@ impl Git {
 pub enum Listed {
     /// Tracked files.
     Tracked,
-    /// Untracked files that are not ignored.
+    /// Untracked files that are not ignored; an inner repository git does not track is listed as `<dir>/`.
     Untracked,
-    /// The repository files (03.14): the files present in the working tree, tracked or untracked, not ignored. A
-    /// tracked file deleted from the working tree is not one.
-    TrackedAndUntracked,
+}
+
+/// What a working tree holds that git does not ignore.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RepositoryFiles {
+    /// The repository files (03.14): the files there, tracked or untracked. A tracked file deleted from the working
+    /// tree is not one.
+    pub files: Vec<String>,
+    /// The directories of the inner repositories (08.5): the submodules, and the untracked repositories.
+    pub inner: Vec<String>,
 }
 
 /// What a name-only diff compares.
@@ -161,7 +177,7 @@ pub enum Tracking {
 }
 
 /// What `git status` says: HEAD, the branch and the uncommitted paths. A submodule is a repository of its own, never
-/// an uncommitted path (08.5); nor is another repository's directory.
+/// an uncommitted path (08.5); an untracked repository is one, `<dir>/`, whatever happens inside it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Status {
     /// HEAD's commit; `None` before the first commit.
@@ -178,6 +194,12 @@ pub struct GitRepo {
     git: Git,
     root: PathBuf,
 }
+
+/// The mode git gives a submodule's commit.
+const GITLINK: &str = "160000";
+
+/// How many paths one git process is given as arguments.
+const PATHS_A_CALL: usize = 200;
 
 fn split_nul(bytes: &[u8]) -> impl Iterator<Item = String> + '_ {
     bytes.split(|b| *b == 0).filter(|s| !s.is_empty()).map(|s| String::from_utf8_lossy(s).into_owned())
@@ -199,6 +221,11 @@ impl GitRepo {
         self.git.output(&self.git.invocation(&self.root, args)?.stdin(input), args)
     }
 
+    /// git answered `what` with something it never says.
+    fn unexpected(&self, what: &str, why: &str) -> GitError {
+        GitError::Failed { args: what.to_owned(), status: ExitStatus::Exited(0), stderr: why.to_owned() }
+    }
+
     /// Repository-relative paths `ls-files` lists, limited to `pathspecs` when any; each path once, in git's order, by
     /// one git process.
     pub fn ls_files(&self, listed: Listed, pathspecs: &[&str]) -> Result<Vec<String>, GitError> {
@@ -206,20 +233,72 @@ impl GitRepo {
         args.extend_from_slice(match listed {
             Listed::Tracked => &["--cached"][..],
             Listed::Untracked => &["--others", "--exclude-standard"][..],
-            // `-t` puts each path's state before it: a file deleted from the working tree is also listed as `R`
-            Listed::TrackedAndUntracked => &["-t", "--cached", "--others", "--deleted", "--exclude-standard"][..],
         });
         args.push("--");
         args.extend_from_slice(pathspecs);
         let out = self.run(&args)?;
-        let mut seen = std::collections::HashSet::new();
-        if listed != Listed::TrackedAndUntracked {
-            return Ok(split_nul(&out).filter(|p| seen.insert(p.clone())).collect());
+        let mut seen = HashSet::new();
+        Ok(split_nul(&out).filter(|p| seen.insert(p.clone())).collect())
+    }
+
+    /// The repository's files and its inner repositories, in git's order, by one git process.
+    pub fn repository_files(&self) -> Result<RepositoryFiles, GitError> {
+        // `-t` puts each path's state before it (a file deleted from the working tree is also listed, as `R`), and
+        // `--stage` a tracked one's mode: `H <mode> <oid> <stage>\t<path>`, `? <path>` for an untracked one
+        let args = ["ls-files", "-z", "-t", "--stage", "--cached", "--others", "--deleted", "--exclude-standard"];
+        let out = self.run(&args)?;
+        let mut found = RepositoryFiles::default();
+        let mut deleted = HashSet::new();
+        let mut seen = HashSet::new();
+        for record in split_nul(&out) {
+            let Some((state, rest)) = record.split_once(' ') else {
+                continue;
+            };
+            let (mode, path) = match rest.split_once('\t') {
+                Some((staged, path)) if state != "?" => (staged.split(' ').next().unwrap_or_default(), path),
+                _ => ("", rest),
+            };
+            if state == "R" {
+                deleted.insert(path.to_owned());
+            } else if !seen.insert(path.to_owned()) {
+                // a conflict lists a path once per side
+            } else if mode == GITLINK || state == "?" && path.ends_with('/') {
+                found.inner.push(path.trim_end_matches('/').to_owned());
+            } else {
+                found.files.push(path.to_owned());
+            }
         }
-        let states: Vec<(String, String)> =
-            split_nul(&out).filter_map(|l| l.split_once(' ').map(|(s, p)| (s.to_owned(), p.to_owned()))).collect();
-        seen.extend(states.iter().filter(|(s, _)| s == "R").map(|(_, p)| p.clone()));
-        Ok(states.into_iter().map(|(_, p)| p).filter(|p| seen.insert(p.clone())).collect())
+        found.files.retain(|p| !deleted.contains(p));
+        Ok(found)
+    }
+
+    /// The paths git ignores, a directory it ignores whole as one path.
+    pub fn ignored_entries(&self) -> Result<Vec<String>, GitError> {
+        let out = self.run(&["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])?;
+        Ok(split_nul(&out).map(|p| p.trim_end_matches('/').to_owned()).collect())
+    }
+
+    /// Whether git's ignore patterns match `path`, tracked or not.
+    pub fn is_ignored(&self, path: &str) -> bool {
+        self.run(&["check-ignore", "-q", "--no-index", "--", path]).is_ok()
+    }
+
+    /// The value the attribute `attr` has for each of `paths` where it is set or has a value.
+    pub fn attribute(&self, attr: &str, paths: &[String]) -> Result<BTreeMap<String, String>, GitError> {
+        let mut found = BTreeMap::new();
+        for chunk in paths.chunks(PATHS_A_CALL) {
+            let mut args = vec!["check-attr", "-z", attr, "--"];
+            args.extend(chunk.iter().map(String::as_str));
+            // `<path> <attribute> <value>`, each ended by a NUL
+            let out = self.run(&args)?;
+            let fields: Vec<_> = out.split(|b| *b == 0).map(String::from_utf8_lossy).collect();
+            for record in fields.chunks_exact(3) {
+                if !matches!(record[2].as_ref(), "unspecified" | "unset" | "") {
+                    found.insert(record[0].clone().into_owned(), record[2].clone().into_owned());
+                }
+            }
+        }
+        Ok(found)
     }
 
     /// The paths a diff changes (renames as a deletion and an addition), submodules aside (08.5).
@@ -251,9 +330,7 @@ impl GitRepo {
             } else if let Some(rest) = rec.strip_prefix("# branch.head ") {
                 status.branch = (rest != "(detached)").then(|| rest.to_owned());
             } else if let Some(path) = rec.strip_prefix("? ") {
-                if !path.ends_with('/') {
-                    status.paths.insert(path.to_owned(), Tracking::Untracked);
-                }
+                status.paths.insert(path.to_owned(), Tracking::Untracked);
             } else {
                 // `1 <7 fields> <path>` a change, `u <9 fields> <path>` a conflict
                 let path = match rec.split_once(' ') {
@@ -289,69 +366,6 @@ impl GitRepo {
             Err(GitError::Failed { status: ExitStatus::Exited(1), .. }) => Ok(None),
             Err(e) => Err(e),
         }
-    }
-
-    /// A file's content at `rev` (`git show <rev>:<path>`), `None` when the revision has no such file.
-    pub fn show(&self, rev: &str, path: &str) -> Result<Option<Vec<u8>>, GitError> {
-        let spec = format!("{rev}:{path}");
-        match self.run(&["cat-file", "blob", &spec]) {
-            Ok(out) => Ok(Some(out)),
-            Err(GitError::Failed { .. }) => Ok(None),
-            Err(e) => Err(e),
-        }
-    }
-
-    /// Many files' contents at `rev` in one call (`cat-file --batch`); paths the revision lacks are left out.
-    pub fn show_many(&self, rev: &str, paths: &[String]) -> Result<Vec<(String, Vec<u8>)>, GitError> {
-        // the batch reads one path per line: a path holding a line break is asked for alone
-        let (alone, lines): (Vec<&String>, Vec<&String>) = paths.iter().partition(|p| p.contains('\n'));
-        let mut files = Vec::new();
-        for p in alone {
-            files.extend(self.show(rev, p)?.map(|bytes| (p.clone(), bytes)));
-        }
-        if lines.is_empty() {
-            return Ok(files);
-        }
-        let input: String = lines.iter().map(|p| format!("{rev}:{p}\n")).collect();
-        let out = self.run_with_input(&["cat-file", "--batch"], input.into_bytes())?;
-        let mut i = 0;
-        for p in lines {
-            let Some(nl) = out[i..].iter().position(|b| *b == b'\n') else {
-                break;
-            };
-            let header = String::from_utf8_lossy(&out[i..i + nl]).into_owned();
-            i += nl + 1;
-            // `<oid> <type> <size>`, or `<spec> missing`.
-            let parts: Vec<&str> = header.split(' ').collect();
-            if let [_, kind, size] = parts[..] {
-                let size: usize = size.parse().unwrap_or(0);
-                let end = (i + size).min(out.len());
-                if kind == "blob" {
-                    files.push((p.clone(), out[i..end].to_vec()));
-                }
-                i = end + 1;
-            }
-        }
-        Ok(files)
-    }
-
-    /// Each path's blob id in the working tree (`hash-object`), for paths that are files.
-    pub fn hash_objects(&self, paths: &[String]) -> Result<Vec<(String, String)>, GitError> {
-        let present = paths.iter().filter(|p| self.root.join(p).is_file());
-        // git reads one path per line: a path holding a line break is hashed alone
-        let (alone, lines): (Vec<&String>, Vec<&String>) = present.partition(|p| p.contains('\n'));
-        let mut blobs = Vec::new();
-        for p in alone {
-            let out = self.run(&["hash-object", "--", p])?;
-            blobs.push((p.clone(), String::from_utf8_lossy(&out).trim().to_owned()));
-        }
-        if !lines.is_empty() {
-            let input: String = lines.iter().map(|p| format!("{p}\n")).collect();
-            let out = self.run_with_input(&["hash-object", "--stdin-paths"], input.into_bytes())?;
-            let text = String::from_utf8_lossy(&out);
-            blobs.extend(lines.into_iter().cloned().zip(text.lines().map(str::to_owned)));
-        }
-        Ok(blobs)
     }
 
     /// Whether HEAD is on `branch` (a remote one, `origin/<name>`, counts as `<name>`).

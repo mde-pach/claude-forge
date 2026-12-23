@@ -43,13 +43,10 @@ pub struct DockerSocket {
 }
 
 /// A well-known socket: `path` below the directory the variable `under` names (absolute without it; its parts may
-/// be globs of one name, `forge_core::glob::expand`), or the Docker CLI's current context's (`context: true`;
-/// `{name}` in `runtime` is its name).
+/// be globs of one name, `forge_core::glob::expand`), or the Docker CLI's current context's (`context: true`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Candidate {
-    /// What runs the daemon (`rootless Docker`, `Docker context {name}`).
-    pub runtime: String,
     /// The variable naming the directory `path` is under.
     #[serde(default)]
     pub under: Option<String>,
@@ -69,16 +66,12 @@ fn docker_socket(request: &SandboxRequest, ports: &Ports<'_>) -> Result<SandboxV
     })
 }
 
-/// Each candidate's path on this machine, with its runtime, in the data's order.
-fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> {
+/// Each candidate's path on this machine, in the data's order.
+fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for c in &data.sockets {
         if c.context {
-            if let Some(ctx) = socket::context(ports)
-                && let Some(p) = socket::unix_socket(&ctx.host)
-            {
-                out.push((p, forge_core::template::fill(&c.runtime, &[("name", &ctx.name)])));
-            }
+            out.extend(socket::context(ports).and_then(|host| socket::unix_socket(&host)));
             continue;
         }
         let Some(path) = &c.path else { continue };
@@ -91,9 +84,9 @@ fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> 
         };
         // only the candidate's own path is a pattern: the variable's directory is a path whatever it holds
         if has_wildcard(path) {
-            out.extend(expand(&base, path).into_iter().map(|p| (p, c.runtime.clone())));
+            out.extend(expand(&base, path));
         } else {
-            out.push((base.join(path), c.runtime.clone()));
+            out.push(base.join(path));
         }
     }
     out
@@ -102,11 +95,10 @@ fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> 
 /// The socket: `DOCKER_HOST`'s when it names one; else the first present candidate a daemon answers on, else the
 /// first present one.
 fn socket(data: &DockerSocket, ports: &Ports<'_>) -> Option<PathBuf> {
-    if let Some(h) = socket::host_socket(ports) {
-        return h;
+    if let Some(named) = ports.var("DOCKER_HOST").and_then(socket::unix_socket) {
+        return Some(named);
     }
-    let present: Vec<PathBuf> =
-        candidates(data, ports).into_iter().map(|(p, _)| p).filter(|p| socket::is_socket(p)).collect();
+    let present: Vec<PathBuf> = candidates(data, ports).into_iter().filter(|p| socket::is_socket(p)).collect();
     let live = present.iter().position(|p| socket::answers(p)).unwrap_or(0);
     present.into_iter().nth(live)
 }
@@ -120,7 +112,7 @@ fn sandbox_paths(data: &DockerSocket, ports: &Ports<'_>, sock: &Path) -> Vec<Pat
     if real != sock {
         out.push(real.clone());
     }
-    for (p, _) in candidates(data, ports) {
+    for p in candidates(data, ports) {
         if !out.contains(&p) && std::fs::canonicalize(&p).is_ok_and(|r| r == real) {
             out.push(p);
         }

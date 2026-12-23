@@ -331,7 +331,7 @@ fn usage(u: Option<&Option<wt::Usage>>, file: &crate::issues::FileRef, ctx: &mut
         Some(Some(u)) => match Pattern::new(&u.pattern) {
             Ok(pattern) => Usage::Signature { exit: u.exit.clone(), pattern },
             Err(e) => {
-                ctx.issues.error(file, "/usage/pattern", e);
+                ctx.issues.error(file, "/usage/pattern", e.to_string());
                 Usage::Default
             }
         },
@@ -375,15 +375,15 @@ fn reader(
     r.when = ctx.run(r.when_file.as_ref(), file, ptr(&p, "when"), Site::Reader);
     for (k, written) in &r.writes {
         if let WrittenFrom::Data(d) = &written.from
-            && let Some((d, _)) = ctx.data_entry(d, file, format!("{p}/writes/{k}/data"))
+            && let Some(entry) = ctx.data_entry(d, file, format!("{p}/writes/{k}/data"))
         {
-            r.data.push(d);
+            r.data.push(entry.data().clone());
         }
     }
     if let Some(keep) = &r.keep
-        && let Some((d, _)) = ctx.data_entry(keep, file, ptr(&p, "keep"))
+        && let Some(entry) = ctx.data_entry(keep, file, ptr(&p, "keep"))
     {
-        r.data.push(d);
+        r.data.push(entry.data().clone());
     }
     if let Some(role) = &r.role {
         ctx.resolve::<RoleName>(role.strip_prefix('@').unwrap_or(role), file, ptr(&p, "role"));

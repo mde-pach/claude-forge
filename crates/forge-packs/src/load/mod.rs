@@ -15,6 +15,7 @@ mod items;
 mod layout;
 mod migrations;
 mod packs;
+mod project;
 mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -28,6 +29,7 @@ use crate::model::code::{Builtin, BuiltinRef, CodeEntry, CodeKind, CodeRef, Inve
 use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::data::EngineData;
 use crate::model::support::Data;
+use crate::model::values::DataEntry;
 use crate::model::{Owner, Provenance};
 use crate::source::{BundledChecks, Inputs, TreeFile};
 use crate::wire::{self, Kind, Reader};
@@ -166,7 +168,7 @@ impl Ctx<'_> {
     }
 
     /// A data entry named `<data>.<key>`: the data is loaded and has the key; it counts as read (02.38).
-    pub(crate) fn data_entry(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<(DataName, String)> {
+    pub(crate) fn data_entry(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<DataEntry> {
         let Some((name, key)) = s.split_once('.') else {
             self.issues.error(file, pointer, format!("{s:?} is not <data>.<key>"));
             return None;
@@ -176,7 +178,7 @@ impl Ctx<'_> {
             self.issues.error(file, pointer, format!("the data {name} has no key {key} (02.54)"));
             return None;
         }
-        Some((name, key.to_owned()))
+        Some(DataEntry::new(name, key.to_owned()))
     }
 
     /// A plan-time site's condition, written at `pointer` (absent: always).
@@ -202,7 +204,16 @@ impl Ctx<'_> {
     }
 }
 
-pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
+impl Catalog {
+    /// Loads the bundled packs and the project tree, collecting every load issue of every file (02.51). On
+    /// success the warnings (content lints, missing tests) are in [`Catalog::warnings`]; on failure the
+    /// [`Issues`] hold the errors and the warnings, sorted by file then pointer.
+    pub fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
+        load(inputs, inventory)
+    }
+}
+
+fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     let mut issues = Issues::default();
     let layout = Layout::read(inputs, &mut issues);
     // Every YAML file is parsed at once, on every core; the reads below take the parsed values.

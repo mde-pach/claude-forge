@@ -160,6 +160,53 @@ fn s09_88_the_review_prompt_holds_the_facts_and_nothing_else() {
 }
 
 #[test]
+fn s09_88_b_the_review_prompt_lists_the_turns_change() {
+    let p = ready(&[acme()]);
+    p.file("committed.txt", "one\n").file("gone.txt", "one\n").file("dirty.txt", "one\n").commit("files");
+    p.file("dirty.txt", "of the person\n").file("person.txt", "of the person\n");
+    let s = p.session().unattended();
+    s.prompt("deploy the app to production");
+    p.file("committed.txt", "two\n").file("made.txt", "x\n").stage(&["committed.txt", "made.txt"]);
+    p.commit_staged("in the turn");
+    p.file("dirty.txt", "of the agent\n").remove("gone.txt");
+    let turns = |prompt: &str| {
+        assert_eq!(listed(prompt, "created"), ["made.txt"], "{prompt}");
+        assert_eq!(listed(prompt, "changed"), ["committed.txt", "dirty.txt"], "{prompt}");
+        assert_eq!(listed(prompt, "deleted"), ["gone.txt"], "{prompt}");
+    };
+
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    turns(&asked(&s));
+    let permission = s.permission(&s.bash("rm -rf build"));
+    assert_eq!(permission.verdict().map(|v| v["behavior"].clone()), Some(json!("deny")), "{permission:?}");
+    turns(&asked(&s));
+}
+
+#[test]
+fn s09_88_c_a_change_that_cannot_be_read_is_said_in_the_prompt() {
+    let p = ready(&[acme()]);
+    let s = p.session().unattended();
+    s.prompt("deploy the app to production");
+    // the commit the turn opened on can no longer be read
+    let head = p.head();
+    fs::remove_file(p.path(&format!(".git/objects/{}/{}", &head[..2], &head[2..]))).expect("a loose commit");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let prompt = asked(&s);
+    assert!(prompt.contains("The files this turn changed could not be read: "), "{prompt}");
+}
+
+#[test]
+fn s09_83_b_an_ask_made_again_renews_the_prompt_of_its_review() {
+    let p = ready(&[acme()]);
+    let s = p.session().unattended();
+    s.prompt("deploy the app to production");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    p.file("since.txt", "x\n");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    assert_eq!(listed(&asked(&s), "created"), ["since.txt"]);
+}
+
+#[test]
 fn s09_89_subagent_start_of_the_reviewer_type_links_it() {
     let p = ready(&[acme()]);
     let (s, _, _) = running_review(&p, "rev-1");
@@ -217,7 +264,62 @@ fn s09_87_b_a_review_whose_reviewer_never_answers_is_given_again() {
     review(&s, "rev-1", "allow", ALLOW_WHY);
     s.pre_tool(&s.bash("deploy prod")).allows();
     // every review is answered: nothing is left to give
-    assert!(s.pre_tool(&reviewer_call(&s)).updated_input().is_none());
+    s.pre_tool(&reviewer_call(&s)).denies(NO_REVIEW);
+}
+
+#[test]
+fn s09_87_c_a_reviewer_without_forges_prompt_never_starts() {
+    let p = ready(&[acme()]);
+    let s = p.session().unattended();
+    s.prompt("deploy the app to production");
+    s.pre_tool(&reviewer_call(&s)).denies(NO_REVIEW);
+
+    let (s, _, _) = running_review(&p, "rev-1");
+    let r = s.as_subagent("rev-1", "quality-reviewer");
+    r.pre_tool(&reviewer_call(&r)).denies(NO_REVIEWER_OF_ITS_OWN);
+}
+
+#[test]
+fn s09_87_d_a_review_given_again_is_settled_only_under_its_new_id() {
+    let p = ready(&[acme()]);
+    let s = p.session().unattended();
+    s.prompt("deploy the app to production");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let first = asked(&s);
+    s.subagent_start("rev-1", "quality-reviewer");
+    let second = asked(&s);
+    s.subagent_start("rev-2", "quality-reviewer");
+    let old = s.subagent_stop("rev-1", "quality-reviewer", &answer(&first, "allow", ALLOW_WHY));
+    old.blocks_subagent("`review` must be the id your prompt gives.");
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    s.subagent_stop("rev-2", "quality-reviewer", &answer(&second, "deny", "Not asked for."))
+        .blocks_subagent(ANSWER_RECORDED);
+    s.pre_tool(&s.bash("deploy prod")).denies("Not asked for.");
+}
+
+#[test]
+fn s09_87_e_a_review_of_an_earlier_request_is_never_given() {
+    let p = ready(&[acme()]);
+    let s = p.session().unattended();
+    s.prompt("deploy the app to staging");
+    s.pre_tool(&s.bash("deploy staging")).denies(REVIEW_NEEDED);
+    s.prompt("deploy the app to production instead");
+    s.pre_tool(&reviewer_call(&s)).denies(NO_REVIEW);
+    s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
+    let prompt = asked(&s);
+    assert!(prompt.contains("deploy prod"), "{prompt}");
+}
+
+#[test]
+fn s09_87_f_an_agent_call_whose_review_cannot_be_given_is_denied() {
+    let p = ready(&[acme()]);
+    let (s, _, _) = running_review(&p, "rev-1");
+    let reviews = forge_tests::files::files_below(&p.state_root())
+        .into_iter()
+        .find(|f| f.file_name().is_some_and(|n| n == "reviews.json"))
+        .expect("the reviews");
+    fs::remove_file(&reviews).and_then(|()| fs::create_dir(&reviews)).expect("a store that cannot be written");
+    s.pre_tool(&reviewer_call(&s)).denies("The review could not be given to the reviewer");
 }
 
 #[test]
@@ -243,6 +345,16 @@ fn s09_91_past_the_review_budget_every_reviewer_call_is_denied() {
     backdate_reviewers(&p, 171);
     let r = s.as_subagent("rev-1", "quality-reviewer");
     r.pre_tool(&r.read("README.txt")).denies(TIME_UP);
+}
+
+#[test]
+fn s09_91_b_a_hand_back_past_the_review_budget_is_taken() {
+    let p = ready(&[acme()]);
+    let (s, _, prompt) = running_review(&p, "rev-1");
+    backdate_reviewers(&p, 171);
+    let r = s.as_subagent("rev-1", "quality-reviewer");
+    r.pre_tool(&r.call("SubagentHandback", json!({"message": answer(&prompt, "allow", ALLOW_WHY)}))).not_refused();
+    s.pre_tool(&s.bash("deploy prod")).allows();
 }
 
 #[test]
@@ -345,7 +457,8 @@ fn s09_98_a_review_with_no_verdict_leaves_the_ask_refused() {
             break;
         }
     }
-    s.post_tool(&agent, json!({"content": []}));
+    let told = s.post_tool(&agent, json!({"content": []}));
+    told.has_context(NO_VERDICT).context_lacks(REVIEW_RECORDED);
     let retry = s.pre_tool(&s.bash("deploy prod"));
     assert_eq!(retry.decision().as_deref(), Some("deny"), "{retry:?}");
     // the review can be given to another reviewer

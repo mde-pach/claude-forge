@@ -5,10 +5,10 @@
 
 mod environment;
 mod imports;
+mod installed;
 mod modules;
 mod probe;
 mod reach;
-mod requirements;
 mod types;
 
 use std::sync::LazyLock;
@@ -20,13 +20,11 @@ use forge_sdk::ecosystem::{
 };
 use forge_sdk::kind;
 use forge_sdk::version::{
-    DepVersion, Version, VersionRange, pep440_dep, pep440_lowest, pep440_range, pep440_version, poetry_lowest,
-    poetry_range,
+    DepVersion, Requirement, Version, VersionRange, pep440_dep, pep440_lowest, pep440_range, pep440_version, pep503,
+    poetry_lowest, poetry_range, requirements_lines,
 };
 use regex::Regex;
 use serde_json::Value;
-
-use requirements::{Requirement, requirements_lines};
 
 /// Registers the python pack's code.
 pub fn register(r: &mut Registry) {
@@ -48,11 +46,6 @@ pub fn register(r: &mut Registry) {
 
 /// Names `pep503`: lower case, each run of `-`, `_` and `.` one `-`.
 const PEP503: NamesCode = NamesCode { normalise: pep503, ..NamesCode::AS_WRITTEN };
-
-fn pep503(name: &str) -> String {
-    static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("a valid regex"));
-    RUN.replace_all(&name.to_lowercase(), "-").into_owned()
-}
 
 fn declared(r: Requirement) -> Declared {
     let (version, range) = (r.lowest(), pep440_range(&r.specifier));
@@ -217,60 +210,4 @@ pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Un
         deps.push(format!("{}=={}", d.name, d.version));
     }
     Ok(vec![WrittenFile { path: PYPROJECT.to_owned(), text: doc.to_string() }])
-}
-
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    fn python(form: fn(&FormInput<'_>) -> Vec<Declared>, value: Value) -> Vec<String> {
-        form(&FormInput { value: &value }).into_iter().map(|d| format!("{}={:?}", d.name, d.version)).collect()
-    }
-
-    #[test]
-    fn the_language_is_read_from_requires_python_classifiers_and_setup_py() {
-        let v = |s: &str| vec![format!("python={:?}", pep440_dep(s))];
-        assert_eq!(python(python_requires, json!(">=2.7, !=3.0.*")), v("2.7"));
-        let classifiers = json!(["Programming Language :: Python :: 3.6", "Programming Language :: Python :: 2.7"]);
-        assert_eq!(python(python_classifiers, classifiers), v("2.7"));
-        let cfg = json!("\nProgramming Language :: Python\nProgramming Language :: Python :: 3.8\n");
-        assert_eq!(python(python_classifiers, cfg), v("3.8"));
-        let setup = "setup(name='a', python_requires='>=3.9', classifiers=['Programming Language :: Python :: 2.7'])";
-        assert_eq!(python(setup_py_python, json!(setup)), v("3.9"));
-        let setup = "classifiers=[\"Programming Language :: Python :: 3\", 'Programming Language :: Python :: 2.6']";
-        assert_eq!(python(setup_py_python, json!(setup)), v("2.6"));
-        assert!(python(setup_py_python, json!("setup(name='a')")).is_empty());
-    }
-
-    #[test]
-    fn pep440_versions_keep_their_pre_releases_in_pep_440_order() {
-        let read = |s: &str| pep440_version(s).map(|v| v.to_string());
-        assert_eq!(read("2.0.0rc1").as_deref(), Some("2.0.0-rc.1"));
-        assert_eq!(read("1.0a2").as_deref(), Some("1.0.0-alpha.2"));
-        assert_eq!(read("1.0.0-beta.1").as_deref(), Some("1.0.0-beta.1"));
-        assert_eq!(read("1.0.dev3").as_deref(), Some("1.0.0-0.dev.3"));
-        assert_eq!(read("0.6.0.post1").as_deref(), Some("0.6.0"));
-        assert_eq!(read("1.2+local.1").as_deref(), Some("1.2.0"));
-        assert_eq!(read("1!2.0"), None);
-        let order: Vec<Version> =
-            ["1.0.dev1", "1.0a1", "1.0b1", "1.0rc1", "1.0"].iter().filter_map(|s| pep440_version(s)).collect();
-        assert!(order.len() == 5 && order.is_sorted(), "{order:?}");
-        let range = VersionRange::parse(">=2.0.0").expect("a range");
-        assert!(!pep440_dep("2.0.0rc1").satisfies(&range));
-    }
-
-    #[test]
-    fn a_pep440_specifiers_lowest_is_its_ranges_else_its_pin() {
-        let lowest = |s: &str| pep440_lowest(s).to_string();
-        assert_eq!(lowest("<5"), "0.0.0");
-        assert_eq!(lowest(">=0.110,<1"), "0.110.0");
-        assert_eq!(lowest("==1.2.3"), "1.2.3");
-        assert_eq!(lowest("==1.*"), "1.0.0");
-        assert_eq!(lowest(">=2.0.0rc1"), "2.0.0-rc.1");
-        let above = pep440_version("1.0").expect("a version");
-        assert!(matches!(pep440_lowest(">1.0"), DepVersion::Known(v) if v > above));
-        assert_eq!(pep440_lowest(""), DepVersion::Unreadable);
-    }
 }

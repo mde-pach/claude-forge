@@ -55,7 +55,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.5** Never part of a change or of the whole project: the files 03.52 leaves out (under a `.forge/`, `.claude/`
   or `.git/` directory at any depth), and the files of each role marked `excluded` (chapter 03); a submodule, whatever
   changed in it, and another repository inside this one, whether or not a turn is open. Which of the edited files are
-  judged is this one answer, for the hooks (09.57) and for runs. Paths are read NUL-separated, so any file name is
+  judged is this one answer, for the hooks (09.57) and for runs, on the inner repositories git shows: the submodules, and
+  the untracked repositories it does not ignore. Paths are read NUL-separated, so any file name is
   taken as it is.
 - **08.69** Every command and hook runs under one trigger, whose run policy decides what it may do even when it starts
   no run (its `tool downloads` cell, 06.96): `forge check` under the trigger of 08.1; the Stop hook under `turn-end`;
@@ -104,10 +105,18 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.10** The whole project is every tracked file and every untracked file not ignored.
 - **08.11** A base copy comes from the base commit, or, for a path uncommitted at the turn's start, from the turn
   snapshot; a path absent from the base has no base copy. A path uncommitted at the turn's start and too large to copy
-  (09.35) existed then with a content nobody kept: it is part of the change when its content differs from what it was
-  (its blob id is kept), but nothing in it counts as added by the change, and the run gives the `not-enforced` note
-  `<path>: uncommitted at the start of the turn and too large to copy, so what this change added to it is unknown:
-  nothing in it counts as added`.
+  (09.35), or that could not be read then, existed with a content nobody kept: it is part of the change when its content
+  differs from what it was (its blob id is kept), but nothing in it counts as added by the change, and the run gives the
+  `not-enforced` note `<path>: uncommitted at the start of the turn and not copied then (too large, or it could not be
+  read), so what this change added to it is unknown: nothing in it counts as added`; a deleted one gets no note. A file
+  that cannot be read now is not judged, with the `not-enforced` note `<path>: it cannot be read, so it is not judged`,
+  and is never taken for a deleted one; everything else is judged. A copy from a commit is the file as git checks it out,
+  its line endings and filters (`.gitattributes`) applied: what the working tree holds when nothing changed it.
+- **08.70** A symbolic link is what git keeps of it: its content is its link text, never what it points to, at the base
+  and now, for whether it changed, its copies, its added lines and the patterns read in it. An edit made through a link
+  is one of the file the link leads to, when that file is in the repository. A program is given no link among its files:
+  what the link leads to is judged at its own path. A `keys` check reads a configuration as its tool does, through the
+  link.
 - **08.12** Added lines are those `git diff --no-index -U0` reports against the base copy (Myers, git's slider
   heuristics, in process); a file absent from the base is added whole; an edited or moved line counts as added.
 - **08.13** Where a run in a file's scope has `format_stdin`, the base copy is also formatted with it, and a line counts
@@ -327,7 +336,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `root` | absolute path | the repository |
 | `unit` | repository-relative directory | where the action runs |
 | `files` | list of unit-relative paths | the run's files for this action |
-| `change` | `null` (whole) or `{base, changed, existing, in_base, unknown, added, base_copies}` | `base`: `{kind, rev?, reference?}` (`turn`, `head`, `merge-base`, `branch-start`, `previous`, `none`); the deleted paths are `changed` less `existing`; `unknown`: the paths of `in_base` whose content there is not known (08.11; their base copy is their content now, and nothing in them is `added`); `added`: path → line ranges; `base_copies`: a directory holding each changed file's base copy |
+| `change` | `null` (whole) or `{base, changed, existing, in_base, unknown, added, base_copies}` | `base`: `{kind, rev?, reference?}` (`turn`, `head`, `merge-base`, `branch-start`, `previous`, `none`); the deleted paths are `changed` less `existing`; `unknown`: the paths of `in_base` whose content there is not known (08.11; their base copy is their content now, and nothing in them is `added`), and each path that cannot be read now, which is not in `changed` and is not judged; `added`: path → line ranges; `base_copies`: a directory holding each changed file's base copy |
 | `roles` | name → list of paths | the declared roles |
 | `dependencies` | ecosystem → name → version | the unit's declared dependencies (03.24), names normalised by their ecosystem |
 | `facts` | name → value | the declared facts of the unit |
