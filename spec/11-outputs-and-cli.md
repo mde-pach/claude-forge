@@ -180,8 +180,9 @@ report of `forge check`, the exit codes, and every command and flag.
   when it ends (`forge`: its arguments, `exit`, `ms`, and `cpu_ms`, its own CPU time without the processes it ran,
   where the system gives it), and one for each state file it found unreadable (`state`: its path, `unreadable`:
   why, 12.44), each with its `pid`; what it prints is unchanged.
-- **11.48** `FORGE_SERVERS` and `FORGE_CAPABILITIES` switch off with the value `off` alone. Any other non-empty value
-  changes nothing and gives the `config` note `<variable>="<value>" is not valid: expected off`.
+- **11.48** `FORGE_SERVERS` and `FORGE_CAPABILITIES` switch off with the value `off` alone. A non-empty value that a
+  `FORGE_*` variable does not take changes nothing and gives the `config` note
+  `<variable>="<value>" is not valid: expected <values>`.
 
 - **11.43** `forge statusline` reads Claude Code's status line input on stdin (its `session_id` and
   `workspace.current_dir`) and prints one line for the person, the first that holds: `forge ✗ stop blocked` (the
@@ -229,7 +230,7 @@ Every command takes `--help`; `forge --version` prints the running version (11.1
 |---|---|---|---|---|---|---|
 | `--user` | ✓ | ✓ | ✓ | ✓ | ✓ | The user level instead of the repository's. |
 | `--settings-local` | ✓ | ✓ | ✓ | | ✓ | Settings entries go to `.claude/settings.local.json` (a repository the person does not own), recorded in the machine record. |
-| `--force` | ✓ | | | | | Overwrite drifted files and files that exist and are not Forge's. |
+| `--force` | ✓ | | | | ✓ | Overwrite drifted files and files that exist and are not Forge's; with `remove`, delete modified owned files (10.64). |
 | `--dry-run` | ✓ | | | | ✓ | Print the change set; write nothing, ask nothing. |
 | `--yes`, `-y` | ✓ | | | | ✓ | Confirm changes to shared settings files and accept proposed setups (not a hook manager's file, 10.43). |
 | `--pre-commit` | ✓ | | | | | Consent to the commit check: git's pre-commit hook or a block in the hook manager's file. |

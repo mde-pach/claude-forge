@@ -147,6 +147,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.11.1
+      # The mascot's files are built from its drawing: the committed ones are what the script gives.
+      - run: python3 docs/mascot/build.py && git diff --exit-code docs
       - run: bun install --frozen-lockfile
         working-directory: docs
       - run: bun run lint

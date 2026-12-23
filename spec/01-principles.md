@@ -47,7 +47,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 - **01.8** No model, network answer or session history decides whether a rule applies. A behaviour policy counts
   the session's own recorded tool calls, which are facts of the session (chapter 04).
 - **01.9** A fact read from the machine (not from committed files) is marked as a machine fact; a rule's activation
-  never depends on a machine fact, and a run that uses one says so in its notes.
+  never depends on a machine fact, and an answer that uses one says nothing of it (04.12).
 - **01.10** Enforcements match structure, never prose: code structure, parsed commands or scoped configuration
   files. A word in a comment, a commit message, a heredoc body or a quoted argument never triggers a rule.
 
@@ -63,12 +63,13 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 ### Forge is the engine; packs hold the knowledge
 
 - **01.14** The engine names kinds, never things: no tool, language, framework, package manager, file role,
-  command or behaviour is named in engine code. Everything about a technology is pack data.
+  command or behaviour is named in engine code. Everything about a technology is pack data. The one exception is the
+  parsers built into the binary, each named by its language.
 - **01.15** A bundled pack and a project pack are loaded, validated and planned by the same loader, with the same
   schemas.
 - **01.16** Two powers are bundled-only: pack extensions (code ships inside the binary) and tool downloads (a
   project pack's tool cannot declare a `provision` section).
-- **01.17** A pack's identity is its path: pack id `python/django`, rule id `python/django/no-raw-sql`, tool id the
+- **01.17** A pack's identity is its path: pack id `python/django`, rule id `python/django/csrf-exempt`, tool id the
   file stem. No file repeats its id in a field.
 - **01.18** Rules are data: one YAML file per rule, with tests that are its examples; adding a rule is adding a file.
 - **01.19** A rule that runs a tool's configured checks holds one tool configuration (`<lang>/<package>/<tool>`);

@@ -341,7 +341,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   Every rule that runs the tool or names it (`tools`), its fix with it, every norm that names it (`tools`), and
   every setup that adds or runs it (`add`, `operation`), is inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
   Forge covers <from> and later` (`… <from> to before <to>`). A tool's `needs` widen it: where a unit's version of a
-  dependency it needs is below its `from`, the tool is outside its span, with the reason `the project's <name> is
+  dependency it needs (its project root's where a member does not declare it) is below its `from`, the tool is outside its span, with the reason `the project's <name> is
   <version>; Forge's <tool> needs <from> and later`. Python's floor is the dependency `python` (pypi), read from
   `requires-python`, `python_requires` and the Python classifiers. An item of the pack holding a tool file, or of a
   pack below it, that talks about the tool (its id as a word in a rule's `description` or a norm's text) without

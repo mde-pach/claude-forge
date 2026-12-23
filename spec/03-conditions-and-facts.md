@@ -75,7 +75,8 @@
   is shown it is `an unreadable version`.
 - **03.27** Package names are compared as the ecosystem's `names` code normalises them.
 - **03.28** A manifest of a `strict` source that does not parse at the root unit is an error for every command that plans.
-- **03.72** Any other manifest that does not parse declares nothing and gives one `config` note, `<file>: <error>`, which `forge status` shows.
+- **03.72** Any other manifest that does not parse, a lock its reader refuses and a dependency entry that cannot be read
+  declare nothing, and each file gives one `config` note, `<file>: <error>`, which `forge status` shows.
 
 ### Facts
 

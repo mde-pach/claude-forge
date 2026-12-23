@@ -7,7 +7,7 @@ chapter 06.
 
 ## Definitions
 
-- **Level**: `project` (one repository; base: the repository root) or `user` (this machine's Claude Code; base:
+- **Level**: `project` (one project; base: its directory, 11.47) or `user` (this machine's Claude Code; base:
   `$CLAUDE_CONFIG_DIR`, else `~/.claude`, written `~/.claude` below).
 - **Artifact**: one thing apply puts in place, with a path, an ownership and an audience: a whole file, a
   settings entry, a marked block, an include, or a runtime directory.

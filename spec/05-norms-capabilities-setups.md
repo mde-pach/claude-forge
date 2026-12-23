@@ -435,8 +435,6 @@ The frontmatter only as 05.6 says; the defaults line only as 05.7 says.
 | `text` | string | yes | What the agent gets (injected, or printed by `claude-forge use`). |
 | `when` | Condition | no | Active gate; plan-time facts only. |
 | `yields_to` | list of capability ids | no | More specific capabilities for the same job; each a known capability, once. |
-| `tests.selected` | list of prompts | no | Prompts that must select it. |
-| `tests.not_selected` | list of prompts | no | Prompts that must not. |
 | `replaces` | list of capability ids | no | Capabilities of packs this one composes (02.20). |
 
 Unknown fields are refused.
