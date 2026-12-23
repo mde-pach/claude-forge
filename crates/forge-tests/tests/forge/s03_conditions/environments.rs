@@ -4,9 +4,9 @@
 //! `sh`, a real local program.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
+use forge_tests::files::copy_exe;
 use forge_tests::gg::{gg, real_git, run_rule};
 use forge_tests::report::assert_note_starts;
 use forge_tests::{Pack, Project, Value, json};
@@ -40,10 +40,7 @@ fn acme(find: Value, entries: Value) -> Project {
 
 /// An environment at `dir` whose `bin` holds gg.
 fn env_with_gg(dir: &Path) {
-    let to = dir.join("bin/gg");
-    fs::create_dir_all(to.parent().expect("test setup")).expect("test setup");
-    fs::copy(real_git(), &to).expect("test setup");
-    fs::set_permissions(&to, fs::Permissions::from_mode(0o755)).expect("test setup");
+    copy_exe(&real_git(), &dir.join("bin/gg"));
 }
 
 #[test]

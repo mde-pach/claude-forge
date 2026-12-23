@@ -91,14 +91,19 @@ fn s02_57_the_bundled_packs_load_clean() {
 
 // ----- `forge pack validate` -----
 
-#[test]
-fn s02_58_validate_exits_1_only_on_a_load_issue() {
-    // a description starting with Advice is a warning (02.60, 04.17)
-    let warned = Project::new();
+/// A project whose one pack gives a warning and no load issue (a description starting with `Advice:`, 04.17), and
+/// whose `a.txt` breaks its rule.
+fn warned() -> Project {
+    let p = Project::new();
     let mut advice = marker_rule();
     advice["description"] = json!("Advice: no MARK left in text files.");
-    warned.pack(&Pack::new("acme").rule("marker", advice));
-    let run = warned.pack_validate();
+    p.pack(&Pack::new("acme").rule("marker", advice)).file("a.txt", "MARK\n");
+    p
+}
+
+#[test]
+fn s02_58_validate_exits_1_only_on_a_load_issue() {
+    let run = warned().pack_validate();
     run.success();
     let issues = run.json_lines();
     assert!(
@@ -146,12 +151,11 @@ fn s02_59_validate_a_packs_directory() {
 
 #[test]
 fn s02_60_a_warning_never_stops_a_command() {
-    let p = Project::new();
-    p.pack(&marked("acme").capability("helper", capability("A helper procedure.", "Do it this way.\n")));
-    p.file("a.txt", "MARK\n");
+    let p = warned();
 
     p.check().has_finding_at("acme/marker", "a.txt");
-    p.forge(["status", "--json"]).success();
+    p.status_json();
+    p.apply();
 }
 
 #[test]
@@ -182,21 +186,15 @@ fn s02_62_pack_test_runs_the_cases_of_the_named_packs_and_items() {
     p.pack(&marked("acme").rule("other", marker_rule()).child(marked("sub")));
     p.pack(&marked("unrelated"));
 
-    let run = p.pack_test(&["acme"]);
-    let cases = run.json_lines();
-    run.success();
-    let mut items: Vec<&str> = cases.iter().filter_map(|c| c["item"].as_str()).collect();
-    items.sort();
-    items.dedup();
-    assert_eq!(items, ["acme/marker", "acme/other", "acme/sub/marker"]);
+    let tested = |ids: &[&str]| {
+        let run = p.pack_test(ids);
+        run.success();
+        let items = run.json_lines().into_iter().map(|c| c["item"].as_str().unwrap_or_default().to_owned());
+        items.collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>()
+    };
 
-    let run = p.pack_test(&["acme/other", "unrelated"]);
-    let cases = run.json_lines();
-    run.success();
-    let mut items: Vec<&str> = cases.iter().filter_map(|c| c["item"].as_str()).collect();
-    items.sort();
-    items.dedup();
-    assert_eq!(items, ["acme/other", "unrelated/marker"]);
+    assert_eq!(tested(&["acme"]), ["acme/marker", "acme/other", "acme/sub/marker"]);
+    assert_eq!(tested(&["acme/other", "unrelated"]), ["acme/other", "unrelated/marker"]);
 }
 
 #[test]
@@ -271,10 +269,9 @@ fn s02_66_failing_cases_are_printed_and_exit_1() {
     p.pack(&marked("good"));
 
     let failing = p.forge(["pack", "test", "acme/marker"]);
-    failing.exit(1).stdout_has("acme/marker");
-    assert!(failing.stdout.lines().any(|l| l.contains("acme/marker") && l.contains('0')), "{failing:?}");
+    failing.exit(1).stdout_has("FAIL acme/marker match[0]: ").stdout_has("1 passed, 1 failed in ");
 
-    p.forge(["pack", "test", "good"]).success();
+    p.forge(["pack", "test", "good"]).success().stdout_has("2 passed, 0 failed in ").stdout_lacks("FAIL");
 }
 
 #[test]

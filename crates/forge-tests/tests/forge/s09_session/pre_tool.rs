@@ -91,21 +91,20 @@ fn s09_43_reading_a_record_is_not_refused() {
 
 #[test]
 fn s09_44_the_agents_path_dirs_may_be_read_not_changed() {
-    let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
-    p.file("shop.py", "print(1)\n");
-    p.commit("init");
-    p.apply();
-    let dir = p.cache_root().join("path/ruff");
+    // the project configures ruff: its launcher is on the agent's PATH (06.101)
+    let p = python_shop(&[("ruff.toml", "line-length = 100\n")]);
     let s = p.session();
-    s.pre_tool(&s.read(&dir.join("ruff").display().to_string())).not_refused();
-    s.pre_tool(&s.bash(&format!("ls {}", dir.display()))).not_refused();
-    s.pre_tool(&s.write(&dir.join("ruff").display().to_string(), "x")).denies(INTERNALS);
-    s.pre_tool(&s.read(&format!("{}/../../tools", dir.display()))).denies(INTERNALS);
-    // reached through a link to the cache root, the same dir is still a PATH dir
+    // reached through a link to the cache root, a PATH dir is still one
     std::os::unix::fs::symlink(p.cache_root(), p.path("cache")).expect("link");
-    s.pre_tool(&s.read("cache/path/ruff/ruff")).not_refused();
-    s.pre_tool(&s.write("cache/path/ruff/ruff", "x")).denies(INTERNALS);
+    for name in ["path/ruff", "launch/ruff"] {
+        let dir = p.cache_root().join(name);
+        s.pre_tool(&s.read(&dir.join("ruff").display().to_string())).not_refused();
+        s.pre_tool(&s.bash(&format!("ls {}", dir.display()))).not_refused();
+        s.pre_tool(&s.write(&dir.join("ruff").display().to_string(), "x")).denies(INTERNALS);
+        s.pre_tool(&s.read(&format!("{}/../../tools", dir.display()))).denies(INTERNALS);
+        s.pre_tool(&s.read(&format!("cache/{name}/ruff"))).not_refused();
+        s.pre_tool(&s.write(&format!("cache/{name}/ruff"), "x")).denies(INTERNALS);
+    }
 }
 
 #[test]

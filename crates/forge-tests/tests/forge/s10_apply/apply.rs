@@ -13,10 +13,10 @@ use super::*;
 fn recorded_paths(record: &std::path::Path) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for table in ["files", "runtime"] {
-        out.extend(record_table(record, table).into_iter().filter_map(|e| e.get("path").cloned()));
+        out.extend(record_table(record, table).into_iter().filter_map(|e| text_of(&e, "path").map(str::to_owned)));
     }
     for table in ["entries", "includes", "blocks"] {
-        out.extend(record_table(record, table).into_iter().filter_map(|e| e.get("file").cloned()));
+        out.extend(record_table(record, table).into_iter().filter_map(|e| text_of(&e, "file").map(str::to_owned)));
     }
     out
 }
@@ -86,28 +86,24 @@ fn s10_4_two_clones_get_byte_identical_shared_artifacts() {
 fn s10_5_stuck_changes_stop_apply() {
     let p = fresh();
     p.apply();
-    let norms = norms_file(&p);
-    p.file(&norms, "edited by hand\n");
+    p.file(NORMS, "edited by hand\n");
     let run = p.forge(["apply", "--yes"]);
     run.exit(1).stderr_has(STOPPED);
     let text = run.output();
-    assert!(text.contains(&norms) && text.contains("modified"), "{text}");
-    p.assert_file_eq(&norms, "edited by hand\n");
+    assert!(text.contains(NORMS) && text.contains("modified"), "{text}");
+    p.assert_file_eq(NORMS, "edited by hand\n");
 }
 
 #[test]
 fn s10_6_force_overwrites_but_never_a_block_without_markers() {
     let p = fresh();
     p.apply();
-    let norms = norms_file(&p);
-    let want = p.read(&norms);
-    p.file(&norms, "edited by hand\n");
+    let want = p.read(NORMS);
+    p.file(NORMS, "edited by hand\n");
     p.forge(["apply", "--yes", "--force"]).success();
-    p.assert_file_eq(&norms, &want);
+    p.assert_file_eq(NORMS, &want);
 
-    let p = fresh();
-    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
-    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let p = hooked();
     let config = p.read(".pre-commit-config.yaml");
     let unmarked = unmarked(&config);
     p.file(".pre-commit-config.yaml", &unmarked);
@@ -156,18 +152,18 @@ fn s10_9_machine_changes_need_no_consent() {
 fn s10_10_missing_recorded_files_and_entries_are_written_again() {
     let p = fresh();
     p.apply();
-    let norms = norms_file(&p);
-    let content = p.read(&norms);
-    p.remove(&norms);
+    let content = p.read(NORMS);
+    p.remove(NORMS);
     let mut s = settings(&p);
     let asks = s["permissions"]["ask"].as_array_mut().expect("permissions.ask");
     asks.retain(|v| v != "Edit(forge.yaml)");
     p.file(".claude/settings.json", &serde_json::to_string_pretty(&s).expect("json"));
     p.apply();
-    p.assert_file_eq(&norms, &content);
+    p.assert_file_eq(NORMS, &content);
     assert!(strings_at(&settings(&p), "permissions.ask").contains(&"Edit(forge.yaml)".to_string()));
 }
 
+// What apply does with it; how the drift is found: s10_48.
 #[test]
 fn s10_11_an_overridden_entry_is_left_and_reported() {
     let p = Project::new();
@@ -274,8 +270,8 @@ fn s10_13_written_json_follows_the_formatter_and_hashes_its_bytes() {
     let text = p.read(".claude/settings.json");
     assert!(text.lines().any(|l| l.starts_with("  \"")), "not Forge's own format:\n{text}");
     for file in record_table(&p.path("forge.lock"), "files") {
-        let path = file.get("path").expect("path");
-        assert_eq!(file.get("hash"), Some(&file_sha256(&p.path(path))), "the hash of {path}");
+        let path = text_of(&file, "path").expect("path");
+        assert_eq!(text_of(&file, "hash"), Some(file_sha256(&p.path(path)).as_str()), "the hash of {path}");
     }
 }
 
@@ -311,7 +307,7 @@ fn s10_13_b_a_workspace_package_s_json_follows_the_formatter_installed_above_it(
 #[test]
 fn s10_14_apply_deletes_the_directories_it_emptied() {
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("shop.py", "print(1)\n");
     p.commit("init");
     p.apply();
@@ -321,6 +317,42 @@ fn s10_14_apply_deletes_the_directories_it_emptied() {
     p.assert_absent(".forge/tools");
 }
 
+/// The line an apply ends with (10.74).
+fn applied_line(run: &forge_tests::Run) -> Option<String> {
+    run.stderr.lines().find(|l| l.starts_with("forge: applied ")).map(str::to_owned)
+}
+
+#[test]
+fn s10_74_apply_ends_with_how_much_it_wrote_and_what_to_commit() {
+    let p = Project::new();
+    p.pack(
+        &normed()
+            .role(ANY_FILE, any_file_role())
+            .setup("ignore-build", ignore_setup("Build", "build/"))
+            .setup("ignore-dist", ignore_setup("Dist", "dist/")),
+    );
+    p.file("README.txt", "A test project.\n").forge_yaml(bundled_off()).commit("init");
+    let planned = p.forge(["diff", "--json"]).json()["changes"].as_array().map_or(0, Vec::len);
+    assert!(planned > 0, "nothing to apply");
+
+    let first = applied_line(&p.forge(["apply", "--yes"])).unwrap_or_default();
+    let again = p.forge(["apply", "--yes"]);
+
+    let (count, files) = first.split_once("; to commit: ").unwrap_or_else(|| panic!("nothing to commit: {first:?}"));
+    assert_eq!(count, format!("forge: applied {planned} change(s)"));
+    // two setups edited .gitignore: it is listed once
+    let files: Vec<&str> = files.split(", ").collect();
+    assert_eq!(files.iter().filter(|f| **f == ".gitignore").count(), 1, "{first}");
+    assert!(files.is_sorted(), "{first}");
+    assert_eq!(applied_line(&again), None, "{again:?}");
+
+    // nothing of the project's to commit
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("no-todo", TODO_RULE)).forge_yaml(bundled_off()).commit("init");
+    let line = applied_line(&p.forge(["apply", "--yes", "--settings-local"])).unwrap_or_default();
+    assert!(line.starts_with("forge: applied ") && line.ends_with(" change(s)"), "{line:?}");
+}
+
 /// `fresh()` with forge.yaml leaving `acme` undecided (bundled packs off), committed.
 pub(super) fn undecided() -> Project {
     let p = fresh();
@@ -328,6 +360,7 @@ pub(super) fn undecided() -> Project {
     p
 }
 
+// The tour itself is s10_79_a's; here, the line after it, and that no other apply prints it.
 #[test]
 fn s10_76_at_a_terminal_apply_ends_with_what_comes_next() {
     let p = undecided();
@@ -372,6 +405,7 @@ fn s10_77_rules_new_since_the_last_apply_are_listed() {
     assert!(!first.stderr.contains("new since the last apply"), "{first:?}");
 }
 
+// What the list says: s10_77. Here, that nothing is asked nor written for a listed rule.
 #[test]
 fn s10_78_listed_new_rules_are_not_asked_about() {
     let p = with_a_new_rule();

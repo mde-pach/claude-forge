@@ -235,6 +235,11 @@ impl Project {
         fs::read_to_string(self.path(rel)).unwrap_or_else(|e| panic!("cannot read {rel}: {e}"))
     }
 
+    /// The content of `rel`, empty when it does not exist: for a file Forge writes only when it has something in it.
+    pub fn read_or_empty(&self, rel: &str) -> String {
+        if self.exists(rel) { self.read(rel) } else { String::new() }
+    }
+
     /// Whether `rel` exists.
     pub fn exists(&self, rel: &str) -> bool {
         self.path(rel).exists()
@@ -456,9 +461,13 @@ impl Project {
     /// `forge check --json` (the full report), which must run (exit 0 or 1).
     #[track_caller]
     pub fn check(&self) -> Run {
-        let run = self.forge(["check", "--json"]);
-        assert!(matches!(run.code, 0 | 1), "the check did not run\n{run:?}");
-        run
+        report(self.forge(["check", "--json"]))
+    }
+
+    /// [`Project::check`] with the variable `key` set to `value` for that run.
+    #[track_caller]
+    pub fn check_with(&self, key: &str, value: &str) -> Run {
+        report(self.forge_cmd().args(["check", "--json"]).env(key, value).run())
     }
 
     /// `forge check --all --json`.
@@ -474,6 +483,11 @@ impl Project {
     /// `forge pack test <ids> --json`: one JSON object per case (02.67).
     pub fn pack_test(&self, ids: &[&str]) -> Run {
         self.forge(["pack", "test"].iter().chain(ids).chain(&["--json"]))
+    }
+
+    /// `claude-forge use <args>` as the agent runs it (05.58), from `dir` below the root (`"."`: the root).
+    pub fn agent_use(&self, dir: &str, args: &[&str]) -> Run {
+        self.forge_cmd().from_agent().cwd(dir).arg("use").args(args).run()
     }
 
     /// `forge status --json` (spec 11.20), which must exit 0.
@@ -511,6 +525,13 @@ impl Drop for Project {
     fn drop(&mut self) {
         crate::serve::stop_left(&self.base, &[self.cache_root()]);
     }
+}
+
+/// `run`, a check that must have run (exit 0 or 1).
+#[track_caller]
+fn report(run: Run) -> Run {
+    assert!(matches!(run.code, 0 | 1), "the check did not run\n{run:?}");
+    run
 }
 
 fn link(target: &Path, at: &Path) {

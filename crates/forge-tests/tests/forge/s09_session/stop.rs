@@ -6,7 +6,7 @@ use forge_tests::{Pack, Project};
 
 use super::support::*;
 
-fn marked() -> Pack {
+fn todo_note_marker() -> Pack {
     Pack::new("acme").rule("no-todo", TODO_RULE).rule("notes", NOTE_RULE).rule("marker", MARKER)
 }
 
@@ -17,7 +17,7 @@ fn runs(p: &Project) -> usize {
 
 #[test]
 fn s09_69_a_fresh_stop_resets_the_block_count() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write");
     p.file("a.txt", "TODO 1\n");
@@ -34,7 +34,7 @@ fn s09_69_a_fresh_stop_resets_the_block_count() {
 
 #[test]
 fn s09_70_an_unchanged_tree_stops_without_a_run() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     p.file("a.txt", "TODO from before\n");
     let s = p.session();
     s.prompt("look around");
@@ -44,7 +44,7 @@ fn s09_70_an_unchanged_tree_stops_without_a_run() {
 
 #[test]
 fn s09_71_a_tree_that_passed_stops_without_a_run() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write");
     p.file("b.txt", "fine\n");
@@ -57,7 +57,7 @@ fn s09_71_a_tree_that_passed_stops_without_a_run() {
 
 #[test]
 fn s09_72_a_failed_tree_shown_once_is_let_through_with_a_note() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write");
     p.file("a.txt", "TODO\n");
@@ -68,7 +68,7 @@ fn s09_72_a_failed_tree_shown_once_is_let_through_with_a_note() {
 
 #[test]
 fn s09_73_the_stop_blocks_budget_lets_the_stop_through() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write");
     for i in 1..=3 {
@@ -84,7 +84,7 @@ fn s09_73_the_stop_blocks_budget_lets_the_stop_through() {
 
 #[test]
 fn s09_74_errors_block_advice_blocks_once_clean_passes() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write");
     p.file("a.txt", "TODO\n").file("b.txt", "NOTE\n");
@@ -115,7 +115,7 @@ fn s09_74_errors_block_advice_blocks_once_clean_passes() {
 
 #[test]
 fn s09_75_a_run_that_fails_lets_the_stop_through_with_a_note() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write");
     p.file("a.txt", "TODO\n");
@@ -126,7 +126,7 @@ fn s09_75_a_run_that_fails_lets_the_stop_through_with_a_note() {
 
 #[test]
 fn s09_76_a_blocked_stop_keeps_the_turn_a_passed_one_ends_it() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write");
     p.file("a.txt", "TODO\n");
@@ -146,14 +146,14 @@ fn s09_76_a_blocked_stop_keeps_the_turn_a_passed_one_ends_it() {
 
 #[test]
 fn s09_77_without_a_turn_snapshot_stop_runs_on_every_uncommitted_change() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     p.file("a.txt", "TODO\n");
     p.session().stop().blocks(&format!("a.txt:1 {TODO_MSG}"));
 }
 
 #[test]
 fn s09_78_stop_never_judges_files_outside_the_repository() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write elsewhere");
     let outside = p.home().join("out.txt");
@@ -163,7 +163,7 @@ fn s09_78_stop_never_judges_files_outside_the_repository() {
 
 #[test]
 fn s09_79_a_commit_made_in_the_turn_is_part_of_its_change() {
-    let p = ready(&[marked()]);
+    let p = ready(&[todo_note_marker()]);
     let s = p.session();
     s.prompt("write and commit");
     p.file("a.txt", "TODO\n").commit("add a");
@@ -175,22 +175,12 @@ fn s09_29_b_stop_loads_every_type_unit_so_a_members_where_question_is_answered()
     // two projects side by side, each a unit of its own; the service runs with neither loaded, as after it idled
     // or crashed and a starter restarted it: Stop launches the starter, which loads every type unit of the plan
     let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "no-str-upper",
-        forge_tests::json!({
-            "description": "No upper() on strings.",
-            "scope": {"language": "python"},
-            "enforce": [{"ast-grep": {"rule": {"pattern": "$S.upper()"}, "where": {"S": {"type": {"name": "str"}}}}}],
-            "tests": {"match": [{"files": {"app.py": "x = 'a'.upper()\n"}}], "no_match": [{"files": {"app.py": "x = 1\n"}}]}
-        }),
-    ));
+    p.pack(&Pack::new("t").rule("no-str-upper", str_upper_rule()));
     for unit in ["a", "b"] {
-        p.file(&format!("{unit}/pyproject.toml"), &format!("[project]\nname = \"{unit}\"\nversion = \"0\"\n"));
+        p.file(&format!("{unit}/pyproject.toml"), &pyproject(unit));
         p.file(&format!("{unit}/app.py"), "x = 1\n");
     }
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.commit_applied();
     let mut serve = p.serve(["types"]);
     serve.types_socket();
     let s = p.session();

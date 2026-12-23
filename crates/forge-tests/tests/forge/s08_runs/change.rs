@@ -57,6 +57,7 @@ fn s08_3_a_check_outside_a_git_repository_does_not_run() {
     let run = p.forge(["check", "--all", "--json"]);
 
     run.exit(2);
+    assert!(run.output().contains("git"), "it does not say why: {run:?}");
 }
 
 #[test]
@@ -67,6 +68,7 @@ fn s08_3_b_check_with_packs_that_do_not_load_does_not_run() {
     let run = p.forge(["check", "--all", "--json"]);
 
     run.exit(2);
+    assert!(run.output().contains("no-todo.yaml"), "it does not name the file: {run:?}");
 }
 
 #[test]
@@ -106,8 +108,7 @@ fn s08_5_b_files_of_an_excluded_role_are_never_judged() {
 
     let run = p.check_all();
 
-    let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
-    assert_eq!(paths, vec!["app.txt"], "{run:?}");
+    assert_eq!(run.finding_paths(RULE), ["app.txt"], "{run:?}");
 }
 
 #[test]
@@ -179,6 +180,33 @@ fn s08_70_a_symbolic_link_holds_its_link_text() {
     p.file("b.txt", "HACK one\nHACK two\n");
     std::os::unix::fs::symlink("b.txt", p.path("new.txt")).expect("a link");
     s.stop().no_opinion();
+}
+
+/// 01.7: what a rule finds depends on the repository, the change and the decisions, not on who runs it, nor where.
+#[test]
+fn s01_7_the_same_project_gives_the_same_findings_whatever_the_machine() {
+    let p = Project::new();
+    let lint = shell_rule("lint", "grep -Hn FIXME *.txt && exit 1; exit 0");
+    p.pack(&Pack::new("t").rule("no-todo", grep_rule("TODO")).rule("no-fixme", lint));
+    p.file("app.txt", "TODO one\n").file("sub/notes.txt", "FIXME two\nTODO three\n").file("top.txt", "FIXME\n");
+    p.commit("init");
+    let findings = |run: forge_tests::Run| {
+        run.exit(1).has_finding(RULE).has_finding("t/no-fixme");
+        run.findings()
+    };
+    let check = || p.forge_cmd().args(["check", "--all", "--json"]);
+    let home = p.sandbox().join("another-home");
+    fs::create_dir_all(&home).expect("test setup");
+
+    let here = findings(check().run());
+
+    let other_home =
+        check().env("HOME", home.display().to_string()).env_remove("XDG_STATE_HOME").env_remove("XDG_CONFIG_HOME");
+    assert_eq!(findings(other_home.run()), here, "with another HOME");
+    let variables =
+        check().env("LANG", "fr_FR.UTF-8").env("TZ", "Asia/Tokyo").env("GREP_COLORS", "mt=01;31").env("CI", "1");
+    assert_eq!(findings(variables.run()), here, "with other variables");
+    assert_eq!(findings(check().cwd("sub").run()), here, "from a subdirectory");
 }
 
 // ----- the run policy (08.6), one test per cell -----
@@ -298,15 +326,7 @@ fn s08_6_i_advice_in_the_commit_check_is_shown_and_never_blocks() {
 
 #[test]
 fn s08_6_j_the_full_report_lists_no_no_increase_match() {
-    let p = one_rule(json!({
-        "description": SAYS,
-        "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
-        "tests": {
-            "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
-            "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
-        }
-    }));
+    let p = one_rule(no_more_todo());
     p.file("app.txt", "TODO\n");
 
     let run = p.check_all();
@@ -317,6 +337,7 @@ fn s08_6_j_the_full_report_lists_no_no_increase_match() {
     assert!(run.notes().iter().any(|n| n["about"] == RULE && n["kind"] == "not-applicable"), "{run:?}");
 }
 
+/// The cap itself; what the last one shown says is 08.51's.
 #[test]
 fn s08_6_k_the_commit_check_caps_a_rule_run_at_15() {
     let p = grep_project(&[]);
@@ -340,8 +361,7 @@ fn s08_7_the_persons_work_before_the_turn_is_not_the_turns_change() {
 
     let stop = s.stop();
 
-    stop.not_refused();
-    assert!(stop.block_reason().is_none(), "{stop:?}");
+    stop.no_opinion();
 }
 
 #[test]
@@ -412,9 +432,7 @@ fn s08_9_b_a_pull_request_change_holds_the_branch_and_untracked_files() {
 
     let run = p.forge(["check", "--since", "main", "--json"]);
 
-    let mut paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
-    paths.sort();
-    assert_eq!(paths, vec!["committed.txt", "untracked.txt"], "{run:?}");
+    assert_eq!(run.finding_paths(RULE), ["committed.txt", "untracked.txt"], "{run:?}");
 }
 
 #[test]
@@ -427,22 +445,12 @@ fn s08_10_the_whole_project_is_tracked_and_untracked_files_not_ignored() {
 
     let run = p.check_all();
 
-    let mut paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
-    paths.sort();
-    assert_eq!(paths, vec!["tracked.txt", "untracked.txt"], "{run:?}");
+    assert_eq!(run.finding_paths(RULE), ["tracked.txt", "untracked.txt"], "{run:?}");
 }
 
 #[test]
 fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
-    let p = one_rule(json!({
-        "description": SAYS,
-        "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
-        "tests": {
-            "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
-            "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
-        }
-    }));
+    let p = one_rule(no_more_todo());
     p.file("app.txt", "TODO one\n").commit("init");
     p.file("app.txt", "TODO one\nTODO two\n").stage(&["app.txt"]);
 
@@ -553,8 +561,7 @@ fn s08_17_a_branch_finding_about_a_file_the_run_did_not_change_is_dropped() {
 
     let run = p.check_changed();
 
-    let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
-    assert_eq!(paths, vec!["src/a.txt"], "{run:?}");
+    assert_eq!(run.finding_paths(RULE), ["src/a.txt"], "{run:?}");
 }
 
 #[test]

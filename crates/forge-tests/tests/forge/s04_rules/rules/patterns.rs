@@ -2,7 +2,6 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{base, notes_text};
 use forge_tests::fixtures::*;
 
 /// An `ast-grep` rule on python finding `print(…)` calls, with `extra` merged into the entry.
@@ -26,19 +25,12 @@ fn grep_entry_rule(description: &str, grep: Value) -> Value {
     })
 }
 
-/// The sorted messages of `rule`'s findings.
-fn sorted_messages(run: &forge_tests::Run, rule: &str) -> Vec<String> {
-    let mut messages = run.finding_messages(rule);
-    messages.sort();
-    messages
-}
-
 // ----- ast-grep -----
 
 #[test]
 fn s04_23_forbid_reports_each_match_at_its_first_line() {
     let p = Project::new();
-    p.forge_yaml(forge_tests::fixtures::bundled_off());
+    p.forge_yaml(bundled_off());
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({}))));
     p.file("a.py", "x = 1\n\nprint(\n    x,\n)\nprint(2)\n");
 
@@ -55,7 +47,7 @@ fn s04_24_a_ratchet_counts_matches_over_the_change() {
             .rule("few", grep_entry_rule("No more MARK.", json!({"pattern": "MARK", "mode": "no-increase"}))),
     );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
-    base(&p);
+    p.commit("base");
 
     // Moving a match from one file to another changes nothing.
     p.file("a.txt", "ok\n").file("b.txt", "MARK\n").stage_all();
@@ -71,7 +63,7 @@ fn s04_24_a_ratchet_counts_matches_over_the_change() {
             .rule("keep", grep_entry_rule("Keep every MARK.", json!({"pattern": "MARK", "mode": "no-decrease"}))),
     );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
-    base(&p);
+    p.commit("base");
     p.remove("a.txt").stage_all();
     p.check_changed().has_finding("acme/keep");
 }
@@ -84,7 +76,7 @@ fn s04_25_a_ratchet_finding_names_both_counts_and_the_files_that_moved() {
             .rule("few", grep_entry_rule("No more MARK.", json!({"pattern": "MARK", "mode": "no-increase"}))),
     );
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
-    base(&p);
+    p.commit("base");
     p.file("a.txt", "MARK\nMARK\n").file("b.txt", "MARK\n").stage_all();
 
     let run = p.check_changed();
@@ -98,7 +90,7 @@ fn s04_25_a_ratchet_finding_names_both_counts_and_the_files_that_moved() {
 #[test]
 fn s04_26_an_ast_grep_ignore_comment_suppresses_its_match() {
     let p = Project::new();
-    p.forge_yaml(forge_tests::fixtures::bundled_off());
+    p.forge_yaml(bundled_off());
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({}))));
     p.file("a.py", "# ast-grep-ignore\nprint(1)\nprint(2)\n");
 
@@ -110,13 +102,13 @@ fn s04_26_an_ast_grep_ignore_comment_suppresses_its_match() {
 #[test]
 fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
     let p = Project::new();
-    p.forge_yaml(forge_tests::fixtures::bundled_off());
+    p.forge_yaml(bundled_off());
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"where": {"A": {"type": {"name": "str"}}}}))));
     p.file("a.py", "print('x')\n");
 
-    let run = p.forge_cmd().args(["check", "--json"]).env("FORGE_SERVERS", "off").run();
+    let run = p.check_with("FORGE_SERVERS", "off");
     run.no_finding("acme/no-print");
-    assert!(notes_text(&run).contains("type service"), "{run:?}");
+    assert!(run.notes().iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("type service"))), "{run:?}");
 }
 
 // ----- grep -----
@@ -217,7 +209,7 @@ fn s04_34_rows_select_records_by_field() {
     p.file("a.txt", "alpha\nbeta\ngamma\n");
 
     assert_eq!(
-        sorted_messages(&p.check(), "acme/words"),
+        p.check().sorted_messages("acme/words"),
         ["absent beta", "absent gamma", "list alpha", "list gamma", "present alpha"]
     );
 }
@@ -256,7 +248,7 @@ fn s04_36_unless_drops_a_match_by_its_group() {
     ));
     p.file("a.txt", "use okname\nuse other\n");
 
-    assert_eq!(sorted_messages(&p.check(), "acme/calls"), ["use other"]);
+    assert_eq!(p.check().sorted_messages("acme/calls"), ["use other"]);
 }
 
 /// Record syntax of a small script language: `\` continues, `#` comments, a word heads a record, `FROM` a stage.

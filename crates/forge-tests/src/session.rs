@@ -411,15 +411,30 @@ impl<'p> Session<'p> {
 
     /// A Write carried through as Claude Code would: PreToolUse (which must not deny or ask), the file written on
     /// disk, PostToolUse, PostToolBatch.
-    #[track_caller]
     pub fn write_through(&self, rel: &str, content: &str) -> Cycle {
-        let call = self.write(rel, content);
-        let pre = self.pre_tool(&call);
-        pre.not_refused();
-        self.project.file(rel, content);
-        let post = self.post_tool(&call, json!({"type": "create", "filePath": self.abs(rel)}));
-        let batch = self.batch_end(&[&call]);
+        let (mut calls, batch) = self.write_all(&[(rel, content)]);
+        let (pre, post) = calls.remove(0);
         Cycle { pre, post, batch }
+    }
+
+    /// Several Writes of one batch, one after the other: each carried through to its PostToolUse as
+    /// [`Session::write_through`] does, then one PostToolBatch of them all. The PreToolUse and PostToolUse responses
+    /// of each, and the batch's.
+    #[track_caller]
+    pub fn write_all(&self, files: &[(&str, &str)]) -> (Vec<(HookResponse, HookResponse)>, HookResponse) {
+        let mut calls = Vec::new();
+        let mut responses = Vec::new();
+        for (rel, content) in files {
+            let call = self.write(rel, content);
+            let pre = self.pre_tool(&call);
+            pre.not_refused();
+            self.project.file(rel, content);
+            let post = self.post_tool(&call, json!({"type": "create", "filePath": self.abs(rel)}));
+            responses.push((pre, post));
+            calls.push(call);
+        }
+        let batch = self.batch_end(&calls.iter().collect::<Vec<_>>());
+        (responses, batch)
     }
 
     /// A Bash command carried through: PreToolUse (which must not deny or ask), the command run as the agent's Bash
@@ -651,10 +666,15 @@ impl HookResponse {
         self
     }
 
-    /// Asserts a wake: exit 2 with `text` on stderr (spec 09.70).
+    /// Whether the hook woke the agent: exit 2 (spec 09.70).
+    pub fn woke(&self) -> bool {
+        self.run.code == 2
+    }
+
+    /// Asserts a wake ([`HookResponse::woke`]) with `text` on stderr.
     #[track_caller]
     pub fn wakes(&self, text: &str) -> &Self {
-        if self.run.code != 2 || !self.run.stderr.contains(text) {
+        if !self.woke() || !self.run.stderr.contains(text) {
             self.fail(&format!("expected a wake (exit 2) with {text:?} on stderr"));
         }
         self

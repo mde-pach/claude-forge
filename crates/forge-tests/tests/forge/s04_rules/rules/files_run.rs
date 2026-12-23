@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{base, rule_with, shell_run};
+use super::{rule_with, shell_run};
 use forge_tests::fixtures::*;
 
 /// A rule with one `files` enforcement and a `match` fixture case.
@@ -14,9 +14,9 @@ fn files_rule(description: &str, files: Value) -> Value {
     })
 }
 
-/// A rule running `shell` (phase lint) as its `whole` action.
-fn shell_rule(shell: &str) -> Value {
-    rule_with("Runs a shell command.", shell_run(shell), "x\n")
+/// A rule running `script` (phase lint) as its `whole` action.
+fn shell_lint(script: &str) -> Value {
+    rule_with("Runs a shell command.", shell_run(script), "x\n")
 }
 
 // ----- files -----
@@ -32,7 +32,7 @@ fn s04_57_compare_says_what_counts_as_a_change() {
         ),
     ));
     p.file("locked.txt", "version: 1\nentry\n");
-    base(&p);
+    p.commit("base");
 
     p.file("locked.txt", "version: 2\nentry\n").stage_all();
     p.check_changed().no_finding("acme/frozen");
@@ -55,7 +55,7 @@ fn s04_58_a_pair_needs_a_changed_file_in_each_set() {
         ),
     ));
     p.file("app/models.txt", "one\n").file("app/migrations/0001.txt", "init\n");
-    base(&p);
+    p.commit("base");
 
     p.file("app/models.txt", "two\n").stage_all();
     let run = p.check_changed();
@@ -81,12 +81,13 @@ fn s04_59_a_companion_is_the_first_existing_one_holding_the_line() {
     p.file("src/a.txt", "a\n").file("src/b.txt", "b\n").file("src/c.txt", "c\n");
     // `first` templates take `{file}` (the repository path) and `{dir}`; the first existing companion counts
     p.file("src/b.txt.test", "notes only\n").file("src/c.txt.test", "test c\n");
-    base(&p);
+    p.commit("base");
     p.file("src/a.txt", "a2\n").file("src/b.txt", "b2\n").file("src/c.txt", "c2\n").stage_all();
 
-    let mut messages = p.check_changed().finding_messages("acme/tested");
-    messages.sort();
-    assert_eq!(messages, ["src/a.txt has no test file", "src/b.txt's test file tests nothing"]);
+    assert_eq!(
+        p.check_changed().sorted_messages("acme/tested"),
+        ["src/a.txt has no test file", "src/b.txt's test file tests nothing"]
+    );
 }
 
 #[test]
@@ -104,7 +105,7 @@ fn s04_60_report_once_gives_one_finding_for_all() {
         ),
     ));
     p.file("a/models.txt", "1\n").file("b/models.txt", "1\n");
-    base(&p);
+    p.commit("base");
     p.file("a/models.txt", "2\n").file("b/models.txt", "2\n").stage_all();
 
     assert_eq!(p.check_changed().findings_of("acme/migrations").len(), 1);
@@ -118,13 +119,13 @@ fn s04_61_immutable_reports_modified_and_deleted_base_files() {
         files_rule("Frozen files stay.", json!({"says": "{file} was {what}", "immutable": {"files": ["frozen/*"]}})),
     ));
     p.file("frozen/a.txt", "a\n").file("frozen/b.txt", "b\n");
-    base(&p);
+    p.commit("base");
     p.file("frozen/a.txt", "a2\n").remove("frozen/b.txt").file("frozen/new.txt", "n\n").stage_all();
 
-    let run = p.check_changed();
-    let mut messages = run.finding_messages("acme/frozen");
-    messages.sort();
-    assert_eq!(messages, ["frozen/a.txt was modified", "frozen/b.txt was deleted"]);
+    assert_eq!(
+        p.check_changed().sorted_messages("acme/frozen"),
+        ["frozen/a.txt was modified", "frozen/b.txt was deleted"]
+    );
 }
 
 #[test]
@@ -145,7 +146,7 @@ fn s04_62_forbidden_reports_each_changed_file_of_the_set() {
             ),
     );
     p.file("old.dump", "1\n");
-    base(&p);
+    p.commit("base");
     p.file("run.log", "x\n").file("old.dump", "2\n").file("new.dump", "1\n").stage_all();
 
     let run = p.check_changed();
@@ -172,7 +173,7 @@ fn s04_63_related_files_name_what_a_file_declares() {
         ),
     ));
     p.file("src/cli.txt", "command start\n").file("docs/cli.md", "start: starts it\n");
-    base(&p);
+    p.commit("base");
 
     p.file("src/cli.txt", "command start\ncommand stop\n").stage_all();
     // without `mention`, a related file lacking names is one finding with no location (04.63)
@@ -208,7 +209,7 @@ fn s04_64_data_placeholders_read_the_entry_the_fact_names() {
             ),
     );
     p.file("acme.lock", "1\n");
-    base(&p);
+    p.commit("base");
     p.file("acme.lock", "2\n").stage_all();
 
     assert_eq!(p.check_changed().finding_messages("acme/no-hand-lock"), ["acme.lock: run acme lock"]);
@@ -225,7 +226,7 @@ fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
         ),
     ));
     p.file("README.md", "x\n");
-    base(&p);
+    p.commit("base");
     p.file("build/a.txt", "a\n").file("build/b.txt", "b\n").stage_all();
 
     assert_eq!(p.check_changed().finding_paths("acme/no-build"), ["build/"]);
@@ -236,7 +237,7 @@ fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
 #[test]
 fn s04_67_a_run_enforcement_has_a_phase_and_a_whole_action() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("lint", shell_rule("printf 'a.txt:1 bad line\\n'; exit 1")));
+    p.pack(&Pack::new("acme").rule("lint", shell_lint("printf 'a.txt:1 bad line\\n'; exit 1")));
     p.file("a.txt", "x\n");
     let run = p.check();
     let finding = &run.findings_of("acme/lint")[0];
@@ -279,7 +280,7 @@ fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
     // From the unit's directory, its paths made repository-relative.
     let p = Project::new();
     p.pack(&units_pack());
-    let mut rule = shell_rule("printf 'unit.toml:1 in %s\\n' \"$(basename \"$PWD\")\"; exit 1");
+    let mut rule = shell_lint("printf 'unit.toml:1 in %s\\n' \"$(basename \"$PWD\")\"; exit 1");
     rule["when"] = json!({"files": ["unit.toml"]});
     p.pack(&Pack::new("acme").rule("where", rule));
     unit(&p, "svc");
@@ -301,7 +302,7 @@ fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
         }),
     ));
     p.file("README.md", "x\n");
-    base(&p);
+    p.commit("base");
     p.file("a b.txt", "x\n").stage_all();
     let run = p.check_changed();
     assert_eq!(run.finding_paths("acme/seen"), ["a b.txt"]);
@@ -313,7 +314,7 @@ fn s04_74_shell_output_is_read_as_located_lines() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .rule("lint", shell_rule("printf 'a.txt:3:5 first\\n  more detail\\nb.txt:1 second\\n'; exit 1")),
+            .rule("lint", shell_lint("printf 'a.txt:3:5 first\\n  more detail\\nb.txt:1 second\\n'; exit 1")),
     );
     p.file("a.txt", "1\n2\n3\n").file("b.txt", "1\n");
 
@@ -328,7 +329,7 @@ fn s04_74_shell_output_is_read_as_located_lines() {
     assert_eq!(findings[1]["path"], "b.txt");
 
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("lint", shell_rule("echo all good")));
+    p.pack(&Pack::new("acme").rule("lint", shell_lint("echo all good")));
     p.file("a.txt", "x\n");
     let run = p.check();
     run.no_finding("acme/lint").ran("acme/lint");
@@ -339,9 +340,9 @@ fn s04_130_shell_exit_statuses() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .rule("plain", shell_rule("echo something went wrong; exit 1"))
-            .rule("skips", shell_rule("echo; echo needs a database; exit 77"))
-            .rule("breaks", shell_rule("exit 3")),
+            .rule("plain", shell_lint("echo something went wrong; exit 1"))
+            .rule("skips", shell_lint("echo; echo needs a database; exit 77"))
+            .rule("breaks", shell_lint("exit 3")),
     );
     p.file("a.txt", "x\n");
 
@@ -374,7 +375,7 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
     rule["scope"] = json!({"files": ["src/**"]});
     p.pack(&Pack::new("acme").rule("due", rule));
     p.file("src/a.txt", "x\n").file("trigger.cfg", "1\n").file("other.txt", "1\n");
-    base(&p);
+    p.commit("base");
 
     p.file("other.txt", "2\n").stage_all();
     p.check_changed().no_finding("acme/due");
@@ -405,7 +406,7 @@ fn s04_77_base_branch_refuses_fixes() {
     );
     rule["fix"] = json!({"apply": {"shell": "true {files}"}});
     p.pack(&Pack::new("acme").rule("branch", rule));
-    p.assert_refused_at("acme/rules/branch.yaml", "");
+    p.assert_refused_at("acme/rules/branch.yaml", "/fix");
 }
 
 #[test]
@@ -425,7 +426,7 @@ fn s04_129_files_via_maps_files_through_related_data() {
             ),
     );
     p.file("src/a.txt", "a\n").file("tests/test_a.txt", "t\n").file("notes.txt", "n\n");
-    base(&p);
+    p.commit("base");
 
     p.file("src/a.txt", "a2\n").stage_all();
     assert_eq!(p.check_changed().finding_paths("acme/tests"), ["tests/test_a.txt"]);
@@ -451,7 +452,7 @@ fn s04_131_a_rule_keeps_its_own_state_directory() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
         "count",
-        shell_rule("echo run >> {state_dir}/runs; printf 'a.txt:1 run %s\\n' \"$(wc -l < {state_dir}/runs | tr -d ' ')\"; exit 1"),
+        shell_lint("echo run >> {state_dir}/runs; printf 'a.txt:1 run %s\\n' \"$(wc -l < {state_dir}/runs | tr -d ' ')\"; exit 1"),
     ));
     p.file("a.txt", "x\n");
 

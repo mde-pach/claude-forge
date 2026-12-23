@@ -83,25 +83,32 @@ fn s09_57_forge_claude_git_and_excluded_files_are_never_collected() {
     s.write_through(".claude/notes.txt", "TODO\n").batch.no_opinion();
 }
 
+/// A rule whose every run appends the files it is given to its state directory's `judged`.
+const JUDGED: &str = r#"
+description: The files of every run are written down.
+enforce:
+  - run:
+      phase: lint
+      whole: {shell: "true"}
+      files: {shell: "echo {files} | tr ' ' '\\n' >> {state_dir}/judged"}
+tests:
+  match: [{files: {a.txt: "x\n"}}]
+"#;
+
 #[test]
 fn s09_58_at_most_20_files_are_judged_per_call() {
-    let p = ready(&[todo_pack()]);
+    let p = ready(&[Pack::new("acme").rule("judged", JUDGED)]);
+    let judged = || {
+        let text = fs::read_to_string(p.rule_state("acme/judged").join("judged")).unwrap_or_default();
+        text.lines().filter(|l| l.starts_with('f')).map(str::to_owned).collect::<std::collections::BTreeSet<_>>()
+    };
     let s = p.session();
     s.prompt("write many files");
-    let c = s.bash_through("for i in $(seq 10 34); do printf 'TODO\\n' > f$i.txt; done");
-    let context = c.batch.context().unwrap_or_default();
-    let judged: Vec<String> = (10..35).map(|i| format!("f{i}.txt")).filter(|f| context.contains(f.as_str())).collect();
-    assert!(judged.len() <= 20, "{} files judged: {judged:?}", judged.len());
-    // The judged files are cleaned up, so Stop's findings (capped per rule run, 08.51) are only the ones left over.
-    for f in &judged {
-        p.file(f, "clean\n");
-    }
-    let stop = s.stop().context().unwrap_or_default();
-    let all: Vec<String> = (10..35).map(|i| format!("f{i}.txt")).collect();
-    assert!(
-        all.iter().any(|f| stop.contains(f.as_str()) && !context.contains(f.as_str())),
-        "Stop did not judge the files left over:\n{stop}"
-    );
+    s.bash_through("for i in $(seq 10 34); do printf 'x\\n' > f$i.txt; done");
+    assert_eq!(judged().len(), 20, "{:?}", judged());
+
+    s.stop().no_opinion();
+    assert_eq!(judged().len(), 25, "Stop did not judge the files left over: {:?}", judged());
 }
 
 #[test]
@@ -238,15 +245,7 @@ fn s09_64_the_batch_gives_the_last_run_per_file_within_the_lines_budget() {
     let p = ready(&[Pack::new("acme").rule("no-todo", TODO_RULE).rule("no-fixme", FIXME_RULE)]);
     let s = p.session();
     s.prompt("write");
-    let first = s.write("a.txt", "TODO\n");
-    s.pre_tool(&first);
-    p.file("a.txt", "TODO\n");
-    s.post_tool(&first, json!({}));
-    let second = s.write("a.txt", "x\n\nTODO\n");
-    s.pre_tool(&second);
-    p.file("a.txt", "x\n\nTODO\n");
-    s.post_tool(&second, json!({}));
-    let batch = s.batch_end(&[&first, &second]);
+    let (_, batch) = s.write_all(&[("a.txt", "TODO\n"), ("a.txt", "x\n\nTODO\n")]);
     batch.has_context(&format!("a.txt:3 {TODO_MSG}"));
     batch.context_lacks("a.txt:1 ");
 
@@ -273,21 +272,14 @@ fn s09_65_a_batch_without_held_findings_says_nothing() {
 fn wake(s: &Session, p: &Project, secs: u64) -> Option<HookResponse> {
     p.file("shop.py", "x: int = \"one\"\n");
     let call = s.write("shop.py", "x: int = \"one\"\n");
-    let mut got = None;
-    wait_until(secs, || {
-        let r = s.post_tool_types(&[&call]);
-        let woke = r.run.code == 2;
-        if woke {
-            got = Some(r);
-        }
-        woke
-    });
-    got
+    let mut last = None;
+    let woken = wait_until(secs, || last.insert(s.post_tool_types(&[&call])).woke());
+    last.filter(|_| woken)
 }
 
 #[test]
 fn s09_66_the_type_check_wakes_the_agent_on_new_errors() {
-    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
+    let p = python_shop(&[("shop.py", "x: int = 1\n")]);
     let s = p.session();
     s.session_start("startup");
     let r = wake(&s, &p, 180).expect("the type check never woke the agent");
@@ -299,7 +291,7 @@ fn s09_66_the_type_check_wakes_the_agent_on_new_errors() {
 
 #[test]
 fn s09_66_c_a_batch_is_checked_once_its_calls_have_all_landed() {
-    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n"), ("cart.py", "y: int = 1\n")]);
+    let p = python_shop(&[("shop.py", "x: int = 1\n"), ("cart.py", "y: int = 1\n")]);
     let s = p.session();
     s.session_start("startup");
     wake(&s, &p, 180).expect("the type check never woke the agent");
@@ -327,31 +319,29 @@ fn s09_66_b_a_project_checked_by_mypy_gets_no_errors_from_ty() {
         "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\n\
          [project.optional-dependencies]\ndev = [\"mypy>=1.10\"]\n\n[tool.mypy]\nstrict = true\n",
     );
-    p.file("shop.py", "x: int = 1\n").commit("init");
-    p.apply();
-    p.commit("apply");
+    p.file("shop.py", "x: int = 1\n").commit_applied();
     let s = p.session();
     s.session_start("startup");
-    assert!(forge_tests::files::wait_until(30, || p.types_socket().is_some()), "ty's service did not start");
+    assert!(wait_until(30, || p.types_socket().is_some()), "ty's service did not start");
     assert!(wake(&s, &p, 30).is_none(), "ty's errors woke the agent in a mypy project");
     s.session_end("other");
 }
 
 #[test]
 fn s09_67_the_type_check_never_starts_the_service() {
-    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
+    let p = python_shop(&[("shop.py", "x: int = 1\n")]);
     let s = p.session();
     p.file("shop.py", "x: int = \"one\"\n");
     let call = s.write("shop.py", "x: int = \"one\"\n");
     s.post_tool_types(&[&call]).no_opinion();
     // A service started in the background shows its socket within the wait.
-    let started = forge_tests::files::wait_until(2, || p.types_socket().is_some());
+    let started = wait_until(2, || p.types_socket().is_some());
     assert!(!started, "the type check started a type service");
 }
 
 #[test]
 fn s09_68_unattended_sdk_sessions_and_the_typecheck_switch() {
-    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
+    let p = python_shop(&[("shop.py", "x: int = 1\n")]);
     let s = p.session();
     s.session_start("startup");
     // Wait for the service: an attended session is woken.
@@ -448,7 +438,7 @@ fn s09_107_c_two_calls_decided_at_once_both_count() {
 /// and shell scripts, under nested directories; applied and committed.
 fn sized_project(n: usize) -> Project {
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     // As in a real project, most modules use what they define; one in a hundred has dead code a whole-project tool
     // reports, so the findings grow with the repository at a realistic rate.
     for i in 0..n {
@@ -469,25 +459,22 @@ fn sized_project(n: usize) -> Project {
         p.file(&format!("{dir}/{file}"), &text);
     }
     p.file("shop/__init__.py", "").file("shop/edited.py", "def g() -> int:\n    return 1\n");
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.commit_applied();
     p
 }
 
 /// Forge's own CPU time (the tools it ran aside) in the post-tool of one edit of `shop/edited.py`: the least of
 /// three edits, each after the one before was carried through.
 fn post_tool_cpu(p: &Project) -> u64 {
-    let log = p.tmp().join("debug.log");
-    let s = p.session().env("FORGE_DEBUG", &log.display().to_string());
+    let log = p.debug_log();
+    let s = p.session();
     s.session_start("startup");
+    log.take();
     (0..3)
         .map(|i| {
-            let _ = fs::remove_file(&log);
             s.write_through("shop/edited.py", &format!("def g() -> int:\n    return {i}\n"));
-            let text = fs::read_to_string(&log).expect("the debug log");
-            text.lines()
-                .map(|l| serde_json::from_str::<forge_tests::Value>(l).expect("a JSON line"))
+            log.take()
+                .into_iter()
                 .find(|l| l["forge"][0] == "hook" && l["forge"][1] == "post-tool")
                 .and_then(|l| l["cpu_ms"].as_u64())
                 .expect("the post-tool's CPU time")
@@ -533,11 +520,7 @@ fn s09_59_c_a_check_across_the_changes_files_waits_for_stop() {
     p.file("app.py", "x = 1\n").file("tests/test_app.py", "def test_x():\n    assert True\n").commit("init");
     let s = p.session();
     s.prompt("change");
-    let edit = s.edit("app.py", "x = 1", "x = 2");
-    s.pre_tool(&edit);
-    p.file("app.py", "x = 2\n");
-    s.post_tool(&edit, json!({}));
-    s.batch_end(&[&edit]).context_lacks("UNTESTED");
+    s.write_through("app.py", "x = 2\n").batch.context_lacks("UNTESTED");
     let test = s.bash_through("printf '\\n\\ndef test_y():\\n    assert True\\n' >> tests/test_app.py");
     test.batch.context_lacks("UNTESTED");
 
@@ -565,7 +548,7 @@ fn s09_59_d_stop_judges_a_check_across_the_changes_files() {
 fn s09_67_b_an_edit_in_a_unit_the_service_has_not_loaded_is_silent() {
     // a service no starter handed the unit (as after it restarted): the next Stop or check loads it, so the edit's
     // type check answers no opinion and leaves no forge-failure note
-    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
+    let p = python_shop(&[("shop.py", "x: int = 1\n")]);
     let mut serve = p.serve(["types"]);
     serve.types_socket();
     let s = p.session();

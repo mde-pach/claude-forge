@@ -5,6 +5,10 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use forge_tests::files::{files_below, wait_until};
+use forge_tests::fixtures::{PYPROJECT, pyproject, ruff_rule, str_upper_rule, ty_project};
+use forge_tests::gg::{or_broken, shell_rule};
+use forge_tests::lsp::Lsp;
 use forge_tests::report::{finding_tuples, note_texts};
 use forge_tests::serve::ask_socket;
 use forge_tests::{Pack, Project, json};
@@ -12,22 +16,8 @@ use forge_tests::{Pack, Project, json};
 /// A Python project whose active rule asks the type service a code question (an ast-grep `where`).
 fn typed_project() -> Project {
     let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "no-str-upper",
-        json!({
-            "description": "No upper() on strings.",
-            "scope": {"language": "python"},
-            "enforce": [{"ast-grep": {
-                "rule": {"pattern": "$S.upper()"},
-                "where": {"S": {"type": {"name": "str"}}}
-            }}],
-            "tests": {
-                "match": [{"files": {"app.py": "x = 'a'.upper()\n"}}],
-                "no_match": [{"files": {"app.py": "x = 1\n"}}]
-            }
-        }),
-    ));
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.pack(&Pack::new("t").rule("no-str-upper", str_upper_rule()));
+    p.file("pyproject.toml", PYPROJECT);
     p.file("app.py", "x = 'a'.upper()\n");
     p.commit("init");
     p
@@ -133,19 +123,14 @@ fn s06_124_b_the_socket_is_in_tmpdir_when_the_cache_path_is_too_long() {
     assert!(sock.starts_with(p.tmp()), "{}", sock.display());
 }
 
-/// The repository's type service sockets, in the cache or, for a path too long, in the test's temporary directory
-/// (06.124).
-fn type_sockets(p: &Project) -> Vec<PathBuf> {
-    let own = format!("{}.sock", p.repo_id());
-    let in_cache = fs::read_dir(p.cache_root().join("types")).into_iter().flatten().flatten().map(|e| e.path());
-    let in_tmp = fs::read_dir(p.tmp()).into_iter().flatten().flatten().map(|e| e.path());
-    let mut all: Vec<PathBuf> = in_cache
-        .filter(|f| f.file_name().and_then(|n| n.to_str()) == Some(own.as_str()))
-        .chain(in_tmp.filter(|f| f.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("forge-"))))
-        .filter(|f| f.extension().is_some_and(|x| x == "sock"))
-        .collect();
-    all.sort();
-    all
+/// The logs of the type service and of the servers it runs (06.122), joined.
+fn service_logs(p: &Project) -> String {
+    let is_log = |f: &PathBuf| f.file_name().is_some_and(|n| n.to_string_lossy().starts_with("types"));
+    files_below(&p.repo_state())
+        .iter()
+        .filter(|f| is_log(f))
+        .map(|f| fs::read_to_string(f).unwrap_or_default())
+        .collect()
 }
 
 /// The servers the type service runs (its `ping` without a unit), by slot and, beside the root's, folder.
@@ -162,7 +147,7 @@ fn workspace_project() -> Project {
         "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.uv.workspace]\nmembers = [\"pkgs/a\", \"pkgs/b\"]\n",
     );
     for m in ["a", "b"] {
-        p.file(&format!("pkgs/{m}/pyproject.toml"), &format!("[project]\nname = \"{m}\"\nversion = \"0\"\n"));
+        p.file(&format!("pkgs/{m}/pyproject.toml"), &pyproject(m));
         p.file(&format!("pkgs/{m}/{m}.py"), "y = 'b'.upper()\n");
     }
     p.commit("workspace");
@@ -176,12 +161,12 @@ fn s06_124_c_the_members_of_a_workspace_with_one_environment_share_one_server() 
 
     p.session().session_start("startup");
 
-    let sockets = type_sockets(&p);
+    let sockets = p.types_sockets();
     assert_eq!(sockets.len(), 1, "one service for the repository: {sockets:?}");
     // the root and both members run ty in the workspace's one environment: one instance, on the root's folder
     // the instances start side by side: ruff's may be up before ty's
     let mut servers = Vec::new();
-    forge_tests::files::wait_until(30, || {
+    wait_until(30, || {
         servers = running_servers(&sockets[0]);
         servers.iter().any(|s| s.starts_with("python"))
     });
@@ -195,7 +180,7 @@ fn s06_124_e_projects_of_their_own_each_run_ty_and_the_repository_runs_one_ruff(
     // file's configuration itself, runs once for the repository (`root: repository`)
     let p = typed_project();
     for unit in ["a", "b"] {
-        p.file(&format!("{unit}/pyproject.toml"), &format!("[project]\nname = \"{unit}\"\nversion = \"0\"\n"));
+        p.file(&format!("{unit}/pyproject.toml"), &pyproject(unit));
         p.file(&format!("{unit}/app.py"), "x = 'a'.upper()\n");
     }
     p.commit("two projects");
@@ -203,10 +188,10 @@ fn s06_124_e_projects_of_their_own_each_run_ty_and_the_repository_runs_one_ruff(
 
     p.session().session_start("startup");
 
-    let sockets = type_sockets(&p);
+    let sockets = p.types_sockets();
     assert_eq!(sockets.len(), 1, "one service for the repository: {sockets:?}");
     let mut servers = Vec::new();
-    forge_tests::files::wait_until(60, || {
+    wait_until(60, || {
         servers = running_servers(&sockets[0]);
         servers.iter().filter(|s| s.starts_with("python")).count() == 3 && servers.iter().any(|s| s == "ruff")
     });
@@ -219,14 +204,10 @@ fn s06_126_b_a_check_leaves_no_type_service_running_that_no_session_uses() {
 
     p.check_all();
 
-    let services = type_sockets(&p);
+    let services = p.types_sockets();
     let answering = |s: &PathBuf| std::os::unix::net::UnixStream::connect(s).is_ok();
     // the service stops once the check leaves; its socket goes with it
-    let deadline = std::time::Instant::now() + Duration::from_secs(30);
-    while services.iter().any(answering) && std::time::Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(200));
-    }
-    assert!(!services.iter().any(answering), "{services:?}");
+    assert!(wait_until(30, || !services.iter().any(answering)), "{services:?}");
 }
 
 #[test]
@@ -240,13 +221,13 @@ fn s06_126_f_a_check_with_no_typed_rule_starts_no_type_service() {
         s = started.display(),
         g = go.display()
     );
-    p.pack(&Pack::new("t").rule("waits", forge_tests::gg::shell_rule("lint", &forge_tests::gg::or_broken(&action))));
+    p.pack(&Pack::new("t").rule("waits", shell_rule("lint", &or_broken(&action))));
     p.file("a.txt", "ok\n");
     p.commit("init");
 
     let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
     running.wait_for_file(&started, 120);
-    let sockets = type_sockets(&p);
+    let sockets = p.types_sockets();
     // every Forge process of this test runs from its own bin directory
     let services = format!("{}/claude-forge serve", p.sandbox_bin().display());
     let serving = std::process::Command::new("pgrep").args(["-f", &services]).output().map(|o| o.stdout);
@@ -260,29 +241,22 @@ fn s06_126_f_a_check_with_no_typed_rule_starts_no_type_service() {
 #[test]
 fn s06_126_d_a_killed_check_leaves_no_type_service_running_that_no_session_uses() {
     let p = typed_project();
-    let started = p.sandbox().join("started");
-    let writing = p.sandbox().join("started.tmp");
     // a rule whose action says it started, then waits: the check is killed meanwhile
-    let action = format!("echo $$ > {w} && mv {w} {s} && exec sleep 300", w = writing.display(), s = started.display());
-    p.pack(&Pack::new("slow").rule("waits", forge_tests::gg::shell_rule("lint", &forge_tests::gg::or_broken(&action))));
+    let sleeper = p.sleeper();
+    p.pack(&Pack::new("slow").rule("waits", shell_rule("lint", &or_broken(&sleeper.action))));
     p.apply();
 
     let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
-    running.wait_for_file(&started, 120);
-    let services = type_sockets(&p);
+    running.wait_for_file(&sleeper.started, 120);
+    let services = p.types_sockets();
     assert!(!services.is_empty(), "the check started its type service");
     running.signal(forge_tests::Signal::Kill);
     let _ = running.finish_within(Duration::from_secs(30));
 
     let answering = |s: &PathBuf| std::os::unix::net::UnixStream::connect(s).is_ok();
-    let deadline = std::time::Instant::now() + Duration::from_secs(30);
-    while services.iter().any(answering) && std::time::Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(200));
-    }
-    assert!(!services.iter().any(answering), "{services:?}");
-    let pid: u32 = fs::read_to_string(&started).unwrap_or_default().trim().parse().unwrap_or_default();
+    assert!(wait_until(30, || !services.iter().any(answering)), "{services:?}");
     // SIGKILL leaves Forge no moment to stop its action: the test stops it
-    forge_tests::process::send_signal(pid, forge_tests::Signal::Kill);
+    forge_tests::process::send_signal(sleeper.pid(), forge_tests::Signal::Kill);
 }
 
 #[test]
@@ -292,7 +266,7 @@ fn s06_126_c_a_check_leaves_running_a_type_service_a_session_uses() {
 
     p.check_all();
 
-    let services = type_sockets(&p);
+    let services = p.types_sockets();
     let answers = ask_socket(&services[0], &[r#"{"op":"ping"}"#]);
     assert!(answers[0].to_string().contains("pid"), "{answers:#?}");
 }
@@ -342,22 +316,10 @@ fn s06_129_the_last_session_to_leave_stops_the_type_service() {
     assert!(serve.exited_within(Duration::from_secs(30)), "the service exits");
 }
 
-/// A project whose active rule runs ty's `typecheck`, an operation ty's server serves (06.155), over `files`.
-fn served_project(files: &[(&str, &str)]) -> Project {
-    let p = Project::new();
-    p.pack(&Pack::new("t").rule("types", forge_tests::fixtures::ty_rule()));
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
-    for (path, text) in files {
-        p.file(path, text);
-    }
-    p.commit("init");
-    p
-}
-
 #[test]
 fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_other_texts() {
-    let p =
-        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    let p = ty_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    p.commit("init");
     let mut serve = p.serve(["types"]);
     let sock = serve.loaded();
     let broken = r#"{"op":"served","slot":"python","by":"ty server","asked":{"overlay":[{"path":"a.py","text":"def f() -> str:\n    return ''\n"}]}}"#;
@@ -386,10 +348,11 @@ fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_othe
 
 #[test]
 fn s06_155_c_the_server_and_the_command_line_give_the_same_findings_levels_included() {
-    let p = served_project(&[(
+    let p = ty_project(&[(
         "a.py",
         "x: int = \"one\"\n\ndef f() -> int:\n    return \"s\"\n\ndef g() -> None:\n    unused = 1\n",
     )]);
+    p.commit("init");
     p.file(
         "pyproject.toml",
         "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.ty.rules]\ninvalid-explicit-return = \"warn\"\n",
@@ -439,10 +402,8 @@ fn ruff_project(rules: &[(&str, serde_json::Value)]) -> Project {
     }
     let p = Project::new();
     p.pack(&pack);
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
-    p.file("a.py", "X = 1\n").file("b.py", "Y = 2\n").commit("init");
-    p.apply();
-    p.commit("apply");
+    p.file("pyproject.toml", PYPROJECT);
+    p.file("a.py", "X = 1\n").file("b.py", "Y = 2\n").commit_applied();
     p
 }
 
@@ -453,8 +414,8 @@ fn s06_155_b_a_run_given_files_asks_its_server_of_those_files_beside_the_type_ch
 
     let run = p.check_changed();
 
-    let found: Vec<(String, u64, String)> = finding_tuples(&run, "t/lint");
-    assert_eq!(found.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["b.py"], "{run:?}");
+    let found = finding_tuples(&run, "t/lint");
+    assert_eq!(run.finding_paths("t/lint"), ["b.py"], "{run:?}");
     assert!(found[0].2.contains("`sys` imported but unused"), "{run:?}");
 }
 
@@ -463,17 +424,14 @@ fn s06_155_d_a_whole_run_given_its_folder_asks_its_server_of_the_files_the_tool_
     // the rule's whole run is `ruff check .`: the path selects the files, the server answers them
     let p = ruff_project(&[]);
     p.file("a.py", "import os\n").commit("unused import");
-    let log = p.tmp().join("forge-debug.log");
-    p.env("FORGE_DEBUG", &log.display().to_string());
+    let log = p.debug_log();
 
     let run = p.check_all();
 
     let found = finding_tuples(&run, "t/lint");
-    assert_eq!(found.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["a.py"], "{run:?}");
+    assert_eq!(run.finding_paths("t/lint"), ["a.py"], "{run:?}");
     assert!(found[0].2.contains("`os` imported but unused"), "{run:?}");
-    let text = fs::read_to_string(&log).unwrap_or_default();
-    let lint_runs: Vec<&str> =
-        text.lines().filter(|l| l.contains("\"ran\"") && l.contains("\"--no-fix\",\"--output-format\"")).collect();
+    let lint_runs = log.take_runs(&["--no-fix", "--output-format"]);
     assert!(lint_runs.is_empty(), "ruff check ran beside its server: {lint_runs:?}");
 }
 
@@ -513,18 +471,15 @@ fn s06_51_a_a_shell_command_naming_an_operation_its_server_answers_is_refused_at
 fn s06_126_e_a_check_of_a_tool_enforcement_alone_starts_the_server_of_the_run_it_is_lent() {
     // t/ruff switches S307 on and runs the ruff run t/lint lends it (04.43): checked alone, its unit's service starts
     // and ruff's server answers it
-    let p = ruff_project(&[("ruff", super::support::ruff_rule(&["S307"], json!({})))]);
+    let p = ruff_project(&[("ruff", ruff_rule(&["S307"], json!({})))]);
     p.file("calc.py", "def run(text):\n    return eval(text)\n").commit("calc");
-    let log = p.tmp().join("forge-debug.log");
-    p.env("FORGE_DEBUG", &log.display().to_string());
+    let log = p.debug_log();
 
     let run = p.forge(["check", "--all", "--json", "--rules", "t/ruff"]);
 
     let found = finding_tuples(&run, "t/ruff");
     assert_eq!(found.iter().map(|f| (f.0.as_str(), f.1)).collect::<Vec<_>>(), [("calc.py", 2)], "{run:?}");
-    let text = fs::read_to_string(&log).unwrap_or_default();
-    let lint_runs: Vec<&str> =
-        text.lines().filter(|l| l.contains("\"ran\"") && l.contains("\"--no-fix\",\"--output-format\"")).collect();
+    let lint_runs = log.take_runs(&["--no-fix", "--output-format"]);
     assert!(lint_runs.is_empty(), "ruff check ran, no server was started for it: {lint_runs:?}");
 }
 
@@ -534,8 +489,7 @@ fn s06_155_f_formatting_is_asked_of_the_server() {
     // files (format-files) and the base copies it compares with (format_stdin); ruff's server formats each text
     let p = ruff_project(&[]);
     p.file("b.py", "Y=2\n").commit("unformatted");
-    let log = p.tmp().join("forge-debug.log");
-    p.env("FORGE_DEBUG", &log.display().to_string());
+    let log = p.debug_log();
 
     let all = p.check_all();
     p.file("b.py", "Y=3\n").file("c.py", "Z = 3\n").stage(&["b.py", "c.py"]);
@@ -543,9 +497,7 @@ fn s06_155_f_formatting_is_asked_of_the_server() {
 
     assert_eq!(all.finding_paths("python/format"), ["b.py"], "{all:?}");
     assert!(note_texts(&changed, "not-enforced").iter().any(|n| n == "ok: only warnings"), "{changed:?}");
-    let text = fs::read_to_string(&log).unwrap_or_default();
-    let formats: Vec<&str> =
-        text.lines().filter(|l| l.contains("\"ran\"") && l.contains("\"args\":[\"format\"")).collect();
+    let formats: Vec<_> = log.take_runs(&["ruff"]).into_iter().filter(|r| r["args"][0] == "format").collect();
     assert!(formats.is_empty(), "ruff format ran beside its server: {formats:?}");
 }
 
@@ -585,14 +537,14 @@ fn s06_152_a_a_server_is_given_the_personal_layer_its_command_line_is() {
 
     let run = p.check_changed();
 
-    let messages: Vec<String> = finding_tuples(&run, "t/lint").into_iter().map(|f| f.2).collect();
+    let messages = run.finding_messages("t/lint");
     assert!(messages.iter().any(|m| m.contains("CapWords")), "the personal layer's N801 is found: {run:?}");
 }
 
 #[test]
 fn s06_156_a_an_unchanged_file_a_change_breaks_is_found_against_the_base_its_server_is_shown() {
-    let p =
-        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    let p = ty_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    p.commit("init");
     p.file("a.py", "def f() -> str:\n    return ''\n").stage(&["a.py"]);
 
     let run = p.check_changed();
@@ -602,8 +554,8 @@ fn s06_156_a_an_unchanged_file_a_change_breaks_is_found_against_the_base_its_ser
 
 #[test]
 fn s06_156_b_a_file_the_change_deletes_runs_at_a_copy_of_the_base_tree() {
-    let p =
-        served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    let p = ty_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
+    p.commit("init");
     p.remove("a.py").stage(&["a.py"]);
 
     let run = p.check_changed();
@@ -613,12 +565,24 @@ fn s06_156_b_a_file_the_change_deletes_runs_at_a_copy_of_the_base_tree() {
 
 #[test]
 fn s06_156_c_what_an_unchanged_file_already_had_is_not_the_changes() {
-    let p = served_project(&[("old.py", "x: int = \"a\"\n"), ("app.py", "y = 1\n")]);
+    let p = ty_project(&[("old.py", "x: int = \"a\"\n"), ("app.py", "y = 1\n")]);
+    p.commit("init");
     p.file("app.py", "y = 2\n").stage(&["app.py"]);
 
     let run = p.check_changed();
 
     run.success().no_finding("t/types");
+}
+
+/// Opens `uri` in memory with a text whose one error is an `invalid-assignment`, which the file on disk does not have.
+fn open_with_an_error(lsp: &mut Lsp, uri: &str) {
+    let document = json!({"uri": uri, "languageId": "python", "version": 1, "text": "x: int = 'a'\n"});
+    lsp.notify("textDocument/didOpen", json!({"textDocument": document}));
+}
+
+/// Whether a diagnostic report holds the error of [`open_with_an_error`]'s text.
+fn says_the_error(report: &serde_json::Value) -> bool {
+    report["result"]["items"].as_array().into_iter().flatten().any(|d| d["code"] == "invalid-assignment")
 }
 
 #[test]
@@ -631,16 +595,11 @@ fn s06_133_a_an_lsp_client_is_answered_by_the_server_the_type_service_runs_for_t
 
     let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
     let init = lsp.initialize(&root);
-    lsp.notify(
-        "textDocument/didOpen",
-        json!({"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": "x: int = 'a'\n"}}),
-    );
+    open_with_an_error(&mut lsp, &uri);
     let report = lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
 
     assert!(init["result"]["capabilities"].is_object(), "{init}");
-    let codes: Vec<&str> =
-        report["result"]["items"].as_array().into_iter().flatten().filter_map(|d| d["code"].as_str()).collect();
-    assert!(codes.contains(&"invalid-assignment"), "the text in memory is checked: {report}");
+    assert!(says_the_error(&report), "the text in memory is checked: {report}");
     assert!(serve.running().is_running(), "the running type service served it");
     let status = ask_socket(&sock, &[r#"{"op": "ping"}"#]);
     let servers = status[0]["status"]["servers"].as_object().cloned().unwrap_or_default();
@@ -657,18 +616,13 @@ fn s06_137_a_restarted_server_is_shown_the_documents_its_clients_have_open() {
     let uri = format!("file://{}/app.py", root.display());
     let mut lsp = p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp();
     lsp.initialize(&root);
-    lsp.notify(
-        "textDocument/didOpen",
-        json!({"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": "x: int = 'a'\n"}}),
-    );
+    open_with_an_error(&mut lsp, &uri);
     lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
 
     ask_socket(&sock, &[r#"{"op": "restart"}"#]);
     let report = lsp.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri}}), 60);
 
-    let codes: Vec<&str> =
-        report["result"]["items"].as_array().into_iter().flatten().filter_map(|d| d["code"].as_str()).collect();
-    assert!(codes.contains(&"invalid-assignment"), "the open text, not the file on disk: {report}");
+    assert!(says_the_error(&report), "the open text, not the file on disk: {report}");
 }
 
 #[test]
@@ -685,7 +639,8 @@ fn s06_133_b_an_lsp_client_starts_the_root_unit_s_type_service_when_none_answers
 
 #[test]
 fn s06_124_g_the_type_service_runs_only_the_units_a_starter_hands_it_never_reading_the_project() {
-    let p = served_project(&[("a.py", "x: int = 1\n")]);
+    let p = ty_project(&[("a.py", "x: int = 1\n")]);
+    p.commit("init");
     let mut serve = p.serve(["types"]);
     let sock = serve.types_socket();
     let ask = r#"{"op":"served","slot":"python","by":"ty server"}"#;
@@ -703,35 +658,17 @@ fn s06_124_g_the_type_service_runs_only_the_units_a_starter_hands_it_never_readi
 fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() {
     // two projects side by side: a's ty opens a/, so it indexes a's one file, not b's too; b's likewise
     let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "no-str-upper",
-        json!({
-            "description": "No upper() on strings.",
-            "scope": {"language": "python"},
-            "enforce": [{"ast-grep": {"rule": {"pattern": "$S.upper()"}, "where": {"S": {"type": {"name": "str"}}}}}],
-            "tests": {"match": [{"files": {"app.py": "x = 'a'.upper()\n"}}], "no_match": [{"files": {"app.py": "x = 1\n"}}]}
-        }),
-    ));
+    p.pack(&Pack::new("t").rule("no-str-upper", str_upper_rule()));
     for unit in ["a", "b"] {
-        p.file(&format!("{unit}/pyproject.toml"), &format!("[project]\nname = \"{unit}\"\nversion = \"0\"\n"));
+        p.file(&format!("{unit}/pyproject.toml"), &pyproject(unit));
         p.file(&format!("{unit}/app.py"), "x = 'a'.upper()\n");
     }
     p.commit("init");
 
     let mut serve = p.serve(["types"]);
     serve.loaded();
-    let logs = p.state_root().join(p.repo_id());
-    let mut log = String::new();
-    let indexed = forge_tests::files::wait_until(30, || {
-        log = fs::read_dir(&logs)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(|e| e.file_name().to_string_lossy().starts_with("types"))
-            .map(|e| fs::read_to_string(e.path()).unwrap_or_default())
-            .collect();
-        log.matches("Indexed ").count() == 2
-    });
+    let indexed = wait_until(30, || service_logs(&p).matches("Indexed ").count() == 2);
+    let log = service_logs(&p);
     serve.stop();
 
     assert!(indexed, "ty did not index both projects:\n{log}");
@@ -794,7 +731,7 @@ fn s06_163_a_an_expression_python_cannot_bind_in_place_is_asked_through_a_probe_
             "tests": {"match": [{"files": {"app.py": "class Box: ...\n\n\nb = Box()\n"}}], "no_match": [{"files": {"app.py": "b = len([])\n"}}]}
         }),
     ));
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file(
         "app.py",
         "from typing import Annotated\n\n\nclass Box:\n    def __iter__(self):\n        return iter([1])\n\n\n\
@@ -940,7 +877,7 @@ fn s06_163_b_many_expressions_bound_nowhere_in_place_cost_a_few_round_trips_not_
     // 300 comprehension iterables in one file against 300 plain calls: the syntax errors their in-place bindings
     // add say which they are, in one round trip, not one each
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     let head =
         "class Box:\n    def __iter__(self):\n        return iter([1])\n\n\ndef make() -> Box:\n    return Box()\n\n\n";
     let lines = |line: &str| format!("{head}{}", line.repeat(300));
@@ -987,12 +924,10 @@ fn s06_124_f_the_repositorys_one_ruff_reads_each_projects_own_configuration() {
         );
         p.file(&format!("{unit}/app.py"), "x = 1\n");
     }
-    p.commit("two projects");
-    p.apply();
-    p.commit("forge");
+    p.commit_applied();
     p.session().session_start("startup");
     let sock = p.types_socket().expect("the session started the type service");
-    forge_tests::files::wait_until(60, || running_servers(&sock).iter().any(|s| s == "ruff"));
+    wait_until(60, || running_servers(&sock).iter().any(|s| s == "ruff"));
     for unit in ["a", "b"] {
         p.file(&format!("{unit}/app.py"), "import os\n\nx = 1\n").stage(&[&format!("{unit}/app.py")]);
     }
@@ -1000,6 +935,6 @@ fn s06_124_f_the_repositorys_one_ruff_reads_each_projects_own_configuration() {
     let run = p.check_changed();
 
     assert_eq!(run.finding_paths("python/lint"), ["a/app.py"], "{run:?}");
-    let log = fs::read_to_string(p.repo_state().join("types.log")).unwrap_or_default();
+    let log = service_logs(&p);
     assert!(log.contains("ruff served by ruff server"), "ruff was not asked through its server:\n{log}");
 }

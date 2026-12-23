@@ -5,11 +5,9 @@
 //! scripts and records every call, so what Forge *sends* (05.29–05.32, 05.35) is read from its requests. No test
 //! calls the real selector or needs its key.
 
-use forge_tests::selector::{Decision, decisions};
+use forge_tests::selector::{BREAD_STATEMENT, BREAD_TEXT, Decision, bread, decisions};
 use forge_tests::{Pack, Project, Selector, Session, Value, contexts, json};
 
-const BREAD_TEXT: &str = "Knead the dough for ten minutes, then bake it at 230 C for forty minutes.";
-const BREAD_STATEMENT: &str = "The task is to bake bread.";
 const ORBIT_STATEMENT: &str = "The task is about the orbits of the moons of Jupiter.";
 const ORBIT_LINE: &str = "- orbit: Moon orbit tables. To use it, run: claude-forge use orbit";
 
@@ -19,11 +17,6 @@ const NEUTRAL_PROMPT: &str = "Rename the variable x to count in app.py.";
 
 /// The on-demand heading (05.50).
 const HEADING: &str = "Available if the task turns out to need them:";
-
-/// `acme/bread`: injected, relevant to baking bread.
-fn bread() -> Value {
-    json!({"description": "Bread baking.", "relevant": [BREAD_STATEMENT], "deliver": "inject", "text": BREAD_TEXT})
-}
 
 /// `acme/orbit`: on-demand, relevant to Jupiter's moons.
 fn orbit() -> Value {
@@ -116,6 +109,7 @@ fn tool_result(id: &str, output: &str) -> Value {
 
 // ----- the relevant gate -----
 
+/// The gate, by the values logged; 05.21 is that the prompt is what is asked about.
 #[test]
 fn s05_19_a_capability_is_selected_when_a_statement_reaches_its_threshold() {
     let p = kitchen_selector().project(&[kitchen()]);
@@ -128,6 +122,23 @@ fn s05_19_a_capability_is_selected_when_a_statement_reaches_its_threshold() {
     let orbit = decision_of(&p, &s, "acme/orbit");
     assert!(bread.selected && value(&bread, 0).is_some_and(|v| v >= 0.7), "{bread:?}");
     assert!(!orbit.selected && value(&orbit, 0).is_none_or(|v| v < 0.7), "{orbit:?}");
+}
+
+/// 01.12: the active packs are the project's; an item whose `when` does not hold here is not one of its candidates.
+#[test]
+fn s01_12_a_capability_whose_condition_does_not_hold_is_not_asked_about() {
+    let mut orbit = orbit();
+    orbit["when"] = json!({"files": ["telescope.txt"]});
+    let selector = kitchen_selector();
+    let p = selector.project(&[Pack::new("acme").capability("bread", bread()).capability("orbit", orbit)]);
+    started(&p).prompt(BREAD_PROMPT);
+    p.file("telescope.txt", "x\n");
+    started(&p).prompt(BREAD_PROMPT);
+
+    let calls = selector.calls();
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(calls[0].contains(BREAD_STATEMENT) && !calls[0].contains(ORBIT_STATEMENT), "{}", calls[0]);
+    assert!(calls[1].contains(ORBIT_STATEMENT), "the condition holds now: {}", calls[1]);
 }
 
 #[test]
@@ -526,6 +537,7 @@ fn s05_50_injected_texts_in_pack_order_then_the_on_demand_lines() {
     assert!(context.contains(&want), "{context}");
 }
 
+/// The whole line, under its heading; 05.21 only needs it to be there.
 #[test]
 fn s05_51_an_on_demand_line_names_the_command() {
     let p = kitchen_selector().project(&[kitchen()]);
@@ -533,7 +545,7 @@ fn s05_51_an_on_demand_line_names_the_command() {
 
     let r = s.prompt(ORBIT_PROMPT);
 
-    r.has_context(HEADING).has_context(ORBIT_LINE);
+    r.has_context(HEADING);
     let context = r.context().unwrap_or_default();
     assert!(context.lines().any(|l| l == ORBIT_LINE), "{context}");
 }

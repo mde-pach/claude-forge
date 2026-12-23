@@ -1,7 +1,5 @@
 //! 09 "The session plan": 09.18–09.22.
 
-use std::path::Path;
-
 use forge_tests::{Pack, Project, Value, json};
 
 use super::support::*;
@@ -19,14 +17,12 @@ fn s09_18_a_policy_that_became_active_applies_from_the_next_call() {
 #[test]
 fn s09_19_a_new_package_manager_brings_its_guard_at_the_next_call() {
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("pyproject.toml", PYPROJECT);
     p.file("uv.lock", "version = 1\n");
     p.file("shop.py", "print(1)\n");
     // the bundled safety pack asks before any package is added
-    p.forge_yaml(serde_json::json!({"packs": {"remove": ["safety"]}}));
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.forge_yaml(json!({"packs": {"remove": ["safety"]}}));
+    p.commit_applied();
     let s = p.session();
     s.pre_tool(&s.bash("poetry add httpx")).denies("");
     s.pre_tool(&s.bash("uv add httpx")).not_refused();
@@ -46,17 +42,6 @@ fn built(p: &Project) -> Value {
     let mut snapshot: Value = serde_json::from_str(&text).expect("the snapshot is JSON");
     snapshot["built"].as_object_mut().expect("what it was built from").remove("listing");
     snapshot
-}
-
-/// How many times the hooks that wrote `log` (`FORGE_DEBUG`) listed the repository's files (`git ls-files`); the log
-/// is emptied.
-fn listings(log: &Path) -> usize {
-    let text = std::fs::read_to_string(log).unwrap_or_default();
-    let _ = std::fs::remove_file(log);
-    text.lines()
-        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .filter(|l| l["args"].as_array().is_some_and(|a| a.iter().any(|x| x == "ls-files")))
-        .count()
 }
 
 #[test]
@@ -101,15 +86,16 @@ fn s09_20_c_a_hook_on_a_snapshot_found_the_same_lists_the_repository_at_most_onc
     let p = ready(&[acme()]);
     p.session().pre_tool(&p.session().bash("shipit now")).denies(SHIPIT_REASON);
     let first = built(&p);
-    let log = p.tmp().join("debug.log");
-    let s = p.session().env("FORGE_DEBUG", &log.display().to_string());
+    let log = p.debug_log();
+    let listings = || log.take_runs(&["ls-files"]).len();
+    let s = p.session();
 
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
-    assert!(listings(&log) <= 1, "a Bash call listed the repository more than once");
+    assert!(listings() <= 1, "a Bash call listed the repository more than once");
     s.pre_tool(&s.read("README.txt")).not_refused();
-    assert!(listings(&log) <= 1, "a Read listed the repository more than once");
+    assert!(listings() <= 1, "a Read listed the repository more than once");
     s.pre_tool(&s.write("notes.txt", "x\n")).not_refused();
-    assert!(listings(&log) <= 1, "a Write listed the repository more than once");
+    assert!(listings() <= 1, "a Write listed the repository more than once");
     assert_eq!(built(&p), first, "the plan was rebuilt with no input changed");
 }
 
@@ -139,9 +125,7 @@ fn s09_20_h_a_file_only_a_fact_signal_names_rebuilds_the_plan() {
     let p = Project::new();
     p.file("package.json", "{\"name\": \"web\"}\n").file("yarn.lock", "# yarn lockfile v1\n");
     p.pack(&acme().when(json!({"facts": {"js.yarn": "berry"}})));
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.commit_applied();
     let s = p.session();
     s.pre_tool(&s.bash("shipit now")).no_opinion();
     p.file(".yarnrc.yml", "nodeLinker: node-modules\n");
@@ -162,14 +146,11 @@ fn s09_20_e_the_hook_and_a_command_agree_on_where_a_policy_is_in_effect() {
     // units: the root, `pkg` and `pkg/inner`; acme is active where its unit holds `release.cfg`: `pkg` only, its
     // holding not carried to the unit inside it (03.3)
     let p = Project::new();
-    let manifest = |name: &str| format!("[project]\nname = \"{name}\"\nversion = \"0\"\n");
-    p.file("pyproject.toml", &manifest("shop")).file("pkg/pyproject.toml", &manifest("pkg"));
-    p.file("pkg/inner/pyproject.toml", &manifest("inner")).file("pkg/release.cfg", "channel = stable\n");
+    p.file("pyproject.toml", &pyproject("shop")).file("pkg/pyproject.toml", &pyproject("pkg"));
+    p.file("pkg/inner/pyproject.toml", &pyproject("inner")).file("pkg/release.cfg", "channel = stable\n");
     p.file("pkg/src/m.py", "print(1)\n");
     p.pack(&Pack::new("acme").when(json!({"files": ["release.cfg"]})).policy("shipit", SHIPIT_DENY));
-    p.commit("init");
-    p.apply();
-    p.commit("apply");
+    p.commit_applied();
     let explained = p.forge(["explain", "acme/shipit"]);
     explained.success();
     assert!(explained.stdout.contains("holds in pkg") && !explained.stdout.contains("pkg/inner"), "{explained:?}");
@@ -229,8 +210,7 @@ fn s09_22_b_the_note_names_every_load_issue_a_command_prints() {
     s.pre_tool(&s.bash("ls")).no_opinion();
     p.remove(".forge/packs/acme/rules/broken.yaml");
     p.remove(".forge/packs/acme/rules/also-broken.yaml");
-    let notes: Vec<String> =
-        p.take_notes_of("forge-failure").iter().map(|n| n["text"].as_str().unwrap_or_default().to_string()).collect();
+    let notes = p.take_note_texts();
     for issue in issues {
         assert!(notes.iter().any(|n| n.contains(issue)), "the hook's note lacks {issue:?}: {notes:#?}");
     }
@@ -261,7 +241,6 @@ fn s09_20_l_a_plan_that_cannot_be_saved_is_read_and_said() {
     let _ = std::fs::remove_file(&at);
     std::fs::create_dir_all(at.join("in-the-way")).expect("the directory is made");
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
-    let said = p.take_notes_of("forge-failure");
-    let said: Vec<&str> = said.iter().filter_map(|n| n["text"].as_str()).collect();
+    let said = p.take_note_texts();
     assert!(said.iter().any(|t| t.contains("The session plan could not be saved")), "{said:?}");
 }

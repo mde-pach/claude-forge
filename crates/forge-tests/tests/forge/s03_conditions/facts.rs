@@ -6,12 +6,6 @@ use super::fixtures::*;
 use forge_tests::fixtures::*;
 use forge_tests::report::{entry, note_texts};
 
-/// Whether the probe pack `id` finds `a.txt` (it is active at the root).
-#[track_caller]
-fn active_at_root(p: &Project, id: &str) -> bool {
-    !p.check().findings_of(&format!("{id}/marker")).is_empty()
-}
-
 // ----- Dependencies -----
 
 #[test]
@@ -118,11 +112,10 @@ fn s03_27_names_compare_as_the_ecosystem_normalises_them() {
     assert!(active_at_root(&p, "acme"));
 }
 
-/// 03.72: a manifest that cannot be read declares nothing, and status names it.
 #[test]
 fn s03_72_a_lock_that_does_not_parse_is_a_note_of_status() {
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n").file("uv.lock", "[[package\n");
+    p.file("pyproject.toml", PYPROJECT).file("uv.lock", "[[package\n");
 
     let run = p.forge(["status", "--json"]);
 
@@ -151,20 +144,14 @@ fn s03_30_a_fact_takes_its_first_holding_signal_else_otherwise() {
         p.pack(&marked_when(&format!("kind-{kind}"), json!({"facts": {"acme.kind": kind}})));
     }
     p.file("a.txt", "MARK\n");
-    let kinds = |p: &Project| -> Vec<String> {
-        let run = p.check();
-        ["a", "b", "none"]
-            .iter()
-            .filter(|k| !run.findings_of(&format!("kind-{k}/marker")).is_empty())
-            .map(|k| k.to_string())
-            .collect()
-    };
+    let kinds =
+        || ["a", "b", "none"].into_iter().filter(|k| active_at_root(&p, &format!("kind-{k}"))).collect::<Vec<_>>();
 
-    assert_eq!(kinds(&p), ["none"]);
+    assert_eq!(kinds(), ["none"]);
     p.file("b.flag", "");
-    assert_eq!(kinds(&p), ["b"]);
+    assert_eq!(kinds(), ["b"]);
     p.file("a.flag", "");
-    assert_eq!(kinds(&p), ["a"], "rank 10 decides first");
+    assert_eq!(kinds(), ["a"], "rank 10 decides first");
 }
 
 #[test]
@@ -203,8 +190,7 @@ fn s03_32_a_machine_fact_is_computed_at_run_time() {
     // at plan time it is unknown: the rule stays active
     assert!(entry(&p.status_json()["rules"], "acme/marker").is_some());
     p.check().no_finding("acme/marker");
-    let run = p.forge_cmd().args(["check", "--json"]).env("ACME_MODE", "1").run();
-    run.exit(1).has_finding_at("acme/marker", "a.txt");
+    p.check_with("ACME_MODE", "1").has_finding_at("acme/marker", "a.txt");
 }
 
 #[test]
@@ -247,7 +233,7 @@ fn s03_35_ranks_are_unique_but_a_project_pack_replaces_a_bundled_rank() {
     q.pack(&Pack::new("mine").ecosystem(json!({
         "signals": {"python.pm": [{"rank": 10, "value": "poetry", "when": {"files": ["uv.lock"]}}]},
     })));
-    q.file("pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n").file("uv.lock", "version = 1\n");
+    q.file("pyproject.toml", PYPROJECT).file("uv.lock", "version = 1\n");
     let report = q.status_json();
     assert!(pack_active(&report, "python/poetry"), "{report:#}");
     assert!(!pack_active(&report, "python/uv"), "{report:#}");

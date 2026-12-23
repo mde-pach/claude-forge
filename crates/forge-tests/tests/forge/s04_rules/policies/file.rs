@@ -1,21 +1,27 @@
 //! The policy file (04.87–04.93).
 
+use forge_tests::fixtures::ready;
 use forge_tests::{Pack, Project, json};
 
 use super::{guard, here_and_other};
+
+/// What a policy file holding no kind, or a behaviour beside another kind, is refused with.
+const ALONE: &str = "a policy holds permissions, guards or sandbox, or a behaviour alone";
 
 #[test]
 fn s04_87_a_policy_holds_a_decision_kind_or_a_behaviour_alone() {
     let p = Project::new();
     p.pack(
-        &Pack::new("acme")
-            .policy("no-deploy", guard("No deploys from a session.", "deny", json!({"name": ["deploy"]}))),
+        &Pack::new("acme").policy(
+            "no-deploy",
+            guard("No deploys from a session.", "deny", json!({"name": ["deploy"]}), "deploy prod"),
+        ),
     );
     p.explain("acme/no-deploy");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("empty", json!({"description": "Nothing at all."})));
-    p.assert_refused_at("acme/policies/empty.yaml", "");
+    p.assert_refused("acme/policies/empty.yaml", ALONE);
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
@@ -27,7 +33,7 @@ fn s04_87_a_policy_holds_a_decision_kind_or_a_behaviour_alone() {
             "tests": {"match": ["deploy"], "no_match": ["true"]},
         }),
     ));
-    p.assert_refused_at("acme/policies/mixed.yaml", "");
+    p.assert_refused("acme/policies/mixed.yaml", ALONE);
 }
 
 #[test]
@@ -39,10 +45,7 @@ fn s04_88_a_policy_is_active_where_its_pack_and_when_hold_and_is_decided_as_a_ru
         "tests": {"match": ["deploy"], "no_match": ["true"]},
     });
 
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy("no-deploy", policy.clone()));
-    p.file("app.txt", "x\n").commit("init");
-    p.apply();
+    let p = ready(&[Pack::new("acme").policy("no-deploy", policy.clone())]);
     let s = p.session();
     s.pre_tool(&s.bash("deploy")).not_refused();
 
@@ -65,16 +68,11 @@ fn s04_88_a_policy_is_active_where_its_pack_and_when_hold_and_is_decided_as_a_ru
 
 #[test]
 fn s04_90_deny_wins_over_ask_and_the_reason_is_the_first_policy_in_id_order() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .policy("a-ask", guard("Deploys need the person's yes.", "ask", json!({"name": ["deploy"]})))
-            .policy("b-deny", guard("Deploys go through the pipeline.", "deny", json!({"name": ["deploy"]})))
-            .policy("c-deny", guard("Deploys are frozen this week.", "deny", json!({"name": ["deploy"]})))
-            .policy("d-ask", guard("Releases need the person's yes.", "ask", json!({"name": ["release"]}))),
-    );
-    p.file("app.txt", "x\n").commit("init");
-    p.apply();
+    let p = ready(&[Pack::new("acme")
+        .policy("a-ask", guard("Deploys need the person's yes.", "ask", json!({"name": ["deploy"]}), "deploy prod"))
+        .policy("b-deny", guard("Deploys go through the pipeline.", "deny", json!({"name": ["deploy"]}), "deploy prod"))
+        .policy("c-deny", guard("Deploys are frozen this week.", "deny", json!({"name": ["deploy"]}), "deploy prod"))
+        .policy("d-ask", guard("Releases need the person's yes.", "ask", json!({"name": ["release"]}), "release v1"))]);
     let s = p.session();
 
     let deploy = s.pre_tool(&s.bash("deploy prod"));
@@ -96,7 +94,7 @@ fn s04_91_the_reason_is_the_entry_reason_else_the_description_with_the_decider_d
                     "tests": {"match": ["deploy"], "no_match": ["true"]},
                 }),
             )
-            .policy("described", guard("Releases are cut by the pipeline.", "deny", json!({"name": ["release"]})))
+            .policy("described", guard("Releases are cut by the pipeline.", "deny", json!({"name": ["release"]}), "release v1"))
             .policy(
                 "discard",
                 json!({
@@ -137,8 +135,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
     ));
     p.assert_refused_at("acme/policies/deny-review.yaml", "/review");
 
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
+    let p = ready(&[Pack::new("acme").policy(
         "ask-review",
         json!({
             "description": "Deploys need a yes.",
@@ -146,9 +143,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
             "guards": [{"decision": "ask", "command": {"name": ["deploy"]}}],
             "tests": {"match": ["deploy"], "no_match": ["true"]},
         }),
-    ));
-    p.file("app.txt", "x\n").commit("init");
-    p.apply();
+    )]);
     let s = p.session().unattended();
     s.prompt("deploy the app");
     s.pre_tool(&s.bash("deploy prod")).denies("An independent review is needed before this call");

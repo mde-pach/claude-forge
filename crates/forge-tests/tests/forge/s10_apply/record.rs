@@ -15,9 +15,10 @@ fn s10_52_each_record_lists_its_audience_exactly() {
     assert!(machine.contains(&".git/hooks/pre-commit".to_string()), "{machine:?}");
     assert!(!machine.iter().any(|f| f.starts_with(".claude/rules/")), "{machine:?}");
     let shared_entries = record_table(&p.path("forge.lock"), "entries");
-    assert!(shared_entries.iter().all(|e| e.get("file").map(String::as_str) != Some(".claude/settings.local.json")));
+    assert!(shared_entries.iter().all(|e| text_of(e, "file") != Some(".claude/settings.local.json")));
 }
 
+// The other shared artifacts: s10_4. Here, the record: its first lines, and no path of the machine.
 #[test]
 fn s10_53_the_shared_record_is_the_same_on_every_machine() {
     let a = fresh();
@@ -81,10 +82,9 @@ fn s10_56_a_record_with_a_bad_entry_is_refused_whole() {
 fn s10_57_remove_reads_only_the_record_and_the_disk() {
     let p = fresh();
     p.apply();
-    let norms = norms_file(&p);
     p.remove(".forge");
     p.forge(["remove", "--yes"]).success();
-    p.assert_absent(&norms).assert_absent("forge.lock").assert_absent(".claude/settings.json");
+    p.assert_absent(NORMS).assert_absent("forge.lock").assert_absent(".claude/settings.json");
 }
 
 #[test]
@@ -102,11 +102,10 @@ fn s10_58_apply_dry_run_prints_the_diff_and_writes_nothing() {
 fn s10_59_remove_dry_run_prints_the_empty_change_set() {
     let p = fresh();
     p.apply();
-    let norms = norms_file(&p);
     let before = tree(p.root(), &[".git"]);
     let dry = p.forge(["remove", "--dry-run"]);
     dry.success();
-    assert!(dry.stdout.contains(&norms) && dry.stdout.contains(".claude/settings.json"), "{}", dry.stdout);
+    assert!(dry.stdout.contains(NORMS) && dry.stdout.contains(".claude/settings.json"), "{}", dry.stdout);
     assert_eq!(tree(p.root(), &[".git"]), before);
     assert!(fs::metadata(p.path(".git/hooks/pre-commit")).is_ok());
 }

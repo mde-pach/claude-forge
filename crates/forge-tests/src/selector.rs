@@ -193,8 +193,7 @@ impl Selector {
     #[track_caller]
     pub fn consent(&self, p: &Project) -> Run {
         self.configure(p);
-        let run = p.forge_cmd().args(["apply", "--user", "--yes", "--capability-selector"]).run();
-        run.success();
+        let run = apply_user_selecting(p, true, None);
         assert!(
             p.selector_dir().join("consent").exists() && p.selector_dir().join("key").exists(),
             "apply --user --capability-selector stored no consent or key in {}\n{run:?}",
@@ -234,6 +233,33 @@ pub fn write_selector_config(p: &Project, endpoint: &str, key_variable: &str, ti
         ),
     )
     .unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
+}
+
+/// `forge apply --user --yes`, with the selector consent flag when `consent` (05.37) and [`KEY_VARIABLE`] set to `key`
+/// for that run when given (05.39). It must succeed.
+#[track_caller]
+pub fn apply_user_selecting(p: &Project, consent: bool, key: Option<&str>) -> Run {
+    let cmd = p.forge_cmd().args(["apply", "--user", "--yes"]).args(consent.then_some("--capability-selector"));
+    let run = key.into_iter().fold(cmd, |cmd, key| cmd.env(KEY_VARIABLE, key)).run();
+    run.success();
+    run
+}
+
+/// The statement [`bread`] is relevant under, and the text it is delivered with.
+pub const BREAD_STATEMENT: &str = "The task is to bake bread.";
+/// [`bread`]'s text.
+pub const BREAD_TEXT: &str = "Knead the dough for ten minutes, then bake it at 230 C.";
+
+/// The injected capability `bread`, relevant to baking bread ([`BREAD_STATEMENT`]).
+pub fn bread() -> Value {
+    json!({"description": "Bread baking.", "relevant": [BREAD_STATEMENT], "deliver": "inject", "text": BREAD_TEXT})
+}
+
+/// A selector that finds [`bread`] relevant to a request holding `bread`.
+pub fn bread_selector() -> Selector {
+    let selector = Selector::start();
+    selector.answers("bread", BREAD_STATEMENT, 0.95);
+    selector
 }
 
 /// The capability log's decision lines (05.48) as `(session, capability id, values, selected)`.

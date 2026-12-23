@@ -12,24 +12,16 @@ fn with_tool(tool: forge_tests::Value) -> Project {
     p
 }
 
-/// `gg` whose source is the repository's own install only.
-fn project_only(options: forge_tests::Value) -> forge_tests::Value {
-    let mut tool = gg();
-    tool["source"] = if options.is_null() { json!(["project"]) } else { json!([{"project": options}]) };
-    tool
-}
-
 /// A Python project root with a virtual environment holding a copy of git as `.venv/bin/gg`.
 fn venv_with_gg(p: &Project) {
     venv_with_app(p, ".venv");
-    copy_exe(p, &real_git(), ".venv/bin/gg");
+    copy_exe(&real_git(), &p.path(".venv/bin/gg"));
 }
 
 /// A virtual environment at `dir` with the project `app` (setup.py) installed in it, editable.
 fn venv_with_app(p: &Project, dir: &str) {
     p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", py_modules=[])\n");
-    p.uv(["venv", "--quiet", "--python", "3.12", dir]).run().success();
-    p.uv(["pip", "install", "--quiet", "--python", dir, "-e", "."]).run().success();
+    p.venv_with_project(dir);
 }
 
 #[test]
@@ -54,7 +46,7 @@ fn s06_13_an_uncached_version_is_never_kept() {
 
 #[test]
 fn s06_17_a_project_entry_finds_the_tool_in_the_units_environment() {
-    let p = with_tool(project_only(json!(null)));
+    let p = with_tool(unavailable());
     venv_with_gg(&p);
 
     let run = p.check_all();
@@ -64,9 +56,9 @@ fn s06_17_a_project_entry_finds_the_tool_in_the_units_environment() {
 
 #[test]
 fn s06_17_b_the_environment_is_the_virtual_environment_its_interpreter_runs_in() {
-    let p = with_tool(project_only(json!(null)));
+    let p = with_tool(unavailable());
     venv_with_app(&p, "env");
-    copy_exe(&p, &real_git(), "env/bin/gg");
+    copy_exe(&real_git(), &p.path("env/bin/gg"));
 
     let run = p.check_all();
 
@@ -118,8 +110,7 @@ fn s06_20_b_a_declared_tool_its_environment_lacks_runs_from_the_next_entry_with_
     p.file("pyproject.toml", DECLARES_GG);
     // the project's environment: the project installed in it, its declared gg not
     p.file("setup.py", "from setuptools import setup\n\nsetup(py_modules=[])\n");
-    p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
-    p.uv(["pip", "install", "--quiet", "--no-deps", "--python", ".venv", "-e", "."]).run().success();
+    p.venv(".venv").uv(["pip", "install", "--quiet", "--no-deps", "--python", ".venv", "-e", "."]).run().success();
     on_path(&p, "extra-bin", "gg", &real_git());
 
     let run = p.check_all();
@@ -142,10 +133,10 @@ fn s06_20_c_a_workspace_member_declares_what_its_project_root_declares() {
         "[project]\nname = \"app\"\nversion = \"0\"\n\n[dependency-groups]\ndev = [\"gg\"]\n\n[tool.uv.workspace]\nmembers = [\"pkgs/a\"]\n",
     );
     // the member declares nothing; its own environment has the member installed, not gg
-    p.file("pkgs/a/pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
+    p.file("pkgs/a/pyproject.toml", &pyproject("a"));
     p.file("pkgs/a/setup.py", "from setuptools import setup\n\nsetup(name=\"a\", py_modules=[])\n");
     p.file("pkgs/a/app.txt", "x\nTODO here\n");
-    p.uv(["venv", "--quiet", "--python", "3.12", "pkgs/a/.venv"]).run().success();
+    p.venv("pkgs/a/.venv");
     p.uv(["pip", "install", "--quiet", "--no-deps", "--python", "pkgs/a/.venv", "-e", "pkgs/a"]).run().success();
     on_path(&p, "extra-bin", "gg", &real_git());
 
@@ -194,7 +185,7 @@ fn s06_24_a_an_absent_pin_is_installed_when_downloads_are_allowed() {
 #[test]
 fn s06_24_b_without_downloads_a_pin_on_the_path_is_used() {
     let p = actionlint_project();
-    on_path(&p, "extra-bin", "actionlint", &actionlint_exe());
+    on_path(&p, "extra-bin", "actionlint", &pinned(ACTIONLINT));
 
     let run = p.cold(["check", "--all", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
 
@@ -276,23 +267,28 @@ fn s06_27_notes_name_the_substitute_that_runs() {
     assert_note_starts(&run, "missing-tool", "skipped: gg2 is not installed");
 }
 
+/// The rule's note is the same either way (06.36); what the tool resolves to is seen in status.
 #[test]
 fn s06_28_an_uncovered_version_with_uncovered_absent_is_not_covered() {
-    let mut tool = gg();
-    tool["version"] = json!({"uncovered": "absent"});
-    tool["versions"]["ranges"][0]["from"] = json!("99.0.0");
-    let p = with_tool(tool);
-    let v = git_version();
+    let project = |uncovered: Option<&str>| {
+        let mut tool = gg();
+        if let Some(uncovered) = uncovered {
+            tool["version"] = json!({"uncovered": uncovered});
+        }
+        tool["versions"]["ranges"][0]["from"] = json!("99.0.0");
+        with_tool(tool)
+    };
+    let says = format!("no Forge tool file covers gg {} (Forge drives gg 99.0.0 and later)", git_version());
+    let absent = project(Some("absent"));
 
-    let run = p.check_all();
+    let run = absent.check_all();
 
     run.success().no_finding(RULE);
-    assert_one_note(
-        &run,
-        "not-enforced",
-        RULE,
-        &format!("not enforced: no Forge tool file covers gg {v} (Forge drives gg 99.0.0 and later)"),
-    );
+    assert_one_note(&run, "not-enforced", RULE, &format!("not enforced: {says}"));
+    let missing = |p: &Project| p.status_json()["tools"]["missing"].to_string();
+    assert!(missing(&absent).contains(&says), "the tool resolved: {}", missing(&absent));
+    let resolves = missing(&project(None));
+    assert!(!resolves.contains("\"gg\""), "without `uncovered`, the tool resolves: {resolves}");
 }
 
 #[test]
@@ -366,7 +362,7 @@ fn launched(launch: forge_tests::Value) -> Project {
             .rule("no-todo", run_rule("gg", "lint")),
     );
     p.file("acme.lock", "").file("app.txt", "TODO\n");
-    copy_exe(&p, &real_git(), "acme-env/bin/gg");
+    copy_exe(&real_git(), &p.path("acme-env/bin/gg"));
     p
 }
 
@@ -418,6 +414,7 @@ fn s06_151_b_a_provider_that_fails_gives_nothing_with_a_note() {
 
     let run = p.check_all();
 
+    run.no_finding(RULE);
     assert_note_starts(&run, "machine", "gg: lister gave nothing (exit 1");
 }
 
@@ -446,52 +443,40 @@ fn s06_151_c_ty_resolves_modules_an_editable_installs_import_hook_serves() {
     run.success().no_finding("t/types");
 }
 
-#[test]
-fn s06_151_d_a_global_python_the_project_is_installed_in_is_no_environment() {
-    // a pip project (setup.py), with no .venv and no VIRTUAL_ENV: installed into a Python outside the repository that
-    // is first on PATH, as in a container's system Python; a global Python is never the project's environment
+/// A pip project (setup.py) with no `.venv` and no VIRTUAL_ENV, and a Python outside the repository first on PATH, as
+/// in a container's system Python; the project installed in it when `installed`.
+fn with_global_python(installed: bool) -> Project {
     let p = Project::new();
     p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", packages=[\"mylib\"])\n");
     p.file("mylib/__init__.py", "thing = 1\n").commit("init");
     let python = p.tmp().join("system-python");
-    let python_arg = python.display().to_string();
-    p.uv(["venv", "--quiet", "--seed", "--python", "3.12", &python_arg]).run().success();
-    p.uv(["pip", "install", "--quiet", "--python", &python_arg, "-e", "."]).run().success();
-    p.env(
-        "PATH",
-        &format!("{}:{}:{}", python.join("bin").display(), p.sandbox_bin().display(), forge_tests::paths::base_path()),
-    );
+    let dir = python.display().to_string();
+    if installed {
+        p.venv_with_project(&dir);
+    } else {
+        p.venv(&dir);
+    }
+    p.prepend_path(&python.join("bin"));
+    p
+}
 
-    let run = p.forge(["status"]);
-
-    run.success().stdout_has(". (pypi): no environment found");
+#[test]
+fn s06_151_d_a_global_python_the_project_is_installed_in_is_no_environment() {
+    with_global_python(true).forge(["status"]).success().stdout_has(". (pypi): no environment found");
 }
 
 #[test]
 fn s06_151_e_a_python_on_path_the_project_is_not_installed_in_is_no_environment() {
-    let p = Project::new();
-    p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", packages=[\"mylib\"])\n");
-    p.file("mylib/__init__.py", "thing = 1\n").commit("init");
-    let python = p.tmp().join("system-python");
-    let python_arg = python.display().to_string();
-    p.uv(["venv", "--quiet", "--python", "3.12", &python_arg]).run().success();
-    p.env(
-        "PATH",
-        &format!("{}:{}:{}", python.join("bin").display(), p.sandbox_bin().display(), forge_tests::paths::base_path()),
-    );
-
-    let run = p.forge(["status"]);
-
-    run.success().stdout_has(". (pypi): no environment found");
+    with_global_python(false).forge(["status"]).success().stdout_has(". (pypi): no environment found");
 }
 
 #[test]
 fn s06_17_c_a_virtual_environment_the_project_is_not_installed_in_is_passed_over() {
     // `.venv` comes first by name but holds nothing of the project; `venv` holds it, whatever its name
-    let p = with_tool(project_only(json!(null)));
-    p.uv(["venv", "--quiet", "--python", "3.12", ".venv"]).run().success();
+    let p = with_tool(unavailable());
+    p.venv(".venv");
     venv_with_app(&p, "venv");
-    copy_exe(&p, &real_git(), "venv/bin/gg");
+    copy_exe(&real_git(), &p.path("venv/bin/gg"));
 
     let run = p.forge(["status"]);
 

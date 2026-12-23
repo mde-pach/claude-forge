@@ -5,11 +5,13 @@
 //! patterns and shell actions of the test pack `t`, and `gg` (git, see `s06_tools::support`) where a tool is needed.
 //!
 //! Not observable from outside (no test):
-//! - 08.12, 08.13 (how added lines are computed: internal to attribution), 08.21 (concurrency inside a phase; its
-//!   result equals a sequential run's), 08.48 (self-attributed findings are taken as they are: no outside
-//!   difference from 08.41), 08.54 and 08.55 (budget accounting and process groups), 08.56, 08.61, 08.64
-//!   (the contract between the engine and its functions and pack extensions, which no repository can supply; 08.57,
-//!   08.59, 08.60 and 08.65 are pinned with registered test code in crates/forge-project/tests/pack_code.rs).
+//! - 08.12 (how added lines are computed), 08.21 (concurrency inside a phase; its result equals a sequential run's),
+//!   08.48 (self-attributed findings are taken as they are: no outside difference from 08.41), 08.54 (budgets of
+//!   minutes), 08.56, 08.61, 08.64 (the contract between the engine and its functions and pack extensions, which no
+//!   repository can supply; 08.57, 08.59, 08.60 and 08.65 are also held with registered test code in
+//!   crates/forge-project/tests/pack_code.rs).
+//! - 08.13 (the formatted base copy) is seen through 08.14's test, 08.69 (what each command may download) through
+//!   06.96's.
 //! - 08.26: needs a scratch rule's tool codes and the tool's configuration built from them (ruff's), driven by a
 //!   session's scratch directory; left to the session chapter's tests.
 
@@ -40,6 +42,19 @@ fn grep_with_severity(severity: &str) -> Value {
     let mut rule = grep_rule("TODO");
     rule["severity"] = json!(severity);
     rule
+}
+
+/// A rule that counts TODO in the text files: a change may not add one.
+fn no_more_todo() -> Value {
+    json!({
+        "description": SAYS,
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
+        "tests": {
+            "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
+            "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
+        }
+    })
 }
 
 /// A project with one rule `t/no-todo` given whole.

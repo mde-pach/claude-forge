@@ -2,9 +2,10 @@
 //!
 //! Not observable: none.
 
-use forge_tests::{Pack, Project, json};
+use forge_tests::{Cycle, Pack, Project, json};
 
-use super::{DEFAULTS_LINE, norms_files};
+use super::DEFAULTS_LINE;
+use forge_tests::files::files_below;
 use forge_tests::fixtures::*;
 
 /// The name `forge-<pack>-<8 hex>.md` of a unit-set norms file.
@@ -33,7 +34,7 @@ fn packaging_role(names: &[&str]) -> Pack {
 }
 
 /// Every added context of a write's PostToolUse and PostToolBatch, joined.
-fn contexts(cycle: &forge_tests::Cycle) -> String {
+fn told(cycle: &Cycle) -> String {
     [&cycle.post, &cycle.batch].iter().filter_map(|r| r.context()).collect::<Vec<_>>().join("\n")
 }
 
@@ -188,16 +189,11 @@ fn s05_10_the_user_level_writes_no_norms_file() {
 
     p.apply_user();
 
-    let rules = p.user_claude_dir().join("rules");
-    let forge_files: Vec<String> = std::fs::read_dir(&rules)
-        .map(|d| {
-            d.filter_map(Result::ok)
-                .map(|e| e.file_name().to_string_lossy().into_owned())
-                .filter(|n| n.starts_with("forge-"))
-                .collect()
-        })
-        .unwrap_or_default();
-    assert!(forge_files.is_empty(), "{forge_files:?}");
+    // the user level is applied: its settings are there, and no norms file
+    assert!(!forge_entries(&user_settings(&p)).is_empty(), "nothing was applied");
+    let norms: Vec<_> =
+        files_below(&p.user_claude_dir()).into_iter().filter(|f| f.to_string_lossy().contains("/rules/")).collect();
+    assert!(norms.is_empty(), "{norms:?}");
 }
 
 #[test]
@@ -211,8 +207,8 @@ fn s05_11_a_pack_that_became_active_in_the_session_tells_its_norms_once() {
     s.session_start("startup");
     s.prompt("add late.toml");
 
-    let first = contexts(&s.write_through("late.toml", "x = 1\n"));
-    let second = contexts(&s.write_through("late.toml", "x = 2\n"));
+    let first = told(&s.write_through("late.toml", "x = 1\n"));
+    let second = told(&s.write_through("late.toml", "x = 2\n"));
 
     assert!(first.contains("This project now uses late:"), "{first}");
     assert!(first.contains("Late is now true."), "{first}");
@@ -259,8 +255,8 @@ fn s05_12_norms_that_stopped_holding_are_retracted_once() {
     s.session_start("startup");
     s.prompt("drop gone.toml");
 
-    let first = contexts(&s.bash_through("rm gone.toml"));
-    let second = contexts(&s.write_through("other.txt", "x\n"));
+    let first = told(&s.bash_through("rm gone.toml"));
+    let second = told(&s.write_through("other.txt", "x\n"));
 
     assert!(first.contains("This no longer applies: Stay with gone.toml."), "{first}");
     assert!(first.contains("This project no longer uses gone."), "{first}");
@@ -279,7 +275,7 @@ fn s05_13_retractions_come_before_newly_active_packs() {
     s.session_start("startup");
     s.prompt("swap the manifests");
 
-    let text = contexts(&s.bash_through("rm gone.toml && echo 'x = 1' > late.toml"));
+    let text = told(&s.bash_through("rm gone.toml && echo 'x = 1' > late.toml"));
 
     let retracted = text.find("This project no longer uses gone.").unwrap_or_else(|| panic!("{text}"));
     let added = text.find("This project now uses late:").unwrap_or_else(|| panic!("{text}"));

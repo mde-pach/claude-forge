@@ -136,7 +136,7 @@ fn s12_39_self_update_never_changes_the_pin() {
     let lock = p.read("forge.lock");
     let dir = installed(&p);
     let (server, _) = release_999(&p);
-    update(&p, &dir, &["--version", "9.9.9"], &server.url);
+    update(&p, &dir, &["--version", "9.9.9"], &server.url).success();
     p.assert_file_eq("forge.lock", &lock);
 }
 

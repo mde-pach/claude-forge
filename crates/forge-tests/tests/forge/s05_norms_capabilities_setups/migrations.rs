@@ -7,10 +7,6 @@ use forge_tests::{Pack, Project, Value, json};
 
 const NORMS: &str = ".claude/rules/forge-t.md";
 
-fn use_guide(p: &Project, name: &str) -> forge_tests::Run {
-    p.forge_cmd().from_agent().args(["use", name]).run()
-}
-
 fn package_json(deps: &[(&str, &str)]) -> String {
     let deps: Vec<String> = deps.iter().map(|(n, v)| format!("\"{n}\": \"{v}\"")).collect();
     format!("{{\"name\": \"app\", \"devDependencies\": {{{}}}}}\n", deps.join(", "))
@@ -41,7 +37,8 @@ fn s05_107_a_a_tool_s_preferred_tool_is_named_where_the_project_uses_the_old_one
     on_old.apply();
     on_old.assert_file_has(NORMS, "This project uses old; Forge prefers gg.");
     on_old.assert_file_has(NORMS, "claude-forge use migrate-old-to-gg");
-    use_guide(&on_old, "migrate-old-to-gg")
+    on_old
+        .agent_use(".", &["migrate-old-to-gg"])
         .success()
         .stdout_has("old → gg")
         .stdout_has("old.width becomes gg.width")
@@ -74,7 +71,7 @@ fn s05_107_b_a_release_before_the_last_range_is_pointed_to_the_last_one() {
     let old = project("1.5.0");
     old.apply();
     old.assert_file_has(NORMS, "This project uses gg 1.0.0 to before 2.0.0; Forge prefers gg 2.0.0.");
-    use_guide(&old, "migrate-gg-1-0-0").success().stdout_has("gg 2 reads gg.toml instead of .ggrc.");
+    old.agent_use(".", &["migrate-gg-1-0-0"]).success().stdout_has("gg 2 reads gg.toml instead of .ggrc.");
 
     let current = project("2.1.0");
     current.apply();
@@ -101,7 +98,7 @@ fn s05_107_c_a_pack_s_migration_holds_where_its_condition_does() {
     p.apply();
 
     p.assert_file_has(NORMS, "This project uses widgets 1; Forge prefers widgets 2.");
-    use_guide(&p, "migrate-widgets-2").success().stdout_has("widgets 2 renames make() to build().");
+    p.agent_use(".", &["migrate-widgets-2"]).success().stdout_has("widgets 2 renames make() to build().");
 }
 
 #[test]
@@ -116,7 +113,7 @@ fn s05_107_d_an_eslint_8_project_is_pointed_to_the_current_eslint_and_its_flat_c
     let norms = ".claude/rules/forge-typescript-eslint.md";
     p.assert_file_has(norms, "This project uses eslint before 9.0.0; Forge prefers eslint 10.0.0.");
     p.assert_file_has(norms, "claude-forge use migrate-eslint-before-9");
-    use_guide(&p, "migrate-eslint-before-9")
+    p.agent_use(".", &["migrate-eslint-before-9"])
         .success()
         .stdout_has("@eslint/migrate-config")
         .stdout_has("- https://eslint.org/docs/latest/use/configure/migration-guide");
@@ -142,7 +139,7 @@ fn s05_107_e_a_mypy_project_type_checks_with_its_mypy_and_is_pointed_to_ty() {
 
     p.forge(["status"]).success().stdout_has("python/mypy/typecheck (undecided), replaces python/typecheck");
     p.assert_file_has(".claude/rules/forge-python-mypy.md", "This project uses mypy; Forge prefers ty.");
-    use_guide(&p, "migrate-mypy-to-ty")
+    p.agent_use(".", &["migrate-mypy-to-ty"])
         .success()
         .stdout_has("# ty: ignore[<rule>]")
         .stdout_has("- https://docs.astral.sh/ty/coming-from-mypy-or-pyright/");
@@ -216,7 +213,10 @@ fn s05_107_f_a_prisma_release_candidate_of_the_next_major_gets_no_prisma_7_norm_
         ".claude/rules/forge-typescript-prisma.md",
         "This project uses Prisma 6; Forge prefers Prisma 7.",
     );
-    use_guide(&six, "migrate-prisma-7").success().stdout_has("driver adapter").stdout_has("upgrading-to-prisma-7");
+    six.agent_use(".", &["migrate-prisma-7"])
+        .success()
+        .stdout_has("driver adapter")
+        .stdout_has("upgrading-to-prisma-7");
 }
 
 #[test]
@@ -338,7 +338,7 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
         ("wrangler-4", "update-v3-to-v4"),
         ("zustand-5", "migrating-to-v5"),
     ] {
-        use_guide(&npm, &format!("migrate-{name}")).success().stdout_has(source);
+        npm.agent_use(".", &[&format!("migrate-{name}")]).success().stdout_has(source);
     }
 
     let pypi = Project::new();
@@ -414,7 +414,7 @@ fn s05_107_i_bundled_packs_hold_for_older_releases_and_give_their_move() {
         ("websockets-14", "howto/upgrade"),
         ("json-from-ujson", "ultrajson"),
     ] {
-        use_guide(&pypi, &format!("migrate-{name}")).success().stdout_has(source);
+        pypi.agent_use(".", &[&format!("migrate-{name}")]).success().stdout_has(source);
     }
 }
 
@@ -431,9 +431,9 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
 
     classic.apply();
 
-    use_guide(&classic, "migrate-yarn-berry").success().stdout_has("yarn set version berry");
-    use_guide(&classic, "migrate-node-lts").success().stdout_has("https://nodejs.org/en/about/previous-releases");
-    use_guide(&classic, "migrate-mv2-to-mv3").success().stdout_has("background.service_worker");
+    classic.agent_use(".", &["migrate-yarn-berry"]).success().stdout_has("yarn set version berry");
+    classic.agent_use(".", &["migrate-node-lts"]).success().stdout_has("https://nodejs.org/en/about/previous-releases");
+    classic.agent_use(".", &["migrate-mv2-to-mv3"]).success().stdout_has("background.service_worker");
 
     let berry = Project::new();
     berry.file("package.json", &package_json(&[("typescript", "5.9.2")]));
@@ -444,8 +444,8 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
 
     berry.apply();
 
-    use_guide(&berry, "migrate-yarn-berry").exit(1).stderr_has("No capability named");
-    use_guide(&berry, "migrate-node-lts").exit(1).stderr_has("No capability named");
+    berry.agent_use(".", &["migrate-yarn-berry"]).exit(1).stderr_has("No capability named");
+    berry.agent_use(".", &["migrate-node-lts"]).exit(1).stderr_has("No capability named");
 
     // Ecosystems whose versions Forge does not read get their moves from file lines: a Compose file with a top-level
     // version, a golangci-lint config without version "2", a Laravel 10 constraint, a tfsec:ignore comment
@@ -458,11 +458,11 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
 
     files.apply();
 
-    use_guide(&files, "migrate-compose-specification").success().stdout_has("compose-file/version-and-name");
-    use_guide(&files, "migrate-golangci-lint-v2").success().stdout_has("golangci-lint migrate");
-    use_guide(&files, "migrate-laravel-11").success().stdout_has("laravel.com/docs/11.x/upgrade");
-    use_guide(&files, "migrate-tfsec-to-trivy").success().stdout_has("tfsec-to-trivy-migration-guide");
-    use_guide(&files, "migrate-laravel-12").exit(1).stderr_has("No capability named");
+    files.agent_use(".", &["migrate-compose-specification"]).success().stdout_has("compose-file/version-and-name");
+    files.agent_use(".", &["migrate-golangci-lint-v2"]).success().stdout_has("golangci-lint migrate");
+    files.agent_use(".", &["migrate-laravel-11"]).success().stdout_has("laravel.com/docs/11.x/upgrade");
+    files.agent_use(".", &["migrate-tfsec-to-trivy"]).success().stdout_has("tfsec-to-trivy-migration-guide");
+    files.agent_use(".", &["migrate-laravel-12"]).exit(1).stderr_has("No capability named");
 }
 
 #[test]

@@ -50,7 +50,12 @@ fn s07_3_b_a_hook_stays_silent_and_records_a_config_note() {
     let answer = s.pre_tool(&s.bash("ls"));
 
     answer.no_opinion();
-    assert!(some_file_has(&p.repo_state().join("notes"), "forge.yaml"), "a config note about forge.yaml is recorded");
+    p.remove("forge.yaml");
+    let notes = p.take_notes_of("config");
+    assert!(
+        notes.iter().any(|n| n["text"].as_str().is_some_and(|t| t.starts_with("forge.yaml: /bogus"))),
+        "{notes:#?}"
+    );
 }
 
 #[test]
@@ -214,7 +219,7 @@ fn s07_13_b_status_reports_an_unknown_id() {
 #[test]
 fn s07_13_c_a_hook_records_it_and_reads_the_file_without_the_entry() {
     let p = Project::new();
-    p.pack(&Pack::new("t").policy("no-rm", forge_tests::fixtures::no_rm_policy()));
+    p.pack(&Pack::new("t").policy("no-rm", no_rm_policy()));
     p.apply();
     p.forge_yaml("decisions:\n  t/no-such-rule: {off: \"gone\"}\n");
     let s = p.session();
@@ -222,7 +227,9 @@ fn s07_13_c_a_hook_records_it_and_reads_the_file_without_the_entry() {
     let answer = s.pre_tool(&s.bash("rm -rf build"));
 
     answer.denies("rm is not used here");
-    assert!(some_file_has(&p.repo_state().join("notes"), "t/no-such-rule"));
+    p.remove("forge.yaml");
+    let notes = p.take_notes_of("config");
+    assert!(notes.iter().any(|n| n.to_string().contains("t/no-such-rule")), "{notes:#?}");
 }
 
 #[test]
@@ -325,14 +332,8 @@ fn curl_policy(forge_yaml: &str) -> Project {
             "tests": {"match": ["Bash(curl https://example.com)"], "no_match": ["Bash(ls)"]}
         }),
     ));
-    if !forge_yaml.is_empty() {
-        p.forge_yaml(forge_yaml);
-    }
+    p.forge_yaml(forge_yaml);
     p
-}
-
-fn file_or_empty(p: &Project, rel: &str) -> String {
-    if p.exists(rel) { p.read(rel) } else { String::new() }
 }
 
 #[test]
@@ -342,7 +343,7 @@ fn s07_17_a_a_project_policy_writes_the_shared_settings() {
     p.apply();
 
     p.assert_file_has(".claude/settings.json", "Bash(curl:*)");
-    assert!(!file_or_empty(&p, ".claude/settings.local.json").contains("Bash(curl:*)"));
+    assert!(!p.read_or_empty(".claude/settings.local.json").contains("Bash(curl:*)"));
 }
 
 #[test]
@@ -353,7 +354,7 @@ fn s07_17_b_a_personal_policy_writes_the_local_settings_of_who_takes_it() {
     p.apply();
 
     p.assert_file_has(".claude/settings.local.json", "Bash(curl:*)");
-    assert!(!file_or_empty(&p, ".claude/settings.json").contains("Bash(curl:*)"));
+    assert!(!p.read_or_empty(".claude/settings.json").contains("Bash(curl:*)"));
 }
 
 #[test]
@@ -362,8 +363,8 @@ fn s07_17_c_a_policy_decided_off_writes_and_decides_nothing() {
 
     p.apply();
 
-    assert!(!file_or_empty(&p, ".claude/settings.json").contains("Bash(curl:*)"));
-    assert!(!file_or_empty(&p, ".claude/settings.local.json").contains("Bash(curl:*)"));
+    assert!(!p.read_or_empty(".claude/settings.json").contains("Bash(curl:*)"));
+    assert!(!p.read_or_empty(".claude/settings.local.json").contains("Bash(curl:*)"));
 }
 
 #[test]
@@ -425,6 +426,7 @@ fn s07_19_b_a_setups_own_personal_entry_is_refused() {
     run.exit(2).stderr_has("forge: forge.yaml: /decisions");
 }
 
+/// What the refusal says, word for word, is the same from a command and from a hook; 07.3 is that it is recorded.
 #[test]
 fn s07_19_d_a_hook_records_that_refusal_as_the_config_note_a_command_prints() {
     let p = Project::new();

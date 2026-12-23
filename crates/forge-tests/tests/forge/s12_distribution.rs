@@ -5,7 +5,8 @@
 //! `forge self update` accept as `FORGE_DOWNLOAD_URL`. A pinned version the launcher runs is a file in the test's own
 //! cache root (`<cache>/bin/forge-<version>`).
 
-// Not observable: 12.1, 12.2, 12.3, 12.4 (what the release workflow publishes and how it builds), 12.33 (the detached
+// Not observable: 12.1, 12.2, 12.3, 12.4 (what the release workflow publishes and how it builds), 12.19 (nothing records an
+// install's method: what 12.38's test reads), 12.33 (the detached
 // download's process group and stdio), 12.44 (the same roots on the other operating system), 12.53 (the minimum
 // Rust version of the build).
 // Release workflow only: 12.17 (the npm tag of a pre-release).

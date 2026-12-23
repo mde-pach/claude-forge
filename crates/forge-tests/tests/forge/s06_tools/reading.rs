@@ -57,7 +57,7 @@ fn s06_73_a_a_status_outside_ok_and_found_is_the_fails_note() {
     let run = p.check_all();
 
     run.success().no_finding(RULE);
-    assert!(note_texts(&run, "forge-failure").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
+    run.has_note_with("forge-failure", "gg could not check the files");
 }
 
 #[test]
@@ -68,7 +68,7 @@ fn s06_73_b_fails_on_machine_makes_it_a_machine_note() {
     let run = p.check_all();
 
     run.success().no_finding(RULE);
-    assert!(note_texts(&run, "machine").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
+    run.has_note_with("machine", "gg could not check the files");
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn s06_73_c_a_found_status_with_nothing_read_could_not_run() {
     let run = p.check_all();
 
     run.success().no_finding(RULE);
-    assert!(note_texts(&run, "forge-failure").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
+    run.has_note_with("forge-failure", "gg could not check the files");
 }
 
 #[test]
@@ -92,9 +92,8 @@ fn s06_73_d_a_failure_says_what_its_error_output_says() {
 
     let run = p.check_all();
 
-    let notes = note_texts(&run, "forge-failure");
-    assert!(notes.iter().any(|t| t.contains("reading src | no such path: lib")), "{run:?}");
-    assert!(!notes.iter().any(|t| t.contains("([])")), "{run:?}");
+    run.has_note_with("forge-failure", "reading src | no such path: lib");
+    assert!(!note_texts(&run, "forge-failure").iter().any(|t| t.contains("([])")), "{run:?}");
 }
 
 #[test]
@@ -107,20 +106,18 @@ fn s06_73_e_a_tool_declares_the_lines_that_say_why_it_failed() {
 
     let run = p.check_all();
 
-    let notes = note_texts(&run, "forge-failure");
-    assert!(notes.iter().any(|t| t.contains("(fatal: bad config)")), "{run:?}");
+    run.has_note_with("forge-failure", "(fatal: bad config)");
 }
 
 #[test]
 fn s06_73_f_the_debug_log_holds_a_failure_s_whole_output() {
     let p = out_project("printf 'first\\n' >&2; printf 'second\\n' >&2; exit 4", Some(reader(json!({}))));
-    let log = p.tmp().join("forge-debug.log");
+    let log = p.debug_log();
 
-    let run = p.forge_cmd().args(["check", "--all", "--json"]).env("FORGE_DEBUG", log.display().to_string()).run();
+    p.check_all().success();
 
-    run.success();
-    let text = std::fs::read_to_string(&log).expect("the debug log");
-    assert!(text.lines().any(|l| l.contains(r#""stderr":"first\nsecond\n""#)), "{text}");
+    let lines = log.take();
+    assert!(lines.iter().any(|l| l["stderr"] == "first\nsecond\n"), "{lines:#?}");
 }
 
 #[test]
@@ -146,7 +143,7 @@ fn s06_74_output_matching_skips_is_a_machine_note() {
     let run = p.check_all();
 
     run.success().no_finding(RULE);
-    assert!(note_texts(&run, "machine").iter().any(|t| t.contains("gg needs the network")), "{run:?}");
+    run.has_note_with("machine", "gg needs the network");
 }
 
 #[test]
@@ -218,8 +215,8 @@ fn s06_77_b_paths_a_tool_prints_in_a_member_unit_are_made_relative_to_the_reposi
     // its own config makes the member run on its own (08.67)
     tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
-    p.file("pyproject.toml", "[project]\nname = \"root\"\nversion = \"0\"\n");
-    p.file("pkgs/b/pyproject.toml", "[project]\nname = \"b\"\nversion = \"0\"\n").file("pkgs/b/gg.toml", "\n");
+    p.file("pyproject.toml", PYPROJECT);
+    p.file("pkgs/b/pyproject.toml", &pyproject("b")).file("pkgs/b/gg.toml", "\n");
     for f in ["app.txt", "other.txt", "third.txt"] {
         p.file(&format!("pkgs/b/{f}"), "a\nb\nc\n");
     }
@@ -292,9 +289,8 @@ fn s06_78_b_a_run_that_printed_only_summary_lines_keeps_them_as_one_finding() {
     let run = p.check_all();
 
     run.exit(1);
-    let findings = run.findings_of(RULE);
-    assert_eq!(findings.len(), 1, "{run:?}");
-    assert!(findings[0]["message"].as_str().is_some_and(|m| m.contains("Found 2 errors.")), "{run:?}");
+    let messages = run.finding_messages(RULE);
+    assert!(messages.len() == 1 && messages[0].contains("Found 2 errors."), "{run:?}");
 }
 
 #[test]
