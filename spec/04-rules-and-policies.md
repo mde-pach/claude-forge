@@ -212,7 +212,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.54** With `setup: {setup, action}` (an action's `id`, chapter 05), in an after-edit or turn-end run a file of
   that action's edit that the change created gets that edit before it is asserted, and the agent reads the advice
   `<file>: added <key> = <value>.`, one `<key> = <value>` per key the edit added, joined by `, `, in the action's
-  order (`<key>`: a `toml` or `ini` action's key as its `keys` names it, a `json` action's pointer as a key path (`~1`
+  order (`<key>`: a `toml` action's key path under its `table`, down to the highest level the file lacked; an `ini`
+  action's key as its `keys` names it, a `json` action's pointer as a key path (`~1`
   read as `/`, `~0` as `~`, a segment quoted as Formats says), a `yaml` action's `key`; `<value>`: a string as it is,
   any other value as JSON); the action's value of the asserted key is `{setup}` in `says`, and a `version-at-least`
   without `version` takes it from there.

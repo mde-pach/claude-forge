@@ -13,6 +13,7 @@ pub mod guard;
 mod holes;
 pub mod items;
 pub mod keys;
+pub mod norms_file;
 pub mod permission;
 pub mod project;
 pub mod role_config;

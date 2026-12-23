@@ -1,6 +1,10 @@
 //! The reviewer's lifecycle and permission requests (09.86–09.98, 09.100). Only the level holding the duties
 //! answers them.
 
+use std::path::Path;
+
+use forge_core::fs::PathError;
+
 use super::{Ctx, Decision, Effect, STORE, answered, failed};
 use crate::hook::error::HookError;
 use crate::hook::event::{Actor, AgentKind, Call, Tool};
@@ -108,7 +112,8 @@ pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call) -> Option<Decision> {
 /// under an id drawn for it.
 fn call_reviewer(ctx: &Ctx<'_>, call: &Call) -> Decision {
     let given = forge_core::random::hex(REVIEW_ID_LEN)
-        .map_err(|e| HookError::state("the system's random source", e))
+        .map_err(PathError::at(Path::new("the system's random source")))
+        .map_err(HookError::from)
         .and_then(|id| {
             let given = HandOut { id: id.clone(), call: call.id.clone() };
             let facts = ctx.scope.store.reviews(|all| review::hand_out(all, ctx.state.turn.request(), given))?;

@@ -5,7 +5,7 @@
 //! - [`world`]: the only door to the outside world: environment, home, processes, git, HTTP and clock, built once
 //!   by [`world::World::from_process`].
 //! - [`pattern`], [`template`], [`json_template`], [`glob`]: a pack's texts, each parsed once where it is read.
-//! - Utilities: [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`], [`toml_doc`], [`ini`], [`version`], [`fs`], [`state`], [`file_uri`], [`hash`], [`shell`],
+//! - Utilities: [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`] (read), [`yaml_edit`] (edited in place), [`toml_doc`], [`ini`], [`number`], [`version`], [`fs`], [`state`], [`file_uri`], [`hash`], [`shell`],
 //!   [`random`], [`relpath`], [`archive`], [`release`], [`platform`].
 #![warn(missing_docs)]
 
@@ -23,6 +23,7 @@ pub mod json_template;
 pub mod jsonc;
 pub mod keypath;
 pub mod lines;
+pub mod number;
 pub mod output;
 pub mod pattern;
 pub mod platform;
@@ -37,6 +38,7 @@ pub mod toml_doc;
 pub mod version;
 pub mod world;
 pub mod yaml;
+pub mod yaml_edit;
 
 /// The version of this Forge build (the workspace's), as `forge --version` and the user agent show it.
 pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -51,6 +53,15 @@ pub const USE: &str = "use";
 pub fn use_command(name: &str) -> String {
     format!("{PROGRAM} {USE} {name}")
 }
+
+/// The shell that runs [`PROGRAM`] with `args` in its place, and `otherwise` where it is not installed: its two
+/// commands, in order.
+pub fn launch(args: &str, otherwise: &str) -> [String; 2] {
+    [format!("command -v {PROGRAM} >/dev/null 2>&1 || {otherwise}"), format!("exec {PROGRAM} {args}")]
+}
+
+/// The arguments of the check of a commit's changes (10.40).
+pub const CHECK_CHANGED: &str = "check --changed";
 
 /// Whether a command name (a basename) runs Forge: either name every install provides (12.5).
 pub fn is_forge(name: &str) -> bool {

@@ -5,6 +5,8 @@
 //!
 //! The clients and the mirror are read on first use, so a process that never downloads pays nothing for them.
 
+#![expect(clippy::disallowed_types, reason = "the Http port itself")]
+
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -207,7 +209,7 @@ impl Http {
                 .timeout_connect(Some(CONNECT_TIMEOUT))
                 .timeout_recv_body(Some(STALL_TIMEOUT))
                 .timeout_global(Some(DOWNLOAD_TIMEOUT))
-                .user_agent(concat!("claude-forge/", env!("CARGO_PKG_VERSION")))
+                .user_agent(format!("{}/{}", crate::PROGRAM, crate::FORGE_VERSION))
                 .build();
             ureq::Agent::new_with_config(config)
         };

@@ -112,6 +112,11 @@ impl<'a> Decisions<'a> {
         self.project
     }
 
+    /// This person's file, as read.
+    pub fn personal(&self) -> &'a PersonalConfig {
+        self.personal
+    }
+
     /// The deciding entries an item is looked up under, nearest first: its id, then each enclosing pack (07.10).
     fn entries(item: &Decidable, owner: &Owner) -> Vec<Decidable> {
         let mut out = vec![item.clone()];

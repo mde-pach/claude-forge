@@ -74,6 +74,11 @@ fn package(version: Option<&PackageVersion>, p: &str, file: &FileRef, ctx: &mut 
 }
 
 fn check_mcp(mcp: &McpServe, file: &FileRef, ctx: &mut Ctx<'_>) {
+    // 10.33, 10.56: apply owns these files, and an owned file is below a dot directory
+    for path in mcp.files.keys().filter(|path| !forge_core::relpath::in_dot_dir(path)) {
+        let why = "Forge writes a server's files below a dot directory only (`.<server>/<file>`)";
+        ctx.issues.error(file, ptr("/serve/mcp/files", path), why.to_owned());
+    }
     for (i, language) in mcp.languages.iter().enumerate() {
         let p = ptr("/serve/mcp/languages", i);
         package(language.version.as_ref(), &p, file, ctx);

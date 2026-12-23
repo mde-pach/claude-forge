@@ -2,20 +2,10 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+
+use forge_core::fs::{ReadError, read_optional_text};
 
 use crate::place::{ArtifactPath, Bases};
-
-/// A file apply needs could not be read.
-#[derive(Debug, thiserror::Error)]
-#[error("cannot read {}: {source}", path.display())]
-pub struct ReadError {
-    /// The file.
-    pub path: PathBuf,
-    /// Why.
-    #[source]
-    pub source: std::io::Error,
-}
 
 /// The files of one level as they are now.
 #[derive(Debug)]
@@ -40,17 +30,7 @@ impl Actual {
         if let Some(t) = self.texts.borrow().get(p) {
             return Ok(t.clone());
         }
-        let abs = self.bases.abs(p);
-        let text = match std::fs::read(&abs) {
-            Ok(bytes) => Some(String::from_utf8(bytes).map_err(|e| ReadError {
-                path: abs.clone(),
-                source: std::io::Error::new(std::io::ErrorKind::InvalidData, e),
-            })?),
-            Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::IsADirectory) => None,
-            Err(e) => {
-                return Err(ReadError { path: abs, source: e });
-            }
-        };
+        let text = read_optional_text(&self.bases.abs(p))?;
         self.texts.borrow_mut().insert(p.clone(), text.clone());
         Ok(text)
     }

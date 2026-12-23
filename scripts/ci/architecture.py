@@ -136,7 +136,8 @@ def criteria(product, unused_deps, literals, schema_measures):
         ("lines of examples", sum(len(text(p).splitlines()) for p in glob.glob("crates/*/examples/**/*.rs",
                                                                                 recursive=True)), 0),
         ("unused dependencies", len(unused_deps), 0),
-        ("test modules in product code (#[cfg(test)])", count_lines(r"#\[cfg\(test\)\]", product), 0),
+        ("tests in a crate's src (#[cfg(test)], #[test], #[rstest])",
+         count_lines(r"#\[(cfg\(test\)|test|rstest)\]", product), 0),
         ("names the packs define, as literals in engine crates", len(literals), 0),
     ]
     if schema_measures:

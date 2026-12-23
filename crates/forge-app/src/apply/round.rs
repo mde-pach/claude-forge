@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use forge_apply::setup::{SetupProposal, accept};
+use forge_apply::setup::accept;
 use forge_apply::{Audience, Change, ChangeSet, Consent, Proposal};
-use forge_core::PROGRAM;
 use forge_core::ids::SetupId;
+use forge_core::{CHECK_CHANGED, PROGRAM};
 
 use super::tour::{Stands, file_steps};
 use super::{ApplyFlags, DecidedEntry, Round, Totals, print_notes, provision, say_drift};
@@ -84,7 +84,7 @@ impl Answers {
                 let hook = *p == Proposal::GitHook;
                 let at = if hook { "(git's pre-commit hook)".to_owned() } else { format!("in {}", c.path) };
                 flags.pre_commit
-                    || propose(ctx, flags, hook, &format!("Check commits with {PROGRAM} check --changed {at}?"))
+                    || propose(ctx, flags, hook, &format!("Check commits with {PROGRAM} {CHECK_CHANGED} {at}?"))
                         .unwrap_or(false)
             }
             Consent::Proposal(Proposal::Include(setup)) => {
@@ -163,7 +163,7 @@ fn setups(
     for p in a.setups.iter().filter(|_| flags.target != Target::User) {
         // 05.74: a setup accepted before this one changed files it edits: it is proposed again on them as they are
         let fresh;
-        let p = if accepted_any && is_stale(a, p) {
+        let p = if accepted_any && p.is_stale(&a.opened.bases) {
             match a.propose_again(&p.setup) {
                 Some(again) => {
                     fresh = again;
@@ -205,11 +205,6 @@ fn setups(
         }
     }
     Ok(accepted_any)
-}
-
-/// Whether a proposal was made on files that have changed since.
-fn is_stale(a: &Analysis<'_, '_, '_>, p: &SetupProposal) -> bool {
-    p.changes.iter().any(|c| std::fs::read_to_string(a.opened.bases.abs(&c.path)).ok() != c.before)
 }
 
 /// One round: the change set's proposals, consent, the write, the setups, provisioning, the notes.
@@ -289,7 +284,7 @@ pub(super) fn round(
     // proposed again from the new state; an accepted setup plans again too (05.80).
     // 05.80: a round that plans again installs what its own plan needs first, and says so; the next installs
     // only what its plan adds (the tour shows the last round's)
-    let stale = a.setups.iter().any(|p| is_stale(&a, p));
+    let stale = a.setups.iter().any(|p| p.is_stale(&a.opened.bases));
     if stale && !cs.is_up_to_date() {
         provision(ctx, &a, None);
         return Ok(Round::Again { declined: answers.declined });

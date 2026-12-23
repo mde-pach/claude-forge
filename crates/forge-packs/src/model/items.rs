@@ -1102,6 +1102,25 @@ impl SetupStep {
             _ => None,
         }
     }
+
+    /// Each key its file edit writes, with its value as text (`{setup}`, 04.54): a table, and each key it holds.
+    pub fn values(&self) -> BTreeMap<Segments, String> {
+        fn add(out: &mut BTreeMap<Segments, String>, key: Segments, value: &Value) {
+            for (k, v) in value.as_object().into_iter().flatten() {
+                add(out, key.child(k), v);
+            }
+            out.insert(key, forge_core::keypath::text(value));
+        }
+        let mut out = BTreeMap::new();
+        match self {
+            SetupStep::Toml(e) => e.keys.iter().for_each(|(k, v)| add(&mut out, Segments::new([k]), v)),
+            SetupStep::Json(e) => add(&mut out, e.pointer.clone(), &e.value),
+            SetupStep::Yaml(e) => add(&mut out, Segments::new([&e.key]), &e.value),
+            SetupStep::Ini(e) => out.extend(e.keys.iter().map(|(k, v)| (Segments::new([k]), v.clone()))),
+            _ => {}
+        }
+        out
+    }
 }
 
 /// One action of a setup.
@@ -1149,6 +1168,11 @@ pub struct Setup {
 }
 
 impl Setup {
+    /// Its action `id`.
+    pub fn action(&self, id: &ActionId) -> Option<&SetupAction> {
+        self.actions.iter().find(|a| a.id.as_ref() == Some(id))
+    }
+
     /// The tools its actions add or run (`add`, `operation`): their spans bound it (06.158).
     pub fn tools(&self) -> Vec<&ToolId> {
         self.actions

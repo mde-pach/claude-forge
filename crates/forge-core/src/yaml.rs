@@ -6,8 +6,12 @@
 //! value, tags ignored, a repeated key's last value kept. Plain scalars resolve with the YAML 1.2 core schema
 //! (`null`, `true`, numbers, `0o`/`0x`, `.inf`/`.nan` as null since JSON has none); quoted scalars are strings.
 
+use std::ops::Range;
+
 use saphyr_parser::{Event, Parser, ScalarStyle};
-use serde_json::{Map, Number, Value};
+use serde_json::{Map, Value};
+
+use crate::number::float;
 
 /// One reason a text is refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -101,62 +105,128 @@ pub fn parse_lenient(text: &str) -> Result<Vec<Value>, YamlError> {
     parse(text, true)
 }
 
-/// Where one item of a block list sits in the text: its first and last lines (from 0), and the column of its first
-/// key when it is a mapping.
+/// A node of a text's document, and where it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ListItem {
-    /// The line its content starts on.
-    pub first: usize,
-    /// The last line holding its content.
-    pub last: usize,
-    /// The column of its first key, when it is a mapping.
-    pub column: Option<usize>,
+pub struct Node {
+    /// Its bytes: from its first key, dash, bracket or character to the end of its content, comments and line breaks
+    /// after it left out. Empty for a value that is not written (`key:`), right after the key's colon.
+    pub at: Range<usize>,
+    /// Whether it is written between brackets (`[a, b]`, `{a: b}`).
+    pub flow: bool,
+    /// What it is.
+    pub kind: Kind,
 }
 
-/// The items of the list at the top-level key `key`, in order, located by the parser (nested lists, comments and
-/// block scalars inside an item are the item's); `None` when the text is not YAML or `key` holds no list.
-pub fn top_list_items(text: &str, key: &str) -> Option<Vec<ListItem>> {
-    let mut depth = 0usize;
-    // at depth 1 (the top mapping), whether the next scalar is a key, and whether the last key was `key`
-    let (mut at_key, mut wanted) = (true, false);
-    let mut in_list = false;
-    let mut items: Vec<ListItem> = Vec::new();
+/// What a [`Node`] is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Kind {
+    /// A scalar, or an alias.
+    Scalar,
+    /// A list's items.
+    List(Vec<Node>),
+    /// A mapping's entries.
+    Map(Vec<Member>),
+}
+
+/// An entry of a mapping.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Member {
+    /// Its key, unquoted.
+    pub key: String,
+    /// Its bytes, from its key to the end of its value.
+    pub at: Range<usize>,
+    /// Its value.
+    pub value: Node,
+}
+
+/// Where the content of `text`'s one document is, located by the parser: an empty scalar for a text without any;
+/// `None` when it is not YAML, holds several documents, or uses a collection as a key.
+pub fn locate(text: &str) -> Option<Node> {
+    // the parser counts characters
+    let offsets: Vec<usize> = text.char_indices().map(|(i, _)| i).chain([text.len()]).collect();
+    let byte = |index: usize| offsets.get(index).copied().unwrap_or(text.len());
+    let mut open: Vec<Open> = Vec::new();
+    let mut root = None;
     for item in Parser::new_from_str(text) {
         let (event, span) = item.ok()?;
-        let (start, end) = (span.start.line().saturating_sub(1), span.end.line().saturating_sub(1));
-        // a block scalar ends at the start of the line after its content
-        let end = if span.end.col() == 0 && end > start { end - 1 } else { end };
-        let opens = matches!(event, Event::SequenceStart(..) | Event::MappingStart(..));
-        let closes = matches!(event, Event::SequenceEnd | Event::MappingEnd);
-        if in_list {
-            if closes && depth == 2 {
-                return Some(items);
+        let (start, end) = (byte(span.start.index()), byte(span.end.index()));
+        let node = match event {
+            Event::SequenceStart(..) | Event::MappingStart(..) => {
+                let map = matches!(event, Event::MappingStart(..));
+                let flow = text[start..].starts_with(['[', '{']);
+                open.push(Open { start, flow, map, key: None, items: Vec::new(), members: Vec::new() });
+                continue;
             }
-            if depth == 2 && (opens || matches!(event, Event::Scalar(..) | Event::Alias(_))) {
-                let column = matches!(event, Event::MappingStart(..)).then(|| span.start.col());
-                items.push(ListItem { first: start, last: end.max(start), column });
-            } else if let Some(it) = items.last_mut().filter(|_| !closes) {
-                it.last = it.last.max(end);
+            Event::SequenceEnd | Event::MappingEnd => {
+                let done = open.pop()?;
+                let last = done.items.last().map(|n| n.at.end).or(done.members.last().map(|m| m.at.end));
+                // the parser's span of a closing bracket takes in the comment after it
+                let end = if done.flow { start + 1 } else { last.unwrap_or(done.start) };
+                // a block mapping starts at its first key, whatever precedes it (a tag, an anchor)
+                let start = done.members.first().filter(|_| !done.flow).map_or(done.start, |m| m.at.start);
+                let kind = if done.map { Kind::Map(done.members) } else { Kind::List(done.items) };
+                Node { at: start..end, flow: done.flow, kind }
             }
-        } else if depth == 1 && matches!(event, Event::SequenceStart(..)) && wanted {
-            in_list = true;
-        } else if depth == 1 && !closes {
-            match &event {
-                Event::Scalar(v, ..) if at_key => {
-                    wanted = v == key;
-                    at_key = false;
+            Event::Scalar(value, ..) => {
+                let node = scalar(text, start, end);
+                match open.last_mut().filter(|o| o.map && o.key.is_none()) {
+                    Some(o) => {
+                        o.key = Some((value.into_owned(), node.at));
+                        continue;
+                    }
+                    None => node,
                 }
-                // a value: the next scalar here is a key
-                _ => at_key = true,
+            }
+            Event::Alias(_) => scalar(text, start, end),
+            Event::DocumentStart(_) if root.is_some() => return None,
+            _ => continue,
+        };
+        match open.last_mut() {
+            None => root = Some(node),
+            Some(o) if !o.map => o.items.push(node),
+            Some(o) => {
+                let (key, at) = o.key.take()?;
+                let colon = at.end + text[at.end..].find(':')? + 1;
+                let value = if node.at.is_empty() { Node { at: colon..colon, ..node } } else { node };
+                o.members.push(Member { key, at: at.start..value.at.end, value });
             }
         }
-        if opens {
-            depth += 1;
-        } else if closes {
-            depth = depth.saturating_sub(1);
+    }
+    Some(root.unwrap_or(Node { at: 0..0, flow: false, kind: Kind::Scalar }))
+}
+
+/// A scalar's node: to its closing quote, or without the line breaks a block scalar's span takes in.
+fn scalar(text: &str, start: usize, end: usize) -> Node {
+    let written = &text[start..end.max(start)];
+    let len = quoted(written).unwrap_or_else(|| written.trim_end().len());
+    Node { at: start..start + len, flow: false, kind: Kind::Scalar }
+}
+
+/// The length of the quoted scalar `written` starts with, its quotes included: the parser's span takes in the comment
+/// after it.
+fn quoted(written: &str) -> Option<usize> {
+    let quote = written.bytes().next().filter(|b| matches!(b, b'"' | b'\''))?;
+    let mut bytes = written.bytes().enumerate().skip(1).peekable();
+    while let Some((i, b)) = bytes.next() {
+        let escapes = if quote == b'"' { b == b'\\' } else { b == quote && bytes.peek().is_some_and(|n| n.1 == quote) };
+        if escapes {
+            bytes.next();
+        } else if b == quote {
+            return Some(i + 1);
         }
     }
     None
+}
+
+/// A collection being read by [`locate`].
+struct Open {
+    start: usize,
+    flow: bool,
+    map: bool,
+    /// The key read, waiting for its value.
+    key: Option<(String, Range<usize>)>,
+    items: Vec<Node>,
+    members: Vec<Member>,
 }
 
 fn parse(text: &str, lenient: bool) -> Result<Vec<Value>, YamlError> {
@@ -354,16 +424,4 @@ fn radix(digits: &str, base: u32) -> Value {
             float(digits.chars().fold(0f64, |acc, c| acc * f64::from(base) + f64::from(c.to_digit(base).unwrap_or(0))))
         }
     }
-}
-
-/// A float as JSON: a whole number within the safe integer range as an integer, a non-finite one as null.
-fn float(f: f64) -> Value {
-    const SAFE: f64 = 9_007_199_254_740_992.0;
-    if !f.is_finite() {
-        return Value::Null;
-    }
-    if f.fract() == 0.0 && f.abs() <= SAFE {
-        return Value::Number((f as i64).into());
-    }
-    Number::from_f64(f).map_or(Value::Null, Value::Number)
 }

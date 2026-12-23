@@ -23,7 +23,7 @@
 
 // Tests drive the real binary: spawning it (and git) and reading the test runner's environment is this crate's job,
 // so the ports-only rule of clippy.toml does not apply here.
-#![allow(clippy::disallowed_methods)]
+#![allow(clippy::disallowed_methods, clippy::disallowed_types)]
 
 pub mod files;
 pub mod fixtures;

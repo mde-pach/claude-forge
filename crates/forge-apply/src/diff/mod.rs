@@ -7,12 +7,13 @@ mod entries;
 mod files;
 mod includes;
 
+use forge_core::fs::ReadError;
 use forge_core::hash::Sha256Hex;
 use forge_core::json_edit::JsonEditError;
 use forge_packs::model::items::Level;
 use forge_tools::format::Format;
 
-use crate::actual::{Actual, ReadError};
+use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, Desired};
 use crate::change::{Change, ChangeSet, Drift, Edit, Notice, RecordOp};
 use crate::place::{ArtifactPath, Root};
@@ -35,8 +36,8 @@ pub enum DiffError {
     },
 }
 
-fn sha(text: &str) -> String {
-    Sha256Hex::of_bytes(text.as_bytes()).to_string()
+fn sha(text: &str) -> Sha256Hex {
+    Sha256Hex::of_bytes(text.as_bytes())
 }
 
 struct Differ<'a> {
@@ -99,7 +100,7 @@ impl Differ<'_> {
         if path.root() != Root::Base {
             return text;
         }
-        String::from_utf8(self.format.format(text.as_bytes(), path.rel())).unwrap_or(text)
+        self.format.format_text(text, path.rel())
     }
 
     /// `text` as it is written at `path` for `audience`: formatted when it is shared JSON (10.13).

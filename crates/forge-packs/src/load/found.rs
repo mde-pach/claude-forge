@@ -7,7 +7,7 @@ use super::Found;
 use super::layout::{ItemKind, Layout};
 use crate::ids::PackId;
 use crate::issues::{FileRef, Issues, Origin};
-use crate::model::Owner;
+use crate::model::{Owner, norms_file};
 
 /// Every file of `kind`: its id and owner, and of two files with one id the one that wins ([`ItemKind::gathering`]).
 pub(super) fn gather(layout: &Layout, kind: ItemKind, issues: &mut Issues) -> Vec<Found> {
@@ -60,6 +60,22 @@ fn layer_owner(id: &str, layout: &Layout, file: &FileRef, issues: &mut Issues) -
     };
     issues.error(file, "", message);
     None
+}
+
+/// 02.70: no two packs' norms files may share a name: a norm would be read as another pack's.
+pub(super) fn check_norms_files(layout: &Layout, issues: &mut Issues) {
+    for (pack, dir) in &layout.packs {
+        let file = norms_file::name(pack.as_str(), None);
+        for other in layout.packs.keys().filter(|o| *o != pack && norms_file::is_of(&file, o.as_str())) {
+            // of two packs of one name, a project's is the one to rename
+            let same = norms_file::is_of(&norms_file::name(other.as_str(), None), pack.as_str());
+            if same && (layout.packs[other].origin, other) > (dir.origin, pack) {
+                continue;
+            }
+            let m = format!("its norms file {file} is one of the pack {other}'s names; rename the pack (02.70)");
+            issues.error(&dir.pack.file, "", m);
+        }
+    }
 }
 
 /// 02.69: no pack id is also a rule, policy, capability, catalogue or setup id (decision keys stay unambiguous);

@@ -76,14 +76,12 @@ impl CapabilityLog {
     /// Appends `entries`, in one write.
     pub fn append(&self, entries: &[LogEntry]) -> Result<(), StoreError> {
         let lines: Vec<String> = entries.iter().map(LogEntry::line).collect();
-        forge_core::fs::append(&self.path, &lines).map_err(|e| StoreError::Write { path: e.path, source: e.source })
+        Ok(forge_core::fs::append(&self.path, &lines)?)
     }
 
     /// The counts per capability; an absent log counts nothing, a line not of the format is skipped.
     pub fn counts(&self) -> Result<BTreeMap<CapabilityId, Counts>, StoreError> {
-        let text = forge_core::fs::read_optional_text(&self.path)
-            .map_err(|source| StoreError::Read { path: self.path.clone(), source })?
-            .unwrap_or_default();
+        let text = forge_core::fs::read_optional_text(&self.path)?.unwrap_or_default();
         let mut out: BTreeMap<CapabilityId, Counts> = BTreeMap::new();
         for line in text.lines() {
             let fields: Vec<&str> = line.split('\t').collect();

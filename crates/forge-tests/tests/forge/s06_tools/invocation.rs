@@ -165,6 +165,23 @@ fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() 
 }
 
 #[test]
+fn s06_54_b_a_renamed_codes_options_go_with_it() {
+    let mut ruff = bundled_without_provision(RUFF);
+    let renames = ruff["codes"]["renames"].as_array_mut().expect("ruff lists renames");
+    renames.insert(0, json!({"code": "C901", "since": "99.0.0", "earlier": ["C999"]}));
+    ruff["audit"]["effective"]["at"][0]["options"] = json!("/lint/mccabe");
+    let p = ruff_project(ruff, &["F401"]);
+    p.pack(
+        &Pack::new("limits").rule("simple", ruff_rule(&["C901"], json!({"options": {"C901": {"max-complexity": 7}}}))),
+    );
+
+    p.apply();
+
+    p.assert_file_has(".forge/tools/ruff.toml", "\"C999\"")
+        .assert_file_has(".forge/tools/ruff.toml", "max-complexity = 7");
+}
+
+#[test]
 fn s06_55_a_code_the_tool_does_not_list_is_available_everywhere() {
     let p = ruff_project(bundled_without_provision(RUFF), &["F401"]);
     p.assert_loads();

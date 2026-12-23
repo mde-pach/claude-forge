@@ -1,181 +1,77 @@
 //! What a file-editing setup step (`toml`, `json`, `yaml`, `ini`) adds to a file: only what it lacks (05.81).
 
 use forge_core::json_edit::JsonDoc;
-use forge_core::keypath::Segments;
+use forge_core::keypath::{Segments, text as shown};
+use forge_core::{ini, toml_doc, yaml, yaml_edit};
 use forge_packs::model::items::SetupStep;
-use forge_packs::model::setup::IniEdit;
-use serde_json::{Map, Value};
-use toml_edit::{DocumentMut, Item, Table, TableLike};
+use forge_packs::model::setup::{IniEdit, JsonEdit, TomlEdit, YamlEdit};
+use serde_json::Value;
+use toml_edit::DocumentMut;
 
-/// Adds to a TOML table the keys it lacks, deeply (05.81).
-fn toml_add(t: &mut dyn TableLike, keys: &Map<String, Value>) {
-    for (k, v) in keys {
-        if let (Some(child), Value::Object(m)) = (t.get_mut(k).and_then(Item::as_table_like_mut), v) {
-            toml_add(child, m);
-            continue;
-        }
-        if t.contains_key(k) {
-            continue;
-        }
-        let item = match v {
-            Value::Object(m) => {
-                let mut child = Table::new();
-                toml_add(&mut child, m);
-                Item::Table(child)
-            }
-            v => match forge_core::toml_doc::value_of(v) {
-                Some(x) => Item::Value(x),
-                None => continue,
-            },
-        };
-        t.insert(k, item);
-    }
+/// A file with a step's edit made.
+pub(super) struct Edited {
+    /// Its text.
+    pub text: String,
+    /// Each key added, by its path under the step's table, section or list, and its value as text.
+    pub added: Vec<(String, String)>,
 }
 
-fn toml_edit_text(text: Option<&str>, table: &Segments, keys: &Map<String, Value>) -> Option<String> {
-    let mut doc = text.unwrap_or_default().parse::<DocumentMut>().ok()?;
-    toml_add(forge_core::toml_doc::table_mut(doc.as_table_mut(), table)?, keys);
-    Some(doc.to_string())
-}
-
-/// A file-editing step's edit of `before` (absent: an empty file), adding only what it lacks (05.81); `None` for a
-/// step that edits no file.
-pub(super) fn file_edit(step: &SetupStep, before: Option<&str>) -> Option<Result<String, String>> {
+/// A file-editing step's edit of `before` (absent: an empty file); `None` when the file has everything the step adds,
+/// or the step edits no file.
+pub(super) fn file_edit(step: &SetupStep, before: Option<&str>) -> Result<Option<Edited>, String> {
     let edited = match step {
-        SetupStep::Toml(e) => toml_edit_text(before, &e.table, &e.keys).ok_or_else(|| "it is not TOML".to_owned()),
-        SetupStep::Json(e) => JsonDoc::parse(before)
-            .and_then(|mut doc| {
-                doc.set_absent(&e.pointer, &e.value)?;
-                Ok(doc.text().to_owned())
-            })
-            .map_err(|e| e.to_string()),
-        SetupStep::Yaml(e) => {
-            yaml_add(before, e.list.as_deref(), &e.key, &e.value.to_string()).ok_or_else(|| "it is not YAML".to_owned())
-        }
-        SetupStep::Ini(e) => Ok(ini_add(before, e)),
-        _ => return None,
+        SetupStep::Toml(e) => toml(before.unwrap_or_default(), e)?,
+        SetupStep::Json(e) => json(before, e)?,
+        SetupStep::Yaml(e) => yaml(before.unwrap_or_default(), e)?,
+        SetupStep::Ini(e) => ini(before.unwrap_or_default(), e)?,
+        _ => return Ok(None),
     };
-    Some(edited)
+    Ok(Some(edited).filter(|e| !e.added.is_empty()))
 }
 
-/// A YAML file's value (`null` for a blank one), `None` when it is not YAML.
-fn yaml_doc(text: &str) -> Option<Value> {
-    if text.trim().is_empty() { Some(Value::Null) } else { forge_core::yaml::parse_strict(text).ok() }
+fn toml(before: &str, e: &TomlEdit) -> Result<Edited, String> {
+    let mut doc = before.parse::<DocumentMut>().map_err(|e| format!("it is not TOML: {}", e.message()))?;
+    let table =
+        toml_doc::table_mut(doc.as_table_mut(), &e.table).ok_or_else(|| format!("{} is not a table", e.table))?;
+    let added = toml_doc::add_missing(table, &e.keys);
+    let added = added.into_iter().map(|(k, v)| (k.to_string(), shown(&v))).collect();
+    Ok(Edited { text: toml_doc::rendered(&doc, before), added })
 }
 
-/// Adds `key: value` at the top level when absent, or to each item of the top-level `list` lacking it (05.92): after
-/// the item's last line, at its first key's column, the items located by the parser. `None` when the text is not
-/// YAML, `list` is not a list of mappings there, or the result would not hold the key in each item.
-fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> Option<String> {
-    let text = text.unwrap_or_default();
-    let doc = yaml_doc(text)?;
-    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
-    let Some(list) = list else {
-        if doc.get(key).is_some() {
-            return Some(text.to_owned());
-        }
-        lines.push(format!("{key}: {value}"));
-        return Some(lines.join("\n") + "\n");
-    };
-    let items = doc.get(list).and_then(Value::as_array)?;
-    let located = forge_core::yaml::top_list_items(text, list)?;
-    for (item, at) in items.iter().zip(&located).rev() {
-        if item.get(key).is_none() {
-            lines.insert(at.last + 1, format!("{}{key}: {value}", " ".repeat(at.column?)));
-        }
+fn json(before: Option<&str>, e: &JsonEdit) -> Result<Edited, String> {
+    let mut doc = JsonDoc::parse(before).map_err(|e| e.to_string())?;
+    let mut added = Vec::new();
+    if doc.get(&e.pointer).is_none() {
+        doc.set_absent(&e.pointer, &e.value).map_err(|e| e.to_string())?;
+        added.push((e.pointer.to_string(), shown(&e.value)));
     }
-    let out = lines.join("\n") + "\n";
-    // the write is checked before it is kept: every item now holds the key
-    let edited = yaml_doc(&out)?;
-    let all = edited.get(list).and_then(Value::as_array)?;
-    (all.len() == items.len() && all.iter().all(|i| i.get(key).is_some())).then_some(out)
+    Ok(Edited { text: doc.text().to_owned(), added })
 }
 
-/// Adds the keys a section lacks (`""`: the keys before the first header), at its end (05 `ini`).
-fn ini_add(text: Option<&str>, edit: &IniEdit) -> String {
-    let section = edit.section.as_str();
-    let text = text.unwrap_or_default();
-    let ini = forge_core::ini::Ini::parse(text).ok();
-    let missing: Vec<String> = edit
-        .keys
-        .iter()
-        .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(section, &k.to_lowercase())).is_none())
-        .map(|(k, v)| format!("{k} = {v}"))
-        .collect();
-    if missing.is_empty() {
-        return text.to_owned();
-    }
-    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
-    let header = |l: &str| l.trim_start().starts_with('[');
-    let at = if section.is_empty() {
-        lines.iter().position(|l| header(l)).unwrap_or(lines.len())
-    } else {
-        match lines.iter().position(|l| l.trim() == format!("[{section}]")) {
-            Some(h) => lines[h + 1..].iter().position(|l| header(l)).map_or(lines.len(), |n| h + 1 + n),
-            None => {
-                lines.push(format!("[{section}]"));
-                lines.len()
-            }
+/// `key: value` at the top level, or in each item of the top-level `list` (05.92).
+fn yaml(before: &str, e: &YamlEdit) -> Result<Edited, String> {
+    let not = |e: &dyn std::fmt::Display| format!("it is not YAML: {e}");
+    let doc = if before.trim().is_empty() { Value::Null } else { yaml::parse_strict(before).map_err(|e| not(&e))? };
+    let has = match &e.list {
+        None => doc.get(&e.key).is_some(),
+        Some(list) => {
+            (doc.get(list).and_then(Value::as_array)).is_some_and(|items| items.iter().all(|i| i.get(&e.key).is_some()))
         }
     };
-    let mut at = at;
-    while at > 0 && lines[at - 1].trim().is_empty() && at < lines.len() {
-        at -= 1;
+    if has {
+        return Ok(Edited { text: before.to_owned(), added: Vec::new() });
     }
-    for (i, m) in missing.into_iter().enumerate() {
-        lines.insert(at + i, m);
-    }
-    let mut out = lines.join("\n");
-    out.push('\n');
-    out
+    let line = format!("{}: {}", e.key, e.value);
+    let text = match &e.list {
+        None => yaml_edit::append(before, &[], &[&line]).ok_or_else(|| format!("it has no place for {line}")),
+        Some(list) => yaml_edit::add_to_items(before, list, &e.key, &line)
+            .ok_or_else(|| format!("it has no list {list} to add {line} to")),
+    }?;
+    Ok(Edited { text, added: vec![(Segments::new([&e.key]).to_string(), shown(&e.value))] })
 }
 
-fn shown(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        other => other.to_string(),
-    }
-}
-
-/// The keys of a file-editing step that `before` lacks, with the step's values.
-pub(super) fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
-    match step {
-        SetupStep::Toml(e) => {
-            let doc = before.unwrap_or_default().parse::<DocumentMut>().ok();
-            let table = doc.as_ref().and_then(|d| forge_core::toml_doc::table(d.as_table(), &e.table));
-            e.keys
-                .iter()
-                .filter(|(k, _)| !table.is_some_and(|t| t.contains_key(k)))
-                .map(|(k, x)| (k.clone(), shown(x)))
-                .collect()
-        }
-        SetupStep::Ini(e) => {
-            let ini = forge_core::ini::Ini::parse(before.unwrap_or_default()).ok();
-            e.keys
-                .iter()
-                .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(&e.section, &k.to_lowercase())).is_none())
-                .map(|(k, x)| (k.clone(), x.clone()))
-                .collect()
-        }
-        SetupStep::Json(e) => {
-            let has = JsonDoc::parse(before).ok().and_then(|d| d.get(&e.pointer)).is_some();
-            if has {
-                return Vec::new();
-            }
-            vec![(e.pointer.to_string(), shown(&e.value))]
-        }
-        SetupStep::Yaml(e) => {
-            let key = e.key.as_str();
-            let doc = yaml_doc(before.unwrap_or_default()).unwrap_or(Value::Null);
-            let lacks = match &e.list {
-                None => doc.get(key).is_none(),
-                Some(list) => doc
-                    .get(list)
-                    .and_then(Value::as_array)
-                    .is_some_and(|items| items.iter().any(|i| i.get(key).is_none())),
-            };
-            if lacks { vec![(key.to_owned(), shown(&e.value))] } else { Vec::new() }
-        }
-        _ => Vec::new(),
-    }
+/// The keys a section lacks (`""`: the keys before the first header), at its end (05 `ini`).
+fn ini(before: &str, e: &IniEdit) -> Result<Edited, String> {
+    let (text, added) = ini::add_missing(before, &e.section, &e.keys).map_err(|e| format!("it is not INI: {e}"))?;
+    Ok(Edited { text, added })
 }

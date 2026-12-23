@@ -1,6 +1,5 @@
 //! The failures of this crate, typed until the edge renders them (ARCHITECTURE.md design rule 7).
 
-use std::path::PathBuf;
 use std::time::Duration;
 
 use forge_core::config::ConfigError;
@@ -9,24 +8,12 @@ use forge_core::output::{Note, NoteKind};
 /// The consent and key store, or the capability log, cannot be read or written.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
-    /// A file or directory cannot be read.
-    #[error("cannot read {}: {source}", path.display())]
-    Read {
-        /// The path.
-        path: PathBuf,
-        /// Why.
-        #[source]
-        source: std::io::Error,
-    },
+    /// A file cannot be read.
+    #[error(transparent)]
+    Read(#[from] forge_core::fs::ReadError),
     /// A file or directory cannot be written.
-    #[error("cannot write {}: {source}", path.display())]
-    Write {
-        /// The path.
-        path: PathBuf,
-        /// Why.
-        #[source]
-        source: std::io::Error,
-    },
+    #[error(transparent)]
+    Write(#[from] forge_core::fs::WriteError),
     /// Another Forge process held the file's lock past the wait (12.44).
     #[error(transparent)]
     Lock(#[from] forge_core::fs::LockError),

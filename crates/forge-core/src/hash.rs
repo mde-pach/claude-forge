@@ -2,7 +2,7 @@
 
 use std::fmt;
 use std::fs::File;
-use std::io::{self, Read};
+use std::io::{self, Write};
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
@@ -16,6 +16,25 @@ pub fn hex(bytes: &[u8]) -> String {
         s.push(char::from(DIGITS[usize::from(b & 0xf)]));
     }
     s
+}
+
+/// The first 16 hex digits of the sha256 of `bytes`: a short name for a long text, a path's.
+pub fn short(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes)[..8])
+}
+
+/// What is written to it, hashed.
+struct Hashing(Sha256);
+
+impl Write for Hashing {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.update(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 /// A string that is not a sha256 in hex.
@@ -60,18 +79,9 @@ impl Sha256Hex {
 
     /// The digest of a file's content, streamed.
     pub fn of_file(path: &Path) -> io::Result<Sha256Hex> {
-        let mut f = File::open(path)?;
-        let mut h = Sha256::new();
-        let mut buf = vec![0u8; 64 * 1024];
-        loop {
-            match f.read(&mut buf) {
-                Ok(0) => break,
-                Ok(n) => h.update(&buf[..n]),
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(e),
-            }
-        }
-        Ok(Sha256Hex::from_digest(&h.finalize()))
+        let mut h = Hashing(Sha256::new());
+        io::copy(&mut File::open(path)?, &mut h)?;
+        Ok(Sha256Hex::from_digest(&h.0.finalize()))
     }
 
     /// The hex digits.

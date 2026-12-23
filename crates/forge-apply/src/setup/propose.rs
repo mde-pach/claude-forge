@@ -4,6 +4,7 @@ use forge_packs::ids::RoleName;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::SetupId;
+use forge_core::template::fill;
 use forge_model::{Judge, Plan, ProjectFacts, UnitId};
 use forge_packs::ids::ActionId;
 use forge_packs::model::items::{NeedRole, Setup, SetupAction, SetupStep};
@@ -14,52 +15,62 @@ use forge_tools::format::Format;
 use super::edit::file_edit;
 use forge_core::relpath::join;
 
-use super::{Command, SetupProposal, SetupRunner, setup_written};
+use super::{Command, FileChange, SetupProposal, SetupRunner, setup_written};
 use crate::actual::Actual;
-use crate::change::Change;
 use crate::place::ArtifactPath;
 
 /// The files a proposal is computed on: the actual state with the earlier actions' edits.
 struct Overlay<'a> {
     actual: &'a Actual,
-    files: BTreeMap<String, Option<String>>,
+    files: BTreeMap<String, Edit>,
+}
+
+/// A file as the actions so far leave it.
+struct Edit {
+    /// Its text; `None`: deleted.
+    text: Option<String>,
+    /// What to say when it cannot be written: the last action's that edits it.
+    failed: String,
 }
 
 impl Overlay<'_> {
-    fn get(&self, rel: &str) -> Option<String> {
+    /// A file's text; an error where it is there and cannot be read as text, so no edit is made of what it is not.
+    fn get(&self, rel: &str) -> Result<Option<String>, String> {
         match self.files.get(rel) {
-            Some(t) => t.clone(),
-            None => self.actual.read_rel(rel),
+            Some(e) => Ok(e.text.clone()),
+            None => {
+                let path = ArtifactPath::base(rel).map_err(|e| e.to_string())?;
+                self.actual.text(&path).map_err(|e| e.to_string())
+            }
         }
     }
 
     fn exists(&self, rel: &str) -> bool {
         match self.files.get(rel) {
-            Some(t) => t.is_some(),
+            Some(e) => e.text.is_some(),
             None => ArtifactPath::base(rel).is_ok_and(|p| self.actual.exists(&p)),
         }
     }
 
-    /// Sets a file; whether it changed.
-    fn set(&mut self, rel: &str, text: Option<String>) -> bool {
-        if self.get(rel) == text {
-            return false;
+    /// Sets a file, for the action that says `failed`; whether it changed. One whose text cannot be read is not set.
+    fn set(&mut self, rel: &str, text: Option<String>, failed: &str) -> Result<bool, String> {
+        if self.get(rel)? == text {
+            return Ok(false);
         }
-        self.files.insert(rel.to_owned(), text);
-        true
+        self.files.insert(rel.to_owned(), Edit { text, failed: failed.to_owned() });
+        Ok(true)
     }
 
     /// Its edits as changes, each file as `format` leaves it (10.13); a file left as it is makes none.
-    fn changes(&self, format: &dyn Format) -> Vec<Change> {
-        let formatted =
-            |rel: &str, t: &String| String::from_utf8(format.format(t.as_bytes(), rel)).unwrap_or_else(|_| t.clone());
+    fn changes(&self, format: &dyn Format) -> Vec<FileChange> {
         self.files
             .iter()
-            .filter_map(|(rel, after)| {
+            .filter_map(|(rel, Edit { text, failed })| {
                 let path = ArtifactPath::base(rel).ok()?;
                 let before = self.actual.text(&path).ok().flatten();
-                let after = after.as_ref().map(|t| formatted(rel, t));
-                (before != after).then(|| setup_written(path, before, after))
+                let after = text.clone().map(|t| format.format_text(t, rel));
+                let changed = before != after;
+                changed.then(|| FileChange { change: setup_written(path, before, after), failed: failed.clone() })
             })
             .collect()
     }
@@ -91,6 +102,8 @@ struct Doing<'a, 'o> {
     unit: &'o str,
     runner: &'o dyn SetupRunner,
     unit_files: &'o dyn Fn(&RoleName) -> Vec<String>,
+    /// What to say when what it does fails: its `failed` text, else what it does.
+    failed: &'o str,
     changed: Vec<String>,
     commands: Vec<Command>,
     /// The packages it needs that the unit does not declare (05.82).
@@ -98,10 +111,11 @@ struct Doing<'a, 'o> {
 }
 
 impl Doing<'_, '_> {
-    fn put(&mut self, rel: String, text: Option<String>) {
-        if self.overlay.set(&rel, text) {
+    fn put(&mut self, rel: String, text: Option<String>) -> Result<(), String> {
+        if self.overlay.set(&rel, text, self.failed)? {
             self.changed.push(rel);
         }
+        Ok(())
     }
 
     /// Waits for the `packages` the unit does not declare, if any (05.82).
@@ -118,21 +132,22 @@ impl Doing<'_, '_> {
         };
         let name = |path: &String| {
             let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
-            first(e.file.iter().map(|t| t.replace("{path}", path).replace("{dir}", &dir)).collect())
+            first(e.file.iter().map(|t| fill(t, &[("path", path.as_str()), ("dir", dir.as_str())])).collect())
         };
         (self.unit_files)(role).iter().filter_map(name).collect()
     }
 
     /// The patterns each ignore file lacks, added (unless a pattern of `unless` matches it).
-    fn ignore(&mut self, e: &IgnoreEdit) {
+    fn ignore(&mut self, e: &IgnoreEdit) -> Result<(), String> {
         for file in self.ignore_files(e) {
-            let text = self.overlay.get(&file).unwrap_or_default();
+            let text = self.overlay.get(&file)?.unwrap_or_default();
             let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
             let missing: Vec<&String> = e.patterns.iter().filter(|p| !have.contains(p.as_str())).collect();
             if !missing.is_empty() && !e.unless.iter().any(|u| u.is_match(&text)) {
-                self.put(file, Some(with_patterns(&text, &e.header, &missing)));
+                self.put(file, Some(with_patterns(&text, &e.header, &missing)))?;
             }
         }
+        Ok(())
     }
 
     fn step(&mut self, setup: &Setup, step: &SetupStep) -> Result<(), String> {
@@ -141,11 +156,12 @@ impl Doing<'_, '_> {
         match step {
             SetupStep::Toml(_) | SetupStep::Json(_) | SetupStep::Yaml(_) | SetupStep::Ini(_) => {
                 let file = at(step.file().unwrap_or_default())?;
-                if let Some(edit) = file_edit(step, self.overlay.get(&file).as_deref()) {
-                    self.put(file.clone(), Some(edit.map_err(|e| format!("{file}: {e}"))?));
+                let before = self.overlay.get(&file)?;
+                if let Some(edit) = file_edit(step, before.as_deref()).map_err(|e| format!("{file}: {e}"))? {
+                    self.put(file, Some(edit.text))?;
                 }
             }
-            SetupStep::Ignore(e) => self.ignore(e),
+            SetupStep::Ignore(e) => self.ignore(e)?,
             SetupStep::AddTool(tool) => {
                 let package = setup.needs.as_ref().and_then(|n| self.runner.tool_package(&n.ecosystem, tool));
                 self.need(&package.into_iter().collect::<Vec<_>>());
@@ -157,17 +173,18 @@ impl Doing<'_, '_> {
                 let file = at(file)?;
                 if !self.overlay.exists(&file) {
                     let content = setup.templates.get(template).ok_or(format!("no template {template}"))?;
-                    self.put(file, Some(String::from_utf8_lossy(content.as_bytes()).into_owned()));
+                    self.put(file, Some(String::from_utf8_lossy(content.as_bytes()).into_owned()))?;
                 }
             }
             SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&at(c)?) => {}
             SetupStep::Operation { tool, op, .. } => {
-                self.commands.push(Command { unit: unit.to_owned(), tool: tool.clone(), op: op.clone() });
+                let (unit, failed) = (unit.to_owned(), self.failed.to_owned());
+                self.commands.push(Command { unit, tool: tool.clone(), op: op.clone(), failed });
             }
             SetupStep::Delete(path) => {
                 let file = at(path)?;
                 if self.overlay.exists(&file) {
-                    self.put(file, None);
+                    self.put(file, None)?;
                 }
             }
             SetupStep::Extension { code, value } => match self.runner.extension(code, unit, value) {
@@ -176,8 +193,8 @@ impl Doing<'_, '_> {
                 SetupResponse::Proposed { edits, packages, .. } => {
                     for e in edits {
                         match e {
-                            FileEdit::Write { path, content } => self.put(at(&path)?, Some(content)),
-                            FileEdit::Delete { path } => self.put(at(&path)?, None),
+                            FileEdit::Write { path, content } => self.put(at(&path)?, Some(content))?,
+                            FileEdit::Delete { path } => self.put(at(&path)?, None)?,
                         }
                     }
                     self.need(&packages);
@@ -193,7 +210,7 @@ impl Doing<'_, '_> {
 fn rendered_why(template: Option<&str>, whys: &[String]) -> Option<String> {
     let joined = whys.join("; ");
     match template {
-        Some(t) if t.contains("{why}") => (!whys.is_empty()).then(|| t.replace("{why}", &joined)),
+        Some(t) if t.contains("{why}") => (!whys.is_empty()).then(|| fill(t, &[("why", joined.as_str())])),
         Some(t) => Some(t.to_owned()),
         None => (!whys.is_empty()).then_some(joined),
     }
@@ -216,7 +233,7 @@ struct Proposing<'a> {
 
 impl Proposing<'_> {
     fn add(&mut self, action: &SetupAction, changed: &[String], commands: Vec<Command>) {
-        let line = action.what.replace("{files}", &changed.join(", "));
+        let line = fill(&action.what, &[("files", &changed.join(", "))]);
         if !self.what.contains(&line) {
             self.what.push(line);
         }
@@ -239,18 +256,18 @@ impl Proposing<'_> {
             if !when || !action.after.iter().all(|a| made.contains(a)) {
                 continue;
             }
+            let failed = action.failed.as_deref().unwrap_or(&action.what);
             let mut doing = Doing {
                 overlay: &mut self.overlay,
                 unit: &dir,
                 runner,
                 unit_files: &unit_files,
+                failed,
                 changed: Vec::new(),
                 commands: Vec::new(),
                 waiting: Vec::new(),
             };
-            doing
-                .step(setup, &action.step)
-                .map_err(|e| format!("{}: {} ({e})", setup.title, action.failed.as_deref().unwrap_or(&action.what)))?;
+            doing.step(setup, &action.step).map_err(|e| format!("{}: {failed} ({e})", setup.title))?;
             let (changed, commands) = (doing.changed, doing.commands);
             for p in doing.waiting {
                 if !self.waiting.contains(&p) {
@@ -354,8 +371,7 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
             title: setup.title.clone(),
             what: proposing.what,
             why: rendered_why(setup.why.as_deref(), &proposing.whys),
-            failed: setup.actions.iter().find_map(|a| a.failed.clone()),
-            changes: proposing.overlay.changes(format),
+            files: proposing.overlay.changes(format),
             commands: proposing.commands,
         });
     }

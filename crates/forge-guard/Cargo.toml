@@ -8,6 +8,7 @@ repository.workspace = true
 publish = false
 
 [lib]
+test = false
 doctest = false
 
 [dependencies]

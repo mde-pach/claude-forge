@@ -87,11 +87,26 @@ impl Platform {
             (Os::Darwin, Arch::Aarch64) => "arm64",
         }
     }
+
+    /// The system and the processor: `Linux-x86_64`.
+    fn base_key(&self) -> String {
+        format!("{}-{}", self.os_name(), self.arch_name())
+    }
+
+    /// The keys a release's assets for this platform are under, most specific first (`Linux-x86_64-musl`, then
+    /// `Linux-x86_64`).
+    pub fn asset_keys(&self) -> Vec<String> {
+        let base = self.base_key();
+        match self.libc {
+            Libc::Musl => vec![format!("{base}-musl"), base],
+            Libc::System => vec![base],
+        }
+    }
 }
 
 impl fmt::Display for Platform {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}-{}", self.os_name(), self.arch_name())?;
+        f.write_str(&self.base_key())?;
         if self.libc == Libc::Musl {
             f.write_str(" (musl)")?;
         }

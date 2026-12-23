@@ -68,7 +68,9 @@ enum RunBy {
 /// that names no command (`--version`, `--help`) is anyone's.
 fn run_by<S: AsRef<str>>(words: &[S]) -> RunBy {
     match words.first().map(AsRef::as_ref) {
-        Some("activate" | "exec" | "hook" | "internal" | "serve" | "types" | "use" | "pack") | None => RunBy::Anyone,
+        Some("activate" | "exec" | "hook" | "internal" | "serve" | "types" | forge_core::USE | "pack") | None => {
+            RunBy::Anyone
+        }
         Some(option) if option.starts_with('-') => RunBy::Anyone,
         Some("statusline" | "reap") => RunBy::Host,
         Some(_) => RunBy::Person,
@@ -441,16 +443,12 @@ fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
     }
     for f in blocking(r) {
         let entry = match &f.location {
-            Some(l) => format!("{{rule: {}, file: {}, reason: \"<why>\"}}", f.rule, quoted(&l.path)),
-            None => format!("{{rule: {}, text: {}, reason: \"<why>\"}}", f.rule, quoted(&f.message)),
+            Some(l) => format!("{{rule: {}, file: {}, reason: \"<why>\"}}", f.rule, serde_json::json!(l.path)),
+            None => format!("{{rule: {}, text: {}, reason: \"<why>\"}}", f.rule, serde_json::json!(f.message)),
         };
         let _ = writeln!(out, "  - {entry}");
     }
     out
-}
-
-fn quoted(s: &str) -> String {
-    serde_json::to_string(s).unwrap_or_default()
 }
 
 /// 11.26: the run report as one object.

@@ -129,7 +129,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   `<pack>` is the pack id with each `/` written `-` (`forge-python-django.md`). `<unit set>` is the first 8
   lowercase hex digits of the sha256 of the bytes formed by each unit's repository-relative directory (no leading
   or trailing `/`; the root unit's is the empty string), in byte order, each followed by `\n` (units `a` and
-  `b`: the sha256 of `a\nb\n`).
+  `b`: the sha256 of `a\nb\n`). A name says whose its norms are (02.70).
 - **05.4** A norms file holds the texts of its norms, in the order `norms:` lists them,
   separated by one blank line.
 - **05.5** A norm whose text, trimmed, equals the text of a norm already written by a pack earlier in
@@ -358,7 +358,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   again on them as they are, before it is asked.
 - **05.75** An action that fails stops its setup, puts back every file the setup's actions changed
   (including manifests and locks its tool operations may change), and prints
-  `forge: <title>: <failed text> (<error>)`.
+  `forge: <title>: <failed text> (<error>)`: the `failed` text of the action that failed, else its `what`. The files
+  are put back byte for byte; one that cannot be is named after the error (`; not put back: <file>: <why>`), and a file
+  that cannot be read beforehand stops the setup before it changes anything.
 - **05.76** The files an accepted setup changed are listed in apply's `to commit` line; the record
   lists none of them (chapter 10).
 - **05.77** A declined setup is written to `forge.yaml` as `off` with the reason the person types (empty:
@@ -373,7 +375,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   installed is said whichever round installed it; what a round leaves to the person (an include to add by hand) is
   said once, however many rounds find it.
 - **05.81** An edit action adds only what the file lacks: a key, value or item the project set is never
-  changed, and the file's formatting and comments outside the edit are kept.
+  changed, and the file's formatting, comments, order and line endings outside the edit are kept. Of a table both have,
+  the keys missing inside it are added. A file that is not of the action's format, or has no place for the edit (a YAML
+  value on one line, where a block goes), is left as it is, and the note says so.
 - **05.82** Forge never installs a package. The packages a setup needs (`add`'s, an extension's) that the unit
   does not declare make it wait: it is not proposed, writes nothing and runs nothing, and `forge status` and
   `forge apply` say `<setup>: waiting for <test|development> dependencies: <package><version>, …; add them where this

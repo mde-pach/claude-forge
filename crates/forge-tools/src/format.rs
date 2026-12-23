@@ -23,6 +23,11 @@ pub trait Format {
     /// `bytes`, to be written at `path` (repository-relative), as the active formatter covering `path` leaves them;
     /// the bytes unchanged when none covers it, or it fails, or prints nothing.
     fn format(&self, bytes: &[u8], path: &str) -> Vec<u8>;
+
+    /// `text` as [`Format::format`] leaves it at `path`: as given where that is not text.
+    fn format_text(&self, text: String, path: &str) -> String {
+        String::from_utf8(self.format(text.as_bytes(), path)).unwrap_or(text)
+    }
 }
 
 /// No formatter: the bytes as given (`forge remove`, the user level, a caller without a runner).

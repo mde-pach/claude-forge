@@ -205,7 +205,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `files` | list of glob, or `{globs, in}` | plan | A file of the unit (of the places `in` names) matches one glob; a glob ending in `/` matches a directory holding a file. |
 | `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
 | `content` | `{files: [glob], pattern: regex \| data: <data>.<key>}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines), written here or held by the data entry. |
-| `key` | `{file, at, format?, is?, equals?, nonempty?, matches?}` | plan | `file` parses (as `format`, absent: as its extension says) and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
+| `key` | `{file, at, format?, is?, equals?, nonempty?, matches?}` | plan | `file` parses (as `format`, absent: as its extension says) and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals` (a number by its value, whichever format writes it: `1.0` is `1`), non-empty, or with an item matching `matches`. |
 | `dep` | `{ecosystem \| source, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit (with `source`: one that named dependency source declares, at its declared version), in the range. |
 | `declares` | dependency source name | plan | That source declares a dependency in the unit. |
 | `library` | ecosystem id | plan | The unit publishes a library to that ecosystem. |

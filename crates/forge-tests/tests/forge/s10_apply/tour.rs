@@ -114,6 +114,45 @@ fn s10_82_b_a_child_with_its_parents_answer_gets_no_entry() {
 }
 
 #[test]
+fn s10_82_c_the_answer_given_is_what_holds_after_whatever_was_decided_before() {
+    // the child had an entry of its own, and is answered as its parent is
+    let p = tree();
+    p.forge_yaml(format!("{}decisions:\n  t: project\n  t/child: {{off: \"not yet\"}}\n", bundled_off()));
+    let mut t = tour(&p);
+    t.press(&[Key::Down]).expect_screen(" t › child ").press(&[Key::Left, Key::Left, Key::Enter]);
+    t.expect_screen(" Forge's files ").press(&[Key::Tab]);
+    t.finish().success();
+    assert!(!p.status_json()["off"].to_string().contains("t/child"), "{}", p.read("forge.yaml"));
+
+    // a person who took the pack answers off
+    let p = tree();
+    p.forge_yaml(format!("{}decisions:\n  t: personal\n", bundled_off()));
+    p.personal_yaml("decisions:\n  t: personal\n");
+    let mut t = tour(&p);
+    t.press(&[Key::Right, Key::Enter]).expect_screen("Why").press(&[Key::Enter]);
+    t.expect_screen(" Forge's files ").press(&[Key::Tab]);
+    t.finish().success();
+    assert!(!p.status_json()["personal"].to_string().contains("t/no-todo"), "{}", p.read("forge.yaml"));
+}
+
+#[test]
+fn s10_82_d_an_entry_is_replaced_in_the_file_as_it_is_written() {
+    let p = with_a_new_rule();
+    let off = bundled_off().replace('\n', "\r\n");
+    p.file(
+        "forge.yaml",
+        &format!("{off}\"decisions\" : # ours\r\n    acme:   project   # agreed in May\r\n# the end\r\n"),
+    );
+    let mut t = tour(&p);
+    t.press(&[Key::Right, Key::Enter]);
+    t.finish().success();
+    p.assert_file_eq(
+        "forge.yaml",
+        &format!("{off}\"decisions\" : # ours\r\n    acme: personal   # agreed in May\r\n# the end\r\n"),
+    );
+}
+
+#[test]
 fn s10_83_a_forges_files_come_first_then_the_proposals() {
     let p = undecided();
     let mut t = tour(&p);

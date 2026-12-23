@@ -25,6 +25,19 @@ fn s10_60_remove_takes_out_everything_recorded_then_the_record() {
 }
 
 #[test]
+fn s10_86_b_no_directory_is_deleted_through_a_link_out_of_the_project() {
+    let p = served();
+    p.apply();
+    let outside = p.home().join("serena");
+    fs::create_dir_all(outside.join("cache/python")).expect("a directory outside the project");
+    fs::write(outside.join("cache/python/index"), "x").expect("a file outside the project");
+    fs::remove_dir_all(p.path(".serena")).expect("the server's files");
+    std::os::unix::fs::symlink(&outside, p.path(".serena")).expect("a link");
+    p.forge(["remove", "--yes"]).exit(1).stderr_has(".serena/cache").stderr_has("link");
+    assert!(outside.join("cache/python/index").is_file(), "deleted outside the project");
+}
+
+#[test]
 fn s10_61_apply_then_remove_leaves_every_file_as_it_was() {
     let p = fresh();
     p.file(".claude/settings.json", "{\n  \"permissions\": {\"allow\": [\"Bash(ls:*)\"]}\n}\n");
