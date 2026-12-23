@@ -70,8 +70,8 @@ chapter 06.
 - **10.7** A change needing consent is shown as a diff first; without consent (no terminal and no `--yes`), apply
   fails with `forge: <question> Re-run with --yes to confirm non-interactively.`, writes nothing, and exits 1.
 - **10.8** Answering no prints `forge: cancelled; nothing written`, writes nothing, and exits 1.
-- **10.9** Machine-audience changes need no consent and are shown as this machine's (`(this machine, not
-  committed)`).
+- **10.9** At project level, machine-audience changes need no consent and are shown as this machine's (`(this
+  machine, not committed)`); at user level, consent is as the Ownership table says.
 - **10.10** A missing recorded owned file and a missing recorded entry are written again without stopping.
 - **10.11** An entry overridden by the person is left as the person set it and reported.
 - **10.12** When a write fails, apply records what it wrote before the failure, reports the failure, and exits 1;

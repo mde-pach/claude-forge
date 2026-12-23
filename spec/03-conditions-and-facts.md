@@ -46,7 +46,7 @@
 - **03.7** An atom a site does not allow is rejected at load with the site named.
 - **03.8** A fact atom naming a value the fact cannot take (neither its `otherwise` nor a signal's value) is rejected.
 - **03.9** A rule's `when` judged at plan time to `false` in a unit makes the rule inactive there; `unknown` keeps it active there with its run atoms left to judge.
-- **03.10** A run evaluates a rule's remaining run atoms; a `false` result skips the rule for that run and reports the rule's skip note (chapter 04) with the reason tree.
+- **03.10** A run evaluates a rule's remaining run atoms; a `false` result skips the rule for that run (04.12).
 - **03.11** `forge status` shows, for each inactive pack and each inactive item, the failing branch of its reason tree in one line (`needs next >=15 (services/web has 14.2)`).
 - **03.12** `forge explain <id>` prints the whole reason tree of the pack's or item's condition, per unit, each atom with what it observed.
 - **03.13** A deferred condition is shown as `judged when it runs: <atoms>`.
@@ -75,6 +75,7 @@
   is shown it is `an unreadable version`.
 - **03.27** Package names are compared as the ecosystem's `names` code normalises them.
 - **03.28** A manifest of a `strict` source that does not parse at the root unit is an error for every command that plans.
+- **03.72** Any other manifest that does not parse declares nothing and gives one `config` note, `<file>: <error>`, which `forge status` shows.
 
 ### Facts
 
@@ -211,7 +212,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `facts` | map fact → value \| [value] | the facts' | Each fact has one of its values in the unit. |
 | `packs` | list of pack id | plan | One of the packs is active in the unit. |
 | `roles` | list of role | plan | One of the roles matches a file of the unit. |
-| `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only in a norm's, a setup's and a setup action's `when`. |
+| `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only at the sites Sites names. |
 | `configured` | list of tool id | plan | The project configures one of the tools for the unit: a config location of it (06.56) is found in the unit's directory or one above it; Forge's own layer does not count. Allowed only where `rules` is. |
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
@@ -227,6 +228,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `pack.yaml` `when` | plan | run atoms |
 | norm `when` | plan | run atoms |
 | capability `when` | plan | run atoms |
+| catalogue `when` | plan | run atoms |
 | policy `when` | plan | run atoms |
 | setup `when` | run (apply, 05.67) | — |
 | setup action `when` (05) | run (apply, 05.67) | — |
@@ -239,7 +241,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | environment entry `when` (03.66) | run | `packs`, `roles` |
 | library entry `when` | plan | run atoms, `packs`, `roles`, `facts` |
 
-`rules` is allowed only at the two setup sites. No other condition site exists.
+`rules` and `configured` are allowed only at the norm, setup and setup action sites. No other condition site exists.
 
 ### `ecosystem.yaml`
 

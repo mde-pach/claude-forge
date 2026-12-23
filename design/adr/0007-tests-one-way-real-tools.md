@@ -2,6 +2,9 @@
 
 Status: accepted (owner, 2026-12-05)
 
+Superseded in part: a fact of one crate may be tested on that crate's API, in its `tests/` directory (spec/README.md).
+Library crates still have no unit tests or doctests in `src/`.
+
 ## Context
 804 tests in 78 executables took 67 s to build and 351 s to run, mostly reinstalling tools per test; most reached
 into internals and changed with 62 % of source commits.

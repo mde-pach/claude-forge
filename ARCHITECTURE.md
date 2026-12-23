@@ -47,26 +47,26 @@ Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of
 
 ## Crates
 
-Layers point down only: a crate depends only on crates of lower layers. `deny.toml` holds the allowed edges (each crate's
-allowed dependents) and `cargo deny check bans` enforces them in CI.
+A crate depends on crates of lower layers, and inside its own layer only along the edges `deny.toml` lists. `deny.toml`
+holds every allowed edge (each crate's allowed dependents) and `cargo deny check bans` enforces them in CI.
 
 | Layer | Crate | Owns | Boundary |
 |---|---|---|---|
-| 0 | `forge-core` | Ids, outputs (Finding, Note, Severity), errors, the World ports and their real implementations, utilities (globs, JSONC, strict YAML, TOML/INI, version ranges, atomic writes, hashing, shell words), the cache and state paths. | The only crate that touches the environment, processes, HTTP or the clock. |
+| 0 | `forge-core` | Ids, outputs (Finding, Note, Severity), errors, the World ports and their real implementations, utilities (globs, JSONC, strict YAML, TOML/INI, version ranges, atomic writes, hashing, shell words), the cache and state paths. | The only crate that touches the environment, processes, HTTP or the wall clock. Monotonic time (`Instant`), server sockets and the terminal are read where they are used. |
 | 1 | `forge-packs` | Wire types, the loader, schema generation, validation, the Catalog. | Wire types never leave; downstream sees the Catalog. |
+| 1 | `forge-launcher` | The version launcher, a library `forge-cli` calls before any command: runs the Forge version the record pins, downloading it when allowed. | Depends on `forge-core` only. |
 | 2 | `forge-model` | ProjectFacts, the Condition evaluator, Activation, Decisions, the Plan; `RepoFiles`, which records every question asked of the repository's files with its answer. | Pure: facts in, plan out. |
 | 2 | `forge-guard` | Bash parsing with the command models, policy deciders, behaviour counting. | Pure. |
 | 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access. | The only API pack code uses. |
-| 3 | `forge-ecosystems`, `forge-extensions` | Pack code: ecosystem readers (locks, manifests), pack extensions. | Depend on `forge-sdk` and `forge-core` only. |
+| 3 | `forge-ecosystems`, `forge-extensions` | Pack code. `forge-ecosystems`: manifest forms, lock readers, name rules, installed modules, environment probes, base-tree preparation, the type servers' code, the machine values sandbox policies name. `forge-extensions`: the `check` and `setup-action` extensions. | Depend on `forge-sdk` and `forge-core` only. |
 | 4 | `forge-tools` | The ToolTable (specs, search path, version cache, provisioning, one resolution per tool and unit), invocation and an operation's outcome, readers, config dialects and layers; the served port (`served::Servers`: what a run asks of a running server). | Every external tool runs through it. |
 | 4 | `forge-services` | Supervised servers: the type service (and the LSP clients it relays), MCP servers; the one Starter; `Running`, the served port's implementation. Depends on `forge-tools`. | One lifecycle for every server; a server runs with the configuration its starter hands it. |
 | 4 | `forge-check` | The Run: triggers, the run policy, the repository at a turn's start (`turn`: the one model of it, which the session stores as it is, and the working tree's state), the change against a base, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). Depends on `forge-tools`, never on `forge-services`. | Reaches a server only through the served port it is handed. |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
 | 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
 | 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. Its `Runtime`: where each server lives, the one Starter, the served port the ToolTable holds. Its `Snapshot`: what the hooks read of the session plan, taken from the stages' own answers and saved with the questions `RepoFiles` recorded while they were built (09.20). | The only crate that assembles the stages or starts a server; it re-exports their types, never their builders. |
-| 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
-| — | `forge-launcher` | The version launcher: runs the Forge version the record pins. | A small separate binary. |
-| 7 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
+| 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code's hook protocol is known only in its `host` module: tool names, hook JSON, hook entries, transcript. The Claude Code files Forge writes are `forge-apply`'s. |
+| 7 | `forge-cli` | clap, the composition root (builds the World and the registries) and the terminal (the tour, prompts). | No decision of its own. |
 | — | `forge-tests` | The behaviour suite. | Only the binary and the hook protocol. |
 
 ## Invariants
@@ -74,16 +74,21 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 1. Wire types exist only inside `forge-packs`; everything downstream works on the Catalog.
 2. Each decision has one owner and one function: where a pack applies (Activation), a condition
    (`Condition::eval`), a run's powers (the run policy of its trigger), which binary runs a tool (`ToolTable::resolve`),
-   what a finding becomes (the disposition), the turn (`Turn`), what apply writes (the change set). Nothing else
-   recomputes them or branches on their reason text.
-3. The world enters through `forge-core`'s ports only (clippy `disallowed_methods`, `clippy.toml`).
+   what a finding becomes (the disposition), the turn (`Turn`), what apply writes (the change set). Its output
+   carries the reason; nothing else recomputes it or branches on its reason text.
+3. The environment, processes, HTTP and the wall clock enter through `forge-core`'s ports only, built once: no
+   `std::env::var`, `Command::new`, HTTP client, `Home::from_env` or `SystemTime::now` elsewhere. Monotonic `Instant`
+   is allowed.
 4. No pack, tool, language or role name as a literal in an engine crate: they are pack data.
 5. Pack code talks to the engine only through `forge-sdk`; processes exchange typed JSON.
-6. Every file apply touches is a `Change` with an `Ownership`; `remove` is applying the empty desired state.
+6. Every file apply touches is a `Change` with an `Ownership`; `remove` is applying the empty desired state and has
+   no code of its own.
 7. Hook decision code reaches the world only through its ports and the session store's transitions; it returns a
    response and effects, and the runtime performs the effects. Claude Code's
-   tool names, hook JSON and transcript are known only in forge-app's `host` module.
-8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.
+   tool names, hook JSON and transcript are known only in forge-app's `host` module (its event names in
+   `hook::event`); `forge-apply` owns the Claude Code files Forge writes.
+8. No compatibility code. No unit tests or doctests in a library crate's `src/`: behaviour is tested through the
+   binary, a fact of one crate in that crate's `tests/`.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
    `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`,
    `ToolSpecs::from_catalog` and `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
@@ -94,22 +99,28 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 
 ## Design rules
 
-Every crate follows them, and every review checks them. The ones a tool can check are enforced in CI: the crate graph by
-cargo-deny (`deny.toml`), and clippy (`[workspace.lints]` in `Cargo.toml`, `clippy.toml`).
+Every crate follows them and the invariants, and every review checks them. A number missing here is a rule the
+invariants state. CI enforces a part:
 
-1. Parse, don't validate: wire → domain once, at load; downstream never sees a wire type.
-2. One decision, one function, one value; its output carries the reason; nobody re-derives it or branches on reason text.
-3. A new case is a variant, a table cell or pack data — never an inline `if` on a mode, stage or name.
-4. No booleans or `Option`s for meaning (`user: bool` → `Level`; `Option<Vec>` "everywhere" → `Where`).
-5. Make the impossible unrepresentable; no catch-all arms for kinds that "cannot be there".
-6. The world enters through ports, once. No `std::env::var`, `Command::new`, HTTP client, `Home::from_env`, clock in library crates (clippy `disallowed_methods`).
-7. Failures stay typed until rendered at the edge; never match on note kinds or message text.
-8. Processes exchange typed JSON, never prose to re-parse. Text parsing only for third-party tool output, its quirks in tool data.
-9. State has one type and one owner; a file's existence never carries meaning by itself; one reader per on-disk format.
-10. Lifecycles (Run, Turn, Review, Install, Service) are state enums with one transition function.
-11. Every apply write is a `Change` with an `Ownership`; remove has no code of its own.
-12. Decision code returns effects; the runtime performs them.
-13. Numbers are policy (RunPolicy, PhaseTraits, Budgets), never bare literals in logic.
-14. The engine names kinds; packs name things. No pack/tool/language/role literal in engine crates.
-15. A fix goes to the concept that owns the decision; commit messages name the concept.
-16. No compatibility branches, no dead code, `unreachable_pub`; `thiserror` enums per library crate, `anyhow` only in the binary.
+- `cargo deny check bans` (`deny.toml`): the crate graph.
+- clippy (`[workspace.lints]` in `Cargo.toml`, `clippy.toml`): the methods behind invariants 3 and 9 called outside their
+  place, `unwrap`, `unsafe`, unreachable `pub`, functions with too many arguments, functions and structs with too many
+  `bool`s.
+- `scripts/ci/architecture.py --strict`: outside `forge-packs`, sections read as JSON, private copies of wire types and
+  files matching on enforcement kinds; Claude Code tool names outside `host`; names the packs define,
+  as literals in engine crates (invariant 4); `#[cfg(test)]` and `allow(dead_code)`; example code; unused dependencies;
+  schema fields no bundled pack uses.
+
+Review alone checks the rest.
+
+- **1.** Parse, don't validate: wire → domain once, at load; downstream never sees a wire type.
+- **3.** A new case is a variant, a table cell or pack data — never an inline `if` on a mode, stage or name.
+- **4.** No booleans or `Option`s for meaning (`user: bool` → `Level`; `Option<Vec>` "everywhere" → `Where`).
+- **5.** Make the impossible unrepresentable; no catch-all arms for kinds that "cannot be there".
+- **7.** Failures stay typed until rendered at the edge; never match on note kinds or message text.
+- **8.** Processes exchange typed JSON, never prose to re-parse. Text parsing only for third-party tool output, its quirks in tool data.
+- **9.** State has one type and one owner; a file's existence never carries meaning by itself; one reader per on-disk format.
+- **10.** Lifecycles (Run, Turn, Review, Install, Service) are state enums with one transition function.
+- **13.** Numbers are policy (RunPolicy, PhaseTraits, Budgets), never bare literals in logic.
+- **15.** A fix goes to the concept that owns the decision; commit messages name the concept.
+- **16.** No dead code; `thiserror` enums per library crate.

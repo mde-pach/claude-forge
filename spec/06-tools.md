@@ -187,8 +187,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   Otherwise it adds a command.
 - **06.9** A command model that names a fact (`managed_by`, `manager.fact`, `declared[].fact`) refers to a fact that some
   ecosystem declares (chapter 03). Otherwise the model is refused when it loads.
-- **06.10** A hook reads command models without loading any pack: bundled models come from a build-time index, and
-  project models from the session's cached plan (chapter 09).
+- **06.10** A hook reads command models without loading any pack: the session's snapshot holds them (09.20).
 
 ### Source and resolution
 
@@ -276,8 +275,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.34** An operation call takes the range that covers the resolved version and fills that range's template.
 - **06.35** An operation call whose range template is `null` is refused with `cannot`, which gives the note
   `not enforced: <tool> <version> cannot <op> (it needs <tool> <first release that can> or later)`.
-- **06.36** An operation call on a version that no range covers is refused, with the note
-  `not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later)`.
+- **06.36** An operation call on a version that no range covers is refused, with the `not-covered` note
+  of 06.29.
 - **06.37** A version newer than `verified` is driven by the newest range. `forge apply` and `forge status` report it
   (06.42).
 - **06.38** An operation declares its parameters once:
@@ -334,7 +333,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `invalid rule: <tool> has no operation <op>`.
 - **06.158** A tool's **span** is what its ranges cover, from the first range's `from` to the last's `to` (open: every
   later version). A unit's version of a tool, at plan time, is the version its dependency on the tool's package
-  (`packages`) resolves to (03.25); a unit that does not depend on it, or whose version cannot be read, is inside.
+  (`packages`) resolves to (03.25); a workspace member that does not declare the package has its project root's, as in
+  06.20. A unit with neither, or whose version cannot be read, is inside.
   A dependency no lock resolves is inside when its declared range allows a version of the span (`isort>=5` is inside
   a span from 5.7.0), and below a `needs` floor only where it allows no version from it (`requires-python >=3.8` is
   not below 3.0.0).
@@ -411,8 +411,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   layer (06.59) leaves out a code the installed release does not have, with its options, since that release refuses
   a config naming it; `forge apply` and `forge status` say once per tool `<tool> <version>: <n> of Forge's codes need
   a newer <tool>, left out of its config: <code> ≥ <since>, …`. A rule whose every enforcement is a tool's codes, all
-  newer than a unit's version of the tool (its dependency on the tool's package; a declared range that allows
-  `<since>` or later may have the code, as 06.158 reads a range), is inactive there with the reason
+  newer than a unit's version of the tool (06.158; a declared range that allows `<since>` or later may have the
+  code), is inactive there with the reason
   `the project's <tool> is <version>; <code> needs <tool> <since> or later` (06.158).
 - **06.53** An audit that is refused with `code-too-new` is `unavailable` with the `code-too-new` text alone: neither
   `forge apply` nor `forge status` shows a configuration snippet for it (no text of the tool's settings, such as the

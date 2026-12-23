@@ -142,7 +142,7 @@ accept:
 roles:
   python-migrations: {set: ["db/migrations/**"]}
 settings:
-  python: {untyped-packages: source}
+  docker/compose: {not-dependencies: [mock-api]}
 ```
 
 | Field | Type | Required | Meaning |

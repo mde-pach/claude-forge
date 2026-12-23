@@ -35,7 +35,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **Actor**: who made a call: the **main agent**, a **subagent**, or the **reviewer** (a subagent of the reviewer
   agent type that Forge linked to a review).
 - **Prompt**: a UserPromptSubmit input. A **person's prompt** is one the person wrote; a **delivered prompt** is
-  one Claude Code delivers on its own (its text starts with `<agent-message` or `<task-notification>`).
+  one of Claude Code's own messages (05.22).
 - **Turn**: the work from a person's prompt to the stop Forge lets through. Its states: **none** (no turn yet,
   or its snapshot could not be taken), **open** (with its base, its turn request, its stop record and its advice
   ledger, chapter 08), **ended**.
@@ -254,9 +254,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.52** After a shell call or a server edit call that is not denied, the hook snapshots the working tree
   without writing the repository's index or object store.
 - **09.53** A Bash snapshot past the snapshot budget is recorded as skipped and leaves a `machine` note once per
-  session; the call's changes are then left to Stop. The budget is 3 s, or `FORGE_SNAPSHOT_TIMEOUT` when it is a
-  whole number of seconds written in decimal digits alone (`0` included: every snapshot is then skipped); any other
-  value is ignored and the budget stays 3 s.
+  session; the call's changes are then left to Stop.
 - **09.54** A reason the agent reads names no rule id, no path or command of Forge's internals, and does not name
   Forge. An ask's reason in an attended session is the person's (09.81), not the agent's.
 
@@ -534,14 +532,13 @@ remove it (11.9); a missing file holds no note.
 | capabilities per event | 8000 characters |
 | prompt kept per prompt | 8000 characters |
 | file copied into a snapshot or the mirror | 1 MiB |
-| Bash snapshot | 3 s (`FORGE_SNAPSHOT_TIMEOUT`: whole seconds, 09.53) |
+| Bash snapshot | 3 s |
 | after-edit run | the after-edit budget of 08.6 (45 s), under the entry's 60 s |
 | Stop run | the turn-end budget of 08.6 (300 s), under the entry's 600 s |
 | review | the `pre-tool` timeout less 10 s (170 s) |
 | review answers | 3 |
 | reviewer facts (files created, files changed) | 20 each |
 | capability selector wait | the selector configuration's `timeout_ms` (default 1.5 s, chapter 05) |
-| outside scratch search | 6 levels, 5000 entries, 200 ms |
 | notes kept per repository | 50 |
 | Bash snapshot sweep | 1 day |
 | held-findings sweep | 1 hour |

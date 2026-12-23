@@ -2,6 +2,9 @@
 
 Status: accepted (2026-12-05)
 
+Superseded in part: a `project` entry also yields the tool of the unit's environment when that environment is outside
+the repository, with provenance `environment` (06.17).
+
 ## Context
 Where a tool's executable came from was decided by `runner`, `pinned`, `fallback`, `verified`, `present` and a
 path-prefix test, with special cases per tool.

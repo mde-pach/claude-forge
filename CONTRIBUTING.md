@@ -82,16 +82,13 @@ so a filter never starts with `^`. Install
 
 - **Two test binaries.** `forge` (`tests/forge/`): one module per spec chapter (`s02_packs` … `s12_distribution`),
   one test per behaviour, named `sNN_M_<slug>` after behaviour `NN.M`. `packs` (`tests/packs/`): one trial per test
-  case of every bundled rule, policy and capability, from `claude-forge pack test --json`.
+  case of every bundled rule, policy and catalogue, from `claude-forge pack test --json`.
 - **Real tools, one shared cache.** No tool is faked and nothing is skipped or gated by an environment variable. A
   test that needs ruff gets the real pinned ruff. Tools are downloaded once into `<target>/forge-test-cache`, shared
   by every test and every run (`FORGE_TEST_CACHE` moves it, e.g. to a directory CI caches). Every test has its own
   temporary repository, `HOME` and state root.
 - **The capability selector.** Tests never call the real selector and never need its key. A loopback selector in
-  the test process answers what the test scripts and records each request. `forge pack test` replays each
-  capability's recorded answers (`capabilities/<name>.answers.json`). Recording them,
-  `forge pack test --record <id>…`, calls the real selector with the key: a person runs it by hand when a
-  capability's cases change, and commits the recordings. No test suite runs it.
+  the test process answers what the test scripts and records each request.
 
 How to write a test, and every fixture helper: [`crates/forge-tests/README.md`](crates/forge-tests/README.md).
 
@@ -104,8 +101,8 @@ claude-forge pack validate              # every load issue and warning; exit 1 i
 claude-forge pack test <pack or item>…  # the named items' test cases (all when none)
 ```
 
-Every rule and policy carries `tests` (`match` and `no_match`); every capability carries `tests` (`selected` and
-`not_selected`) and its recorded answers. The writing-packs pages of the site teach the format; the schemas are
+Every rule and policy carries `tests` (`match` and `no_match`), with the exceptions of 04.82 and 04.125, and every
+catalogue its cases (05.106); a capability has none (05.62). The writing-packs pages of the site teach the format; the schemas are
 generated from the loader's types and committed in `schemas/`: after changing a wire type, run
 `cargo test -p forge-packs --test schemas` (test `s02_50`), which fails while they differ and writes the generated
 ones to commit.

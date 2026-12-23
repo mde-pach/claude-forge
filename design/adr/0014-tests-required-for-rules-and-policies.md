@@ -2,6 +2,8 @@
 
 Status: accepted (2026-12-05)
 
+Superseded in part: a capability has no test cases (05.62). A catalogue has at least one (05.106).
+
 ## Context
 Rules shipped with optional `examples`, and many had none, so a regex or a reader change broke them silently.
 
