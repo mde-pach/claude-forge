@@ -6,60 +6,18 @@ pub(crate) mod hooks;
 pub(crate) mod transcript;
 pub(crate) mod wire;
 
-use forge_project::packs::model::permission::FileTool;
 use serde_json::{Value, json};
-use strum::IntoEnumIterator as _;
-
-/// The class the hook edge gives a tool call (spec 09 "Tool kind").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum ToolKind {
-    /// Bash.
-    Shell,
-    /// Tools that read or search files.
-    Read,
-    /// Tools that edit files.
-    Edit,
-    /// Any other tool of a tool's server.
-    ServerOther,
-    /// The Agent tool.
-    Agent,
-    /// SubagentHandback.
-    Handback,
-    /// SendMessage.
-    Message,
-}
 
 /// Claude Code's shell tool.
 pub(crate) const SHELL: &str = "Bash";
-
-/// Claude Code's tools other than the file tools ([`FileTool`]), by kind.
-const OTHER_TOOLS: &[(&str, ToolKind)] = &[
-    (SHELL, ToolKind::Shell),
-    ("Agent", ToolKind::Agent),
-    ("Task", ToolKind::Agent),
-    ("SubagentHandback", ToolKind::Handback),
-    ("SendMessage", ToolKind::Message),
-];
-
-/// The kind of a file tool.
-fn file_kind(tool: FileTool) -> ToolKind {
-    if tool.edits() { ToolKind::Edit } else { ToolKind::Read }
-}
-
-/// The kind of Claude Code's tool `name`; `None` for a tool Forge does not classify.
-pub(crate) fn kind_of(name: &str) -> Option<ToolKind> {
-    match name.parse::<FileTool>() {
-        Ok(t) => Some(file_kind(t)),
-        Err(_) => OTHER_TOOLS.iter().find(|(n, _)| *n == name).map(|(_, k)| *k),
-    }
-}
-
-/// Claude Code's own tools of `kind`, in table order.
-pub(crate) fn tools_of(kind: ToolKind) -> Vec<String> {
-    let files = FileTool::iter().filter(|t| file_kind(*t) == kind).map(|t| t.to_string());
-    let others = OTHER_TOOLS.iter().filter(|(_, k)| *k == kind).map(|(n, _)| (*n).to_owned());
-    others.chain(files).collect()
-}
+/// Its tool that starts a subagent.
+pub(crate) const AGENT: &str = "Agent";
+/// Its tool a subagent hands its result back with.
+pub(crate) const HANDBACK: &str = "SubagentHandback";
+/// Its tool that sends a message to another agent.
+pub(crate) const MESSAGE: &str = "SendMessage";
+/// The Claude Code event of a tool call that failed.
+pub(crate) const TOOL_FAILED: &str = "PostToolUseFailure";
 
 /// The input key holding the shell tool's command line.
 const COMMAND_KEY: &str = "command";
@@ -82,9 +40,9 @@ pub(crate) fn command(input: &Value) -> Option<&str> {
     input.get(COMMAND_KEY).and_then(Value::as_str)
 }
 
-/// The paths a file tool's input names, in key order.
+/// The paths a file tool's input names, in key order, the empty ones left out.
 pub(crate) fn paths(input: &Value) -> Vec<&str> {
-    PATH_KEYS.iter().filter_map(|k| input.get(*k).and_then(Value::as_str)).collect()
+    PATH_KEYS.iter().filter_map(|k| input.get(*k)?.as_str()).filter(|p| !p.is_empty()).collect()
 }
 
 /// Forge's reviewer agent type (spec 09 "Reviewer").

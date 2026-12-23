@@ -249,6 +249,7 @@ fn s04_98_the_guard_matches_parsed_simple_commands_never_raw_text(#[case] line: 
 #[case("echo app | xargs deploy prod")]
 #[case("env -S 'deploy prod'")]
 #[case("env -S'deploy prod'")]
+#[case("env -iS 'deploy prod'")]
 #[case("find . -exec deploy prod \\;")]
 #[case("sh -c 'deploy prod'")]
 #[case("bash -lc 'deploy prod'")]
@@ -291,6 +292,8 @@ fn s04_100_command_positions_follow_the_command_models(#[case] line: &str, #[cas
 #[case::back("cd web && cd - && npx cowsay hi", true)]
 #[case::popd("pushd web && popd && npx cowsay hi", true)]
 #[case::subshell_cd_stays_inside("(cd web) && npx cowsay hi", true)]
+#[case::wrapper_option_in_a_cluster("sudo -nD web npx cowsay hi", false)]
+#[case::absolute_from_an_unknown_one("cd $APP && cd /repo/web && npx cowsay hi", false)]
 fn s04_101_cd_moves_the_directory_of_later_commands(#[case] line: &str, #[case] asks: bool) {
     let world = World::with_files(&["web/node_modules/.bin/cowsay"]);
     let want = asks.then_some(Decision::Ask);
@@ -360,6 +363,7 @@ fn s04_104_value_options_take_the_next_word(#[case] line: &str, #[case] denied: 
 #[case::runner("runner --env staging deploy prod", Some(Decision::Deny))]
 #[case::runner_after_dashes("runner -- deploy prod", Some(Decision::Deny))]
 #[case::module("python -m deploy prod", Some(Decision::Deny))]
+#[case::module_attached("python -mdeploy prod", Some(Decision::Deny))]
 #[case::inline_program("python -c 'deploy prod'", None)]
 #[case::launcher_fetches("npm exec cowsay", Some(Decision::Ask))]
 #[case::launcher_installed("cd web && npm exec cowsay", None)]
@@ -380,6 +384,7 @@ fn s04_105_run_makes_a_command_position_and_exec_fetches_unless_installed(
 #[case::heredoc("bash <<'EOF'\ndeploy prod\nEOF", true)]
 #[case::herestring("bash <<< 'deploy prod'", true)]
 #[case::echo_piped("echo 'deploy prod' | sh", true)]
+#[case::echo_dash_piped("echo - deploy prod | sh", false)]
 #[case::fed_command_piped("cat <<'EOF' | sh\ndeploy prod\nEOF", true)]
 #[case::argument("eval deploy prod", true)]
 #[case::applet("busybox sh -c 'deploy prod'", true)]
@@ -428,6 +433,8 @@ fn s04_107_an_interpreter_given_no_program_reads_it_from_stdin(#[case] line: &st
 
 #[rstest]
 #[case::after_the_error("deploy prod; if then (", true)]
+#[case::ansi_quotes("$'deploy' prod; if then (", true)]
+#[case::line_continued_in_quotes("\"dep\\\nloy\" prod; if then (", true)]
 #[case::unterminated_quote("\"unterminated", false)]
 #[case::arithmetic("$((", false)]
 #[case::heredoc_alone("<<", false)]
@@ -504,6 +511,8 @@ fn s04_110_an_empty_matcher_holds_for_any_simple_command(#[case] line: &str) {
 #[case::template("bun create user/repo", true)]
 #[case::unknown_directory("cd $APP && npx cowsay hi", true)]
 #[case::name_in_a_variable("N=npx; $N cowsay hi", true)]
+#[case::name_in_a_list("for n in npx; do $n cowsay hi; done", true)]
+#[case::package_option_in_a_cluster("npx -yp cowsay cowsay hi", true)]
 #[case::module_fetched("deno run npm:cowsay", true)]
 #[case::module_after_value_option("deno run --config deno.json npm:cowsay", true)]
 #[case::installed("npx cowsay hi", false)]
@@ -534,6 +543,10 @@ fn s04_113_package_add_finds_installs_naming_a_package(#[case] line: &str, #[cas
 #[case::around_the_manager("pip install requests", true)]
 #[case::the_manager("uv add httpx", false)]
 #[case::elsewhere("pip install --target /tmp/vendor requests", false)]
+#[case::unknown_directory_below_home("cd ~/$APP && pip install requests", true)]
+#[case::requirements_in_a_cluster("pip install -qr requirements.txt", true)]
+#[case::environment_here("virtualenv -p /usr/bin/python3 .venv", true)]
+#[case::environment_elsewhere("virtualenv -p python3.12 /tmp/venv", false)]
 fn s04_114_package_manager_finds_packages_put_in_around_the_manager(#[case] line: &str, #[case] denied: bool) {
     let acme = Acme::default()
         .ecosystem(json!({"facts": {"python.pm": {"description": "The manager.", "otherwise": "none"}}}))

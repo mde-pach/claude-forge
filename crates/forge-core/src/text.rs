@@ -20,3 +20,12 @@ pub fn and_list<S: AsRef<str>>(items: &[S]) -> String {
         }
     }
 }
+
+/// The first `max` of `items`, then, when some are left out, what `more` says of how many.
+pub fn shortened<S: AsRef<str>>(items: &[S], max: usize, more: impl FnOnce(usize) -> String) -> Vec<String> {
+    let mut out: Vec<String> = items.iter().take(max).map(|i| i.as_ref().to_owned()).collect();
+    if items.len() > max {
+        out.push(more(items.len() - max));
+    }
+    out
+}

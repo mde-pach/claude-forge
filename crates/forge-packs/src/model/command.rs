@@ -202,9 +202,9 @@ impl Options {
         self.classes.get(&class).map_or(&[], Vec::as_slice)
     }
 
-    /// Whether the option named `name` (no `=value`) is of `class`.
-    pub fn is(&self, class: OptionClass, name: &str) -> bool {
-        self.of(class).iter().any(|x| x == name)
+    /// Whether some class lists the option `name` (spec 04.104).
+    pub fn lists(&self, name: &str) -> bool {
+        self.classes.values().flatten().any(|x| x == name)
     }
 
     /// Whether the option `name` takes the next word (spec 04.104).

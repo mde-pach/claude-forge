@@ -94,6 +94,8 @@ fn s09_105_the_session_directory_name_is_sanitised() {
     s.prompt("deploy");
     s.pre_tool(&s.bash("deploy prod"));
     assert!(p.session_store("a_b_c_d").is_dir(), "no store a_b_c_d");
+    p.session().unattended().with_id("_abc").prompt("deploy");
+    assert!(p.session_store("_abc").is_dir(), "no store _abc");
 
     let input =
         json!({"cwd": p.root().display().to_string(), "hook_event_name": "UserPromptSubmit", "prompt": "deploy"});

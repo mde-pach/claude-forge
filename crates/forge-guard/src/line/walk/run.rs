@@ -8,7 +8,7 @@ use crate::model::{OptionClass, Options, Runs};
 impl Walker<'_> {
     /// Reads a command's wrappers and runners, records it, and walks the command lines it runs.
     pub(super) fn emit(&mut self, raw: Raw) {
-        let Raw { mut assigns, words, redirects, input, stage } = raw;
+        let Raw { mut assigns, mut words, redirects, input, stage } = raw;
         let n = words.len();
         let mut dir = self.dir.clone();
         let mut positions = Vec::new();
@@ -24,11 +24,14 @@ impl Walker<'_> {
         }
         let effective = positions.last().copied();
         // runners: npx X, uv run X, python -m X …
-        while let Some(i) = positions
-            .last()
-            .and_then(|&e| call::runs_at(self.models, &words, e))
-            .filter(|i| *i < n && !positions.contains(i))
-        {
+        while let Some(runs) = positions.last().and_then(|&e| call::runs_at(self.models, &words, e)) {
+            let i = match runs {
+                call::Runs::Word(i) => i,
+                call::Runs::Attached(at, len) => detach(&mut words, at, len),
+            };
+            if i >= words.len() || positions.contains(&i) {
+                break;
+            }
             positions.push(i);
         }
         let cd_to = effective.and_then(|e| self.moves_to(&words, e, &dir));
@@ -71,11 +74,10 @@ impl Walker<'_> {
         let mut next = k + 1;
         for arg in args::tokens(words, k + 1, options) {
             match arg {
-                Arg::Opt(o) if o.at == k + 1 && options.is(OptionClass::Lookup, o.name) => return None,
-                Arg::Opt(o) if options.is(OptionClass::Split, o.name) => return None,
+                Arg::Opt(o) if o.is(options, OptionClass::Lookup) || o.is(options, OptionClass::Split) => return None,
                 Arg::Opt(o) => {
-                    if options.is(OptionClass::Dir, o.name) {
-                        *dir = o.value.map_or(Dir::Unknown, |v| chdir(dir, &Word::plain(v), self.home.as_deref()));
+                    if o.is(options, OptionClass::Dir) {
+                        *dir = o.value.map_or(Dir::Unknown, |v| chdir(dir, Some(v), self.home.as_deref()));
                     }
                     next = o.next;
                 }
@@ -95,10 +97,8 @@ impl Walker<'_> {
         if !builtins::CHDIR.contains(&b) {
             return None;
         }
-        Some(match words[e + 1..].iter().find(|w| !is_option(&w.text)) {
-            Some(w) => chdir(dir, w, self.home.as_deref()),
-            None => self.home.clone().map_or(Dir::Unknown, Dir::Known),
-        })
+        let target = words[e + 1..].iter().find(|w| !is_option(&w.text));
+        Some(chdir(dir, target.map(|w| w.text.as_str()), self.home.as_deref()))
     }
 
     /// The command lines the command at `e` runs besides its positions, as its model's `runs` say (04.99, 04.106).
@@ -166,7 +166,7 @@ enum Given {
 fn given(words: &[Word], from: usize, options: &Options) -> Given {
     for arg in args::tokens(words, from, options) {
         match arg {
-            Arg::Opt(o) if options.is(OptionClass::Split, o.name) => {
+            Arg::Opt(o) if o.is(options, OptionClass::Split) => {
                 let mut text = o.value.unwrap_or_default().to_owned();
                 for w in &words[o.next.min(words.len())..] {
                     text.push(' ');
@@ -190,13 +190,24 @@ fn piped_text(prev: &SimpleCommand) -> Option<String> {
     let pe = prev.effective()?;
     if prev.name_at(pe) == builtins::ECHO {
         let args: Vec<&str> =
-            prev.words[pe + 1..].iter().map(|w| w.text.as_str()).skip_while(|w| w.starts_with('-')).collect();
+            prev.words[pe + 1..].iter().map(|w| w.text.as_str()).skip_while(|w| is_option(w)).collect();
         return Some(args.join(" "));
     }
     if prev.words.len() == pe + 1 {
         return prev.input.clone();
     }
     None
+}
+
+/// Makes the value attached to the option word at `at`, its last `len` bytes, a word of its own (`-mpip` is `-m pip`);
+/// returns where it is.
+fn detach(words: &mut Vec<Word>, at: usize, len: usize) -> usize {
+    let mut value = words[at].clone();
+    let option = &mut words[at].text;
+    value.text = option.split_off(option.len() - len);
+    option.truncate(option.trim_end_matches('=').len());
+    words.insert(at + 1, value);
+    at + 1
 }
 
 /// Moves the assignment words from `from` (`NAME=value`; quoted ones too when `quoted`) to `assigns`; returns where

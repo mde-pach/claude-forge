@@ -89,7 +89,7 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
     };
     let read = ["Read", "NotebookRead", "Grep", "Glob"];
     let edit = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
-    let agent = ["Agent", "Task"];
+    let agent = ["Agent"];
 
     let pre = matcher_of("PreToolUse", "pre-tool", Some("Bash"));
     for name in read.iter().chain(&edit).chain(&agent).chain(&["SubagentHandback", "SendMessage"]) {

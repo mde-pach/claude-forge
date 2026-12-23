@@ -3,12 +3,12 @@
 //! (`<state>/<repo-id>/notes/hooks.json`) and one for the user level (`<state>/user/notes/hooks.json`), in the format of spec 09 Formats, "Notes file".
 //! This module is its only reader and writer.
 
-use forge_core::output::{Note, NoteKind, record_with};
+use forge_core::output::{Note, record_with};
 use forge_core::state::{StateError, StateFile};
 use forge_core::world::home::{Home, RepoId};
 use serde::{Deserialize, Serialize};
 
-use crate::hook::error::HookError;
+use crate::hook::error::{HookError, failure};
 
 /// A note as the file holds it: when it was recorded, and the note in its one form (11 Formats `<note>`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,9 +38,7 @@ impl NoteStore {
 
     /// What `take` gives: the notes, or, when the file could not be taken, the `forge-failure` note saying so.
     pub fn taken(&self) -> Vec<Note> {
-        self.take().unwrap_or_else(|e| {
-            vec![Note::new(NoteKind::ForgeFailure, format!("The notes hooks recorded could not be taken: {e}"))]
-        })
+        self.take().unwrap_or_else(|e| vec![failure("The notes hooks recorded could not be taken", &e)])
     }
 
     /// The notes, oldest first, the file left as it is (a JSON report, the session line, the statusline: 11.9).

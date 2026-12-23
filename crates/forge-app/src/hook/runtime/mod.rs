@@ -41,7 +41,7 @@ use crate::hook::decide::{
     Activations, CatalogueAnswer, Fresh, Internal, Outside, OutsideArea, Ports, RepoSummary, TestEdits, TestText,
     TurnView, TypeAnswer,
 };
-use crate::hook::error::HookError;
+use crate::hook::error::{HookError, failure};
 use crate::hook::event::{EditChange, Envelope, ToolUseId};
 use crate::hook::scope::{Level, Project, Scope};
 use crate::hook::store::{BashSnap, SessionState};
@@ -155,8 +155,8 @@ impl<'a> Live<'a> {
             return Vec::new();
         };
         let config = session.snapshot.notes.iter().map(|t| Note::new(NoteKind::Config, t.clone()));
-        let unsaved = |e| Note::new(NoteKind::ForgeFailure, format!("The session plan could not be saved: {e}"));
-        config.chain(session.unsaved.as_ref().map(unsaved)).collect()
+        let unsaved = session.unsaved.as_ref().map(|e| failure("The session plan could not be saved", e));
+        config.chain(unsaved).collect()
     }
 
     /// The capabilities in effect, as the snapshot names them, once per process.
@@ -286,7 +286,7 @@ impl Ports for Live<'_> {
             return false;
         };
         let call = Call::at(models, &command.words, at, &command.dir, self.home_dir.as_deref());
-        call.and_then(|c| c.does()) == Some(forge_guard::Does::Read)
+        call.is_some_and(|c| c.only_reads(&command.words))
     }
 
     fn line(&self, command: &str) -> Result<Line, HookError> {
@@ -429,7 +429,7 @@ impl Ports for Live<'_> {
     fn type_errors(&self, files: &[String], base: Option<&TurnStart>) -> TypeAnswer {
         types::errors(self, files, base).unwrap_or_else(|e| TypeAnswer {
             lines: Vec::new(),
-            notes: vec![Note::new(NoteKind::ForgeFailure, format!("The type check after an edit could not run: {e}"))],
+            notes: vec![e.note("The type check after an edit could not run")],
         })
     }
 
@@ -479,10 +479,7 @@ impl Ports for Live<'_> {
             Ok(o) => o,
             Err(e) => TriggerOutcome {
                 context: None,
-                effects: vec![forge_capabilities::CapabilityEffect::Note(Note::new(
-                    NoteKind::ForgeFailure,
-                    format!("The capabilities could not be read: {e}"),
-                ))],
+                effects: vec![forge_capabilities::CapabilityEffect::Note(e.note("The capabilities could not be read"))],
             },
         }
     }

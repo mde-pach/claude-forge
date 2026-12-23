@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use forge_core::ids::SessionId;
+use forge_core::ids::{SessionId, path_component};
 use forge_project::packs::model::permission::FileTool;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -16,7 +16,7 @@ use crate::hook::event::{
     Prompt, Replacement, StartSource, Tool, ToolUseId,
 };
 use crate::hook::response::{AllowDeny, Pre, Response};
-use crate::host::{REVIEWER, ToolKind, kind_of};
+use crate::host::{AGENT, HANDBACK, MESSAGE, REVIEWER, SHELL, TOOL_FAILED};
 
 /// The input as Claude Code writes it.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -55,21 +55,6 @@ pub struct Emitted {
     pub code: i32,
 }
 
-/// `s` as one safe path component: characters outside `[A-Za-z0-9_-]` replaced by `_` (09.105).
-fn safe(s: &str) -> Option<String> {
-    let out: String =
-        s.chars().take(120).map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
-    (!out.is_empty()).then_some(out)
-}
-
-const DEFAULT_SESSION: &str = "default";
-
-/// The session's id as a directory name; `default` when absent (09.105).
-pub(crate) fn session(id: Option<&str>) -> Option<SessionId> {
-    let id = id.and_then(safe).unwrap_or_else(|| DEFAULT_SESSION.to_owned());
-    SessionId::parse(&id).ok()
-}
-
 /// The server and tool of an MCP tool name (`mcp__<server>__<tool>`).
 fn server_tool(name: &str) -> Option<(String, String)> {
     let rest = name.strip_prefix("mcp__")?;
@@ -81,33 +66,26 @@ fn text(v: &Value, key: &str) -> Option<String> {
     v.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
-/// The paths a Claude Code tool's input names, the empty ones left out.
-fn claude_paths(input: &Value) -> Vec<String> {
-    crate::host::paths(input).into_iter().filter(|p| !p.is_empty()).map(str::to_owned).collect()
-}
-
 fn tool_of(name: &str, input: &Value) -> Tool {
     if let Some((server, tool)) = server_tool(name) {
         let fields = input.as_object().into_iter().flatten();
         let fields = fields.filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
         return Tool::Server { server, tool, fields };
     }
-    let Some(kind) = kind_of(name) else {
-        return Tool::Other;
-    };
-    let file = name.parse::<FileTool>();
-    match (kind, file) {
-        (ToolKind::Read, Ok(tool)) => Tool::Read { tool, paths: claude_paths(input) },
-        (ToolKind::Edit, Ok(tool)) => {
-            Tool::Edit { tool, path: claude_paths(input).into_iter().next(), change: edit_change(input) }
-        }
-        (ToolKind::Shell, _) => Tool::Shell { command: crate::host::command(input).unwrap_or_default().to_owned() },
-        (ToolKind::Agent, _) => Tool::Agent { kind: agent_kind(input.get("subagent_type").and_then(Value::as_str)) },
-        (ToolKind::Handback, _) => {
-            Tool::Handback { message: text(input, "message").or_else(|| text(input, "result")).unwrap_or_default() }
-        }
-        (ToolKind::Message, _) => Tool::Message { to: text(input, "to").or_else(|| text(input, "recipient")) },
-        (ToolKind::Read | ToolKind::Edit | ToolKind::ServerOther, _) => Tool::Other,
+    if let Ok(tool) = name.parse::<FileTool>() {
+        let mut paths = crate::host::paths(input).into_iter().map(str::to_owned);
+        return if tool.edits() {
+            Tool::Edit { tool, path: paths.next(), change: edit_change(input) }
+        } else {
+            Tool::Read { tool, paths: paths.collect() }
+        };
+    }
+    match name {
+        SHELL => Tool::Shell { command: crate::host::command(input).unwrap_or_default().to_owned() },
+        AGENT => Tool::Agent { kind: agent_kind(input.get("subagent_type").and_then(Value::as_str)) },
+        HANDBACK => Tool::Handback { message: text(input, "message").unwrap_or_default() },
+        MESSAGE => Tool::Message { to: text(input, "to") },
+        _ => Tool::Other,
     }
 }
 
@@ -146,11 +124,16 @@ fn batch_call(v: &Value) -> Option<Call> {
 pub(crate) fn call_from(name: Option<&str>, input: &Value, id: Option<&str>) -> Option<Call> {
     let name = name.filter(|n| !n.is_empty())?.to_owned();
     let tool_input = if input.is_object() { input.clone() } else { json!({}) };
-    Some(Call { id: id.and_then(safe).map(ToolUseId), tool: tool_of(&name, &tool_input), name, input: tool_input })
+    Some(Call {
+        id: id.and_then(path_component).map(ToolUseId),
+        tool: tool_of(&name, &tool_input),
+        name,
+        input: tool_input,
+    })
 }
 
 fn call_of(v: &Value) -> Option<ToolUseId> {
-    v.get("tool_use_id").and_then(Value::as_str).and_then(safe).map(ToolUseId)
+    v.get("tool_use_id").and_then(Value::as_str).and_then(path_component).map(ToolUseId)
 }
 
 /// Claude Code's command-line words that stream its input (`claude -p --input-format stream-json`, the SDK's
@@ -186,7 +169,7 @@ fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
         EventName::PostTool => {
             let ended = match (claude_event, input.is_interrupt) {
                 (_, Some(true)) => Ended::Interrupted,
-                ("PostToolUseFailure", _) => Ended::Failed,
+                (TOOL_FAILED, _) => Ended::Failed,
                 _ => Ended::Ran,
             };
             call(input).map_or(incomplete, |c| HookEvent::PostTool(c, ended))
@@ -205,22 +188,26 @@ fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
     }
 }
 
-/// Reads stdin into an [`Envelope`]; `None` only when no session id can be made of it.
-pub(crate) fn parse(name: EventName, stdin: &[u8]) -> Option<Envelope> {
+/// The status line input's working directory (`workspace.current_dir`, when absolute) and session (11.43).
+pub(crate) fn statusline(stdin: &[u8]) -> (Option<PathBuf>, SessionId) {
+    let v: Value = serde_json::from_slice(stdin).unwrap_or_default();
+    let cwd = v["workspace"]["current_dir"].as_str().map(PathBuf::from).filter(|p| p.is_absolute());
+    (cwd, SessionId::of(v["session_id"].as_str()))
+}
+
+/// Reads stdin into an [`Envelope`].
+pub(crate) fn parse(name: EventName, stdin: &[u8]) -> Envelope {
     let raw: Value = serde_json::from_slice(stdin).unwrap_or_else(|_| json!({}));
     let input = Input::deserialize(&raw).unwrap_or_default();
-    let claude_event = input
-        .hook_event_name
-        .clone()
-        .filter(|e| !e.is_empty())
-        .unwrap_or_else(|| name.default_claude_event().to_owned());
-    let actor = match input.agent_id.as_deref().and_then(safe) {
+    let claude_event =
+        input.hook_event_name.clone().filter(|e| !e.is_empty()).unwrap_or_else(|| name.claude_event().to_owned());
+    let actor = match input.agent_id.as_deref().and_then(path_component) {
         None => Actor::Main,
         Some(id) => Actor::Subagent { id, kind: agent_kind(input.agent_type.as_deref()) },
     };
-    Some(Envelope {
+    Envelope {
         name,
-        session: session(input.session_id.as_deref())?,
+        session: SessionId::of(input.session_id.as_deref()),
         cwd: input.cwd.as_deref().map(PathBuf::from).filter(|p| p.is_absolute()),
         actor,
         permission_mode: match input.permission_mode.as_deref() {
@@ -231,7 +218,7 @@ pub(crate) fn parse(name: EventName, stdin: &[u8]) -> Option<Envelope> {
         event: event(name, &input, &claude_event),
         claude_event,
         raw,
-    })
+    }
 }
 
 /// The Agent tool's input rewritten for the reviewer (09.87): the prompt replaced, the model removed, in the

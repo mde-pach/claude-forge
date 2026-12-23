@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use forge_check::TurnFiles;
 use forge_core::hash::Sha256Hex;
+use forge_core::text::shortened;
 use forge_core::world::env::Forced;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -409,11 +410,8 @@ fn listed(files: &[String], max: usize) -> String {
     if files.is_empty() {
         return "  (none)".to_owned();
     }
-    let mut out: Vec<String> = files.iter().take(max).map(|f| format!("  {f}")).collect();
-    if files.len() > max {
-        out.push(format!("  ({} more)", files.len() - max));
-    }
-    out.join("\n")
+    let lines = shortened(files, max, |n| format!("({n} more)"));
+    lines.iter().map(|l| format!("  {l}")).collect::<Vec<_>>().join("\n")
 }
 
 /// What a review prompt says of the turn's files.

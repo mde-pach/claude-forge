@@ -146,12 +146,12 @@ pub(crate) fn given_text(
         forge_core::text::and_list(&names),
         cat.catalogue.description.trim_end()
     )];
-    lines.extend(others.iter().take(cap).map(|e| e.line_text()));
-    if others.len() > cap {
+    let others: Vec<String> = others.iter().map(|e| e.line_text()).collect();
+    lines.extend(forge_core::text::shortened(&others, cap, |n| {
         let dir = dir_of(path);
         let at = if dir.is_empty() { "." } else { dir };
-        lines.push(format!("({} more: claude-forge use {} {at})", others.len() - cap, cat.name));
-    }
+        format!("({n} more: claude-forge use {} {at})", cat.name)
+    }));
     Some(lines.join("\n"))
 }
 

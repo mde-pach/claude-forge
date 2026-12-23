@@ -42,7 +42,7 @@ use crate::hook::response::Response;
 use crate::hook::review::Attendance;
 use crate::hook::runtime::Kept;
 use crate::hook::runtime::Live;
-use crate::hook::scope::{Applied, Scope};
+use crate::hook::scope::Scope;
 
 /// The entrypoint of `claude -p`, which runs an asynchronous hook in the foreground unless its input is streamed
 /// (09.68).
@@ -81,13 +81,10 @@ impl Settings {
 /// launcher's note (`ctx.launcher`) as its message (09.30).
 pub fn run(ctx: Context<'_>, level: Level, event: &str, stdin: &[u8]) -> Emitted {
     let world = ctx.world;
-    let none = |claude_event: &str| crate::host::wire::render(&Response::NoOpinion, claude_event);
     let Ok(name) = event.parse::<EventName>() else {
-        return none("");
+        return Emitted::default();
     };
-    let Some(envelope) = crate::host::wire::parse(name, stdin) else {
-        return none(name.default_claude_event());
-    };
+    let envelope = crate::host::wire::parse(name, stdin);
     let scope = scope::resolve(world, &envelope, level);
     let mut budgets = Budgets::SPEC;
     if let Ok(Some(d)) = world.env.snapshot_timeout() {
@@ -105,18 +102,13 @@ pub fn run(ctx: Context<'_>, level: Level, event: &str, stdin: &[u8]) -> Emitted
     crate::host::wire::render(&response, &envelope.claude_event)
 }
 
-/// Whether the session store is used here: a project or user level whose record exists, or the user level.
-fn keeps_state(scope: &Scope) -> bool {
-    scope.project.as_ref().is_some_and(|p| p.applied == Applied::Yes) || scope.level == Level::User
-}
-
 /// Decides one event over the session's state as read once, then performs its effects, each a change the store makes
 /// under its own lock on the item as it is then (09.107).
 fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_>) -> (Response, Vec<Note>) {
     let mut unheld = None;
     // held while the hook runs: it may read the turn's copies (09.36)
     let (state, _held) = match &envelope.event {
-        _ if !keeps_state(scope) => (store::SessionState::default(), None),
+        _ if !scope.applied() => (store::SessionState::default(), None),
         // a prompt reads none, and may open a turn, which removes those nothing holds
         HookEvent::Prompt(_) => (scope.store.load(), None),
         _ => scope.store.load_held().unwrap_or_else(|e| {

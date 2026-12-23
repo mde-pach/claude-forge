@@ -71,6 +71,9 @@ fn s09_43_reading_a_record_is_not_refused() {
     s.pre_tool(&s.bash("grep -n rules forge.lock | head -3")).not_refused();
     // an option before the subcommand changes nothing of what the command does (04.102)
     s.pre_tool(&s.bash("git -c color.ui=never diff forge.lock")).not_refused();
+    // the same command with an option that writes no longer only reads (04.104)
+    s.pre_tool(&s.bash("sed -n 1p forge.lock")).not_refused();
+    s.pre_tool(&s.bash("sed -i.bak s/a/b/ forge.lock")).denies(INTERNALS);
 }
 
 #[test]

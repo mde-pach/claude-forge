@@ -157,9 +157,9 @@ pub struct SpanMiss<'c> {
 impl std::fmt::Display for SpanMiss<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let (tool, version, from) = (self.tool, &self.version, self.from);
-        if let [first, rest @ ..] = self.codes.as_slice() {
-            let more = if rest.is_empty() { String::new() } else { format!(" (and {} more)", rest.len()) };
-            return write!(f, "the project's {tool} is {version}; {first}{more} needs {tool} {from} or later");
+        if !self.codes.is_empty() {
+            let codes = forge_core::text::shortened(&self.codes, 1, |n| format!("(and {n} more)")).join(" ");
+            return write!(f, "the project's {tool} is {version}; {codes} needs {tool} {from} or later");
         }
         if let Some(by) = self.needed_by {
             return write!(f, "the project's {tool} is {version}; Forge's {by} needs {from} and later");
