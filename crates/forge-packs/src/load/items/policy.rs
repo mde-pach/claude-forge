@@ -10,7 +10,8 @@ use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::{Builtin, kind};
 use crate::model::condition::Site;
-use crate::model::items::{DeciderRef, Decision, FileTool, Guard, Policy, PolicyBody, SandboxEntry, SandboxValue, Via};
+use crate::model::items::{DeciderRef, Decision, Guard, Policy, PolicyBody, SandboxEntry, SandboxValue, Via};
+use crate::model::permission::FileTool;
 use crate::wire::policy as wp;
 
 pub(super) fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Option<Policy> {

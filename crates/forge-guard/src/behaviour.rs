@@ -14,7 +14,7 @@ use crate::context::Context;
 use crate::line::{Line, SimpleCommand};
 use crate::matcher::Holds;
 use crate::model::CommandModels;
-use forge_packs::model::items::FileTool;
+use forge_packs::model::permission::FileTool;
 
 /// A moment, in milliseconds since the Unix epoch (from the caller's clock).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

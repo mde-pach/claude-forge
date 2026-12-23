@@ -401,6 +401,19 @@ mod s02_packs_validation {
             .pack(&marked("acme").when(json!({"dep": {"ecosystem": "npm", "name": "react", "version": ">>>18 nope"}})));
         range.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
     }
+    /// A value its type refuses is reported at its field, not at the file (02.52).
+    #[test]
+    fn s02_55_a_bad_regex_in_a_role_is_reported_at_its_field() {
+        let p = Project::new();
+        let each = json!({"files": ["*.toml"], "matches": "MARK(", "values": {}, "patterns": ["src/**"]});
+        p.pack(
+            &Pack::new("acme")
+                .role("notes", json!({"description": "Notes.", "files": ["notes/**"], "config": [{"each": each}]})),
+        );
+        let issue = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", "/config/0/each/matches");
+        let message = issue["message"].as_str().unwrap_or_default();
+        assert!(message.contains("the regular expression \"MARK(\" does not compile"), "{message}");
+    }
     #[test]
     fn s02_68_a_marker_is_true_or_absent() {
         let p = Project::new();

@@ -22,6 +22,7 @@ strum.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+serde_path_to_error.workspace = true
 thiserror.workspace = true
 
 # The load refusals (tests/refusals.rs) load with the code this Forge is built with, composed as forge-cli composes

@@ -28,6 +28,7 @@ use crate::model::code::{Builtin, BuiltinRef, CodeEntry, CodeKind, CodeRef, Inve
 use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::data::EngineData;
 use crate::model::support::Data;
+use crate::model::values::DataEntry;
 use crate::model::{Owner, Provenance};
 use crate::source::{BundledChecks, Inputs, TreeFile};
 use crate::wire::{self, Kind, Reader};
@@ -166,7 +167,7 @@ impl Ctx<'_> {
     }
 
     /// A data entry named `<data>.<key>`: the data is loaded and has the key; it counts as read (02.38).
-    pub(crate) fn data_entry(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<(DataName, String)> {
+    pub(crate) fn data_entry(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<DataEntry> {
         let Some((name, key)) = s.split_once('.') else {
             self.issues.error(file, pointer, format!("{s:?} is not <data>.<key>"));
             return None;
@@ -176,7 +177,7 @@ impl Ctx<'_> {
             self.issues.error(file, pointer, format!("the data {name} has no key {key} (02.54)"));
             return None;
         }
-        Some((name, key.to_owned()))
+        Some(DataEntry::new(name, key.to_owned()))
     }
 
     /// A plan-time site's condition, written at `pointer` (absent: always).

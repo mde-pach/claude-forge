@@ -68,9 +68,14 @@ pub mod packs {
         /// Rules, policies, setups, catalogues and their parts.
         pub mod items {
             pub use forge_packs::model::items::{
-                Action, Catalogue, CatalogueCase, Enforcement, FileTool, Level, Os, Phase, Policy, PolicyCase, Rule,
-                RuleCase, Setup, ToolCheck, type_tools,
+                Action, Catalogue, CatalogueCase, Enforcement, Level, Os, Phase, Policy, PolicyCase, Rule, RuleCase,
+                Setup, ToolCheck, type_tools,
             };
+        }
+
+        /// Permission rules.
+        pub mod permission {
+            pub use forge_packs::model::permission::FileTool;
         }
 
         /// Roles, tools and sources.

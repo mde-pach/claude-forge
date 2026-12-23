@@ -3,6 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use serde_json::Value;
+
 use crate::ids::{
     CapabilityId, CatalogueId, CodeName, CommandId, DataName, Decidable, PackId, RoleName, RuleId, SetupId, ToolId,
 };
@@ -11,6 +13,7 @@ use crate::model::code::{CodeEntry, CodeKind, Inventory};
 use crate::model::ecosystem::EcosystemIndex;
 use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
 use crate::model::support::{CommandModel, Data, Role, Tool};
+use crate::model::values::DataEntry;
 use crate::source::Inputs;
 
 /// Everything the loaded packs and the project layer define, checked (spec 02).
@@ -120,6 +123,11 @@ impl Catalog {
     /// One data name's merged entries (`name` as written; none when it is not a data name).
     pub fn data(&self, name: &str) -> Option<&Data> {
         DataName::parse(name).ok().and_then(|n| self.data.get(&n))
+    }
+
+    /// The value of an entry the loader found.
+    pub fn entry(&self, entry: &DataEntry) -> &Value {
+        &self.data[entry.data()].entries[entry.key()]
     }
 
     /// The engine data, each name in its type (03.56).

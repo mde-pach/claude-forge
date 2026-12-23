@@ -28,6 +28,7 @@ use serde_json::Value;
 use jsonschema::JsonType;
 use jsonschema::error::{TypeKind, ValidationError, ValidationErrorKind};
 use rayon::prelude::*;
+use serde_path_to_error::Segment;
 
 use crate::issues::{FileRef, Issues};
 use crate::source::TreeFile;
@@ -339,12 +340,27 @@ impl Reader {
                 return None;
             }
         }
-        match serde_json::from_value::<T>(value) {
+        match T::deserialize(&value) {
             Ok(v) => Some(v),
             Err(e) => {
-                issues.error(file, "", e.to_string());
+                issues.error(file, field_refused::<T>(&value), e.to_string());
                 None
             }
         }
     }
+}
+
+/// The pointer of the field `T` refuses in `value`: read again with its path followed, which only a refusal pays.
+/// The path ends at an untagged choice, which serde reads without one.
+fn field_refused<T: DeserializeOwned>(value: &Value) -> String {
+    let Err(e) = serde_path_to_error::deserialize::<_, T>(value) else { return String::new() };
+    let mut at = String::new();
+    for segment in e.path() {
+        at = match segment {
+            Segment::Seq { index } => crate::issues::ptr(&at, index),
+            Segment::Map { key } | Segment::Enum { variant: key } => crate::issues::ptr(&at, key),
+            Segment::Unknown => return at,
+        };
+    }
+    at
 }

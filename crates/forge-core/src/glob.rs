@@ -17,9 +17,12 @@
 //! engine runs; it can only refuse a path that has a hidden segment, so such paths alone are matched by a second,
 //! guarded regex.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
+
+use crate::template::{Braces, Hole, Template, TemplateError};
 
 /// Whether wildcards match into hidden segments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -190,6 +193,111 @@ impl std::fmt::Display for Glob {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.pattern)
     }
+}
+
+/// What stands for a placeholder of a [`GlobTemplate`].
+#[derive(Debug, Clone)]
+pub enum Filling<'a> {
+    /// A text (a directory, a name) that matches itself, whatever characters it holds.
+    Text(Cow<'a, str>),
+    /// A glob, whose wildcards stay wildcards (a project's own setting is one).
+    Glob(&'a Glob),
+}
+
+/// A `{name}` in a glob that is no placeholder of its place, or a text that is no glob once filled.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum GlobTemplateError {
+    /// A placeholder the place does not define.
+    #[error(transparent)]
+    Placeholder(#[from] TemplateError),
+    /// The text is no glob.
+    #[error(transparent)]
+    Glob(#[from] GlobError),
+}
+
+/// A glob with placeholders of the vocabulary `H` (`{dir}/**/*.py`), parsed once: `{a,b}` stays alternatives, and an
+/// unknown `{name}` or a text that is no glob is an error there. Filling it cannot fail.
+#[derive(Debug, Clone, PartialEq, Eq, schemars::JsonSchema)]
+#[schemars(with = "String", inline, description = "", bound = "")]
+pub struct GlobTemplate<H> {
+    template: Template<H>,
+    dialect: Dialect,
+}
+
+/// What stands for each placeholder while a template is checked: a character no pack writes.
+const SAMPLE: char = '\u{f8ff}';
+
+impl<H: Hole> GlobTemplate<H> {
+    /// Reads `text` in `dialect`.
+    pub fn parse(text: &str, dialect: Dialect) -> Result<GlobTemplate<H>, GlobTemplateError> {
+        let template = Template::read(text, Braces::Alternatives)?;
+        let sample: Vec<char> = template.fill(|_| Cow::Owned(SAMPLE.to_string())).chars().collect();
+        let error = |reason: &str| GlobError { pattern: text.to_owned(), reason: reason.to_owned() };
+        let mut i = 0;
+        while i < sample.len() {
+            let class = if sample[i] == '[' { class_end(&sample, i) } else { None };
+            if class.is_some_and(|end| sample[i..end].contains(&SAMPLE)) {
+                return Err(error("a placeholder inside a `[…]` class").into());
+            }
+            i = class.unwrap_or(i) + 1;
+        }
+        let sample: String = sample.into_iter().collect();
+        Glob::compile(&sample, dialect).map_err(|e| error(&e.reason))?;
+        Ok(GlobTemplate { template, dialect })
+    }
+}
+
+impl<H> GlobTemplate<H> {
+    /// The glob with each placeholder's value in its place. An empty value is no path segment (`{dir}/**` with `dir`
+    /// empty is `**`); the template's leading and trailing `/` are kept (a trailing `/` is a directory glob's).
+    pub fn fill<'v>(&'v self, mut value: impl FnMut(&'v H) -> Filling<'v>) -> Glob {
+        let filled = self.template.fill(|h| match value(h) {
+            Filling::Text(t) => Cow::Owned(escape(&t)),
+            Filling::Glob(g) => Cow::Borrowed(&g.pattern),
+        });
+        let written = self.template.to_string();
+        let body = filled.split('/').filter(|s| !s.is_empty()).collect::<Vec<_>>().join("/");
+        let lead = if written.starts_with('/') { "/" } else { "" };
+        let trail = if written.ends_with('/') && !body.is_empty() { "/" } else { "" };
+        Glob::new(&format!("{lead}{body}{trail}"), self.dialect)
+            .expect("a checked template filled with literal text and globs is a glob")
+    }
+
+    /// Its placeholders, in order, each as often as it is written.
+    pub fn holes(&self) -> impl Iterator<Item = &H> {
+        self.template.holes()
+    }
+}
+
+/// Pack data writes a glob template of repository files as text, parsed as it is read.
+impl<'de, H: Hole> serde::Deserialize<'de> for GlobTemplate<H> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<GlobTemplate<H>, D::Error> {
+        GlobTemplate::parse(&String::deserialize(d)?, Dialect::FILES).map_err(serde::de::Error::custom)
+    }
+}
+
+impl<H> std::fmt::Display for GlobTemplate<H> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.template.fmt(f)
+    }
+}
+
+/// `text` as glob text that matches exactly it: each character with a meaning in a glob as a class of its own.
+fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if matches!(c, '*' | '?' | '[' | ']' | '{' | '}' | ',') {
+            out.extend(['[', c, ']']);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Where the class opened by the `[` at `i` closes, when it does: its first character is one of it, a `]` too.
+fn class_end(g: &[char], i: usize) -> Option<usize> {
+    g.iter().skip(i + 2).position(|&x| x == ']').map(|n| n + i + 2)
 }
 
 /// Whether a path has a segment starting with `.`: the only paths the hidden-segment guards can refuse.
@@ -373,7 +481,7 @@ impl Compiler {
 
     /// The `[…]` class at `i` (`!` or `^` negates), or `None` when it is not closed.
     fn class(&self, g: &[char], i: usize, seg_start: bool) -> Option<Piece> {
-        let end = g.iter().skip(i + 2).position(|&x| x == ']')? + i + 2;
+        let end = class_end(g, i)?;
         let body = &g[i + 1..end];
         let (negated, body) = match body.first() {
             Some('!' | '^') => ("^", &body[1..]),
@@ -395,8 +503,12 @@ impl Compiler {
         let mut alts = Vec::new();
         let mut depth = 0;
         let mut start = i + 1;
+        let mut class = i;
         for (k, &c) in g.iter().enumerate().skip(i + 1) {
             match c {
+                // A brace or comma inside a class is a character of it.
+                _ if k <= class => {}
+                '[' => class = class_end(g, k).unwrap_or(class),
                 '{' => depth += 1,
                 '}' if depth > 0 => depth -= 1,
                 '}' => {

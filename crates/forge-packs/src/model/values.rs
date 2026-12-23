@@ -10,79 +10,11 @@ use forge_core::keypath::Segments;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
 
-use crate::ids::RoleName;
+use crate::ids::{DataName, RoleName};
 pub use crate::wire::True;
 
-/// A regular expression that compiled at load (02.55). Matching never fails: a match that exceeds the engine's
-/// backtracking limit counts as no match.
-#[derive(Debug, Clone)]
-pub struct Pattern(fancy_regex::Regex);
-
-impl Pattern {
-    /// Compiles `source`.
-    pub fn new(source: &str) -> Result<Pattern, String> {
-        fancy_regex::Regex::new(source)
-            .map(Pattern)
-            .map_err(|e| format!("the regular expression {source:?} does not compile: {e}"))
-    }
-
-    /// The expression as written.
-    pub fn as_str(&self) -> &str {
-        self.0.as_str()
-    }
-
-    /// Whether the expression matches somewhere in `text`.
-    pub fn is_match(&self, text: &str) -> bool {
-        self.0.is_match(text).unwrap_or(false)
-    }
-
-    /// The first group of each match in `text` that has one.
-    pub fn firsts<'t>(&'t self, text: &'t str) -> impl Iterator<Item = &'t str> {
-        self.0.captures_iter(text).filter_map(Result::ok).filter_map(|c| c.get(1).map(|m| m.as_str()))
-    }
-
-    /// The compiled expression, for captures and replacements.
-    pub fn regex(&self) -> &fancy_regex::Regex {
-        &self.0
-    }
-}
-
-/// A pattern is written as a string and compiled as it is read.
-impl<'de> Deserialize<'de> for Pattern {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
-        Pattern::new(&String::deserialize(d)?).map_err(serde::de::Error::custom)
-    }
-}
-
-impl JsonSchema for Pattern {
-    fn inline_schema() -> bool {
-        true
-    }
-
-    fn schema_name() -> Cow<'static, str> {
-        String::schema_name()
-    }
-
-    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        String::json_schema(generator)
-    }
-}
-
-impl PartialEq for Pattern {
-    fn eq(&self, other: &Pattern) -> bool {
-        self.as_str() == other.as_str()
-    }
-}
-
-impl Eq for Pattern {}
-
-impl fmt::Display for Pattern {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
 pub use forge_core::glob::{GlobEntry, Globs, Polarity};
+pub use forge_core::pattern::Pattern;
 
 /// A JSON pointer (RFC 6901), read as the key path it names.
 pub(crate) fn pointer<'de, D: Deserializer<'de>>(d: D) -> Result<Segments, D::Error> {
@@ -230,6 +162,39 @@ impl FilePatterns {
     /// path (where unit globs are anchored, the roles' files there).
     pub fn is_match(&self, hit: impl FnMut(&FilePattern) -> bool) -> bool {
         forge_core::glob::list_matches(&self.entries, FilePattern::polarity, hit)
+    }
+}
+
+/// One entry of a data name (`<data>.<key>`), which the loader found: [`Catalog::entry`] gives its value. Its text as
+/// written is its `Display`.
+///
+/// [`Catalog::entry`]: crate::Catalog::entry
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DataEntry {
+    data: DataName,
+    key: String,
+}
+
+impl DataEntry {
+    /// The entry `key` of `data`, which the caller found there.
+    pub(crate) fn new(data: DataName, key: String) -> DataEntry {
+        DataEntry { data, key }
+    }
+
+    /// The data name.
+    pub fn data(&self) -> &DataName {
+        &self.data
+    }
+
+    /// The entry's key.
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+}
+
+impl fmt::Display for DataEntry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}.{}", self.data, self.key)
     }
 }
 

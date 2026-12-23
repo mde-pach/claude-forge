@@ -16,7 +16,7 @@
 use std::path::Path;
 
 use forge_core::glob::{Dialect, Glob, Hidden};
-use forge_packs::model::items::FileTool;
+use forge_packs::model::permission::FileTool;
 
 use crate::error::Problem;
 use crate::line::Line;
