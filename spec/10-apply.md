@@ -76,6 +76,13 @@ chapter 06.
 - **10.11** An entry overridden by the person is left as the person set it and reported.
 - **10.12** When a write fails, apply records what it wrote before the failure, reports the failure, and exits 1;
   `forge remove` then undoes what was written.
+- **10.85** A file Forge edits, makes or deletes for a project or a person (its artifacts, the setups' files,
+  `forge.yaml` and the personal file, a file a tool's server formats) is the one its path leads to: where a symbolic
+  link is, the file the link names is replaced whole or deleted, or made when it does not exist, and the link stays.
+- **10.86** A project's file is written nowhere but in the project: where a symbolic link (the file's or a
+  directory's) leads outside it, or back to itself, the write fails with an error naming the path, and a change set
+  holding such a file is not written at all. In Claude Code's configuration directory a link may lead anywhere: the
+  directory is the person's. Forge's own files are never written through a link (12.44).
 - **10.13** Shared JSON and the setups' edits (include lines among them) are written as the project's formatter
   would leave them, where an active formatter covers the file: a formatter (06.148) that a rule binding everyone calls
   in effect in the file's unit, with the file in that rule's scope; the first such rule's tool formats it. No scope

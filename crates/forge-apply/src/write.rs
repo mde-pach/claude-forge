@@ -5,7 +5,7 @@ use std::fs::Permissions;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use forge_core::fs::{Lock, Mode, ReadError, read_optional, write_atomic};
+use forge_core::fs::{Lock, Mode, ReadError, led_to, read_optional, write_atomic};
 use forge_core::state::STATE_WAIT;
 
 use crate::artifact::FileMode;
@@ -83,7 +83,16 @@ pub(crate) fn holds(path: &Path, text: Option<&str>) -> Result<bool, ReadError> 
 }
 
 /// Files as they are before a setup changes them, byte for byte: what a failed one puts back (05.75).
-pub(crate) struct Snapshot(Vec<(ArtifactPath, Option<Kept>)>);
+pub(crate) struct Snapshot(Vec<Before>);
+
+/// A file as it was.
+struct Before {
+    path: ArtifactPath,
+    /// Where symbolic links led it, itself where it was none.
+    at: PathBuf,
+    /// What it held; `None`: there was no file.
+    kept: Option<Kept>,
+}
 
 /// A file's bytes and permissions.
 struct Kept {
@@ -103,48 +112,51 @@ impl Snapshot {
                 }
                 None => None,
             };
-            Ok((path, kept))
+            Ok(Before { at: led_to(&abs).map_err(ReadError::at(&abs))?, path, kept })
         };
         paths.into_iter().map(keep).collect::<Result<_, _>>().map(Snapshot)
     }
 
     /// The files that are no longer as they were (one that cannot be read is not).
-    fn differing<'s>(&'s self, bases: &'s Bases) -> impl Iterator<Item = &'s (ArtifactPath, Option<Kept>)> {
-        self.0.iter().filter(|(path, was)| {
-            !read_optional(&bases.abs(path)).is_ok_and(|now| now.as_ref() == was.as_ref().map(|k| &k.bytes))
+    fn differing<'s>(&'s self, bases: &'s Bases) -> impl Iterator<Item = &'s Before> {
+        self.0.iter().filter(|was| {
+            !read_optional(&bases.abs(&was.path)).is_ok_and(|now| now.as_ref() == was.kept.as_ref().map(|k| &k.bytes))
         })
     }
 
     /// The files changed since.
     pub(crate) fn changed(&self, bases: &Bases) -> Vec<ArtifactPath> {
-        self.differing(bases).map(|(path, _)| path.clone()).collect()
+        self.differing(bases).map(|was| was.path.clone()).collect()
     }
 
     /// Puts every file back as it was; what could not be, each with why.
     pub(crate) fn put_back(&self, bases: &Bases) -> Vec<String> {
-        let restore = |(path, was): &(ArtifactPath, Option<Kept>)| {
-            let abs = bases.abs(path);
-            let done = match was {
-                Some(k) => write_atomic(&abs, &k.bytes, Mode::Keep)
-                    .map_err(|e| e.source)
-                    .and_then(|()| std::fs::set_permissions(&abs, k.permissions.clone())),
-                None => gone(std::fs::remove_file(&abs)),
+        let restore = |was: &Before| {
+            let abs = bases.abs(&was.path);
+            // the link there led to the file; one made since is not followed: what it leads to was never the file
+            let (at, made) = match (abs.is_symlink(), was.at == abs) {
+                (true, true) => (&abs, gone(std::fs::remove_file(&abs))),
+                (true, false) => (&was.at, Ok(())),
+                (false, _) => (&abs, Ok(())),
             };
-            done.err().map(|e| format!("{path}: {e}"))
+            made.and_then(|()| match &was.kept {
+                Some(k) => write_atomic(at, &k.bytes, Mode::Keep)
+                    .map_err(|e| e.source)
+                    .and_then(|()| std::fs::set_permissions(at, k.permissions.clone())),
+                None => gone(std::fs::remove_file(at)),
+            })
         };
-        self.differing(bases).filter_map(restore).collect()
+        self.differing(bases).filter_map(|was| restore(was).err().map(|e| format!("{}: {e}", was.path))).collect()
     }
 }
 
-fn perform(c: &Change, abs: &Path) -> io::Result<()> {
-    let into = |e: forge_core::fs::WriteError| e.source;
+fn perform(c: &Change, bases: &Bases) -> io::Result<()> {
+    let write = |text: &str, mode| write_atomic(&bases.led_to(&c.path)?, text.as_bytes(), mode).map_err(|e| e.source);
     match &c.after {
-        After::Text { text, mode: FileMode::Plain } => write_atomic(abs, text.as_bytes(), Mode::Keep).map_err(into),
-        After::Text { text, mode: FileMode::Executable } => {
-            write_atomic(abs, text.as_bytes(), Mode::Executable).map_err(into)
-        }
-        After::Deleted => gone(std::fs::remove_file(abs)),
-        After::DirDeleted => gone(std::fs::remove_dir_all(abs)),
+        After::Text { text, mode: FileMode::Plain } => write(text, Mode::Keep),
+        After::Text { text, mode: FileMode::Executable } => write(text, Mode::Executable),
+        After::Deleted => gone(std::fs::remove_file(bases.led_to(&c.path)?)),
+        After::DirDeleted => gone(std::fs::remove_dir_all(bases.abs(&c.path))),
     }
 }
 
@@ -178,10 +190,10 @@ fn write_record(cs: &ChangeSet, bases: &Bases, record: &Record, done: &[&Change]
     let path = bases.shared_record();
     let text = record.render(cs.level()).0;
     if !holds(&path, text.as_deref()).unwrap_or(false) {
-        let res = match text {
-            Some(t) => write_atomic(&path, t.as_bytes(), Mode::Keep).map_err(|e| e.source),
-            None => gone(std::fs::remove_file(&path)),
-        };
+        let res = bases.led_to(&bases.shared_record_path()).and_then(|at| match text {
+            Some(t) => write_atomic(&at, t.as_bytes(), Mode::Keep).map_err(|e| e.source),
+            None => gone(std::fs::remove_file(&at)),
+        });
         res.map_err(|source| WriteError::Record { path: path.clone(), source })?;
     }
     if let Some(p) = bases.machine_record() {
@@ -225,7 +237,7 @@ pub(crate) fn perform_all<'c>(
                 }
             }
         }
-        if let Err(source) = perform(c, &abs) {
+        if let Err(source) = perform(c, bases) {
             return (done.clone(), Some(WriteError::Failed { path: abs, source, written: done.len() }));
         }
         if matches!(c.after, After::Deleted | After::DirDeleted) {
@@ -236,9 +248,9 @@ pub(crate) fn perform_all<'c>(
     (done, None)
 }
 
-/// Writes the change set under `bases`: each change atomically, in path order, each checked against the file as
-/// the diff read it; then the emptied `.forge/` directories go; then the record. A failure records what was written
-/// before it.
+/// Writes the change set under `bases`: none of it when a file's link leads out of the project (10.86); else each
+/// change atomically, in path order, each checked against the file as the diff read it; then the emptied `.forge/`
+/// directories go; then the record. A failure records what was written before it.
 pub fn write(cs: &ChangeSet, bases: &Bases, force: Force) -> Result<Written, WriteError> {
     if force == Force::No {
         let stuck: Vec<ArtifactPath> = cs.stuck().map(|c| c.path.clone()).collect();
@@ -246,6 +258,12 @@ pub fn write(cs: &ChangeSet, bases: &Bases, force: Force) -> Result<Written, Wri
             return Err(WriteError::Stopped { stuck });
         }
     }
+    for c in cs.changes().iter().filter(|c| !matches!(c.after, After::DirDeleted)) {
+        bases.led_to(&c.path).map_err(|source| WriteError::Failed { path: bases.abs(&c.path), source, written: 0 })?;
+    }
+    bases
+        .led_to(&bases.shared_record_path())
+        .map_err(|source| WriteError::Record { path: bases.shared_record(), source })?;
     let (done, failure) = perform_all(cs.changes().iter(), bases);
     let record = cs.record_with(done.iter().copied());
     write_record(cs, bases, &record, &done)?;

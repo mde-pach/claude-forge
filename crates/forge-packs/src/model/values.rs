@@ -333,7 +333,7 @@ impl DataFormat {
         use serde_json::Value;
         match self {
             DataFormat::Toml => forge_core::toml_doc::parse(text).map_err(|e| e.to_string()),
-            DataFormat::Json => serde_json::from_str(text).map_err(|e| e.to_string()),
+            DataFormat::Json => serde_json::from_str(text).map(forge_core::number::normal).map_err(|e| e.to_string()),
             DataFormat::Jsonc => forge_core::jsonc::parse(text).map_err(|e| e.to_string()),
             DataFormat::Yaml => forge_core::yaml::parse_strict(text).map_err(|e| e.to_string()),
             DataFormat::Ini => forge_core::ini::Ini::parse(text).map(|i| i.to_json()).map_err(|e| e.to_string()),

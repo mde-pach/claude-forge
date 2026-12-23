@@ -9,7 +9,9 @@
 use std::ops::Range;
 
 use saphyr_parser::{Event, Parser, ScalarStyle};
-use serde_json::{Map, Number, Value};
+use serde_json::{Map, Value};
+
+use crate::number::float;
 
 /// One reason a text is refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -422,16 +424,4 @@ fn radix(digits: &str, base: u32) -> Value {
             float(digits.chars().fold(0f64, |acc, c| acc * f64::from(base) + f64::from(c.to_digit(base).unwrap_or(0))))
         }
     }
-}
-
-/// A float as JSON: a whole number within the safe integer range as an integer, a non-finite one as null.
-fn float(f: f64) -> Value {
-    const SAFE: f64 = 9_007_199_254_740_992.0;
-    if !f.is_finite() {
-        return Value::Null;
-    }
-    if f.fract() == 0.0 && f.abs() <= SAFE {
-        return Value::Number((f as i64).into());
-    }
-    Number::from_f64(f).map_or(Value::Null, Value::Number)
 }

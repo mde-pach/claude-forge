@@ -9,6 +9,7 @@ use std::path::Path;
 
 use forge_apply::ChangeSet;
 use forge_core::PROGRAM;
+use forge_core::fs::{Mode, write_within};
 use forge_core::output::{Note, NoteKind};
 
 use self::ask::{claude_code_refusal, review_new_rules, selector_consent};
@@ -207,7 +208,7 @@ fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEn
         let path = root.join(file);
         let before = forge_core::fs::read_optional_text(&path)?;
         match record(before.as_deref(), &chosen) {
-            Ok(text) => forge_core::fs::write_atomic(&path, text.as_bytes(), forge_core::fs::Mode::Keep)?,
+            Ok(text) => write_within(root, &path, text.as_bytes(), Mode::Keep)?,
             Err(lines) => {
                 ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
                 for l in lines {
@@ -222,7 +223,8 @@ fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEn
 /// Takes `ids`, answered off, out of what this person takes (10.82); one the file's flow mapping holds is said, for the
 /// person to take out.
 fn untake(ctx: &Context<'_>, root: Option<&Path>, ids: &[String]) -> Result<(), AppError> {
-    let Some(path) = root.map(|r| r.join(PERSONAL_FILE)).filter(|_| !ids.is_empty()) else { return Ok(()) };
+    let Some(root) = root.filter(|_| !ids.is_empty()) else { return Ok(()) };
+    let path = root.join(PERSONAL_FILE);
     let mut text = forge_core::fs::read_optional_text(&path)?.unwrap_or_default();
     for id in ids {
         match forget(&text, id) {
@@ -232,7 +234,7 @@ fn untake(ctx: &Context<'_>, root: Option<&Path>, ids: &[String]) -> Result<(), 
             )),
         }
     }
-    Ok(forge_core::fs::write_atomic(&path, text.as_bytes(), forge_core::fs::Mode::Keep)?)
+    Ok(write_within(root, &path, text.as_bytes(), Mode::Keep)?)
 }
 
 /// The drift a write leaves (entries the person overrode, blocks without markers): said, never written (10.11,

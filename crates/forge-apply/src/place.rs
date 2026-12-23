@@ -3,8 +3,10 @@
 //! apply puts there (the reviewer definition).
 
 use std::fmt;
+use std::io;
 use std::path::{Path, PathBuf};
 
+use forge_core::fs::{led_to, led_to_within};
 use forge_packs::model::items::Level;
 
 /// Claude Code's configuration directory as records and messages write it.
@@ -156,6 +158,15 @@ impl Bases {
         }
     }
 
+    /// Where the file at an artifact path is written or deleted: where symbolic links lead it (10.85). A project's file
+    /// stays in the project: a link in a repository may be anyone's, and the change was shown as the project's (10.86).
+    pub(crate) fn led_to(&self, p: &ArtifactPath) -> io::Result<PathBuf> {
+        match (self.level, p.root) {
+            (Level::Project, Root::Base) => led_to_within(&self.abs(p), &self.base),
+            (Level::User, _) | (_, Root::Claude) => led_to(&self.abs(p)),
+        }
+    }
+
     /// A path under Claude Code's configuration directory: under the base at user level.
     pub fn claude_path(&self, rel: &str) -> Result<ArtifactPath, PathError> {
         check(rel)?;
@@ -168,10 +179,16 @@ impl Bases {
 
     /// The shared record (`forge.lock`) at project level, the user record (`~/.claude/forge-user.lock`) at user level.
     pub fn shared_record(&self) -> PathBuf {
-        match self.level {
-            Level::Project => self.base.join(SHARED_RECORD),
-            Level::User => self.base.join(USER_RECORD),
-        }
+        self.abs(&self.shared_record_path())
+    }
+
+    /// The shared record's artifact path.
+    pub(crate) fn shared_record_path(&self) -> ArtifactPath {
+        let rel = match self.level {
+            Level::Project => SHARED_RECORD,
+            Level::User => USER_RECORD,
+        };
+        ArtifactPath { root: Root::Base, rel: rel.to_owned() }
     }
 
     /// The machine record; `None` at user level, where the user record holds every artifact.

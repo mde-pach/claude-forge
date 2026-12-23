@@ -52,7 +52,7 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 
 | Layer | Crate | Owns | Boundary |
 |---|---|---|---|
-| 0 | `forge-core` | Ids, outputs (Finding, Note, Severity), errors, the World ports and their real implementations, utilities (globs, JSONC, strict YAML, TOML/INI, version ranges, atomic writes, hashing, shell words), the cache and state paths. | The only crate that touches the environment, processes, HTTP or the wall clock. Monotonic time (`Instant`), server sockets and the terminal are read where they are used. |
+| 0 | `forge-core` | Ids, outputs (Finding, Note, Severity), errors, the World ports and their real implementations, utilities (globs, JSONC, strict YAML, TOML/INI, numbers, version ranges, atomic writes, hashing, shell words), the cache and state paths. | The only crate that touches the environment, processes, HTTP or the wall clock. Monotonic time (`Instant`), server sockets and the terminal are read where they are used. |
 | 1 | `forge-packs` | Wire types, the loader, schema generation, validation, the Catalog. | Wire types never leave; downstream sees the Catalog. |
 | 1 | `forge-launcher` | The version launcher, a library `forge-cli` calls before any command: runs the Forge version the record pins, downloading it when allowed. | Depends on `forge-core` only. |
 | 2 | `forge-model` | ProjectFacts, the Condition evaluator, Activation, Decisions, the Plan; `RepoFiles`, which records every question asked of the repository's files with its answer. | Pure: facts in, plan out. |
@@ -91,8 +91,9 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
    response and effects, and the runtime performs the effects. Claude Code's
    tool names, hook JSON and transcript are known only in forge-app's `host` module (its event names in
    `hook::event`); `forge-apply` owns the Claude Code files Forge writes.
-8. No compatibility code. No unit tests or doctests in a library crate's `src/`: behaviour is tested through the
-   binary, a fact of one crate in that crate's `tests/`.
+8. No compatibility code. No test in a library crate's `src/`, unit or doc: behaviour is tested through the binary, in
+   `forge-tests`; a crate's own `tests/` holds only what the binary cannot show (load refusals, races in one process,
+   the values of pure functions). ADR 0007.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
    `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`,
    `ToolSpecs::from_catalog` and `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
@@ -108,12 +109,12 @@ Every crate follows them and the invariants, and every review checks them. A num
 invariants state. CI enforces a part:
 
 - `cargo deny check bans` (`deny.toml`): the crate graph.
-- clippy (`[workspace.lints]` in `Cargo.toml`, `clippy.toml`): the methods behind invariants 3 and 9 called outside their
-  place, `unwrap`, `unsafe`, unreachable `pub`, functions with too many arguments, functions and structs with too many
+- clippy (`[workspace.lints]` in `Cargo.toml`, `clippy.toml`): the methods and types behind invariants 3 and 9 used outside
+  their place, `unwrap`, `unsafe`, unreachable `pub`, functions with too many arguments, functions and structs with too many
   `bool`s.
 - `scripts/ci/architecture.py --strict`: outside `forge-packs`, sections read as JSON, private copies of wire types and
   files matching on enforcement kinds; Claude Code tool names outside `host`; names the packs define,
-  as literals in engine crates (invariant 4); `#[cfg(test)]` and `allow(dead_code)`; example code; unused dependencies;
+  as literals in engine crates (invariant 4); tests in `src/` (invariant 8) and `allow(dead_code)`; example code; unused dependencies;
   schema fields no bundled pack uses.
 
 Review alone checks the rest.

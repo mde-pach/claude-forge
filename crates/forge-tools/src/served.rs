@@ -158,8 +158,7 @@ fn formatting(
         None => {
             for (path, text) in changed {
                 // a file outside the repository is not the server's
-                path.strip_prefix(root).ok()?;
-                forge_core::fs::write_atomic(path, text.as_bytes(), forge_core::fs::Mode::Keep).ok()?;
+                forge_core::fs::write_within(root, path, text.as_bytes(), forge_core::fs::Mode::Keep).ok()?;
             }
             Some(done(String::new(), false))
         }

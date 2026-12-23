@@ -178,27 +178,3 @@ pub struct Base {
     /// The `prepare` code that readies a linked one (resolved on the ecosystem as `prepare`).
     pub prepare: Option<String>,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_installed_manifest_is_another_packages_or_the_packages_with_or_without_a_version() {
-        let installed = Installed {
-            manifest: "package.json".into(),
-            format: DataFormat::Json,
-            name: "name".into(),
-            version: "version".into(),
-        };
-        let says = |text: &str| installed.read(text, "typescript");
-        assert_eq!(says(r#"{"name": "app", "version": "1.0.0"}"#), ManifestSays::Other);
-        assert_eq!(says("not json"), ManifestSays::Other);
-        assert_eq!(
-            says(r#"{"name": "typescript", "version": "5.4"}"#),
-            ManifestSays::Version(Version::read("5.4.0").expect("a version"))
-        );
-        assert_eq!(says(r#"{"name": "typescript", "version": "next"}"#), ManifestSays::Unreadable);
-        assert_eq!(says(r#"{"name": "typescript"}"#), ManifestSays::Unreadable);
-    }
-}

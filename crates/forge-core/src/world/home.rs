@@ -7,9 +7,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use sha2::{Digest, Sha256};
-
-use crate::hash::hex;
+use crate::hash;
 use crate::ids::{PathComponent, ReleaseVersion, RuleId, SessionId, ToolId};
 use crate::relpath::normalize_lexically;
 use crate::world::env::Env;
@@ -37,8 +35,7 @@ impl RepoId {
 
     /// The id of an already-resolved physical path.
     pub fn of_physical_path(path: &Path) -> RepoId {
-        let digest = Sha256::digest(path.as_os_str().as_encoded_bytes());
-        RepoId(hex(&digest[..8]))
+        RepoId(hash::short(path.as_os_str().as_encoded_bytes()))
     }
 
     /// The 16 hex digits.
@@ -380,7 +377,7 @@ pub fn placed(path: &Path) -> PathBuf {
 
 /// `path` (absolute, lexically normal) with symbolic links resolved: its deepest existing ancestor canonicalized,
 /// the rest (which does not exist yet) appended as written.
-fn physically(path: &Path) -> PathBuf {
+pub(crate) fn physically(path: &Path) -> PathBuf {
     let mut rest = Vec::new();
     let mut at = path;
     loop {

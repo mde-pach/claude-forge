@@ -112,12 +112,12 @@ pub fn parse(text: &str) -> Result<Value, TomlError> {
     Ok(to_json(toml::Value::Table(table)))
 }
 
-/// A TOML value as JSON (a non-finite float becomes null).
-pub fn to_json(v: toml::Value) -> Value {
+/// A TOML value as JSON.
+fn to_json(v: toml::Value) -> Value {
     match v {
         toml::Value::String(s) => Value::String(s),
         toml::Value::Integer(i) => Value::from(i),
-        toml::Value::Float(f) => serde_json::Number::from_f64(f).map_or(Value::Null, Value::Number),
+        toml::Value::Float(f) => crate::number::float(f),
         toml::Value::Boolean(b) => Value::Bool(b),
         toml::Value::Datetime(d) => Value::String(d.to_string()),
         toml::Value::Array(a) => Value::Array(a.into_iter().map(to_json).collect()),

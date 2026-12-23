@@ -63,9 +63,10 @@ one port implementation that needs each carries an `#[expect(clippy::disallowed_
 
 ## Tests
 
-Forge has behaviour tests only. They live in `crates/forge-tests`, drive the real `claude-forge` binary through its
-command line and the hook protocol, and never import a `forge_*` crate. Library crates have `test = false` and
-`doctest = false`; do not add `#[test]` or `#[cfg(test)]` to them.
+Forge's behaviour tests live in `crates/forge-tests`, drive the real `claude-forge` binary through its command line and
+the hook protocol, and never import a `forge_*` crate. What the binary cannot show (load refusals, races in one
+process, the values of pure functions) is tested on a crate's API in its `tests/` directory. Library crates have
+`test = false` and `doctest = false`: no `#[test]` or `#[cfg(test)]` in their `src/` (ADR 0007).
 
 ```sh
 cargo t                          # builds forge-cli, then runs every test (behaviours and pack cases)

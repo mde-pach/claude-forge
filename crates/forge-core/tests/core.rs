@@ -11,7 +11,7 @@ use forge_core::keypath::{self, KeyPath, Segments};
 use forge_core::pattern::{self, Pattern};
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
-use forge_core::{lines, template, toml_doc, yaml, yaml_edit};
+use forge_core::{failure, file_uri, jsonc, lines, template, toml_doc, yaml, yaml_edit};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -246,6 +246,16 @@ fn keypath_wildness(#[case] path: &str, #[case] wild_and_ends_wild: (bool, bool)
 #[case::list(json!([1, "a"]), "[1,\"a\"]")]
 fn keypath_text(#[case] v: Value, #[case] want: &str) {
     assert_eq!(keypath::text(&v), want);
+}
+
+#[rstest]
+#[case::string(json!("a"), Some("a"))]
+#[case::whole_float(json!(3.0), Some("3"))]
+#[case::bool(json!(true), Some("true"))]
+#[case::null(Value::Null, None)]
+#[case::list(json!(["a"]), None)]
+fn keypath_scalar(#[case] v: Value, #[case] want: Option<&str>) {
+    assert_eq!(keypath::scalar(&v).as_deref(), want);
 }
 
 #[test]
@@ -703,6 +713,18 @@ proptest! {
     }
 }
 
+// ----- JSONC -----
+
+#[rstest]
+#[case::comments_and_commas("// a\n{\"a\": [1, /* b */ 2,],}", Some(json!({"a": [1, 2]})))]
+#[case::byte_order_mark("\u{feff}{}", Some(json!({})))]
+#[case::byte_order_mark_inside("{\u{feff}}", None)]
+#[case::unterminated_comment("{} /* a", None)]
+#[case::unterminated_comment_inside("{ /* a }", None)]
+fn jsonc_parse(#[case] text: &str, #[case] want: Option<Value>) {
+    assert_eq!(jsonc::parse(text).ok(), want);
+}
+
 // ----- TOML -----
 
 #[test]
@@ -746,6 +768,32 @@ fn toml_inline_table_is_a_table() {
 #[case::list(json!(["a"]), Some("[\"a\"]"))]
 fn toml_value_of(#[case] v: Value, #[case] want: Option<&str>) {
     assert_eq!(toml_doc::value_of(&v).map(|v| v.to_string()), want.map(str::to_owned));
+}
+
+// ----- file URIs and failures -----
+
+#[test]
+fn file_uri_leads_back_to_a_path_that_is_not_utf_8() {
+    let name: &std::ffi::OsStr = std::os::unix::ffi::OsStrExt::from_bytes(b"/no such/\xff #1");
+    let path = std::path::Path::new(name);
+    assert_eq!(file_uri::uri(path), "file:///no%20such/%FF%20%231");
+    assert_eq!(file_uri::path_of(&file_uri::uri(path)), path);
+}
+
+#[rstest]
+#[case::declared_wherever_it_is("note\nerror: no such path\n", "[]\n", true, "error: no such path")]
+#[case::errors_tail("a\nb\n", "[]\n", false, "a | b")]
+#[case::other_tail("", "1\n2\n3\n4\n5\n6\n", false, "2 | 3 | 4 | 5 | 6")]
+#[case::nothing("  \n", "", false, "it printed nothing")]
+fn s06_73_the_reason_of_a_failure(
+    #[case] errors: &str,
+    #[case] other: &str,
+    #[case] declared: bool,
+    #[case] want: &str,
+) {
+    let is_error = |l: &str| l.starts_with("error:");
+    let declared = declared.then_some(&is_error as &dyn Fn(&str) -> bool);
+    assert_eq!(failure::reason(errors, other, declared), want);
 }
 
 // ----- YAML -----
@@ -1016,6 +1064,31 @@ mod state {
         let log = home.state_root().join("x/y.log");
         fs::append(&log, &["one".to_owned()]).expect("appended");
         assert_eq!((mode(&log), mode(log.parent().expect("dir"))), (0o600, 0o700));
+    }
+
+    #[test]
+    fn s12_44_forge_s_own_file_takes_the_place_of_a_link() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        let f = file(&home);
+        let theirs = dir.path().join("theirs");
+        std::fs::write(&theirs, "theirs").expect("a file");
+        fs::symlink(f.path(), &theirs).expect("a link");
+        f.write(&BTreeMap::from([("x".to_owned(), 1)])).expect("written");
+        assert!(!f.path().is_symlink());
+        assert_eq!(std::fs::read_to_string(&theirs).expect("the file"), "theirs");
+    }
+
+    #[test]
+    fn s10_86_a_path_through_a_link_or_a_missing_directory_stays_inside() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().join("p");
+        std::fs::create_dir_all(root.join("in")).expect("a directory");
+        for (link, to) in [("up", ".."), ("near", "in/new.txt"), ("far", "no/../../x")] {
+            fs::symlink(&root.join(link), Path::new(to)).expect("a link");
+        }
+        let inside = |rel: &str| fs::led_to_within(&root.join(rel), &root).is_ok();
+        assert_eq!(["a/b", "near", "up/x", "far"].map(inside), [true, true, false, false]);
     }
 
     #[test]

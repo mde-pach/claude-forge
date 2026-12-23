@@ -5,11 +5,12 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
+use forge_core::fs::Identity;
 use forge_core::glob::{Dialect, Glob, Polarity};
 use forge_core::hash::Sha256Hex;
 use forge_packs::model::values::Pattern;
 
-use crate::memory::{Identity, KeptRoles, LineAnswer, Memory, RepoMemory};
+use crate::memory::{KeptRoles, LineAnswer, Memory, RepoMemory};
 use crate::patterns::{By, PathPattern, PathRules, Vendored, holds};
 use crate::ports::ReadFile;
 use crate::questions::{Answers, Asked, Of, Walk, dirs_of, whole};
