@@ -5,22 +5,25 @@ mod ask;
 mod round;
 mod tour;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_apply::ChangeSet;
 use forge_core::PROGRAM;
 use forge_core::output::{Note, NoteKind};
 
-use self::ask::{claude_code_refusal, review_new_rules, selector_consent, upgrade_refusal};
+use self::ask::{claude_code_refusal, review_new_rules, selector_consent};
 use self::round::round;
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{Entry, record};
 use crate::hook::NoteStore;
-use crate::port::{Terminal, Tour};
+use crate::port::{Decision, Terminal, Tour};
 use crate::project::{Target, opened};
-use forge_core::ids::ToolId;
+use crate::writing::cancelled;
+use forge_core::fs::PathError;
+use forge_core::ids::{SetupId, ToolId};
 use forge_project::ProjectServer;
 use forge_project::{PERSONAL_FILE, PROJECT_FILE};
 
@@ -57,9 +60,6 @@ impl ApplyFlags {
 /// confirmation needed without a terminal (11.31).
 pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
     claude_code_refusal(ctx)?;
-    if let Some(exit) = upgrade_refusal(ctx, flags)? {
-        return Ok(exit);
-    }
     if flags.target == Target::User && !flags.dry_run {
         selector_consent(ctx, flags)?;
     }
@@ -79,11 +79,11 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                     rules_asked = true;
                     match tour.as_deref_mut() {
                         Some(t) => {
-                            if let Some(packs) = tour::rules_stage(a.plan, recorded) {
-                                let Some(answers) = t.rules(&packs) else {
+                            if let Some(stage) = tour::rules_stage(a.plan, recorded) {
+                                let Some(answered) = t.rules(stage) else {
                                     return Ok(Round::Cancelled);
                                 };
-                                let entries = tour::entries(&packs, &answers);
+                                let entries = tour::entries(&answered);
                                 if !entries.is_empty() {
                                     return Ok(Round::Decided(entries));
                                 }
@@ -100,8 +100,7 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
         first = false;
         match round {
             Round::Cancelled => {
-                ctx.out.tell("cancelled; nothing written");
-                exit = Exit::No;
+                exit = cancelled(ctx);
                 break;
             }
             Round::Decided(entries) => {
@@ -178,6 +177,13 @@ struct DecidedEntry {
     personal_too: bool,
 }
 
+impl DecidedEntry {
+    /// A setup declined for `reason` (05.77).
+    fn declined(setup: &SetupId, reason: String) -> DecidedEntry {
+        DecidedEntry { entry: Entry { id: setup.to_string(), says: Decision::Off(reason) }, personal_too: false }
+    }
+}
+
 /// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
 /// a flow mapping gets the lines to add by hand.
 fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEntry]) -> Result<(), AppError> {
@@ -192,11 +198,10 @@ fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEn
         }
         let path = root.join(file);
         let before = forge_core::fs::read_optional(&path)
-            .map_err(|e| AppError::io(&path, e))?
+            .map_err(PathError::at(&path))?
             .map(|b| String::from_utf8_lossy(&b).into_owned());
         match record(before.as_deref(), &chosen) {
-            Ok(text) => forge_core::fs::write_atomic(&path, text.as_bytes(), forge_core::fs::Mode::Keep)
-                .map_err(|e| AppError::io(&e.path, e.source))?,
+            Ok(text) => forge_core::fs::write_atomic(&path, text.as_bytes(), forge_core::fs::Mode::Keep)?,
             Err(lines) => {
                 ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
                 for l in lines {
@@ -225,9 +230,11 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
         ));
         return;
     }
-    let rules = a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools()));
+    let catalog = a.plan.facts().catalog();
+    let by_rules: BTreeSet<ToolId> =
+        a.plan.rules().filter(|r| r.is_active()).flat_map(|r| catalog.tools_run(r.rule)).collect();
     let run_by_servers: Vec<ToolId> = a.servers.iter().flat_map(ProjectServer::runs_on).collect();
-    let tools: Vec<_> = rules.chain(&run_by_servers).collect();
+    let tools: Vec<_> = by_rules.iter().chain(&run_by_servers).collect();
     let provisioner = a.tools.provisioner();
     // 10.84: the tour shows each pinned tool as it is looked for and installed.
     let pinned = provisioner.pinned(tools.iter().copied());

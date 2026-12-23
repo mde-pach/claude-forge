@@ -6,8 +6,9 @@ mod rules;
 mod tools;
 
 use forge_apply::setup::SetupProposal;
-use forge_apply::{Audience as ApplyAudience, ChangeSet, Record};
+use forge_apply::{Audience as ApplyAudience, Change, ChangeSet, Record};
 use forge_core::FORGE_VERSION;
+use forge_core::lines::unified;
 use forge_core::output::Note;
 use forge_project::ProjectServer;
 use forge_project::model::{
@@ -20,7 +21,6 @@ use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::Level;
 use forge_tools::{Resolutions, ToolSpecs};
 
-use super::unified::unified;
 use super::{
     AuditLine, ChangeLine, CommitCheck, ForgeLine, MoveLine, PackLine, PersonalLine, ProgressLine, Report, Section,
     SetupsSection, WhyLine,
@@ -198,23 +198,23 @@ impl<'c> Sources<'_, '_, 'c> {
 
 /// The changes of a change set, each as `forge diff` shows it.
 pub(crate) fn change_lines(cs: &ChangeSet) -> Vec<ChangeLine> {
-    cs.changes()
-        .iter()
-        .map(|c| {
-            let kind: Vec<String> = c.edits.iter().map(ToString::to_string).collect();
-            let mut path = c.path.to_string();
-            if c.audience == ApplyAudience::Machine {
-                path.push_str(" (this machine, not committed)");
-            }
-            // The marker is shown in the diff's header too: text output shows it (10.9).
-            ChangeLine {
-                diff: unified(&path, c.before.as_deref(), c.after.text()),
-                path,
-                ownership: c.ownership.into(),
-                kind: kind.join(", "),
-            }
-        })
-        .collect()
+    cs.changes().iter().map(change_line).collect()
+}
+
+/// A change as `forge diff` shows it.
+pub(crate) fn change_line(c: &Change) -> ChangeLine {
+    let kind: Vec<String> = c.edits.iter().map(ToString::to_string).collect();
+    let mut path = c.path.to_string();
+    if c.audience == ApplyAudience::Machine {
+        path.push_str(" (this machine, not committed)");
+    }
+    // The marker is shown in the diff's header too: text output shows it (10.9).
+    ChangeLine {
+        diff: unified(&path, c.before.as_deref(), c.after.text()),
+        path,
+        ownership: c.ownership.into(),
+        kind: kind.join(", "),
+    }
 }
 
 /// The report of one level.

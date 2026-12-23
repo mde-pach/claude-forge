@@ -89,10 +89,7 @@ pub fn run(ctx: Context<'_>, level: Level, event: &str, stdin: &[u8]) -> Emitted
         return none(name.default_claude_event());
     };
     let scope = scope::resolve(world, &envelope, level);
-    let mut budgets = Budgets::SPEC;
-    if let Ok(Some(d)) = world.env.snapshot_timeout() {
-        budgets.bash_snapshot = d;
-    }
+    let budgets = Budgets::SPEC;
     let settings = Settings::of(world, ctx.launcher);
     let fixed = Fixed { settings: &settings, budgets: &budgets, now: world.clock.since_epoch().as_secs() };
     let answered = std::panic::catch_unwind(AssertUnwindSafe(|| answer(ctx, &scope, &envelope, &fixed)));

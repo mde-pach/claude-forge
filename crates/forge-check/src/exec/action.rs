@@ -215,7 +215,7 @@ fn data_list(exec: &Exec<'_>, entry: &str) -> Vec<String> {
 }
 
 /// The command line as the person runs it: from the unit's directory when it is not the root (08.35).
-pub(crate) fn command_line(unit: &str, line: &str) -> String {
+pub fn command_line(unit: &str, line: &str) -> String {
     if unit.is_empty() { line.to_owned() } else { format!("(cd {unit} && {line})") }
 }
 

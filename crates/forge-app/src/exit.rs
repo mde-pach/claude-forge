@@ -1,6 +1,7 @@
 //! How a use case ends (11.31): an [`Exit`] for what it did, or an [`AppError`] when it could not run.
 
-use std::path::PathBuf;
+use forge_core::fs::{PathError, WriteError};
+use forge_core::world::home::HomeError;
 
 use crate::port::StdoutClosed;
 
@@ -54,18 +55,15 @@ pub enum AppError {
     /// The desired state could not be built.
     #[error("{0}")]
     Desired(String),
-    /// A file Forge reads or writes.
-    #[error("{}: {source}", path.display())]
-    Io {
-        /// The file.
-        path: PathBuf,
-        /// Why.
-        #[source]
-        source: std::io::Error,
-    },
+    /// A file Forge reads or finds.
+    #[error(transparent)]
+    Io(#[from] PathError),
+    /// A file Forge writes.
+    #[error(transparent)]
+    Write(#[from] WriteError),
     /// The machine has no cache or state root (12.43).
-    #[error("cannot find a home directory: set HOME or FORGE_HOME to an absolute path")]
-    NoHome,
+    #[error(transparent)]
+    NoHome(#[from] HomeError),
     /// Run from the agent's own command (11.30).
     #[error("This project's checks run by themselves after each edit and when you stop; they are not run by hand.")]
     RunByAgent,
@@ -84,10 +82,6 @@ impl AppError {
             AppError::StdoutClosed => Exit::StdoutClosed,
             _ => Exit::CouldNotRun,
         }
-    }
-
-    pub(crate) fn io(path: impl Into<PathBuf>, source: std::io::Error) -> AppError {
-        AppError::Io { path: path.into(), source }
     }
 }
 

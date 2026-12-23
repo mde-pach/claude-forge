@@ -1,52 +1,10 @@
 //! forge-app's `Out` and `Prompt` ports over this process's stdout, stderr and terminal (11.13, 11.16).
 
 use std::io::{BufRead, IsTerminal, Write};
-use std::sync::Mutex;
 
 use forge_app::port::{Out, Prompt, Question, Reply, StdoutClosed, Terminal, Tour, person_text};
 
-/// A line held while the tour has the terminal (10.79): for stdout or for the person.
-enum Held {
-    Out(String),
-    Person(String),
-}
-
-/// The lines held; `None` while nothing holds them.
-static HELD: Mutex<Option<Vec<Held>>> = Mutex::new(None);
-
-/// From now on, printed and told lines are held.
-pub(crate) fn hold() {
-    if let Ok(mut held) = HELD.lock() {
-        held.get_or_insert_with(Vec::new);
-    }
-}
-
-/// Prints the held lines, in order, and stops holding.
-pub(crate) fn release() {
-    let lines = HELD.lock().ok().and_then(|mut h| h.take()).unwrap_or_default();
-    for line in lines {
-        match line {
-            Held::Out(text) => {
-                let _ = Std.print(&text);
-            }
-            Held::Person(line) => Std.tell(&line),
-        }
-    }
-}
-
-/// Holds `line` when lines are held; gives it back otherwise.
-fn held(line: Held) -> Option<Held> {
-    match HELD.lock() {
-        Ok(mut h) => match h.as_mut() {
-            Some(lines) => {
-                lines.push(line);
-                None
-            }
-            None => Some(line),
-        },
-        Err(_) => Some(line),
-    }
-}
+use crate::held::{self, Line, write_out, write_person};
 
 /// stdout for reports, stderr for the person.
 #[derive(Debug, Clone, Copy, Default)]
@@ -54,18 +12,16 @@ pub(crate) struct Std;
 
 impl Out for Std {
     fn print(&self, text: &str) -> Result<(), StdoutClosed> {
-        let Some(Held::Out(text)) = held(Held::Out(text.to_owned())) else {
+        if held::take(Line::Out(text)) {
             return Ok(());
-        };
-        let mut out = std::io::stdout().lock();
-        out.write_all(text.as_bytes()).and_then(|()| out.flush()).map_err(|_| StdoutClosed)
+        }
+        write_out(text).map_err(|_| StdoutClosed)
     }
 
     fn tell(&self, line: &str) {
-        let Some(Held::Person(line)) = held(Held::Person(line.to_owned())) else {
-            return;
-        };
-        let _ = std::io::stderr().lock().write_all(format!("{}\n", person_text(&line)).as_bytes());
+        if !held::take(Line::Person(line)) {
+            write_person(line);
+        }
     }
 }
 
@@ -109,16 +65,6 @@ impl Prompt for Console {
                     _ => Reply::No,
                 }
             }
-            Question::Choice { text, keys } => loop {
-                Console::show(text);
-                let answer = Console::read_line().to_lowercase();
-                let mut chars = answer.chars();
-                if let (Some(c), None) = (chars.next(), chars.next())
-                    && keys.contains(&c)
-                {
-                    return Reply::Key(c);
-                }
-            },
             Question::Line(text) => {
                 Console::show(text);
                 Reply::Text(Console::read_line())

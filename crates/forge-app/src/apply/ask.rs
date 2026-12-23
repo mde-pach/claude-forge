@@ -1,36 +1,29 @@
-//! What apply refuses or asks before it plans: Claude Code's and Forge's versions, the selector's consent, the
+//! What apply refuses or asks before it plans: Claude Code's version, the selector's consent, the
 //! undecided rules.
-
-use std::cmp::Ordering;
 
 use forge_apply::desired::CLAUDE_CODE_MIN;
 use forge_capabilities::{SelectorConfig, SelectorKey, SelectorStore};
+use forge_core::PROGRAM;
 use forge_core::ids::RuleId;
 use forge_core::output::{Note, NoteKind};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
-use forge_core::{FORGE_VERSION, PROGRAM};
-use forge_launcher::{LockState, read_lock_state};
 use forge_project::model::{Plan, ProjectSays};
 
 use super::ApplyFlags;
 use crate::context::Context;
-use crate::exit::{AppError, Exit};
+use crate::exit::AppError;
 use crate::port::{Question, Reply, Terminal};
-use crate::project::Target;
+use crate::writing::accepts;
 
-/// 12.6: a Claude Code older than this Forge needs is refused before anything is planned or written.
+/// 12.6: no Claude Code, or one older than this Forge needs, is refused before anything is planned or written.
 pub(super) fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
     let world = ctx.world;
     let minimum = &*CLAUDE_CODE_MIN;
-    let Some(claude) = world.env.path_dirs().into_iter().map(|d| d.join("claude")).find(|p| p.is_file()) else {
-        // No `claude` on the search path: 12.6 refuses it, but nothing to compare here yet; see the crate README.
-        return Ok(());
-    };
     let found = world
-        .proc
-        .run(&Invocation::new(&claude).arg("--version"))
-        .ok()
+        .env
+        .find_executable("claude")
+        .and_then(|claude| world.proc.run(&Invocation::new(&claude).arg("--version")).ok())
         .filter(|o| o.status.success())
         .and_then(|o| Version::first_in(&o.stdout_text()));
     match found {
@@ -40,25 +33,6 @@ pub(super) fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
         Some(_) => Ok(()),
         None => Err(AppError::Other(format!("Claude Code not found; forge needs claude >= {minimum}"))),
     }
-}
-
-/// 12.40: with `--upgrade`, an installed Forge older than the pinned one is refused.
-pub(super) fn upgrade_refusal(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Option<Exit>, AppError> {
-    if !flags.upgrade || flags.target == Target::User {
-        return Ok(None);
-    }
-    let project = crate::project::project(ctx, flags.target, crate::project::WAITED)?;
-    let (LockState::Pins(pinned), Ok(installed)) = (
-        read_lock_state(&crate::project::repository(&project)?.root),
-        forge_core::ids::ReleaseVersion::parse(FORGE_VERSION),
-    ) else {
-        return Ok(None);
-    };
-    if pinned.version().cmp(installed.version()) == Ordering::Greater {
-        ctx.out.tell(&forge_launcher::Refusal::PinNewerThanInstalled { pinned, installed: FORGE_VERSION }.to_string());
-        return Ok(Some(Exit::No));
-    }
-    Ok(None)
 }
 
 /// 05.37–05.39: consent to the capability selector's disclosure, then its key.
@@ -72,10 +46,7 @@ pub(super) fn selector_consent(ctx: &Context<'_>, flags: ApplyFlags) -> Result<(
     if !store.consented_to(&disclosure).map_err(other)? {
         // 05.37 (171): the disclosure is shown whenever consent is sought; only the question needs a terminal.
         ctx.out.print(&format!("{disclosure}\n"))?;
-        let yes = flags.capability_selector
-            || (ctx.prompt.terminal() == Terminal::Attended
-                && ctx.prompt.ask(&Question::YesNo("Use the capability selector on this machine?")) == Reply::Yes);
-        if !yes {
+        if accepts(ctx, flags.capability_selector, "Use the capability selector on this machine?") != Some(true) {
             ctx.out.note(&Note::new(NoteKind::Config, "capabilities stay off on this machine (no consent)"));
             return Ok(());
         }

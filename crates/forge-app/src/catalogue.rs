@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 
 use forge_check::catalogue::{Entry, EntryReader, in_reach, order};
+use forge_core::PROGRAM;
 use forge_core::relpath::dir_of;
 use forge_project::model::{Audience, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
 use forge_project::packs::model::items::Catalogue;
@@ -150,7 +151,7 @@ pub(crate) fn given_text(
     if others.len() > cap {
         let dir = dir_of(path);
         let at = if dir.is_empty() { "." } else { dir };
-        lines.push(format!("({} more: claude-forge use {} {at})", others.len() - cap, cat.name));
+        lines.push(format!("({} more: {PROGRAM} use {} {at})", others.len() - cap, cat.name));
     }
     Some(lines.join("\n"))
 }

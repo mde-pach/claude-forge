@@ -7,13 +7,13 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use forge_core::glob::{Dialect, Glob, expand, has_wildcard};
+use forge_core::ids::ToolId;
+use forge_core::template;
 use forge_core::world::World;
-use forge_core::world::proc::Invocation;
 use forge_project::model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry};
@@ -22,8 +22,9 @@ use forge_sdk::ecosystem::{ProbeInput, Probed};
 use forge_sdk::files::FileView;
 use forge_sdk::tools::NoTools;
 use forge_sdk::{Ports, Registry};
+use forge_tools::ToolTable;
 use forge_tools::unit::EnvironmentRecord;
-use forge_tools::versions::{Identity, VersionCache};
+use forge_tools::versions::Identity;
 
 /// How long a manager may take to say where its environment is (06.165).
 const ASK_LIMIT: Duration = Duration::from_secs(20);
@@ -37,7 +38,8 @@ pub(crate) struct Finder<'a, 'c> {
     pub(crate) judge: &'a Judge<'a, 'c>,
     pub(crate) world: &'a World,
     pub(crate) registry: &'a Registry,
-    pub(crate) kept: &'a VersionCache,
+    /// The Project's tool table: its runner asks the managers, its cache keeps their answers.
+    pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) root: &'a Path,
     /// What the lookups read.
     pub(crate) read: RefCell<Read>,
@@ -129,7 +131,7 @@ impl Finder<'_, '_> {
             return None;
         }
         let probed = found.as_deref().and_then(|p| self.probe(eco, p));
-        // a directory the probe could not ask is still the root, without values; a file (an interpreter) is not
+        // a directory no probe answers for is still the root, without values; a file is not (03.69)
         if probed.is_none() && found.as_deref().is_some_and(|p| !p.is_dir()) {
             return None;
         }
@@ -272,35 +274,32 @@ impl Finder<'_, '_> {
     fn ask(&self, unit: UnitId, run: &[String], inputs: &AskInputs) -> Option<PathBuf> {
         let dir = self.root.join(self.facts.units().get(unit).dir());
         let key = format!("ask|{}|{}|{}", dir.display(), run.join(" "), self.inputs(unit, inputs));
-        if let Some(kept) = self.kept.answer(&key).map(PathBuf::from).filter(|p| p.exists()) {
+        if let Some(kept) = self.tools.versions().answer(&key).map(PathBuf::from).filter(|p| p.exists()) {
             return Some(kept);
         }
-        let (program, args) = run.split_first()?;
-        let inv = Invocation::new(program).args(args).cwd(&dir).timeout(ASK_LIMIT);
-        let out = self.world.proc.run(&inv).ok().filter(|o| o.status.success())?;
-        let line = out.stdout_text().lines().map(str::trim).find(|l| !l.is_empty())?.to_owned();
+        let tool = ToolId::parse(run.first()?).ok()?;
+        let runner = self.tools.runner();
+        let inv = match self.tools.specs().get(&tool) {
+            Some(spec) => runner.invocation(spec, run),
+            None => runner.plain(run),
+        };
+        let out = runner.run(&tool, &inv.cwd(&dir).timeout(ASK_LIMIT)).ok().filter(|o| o.status.success())?;
+        let line = out.stdout.lines().map(str::trim).find(|l| !l.is_empty())?.to_owned();
         let path = dir.join(&line);
         if !path.exists() {
             return None;
         }
-        self.kept.keep(&key, &path.to_string_lossy());
+        self.tools.versions().keep(&key, &path.to_string_lossy());
         Some(path)
     }
 
     /// The identities of an `ask`'s inputs, as one key part.
     fn inputs(&self, unit: UnitId, inputs: &AskInputs) -> String {
-        let id =
-            |p: &Path| std::fs::metadata(p).map_or_else(|_| "-".to_owned(), |m| format!("{}:{}", m.size(), m.mtime()));
         let mut parts = Vec::new();
         for f in &inputs.files {
-            for d in self.up(unit) {
-                parts.push(format!("{}={}", d.join(f).display(), id(&d.join(f))));
-            }
+            parts.extend(self.up(unit).iter().map(|d| Identity::part(&d.join(f))));
         }
-        for m in &inputs.machine {
-            let p = self.machine_path(m);
-            parts.push(format!("{}={}", p.display(), id(&p)));
-        }
+        parts.extend(inputs.machine.iter().map(|m| Identity::part(&self.machine_path(m))));
         let env = &self.world.env;
         for v in &inputs.vars {
             match v.strip_suffix('*') {
@@ -330,21 +329,19 @@ impl Finder<'_, '_> {
         } else {
             env.xdg_config_home().unwrap_or_else(|| home.join(".config"))
         };
-        let filled = written.replace("{config_dir}", &config.to_string_lossy());
+        let filled = template::fill(written, &[("config_dir", &config.to_string_lossy())]);
         match filled.strip_prefix("~/") {
             Some(rest) => home.join(rest),
             None => PathBuf::from(filled),
         }
     }
 
-    /// The ecosystem's probe of `path`, kept by the path's identity (03.69); without a probe, the path itself.
+    /// What the ecosystem's probe says of `path`, kept by the path's identity (03.69); `None` without a probe, or when
+    /// it answers nothing.
     fn probe(&self, eco: &Ecosystem, path: &Path) -> Option<Probed> {
-        let Some(code) = eco.probe.as_ref() else {
-            let root = if path.is_dir() { path.to_path_buf() } else { path.parent()?.to_path_buf() };
-            return Some(Probed { root, values: BTreeMap::new() });
-        };
+        let code = eco.probe.as_ref()?;
         let key = Identity::of(path).map(|i| format!("probe|{}|{i:?}", eco.id));
-        if let Some(kept) = key.as_ref().and_then(|k| self.kept.answer(k))
+        if let Some(kept) = key.as_ref().and_then(|k| self.tools.versions().answer(k))
             && let Ok(p) = serde_json::from_str::<Probed>(&kept)
             && p.root.exists()
         {
@@ -353,7 +350,7 @@ impl Finder<'_, '_> {
         let probe = self.registry.get(code).ok()?;
         let probed = probe(&ProbeInput { path }, &Ports::of(self.world, &NoTools))?;
         if let (Some(k), Ok(json)) = (key, serde_json::to_string(&probed)) {
-            self.kept.keep(&k, &json);
+            self.tools.versions().keep(&k, &json);
         }
         Some(probed)
     }

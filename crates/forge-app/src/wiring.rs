@@ -19,9 +19,8 @@ use forge_sdk::Registry;
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
 use forge_sdk::tools::NoTools;
 use forge_sdk::{Ports, data::DataSet};
-use forge_tools::UnitView;
 use forge_tools::unit::EnvironmentRecord;
-use forge_tools::versions::VersionCache;
+use forge_tools::{ToolTable, UnitView};
 
 use crate::environments::Finder;
 use serde_json::Value;
@@ -135,19 +134,18 @@ pub struct FactsUnits {
 
 impl FactsUnits {
     /// The units of `plan` in the checkout at `root`, the tools' substitutes and the environment entries judged on
-    /// `machine`, their environments found with the context's world and registry, the answers kept in `kept`
-    /// (03.66–03.69).
+    /// `machine`, their environments found with the context's world and registry through `tools` (03.66–03.69).
     pub(crate) fn of(
         plan: &Plan<'_, '_>,
         root: &Path,
         machine: &dyn Machine,
         ctx: &crate::context::Context<'_>,
-        kept: &VersionCache,
+        tools: &ToolTable<'_>,
     ) -> FactsUnits {
         let judge = plan.judge_at_run(machine);
         let (world, registry) = (ctx.world, ctx.registry);
         let finder =
-            Finder { facts: plan.facts(), judge: &judge, world, registry, kept, root, read: Default::default() };
+            Finder { facts: plan.facts(), judge: &judge, world, registry, tools, root, read: Default::default() };
         let (environments, missing) = finder.all();
         let mut units = FactsUnits::build(plan.facts(), &judge, root, environments);
         units.read = finder.read.into_inner();

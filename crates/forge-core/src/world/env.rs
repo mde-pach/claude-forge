@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
 use crate::fs::is_executable;
 
@@ -272,18 +271,6 @@ impl Env {
     /// `FORGE_EDIT_TYPECHECK`: the type check after an edit.
     pub fn edit_typecheck(&self) -> Result<Forced, EnvError> {
         self.forced("FORGE_EDIT_TYPECHECK")
-    }
-
-    /// `FORGE_SNAPSHOT_TIMEOUT`, in whole seconds: the Bash snapshot's budget; `None` keeps the policy's.
-    pub fn snapshot_timeout(&self) -> Result<Option<Duration>, EnvError> {
-        let Some(v) = self.get("FORGE_SNAPSHOT_TIMEOUT") else {
-            return Ok(None);
-        };
-        v.parse::<u64>().map(|s| Some(Duration::from_secs(s))).map_err(|_| EnvError {
-            name: "FORGE_SNAPSHOT_TIMEOUT",
-            value: v.to_owned(),
-            expected: "a whole number of seconds",
-        })
     }
 
     /// The proxy for downloads: `HTTPS_PROXY`, else `ALL_PROXY` (either case).

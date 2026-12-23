@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::ids::ToolId;
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::condition::Atom;
-use forge_project::packs::model::items::{Action, Enforcement, Rule, type_tools};
+use forge_project::packs::model::items::{Enforcement, Rule, type_tools};
 use forge_project::packs::model::support::SourceSpec;
 use forge_project::packs::model::tool_serve::TestFile;
 use forge_sdk::ecosystem::TestPackage;
@@ -16,6 +16,7 @@ use forge_project::PROJECT_FILE;
 
 use super::RuleCases;
 use crate::forge_yaml::Entry;
+use crate::port::Decision;
 use crate::status::pretty;
 
 /// The case project's `forge.yaml`: the case's own (when it has one), with the rule's pack and the packs its
@@ -55,7 +56,7 @@ pub(super) fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, Stri
         Some(Value::Null) | None => {}
         Some(other) => text.push_str(&format!("decisions: {other}\n")),
     }
-    crate::forge_yaml::record(Some(&text), &[Entry::Project(rule.id.to_string())])
+    crate::forge_yaml::record(Some(&text), &[Entry { id: rule.id.to_string(), says: Decision::Project }])
         .map_err(|_| format!("{PROJECT_FILE}: decisions is not a mapping"))
 }
 
@@ -84,33 +85,6 @@ impl Fill {
 }
 
 impl RuleCases<'_> {
-    /// The tools a rule's enforcements run: their tool checks', their actions', an extension's code entry's, and
-    /// those a shell command names in `{op:<tool>/<op>}`.
-    fn tools_run(&self, rule: &Rule) -> Vec<ToolId> {
-        let mut tools: Vec<ToolId> = Vec::new();
-        for e in &rule.enforce {
-            tools.extend(e.tool_check().map(|t| t.tool.clone()));
-            for a in e.actions() {
-                tools.extend(a.tools().iter().cloned());
-                match a {
-                    Action::Extension { code, .. } => {
-                        tools.extend(
-                            self.catalog.code_entry(code.kind(), code.name()).into_iter().flat_map(|c| c.tools.clone()),
-                        );
-                    }
-                    Action::Shell { script, .. } => tools.extend(
-                        script
-                            .split("{op:")
-                            .skip(1)
-                            .filter_map(|s| s.split_once('/').and_then(|(t, _)| ToolId::parse(t).ok())),
-                    ),
-                    Action::Tool { .. } | Action::Function { .. } => {}
-                }
-            }
-        }
-        tools
-    }
-
     /// The ecosystems whose packages a case's tools or type service read: a tool the project's
     /// environment can give is looked for in every environment, so it reads every declared ecosystem; the type
     /// service reads its own. Only these are installed.
@@ -124,7 +98,7 @@ impl RuleCases<'_> {
         let from_project = |id: &ToolId| {
             self.catalog.tool(id).is_some_and(|t| t.sources.iter().any(|s| matches!(s, SourceSpec::Project { .. })))
         };
-        if self.tools_run(rule).iter().any(from_project) {
+        if self.catalog.tools_run(rule).iter().any(from_project) {
             out.extend(declared.iter().map(|(e, _)| e.clone()));
         }
         out

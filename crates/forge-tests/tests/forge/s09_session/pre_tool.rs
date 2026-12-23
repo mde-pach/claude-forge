@@ -1,6 +1,7 @@
 //! 09 "PreToolUse": 09.41–09.54.
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 
 use forge_tests::{Pack, Project, json};
 
@@ -114,7 +115,9 @@ fn s09_46_running_forge_by_hand_is_denied() {
         s.pre_tool(&s.bash(command)).denies(BY_HAND);
     }
     // The commands 11.30 lets the agent run are let through, the same list.
-    for command in ["claude-forge use web-check", "forge pack dump", "claude-forge pack test acme/todo"] {
+    for command in
+        ["claude-forge use web-check", "forge pack dump", "claude-forge pack test acme/todo", "forge --version"]
+    {
         s.pre_tool(&s.bash(command)).not_refused();
     }
 }
@@ -206,11 +209,22 @@ fn s09_52_the_bash_snapshot_leaves_the_index_and_objects_alone() {
     assert_eq!(after, objects, "objects were written");
 }
 
+/// The project's git from now on: real, but slower than the snapshot's budget where it writes the working tree.
+fn slow_git(p: &Project) {
+    let git = p.sandbox_bin().join("git");
+    let real = forge_tests::gg::real_git();
+    let script =
+        format!("#!/bin/sh\ncase \" $* \" in *\" add -A \"*) sleep 5;; esac\nexec '{}' \"$@\"\n", real.display());
+    fs::write(&git, script).expect("test setup");
+    fs::set_permissions(&git, fs::Permissions::from_mode(0o755)).expect("test setup");
+}
+
 #[test]
 fn s09_53_a_slow_snapshot_is_skipped_and_left_to_stop() {
     let p = ready(&[todo_pack()]);
-    let s = p.session().env("FORGE_SNAPSHOT_TIMEOUT", "0");
+    let s = p.session();
     s.prompt("write a file");
+    slow_git(&p);
     let first = s.bash_through("printf 'TODO\\n' > a.txt");
     first.batch.context_lacks("a.txt");
     s.bash_through("printf 'TODO\\n' > b.txt");

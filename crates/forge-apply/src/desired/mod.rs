@@ -12,6 +12,7 @@ pub(crate) mod tools;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use forge_core::PROGRAM;
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Plan};
 use forge_packs::CodeRef;
@@ -119,9 +120,6 @@ pub enum DesiredError {
 /// Project-level asks always written (10.21): Forge's inputs and outputs are edited only with the person's yes.
 const PROJECT_ASKS: &[&str] =
     &["Edit(forge.yaml)", "Edit(forge.lock)", "Edit(.forge/**)", "Edit(.claude/rules/forge-*.md)"];
-
-/// The permission a capability's on-demand command needs (10.24).
-const USE_ALLOW: &str = "Bash(claude-forge use *)";
 
 /// The reviewer definition's path under Claude Code's configuration directory.
 pub const REVIEWER_FILE: &str = "agents/quality-reviewer.md";
@@ -355,7 +353,7 @@ impl Builder<'_, '_, '_, '_> {
             None
         };
         if let Some(t) = target {
-            self.entry(t, Segments::new(["permissions", "allow"]), one(USE_ALLOW));
+            self.entry(t, Segments::new(["permissions", "allow"]), one(format!("Bash({PROGRAM} use *)")));
         }
     }
 

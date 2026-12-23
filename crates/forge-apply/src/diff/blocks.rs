@@ -1,13 +1,12 @@
 //! Hook managers' blocks.
 
+use forge_core::PROGRAM;
+
 use super::{DiffError, Differ, replacing};
 use crate::artifact::{Audience, Block, Consent, FileMode, Ownership, Proposal};
 use crate::change::{After, BlockState, Change, Drift, Edit, Notice, RecordOp};
 use crate::edit::block;
 use crate::record::Recorded;
-
-/// The command the commit-time check runs: a manager's file that already runs it gets no block (10.43).
-const CHECK_COMMAND: &str = "claude-forge check";
 
 impl Differ<'_> {
     pub(super) fn blocks(&mut self, want: &[Block]) -> Result<(), DiffError> {
@@ -63,7 +62,8 @@ impl Differ<'_> {
             (Some(_), None) => self.drift.push(gone(BlockState::MarkersGone)),
             (None, Some(f)) if f.hash == want_hash => self.settle.extend(ops),
             (None, Some(f)) => self.changes.push(change(false, proposed, replaced(f), ops)),
-            (None, None) if text.as_deref().is_some_and(|t| t.contains(CHECK_COMMAND)) => {}
+            // A manager's file that already runs the check gets no block (10.43).
+            (None, None) if text.as_deref().is_some_and(|t| t.contains(&format!("{PROGRAM} check"))) => {}
             (None, None) => {
                 let t = block::insert(text.as_deref(), &b.form, &b.lines);
                 self.changes.push(change(false, proposed, t, ops));

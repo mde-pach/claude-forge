@@ -88,7 +88,8 @@ Everything else belongs to one test. Each test gets its own temporary root in it
 `/tmp/ft/<first 8 characters of NEXTEST_RUN_ID>/`, kept short so that sockets fit (`FORGE_TEST_TMPDIR` replaces
 `/tmp`). A test nextest kills leaves its root behind; the next `cargo t` removes the run. That root holds `repo/` (the project), `home/` (`HOME`, with the user level in
 `home/.claude/`), `state/` (`XDG_STATE_HOME`, so the state root is `state/forge/`), `tmp/` (`TMPDIR`) and `bin/`.
-`bin/` holds `claude-forge` and `forge`, which link to the binary under test and come first on `PATH`. Forge does
+`bin/` holds `claude-forge` and `forge`, which link to the binary under test, and a `claude` that only answers
+`--version` with a new enough one (12.6); it comes first on `PATH`. Forge does
 not inherit the test process's environment. It gets a clean one: the system `PATH` plus git's directory, or
 `FORGE_TEST_PATH`. It also gets proxies and certificates, a fixed git identity and date (so commit hashes are the
 same on every run), and `NO_COLOR=1`. Set `FORGE_TEST_KEEP=1` to keep each test's root and print its path.

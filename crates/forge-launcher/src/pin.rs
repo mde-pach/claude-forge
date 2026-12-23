@@ -5,10 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::ReleaseVersion;
-use forge_core::version::{PinError, lock_pin};
-
-/// The shared record's file name.
-const LOCK_FILE: &str = "forge.lock";
+use forge_core::version::{LOCK_FILE, PinError, lock_pin};
 
 /// Why the lock's pin cannot be read (spec 12.29).
 #[derive(Debug, thiserror::Error)]
@@ -48,7 +45,7 @@ pub enum LockState {
 ///
 /// The nearest `forge.lock` wins over any `forge.yaml`; a `forge.yaml` without a lock pins nothing, so only the lock
 /// is looked for. The walk stops at the git root; outside a git repository nothing is pinned.
-pub fn read_lock_state(start: &Path) -> LockState {
+pub(crate) fn read_lock_state(start: &Path) -> LockState {
     match find_lock(start) {
         Some(path) => match read_pin(&path) {
             Ok(pin) => LockState::Pins(pin),

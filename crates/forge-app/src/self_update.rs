@@ -4,6 +4,7 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
+use forge_core::fs::PathError;
 use forge_core::ids::ReleaseVersion;
 use forge_core::world::env::Switch;
 use forge_core::{FORGE_VERSION, PROGRAM, shell, toml_doc};
@@ -63,16 +64,15 @@ fn cargo_installed(list: &Path) -> bool {
 /// that is not `install.sh`'s, `FORGE_NO_DOWNLOAD`).
 pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, AppError> {
     let world = ctx.world;
-    let installed = std::fs::canonicalize(ctx.exe).map_err(|e| AppError::io(ctx.exe, e))?;
+    let installed = std::fs::canonicalize(ctx.exe).map_err(PathError::at(ctx.exe))?;
     let hint = match Install::of(&installed, world.env.home_dir().as_deref()) {
         Install::Script => None,
         Install::Npm => {
             Some("installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest".to_owned())
         }
-        Install::Pypi => Some(
-            "installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)"
-                .to_owned(),
-        ),
+        Install::Pypi => {
+            Some(format!("installed from PyPI; update it with: uv tool upgrade {PROGRAM} (or pipx upgrade {PROGRAM})"))
+        }
         Install::Cargo => Some(format!("built from source; update it with: {CARGO_INSTALL}")),
         Install::Unknown => {
             let dir = installed.parent().unwrap_or(Path::new("/")).to_string_lossy();
@@ -103,9 +103,8 @@ pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, App
     let Fetched::Installed(binary) = fetched else {
         return Err(AppError::Other(format!("another download of Forge {version} is running; try again")));
     };
-    let bytes = std::fs::read(&binary).map_err(|e| AppError::io(&binary, e))?;
-    forge_core::fs::write_atomic(&installed, &bytes, forge_core::fs::Mode::Keep)
-        .map_err(|e| AppError::io(&e.path, e.source))?;
+    let bytes = std::fs::read(&binary).map_err(PathError::at(&binary))?;
+    forge_core::fs::write_atomic(&installed, &bytes, forge_core::fs::Mode::Keep)?;
     ctx.out.tell(&format!("updated {PROGRAM} {FORGE_VERSION} to {version}"));
     Ok(Exit::Done)
 }

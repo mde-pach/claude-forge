@@ -4,7 +4,6 @@
 
 pub(crate) mod sources;
 mod text;
-pub(crate) mod unified;
 
 pub(crate) use text::{diff_text, note_lines};
 

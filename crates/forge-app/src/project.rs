@@ -7,7 +7,7 @@ use forge_apply::Bases;
 use forge_apply::desired::SettingsTarget;
 use forge_check::{Area, Trigger};
 use forge_core::world::World;
-use forge_core::world::home::RepoId;
+use forge_core::world::home::{HomeError, RepoId};
 use forge_project::packs::model::items::Level;
 use forge_project::{Project, ProjectError, Repository, Stages};
 
@@ -55,7 +55,7 @@ pub(crate) const WAITED: Trigger = Trigger::FullReport;
 
 /// Claude Code's configuration directory: `$CLAUDE_CONFIG_DIR`, else `~/.claude` (10 "Level").
 pub fn claude_dir(world: &World) -> Result<PathBuf, AppError> {
-    world.env.claude_config_dir().ok_or(AppError::NoHome)
+    Ok(world.env.claude_config_dir().ok_or(HomeError)?)
 }
 
 /// A command's Project at `target`, under the trigger the command runs under (08.69).
@@ -73,7 +73,7 @@ pub(crate) fn repository<'p>(project: &'p Project<'_>) -> Result<&'p Repository,
 pub(crate) fn places(world: &World, target: Target, project: &Project<'_>) -> Result<(Bases, RepoId), AppError> {
     let claude = claude_dir(world)?;
     let (base, id) = match target {
-        Target::User => project.base().ok_or(AppError::NoHome)?,
+        Target::User => project.base().ok_or(HomeError)?,
         Target::Project(_) => project.base().ok_or(ProjectError::NotInRepository)?,
     };
     Ok(match target {
