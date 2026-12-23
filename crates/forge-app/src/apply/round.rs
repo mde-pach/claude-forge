@@ -142,9 +142,19 @@ fn write(
     if let Some(exit) = confirm(ctx, cs, flags.yes || toured, "Write forge's entries to")? {
         return Ok(Some(exit));
     }
-    Ok(match write_changes(ctx, &a.opened.bases, cs, flags.force)? {
+    let bases = &a.opened.bases;
+    let recorded = || forge_core::fs::read_optional_text(&bases.shared_record());
+    let before = recorded()?;
+    Ok(match write_changes(ctx, bases, cs, flags.force)? {
         Outcome::Written(w) => {
             totals.written += w.changes;
+            if flags.target != Target::User {
+                let shared = cs.changes().iter().filter(|c| c.audience == Audience::Shared);
+                totals.to_commit.extend(shared.map(|c| c.path.to_string()));
+                if recorded()? != before {
+                    totals.to_commit.push(bases.shared_record_path().to_string());
+                }
+            }
             None
         }
         Outcome::Ended(exit) => Some(exit),
@@ -279,7 +289,6 @@ pub(super) fn round(
             ctx.out.tell(&line);
         }
     }
-    totals.to_commit.extend(cs.changes().iter().filter(|c| c.audience == Audience::Shared).map(|c| c.path.to_string()));
     // A setup proposed on the files as they were before this round's write (a config the include just created) is
     // proposed again from the new state; an accepted setup plans again too (05.80).
     // 05.80: a round that plans again installs what its own plan needs first, and says so; the next installs

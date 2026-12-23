@@ -61,6 +61,13 @@ pub fn process_alive(pid: u32) -> bool {
     pid_of(pid).is_some_and(|pid| rustix::process::test_kill_process(pid).is_ok())
 }
 
+/// The process `parent` started whose command line holds `command`, while it runs.
+pub fn child_of(parent: u32, command: &str) -> Option<u32> {
+    let mut pgrep = Command::new("pgrep");
+    let out = pgrep.args(["-P", &parent.to_string(), "-f", command]).output().unwrap_or_else(|e| panic!("pgrep: {e}"));
+    String::from_utf8_lossy(&out.stdout).lines().next()?.parse().ok()
+}
+
 fn pid_of(pid: u32) -> Option<rustix::process::Pid> {
     rustix::process::Pid::from_raw(i32::try_from(pid).ok()?)
 }

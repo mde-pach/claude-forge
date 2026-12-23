@@ -41,13 +41,15 @@ impl Request {
     }
 }
 
-/// An answer: status, content type and body.
-#[derive(Debug, Clone)]
+/// An answer: status, content type, location and body.
+#[derive(Debug, Clone, Default)]
 pub struct Reply {
     /// The HTTP status.
     pub status: u16,
     /// The `Content-Type`, when any.
     pub content_type: Option<String>,
+    /// The `Location`, when any.
+    pub location: Option<String>,
     /// The body.
     pub body: Vec<u8>,
 }
@@ -55,12 +57,17 @@ pub struct Reply {
 impl Reply {
     /// `200` with `body`.
     pub fn ok(content_type: Option<&str>, body: impl Into<Vec<u8>>) -> Reply {
-        Reply { status: 200, content_type: content_type.map(str::to_string), body: body.into() }
+        Reply { status: 200, content_type: content_type.map(str::to_string), body: body.into(), ..Reply::default() }
     }
 
     /// `status` with an empty body.
     pub fn status(status: u16) -> Reply {
-        Reply { status, content_type: None, body: Vec::new() }
+        Reply { status, ..Reply::default() }
+    }
+
+    /// `302` to `location`.
+    pub fn redirect(location: String) -> Reply {
+        Reply { status: 302, location: Some(location), ..Reply::default() }
     }
 }
 
@@ -119,6 +126,9 @@ fn write_reply(mut stream: TcpStream, reply: &Reply) -> std::io::Result<()> {
         format!("HTTP/1.1 {} Test\r\nContent-Length: {}\r\nConnection: close\r\n", reply.status, reply.body.len());
     if let Some(t) = &reply.content_type {
         head.push_str(&format!("Content-Type: {t}\r\n"));
+    }
+    if let Some(l) = &reply.location {
+        head.push_str(&format!("Location: {l}\r\n"));
     }
     head.push_str("\r\n");
     stream.write_all(head.as_bytes())?;
@@ -280,5 +290,5 @@ fn mirrored(host: &str, r: &Request) -> Reply {
     } else {
         body
     };
-    Reply { status: 200, content_type: Some(file.content_type).filter(|t| !t.is_empty()), body }
+    Reply::ok(Some(file.content_type.as_str()).filter(|t| !t.is_empty()), body)
 }

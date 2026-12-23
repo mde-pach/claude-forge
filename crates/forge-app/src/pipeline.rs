@@ -125,6 +125,11 @@ pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
         .collect()
 }
 
+/// 11.48: the notes of the `FORGE_*` variables holding a value they do not take, said by apply and status.
+pub(crate) fn env_notes(world: &World) -> impl Iterator<Item = Note> {
+    world.env.invalid().into_iter().map(|e| Note::new(NoteKind::Config, e.to_string()))
+}
+
 /// Where git runs hooks: `git rev-parse --git-path hooks`, inside the repository or not (10.43).
 fn hooks_dir(world: &World, root: &Path) -> HooksDir {
     let Ok(out) = world.git.repo(root).run(&["rev-parse", "--git-path", "hooks"]) else {

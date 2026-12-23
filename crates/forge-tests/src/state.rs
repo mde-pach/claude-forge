@@ -120,7 +120,12 @@ impl Project {
 
     /// The type service's socket of this repository (`types_socket_of`), when it exists.
     pub fn types_socket(&self) -> Option<PathBuf> {
-        Some(types_socket_of(&self.cache_root(), &self.repo_id(), &self.tmp())).filter(|sock| sock.exists())
+        Some(self.types_socket_path()).filter(|sock| sock.exists())
+    }
+
+    /// Where the type service's socket of this repository is, there or not.
+    pub fn types_socket_path(&self) -> PathBuf {
+        types_socket_of(&self.cache_root(), &self.repo_id(), &self.tmp())
     }
 
     /// Every type service socket there is for this repository (06.124): the one its service listens on, and any other

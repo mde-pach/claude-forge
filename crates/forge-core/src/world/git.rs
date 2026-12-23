@@ -283,6 +283,17 @@ impl GitRepo {
         self.run(&["check-ignore", "-q", "--no-index", "--", path]).is_ok()
     }
 
+    /// The `paths` git does not ignore: a tracked one is never ignored. Outside a repository, all of them.
+    pub fn not_ignored(&self, mut paths: Vec<String>) -> Vec<String> {
+        let asked = paths.iter().flat_map(|p| [p.as_bytes(), b"\0"]).flatten().copied().collect();
+        // it fails when none of them is ignored
+        if let Ok(out) = self.run_with_input(&["check-ignore", "-z", "--stdin"], asked) {
+            let ignored: HashSet<String> = split_nul(&out).collect();
+            paths.retain(|p| !ignored.contains(p));
+        }
+        paths
+    }
+
     /// The value the attribute `attr` has for each of `paths` where it is set or has a value.
     pub fn attribute(&self, attr: &str, paths: &[String]) -> Result<BTreeMap<String, String>, GitError> {
         let mut found = BTreeMap::new();

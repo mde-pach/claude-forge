@@ -70,6 +70,7 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
     let mut first = true;
     let mut exit = Exit::Done;
     let mut totals = Totals::default();
+    let mut project = None;
     for _ in 0..ROUNDS {
         let (round, root) = opened(ctx, (flags.target, crate::project::WAITED), |o| {
             o.stages.project().refuse_unknown_ids()?;
@@ -96,7 +97,8 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
             })?;
             Ok((round, o.root().map(Path::to_path_buf)))
         })?;
-        let root = root.as_deref();
+        project = root;
+        let root = project.as_deref();
         first = false;
         match round {
             Round::Cancelled => {
@@ -104,29 +106,30 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                 break;
             }
             Round::Decided(Decided { entries, untaken }) => {
-                record_decisions(ctx, root, &entries)?;
+                record_decisions(ctx, root, &entries, &mut totals)?;
                 untake(ctx, root, &untaken)?;
             }
             Round::Ended { exit: e, declined } => {
-                record_decisions(ctx, root, &declined)?;
+                record_decisions(ctx, root, &declined, &mut totals)?;
                 exit = e;
                 break;
             }
             Round::Again { declined } => {
-                record_decisions(ctx, root, &declined)?;
+                record_decisions(ctx, root, &declined, &mut totals)?;
             }
         }
     }
-    totals.say(ctx, flags);
+    totals.say(ctx, flags, project.as_deref());
     // 10.79: the tour ends; what was told meanwhile is printed now.
     drop(tour);
     Ok(exit)
 }
 
-/// What every round of one apply wrote, said once at its end (05.76), and the setups the tour answered (10.83).
+/// What every round of one apply wrote, said once at its end (10.74), and the setups the tour answered (10.83).
 #[derive(Debug, Default)]
 struct Totals {
     written: usize,
+    /// The project's files this apply wrote, edited or deleted, the machine's and this person's aside (10.74).
     to_commit: Vec<String>,
     /// Each setup the tour answered, by id: accepted or not.
     setup_answers: std::collections::BTreeMap<String, bool>,
@@ -137,9 +140,12 @@ struct Totals {
 }
 
 impl Totals {
-    fn say(mut self, ctx: &Context<'_>, flags: ApplyFlags) {
+    fn say(mut self, ctx: &Context<'_>, flags: ApplyFlags, project: Option<&Path>) {
         self.to_commit.sort();
         self.to_commit.dedup();
+        if let Some(root) = project.filter(|_| !self.to_commit.is_empty()) {
+            self.to_commit = ctx.world.git.repo(root).not_ignored(self.to_commit);
+        }
         if self.written == 0 && self.to_commit.is_empty() {
             return;
         }
@@ -195,7 +201,12 @@ impl DecidedEntry {
 
 /// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
 /// a flow mapping gets the lines to add by hand.
-fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEntry]) -> Result<(), AppError> {
+fn record_decisions(
+    ctx: &Context<'_>,
+    root: Option<&Path>,
+    entries: &[DecidedEntry],
+    totals: &mut Totals,
+) -> Result<(), AppError> {
     let Some(root) = root else {
         return Ok(());
     };
@@ -208,7 +219,12 @@ fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEn
         let path = root.join(file);
         let before = forge_core::fs::read_optional_text(&path)?;
         match record(before.as_deref(), &chosen) {
-            Ok(text) => write_within(root, &path, text.as_bytes(), Mode::Keep)?,
+            Ok(text) => {
+                write_within(root, &path, text.as_bytes(), Mode::Keep)?;
+                if !personal {
+                    totals.to_commit.push(file.to_owned());
+                }
+            }
             Err(lines) => {
                 ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
                 for l in lines {
@@ -285,7 +301,7 @@ fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
     for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) {
         ctx.out.note(&Note::new(NoteKind::Config, w.clone()));
     }
-    for n in crate::pipeline::os_notes(a.plan) {
+    for n in crate::pipeline::env_notes(ctx.world).chain(crate::pipeline::os_notes(a.plan)) {
         ctx.out.note(&n);
     }
 }

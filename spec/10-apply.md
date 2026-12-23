@@ -47,9 +47,12 @@ chapter 06.
 - **10.1** `forge apply` computes the change set of the level's desired state, writes its changes, and writes the
   record; it writes nothing that is not a change of the change set.
 - **10.2** A second `forge apply` with nothing changed prints `forge: up to date`, writes nothing, and exits 0.
-- **10.74** An apply that wrote changes or accepted setups ends with one line, `forge: applied <n> change(s)`, where
-  `<n>` counts the change set's changes written; when accepted setups changed project files, the line goes on with
-  `; to commit: <file>, <file>…`, those files repository-relative, sorted, each once.
+- **10.74** An apply that changed files ends with one line, `forge: applied <n> change(s)`, where `<n>` counts the
+  change set's changes written. When some of the files are to commit, the line goes on with
+  `; to commit: <file>, <file>…`: every shared project file apply wrote or deleted, every file an accepted setup
+  changed (05.76), `forge.lock` when its content changed, and `forge.yaml` when apply recorded decisions in it;
+  repository-relative, sorted, each once. The machine's and this person's files, and those git ignores, are not
+  listed.
 - **10.76** At a terminal, an apply that wrote changes or accepted setups ends, after 10.74's line, with one line
   `forge: next: sessions started from now on use these rules`, and, when active rules are not enforced here,
   `; <n> are not enforced here (forge status says why)`.
