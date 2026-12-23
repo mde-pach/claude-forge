@@ -4,12 +4,12 @@
 
 mod common;
 
-use common::Repo;
+use common::{PACK, Repo};
 use forge_project::{Snapshot, Stages};
 use forge_sdk::Registry;
 use serde_json::json;
 
-/// A pack `c` with a norm, active where `a.txt` says `on` or `b.txt` exists.
+/// A pack with a norm, active where `a.txt` says `on` or `b.txt` exists.
 fn repo() -> Repo {
     let pack = json!({
         "description": "The pack under test.",
@@ -36,13 +36,13 @@ fn built(stages: &Stages<'_, '_>) {
 }
 
 fn active(snapshot: &Snapshot) -> bool {
-    snapshot.norms.iter().any(|n| n.pack == "c" && n.active)
+    snapshot.norms.iter().any(|n| n.pack == PACK && n.active)
 }
 
 #[test]
 fn s09_20_i_a_forge_yaml_changed_during_a_build_is_not_saved_as_seen() {
     let repo = repo();
-    repo.write("forge.yaml", "decisions:\n  c/gone: {off: not here}\n");
+    repo.write("forge.yaml", "decisions:\n  packs/gone: {off: not here}\n");
     let first = snapshot(&repo, |stages| {
         built(stages);
         repo.write("forge.yaml", "decisions: {}\n");

@@ -14,7 +14,7 @@ use std::time::Duration;
 use forge_core::output::{Finding, Note, NoteKind};
 use forge_core::relpath::relative_to;
 use forge_packs::model::items::Action;
-use forge_sdk::action::Attribution;
+use forge_sdk::action::{Attribution, BaseRun};
 
 use super::{Exec, Job, shell};
 use crate::outcome::Skip;
@@ -86,6 +86,8 @@ pub(crate) struct Readout {
 pub(crate) struct Keyed {
     pub(crate) keys: Vec<Option<String>>,
     pub(crate) no_base: forge_tools::read::NoBase,
+    /// Where the run on the base is made.
+    pub(crate) base: BaseRun,
 }
 
 /// Who read an action's output.
@@ -144,8 +146,8 @@ fn shared_run(
     action: &Action,
     own: Duration,
 ) -> Performed {
-    let key = format!("{}\0{:?}\0{}", job.rule.id, job.part, shared.dir);
-    let all = exec.shared.performed(key, || {
+    let key = format!("{}\0{}\0{:?}\0{}", exec.moment(), job.rule.id, job.part, shared.dir);
+    let all = exec.shared.performed.get(key, || {
         // the run judges every unit's files: a reader taking the rule's files gets them all (08.67); a tool is given
         // them as arguments only where units under it run apart
         let given = if matches!(action, Action::Tool { .. }) { &shared.files } else { &shared.judged };

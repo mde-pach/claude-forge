@@ -26,8 +26,9 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
   schema of a data name the code reads), `builtins(..)`; its issues reach the loader through `Built`, the loader's
   `Inventory` (02.47). `get::<K>(name)` is for the pack host only (clippy.toml).
 - `action`: `ActionRequest` / `ActionResponse` and their parts, exactly spec 08 Formats. A response's `Attribution`
-  is `SelfAttributed`, `ByFile` or `ByKey` (08.71); `ActionResponse::failed(SdkError)` is the one mapping of an error,
-  a tool that is not here included. `ConfigPlace::read` gives the settings a config file holds at a place.
+  is `SelfAttributed`, `ByFile` or `ByKey` (08.71), which says where its run at the base is made: `OnTree`, or
+  `InPlace` for a tool that reads other texts for files (the request's `as_base`). `ActionResponse::failed(SdkError)` is
+  the one mapping of an error, a tool that is not here included. `ConfigPlace::read` gives the settings a config file holds at a place.
 - `Ports`: env, proc, http, clock and the declared tools; built by the pack host only.
 - `tools`: a `ToolCall` names a declared tool's operation and what it hands it; the answer is `Read(findings)` or
   `Passed(output)`. forge-tools implements the port; `Refused` answers the kinds of code that run no tool.

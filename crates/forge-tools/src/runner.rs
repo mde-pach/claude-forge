@@ -2,6 +2,7 @@
 //! a server, a version question, a pack extension), is built and run here, with the same environment (06.44) and
 //! the same reading of how it ended (06.49, 06.50).
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -93,12 +94,13 @@ pub struct ToolRunner<'w> {
     proc: &'w Proc,
     search: &'w SearchPath,
     servers: Option<&'w dyn Servers>,
+    env: &'w [(String, OsString)],
 }
 
 impl<'w> ToolRunner<'w> {
     /// A runner over the Proc port, giving children `search` as their `PATH`, asking `servers` what they answer.
     pub fn new(proc: &'w Proc, search: &'w SearchPath, servers: Option<&'w dyn Servers>) -> ToolRunner<'w> {
-        ToolRunner { proc, search, servers }
+        ToolRunner { proc, search, servers, env: &[] }
     }
 
     /// The running servers it asks.
@@ -112,20 +114,25 @@ impl<'w> ToolRunner<'w> {
         ToolRunner { servers: None, ..self }
     }
 
+    /// The same runner setting `env` in every run: the variables of the tree it runs in (a base tree copy's, 08.44).
+    pub fn in_tree(self, env: &'w [(String, OsString)]) -> ToolRunner<'w> {
+        ToolRunner { env, ..self }
+    }
+
     /// The search path.
     pub fn search(&self) -> &'w SearchPath {
         self.search
     }
 
     /// The invocation of `argv` (program, then words) for `spec`'s tool: colour off (`NO_COLOR=1`), the tool's
-    /// `env` set, the search path as `PATH`, nothing else changed (06.44).
+    /// `env` and the tree's set, the search path as `PATH`, nothing else changed (06.44).
     pub fn invocation(&self, spec: &Tool, argv: &[String]) -> Invocation {
         let (program, words) = argv.split_first().map_or(("", &[][..]), |(p, w)| (p.as_str(), w));
         let mut inv = Invocation::new(program).args(words).env("PATH", self.search.value());
         for (k, v) in &spec.env {
             inv = inv.env(k, v);
         }
-        inv
+        self.env.iter().fold(inv, |inv, (k, v)| inv.env(k, v))
     }
 
     /// Runs `inv` for `tool`: its cleaned output, or why it gave none.

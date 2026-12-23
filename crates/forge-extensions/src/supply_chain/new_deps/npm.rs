@@ -5,7 +5,7 @@ use forge_sdk::files::FileView;
 use forge_sdk::version::{Version, VersionRange};
 use serde_json::Value;
 
-use super::{Run, date_of, parse_iso8601};
+use super::{Declared, Run, date_of, parse_iso8601};
 use crate::support::text::{dir_of, join};
 use crate::support::{Call, ExtError, regex};
 
@@ -102,10 +102,13 @@ fn newest<'v>(versions: &'v [(String, Option<String>)], range: &str) -> Option<&
     allowed.filter(|(v, _)| range.contains(v)).max_by_key(|(v, _)| (!v.is_prerelease(), v.clone())).map(|x| x.1)
 }
 
-/// Looks a new dependency up, unless its spec or its registry is not npm's.
-pub(super) fn look_up(run: &mut Run<'_>, dep: &NewDependency) -> Result<(), ExtError> {
-    let spec = dep.value.as_str().and_then(|spec| registry_spec(&dep.written, spec));
-    let Some((name, range)) = spec else { return Ok(()) };
+/// Looks a new dependency up, unless one of its specs or its registry is not npm's.
+pub(super) fn look_up(run: &mut Run<'_>, declared: &Declared<'_>) -> Result<(), ExtError> {
+    let dep = declared.first;
+    let spec = |d: &NewDependency| registry_spec(&d.written, d.value.as_str()?);
+    let Some((name, range)) = spec(dep).filter(|_| declared.all().all(|d| spec(d).is_some())) else {
+        return Ok(());
+    };
     if !npm_registries(run.call, dir_of(&dep.file))?.public(&name) {
         return Ok(());
     }

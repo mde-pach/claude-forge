@@ -194,7 +194,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   a unit the service has not loaded when it is asked is such a reason), each question within the time the budget has
   left; a match the service answers `unchecked` is dropped with the `not-enforced` note `not checked:
   <why>`.
-- **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `only-warnings` (an action read without a
+- **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `failed` (Forge failed, 08.33: passes); `only-warnings` (an action read without a
   reader exited 0 and printed diagnostics: passes, with the `not-enforced` note `ok: only warnings` about the rule);
   `only-forge-files` (every candidate is in a file 03.52 leaves out: passes, with no note and no
   finding); `found` (candidates). A run whose every candidate is the machine's state (08.45) is `clean`, with that
@@ -211,7 +211,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.33** A failure of Forge itself is a note of kind `forge-failure` about the rule and never fails a run: a shell
   action that exits other than 0, 1 or 77, or is killed by a signal (`the shell command exited <n> (<why>)`, about the rule so its text does not name it again,
   `<n>` the status or the signal, `<why>` its output's last lines as 06.73 reads them without `errors`), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
-  start. The rule run is then `clean`: it counts as checked (08.32), and the run's status and exit are what its other
+  start. The rule run is then `failed`: it counts as checked (08.32), and the run's status and exit are what its other
   rule runs make them.
 
 ### Writes and fixes
@@ -244,7 +244,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.44** The base tree copy holds the files git sees with the change undone; the files of roles marked
   `tool_cache` are left out, and each
   unit's environment (03.66) whose root is inside the repository is linked or rebuilt as its ecosystem's data says
-  (chapter 03); one outside it is used where it is; when it cannot be made or run, the
+  (chapter 03); one outside it is used where it is; every command run there, an extension's tools included, has the
+  variables that preparation gives; when it cannot be made or run, the
   note `could not be compared with <base>: <why>; all of it counts` (typecheck: `… only those in the changed files
   count`) and the stated candidates count.
 - **08.45** A `typecheck` diagnostic the tool's reader marks unresolved-import (chapter 06) for a module a declared
@@ -297,11 +298,15 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.59** An action response with `attribution: self` is taken as it is (08.48); with `attribution: by-file`, its candidates
   go through 08.41–08.47; with `attribution: by-key`, they go through 08.71.
 - **08.71** A `by-key` candidate counts when it is in, or `about`, a file the change touched. The others are compared,
-  where the run policy compares with the base (08.43), with the same action run on the base tree (08.44): each candidate of
+  where the run policy compares with the base (08.43), with the same action run at the base: each candidate of
   that run removes at most one with its file and `key`, and what is left is the change's (`caused-elsewhere`). A candidate in a
   file the change created is compared by `key` alone with those of the files it deleted: code that moved does not bring its
-  findings along. Without the comparison only what is in or about the changed files counts, with 08.44's note when it
-  failed.
+  findings along. That run is made on the base tree (08.44); an action whose tool can read other texts for files says so
+  (`by-key` `in-place`), and is then run in the working tree, where nothing is copied: its request gives each changed file
+  with its base copy, an empty file for one the base did not have, and the action has its tool read them so. When a
+  changed file is, or was, a symbolic link, the base tree is used. A run at the base that is skipped, fails (08.33) or is
+  stopped at its timeout says nothing of the base. Without the comparison only what is in or about the changed files
+  counts, with 08.44's note when it failed.
 - **08.60** A function or extension that cannot do its work answers with a skip (`skipped` and its why), the note of a
   declared tool that is unavailable (`unavailable`: the very note the rule's own tool would give, 06.29, so the rule
   run is skipped as 08.29 says), or a `forge-failure` note; it never fails a run by its own failure. Pack code of any
@@ -355,7 +360,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `active_packs` | list of pack ids, sorted | the packs active in the unit: which packs are active together (a service pack of a language beside the packs reading a service) |
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |
 | `settings` | value \| `null` | the extension's pack's section of `forge.yaml`'s `settings` (08.65) |
-| `new_dependencies` | list of `{ecosystem, name, written, value, file, line?}` | the packages the run's changed manifests declare and their base copies did not (03.24), a pinned package manager aside: name normalised and as written, what the manifest says of it, where; empty for the whole project |
+| `as_base` | list of `{file, text}` \| none | in a run at the base in the working tree (08.71): each changed file, a deleted one included, and the absolute path of its text at the base (an empty file when the base has none) |
+| `new_dependencies` | list of `{ecosystem, name, written, value, file, line?}` | the packages the run's changed manifests declare and their base copies did not (03.24), every declaration of each, a pinned package manager aside: name normalised and as written, what the manifest says of it, where; empty for the whole project |
 | `with` | map | the action's `with` |
 | `downloads` | `allowed` \| `forbidden` | the invocation's downloads: the run policy's cell, `forbidden` whatever the trigger under `FORGE_NO_DOWNLOAD` (06.96) |
 | `timeout_ms` | integer | the action's time left in milliseconds: its own `timeout` or the run's budget, whichever ends first (08.31, 08.54); its tool calls through the SDK are stopped when it ends (08.55) |
@@ -370,7 +376,7 @@ A pack extension of kind `setup-action` (chapter 05) is called with the same uni
 
 | Field | Type | Meaning |
 |---|---|---|
-| `outcome` | `ran` \| `{skipped: <why>}` \| `{unavailable: <note>}` | 08.60 |
+| `outcome` | `ran` \| `{skipped: <why>}` \| `{unavailable: <note>}` \| `{failed: <note>}` | 08.60 |
 | `candidates` | `[{location, message, code?, severity, same?}]` | `location`: `{file, line?}` \| `{files: [..]}` \| `nowhere`; `same`: `{key, about: [path]}`, what tells it in two runs, never a line, and the other files it is about (08.71) |
-| `attribution` | `self` \| `by-file` \| `by-key` | 08.59 |
+| `attribution` | `self` \| `by-file` \| `by-key` (`on-tree` \| `in-place`: where it runs at the base, 08.71) | 08.59 |
 | `notes` | `[<note>]` | chapter 11 Formats' `<note>`: `kind`, `about` (`null`: the rule), `text`, `next` |

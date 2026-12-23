@@ -1,13 +1,15 @@
 //! Engine functions and pack extensions run as actions (08.56–08.61), called through the pack host; their response read
 //! as the run reads it.
 
+use std::path::Path;
+
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Location};
 use forge_packs::model::code::{BuiltinRef, CodeRef, kind};
 use forge_sdk::Ports;
 use forge_sdk::action::{
-    ActionRequest, ActionResponse, Attribution, Candidate, Coverage as ReqCoverage, Location as ReqLocation, Outcome,
-    RuleRef,
+    ActionRequest, ActionResponse, AsBase, Attribution, Candidate, Change, Coverage as ReqCoverage,
+    Location as ReqLocation, NewDependency, Outcome, RuleRef,
 };
 use forge_tools::read::NoBase;
 use serde_json::{Map, Value};
@@ -56,17 +58,23 @@ fn call(
         Coverage::Change(c) => ReqCoverage::Change(c.in_unit(&unit.dir)),
     };
     let files: Vec<String> = budget.files.iter().map(|f| unit.relative(f)).collect();
+    let as_base = match (exec.in_place, &change) {
+        (Some(empty), ReqCoverage::Change(change)) => Some(as_base(change, empty)),
+        _ => None,
+    };
     let new_dependencies = match (&function, &change) {
-        (Function::Extension(_), ReqCoverage::Change(change)) => {
-            exec.engine.manifests().added(&exec.root.join(&unit.dir), &files, change)
+        (Function::Extension(_), ReqCoverage::Change(change)) if as_base.is_none() => {
+            let mut new = new_dependencies(exec, &unit.dir, change);
+            new.retain(|d| files.contains(&d.file));
+            new
         }
         _ => Vec::new(),
     };
-    let name = format!("{}-{}", job.rule.id.as_str().replace('/', "-"), unit.dir.replace('/', "-"));
     let call = CheckCall {
         catalog: exec.catalog,
         tools: exec.tools,
         root: exec.root,
+        env: exec.env,
         held: &unit.held,
         rule: RuleRef {
             id: job.rule.id.clone(),
@@ -76,23 +84,47 @@ fn call(
         trigger: exec.trigger,
         files,
         change,
+        as_base,
         new_dependencies,
         with,
         timeout: budget.timeout,
-        tmp: exec.scratch.join("calls").join(name),
+        tmp: exec.scratch_dir(&format!("{}/{:?}", job.rule.id, job.part), &unit.dir),
     };
     response(exec, job, exec.host.check(function, &call))
+}
+
+/// The change's files as the base had them, `empty` for one it did not have (08.71).
+fn as_base(change: &Change, empty: &Path) -> Vec<AsBase> {
+    let text = |file: &str| change.base_copy(file).unwrap_or_else(|| empty.to_path_buf());
+    change.changed.iter().map(|file| AsBase { file: file.clone(), text: text(file) }).collect()
+}
+
+/// The packages the changed manifests of the unit at `dir` gained: read once for every extension called there.
+fn new_dependencies(exec: &Exec<'_>, dir: &str, change: &Change) -> Vec<NewDependency> {
+    let manifests = exec.engine.manifests();
+    let changed: Vec<&str> = manifests.changed(change).collect();
+    if changed.is_empty() {
+        return Vec::new();
+    }
+    let key = format!("{}\0{}\0{}", exec.moment(), change.base_copies.display(), changed.join("\0"));
+    exec.shared.new_dependencies.get(key, || manifests.added(&exec.unit_dir(dir), &changed, change))
 }
 
 /// The response of a function or extension, as the run reads it (08.58–08.60).
 fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
     let notes = r.notes;
     let at = |p: &str| repo_path(exec, job, p);
-    let keyed = (r.attribution == Attribution::ByKey)
-        .then(|| Keyed { keys: r.candidates.iter().map(|c| base_key(exec, c, &at)).collect(), no_base: NoBase::Keep });
+    let keyed = match r.attribution {
+        Attribution::ByKey(base) => {
+            let keys = r.candidates.iter().map(|c| base_key(exec, c, &at)).collect();
+            Some(Keyed { keys, no_base: NoBase::Keep, base })
+        }
+        Attribution::ByFile | Attribution::SelfAttributed => None,
+    };
     let ended = match r.outcome {
         Outcome::Skipped(why) => Ended::Skipped(Skip::ByAction(why)),
         Outcome::Unavailable(note) => Ended::Skipped(Skip::Unavailable(note)),
+        Outcome::Failed(note) => Ended::Failed(note),
         Outcome::Ran => Ended::Read(Readout {
             findings: r
                 .candidates
@@ -127,7 +159,7 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
     Performed { ended, command: String::new(), notes }
 }
 
-/// What a run on the base's tree is asked about `c` (08.71); `None`: it counts, or in that run is about a file the change
+/// What a run at the base is asked about `c` (08.71); `None`: it counts, or in that run is about a file the change
 /// touched. One in a file the change created is compared with those of the files it deleted: code that moved.
 fn base_key(exec: &Exec<'_>, c: &Candidate, at: &dyn Fn(&str) -> String) -> Option<String> {
     let change = exec.coverage.change()?;

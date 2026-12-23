@@ -17,6 +17,7 @@
 mod server;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -180,11 +181,11 @@ impl<'w> PackHost<'w> {
     #[expect(clippy::disallowed_methods, reason = "the one place pack code is given tools")]
     fn with_tools<R>(
         &self,
-        tools: &dyn Tools,
+        (tools, env): (&dyn Tools, &[(String, OsString)]),
         (request, resolved): (&UnitRequest, Vec<forge_tools::ResolvedTool>),
         call: impl FnOnce(&Ports<'_>) -> R,
     ) -> R {
-        self.with_ports(&PackTools::new(request, tools.specs(), tools.runner(), resolved), call)
+        self.with_ports(&PackTools::new(request, tools.specs(), tools.runner().in_tree(env), resolved), call)
     }
 
     #[expect(clippy::disallowed_methods, reason = "the one place pack code is given ports")]
@@ -255,7 +256,7 @@ impl<'w> PackHost<'w> {
             .map(|(eco, names)| (eco.clone(), names.keys().filter_map(|n| version(eco, n)).collect()))
             .collect();
         let request = SetupRequest { at, installed, value: value.clone() };
-        self.with_tools(on.tools, (&request.at, resolved), |ports| self.enter(code, |f| f(&request, ports)))
+        self.with_tools((on.tools, &[]), (&request.at, resolved), |ports| self.enter(code, |f| f(&request, ports)))
             .unwrap_or_else(|e| SetupResponse::Failed(e.to_string()))
     }
 }
@@ -342,10 +343,11 @@ impl PackCode for PackHost<'_> {
             files: call.files.clone(),
             listing: call.held.listing.clone(),
             change: call.change.clone(),
+            as_base: call.as_base.clone(),
             new_dependencies: call.new_dependencies.clone(),
             with: call.with.clone(),
         };
-        let answer = self.with_tools(call.tools, (&request.at, resolved), |ports| match function {
+        let answer = self.with_tools((call.tools, call.env), (&request.at, resolved), |ports| match function {
             Function::Extension(code) => self.enter(code, |f| f(&request, ports)),
             Function::Engine { name, run, .. } => caught("function", name, || run(&request, ports)),
         });

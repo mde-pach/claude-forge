@@ -202,26 +202,38 @@ pub(crate) fn bases<'r>(cls: &N<'r>) -> Vec<N<'r>> {
 
 /// A string constant's value (not an f-string, not bytes); implicit concatenation included.
 pub(crate) fn string(n: &N) -> Option<String> {
+    text(n, &|n| literal(n, None))
+}
+
+/// A string's text where an f-string counts too, `{}` standing for each value it is filled with: what a text says
+/// around the values (an SQL statement naming its table so).
+pub(crate) fn template(n: &N) -> Option<String> {
+    text(n, &|n| literal(n, Some("{}")))
+}
+
+/// A string expression's text, each of its literals read by `literal`.
+fn text(n: &N, literal: &dyn Fn(&N) -> Option<String>) -> Option<String> {
     match &*n.kind() {
         "string" => literal(n),
-        "concatenated_string" => n.children().filter(|c| c.is_named()).map(|c| string(&c)).collect(),
-        "parenthesized_expression" => string(&only(n.children().filter(|c| c.is_named()))?),
+        "concatenated_string" => n.children().filter(|c| c.is_named()).map(|c| text(&c, literal)).collect(),
+        "parenthesized_expression" => text(&only(n.children().filter(|c| c.is_named()))?, literal),
         _ => None,
     }
 }
 
-/// One string literal's value; `None` for an f-string, a t-string or bytes.
-fn literal(n: &N) -> Option<String> {
+/// One string literal's value, `filled` standing for each value of an f-string; `None` for an f-string without it, a
+/// t-string or bytes.
+fn literal(n: &N, filled: Option<&str>) -> Option<String> {
     let start = n.children().find(|c| c.kind() == "string_start")?;
     let prefix = start.text().to_lowercase();
-    if prefix.contains(['f', 'b', 't']) {
+    if prefix.contains(['b', 't']) || (prefix.contains('f') && filled.is_none()) {
         return None;
     }
     let raw = prefix.contains('r');
     n.children()
         .filter_map(|c| match &*c.kind() {
             "string_content" | "escape_sequence" => Some(Some(unescape(&c.text(), raw))),
-            "interpolation" => Some(None),
+            "interpolation" => Some(filled.map(str::to_owned)),
             _ => None,
         })
         .collect()

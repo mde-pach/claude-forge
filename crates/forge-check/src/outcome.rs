@@ -111,6 +111,8 @@ pub enum Ran {
     OnlyWarnings,
     /// Candidates only in files Forge owns: it passes.
     OnlyForgeFiles,
+    /// Forge failed, as its `forge-failure` note says (08.33): it passes.
+    Failed(Note),
     /// Candidates.
     Found(Vec<Candidate>),
 }

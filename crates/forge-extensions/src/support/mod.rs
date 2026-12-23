@@ -133,9 +133,13 @@ impl<'a> Call<'a> {
         self.change().is_some_and(|c| c.is_changed(rel))
     }
 
-    /// The text of `rel` now, a changed symbolic link's its link text (08.70); `None` when there is no such file.
+    /// The text of `rel` now, a changed symbolic link's its link text (08.70); `None` when there is no such file. In a
+    /// run at the base in the working tree (08.71), its text there.
     pub(crate) fn read(&self, rel: &str) -> Result<Option<String>, ExtError> {
         self.unit.path(rel)?;
+        if self.req.as_base.is_some() {
+            return self.before(rel);
+        }
         match self.change().filter(|c| c.is_changed(rel)) {
             Some(c) => Ok(c.text_now(&self.req.unit_dir(), rel)),
             None => Ok(self.unit.read_text(rel)?),

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use forge_core::output::Finding;
-use forge_sdk::action::Attribution;
+use forge_sdk::action::{Attribution, BaseRun};
 use forge_tools::ops::Copies;
 use forge_tools::output::ToolOutput;
 use forge_tools::read::diagnostics::read_plain;
@@ -59,14 +59,11 @@ impl One<'_> {
             overlay: exec.overlay.map(<[_]>::to_vec),
             copies: mirror.as_ref().map(|(_, c)| c.clone()),
         };
-        let runner = exec.tools.runner();
+        let runner = exec.tools.runner().in_tree(exec.env);
         let command = command_line(&job.unit.dir, &self.bound.invocation(&runner, &inputs).display());
         let outcome = if self.reader.is_some_and(|r| r.shared) {
-            // a run at a base shown to its server reads other texts than the same command line here
-            let at = if exec.overlay.is_some() { "base" } else { "" };
-            let key =
-                format!("{}\0{}\0{at}\0{command}\0{}", exec.root.display(), job.unit.dir, inputs.files.join("\0"));
-            exec.shared.outcome(key, || self.bound.run(&runner, &inputs))
+            let key = format!("{}\0{}\0{command}\0{}", exec.moment(), job.unit.dir, inputs.files.join("\0"));
+            exec.shared.outcomes.get(key, || self.bound.run(&runner, &inputs))
         } else {
             self.bound.run(&runner, &inputs)
         };
@@ -119,6 +116,7 @@ impl One<'_> {
         let keyed = r.attribute.as_ref().filter(|a| a.rerun).map(|a| Keyed {
             keys: hits.iter().map(|h| Some(attribution_key(&a.key, h))).collect(),
             no_base: a.no_base,
+            base: BaseRun::OnTree,
         });
         Ended::Read(Readout {
             // the reader made the paths the repository's (06.77)

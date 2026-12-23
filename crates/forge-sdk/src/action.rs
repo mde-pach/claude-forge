@@ -388,11 +388,24 @@ pub struct ActionRequest {
     pub listing: Vec<String>,
     /// The whole project or the change.
     pub change: Coverage,
-    /// The packages the run's changed manifests declare and their base copies did not, in reading order, a name once
-    /// (03.24); empty for the whole project.
+    /// This is the by-key run at the base of an action that answered [`BaseRun::InPlace`] (08.71): the tree is the
+    /// working one, and the action has its tool read each of these files as the base had it. `None`: the tree is read as
+    /// it stands.
+    pub as_base: Option<Vec<AsBase>>,
+    /// The packages the run's changed manifests declare and their base copies did not, in reading order, each of a
+    /// manifest's declarations of one (03.24); empty for the whole project.
     pub new_dependencies: Vec<NewDependency>,
     /// The action's `with`.
     pub with: Map<String, Value>,
+}
+
+/// A file the change touched, as the base had it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AsBase {
+    /// The file, unit-relative; one the change deleted is not there.
+    pub file: String,
+    /// The file holding its text at the base, absolute: an empty one when the base has no such file.
+    pub text: PathBuf,
 }
 
 /// A package a change declares.
@@ -438,6 +451,8 @@ pub enum Outcome {
     /// A tool it declared cannot run here, or gave no result: the tool's note (06.29, 06.30), as for the rule's own
     /// tool.
     Unavailable(Note),
+    /// Forge failed: the `forge-failure` note saying why (08.60).
+    Failed(Note),
 }
 
 /// Where a candidate is.
@@ -502,9 +517,19 @@ pub enum Attribution {
     SelfAttributed,
     /// Each candidate is the change's by the file it names (08.41–08.47).
     ByFile,
-    /// One in or about a file the change touched counts; of the others, those the same code run on the base's tree does
-    /// not give, by file and [`SameAs::key`] (08.71).
-    ByKey,
+    /// One in or about a file the change touched counts; of the others, those the same code run at the base does not
+    /// give, by file and [`SameAs::key`] (08.71).
+    ByKey(BaseRun),
+}
+
+/// Where the code of a by-key action runs again to say what the base had (08.71).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BaseRun {
+    /// On the copy of the base tree (08.44).
+    OnTree,
+    /// In the working tree, its tool reading the change's files as the base had them ([`ActionRequest::as_base`]): no
+    /// copy is made.
+    InPlace,
 }
 
 /// What an engine function or pack extension answers (spec 08 Formats, "Action response").
@@ -528,30 +553,26 @@ impl ActionResponse {
 
     /// It could not do its work here, for `why`.
     pub fn skipped(why: impl Into<String>) -> ActionResponse {
-        ActionResponse {
-            outcome: Outcome::Skipped(why.into()),
-            candidates: Vec::new(),
-            attribution: Attribution::ByFile,
-            notes: Vec::new(),
-        }
+        ActionResponse::without_result(Outcome::Skipped(why.into()))
     }
 
     /// It could not do its work (08.60): a declared tool that gave no result is a skip with the tool's note; any other
-    /// failure is no candidate and a `forge-failure` note saying why.
+    /// failure is Forge's.
     pub fn failed(error: SdkError) -> ActionResponse {
         match error {
-            SdkError::ToolUnavailable(note) => ActionResponse {
-                outcome: Outcome::Unavailable(note),
-                ..ActionResponse::ran(Vec::new(), Attribution::ByFile)
-            },
+            SdkError::ToolUnavailable(note) => ActionResponse::without_result(Outcome::Unavailable(note)),
             other => ActionResponse::failure(&other),
         }
     }
 
     /// Forge failed: no candidate, and a `forge-failure` note saying why (08.60).
     pub fn failure(error: &impl std::fmt::Display) -> ActionResponse {
-        ActionResponse::ran(Vec::new(), Attribution::ByFile)
-            .with_note(Note::new(NoteKind::ForgeFailure, error.to_string()))
+        ActionResponse::without_result(Outcome::Failed(Note::new(NoteKind::ForgeFailure, error.to_string())))
+    }
+
+    /// It did not run, for `outcome`.
+    fn without_result(outcome: Outcome) -> ActionResponse {
+        ActionResponse { outcome, candidates: Vec::new(), attribution: Attribution::ByFile, notes: Vec::new() }
     }
 
     /// The same response with `note`.

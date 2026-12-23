@@ -37,21 +37,23 @@ impl Manifests<'_> {
         }
     }
 
-    /// The packages each of `files` (relative to the unit at `unit`, absolute) the change touched declares now and did
-    /// not at the base, in reading order, a name once.
-    pub(crate) fn added(&self, unit: &Path, files: &[String], change: &Change) -> Vec<NewDependency> {
+    /// The manifests a unit's `change` touched.
+    pub(crate) fn changed<'c>(&self, change: &'c Change) -> impl Iterator<Item = &'c str> {
+        let sources = &self.catalog.ecosystems().dependencies;
+        change.changed.iter().map(String::as_str).filter(|f| sources.iter().any(|s| forge_model::reads_file(s, f)))
+    }
+
+    /// The packages each of `manifests` (relative to the unit at `unit`, absolute) declares now and did not at the
+    /// base, in reading order: every declaration of each, since one may say what another leaves out (Poetry's `source`
+    /// beside `[project] dependencies`).
+    pub(crate) fn added(&self, unit: &Path, manifests: &[&str], change: &Change) -> Vec<NewDependency> {
         let read = |file: &str, text: Option<String>| text.map(|t| self.packages(file, &t)).unwrap_or_default();
-        let mut out: Vec<NewDependency> = Vec::new();
-        for file in files.iter().filter(|f| change.is_changed(f)) {
+        let gained = |file: &&str| {
             let before = read(file, change.text_at_base(unit, file));
-            for d in read(file, change.text_now(unit, file)) {
-                let same = |o: &NewDependency| o.ecosystem == d.ecosystem && o.name == d.name;
-                if !before.iter().any(same) && !out.iter().any(|o| o.file == d.file && same(o)) {
-                    out.push(d);
-                }
-            }
-        }
-        out
+            let had = move |d: &NewDependency| before.iter().any(|o| o.ecosystem == d.ecosystem && o.name == d.name);
+            read(file, change.text_now(unit, file)).into_iter().filter(move |d| !had(d))
+        };
+        manifests.iter().flat_map(gained).collect()
     }
 
     /// The packages `text`, the content of the manifest `file`, declares: not the package manager it pins, nor its

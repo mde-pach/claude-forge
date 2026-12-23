@@ -2,6 +2,7 @@
 //! (ARCHITECTURE.md invariant 5; forge-project implements it), and what such a call holds of its unit ([`Held`]).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -11,7 +12,7 @@ use forge_model::{EcosystemCode, FactValue, Places as _, Plan, UnitId};
 use forge_packs::Catalog;
 use forge_packs::model::code::{CodeRef, kind};
 use forge_sdk::Ports;
-use forge_sdk::action::{ActionRequest, ActionResponse, Coverage, NewDependency, RuleRef, Trigger};
+use forge_sdk::action::{ActionRequest, ActionResponse, AsBase, Coverage, NewDependency, RuleRef, Trigger};
 use forge_sdk::ecosystem::{EnvVar, PrepareInput};
 use serde_json::{Map, Value};
 
@@ -51,6 +52,8 @@ pub struct CheckCall<'a> {
     pub tools: &'a dyn Tools,
     /// The tree the action runs in, absolute.
     pub root: &'a Path,
+    /// The variables its tools' runs set there (a base tree copy's environments, 08.44).
+    pub env: &'a [(String, OsString)],
     /// What it holds of its unit.
     pub held: &'a Held,
     /// The rule.
@@ -61,6 +64,8 @@ pub struct CheckCall<'a> {
     pub files: Vec<String>,
     /// What it judges, unit-relative.
     pub change: Coverage,
+    /// Its run at the base in the working tree: the change's files as the base had them (08.71).
+    pub as_base: Option<Vec<AsBase>>,
     /// The packages its changed manifests declare and their base copies did not.
     pub new_dependencies: Vec<NewDependency>,
     /// Its `with`.

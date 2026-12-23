@@ -1,9 +1,9 @@
 //! The name declared at an offset, and where a name is (an import clause, an object literal's key).
 
 use super::{Code, at, rfind_from, skip_group, skip_trivia};
-use forge_core::text::floor_char;
+use forge_core::text::{Dollar, floor_char, is_word};
 
-use crate::lsp::{is_word, word_at_index};
+use crate::lsp::word_at_index;
 
 const KEYWORDS: &[&str] = &[
     "export",
@@ -28,10 +28,10 @@ fn type_heads(text: &str, index: usize) -> Vec<(usize, &str)> {
     let head = &text[..index.min(text.len())];
     let b = head.as_bytes();
     head.match_indices("type")
-        .filter(|&(s, _)| s == 0 || !is_word(b[s - 1], false))
+        .filter(|&(s, _)| !head[..s].ends_with(|c| is_word(c, Dollar::Sign)))
         .filter_map(|(s, _)| {
             let i = s + 4 + b[s + 4..].iter().take_while(|c| c.is_ascii_whitespace()).count();
-            let name = word_at_index(head, i, true).filter(|_| i > s + 4)?;
+            let name = word_at_index(head, i, Dollar::Letter).filter(|_| i > s + 4)?;
             Some((i + name.len(), name))
         })
         .collect()
@@ -79,9 +79,7 @@ pub(crate) struct NameAt {
 fn preceded_by_type(text: &str, i: usize) -> bool {
     let s = &text[floor_char(text, i.saturating_sub(64))..i];
     let t = s.trim_end_matches(|c: char| c.is_ascii_whitespace());
-    t.len() < s.len()
-        && t.ends_with("type")
-        && t.as_bytes().get(t.len().wrapping_sub(5)).is_none_or(|&c| !is_word(c, false))
+    t.len() < s.len() && t.ends_with("type") && !t[..t.len() - 4].ends_with(|c| is_word(c, Dollar::Sign))
 }
 
 /// The declared name at `index` (keywords and comments skipped).
@@ -89,7 +87,7 @@ pub(crate) fn name_at(text: &str, index: usize) -> Option<NameAt> {
     let mut alias = false;
     let mut i = skip_trivia(text, index);
     while i < text.len() {
-        let Some(m) = word_at_index(text, i, true) else {
+        let Some(m) = word_at_index(text, i, Dollar::Letter) else {
             return enclosing_alias(text, i).map(|name| NameAt { name, end: None, alias: false });
         };
         if !KEYWORDS.contains(&m) {
@@ -108,7 +106,8 @@ pub(crate) fn name_at(text: &str, index: usize) -> Option<NameAt> {
 /// Whether `index` is in the clause of an import declaration.
 pub(crate) fn in_import(text: &str, index: usize) -> bool {
     let b = text.as_bytes();
-    let keyword = |&i: &usize| (i == 0 || !is_word(b[i - 1], true)) && at(text, i + 6).is_ascii_whitespace();
+    let keyword =
+        |&i: &usize| !text[..i].ends_with(|c| is_word(c, Dollar::Letter)) && at(text, i + 6).is_ascii_whitespace();
     let earlier = |&i: &usize| i.checked_sub(1).and_then(|p| rfind_from(text, "import", p));
     let Some(i) = std::iter::successors(rfind_from(text, "import", index), earlier).find(keyword) else {
         return false;

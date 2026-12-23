@@ -210,6 +210,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             servers: self.servers,
             shared: seat.shared,
             overlay: None,
+            in_place: None,
         }
     }
 

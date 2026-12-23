@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use forge_core::file_uri::uri;
+use forge_core::text::{Dollar, is_word, is_word_start};
 use forge_sdk::lsp::{Lsp, diagnostic, list};
 use forge_sdk::position::Pos;
 use forge_sdk::types::{Diagnostic, Pending, RunningServer, ServerError};
@@ -102,50 +103,23 @@ pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
         }
 }
 
-/// Whether `b` may start an identifier (`$` too when `dollar`): a letter of any alphabet, whose bytes are not ASCII.
-pub(crate) fn is_word_start(b: u8, dollar: bool) -> bool {
-    b.is_ascii_alphabetic() || !b.is_ascii() || b == b'_' || (dollar && b == b'$')
-}
-
-/// Whether `b` may be inside an identifier.
-pub(crate) fn is_word(b: u8, dollar: bool) -> bool {
-    b.is_ascii_alphanumeric() || !b.is_ascii() || b == b'_' || (dollar && b == b'$')
-}
-
 /// The identifier starting at `i`, if one does.
-pub(crate) fn word_at_index(text: &str, i: usize, dollar: bool) -> Option<&str> {
-    let b = text.as_bytes();
-    if i >= b.len() || !is_word_start(b[i], dollar) {
-        return None;
-    }
-    let mut j = i + 1;
-    while j < b.len() && is_word(b[j], dollar) {
-        j += 1;
-    }
-    Some(&text[i..j])
+pub(crate) fn word_at_index(text: &str, i: usize, dollar: Dollar) -> Option<&str> {
+    let rest = text.get(i..).filter(|r| r.starts_with(|c| is_word_start(c, dollar)))?;
+    Some(&rest[..rest.find(|c| !is_word(c, dollar)).unwrap_or(rest.len())])
 }
 
 /// The first identifier at or after `i` (start, word).
-pub(crate) fn next_word(text: &str, mut i: usize, dollar: bool) -> Option<(usize, &str)> {
-    let b = text.as_bytes();
-    while i < b.len() {
-        if is_word_start(b[i], dollar) && (i == 0 || !is_word(b[i - 1], dollar)) {
-            return word_at_index(text, i, dollar).map(|w| (i, w));
-        }
-        i += 1;
-    }
-    None
+pub(crate) fn next_word(text: &str, i: usize, dollar: Dollar) -> Option<(usize, &str)> {
+    let starts = |at: &usize| !text[..*at].ends_with(|c| is_word(c, dollar));
+    let mut at = text.get(i..)?.char_indices().filter(|(_, c)| is_word_start(*c, dollar)).map(|(n, _)| i + n);
+    let at = at.find(starts)?;
+    word_at_index(text, at, dollar).map(|w| (at, w))
 }
 
 /// The trailing identifier of `expr` (start, word).
-pub(crate) fn last_word(expr: &str, dollar: bool) -> Option<(usize, &str)> {
-    let b = expr.as_bytes();
-    let mut s = b.len();
-    while s > 0 && is_word(b[s - 1], dollar) {
-        s -= 1;
-    }
-    while s < b.len() && !is_word_start(b[s], dollar) {
-        s += 1;
-    }
-    (s < b.len()).then(|| (s, &expr[s..]))
+pub(crate) fn last_word(expr: &str, dollar: Dollar) -> Option<(usize, &str)> {
+    let start = expr.trim_end_matches(|c| is_word(c, dollar)).len();
+    let at = start + expr[start..].find(|c| is_word_start(c, dollar))?;
+    Some((at, &expr[at..]))
 }

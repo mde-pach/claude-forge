@@ -9,6 +9,7 @@ use std::path::Path;
 
 use forge_core::file_uri::path_of;
 use forge_core::relpath::real_relative_to;
+use forge_core::text::Dollar;
 use forge_sdk::Ports;
 use forge_sdk::lsp::{Lsp, list};
 use forge_sdk::position::Pos;
@@ -59,7 +60,7 @@ const IMPORT_PROBE: &str = "__forge_import_probe__.py";
 impl Language for Python {
     type Server = Lsp;
     const SEPARATOR: char = '.';
-    const DOLLAR: bool = false;
+    const DOLLAR: Dollar = Dollar::Sign;
     const DEPENDENCIES: &'static [&'static str] = &["/site-packages/", "/dist-packages/"];
 
     fn is_syntax(d: &Value) -> bool {
@@ -464,7 +465,7 @@ fn last_name(text: &str, start: usize, end: usize) -> Option<usize> {
 fn word_at(text: &str, pos: Pos) -> Option<String> {
     let mut i = pos.index(text);
     loop {
-        let (at, w) = next_word(text, i, false)?;
+        let (at, w) = next_word(text, i, Dollar::Sign)?;
         if !["class", "def", "type", "async"].contains(&w) {
             return Some(w.to_owned());
         }

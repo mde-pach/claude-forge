@@ -43,6 +43,9 @@ impl<'c> Check<'_, '_, 'c> {
             {
                 output.note(skip.note(&job.rule.id));
             }
+            if let RuleRun::Ran(Ran::Failed(note)) = &done.run {
+                done.notes.push(note.clone());
+            }
             // A note a rule run gives about no item is about its rule (06.30, 08.33); pack code may name another.
             for n in &mut done.notes {
                 n.about.get_or_insert_with(|| (&job.rule.id).into());

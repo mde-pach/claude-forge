@@ -12,9 +12,8 @@ use forge_sdk::files::Script;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::support::pyast::is_private;
 use crate::support::{Answer, Call, ExtError, candidate, regex};
-use forge_core::text::{has_word, occurrences};
+use forge_core::text::{Dollar, has_word, occurrences};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "docs-mentions";
@@ -130,8 +129,8 @@ impl ChangedIds {
     fn in_line(&self, l: &str, id: &str, fence: bool) -> bool {
         match (fence, self.params.contains(id)) {
             (true, true) => in_code(l, id),
-            (true, false) => has_word(l, id),
-            (false, _) => has_word(&split_ticks(l, true), id) || qualified(&split_ticks(l, false), id),
+            (true, false) => has_word(l, id, Dollar::Letter),
+            (false, _) => has_word(&split_ticks(l, true), id, Dollar::Letter) || qualified(&split_ticks(l, false), id),
         }
     }
 }
@@ -167,7 +166,7 @@ impl Defs {
 /// line of it was removed and not added back as it was; a parameter only when it is gone from the function.
 /// Private (`_x`), short and common names are dropped.
 fn changed_ids(call: &Call<'_>, common: &HashSet<String>) -> Result<ChangedIds, ExtError> {
-    let keep = |id: &str| id.len() >= MIN_LEN && !is_private(id) && !common.contains(id);
+    let keep = |id: &str| id.len() >= MIN_LEN && !id.starts_with('_') && !common.contains(id);
     let tests = call.role(TESTS)?;
     let deleted: Vec<String> = call.change().map(|c| c.deleted().cloned().collect()).unwrap_or_default();
     let mut defs = Defs::default();
@@ -250,7 +249,7 @@ fn ident(s: &str) -> String {
 
 /// `id` joined to another name by a dot: `module.id`, `Class.id`, `id.attr`.
 fn qualified(s: &str, id: &str) -> bool {
-    occurrences(s, id).any(|i| {
+    occurrences(s, id, Dollar::Letter).any(|i| {
         let before: Vec<char> = s[..i].chars().rev().take(2).collect();
         let after: Vec<char> = s[i + id.len()..].chars().take(2).collect();
         (before.first() == Some(&'.') && before.get(1).is_some_and(|c| c.is_ascii_alphanumeric() || *c == '_'))
@@ -260,7 +259,7 @@ fn qualified(s: &str, id: &str) -> bool {
 
 /// A parameter name as code uses it: `name=`, `name(`, `.name`.
 fn in_code(s: &str, id: &str) -> bool {
-    occurrences(s, id)
+    occurrences(s, id, Dollar::Letter)
         .any(|i| s[..i].ends_with('.') || s[i + id.len()..].trim_start_matches([' ', '\t']).starts_with(['=', '(']))
 }
 

@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::{path_of, uri};
 use forge_core::relpath::real_relative_to;
+use forge_core::text::Dollar;
 use forge_sdk::Ports;
 use forge_sdk::files::Script;
 use forge_sdk::lsp::{Lsp, list};
@@ -146,7 +147,7 @@ struct TypeScript {
 impl Language for TypeScript {
     type Server = dyn TsProtocol;
     const SEPARATOR: char = '/';
-    const DOLLAR: bool = true;
+    const DOLLAR: Dollar = Dollar::Letter;
     const DEPENDENCIES: &'static [&'static str] = &["/node_modules/"];
 
     /// TypeScript's syntax errors are its diagnostics 1000–1999.

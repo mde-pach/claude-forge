@@ -1,7 +1,7 @@
 //! `related` (04.63): the names a changed file declares, which its related files must name (or, with `mention`,
 //! the file's own template in one of them).
 
-use forge_core::text::has_word;
+use forge_core::text::{Dollar, has_word};
 use std::collections::BTreeSet;
 
 use forge_packs::model::files::{Related, RelatedRule};
@@ -126,7 +126,7 @@ impl Check<'_, '_> {
         let Some(first) = related.first().filter(|first| self.established(f, m, first)) else {
             return Vec::new();
         };
-        if related.iter().any(|r| self.text_of(r).is_some_and(|x| has_word(&x, &mine))) {
+        if related.iter().any(|r| self.text_of(r).is_some_and(|x| has_word(&x, &mine, Dollar::Sign))) {
             return Vec::new();
         }
         let first = self.tree.repo(first);
@@ -149,7 +149,7 @@ impl Check<'_, '_> {
         };
         let declares = |g: &String| self.tree.now(g).is_some_and(|x| !self.t.names.names(&x, None).is_empty());
         let sibling = |g: &&String| *g != f && dir_of(g) == dir_of(f) && self.in_set(g);
-        let named = |g: &String| self.template(m, g).is_some_and(|t| has_word(&text, &t));
+        let named = |g: &String| self.template(m, g).is_some_and(|t| has_word(&text, &t, Dollar::Sign));
         self.project.iter().filter(sibling).any(|g| named(g) && declares(g))
     }
 
@@ -158,7 +158,7 @@ impl Check<'_, '_> {
         let lacking = |r: &String| {
             let text = self.text_of(r).unwrap_or_default();
             let missing: Vec<&str> =
-                names.iter().filter(|(n, _)| !has_word(&text, n)).map(|(n, _)| n.as_str()).collect();
+                names.iter().filter(|(n, _)| !has_word(&text, n, Dollar::Sign)).map(|(n, _)| n.as_str()).collect();
             let message =
                 (!missing.is_empty()).then(|| self.say(f, &self.tree.repo(r), ("missing", &missing.join(", "))));
             message.map(|message| Said { at: None, line: None, message })

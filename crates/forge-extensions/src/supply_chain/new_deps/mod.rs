@@ -75,6 +75,19 @@ struct With {
     cooldown_seconds: u64,
 }
 
+/// A manifest's declarations of a new package.
+struct Declared<'d> {
+    /// The first: where what is found is said.
+    first: &'d NewDependency,
+    again: Vec<&'d NewDependency>,
+}
+
+impl Declared<'_> {
+    fn all(&self) -> impl Iterator<Item = &NewDependency> {
+        std::iter::once(self.first).chain(self.again.iter().copied())
+    }
+}
+
 /// What a lookup gave.
 enum Lookup {
     Found(Value),
@@ -157,7 +170,15 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         found: Vec::new(),
     };
     let packages = |d: &&NewDependency| d.ecosystem == eco && !reg.not_packages.contains(&d.name);
+    // each manifest's declarations of one package are looked up once, together
+    let mut declared: Vec<Declared<'_>> = Vec::new();
     for dep in call.req.new_dependencies.iter().filter(packages) {
+        match declared.iter_mut().find(|d| d.first.file == dep.file && d.first.name == dep.name) {
+            Some(d) => d.again.push(dep),
+            None => declared.push(Declared { first: dep, again: Vec::new() }),
+        }
+    }
+    for dep in &declared {
         match with.ecosystem {
             Ecosystem::Pypi => pypi::look_up(&mut run, dep)?,
             Ecosystem::Npm => npm::look_up(&mut run, dep)?,

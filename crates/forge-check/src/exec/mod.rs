@@ -13,6 +13,7 @@ pub(crate) mod shell;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use forge_core::ids::RuleId;
@@ -40,7 +41,7 @@ pub(crate) struct Exec<'a> {
     pub(crate) root: &'a Path,
     /// The repository itself (paths of candidates are its).
     pub(crate) repo: &'a Path,
-    /// The variables a shell action sets there (a base tree copy's environments, 08.44).
+    /// The variables a shell action and every tool run set there (a base tree copy's environments, 08.44).
     pub(crate) env: &'a [(String, std::ffi::OsString)],
     pub(crate) coverage: &'a Coverage,
     pub(crate) policy: &'a RunPolicy,
@@ -65,34 +66,41 @@ pub(crate) struct Exec<'a> {
     /// At a base its server is asked at (06.156): the files read as their base texts. A served operation is then
     /// only answered by its server.
     pub(crate) overlay: Option<&'a [forge_sdk::types::Overlaid]>,
+    /// At a base an extension is asked at in the working tree (08.71): the empty file that stands for each one the
+    /// base does not have.
+    pub(crate) in_place: Option<&'a Path>,
 }
 
-/// The operations whose reader is `shared`, each run once per run for the same invocation (06.72): every
-/// enforcement that reads it gets the same output.
+/// What the jobs of a run share, each made once.
 #[derive(Debug, Default)]
 pub(crate) struct SharedRuns {
-    outcomes: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<forge_tools::OpOutcome>>>>,
-    /// The tool runs several units share (08.67), each performed once.
-    performed: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<action::Performed>>>>,
+    /// The operations whose reader is `shared`, by invocation (06.72): every enforcement that reads one gets the same
+    /// output.
+    pub(crate) outcomes: Once<forge_tools::OpOutcome>,
+    /// The tool runs several units share (08.67).
+    pub(crate) performed: Once<action::Performed>,
+    /// The packages a unit's changed manifests gained (08 Formats, `new_dependencies`).
+    pub(crate) new_dependencies: Once<Vec<forge_sdk::action::NewDependency>>,
 }
 
-impl SharedRuns {
-    /// The outcome of the invocation `key`: run by `run` the first time it is asked for, then the same.
-    pub(crate) fn outcome(&self, key: String, run: impl FnOnce() -> forge_tools::OpOutcome) -> forge_tools::OpOutcome {
-        let cell = {
-            let mut map = self.outcomes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            std::sync::Arc::clone(map.entry(key).or_default())
-        };
-        cell.get_or_init(run).clone()
-    }
+/// Values made once each, by key.
+#[derive(Debug)]
+pub(crate) struct Once<T>(Mutex<BTreeMap<String, Arc<OnceLock<T>>>>);
 
-    /// The shared tool run `key` (08.67): performed by `run` the first time it is asked for, then the same.
-    pub(crate) fn performed(&self, key: String, run: impl FnOnce() -> action::Performed) -> action::Performed {
+impl<T> Default for Once<T> {
+    fn default() -> Once<T> {
+        Once(Mutex::default())
+    }
+}
+
+impl<T: Clone> Once<T> {
+    /// The value of `key`: made by `make` the first time it is asked for, then the same.
+    pub(crate) fn get(&self, key: String, make: impl FnOnce() -> T) -> T {
         let cell = {
-            let mut map = self.performed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            std::sync::Arc::clone(map.entry(key).or_default())
+            let mut map = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            Arc::clone(map.entry(key).or_default())
         };
-        cell.get_or_init(run).clone()
+        cell.get_or_init(make).clone()
     }
 }
 
@@ -121,6 +129,23 @@ impl Exec<'_> {
     /// A unit's directory in the tree the actions run in.
     pub(crate) fn unit_dir(&self, unit: &str) -> PathBuf {
         if unit.is_empty() { self.root.to_path_buf() } else { self.root.join(unit) }
+    }
+
+    /// What tells its runs from the same ones at the other moment, in the same run: the tree, and whether the base's
+    /// texts stand in for the working tree's there.
+    pub(crate) fn moment(&self) -> String {
+        let shown = self.overlay.is_some() || self.in_place.is_some();
+        format!("{}\0{}", self.root.display(), if shown { "base" } else { "" })
+    }
+
+    /// A directory of the run's scratch for `what` (a call, a rule's tools) in the unit at `unit`: no other unit's, nor
+    /// the one of the same run at the other moment.
+    pub(crate) fn scratch_dir(&self, what: &str, unit: &str) -> PathBuf {
+        // one name each: `a/b` and `a-b` are two units
+        let name = |path: &str| path.replace('_', "_u").replace('/', "_s");
+        let at_base = self.root != self.repo || self.overlay.is_some() || self.in_place.is_some();
+        let moment = if at_base { "base" } else { "now" };
+        self.scratch.join("calls").join(moment).join(name(what)).join(name(&format!("/{unit}")))
     }
 
     /// Whether the run judges the whole project.
@@ -313,6 +338,8 @@ pub(crate) struct Done {
 pub(crate) struct Rerun {
     pub(crate) keys: Vec<Option<String>>,
     pub(crate) no_base: forge_tools::read::NoBase,
+    /// Where the run on the base is made.
+    pub(crate) base: forge_sdk::action::BaseRun,
 }
 
 /// A file a fix rewrote, with what it held before (its base copy when the change did not hold it yet).

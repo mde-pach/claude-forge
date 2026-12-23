@@ -230,7 +230,7 @@ pub(crate) fn tool_path(exec: &Exec<'_>, job: &Job<'_>, tools: &[ToolId]) -> Res
     if tools.is_empty() {
         return Ok(search);
     }
-    let bin = exec.scratch.join("bin").join(job.unit.dir.replace('/', "-"));
+    let bin = exec.scratch_dir("bin", &job.unit.dir);
     for t in tools {
         let resolved = exec.tools.resolve(&job.unit.dir, t).map_err(|u| Skip::Unavailable(u.note()))?;
         forge_core::shell::write_launcher(&bin.join(t.as_str()), &resolved.argv)

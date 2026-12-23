@@ -93,9 +93,8 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
 /// The directory of a call's files: the rule's, or for a shared reader the run's, not the rule's (06.72): its files
 /// go where every reader finds them.
 fn call_dir(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, shared: bool) -> Result<PathBuf, Skip> {
-    let owner = if shared { "shared".to_owned() } else { job.rule.id.as_str().replace('/', "-") };
-    let name = format!("{owner}-{}-{}-{}", job.unit.dir.replace('/', "-"), call.tool, call.op);
-    let work = exec.scratch.join("calls").join(name);
+    let owner = if shared { "shared" } else { job.rule.id.as_str() };
+    let work = exec.scratch_dir(&format!("{owner}/{}/{}", call.tool, call.op), &job.unit.dir);
     std::fs::create_dir_all(&work).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", work.display())))?;
     Ok(work)
 }

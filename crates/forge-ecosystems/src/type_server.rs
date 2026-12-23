@@ -16,6 +16,7 @@ use serde_json::Value;
 
 use crate::lsp::{Later, Loc, Locations, Protocol, last_word, same_file};
 use forge_core::fs::read_lossy;
+use forge_core::text::Dollar;
 
 /// One question's metavariable: (match index, metavariable, start, end).
 pub(crate) type Item = (usize, String, usize, usize);
@@ -27,7 +28,7 @@ pub(crate) trait Language: Send + Sized + 'static {
     /// The separator of its module paths.
     const SEPARATOR: char;
     /// Whether its identifiers take `$`.
-    const DOLLAR: bool;
+    const DOLLAR: Dollar;
     /// The directories its dependencies are installed in, as path segments (`/site-packages/`).
     const DEPENDENCIES: &'static [&'static str];
     /// Whether a diagnostic of its LSP server is a syntax error.
@@ -357,14 +358,13 @@ impl<L: Language> TypeServer for TypeService<L> {
                 out.push(FileDiagnostics { path: f.path.clone(), now: vec![], base: vec![] });
                 continue;
             };
-            let base = match f.base.as_ref().and_then(|b| read_lossy(b)) {
-                Some(b) => {
-                    self.server.show(&path, &b);
-                    self.server.diagnostics(&path, &f.path)?
-                }
-                None => vec![],
-            };
+            let base = f.base.as_ref().and_then(|b| read_lossy(b)).map(|b| {
+                self.server.show(&path, &b);
+                self.server.diagnostics(&path, &f.path)
+            });
+            // before any error is given: the server answers later questions from what it was shown last
             self.server.show(&path, &now);
+            let base = base.transpose()?.unwrap_or_default();
             out.push(FileDiagnostics { path: f.path.clone(), now: self.server.diagnostics(&path, &f.path)?, base });
         }
         Ok(out)

@@ -1,10 +1,13 @@
 //! Comparisons with a base (08.15–08.18, 08.43, 08.44): the branch's change for `base: branch` enforcements, and a
 //! `run` whose findings are only in unchanged files run again on a copy of the base tree.
 
+use std::path::Path;
+
 use forge_core::output::{Note, NoteKind};
 use forge_model::Places as _;
 use forge_packs::model::items::{Action, BaseRef, Enforcement, FilesVia, RunCheck};
 use forge_packs::model::support::RoleMarker;
+use forge_sdk::action::BaseRun;
 
 use super::{Check, Planned};
 use crate::change::{Coverage, Ground};
@@ -64,10 +67,9 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let about = &job.rule.id;
         let base = change.base.label();
-        let rerun = self.rerun_at_base(exec, tree, change, job).and_then(|d| match d.run {
-            RuleRun::Ran(Ran::Found(b)) => Ok(b),
-            RuleRun::Skipped(skip) => Err(skip.note(&job.rule.id).text),
-            RuleRun::Ran(_) | RuleRun::NotDue | RuleRun::NotApplicable => Ok(Vec::new()),
+        let rerun = self.rerun_at_base(exec, tree, change, job).map(|d| match d.run {
+            RuleRun::Ran(Ran::Found(b)) => b,
+            _ => Vec::new(),
         });
         match rerun {
             Ok(before) => {
@@ -125,34 +127,30 @@ impl<'c> Check<'_, '_, 'c> {
     }
 
     /// 06.83, 08.71: a run whose findings are keyed (a reader's `attribute.rerun`, a response `by-key`) runs again on the
-    /// base tree in a run whose policy compares with the base, and drops what the base also gave, by key; without that
+    /// base in a run whose policy compares with the base, and drops what the base also gave, by key; without that
     /// run (another policy, or no copy) each candidate stays as its producer placed it, with the note when it failed.
     fn compare_keyed(&self, exec: &Exec<'_>, tree: &BaseTreeCell, job: &Job<'c>, done: &mut Done) {
         let Some(change) = exec.coverage.change() else {
             return;
         };
-        let Work::Run { check, mode, .. } = job.work else {
+        let keyed = done.rerun.as_ref().filter(|r| r.keys.iter().any(Option::is_some));
+        let Some(in_place) = keyed.map(|r| r.base == BaseRun::InPlace) else {
+            exec::action::attribute_by_key(done, None, change);
             return;
         };
-        let compared = done.rerun.as_ref().is_some_and(|r| r.keys.iter().any(Option::is_some));
-        if !compared || exec.policy.elsewhere != Elsewhere::ComparedWithBase {
+        if exec.policy.elsewhere != Elsewhere::ComparedWithBase {
             exec::action::attribute_by_key(done, None, change);
             return;
         }
-        let rerun = self.rerun_at_base(exec, tree, change, job).and_then(|before| match &before.run {
-            RuleRun::Skipped(skip) => Err(skip.clone().note(&job.rule.id).text),
-            _ => Ok(before),
-        });
+        let before = if in_place { rerun_in_place(exec, change, job) } else { None };
+        let rerun = before.unwrap_or_else(|| self.rerun_at_base(exec, tree, change, job));
         match rerun {
-            Ok(before) => exec::action::attribute_by_key(done, Some(&before), change),
-            Err(why) => {
-                let counts = match mode.action(check) {
-                    Action::Function { .. } | Action::Extension { .. } => "only what is about the changed files counts",
-                    Action::Tool { .. } | Action::Shell { .. } => "all of it counts",
-                };
-                done.notes.push(not_compared(change, job, &why, counts));
-                exec::action::attribute_by_key(done, None, change);
+            // one that stopped at its timeout read nothing to compare
+            Ok(before) if before.rerun.is_none() && matches!(before.run, RuleRun::Ran(Ran::Found(_))) => {
+                uncompared(change, job, done, "the run there did not finish in time");
             }
+            Ok(before) => exec::action::attribute_by_key(done, Some(&before), change),
+            Err(why) => uncompared(change, job, done, &why),
         }
     }
 
@@ -174,20 +172,42 @@ impl<'c> Check<'_, '_, 'c> {
             let at_base = Exec { overlay: Some(&overlay), ..exec.clone() };
             let done = exec::action::run_check(&at_base, job, check, mode, voice);
             if !matches!(done.run, RuleRun::Skipped(Skip::Unserved(_))) {
-                return Ok(done);
+                return comparable(done, job);
             }
         }
         let tree = self.base_tree(exec, tree, change).as_ref().map_err(Clone::clone)?;
-        if !tree.env.is_empty() && matches!(mode.action(check), Action::Tool { .. }) {
-            return Err(format!(
-                "its environment needs {} set, which a tool operation cannot be given",
-                tree.env.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ")
-            ));
-        }
         let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
         let mut base_job = job.clone();
         base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
-        Ok(exec::action::run_check(&at_base, &base_job, check, mode, voice))
+        comparable(exec::action::run_check(&at_base, &base_job, check, mode, voice), job)
+    }
+}
+
+/// 08.71: the job run again in the working tree, its tool reading each file the change touched as the base had it.
+/// `None`: one of them, now or then, is not a file with a text (a symbolic link), so the run is made on the copy of the
+/// base tree.
+fn rerun_in_place(exec: &Exec<'_>, change: &crate::change::Change, job: &Job<'_>) -> Option<Result<Done, String>> {
+    let Work::Run { check, mode, voice } = job.work else {
+        return None;
+    };
+    let text = |p: &Path| p.symlink_metadata().map_or(true, |m| m.is_file());
+    if !change.changed.iter().all(|f| text(&exec.root.join(f)) && change.base_copy(f).is_none_or(|copy| text(&copy))) {
+        return None;
+    }
+    let empty = exec.scratch.join("empty");
+    if let Err(e) = std::fs::write(&empty, "") {
+        return Some(Err(format!("{}: {e}", empty.display())));
+    }
+    let at_base = Exec { in_place: Some(&empty), ..exec.clone() };
+    Some(comparable(exec::action::run_check(&at_base, job, check, mode, voice), job))
+}
+
+/// What a job's run at the base gave, or why it gave nothing to compare with: it did not judge, or Forge failed.
+fn comparable(before: Done, job: &Job<'_>) -> Result<Done, String> {
+    match &before.run {
+        RuleRun::Skipped(skip) => Err(skip.note(&job.rule.id).text),
+        RuleRun::Ran(Ran::Failed(note)) => Err(note.text.clone()),
+        _ => Ok(before),
     }
 }
 
@@ -216,6 +236,19 @@ fn overlay(change: &crate::change::Change) -> Vec<forge_sdk::types::Overlaid> {
             Some(forge_sdk::types::Overlaid { path: path.clone(), text })
         })
         .collect()
+}
+
+/// A keyed run that could not be compared, for `why`: each candidate stays as its producer placed it, with the note.
+fn uncompared(change: &crate::change::Change, job: &Job<'_>, done: &mut Done, why: &str) {
+    let Work::Run { check, mode, .. } = job.work else {
+        return;
+    };
+    let counts = match mode.action(check) {
+        Action::Function { .. } | Action::Extension { .. } => "only what is about the changed files counts",
+        Action::Tool { .. } | Action::Shell { .. } => "all of it counts",
+    };
+    done.notes.push(not_compared(change, job, why, counts));
+    exec::action::attribute_by_key(done, None, change);
 }
 
 /// Whether a job is of a `base: branch` enforcement.

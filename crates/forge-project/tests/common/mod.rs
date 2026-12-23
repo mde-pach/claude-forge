@@ -1,4 +1,4 @@
-//! A repository, its state root, and a pack `c` loaded beside them with its code: what the tests of this crate open a
+//! A repository, its state root, and one bundled pack, [`PACK`], loaded beside them with its code: what the tests of this crate open a
 //! Project on.
 
 use std::ffi::OsString;
@@ -12,6 +12,10 @@ use forge_project::Project;
 use forge_sdk::{Built, Registry};
 use serde_json::Value;
 
+/// The pack under test: a directory of packs reads as `packs/`, so one that is itself a pack reads, as the bundled
+/// tree, as the pack `packs`. Only a bundled pack declares code (02.42).
+pub(crate) const PACK: &str = "packs";
+
 pub(crate) struct Repo {
     dir: tempfile::TempDir,
     pub(crate) world: World,
@@ -20,7 +24,7 @@ pub(crate) struct Repo {
 }
 
 impl Repo {
-    /// A repository without a commit; `pack`: the files of the pack `c`, by their path in it.
+    /// A repository without a commit; `pack`: the pack's files, by their path in it.
     #[expect(clippy::disallowed_methods, reason = "a test of the stages alone loads its own pack")]
     pub(crate) fn new(pack: &[(&str, Value)], registry: Registry) -> Repo {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -29,12 +33,12 @@ impl Repo {
             ("PATH".into(), Env::from_process().get_os("PATH").map(OsString::from).unwrap_or_default()),
         ];
         let world = World::new(Env::from_vars(vars, Some(dir.path().to_path_buf()))).expect("a world");
-        let packs = dir.path().join("packs");
+        let files = dir.path().join(PACK);
         for (path, doc) in pack {
-            write(&packs.join("c").join(path), &doc.to_string());
+            write(&files.join(path), &doc.to_string());
         }
         let inputs = Inputs {
-            bundled: FileTree::packs_dir(&packs, "packs").expect("the pack"),
+            bundled: FileTree::packs_dir(&files, PACK).expect("the pack"),
             project: FileTree::empty(),
             bundled_checks: BundledChecks::Full,
         };

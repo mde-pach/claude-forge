@@ -5,7 +5,7 @@ use forge_sdk::action::NewDependency;
 use forge_sdk::version::{Requirement, pep503};
 use serde_json::{Map, Value};
 
-use super::{Run, date_of, parse_iso8601};
+use super::{Declared, Run, date_of, parse_iso8601};
 use crate::support::ExtError;
 
 /// A value as a list: an array's items, a single value alone.
@@ -68,9 +68,10 @@ fn pypi_facts(doc: &Value) -> PypiFacts {
 }
 
 /// Looks a new dependency up, unless PyPI does not serve it.
-pub(super) fn look_up(run: &mut Run<'_>, dep: &NewDependency) -> Result<(), ExtError> {
+pub(super) fn look_up(run: &mut Run<'_>, declared: &Declared<'_>) -> Result<(), ExtError> {
+    let dep = declared.first;
     let manifest = run.call.read(&dep.file)?.and_then(|t| toml_doc::parse(&t).ok()).unwrap_or_default();
-    if private(&manifest, dep) {
+    if declared.all().any(|d| private(&manifest, d)) {
         return Ok(());
     }
     let name = &dep.written;

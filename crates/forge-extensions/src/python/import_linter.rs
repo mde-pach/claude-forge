@@ -11,7 +11,7 @@
 
 use forge_sdk::SdkError;
 use forge_sdk::action::{
-    ActionResponse, Attribution, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere, SameAs,
+    ActionResponse, Attribution, BaseRun, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere, SameAs,
 };
 use forge_sdk::files::find_python_module;
 use forge_sdk::tools::{Passed, RunDir, ToolCall};
@@ -92,7 +92,7 @@ struct Broken {
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let out = call.pass_tool(&ToolCall::new(TOOL, "lint").dir(RunDir::Unit(String::new())))?;
     if out.exited_with(&[EXIT_KEPT]) {
-        return Ok(ActionResponse::ran(Vec::new(), Attribution::ByKey));
+        return Ok(ActionResponse::ran(Vec::new(), Attribution::ByKey(BaseRun::OnTree)));
     }
     let Some(broken) = report(&out).filter(|_| out.exited_with(&[EXIT_BROKEN])) else {
         let why = format!("not checked: {TOOL} could not run ({})", out.failure());
@@ -121,7 +121,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         let nowhere = candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity());
         found.push(Candidate { same: Some(same), ..nowhere });
     }
-    Ok(ActionResponse::ran(found, Attribution::ByKey))
+    Ok(ActionResponse::ran(found, Attribution::ByKey(BaseRun::OnTree)))
 }
 
 /// The report's broken contracts, from standard output, else both outputs.

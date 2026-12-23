@@ -21,22 +21,36 @@ pub fn and_list<S: AsRef<str>>(items: &[S]) -> String {
     }
 }
 
-/// Whether `c` is part of an identifier (`$` too, as in JavaScript).
-fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '$'
+/// What `$` is in a language's names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dollar {
+    /// A character of an identifier (JavaScript).
+    Letter,
+    /// Not part of the name: a sign before it (shell, PHP), or nothing at all (Python).
+    Sign,
+}
+
+/// Whether `c` may be inside an identifier: a letter of any alphabet, a digit, `_`.
+pub fn is_word(c: char, dollar: Dollar) -> bool {
+    c.is_alphanumeric() || c == '_' || (c == '$' && dollar == Dollar::Letter)
+}
+
+/// Whether `c` may start an identifier.
+pub fn is_word_start(c: char, dollar: Dollar) -> bool {
+    is_word(c, dollar) && !c.is_numeric()
 }
 
 /// The byte offsets of `word` in `text`, where no identifier character is next to it; none of an empty word.
-pub fn occurrences<'t>(text: &'t str, word: &'t str) -> impl Iterator<Item = usize> + 't {
-    text.match_indices(word).map(|(i, _)| i).filter(move |&i| {
-        let (before, after) = (text[..i].chars().next_back(), text[i + word.len()..].chars().next());
-        !word.is_empty() && !before.is_some_and(is_word) && !after.is_some_and(is_word)
-    })
+pub fn occurrences<'t>(text: &'t str, word: &'t str, dollar: Dollar) -> impl Iterator<Item = usize> + 't {
+    let part = move |c: char| is_word(c, dollar);
+    text.match_indices(word)
+        .map(|(i, _)| i)
+        .filter(move |&i| !word.is_empty() && !text[..i].ends_with(part) && !text[i + word.len()..].starts_with(part))
 }
 
 /// Whether `word` occurs in `text` as a whole word.
-pub fn has_word(text: &str, word: &str) -> bool {
-    occurrences(text, word).next().is_some()
+pub fn has_word(text: &str, word: &str, dollar: Dollar) -> bool {
+    occurrences(text, word, dollar).next().is_some()
 }
 
 /// The character boundary of `text` at or before byte `index` (its end, past it).

@@ -54,7 +54,7 @@ pub(crate) enum Command {
     /// stdout.
     #[command(hide = true)]
     Hook(HookArgs),
-    /// Runs an engine function or pack extension for an enforcement, typed JSON in and out.
+    /// What Forge starts itself in: the version launcher's detached download.
     #[command(hide = true)]
     #[command(subcommand)]
     Internal(Internal),

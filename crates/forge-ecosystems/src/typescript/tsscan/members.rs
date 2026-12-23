@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use super::{Code, arrow_at, at, skip_group, skip_one, skip_trivia};
 use crate::lsp::word_at_index;
+use forge_core::text::Dollar;
 
 // words of a type that name no declaration
 const TYPE_WORDS: &[&str] = &[
@@ -38,7 +39,7 @@ fn member(text: &str, j: usize) -> Option<(usize, &str)> {
         return None;
     }
     let k = skip_trivia(text, dot + 1);
-    word_at_index(text, k, true).map(|w| (k, w))
+    word_at_index(text, k, Dollar::Letter).map(|w| (k, w))
 }
 
 /// The type reference starting with the word `m` at `i`: the offset of its last name (none for an `import("…")` with
@@ -74,9 +75,9 @@ pub(crate) fn top_level_names(text: &str, from: usize, to: usize, skip: &HashSet
             b'=' if arrow_at(text, i) => break, // a function type's result
             b'(' if arrow_at(text, skip_trivia(text, skip_group(text, i, to))) => break, // a function type
             b'<' | b'[' | b'{' => code.i = skip_group(text, i, to),
-            _ if word_at_index(text, i, true) == Some("extends") => return Vec::new(), // a conditional type
+            _ if word_at_index(text, i, Dollar::Letter) == Some("extends") => return Vec::new(), // a conditional type
             _ => {
-                let Some(m) = word_at_index(text, i, true) else { continue };
+                let Some(m) = word_at_index(text, i, Dollar::Letter) else { continue };
                 let (last, end) = reference(text, i, m, to);
                 if m == "typeof" || m == "keyof" {
                     operand = true;
@@ -100,7 +101,7 @@ fn type_params(text: &str, open: usize, end: usize) -> HashSet<String> {
     let mut params = HashSet::new();
     let mut j = skip_trivia(text, open + 1);
     while j + 1 < end {
-        params.extend(word_at_index(text, j, true).map(str::to_owned));
+        params.extend(word_at_index(text, j, Dollar::Letter).map(str::to_owned));
         while j + 1 < end && at(text, j) != b',' {
             j = skip_one(text, j, end);
         }
@@ -165,7 +166,7 @@ pub(crate) fn heritage(text: &str, from: usize) -> Vec<usize> {
             b'<' | b'(' | b'[' | b'{' => depth += 1,
             b'>' | b')' | b']' | b'}' => depth -= 1,
             _ => {
-                let Some(m) = word_at_index(text, i, true) else { continue };
+                let Some(m) = word_at_index(text, i, Dollar::Letter) else { continue };
                 let keyword = m == "extends" || m == "implements";
                 code.i = i + m.len();
                 if depth == 0 && list && !keyword {

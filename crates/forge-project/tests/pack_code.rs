@@ -16,7 +16,7 @@ use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::items::{SandboxValue, SetupStep};
 use forge_packs::model::support::Tool;
 use forge_project::{SetupGround, Stages};
-use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Location, Severity};
+use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, BaseRun, Candidate, Location, SameAs, Severity};
 use forge_sdk::ecosystem::{PrepareInput, WriteDepsInput};
 use forge_sdk::kind;
 use forge_sdk::setup::SetupResponse;
@@ -173,7 +173,7 @@ fn s08_57_an_extension_is_given_what_its_entry_declares() {
     repo.write("b.txt", "b\n");
     repo.write("out/c.txt", "c\n");
     repo.write("deps.json", r#"{"deps": {"left": "1"}}"#);
-    repo.write("forge.yaml", "settings:\n  c: {word: here}\n");
+    repo.write("forge.yaml", "settings:\n  packs: {word: here}\n");
     let (result, _) = run(&repo, &Request::FullReport);
     let message = &result.output.findings.first().unwrap_or_else(|| panic!("a finding: {:?}", result.output)).message;
     let held: Value = serde_json::from_str(message).expect("what it was given");
@@ -198,6 +198,17 @@ fn in_b(by: Attribution) -> ActionResponse {
     ActionResponse::ran(vec![candidate], by)
 }
 
+/// A commit's run on a change to `a.txt`, which leaves `b.txt` as it was.
+fn changed(repo: &Repo) -> RunResult {
+    repo.write("a.txt", "one\n");
+    repo.write("b.txt", "one\n");
+    repo.git(&["add", "."]);
+    repo.git(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "one"]);
+    repo.write("a.txt", "two\n");
+    repo.git(&["add", "."]);
+    run(repo, &Request::Commit).0
+}
+
 /// 08.59: `attribution: self` is taken as it is; a `by-file` candidate in a file the change left as it was goes when the
 /// base has it too.
 #[test]
@@ -207,16 +218,30 @@ fn s08_59_a_response_is_attributed_as_it_says() {
     registry.add::<kind::Check>("by-file", |_, _| in_b(Attribution::ByFile));
     let code = ["own", "by-file"].map(|n| json!({"kind": "check", "name": n, "description": "An error in b.txt."}));
     let rules = [("own", json!({"extension": "own"})), ("by-file", json!({"extension": "by-file"}))];
-    let repo = repo(&pack(json!(code), None, &rules), registry);
-    repo.write("a.txt", "one\n");
-    repo.write("b.txt", "one\n");
-    repo.git(&["add", "."]);
-    repo.git(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "one"]);
-    repo.write("a.txt", "two\n");
-    repo.git(&["add", "."]);
-    let (result, _) = run(&repo, &Request::Commit);
+    let result = changed(&repo(&pack(json!(code), None, &rules), registry));
     let rules: Vec<&str> = result.output.findings.iter().map(|f| f.rule.as_str()).collect();
-    assert_eq!(rules, ["c/own"], "{:?}", result.output);
+    assert_eq!(rules, ["packs/own"], "{:?}", result.output);
+}
+
+/// 08.71: a by-key run whose run at the base breaks could not be compared; it does not say the base had nothing.
+#[test]
+fn s08_71_a_run_at_the_base_that_breaks_is_not_an_empty_one() {
+    let mut registry = Registry::new();
+    registry.add::<kind::Check>("breaks-at-base", |request, _| {
+        assert_ne!(std::fs::read_to_string(request.root.join("a.txt")).ok().as_deref(), Some("one\n"), "the base");
+        let mut answer = in_b(Attribution::ByKey(BaseRun::OnTree));
+        answer.candidates[0].same = Some(SameAs { key: "wrong".to_owned(), about: Vec::new() });
+        answer
+    });
+    let code = json!([{"kind": "check", "name": "breaks-at-base", "description": "An error in b.txt."}]);
+    let result = changed(&repo(&pack(code, None, &[("old", json!({"extension": "breaks-at-base"}))]), registry));
+    assert!(result.output.findings.is_empty(), "{:?}", result.output);
+    let notes: Vec<&str> = result.output.notes.iter().map(|n| n.text.as_str()).collect();
+    assert!(
+        matches!(notes[..], [n] if n.starts_with("could not be compared with HEAD")
+            && n.ends_with("the check breaks-at-base broke; only what is about the changed files counts")),
+        "{notes:?}"
+    );
 }
 
 /// 08.60: pack code of each kind that breaks: its caller goes on, and a `forge-failure` note says which broke.
