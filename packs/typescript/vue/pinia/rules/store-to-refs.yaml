@@ -8,7 +8,7 @@ enforce:
         all:
           - has: {field: name, kind: object_pattern}
           - has: {field: value, kind: call_expression, has: {field: function, pattern: $F}}
-    # The called function is a store (the useX that defineStore returns) by its type (§15.1).
+    # The called function is a store (the useX that defineStore returns) by its type.
       where:
         F: {type: {package: pinia, name: StoreDefinition}}
 tests:

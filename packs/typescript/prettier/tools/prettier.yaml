@@ -1,4 +1,4 @@
-# Prettier, the project's own (§16). What changed between its releases, for what Forge asks
+# Prettier, the project's own. What changed between its releases, for what Forge asks
 # of it (`--check`, `--write --ignore-unknown`, `--stdin-filepath`):
 #
 # - 2.1.0 is the oldest covered: it added `--ignore-unknown` (prettier.io/blog/2020/08/24/

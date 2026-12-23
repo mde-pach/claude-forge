@@ -21,7 +21,7 @@ enforce:
                           - {kind: pair, has: {field: key, regex: "^[\"']?signal[\"']?$"}}
                           - {kind: shorthand_property_identifier, regex: "^signal$"}
                           - {kind: spread_element}
-    # The platform's fetch (§15.6: TypeScript's DOM library, @types/node, Bun), not a project helper called fetch.
+    # The platform's fetch (TypeScript's DOM library, @types/node, Bun), not a project helper called fetch.
       where:
         F: {declared: {package: [typescript, node, undici-types, bun-types], name: fetch}}
 tests:

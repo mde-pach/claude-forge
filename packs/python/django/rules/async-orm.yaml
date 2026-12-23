@@ -11,7 +11,7 @@ enforce:
               - {kind: for_statement, pattern: "for $X in $R: $$$B", not: {regex: "^async\\s"}}
       constraints:
         METHOD: {regex: "^(save|delete|refresh_from_db|full_clean|get|first|last|count|exists|create|get_or_create|update_or_create|update|aggregate|in_bulk|bulk_create|bulk_update|earliest|latest|contains|iterator)$"}
-    # the receiver is a Django model, QuerySet or manager by its type (§15.1), which ty sees
+    # the receiver is a Django model, QuerySet or manager by its type, which ty sees
     # through django-stubs
       where:
         R: {type: {package: django, name: [Model, QuerySet, BaseManager]}}

@@ -1,4 +1,4 @@
-# mikro-orm (@mikro-orm/cli, binary `mikro-orm`), the project's own (§16). What Forge asks of
+# mikro-orm (@mikro-orm/cli, binary `mikro-orm`), the project's own. What Forge asks of
 # it (typescript/mikro-orm/migration-present): `mikro-orm migration:up` then
 # `mikro-orm migration:check` on the local database.
 #

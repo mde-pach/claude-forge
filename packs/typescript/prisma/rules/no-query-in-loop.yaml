@@ -11,7 +11,7 @@ enforce:
               stopBy: end
               any: [kind: arrow_function, kind: function_expression]
               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|forEach|flatMap)$"}}}}
-    # the awaited value is a Prisma query, by its type (§15.1): findMany, count, aggregate,
+    # the awaited value is a Prisma query, by its type: findMany, count, aggregate,
     # groupBy and the *Many methods return PrismaPromise; findUnique, findFirst, create, update,
     # upsert and delete the generated Prisma__<Model>Client, which extends the generated
     # client's type alias of it (the supertype walk follows the alias)

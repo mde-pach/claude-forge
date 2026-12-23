@@ -20,7 +20,7 @@ enforce:
                     - {kind: array}
                     - {kind: parenthesized_expression, has: {kind: object}}
                     - {kind: statement_block, has: {kind: return_statement, has: {any: [kind: object, kind: array]}}}
-    # the hook is a zustand store, by its type (§15.1): create()'s UseBoundStore (an alias of an
+    # the hook is a zustand store, by its type: create()'s UseBoundStore (an alias of an
     # intersection); a selector wrapped in useShallow(…) is not an arrow argument
       where:
         S: {type: {package: zustand, name: UseBoundStore}}

@@ -12,7 +12,7 @@ enforce:
             all:
               - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(insertAdjacentHTML|write|writeln|createContextualFragment|setHTMLUnsafe)$"}, has: {field: object, pattern: $E}]}
               - has: {field: arguments, has: {nthChild: {position: 1, reverse: true}, not: {any: [kind: string, {kind: template_string, not: {has: {kind: template_substitution}}}]}}}
-    # The receiver is a DOM node by its type (§15.1): an element of any kind, the
+    # The receiver is a DOM node by its type: an element of any kind, the
     # document, a range or a shadow root; not a project object with an innerHTML field.
       where:
         E: {type: {package: typescript, name: [Element, Document, Range, ShadowRoot]}}

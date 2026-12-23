@@ -11,7 +11,7 @@ enforce:
                 - pattern: "$H.hexdigest()"
                 - pattern: "$H.digest()"
                 - {kind: call, pattern: "$D($$$)", has: {field: function, regex: "digest$"}}
-    # the digest is an hmac HMAC's (§15.1) or hmac.digest()'s (§15.6), not any object's digest()
+    # the digest is an hmac HMAC's or hmac.digest()'s, not any object's digest()
       where:
         H: {type: {module: hmac, name: HMAC}}
         D: {declared: {module: hmac, name: digest}}

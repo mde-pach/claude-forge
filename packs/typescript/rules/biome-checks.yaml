@@ -1,4 +1,4 @@
-description: "The Biome checks switched on report as errors: fix what Biome says."
+description: "TypeScript code passes the Biome checks that hold in any project: .sort() gets a compare function, promises are awaited, switches are exhaustive, errors are Error objects that keep their cause, types are imported and exported as types, and there is no import cycle, undeclared dependency, shadowed or unused variable, unused import or parameter, empty block, const enum or console.log."
 scope: {"language": "typescript"}
 # Biome 2's checks and options (the move to Biome 2 is typescript/biome's migration biome-2, 05.107)
 when:

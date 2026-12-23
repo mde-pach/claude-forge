@@ -7,10 +7,10 @@ order: 21
 when:
   not:
     any:
-      - dep: {ecosystem: pypi, name: [ty, mypy, pyright, basedpyright, pyre-check, pytype], in: [unit, project]}
+      - dep: {ecosystem: pypi, name: [mypy, pyright, basedpyright, pyre-check, pytype], in: [unit, project]}
       - packs: [python/mypy]
-      - files: {globs: [ty.toml, pyrightconfig.json], in: [unit, project]}
-      - key: {file: pyproject.toml, at: tool.ty}
+      - facts: {python.ty: "yes"}
+      - files: {globs: [pyrightconfig.json], in: [unit, project]}
       - key: {file: pyproject.toml, at: tool.pyright}
 needs: {ecosystem: pypi, role: dev}
 actions:

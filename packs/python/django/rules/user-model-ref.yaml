@@ -13,7 +13,7 @@ enforce:
             any:
               - {kind: string, regex: "^[\"']auth\\.User[\"']$"}
               - {pattern: $U}
-    # The field class and the User class by what the names refer to (§15.6), whatever
+    # The field class and the User class by what the names refer to, whatever
     # the imports call them.
       where:
         F: {declared: {package: django, name: [ForeignKey, OneToOneField, ManyToManyField]}}

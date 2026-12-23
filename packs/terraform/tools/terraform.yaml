@@ -1,8 +1,8 @@
-# Terraform, from PATH (§16). The project may use OpenTofu instead: `pick` picks `tofu` for a
-# repository with *.tofu files or a lock file naming registry.opentofu.org, and its adapter
+# Terraform, from PATH. The project may use OpenTofu instead: `substitutes` (06.26) takes `tofu` for a
+# repository with *.tofu files or a lock file naming registry.opentofu.org, and its tool file
 # (tofu.yaml) then drives the check; rules name `terraform`. What changed between Terraform's
 # releases, for what Forge asks of it (terraform/fmt: `terraform fmt -check -recursive`,
-# `terraform fmt <files>`; terraform/validate, `forge_do terraform validate`: `terraform validate
+# `terraform fmt <files>`; terraform/validate: `terraform validate
 # -no-color` from each directory, which runs no `init`: a directory that needs one is reported
 # skipped from the output's `terraform init`):
 #

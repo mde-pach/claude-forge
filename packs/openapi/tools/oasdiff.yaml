@@ -1,6 +1,6 @@
-# oasdiff, Forge's own pinned OpenAPI diff (§13.5 release binary, §16.2 pinned tools): one range,
-# the pin (RELEASE_BINARIES.oasdiff), proven on 1.33.0. The openapi/no-breaking rule calls `forge_do
-# oasdiff diff <documents>`: `breaking <base> <revision> --fail-on ERR --format singleline`, per
+# oasdiff, Forge's own pinned OpenAPI diff: one range,
+# the pin (its `provision`), proven on 1.33.0. The openapi/no-breaking rule calls `diff`:
+# `breaking <base> <revision> --fail-on ERR --format singleline`, per
 # document. Exit (internal/errors.go): 0 no ERR-level change (warnings print, exit 0), 1 an
 # ERR-level breaking change (--fail-on ERR), 100 a usage error (cobra: unknown flag or command,
 # invalid flag value), 101 invalid flags, 102 a spec that cannot be loaded (missing, unparsable),
@@ -29,7 +29,7 @@ read:
     lines:
       - pattern: '^(?P<message>error at .*)$'
 
-# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+# Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   version: "1.33.0"
   release:

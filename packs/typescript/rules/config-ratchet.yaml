@@ -17,7 +17,7 @@ enforce:
         - {key: include, op: no-removed-entries, says: "include no longer has {entry}"}
         - {key: extends, op: unchanged, says: "extends {before} -> {after}"}
   # package.json: a script that checks removed, or gaining what loosens it (the random test
-  # order and nock's network block as forge apply sets them up, §3.5)
+  # order and nock's network block as forge apply sets them up)
   - keys:
       files: [file: "**/package.json"]
       assert:

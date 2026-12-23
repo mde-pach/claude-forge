@@ -3,6 +3,8 @@ scope: {language: typescript}
 severity: advice
 enforce:
   - ast-grep:
+      utils:
+        prevents-default: {has: {stopBy: end, kind: property_identifier, regex: "^preventDefault$"}}
       rule:
         kind: call_expression
         all:
@@ -12,15 +14,44 @@ enforce:
               all:
                 - has: {nthChild: 1, kind: string, regex: "^[\"'](touchstart|touchmove|wheel|mousewheel)[\"']$"}
                 - not: {has: {nthChild: 3}}
+        # a handler that calls preventDefault() cannot be passive: written in place, or declared in this file
+          - not: {has: {field: arguments, has: {nthChild: 2, matches: prevents-default}}}
+          - not:
+              all:
+                - has:
+                    field: arguments
+                    has:
+                      nthChild: 2
+                      any:
+                        - {kind: identifier, pattern: $H}
+                        - {kind: member_expression, all: [has: {field: object, kind: this}, has: {field: property, pattern: $H}]}
+                - inside:
+                    kind: program
+                    stopBy: end
+                    has:
+                      stopBy: end
+                      any: [kind: function_declaration, kind: variable_declarator, kind: method_definition, kind: public_field_definition]
+                      all: [has: {field: name, pattern: $H}, matches: prevents-default]
 tests:
   match:
     - files:
         example.ts: "export function track(el: HTMLElement, onMove: (e: TouchEvent) => void) {\n  el.addEventListener(\"touchmove\", onMove);\n}\n"
     - files:
         example.ts: "window.addEventListener('wheel', () => console.log(\"wheel\"));\n"
+    # another handler of the file calls preventDefault(), not this one
+    - files:
+        example.ts: "const onClick = (e: Event) => e.preventDefault();\nconst onMove = () => console.log(\"move\");\n\nwindow.addEventListener(\"click\", onClick);\nwindow.addEventListener(\"touchmove\", onMove);\n"
   no_match:
     - files:
         example.ts: "export function track(el: HTMLElement, onMove: (e: TouchEvent) => void) {\n  el.addEventListener(\"touchmove\", onMove, { passive: true });\n  el.addEventListener(\"click\", () => {});\n}\n"
     - files:
         example.ts: "window.addEventListener(\"wheel\", (e) => e.preventDefault(), { passive: false });\n"
+    - files:
+        example.ts: "window.addEventListener(\"wheel\", (e) => {\n  e.preventDefault();\n});\n"
+    - files:
+        example.ts: "function onMove(e: TouchEvent) {\n  e.preventDefault();\n}\n\nwindow.addEventListener(\"touchmove\", onMove);\n"
+    - files:
+        example.ts: "export function lock(el: HTMLElement) {\n  const onWheel = (e: WheelEvent) => e.preventDefault();\n  el.addEventListener(\"wheel\", onWheel);\n}\n"
+    - files:
+        example.ts: "export class Pad {\n  constructor(el: HTMLElement) {\n    el.addEventListener(\"touchmove\", this.onMove);\n  }\n\n  onMove(e: TouchEvent) {\n    e.preventDefault();\n  }\n}\n"
   deps: [{ecosystem: npm, name: react, version: 19.0.0}]

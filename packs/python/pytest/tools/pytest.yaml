@@ -1,9 +1,9 @@
-# pytest, the project's own (§16). What changed between its releases, for what Forge asks of it
+# pytest, the project's own. What changed between its releases, for what Forge asks of it
 # (python/pytest/run: `pytest -q`, `pytest -q --testmon`, `pytest -q <files>`):
 #
 # - 7.0.0 made `--version` write to stdout (changelog.rst, pytest 7.0.0: "#8246: `--version`
-#   now writes version information to `stdout` rather than `stderr`"). The engine reads the
-#   version from stdout (forge_tool_version_ask: `--version 2>/dev/null`), so 6.x and older
+#   now writes version information to `stdout` rather than `stderr`"). Forge reads the
+#   version from stdout, so 6.x and older
 #   cannot say their version to Forge: 7.0.0 is the oldest covered release. (`-q`, file
 #   arguments and exit status 4 for usage errors are older: changelog 3.8.0, #3913 "Pytest now
 #   returns with correct exit code (EXIT_USAGEERROR, 4) when called with unknown arguments".)
@@ -46,7 +46,7 @@ config:
     - {file: tox.ini, section: pytest}
     - {file: setup.cfg, section: "tool:pytest"}
 
-# How its output names failures (§16.5): `-q` ends with a `FAILED <file>::<test> - <error>` (or
+# How its output names failures: `-q` ends with a `FAILED <file>::<test> - <error>` (or
 # `ERROR`) line per failure and `=== 1 failed, 2 passed in 0.1s ===`.
 diagnostics:
   lines:

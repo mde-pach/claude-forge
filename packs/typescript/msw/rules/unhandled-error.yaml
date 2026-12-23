@@ -15,7 +15,7 @@ enforce:
                 all:
                   - has: {field: key, regex: "^[\"']?onUnhandled(Request|Frame)[\"']?$"}
                   - has: {field: value, any: [{kind: string, regex: "^[\"']error[\"']$"}, kind: arrow_function, kind: function_expression]}
-    # the receiver is msw's Node server, by its type (§15.1)
+    # the receiver is msw's Node server, by its type
       where:
         S: {type: {package: msw, name: [SetupServer, SetupServerCommon]}}
 tests:

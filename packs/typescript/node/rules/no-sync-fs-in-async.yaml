@@ -12,7 +12,7 @@ enforce:
           stopBy: end
           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
           regex: "^((public|private|protected|static|override)\\s+)*async\\s"
-    # The function called is node:fs's (§15.6), whatever the import calls it.
+    # The function called is node:fs's, whatever the import calls it.
       where:
         F: {declared: {package: node, module: node/fs}}
 tests:

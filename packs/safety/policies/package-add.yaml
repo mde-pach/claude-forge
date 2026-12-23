@@ -15,6 +15,7 @@ tests:
     - "pip3 install --user requests"
     - "uv pip install httpx"
     - "python3 -m pip install requests"
+    - "python3 -IW ignore -m pip install requests"
     - "poetry add pydantic"
     - "pdm add rich"
     - "pipenv install flask"

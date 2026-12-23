@@ -1,4 +1,4 @@
-# Playwright Test (@playwright/test, binary `playwright`), the project's own (§16). What Forge
+# Playwright Test (@playwright/test, binary `playwright`), the project's own. What Forge
 # asks of it: `playwright test --reporter=line` (typescript/playwright/run).
 #
 # - 1.12.0 is the oldest covered: it introduced the test runner (GitHub release v1.12.0:

@@ -1,6 +1,6 @@
-# ruff as a development dependency of the project (§3.5), where a rule the project enforces runs
+# ruff as a development dependency of the project, where a rule the project enforces runs
 # it (python/lint, python/format) and the project does not declare it: everyone then lints with
-# the same ruff, at a release its adapter drives. The setup waits until the project declares it
+# the same ruff, at a release its tool file covers. The setup waits until the project declares it
 # (05.82): the project adds it its own way.
 title: ruff
 order: 15

@@ -1,4 +1,4 @@
-# better-auth, the CLI binary of the project's Better Auth install (§16). Which package
+# better-auth, the CLI binary of the project's Better Auth install. Which package
 # provides it: `@better-auth/cli` (bin `better-auth`, 1.0.0 to 1.4.22), then the npm package
 # `auth` from 1.5.0 (bins `better-auth`, and `auth` from 1.6.0). `auth` 1.0.0-1.2.0 is an
 # unrelated package with an `auth` bin only. `better-auth --version` prints the bare version

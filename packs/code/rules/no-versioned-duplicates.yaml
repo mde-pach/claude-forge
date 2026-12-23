@@ -1,5 +1,5 @@
 description: "Code is changed in place, not copied: no new foo-v2.ts, foo_new.py, foo-old.tsx, Button copy.tsx or foo.ts.bak beside the foo it copies, which leaves two versions to maintain and the old one still imported. Edit the original and delete the copy, unless the task asks for both side by side (an API v2). At Stop it blocks once per turn, then accepts."
-scope: {files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,vue,svelte,astro}", "**/*.bak", "**/*.orig", "!@build-artifacts", "!**/migrations/**"]}
+scope: {files: ["@ts-sources", "**/*.{py,vue,svelte,astro}", "**/*.bak", "**/*.orig", "!@build-artifacts", "!**/migrations/**"]}
 severity: advice
 enforce:
   - files:

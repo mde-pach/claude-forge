@@ -1,10 +1,7 @@
-# Test blocks (§10.5): pytest test functions (with their decorators) and the classes around them;
+# Test blocks: pytest test functions (with their decorators) and the classes around them;
 # test support code: top-level functions and classes not named test* / Test*. Each block's name
 # is what `$NAME` captures (the function's or class's name).
 python:
-# Test blocks (§10.5): pytest test functions (with their decorators) and the classes around them;
-# test support code: top-level functions and classes not named test* / Test*. Each block's name
-# is what `$NAME` captures (the function's or class's name).
   - id: forge-test-support
     rule:
       any:

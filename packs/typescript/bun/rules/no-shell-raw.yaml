@@ -21,7 +21,7 @@ enforce:
                       - has: {nthChild: 1, kind: string, regex: "^[\"'`](sh|bash|zsh)[\"'`]$"}
                       - has: {nthChild: 2, kind: string, regex: "^[\"'`]-c[\"'`]$"}
                       - has: {nthChild: 3, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
-    # Bun's own $ and spawn (§15.6), whatever the import calls them.
+    # Bun's own $ and spawn, whatever the import calls them.
       where:
         TAG: {declared: {package: bun-types, name: $}}
         SPAWN: {declared: {package: bun-types, name: [spawn, spawnSync]}}

@@ -1,6 +1,6 @@
-# hadolint, Forge's own pinned Dockerfile linter (§16.2 pinned tools): one range, the pin
+# hadolint, Forge's own pinned Dockerfile linter: one range, the pin
 # (its `provision`), proven on 2.15.1 (the hadolint-bin wheel through uvx; its binary's sha256 is
-# the upstream release's, `provision.package.sha256`). The docker rules call `forge_do hadolint lint
+# the upstream release's, `provision.package.sha256`). The docker rules call `hadolint lint
 # <code>...`: `--disable-ignore-pragma --no-fail --no-color -f tty -c <yaml> <files>`. With
 # --no-fail the exit is 0 whatever it finds; 1 is a usage error or an unreadable file; a config it
 # cannot parse is printed and ignored (exit 0).
@@ -35,7 +35,7 @@ read:
       - pattern: '^(?P<path>\S+):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
         says: "{code}: {message}"
 
-# Forge's pinned copy (§17): the hadolint-bin wheel, whose binary must be the upstream release's
+# Forge's pinned copy: the hadolint-bin wheel, whose binary must be the upstream release's
 # (https://github.com/hadolint/hadolint/releases/tag/v2.15.1).
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures hadolint

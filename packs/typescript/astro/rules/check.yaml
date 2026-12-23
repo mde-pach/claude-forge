@@ -1,5 +1,5 @@
 description: The project passes astro check (types in .astro files).
-scope: {files: ["**/*.astro", "**/*.ts", "**/*.tsx"]}
+scope: {files: ["**/*.astro", "@ts-sources"]}
 enforce:
   - run:
       phase: typecheck

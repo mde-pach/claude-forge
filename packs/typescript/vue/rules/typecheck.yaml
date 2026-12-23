@@ -1,5 +1,5 @@
 description: The project passes vue-tsc, which type-checks .vue files (vue-tsc --build for a tsconfig with references). Skipped until nuxt prepare has written .nuxt/ in a Nuxt project.
-scope: {files: ["**/*.vue", "**/*.ts", "**/*.tsx", "**/*.mts"]}
+scope: {files: ["**/*.vue", "@ts-sources"]}
 enforce:
   - run:
       phase: typecheck

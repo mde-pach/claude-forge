@@ -1,4 +1,4 @@
-# uv as the project's package manager, found on PATH, else Forge's pin (§16), which sessions also get where `expose` holds. Forge also launches its own pinned
+# uv as the project's package manager, found on PATH, else Forge's pin, which sessions also get where `expose` holds. Forge also launches its own pinned
 # tools through `uvx` (ty, hadolint, zizmor, squawk): that stays direct, and `direct` matches
 # `uv` as a command only (never `uvx`, never `uv add` inside a message).
 #

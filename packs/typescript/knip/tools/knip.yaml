@@ -1,4 +1,4 @@
-# knip, the project's own (§16). What changed between its releases, for what Forge asks of it
+# knip, the project's own. What changed between its releases, for what Forge asks of it
 # (typescript/knip/unused: `knip --reporter codeclimate --no-progress`, read as one
 # JSON array of issues on stdout: `check_name`, `description`, `location.path`, the line in
 # `location.positions.begin.line` or `location.lines.begin` (0: none), and `severity`, `major`
@@ -7,7 +7,7 @@
 # - 5.46.0 added the codeclimate reporter (dist/reporters/codeclimate.js is new in 5.46.0;
 #   verified: 5.45.0 exits 2, `ERROR: Error loading codeclimate`). Before it the run cannot
 #   report severities in a form Forge reads (the json reporter has none), so the range before
-#   5.46.0 cannot. 5.0.0 is the oldest release this adapter names.
+#   5.46.0 cannot. 5.0.0 is the oldest release this file covers.
 # - 6.0.0 prefixes each description with the issue (`Unused export: sub`, 5.x: `sub`) and adds
 #   `positions.end`; `check_name`, `location`, `severity` are unchanged (verified 5.46.0, 6.0.0,
 #   6.45.1). Forge compares the descriptions of two runs of one release only.

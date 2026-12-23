@@ -1,6 +1,6 @@
-# Biome as a development dependency of the project (§3.5), where a rule the project enforces runs
+# Biome as a development dependency of the project, where a rule the project enforces runs
 # it (typescript/biome/format-lint) and the project does not declare it: everyone then formats and lints
-# with the same Biome, at a release its adapter drives.
+# with the same Biome, at a release its tool file covers.
 title: Biome
 order: 15
 when:

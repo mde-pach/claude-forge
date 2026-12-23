@@ -13,7 +13,7 @@ enforce:
               - has: {field: property, regex: "^exports$"}
           - kind: assignment_expression
             has: {field: left, kind: member_expression, has: {field: object, kind: identifier, regex: "^exports$", pattern: $G}}
-    # the name is the global @types/node declares (§15.6): a module's own const __dirname = …
+    # the name is the global @types/node declares: a module's own const __dirname = …
     # (the usual fileURLToPath shim) or a local require is not matched
       where:
         G: {declared: {package: node}}

@@ -12,7 +12,7 @@ norms:
       `!` non-null assertions and `as unknown as T` are not used: narrow with a check, or parse with a schema.
   - text: |
       Type-only imports and re-exports use `import type` / `export type`. `JSON.parse` and `res.json()` results stay `unknown` until a schema validates them; literals take `satisfies T` or an annotation, not `as T`.
-# The offers' code (§3.5): the JavaScript test runners' configs (typescript/test-runner's
+# The offers' code: the JavaScript test runners' configs (typescript/test-runner's
 # `test_runners` step).
 migrations:
   - name: typescript-6

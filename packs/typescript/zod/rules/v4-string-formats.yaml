@@ -10,7 +10,7 @@ enforce:
           all:
             - has: {field: property, regex: "^(email|uuid|guid|url|cuid|cuid2|ulid|ipv4|ipv6|ip|datetime|date|time|duration|base64|base64url|nanoid|emoji|jwt)$"}
             - has: {field: object, pattern: $S}
-    # The receiver is a Zod 4 string schema by its type (§15.1), however it was built or
+    # The receiver is a Zod 4 string schema by its type, however it was built or
     # imported (z, a namespace import, a variable, a parameter); not an object of the
     # project's with an email() method, nor Zod 3's ZodString.
       where:

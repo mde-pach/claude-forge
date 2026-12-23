@@ -1,4 +1,4 @@
-# oxlint, the project's own (§16), with its type-aware rules run by oxlint-tsgolint. What
+# oxlint, the project's own, with its type-aware rules run by oxlint-tsgolint. What
 # changed between its releases, for what Forge asks of it (`--type-aware --deny-warnings
 # --format unix`, and the audit's `--type-aware --format json`):
 #

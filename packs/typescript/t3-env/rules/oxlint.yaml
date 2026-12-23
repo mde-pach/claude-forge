@@ -1,7 +1,6 @@
-description: "The oxlint checks switched on in t3-env code report as errors: fix what oxlint says."
+description: "No process.env outside the env module (env.ts, env.mjs, env.js) and tool config files (oxlint node/no-process-env): import the validated env instead."
 scope: {"language": "typescript"}
 enforce:
-  # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
   - tool:
       tool: oxlint
       codes: [node(no-process-env)]

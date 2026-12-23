@@ -1,4 +1,4 @@
-# ESLint, the project's own (§16), with a flat config (eslint.config.*): the ESLint 9 era.
+# ESLint, the project's own, with a flat config (eslint.config.*): the ESLint 9 era.
 # What changed between its releases, for what Forge asks of it:
 #
 # - 9.0.0 is the oldest covered: flat config is the default from it (CHANGELOG.md v9.0.0:

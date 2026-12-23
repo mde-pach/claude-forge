@@ -1,4 +1,4 @@
-# docker, from PATH (§16), for its Compose plugin: what Forge asks is Compose's
+# docker, from PATH, for its Compose plugin: what Forge asks is Compose's
 # (docker/compose/config-valid: `docker compose config --quiet --no-interpolate
 # --no-env-resolution`), so the version is the Compose plugin's (`docker compose version`), not
 # the docker CLI's. Compose v1 (`docker-compose`, Python) is another program and not covered.

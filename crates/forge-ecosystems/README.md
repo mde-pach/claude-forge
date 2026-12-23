@@ -18,10 +18,6 @@ kind, diagnostics with and without the change, a name's declaration, the cache o
 preloads one source of each tsconfig project among the unit's files (`ServerLaunch::files`). Not here: every `check` and `setup-action`
 (forge-extensions).
 
-Not ported from the old engine: ty's "packages without typing as Any" (`settings: python: {untyped-packages}`, 07),
-which probed the pinned ty with a `reveal_type` file. It needs a ty operation in `packs/python/tools/ty.yaml` and the
-project's settings in `ConfigureInput`.
-
 ## Invariants
 
 - Formats only: which files, keys, order, and which ecosystem uses which code are the packs' data.

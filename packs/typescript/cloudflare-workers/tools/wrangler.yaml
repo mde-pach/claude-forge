@@ -1,4 +1,4 @@
-# wrangler, the project's own (§16). What changed between its releases, for what Forge asks of it
+# wrangler, the project's own. What changed between its releases, for what Forge asks of it
 # (`wrangler types <file> --check`, typescript/cloudflare-workers/env-types-generated):
 #
 # - 4.59.0 added `--check` to `wrangler types` (packages/wrangler/CHANGELOG.md, 4.59.0, #11852:

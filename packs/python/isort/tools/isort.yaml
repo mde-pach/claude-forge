@@ -1,4 +1,4 @@
-# isort, the project's own (§16), else Forge's pin. What changed between its releases, for what Forge asks of it
+# isort, the project's own, else Forge's pin. What changed between its releases, for what Forge asks of it
 # (`--check-only`, `--quiet`, `--filename` with `-`):
 #
 # - 5.7.0 is the oldest covered: `--filename <path> -` (stdin's code sorted on stdout, the settings and sections

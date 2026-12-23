@@ -1,4 +1,4 @@
-# Biome, the project's own (§16). What changed between its releases, for what Forge asks of it:
+# Biome, the project's own. What changed between its releases, for what Forge asks of it:
 #
 # - 1.1.0 is the oldest covered: it is the first release that reads `// biome-ignore`
 #   (CHANGELOG_v1.md, 1.1.0: "You can use `// biome-ignore` as suppression comment."). 1.0.0

@@ -12,7 +12,7 @@ enforce:
           - kind: decorator
             has: {any: [{kind: call, has: {field: function, pattern: $F}}, pattern: $F]}
             inside: {kind: decorated_definition, stopBy: neighbor, has: {field: definition, kind: function_definition, regex: "^async\\s"}}
-    # Django's Atomic context manager (§15.1) and the atomic function (§15.6), whatever the
+    # Django's Atomic context manager and the atomic function, whatever the
     # imports call them; ty sees them through django-stubs
       where:
         C: {type: {package: django, module: django.db.transaction, name: Atomic}}

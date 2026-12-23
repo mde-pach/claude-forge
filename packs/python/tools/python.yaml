@@ -1,4 +1,4 @@
-# python, the project's interpreter (§16): Forge drives no operation of it, so it has no
+# python, the project's interpreter: Forge drives no operation of it, so it has no
 # ranges. A check that runs `python` runs the project's own, its environment's (the active
 # virtualenv, `.venv`), and never a global Python: without an environment it is unavailable.
 

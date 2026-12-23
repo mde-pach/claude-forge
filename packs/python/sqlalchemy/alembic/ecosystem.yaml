@@ -1,4 +1,4 @@
-# What detection knows of Alembic projects (§5.3, §5.4): alembic.ini's sqlalchemy.url, the last
+# What detection knows of Alembic projects: alembic.ini's sqlalchemy.url, the last
 # source of db.url and db.host (packs/sql/ecosystem.yaml), and whether migrations run on SQLite.
 facts:
   alembic.sqlite:

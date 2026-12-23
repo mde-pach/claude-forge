@@ -1,4 +1,4 @@
-# jscpd, the project's own (§16). What changed between its releases, for what Forge asks of it
+# jscpd, the project's own. What changed between its releases, for what Forge asks of it
 # (code/jscpd/duplicates: `jscpd --reporters json --silent --output <dir>`, read
 # as `<dir>/jscpd-report.json`: `duplicates.*` with `firstFile` and `secondFile` (`name`,
 # `start`, `end`) and `lines`, and `statistics.total.percentage`):
@@ -39,10 +39,6 @@ errors: {stream: stderr}
 read:
   duplicates-json:
     files: none
-    when:
-      any:
-        - files: [.jscpd.json]
-        - content: {files: [package.json], pattern: '^\s*"jscpd"\s*:\s*\{'}
     report: jscpd-report.json
     exit: {ok: [0], found: [1]}
     fails: "not checked: jscpd could not run (exit {status}: {why})"

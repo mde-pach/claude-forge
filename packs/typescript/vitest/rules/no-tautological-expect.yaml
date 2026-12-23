@@ -11,11 +11,11 @@ enforce:
             field: object
             kind: call_expression
             all:
-              - has: {field: function, regex: "^expect$"}
+              - has: {field: function, regex: "^expect(\\.soft)?$"}
               - has:
                   field: arguments
                   has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}
 tests:
-  match: [files: {example.test.ts: "it(\"a\", () => { expect(true).toBe(true); });"}, files: {example.test.ts: "it(\"b\", () => { expect(1).toEqual(1); });"}, files: {example.test.ts: "it(\"c\", () => { expect(\"x\").toBeTruthy(); });"}]
+  match: [files: {example.test.ts: "it(\"a\", () => { expect(true).toBe(true); });"}, files: {example.test.ts: "it(\"b\", () => { expect(1).toEqual(1); });"}, files: {example.test.ts: "it(\"c\", () => { expect(\"x\").toBeTruthy(); });"}, files: {example.test.ts: "it(\"d\", () => { expect.soft(true).toBe(true); });"}]
   no_match: [files: {example.test.ts: "it(\"a\", () => { expect(sum(1, 1)).toBe(2); });"}, files: {example.test.ts: "it(\"b\", () => { expect(result).toBe(true); });"}]
   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

@@ -4,7 +4,7 @@ enforce:
   - run:
       phase: lint
       whole: {extension: public-api-ts}
-      when_changed: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.js", "**/*.mjs", "package.json"]
+      when_changed: ["@ts-sources", "package.json"]
 tests:
   match:
     - head:

@@ -1,4 +1,4 @@
-# What detection knows of JavaScript projects (§5.3, §5.4). The package managers' locks and
+# What detection knows of JavaScript projects. The package managers' locks and
 # configs are their packs' (typescript/npm, typescript/pnpm, typescript/yarn, typescript/bun).
 ecosystems:
   npm:

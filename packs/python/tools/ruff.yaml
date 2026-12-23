@@ -1,4 +1,4 @@
-# ruff, the project's own (§16). What changed between its releases, for what Forge asks of it:
+# ruff, the project's own. What changed between its releases, for what Forge asks of it:
 #
 # - 0.1.4 added `--output-format` to `ruff rule` (changelogs/0.1.x.md, 0.1.4: "Add
 #   `--output-format` to `ruff rule` and `ruff linter`", #8203): from then, the binary says
@@ -36,7 +36,6 @@ versions:
         "format-check": [format, --check]
         "format": [format, --stdin-filename, '{file}', '-']
         "lint": [check, --no-fix, --output-format, text, '{files}']
-        "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
         "list-files": [check, --show-files]
@@ -51,7 +50,6 @@ versions:
         "format-check": [format, --check]
         "format": [format, --stdin-filename, '{file}', '-']
         "lint": [check, --no-fix, --output-format, concise, '{files}']
-        "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
         "list-files": [check, --show-files]
@@ -65,7 +63,6 @@ versions:
         "format-check": [format, --check, --output-format, concise]
         "format": [format, --stdin-filename, '{file}', '-']
         "lint": [check, --no-fix, --output-format, concise, '{files}']
-        "lint-json": [check, --no-fix, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "rules": [rule, --all, --output-format, json]
         "list-files": [check, --show-files]
@@ -99,7 +96,6 @@ operations:
       line: "{path}:{line}:{column}: {code} {message}"
       levels: {"*": error}
       fails: [error]
-  "lint-json": {rest: true}
   # an audit's question (06.107): ruff server answers it for the text read on stdin, written as
   # `ruff check --output-format json` prints its diagnostics (exit 1 on any)
   "lint-json-stdin":
@@ -251,7 +247,7 @@ config:
     - {file: .ruff.toml}
     - {file: ruff.toml}
     - {file: pyproject.toml, table: tool.ruff}
-# How the project rules' settings reach ruff (§11.1): Forge's `.forge/tools/ruff.toml`, which the
+# How the project rules' settings reach ruff: Forge's `.forge/tools/ruff.toml`, which the
 # project's config extends (`extend`); it starts from ruff's classic rule set (the rules ruff
 # selected by default before 0.17.0, named so a release's own defaults do not change what is
 # checked). A project `select` or `ignore` that drops a code a project rule needs is a conflict
@@ -306,7 +302,7 @@ provision:
     from: pypi
     name: "ruff"
 
-# How its output names files (§16.5): `ruff format --check` lists each file it would change.
+# How its output names files: `ruff format --check` lists each file it would change.
   path: [ruff]
 serve:
   types:

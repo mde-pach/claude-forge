@@ -20,7 +20,7 @@ enforce:
                 - has: {kind: keyword_argument, regex: "^options\\s*=", has: {stopBy: end, kind: pair, regex: "^[\"']verify_signature[\"']\\s*:\\s*False$"}}
                 - has: {kind: keyword_argument, regex: "^algorithms\\s*=", has: {stopBy: end, kind: string, regex: "^[\"'](?i:none)[\"']$"}}
                 - has: {nthChild: 3, kind: list, has: {kind: string, regex: "^[\"'](?i:none)[\"']$"}}
-    # a PyJWT / PyJWS instance by its type (§15.1), whatever it is called
+    # a PyJWT / PyJWS instance by its type, whatever it is called
       where:
         J: {type: {package: jwt, name: [PyJWT, PyJWS]}}
 tests:

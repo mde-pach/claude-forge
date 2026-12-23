@@ -2,11 +2,13 @@ description: No ts-node, in package.json (scripts or dependencies) or run direct
 scope: {files: ["**/package.json"]}
 enforce:
   - grep:
-      pattern: "(^|[^A-Za-z0-9_@/-])ts-node([^A-Za-z0-9_-]|$)"
+      pattern: "(^|[^A-Za-z0-9_@/-])ts-node(-cwd|-esm|-script|-transpile-only)?([^A-Za-z0-9_-]|$)"
 tests:
   match:
     - {files: {package.json: "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"}}
+    - {files: {package.json: "{\"scripts\": {\"seed\": \"ts-node-esm prisma/seed.ts\"}}"}}
   no_match:
     - {files: {package.json: "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"}}
     - {files: {package.json: "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"}}
+    - {files: {package.json: "{\"scripts\": {\"dev\": \"ts-node-dev src/main.ts\"}}"}}
   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]

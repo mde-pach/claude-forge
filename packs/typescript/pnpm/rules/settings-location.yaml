@@ -16,7 +16,7 @@ tests:
   match:
     - files: {package.json: "{\n  \"name\": \"shop\",\n  \"pnpm\": {\n    \"overrides\": {\"lodash\": \"4.17.21\"}\n  }\n}\n"}
     - files: {.npmrc: "registry=https://registry.npmjs.org/\nshamefully-hoist=true\n"}
-    # a file the change touched counts whole, its old findings too (§10.4)
+    # a file the change touched counts whole, its old findings too
     - head: {package.json: "{\n  \"name\": \"shop\",\n  \"pnpm\": {\n    \"overrides\": {\"lodash\": \"4.17.21\"}\n  }\n}\n"}
       files: {package.json: "{\n  \"name\": \"shop\",\n  \"version\": \"1.1.0\",\n  \"pnpm\": {\n    \"overrides\": {\"lodash\": \"4.17.21\"}\n  }\n}\n"}
   no_match:

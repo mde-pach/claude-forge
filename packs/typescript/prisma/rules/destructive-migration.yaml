@@ -2,11 +2,11 @@
 # app reads it, in a later deploy than the change that stopped using it; the old
 # Prisma Client still selects every scalar field of a model during a rolling deploy
 # (https://www.prisma.io/docs/guides/data-migration). Squawk's ban-drop-column and
-# ban-drop-table are not among migration-lint's blocking rules (SPECS §13.1); this rule
+# ban-drop-table are not among migration-lint's blocking rules; this rule
 # adds them with an approval path: the user accepts the drop in forge.yaml, which is
 # behind permission ask. A SQLite table redefinition (CREATE TABLE "new_X", DROP TABLE
 # "X", ALTER TABLE "new_X" RENAME TO "X") drops the columns of "X" (followed through the
-# earlier migrations) that "new_X" lacks (forge_prisma_drops).
+# earlier migrations) that "new_X" lacks.
 description: "A new Prisma migration does not drop a column or table (a SQLite table redefinition that leaves columns out included) unless the user approved that drop: ask them first, and drop only after a deploy in which no code reads it (expand and contract)."
 scope: {files: ["@prisma-migrations"]}
 hint: Drop a column or table only after a deploy in which no code reads it (expand and contract), or ask the user to accept this drop.

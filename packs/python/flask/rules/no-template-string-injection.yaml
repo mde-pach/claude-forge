@@ -13,7 +13,7 @@ enforce:
               - {kind: string, has: {kind: interpolation}}
               - {kind: binary_operator}
               - {kind: call, has: {field: function, regex: "\\.format$"}}
-    # The function called is Flask's (§15.6), whatever the import calls it.
+    # The function called is Flask's, whatever the import calls it.
       where:
         F: {declared: {package: flask, name: render_template_string}}
 tests:

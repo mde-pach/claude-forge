@@ -1,7 +1,7 @@
 # Model ids for the ai-models rules, as of 2026-10-26, from Anthropic's model deprecations page
 # (platform.claude.com/docs/en/about-claude/model-deprecations) and models overview, and OpenAI's
 # deprecations page (developers.openai.com/api/docs/deprecations). The grep rules render it when
-# they load (ai-models/model-ids, ai-models/deprecated-model-ids: `table: models`, §6.2); the
+# they load (ai-models/model-ids, ai-models/deprecated-model-ids: `table: models`, 04.33); the
 # status: active | deprecated (still served, retires on <retires>) | retired (every call fails) |
 # retired-ambiguous (retired, but the id is also a deployment or setting name, so a quoted match
 # is advice, not a forbid).

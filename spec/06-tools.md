@@ -42,9 +42,8 @@ entry yields one.
 **Active tool.** A tool of an active pack whose server has at least one language that holds (06.141), or a tool
 that an active rule calls (an operation of it, a `tool` enforcement of it, or a shell action that runs it).
 
-**Substitute.** Another tool that stands in for a tool in a unit (OpenTofu for Terraform; `kubectl kustomize` for
-kustomize). A substitute applies when its condition holds. Rules name the tool. The substitute's own tool file
-drives the run.
+**Substitute.** Another tool that stands in for a tool in a unit (OpenTofu for Terraform). A substitute applies
+when its condition holds. Rules name the tool. The substitute's own tool file drives the run.
 
 **Resolution.** Forge's answer to "which executable runs tool T in unit U, at which version". A resolution is either
 a **resolved tool** (the tool id after substitution, the executable, its provenance, its version, the unit's

@@ -3,7 +3,7 @@ description: "bun.lock matches the package.json files; a stale lock is updated w
 when:
   not: {unit: member}
 enforce:
-  # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
+  # Forge keeps the lock in sync (lock-sync relocks a stale one, 04.72), after the lint
   # stage's new-dependency checks
   - run:
       phase: codegen

@@ -1,4 +1,4 @@
-# ngc, the Angular compiler of the project's `@angular/compiler-cli` (§16), on the TypeScript
+# ngc, the Angular compiler of the project's `@angular/compiler-cli`, on the TypeScript
 # its peer range allows. What Forge asks of it (`ngc -p <tsconfig> --noEmit`: tsc's command
 # line, with the template type-check) is the same on every covered release:
 #
@@ -19,7 +19,7 @@
 #   option and leaves TS6046 out.
 #
 # VERSION: `ngc --version` prints `unknown` (13.0.0-22.2.3) or reads ./tsconfig.json (9.x,
-# 12.x); the version is @angular/compiler-cli's package.json `version`: see ngc.md.
+# 12.x); the version is @angular/compiler-cli's package.json `version`.
 
 description: ngc, the Angular compiler of the project's `@angular/compiler-cli`
 source:

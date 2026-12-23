@@ -1,4 +1,4 @@
-# tsc, the TypeScript compiler of the project's `typescript` package (§16): the JavaScript
+# tsc, the TypeScript compiler of the project's `typescript` package: the JavaScript
 # compiler up to 6.x, the native one (Go) from 7.0, the same command line. What changed
 # between its releases, for what Forge asks of it:
 #

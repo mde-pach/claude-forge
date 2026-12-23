@@ -1,4 +1,4 @@
-# Prisma CLI (`prisma`), the project's own (§16). What Forge asks of it: `prisma validate`
+# Prisma CLI (`prisma`), the project's own. What Forge asks of it: `prisma validate`
 # (typescript/prisma/validate) and `prisma migrate diff --from-migrations prisma/migrations
 # --to-schema prisma/schema.prisma --exit-code` (typescript/prisma/migration-present, run when
 # prisma.config.ts sets `shadowDatabaseUrl`).

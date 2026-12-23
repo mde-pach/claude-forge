@@ -1,4 +1,4 @@
-# Serena (§17.8), the code-navigation MCP server every Forge project's session gets: where
+# Serena, the code-navigation MCP server every Forge project's session gets: where
 # Forge's pinned copy comes from, and the server (`mcp`): its files, how it starts, the languages
 # it serves and what each of its tools is under Forge's rules. Its reminder is the rule
 # code/use-serena; its code files, the role serena-code.
@@ -21,7 +21,7 @@ serve:
   # A language is the project's when its pack is active, else when one of its files is at the
   # root; `typescript` picks the server by the project's TypeScript (up to 6, or none: tsserver;
   # 7 and later: the native compiler's). The server: one Forge's root type service runs, which installs these pinned
-  # tools of Forge's (their adapters' `provision`), or Serena's own download. `exts`: its source
+  # tools of Forge's (their `provision`), or Serena's own download. `exts`: its source
   # files' extensions (a server is checked on one of them); the role serena-code lists the same
   # files for the code each language's server reads.
     languages:
@@ -96,7 +96,7 @@ serve:
     probe: get_symbols_overview
     paths: [relative_path, file_path]
 
-  # What each Serena tool is, as the built-in tool it stands next to (§8.6, §9.3, §9.4): `read`
+  # What each Serena tool is, as the built-in tool it stands next to: `read`
   # (reads or navigates: as Read, Grep, Glob), `edit` (edits the one file it names: as Edit and
   # Write), `own` (its notes and instructions), `refused` (its configuration and its shell). A
   # tool not listed (a newer Serena) is taken as one that may edit any number of files, as a

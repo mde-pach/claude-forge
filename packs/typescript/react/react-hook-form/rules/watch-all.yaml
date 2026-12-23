@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - ast-grep:
       rule: {kind: call_expression, pattern: "$W()"}
-    # the function is useForm()'s watch, by its type (§15.1): UseFormWatch, an alias of an
+    # the function is useForm()'s watch, by its type: UseFormWatch, an alias of an
     # object type literal, however it is destructured or renamed
       where:
         W: {type: {package: react-hook-form, name: UseFormWatch}}

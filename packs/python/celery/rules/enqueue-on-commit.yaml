@@ -16,8 +16,8 @@ enforce:
         not: {inside: {kind: lambda, stopBy: end}}
       constraints:
         SEND: {regex: "^(delay|apply_async)$"}
-    # a Celery task (§15.1, through celery-types) in Django's Atomic (§15.1) or a function
-    # decorated with its atomic (§15.6), through django-stubs
+    # a Celery task (through celery-types) in Django's Atomic or a function
+    # decorated with its atomic, through django-stubs
       where:
         T: {type: {package: celery, name: Task}}
         C: {type: {package: django, module: django.db.transaction, name: Atomic}}

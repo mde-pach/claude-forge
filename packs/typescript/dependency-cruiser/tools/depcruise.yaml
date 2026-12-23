@@ -1,4 +1,4 @@
-# dependency-cruiser (`depcruise`), the project's own (§16). What changed between its releases,
+# dependency-cruiser (`depcruise`), the project's own. What changed between its releases,
 # for what Forge asks of it (typescript/dependency-cruiser/rules: `depcruise --output-type json
 # <paths> --config`, which reads the project's `.dependency-cruiser.{json,js,cjs,mjs}`, read as
 # the JSON result: `summary.violations` (`from`, `to`, `rule.name`, `rule.severity`, `cycle`,

@@ -1,4 +1,4 @@
-# What detection knows of Python projects (§5.3, §5.4). The package managers' own marks are
+# What detection knows of Python projects. The package managers' own marks are
 # their packs' (python/uv, python/poetry, python/pdm, python/pipenv, python/pip).
 ecosystems:
   pypi:
@@ -50,7 +50,7 @@ ecosystems:
       activate: {var: VIRTUAL_ENV, holds: pyvenv.cfg}
     # an example project's install, with Forge's uv and the Python uv manages at the runtime's
     # version above: never a system one older than the case's packages need, nor one newer than
-    # their wheels (resolution 225)
+    # their wheels
     install: {run: [uv, sync, --quiet, --managed-python, --python, "3.12"], into: .venv}
     write_deps: pyproject-deps
 facts:
@@ -60,7 +60,18 @@ facts:
   python.library:
     description: "Whether the place is a published Python library, whose public names are used from outside."
     otherwise: "no"
+  python.ty:
+    description: "Whether the place type-checks with ty: ty declared, or configured (ty.toml, [tool.ty]), here or at the project's root."
+    otherwise: "no"
 signals:
+  python.ty:
+    - rank: 10
+      value: "yes"
+      when:
+        any:
+          - dep: {ecosystem: pypi, name: ty, in: [unit, project]}
+          - files: {globs: [ty.toml], in: [unit, project]}
+          - key: {file: pyproject.toml, at: tool.ty, in: [unit, project]}
   python.library:
     - rank: 10
       value: "yes"

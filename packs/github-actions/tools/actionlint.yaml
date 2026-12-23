@@ -1,10 +1,6 @@
-# actionlint, Forge's own pinned GitHub Actions workflow checker (§13.5 release binary, §16.2 pinned
-# tools): one range, the pin (RELEASE_BINARIES.actionlint), proven on 1.7.12. The
-# github-actions/actionlint rule calls `forge_do actionlint lint`: `-shellcheck= -pyflakes=
-# -no-color -format '<template>' -config-file <yaml> <files>`. forge_do splits the adapter's words
-# on spaces, so the template is written without spaces: `{{range.}}{{.Filepath}}:…{{"\x20"}}…`
-# prints exactly what Forge's `{{range $err := .}}{{$err.Filepath}}:{{$err.Line}}:{{$err.Column}}:
-# …` does (checked on 1.7.12; `{{range$err:=.}}` does not parse). Exit: 0 clean, 1 findings, 2 a
+# actionlint, Forge's own pinned GitHub Actions workflow checker: one range, the pin (its
+# `provision`), proven on 1.7.12. github-actions/actionlint calls `lint`: `-shellcheck= -pyflakes= -no-color
+# -format '<template>' -config-file <yaml> <files>`. Exit: 0 clean, 1 findings, 2 a
 # usage error (Go flag), 3 a fatal error (config, template, unreadable file): docs/usage.md, "Exit
 # status".
 
@@ -34,7 +30,7 @@ read:
       - pattern: '^(?P<path>\S+?):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*)$'
     unmatched: true
 
-# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+# Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures actionlint
   expose:

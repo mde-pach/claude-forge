@@ -1,5 +1,5 @@
 description: "No imports of $app/stores (deprecated since SvelteKit 2.12, removed in 3): use page, navigating and updated from $app/state."
-scope: {files: ["**/*.svelte", "**/*.ts", "**/*.js", "**/*.mts", "**/*.mjs"]}
+scope: {files: ["**/*.svelte", "@ts-sources"]}
 enforce:
   - grep:
       pattern: '(from|import)\s*\(?\s*["'']\$app/stores["'']'

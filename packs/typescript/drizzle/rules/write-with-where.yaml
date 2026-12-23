@@ -15,7 +15,7 @@ enforce:
             stopBy:
               not: {any: [kind: member_expression, kind: call_expression]}
     # the receiver is a Drizzle database (a transaction extends it), not any object with delete();
-    # drizzle()'s result is an intersection (NodePgDatabase & { $client }): its member counts (§15.1)
+    # drizzle()'s result is an intersection (NodePgDatabase & { $client }): its member counts
       where:
         DB: {type: {package: drizzle-orm, name: [PgDatabase, MySqlDatabase, BaseSQLiteDatabase, SingleStoreDatabase, GelDatabase]}}
 tests:

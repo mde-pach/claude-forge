@@ -1,6 +1,6 @@
 description: TypeScript and JavaScript files, the Vue, Svelte, Astro and HTML templates and the JSON files Biome reads, are formatted and linted with Biome.
 # biome ci . covers every file Biome supports; the changed files too (templates fully with html.experimentalFullSupportEnabled)
-scope: {files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,svelte,astro,html,json,jsonc}"]}
+scope: {files: ["@ts-sources", "**/*.{vue,svelte,astro,html,json,jsonc}"]}
 enforce:
   - run:
       phase: lint

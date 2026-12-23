@@ -1,4 +1,4 @@
-# black, the project's own (§16), else Forge's pin. What changed between its releases, for what
+# black, the project's own, else Forge's pin. What changed between its releases, for what
 # Forge asks of it (`--check`, `--quiet`, `--stdin-filename`):
 #
 # - 22.1.0, the first stable release, is the oldest covered. `--check`, `--quiet` and

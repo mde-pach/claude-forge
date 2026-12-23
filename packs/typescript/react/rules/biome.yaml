@@ -1,7 +1,6 @@
-description: "The Biome checks switched on in react code report as errors: fix what Biome says."
+description: "Components and hooks pass React Compiler's checks and React's own rules (Biome): hooks follow the rules of hooks with complete dependencies, no setState called synchronously in an effect (derive the value while rendering), no ref read or written while rendering, no impure call (Date.now(), Math.random()) while rendering, no component defined inside another, no object or array as a default prop and no array index as a key."
 scope: {"language": "tsx"}
 enforce:
-  # Components and hooks pass React Compiler's checks: no setState called synchronously in an effect (derive the value while rendering), no ref read or written while rendering, no impure call (Date.now(), Math.random()) while rendering.
   - tool:
       tool: biome
       codes: [lint/nursery/useReactCompiler, lint/correctness/useHookAtTopLevel, lint/correctness/useExhaustiveDependencies, lint/correctness/noNestedComponentDefinitions, lint/correctness/noComponentHookFactories, lint/correctness/noReactPropAssignments, lint/nursery/noReactObjectTypeAsDefaultProp, lint/suspicious/noArrayIndexKey]
