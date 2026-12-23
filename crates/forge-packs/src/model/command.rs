@@ -9,50 +9,22 @@
 
 use std::collections::BTreeMap;
 
-use regex::Regex;
-use schemars::{JsonSchema, Schema};
+use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
-use serde_json::Value;
 
+use crate::fields::{OneOrMany, True, marker};
 use crate::ids::FactName;
-use crate::wire::{OneOrMany, True};
-
-/// The schema of a struct whose markers and lists are plain values once read: no `default` beside a field (a
-/// marker's would be `false`, which a file may not write).
-fn file_fields(schema: &mut Schema) {
-    if let Some(Value::Object(props)) = schema.get_mut("properties") {
-        for p in props.values_mut() {
-            if let Value::Object(p) = p {
-                p.remove("default");
-            }
-        }
-    }
-}
+use crate::model::values::Pattern;
 
 /// Absent or null: the default.
 fn or_default<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(d: D) -> Result<T, D::Error> {
     Option::<T>::deserialize(d).map(Option::unwrap_or_default)
 }
 
-/// A marker: present (it may only be `true`) means yes.
-fn marker<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
-    Option::<True>::deserialize(d).map(|t| t.is_some())
-}
-
-fn fact<'de, D: Deserializer<'de>>(d: D) -> Result<FactName, D::Error> {
-    FactName::parse(&String::deserialize(d)?).map_err(serde::de::Error::custom)
-}
-
-fn pattern<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Regex>, D::Error> {
-    Option::<String>::deserialize(d)?
-        .map(|s| Regex::new(&s).map_err(|e| serde::de::Error::custom(format!("{s:?} does not compile: {e}"))))
-        .transpose()
-}
-
 /// What a command or subcommand does (spec 06, `does`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum Does {
     /// Installs packages into an environment (`pip install`).
     Install,
@@ -250,7 +222,6 @@ impl From<OptionClasses> for Options {
 /// A place a launcher's binary is installed in, relative to a directory (`node_modules/.bin/{name}`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(transform = file_fields)]
 pub struct Installed {
     /// The path, `{name}` standing for the binary.
     pub path: String,
@@ -287,7 +258,6 @@ impl Initializer {
 /// What a launcher runs and where it finds it (spec 06, `exec`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(transform = file_fields)]
 #[expect(clippy::struct_excessive_bools, reason = "one field per marker of the file (06 Formats)")]
 pub struct Exec {
     /// Always fetches what it runs.
@@ -325,7 +295,6 @@ pub struct Exec {
 /// A subcommand (spec 06, `subcommands`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(transform = file_fields)]
 pub struct Subcommand {
     /// Its names, each split into words (`tool run` → `[tool, run]`).
     #[serde(rename = "sub", deserialize_with = "names")]
@@ -384,7 +353,6 @@ pub struct Wrapper {
 #[serde(deny_unknown_fields)]
 pub struct Manager {
     /// The fact naming the manager; its value meaning this manager is the command's name.
-    #[serde(deserialize_with = "fact")]
     #[schemars(with = "String")]
     pub fact: FactName,
     /// The reason of a refusal.
@@ -405,7 +373,6 @@ pub struct Manager {
 #[serde(deny_unknown_fields)]
 pub struct Declared {
     /// The fact.
-    #[serde(deserialize_with = "fact")]
     #[schemars(with = "String")]
     pub fact: FactName,
     /// The values that mean "declared in files".
@@ -418,9 +385,7 @@ pub struct Declared {
     /// The pin operator (`==`).
     pub pin: Option<String>,
     /// Where a requirement's version constraint starts.
-    #[serde(default, deserialize_with = "pattern")]
-    #[schemars(with = "Option<String>")]
-    pub spec: Option<Regex>,
+    pub spec: Option<Pattern>,
 }
 
 /// A command line a command runs besides its command positions (spec 06 `shell`, `interprets`, `nested`,

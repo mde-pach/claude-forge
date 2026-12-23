@@ -9,12 +9,11 @@ use crate::ids::{
     CapabilityId, CatalogueId, CodeName, CommandId, DataName, Decidable, PackId, RoleName, RuleId, SetupId, ToolId,
 };
 use crate::issues::Issues;
-use crate::model::code::{CodeEntry, CodeKind, Inventory};
+use crate::model::code::{CodeEntry, CodeKind};
 use crate::model::ecosystem::EcosystemIndex;
 use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
 use crate::model::support::{CommandModel, Data, Role, Tool};
 use crate::model::values::DataEntry;
-use crate::source::Inputs;
 
 /// Everything the loaded packs and the project layer define, checked (spec 02).
 #[derive(Debug, Clone, Default)]
@@ -101,13 +100,6 @@ impl Catalog {
             .get(id)
             .map(|s| &s.provenance)
             .or_else(|| self.tools.values().find(|t| t.include_setup().as_ref() == Some(id)).map(|t| &t.provenance))
-    }
-
-    /// Loads the bundled packs and the project tree, collecting every load issue of every file (02.51). On
-    /// success the warnings (content lints, missing tests) are in [`Catalog::warnings`]; on failure the
-    /// [`Issues`] hold the errors and the warnings, sorted by file then pointer.
-    pub fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
-        crate::load::load(inputs, inventory)
     }
 
     /// The warnings of the load (02.60): they never stop a command.

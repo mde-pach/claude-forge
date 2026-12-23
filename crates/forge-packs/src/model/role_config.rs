@@ -5,12 +5,12 @@
 use std::collections::BTreeMap;
 
 use forge_core::keypath::KeyPath;
-use schemars::{JsonSchema, Schema};
-use serde::{Deserialize, Deserializer};
+use schemars::JsonSchema;
+use serde::Deserialize;
 
+use crate::fields::{OneOrMany, True, marker, one_or_many, some_one_or_many};
 use crate::model::condition::ValueKind;
 use crate::model::values::{DataFormat, Pattern};
-use crate::wire::{OneOrMany, True, one_or_many};
 
 /// One part of a role's `config`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -91,8 +91,8 @@ pub struct Source {
     #[serde(default)]
     pub steps: Vec<Step>,
     /// A missing key reads as an empty table.
-    #[serde(default)]
-    #[schemars(with = "Option<True>", transform = no_default)]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub even_empty: bool,
     /// The kind the value must be.
     pub is: Option<ValueKind>,
@@ -113,12 +113,12 @@ pub struct RoleValue {
     /// What an item's path is relative to.
     pub path: Option<PathBase>,
     /// Empty items are dropped.
-    #[serde(default)]
-    #[schemars(with = "Option<True>", transform = no_default)]
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
     pub nonempty: bool,
     /// The items when none is read.
     #[serde(default, deserialize_with = "some_one_or_many")]
-    #[schemars(with = "OneOrMany<String>", transform = no_default)]
+    #[schemars(with = "OneOrMany<String>")]
     pub default: Option<Vec<String>>,
     /// What an invalid item does.
     #[serde(default)]
@@ -151,16 +151,8 @@ impl Step {
 
     fn apply(&self, item: String) -> Vec<Option<String>> {
         match self {
-            Step::Capture(re) => re
-                .regex()
-                .captures_iter(&item)
-                .filter_map(Result::ok)
-                .filter_map(|c| c.get(1).or_else(|| c.get(0)).map(|m| Some(m.as_str().to_owned())))
-                .collect(),
-            Step::Replace(re, with) => {
-                let replaced = re.regex().try_replacen(&item, 0, with.as_str()).map(|r| r.into_owned());
-                vec![Some(replaced.unwrap_or(item))]
-            }
+            Step::Capture(re) => re.firsts_or_wholes(&item).map(|m| Some(m.to_owned())).collect(),
+            Step::Replace(re, with) => vec![Some(re.replace_all(&item, with.as_str()).into_owned())],
             Step::Keep(re) => vec![re.is_match(&item).then_some(item)],
         }
     }
@@ -185,13 +177,4 @@ pub enum Invalid {
     Drop,
     /// The part does not apply.
     Fail,
-}
-
-fn some_one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<String>>, D::Error> {
-    one_or_many(d).map(Some)
-}
-
-/// A marker's schema (`true` or absent) and an optional list's: no `default` beside it.
-fn no_default(schema: &mut Schema) {
-    schema.remove("default");
 }

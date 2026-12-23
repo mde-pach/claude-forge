@@ -704,17 +704,7 @@ impl Rule {
 // ---------------------------------------------------------------------------------------------------------------
 // Policies
 
-/// What a permission, guard or behaviour decides.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
-#[strum(serialize_all = "lowercase")]
-pub enum Decision {
-    /// Refused.
-    Deny,
-    /// The person is asked.
-    Ask,
-}
+pub use crate::model::permission::Decision;
 
 /// How a permission reaches Claude Code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]

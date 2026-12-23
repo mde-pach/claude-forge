@@ -10,8 +10,8 @@ use forge_core::keypath::Segments;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
 
+pub use crate::fields::True;
 use crate::ids::{DataName, RoleName};
-pub use crate::wire::True;
 
 pub use forge_core::glob::{GlobEntry, Globs, Polarity};
 pub use forge_core::pattern::Pattern;
@@ -201,7 +201,7 @@ impl fmt::Display for DataEntry {
 /// What kind of unit a `unit` atom holds in (spec 03 Definitions).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum UnitIs {
     /// The root unit.
     Root,
@@ -224,7 +224,7 @@ impl std::fmt::Display for UnitIs {
 /// Where an atom or a pin is looked for (spec 03: `in: [unit | project]`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum Place {
     /// The unit itself.
     Unit,
@@ -309,7 +309,7 @@ pub(crate) fn placeholders(text: &str) -> Vec<&str> {
 /// A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
-#[schemars(transform = crate::wire::words)]
+#[schemars(transform = crate::fields::words)]
 pub enum DataFormat {
     /// TOML.
     Toml,

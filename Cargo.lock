@@ -924,6 +924,7 @@ dependencies = [
  "rstest",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 
@@ -931,7 +932,6 @@ dependencies = [
 name = "forge-packs"
 version = "0.7.0-dev"
 dependencies = [
- "fancy-regex",
  "forge-check",
  "forge-core",
  "forge-ecosystems",
@@ -949,7 +949,9 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_path_to_error",
+ "sha2",
  "strum",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 

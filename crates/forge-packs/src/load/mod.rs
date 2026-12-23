@@ -15,6 +15,7 @@ mod items;
 mod layout;
 mod migrations;
 mod packs;
+mod project;
 mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -203,7 +204,16 @@ impl Ctx<'_> {
     }
 }
 
-pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
+impl Catalog {
+    /// Loads the bundled packs and the project tree, collecting every load issue of every file (02.51). On
+    /// success the warnings (content lints, missing tests) are in [`Catalog::warnings`]; on failure the
+    /// [`Issues`] hold the errors and the warnings, sorted by file then pointer.
+    pub fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
+        load(inputs, inventory)
+    }
+}
+
+fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     let mut issues = Issues::default();
     let layout = Layout::read(inputs, &mut issues);
     // Every YAML file is parsed at once, on every core; the reads below take the parsed values.

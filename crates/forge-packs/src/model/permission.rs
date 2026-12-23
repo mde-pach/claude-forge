@@ -53,6 +53,18 @@ impl FileTool {
     }
 }
 
+/// What a permission, guard or behaviour decides.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::fields::words)]
+#[strum(serialize_all = "lowercase")]
+pub enum Decision {
+    /// Refused.
+    Deny,
+    /// The person is asked.
+    Ask,
+}
+
 /// The tool part of a rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RuleTool {

@@ -946,12 +946,10 @@
           ]
         },
         "always": {
-          "const": true,
-          "default": false
+          "const": true
         },
         "ends_search": {
-          "const": true,
-          "default": false
+          "const": true
         }
       },
       "required": [
@@ -1095,8 +1093,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65).",
-          "default": {}
+          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65)."
         },
         "personal": {
           "$ref": "#/$defs/Personal",
@@ -1163,13 +1160,11 @@
         },
         "list": {
           "const": true,
-          "description": "Whether the key holds a list of paths (else one path).",
-          "default": false
+          "description": "Whether the key holds a list of paths (else one path)."
         },
         "dot": {
           "const": true,
-          "description": "Whether the path is written `./.forge/tools/x` at the root.",
-          "default": false
+          "description": "Whether the path is written `./.forge/tools/x` at the root."
         }
       },
       "required": [
@@ -1229,8 +1224,7 @@
         },
         "rest": {
           "type": "boolean",
-          "description": "Whether more arguments may follow.",
-          "default": false
+          "description": "Whether more arguments may follow."
         },
         "files": {
           "$ref": "#/$defs/OpFiles",
@@ -1238,21 +1232,18 @@
         },
         "stdin": {
           "type": "boolean",
-          "description": "Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).",
-          "default": false
+          "description": "Whether it reads standard input (`stdin: true`); never read as a usage error (06.48)."
         },
         "base": {
           "type": "boolean",
-          "description": "Whether its template takes the base (`{base}`).",
-          "default": false
+          "description": "Whether its template takes the base (`{base}`)."
         },
         "formats": {
           "enum": [
             true,
             null
           ],
-          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).",
-          "default": false
+          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148)."
         },
         "served": {
           "anyOf": [
@@ -1294,16 +1285,14 @@
             "string",
             "null"
           ],
-          "description": "For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name\nthe files a run given none checks (from that directory, or absolute); without it, only a run given files\nis served.",
-          "default": null
+          "description": "For a file-by-file ask, the operation of this tool, run from the same directory, whose output lines name\nthe files a run given none checks (from that directory, or absolute); without it, only a run given files\nis served."
         },
         "line": {
           "type": [
             "string",
             "null"
           ],
-          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line); for `textDocument/formatting`, the line of a file the server would reformat\n(`{path}`). Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or\nwrites the files.",
-          "default": null
+          "description": "A diagnostic's line: `{path}` (from the run's directory), `{line}`, `{column}` (from 1), `{level}`, `{code}`,\n`{message}` (its first line); for `textDocument/formatting`, the line of a file the server would reformat\n(`{path}`). Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or\nwrites the files."
         },
         "json": {
           "anyOf": [
@@ -1321,16 +1310,14 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The `{level}` of each LSP severity (`\"1\"` error to `\"4\"` hint; `\"*\"`: any other).",
-          "default": {}
+          "description": "The `{level}` of each LSP severity (`\"1\"` error to `\"4\"` hint; `\"*\"`: any other)."
         },
         "fails": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0.",
-          "default": []
+          "description": "The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0."
         }
       },
       "required": [
@@ -1353,8 +1340,7 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "description": "One file's object; absent, the output is the list of every file's diagnostics.",
-          "default": null
+          "description": "One file's object; absent, the output is the list of every file's diagnostics."
         },
         "diagnostic": {
           "description": "One diagnostic's object."
@@ -1766,17 +1752,18 @@
           "description": "What it does."
         },
         "once": {
-          "const": true,
-          "description": "Only the first enforcement that reads the run reports its findings (06.72).",
-          "default": false
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Only the first enforcement that reads the run reports its findings (06.72)."
         },
         "sets": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Fields set from templates.",
-          "default": {}
+          "description": "Fields set from templates."
         }
       },
       "required": [
@@ -1808,16 +1795,14 @@
           "items": {
             "type": "string"
           },
-          "description": "Levels that block (`*`: every one).",
-          "default": []
+          "description": "Levels that block (`*`: every one)."
         },
         "advice": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Levels that never block (`*`: every other).",
-          "default": []
+          "description": "Levels that never block (`*`: every other)."
         }
       },
       "description": "`severity`: which levels are errors, which advice, the rest no finding (06.79)."
@@ -1878,8 +1863,7 @@
         "on": {
           "type": "array",
           "items": true,
-          "description": "The levels that count as on (the first is the one Forge writes).",
-          "default": []
+          "description": "The levels that count as on (the first is the one Forge writes)."
         }
       },
       "description": "How the audit reads whether a code is on in the config the tool runs with (06.108)."
@@ -1928,8 +1912,7 @@
             "string",
             "null"
           ],
-          "description": "Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups.",
-          "default": null
+          "description": "Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups."
         }
       },
       "required": [
@@ -1947,8 +1930,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The unit configures the tool through one of these files.",
-          "default": []
+          "description": "The unit configures the tool through one of these files."
         },
         "sources": {
           "anyOf": [
@@ -1966,8 +1948,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The unit depends on the tool's package, by ecosystem.",
-          "default": {}
+          "description": "The unit depends on the tool's package, by ecosystem."
         }
       },
       "description": "Where the tool applies (06.105)."
@@ -2078,9 +2059,11 @@
           "description": "File names it cannot check, with the note."
         },
         "shared": {
-          "const": true,
-          "description": "Whether one run serves every enforcement that reads it (06.72).",
-          "default": false
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether one run serves every enforcement that reads it (06.72)."
         },
         "exit": {
           "$ref": "#/$defs/Exit",
@@ -2138,19 +2121,25 @@
           "description": "Severity; every finding an error when absent."
         },
         "unmatched": {
-          "const": true,
-          "description": "Whether lines no pattern matches are findings without a location.",
-          "default": false
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether lines no pattern matches are findings without a location."
         },
         "on_file": {
-          "const": true,
-          "description": "Whether a finding without a path is about the run's file.",
-          "default": false
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether a finding without a path is about the run's file."
         },
         "zero_based": {
-          "const": true,
-          "description": "Whether lines and columns count from 0.",
-          "default": false
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether lines and columns count from 0."
         },
         "keep": {
           "type": [
@@ -2267,8 +2256,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Texts neutralised in the copies.",
-          "default": {}
+          "description": "Texts neutralised in the copies."
         }
       },
       "description": "Forge's copies of the files (`copies`): the operation runs from a directory holding only them, so the\nproject's own files there (an ignore file, a config) are not read."
@@ -2287,8 +2275,10 @@
           }
         },
         "tree": {
-          "const": true,
-          "default": false
+          "enum": [
+            true,
+            null
+          ]
         }
       },
       "description": "The base copy a reader needs (`base`)."
@@ -2347,8 +2337,7 @@
             "type": "integer",
             "format": "int32"
           },
-          "description": "The statuses meaning it found something.",
-          "default": []
+          "description": "The statuses meaning it found something."
         }
       },
       "description": "The exit statuses (`exit`)."
@@ -2388,9 +2377,11 @@
           "description": "The template that identifies a finding across the base and the change (never its line)."
         },
         "rerun": {
-          "const": true,
-          "description": "Whether the same run on the base removes findings it also had.",
-          "default": false
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether the same run on the base removes findings it also had."
         },
         "no_base": {
           "$ref": "#/$defs/NoBase",
@@ -2665,8 +2656,7 @@
           ],
           "additionalProperties": {
             "type": "string"
-          },
-          "default": {}
+          }
         }
       },
       "required": [
@@ -2706,16 +2696,14 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Variables set for it.",
-          "default": {}
+          "description": "Variables set for it."
         },
         "unset": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Variables removed for it.",
-          "default": []
+          "description": "Variables removed for it."
         },
         "manifest": {
           "anyOf": [
@@ -2864,8 +2852,7 @@
             true,
             null
           ],
-          "description": "Whether its server loads the project in the background once started.",
-          "default": false
+          "description": "Whether its server loads the project in the background once started."
         },
         "watch": {
           "$ref": "#/$defs/Watch",
@@ -2887,8 +2874,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The runtime tools that may run a script candidate.",
-          "default": []
+          "description": "The runtime tools that may run a script candidate."
         },
         "servers": {
           "type": "array",
@@ -2992,8 +2978,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Its arguments after the candidate.",
-          "default": []
+          "description": "Its arguments after the candidate."
         },
         "root": {
           "$ref": "#/$defs/ServerRoot",
@@ -3011,8 +2996,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Its language ids, by file extension.",
-          "default": {}
+          "description": "Its language ids, by file extension."
         },
         "capabilities": {
           "description": "The text-document capabilities it is initialized with."
@@ -3020,14 +3004,12 @@
         "configuration": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152).",
-          "default": {}
+          "description": "Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152)."
         },
         "initialization": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Its `initializationOptions`; its strings name values as templates do (06.152).",
-          "default": {}
+          "description": "Its `initializationOptions`; its strings name values as templates do (06.152)."
         },
         "paths": {
           "type": "object",
@@ -3045,8 +3027,7 @@
             "type": "integer",
             "format": "int64"
           },
-          "description": "Its diagnostic codes that mean a deprecated symbol.",
-          "default": []
+          "description": "Its diagnostic codes that mean a deprecated symbol."
         }
       },
       "required": [
@@ -3169,8 +3150,7 @@
         },
         "absent": {
           "const": true,
-          "description": "Whether the condition also holds when the package is not installed.",
-          "default": false
+          "description": "Whether the condition also holds when the package is not installed."
         }
       },
       "required": [
@@ -3301,8 +3281,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Packages every case gets, with their versions.",
-          "default": {}
+          "description": "Packages every case gets, with their versions."
         },
         "types": {
           "type": [
@@ -3396,8 +3375,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Its project files, by path (`{name}`, `{languages}`).",
-          "default": {}
+          "description": "Its project files, by path (`{name}`, `{languages}`)."
         },
         "start": {
           "$ref": "#/$defs/McpStart",
@@ -3419,8 +3397,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Its index command.",
-          "default": []
+          "description": "Its index command."
         },
         "probe": {
           "type": [
@@ -3434,8 +3411,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Paths it keeps.",
-          "default": []
+          "description": "Paths it keeps."
         },
         "tools": {
           "anyOf": [
@@ -3451,8 +3427,7 @@
         "edits": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Its edit tools' inputs.",
-          "default": {}
+          "description": "Its edit tools' inputs."
         },
         "conflicts": {
           "anyOf": [
@@ -3470,8 +3445,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The server's runtime-state directories in the repository (10.33).",
-          "default": []
+          "description": "The server's runtime-state directories in the repository (10.33)."
         }
       },
       "required": [
@@ -3589,24 +3563,21 @@
           "items": {
             "type": "string"
           },
-          "description": "The project words Forge gives (`{root}`).",
-          "default": []
+          "description": "The project words Forge gives (`{root}`)."
         },
         "from_cwd": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The project words without Forge, from the working directory.",
-          "default": []
+          "description": "The project words without Forge, from the working directory."
         },
         "without_forge": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Its command without Forge (`{runtime}`, `{package}`, `{version}`, `{tool}`).",
-          "default": []
+          "description": "Its command without Forge (`{runtime}`, `{package}`, `{version}`, `{tool}`)."
         }
       },
       "required": [
@@ -3659,8 +3630,7 @@
         "required": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Keys a new file must have.",
-          "default": {}
+          "description": "Keys a new file must have."
         }
       },
       "required": [
@@ -3679,24 +3649,21 @@
           "items": {
             "type": "string"
           },
-          "description": "Tools that read.",
-          "default": []
+          "description": "Tools that read."
         },
         "edit": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Tools that edit.",
-          "default": []
+          "description": "Tools that edit."
         },
         "own": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Tools of its own.",
-          "default": []
+          "description": "Tools of its own."
         },
         "refused": {
           "type": "array",
@@ -3795,8 +3762,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The files whose identities keep the answer across runs (filled as templates).",
-          "default": []
+          "description": "The files whose identities keep the answer across runs (filled as templates)."
         }
       },
       "required": [
@@ -3822,8 +3788,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The operation's arguments (filled as templates).",
-          "default": []
+          "description": "The operation's arguments (filled as templates)."
         }
       },
       "required": [

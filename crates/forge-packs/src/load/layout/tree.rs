@@ -3,8 +3,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{ItemKind, Layout, PackDir, RESERVED, place_setups, segment_ok, stem_of};
-use crate::ids::PackId;
+use super::{ItemKind, Layout, PackDir, place_setups};
+use crate::files_below::yaml_stem;
+use crate::ids::{PackId, is_segment};
 use crate::issues::{Issues, Origin};
 use crate::source::TreeFile;
 
@@ -77,11 +78,11 @@ pub(super) fn read_packs(
 fn pack_dirs(files: &BTreeMap<String, TreeFile>, issues: &mut Issues) -> BTreeMap<String, TreeFile> {
     let found = files.iter().filter_map(|(path, file)| {
         let dir = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some(""))?;
-        Some((dir, file)).filter(|_| !dir.split('/').any(|s| RESERVED.contains(&s)))
+        Some((dir, file)).filter(|_| !dir.split('/').any(|s| ItemKind::of_dir(s).is_some()))
     });
     let mut dirs = BTreeMap::new();
     for (dir, file) in found {
-        let message = match dir.split('/').find(|s| !segment_ok(s)) {
+        let message = match dir.split('/').find(|s| !is_segment(s)) {
             _ if dir.is_empty() => "a pack.yaml at the root of the packs directory belongs to no pack".to_owned(),
             Some(seg) => format!("the pack directory {seg:?} must match [a-z][a-z0-9-]* (02.6)"),
             None => {
@@ -113,10 +114,10 @@ impl Placing<'_, '_> {
             if rest.is_empty() {
                 return self.own_file(&dir, name, file);
             }
-            if RESERVED.contains(&name) {
-                return self.reserved_file((&dir, name, rest), file);
+            if let Some(kind) = ItemKind::of_dir(name) {
+                return self.reserved_file((&dir, kind, rest), file);
             }
-            if !segment_ok(name) {
+            if !is_segment(name) {
                 let message = format!("the directory {name:?} must match [a-z][a-z0-9-]* (02.6)");
                 return self.issues.error(&file.file, "", message);
             }
@@ -142,10 +143,11 @@ impl Placing<'_, '_> {
         self.issues.error(&file.file, "", message);
     }
 
-    /// A file under the reserved directory `name` of `dir`, at `rest`: an item of the pack there (02.34, 02.8); at
+    /// A file under the directory of `kind` in `dir`, at `rest`: an item of the pack there (02.34, 02.8); at
     /// the top, a directory no pack takes (02.35).
-    fn reserved_file(&mut self, (dir, name, rest): (&str, &str, &[&str]), file: &TreeFile) {
+    fn reserved_file(&mut self, (dir, kind, rest): (&str, ItemKind, &[&str]), file: &TreeFile) {
         if dir.is_empty() {
+            let name = kind.dir();
             let message =
                 format!("{name}/ is a reserved directory name: no pack, top-level or child, takes it (02.35)");
             return self.once(name.to_owned(), file, message);
@@ -154,21 +156,22 @@ impl Placing<'_, '_> {
             return self.issues.error(&file.file, "", graft_message(dir));
         }
         if let Ok(id) = PackId::parse(dir) {
-            self.place_item(id, name, rest, file);
+            self.place_item(id, kind, rest, file);
         }
     }
 
-    /// An item file of the pack `id`, under its reserved directory `reserved`, at `rest`.
-    fn place_item(&mut self, id: PackId, reserved: &str, rest: &[&str], file: &TreeFile) {
+    /// An item file of the pack `id`, under the directory of `kind`, at `rest`.
+    fn place_item(&mut self, id: PackId, kind: ItemKind, rest: &[&str], file: &TreeFile) {
         let origin = self.packs.origin;
         let entry = self.layout.packs.entry(id.clone()).or_insert_with(|| PackDir::new(origin, file.clone()));
-        let Some(kind) = ItemKind::of_dir(reserved) else {
+        if kind == ItemKind::Setup {
             // `setups/` files are placed once every file is read (02.36).
             let item = (rest.iter().map(|s| (*s).to_owned()).collect(), file.clone());
             return self.setup_files.entry(id).or_default().push(item);
-        };
-        let message = match (rest, rest.first().and_then(|name| stem_of(name))) {
-            ([_], Some(stem)) if segment_ok(stem) => {
+        }
+        let reserved = kind.dir();
+        let message = match (rest, rest.first().and_then(|name| yaml_stem(name))) {
+            ([_], Some(stem)) if is_segment(stem) => {
                 entry.items.entry(kind).or_default().insert(stem.to_owned(), file.clone());
                 return;
             }

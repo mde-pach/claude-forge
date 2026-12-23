@@ -14,19 +14,22 @@ use std::path::{Path, PathBuf};
 #[allow(dead_code, unreachable_pub, reason = "the build uses the parser only")]
 mod yaml;
 
-#[path = "src/litter.rs"]
-mod litter;
-use litter::DESKTOP_LITTER;
+// The loader's hash of a pack file, for the digest of them all.
+#[path = "../forge-core/src/hash.rs"]
+#[allow(dead_code, unreachable_pub, reason = "the build hashes bytes only")]
+mod hash;
+use hash::Sha256Hex;
+
+#[path = "src/files_below.rs"]
+mod files_below;
+use files_below::{files_below, yaml_stem};
 
 fn main() {
     let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs");
     println!("cargo:rerun-if-changed={}", packs.display());
 
-    let mut files = Vec::new();
-    if packs.is_dir() {
-        walk(&packs, &packs, &mut files);
-    }
-    files.sort();
+    let packs = std::fs::canonicalize(&packs).expect("the repository has a packs directory");
+    let files = files_below(&packs).expect("the packs directory is readable");
 
     #[expect(
         clippy::disallowed_methods,
@@ -44,7 +47,10 @@ fn main() {
     );
     out.push_str("pub(crate) type Bundled = (&'static str, &'static [u8], Option<&'static [u8]>);\n");
     out.push_str("pub(crate) static BUNDLED: &[Bundled] = &[\n");
+    let mut hashes = String::new();
     for (i, (rel, abs)) in files.iter().enumerate() {
+        let hash = Sha256Hex::of_file(abs).expect("a listed file is readable");
+        let _ = writeln!(hashes, "{rel}\t{hash}");
         let json = as_json(rel, abs).map(|text| {
             let path = json_dir.join(format!("{i}.json"));
             std::fs::write(&path, text).expect("the build's output directory is writable");
@@ -54,37 +60,19 @@ fn main() {
         let _ = writeln!(out, "    ({rel:?}, include_bytes!({:?}), {json}),", abs.display().to_string());
     }
     out.push_str("];\n");
+    let digest = Sha256Hex::of_bytes(hashes.as_bytes());
+    let _ = writeln!(
+        out,
+        "/// The hash of every file's path and hash.\npub(crate) const DIGEST: &str = {:?};",
+        digest.as_str()
+    );
     std::fs::write(out_dir.join("bundled.rs"), out).expect("the build's output directory is writable");
 }
 
 /// A YAML file's JSON, when the loader's reader accepts it.
 fn as_json(rel: &str, abs: &Path) -> Option<Vec<u8>> {
-    if !(rel.ends_with(".yaml") || rel.ends_with(".yml")) {
-        return None;
-    }
+    yaml_stem(rel)?;
     let bytes = std::fs::read(abs).ok()?;
     let value = yaml::parse_strict(std::str::from_utf8(&bytes).ok()?).ok()?;
     serde_json::to_vec(&value).ok()
-}
-
-/// Every regular file below `dir`, as (path relative to `root` with `/` separators, absolute path).
-fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
-    let entries = std::fs::read_dir(dir).expect("the packs directory is readable");
-    for entry in entries {
-        let entry = entry.expect("the packs directory is readable");
-        let path = entry.path();
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if DESKTOP_LITTER.contains(&name.as_str()) {
-            continue;
-        }
-        let kind = entry.file_type().expect("the packs directory is readable");
-        if kind.is_dir() {
-            walk(root, &path, out);
-        } else if kind.is_file() {
-            let rel = path.strip_prefix(root).expect("a walked path is below its root");
-            let rel = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>();
-            let abs = std::fs::canonicalize(&path).expect("a listed file exists");
-            out.push((rel.join("/"), abs));
-        }
-    }
 }

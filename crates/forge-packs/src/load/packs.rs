@@ -49,17 +49,12 @@ pub(super) fn link_children(packs: &mut BTreeMap<PackId, Pack>) {
     }
 }
 
-/// The root pack of `id`.
-fn root_of(id: &PackId) -> Option<PackId> {
-    id.segments().next().and_then(|s| PackId::parse(s).ok())
-}
-
 /// A child pack's root and parent packs are loaded (02.35).
 fn check_lineage(id: &PackId, layout: &Layout, file: &FileRef, issues: &mut Issues) {
     if id.is_root() {
         return;
     }
-    if root_of(id).is_some_and(|r| !layout.packs.contains_key(&r)) {
+    if !layout.packs.contains_key(&id.root()) {
         issues.error(file, "", "a child pack's root pack is not loaded");
     }
     if let Some(parent) = id.parent().filter(|p| !layout.packs.contains_key(p)) {

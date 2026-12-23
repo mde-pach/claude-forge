@@ -1,5 +1,7 @@
 //! The compiled values of pack data, read from their texts.
 
+use forge_core::hash::Sha256Hex;
+use forge_packs::FileTree;
 use forge_packs::model::permission::{Anchor, FileTool, PermissionRule, RuleTool, Spec};
 
 fn read(text: &str) -> PermissionRule {
@@ -29,4 +31,10 @@ fn s04_96_what_is_no_permission_rule_is_refused() {
     for text in ["", "Bash(git", "Two words", "Read(a[b)"] {
         assert!(PermissionRule::parse(text).is_err(), "{text:?}");
     }
+}
+
+#[test]
+fn the_bundled_digest_covers_every_bundled_file() {
+    let files = FileTree::bundled().digest();
+    assert_eq!(FileTree::BUNDLED_DIGEST, Sha256Hex::of_bytes(files.as_bytes()).as_str());
 }
