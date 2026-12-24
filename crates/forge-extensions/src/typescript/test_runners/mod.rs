@@ -2,11 +2,9 @@
 //! file loaded before each test file and a random order, in the config the runner reads, where it is data (JSON,
 //! TOML) or one of the few shapes of code understood (the keys go first in the config's one object). Each edit
 //! only adds: a value the project set is never changed, and a file whose shape is not one of these is left alone.
+//! The setup file is written from the setup's template where a config is made to load it and it is not there.
 //!
-//! A runner counts where one of its configs exists or its rule is active in the unit. What the request does not
-//! give, and how this code does without it:
-//! - the setup's templates (the setup file's text): a setup file that does not exist yet is not created, and the
-//!   configs then get only the random order.
+//! A runner counts where one of its configs exists or its rule is active in the unit.
 
 use std::collections::BTreeMap;
 
@@ -88,10 +86,11 @@ struct Edits {
     skip: Vec<String>,
 }
 
-/// The setup file, named in the config as `as`.
+/// The setup file, written from the setup's `template` and named in the config as `as`.
 #[derive(Debug, Clone, Deserialize)]
 struct SetupFile {
     file: String,
+    template: String,
     #[serde(rename = "as")]
     named: String,
 }
@@ -123,7 +122,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let eco = value.ecosystem.as_str();
     let net = &value.network;
     let network_wanted = !net.unless.iter().any(|d| setup.req.depends_on(eco, d));
-    let mut planned: Vec<Planned> = Vec::new();
+    let mut planned: Vec<Planned<'_>> = Vec::new();
     for r in &value.runners {
         planned.extend(plan(setup, r, eco, network_wanted)?);
     }
@@ -142,19 +141,30 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let shuffles = planned.iter().any(|p| p.edit.order == Order::Shuffle);
     let whys = [(loads, &net.why), (shuffles, &value.shuffle_why)];
     let whys = whys.into_iter().filter(|(added, _)| *added).map(|(_, why)| why.clone()).collect();
-    let edits = planned.into_iter().map(|p| FileEdit::Write { path: p.file, content: p.edit.text }).collect();
+    let write = |path: &str, content: &str| FileEdit::Write { path: path.to_owned(), content: content.to_owned() };
+    let mut edits: Vec<FileEdit> = planned.iter().map(|p| write(&p.file, &p.edit.text)).collect();
+    // runners share a setup file: one is written once
+    let loaded: BTreeMap<&str, &str> = planned
+        .iter()
+        .filter(|p| p.edit.load == Load::Setup)
+        .map(|p| (p.setup.file.as_str(), p.setup.template.as_str()))
+        .collect();
+    for (file, template) in loaded.into_iter().filter(|(file, _)| !setup.unit().is_file(file)) {
+        edits.push(write(file, setup.req.template(template)?));
+    }
     Ok(SetupResponse::Proposed { edits, packages, whys })
 }
 
-/// A runner's config edit: its config, and the edit.
-struct Planned {
+/// A runner's config edit: its config, the edit, and the setup file it may load.
+struct Planned<'r> {
     file: String,
     edit: RunnerEdit,
+    setup: &'r SetupFile,
 }
 
 /// The edit of a runner's config, where the runner counts (a config of its exists, or its rule is active) and the
 /// config exists or is created; `None` when it gets none.
-fn plan(setup: &Setup<'_>, r: &Runner, eco: &str, network: bool) -> Result<Option<Planned>, ExtError> {
+fn plan<'r>(setup: &Setup<'_>, r: &'r Runner, eco: &str, network: bool) -> Result<Option<Planned<'r>>, ExtError> {
     let own = first_existing(setup, &r.configs)?;
     if own.is_none() && !setup.req.active_rules.iter().any(|a| a.as_str() == r.rule) {
         return Ok(None);
@@ -171,12 +181,10 @@ fn plan(setup: &Setup<'_>, r: &Runner, eco: &str, network: bool) -> Result<Optio
         }
         None => (true, true),
     };
-    // the setup file is loaded only where it exists: its text is the setup's template, not in the request
-    let loads = network && setup_ok && setup.unit().is_file(&r.setup.file);
-    let load = loads.then_some(r.setup.named.as_str());
+    let load = (network && setup_ok).then_some(r.setup.named.as_str());
     let order = if shuffle_ok { Order::Shuffle } else { Order::Kept };
     let edit = with_runner_setup(&file, before.as_deref(), &r.edit, load, order);
-    Ok(edit.map(|edit| Planned { file, edit }))
+    Ok(edit.map(|edit| Planned { file, edit, setup: &r.setup }))
 }
 
 /// The first of `configs` that is a file of the unit.

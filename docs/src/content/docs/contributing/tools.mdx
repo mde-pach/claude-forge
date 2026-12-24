@@ -189,9 +189,10 @@ config:
   project's config instead. The include line is proposed as a [setup](../setups-and-extensions/#the-include-setup).
 - `personal` says how a person's own layer (`.forge/personal/tools/`) is passed: an argument or a variable.
 
-The **audit** runs an operation on a test input with the config the tool reads, and checks that each rule's codes are
-reported as errors where the tool applies. `forge status` lists each audit as `satisfied`, `unsatisfied`, `skipped`
-or `unavailable`.
+The **audit** first reads whether each rule's codes are on, at a level that blocks, in the config the tool runs with:
+`audit.effective.op` prints it, or Forge reads the project's config and what it includes. It then runs an operation on
+the rule's tests and checks that the codes are reported as errors where the tool applies.
+`forge status` lists each audit as `satisfied`, `unsatisfied`, `skipped` or `unavailable`.
 
 ## Reading output
 

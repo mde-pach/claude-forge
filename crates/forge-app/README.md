@@ -48,7 +48,8 @@ Ports (`port`):
   it starts (the type service's units, an MCP server's, an LSP client's relay), the type service `forge check` starts
   (06.126, `ensure_types`), and the MCP servers apply writes to `.mcp.json` (10.32).
 - `audit`: the audits of `forge status` and `forge explain` (06.104–06.113): tests written in the unit and removed,
-  the audit operation run and read with `audit.report`, `effective.op` read, `forge_tools::audit::judge`.
+  the audit operation run and read with `audit.report`; the config the tool runs with, printed once per unit and file
+  (`effective.op`) or read through the dialect; `forge_tools::audit::judge`.
 - `analysis::analyse`: one pass over a level, made ready by `check::checking`. It resolves the plan's tools through the Project's tool table, the active
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.
 - `report`: the one report model (11.17). A report is an ordered `Vec<Section>`; a section's JSON key is its variant
@@ -143,8 +144,5 @@ and object directory (forge-core's `PrivateTrees`).
 
 ## Gaps
 
-- An audit reads whether a code is on in the project's config (06.108) only where the tool file's `effective.op` prints
-  the codes that are on (`effective.text`, ruff). For a tool whose config or printed config is read at `effective.at`
-  (ty, Biome, oxlint, ESLint) the audit judges the rule's tests alone.
 - The places of Claude Code's settings files and directories (`.claude/settings.json`, `agents/`, `rules/`) are
   forge-apply's (`place.rs`, `desired/norms.rs`), not `host`'s.

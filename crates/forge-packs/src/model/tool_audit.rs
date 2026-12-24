@@ -159,6 +159,11 @@ impl CodePointer {
         Segments::new(self.0.iter().map(|s| s.fill(|h| part(h).into())))
     }
 
+    /// Whether it ends in `-`: a list the code is appended to.
+    pub fn appends(&self) -> bool {
+        self.0.last().is_some_and(|s| s.holes().next().is_none() && s.to_string() == "-")
+    }
+
     /// Its segments before the first that names a part of the code or appends to a list (`-`).
     pub(crate) fn fixed(&self) -> Segments {
         let fixed = self.0.iter().take_while(|s| s.holes().next().is_none()).map(ToString::to_string);
@@ -219,7 +224,7 @@ pub struct EffectiveText {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Effective {
-    /// An operation printing the effective config (given an empty file in the rule's scope).
+    /// An operation printing the config the tool runs with, for `{file}`: a file of the rule's scope.
     #[schemars(with = "Option<String>")]
     pub op: Option<OpName>,
     /// How that operation's text names the codes on.
@@ -230,6 +235,10 @@ pub struct Effective {
     /// The levels that count as on (the first is the one Forge writes).
     #[serde(default)]
     pub on: Vec<Value>,
+    /// The levels that leave a code at the tool's own, which the config does not say; `null`: what `op` prints does
+    /// not state every code that is on, and this one is not stated.
+    #[serde(default)]
+    pub own: Vec<Value>,
 }
 
 /// A plain-sources unit: it has one of `files` and none of `without` (06.105).

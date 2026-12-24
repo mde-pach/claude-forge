@@ -143,7 +143,7 @@ impl<'c> UnitScope<'c> {
 
     /// The first file of the unit the rule judges, the question it answers recorded (09.20): while that file is there
     /// no other changes the answer; without one, the unit's files of the language.
-    pub(super) fn first_file(&self, facts: &ProjectFacts<'c>) -> Option<String> {
+    pub fn first_file(&self, facts: &ProjectFacts<'c>) -> Option<String> {
         let files = facts.units().get(self.unit).files();
         let mut paths = files.iter().filter_map(|rel| join(&self.held.dir, rel));
         let first = paths.find(|p| self.contains(facts, ScopePath::Repository(p)));

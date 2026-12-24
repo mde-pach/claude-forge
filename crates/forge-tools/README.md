@@ -12,7 +12,7 @@ names: everything about a tool comes from its pack's tool file, through the Cata
 | `ops` | `bind(table, unit, OpCall) -> BoundOp`, or a typed `Refusal`. `BoundOp::words/invocation/run` turn placeholders into argv; `OpOutcome::output` is the one reading of an outcome outside a rule run (06.47–06.50). Also usage errors, and code names across releases. |
 | `read` | `read(reader, output, ctx) -> ReadOutcome` (`Hits` or a typed skip note). Handles lines, JSON and annotation formats, then `Hit::finding(rule)`. `read::diagnostics` covers summary, location, fix and unresolved-import forms. |
 | `config` | `location` / `configured` / `personal_layer` (06.56–06.66), and dialects (TOML, JSON, YAML, JS module). Layer rendering (`render_forge_layer`, `include_edits`, `owned_key_edits`, `render_personal_layer`, `replaced_keys`) returns text. It never writes: forge-apply is the only writer. |
-| `audit` | `judge`, `codes_in_text` → `AuditStatus` (06.104–06.113). Writing the test files is the caller's job. |
+| `audit` | `RunsWith` (what the config a tool runs with says of codes), `judge` → `AuditStatus` (06.104–06.113). Writing the test files is the caller's job. |
 | `serve` | Launch candidates (`Candidate`) and `choose` for forge-services (06.120, 06.123). |
 | `served` | The served port (06.155): `Servers` (`served`: an operation a running server answers; `verdicts`: a code question's answers, or `NoAnswer`), which forge-services' `Running` implements and the ToolTable holds; forge-check asks a server through it alone. |
 | `unit` | `UnitView`: what resolution needs from a unit. A port: forge-app answers it from the plan (`FactsUnits`). |

@@ -3,6 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use serde_json::Value;
+
 use crate::read::Hit;
 
 /// The code of a layer's own findings.
@@ -22,44 +24,61 @@ pub enum Lack {
 pub struct LayerSays {
     /// The codes stated nowhere, each with what the project's config lacks for it.
     unstated: BTreeMap<String, Lack>,
+    /// The codes stated under another name, each with it.
+    stated_as: Vec<(String, String)>,
 }
 
 impl LayerSays {
     /// Takes the layer's own findings out of `hits`, and gives the others the codes the rules name.
     pub fn take(hits: &mut Vec<Hit>) -> LayerSays {
         let mut says = LayerSays::default();
-        let mut stated_as: BTreeMap<String, String> = BTreeMap::new();
         hits.retain(|hit| {
-            if hit.code.as_deref() != Some(LAYER_CODE) {
-                return true;
+            let own = hit.code.as_deref() == Some(LAYER_CODE);
+            if own {
+                says.hear(&hit.message);
             }
-            // the reader's message may repeat the finding's code after its text
-            match hit.message.split_whitespace().collect::<Vec<_>>().as_slice() {
-                ["unstated", code, ..] => {
-                    let plugin = code.rsplit_once('/').map_or("", |(plugin, _)| plugin);
-                    says.unstated.insert((*code).to_owned(), Lack::Plugin(plugin.to_owned()));
-                }
-                ["untyped", code, ..] => {
-                    says.unstated.insert((*code).to_owned(), Lack::Types);
-                }
-                ["stated", code, name, ..] => {
-                    stated_as.insert((*name).to_owned(), (*code).to_owned());
-                }
-                _ => {}
-            }
-            false
+            !own
         });
         for code in hits.iter_mut().filter_map(|hit| hit.code.as_mut()) {
-            if let Some(asked) = stated_as.get(code) {
+            if let Some((asked, _)) = says.stated_as.iter().find(|(_, name)| name == code) {
                 code.clone_from(asked);
             }
         }
         says
     }
 
+    /// What the layer of a printed config says: the options of its own code there (`settings` finds what the config holds at a code).
+    pub fn printed<'v>(settings: impl Fn(&str) -> Option<&'v Value>) -> LayerSays {
+        let mut says = LayerSays::default();
+        let stated = settings(LAYER_CODE).and_then(Value::as_array);
+        stated.into_iter().flatten().filter_map(Value::as_str).for_each(|message| says.hear(message));
+        says
+    }
+
+    /// One message of the layer; the reader may repeat the finding's code after its text.
+    fn hear(&mut self, message: &str) {
+        match message.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["unstated", code, ..] => {
+                let plugin = code.rsplit_once('/').map_or("", |(plugin, _)| plugin);
+                self.unstated.insert((*code).to_owned(), Lack::Plugin(plugin.to_owned()));
+            }
+            ["untyped", code, ..] => {
+                self.unstated.insert((*code).to_owned(), Lack::Types);
+            }
+            ["stated", code, name, ..] => self.stated_as.push(((*code).to_owned(), (*name).to_owned())),
+            _ => {}
+        }
+    }
+
+    /// The names the project's config gives `code`, beside its own.
+    pub fn names<'s>(&'s self, code: &'s str) -> impl Iterator<Item = &'s str> {
+        self.stated_as.iter().filter(move |(asked, _)| asked == code).map(|(_, name)| name.as_str())
+    }
+
     /// Adds what another run's layer said.
     pub fn extend(&mut self, other: LayerSays) {
         self.unstated.extend(other.unstated);
+        self.stated_as.extend(other.stated_as);
     }
 
     /// The codes not stated among those `asked` keeps, by what the project's config lacks.

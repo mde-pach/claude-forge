@@ -1,6 +1,6 @@
 //! Capabilities and setups (spec 05).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::action::op;
 use super::{Env, Here};
@@ -67,10 +67,22 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         when,
         why: w.why,
         actions,
-        templates: f.templates.clone(),
+        templates: templates(f, ctx),
         replaces: w.replaces.iter().flatten().filter_map(|r| SetupId::parse(r).ok()).collect(),
         needs,
     })
+}
+
+/// The texts of a setup's templates (05.85).
+fn templates(f: &Found, ctx: &mut Ctx<'_>) -> BTreeMap<String, String> {
+    let mut texts = BTreeMap::new();
+    for (path, content) in &f.templates {
+        match std::str::from_utf8(content.as_bytes()) {
+            Ok(text) => _ = texts.insert(path.clone(), text.to_owned()),
+            Err(e) => ctx.issues.error(&f.file.file, "", format!("the template {path} is not text: {e} (05.85)")),
+        }
+    }
+    texts
 }
 
 /// The order of a setup that gives none.

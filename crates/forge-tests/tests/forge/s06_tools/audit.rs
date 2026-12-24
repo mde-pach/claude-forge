@@ -182,3 +182,194 @@ fn s06_110_b_an_audit_asks_the_running_server_its_cases() {
     let cases = log.take_runs(&["--stdin-filename"]);
     assert!(cases.is_empty(), "ruff check read a case beside its server: {cases:?}");
 }
+
+/// A rule of `tool`'s `codes` for `files`, tested by files that lack them alone: only the config says they are on.
+fn stated_rule(tool: &str, codes: &[&str], files: Value, good: Value) -> Value {
+    json!({
+        "description": "Checked by the project's tool.",
+        "scope": {"files": files},
+        "enforce": [{"tool": {"tool": tool, "codes": codes}}],
+        "tests": {"no_match": [{"files": good}]},
+    })
+}
+
+/// The project's own `installed` npm packages, one JavaScript file in `src/` and one beside it.
+fn npm_project(installed: Value, pack: &Pack) -> Project {
+    let p = Project::new();
+    p.pack(pack).file(".gitignore", "node_modules\n");
+    p.file("package.json", &json!({"name": "a", "type": "module", "devDependencies": installed}).to_string());
+    p.install_npm_tools();
+    p.file("src/a.js", "export const a = 1;\n").file("tool.js", "export const b = 1;\n");
+    p
+}
+
+/// The audit of the rule `t/<name>`.
+#[track_caller]
+fn audit_of(status: &Value, name: &str) -> (String, String) {
+    let id = format!("t/{name}");
+    let entry = status["audits"].as_array().and_then(|a| a.iter().find(|e| e["rule"] == id.as_str()));
+    let entry = entry.unwrap_or_else(|| panic!("no audit of {id}: {}", status["audits"]));
+    let text = |key: &str| entry[key].as_str().unwrap_or_default().to_owned();
+    (text("status"), text("why"))
+}
+
+#[track_caller]
+fn assert_on(status: &Value, name: &str) {
+    assert_eq!(audit_of(status, name), ("satisfied".to_owned(), String::new()));
+}
+
+#[track_caller]
+fn assert_not_on(status: &Value, name: &str, code: &str) {
+    let (word, why) = audit_of(status, name);
+    assert_eq!(word, "unsatisfied", "{why}");
+    assert!(why.starts_with(&format!("{code} not on at a level that blocks in the config")), "{why}");
+}
+
+#[test]
+fn s06_108_b_eslint_says_which_codes_are_on_for_the_files_of_the_rule() {
+    let clean = json!({"src/a.js": "export const a = 1;\n"});
+    let rule = |code: &str| stated_rule("eslint", &[code], json!(["src/**/*.js"]), clean.clone());
+    let pack = Pack::new("t")
+        .rule("equality", rule("eqeqeq"))
+        .rule("no-eval", rule("no-eval"))
+        .rule("no-var", rule("no-var"))
+        .rule("inferrable", rule("@typescript-eslint/no-inferrable-types"));
+    let p = npm_project(json!({"eslint": "10.13.0", "typescript-eslint": "8.77.0", "typescript": "6.0.3"}), &pack);
+    // the plugin under a name of the project's; one code off where the rule holds, another beside it, one a warning
+    p.file(
+        "eslint.config.js",
+        "import tseslint from \"typescript-eslint\";\nimport { forge } from \"./.forge/tools/eslint.config.mjs\";\n\n\
+         export default [\n  ...forge([{ plugins: { ts: tseslint.plugin } }]),\n  \
+         { files: [\"src/**\"], rules: { eqeqeq: \"off\", \"no-var\": \"warn\" } },\n  \
+         { files: [\"tool.js\"], rules: { \"no-eval\": \"off\" } },\n];\n",
+    );
+    p.apply();
+    let log = p.debug_log();
+
+    let status = p.status_json();
+
+    assert_not_on(&status, "equality", "eqeqeq");
+    assert_on(&status, "no-eval");
+    // Forge's run of ESLint blocks on a warning too
+    assert_on(&status, "no-var");
+    assert_on(&status, "inferrable");
+    assert_eq!(log.take_runs(&["--print-config"]).len(), 1, "the rules of one unit share a printed config");
+}
+
+#[test]
+fn s06_108_c_oxlint_and_biome_say_which_codes_are_on() {
+    let rule = |tool: &str, code: &str| {
+        stated_rule(tool, &[code], json!(["src/**/*.js"]), json!({"src/a.js": "export const a = 1;\n"}))
+    };
+    // oxlint prints this plugin under another name
+    let mut hooks = rule("oxlint", "react-hooks(rules-of-hooks)");
+    hooks["enforce"][0]["tool"]["settings"] = json!({"plugins": ["react"]});
+    hooks["tests"]["match"] = json!([{"files": {
+        "src/a.js": "import { useState } from \"react\";\nexport function List(on) {\n  if (on) useState(1);\n}\n",
+    }}]);
+    let pack = Pack::new("t")
+        .rule("ox-eval", rule("oxlint", "eslint(no-eval)"))
+        .rule("ox-debugger", rule("oxlint", "eslint(no-debugger)"))
+        .rule("ox-hooks", hooks)
+        .rule("biome-eval", rule("biome", "lint/security/noGlobalEval"))
+        .rule("biome-debugger", rule("biome", "lint/suspicious/noDebugger"))
+        .rule("biome-var", rule("biome", "lint/suspicious/noVar"));
+    let p = npm_project(json!({"oxlint": "1.90.0", "oxlint-tsgolint": "7.0.2009", "@biomejs/biome": "2.6.3"}), &pack);
+    // the project's own code has what a rule forbids: an audit judges its tests alone
+    p.file("tool.js", "debugger;\n");
+    p.file(".oxlintrc.json", r#"{"extends": ["./.forge/tools/oxlintrc.json"], "rules": {"no-eval": "off"}}"#);
+    p.file(
+        "biome.json",
+        r#"{
+  "extends": ["./.forge/tools/biome.settings.json"],
+  "linter": {"rules": {"suspicious": {"noVar": "warn"}}},
+  "overrides": [{"includes": ["src/**"], "linter": {"rules": {"security": {"noGlobalEval": "off"}}}}]
+}
+"#,
+    );
+    p.apply();
+
+    let status = p.status_json();
+
+    assert_not_on(&status, "ox-eval", "eslint(no-eval)");
+    assert_on(&status, "ox-debugger");
+    assert_on(&status, "ox-hooks");
+    assert_not_on(&status, "biome-eval", "lint/security/noGlobalEval");
+    assert_on(&status, "biome-debugger");
+    assert_not_on(&status, "biome-var", "lint/suspicious/noVar");
+}
+
+#[test]
+fn s06_108_d_a_config_no_operation_prints_is_read_with_the_files_it_includes() {
+    let scoped = |tool: &str, code: &str, file: &str, text: &str| {
+        stated_rule(tool, &[code], json!([format!("**/{file}")]), json!({file: text}))
+    };
+    let pack = Pack::new("t")
+        .rule("ty-operator", scoped("ty", "unsupported-operator", "a.py", "x = 1\n"))
+        .rule("ty-call", scoped("ty", "call-non-callable", "a.py", "x = 1\n"));
+    let p = Project::new();
+    p.pack(&pack).file("a.py", "x = 1\n").file("ty.toml", "");
+    p.apply();
+    p.file("ty.toml", &p.read("ty.toml").replace("call-non-callable = \"error\"", "call-non-callable = \"warn\""));
+
+    let status = p.status_json();
+
+    assert_on(&status, "ty-operator");
+    assert_not_on(&status, "ty-call", "call-non-callable");
+
+    // with no config of the project's, ty is given Forge's layer
+    let p = Project::new();
+    p.pack(&pack).file("a.py", "x = 1\n");
+    p.apply();
+    assert_on(&p.status_json(), "ty-call");
+
+    // a Biome that prints no config: the project's, over the layer it extends
+    let mut biome = bundled_without_provision("biome");
+    let spans = biome["versions"]["ranges"].as_array_mut().expect("Biome's ranges");
+    spans.iter_mut().for_each(|s| s["ops"]["settings"] = Value::Null);
+    let rule = |name: &str| scoped("biome", &format!("lint/suspicious/{name}"), "a.js", "export const a = 1;\n");
+    let pack = Pack::new("t")
+        .rule("debugger", rule("noDebugger"))
+        .rule("var", rule("noVar"))
+        .rule("unsaid", rule("noDoubleEquals"));
+    let p = npm_project(json!({"@biomejs/biome": "2.6.3"}), &pack.tool("biome", biome));
+    p.file(
+        "biome.json",
+        r#"{"extends": ["./.forge/tools/biome.settings.json"], "linter": {"rules": {"suspicious": {"noVar": "off", "noDoubleEquals": "on"}}}}"#,
+    );
+    p.apply();
+
+    let status = p.status_json();
+
+    assert_on(&status, "debugger");
+    assert_not_on(&status, "var", "lint/suspicious/noVar");
+    // `on` is the rule's own level, which the config does not say
+    assert_eq!(audit_of(&status, "unsaid").0, "skipped");
+}
+
+#[test]
+fn s06_111_d_a_rule_of_settings_alone_expects_any_error_of_its_tool() {
+    let rule = json!({
+        "description": "An indexed value may be undefined.",
+        "scope": {"language": "typescript"},
+        "enforce": [{"tool": {"tool": "tsc", "settings": {"compilerOptions": {"noUncheckedIndexedAccess": true}}}}],
+        "tests": {
+            "match": [{"files": {"src/a.ts": "export const first = (xs: number[]): number => xs[0];\n"}}],
+            "no_match": [{"files": {"src/a.ts": "export const first = (xs: number[]): number => xs[0] ?? 0;\n"}}],
+        },
+    });
+    let p = npm_project(json!({"typescript": "5.9.3"}), &Pack::new("t").rule("indexed", rule));
+    p.file("tsconfig.json", "{\"compilerOptions\": {\"strict\": true}, \"include\": [\"src\"]}\n");
+    p.file("src/a.ts", "export const a = 1;\n");
+    p.apply();
+
+    assert_on(&p.status_json(), "indexed");
+
+    p.file(
+        "tsconfig.json",
+        &p.read("tsconfig.json").replace("\"strict\": true", "\"noUncheckedIndexedAccess\": false"),
+    );
+    let (status, why) = audit_of(&p.status_json(), "indexed");
+    assert_eq!(status, "unsatisfied", "{why}");
+    assert!(why.starts_with("an error not reported for: export const first"), "{why}");
+}

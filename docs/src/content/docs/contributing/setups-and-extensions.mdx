@@ -61,7 +61,7 @@ action key:
 | `template` | Creates a file from a template beside `setup.yaml`, only where none exists. |
 | `operation` | Runs a tool operation (`creates:` makes it a no-op when that file exists). |
 | `delete` | Deletes a file. |
-| `extension` | A pack extension of kind `setup-action`. |
+| `extension` | A pack extension of kind `setup-action`; it is given the setup's templates. |
 
 Forge installs nothing. A setup whose packages (`add`'s, or an extension's) the project does not declare **waits**:
 it writes nothing, and `forge status` and `forge apply` say `<setup>: waiting for test dependencies: pytest-socket>=0.7,

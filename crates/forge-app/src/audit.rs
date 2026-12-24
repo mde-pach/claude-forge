@@ -1,22 +1,30 @@
 //! Audits (06.104–06.113), run by `forge status` and `forge explain` at project level: whether each active rule's
 //! tool, as the project configures it, reports what the rule expects. The tests are written inside the unit, next
-//! to its config, under names unique to this audit, and removed afterwards; forge-tools' `audit::judge` decides.
+//! to its config, under names unique to this audit, and removed once all ran; forge-tools' `audit::judge` decides.
+//!
+//! Processes, for a tool in a unit: one that prints its config per file asked about (rules share it: a rule asks about
+//! a file another asked about, when it judges that file), none where the config is read through the dialect; then one
+//! per test of each rule whose codes that config does not switch off.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::world::World;
-use forge_project::model::{ProjectFacts, UnitId};
+use forge_project::model::{ProjectFacts, RuleInUnit, UnitId};
 use forge_project::packs::ids::OpName;
 use forge_project::packs::model::items::{Rule, RuleCase, ToolCheck};
 use forge_project::packs::model::tool_audit::{ExampleFileHole, ExampleTextHole};
-use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
-use forge_tools::config::says::{LayerSays, unstated_text};
+use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, RunsWith, TestRun, judge};
+use forge_tools::config::{
+    self,
+    says::{LayerSays, unstated_text},
+};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{Hit, Locating, ReadContext, read_items};
 use forge_tools::{ToolTable, UnitView};
-use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
+use rayon::iter::{IntoParallelIterator as _, IntoParallelRefIterator as _, ParallelIterator as _};
 
 use crate::analysis::Analysis;
 use crate::wiring::FactsUnits;
@@ -32,22 +40,25 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
         return out;
     }
     let facts = a.plan.facts();
-    let auditor = Auditor { facts, root: a.opened.base(), tools: a.tools, units: a.runner.units, world: a.ctx.world };
+    let auditor = Auditor {
+        facts,
+        root: a.opened.base(),
+        tools: a.tools,
+        units: a.runner.units,
+        world: a.ctx.world,
+        written: Mutex::default(),
+    };
     let mut audited = Vec::new();
     for r in a.plan.rules().filter(|r| r.is_active()) {
         for (i, e) in r.rule.enforce.iter().enumerate() {
             let Some(t) = e.tool_check() else { continue };
-            let units: Vec<UnitId> = r
-                .units
-                .iter()
-                .filter(|u| u.enforcements.get(i).is_some_and(forge_project::model::EnforcementHere::in_effect))
-                .map(|u| u.unit)
-                .collect();
-            audited.push((r.rule, t, units));
+            let here = r.units.iter().filter_map(|u| Some((u, u.enforcements.get(i)?.codes_on()?)));
+            audited.push((r.rule, t, here.collect::<Vec<_>>()));
         }
     }
+    let configs = auditor.configs(&audited);
     // Each audit runs its tool on its own files: they all run at once.
-    let statuses: Vec<_> = audited.par_iter().map(|(rule, t, units)| auditor.rule(rule, t, units)).collect();
+    let statuses: Vec<_> = audited.par_iter().map(|(rule, t, units)| auditor.rule(rule, t, units, &configs)).collect();
     for ((rule, t, _), status) in audited.iter().zip(statuses) {
         if let Some(status) = status {
             out.insert((rule.id.clone(), t.tool.clone()), status);
@@ -63,25 +74,91 @@ struct Auditor<'a, 'c> {
     units: &'a FactsUnits,
     /// This machine, which names the files audits write (audits run at once, in the same directories).
     world: &'a World,
+    /// The files written for the tests: they go with the auditor, as a tool that walks the project while another
+    /// audit removes its files fails on them.
+    written: Mutex<Vec<Written>>,
 }
 
-/// One rule's tool enforcement under audit.
+/// A unit where a rule's tool enforcement is in effect, and the codes it switches on there.
+type Here<'a, 'c> = (&'a RuleInUnit<'c>, Vec<String>);
+
+/// The config each tool runs with in a unit, for a file of it; one that says nothing is not there.
+type Configs = BTreeMap<(ToolId, UnitId, String), RunsWith>;
+
+/// One rule's tool enforcement under audit in a unit.
 struct Subject<'a> {
     rule: &'a Rule,
     t: &'a ToolCheck,
     audit: &'a Audit,
+    unit: UnitId,
+    /// The codes on there.
+    codes: &'a [String],
+    /// What the tool runs with, for the rule's files.
+    config: Option<&'a RunsWith>,
 }
 
-impl Auditor<'_, '_> {
+impl<'c> Auditor<'_, 'c> {
     /// The rule's audit of `t`; `None` when the tool applies in none of its units (06.105: not audited).
-    fn rule(&self, rule: &Rule, t: &ToolCheck, units: &[UnitId]) -> Option<AuditStatus> {
-        let Some(spec) = self.tools.specs().get(&t.tool).cloned() else {
+    fn rule(&self, rule: &Rule, t: &ToolCheck, units: &[Here<'_, 'c>], configs: &Configs) -> Option<AuditStatus> {
+        let Some(audit) = self.tools.specs().get(&t.tool).and_then(|spec| spec.audit.as_ref()) else {
             return Some(AuditStatus::Unavailable(format!("{} cannot be audited", t.tool)));
         };
-        let Some(audit) = spec.audit.as_ref() else {
-            return Some(AuditStatus::Unavailable(format!("{} cannot be audited", t.tool)));
+        let applies = units.iter().filter(|(u, _)| self.applies(audit, u.unit));
+        let status = |(u, codes): &Here<'_, 'c>| {
+            let mut asked = configs.range((t.tool.clone(), u.unit, String::new())..);
+            let of_unit = asked.by_ref().take_while(|((tool, unit, _), _)| *tool == t.tool && *unit == u.unit);
+            let config = of_unit.into_iter().find(|((_, _, file), _)| u.judges(self.facts, file)).map(|(_, c)| c);
+            self.unit(&Subject { rule, t, audit, unit: u.unit, codes, config })
         };
-        units.iter().filter(|u| self.applies(audit, **u)).map(|u| self.unit(&Subject { rule, t, audit }, *u)).max()
+        applies.map(status).max()
+    }
+
+    /// What the tools run with, for a file of each rule in each unit (06.108).
+    fn configs(&self, audited: &[(&Rule, &ToolCheck, Vec<Here<'_, 'c>>)]) -> Configs {
+        let mut asked: Vec<(ToolId, UnitId, String)> = Vec::new();
+        for (_, t, units) in audited {
+            let Some(audit) = self.tools.specs().get(&t.tool).and_then(|spec| spec.audit.as_ref()) else { continue };
+            for (u, _) in units.iter().filter(|(u, _)| audit.effective.is_some() && self.applies(audit, u.unit)) {
+                let shared = |(tool, unit, file): &(ToolId, UnitId, String)| {
+                    *tool == t.tool && *unit == u.unit && u.judges(self.facts, file)
+                };
+                if asked.iter().any(shared) {
+                    continue;
+                }
+                asked.extend(u.scope.first_file(self.facts).map(|file| (t.tool.clone(), u.unit, file)));
+            }
+        }
+        let read = asked.into_par_iter().filter_map(|at| self.config(&at.0, at.1, &at.2).map(|config| (at, config)));
+        read.collect()
+    }
+
+    /// The config `tool` runs with in `unit` for `file`: printed by `effective.op`, else, for a release that prints
+    /// none, read through the dialect.
+    fn config(&self, tool: &ToolId, unit: UnitId, file: &str) -> Option<RunsWith> {
+        let eff = self.tools.specs().get(tool)?.audit.as_ref()?.effective.clone()?;
+        let (dir, cwd) = self.dir(unit);
+        let view: &dyn UnitView = self.units.at(&dir);
+        if let Some(op) = &eff.op
+            && let Ok(bound) = self.bind(view, tool, op.clone())
+        {
+            let inputs = OpInputs {
+                files: vec![self.root.join(file).to_string_lossy().into_owned()],
+                cwd: Some(cwd),
+                unit: Some(dir),
+                ..OpInputs::default()
+            };
+            // an operation that gave no output says nothing of the config (the one mapping outside a rule run)
+            return RunsWith::printed(&eff, &bound.run(&self.tools.runner(), &inputs).output().ok()?);
+        }
+        let bound = self.bind(view, tool, self.tools.specs().get(tool)?.audit.as_ref()?.op.clone()).ok()?;
+        config::stated(bound.spec(), self.root, &dir).map(RunsWith::Stated)
+    }
+
+    /// A unit's directory, repository-relative and on disk.
+    fn dir(&self, unit: UnitId) -> (String, PathBuf) {
+        let dir = self.facts.units().get(unit).dir().to_owned();
+        let on_disk = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(&dir) };
+        (dir, on_disk)
     }
 
     /// Whether the tool applies in the unit (06.105): it configures the tool, or is a plain-sources unit, or
@@ -104,36 +181,41 @@ impl Auditor<'_, '_> {
         bind(self.tools, view, &OpCall { tool: tool.clone(), op, args }).map_err(|r| AuditStatus::of_refusal(&r))
     }
 
-    fn unit(&self, s: &Subject<'_>, unit: UnitId) -> AuditStatus {
-        let cases: Vec<(Expect, &RuleCase)> = s
-            .rule
-            .tests
-            .matching
-            .iter()
-            .map(|c| (Expect::Match, c))
-            .chain(s.rule.tests.not_matching.iter().map(|c| (Expect::NoMatch, c)))
-            .collect();
-        let runs = match self.runs(s, unit, &cases) {
-            Ok(runs) => runs,
-            Err(status) => return status,
-        };
-        let effective = self.effective(s, unit);
-        let expects = s.t.codes.join(", ");
-        judge(&Expected { tool: &s.t.tool, text: &expects, codes: &s.t.codes }, effective, &runs)
+    fn unit(&self, s: &Subject<'_>) -> AuditStatus {
+        self.audit(s).unwrap_or_else(|status| status)
     }
 
-    /// `cases` handed to the tool in `unit` (06.109), each one's hits read (06.110). `Err`: the audit's status when
-    /// it cannot get that far.
-    fn runs(&self, s: &Subject<'_>, unit: UnitId, cases: &[(Expect, &RuleCase)]) -> Result<Vec<TestRun>, AuditStatus> {
-        let Subject { rule, t, audit } = *s;
-        let dir = self.facts.units().get(unit).dir().to_owned();
-        let view: &dyn UnitView = self.units.at(&dir);
-        let bound = self.bind(view, &t.tool, audit.op.clone())?;
-        // 06.107: a code this release does not have yet makes the audit unavailable (06.52).
-        if let Some(r) = t.codes.iter().find_map(|c| code_on_release(bound.spec(), c, bound.version()).err()) {
-            return Err(AuditStatus::of_refusal(&r));
+    /// The audit of `s`; `Err`: its status when it cannot get as far as its tests.
+    fn audit(&self, s: &Subject<'_>) -> Result<AuditStatus, AuditStatus> {
+        let (dir, cwd) = self.dir(s.unit);
+        let bound = self.bind(self.units.at(&dir), &s.t.tool, s.audit.op.clone())?;
+        // Each code as this release names it (06.54); one it does not have yet makes the audit unavailable (06.52,
+        // 06.107).
+        let names = s.codes.iter().map(|c| code_on_release(bound.spec(), c, bound.version()));
+        let codes: Vec<String> = names.collect::<Result<_, _>>().map_err(|r| AuditStatus::of_refusal(&r))?;
+        let effective = s.audit.effective.as_ref().zip(s.config);
+        let effective = effective.and_then(|(eff, config)| config.judge(eff, &codes, &s.t.tool));
+        if let Some(status @ AuditStatus::Unsatisfied(_)) = effective {
+            return Ok(status);
         }
-        let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(&dir) };
+        let runs = self.runs(s, &bound, &codes, (&dir, &cwd))?;
+        Ok(judge(&Expected { tool: &s.t.tool, text: &codes.join(", "), codes: &codes }, effective, &runs))
+    }
+
+    /// The rule's tests handed to the tool in the unit (06.109), each one's hits read (06.110). `Err`: the audit's
+    /// status when it cannot get that far.
+    fn runs(
+        &self,
+        s: &Subject<'_>,
+        bound: &BoundOp,
+        codes: &[String],
+        (dir, cwd): (&str, &Path),
+    ) -> Result<Vec<TestRun>, AuditStatus> {
+        let Subject { rule, t, audit, .. } = *s;
+        let view: &dyn UnitView = self.units.at(dir);
+        let tests = &rule.tests;
+        let cases = tests.matching.iter().map(|c| (Expect::Match, c));
+        let cases = cases.chain(tests.not_matching.iter().map(|c| (Expect::NoMatch, c)));
         // A test's file has the extension of the case's file, else of its language's example.
         let language = rule.scope.language.as_ref().and_then(|l| self.facts.catalog().ecosystems().languages.get(l));
         let example = language.and_then(|l| l.example.clone()).map(|e| format!(".{e}")).unwrap_or_default();
@@ -148,31 +230,33 @@ impl Auditor<'_, '_> {
         // wrote, the operation's argument, 06.109); the tool then runs on every case at once, and each run is read
         // in the cases' order.
         let mut prepared = Vec::new();
-        for &(expect, case) in cases {
-            let written = Written::of(&cwd, audit, case, &self.file_name(&ext(case)));
-            let case_bound = if written.args.is_empty() {
-                None
-            } else {
-                Some(self.bind_with(view, &t.tool, bound.op().clone(), written.args.clone())?)
-            };
+        for (expect, case) in cases {
+            let mut written = Written::of(cwd, audit, case, &self.file_name(&ext(case)));
+            if !bound.decl().takes_files() {
+                written.args.append(&mut written.files);
+            }
+            let (args, files, stdin) =
+                (std::mem::take(&mut written.args), std::mem::take(&mut written.files), written.stdin.take());
+            self.written.lock().unwrap_or_else(PoisonError::into_inner).push(written);
+            let case_bound =
+                if args.is_empty() { None } else { Some(self.bind_with(view, &t.tool, bound.op().clone(), args)?) };
             let inputs = OpInputs {
-                files: written.files.clone(),
-                stdin: written.stdin.clone(),
-                cwd: Some(cwd.clone()),
-                unit: Some(dir.clone()),
+                files,
+                stdin,
+                cwd: Some(cwd.to_path_buf()),
+                unit: Some(dir.to_owned()),
                 ..OpInputs::default()
             };
-            prepared.push((expect, case, written, case_bound, inputs));
+            prepared.push((expect, case, case_bound, inputs));
         }
         let runner = self.tools.runner();
         let outcomes: Vec<_> = prepared
             .par_iter()
-            .map(|(_, _, _, case_bound, inputs)| case_bound.as_ref().unwrap_or(&bound).run(&runner, inputs))
+            .map(|(_, _, case_bound, inputs)| case_bound.as_ref().unwrap_or(bound).run(&runner, inputs))
             .collect();
         let mut runs = Vec::new();
-        for ((expect, case, written, _, _), outcome) in prepared.into_iter().zip(outcomes) {
-            drop(written);
-            runs.push(TestRun { text: case_text(case), expect, hits: self.hits(s, &dir, outcome)? });
+        for ((expect, case, ..), outcome) in prepared.into_iter().zip(outcomes) {
+            runs.push(TestRun { text: case_text(case), expect, hits: self.hits(s, codes, dir, outcome)? });
         }
         Ok(runs)
     }
@@ -184,7 +268,7 @@ impl Auditor<'_, '_> {
 
     /// The hits of one case's run, read as the audit's report says (06.110). `Err`: the audit's status when the run
     /// failed, its output cannot be read, or a hit says to skip the audit.
-    fn hits(&self, s: &Subject<'_>, dir: &str, outcome: OpOutcome) -> Result<Vec<Hit>, AuditStatus> {
+    fn hits(&self, s: &Subject<'_>, codes: &[String], dir: &str, outcome: OpOutcome) -> Result<Vec<Hit>, AuditStatus> {
         let (t, audit) = (s.t, s.audit);
         let out = AuditStatus::of_outcome(outcome)?;
         let ctx = ReadContext {
@@ -202,45 +286,13 @@ impl Auditor<'_, '_> {
         let mut hits = read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx)
             .map_err(|_| AuditStatus::unreadable(&t.tool, &out.both()))?;
         let layer = LayerSays::take(&mut hits);
-        if let Some((lack, codes)) = layer.unstated(|code| t.codes.iter().any(|c| c == code)).pop_first() {
+        if let Some((lack, codes)) = layer.unstated(|code| codes.iter().any(|c| c == code)).pop_first() {
             return Err(AuditStatus::Unsatisfied(unstated_text(t.tool.as_str(), lack, &codes)));
         }
         match hits.iter().find_map(|h| forge_tools::audit::skip_for(&audit.report, h)) {
             Some(says) => Err(AuditStatus::Skipped(says)),
             None => Ok(hits),
         }
-    }
-
-    /// Whether the expected codes are on in the config the tool runs with, printed by `effective.op` for an empty
-    /// file of the unit (06.108); `None` when the tool file gives no such operation.
-    fn effective(&self, s: &Subject<'_>, unit: UnitId) -> Option<AuditStatus> {
-        let (t, audit) = (s.t, s.audit);
-        let eff = audit.effective.as_ref()?;
-        let dir = self.facts.units().get(unit).dir();
-        let view: &dyn UnitView = self.units.at(dir);
-        let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(dir) };
-        let language = s.rule.scope.language.as_ref().and_then(|l| self.facts.catalog().ecosystems().languages.get(l));
-        let ext = language.and_then(|l| l.example.clone()).map(|e| format!(".{e}")).unwrap_or_default();
-        let name = self.file_name(&ext);
-        let (op, text) = (eff.op.clone()?, eff.text.as_ref()?);
-        let bound = match self.bind(view, &t.tool, op) {
-            Ok(b) => b,
-            Err(status) => return Some(status),
-        };
-        let empty = cwd.join(name);
-        std::fs::write(&empty, "").ok()?;
-        let inputs = OpInputs {
-            files: vec![empty.to_string_lossy().into_owned()],
-            cwd: Some(cwd.to_path_buf()),
-            unit: Some(dir.to_owned()),
-            ..OpInputs::default()
-        };
-        let outcome = bound.run(&self.tools.runner(), &inputs);
-        let _ = std::fs::remove_file(&empty);
-        // an operation that gave no output says nothing of the config (the one mapping outside a rule run)
-        let out = outcome.output().ok()?;
-        let on = codes_in_text(text, &out.both());
-        t.codes.iter().find(|c| !on.contains(c)).map(|c| not_on(c, &t.tool))
     }
 }
 

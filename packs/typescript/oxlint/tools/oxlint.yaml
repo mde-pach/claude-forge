@@ -52,7 +52,7 @@ versions:
 operations:
   "lint": {rest: true, files: many}
   "lint-json": {rest: true}
-  "settings": {rest: true}
+  "settings": {}
 usage: {exit: [1], pattern: "^Error: "}
 errors: {stream: stderr}
 diagnostics:
@@ -99,6 +99,8 @@ audit:
     op: settings
     at:
       - {code: '^next\((?P<name>[^)]+)\)$', pointers: ['/rules/nextjs~1{name}', '/rules/{name}'], options: '/rules/nextjs~1{name}/1'}
+      # its plugin is written `react-hooks` or `react`, and printed `react`
+      - {code: '^react-hooks\((?P<name>[^)]+)\)$', pointers: ['/rules/react-hooks~1{name}', '/rules/react~1{name}'], options: '/rules/react-hooks~1{name}/1'}
       - {code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$', pointers: ['/rules/{plugin}~1{name}', '/rules/{name}'], options: '/rules/{plugin}~1{name}/1'}
     on: ["deny", "error", "warn"]
   applies:

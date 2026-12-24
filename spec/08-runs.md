@@ -378,7 +378,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 A pack extension of kind `setup-action` (chapter 05) is called with the same unit fields (`root`, `unit`,
 `roles`, `dependencies`, `facts`, `data`, `tools`, `config`, `active_rules`, `active_packs`, `settings`, `downloads`,
 `timeout_ms`, 05.108, `tmp`), `installed` (ecosystem → name → version: what the unit's environment holds of its
-`dependencies`, 06.15) and its action's `value`.
+`dependencies`, 06.15), its action's `value` and `templates` (path in the setup's directory → text, 05.85).
 
 ### Action response
 

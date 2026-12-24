@@ -299,7 +299,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
   binds no code (chapter 02).
 - **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the ecosystem's `locks` and the `locks` data, 03.57;
-  `with: {tool}`, whose operations `lock-check` and `lock` it runs), `lock-updated` (a
+  `with: {tool}`, whose operations `lock-check` and `lock` it runs; a lock the project never had is missing in the full
+  report only, since a library may have none on purpose, and one a change removed is missing in that change's run too),
+  `lock-updated` (a
   changed manifest's lock changed for each changed dependency; `with: {ecosystem}`, whose locks it looks for; the lock is
   the one at the manifest's project root, 03.23, and one its `kept_by` rule keeps is left to that rule), `test-edits`
   (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without

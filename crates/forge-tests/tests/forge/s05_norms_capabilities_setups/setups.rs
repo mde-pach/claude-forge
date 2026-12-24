@@ -964,9 +964,10 @@ fn s05_70_d_a_setup_written_in_code_says_why_of_each_setting_it_adds() {
         "{\"name\": \"web\", \"jest\": {}, \"devDependencies\": {\"typescript\": \"^5.9.2\", \"jest\": \"^29.7.0\", \"nock\": \"^14.0.0\"}}\n",
     );
     p.file("src/sum.test.ts", "it(\"adds\", () => expect(1 + 1).toBe(2));\n").commit("init");
-    let shuffled = question(&p, "typescript/test-runner");
-    p.file("test/no-network.cjs", "require(\"nock\").disableNetConnect();\n").commit("network");
     let both = question(&p, "typescript/test-runner");
+    // with msw, whose own way it is to refuse the network, the tests are only put in a random order
+    p.file("package.json", &p.read("package.json").replace("\"nock\"", "\"msw\"")).commit("msw");
+    let shuffled = question(&p, "typescript/test-runner");
     assert!(shuffled.ends_with("(a test then fails when it depends on the order the tests run in)"), "{shuffled}");
     assert!(
         both.ends_with(
@@ -1028,6 +1029,59 @@ fn s05_67_g_a_setup_adds_to_the_jest_configuration_whatever_else_has_its_keys_na
     assert_eq!(package["jest"]["randomize"], true, "{package:#}");
     assert_eq!(package["jest"]["setupFilesAfterEnv"][0], "<rootDir>/test/no-network.cjs", "{package:#}");
     assert_eq!(package["wireit"]["jest"], json!({"command": "jest"}), "{package:#}");
+    p.assert_file_eq("test/no-network.cjs", "require(\"nock\").disableNetConnect();\n");
+}
+
+/// A project whose tests `runner` runs, one of them asking another host.
+fn asking_project(runner: Value, test: (&str, &str)) -> Project {
+    let p = Project::new();
+    p.file(".gitignore", "node_modules\n").file("tsconfig.json", "{}\n").file(test.0, test.1);
+    p.file("package.json", &json!({"name": "web", "type": "module", "devDependencies": runner}).to_string());
+    p.commit("init");
+    p
+}
+
+#[test]
+fn s05_85_b_the_test_runners_setup_writes_the_file_that_refuses_the_network_and_the_runner_loads_it() {
+    let asks = "it(\"asks\", async () => {\n  await fetch(\"http://forge-test.invalid/\");\n});\n";
+    let vitest = format!("import {{ it }} from \"vitest\";\n\n{asks}");
+    let runners = [
+        (json!({"vitest": "5.0.4"}), ("src/ask.test.ts", vitest.as_str()), "vitest", vec!["run"], "test/no-network.ts"),
+        (
+            json!({"jest": "30.0.0"}),
+            ("src/ask.test.cjs", asks),
+            "jest",
+            vec!["--testMatch", "**/*.test.cjs"],
+            "test/no-network.cjs",
+        ),
+    ];
+    for (packages, test, runner, args, written) in runners {
+        let p = asking_project(packages.clone(), test);
+
+        // nothing is written before the project declares what the file imports
+        p.forge(["apply", "--yes"])
+            .success()
+            .stderr_has("typescript/test-runner: waiting for test dependencies: nock^14");
+        p.assert_absent(written);
+
+        let declared = forge_tests::merge(packages, json!({"nock": "14.0.10"}));
+        p.file("package.json", &json!({"name": "web", "type": "module", "devDependencies": declared}).to_string());
+        p.install_npm_tools();
+        p.commit("nock").apply();
+
+        let run = p.program(p.path(&format!("node_modules/.bin/{runner}"))).args(args).run();
+        let said = format!("{}{}", run.stdout, run.stderr);
+        assert!(said.contains("nock/lib/intercept"), "{runner} let the test reach another host: {said}");
+
+        // the rules that keep it hold on what the setup wrote, and on its loss
+        let guards = "typescript/no-network-setup,typescript/no-network-opt-out,typescript/vitest/setup-ratchet,typescript/jest/setup-ratchet";
+        p.git(["add", "-A"]);
+        p.forge(["check", "--changed", "--rules", guards]).success();
+        p.commit("network");
+        p.file(written, &p.read(written).replace("nock.disableNetConnect();\n", ""));
+        p.git(["add", "-A"]);
+        p.forge(["check", "--changed", "--rules", guards]).exit(1).stdout_has("typescript/no-network-setup");
+    }
 }
 
 #[test]
@@ -1037,7 +1091,7 @@ fn s05_108_a_setup_action_that_fails_leaves_its_setup_out_with_a_note_saying_why
         let p = ignore_project();
         p.file(
             "package.json",
-            "{\"name\": \"web\", \"devDependencies\": {\"typescript\": \"^5.9.2\", \"jest\": \"^29.7.0\"}}\n",
+            "{\"name\": \"web\", \"devDependencies\": {\"typescript\": \"^5.9.2\", \"jest\": \"^29.7.0\", \"nock\": \"^14.0.10\"}}\n",
         );
         p.file("src/sum.test.ts", "it(\"adds\", () => expect(1 + 1).toBe(2));\n");
         std::fs::write(p.path("jest.config.js"), config).expect("test setup");

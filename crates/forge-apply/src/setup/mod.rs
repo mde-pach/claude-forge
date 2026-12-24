@@ -43,8 +43,8 @@ pub trait SetupRunner {
     fn operation(&self, command: &Command) -> Result<(), String>;
     /// The files a command in the unit may change (manifests, locks), repository-relative: put back on failure.
     fn touches(&self, unit: &str) -> Vec<String>;
-    /// Calls a `setup-action` extension (forge-sdk) with its value in the unit.
-    fn extension(&self, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse;
+    /// Calls a `setup-action` extension (forge-sdk) of `setup` with its value in the unit.
+    fn extension(&self, setup: &Setup, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse;
 }
 
 /// A command an accepted setup runs: a tool operation in a unit.

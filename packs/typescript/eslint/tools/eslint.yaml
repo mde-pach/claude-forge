@@ -61,7 +61,7 @@ versions:
         "lint": [--max-warnings=0, --ignore-pattern, .forge/]
         "lint-files": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']
         "lint-json": [--format, json, --no-warn-ignored, '{files}']
-        "settings": [--print-config, '{args}']
+        "settings": [--print-config, '{file}']
       # ESLint 9 is EOL since 2026-08-06 (eslint.org/version-support)
       migration:
         guide: |
@@ -82,7 +82,7 @@ versions:
         "lint": [--max-warnings=0, --ignore-pattern, .forge/]
         "lint-files": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']
         "lint-json": [--format, json, --no-warn-ignored, '{files}']
-        "settings": [--print-config, '{args}']
+        "settings": [--print-config, '{file}']
 operations:
   "lint": {rest: true}
   # ESLint's language server answers it file by file, written as `eslint --format json` prints
@@ -99,7 +99,7 @@ operations:
       levels: {"1": "2", "2": "1"}
       fails: ["2"]
   "lint-json": {rest: true, files: many}
-  "settings": {rest: true}
+  "settings": {files: one}
 usage: {exit: [2], pattern: "^Invalid (option .--|value for option )"}
 errors: {stream: stderr}
 # Forge's layer says to the runs Forge starts which codes the project's config gives no plugin for (06.60)
@@ -137,7 +137,7 @@ audit:
   report:
     format: json
     json: {items: "*.messages.*", fields: {code: ruleId, level: severity, fatal: fatal, message: message}}
-    severity: {error: ["2"], advice: ["*"]}
+    severity: {error: ["2", "1"]}
     skips:
       - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}
   effective:

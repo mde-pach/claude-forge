@@ -43,25 +43,35 @@ fn split_holder(doc: &Value, items: &KeyPath) -> (KeyPath, KeyPath) {
         .unwrap_or_else(|| (KeyPath::default(), items.clone()))
 }
 
-/// The first JSON document of `output` that has the shape of `items`: tried at the first `[` or `{`, and at each
-/// line that begins with one.
+/// The first JSON object of `output`.
+pub fn first_object(output: &str) -> Option<Value> {
+    first(output, Value::is_object, String::new).ok()
+}
+
+/// The first JSON document of `output` that has the shape of `items`.
 pub fn document(output: &str, items: &KeyPath) -> Result<Value, String> {
+    first(output, |v| holds(v, items), || format!("it holds no {items}"))
+}
+
+/// The first JSON document of `output` that is `wanted`, else why there is none (`other`: only others): tried at the
+/// first `[` or `{`, and at each line that begins with one.
+fn first(output: &str, wanted: impl Fn(&Value) -> bool, other: impl Fn() -> String) -> Result<Value, String> {
     // the line starts are found only when the first start does not hold the document
-    let first = output.find(['[', '{']);
+    let brace = output.find(['[', '{']);
     let lines = output.split_inclusive('\n').scan(0, |at, l| {
         let start = *at;
         *at += l.len();
         let t = l.trim_start();
         Some(t.starts_with(['[', '{']).then(|| start + (l.len() - t.len())))
     });
-    let starts = first.into_iter().chain(lines.flatten().filter(move |i| Some(*i) != first));
+    let starts = brace.into_iter().chain(lines.flatten().filter(move |i| Some(*i) != brace));
     let mut first_error: Option<String> = None;
     for s in starts {
         let mut de = serde_json::Deserializer::from_str(&output[s..]).into_iter::<Value>();
         match de.next() {
-            Some(Ok(v)) if holds(&v, items) => return Ok(v),
+            Some(Ok(v)) if wanted(&v) => return Ok(v),
             Some(Ok(_)) => {
-                first_error.get_or_insert_with(|| format!("it holds no {items}"));
+                first_error.get_or_insert_with(&other);
             }
             Some(Err(e)) => {
                 first_error.get_or_insert_with(|| format!("it is not JSON ({e})"));

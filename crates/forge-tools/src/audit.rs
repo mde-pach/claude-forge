@@ -4,11 +4,14 @@
 
 use forge_core::ids::ToolId;
 use forge_core::output::Severity;
+use forge_packs::model::tool_audit::CodePointer;
 pub use forge_packs::model::tool_audit::{
     Applies, Audit, AuditReport, CodeAt, Effective, EffectiveText, Example, Sources,
 };
 use serde::Serialize;
+use serde_json::Value;
 
+use crate::config::says::{LayerSays, unstated_text};
 use crate::ops::{OpOutcome, Refusal};
 use crate::output::ToolOutput;
 use crate::read::Hit;
@@ -131,11 +134,14 @@ pub fn judge(expected: &Expected<'_>, effective: Option<AuditStatus>, runs: &[Te
     }
     let has_match = runs.iter().any(|r| r.expect == Expect::Match);
     if !has_match && effective.is_none() {
-        return AuditStatus::Skipped("the rule has no match test and the tool file no effective config".to_owned());
+        return AuditStatus::Skipped(
+            "the rule has no match test, and no config says whether its codes are on".to_owned(),
+        );
     }
-    let gets = |r: &TestRun, sev: Severity| {
-        r.hits.iter().any(|h| h.severity == sev && h.code.as_ref().is_some_and(|c| codes.contains(c)))
-    };
+    // a rule of settings alone names no code: any error its tool reports is the one expected
+    let expects = if codes.is_empty() { "an error" } else { expects };
+    let expected = |h: &Hit| codes.is_empty() || h.code.as_ref().is_some_and(|c| codes.contains(c));
+    let gets = |r: &TestRun, sev: Severity| r.hits.iter().any(|h| h.severity == sev && expected(h));
     for r in runs {
         match r.expect {
             Expect::Match if gets(r, Severity::Error) => {}
@@ -157,8 +163,86 @@ pub fn judge(expected: &Expected<'_>, effective: Option<AuditStatus>, runs: &[Te
     AuditStatus::Satisfied
 }
 
+/// The config a tool runs with, as the audit reads codes in it (06.108).
+#[derive(Debug, Clone, PartialEq)]
+pub enum RunsWith {
+    /// The codes on, named in the text `effective.op` printed.
+    Codes(Vec<String>),
+    /// The settings `effective.op` printed.
+    Printed(Value),
+    /// The settings its config files state, read through the dialect: never the tool's own defaults.
+    Stated(Value),
+}
+
+impl RunsWith {
+    /// What `effective.op` printed; `None` when it holds no config.
+    pub fn printed(eff: &Effective, out: &ToolOutput) -> Option<RunsWith> {
+        match &eff.text {
+            Some(text) => Some(RunsWith::Codes(codes_in_text(text, &out.both()))),
+            None => crate::read::json::first_object(&out.stdout).map(RunsWith::Printed),
+        }
+    }
+
+    /// Whether every one of `codes`, as the installed release names them, is on at a level that blocks; `None`: the
+    /// config does not say it of one, and says of none that it is not.
+    pub fn judge(&self, eff: &Effective, codes: &[String], tool: &ToolId) -> Option<AuditStatus> {
+        if codes.is_empty() {
+            return None;
+        }
+        let says = match self {
+            RunsWith::Codes(_) => LayerSays::default(),
+            RunsWith::Printed(settings) | RunsWith::Stated(settings) => {
+                LayerSays::printed(|code| at_code(eff, settings, code).next())
+            }
+        };
+        if let Some((lack, codes)) = says.unstated(|c| codes.iter().any(|k| k == c)).pop_first() {
+            return Some(AuditStatus::Unsatisfied(unstated_text(tool.as_str(), lack, &codes)));
+        }
+        let on = |code: &String| {
+            let names = std::iter::once(code.as_str()).chain(says.names(code));
+            names.map(|name| self.has(eff, name)).max().flatten()
+        };
+        let on: Vec<Option<bool>> = codes.iter().map(on).collect();
+        match on.iter().position(|on| *on == Some(false)) {
+            Some(i) => Some(not_on(&codes[i], tool)),
+            None => on.iter().all(Option::is_some).then_some(AuditStatus::Satisfied),
+        }
+    }
+
+    /// Whether the code of this name is on; `None`: the config leaves it to the tool, or does not say.
+    fn has(&self, eff: &Effective, code: &str) -> Option<bool> {
+        let (settings, every) = match self {
+            RunsWith::Codes(on) => return Some(on.iter().any(|c| c == code)),
+            RunsWith::Printed(settings) => (settings, !eff.own.contains(&Value::Null)),
+            RunsWith::Stated(settings) => (settings, false),
+        };
+        // a list of codes says what it adds, not what another key takes away
+        let lists = |at: &CodeAt| at.pointers.iter().any(CodePointer::appends);
+        if eff.at.iter().any(lists) {
+            return None;
+        }
+        let level = at_code(eff, settings, code).find_map(|stated| match stated {
+            Value::Array(items) => items.first(),
+            Value::Object(_) | Value::Null => None,
+            level => Some(level),
+        });
+        match level {
+            Some(level) if eff.own.contains(level) => None,
+            Some(level) => Some(eff.on.contains(level)),
+            None => every.then_some(false),
+        }
+    }
+}
+
+/// What `settings` holds at each pointer of the first `at` entry `code` matches, in their order.
+fn at_code<'v>(eff: &Effective, settings: &'v Value, code: &str) -> impl Iterator<Item = &'v Value> {
+    let placed = eff.at.iter().find_map(|at| Some((at, at.code.fields(code)?)));
+    let pointers = placed.map(|(at, parts)| at.pointers.iter().map(|p| p.of(code, &parts)).collect::<Vec<_>>());
+    pointers.into_iter().flatten().filter_map(|p| p.get(settings))
+}
+
 /// The codes on, read from an `effective.op` output with `effective.text`.
-pub fn codes_in_text(text: &EffectiveText, output: &str) -> Vec<String> {
+fn codes_in_text(text: &EffectiveText, output: &str) -> Vec<String> {
     let mut on = false;
     let mut out = Vec::new();
     for l in output.lines() {
@@ -180,7 +264,7 @@ pub fn codes_in_text(text: &EffectiveText, output: &str) -> Vec<String> {
 }
 
 /// The `unsatisfied` text for a code not on (06.108).
-pub fn not_on(code: &str, tool: &ToolId) -> AuditStatus {
+fn not_on(code: &str, tool: &ToolId) -> AuditStatus {
     AuditStatus::Unsatisfied(format!(
         "{code} not on at a level that blocks in the config {tool} runs with here: the project's config switches it off, or does not include Forge's settings ({} apply says what to change)",
         forge_core::PROGRAM

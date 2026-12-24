@@ -655,21 +655,29 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   reason's text (06.29).
 - **06.107** An audit's operation (`audit.op`) refused with `cannot` or for an uncovered version makes the audit
   `unavailable`. A refusal with `code-too-new` also makes it `unavailable` (06.52).
-- **06.108** With `audit.effective`, the audit reads whether the expected code is on in the config that the tool runs
-  with: either printed by an operation (`effective.op`, given an empty file inside the rule's scope that Forge writes
-  and then removes), or read through the dialect from the project's config and the files it includes. A code is on
-  when its level at `effective.at` is one of `effective.on`. If it is not on, the audit is `unsatisfied: <code> not on
+- **06.108** With `audit.effective`, the audit first reads whether the expected code, under the name the tool's release
+  gives it (06.54), is on in the config that the tool runs with: printed by an operation (`effective.op`, for a file of
+  the rule's scope in the unit), or, where the tool's release has none, read through the dialect from the project's
+  config and the files it includes. What the tool prints is preferred: only the tool knows its overrides and defaults. A
+  code is on when its level at `effective.at` is one of `effective.on`: the levels Forge's runs of the tool block on (a
+  warning, for a tool whose warnings they count). A level of `effective.own` leaves the code at the tool's own, and says
+  nothing; so do a list of codes and a config that cannot be read whole. One printed config serves every rule of the unit that judges its file, so an audit costs one run
+  of the tool per unit and file asked about, none where the config is read. A code that is not on is not tested. If it
+  is not on, the audit is `unsatisfied: <code> not on
   at a level that blocks in the config <tool> runs with here: the project's config switches it off, or does not include
   Forge's settings (forge apply says what to change)`.
 - **06.109** Each of the rule's `match` and `no_match` tests is handed to the tool as `audit.example` says (`stdin`,
   `file`, `files`, or a `config` file that Forge writes to name it). The test is written inside the rule's scope, next
-  to the project's config, under a name unique to the audit, and removed afterwards; a fixture of several files is
-  written under its own directory. Every invocation passes the personal layer when one exists (06.45).
+  to the project's config, under a name unique to the audit, and removed once every audit has run, so that no tool
+  meets a file as it goes; a fixture of several files is written under its own directory. The run is given that test's
+  files alone: as `{file}` or `{files}`, or as the remaining arguments of an operation that takes no files. Every
+  invocation passes the personal layer when one exists (06.45).
 - **06.110** The audit's output is read by `audit.report`, a reader's line and severity parts (06.70–06.79). A diagnostic that matches
   `report.skips` makes the audit `skipped` with `says`, which takes the diagnostic's fields (`{tool}`, `{message}`). Output that cannot be read makes it `skipped`:
   `could not read <tool>'s output: <first line>`.
 - **06.111** Audit statuses:
-  - `satisfied`: every `match` test gets the expected code as an error, and no `no_match` test gets it.
+  - `satisfied`: every `match` test gets the expected code as an error, and no `no_match` test gets it. A rule of
+    settings alone, which names no code, expects any error of its tool (`<expects>` is then `an error`).
   - `unsatisfied: <expects> not reported for: <test>`: a `match` test does not get the code.
   - `unsatisfied: <expects> is only a warning in your <tool> config, and Forge's checks do not block on warnings (e.g. <test>)`:
     a `match` test gets the code only as advice.
@@ -677,7 +685,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
   Test texts longer than 60 characters are cut to 57 characters followed by `...`. A stricter configuration than
   the rule needs satisfies it.
-- **06.112** A rule with no `match` test whose tool file gives no effective reading (`audit.effective.op`) is audited as `skipped`.
+- **06.112** A rule with no `match` test is audited as `skipped` when no config says whether its codes are on (06.108).
 - **06.113** A rule is enforced by its tool when the audit of that tool is `satisfied` in every unit where the tool
   applies. Where it is unsatisfied, the report says the rule is not enforced by the tool, and how (06.111).
 
@@ -987,7 +995,7 @@ directory (04.131), for any operation.
 | `op` | Operation run on each test. |
 | `example` | `stdin`, `file`, `files`, or `{config: {file, text}}` (`{stem}`, `{file}`). |
 | `report` | A reader's `format`, `json`, `lines` and `severity` (Formats below), reading the operation's output. `skips: [{on, pattern, says}]`. |
-| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers, options?}], on: [levels]}`. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. Its `options` says where a code's options go (06.146). |
+| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers, options?}], on: [levels], own?: [levels]}` (06.108). `own` holds the levels that leave a code at the tool's own; `null` in it: what `op` prints does not state every code that is on. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. Its `options` says where a code's options go (06.146). |
 | `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
 
 **Reader (`read.<op>`).**

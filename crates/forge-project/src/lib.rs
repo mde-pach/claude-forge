@@ -119,8 +119,8 @@ pub mod model {
     pub use forge_model::{
         AcceptBy, Audience, Binding, By, Cause, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive,
         Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedPolicy,
-        PlannedRule, ProjectFacts, ProjectSays, Reason, ScopePath, Truth, UnitId, UnitScope, Units, Verdict, Where,
-        is_forges_own,
+        PlannedRule, ProjectFacts, ProjectSays, Reason, RuleInUnit, ScopePath, Truth, UnitId, UnitScope, Units,
+        Verdict, Where, is_forges_own,
     };
 
     /// What run atoms read from this machine.

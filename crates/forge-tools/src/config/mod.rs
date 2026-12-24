@@ -144,6 +144,63 @@ pub fn run_layer(spec: &Tool, root: &Path, dir: &str) -> Option<PathBuf> {
     })
 }
 
+/// The settings an invocation in `dir` runs with, as its config files state them (06.108): the layer it is given
+/// ([`run_layer`]), else the project's config, over the files it includes. `None`: there is no config, or one of these
+/// files is not read (a module, a package's).
+pub fn stated(spec: &Tool, root: &Path, dir: &str) -> Option<Value> {
+    let (cfg, dialect) = dialect_of(spec).ok()?;
+    let (file, table) = match run_layer(spec, root, dir) {
+        Some(layer) => (layer.strip_prefix(root).ok()?.to_str()?.to_owned(), Segments::default()),
+        None => location(spec, root, dir).map(|found| (found.file, found.within.table()))?,
+    };
+    let include = match &cfg.layering {
+        Some(Layering::Include(i)) => Some(i),
+        _ => None,
+    };
+    over_included(dialect, include, root, (&file, &table), &mut Vec::new())
+}
+
+/// The settings of `file` at `table`, over those of the files it includes, a later one over an earlier.
+fn over_included(
+    dialect: &dyn Dialect,
+    include: Option<&Include>,
+    root: &Path,
+    (file, table): (&str, &Segments),
+    reading: &mut Vec<String>,
+) -> Option<Value> {
+    if reading.iter().any(|f| f == file) {
+        return None;
+    }
+    let text = std::fs::read_to_string(root.join(file)).ok()?;
+    let doc = dialect.read(&text).ok()?;
+    let mut settings = Value::Object(Map::new());
+    if let Some(inc) = include {
+        let at = IncludeAt { table, key: inc.key.as_deref(), list: ListForm::of(inc.list) };
+        reading.push(file.to_owned());
+        for path in dialect.included(&text, &at).ok()? {
+            let included = join(forge_core::relpath::dir_of(file), &path)?;
+            let own = Segments::default();
+            override_with(&mut settings, over_included(dialect, include, root, (&included, &own), reading)?);
+        }
+        reading.pop();
+    }
+    override_with(&mut settings, table.get(&doc).cloned().unwrap_or_default());
+    Some(settings)
+}
+
+/// Lays `over` on `settings`: maps deeply, any other value in place of what is there.
+fn override_with(settings: &mut Value, over: Value) {
+    match (settings, over) {
+        (Value::Object(under), Value::Object(over)) => {
+            for (key, value) in over {
+                override_with(under.entry(key).or_insert(Value::Null), value);
+            }
+        }
+        (Value::Object(_), Value::Null) => {}
+        (slot, value) => *slot = value,
+    }
+}
+
 /// The file name of the tool's layers: the include's file, else the file Forge creates, else the first location.
 fn layer_file(cfg: &Config) -> Option<&str> {
     match &cfg.layering {

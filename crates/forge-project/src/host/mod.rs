@@ -32,6 +32,7 @@ use forge_model::ports::CodeFailure;
 use forge_model::{EcosystemCode, Machine, Plan, UnitId};
 use forge_packs::ids::PackId;
 use forge_packs::model::code::{CodeEntry, CodeRef, Declared, Locked, RunsAt, kind};
+use forge_packs::model::items::Setup;
 use forge_packs::{Catalog, CodeKind};
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, ResolvedTool, ToolSlot, Trigger, UnitRequest};
 use forge_sdk::data::DataSet;
@@ -227,13 +228,13 @@ impl<'w> PackHost<'w> {
         }
     }
 
-    /// What a setup action proposes in the unit at `dir` (05.67), given its `value`.
+    /// What an action of `setup` proposes in the unit at `dir` (05.67), given its `value`.
     pub fn setup(
         &self,
         on: &SetupGround<'_, '_, '_>,
+        setup: &Setup,
         code: &CodeRef<kind::SetupAction>,
-        dir: &str,
-        value: &Value,
+        (dir, value): (&str, &Value),
     ) -> SetupResponse {
         let (root, repo) = on.repository;
         let scratch = match Scratch::create(self.world, repo) {
@@ -259,7 +260,7 @@ impl<'w> PackHost<'w> {
             .iter()
             .map(|(eco, names)| (eco.clone(), names.keys().filter_map(|n| version(eco, n)).collect()))
             .collect();
-        let request = SetupRequest { at, installed, value: value.clone() };
+        let request = SetupRequest { at, installed, value: value.clone(), templates: setup.templates.clone() };
         self.with_tools((on.tools, &[]), (&request.at, resolved), |ports| self.enter(code, |f| f(&request, ports)))
             .unwrap_or_else(|e| SetupResponse::Failed(e.to_string()))
     }

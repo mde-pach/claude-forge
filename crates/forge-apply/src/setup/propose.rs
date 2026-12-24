@@ -183,8 +183,8 @@ impl Doing<'_, '_> {
             SetupStep::Template { file, template } => {
                 let file = at(file)?;
                 if !self.overlay.exists(&file) {
-                    let content = setup.templates.get(template).ok_or(format!("no template {template}"))?;
-                    self.put(file, Some(String::from_utf8_lossy(content.as_bytes()).into_owned()))?;
+                    let text = setup.templates.get(template).ok_or(format!("no template {template}"))?;
+                    self.put(file, Some(text.clone()))?;
                 }
             }
             SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&at(c)?) => {}
@@ -198,7 +198,7 @@ impl Doing<'_, '_> {
                     self.put(file, None)?;
                 }
             }
-            SetupStep::Extension { code, value } => match self.runner.extension(code, unit, value) {
+            SetupStep::Extension { code, value } => match self.runner.extension(setup, code, unit, value) {
                 SetupResponse::NothingToDo => {}
                 SetupResponse::Failed(why) => return Err(why),
                 SetupResponse::Proposed { edits, packages, whys } => {

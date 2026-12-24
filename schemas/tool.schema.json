@@ -1838,7 +1838,7 @@
             "string",
             "null"
           ],
-          "description": "An operation printing the effective config (given an empty file in the rule's scope)."
+          "description": "An operation printing the config the tool runs with, for `{file}`: a file of the rule's scope."
         },
         "text": {
           "anyOf": [
@@ -1862,6 +1862,11 @@
           "type": "array",
           "items": true,
           "description": "The levels that count as on (the first is the one Forge writes)."
+        },
+        "own": {
+          "type": "array",
+          "items": true,
+          "description": "The levels that leave a code at the tool's own, which the config does not say; `null`: what `op` prints does\nnot state every code that is on, and this one is not stated."
         }
       },
       "description": "How the audit reads whether a code is on in the config the tool runs with (06.108)."

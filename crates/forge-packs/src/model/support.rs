@@ -183,6 +183,13 @@ pub struct Operation {
     pub served: Option<Served>,
 }
 
+impl Operation {
+    /// Whether it takes files (`{file}`, `{files}`).
+    pub fn takes_files(&self) -> bool {
+        self.files != OpFiles::None
+    }
+}
+
 holes! {
     /// What the line, or the JSON object, of a diagnostic a server gives names.
     DiagnosticHole {

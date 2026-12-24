@@ -38,7 +38,7 @@ versions:
         "lint": [check, --no-fix, --output-format, text, '{files}']
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "list-files": [check, --show-files]
-        "settings": [check, --show-settings, '{args}']
+        "settings": [check, --show-settings, '{file}']
         "settings-warnings":
     - from: "0.2.0"
       to: "0.16.0"
@@ -51,7 +51,7 @@ versions:
         "lint": [check, --no-fix, --output-format, concise, '{files}']
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "list-files": [check, --show-files]
-        "settings": [check, --show-settings, '{args}']
+        "settings": [check, --show-settings, '{file}']
         "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
     - from: "0.16.0"
       source: "ruff format --check on 0.15.0 and 0.16.0 (the formatter's diagnostics output)"
@@ -63,7 +63,7 @@ versions:
         "lint": [check, --no-fix, --output-format, concise, '{files}']
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
         "list-files": [check, --show-files]
-        "settings": [check, --show-settings, '{args}']
+        "settings": [check, --show-settings, '{file}']
         "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
 operations:
   "fix": {rest: true, files: many}
@@ -107,7 +107,7 @@ operations:
       fails: [error]
   # the files `ruff check` reads, one absolute path per line
   "list-files": {}
-  "settings": {rest: true}
+  "settings": {files: one}
   "settings-warnings": {rest: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}

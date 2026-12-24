@@ -20,6 +20,10 @@
 #   accepts is 200 (1.0.x-1.1.x cap it at 200: "maximum accepted 200"; 1.7/1.8 at 65535), so
 #   `lint` and `ci` list at most 200 diagnostics there (by default Biome stops at 20, which
 #   would cut the whole project's check short).
+# - 2.6.2 added `biome inspect config` (packages/@biomejs/biome/CHANGELOG.md, 2.6.2: "Added
+#   `biome inspect config` to show resolved configuration values", #11432): the config with what
+#   it extends and, for `--path`, the overrides of that file, as JSON between lines of text
+#   (verified 2.6.3). Before it the audit reads the config files themselves.
 # - Usage errors exit 1, like findings; the line tells them apart: 1.1.x prints the
 #   `flags/invalid` diagnostic ("Failed to parse CLI arguments."), later releases bpaf's
 #   `Error: ...` (unknown flag, bad value) on stderr. Findings and configuration errors never
@@ -44,6 +48,7 @@ versions:
         "format": [format, --stdin-file-path, '{file}']
         "lint": [lint, --colors=off, --max-diagnostics=200]
         "lint-json":
+        "settings":
     - from: "1.7.0"
       to: "1.8.0"
       source: "CHANGELOG_v1.md 1.7.0: `--reporter=json` and `--reporter=json-pretty`"
@@ -53,6 +58,7 @@ versions:
         "format": [format, --stdin-file-path, '{file}']
         "lint": [lint, --colors=off, --max-diagnostics=200]
         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
+        "settings":
     - from: "1.8.0"
       to: "1.9.0"
       source: "CHANGELOG_v1.md 1.8.0: new options `--write`, `--fix` and `--unsafe` (`--apply` deprecated, removed in 2.0.0)"
@@ -62,7 +68,9 @@ versions:
         "format": [format, --stdin-file-path, '{file}']
         "lint": [lint, --colors=off, --max-diagnostics=200]
         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
+        "settings":
     - from: "1.9.0"
+      to: "2.6.2"
       source: "CHANGELOG_v1.md v1.9.0: `--max-diagnostics` accepts `none`"
       ops:
         "ci": [ci, --colors=off, --max-diagnostics=none]
@@ -70,12 +78,23 @@ versions:
         "format": [format, --stdin-file-path, '{file}']
         "lint": [lint, --colors=off, --max-diagnostics=none]
         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
+        "settings":
+    - from: "2.6.2"
+      source: "packages/@biomejs/biome/CHANGELOG.md 2.6.2: `biome inspect config` (#11432)"
+      ops:
+        "ci": [ci, --colors=off, --max-diagnostics=none]
+        "fix": [check, --colors=off, --write, --no-errors-on-unmatched, '{files}']
+        "format": [format, --stdin-file-path, '{file}']
+        "lint": [lint, --colors=off, --max-diagnostics=none]
+        "lint-json": [lint, --reporter=json, --max-diagnostics=50]
+        "settings": [inspect, config, '--path={file}']
 operations:
   "ci": {rest: true}
   "fix": {rest: true, files: many}
   "format": {files: one, stdin: true, formats: true}
   "lint": {rest: true}
   "lint-json": {rest: true}
+  "settings": {files: one}
 usage: {exit: [1], pattern: "^(flags/invalid|Error: )"}
 errors: {stream: stderr}
 codes:
@@ -194,9 +213,13 @@ audit:
     json: {items: "diagnostics.*", fields: {code: category, level: severity}}
     severity: {error: [error], advice: ["*"]}
   effective:
+    op: settings
     at:
       - {code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$', pointers: ['/linter/rules/{group}/{name}/level', '/linter/rules/{group}/{name}', '/linter/rules/{group}'], options: '/linter/rules/{group}/{name}/options'}
     on: ["error"]
+    # a rule no config states, and one turned "on" (as a group can be), has the level Biome gives it, which it
+    # prints nowhere
+    own: [null, "on"]
   applies:
     files: [biome.json, biome.jsonc]
     deps: {npm: "@biomejs/biome"}

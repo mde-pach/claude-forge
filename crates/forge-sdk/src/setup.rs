@@ -20,6 +20,8 @@ pub struct SetupRequest {
     pub installed: BTreeMap<String, BTreeMap<String, String>>,
     /// The action's `value`, typed by the extension.
     pub value: Value,
+    /// The texts beside `setup.yaml`, by path in its directory: what an action's `template` names (05.85).
+    pub templates: BTreeMap<String, String>,
 }
 
 impl std::ops::Deref for SetupRequest {
@@ -35,6 +37,13 @@ impl SetupRequest {
     pub fn value<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
         T::deserialize(&self.value)
             .map_err(|e| SdkError::DataShape { name: "value".to_owned(), message: e.to_string() })
+    }
+
+    /// The text of the setup's template `name`.
+    pub fn template(&self, name: &str) -> Result<&str, SdkError> {
+        let missing =
+            || SdkError::DataShape { name: name.to_owned(), message: "the setup has no such template".to_owned() };
+        self.templates.get(name).map(String::as_str).ok_or_else(missing)
     }
 }
 

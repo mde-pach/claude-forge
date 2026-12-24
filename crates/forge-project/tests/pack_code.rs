@@ -350,8 +350,8 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
     let policy = repo.catalog.policies().next().expect("the policy");
     let SandboxValue::Found(value) = &policy.sandbox[0].value else { panic!("a sandbox value") };
     assert_eq!(host.sandbox_value(&repo.catalog, value), Err("the sandbox-value breaks-sandbox broke".to_owned()));
-    let mut steps = repo.catalog.setups().flat_map(|s| &s.actions).map(|a| &a.step);
-    let Some(SetupStep::Extension { code, value }) = steps.next() else { panic!("a setup action") };
+    let setup = repo.catalog.setups().next().expect("a setup");
+    let SetupStep::Extension { code, value } = &setup.actions[0].step else { panic!("a setup action") };
     let (tools, units) = (stages.tools().expect("tools"), Root(root.clone()));
     let ground = SetupGround {
         plan: stages.plan().expect("a plan"),
@@ -360,7 +360,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
         tools: &ToolBench::new(tools, tools.runner(), &units),
         repository: (&root, stages.project().repository().map(|r| &r.id)),
     };
-    let proposed = host.setup(&ground, code, "", value);
+    let proposed = host.setup(&ground, setup, code, ("", value));
     assert_eq!(proposed, SetupResponse::Failed("the setup-action breaks-setup broke".to_owned()));
     let server = json!({"name": "s", "languages": {}, "deprecated": []});
     let launch = ServerLaunch {

@@ -26,7 +26,6 @@ use crate::model::keys::Keys;
 use crate::model::setup::{ActionHole, IgnoreEdit, IniEdit, JsonEdit, TomlEdit, WhyHole, YamlEdit};
 use crate::model::shell::Script;
 use crate::model::values::FilePatterns;
-use crate::source::Content;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Packs
@@ -1167,8 +1166,8 @@ pub struct Setup {
     pub why: Option<Template<WhyHole>>,
     /// Its actions, never empty.
     pub actions: Vec<SetupAction>,
-    /// Its templates, by path relative to its directory.
-    pub templates: BTreeMap<String, Content>,
+    /// Its templates' texts, by path relative to its directory.
+    pub templates: BTreeMap<String, String>,
     /// Items it replaces.
     pub replaces: Vec<SetupId>,
     /// The kind of dependencies the packages it needs are (05.82).

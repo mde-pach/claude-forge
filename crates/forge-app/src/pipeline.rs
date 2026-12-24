@@ -17,7 +17,7 @@ use forge_core::world::World;
 use forge_project::model::{Decisions, Plan, ProjectSays, UnitId};
 use forge_project::packs::ids::{Decidable, EcosystemId, OpName};
 use forge_project::packs::model::code::kind;
-use forge_project::packs::model::items::Os;
+use forge_project::packs::model::items::{Os, Setup};
 use forge_project::packs::{CodeRef, ProjectConfig};
 use forge_project::{PackHost, SetupGround};
 use forge_sdk::setup::{DevPackage, SetupResponse};
@@ -292,7 +292,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         out.into_iter().collect()
     }
 
-    fn extension(&self, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse {
+    fn extension(&self, setup: &Setup, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value) -> SetupResponse {
         let bench = ToolBench::new(self.tools, self.tools.runner(), self.units);
         let ground = SetupGround {
             plan: self.plan,
@@ -301,6 +301,6 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
             tools: &bench,
             repository: (self.opened.base(), self.opened.repo()),
         };
-        self.host.setup(&ground, code, unit, value)
+        self.host.setup(&ground, setup, code, (unit, value))
     }
 }

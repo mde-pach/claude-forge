@@ -395,7 +395,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.84** A setup with an `add` action declares `needs: {ecosystem, role}` (`role`: `test` or `dev`, the words of
   its waiting line); the loader refuses one without.
 - **05.85** `template` creates its file from the template beside `setup.yaml` only when no file exists
-  at that path.
+  at that path. A `setup-action` extension is given the texts of its setup's templates, and writes them on the same
+  terms.
 - **05.86** `operation` runs a tool operation (chapter 06); with `creates:`, it has nothing to do when
   that file exists.
 - **05.87** An include setup is open in a unit where Forge writes `.forge/tools/<file>` for a tool and
