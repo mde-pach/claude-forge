@@ -1109,6 +1109,28 @@ fn s06_134_an_editors_initialize_starts_the_language_server_and_its_exit_leaves_
 }
 
 #[test]
+fn s06_133_c_a_client_is_served_a_language_no_rule_asks_and_later_starters_keep_its_server() {
+    // the packs are active, their items off: no unit asks a server, and no MCP server is given a language
+    let p = Project::new();
+    let off = bundled_off().replace("python, ", "");
+    p.forge_yaml(off + "decisions: {python: {off: \"a test\"}}\n");
+    p.file("pyproject.toml", PYPROJECT).file("app.py", "x = 1\n").commit("init");
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/app.py", root.display());
+    let mut lsp = python_client(&p);
+
+    let init = lsp.initialize(&root);
+    // a rule now asks for another server of the same unit
+    p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()));
+    let dir = root.display().to_string();
+    p.forge_cmd().args(["serve", "start", "types"]).env("CLAUDE_PROJECT_DIR", dir).run().success();
+
+    assert_eq!(init["result"]["serverInfo"]["name"], "ty", "{init}");
+    let answer = hover(&mut lsp, &uri);
+    assert!(answer.contains(INT), "its server still answers: {answer}");
+}
+
+#[test]
 fn s06_135_each_client_gets_the_answers_to_its_own_requests() {
     // both number their requests from 1, and ask at once
     let p = typed_project();

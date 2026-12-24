@@ -1,10 +1,5 @@
 # read by lock-sync and lock-updated (04.72); a project's .forge/data/locks.yaml replaces a key (03.57)
 pnpm:
-  files: [pnpm-lock.yaml]
-  default: pnpm-lock.yaml
-  manifest: package.json
-  command: pnpm install --lockfile-only --ignore-scripts
-  rank: 2
   install: pnpm install
   exec: pnpm
   kept_by: typescript/pnpm/lock-sync

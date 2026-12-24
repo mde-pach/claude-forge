@@ -87,7 +87,7 @@ pub mod packs {
 
         /// `forge.yaml`'s decisions.
         pub mod project {
-            pub use forge_packs::model::project::Decision;
+            pub use forge_packs::model::project::{Decision, PersonalDecision};
         }
 
         /// Roles, tools and sources.

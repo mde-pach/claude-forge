@@ -47,7 +47,7 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Result<Vec<Note>, 
     };
     let unknown = a.opened.stages.project().unknown_ids()?;
     // 03.72
-    let unread = a.plan.facts().notes().iter().map(|n| format!("{}: {}", n.file, n.message));
+    let unread = a.plan.facts().notes().into_iter().map(|n| format!("{}: {}", n.file, n.message));
     let config = unknown.iter().map(ToString::to_string).chain(unread).chain(a.setup_notes.iter().cloned());
     let all = (a.ctx.launcher.cloned().into_iter())
         .chain(hooks)

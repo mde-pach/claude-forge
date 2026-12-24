@@ -429,8 +429,12 @@ pub fn type_tools<'e>(
     let types = language.and_then(|l| l.types.as_ref());
     let asks = enforcements.iter().any(|e| e.asks_types(types.is_some()));
     let served = enforcements.iter().flat_map(|e| e.served_tools(catalog));
-    let mut out: Vec<&ToolId> = types.filter(|_| asks).into_iter().chain(served).collect();
-    out.dedup();
+    let mut out: Vec<&ToolId> = Vec::new();
+    for tool in types.filter(|_| asks).into_iter().chain(served) {
+        if !out.contains(&tool) {
+            out.push(tool);
+        }
+    }
     out
 }
 

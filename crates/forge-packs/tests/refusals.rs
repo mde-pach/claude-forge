@@ -352,7 +352,7 @@ mod s02_packs_items {
 
         // `locks` is engine data (03.57): its entries need `files`, `default`, `manifest` and `command`
         let malformed = Project::new();
-        malformed.pack(&Pack::new("acme").data("locks", json!({"thing": {"files": "not-a-list"}})));
+        malformed.pack(&Pack::new("acme").data("locks", json!({"thing": {"install": ["not", "text"]}})));
         malformed.assert_refused_at(".forge/packs/acme/data/locks.yaml", "/thing");
     }
     #[test]
@@ -621,7 +621,7 @@ mod s03_conditions_ecosystem_data {
 
         let q = Project::new();
         q.pack(&deps_ecosystem(
-            json!({"locks": [{"rank": 10, "ecosystem": "acmedeps", "lock": "deps.lock", "reader": "requirements"}]}),
+            json!({"locks": [{"rank": 10, "ecosystem": "acmedeps", "manager": "acmepm", "lock": "deps.lock", "manifest": "deps.toml", "reader": "requirements"}]}),
         ));
         q.assert_refused_at("acmedeps/ecosystem.yaml", "/locks/0");
     }

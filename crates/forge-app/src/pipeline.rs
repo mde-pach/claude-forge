@@ -269,12 +269,9 @@ impl AppSetupRunner<'_, '_, '_> {
 impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     fn missing_packages(&self, unit: &str, packages: &[DevPackage]) -> Vec<DevPackage> {
         let facts = self.plan.facts();
-        let deps = facts.deps(self.unit(unit));
-        packages
-            .iter()
-            .filter(|p| !deps.all().any(|(eco, d)| d.contains_key(&facts.normalise(eco, &p.name))))
-            .cloned()
-            .collect()
+        let unit = self.unit(unit);
+        let declared = |name: &str| facts.deps(unit).all().any(|(eco, _)| facts.depends_on(unit, eco, name));
+        packages.iter().filter(|p| !declared(&p.name)).cloned().collect()
     }
 
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage> {

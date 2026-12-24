@@ -2,13 +2,14 @@
 //! planning. Every question asked of them (a path, a pattern list, a file's text) is recorded as it is answered, so
 //! what was computed from the answers holds while they are the same (09.20, [`Answers`]).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use forge_core::fs::Identity;
 use forge_core::glob::{Dialect, Glob, Polarity};
 use forge_core::hash::Sha256Hex;
-use forge_packs::model::values::Pattern;
+use forge_packs::model::values::{DataFormat, Pattern};
+use serde_json::Value;
 
 use crate::memory::{KeptRoles, LineAnswer, Memory, RepoMemory};
 use crate::patterns::{By, PathPattern, PathRules, Vendored, holds};
@@ -24,8 +25,25 @@ pub fn is_forges_own(path: &str) -> bool {
     path.split('/').rev().skip(1).any(|dir| NEVER_SOURCES.contains(&dir))
 }
 
-/// The most bytes a `content` atom reads of a file (spec 03 Formats).
-pub(crate) const CONTENT_LIMIT: usize = 1 << 20;
+/// The most bytes a `content` or `local_file` atom reads of a file (spec 03 Formats).
+const CONTENT_LIMIT: usize = 1 << 20;
+
+/// The first line of `text` that `pattern` matches; a text over the content limit is not read.
+pub(crate) fn first_line_of(text: &str, pattern: &Pattern) -> LineAnswer {
+    if text.len() > CONTENT_LIMIT {
+        return LineAnswer::Unreadable;
+    }
+    text.lines().position(|l| pattern.is_match(l)).map_or(LineAnswer::None, |i| LineAnswer::At(i + 1))
+}
+
+/// Something read that could not be used, said under the facts (03.72; an error only at a strict root manifest).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct FactNote {
+    /// The repository path of the file.
+    pub file: String,
+    /// What went wrong.
+    pub message: String,
+}
 
 /// A file's text (`None`: it could not be read), with the identity it had before it was read: a change made while it is
 /// read shows as another identity.
@@ -48,6 +66,7 @@ pub struct RepoFiles {
     vendored: Option<Vendored>,
     memory: Option<Mutex<Memory>>,
     asked: Mutex<Asked>,
+    unread: Mutex<BTreeSet<FactNote>>,
 }
 
 impl Drop for RepoFiles {
@@ -83,6 +102,7 @@ impl RepoFiles {
             vendored: None,
             memory: None,
             asked: Mutex::new(Asked::default()),
+            unread: Mutex::new(BTreeSet::new()),
         }
     }
 
@@ -191,18 +211,40 @@ impl RepoFiles {
         text
     }
 
+    /// The value of `path`, a repository file (03.14), read as `format`: [`RepoFiles::parsed`]; `None` when it is not
+    /// one.
+    pub(crate) fn document(&self, path: &str, format: DataFormat) -> Option<Result<Value, String>> {
+        self.contains(path).then(|| self.parsed(path, format))?
+    }
+
+    /// The value of `path`, listed or not, read as `format`; `None` when it cannot be read. One that does not parse is
+    /// noted (03.72).
+    pub(crate) fn parsed(&self, path: &str, format: DataFormat) -> Option<Result<Value, String>> {
+        let parsed = format.parse(&self.text(path)?);
+        if let Err(message) = &parsed {
+            self.not_read(path, message.clone());
+        }
+        Some(parsed)
+    }
+
+    /// Notes that something of `path` could not be used (03.72).
+    pub(crate) fn not_read(&self, path: &str, message: String) {
+        self.unread().insert(FactNote { file: path.to_owned(), message });
+    }
+
+    /// What was read so far and could not be used, by file.
+    pub(crate) fn notes(&self) -> Vec<FactNote> {
+        self.unread().iter().cloned().collect()
+    }
+
     /// The first line of `path`'s text that `pattern` matches (03.65): the kept answer while the file's identity
     /// holds, else read; a file larger than the content limit is unreadable (recorded).
     pub fn first_line(&self, path: &str, pattern: &Pattern) -> LineAnswer {
         let source = pattern.as_str();
         let kept = self.memory().and_then(|mut m| m.line(path, source, self.reader.as_ref(), &|| self.read_text(path)));
         let answer = kept.unwrap_or_else(|| {
-            let answer = match self.read_text(path).text.filter(|t| t.len() <= CONTENT_LIMIT) {
-                None => LineAnswer::Unreadable,
-                Some(t) => {
-                    t.lines().position(|l| pattern.is_match(l)).map_or(LineAnswer::None, |i| LineAnswer::At(i + 1))
-                }
-            };
+            let text = self.read_text(path).text;
+            let answer = text.map_or(LineAnswer::Unreadable, |t| first_line_of(&t, pattern));
             if let Some(mut m) = self.memory() {
                 m.keep_line(path, source, answer);
             }
@@ -262,6 +304,10 @@ impl RepoFiles {
 
     fn memory(&self) -> Option<std::sync::MutexGuard<'_, Memory>> {
         self.memory.as_ref().map(|m| m.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+    }
+
+    fn unread(&self) -> std::sync::MutexGuard<'_, BTreeSet<FactNote>> {
+        self.unread.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     fn asked(&self) -> std::sync::MutexGuard<'_, Asked> {

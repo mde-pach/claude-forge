@@ -1143,18 +1143,34 @@
         "ecosystem": {
           "type": "string"
         },
+        "manager": {
+          "type": "string"
+        },
         "lock": {
           "type": "string"
         },
-        "reader": {
+        "creates": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "manifest": {
           "type": "string"
+        },
+        "reader": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
         "rank",
         "ecosystem",
+        "manager",
         "lock",
-        "reader"
+        "manifest"
       ]
     },
     "EnvEntry": {
@@ -1356,6 +1372,16 @@
         },
         "files": {
           "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "comments": {
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "string"
           },

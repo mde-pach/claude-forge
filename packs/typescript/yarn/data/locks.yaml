@@ -1,10 +1,5 @@
 # read by lock-sync and lock-updated (04.72); a project's .forge/data/locks.yaml replaces a key (03.57)
 yarn:
-  files: [yarn.lock]
-  default: yarn.lock
-  manifest: package.json
-  command: yarn install --mode=update-lockfile
-  rank: 3
   install: yarn install
   exec: yarn
   kept_by: typescript/yarn/lock-sync

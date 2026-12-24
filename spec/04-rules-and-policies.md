@@ -236,7 +236,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   change), `related` (names a file declares that its related files name). It names file sets, never a tool.
 - **04.57** A file set is `files` (globs, `@role`, `!`), narrowed by `matching` (globs) and `content`
   (`{pattern, lines}`); `compare` says what counts as a change: `skip` patterns, `comments: true` (lines that are only
-  a comment, per the `comments` data, 03.58), `blocks` (`from` … `through`/`until`/
+  a comment in the file's language, 03.58), `blocks` (`from` … `through`/`until`/
   `balance`), `indent`, `only`; two texts read alike are no change.
 - **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
   file in each `needs` set (a `/` glob is asked of the whole repository's change; `added: true`: created; `key`: that key's value differs from the base's; `any`: one of
@@ -294,8 +294,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.71** An `extension` must be bound with kind `check` in the `code:` list of the rule's pack or of a pack the
   rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
   binds no code (chapter 02).
-- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the `locks` data, 03.57;
-  `with: {tool}`, whose operations `lock-check` and `lock` it runs), `lock-updated` (a changed manifest's lock changed for each changed dependency), `test-edits`
+- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the ecosystem's `locks` and the `locks` data, 03.57;
+  `with: {tool}`, whose operations `lock-check` and `lock` it runs), `lock-updated` (a
+  changed manifest's lock changed for each changed dependency; `with: {ecosystem}`, whose locks it looks for), `test-edits`
   (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without
   approval, the tests found by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
 - **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
@@ -488,8 +489,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   or a command name expanded at run time holding a launcher is found.
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
   paths, requirements files and editable installs name none, `with` options do, `dry_run` installs nothing.
-  A `package-add` entry without `command` also judges an edit (09.50) of a file a dependency source reads
-  (03.24): it finds the packages the file declares once edited that it does not declare now, and its detail names
+  A `package-add` entry without `command` also judges an edit (09.50) of a manifest, a file a dependency source
+  names, at any depth of its unit (03.24): it finds the packages the file declares once edited that it does not
+  declare now, and its detail names
   them (`it adds <names>`). An edit whose text afterwards cannot be told before it runs finds none; a shell command
   that edits a manifest is judged by what it runs, not by the file it writes.
 - **04.114** `package-manager` (needs `fact`) finds packages put into the project around the way the fact names:

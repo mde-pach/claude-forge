@@ -27,7 +27,7 @@ use serde_json::Value;
 use self::base::branch_stood_in;
 use crate::change::{Coverage, Ground, Request};
 use crate::error::CheckError;
-use crate::exec::{Done, Exec, Job, SharedRuns};
+use crate::exec::{Done, Exec, Job, ScratchChecks, SharedRuns};
 use crate::functions::{ApprovedTests, Engine};
 use crate::host::PackCode;
 use crate::outcome::RuleRunRecord;
@@ -136,6 +136,7 @@ struct Seat<'e> {
     trigger: Trigger,
     deadline: std::time::Instant,
     shared: &'e SharedRuns,
+    scratch_checks: &'e ScratchChecks<'e>,
 }
 
 /// What the steps gave.
@@ -211,6 +212,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             shared: seat.shared,
             overlay: None,
             in_place: None,
+            scratch_checks: seat.scratch_checks,
         }
     }
 
@@ -224,10 +226,20 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let ground = Ground { root, git: self.git, scratch, places: self.facts() };
         let mut coverage = ground.coverage(request)?;
         let branch = self.branch_coverage(policy, &ground, &coverage)?;
-        let mut planned = self.prepare(policy, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
+        let scratch_checks = self.scratch_checks(policy);
+        let mut planned =
+            self.prepare(policy, &scratch_checks, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
         let deadline = std::time::Instant::now() + policy.budget;
         let shared = SharedRuns::default();
-        let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline, shared: &shared };
+        let seat = Seat {
+            root,
+            scratch,
+            policy,
+            trigger: request.trigger(),
+            deadline,
+            shared: &shared,
+            scratch_checks: &scratch_checks,
+        };
         if let Coverage::Change(change) = &mut coverage {
             let whole = Coverage::Change(change.clone());
             let formatted = self.formatted_added(&self.exec(&seat, &whole), change);

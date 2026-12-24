@@ -1,10 +1,5 @@
 # read by lock-sync and lock-updated (04.72); a project's .forge/data/locks.yaml replaces a key (03.57)
 bun:
-  files: [bun.lock, bun.lockb]
-  default: bun.lock
-  manifest: package.json
-  command: bun install --lockfile-only --ignore-scripts
-  rank: 1
   install: bun install
   exec: bunx
   kept_by: typescript/bun/lock-sync

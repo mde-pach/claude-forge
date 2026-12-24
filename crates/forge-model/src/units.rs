@@ -247,12 +247,7 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_owned();
     for m in members {
         let Some(file) = join(base, &m.file) else { continue };
-        let Some(text) = files.text(&file) else {
-            continue;
-        };
-        let Ok(value) = m.format.parse(&text) else {
-            continue;
-        };
+        let Some(Ok(value)) = files.document(&file, m.format) else { continue };
         let globs: Vec<String> = match m.key.value(&value) {
             Some(serde_json::Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect(),
             _ => m.default.clone().unwrap_or_default(),

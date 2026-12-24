@@ -147,10 +147,16 @@ pub struct Lock {
     pub rank: u32,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
+    /// The value of the ecosystem's manager fact that writes it.
+    pub manager: String,
     /// The file name at the project root.
     pub lock: String,
-    /// Its reader.
-    pub reader: CodeRef<kind::LockReader>,
+    /// Whether it is the one its manager creates where there is none.
+    pub creates: bool,
+    /// The manifest it derives from, a file name.
+    pub manifest: String,
+    /// Its reader; without one no version is read from it.
+    pub reader: Option<CodeRef<kind::LockReader>>,
 }
 
 /// How one package manager's environment is found and its tools run (spec 03 `environments`, 03.66).
@@ -207,6 +213,8 @@ pub struct Language {
     pub description: String,
     /// The files of the language.
     pub files: Globs,
+    /// What starts a line that is only a comment (03.58).
+    pub comments: Vec<String>,
     /// The grammar parsing it, known to this Forge.
     pub grammar: Option<String>,
     /// The extensions the grammar parses.
@@ -252,6 +260,18 @@ impl EcosystemIndex {
     /// is `tsx` before `typescript`), then by name. A caller needing one language takes the first that serves it.
     pub fn languages_of(&self, path: &str) -> Vec<&Language> {
         most_specific(self.languages.values(), |l| (&l.files, &l.parses), path)
+    }
+
+    /// What starts a line of the file at `path` that is only a comment, as the first of its languages that says it has
+    /// it (03.58); none when none does.
+    pub fn comment_prefixes(&self, path: &str) -> &[String] {
+        let mut said = self.languages_of(path).into_iter().map(|l| l.comments.as_slice());
+        said.find(|c| !c.is_empty()).unwrap_or_default()
+    }
+
+    /// The locks `manager` writes, in rank order.
+    pub fn locks_of<'a>(&'a self, manager: &'a str) -> impl Iterator<Item = &'a Lock> + Clone {
+        self.locks.iter().filter(move |l| l.manager == manager)
     }
 }
 

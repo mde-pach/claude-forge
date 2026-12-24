@@ -47,15 +47,9 @@ pub(crate) struct RoleChange {
     pub(crate) set: Option<Vec<String>>,
 }
 
-/// One person's own decisions: only `personal`.
+/// One person's own decisions: what they take, and what they leave out of a pack they take.
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct PersonalFile {
-    pub(crate) decisions: Option<IndexMap<String, PersonalWord>>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum PersonalWord {
-    Personal,
+    pub(crate) decisions: Option<IndexMap<String, crate::model::project::PersonalDecision>>,
 }

@@ -15,6 +15,7 @@ use crate::LineAnswer;
 use crate::deps::Dependency;
 use crate::doc;
 use crate::facts::FactValue;
+use crate::files::first_line_of;
 use crate::patterns::{By, PathPattern, Places as _};
 use crate::ports::Machine;
 use crate::units::{UnitId, UnitKind};
@@ -140,15 +141,15 @@ impl<'a, 'c> Judge<'a, 'c> {
 
     /// The dependencies of a unit an ecosystem or a source has under `names` (normalised by the ecosystem).
     fn named(&self, of: &DepOf, names: &[String], unit: UnitId) -> Vec<&'a Dependency> {
-        let (facts, deps) = (self.facts, self.facts.deps(unit));
+        let facts = self.facts;
         match of {
-            DepOf::Ecosystem(e) => names.iter().filter_map(|n| deps.of(e)?.get(&facts.normalise(e, n))).collect(),
+            DepOf::Ecosystem(e) => names.iter().filter_map(|n| facts.dependency(unit, e, n)).collect(),
             DepOf::Source(s) => {
                 let names: Vec<String> = match facts.source_ecosystem(s) {
                     Some(e) => names.iter().map(|n| facts.normalise(e, n)).collect(),
                     None => names.to_vec(),
                 };
-                deps.of_source(s).iter().filter(|d| names.contains(&d.name)).collect()
+                facts.deps(unit).of_source(s).iter().filter(|d| names.contains(&d.name)).collect()
             }
         }
     }
@@ -179,10 +180,11 @@ impl<'a, 'c> Judge<'a, 'c> {
             let Some(pattern) = pattern else {
                 return (Truth::True, Seen::File(path));
             };
-            if let Some(i) = String::from_utf8_lossy(&bytes).lines().position(|l| pattern.is_match(l)) {
-                return (Truth::True, Seen::Line { path, line: i + 1 });
+            match first_line_of(&String::from_utf8_lossy(&bytes), pattern) {
+                LineAnswer::At(line) => return (Truth::True, Seen::Line { path, line }),
+                LineAnswer::None => seen = Seen::NoLine,
+                LineAnswer::Unreadable => {}
             }
-            seen = Seen::NoLine;
         }
         (Truth::False, seen)
     }
@@ -191,10 +193,8 @@ impl<'a, 'c> Judge<'a, 'c> {
         let mut first: Option<Seen> = None;
         for u in self.places(&key.places, unit) {
             let Some(path) = join(self.facts.units().get(u).dir(), &key.file) else { continue };
-            let Some(text) = self.facts.files().text(&path) else {
-                continue;
-            };
-            let found = match key.format.parse(&text) {
+            let Some(parsed) = self.facts.files().document(&path, key.format) else { continue };
+            let found = match parsed {
                 Err(e) => KeyFound::Unparsable(e),
                 Ok(v) => key.at.value(&v).map_or(KeyFound::Missing, KeyFound::Value),
             };
@@ -237,7 +237,6 @@ fn hit(seen: Option<Seen>, miss: Seen) -> (Truth, Seen) {
     seen.map_or((Truth::False, miss), |seen| (Truth::True, seen))
 }
 
-/// Whether something was found.
 /// Whether a unit of `kind` is `is`.
 fn unit_is(is: UnitIs, kind: UnitKind) -> bool {
     matches!(
@@ -248,6 +247,7 @@ fn unit_is(is: UnitIs, kind: UnitKind) -> bool {
     )
 }
 
+/// Whether something was found.
 fn found(holds: bool) -> (Truth, Seen) {
     (Truth::of(holds), Seen::Found(holds))
 }
@@ -256,7 +256,6 @@ fn found(holds: bool) -> (Truth, Seen) {
 fn env(machine: &dyn Machine, var: &str, matches: Option<&Pattern>) -> (Truth, Seen) {
     let seen = match machine.env(var) {
         None => EnvSeen::Unset,
-        Some(v) if v.is_empty() => EnvSeen::Empty,
         Some(v) if matches.is_none_or(|m| m.is_match(&v)) => EnvSeen::Matches,
         Some(_) => EnvSeen::NoMatch,
     };

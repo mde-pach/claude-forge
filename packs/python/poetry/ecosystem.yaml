@@ -14,7 +14,7 @@ dependencies:
       - {key: tool.poetry.dev-dependencies, form: constraints, skip: [python]}
       - {key: "tool.poetry.group.*.dependencies", form: constraints, skip: [python]}
 locks:
-  - {rank: 20, ecosystem: pypi, lock: poetry.lock, reader: toml-packages}
+  - {rank: 20, ecosystem: pypi, manager: poetry, lock: poetry.lock, creates: true, manifest: pyproject.toml, reader: toml-packages}
 environments:
   # Poetry decides where its environment is: its cache (hashed names, envs.toml), an existing
   # .venv, virtualenvs.in-project, an activated environment first

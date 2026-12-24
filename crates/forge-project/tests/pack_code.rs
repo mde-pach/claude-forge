@@ -279,6 +279,7 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
         "ecosystems": {"x": {
             "description": "Packages",
             "label": "X",
+            "manager": "x.pm",
             "names": "breaks-names",
             "modules": "breaks-modules",
             "environment": {
@@ -290,7 +291,8 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
             "write_deps": "breaks-write",
         }},
         "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "format": "json", "read": [{"key": "deps", "form": "breaks-form"}]}],
-        "locks": [{"rank": 1, "ecosystem": "x", "lock": "x.lock", "reader": "breaks-lock"}],
+        "facts": {"x.pm": {"description": "The manager.", "otherwise": "x"}},
+        "locks": [{"rank": 1, "ecosystem": "x", "manager": "x", "lock": "x.lock", "manifest": "deps.json", "reader": "breaks-lock"}],
     });
     let mut files = pack(json!(code), Some(ecosystem), &[("breaks", json!({"extension": "breaks-check"}))]);
     let extension = json!({"extension": {"name": "breaks-setup", "value": 1}, "what": "break"});

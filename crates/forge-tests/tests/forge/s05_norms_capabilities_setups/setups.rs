@@ -317,7 +317,7 @@ fn s05_75_b_the_failure_says_what_the_action_that_failed_says() {
     let ops = &mut tool["versions"]["ranges"][0]["ops"];
     ops["fail"] = ops["out"].take();
     ops.as_object_mut().expect("ops").remove("out");
-    let locks = json!({"locks": [{"rank": 90, "ecosystem": "npm", "lock": "lock.bin", "reader": "npm-lock"}]});
+    let locks = json!({"locks": [{"rank": 90, "ecosystem": "npm", "manager": "npm", "lock": "lock.bin", "manifest": "package.json", "reader": "npm-lock"}]});
     p.pack(
         &Pack::new("acme")
             .tool("gg", tool)

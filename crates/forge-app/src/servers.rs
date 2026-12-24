@@ -20,8 +20,7 @@ use forge_project::packs::model::tool_serve::{McpFileHole, McpServe};
 use forge_project::{ProjectError, ProjectServer, Runtime, Stages};
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
-use forge_services::policy::WAITS;
-use forge_services::types::client::{self, Held, Holder, TypesClient};
+use forge_services::types::client::{self, Held, Holder};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
 use forge_services::{ServeTarget, ServiceError};
 use forge_tools::unit::UnitView;
@@ -55,12 +54,12 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
                 Ok::<_, AppError>(())
             })?
         })?,
-        // 06.133: the plan's every type unit loaded, each with the languages the project's MCP servers are given
+        // 06.133: the plan's every type unit loaded (06.126), then the client relayed to its language's server
         ServeTarget::LspProxy { language } => opened(ctx, at, |o| {
             crate::check::checking(ctx, o, |c| {
                 let started = c.servers().start_types(None)?;
                 started.notes.into_iter().for_each(notes);
-                client::relay(&TypesClient::new(&started.socket, "", WAITS), language.as_str())?;
+                client::relay(&started.socket, language.as_str(), c.servers().relayed(language.as_str())?)?;
                 Ok::<_, AppError>(())
             })?
         })?,
@@ -144,8 +143,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// A unit's type service: the tools whose `serve.types` its active rules ask, the packages their questions
     /// need, its environment and the files that restart it (06.125, 06.128).
     pub(crate) fn types(&self, unit: &str) -> Result<TypesConfig, ServiceError> {
-        let facts = self.facts();
-        let catalog = facts.catalog();
+        let catalog = self.facts().catalog();
         let id = self.facts().units().of_path(unit);
         let mut tools: Vec<&Tool> = Vec::new();
         for rule in self.plan.rules() {
@@ -157,43 +155,42 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 }
             }
         }
-        let dir = facts.units().get(id).dir().to_owned();
+        self.prepared(id, tools, false)
+    }
+
+    /// What the server an LSP client asks for `language` runs with (06.133): the root unit's, of the tool whose
+    /// `serve.lsp` serves it, whether or not a rule asks that tool.
+    fn relayed(&self, language: &str) -> Result<TypesConfig, ServiceError> {
+        let serves = |t: &&Tool| {
+            t.serve.as_ref().and_then(|s| s.lsp.as_ref()).is_some_and(|l| l.languages.iter().any(|l| l == language))
+        };
+        let tool = self.facts().catalog().tools().find(serves);
+        let tool = tool.ok_or_else(|| ServiceError::Unavailable(format!("no tool serves {language}")))?;
+        self.prepared(UnitId::ROOT, vec![tool], true)
+    }
+
+    /// What `tools`' servers run with in the unit `id`; `lazy`: they wait for a relayed client.
+    fn prepared(&self, id: UnitId, tools: Vec<&Tool>, lazy: bool) -> Result<TypesConfig, ServiceError> {
+        let units = self.facts().units();
+        let unit = units.get(id);
+        let dir = unit.dir();
         // the project root's directory when the unit runs in its environments, else its own (06.124)
-        let project = facts.units().get(facts.units().get(id).project_root()).dir().to_owned();
+        let project = units.get(unit.project_root()).dir();
         let roots = |d: &str| self.units.at(d).environments().iter().map(|e| e.root.clone()).collect::<Vec<_>>();
-        let folder = if roots(&project) == roots(&dir) { project } else { dir.clone() };
-        let relayed = self.relayed().map_err(|e| ServiceError::Unavailable(e.to_string()))?;
-        self.resolving((id, &dir), |resolution| {
+        let folder = if roots(project) == roots(dir) { project } else { dir };
+        self.resolving((id, dir), |resolution| {
             let input = TypesInput {
                 root: self.root,
-                unit,
-                folder,
+                unit: dir,
+                folder: folder.to_owned(),
                 tools,
-                relayed,
+                lazy,
                 resolution,
-                environment_files: self.environment_files(&dir),
-                files: facts.units().get(id).files().iter().filter_map(|f| facts.units().get(id).path_of(f)).collect(),
+                environment_files: self.environment_files(dir),
+                files: unit.files().iter().filter_map(|f| unit.path_of(f)).collect(),
             };
             Ok(types_config::prepare(input))
         })
-    }
-
-    /// The tools whose `serve.lsp` serves a language the project's MCP servers are given (06.141): every unit's type
-    /// service can relay their clients, so units with the same servers still share one (06.133, 06.124).
-    fn relayed(&self) -> Result<Vec<&'f Tool>, ProjectError> {
-        let catalog = self.facts().catalog();
-        let mut tools: Vec<&Tool> = Vec::new();
-        for language in self.mcp()?.into_iter().flat_map(|s| s.languages) {
-            let serves = |t: &&Tool| {
-                t.serve.as_ref().and_then(|s| s.lsp.as_ref()).is_some_and(|l| l.languages.contains(&language))
-            };
-            if let Some(tool) = catalog.tools().find(serves)
-                && !tools.iter().any(|t| t.id == tool.id)
-            {
-                tools.push(tool);
-            }
-        }
-        Ok(tools)
     }
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).

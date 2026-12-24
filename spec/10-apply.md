@@ -256,8 +256,9 @@ chapter 06.
   decision before the tour (an unanswered pack's included) and from its parent's answer; a rule's when it differs
   from its pack's. An id `decisions` already holds is recorded whenever its answer differs from its entry, its
   parent's answer included, and replaces the entry in place, so the answer given is what holds. An id answered `Off`
-  that was not is also taken out of the personal file, where it would still bind the person (07.21). Apply then plans
-  again.
+  that was not, or that the `Me` answers now take, is off for this person too: its own `personal` entry leaves the
+  personal file, and where an enclosing pack's would still take it, `{off: <reason>}` is recorded there (07.21); a
+  later `Me` replaces it. Apply then plans again.
 - **10.83** The Your files stage's steps are, in order: Forge's files needing consent (10.7), each listed as new or
   changed, answered `Write them` or `Cancel` (10.8); the commit check (10.40) and each include (05.72), answered
   `Accept` or `Skip`; each setup (05.70), with its diff and commands, answered `Accept` or `Skip`, `Skip` asking the

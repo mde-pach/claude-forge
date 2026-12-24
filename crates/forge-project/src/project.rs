@@ -324,7 +324,9 @@ impl<'w> Project<'w> {
     /// The packages a manifest's text declares by `sources` (03.24), `path` relative to its unit: what an edit would
     /// add to it is read without the packs or the project facts (04.111, 06.10).
     pub fn declared_in(&self, sources: &[DepSource], path: &str, text: &str) -> BTreeSet<(EcosystemId, String)> {
-        forge_model::declared_in(sources, &self.host, path, text)
+        let read = forge_model::declarations_in(sources, &self.host, path, text);
+        let found = read.into_iter().flatten().flat_map(|(source, found)| found.into_iter().map(move |d| (source, d)));
+        found.map(|(source, d)| (source.ecosystem.clone(), d.name)).collect()
     }
 
     /// Hands `f` the stages, each built at most once while `f` runs (decision 6: the plan borrows the facts and the

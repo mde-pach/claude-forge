@@ -12,7 +12,7 @@
 //!   evaluation a [`Verdict`] whose [`Reason`] tree reports render.
 //! - [`Activation`]: where each pack is active and why (nesting, `packs.add`/`remove`).
 //! - [`Decisions`]: `forge.yaml` and the personal file: each item's [`Binding`] and [`Audience`]; [`Accepts`].
-//! - [`Plan`]: every rule, policy, norm, capability, setup and `tool_off` placed; rules compiled per unit (gate,
+//! - [`Plan`]: every rule, policy, norm, capability, and setup placed; rules compiled per unit (gate,
 //!   scope, enforcements in effect).
 //!
 //! Pure over its inputs: no environment, process or clock; files are read only through the ports.
@@ -37,19 +37,17 @@ mod units;
 
 pub use activation::{Activation, Cause, Inactive, PackState};
 pub use decisions::{AcceptBy, Accepts, Audience, Binding, Decisions, PersonSays, ProjectSays};
-pub use deps::{
-    Declaration, Dependency, FactNote, UnitDeps, VersionSource, declarations, declared_in, normalise, reads_file,
-};
+pub use deps::{Declaration, Dependency, UnitDeps, declarations_in, merged, normalise, reads_file};
 pub use error::FactsError;
 pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
-pub use files::{RepoFiles, is_forges_own};
+pub use files::{FactNote, RepoFiles, is_forges_own};
 pub use memory::{KeptMemory, LineAnswer, MemoryFile, RepoMemory};
 pub use patterns::{By, PathPattern, PathRules, Places, Vendored};
 pub use plan::{
     Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan, PlannedCapability, PlannedCatalogue,
-    PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff, Replacement, RuleInUnit, SavedScope,
-    ScopePath, SwitchedOff, UnitScope,
+    PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, Replacement, RuleInUnit, SavedScope, ScopePath, SwitchedOff,
+    UnitScope,
 };
 pub use ports::{EcosystemCode, EveryToolConfigured, Machine, ReadFile, ToolConfigs};
 pub use questions::Answers;

@@ -2,7 +2,7 @@
 //! tour's screen as a person would.
 
 use forge_tests::gg::grep_rule;
-use forge_tests::{Key, Pack, Project, Terminal};
+use forge_tests::{Key, Pack, Project, Terminal, json};
 
 use super::apply::{undecided, with_a_new_rule};
 use super::*;
@@ -134,6 +134,30 @@ fn s10_82_c_the_answer_given_is_what_holds_after_whatever_was_decided_before() {
     t.expect_screen(" Forge's files ").press(&[Key::Tab]);
     t.finish().success();
     assert!(!p.status_json()["personal"].to_string().contains("t/no-todo"), "{}", p.read("forge.yaml"));
+}
+
+#[test]
+fn s10_82_e_a_child_answered_off_is_off_for_a_person_who_took_its_parent() {
+    let p = tree();
+    p.forge_yaml(format!("{}decisions:\n  t: personal\n", bundled_off()));
+    p.personal_yaml("decisions:\n  t: personal\n");
+    let mut t = tour(&p);
+    t.press(&[Key::Down]).expect_screen(" t › child ").press(&[Key::Right, Key::Enter]);
+    t.expect_screen("Why").send("not for me").press(&[Key::Enter]);
+    t.expect_screen(" Forge's files ").press(&[Key::Tab]);
+    t.finish().success();
+
+    p.assert_file_has(".forge/personal/forge.yaml", "  t/child: {off: \"not for me\"}");
+    let personal = p.status_json()["personal"].to_string();
+    assert!(personal.contains("t/no-todo") && !personal.contains("t/child/no-fixme"), "{personal}");
+
+    // and taken again
+    let mut t = tour(&p);
+    t.press(&[Key::Down]).expect_screen(" t › child ").press(&[Key::Left, Key::Enter]);
+    t.finish().success();
+    let line = json!({"id": "t/child/no-fixme", "taken": true});
+    let personal = &p.status_json()["personal"];
+    assert!(personal.as_array().is_some_and(|l| l.contains(&line)), "{}", p.read(".forge/personal/forge.yaml"));
 }
 
 #[test]

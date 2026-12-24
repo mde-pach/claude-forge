@@ -280,7 +280,9 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             fact.signals = ordered;
         }
     }
-    check_managers(&index, &runs, ctx);
+    let of_locks = locks.iter().map(|l| (&l.entry.ecosystem, &l.entry.manager, &l.file, &l.pointer));
+    let of_runs = runs.iter().map(|(e, file, at)| (&e.ecosystem, &e.manager, file, at));
+    check_managers(&index, of_locks.chain(of_runs), ctx);
     for d in &mut deps {
         d.entry.names = index.ecosystems.get(&d.entry.ecosystem).and_then(|e| e.names.clone());
     }
@@ -396,8 +398,20 @@ fn dep_source(d: &w::DepSource, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Op
 fn lock(l: &w::Lock, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked<Lock>> {
     let ecosystem = ctx.resolve::<EcosystemId>(&l.ecosystem, &f.file, ptr(&p, "ecosystem"))?;
     let owner = Owner::Pack(f.pack.clone());
-    let reader = ctx.code_ref::<kind::LockReader>(&l.reader, &owner, &f.file, ptr(&p, "reader"))?;
-    Some(Ranked::of(f, l.rank, p, Lock { rank: l.rank, ecosystem, lock: l.lock.clone(), reader }))
+    let reader = match &l.reader {
+        Some(r) => Some(ctx.code_ref::<kind::LockReader>(r, &owner, &f.file, ptr(&p, "reader"))?),
+        None => None,
+    };
+    let entry = Lock {
+        rank: l.rank,
+        ecosystem,
+        manager: l.manager.clone(),
+        lock: l.lock.clone(),
+        creates: l.creates.is_some(),
+        manifest: l.manifest.clone(),
+        reader,
+    };
+    Some(Ranked::of(f, l.rank, p, entry))
 }
 
 /// One environment entry, with where it was written; its manager is checked once every ecosystem is known
@@ -417,10 +431,14 @@ fn env_entry(r: &w::EnvEntry, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Opti
     Some((entry, f.file.clone(), p))
 }
 
-/// 03.8: an environment entry's `manager` is a value of its ecosystem's manager fact.
-fn check_managers(index: &EcosystemIndex, runs: &[(EnvEntry, FileRef, String)], ctx: &mut Ctx<'_>) {
-    for (entry, file, at) in runs {
-        let (eco, value, pointer) = (&entry.ecosystem, &entry.manager, ptr(at, "manager"));
+/// 03.8: an environment's or a lock's `manager` is a value of its ecosystem's manager fact.
+fn check_managers<'e>(
+    index: &EcosystemIndex,
+    entries: impl Iterator<Item = (&'e EcosystemId, &'e String, &'e FileRef, &'e String)>,
+    ctx: &mut Ctx<'_>,
+) {
+    for (eco, value, file, at) in entries {
+        let pointer = ptr(at, "manager");
         let fact = index.ecosystems.get(eco).and_then(|e| e.manager.clone());
         match fact.and_then(|f| index.facts.get(&f)) {
             Some(f) if f.values().contains(&value.as_str()) => {}
@@ -462,6 +480,7 @@ fn language(id: LanguageId, l: &w::Language, f: &EcoFile, p: String, ctx: &mut C
         pack: f.pack.clone(),
         description: l.description.clone(),
         files,
+        comments: l.comments.clone().unwrap_or_default(),
         grammar: l.grammar.clone(),
         parses: l.parses.clone().unwrap_or_default(),
         example: l.example.clone(),

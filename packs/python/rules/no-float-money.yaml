@@ -1,7 +1,8 @@
 description: "A price, fee or subtotal field of a model is a Decimal (price: Decimal; Numeric(10, 2) / mapped_column(Numeric(10, 2)) / DecimalField in the database), not a float: binary floats cannot hold 0.10 exactly, so sums and roundings drift by cents."
 scope: {language: python}
 enforce:
-  # the names that are always money (python/no-float-amount advises on amount, total, balance, cost, tax)
+  # the names that are always money (python/no-float-amount advises on amount, total, balance, cost, tax);
+  # the matcher below the names is the same in both: rules share no ast-grep block
   - ast-grep:
       rule:
         kind: assignment

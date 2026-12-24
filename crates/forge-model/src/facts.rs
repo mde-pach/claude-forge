@@ -12,12 +12,12 @@ use forge_packs::model::condition::EvalTime;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::{Catalog, ProjectConfig};
 
-use crate::deps::{DepReader, FactNote, UnitDeps};
+use crate::deps::{DepReader, Dependency, UnitDeps};
 use crate::error::FactsError;
 use crate::eval::{Judge, Moment, PlanState, Truth, Verdict};
 use forge_core::relpath::within;
 
-use crate::files::RepoFiles;
+use crate::files::{FactNote, RepoFiles};
 use crate::patterns::{By, PathPattern, PathRules, Places, Vendored};
 use crate::ports::{EcosystemCode, ReadFile};
 use crate::questions::Answers;
@@ -95,7 +95,6 @@ pub struct ProjectFacts<'c> {
     units: Units,
     deps: Vec<UnitDeps>,
     published: BTreeSet<EcosystemId>,
-    notes: Vec<FactNote>,
     libraries: Mutex<BTreeMap<UnitId, BTreeSet<EcosystemId>>>,
     judging_libraries: Mutex<BTreeSet<UnitId>>,
     facts: Mutex<BTreeMap<(FactName, UnitId), FactValue<'c>>>,
@@ -121,13 +120,11 @@ impl<'c> ProjectFacts<'c> {
         files.set_vendored(vendored_dirs(&roles, &files));
         let units = Units::discover(catalog.ecosystems(), &files)?;
         let index = RoleIndex::build(&roles, &files, &units);
-        let mut reader =
-            DepReader { eco: catalog.ecosystems(), files: &files, code, locks: BTreeMap::new(), notes: Vec::new() };
+        let mut reader = DepReader { eco: catalog.ecosystems(), files: &files, code, locks: BTreeMap::new() };
         let mut deps = Vec::new();
         for unit in units.all() {
             deps.push(reader.read(unit, units.get(unit.project_root()))?);
         }
-        let notes = reader.notes;
         let published = published(catalog, &files);
         let facts = ProjectFacts {
             catalog,
@@ -138,7 +135,6 @@ impl<'c> ProjectFacts<'c> {
             units,
             deps,
             published,
-            notes,
             libraries: Mutex::new(BTreeMap::new()),
             judging_libraries: Mutex::new(BTreeSet::new()),
             facts: Mutex::new(BTreeMap::new()),
@@ -167,7 +163,6 @@ impl<'c> ProjectFacts<'c> {
             units,
             deps: vec![UnitDeps::default()],
             published: BTreeSet::new(),
-            notes: Vec::new(),
             libraries: Mutex::new(BTreeMap::new()),
             judging_libraries: Mutex::new(BTreeSet::new()),
             facts: Mutex::new(BTreeMap::new()),
@@ -281,10 +276,9 @@ impl<'c> ProjectFacts<'c> {
         &self.published
     }
 
-    /// What was read and could not be used (an unparsable manifest outside the strict root, a lock its reader
-    /// refused).
-    pub fn notes(&self) -> &[FactNote] {
-        &self.notes
+    /// What was read and could not be used (03.72), by file.
+    pub fn notes(&self) -> Vec<FactNote> {
+        self.files.notes()
     }
 
     /// A package name as its ecosystem compares it (03.27).
@@ -300,7 +294,23 @@ impl<'c> ProjectFacts<'c> {
 
     /// Whether the unit depends on `package` of `ecosystem`.
     pub fn depends_on(&self, unit: UnitId, ecosystem: &EcosystemId, package: &str) -> bool {
-        self.deps(unit).of(ecosystem).is_some_and(|d| d.contains_key(&self.normalise(ecosystem, package)))
+        self.dependency(unit, ecosystem, package).is_some()
+    }
+
+    /// The unit's own dependency on `package` of `ecosystem`.
+    pub fn dependency(&self, unit: UnitId, ecosystem: &EcosystemId, package: &str) -> Option<&Dependency> {
+        self.deps(unit).of(ecosystem)?.get(&self.normalise(ecosystem, package))
+    }
+
+    /// The dependency on one of `packages` that a tool of theirs has in the unit: the unit's own, else, for a workspace
+    /// member that declares none, its project root's (06.20, 06.158).
+    pub fn tool_dependency<'e>(
+        &self,
+        unit: UnitId,
+        packages: impl IntoIterator<Item = (&'e EcosystemId, &'e String)> + Clone,
+    ) -> Option<&Dependency> {
+        let of = |u: UnitId| packages.clone().into_iter().find_map(|(eco, name)| self.dependency(u, eco, name));
+        of(unit).or_else(|| of(self.units.get(unit).project_root()))
     }
 
     /// A judge of conditions over these facts, at `moment`, with the plan state `state`.
