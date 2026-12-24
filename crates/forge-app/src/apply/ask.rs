@@ -4,11 +4,12 @@
 use forge_apply::desired::CLAUDE_CODE_MIN;
 use forge_capabilities::{SelectorConfig, SelectorKey, SelectorStore};
 use forge_core::PROGRAM;
-use forge_core::ids::RuleId;
+use forge_core::ids::{PackId, RuleId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_project::model::{Plan, ProjectSays};
+use forge_project::packs::ids::Decidable;
 
 use super::ApplyFlags;
 use crate::context::Context;
@@ -70,6 +71,19 @@ pub(super) fn selector_consent(ctx: &Context<'_>, flags: ApplyFlags) -> Result<(
     Ok(())
 }
 
+/// The pack whose decision binds the project to the rule or policy `id`, when the last apply's record, `recorded`, does
+/// not hold it: it is new (10.77).
+pub(super) fn new_by<'a>(
+    recorded: &std::collections::BTreeMap<String, String>,
+    id: &RuleId,
+    says: &'a ProjectSays,
+) -> Option<&'a PackId> {
+    match says {
+        ProjectSays::Project(Decidable::Pack(pack)) if !recorded.contains_key(id.as_str()) => Some(pack),
+        _ => None,
+    }
+}
+
 /// 10.77, 10.78: the active rules and policies the record does not hold, bound by their pack's entry, listed once
 /// (the tour marks them instead, 10.81).
 pub(super) fn review_new_rules(
@@ -80,37 +94,20 @@ pub(super) fn review_new_rules(
     let Some(recorded) = recorded.filter(|r| !r.is_empty()) else {
         return;
     };
-    let by_pack = |says: &ProjectSays| match says {
-        ProjectSays::Project(forge_project::packs::ids::Decidable::Pack(p)) => {
-            Some((p.to_string(), "project".to_owned()))
-        }
-        ProjectSays::Personal(forge_project::packs::ids::Decidable::Pack(p)) => {
-            Some((p.to_string(), "personal".to_owned()))
-        }
-        ProjectSays::Off { by: forge_project::packs::ids::Decidable::Pack(p), reason } => {
-            Some((p.to_string(), format!("off: {reason}")))
-        }
-        _ => None,
-    };
     let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.binding.project, &r.rule.description));
     let policies = plan
         .policies()
         .filter(|p| p.is_active())
         .map(|p| (&p.policy.id, &p.binding.project, &p.policy.judges.description));
-    let new: Vec<(RuleId, String, String, String)> = rules
+    let new: Vec<(&RuleId, &PackId, &String)> = rules
         .chain(policies)
-        .filter(|(id, ..)| !recorded.contains_key(id.as_str()))
-        .filter_map(|(id, says, description)| {
-            by_pack(says).map(|(pack, decision)| (id.clone(), pack, decision, description.clone()))
-        })
+        .filter_map(|(id, says, description)| Some((id, new_by(recorded, id, says)?, description)))
         .collect();
     if new.is_empty() {
         return;
     }
     let mut lines = vec![format!("{} rules new since the last apply, bound by their pack's decision:", new.len())];
-    lines.extend(
-        new.iter().map(|(id, pack, decision, description)| format!("  {id} ({pack}: {decision}): {description}")),
-    );
+    lines.extend(new.iter().map(|(id, pack, description)| format!("  {id} ({pack}: project): {description}")));
     ctx.out.tell(&lines.join("\n"));
     let ids: Vec<String> = new.iter().map(|(id, ..)| id.to_string()).collect();
     ctx.out.tell(&format!("{PROGRAM} check --all --rules {} shows what they find", ids.join(",")));

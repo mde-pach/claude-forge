@@ -442,8 +442,6 @@ fn s05_107_j_a_move_keyed_on_a_detected_fact_or_a_file_line_reaches_only_the_pro
     berry.file("tsconfig.json", "{}\n");
     berry.file(".nvmrc", "24\n");
 
-    berry.apply();
-
     berry.agent_use(".", &["migrate-yarn-berry"]).exit(1).stderr_has("No capability named");
     berry.agent_use(".", &["migrate-node-lts"]).exit(1).stderr_has("No capability named");
 

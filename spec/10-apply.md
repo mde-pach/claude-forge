@@ -60,9 +60,9 @@ chapter 06.
   `forge: next: sessions started from now on use these rules`, and, when active rules are not enforced here,
   `; <n> are not enforced here (forge status says why)`.
 - **10.77** A rule new since the last apply is an active rule or policy whose id the record's `rules` table does not
-  hold, whose deciding entry is a pack's (07.10), and that is not undecided. At a terminal they are marked `new` in
+  hold and that a pack's entry (07.10) decides `project`. At a terminal they are marked `new` in
   the tour (10.81); otherwise, with a record holding a `rules` table, apply lists them before writing anything: `forge: <n> rules new since the last apply, bound by their
-  pack's decision:` and one line each, `  <id> (<pack>: <decision>): <description>`.
+  pack's decision:` and one line each, `  <id> (<pack>: project): <description>`.
 - **10.78** Listed, they are not asked about: the pack's decision binds them, and the list ends with
   `forge: forge check --all --rules <ids> shows what they find`.
 - **10.3** The desired state depends only on the repository, the decisions, and this machine's facts; two runs
@@ -402,7 +402,7 @@ forge = "0.7.0"                     # the Forge version that wrote it; the launc
 claude_code_min = "2.1.295"         # the Claude Code minimum of that version
 plan = "<sha256>"                   # fingerprint of the plan: active packs, rules, roles' patterns
 
-[rules]                             # each active rule and policy id -> sha256 of its definition
+[rules]                             # each active rule and policy that binds the project -> sha256 of its definition
 "python/ruff" = "<sha256>"
 
 [capabilities]                      # each active capability id -> sha256 of its definition

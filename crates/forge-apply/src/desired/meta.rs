@@ -12,24 +12,18 @@ use forge_tools::ToolSpecs;
 use super::CLAUDE_CODE_MIN;
 use crate::artifact::Meta;
 
-/// The record's version keys and tables (spec 10 "The record"): only what the repository says, so the shared record is
-/// the same on every machine (10.53). The `rules` table holds every active rule, whoever it binds: a rule it lacks is
-/// new (10.77). The other tables and the plan's fingerprint are of what binds everyone.
+/// The record's version keys and tables (spec 10 "The record"): only what binds everyone, so the shared record is
+/// the same on every machine (10.53).
 pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
     let facts = plan.facts();
     let shared: Vec<_> = plan.rules().filter(|r| r.is_active() && r.binding.binds_project()).collect();
-    // each with whether it binds everyone
-    let active: BTreeMap<String, (String, bool)> = plan
-        .rules()
-        .filter(|r| r.is_active())
-        .map(|r| (&r.rule.id, &r.rule.provenance, r.binding.binds_project()))
-        .chain(
-            plan.policies()
-                .filter(|p| p.is_active())
-                .map(|p| (&p.policy.id, &p.policy.provenance, p.binding.binds_project())),
-        )
-        .map(|(id, provenance, everyone)| (id.to_string(), (provenance.hash.to_string(), everyone)))
-        .collect();
+    let mut rules: BTreeMap<String, String> =
+        shared.iter().map(|r| (r.rule.id.to_string(), r.rule.provenance.hash.to_string())).collect();
+    rules.extend(
+        plan.policies()
+            .filter(|p| p.is_active() && p.binding.binds_project())
+            .map(|p| (p.policy.id.to_string(), p.policy.provenance.hash.to_string())),
+    );
     let roles: BTreeMap<String, Vec<String>> = shared
         .iter()
         .filter_map(|r| match &r.rule.scope.files {
@@ -54,7 +48,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
     for (id, at) in plan.activation().active() {
         fp.push_str(&format!("pack {id} {:?}\n", at.dirs(facts.units())));
     }
-    for (id, (h, _)) in active.iter().filter(|(_, (_, everyone))| *everyone) {
+    for (id, h) in &rules {
         fp.push_str(&format!("rule {id} {h}\n"));
     }
     for (role, globs) in &roles {
@@ -64,7 +58,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
         forge: THIS_RELEASE.clone(),
         claude_code_min: CLAUDE_CODE_MIN.to_string(),
         plan: Sha256Hex::of_bytes(fp.as_bytes()).to_string(),
-        rules: active.into_iter().map(|(id, (h, _))| (id, h)).collect(),
+        rules,
         capabilities,
         roles,
         tools,

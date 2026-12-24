@@ -14,19 +14,12 @@ use forge_project::packs::model::Owner;
 use forge_project::packs::model::project::PersonalDecision;
 
 use super::Decided;
+use super::ask::new_by;
 use super::totals::{Answers, shown};
 use crate::analysis::Analysis;
 use crate::forge_yaml::Entry;
 use crate::port::{Decision, FileStep, RulesStage, StepKind, TourPack, TourRule};
 use crate::writing::{setup_text, unconfirmed};
-
-/// The entry deciding it, when one does.
-fn by(says: &ProjectSays) -> Option<&Decidable> {
-    match says {
-        ProjectSays::Undecided => None,
-        ProjectSays::Project(d) | ProjectSays::Personal(d) | ProjectSays::Off { by: d, .. } => Some(d),
-    }
-}
 
 /// 10.80, 10.81: the Rules stage's packs, a parent before its children; `None` when no rule or policy is active.
 pub(super) fn rules_stage(
@@ -42,9 +35,7 @@ pub(super) fn rules_stage(
         .filter(|p| p.is_active())
         .map(|p| (&p.policy.id, &p.policy.judges.description, &p.binding.project));
     let items: Vec<_> = rules.chain(policies).collect();
-    let is_new = |id: &RuleId, says: &ProjectSays| {
-        recorded.is_some_and(|r| !r.contains_key(id.as_str())) && matches!(by(says), Some(Decidable::Pack(_)))
-    };
+    let is_new = |id: &RuleId, says: &ProjectSays| recorded.is_some_and(|r| new_by(r, id, says).is_some());
     if items.is_empty() {
         return None;
     }
