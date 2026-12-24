@@ -35,6 +35,25 @@ fn s08_20_advice_never_ends_a_step() {
 }
 
 #[test]
+fn s08_21_the_rules_of_a_phase_run_at_once_and_report_in_rule_id_order() {
+    // `a-waits` goes on only once `b-ends`, the later rule, has run beside it
+    let waits = "n=0; until [ -e .git/b-ended ] || [ $n -ge 200 ]; do sleep 0.05; n=$((n+1)); done; \
+                 [ -e .git/b-ended ] && echo 'a saw b end' || echo 'a ran alone'; exit 1";
+    let ends = "touch .git/b-ended; echo 'b ended'; exit 1";
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("a-waits", shell_rule("lint", waits)).rule("b-ends", shell_rule("lint", ends)));
+    p.file("app.txt", "x\n").commit("init");
+
+    let run = p.check_all();
+
+    run.exit(1);
+    let report = run.json();
+    let findings = report["findings"].as_array().expect("findings");
+    let said: Vec<_> = findings.iter().map(|f| (f["rule"].as_str(), f["message"].as_str())).collect();
+    assert_eq!(said, [(Some("t/a-waits"), Some("a saw b end")), (Some("t/b-ends"), Some("b ended"))], "{run:?}");
+}
+
+#[test]
 fn s08_22_a_run_is_due_for_a_changed_file_in_scope_or_when_changed() {
     let plain = grep_project(&[("lint", shell_rule("lint", CLEAN_SHELL))]);
     plain.file("app.txt", "x\n").file("README.md", "r\n").commit("init");

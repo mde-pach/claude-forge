@@ -36,11 +36,15 @@ ENGINE_WORDS = {
 }
 
 
-def rust_files(include_tests=False):
+# Test support: no part of the product.
+TEST_CRATES = ("crates/forge-tests/", "crates/forge-test-packs/")
+
+
+def rust_files():
+    """The product's Rust files."""
     for path in glob.glob("crates/**/*.rs", recursive=True):
-        if not include_tests and (path.startswith("crates/forge-tests/") or "/tests/" in path):
-            continue
-        yield path
+        if not path.startswith(TEST_CRATES) and "/tests/" not in path:
+            yield path
 
 
 def text(path):

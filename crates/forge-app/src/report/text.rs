@@ -6,8 +6,8 @@ use forge_core::output::Note;
 use forge_core::{PROGRAM, use_command};
 
 use super::{
-    AuditLine, CapabilityLine, EnforcementLine, ForgeLine, MissingTool, MoveState, PackLine, PinLine, RoleLine,
-    RuleLine, Section, ServerLine, ToolsSection, WhyLine,
+    AcceptedLine, AuditLine, CapabilityLine, EnforcementLine, ForgeLine, MissingTool, MoveState, PackLine, PinLine,
+    RoleLine, RuleLine, Section, ServerLine, ToolsSection, WhyLine,
 };
 
 pub(super) fn heading_list(out: &mut String, heading: &str, lines: impl IntoIterator<Item = String>) {
@@ -103,6 +103,13 @@ impl RuleLine {
             let _ = write!(s, ", {d}");
         }
         with_lines(s, self.enforcements.iter().map(EnforcementLine::text))
+    }
+}
+
+impl AcceptedLine {
+    fn text(&self) -> String {
+        let held = [&self.file, &self.text].into_iter().flatten().cloned().collect::<Vec<_>>().join(", ");
+        format!("{} ({held}): {}", self.rule, self.reason)
     }
 }
 
@@ -208,6 +215,7 @@ impl Section {
                 }),
             ),
             Section::Off(lines) => heading_list(out, "Off", why_lines(lines)),
+            Section::Accepted(entries) => heading_list(out, "Accepted", entries.iter().map(AcceptedLine::text)),
             Section::NotApplicable(lines) => heading_list(out, "Not applicable here", why_lines(lines)),
             Section::Capabilities(c) => {
                 let inactive = c.inactive.iter().map(|i| format!("{}: not active ({})", i.id, i.why));

@@ -81,8 +81,8 @@ impl<'a, 'c> Judge<'a, 'c> {
             Atom::Published(ecosystem) => found(facts.published().contains(ecosystem)),
             Atom::Fact { fact, values, .. } => match self.fact(fact, unit) {
                 FactValue::Unknown => DEFERRED,
-                FactValue::Known { value, cause } => {
-                    (Truth::of(values.contains(&value)), Seen::Fact { value, origin: cause.origin() })
+                FactValue::Known { value, origin } => {
+                    (Truth::of(values.contains(&value)), Seen::Fact { value, origin })
                 }
             },
             Atom::Packs(packs) => active_in(packs, |p| self.state.packs.get(p).is_some_and(|w| w.contains(unit))),

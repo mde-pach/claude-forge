@@ -1,6 +1,6 @@
 //! 02.48–02.68: validation, `forge pack validate`, `forge pack test`.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
 

@@ -58,20 +58,3 @@ fn the_bundled_digest_covers_every_bundled_file() {
     let files = FileTree::bundled().digest();
     assert_eq!(FileTree::BUNDLED_DIGEST, Sha256Hex::of_bytes(files.as_bytes()).as_str());
 }
-
-#[test]
-fn s03_70_an_installed_manifest_is_another_packages_or_the_packages_with_or_without_a_version() {
-    let installed = Installed {
-        manifest: "package.json".into(),
-        format: DataFormat::Json,
-        name: "name".into(),
-        version: "version".into(),
-    };
-    let says = |text: &str| installed.read(text, "typescript");
-    assert_eq!(says(r#"{"name": "app", "version": "1.0.0"}"#), ManifestSays::Other);
-    assert_eq!(says("not json"), ManifestSays::Other);
-    let version = Version::read("5.4.0").expect("a version");
-    assert_eq!(says(r#"{"name": "typescript", "version": "5.4"}"#), ManifestSays::Version(version));
-    assert_eq!(says(r#"{"name": "typescript", "version": "next"}"#), ManifestSays::Unreadable);
-    assert_eq!(says(r#"{"name": "typescript"}"#), ManifestSays::Unreadable);
-}

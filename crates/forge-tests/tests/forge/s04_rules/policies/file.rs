@@ -1,9 +1,9 @@
 //! The policy file (04.87–04.93).
 
-use forge_tests::fixtures::ready;
-use forge_tests::{Pack, Project, json};
+use forge_tests::fixtures::{guard, ready};
+use forge_tests::{LoadIssues, Pack, Project, json};
 
-use super::{guard, here_and_other};
+use super::here_and_other;
 
 /// What a policy file holding no kind, or a behaviour beside another kind, is refused with.
 const ALONE: &str = "a policy holds permissions, guards or sandbox, or a behaviour alone";

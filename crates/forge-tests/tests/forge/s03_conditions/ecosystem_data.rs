@@ -1,6 +1,6 @@
 //! 03.53–03.61, 03.63: `ecosystem.yaml`, the engine data, regular expressions.
 
-use forge_tests::{Pack, Project, json};
+use forge_tests::{LoadIssues, Pack, Project, json};
 
 use forge_tests::fixtures::*;
 

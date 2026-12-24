@@ -130,7 +130,7 @@ fn caught<R>(what: impl ToString, name: &str, code: impl FnOnce() -> R) -> Resul
 fn data_of(catalog: &Catalog, names: &[&str]) -> DataSet {
     let entries = |n: &&str| {
         let d = catalog.data(n)?;
-        Some(((*n).to_owned(), Value::Object(d.entries.clone().into_iter().collect())))
+        Some(((*n).to_owned(), Value::Object(d.clone().into_iter().collect())))
     };
     DataSet::new(names.iter().filter_map(entries).collect())
 }

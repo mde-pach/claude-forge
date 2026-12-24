@@ -17,6 +17,7 @@
 //!   downloads through (12.54), which fetches each upstream file once into the shared cache.
 //! - [`release`]: local releases over loopback HTTP, launcher stubs.
 //! - [`fixtures`]: the test items and projects several chapters share.
+//! - [`issues`]: the load issues of a test's packs, and assertions on them.
 //! - [`gg`]: the `gg` test tool (git) and its rules; [`report`]: note, finding and section assertions;
 //!   [`record`]: record readers; [`files`]: hashes, tree snapshots, waiting.
 //! - [`pinned`]: the pinned tools the harness runs; [`npm`] and [`uv`]: a fixture's packages installed with them.
@@ -29,6 +30,7 @@ pub mod files;
 pub mod fixtures;
 pub mod gg;
 pub mod http;
+pub mod issues;
 pub mod lsp;
 pub mod mcp;
 pub mod npm;
@@ -53,6 +55,7 @@ pub mod yaml;
 pub use serde_json::{Value, json};
 
 pub use http::HttpServer;
+pub use issues::LoadIssues;
 pub use pack::Pack;
 pub use process::{Running, Signal};
 pub use project::Project;

@@ -108,9 +108,9 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.20** `forge status` exits 0 whenever it can build the report.
 - **11.21** `forge explain <id>` takes a pack, rule, policy, capability or setup id. It prints the item's file, then
   every section's entries about that item: for a rule, its decision, the units it is active in, each enforcement
-  enforced here or why not, and its audit; for a capability, its decision, delivery, availability and counts; for
-  a setup, its decision and whether it is open, with what it would change; for a pack, why it is or is not active,
-  and its items.
+  enforced here or why not, its audit, and its accept entries, each with its reason (07.29); for a capability, its
+  decision, delivery, availability and counts; for a setup, its decision and whether it is open, with what it would
+  change; for a pack, why it is or is not active, and its items.
 - **11.22** `forge explain` of an id that names nothing: `forge: unknown id <id>`, exit 2. Outside a git repository
   it prints a bundled item's file alone, exit 0.
 - **11.23** `forge diff` renders the `changes` and `drift` sections: each change as a unified diff of its path (a
@@ -267,6 +267,7 @@ In this order, as text heading and JSON key:
 | `undecided` | `Undecided:` | item ids |
 | `personal` | `Personal:` | items left to each person, each with `taken`, or `off` and its reason (07.21) |
 | `off` | `Off:` and `<id>: <reason>` | item ids with reasons |
+| `accepted` | `Accepted:` and `<rule> (<file, text or both>): <reason>` | the accept entries of `forge.yaml`, each with its reason (07.29) |
 | `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason; the rules of active packs set aside because the project's version of a tool is outside Forge's span, with 06.158's reason |
 | `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `selected`, `decided`, `loaded`; inactive ones with `why` |
 | `catalogues` | `Catalogues:` and `<id> (<reach>): <n> entries` | each active catalogue's `id`, `reach`, `entries` (05.105) |
@@ -301,6 +302,7 @@ unit's repository-relative directory, `""` for the root.
 | `undecided` | list of item ids |
 | `personal` | list of `{"id": str, "taken": bool, "off"?: str}` (`off`: why this person leaves it out, 07.21) |
 | `off` | list of `{"id": str, "why": str}` |
+| `accepted` | list of `{"rule": str, "file"?: str, "text"?: str, "reason": str}` |
 | `not_applicable` | list of `{"id": str, "why": str}` |
 | `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
 | `catalogues` | `[{"id": str, "reach": "project" \| "inherited", "entries": int}]` |

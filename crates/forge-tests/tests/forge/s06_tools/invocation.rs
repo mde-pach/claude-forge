@@ -1,6 +1,6 @@
 //! 06.43–06.55: invocation, usage errors and codes.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 use super::support::*;
 

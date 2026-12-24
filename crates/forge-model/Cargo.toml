@@ -19,8 +19,9 @@ serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+forge-test-packs.workspace = true
+forge-tests.workspace = true
 rstest.workspace = true
-tempfile.workspace = true
 
 [lints]
 workspace = true

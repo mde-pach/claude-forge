@@ -17,7 +17,7 @@ use forge_packs::model::ecosystem::SignalValue;
 use forge_packs::model::values::{Place, Places};
 use serde_json::Value;
 
-use crate::facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
+use crate::facts::{FactOrigin, FactValue, ProjectFacts};
 use crate::ports::Machine;
 use crate::units::{UnitId, Where};
 
@@ -251,7 +251,7 @@ pub struct Judge<'a, 'c> {
     facts: &'a ProjectFacts<'c>,
     moment: Moment<'a>,
     state: &'a PlanState,
-    machine_facts: RefCell<BTreeMap<(FactName, UnitId), FactValue<'c>>>,
+    machine_facts: RefCell<BTreeMap<(FactName, UnitId), FactValue>>,
 }
 
 impl fmt::Debug for Judge<'_, '_> {
@@ -328,7 +328,7 @@ impl<'a, 'c> Judge<'a, 'c> {
     }
 
     /// A fact's value in a unit at this moment (03.30–03.33).
-    pub fn fact(&self, fact: &FactName, unit: UnitId) -> FactValue<'c> {
+    pub fn fact(&self, fact: &FactName, unit: UnitId) -> FactValue {
         let Some(decl) = self.facts.catalog().ecosystems().facts.get(fact) else {
             return FactValue::Unknown;
         };
@@ -347,15 +347,14 @@ impl<'a, 'c> Judge<'a, 'c> {
     }
 
     /// A fact's value from its signals, the first by rank whose `when` holds, else its `otherwise` (03.30).
-    pub(crate) fn compute_fact(&self, fact: &FactName, unit: UnitId, origin: FactOrigin) -> FactValue<'c> {
+    pub(crate) fn compute_fact(&self, fact: &FactName, unit: UnitId, origin: FactOrigin) -> FactValue {
         let catalog: &'c forge_packs::Catalog = self.facts.catalog();
         let Some(decl) = catalog.ecosystems().facts.get(fact) else {
             return FactValue::Unknown;
         };
         let values = decl.values();
         for signal in &decl.signals {
-            let verdict = self.eval(&signal.when, unit);
-            if verdict.truth != Truth::True {
+            if self.eval(&signal.when, unit).truth != Truth::True {
                 continue;
             }
             let value = match &signal.value {
@@ -368,13 +367,10 @@ impl<'a, 'c> Judge<'a, 'c> {
                     .find(|m| values.contains(&m.as_str())),
             };
             if let Some(value) = value {
-                return FactValue::Known {
-                    value,
-                    cause: FactCause::Signal { rank: signal.rank, file: signal.file.clone(), verdict, origin },
-                };
+                return FactValue::Known { value, origin };
             }
         }
-        FactValue::Known { value: decl.otherwise.clone(), cause: FactCause::Otherwise { origin } }
+        FactValue::Known { value: decl.otherwise.clone(), origin }
     }
 }
 

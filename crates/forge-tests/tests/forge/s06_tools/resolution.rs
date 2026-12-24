@@ -340,29 +340,12 @@ fn s06_31_a_missing_tool_is_named_by_its_label() {
     assert_note_starts(&run, "missing-tool", "skipped: gg 9 or later is not installed (looked in ");
 }
 
-/// A project of the test ecosystem `acmeeco` (manager `acmepm`, by `acme.lock`) whose environment is `acme-env`,
-/// holding gg, and whose manager's entry runs the project's tools with `launch`; gg is the project's own.
+/// An [`acmeeco_project`] whose environment is `acme-env`, holding gg, and whose manager's entry runs the project's
+/// tools with `launch`.
 fn launched(launch: forge_tests::Value) -> Project {
-    let mut tool = gg();
-    tool["source"] = json!(["project"]);
-    let p = Project::new();
-    p.pack(
-        &Pack::new("t")
-            .ecosystem(json!({
-                "ecosystems": {"acmeeco": {
-                    "description": "Test packages.",
-                    "manager": "acme.pm",
-                    "environment": {"find": [{"dir": {"path": "acme-env"}}], "bin": "bin", "base": {"as": "link"}}
-                }},
-                "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
-                "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
-                "environments": [{"ecosystem": "acmeeco", "manager": "acmepm", "launch": launch}],
-            }))
-            .tool("gg", tool)
-            .rule("no-todo", run_rule("gg", "lint")),
-    );
-    p.file("acme.lock", "").file("app.txt", "TODO\n");
-    copy_exe(&real_git(), &p.path("acme-env/bin/gg"));
+    let entry = json!([{"ecosystem": "acmeeco", "manager": "acmepm", "launch": launch}]);
+    let p = acmeeco_project(json!([{"dir": {"path": "acme-env"}}]), entry);
+    env_with_gg(&p.path("acme-env"));
     p
 }
 

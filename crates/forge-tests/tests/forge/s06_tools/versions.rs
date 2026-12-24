@@ -24,20 +24,12 @@ fn gg_lint_at(version: &str) -> String {
     format!("{{\"name\": \"app\", \"devDependencies\": {{\"gg-lint\": \"{version}\"}}}}\n")
 }
 
-/// `gg` with these ranges.
-fn ranged(ranges: Value) -> Value {
-    let mut tool = gg();
-    tool["versions"]["ranges"] = ranges;
-    tool
-}
-
-const TODO: &[&str] = &["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}"];
 const FIXME: &[&str] = &["grep", "--no-index", "-n", "-e", "FIXME", "--", "{files}"];
 
 #[test]
 fn s06_34_an_operation_call_takes_the_range_covering_the_version() {
     let tool = ranged(json!([
-        {"from": "1.0.0", "to": "99.0.0", "source": "a", "ops": {"lint": TODO}},
+        {"from": "1.0.0", "to": "99.0.0", "source": "a", "ops": {"lint": LINT_TODO}},
         {"from": "99.0.0", "source": "b", "ops": {"lint": FIXME}}
     ]));
     let p = with(tool, run_rule("gg", "lint"));
@@ -51,7 +43,7 @@ fn s06_34_an_operation_call_takes_the_range_covering_the_version() {
 fn s06_35_a_null_template_is_refused_with_cannot() {
     let tool = ranged(json!([
         {"from": "1.0.0", "to": "99.0.0", "source": "a", "ops": {"lint": null}},
-        {"from": "99.0.0", "source": "b", "ops": {"lint": TODO}}
+        {"from": "99.0.0", "source": "b", "ops": {"lint": LINT_TODO}}
     ]));
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
@@ -69,7 +61,7 @@ fn s06_35_a_null_template_is_refused_with_cannot() {
 
 #[test]
 fn s06_36_a_call_on_an_uncovered_version_is_refused() {
-    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": TODO}}]));
+    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": LINT_TODO}}]));
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
@@ -168,7 +160,7 @@ fn s06_42_a_status_says_a_version_could_not_be_read() {
 
 #[test]
 fn s06_42_b_status_names_the_rules_an_uncovered_version_leaves_unenforced() {
-    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": TODO}}]));
+    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": LINT_TODO}}]));
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
@@ -183,7 +175,7 @@ fn s06_42_b_status_names_the_rules_an_uncovered_version_leaves_unenforced() {
 fn s06_42_c_status_names_the_rules_a_release_that_cannot_leaves_unenforced() {
     let tool = ranged(json!([
         {"from": "1.0.0", "to": "99.0.0", "source": "a", "ops": {"lint": null}},
-        {"from": "99.0.0", "source": "b", "ops": {"lint": TODO}}
+        {"from": "99.0.0", "source": "b", "ops": {"lint": LINT_TODO}}
     ]));
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
@@ -195,7 +187,7 @@ fn s06_42_c_status_names_the_rules_a_release_that_cannot_leaves_unenforced() {
 
 #[test]
 fn s06_42_d_the_hooks_say_nothing_about_versions() {
-    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": TODO}}]));
+    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": LINT_TODO}}]));
     let p = with(tool, run_rule("gg", "lint"));
     p.apply();
     let s = p.session();
@@ -209,7 +201,7 @@ fn s06_42_d_the_hooks_say_nothing_about_versions() {
 #[case::two_parts("2.16")]
 #[case::v_prefix("v2.16.0")]
 fn s06_144_a_tool_file_version_that_is_not_exact_semver_is_a_load_issue(#[case] version: &str) {
-    let tool = ranged(json!([{"from": version, "source": "a", "ops": {"lint": TODO}}]));
+    let tool = ranged(json!([{"from": version, "source": "a", "ops": {"lint": LINT_TODO}}]));
     let p = with(tool, run_rule("gg", "lint"));
 
     let run = p.forge(["pack", "validate"]);
@@ -241,6 +233,24 @@ fn s06_158_a_rule_about_a_tool_the_project_has_outside_its_span_is_set_aside() {
     // a range that allows a covered version installs the newest: inside, although its lowest is 0.5.0
     project(">=0.5.0").check_all().has_finding("t/no-todo");
     project("<1.0.0").check_all().success().no_finding("t/no-todo");
+}
+
+#[test]
+fn s06_158_g_a_workspace_member_that_declares_nothing_has_its_roots_version() {
+    let project = |root: &str| {
+        let p = Project::new();
+        p.pack(&Pack::new("t").tool("gg", packaged_gg()).rule("no-todo", run_rule("gg", "lint")));
+        let mut manifest: Value = serde_json::from_str(&gg_lint_at(root)).expect("a manifest");
+        manifest["workspaces"] = json!(["pkgs/*"]);
+        p.file("package.json", &manifest.to_string());
+        p.file("pkgs/plain/package.json", "{\"name\": \"plain\"}\n").file("pkgs/plain/a.txt", "TODO\n");
+        p.file("pkgs/own/package.json", &gg_lint_at("1.2.0").replace("app", "own")).file("pkgs/own/a.txt", "TODO\n");
+        p
+    };
+
+    // gg covers 1.0.0 and later: the member with its own version keeps the rule, the other follows the root
+    assert_eq!(project("0.9.0").check_all().finding_paths("t/no-todo"), ["pkgs/own/a.txt"]);
+    assert_eq!(project("1.2.0").check_all().finding_paths("t/no-todo"), ["pkgs/own/a.txt", "pkgs/plain/a.txt"]);
 }
 
 #[test]

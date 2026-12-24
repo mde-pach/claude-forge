@@ -1,8 +1,7 @@
 //! 04.1–04.20: the rule file, scope, `when`, severity, hint and review.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
-use super::rule_with;
 use forge_tests::fixtures::*;
 
 // ----- the rule file -----

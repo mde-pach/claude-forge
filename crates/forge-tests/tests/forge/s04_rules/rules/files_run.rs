@@ -1,18 +1,9 @@
 //! 04.56–04.77, 04.129–04.131: the `files` and `run` enforcements.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
-use super::{rule_with, shell_run};
+use super::shell_run;
 use forge_tests::fixtures::*;
-
-/// A rule with one `files` enforcement and a `match` fixture case.
-fn files_rule(description: &str, files: Value) -> Value {
-    json!({
-        "description": description,
-        "enforce": [{"files": files}],
-        "tests": {"match": [{"head": {"a.txt": "one\n"}, "files": {"a.txt": "two\n"}}]},
-    })
-}
 
 /// A rule running `script` (phase lint) as its `whole` action.
 fn shell_lint(script: &str) -> Value {

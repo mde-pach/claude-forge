@@ -306,7 +306,8 @@ chapter 06.
 - **10.83** The Your files stage's steps are, in order: Forge's files needing consent (10.7), each listed as new or
   changed, answered `Write them` or `Cancel` (10.8); the commit check (10.40) and each include (05.72), answered
   `Accept` or `Skip`; each setup (05.70), with its diff and commands, answered `Accept` or `Skip`, `Skip` asking the
-  reason in place (05.77). A setup proposed again in a later round (05.80) keeps its answer.
+  reason in place (05.77). A proposal or a setup found again in a later round (05.80) keeps its
+  answer: each is asked once.
 - **10.84** While the tools of 06.98 are looked for and installed, the tour's Tools stage lists those with a pin,
   each `waiting`, `installing…`, then `installed`, `already here` or `failed` (its note printed after the tour), and
   how many are done; the progress bar counts them.

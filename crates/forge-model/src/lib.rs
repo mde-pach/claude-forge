@@ -40,7 +40,7 @@ pub use decisions::{AcceptBy, Accepts, Audience, Binding, Decisions, PersonSays,
 pub use deps::{Declaration, Dependency, UnitDeps, declarations_in, merged, normalise, reads_file};
 pub use error::FactsError;
 pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};
-pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
+pub use facts::{FactOrigin, FactValue, ProjectFacts};
 pub use files::{FactNote, RepoFiles, is_forges_own};
 pub use memory::{KeptMemory, LineAnswer, MemoryFile, RepoMemory};
 pub use patterns::{By, PathPattern, PathRules, Places, Vendored};

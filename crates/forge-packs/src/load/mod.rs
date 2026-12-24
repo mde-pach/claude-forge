@@ -29,7 +29,6 @@ use crate::model::ast::AstRule;
 use crate::model::code::{Builtin, BuiltinRef, CodeEntry, CodeKind, CodeRef, Inventory, kind};
 use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::data::EngineData;
-use crate::model::support::Data;
 use crate::model::values::DataEntry;
 use crate::model::{Owner, Provenance};
 use crate::source::{BundledChecks, Inputs, TreeFile};
@@ -314,7 +313,6 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     data::check_data(&data, &data_files, &mut ctx);
     data::check_test_blocks(&data_files, &ecosystems.languages, &mut ctx);
     check_ast_grep(&mut ctx);
-    packs::link_children(&mut packs);
 
     let mut issues = std::mem::take(&mut ctx.issues);
     issues.settle();
@@ -322,7 +320,6 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
         return Err(issues);
     }
     let code = std::mem::take(&mut ctx.code);
-    let data = data.into_iter().map(|(name, entries)| (name.clone(), Data { name, entries })).collect();
     Ok(Catalog {
         packs,
         rules: catalog_items.rules,

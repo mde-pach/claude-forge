@@ -449,6 +449,29 @@ fn s08_10_the_whole_project_is_tracked_and_untracked_files_not_ignored() {
 }
 
 #[test]
+fn s01_31_a_change_gives_the_same_findings_in_a_session_at_commit_and_in_ci() {
+    let p = grep_project(&[("no-fixme", grep_rule("FIXME"))]);
+    p.file("app.txt", "old\n").commit_applied();
+    p.git(["checkout", "-q", "-b", "work"]);
+    let s = p.session();
+    s.prompt("tidy the notes");
+    p.file("app.txt", "old\nfine\nTODO new\n").file("notes/b.txt", "FIXME b\n");
+
+    let stop = s.stop();
+    p.stage_all();
+    let commit = p.check_changed();
+    p.commit("work");
+    let ci = p.forge(["check", "--since", "main", "--json"]);
+
+    let found = |run: &forge_tests::Run| [RULE, "t/no-fixme"].map(|rule| finding_tuples(run, rule));
+    let expected =
+        [vec![("app.txt".to_owned(), 3, SAYS.to_owned())], vec![("notes/b.txt".to_owned(), 1, SAYS.to_owned())]];
+    assert_eq!(found(&commit), expected, "{commit:?}");
+    assert_eq!(found(&ci), expected, "{ci:?}");
+    stop.blocks("app.txt:3").blocks("notes/b.txt:1").blocks(SAYS);
+}
+
+#[test]
 fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
     let p = one_rule(no_more_todo());
     p.file("app.txt", "TODO one\n").commit("init");
@@ -464,29 +487,51 @@ fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
     );
 }
 
+/// A committed project whose requirements.txt is `head`, formatted on stdin by the shell command `filter`.
+fn formatted_requirements(filter: &str, head: &str) -> Project {
+    let format = json!({
+        "description": "The requirements are formatted.",
+        "scope": {"files": ["requirements.txt"]},
+        "enforce": [{"run": {
+            "phase": "format",
+            "whole": {"shell": "! grep -qs BROKEN requirements.txt"},
+            "format_stdin": {"shell": format!(": {{file}}; {filter}")}
+        }}],
+        "tests": {"match": [file_case("requirements.txt", "BROKEN==1\n")]}
+    });
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("format", format));
+    p.file("requirements.txt", head).file("style.txt", "as written\n").commit("init");
+    p
+}
+
+#[test]
+fn s08_13_a_line_is_added_only_against_both_the_base_copy_and_its_formatted_one() {
+    // python/pip/pinned-requirements reads the lines the change added
+    let added = |filter: &str| {
+        let p = formatted_requirements(filter, "flask==3.1.0\n#numpy\n");
+        p.file("requirements.txt", "flask==3.1.0\nnumpy\nscipy\n").stage(&["requirements.txt"]);
+        let rule = "python/pip/pinned-requirements";
+        let run = p.forge(["check", "--changed", "--json", "--rules", rule]);
+        finding_tuples(&run, rule).iter().map(|(_, line, _)| *line).collect::<Vec<_>>()
+    };
+
+    // `numpy` is what the formatter makes of `#numpy`; `scipy` is new against both
+    assert_eq!(added("sed 's/^#//'"), [3]);
+    // a filter that fails, or prints nothing: the plain comparison
+    assert_eq!(added("sed 's/^#//'; exit 3"), [2, 3]);
+    assert_eq!(added("true"), [2, 3]);
+}
+
 #[test]
 fn s08_14_the_base_copy_is_formatted_as_the_formatter_is_configured_now() {
     // the formatter takes the `#` off each line's start where style.txt says `bare`
-    let filter = ": {file}; if grep -q bare style.txt; then sed 's/^#//'; else cat; fi";
-    let p = Project::new();
-    p.pack(&Pack::new("t").rule(
-        "format",
-        json!({
-            "description": "The requirements are formatted.",
-            "scope": {"files": ["requirements.txt"]},
-            "enforce": [{"run": {
-                "phase": "format",
-                "whole": {"shell": "! grep -qs BROKEN requirements.txt"},
-                "format_stdin": {"shell": filter}
-            }}],
-            "tests": {"match": [file_case("requirements.txt", "BROKEN==1\n")]}
-        }),
-    ));
-    p.file("requirements.txt", "flask==3.1.0\n#numpy\n").file("style.txt", "as written\n").commit("init");
+    let filter = "if grep -q bare style.txt; then sed 's/^#//'; else cat; fi";
+    let p = formatted_requirements(filter, "flask==3.1.0\n#numpy\n");
     let s = turn(&p);
     p.file("requirements.txt", "flask==3.1.0\nnumpy\n");
 
-    // python/pinned-requirements reads the lines the change added: `numpy` is one, then only what the formatter does
+    // python/pip/pinned-requirements reads the lines the change added: `numpy` is one, then only what the formatter does
     s.stop().blocks("`numpy` has no exact version");
     p.file("style.txt", "bare\n");
     s.stop_again().no_opinion();

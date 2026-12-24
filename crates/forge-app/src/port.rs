@@ -53,8 +53,6 @@ pub enum Terminal {
 pub enum Question<'a> {
     /// `[y/N]`.
     YesNo(&'a str),
-    /// A line of text (a reason).
-    Line(&'a str),
     /// A line of text read with echo off (a key).
     Secret(&'a str),
 }

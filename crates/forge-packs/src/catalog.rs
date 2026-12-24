@@ -12,7 +12,7 @@ use crate::issues::Issues;
 use crate::model::code::{CodeEntry, CodeKind};
 use crate::model::ecosystem::EcosystemIndex;
 use crate::model::items::{Capability, Catalogue, Pack, Policy, Rule, Setup};
-use crate::model::support::{CommandModel, Data, Role, Tool};
+use crate::model::support::{CommandModel, Role, Tool};
 use crate::model::values::DataEntry;
 
 /// Everything the loaded packs and the project layer define, checked (spec 02).
@@ -28,7 +28,7 @@ pub struct Catalog {
     pub(crate) tools: BTreeMap<ToolId, Tool>,
     pub(crate) commands: BTreeMap<CommandId, CommandModel>,
     pub(crate) ecosystems: EcosystemIndex,
-    pub(crate) data: BTreeMap<DataName, Data>,
+    pub(crate) data: BTreeMap<DataName, BTreeMap<String, Value>>,
     pub(crate) engine: crate::model::data::EngineData,
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
     pub(crate) warnings: Issues,
@@ -113,13 +113,13 @@ impl Catalog {
     }
 
     /// One data name's merged entries (`name` as written; none when it is not a data name).
-    pub fn data(&self, name: &str) -> Option<&Data> {
+    pub fn data(&self, name: &str) -> Option<&BTreeMap<String, Value>> {
         DataName::parse(name).ok().and_then(|n| self.data.get(&n))
     }
 
     /// The value of an entry the loader found.
     pub fn entry(&self, entry: &DataEntry) -> &Value {
-        &self.data[entry.data()].entries[entry.key()]
+        &self.data[entry.data()][entry.key()]
     }
 
     /// The engine data, each name in its type (03.56).

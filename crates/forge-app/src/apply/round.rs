@@ -4,8 +4,6 @@ use std::collections::BTreeMap;
 
 use forge_apply::setup::accept;
 use forge_apply::{Audience, Change, ChangeSet, Consent, Proposal};
-use forge_core::ids::SetupId;
-use forge_core::{CHECK_CHANGED, PROGRAM};
 
 use super::tour::{Stands, file_steps};
 use super::{ApplyFlags, Round, Totals, print_notes, provision, say_drift};
@@ -13,9 +11,9 @@ use crate::analysis::Analysis;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{DECLINED, Entry};
-use crate::port::{Question, Reply, StepAnswer, Tour};
+use crate::port::{StepAnswer, Tour};
 use crate::project::Target;
-use crate::writing::{Outcome, accepts, confirm, diff_text, notice_lines, setup_text, write_changes};
+use crate::writing::{Outcome, confirm, diff_text, notice_lines, setup_text, write_changes};
 
 /// What the person answered in one round.
 #[derive(Default)]
@@ -43,30 +41,6 @@ impl Answers {
         Round::Ended { exit, declined: self.declined }
     }
 
-    /// Asks to accept a setup's proposal, an include or a pack's setup (05.70–05.72): a no turns the setup off with
-    /// the reason asked (05.77); without a terminal or `--yes` the setup is said incomplete. `None`: not asked.
-    fn setup(
-        &mut self,
-        ctx: &Context<'_>,
-        flags: ApplyFlags,
-        (setup, title, what): (&SetupId, &str, &str),
-        question: &str,
-    ) -> Option<bool> {
-        let answer = propose(ctx, flags, true, question);
-        match answer {
-            Some(true) => {}
-            Some(false) => {
-                let reason = match ctx.prompt.ask(&Question::Line(&format!("Why decline it? (empty: {DECLINED})"))) {
-                    Reply::Text(t) if !t.trim().is_empty() => t.trim().to_owned(),
-                    _ => DECLINED.to_owned(),
-                };
-                self.declined.push(Entry::declined(setup, reason));
-            }
-            None => ctx.out.tell(&format!("the project's {title} setup is incomplete; re-run with --yes to {what}")),
-        }
-        answer
-    }
-
     /// Whether the person accepts the proposal of change `c`: the commit check or an include setup.
     fn proposal(&mut self, ctx: &Context<'_>, flags: ApplyFlags, a: &Analysis<'_, '_, '_>, c: &Change) -> bool {
         if let (Some(t), Consent::Proposal(p)) = (&self.toured, &c.consent) {
@@ -80,21 +54,14 @@ impl Answers {
         }
         match &c.consent {
             // The commit check: `--yes` accepts git's hook, never a hook manager's block.
-            Consent::Proposal(p @ (Proposal::GitHook | Proposal::Block)) => {
-                let hook = *p == Proposal::GitHook;
-                let at = if hook { "(git's pre-commit hook)".to_owned() } else { format!("in {}", c.path) };
-                flags.pre_commit
-                    || propose(ctx, flags, hook, &format!("Check commits with {PROGRAM} {CHECK_CHANGED} {at}?"))
-                        .unwrap_or(false)
-            }
+            Consent::Proposal(Proposal::GitHook) => flags.pre_commit || flags.yes,
+            Consent::Proposal(Proposal::Block) => flags.pre_commit,
             Consent::Proposal(Proposal::Include(setup)) => {
-                let what = format!("add forge's include to {}", c.path);
                 let title =
                     a.plan.facts().catalog().setup(setup).map_or_else(|| setup.to_string(), |s| s.title.clone());
-                let question = format!("Add forge's include to {}?", c.path);
-                let answer = self.setup(ctx, flags, (setup, &title, &what), &question);
-                self.unanswered |= answer.is_none();
-                answer == Some(true)
+                let accepted = unasked(ctx, flags, &title, &format!("add forge's include to {}", c.path));
+                self.unanswered |= !accepted;
+                accepted
             }
             _ => true,
         }
@@ -119,12 +86,13 @@ impl Answers {
     }
 }
 
-/// Asks to accept a proposal; `None`: not asked (no terminal, no `--yes`).
-fn propose(ctx: &Context<'_>, flags: ApplyFlags, yes_accepts: bool, question: &str) -> Option<bool> {
-    if flags.dry_run {
-        return Some(false);
+/// Whether a setup's proposal, an include or a pack's setup, is accepted without the tour: with `--yes` (05.71);
+/// else nobody is there to ask, and the setup is said incomplete (05.72).
+fn unasked(ctx: &Context<'_>, flags: ApplyFlags, title: &str, what: &str) -> bool {
+    if !flags.yes {
+        ctx.out.tell(&format!("the project's {title} setup is incomplete; re-run with --yes to {what}"));
     }
-    accepts(ctx, yes_accepts && flags.yes, question)
+    flags.yes
 }
 
 /// Writes the change set once confirmed (a record-only change, its version keys (12.40), too); the exit when the
@@ -200,11 +168,7 @@ fn setups(
                 None => totals.setup_answers.get(&id).copied().unwrap_or(false),
             }
         } else {
-            if flags.asks(ctx) {
-                ctx.out.print(&setup_text(p))?;
-            }
-            let what = p.what.join(", ");
-            answers.setup(ctx, flags, (&p.setup, &p.title, &what), &format!("{}?", p.question())) == Some(true)
+            unasked(ctx, flags, &p.title, &p.what.join(", "))
         };
         totals.setup_answers.entry(id).or_insert(accepted);
         if !accepted {
@@ -241,7 +205,7 @@ pub(super) fn round(
         totals.not_enforced = report.not_enforced();
     }
     if let Some(t) = tour.as_deref_mut() {
-        let steps = file_steps(&a, &a.prepared.changes, flags.pre_commit, &totals.setup_answers);
+        let steps = file_steps(&a, &a.prepared.changes, flags.pre_commit, totals);
         let mut toured = Toured::default();
         if !steps.is_empty() {
             let shown: Vec<_> = steps.iter().map(|(s, _)| s.clone()).collect();
@@ -253,7 +217,7 @@ pub(super) fn round(
                 match stands {
                     Stands::Write => toured.cancelled = !yes,
                     Stands::Proposal(p) => {
-                        toured.proposals.insert(p, yes);
+                        totals.proposal_answers.insert(p, yes);
                     }
                     Stands::Setup(id) => {
                         let answer = match reply {
@@ -270,6 +234,8 @@ pub(super) fn round(
         if toured.cancelled {
             return Ok(Round::Cancelled);
         }
+        // 10.83: a proposal keeps its answer, this round's or an earlier one's.
+        toured.proposals.clone_from(&totals.proposal_answers);
         answers.toured = Some(toured);
     }
     let cs = answers.consented(ctx, flags, &a);

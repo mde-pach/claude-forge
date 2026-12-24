@@ -5,13 +5,11 @@
 //! patterns and shell actions of the test pack `t`, and `gg` (git, see `s06_tools::support`) where a tool is needed.
 //!
 //! Not observable from outside (no test):
-//! - 08.12 (how added lines are computed), 08.21 (concurrency inside a phase; its result equals a sequential run's),
-//!   08.48 (self-attributed findings are taken as they are: no outside difference from 08.41), 08.54 (budgets of
+//! - 08.12 (how added lines are computed), 08.48 (self-attributed findings are taken as they are: no outside difference from 08.41), 08.54 (budgets of
 //!   minutes), 08.56, 08.61, 08.64 (the contract between the engine and its functions and pack extensions, which no
 //!   repository can supply; 08.57, 08.59, 08.60 and 08.65 are also held with registered test code in
 //!   crates/forge-project/tests/pack_code.rs).
-//! - 08.13 (the formatted base copy) is seen through 08.14's test, 08.69 (what each command may download) through
-//!   06.96's.
+//! - 08.69 (what each command may download) is seen through 06.96's test.
 
 use std::fs;
 

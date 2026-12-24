@@ -684,7 +684,9 @@ impl Installing<'_> {
             InstallHole::Name => self.pin.tool.as_str().into(),
             InstallHole::Dir => self.dir.to_string_lossy(),
             InstallHole::Tools => self.tools.to_string_lossy(),
-            InstallHole::Package(h) => h.value(self.package, &self.pin.version, self.installs.runtime.as_ref()).into(),
+            InstallHole::Package(h) => {
+                h.value(self.package, &self.pin.version, self.installs.runtime.as_deref()).into()
+            }
         })
     }
 

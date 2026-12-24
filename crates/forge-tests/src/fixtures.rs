@@ -221,6 +221,113 @@ pub fn on_path(p: &Project, dir: &str, name: &str, target: &Path) -> PathBuf {
     link
 }
 
+// ----- rules, policies and roles by their part (chapters 02–04) -----
+
+/// `rule` without its field `key`.
+pub fn drop_field(rule: &mut Value, key: &str) {
+    let fields = rule.as_object_mut().expect("a rule is a mapping");
+    assert!(fields.remove(key).is_some(), "the rule has no {key}");
+}
+
+/// Appends an enforcement entry to `rule`'s `enforce`.
+pub fn push_enforce(rule: &mut Value, entry: Value) {
+    rule["enforce"].as_array_mut().expect("a rule's enforcements").push(entry);
+}
+
+/// A rule: `description`, the one `enforce` entry, and a `match` case `sample` (04.82) written at `src/a.txt` (in
+/// the rule's scope, also where a test narrows it to `src/**`).
+pub fn rule_with(description: &str, enforce: Value, sample: &str) -> Value {
+    json!({
+        "description": description,
+        "enforce": [enforce],
+        "tests": {"match": [{"files": {"src/a.txt": sample}}]},
+    })
+}
+
+/// A rule with one `files` enforcement and a `match` fixture case.
+pub fn files_rule(description: &str, files: Value) -> Value {
+    json!({
+        "description": description,
+        "enforce": [{"files": files}],
+        "tests": {"match": [{"head": {"a.txt": "one\n"}, "files": {"a.txt": "two\n"}}]},
+    })
+}
+
+/// A grep rule over `.txt` files with this `grep` entry.
+pub fn grep_entry_rule(description: &str, grep: Value) -> Value {
+    json!({
+        "description": description,
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"grep": grep}],
+        "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
+    })
+}
+
+/// An `ast-grep` rule on python finding `print(…)` calls, with `extra` merged into the entry.
+pub fn print_rule(extra: Value) -> Value {
+    let entry = crate::merge(json!({"rule": {"pattern": "print($$$A)"}}), extra);
+    json!({
+        "description": "No print calls.",
+        "scope": {"language": "python"},
+        "enforce": [{"ast-grep": entry}],
+        "tests": {"match": [{"files": {"app.py": "print(1)\n"}}], "no_match": [{"files": {"app.py": "log(1)\n"}}]},
+    })
+}
+
+/// The shell command replacing `MARK` by `done` in `{files}`.
+pub const SED_FIX: &str = "for f in {files}; do sed 's/MARK/done/' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"; done";
+
+/// A marker rule (`MARK` in `.txt` files) that replaces `ids`.
+pub fn replacing(ids: &[&str]) -> Value {
+    let mut rule = grep_rule_in("No STRICT-MARK in text files.", "MARK", &["**/*.txt"], "MARK\n");
+    rule["replaces"] = json!(ids);
+    rule
+}
+
+/// A rule whose `run` enforcement calls the bundled `check` extension `docker-nonroot` (declared by `docker`).
+pub fn nonroot_rule() -> Value {
+    json!({
+        "description": "Images run as a non-root user.",
+        "scope": {"files": ["**/Dockerfile"]},
+        "enforce": [{"run": {"phase": "lint", "whole": {"extension": "docker-nonroot"}}}],
+        "tests": {"match": [{"files": {"Dockerfile": "FROM alpine:3.20\n"}}]},
+    })
+}
+
+/// A policy with one guard entry deciding `decision` on `command`, its description `description`; its match case is
+/// the command line `case`, and `true` its no-match one.
+pub fn guard(description: &str, decision: &str, command: Value, case: &str) -> Value {
+    json!({
+        "description": description,
+        "guards": [{"decision": decision, "command": command}],
+        "tests": {"match": [case], "no_match": ["true"]},
+    })
+}
+
+/// The guard every test of the parsing behaviours uses: deny `deploy prod` (a command no pack models).
+pub fn deploy_guard() -> Value {
+    guard(
+        "Production is deployed by the release pipeline, never from a session.",
+        "deny",
+        json!({"name": ["deploy"], "args_any": ["prod"]}),
+        "deploy prod",
+    )
+}
+
+/// A policy whose one guard entry is decided by `decider`, with the match case `case`.
+pub fn decider_policy(description: &str, decision: &str, decider: &str, case: &str) -> Value {
+    json!({
+        "description": description,
+        "guards": [{"decision": decision, "decider": decider}],
+        "tests": {"match": [case], "no_match": ["true"]},
+    })
+}
+
+/// A role `name` with `fields` over the description.
+pub fn role(fields: Value) -> Value {
+    crate::merge(json!({"description": "Some files."}), fields)
+}
+
 // ----- the TODO pack and applied projects (chapters 09–12) -----
 
 /// 09.46, 11.30.

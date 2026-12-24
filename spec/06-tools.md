@@ -638,9 +638,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   it without planning while they are the same. When Forge cannot run the tool (no repository, the tool unavailable),
   the next executable of that name on the `PATH` outside Forge's launchers runs with the call's words as given; with
   none, the call exits 127.
-- **06.103** `forge apply` writes every pin (tool, version, source) and each installer's runtime into the lock (chapter 10).
-  `forge status` compares those pins with the running Forge's pins. It prints `Tool pins: as this Forge pins them`,
-  or one line for each difference.
+- **06.103** `forge apply` writes each pin's tool and version into the lock (`[tools]`, chapter 10 Formats); its source and
+  its installer's runtime are in the tool files of the Forge the lock pins. `forge status` compares those pins with the
+  running Forge's pins. It prints `Tool pins: as this Forge pins them`, or one line for each difference.
 
 ### Audit
 
@@ -1039,7 +1039,7 @@ provided:
 | `package` | `{from: pypi \| npm, name, binary?, sha256?: {<platform>: hex}}`. |
 | `path` | Executables linked into `<cache>/path/<tool>/`. |
 | `expose` | `{when: <condition>}` (06.101). |
-| `installs` | Installer: `{ecosystem, args, env, unset, manifest?: {file, text}, bin, launch?, runtime: {name, version}}`. Placeholders: see Placeholders below. |
+| `installs` | Installer: `{ecosystem, args, env, unset, manifest?: {file, text}, bin, launch?, runtime?: <version>}`. Placeholders: see Placeholders below. |
 
 Exactly one of `release` and `package` is given. sha256 values are 64 lowercase hex digits.
 

@@ -100,8 +100,6 @@ pub struct Pack {
     pub tool_off: Vec<ToolOff>,
     /// Its parent pack.
     pub parent: Option<PackId>,
-    /// Its child packs.
-    pub(crate) children: Vec<PackId>,
     /// Its moves to what Forge prefers that no tool file holds (05.107); the loader has made each a norm and a
     /// capability.
     pub(crate) migrations: Vec<Migration>,

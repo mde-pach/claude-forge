@@ -65,10 +65,6 @@ impl Prompt for Console {
                     _ => Reply::No,
                 }
             }
-            Question::Line(text) => {
-                Console::show(text);
-                Reply::Text(Console::read_line())
-            }
             Question::Secret(text) => {
                 Console::show(text);
                 let answer = without_echo(Console::read_line);

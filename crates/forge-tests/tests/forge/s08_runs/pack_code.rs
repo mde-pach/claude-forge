@@ -112,6 +112,30 @@ fn s08_60_a_function_whose_tool_is_not_here_is_skipped_with_what_to_do() {
     assert_eq!(note["next"]["say"], "claude-forge apply", "{note}");
 }
 
+/// 08.60: a function given a lock no manager writes, and an extension given a file that is no UTF-8 text: each says so for its
+/// rule, and neither fails the run nor keeps another rule from running.
+#[test]
+fn s08_60_b_a_function_or_an_extension_that_fails_is_a_note_and_never_fails_the_run() {
+    let p = Project::new();
+    let function = json!({"run": {"phase": "lint", "whole": {"function": "lock-sync", "with": {"tool": "nopm"}}}});
+    p.pack(
+        &Pack::new("t")
+            .rule("no-todo", grep_rule("TODO"))
+            .rule("function", rule_with("The lock is in sync.", function, "x\n"))
+            .rule("extension", nonroot_rule()),
+    );
+    fs::write(p.path("Dockerfile"), b"# caf\xe9\nFROM alpine:3.20\n").expect("a Latin-1 Dockerfile");
+
+    p.file("app.txt", "x\n");
+
+    let run = p.check_all();
+
+    run.success().ran(RULE);
+    let failed = of_kind(&run.notes(), "forge-failure");
+    let about: Vec<_> = failed.iter().map(|n| n["about"].as_str().unwrap_or_default()).collect();
+    assert!(["t/extension", "t/function"].iter().all(|rule| about.contains(rule)), "{failed:#?}");
+}
+
 #[test]
 fn s08_71_a_code_a_change_moves_does_not_bring_its_findings_along() {
     let p = Project::new();

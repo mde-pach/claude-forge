@@ -13,7 +13,7 @@ use forge_project::packs::ids::Decidable;
 use forge_project::packs::model::Owner;
 use forge_project::packs::model::project::PersonalDecision;
 
-use super::Decided;
+use super::{Decided, Totals};
 use crate::analysis::Analysis;
 use crate::forge_yaml::Entry;
 use crate::port::{Decision, FileStep, RulesStage, StepKind, TourPack, TourRule};
@@ -154,13 +154,13 @@ fn proposal_step(p: &Proposal, path: &str, title: Option<&str>) -> FileStep {
     FileStep { title, what, body: vec![path.to_owned()], kind: StepKind::Proposal }
 }
 
-/// 10.83: the Your files stage's steps of this round: Forge's files needing consent, the proposals (each once), the
-/// setups not answered in an earlier round. Each comes with what it stands for.
+/// 10.83: the Your files stage's steps of this round: Forge's files needing consent, the proposals and
+/// the setups not answered in an earlier round (each once). Each comes with what it stands for.
 pub(super) fn file_steps(
     a: &Analysis<'_, '_, '_>,
     cs: &ChangeSet,
     pre_commit: bool,
-    answered: &BTreeMap<String, bool>,
+    answered: &Totals,
 ) -> Vec<(FileStep, Stands)> {
     let mut steps = Vec::new();
     let confirm: Vec<String> =
@@ -180,6 +180,7 @@ pub(super) fn file_steps(
     for c in cs.changes() {
         if let Consent::Proposal(p) = &c.consent
             && seen.insert(p.clone())
+            && !answered.proposal_answers.contains_key(p)
             && !(pre_commit && matches!(p, Proposal::GitHook | Proposal::Block))
         {
             let title = match p {
@@ -189,7 +190,7 @@ pub(super) fn file_steps(
             steps.push((proposal_step(p, &c.path.to_string(), title), Stands::Proposal(p.clone())));
         }
     }
-    for p in a.setups.iter().filter(|p| !answered.contains_key(&p.setup.to_string())) {
+    for p in a.setups.iter().filter(|p| !answered.setup_answers.contains_key(&p.setup.to_string())) {
         steps.push((setup_step(p), Stands::Setup(p.setup.to_string())));
     }
     steps

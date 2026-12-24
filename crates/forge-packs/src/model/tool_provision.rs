@@ -127,17 +127,6 @@ pub struct Manifest {
     pub text: Template<InstallHole>,
 }
 
-/// The pinned runtime an installer installs on.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "InstallRuntime")]
-pub struct Runtime {
-    /// The runtime tool.
-    pub(crate) name: String,
-    /// Its version.
-    pub(crate) version: String,
-}
-
 /// What an installer pin installs and how (`provision.installs`, 06.89).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -159,8 +148,8 @@ pub struct Installs {
     pub bin: Template<InstallHole>,
     /// A launcher written as `bin/<binary>` when the executable needs one.
     pub launch: Option<Vec<Template<LauncherHole>>>,
-    /// The pinned runtime it installs on.
-    pub runtime: Option<Runtime>,
+    /// The version of the runtime it installs on, pinned (`{runtime}`).
+    pub runtime: Option<String>,
 }
 
 /// The `provision` section as a file writes it.
@@ -255,12 +244,12 @@ impl ProvisionFile {
 
 impl PackageHole {
     /// What it stands for: the package `p` pinned at `version`, installed by an installer that installs on `runtime`.
-    pub fn value<'a>(self, p: &'a Package, version: &'a ReleaseVersion, runtime: Option<&'a Runtime>) -> &'a str {
+    pub fn value<'a>(self, p: &'a Package, version: &'a ReleaseVersion, runtime: Option<&'a str>) -> &'a str {
         match self {
             PackageHole::Package => &p.name,
             PackageHole::Version => version.as_str(),
             PackageHole::Binary => &p.binary,
-            PackageHole::Runtime => runtime.map_or("", |r| r.version.as_str()),
+            PackageHole::Runtime => runtime.unwrap_or_default(),
         }
     }
 }

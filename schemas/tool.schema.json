@@ -2692,15 +2692,11 @@
           "description": "A launcher written as `bin/<binary>` when the executable needs one."
         },
         "runtime": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InstallRuntime"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "string",
+            "null"
           ],
-          "description": "The pinned runtime it installs on."
+          "description": "The version of the runtime it installs on, pinned (`{runtime}`)."
         }
       },
       "required": [
@@ -2728,25 +2724,6 @@
         "text"
       ],
       "description": "A manifest written into the tool directory before the installer runs."
-    },
-    "InstallRuntime": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "The runtime tool."
-        },
-        "version": {
-          "type": "string",
-          "description": "Its version."
-        }
-      },
-      "required": [
-        "name",
-        "version"
-      ],
-      "description": "The pinned runtime an installer installs on."
     },
     "Serve": {
       "type": "object",

@@ -7,14 +7,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use forge_packs::ids::{EcosystemId, FactName, RoleName, SourceName};
-use forge_packs::issues::FileRef;
 use forge_packs::model::condition::EvalTime;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::{Catalog, ProjectConfig};
 
 use crate::deps::{DepReader, Dependency, UnitDeps};
 use crate::error::FactsError;
-use crate::eval::{Judge, Moment, PlanState, Truth, Verdict};
+use crate::eval::{Judge, Moment, PlanState, Truth};
 use forge_core::relpath::within;
 
 use crate::files::{FactNote, RepoFiles};
@@ -33,45 +32,15 @@ pub enum FactOrigin {
     ThisMachine,
 }
 
-/// Why a fact has its value.
-#[derive(Debug, Clone)]
-pub enum FactCause<'c> {
-    /// A signal held: the first by rank (03.30).
-    Signal {
-        /// Its rank.
-        rank: u32,
-        /// The `ecosystem.yaml` that declares it.
-        file: FileRef,
-        /// Its `when`'s verdict.
-        verdict: Verdict<'c>,
-        /// Whose value it is.
-        origin: FactOrigin,
-    },
-    /// No signal held: the fact's `otherwise`.
-    Otherwise {
-        /// Whose value it is.
-        origin: FactOrigin,
-    },
-}
-
-impl FactCause<'_> {
-    /// Whose value it is.
-    pub fn origin(&self) -> FactOrigin {
-        match self {
-            FactCause::Signal { origin, .. } | FactCause::Otherwise { origin } => *origin,
-        }
-    }
-}
-
 /// A fact's value in a unit.
 #[derive(Debug, Clone)]
-pub enum FactValue<'c> {
-    /// Known, with its cause.
+pub enum FactValue {
+    /// Known.
     Known {
         /// The value.
         value: String,
-        /// Why.
-        cause: FactCause<'c>,
+        /// Whose value it is.
+        origin: FactOrigin,
     },
     /// A machine fact judged at plan time (03.32).
     Unknown,
@@ -97,7 +66,7 @@ pub struct ProjectFacts<'c> {
     published: BTreeSet<EcosystemId>,
     libraries: Mutex<BTreeMap<UnitId, BTreeSet<EcosystemId>>>,
     judging_libraries: Mutex<BTreeSet<UnitId>>,
-    facts: Mutex<BTreeMap<(FactName, UnitId), FactValue<'c>>>,
+    facts: Mutex<BTreeMap<(FactName, UnitId), FactValue>>,
 }
 
 impl std::fmt::Debug for ProjectFacts<'_> {
@@ -343,7 +312,7 @@ impl<'c> ProjectFacts<'c> {
 
     /// A repo fact's value in a unit (the same at plan and run time, 03.33); a machine fact is
     /// [`FactValue::Unknown`] here.
-    pub fn repo_fact(&self, fact: &FactName, unit: UnitId) -> FactValue<'c> {
+    pub fn repo_fact(&self, fact: &FactName, unit: UnitId) -> FactValue {
         let key = (fact.clone(), unit);
         if let Some(v) = self.facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&key) {
             return v.clone();
@@ -360,7 +329,7 @@ impl<'c> ProjectFacts<'c> {
     }
 
     /// Every fact's value in a unit at plan time, by name (machine facts unknown).
-    pub fn facts_of(&self, unit: UnitId) -> Vec<(&'c FactName, FactValue<'c>)> {
+    pub fn facts_of(&self, unit: UnitId) -> Vec<(&'c FactName, FactValue)> {
         self.catalog.ecosystems().facts.values().map(|f| (&f.name, self.repo_fact(&f.name, unit))).collect()
     }
 }

@@ -1,6 +1,6 @@
 //! 03.24–03.38: dependencies, facts and signals, libraries.
 
-use forge_tests::{Pack, Project, json};
+use forge_tests::{LoadIssues, Pack, Project, json};
 
 use super::fixtures::*;
 use forge_tests::fixtures::*;

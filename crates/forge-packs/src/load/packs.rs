@@ -39,16 +39,6 @@ pub(super) fn compile_packs(
     out
 }
 
-/// Each pack lists its child packs.
-pub(super) fn link_children(packs: &mut BTreeMap<PackId, Pack>) {
-    let ids: Vec<PackId> = packs.keys().cloned().collect();
-    for id in ids {
-        if let Some(p) = id.parent().and_then(|parent| packs.get_mut(&parent)) {
-            p.children.push(id);
-        }
-    }
-}
-
 /// A child pack's root and parent packs are loaded (02.35).
 fn check_lineage(id: &PackId, layout: &Layout, file: &FileRef, issues: &mut Issues) {
     if id.is_root() {
@@ -106,7 +96,6 @@ fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pa
         norms,
         settings: settings.map(|s| Shape::new(s.clone())),
         tool_off,
-        children: Vec::new(),
         migrations,
     }
 }

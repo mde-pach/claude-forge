@@ -1,9 +1,9 @@
 //! Sandbox entries, behaviours and policy tests (04.116–04.126).
 
-use forge_tests::fixtures::{PYPROJECT, json_at, ready, strings_at};
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::fixtures::{PYPROJECT, deploy_guard, json_at, ready, strings_at};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
-use super::{behaviour_policy, deploy_guard, here_and_other};
+use super::{behaviour_policy, here_and_other};
 
 const REASON: &str = "Several builds in a row";
 
@@ -311,6 +311,38 @@ fn s04_116_b_a_found_value_beside_a_written_one_at_one_depth_is_settled_at_apply
     assert!(!local.contains("allowLocalBinding"), "{local}");
     let named = ["acme/found", "beta/written", "sandbox.network.allowLocalBinding"];
     assert!(named.iter().all(|n| said.contains(n)), "{said}");
+}
+
+#[test]
+fn s04_117_a_value_found_on_this_machine_is_written_and_one_not_found_is_left_out_with_a_note() {
+    let applied = |pack_data: Option<Value>, docker_host: Option<&str>| {
+        let p = Project::new();
+        let entry = json!([{"key": "network.allowUnixSockets", "value": "{docker-socket}"}]);
+        p.pack(&Pack::new("acme").policy("found", sandbox_policy(entry)));
+        if let Some(data) = pack_data {
+            p.file(".forge/data/sandbox-values.yaml", &data.to_string());
+        }
+        if let Some(host) = docker_host {
+            p.env("DOCKER_HOST", host);
+        }
+        p.file("app.txt", "x\n").commit("init");
+        let said = p.forge(["apply", "--yes"]).success().output();
+        (p, said)
+    };
+
+    let (p, _) = applied(None, Some("unix:///tmp/found.sock"));
+    let sandbox = &json_at(&p, ".claude/settings.local.json")["sandbox"];
+    assert!(strings_at(sandbox, "network.allowUnixSockets").contains(&"/tmp/found.sock".to_owned()), "{sandbox:#}");
+
+    // this machine's own sockets are not looked at: the project's data names one place, where there is none
+    let nowhere =
+        json!({"docker-socket": {"sockets": [{"under": "HOME", "path": "none.sock"}], "missing": "no socket here"}});
+    let (p, said) = applied(Some(nowhere), None);
+    let local = p.read_or_empty(".claude/settings.local.json");
+    assert!(!local.contains("allowUnixSockets"), "{local}");
+    let note = "acme/found: sandbox.network.allowUnixSockets is left out: no socket here";
+    assert!(said.contains(note), "{said}");
+    p.forge(["status"]).success().stdout_has(note);
 }
 
 #[test]

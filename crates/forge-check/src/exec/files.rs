@@ -150,8 +150,7 @@ impl<'a> Tree<'a> {
             files::Said::Form(hole) => value(hole),
             files::Said::Entry(e) => {
                 let fact = self.job.unit.facts.get(e.fact.as_str()).map_or("", String::as_str);
-                let entry =
-                    self.exec.catalog.data(e.data.as_str()).and_then(|d| d.entries.get(fact)?.get(&e.key)?.as_str());
+                let entry = self.exec.catalog.data(e.data.as_str()).and_then(|d| d.get(fact)?.get(&e.key)?.as_str());
                 entry.unwrap_or(fact).into()
             }
         })

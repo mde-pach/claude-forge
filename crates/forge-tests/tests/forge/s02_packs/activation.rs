@@ -1,6 +1,6 @@
 //! 02.1–02.16, 02.69: sources and identity, nesting and activation.
 
-use forge_tests::{Pack, Project, json};
+use forge_tests::{LoadIssues, Pack, Project, json};
 
 use forge_tests::fixtures::*;
 

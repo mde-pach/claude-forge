@@ -143,7 +143,7 @@ pub fn entry(tool: &ToolId, mcp: &McpServe, specs: &ToolSpecs) -> Result<Value, 
     let mut words: Vec<String> = Vec::new();
     if let Some((package, version)) = package {
         let installer = specs.installer(&package.ecosystem).and_then(|i| i.provision.as_ref()?.installs.as_ref());
-        let runtime = installer.and_then(|i| i.runtime.as_ref());
+        let runtime = installer.and_then(|i| i.runtime.as_deref());
         words.extend(mcp.start.without_forge.iter().map(|w| w.fill(|h| h.value(package, version, runtime).into())));
     }
     for arg in &mcp.start.args {

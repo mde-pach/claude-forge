@@ -1,29 +1,8 @@
 //! 04.21–04.42: the pattern enforcements, `ast-grep` and `grep`.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
-
-/// An `ast-grep` rule on python finding `print(…)` calls, with `extra` merged into the entry.
-fn print_rule(extra: Value) -> Value {
-    let entry = forge_tests::merge(json!({"rule": {"pattern": "print($$$A)"}}), extra);
-    json!({
-        "description": "No print calls.",
-        "scope": {"language": "python"},
-        "enforce": [{"ast-grep": entry}],
-        "tests": {"match": [{"files": {"app.py": "print(1)\n"}}], "no_match": [{"files": {"app.py": "log(1)\n"}}]},
-    })
-}
-
-/// A grep rule over `.txt` files with this `grep` entry.
-fn grep_entry_rule(description: &str, grep: Value) -> Value {
-    json!({
-        "description": description,
-        "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": grep}],
-        "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
-    })
-}
 
 // ----- ast-grep -----
 

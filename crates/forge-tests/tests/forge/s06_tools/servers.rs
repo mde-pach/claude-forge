@@ -15,7 +15,7 @@ use forge_tests::pinned::pinned;
 use forge_tests::process::{Signal, child_of, process_alive, send_signal};
 use forge_tests::report::{finding_tuples, note_texts};
 use forge_tests::serve::ask_socket;
-use forge_tests::{Pack, Project, json};
+use forge_tests::{LoadIssues, Pack, Project, json};
 
 /// A Python project whose active rule asks the type service a code question (an ast-grep `where`).
 fn typed_project() -> Project {

@@ -355,7 +355,7 @@ fn signal(s: &w::Signal, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ra
     };
     let when = ctx.run(s.when.as_ref(), &f.file, ptr(&p, "when"), Site::Signal);
     let places = crate::model::values::Places::new(s.places.as_ref());
-    let entry = Signal { rank: s.rank, value, when, places, file: f.file.clone() };
+    let entry = Signal { value, when, places };
     Some(Ranked::of(f, s.rank, p, entry))
 }
 
@@ -399,7 +399,6 @@ fn lock(l: &w::Lock, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked
         None => None,
     };
     let entry = Lock {
-        rank: l.rank,
         ecosystem,
         manager: l.manager.clone(),
         lock: l.lock.clone(),

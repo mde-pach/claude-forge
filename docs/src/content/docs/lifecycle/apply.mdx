@@ -62,15 +62,16 @@ The **tool-config audit** then checks that your config, as the tool reads it, re
 ## Setups
 
 A setup is a change Forge proposes to your own files: a config key, a development dependency, a file from a template,
-a tool operation such as `uv lock`. Each open setup shows its diff and the commands it runs, then asks one question:
+a tool operation such as `uv lock`. At a terminal, each open setup is a step of apply's
+tour, showing its diff and the commands it runs under one question, answered `Accept` or `Skip`:
 
 ```text
-forge: add uv's cooldown to pyproject.toml, create uv.lock with `uv lock` (uv then resolves only versions published at least 7 days ago)? [y/N]
+add uv's cooldown to pyproject.toml, create uv.lock with `uv lock` (uv then resolves only versions published at least 7 days ago)?
 ```
 
 - Accepted: its actions run in order; the files it changed are yours (not drift, not removed by `forge remove`) —
   except an include line.
-- Declined: recorded `off` in `forge.yaml` with the reason you type, and not proposed again.
+- Skipped: recorded `off` in `forge.yaml` with the reason you type, and not proposed again.
 - Without a terminal and without `--yes`: nothing is written for it, and apply says how to complete it.
 
 An accepted setup that changes the project's facts (a dependency added, a lock created) makes apply plan again, at

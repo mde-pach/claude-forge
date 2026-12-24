@@ -21,11 +21,6 @@ fn in_language(language: &str) -> Value {
     })
 }
 
-/// A role `name` with `fields` over the description.
-fn role(fields: Value) -> Value {
-    forge_tests::merge(json!({"description": "Some files."}), fields)
-}
-
 // ----- Languages -----
 
 #[test]

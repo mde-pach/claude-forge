@@ -69,6 +69,7 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 | 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code's hook protocol is known only in its `host` module: tool names, hook JSON, hook entries, transcript. The Claude Code files Forge writes are `forge-apply`'s. |
 | 7 | `forge-cli` | clap, the composition root (builds the World and the registries) and the terminal (the tour, prompts). | No decision of its own. |
 | — | `forge-tests` | The behaviour suite. | Only the binary and the hook protocol. |
+| — | `forge-test-packs` | A test's pack files loaded in memory beside the bundled packs, for the crates' own `tests/`. | Built with the binary's own code registry; no crate depends on it but as a dev-dependency. |
 
 ## Invariants
 
@@ -93,8 +94,8 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
    tool names, hook JSON and transcript are known only in forge-app's `host` module (its event names in
    `hook::event`); `forge-apply` owns the Claude Code files Forge writes.
 8. No compatibility code. No test in a library crate's `src/`, unit or doc: behaviour is tested through the binary, in
-   `forge-tests`; a crate's own `tests/` holds only what the binary cannot show (load refusals, races in one process,
-   the values of pure functions). ADR 0007.
+   `forge-tests`; a crate's own `tests/` holds only what the binary cannot show (load refusals, races in one process)
+   or what a table shows best (a pure function over the cases the spec lists). ADR 0007.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
    `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`,
    `ToolSpecs::from_catalog` and `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a

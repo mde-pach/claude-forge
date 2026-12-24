@@ -130,6 +130,21 @@ pub struct WhyLine {
     pub why: String,
 }
 
+/// One accept entry of `accepted`, as `forge.yaml` writes it (07.29).
+#[derive(Debug, Clone, Serialize)]
+pub struct AcceptedLine {
+    /// The rule whose findings it holds.
+    pub rule: String,
+    /// The files it holds them in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// The message it holds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// Why.
+    pub reason: String,
+}
+
 /// One active capability of `capabilities`.
 #[derive(Debug, Clone, Serialize)]
 pub struct CapabilityLine {
@@ -357,6 +372,8 @@ pub enum Section {
     Personal(Vec<PersonalLine>),
     /// `off`.
     Off(Vec<WhyLine>),
+    /// `accepted`.
+    Accepted(Vec<AcceptedLine>),
     /// `not_applicable`.
     NotApplicable(Vec<WhyLine>),
     /// `capabilities`.
@@ -405,6 +422,7 @@ impl Section {
             Section::Undecided(v) => Section::Undecided(keep(v, |x| is(x))),
             Section::Personal(v) => Section::Personal(keep(v, |x| is(&x.id))),
             Section::Off(v) => Section::Off(keep(v, |x| is(&x.id))),
+            Section::Accepted(v) => Section::Accepted(keep(v, |x| is(&x.rule))),
             Section::NotApplicable(v) => Section::NotApplicable(keep(v, |x| is(&x.id))),
             Section::Capabilities(c) => Section::Capabilities(CapabilitiesSection {
                 selector: c.selector.clone(),

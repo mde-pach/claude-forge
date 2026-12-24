@@ -323,6 +323,26 @@ fn s07_33_a_file_entry_holds_every_finding_of_its_rule_in_those_files_only() {
     );
 }
 
+#[test]
+fn s07_32_b_explain_and_status_show_each_accept_entry_with_its_reason() {
+    let p = accepted(json!([
+        {"rule": RULE, "file": "notes/**", "reason": "notes are drafts"},
+        {"rule": RULE, "file": "app.txt", "text": "TODO one is left", "reason": "kept for the demo"},
+    ]));
+    let entries = json!([
+        {"rule": RULE, "file": "notes/**", "reason": "notes are drafts"},
+        {"rule": RULE, "file": "app.txt", "text": "TODO one is left", "reason": "kept for the demo"},
+    ]);
+    let shown = format!(
+        "Accepted:\n  {RULE} (notes/**): notes are drafts\n  {RULE} (app.txt, TODO one is left): kept for the demo\n"
+    );
+
+    for command in [&["explain", RULE][..], &["status"]] {
+        assert!(p.forge(command).success().stdout.contains(&shown), "{command:?}");
+        assert_eq!(p.forge(command.iter().chain(&["--json"])).success().json()["accepted"], entries, "{command:?}");
+    }
+}
+
 // ----- roles and pack settings -----
 
 /// A project whose role `drafts` (files `drafts/**`) scopes `t/no-todo`, with `forge_yaml`.

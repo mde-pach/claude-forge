@@ -146,7 +146,7 @@ fn rounds(
     Ok(Ending::Through(Exit::Done))
 }
 
-/// What every round of one apply wrote, said once at its end (10.74), and the setups the tour answered (10.83).
+/// What every round of one apply wrote, said once at its end (10.74), and what the tour answered (10.83).
 #[derive(Debug, Default)]
 struct Totals {
     written: usize,
@@ -154,6 +154,8 @@ struct Totals {
     to_commit: Vec<String>,
     /// Each setup the tour answered, by id: accepted or not.
     setup_answers: std::collections::BTreeMap<String, bool>,
+    /// Each proposal the tour answered (the commit check, an include): accepted or not.
+    proposal_answers: std::collections::BTreeMap<forge_apply::Proposal, bool>,
     /// Active rules not enforced here, as the last round planned them (10.76).
     not_enforced: usize,
     /// What a round left to the person, said once however many rounds find it (05.80).

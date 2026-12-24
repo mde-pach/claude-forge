@@ -5,6 +5,32 @@ use forge_tests::{Pack, Project, Value, json};
 use super::support::*;
 
 #[test]
+fn s09_17_a_hook_resolves_its_project_and_lists_it_once() {
+    let p = ready(&[acme()]);
+    let s = p.session();
+    s.session_start("startup");
+    s.prompt("tidy the notes");
+    let log = p.debug_log();
+    // where the project is, and its files
+    let resolved_once = |hook: &str| {
+        let runs = log.take_runs(&["git"]);
+        for asked in ["--show-toplevel", "--stage"] {
+            let has = |r: &&Value| r["args"].as_array().is_some_and(|args| args.iter().any(|a| a == asked));
+            assert_eq!(runs.iter().filter(has).count(), 1, "git {asked} in {hook}: {runs:#?}");
+        }
+    };
+
+    let call = s.write("notes.txt", "x\n");
+    s.pre_tool(&call).not_refused();
+    resolved_once("PreToolUse");
+    p.file("notes.txt", "x\n");
+    s.post_tool(&call, json!({}));
+    resolved_once("PostToolUse");
+    s.stop().no_opinion();
+    resolved_once("Stop");
+}
+
+#[test]
 fn s09_18_a_policy_that_became_active_applies_from_the_next_call() {
     let p = ready(&[Pack::new("acme").when(json!({"files": ["release.cfg"]})).policy("shipit", SHIPIT_DENY)]);
     let s = p.session();

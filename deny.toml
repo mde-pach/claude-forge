@@ -2,8 +2,7 @@
 #
 # Each workspace crate lists the only crates allowed to depend on it (`wrappers`). A dependency that is not listed
 # fails the check, so a layer can only be crossed by editing this file. forge-core is used by every crate and is not
-# listed. The edges marked "goes" break the layers and are removed by the rework (design/owners/target): their
-# entries shrink as each step lands.
+# listed.
 
 [graph]
 all-features = true
@@ -15,33 +14,32 @@ allow-wildcard-paths = true
 deny = [
   { crate = "forge-packs", wrappers = [
     "forge-model", "forge-guard", "forge-sdk", "forge-tools", "forge-services", "forge-check", "forge-capabilities",
-    "forge-apply", "forge-project",
+    "forge-apply", "forge-project", "forge-test-packs",
   ] },
-  # forge-packs as a wrapper below: its load refusals (tests/refusals.rs, dev-dependencies, which cargo-deny does not
-  # tell apart) load with the code forge-cli composes. Each of those crates depends on forge-packs, so the edge can
-  # never be a dependency of forge-packs (cargo refuses the cycle); forge-tests is test support, depended on by tests
-  # alone.
+  # forge-test-packs and forge-tests are test support: tests alone (dev-dependencies, which cargo-deny does not tell
+  # apart) depend on them. forge-test-packs loads a test's packs with the code forge-cli composes.
   { crate = "forge-model", wrappers = ["forge-check", "forge-capabilities", "forge-apply", "forge-project"] },
-  { crate = "forge-guard", wrappers = ["forge-check", "forge-capabilities", "forge-app", "forge-cli", "forge-packs"] },
+  { crate = "forge-guard", wrappers = ["forge-check", "forge-capabilities", "forge-app", "forge-cli", "forge-test-packs"] },
   { crate = "forge-sdk", wrappers = [
     "forge-ecosystems", "forge-extensions", "forge-tools", "forge-services", "forge-check", "forge-apply",
-    "forge-project", "forge-app", "forge-cli", "forge-packs",
+    "forge-project", "forge-app", "forge-cli", "forge-packs", "forge-test-packs",
   ] },
-  { crate = "forge-ecosystems", wrappers = ["forge-cli", "forge-packs"] },
-  { crate = "forge-extensions", wrappers = ["forge-cli", "forge-packs"] },
+  { crate = "forge-ecosystems", wrappers = ["forge-cli", "forge-test-packs"] },
+  { crate = "forge-extensions", wrappers = ["forge-cli", "forge-test-packs"] },
   # check -> tools and services -> tools are same-layer edges: forge-tools holds the served port (06.155), which
   # forge-services implements and forge-project hands to a check; forge-check never reaches a server otherwise.
   { crate = "forge-tools", wrappers = ["forge-services", "forge-check", "forge-apply", "forge-project", "forge-app"] },
   # services are started and reached through forge-project's runtime; forge-app runs what `forge serve` names.
   { crate = "forge-services", wrappers = ["forge-project", "forge-app"] },
-  { crate = "forge-check", wrappers = ["forge-project", "forge-app", "forge-cli", "forge-packs"] },
+  { crate = "forge-check", wrappers = ["forge-project", "forge-app", "forge-cli", "forge-test-packs"] },
   { crate = "forge-capabilities", wrappers = ["forge-app"] },
   { crate = "forge-apply", wrappers = ["forge-app", "forge-cli"] },
   { crate = "forge-launcher", wrappers = ["forge-app", "forge-cli"] },
   # The one assembler of a Project's stages (ARCHITECTURE.md invariant 9).
   { crate = "forge-project", wrappers = ["forge-app"] },
   { crate = "forge-app", wrappers = ["forge-cli"] },
-  { crate = "forge-tests", wrappers = ["forge-packs"] },
+  { crate = "forge-test-packs", wrappers = ["forge-packs", "forge-model", "forge-guard"] },
+  { crate = "forge-tests", wrappers = ["forge-test-packs", "forge-packs", "forge-model", "forge-guard"] },
   # One regular expression (forge_core::pattern, ARCHITECTURE.md invariant 10): Forge's crates reach the engines
   # through it. forge-tests is outside the binary and imports no forge crate; the others are third-party crates.
   { crate = "regex", wrappers = [

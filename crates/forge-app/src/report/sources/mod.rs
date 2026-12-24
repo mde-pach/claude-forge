@@ -23,8 +23,8 @@ use forge_tools::audit::AuditStatus;
 use forge_tools::{Resolutions, ToolSpecs};
 
 use super::{
-    AuditLine, ChangeLine, CommitCheck, ForgeLine, MoveLine, MoveState, PackLine, PersonalLine, ProgressLine, Report,
-    Section, SetupsSection, WhyLine,
+    AcceptedLine, AuditLine, ChangeLine, CommitCheck, ForgeLine, MoveLine, MoveState, PackLine, PersonalLine,
+    ProgressLine, Report, Section, SetupsSection, WhyLine,
 };
 use crate::context::Context;
 use crate::pipeline::Prepared;
@@ -166,6 +166,20 @@ impl<'c> Sources<'_, '_, 'c> {
         out
     }
 
+    /// The accept entries, in `forge.yaml`'s order (07.29).
+    fn accepted(&self) -> Vec<AcceptedLine> {
+        let entries = &self.decisions.project().accept;
+        entries
+            .iter()
+            .map(|a| AcceptedLine {
+                rule: a.rule.to_string(),
+                file: a.file.as_ref().map(|g| g.patterns().collect::<Vec<_>>().join(", ")),
+                text: a.text.clone(),
+                reason: a.reason.clone(),
+            })
+            .collect()
+    }
+
     /// Every decided or undecided item, active here (07.12, 07.24).
     fn decided(&self) -> Vec<(Decidable, &Binding)> {
         let mut items: Vec<(Decidable, &Binding)> = Vec::new();
@@ -274,6 +288,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         Some(Section::Undecided(undecided)),
         Some(Section::Personal(personal)),
         Some(Section::Off(off)),
+        Some(Section::Accepted(s.accepted())),
         Some(Section::NotApplicable(s.not_applicable())),
         Some(Section::Capabilities(s.capabilities())),
         Some(s.catalogues()).filter(|c| !c.is_empty()).map(Section::Catalogues),

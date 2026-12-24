@@ -1,15 +1,8 @@
 //! 02.20–02.46: replacement, project overrides, tools and commands placement, layout, data, code binding.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
-
-/// A marker rule (`MARK` in `.txt` files) that replaces `ids`.
-fn replacing(ids: &[&str]) -> Value {
-    let mut rule = grep_rule_in("No STRICT-MARK in text files.", "MARK", &["**/*.txt"], "MARK\n");
-    rule["replaces"] = json!(ids);
-    rule
-}
 
 /// A grep rule over `.txt` files reading the data table `words`: each record whose `kind` is `bad` is a word to flag.
 fn words_rule() -> Value {
@@ -216,16 +209,6 @@ fn s02_39_every_ecosystem_file_is_read_active_or_not() {
 }
 
 // ----- Code binding -----
-
-/// A rule whose `run` enforcement calls the bundled `check` extension `docker-nonroot` (declared by `docker`).
-fn nonroot_rule() -> Value {
-    json!({
-        "description": "Images run as a non-root user.",
-        "scope": {"files": ["**/Dockerfile"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"extension": "docker-nonroot"}}}],
-        "tests": {"match": [{"files": {"Dockerfile": "FROM alpine:3.20\n"}}]},
-    })
-}
 
 #[test]
 fn s02_44_code_of_a_composed_pack_only() {

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use crate::files::{files_below, sha256_hex};
+use crate::issues::LoadIssues;
 use crate::project::Project;
 use crate::report::{of_kind, texts};
 use crate::run::{Forge, Run, parse_json_lines};
@@ -172,59 +173,6 @@ impl Project {
         self.forge(["pack", "validate", "--json"])
     }
 
-    /// The load issues, which must make `forge pack validate` exit 1.
-    #[track_caller]
-    pub fn load_errors(&self) -> Vec<Value> {
-        let run = self.pack_validate();
-        run.exit(1);
-        run.load_issues()
-    }
-
-    /// Asserts a load issue in a file whose path ends with `file`, whose message contains `message`.
-    #[track_caller]
-    pub fn assert_refused(&self, file: &str, message: &str) -> &Self {
-        let issues = self.load_errors();
-        assert!(
-            issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with(file))
-                && i["message"].as_str().is_some_and(|m| m.contains(message))),
-            "no load issue in {file} saying {message:?}: {issues:#?}"
-        );
-        self
-    }
-
-    /// Asserts a load issue in a file whose path contains `file`, at a JSON pointer starting with `pointer` (02.52,
-    /// 02.61); returns it.
-    #[track_caller]
-    pub fn assert_refused_at(&self, file: &str, pointer: &str) -> Value {
-        let issues = self.load_errors();
-        issues
-            .iter()
-            .find(|i| {
-                i["file"].as_str().is_some_and(|f| f.contains(file))
-                    && i["pointer"].as_str().is_some_and(|ptr| ptr.starts_with(pointer))
-            })
-            .cloned()
-            .unwrap_or_else(|| panic!("no load issue in {file} at {pointer}: {issues:#?}"))
-    }
-
-    /// Asserts a load issue whose message contains `text`; returns it.
-    #[track_caller]
-    pub fn assert_refused_saying(&self, text: &str) -> Value {
-        let issues = self.load_errors();
-        issues
-            .iter()
-            .find(|i| i["message"].as_str().is_some_and(|m| m.contains(text)))
-            .cloned()
-            .unwrap_or_else(|| panic!("no load issue saying {text:?}: {issues:#?}"))
-    }
-
-    /// Asserts the packs load: `forge pack validate --json` exits 0.
-    #[track_caller]
-    pub fn assert_loads(&self) -> &Self {
-        self.pack_validate().success();
-        self
-    }
-
     // ----- `forge status`, `forge explain` -----
 
     /// `forge status` as text, which must exit 0 (11.20).
@@ -253,5 +201,21 @@ impl Project {
     #[track_caller]
     pub fn take_note_texts(&self) -> Vec<String> {
         texts(&self.take_notes())
+    }
+}
+
+impl LoadIssues for Project {
+    /// `forge pack validate` must exit 1.
+    #[track_caller]
+    fn load_errors(&self) -> Vec<Value> {
+        let run = self.pack_validate();
+        run.exit(1);
+        run.load_issues()
+    }
+
+    #[track_caller]
+    fn assert_loads(&self) -> &Self {
+        self.pack_validate().success();
+        self
     }
 }

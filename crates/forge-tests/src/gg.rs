@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 
 use serde_json::{Value, json};
 
+use crate::files::copy_exe;
 use crate::fixtures::grep_rule_at;
 use crate::pack::Pack;
 use crate::paths;
@@ -41,6 +42,9 @@ pub fn git_version() -> String {
     .clone()
 }
 
+/// The arguments of `gg lint`.
+pub const LINT_TODO: &[&str] = &["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}"];
+
 /// The tool file of `gg`: git, from the search path, whose `lint` is `git grep -n -e TODO` over the files it gets.
 /// One range covers every git from 1.0.0; `verified` is far ahead so no "newer than verified" line appears.
 pub fn gg() -> Value {
@@ -52,7 +56,7 @@ pub fn gg() -> Value {
             "ranges": [{
                 "from": "1.0.0",
                 "source": "git grep --help",
-                "ops": {"lint": ["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}"]}
+                "ops": {"lint": LINT_TODO}
             }]
         },
         "operations": {"lint": {"files": "many"}},
@@ -66,6 +70,13 @@ pub fn gg() -> Value {
             }
         }
     })
+}
+
+/// `gg` with these ranges.
+pub fn ranged(ranges: Value) -> Value {
+    let mut tool = gg();
+    tool["versions"]["ranges"] = ranges;
+    tool
 }
 
 /// `gg` with one more operation `out`, which runs `script` through git's shell alias (`git -c alias.out=!<script>
@@ -158,4 +169,32 @@ pub fn gg_project() -> Project {
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", run_rule("gg", "lint")));
     p
+}
+
+/// A project of the test ecosystem `acmeeco` (manager `acmepm`, by its `acme.lock`), whose ecosystem finds its environment with `find`, and whose manager's
+/// `environments` are `entries`; the rule `t/no-todo` runs gg from the project's environment on `app.txt`'s TODO.
+pub fn acmeeco_project(find: Value, entries: Value) -> Project {
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .ecosystem(json!({
+                "ecosystems": {"acmeeco": {
+                    "description": "Test packages.",
+                    "manager": "acme.pm",
+                    "environment": {"find": find, "bin": "bin", "base": {"as": "link"}}
+                }},
+                "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+                "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
+                "environments": entries,
+            }))
+            .tool("gg", unavailable())
+            .rule("no-todo", run_rule("gg", "lint")),
+    );
+    p.file("acme.lock", "").file("app.txt", "TODO\n");
+    p
+}
+
+/// An environment at `dir` whose `bin` holds gg.
+pub fn env_with_gg(dir: &Path) {
+    copy_exe(&real_git(), &dir.join("bin/gg"));
 }

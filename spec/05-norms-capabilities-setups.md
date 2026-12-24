@@ -346,10 +346,11 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.68** A rule a person decided `personal` counts as not active in a setup's `when`.
 - **05.69** Open setups are proposed in `order`, then id; each is made from the repository as earlier
   setups left it.
-- **05.70** A proposal shows the diff of its edits and the commands its actions run, then asks one
-  question: `forge: <what>, <what>… (<why>)? [y/N]`. `<why>` is the setup's `why` with `{why}` replaced by the
-  `why` of the actions that make a change, with those an extension gives of what it adds, joined by `; `; without a setup `why`, it is those joined. A `why` whose
-  `{why}` no action fills is not said, and the question ends at the last `<what>`.
+- **05.70** At a terminal, a proposal is a step of `forge apply`'s tour (10.83): it asks one question,
+  `<what>, <what>… (<why>)?`, over the diff of its edits and the commands its actions run. `<why>` is the
+  setup's `why` with `{why}` replaced by the `why` of the actions that make a change, with those an extension gives of
+  what it adds, joined by `; `; without a setup `why`, it is those joined. A `why` whose `{why}` no action fills is not
+  said, and the question ends at the last `<what>`.
 - **05.71** `--yes` accepts every open setup without asking.
 - **05.72** Without a terminal and without `--yes`, nothing is written for an open setup, and apply
   prints `forge: the project's <title> setup is incomplete; re-run with --yes to <what>`; when nothing else is left to

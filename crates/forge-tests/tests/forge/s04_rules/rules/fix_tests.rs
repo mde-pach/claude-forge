@@ -16,9 +16,6 @@ fn fixable(fix: Value) -> Value {
     })
 }
 
-/// The shell command replacing `MARK` by `done` in `{files}`.
-const SED_FIX: &str = "for f in {files}; do sed 's/MARK/done/' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"; done";
-
 #[test]
 fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
     let p = Project::new();

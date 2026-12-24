@@ -2,10 +2,8 @@
 //! (every form of each behaviour) is tested in forge-guard's own tests (`crates/forge-guard/tests/guard.rs`), on
 //! `Guard::decide`.
 
-use forge_tests::fixtures::{PYPROJECT, ready};
-use forge_tests::{Pack, Project, json};
-
-use super::{decider_policy, deploy_guard, guard};
+use forge_tests::fixtures::{PYPROJECT, decider_policy, deploy_guard, guard, ready};
+use forge_tests::{LoadIssues, Pack, Project, json};
 
 const DENIED: &str = "Production is deployed by the release pipeline";
 const FETCH: &str = "Packages fetched on the fly need a yes.";
@@ -33,6 +31,22 @@ fn s04_98_the_guard_matches_parsed_simple_commands_never_raw_text() {
     let p = deploy_project(Pack::new("acme"));
     let s = p.session();
     s.pre_tool(&s.bash("echo \"deploy prod\"")).not_refused();
+}
+
+#[test]
+fn s01_10_a_word_in_a_comment_a_message_or_a_heredoc_triggers_no_guard() {
+    let p = deploy_project(Pack::new("acme"));
+    let s = p.session();
+    let prose = [
+        "echo done # then deploy prod",
+        "# deploy prod\necho done",
+        "git commit -m 'deploy prod'",
+        "cat <<'EOF' > notes.txt\ndeploy prod\nEOF",
+    ];
+    for line in prose {
+        s.pre_tool(&s.bash(line)).not_refused();
+    }
+    s.pre_tool(&s.bash("echo done # first\ndeploy prod")).denies(DENIED);
 }
 
 #[test]

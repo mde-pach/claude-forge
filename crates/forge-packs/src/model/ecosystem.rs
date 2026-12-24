@@ -8,7 +8,6 @@ use forge_core::template::Template;
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
-use crate::issues::FileRef;
 use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{Condition, EvalTime, Plan, Run};
 use crate::model::environment::{Environment, Installed, LaunchHole, Otherwise, Way};
@@ -84,16 +83,12 @@ pub enum SignalValue {
 /// A ranked signal of a fact.
 #[derive(Debug, Clone)]
 pub struct Signal {
-    /// Its rank.
-    pub rank: u32,
     /// What it gives.
     pub value: SignalValue,
     /// Where it holds (run site: may read the machine; may name facts).
     pub when: Condition<Run>,
     /// Where the unit's manifests are looked for (`in`).
     pub places: crate::model::values::Places,
-    /// The file that declared it.
-    pub file: FileRef,
 }
 
 /// One key of a dependency source and the form reading it.
@@ -133,8 +128,6 @@ pub struct DepSource {
 /// A lock file (spec 03).
 #[derive(Debug, Clone)]
 pub struct Lock {
-    /// Its rank.
-    pub rank: u32,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
     /// The value of the ecosystem's manager fact that writes it.

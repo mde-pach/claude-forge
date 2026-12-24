@@ -10,10 +10,9 @@ use forge_core::template::Template;
 use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::Value;
 
 use crate::hook::Saved;
-use crate::ids::{CommandId, DataName, EcosystemId, OpName, RoleName, ToolId};
+use crate::ids::{CommandId, EcosystemId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
 use crate::model::condition::{Condition, Run};
 use crate::model::holes::holes;
@@ -605,13 +604,4 @@ pub struct CommandModel {
     pub provenance: Provenance,
     /// The model; its facts are checked to exist.
     pub(crate) model: Saved<crate::model::command::Command>,
-}
-
-/// One data name's merged value (02.37, 02.31): top-level keys from every pack, project keys overriding.
-#[derive(Debug, Clone)]
-pub struct Data {
-    /// The name.
-    pub name: DataName,
-    /// The merged entries, by key.
-    pub entries: BTreeMap<String, Value>,
 }

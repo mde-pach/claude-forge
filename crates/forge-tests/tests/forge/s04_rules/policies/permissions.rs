@@ -1,7 +1,7 @@
 //! Permissions (04.94–04.97).
 
 use forge_tests::fixtures::{json_at, ready, strings_at};
-use forge_tests::{Pack, Project, json};
+use forge_tests::{LoadIssues, Pack, Project, json};
 
 #[test]
 fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position() {

@@ -113,7 +113,7 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 - **07.31** A finding about several files (a count; its location and related locations, 11.1) is held by a `file`
   only when every one of its paths matches; a finding with no path is never held by an entry with `file`.
 - **07.32** A held finding is dropped from the run: it neither fails its phase nor appears as advice, and the later
-  phases run.
+  phases run. `forge explain <rule>` and `forge status` show each entry with its reason (11.21, chapter 11 Formats).
 - **07.33** An entry with only `file` holds every finding of its rule in those files until it is removed; a rule to
   set aside everywhere is decided `off` instead.
 

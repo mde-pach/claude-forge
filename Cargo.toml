@@ -24,6 +24,8 @@ forge-apply = { path = "crates/forge-apply" }
 forge-project = { path = "crates/forge-project" }
 forge-app = { path = "crates/forge-app" }
 forge-launcher = { path = "crates/forge-launcher" }
+forge-test-packs = { path = "crates/forge-test-packs" }
+forge-tests = { path = "crates/forge-tests" }
 ast-grep-config = "=0.45.3"
 ast-grep-core = "=0.45.3"
 ast-grep-language = { version = "=0.45.3", default-features = false }

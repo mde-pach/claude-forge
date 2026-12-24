@@ -893,11 +893,11 @@ version = "0.7.0-dev"
 dependencies = [
  "forge-core",
  "forge-packs",
+ "forge-test-packs",
+ "forge-tests",
  "proptest",
  "rstest",
  "serde",
- "serde_json",
- "tempfile",
  "tree-sitter",
  "tree-sitter-bash",
 ]
@@ -916,10 +916,11 @@ version = "0.7.0-dev"
 dependencies = [
  "forge-core",
  "forge-packs",
+ "forge-test-packs",
+ "forge-tests",
  "rstest",
  "serde",
  "serde_json",
- "tempfile",
  "thiserror 2.0.21",
 ]
 
@@ -927,12 +928,9 @@ dependencies = [
 name = "forge-packs"
 version = "0.7.0-dev"
 dependencies = [
- "forge-check",
  "forge-core",
- "forge-ecosystems",
- "forge-extensions",
- "forge-guard",
  "forge-sdk",
+ "forge-test-packs",
  "forge-tests",
  "indexmap",
  "jsonschema",
@@ -945,7 +943,6 @@ dependencies = [
  "serde_path_to_error",
  "sha2",
  "strum",
- "tempfile",
  "thiserror 2.0.21",
 ]
 
@@ -993,6 +990,20 @@ dependencies = [
  "strum",
  "tempfile",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "forge-test-packs"
+version = "0.7.0-dev"
+dependencies = [
+ "forge-check",
+ "forge-ecosystems",
+ "forge-extensions",
+ "forge-guard",
+ "forge-packs",
+ "forge-sdk",
+ "forge-tests",
+ "tempfile",
 ]
 
 [[package]]

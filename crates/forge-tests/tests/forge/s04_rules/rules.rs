@@ -13,16 +13,6 @@ mod tool_keys;
 
 use forge_tests::{Value, json};
 
-/// A rule: `description`, the one `enforce` entry, and a `match` case `sample` (04.82) written at `src/a.txt` (in
-/// the rule's scope, also where a test narrows it to `src/**`).
-pub(super) fn rule_with(description: &str, enforce: Value, sample: &str) -> Value {
-    json!({
-        "description": description,
-        "enforce": [enforce],
-        "tests": {"match": [{"files": {"src/a.txt": sample}}]},
-    })
-}
-
 /// A `run` enforcement of phase `lint` whose `whole` action is the shell command `shell`.
 pub(super) fn shell_run(shell: &str) -> Value {
     json!({"run": {"phase": "lint", "whole": {"shell": shell}}})

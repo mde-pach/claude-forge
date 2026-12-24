@@ -1,0 +1,25 @@
+[package]
+name = "forge-test-packs"
+description = "Test support: a test's pack files loaded beside the bundled packs, in the test's process."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-check.workspace = true
+forge-ecosystems.workspace = true
+forge-extensions.workspace = true
+forge-guard.workspace = true
+forge-packs.workspace = true
+forge-sdk.workspace = true
+forge-tests.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

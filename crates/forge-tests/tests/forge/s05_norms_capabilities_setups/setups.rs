@@ -1,9 +1,11 @@
 //! Spec chapter 05, setups (05.66–05.93).
 //!
-//! The proposal at a terminal (05.70) and the reason typed when it is declined (05.77) are `s10_apply::tour`'s
-//! (10.83); here, a decision that stands.
+//! The reason typed at a terminal when a proposal is declined (05.77) is `s10_apply::tour`'s (10.83); here, a decision
+//! that stands.
 
-use forge_tests::{Pack, Project, Value, json};
+use std::path::PathBuf;
+
+use forge_tests::{Key, Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
 use forge_tests::pinned::pinned;
@@ -200,6 +202,28 @@ fn s05_69_setups_run_in_order_each_on_what_earlier_ones_left() {
 
     p.assert_file_eq("conf.txt", "conf\n").assert_file_has(".gitignore", "conf.txt");
     p.assert_file_has(".gitignore", "last.txt");
+}
+
+#[test]
+fn s05_70_a_proposal_at_a_terminal_shows_its_edits_and_asks_one_question() {
+    let mut setup = ignore_setup("Acme", "build/");
+    setup["why"] = json!("a build is never committed");
+    let p = Project::new();
+    p.pack(&Pack::new("acme").role(ANY_FILE, any_file_role()).setup("ignore-build", setup));
+    p.file("app.txt", "x\n");
+    p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("init");
+
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.expect_screen("Write them").press(&[Key::Enter]);
+    t.expect_screen(" Commit check ").press(&[Key::Right, Key::Enter]);
+    t.expect_screen("ignore build/ (a build is never committed)?")
+        .expect_screen("+++ b/.gitignore")
+        .expect_screen("+build/");
+    p.assert_absent(".gitignore");
+    // the plan it opens asks nothing again (05.80, 10.83): the commit check stays skipped
+    t.press(&[Key::Enter]);
+    t.finish().success();
+    p.assert_file_has(".gitignore", "build/").assert_absent(".git/hooks/pre-commit");
 }
 
 #[test]
@@ -1032,56 +1056,72 @@ fn s05_67_g_a_setup_adds_to_the_jest_configuration_whatever_else_has_its_keys_na
     p.assert_file_eq("test/no-network.cjs", "require(\"nock\").disableNetConnect();\n");
 }
 
-/// A project whose tests `runner` runs, one of them asking another host.
-fn asking_project(runner: Value, test: (&str, &str)) -> Project {
+/// The setup of typescript's test runners in a project declaring `packages`, whose test file `test` asks another host:
+/// it waits for nock to be declared, then writes `written`, which refuses the host when `runner` runs the test (its
+/// executable, given the project, and its arguments); and the rules that keep it hold on what it wrote, and on its loss.
+fn refuses_the_network(
+    packages: Value,
+    test: (&str, &str),
+    (runner, args): (impl Fn(&Project) -> PathBuf, &[&str]),
+    written: &str,
+) {
+    let manifest = |packages: &Value| json!({"name": "web", "type": "module", "devDependencies": packages}).to_string();
     let p = Project::new();
     p.file(".gitignore", "node_modules\n").file("tsconfig.json", "{}\n").file(test.0, test.1);
-    p.file("package.json", &json!({"name": "web", "type": "module", "devDependencies": runner}).to_string());
+    p.file("package.json", &manifest(&packages));
+    p.file(
+        "bun.lock",
+        "{\n  \"lockfileVersion\": 1,\n  \"workspaces\": {\"\": {\"name\": \"web\"}},\n  \"packages\": {}\n}\n",
+    );
     p.commit("init");
-    p
+
+    // nothing is written before the project declares what the file imports
+    p.forge(["apply", "--yes"]).success().stderr_has("typescript/test-runner: waiting for test dependencies: nock^14");
+    p.assert_absent(written);
+
+    p.file("package.json", &manifest(&forge_tests::merge(packages, json!({"nock": "14.0.10"}))));
+    p.install_npm_tools();
+    p.commit("nock").apply();
+
+    let run = p.program(runner(&p)).args(args).run();
+    let said = format!("{}{}", run.stdout, run.stderr);
+    assert!(said.contains("nock/lib/intercept"), "the test reached another host: {said}");
+
+    let guards = "typescript/no-network-setup,typescript/no-network-opt-out,typescript/vitest/setup-ratchet,typescript/jest/setup-ratchet,typescript/bun/test-setup-ratchet";
+    p.git(["add", "-A"]);
+    p.forge(["check", "--changed", "--rules", guards]).success();
+    p.commit("network");
+    p.file(written, &p.read(written).replace("nock.disableNetConnect();\n", ""));
+    p.git(["add", "-A"]);
+    p.forge(["check", "--changed", "--rules", guards]).exit(1).stdout_has("typescript/no-network-setup");
+}
+
+/// A test asking another host, its `it` a global.
+const ASKS: &str = "it(\"asks\", async () => {\n  await fetch(\"http://forge-test.invalid/\");\n});\n";
+
+/// The executable `name` of the packages a project installed.
+fn installed(name: &'static str) -> impl Fn(&Project) -> PathBuf {
+    move |p| p.path(&format!("node_modules/.bin/{name}"))
 }
 
 #[test]
-fn s05_85_b_the_test_runners_setup_writes_the_file_that_refuses_the_network_and_the_runner_loads_it() {
-    let asks = "it(\"asks\", async () => {\n  await fetch(\"http://forge-test.invalid/\");\n});\n";
-    let vitest = format!("import {{ it }} from \"vitest\";\n\n{asks}");
-    let runners = [
-        (json!({"vitest": "5.0.4"}), ("src/ask.test.ts", vitest.as_str()), "vitest", vec!["run"], "test/no-network.ts"),
-        (
-            json!({"jest": "30.0.0"}),
-            ("src/ask.test.cjs", asks),
-            "jest",
-            vec!["--testMatch", "**/*.test.cjs"],
-            "test/no-network.cjs",
-        ),
-    ];
-    for (packages, test, runner, args, written) in runners {
-        let p = asking_project(packages.clone(), test);
+fn s05_85_b_the_test_runners_setup_writes_the_file_that_refuses_the_network_and_vitest_loads_it() {
+    let test = format!("import {{ it }} from \"vitest\";\n\n{ASKS}");
+    let vitest = (installed("vitest"), &["run"][..]);
+    refuses_the_network(json!({"vitest": "5.0.4"}), ("src/ask.test.ts", &test), vitest, "test/no-network.ts");
+}
 
-        // nothing is written before the project declares what the file imports
-        p.forge(["apply", "--yes"])
-            .success()
-            .stderr_has("typescript/test-runner: waiting for test dependencies: nock^14");
-        p.assert_absent(written);
+#[test]
+fn s05_85_c_the_test_runners_setup_writes_the_file_that_refuses_the_network_and_jest_loads_it() {
+    let jest = (installed("jest"), &["--testMatch", "**/*.test.cjs"][..]);
+    refuses_the_network(json!({"jest": "30.0.0"}), ("src/ask.test.cjs", ASKS), jest, "test/no-network.cjs");
+}
 
-        let declared = forge_tests::merge(packages, json!({"nock": "14.0.10"}));
-        p.file("package.json", &json!({"name": "web", "type": "module", "devDependencies": declared}).to_string());
-        p.install_npm_tools();
-        p.commit("nock").apply();
-
-        let run = p.program(p.path(&format!("node_modules/.bin/{runner}"))).args(args).run();
-        let said = format!("{}{}", run.stdout, run.stderr);
-        assert!(said.contains("nock/lib/intercept"), "{runner} let the test reach another host: {said}");
-
-        // the rules that keep it hold on what the setup wrote, and on its loss
-        let guards = "typescript/no-network-setup,typescript/no-network-opt-out,typescript/vitest/setup-ratchet,typescript/jest/setup-ratchet";
-        p.git(["add", "-A"]);
-        p.forge(["check", "--changed", "--rules", guards]).success();
-        p.commit("network");
-        p.file(written, &p.read(written).replace("nock.disableNetConnect();\n", ""));
-        p.git(["add", "-A"]);
-        p.forge(["check", "--changed", "--rules", guards]).exit(1).stdout_has("typescript/no-network-setup");
-    }
+#[test]
+fn s05_85_d_the_test_runners_setup_writes_the_file_that_refuses_the_network_and_bun_loads_it() {
+    let test = format!("import {{ it }} from \"bun:test\";\n\n{ASKS}");
+    let bun = (|_: &Project| pinned("bun"), &["test"][..]);
+    refuses_the_network(json!({}), ("src/ask.test.ts", &test), bun, "test/no-network.ts");
 }
 
 #[test]

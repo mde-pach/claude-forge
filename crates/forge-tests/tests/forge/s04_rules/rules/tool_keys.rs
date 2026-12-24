@@ -1,6 +1,6 @@
 //! 04.43–04.55, 04.127, 04.128: the `tool` and `keys` enforcements.
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 use forge_tests::fixtures::*;
 
