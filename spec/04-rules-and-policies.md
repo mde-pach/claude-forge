@@ -317,7 +317,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   wherever Forge fills a text of another language: an operation's template, a hook manager's block, an MCP server's
   file, a test's or an example's file, an install line.
 - **04.74** A shell command's output is read as lines `path:line[:col] message`, and lines `path: message` about a
-  whole file where `path` is a file of the unit; each line naming no location ends the finding before it; exit 0 with no finding is a pass. Its exit statuses are
+  whole file where `path` is a file of the unit; a path is made the repository's as 06.77 says; each line naming no
+  location ends the finding before it; exit 0 with no finding is a pass. Its exit statuses are
   04.130's.
 - **04.76** `when_changed` (globs, `@role`) makes the run due when a changed file matches, even with no changed
   file in scope; in a rule with no scope, only then (08.22); `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
@@ -369,7 +370,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   reads, 08.47).
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
   opened at the case's head, as `forge check` runs one. The case's `forge.yaml` adds the rule's pack and the packs its
-  conditions name outside a `not` (`packs.add`), and decides the rule `project`. The head is committed with the tool configs `forge apply`
+  conditions name outside a `not` (`packs.add`), and decides the rule `project`; the project's other rules are active
+  there, not run, so a case where a rule reports what it leaves to another one decides that one `off` in its own
+  `forge.yaml`. The head is committed with the tool configs `forge apply`
   writes for that project (Forge's layers and their includes, 06.59–06.64). A `match` case passes when the rule reports at least one finding (advice
   counts) and none of its actions failed: a run stopped at its timeout, or a tool that failed with an output nothing
   reads as findings, is no finding of the rule. A `no_match` case passes when the rule reports no error, and, for a

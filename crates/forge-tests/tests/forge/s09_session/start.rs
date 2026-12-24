@@ -163,24 +163,27 @@ fn s09_31_old_snapshots_and_other_sessions_stores_are_swept() {
         fs::create_dir_all(dir).expect("store");
         fs::write(dir.join("turn"), "{}").expect("item");
     }
-    // a run that was killed left its scratch directory, and a rule since taken out its state
-    let runs = p.session_store("x").parent().and_then(|s| s.parent()).expect("the state").join("runs");
+    // a run that was killed left its scratch directory, and rules since taken out their states
+    let runs = old.parent().and_then(|s| s.parent()).expect("the state").join("runs");
     let (killed, running) = (runs.join("killed"), runs.join("running"));
-    let (gone, kept) = (p.rule_state("t/gone"), p.rule_state("t/no-todo"));
-    for dir in [&killed, &running, &gone, &kept] {
+    let (gone, used, kept) = (p.rule_state("gone/rule"), p.rule_state("used/rule"), p.rule_state("acme/no-todo"));
+    for dir in [&killed, &running, &gone, &used, &kept] {
         fs::create_dir_all(dir).expect("a directory");
         fs::write(dir.join("left"), "x").expect("a file");
     }
-    for path in [&old, &killed, &gone, &kept] {
-        for e in fs::read_dir(path).into_iter().flatten().flatten() {
-            age(&e.path());
-        }
+    // all years old, but a file of `used`
+    for path in [&old.join("turn"), &old, &killed.join("left"), &killed, &gone.join("left"), &gone, &used, &kept] {
         age(path);
     }
+    for pack in [&gone, &used, &kept] {
+        age(pack.parent().expect("the pack's"));
+    }
+    age(&kept.join("left"));
 
     p.session().session_start("startup");
     assert!(!killed.exists() && running.exists(), "the runs' directories were not swept by age");
     assert!(!gone.exists() && kept.exists(), "the rules' states were not swept by rule");
+    assert!(used.exists(), "a state written since was removed");
     assert!(!old.exists(), "a store untouched for years was kept");
     assert!(fresh.exists(), "a fresh store was removed");
 }

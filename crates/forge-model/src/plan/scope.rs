@@ -22,6 +22,13 @@ pub enum ScopePath<'a> {
     Outside(&'a str),
 }
 
+impl<'a> ScopePath<'a> {
+    /// `path` as findings and changes name it: repository-relative, or absolute when outside the repository.
+    pub fn of(path: &'a str) -> ScopePath<'a> {
+        if std::path::Path::new(path).is_absolute() { ScopePath::Outside(path) } else { ScopePath::Repository(path) }
+    }
+}
+
 /// One entry of a scope's files.
 #[derive(Debug, Clone)]
 enum Entry {

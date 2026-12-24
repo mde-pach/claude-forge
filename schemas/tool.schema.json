@@ -1432,7 +1432,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/CodeSince"
       },
-      "description": "`list`, `renames`, and one `{since}` per code."
+      "description": "`renames`, and one `{since}` per code."
     },
     "Rename": {
       "type": "object",

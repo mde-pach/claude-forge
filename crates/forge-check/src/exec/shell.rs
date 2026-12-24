@@ -11,7 +11,7 @@ use forge_packs::model::shell::{Script, ShellHole};
 use forge_tools::config::says::LayerSays;
 use forge_tools::{OpCall, OpInputs};
 
-use super::action::{Budget, Ended, Performed, Reading, Readout, command_line};
+use super::action::{Budget, Ended, Performed, Reading, Readout, command_line, repo_path};
 use super::{Exec, Job};
 use crate::outcome::Skip;
 
@@ -71,7 +71,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budge
             Ended::Skipped(Skip::ByAction(why))
         }
         ExitStatus::Exited(FOUND_STATUS) => {
-            let mut findings = lines(job, &both, |p| exec.unit_dir(&job.unit.dir).join(p).is_file());
+            let mut findings = lines(exec, job, &both);
             if findings.is_empty() {
                 findings.push(Finding::new(
                     job.rule.id.clone(),
@@ -100,8 +100,9 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budge
 }
 
 /// The findings of a shell command's output (04.74): `path:line[:col] message` lines, and `path: message` lines whose
-/// path `is_file`; any other line ends the finding before it.
-fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Finding> {
+/// path is a file; any other line ends the finding before it.
+fn lines(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Vec<Finding> {
+    let is_file = |p: &str| exec.unit_dir(&job.unit.dir).join(p).is_file();
     let mut out: Vec<Finding> = Vec::new();
     for raw in text.lines() {
         if raw.trim().is_empty() {
@@ -112,7 +113,7 @@ fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Findi
         if let Some(c) = whole_file.filter(|c| c.name("path").is_some_and(|m| is_file(m.as_str()))) {
             let path = c.name("path").map_or("", |m| m.as_str());
             let message = c.name("message").map_or("", |m| m.as_str()).trim().to_owned();
-            let location = Location { path: job.unit.repo_path(path), position: None };
+            let location = Location { path: repo_path(exec, job, path), position: None };
             out.push(Finding::new(job.rule.id.clone(), Severity::Error, message).at(location));
             continue;
         }
@@ -123,7 +124,7 @@ fn lines(job: &Job<'_>, text: &str, is_file: impl Fn(&str) -> bool) -> Vec<Findi
                 let column = c.name("column").and_then(|m| m.as_str().parse().ok());
                 let message = c.name("message").map_or("", |m| m.as_str()).trim();
                 let message = if message.is_empty() { job.rule.description.clone() } else { message.to_owned() };
-                let location = Location { path: job.unit.repo_path(path), position: Some(Position { line, column }) };
+                let location = Location { path: repo_path(exec, job, path), position: Some(Position { line, column }) };
                 out.push(Finding::new(job.rule.id.clone(), Severity::Error, message).at(location));
             }
             None => match out.last_mut() {

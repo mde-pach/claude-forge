@@ -7,16 +7,20 @@ enforce:
       when_changed: ["**/package.json"]
 tests:
   match:
-    - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n", packages/zod/package.json: "{\n  \"name\": \"zod\",\n  \"devDependencies\": {}\n}\n"}
+    # projects without the lock-sync rule of their package manager, which keeps the lock otherwise
+    - head: {forge.yaml: "decisions:\n  typescript/pnpm/lock-sync: {off: \"the lock is updated by hand\"}\n", package.json: "{\"name\": \"shop\", \"private\": true}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n", packages/zod/package.json: "{\n  \"name\": \"zod\",\n  \"devDependencies\": {}\n}\n"}
       files: {packages/zod/package.json: "{\n  \"name\": \"zod\",\n  \"devDependencies\": {\n    \"esbuild\": \"^0.25.5\"\n  }\n}\n"}
-    - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.0.0:\n    resolution: {integrity: sha512-a}\n"}
+    - head: {forge.yaml: "decisions:\n  typescript/pnpm/lock-sync: {off: \"the lock is updated by hand\"}\n", package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.0.0:\n    resolution: {integrity: sha512-a}\n"}
       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.0.0:\n    resolution: {integrity: sha512-a}\n\n"}
-    - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", bun.lock: "{\"lockfileVersion\": 1}\n"}
+    - head: {forge.yaml: "decisions:\n  typescript/bun/lock-sync: {off: \"the lock is updated by hand\"}\n", package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", bun.lock: "{\"lockfileVersion\": 1}\n"}
       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n", bun.lock: "{\"lockfileVersion\": 1}\n\n"}
   no_match:
+    # the lock is left to the lock-sync rule of its package manager
     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.0.0:\n    resolution: {integrity: sha512-a}\n"}
+      files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n"}
+    - head: {forge.yaml: "decisions:\n  typescript/pnpm/lock-sync: {off: \"the lock is updated by hand\"}\n", package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.0.0:\n    resolution: {integrity: sha512-a}\n"}
       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.1.0:\n    resolution: {integrity: sha512-b}\n"}
-    - head: {package.json: "{\"name\": \"shop\", \"version\": \"1.0.0\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", package-lock.json: "{\"lockfileVersion\": 3}\n"}
+    - head: {forge.yaml: "decisions:\n  typescript/npm/lock-sync: {off: \"the lock is updated by hand\"}\n", package.json: "{\"name\": \"shop\", \"version\": \"1.0.0\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", package-lock.json: "{\"lockfileVersion\": 3}\n"}
       files: {package.json: "{\n  \"name\": \"shop\",\n  \"version\": \"1.1.0\",\n  \"scripts\": {\"test\": \"vitest run\"},\n  \"dependencies\": {\n    \"zod\": \"4.0.0\"\n  }\n}\n"}
     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {}}\n"}
       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n"}

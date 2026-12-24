@@ -7,8 +7,9 @@ enforce:
       whole: {extension: condor}
 tests:
   match:
-    # a new unused import
+    # a new unused import, where no other rule reports it
     - head:
+        forge.yaml: "decisions:\n  python/lint: {off: \"linted elsewhere\"}\n"
         app/main.py: "def main():\n    return 1\n\n\nmain()\n"
       files: {app/main.py: "import os\n\n\ndef main():\n    return 1\n\n\nmain()\n"}
     # unreachable code
@@ -37,6 +38,10 @@ tests:
       files:
         src/site/shop.py: "def total():\n    return 1\n\n\ndef unused_helper():\n    return 2\n\n\nprint(total())\n"
   no_match:
+    # python/lint reports it
+    - head:
+        app/main.py: "def main():\n    return 1\n\n\nmain()\n"
+      files: {app/main.py: "import os\n\n\ndef main():\n    return 1\n\n\nmain()\n"}
     # the only use is in a file git tracks under a directory .gitignore names (ansible's commands/env/): it counts
     - head:
         app/provider.py: "class Provider:\n    def details(self):\n        return 1\n"

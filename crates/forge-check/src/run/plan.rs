@@ -46,7 +46,7 @@ impl<'c> Check<'_, '_, 'c> {
                     codes: codes.clone(),
                     gate,
                 };
-                out.extend(self.fix_job(policy, coverage, &unit));
+                out.extend(self.fix_job(policy, &unit));
                 for (i, here) in ru.enforcements.iter().enumerate() {
                     let at = EnforcementAt { policy, coverage, branch, judge: &judge, part: Part::Enforcement(i) };
                     out.extend(self.enforcement_job(&unit, here, &at));

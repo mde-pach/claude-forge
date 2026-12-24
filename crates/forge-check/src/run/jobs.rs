@@ -78,12 +78,7 @@ impl<'c> Check<'_, '_, 'c> {
 
     /// The rule's fix in a unit (04.78, 08.39): run in its rule's earliest step, before what it fixes is judged;
     /// none where fixes are not applied or the rule runs lint-only.
-    pub(super) fn fix_job(
-        &self,
-        policy: &RunPolicy,
-        coverage: &Coverage,
-        unit: &UnitJobs<'_, 'c>,
-    ) -> Option<Planned<'c>> {
+    pub(super) fn fix_job(&self, policy: &RunPolicy, unit: &UnitJobs<'_, 'c>) -> Option<Planned<'c>> {
         let fix = unit.rule.fix.as_ref()?;
         if policy.fixes == Fixes::NotApplied || unit.lint_only() {
             return None;
@@ -96,7 +91,7 @@ impl<'c> Check<'_, '_, 'c> {
             .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
             .unwrap_or(Step::Phase(Phase::Lint));
         let files = self.without_links(&unit.files);
-        let job = KindJob { work: Work::Fix(fix), done: due(coverage, !files.is_empty()), files, on_branch: false };
+        let job = KindJob { work: Work::Fix(fix), done: given(&files), files, on_branch: false };
         Some(unit.planned(Part::Fix, step, job))
     }
 
@@ -124,8 +119,8 @@ impl<'c> Check<'_, '_, 'c> {
             return Some(unit.planned(at.part, step, job));
         }
         let job = match e {
-            Enforcement::Grep(g) => self.grep_job(unit, g, at.coverage),
-            Enforcement::AstGrep(a) => self.ast_grep_job(unit, a, at.coverage),
+            Enforcement::Grep(g) => self.grep_job(unit, g),
+            Enforcement::AstGrep(a) => self.ast_grep_job(unit, a),
             Enforcement::Run(r) => self.run_job(unit, r, at),
             Enforcement::Keys(k) => self.keys_job(unit, k, at.coverage),
             Enforcement::Files(f) => self.files_job(unit, f, at),
@@ -135,17 +130,17 @@ impl<'c> Check<'_, '_, 'c> {
     }
 
     /// A `grep`: the files in scope (prose only when it reads prose), deleted ones too when it counts.
-    fn grep_job(&self, unit: &UnitJobs<'_, 'c>, g: &'c Grep, coverage: &Coverage) -> KindJob<'c> {
+    fn grep_job(&self, unit: &UnitJobs<'_, 'c>, g: &'c Grep) -> KindJob<'c> {
         let mut files = self.without_prose(&unit.files, g.prose);
         if g.mode != PatternMode::Forbid {
             files.extend(unit.deleted.iter().cloned());
         }
-        KindJob { work: Work::Grep(g), done: due(coverage, !files.is_empty()), files, on_branch: false }
+        KindJob { work: Work::Grep(g), done: given(&files), files, on_branch: false }
     }
 
     /// An `ast-grep`: its type questions go to the language's service; it is not in effect where a package they need is
     /// not installed (04.86).
-    fn ast_grep_job(&self, unit: &UnitJobs<'_, 'c>, a: &'c AstGrep, coverage: &Coverage) -> KindJob<'c> {
+    fn ast_grep_job(&self, unit: &UnitJobs<'_, 'c>, a: &'c AstGrep) -> KindJob<'c> {
         let mut files = unit.files.clone();
         if a.mode != PatternMode::Forbid {
             files.extend(unit.deleted.iter().cloned());
@@ -159,7 +154,7 @@ impl<'c> Check<'_, '_, 'c> {
                 self.tools.lacking(&unit.data.dir, &a.needs).iter().map(|n| n.name.clone()).collect();
             (!packages.is_empty()).then(|| Done::skipped(Skip::Lacks(packages)))
         };
-        let done = due(coverage, !files.is_empty()).or_else(lacking);
+        let done = given(&files).or_else(lacking);
         KindJob { work: Work::AstGrep(a, types), files, done, on_branch: false }
     }
 
@@ -187,10 +182,7 @@ impl<'c> Check<'_, '_, 'c> {
             if let FilesVia::Data(_, rules) = &r.files_via {
                 files = exec::files::files_via(self.git.root(), rules, &unit.data, &files);
             }
-            // a `files` action given no file that is there does not run
-            if files.is_empty() {
-                done = Some(Done::of(RuleRun::NotDue));
-            }
+            done = done.or_else(|| given(&files));
             if matches!(r.files_via, FilesVia::Tool) {
                 files.clear();
             }
@@ -282,10 +274,15 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
-/// Whether an enforcement or a fix is due (08.22), as the job it is decided to be when it is not: in the full report every
-/// one is; in a change, one when the change touched what it judges or watches (`touched`).
+/// Whether what judges a place (a `whole` action, a `keys` or `files` check) is due (08.22), as the job it is decided
+/// to be when it is not: always in the full report; in a change, when the change touched what it judges or watches.
 fn due(coverage: &Coverage, touched: bool) -> Option<Done> {
     (coverage.change().is_some() && !touched).then(|| Done::of(RuleRun::NotDue))
+}
+
+/// The same of what reads only the files it is given (a pattern, a fix, a `files` action): due when there is one.
+fn given(files: &[String]) -> Option<Done> {
+    files.is_empty().then(|| Done::of(RuleRun::NotDue))
 }
 
 /// Whether `path` matches a `when_changed` or `config_files` list in `unit` (the one match rule, 04.7): a unit glob

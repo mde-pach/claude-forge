@@ -232,13 +232,11 @@ pub struct RuleInUnit<'c> {
 }
 
 impl<'c> RuleInUnit<'c> {
-    /// Whether the rule judges `path` here (04.5–04.10): a repository path of this unit in its scope, or, at the root,
-    /// an absolute one outside the repository (04.8).
+    /// Whether a run gives the rule `path` here (04.5–04.10): a repository path of this unit in its scope, or, at the
+    /// root, an absolute one outside the repository (04.8), which one unit judges.
     pub fn judges(&self, facts: &ProjectFacts<'c>, path: &str) -> bool {
-        if std::path::Path::new(path).is_absolute() {
-            return self.unit == UnitId::ROOT && self.scope.contains(facts, ScopePath::Outside(path));
-        }
-        self.scope.contains(facts, ScopePath::Repository(path))
+        let at = ScopePath::of(path);
+        (matches!(at, ScopePath::Repository(_)) || self.unit == UnitId::ROOT) && self.scope.contains(facts, at)
     }
 
     /// The verdict of `rule`'s condition here when it is left to the run (03.10), as `judge` ([`Plan::judge_at_run`])
@@ -284,9 +282,10 @@ impl<'c> PlannedRule<'c> {
         self.placement.at().is_some()
     }
 
-    /// The rule in the unit where it judges `path` ([`RuleInUnit::judges`]); `None` when it judges it nowhere.
+    /// The rule in the unit whose scope holds `path`, where a finding about it is the rule's (04.10): the path's own
+    /// unit, or any for one outside the repository (04.8); `None` when it is out of scope everywhere.
     pub fn judging(&self, facts: &ProjectFacts<'c>, path: &str) -> Option<&RuleInUnit<'c>> {
-        self.units.iter().find(|u| u.judges(facts, path))
+        self.units.iter().find(|u| u.scope.contains(facts, ScopePath::of(path)))
     }
 }
 

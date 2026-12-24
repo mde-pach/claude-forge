@@ -186,7 +186,7 @@ pub(crate) fn failure(job: &Job<'_>, text: String) -> Note {
 
 /// A path a tool printed, as the repository's: absolute ones under the tree made relative, relative ones joined to
 /// the unit (08.25); one outside the repository stays as printed (06.77).
-fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
+pub(super) fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
     let p = Path::new(path);
     if p.is_absolute() {
         return [exec.root, exec.repo]

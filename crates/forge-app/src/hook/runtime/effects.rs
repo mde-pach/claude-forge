@@ -67,9 +67,10 @@ fn older_than(path: &Path, age: Duration, now: Duration) -> bool {
     modified(path).is_some_and(|t| now.saturating_sub(t) > age)
 }
 
-/// When a directory of the state was last touched: the newest of it and its entries.
-fn last_touched(dir: &Path) -> Option<Duration> {
-    modified(dir).into_iter().chain(entries(dir).iter().filter_map(|e| modified(e))).max()
+/// Whether `path` and everything under it is older than `age`: whatever its depth, one thing written since keeps it.
+fn untouched(path: &Path, age: Duration, now: Duration) -> bool {
+    older_than(path, age, now)
+        && (path.is_symlink() || !path.is_dir() || entries(path).iter().all(|e| untouched(e, age, now)))
 }
 
 /// The entries of `dir`; none when it cannot be read.
@@ -85,7 +86,7 @@ fn sweep(live: &Live<'_>) {
     let sessions = store.dir().parent().map(entries).unwrap_or_default();
     let left = sessions.into_iter().filter(|p| p != store.dir()).chain(entries(&home.runs_dir(repo)));
     for dir in left.chain(gone_rules(live, &home.rules_dir(repo))).filter(|p| p.is_dir()) {
-        if last_touched(&dir).is_some_and(|t| live.now.saturating_sub(t) > live.budgets.session_sweep) {
+        if untouched(&dir, live.budgets.session_sweep, live.now) {
             let _ = std::fs::remove_dir_all(&dir);
         }
     }

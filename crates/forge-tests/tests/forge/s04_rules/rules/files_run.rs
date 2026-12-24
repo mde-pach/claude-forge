@@ -362,6 +362,22 @@ fn s04_73_a_base_copy_needs_a_change() {
 }
 
 #[test]
+fn s04_74_b_an_absolute_path_a_shell_command_prints_is_the_repositorys() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "lint",
+        shell_lint("printf '%s/a.txt:3 a line\\n%s/b.txt: a file\\n' \"$(pwd -P)\" \"$(pwd -P)\"; exit 1"),
+    ));
+    p.file("api/pyproject.toml", &pyproject("api"));
+    p.file("api/a.txt", "1\n2\n3\n").file("api/b.txt", "1\n");
+
+    let run = p.check();
+
+    // run in the root unit too, whose b.txt is no file
+    assert_eq!(run.finding_paths("acme/lint"), ["a.txt", "api/a.txt", "api/b.txt"], "{run:?}");
+}
+
+#[test]
 fn s04_74_shell_output_is_read_as_located_lines() {
     let p = Project::new();
     p.pack(

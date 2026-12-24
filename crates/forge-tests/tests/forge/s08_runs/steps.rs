@@ -130,6 +130,18 @@ fn s08_22_c_a_files_action_given_no_file_there_does_not_run() {
 }
 
 #[test]
+fn s08_22_g_in_the_full_report_a_pattern_with_no_file_to_read_passed_nothing() {
+    // no text file: the pattern reads nothing, the tool still runs on the project
+    let p = grep_project(&[("lint", shell_rule("lint", CLEAN_SHELL))]);
+    p.file("README.md", "r\n").commit("init");
+
+    p.check_all().ran("t/lint").not_ran(RULE);
+
+    p.file("app.txt", "x\n").commit("a text file");
+    p.check_all().ran("t/lint").ran(RULE);
+}
+
+#[test]
 fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit 1"#));
     p.file("a.txt", "a\n").file("b.txt", "b\n").file("c.md", "c\n").commit("init");
@@ -850,8 +862,10 @@ fn s08_50_a_candidate_out_of_its_rules_scope_is_dropped() {
 #[test]
 fn s08_50_c_a_candidate_in_a_unit_where_its_rule_is_not_active_is_dropped() {
     // the rule runs in api, the one unit holding flag.txt, and names a file of web too
-    let mut rule =
-        shell_rule("lint", "for f in api web; do echo \"$(cd .. && pwd)/$f/note.txt:1 found\"; done; exit 1");
+    let mut rule = shell_rule(
+        "lint",
+        "for f in api web; do echo \"../$f/note.txt:1 found\"; done; echo '/elsewhere/x.txt:1 found'; exit 1",
+    );
     rule["when"] = json!({"files": ["flag.txt"]});
     let p = one_rule(rule);
     for unit in ["api", "web"] {
@@ -861,7 +875,8 @@ fn s08_50_c_a_candidate_in_a_unit_where_its_rule_is_not_active_is_dropped() {
 
     let run = p.check_all();
 
-    assert_eq!(run.finding_paths(RULE), ["api/note.txt"], "{run:?}");
+    // one outside the repository is of no unit: the rule's wherever it is active (04.8)
+    assert_eq!(run.finding_paths(RULE), ["/elsewhere/x.txt", "api/note.txt"], "{run:?}");
 }
 
 #[test]
