@@ -178,10 +178,8 @@ pub enum KeyFound {
 /// What an `env` atom saw, without the value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EnvSeen {
-    /// Not set.
+    /// Not set, or empty.
     Unset,
-    /// Set and empty.
-    Empty,
     /// Set; its value matches (or no pattern was asked).
     Matches,
     /// Set; its value does not match.
@@ -209,7 +207,6 @@ impl fmt::Display for Seen {
             Seen::RoleFile { role, path } => write!(f, "{path} ({role})"),
             Seen::NoRoleFile => f.write_str("no file of the roles"),
             Seen::Env(EnvSeen::Unset) => f.write_str("unset"),
-            Seen::Env(EnvSeen::Empty) => f.write_str("empty"),
             Seen::Env(EnvSeen::Matches) => f.write_str("set"),
             Seen::Env(EnvSeen::NoMatch) => f.write_str("set, not matching"),
         }
@@ -272,11 +269,6 @@ impl<'a, 'c> Judge<'a, 'c> {
     /// A judge with no plan state (facts and libraries: their sites name no pack, role or rule).
     pub(crate) fn bare(facts: &'a ProjectFacts<'c>, moment: Moment<'a>) -> Judge<'a, 'c> {
         Judge::new(facts, moment, &NO_STATE)
-    }
-
-    /// The moment it judges at.
-    pub fn moment(&self) -> Moment<'a> {
-        self.moment
     }
 
     /// Evaluates `condition` in `unit` (03.3, 03.4).

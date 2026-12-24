@@ -196,8 +196,7 @@ impl Finder<'_, '_> {
         if held.folders.iter().any(|f| dir.starts_with(real(f))) {
             return true;
         }
-        let declared = self.facts.deps(unit).of(&eco.id);
-        held.names.iter().any(|n| declared.is_some_and(|d| d.contains_key(&self.facts.normalise(&eco.id, n))))
+        held.names.iter().any(|n| self.facts.depends_on(unit, &eco.id, n))
     }
 
     /// The paths a way finds, in order, with how each was found.

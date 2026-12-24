@@ -27,6 +27,7 @@ fn decision(b: &Binding) -> String {
         (ProjectSays::Undecided, _) => "undecided".to_owned(),
         (ProjectSays::Project(_), _) => "project".to_owned(),
         (ProjectSays::Personal(_), PersonSays::Takes(_)) => "personal, taken".to_owned(),
+        (ProjectSays::Personal(_), PersonSays::Leaves(reason)) => format!("personal, off: {reason}"),
         (ProjectSays::Personal(_), PersonSays::Silent) => "personal".to_owned(),
         (ProjectSays::Off { reason, .. }, _) => format!("off: {reason}"),
     }

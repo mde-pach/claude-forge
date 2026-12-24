@@ -302,11 +302,12 @@ pub fn answers(place: &crate::server::Place, units: &[String], waits: Waits) -> 
 
 /// `forge serve lsp <language>` (06.133): this process's stdin and stdout relayed, as an LSP client's, to the server
 /// the service relays `language` to, until the client or the service closes.
-pub fn relay(client: &TypesClient, language: &str) -> Result<(), ServiceError> {
+pub fn relay(socket: &Path, language: &str, config: TypesConfig) -> Result<(), ServiceError> {
     let unavailable = |e: std::io::Error| ServiceError::Unavailable(format!("the type service does not answer: {e}"));
-    let stream = UnixStream::connect(&client.socket).map_err(unavailable)?;
+    let stream = UnixStream::connect(socket).map_err(unavailable)?;
     let mut to_service = stream.try_clone().map_err(unavailable)?;
-    let req = client.addressed(&Request::Relay { language: language.to_owned() });
+    let req =
+        Addressed { unit: None, request: Request::Relay { language: language.to_owned(), config: Box::new(config) } };
     crate::rpc::write_line(&mut to_service, &serde_json::json!(req)).map_err(unavailable)?;
     let mut from_service = BufReader::new(stream);
     let mut line = String::new();

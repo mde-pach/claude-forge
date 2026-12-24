@@ -59,7 +59,7 @@ packages, and `into` is the folder it makes the environment in.
 ## Dependencies and locks
 
 `dependencies` lists the manifest keys that declare packages, each read by a `form` extension; `locks` lists the lock
-files and the `lock-reader` that reads resolved versions from each. A dependency's version comes from the lock, else
+files, each with its package `manager`, its `manifest` and the `lock-reader` that reads resolved versions from it. A dependency's version comes from the lock, else
 the lowest the declaration allows. The `dep` atom of a condition reads them:
 
 ```yaml
@@ -137,6 +137,7 @@ languages:
   python:
     description: "Python sources and stubs"
     files: ["*.py", "*.pyi"]
+    comments: ["#"]
     grammar: python
     parses: [py, py3, pyi, bzl, bazel]
     example: py
@@ -145,6 +146,7 @@ languages:
 ```
 
 A rule's `scope.language` judges the language's files; an `ast-grep` enforcement parses them with its `grammar`.
+`comments` are what starts a line that is only a comment, for the enforcements that leave such lines out.
 `types` names the tool whose type service serves the language, and the extensions type-checked after an edit.
 
 ## File roles
@@ -177,7 +179,7 @@ a `tests` role's files are guarded by the test-edit ask. A project changes a rol
 
 ## Data the engine reads
 
-A few data names are read by the engine itself, with entries from packs: `locks`, `comments`, `config-formats`,
+A few data names are read by the engine itself, with entries from packs: `locks`, `config-formats`,
 `hook-managers` (the hook managers the commit check can be added to, by rank) and `test-blocks` (how a language's
 tests are found). Their entries live in `data/<name>.yaml` of the packs that know them, such as
 `packs/git/data/hook-managers.yaml`.

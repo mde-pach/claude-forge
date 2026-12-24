@@ -80,11 +80,6 @@ impl<'c> Activation<'c> {
         Activation { packs, active: state.packs }
     }
 
-    /// A pack's state; `None` for a pack the catalog does not hold.
-    pub fn state(&self, pack: &PackId) -> Option<&PackState<'c>> {
-        self.packs.get(pack)
-    }
-
     /// Every pack's state, by id.
     pub fn states(&self) -> impl Iterator<Item = (&PackId, &PackState<'c>)> {
         self.packs.iter()

@@ -19,10 +19,10 @@ use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{Entry, forget, record};
 use crate::hook::NoteStore;
-use crate::port::{Decision, Terminal, Tour};
+use crate::port::{Terminal, Tour};
 use crate::project::{Target, opened};
 use crate::writing::cancelled;
-use forge_core::ids::{SetupId, ToolId};
+use forge_core::ids::ToolId;
 use forge_project::ProjectServer;
 use forge_project::model::Audience;
 use forge_project::{PERSONAL_FILE, PROJECT_FILE};
@@ -84,7 +84,7 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                                 let Some(answered) = t.rules(stage) else {
                                     return Ok(Round::Cancelled);
                                 };
-                                let decided = tour::answers(&answered, a.decisions);
+                                let decided = tour::answers(&answered, a.decisions, a.plan.facts().catalog());
                                 if !decided.entries.is_empty() {
                                     return Ok(Round::Decided(decided));
                                 }
@@ -105,8 +105,9 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                 exit = cancelled(ctx);
                 break;
             }
-            Round::Decided(Decided { entries, untaken }) => {
+            Round::Decided(Decided { entries, personal, untaken }) => {
                 record_decisions(ctx, root, &entries, &mut totals)?;
+                record_in(ctx, root, PERSONAL_FILE, &personal)?;
                 untake(ctx, root, &untaken)?;
             }
             Round::Ended { exit: e, declined } => {
@@ -172,68 +173,55 @@ enum Round {
     /// The person decided: record and plan again (07.26).
     Decided(Decided),
     /// Done; with the setups declined.
-    Ended { exit: Exit, declined: Vec<DecidedEntry> },
+    Ended { exit: Exit, declined: Vec<Entry> },
     /// A setup was accepted: plan again (05.80).
-    Again { declined: Vec<DecidedEntry> },
+    Again { declined: Vec<Entry> },
 }
 
 /// What the Rules stage decided.
 struct Decided {
-    /// The entries to record.
-    entries: Vec<DecidedEntry>,
-    /// The ids turned off that this person's own file takes: taken, they would still bind this person (07.21).
+    /// The project's entries.
+    entries: Vec<Entry>,
+    /// This person's own.
+    personal: Vec<Entry>,
+    /// The ids turned off whose entry in this person's own file goes: taken, they would still bind them (07.21).
     untaken: Vec<String>,
 }
 
-/// An entry and the file it goes to.
-#[derive(Debug, Clone)]
-struct DecidedEntry {
-    entry: Entry,
-    personal_too: bool,
-}
-
-impl DecidedEntry {
-    /// A setup declined for `reason` (05.77).
-    fn declined(setup: &SetupId, reason: String) -> DecidedEntry {
-        DecidedEntry { entry: Entry { id: setup.to_string(), says: Decision::Off(reason) }, personal_too: false }
-    }
-}
-
-/// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
-/// a flow mapping gets the lines to add by hand.
+/// Records the project's decisions, in forge.yaml, which is then to commit (10.74).
 fn record_decisions(
     ctx: &Context<'_>,
     root: Option<&Path>,
-    entries: &[DecidedEntry],
+    entries: &[Entry],
     totals: &mut Totals,
 ) -> Result<(), AppError> {
-    let Some(root) = root else {
-        return Ok(());
-    };
-    for (file, personal) in [(PROJECT_FILE, false), (PERSONAL_FILE, true)] {
-        let chosen: Vec<Entry> =
-            entries.iter().filter(|e| !personal || e.personal_too).map(|e| e.entry.clone()).collect();
-        if chosen.is_empty() {
-            continue;
-        }
-        let path = root.join(file);
-        let before = forge_core::fs::read_optional_text(&path)?;
-        match record(before.as_deref(), &chosen) {
-            Ok(text) => {
-                write_within(root, &path, text.as_bytes(), Mode::Keep)?;
-                if !personal {
-                    totals.to_commit.push(file.to_owned());
-                }
-            }
-            Err(lines) => {
-                ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
-                for l in lines {
-                    ctx.out.tell(&format!("  {l}"));
-                }
-            }
-        }
+    if record_in(ctx, root, PROJECT_FILE, entries)? {
+        totals.to_commit.push(PROJECT_FILE.to_owned());
     }
     Ok(())
+}
+
+/// Records `entries` in the decisions of `file`, and whether it was written: one whose decisions are a flow mapping
+/// gets the lines to add by hand (07.27).
+fn record_in(ctx: &Context<'_>, root: Option<&Path>, file: &str, entries: &[Entry]) -> Result<bool, AppError> {
+    let Some(root) = root.filter(|_| !entries.is_empty()) else {
+        return Ok(false);
+    };
+    let path = root.join(file);
+    let before = forge_core::fs::read_optional_text(&path)?;
+    match record(before.as_deref(), entries) {
+        Ok(text) => {
+            write_within(root, &path, text.as_bytes(), Mode::Keep)?;
+            Ok(true)
+        }
+        Err(lines) => {
+            ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
+            for l in lines {
+                ctx.out.tell(&format!("  {l}"));
+            }
+            Ok(false)
+        }
+    }
 }
 
 /// Takes `ids`, answered off, out of what this person takes (10.82); one the file's flow mapping holds is said, for the

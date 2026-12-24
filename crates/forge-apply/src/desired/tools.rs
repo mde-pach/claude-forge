@@ -10,7 +10,6 @@ use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan,
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::support::Tool;
 use forge_tools::config::{self, ConfigWrite, LayerEntry, Layering, RenderError};
-use serde_json::Value;
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Include, OwnedFile};
@@ -54,20 +53,7 @@ fn layer_entry(
         Effect::NotInEffect(NotInEffect::NotConfigured { on, .. }) if counts() => on.clone(),
         Effect::NotInEffect(_) => return None,
     };
-    // 06.52: a code the installed release does not have is left out, its options with it; an entry whose codes
-    // were all left out is gone (one with settings only stays)
-    let asked = !codes.is_empty();
-    let codes: Vec<String> = codes.into_iter().filter_map(rename).collect();
-    if asked && codes.is_empty() {
-        return None;
-    }
-    // 06.54: what is said of a code goes by the name the code has there
-    let options = t.options.iter().filter_map(|(k, v)| {
-        let name = if t.codes.contains(k) { rename(k)? } else { k.clone() };
-        Some((name, v.clone()))
-    });
-    let options = options.collect();
-    Some(LayerEntry { codes, options, settings: Value::Object(t.settings.clone()) })
+    LayerEntry::of(t, codes, rename)
 }
 
 /// `creates(unit)`: apply makes the tool configured in that unit (06.61: the include creates its config, or Forge's
@@ -150,7 +136,7 @@ impl ToolAt<'_> {
                 push_new(&mut out.warnings, line);
             }
         }
-        out.files.push(plain(&layer, config::render_forge_layer(spec, entries)?, Audience::Shared)?);
+        out.files.push(plain(&layer, config::render_own_layer(spec, entries)?, Audience::Shared)?);
         for write in config::include_edits(spec, root, dirs, self.read)? {
             out.includes.push(self.include(write)?);
         }
@@ -174,17 +160,9 @@ impl ToolAt<'_> {
 
     /// Forge's own layer of an owned-keys tool (06.61): the project's rules' codes at their level, for its runs where
     /// the project has no config for the tool.
-    fn owned_layer(
-        &self,
-        owned: &config::OwnedKeys,
-        entries: &[LayerEntry],
-        out: &mut ToolArtifacts,
-    ) -> Result<(), ToolConfigError> {
+    fn owned_layer(&self, entries: &[LayerEntry], out: &mut ToolArtifacts) -> Result<(), ToolConfigError> {
         let Some(layer) = config::own_layer(self.spec) else { return Ok(()) };
-        let codes: BTreeSet<&String> = entries.iter().flat_map(|e| &e.codes).collect();
-        let keys: Vec<(String, Value)> = codes.into_iter().map(|c| (c.clone(), owned.level.clone())).collect();
-        let text = config::render_owned(self.spec, &owned.table, &keys)?;
-        out.files.push(plain(&layer, text, Audience::Shared)?);
+        out.files.push(plain(&layer, config::render_own_layer(self.spec, entries)?, Audience::Shared)?);
         Ok(())
     }
 
@@ -308,10 +286,10 @@ pub(crate) fn artifacts<'s>(
         match layering {
             _ if u.project.is_empty() => {}
             Layering::Include(_) => tool.include_layer(&u.project, &dirs, &mut out)?,
-            Layering::OwnedKeys(owned) => {
+            Layering::OwnedKeys(_) => {
                 tool.owned_keys(&u.project, &dirs, &mut out)?;
                 if !forge_only.is_empty() {
-                    tool.owned_layer(owned, &u.project, &mut out)?;
+                    tool.owned_layer(&u.project, &mut out)?;
                 }
             }
         }

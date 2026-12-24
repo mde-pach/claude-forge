@@ -94,6 +94,8 @@ languages:
   typescript:
     description: "TypeScript and JavaScript sources"
     files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+    # a line comment, a block comment's first line, one of its `*` lines
+    comments: ["//", "/*", "*"]
     grammar: tsx
     parses: [ts, mts, cts]
     example: ts

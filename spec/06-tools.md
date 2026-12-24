@@ -828,9 +828,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.133** `forge serve lsp <language>` relays its stdin and stdout, as an LSP client's, to the type service, which
   it starts (06.115) when none answers. The service relays the client to the root unit's server of the tool whose
-  `serve.lsp.languages` holds `<language>`: the `serve.types` server `serve.lsp.server` names. Every unit can run the
-  servers of the languages the project's MCP servers are given (06.141), so units with the same servers still share
-  their instances (06.124); one that no rule of the unit asks starts only when a client is relayed to it. A `serve.lsp.server` that is not a server of the tool's
+  `serve.lsp.languages` holds `<language>`: the `serve.types` server `serve.lsp.server` names. A client is served
+  whether or not a rule asks for that server: its `relay` hands the service the server's configuration, prepared as a
+  unit's (06.124). The service keeps it beside the units', so a later `load` never drops it, and a unit whose server is
+  the same shares the instance; one no unit asks starts only when a client is relayed to it. A `serve.lsp.server` that is not a server of the tool's
   `serve.types` is refused at load.
 - **06.134** A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer;
   the server was initialized by the service, with its entry's `capabilities`, `initialization` and settings. A
@@ -1082,7 +1083,7 @@ is refused at load (06.38).
 | `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, or asked its formatting its formatted text where it differs, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
-| `relay` | `language` (a `serve.lsp.languages` id) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
+| `relay` | `language` (a `serve.lsp.languages` id), `config`: the configuration of its server, as the client's starter prepared it (06.133) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
 
 Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
 (06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured

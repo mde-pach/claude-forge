@@ -3,7 +3,9 @@ signals:
     - {rank: 20, value: bun, when: {any: [files: [bun.lock], files: [bun.lockb]]}}
     - {rank: 30, value: bun, when: {any: [files: {globs: [bun.lock], in: [project]}, files: {globs: [bun.lockb], in: [project]}]}}
 locks:
-  - {rank: 10, ecosystem: npm, lock: bun.lock, reader: bun-lock}
+  - {rank: 10, ecosystem: npm, manager: bun, lock: bun.lock, creates: true, manifest: package.json, reader: bun-lock}
+  # the binary lock of Bun before 1.2: no version is read from it (typescript/bun/text-lockfile)
+  - {rank: 11, ecosystem: npm, manager: bun, lock: bun.lockb, manifest: package.json}
 environments:
   # a Bun project that asks for Bun's runtime in place of Node (bunfig.toml `run.bun = true`,
   # bun.com/docs/runtime/bunfig): its tools run on Bun, except one whose source names Node

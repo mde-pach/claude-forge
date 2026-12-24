@@ -10,40 +10,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Its lock files, in the order it reads them."
-        },
-        "default": {
-          "type": "string",
-          "description": "The lock file it creates."
-        },
-        "manifest": {
-          "type": "string",
-          "description": "The manifest the lock derives from."
-        },
-        "command": {
-          "type": "string",
-          "description": "The command that writes the lock, said to the agent."
-        },
-        "rank": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "description": "The order its lock is looked for in by `lock-updated`; absent: not looked for."
-        },
         "install": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The install that updates the lock; absent: `command`."
+          "type": "string",
+          "description": "The command that creates and updates the lock."
         },
         "exec": {
           "type": [
@@ -61,12 +30,9 @@
         }
       },
       "required": [
-        "files",
-        "default",
-        "manifest",
-        "command"
+        "install"
       ],
-      "description": "`locks.<manager>` (03.57): what `lock-sync` and `lock-updated` read of a package manager."
+      "description": "`locks.<manager>` (03.57): how a package manager is run about its lock, said to the agent. Its lock files are the\necosystem's (`locks`)."
     }
   }
 }

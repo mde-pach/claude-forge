@@ -5,7 +5,7 @@ use forge_core::relpath::join;
 use forge_packs::Catalog;
 use forge_packs::ids::RoleName;
 use forge_packs::model::ecosystem::Language;
-use forge_packs::model::items::{Scope, ScopeFiles, Scratch};
+use forge_packs::model::items::{Scope, ScopeFiles};
 use forge_packs::model::values::{Anchor, FilePattern};
 use serde::{Deserialize, Serialize};
 
@@ -59,22 +59,6 @@ impl Entry {
     fn matches_outside(&self, path: &str) -> bool {
         matches!(self, Entry::Pattern(p) if p.by == By::Unit && p.glob.is_match(path))
     }
-
-    /// Its patterns as repository globs in the unit at `dir`, `!` before an exclusion: a role's effective patterns.
-    fn globs(&self, facts: &ProjectFacts<'_>, dir: &str) -> Vec<String> {
-        let bang = |exclude: bool| if exclude { "!" } else { "" };
-        match self {
-            Entry::Pattern(p) => {
-                let glob = if p.by == By::Unit && !dir.is_empty() { p.glob.anchored(dir) } else { p.glob.clone() };
-                vec![format!("{}{glob}", bang(p.polarity == Polarity::Exclude))]
-            }
-            Entry::Role(polarity, role) => {
-                let patterns = facts.roles().get(role).into_iter().flat_map(|r| r.patterns());
-                let neg = |p: Polarity| (*polarity == Polarity::Exclude) != (p == Polarity::Exclude);
-                patterns.map(|p| format!("{}{}", bang(neg(p.pattern.polarity)), p.pattern.glob)).collect()
-            }
-        }
-    }
 }
 
 /// The files a scope holds in the unit at `dir`.
@@ -115,7 +99,6 @@ impl Held {
 pub struct UnitScope<'c> {
     unit: UnitId,
     language: Option<&'c Language>,
-    scratch: Scratch,
     held: Held,
 }
 
@@ -128,7 +111,7 @@ impl<'c> UnitScope<'c> {
         };
         let names = language.map(|l| PathPattern::of(&l.files, By::Name));
         let held = Held { dir: dir.to_owned(), names, entries, formatted: Vec::new() };
-        UnitScope { unit, language, scratch: scope.scratch, held }
+        UnitScope { unit, language, held }
     }
 
     /// Leaves out the files these formatter scopes hold (04.132).
@@ -141,19 +124,9 @@ impl<'c> UnitScope<'c> {
         UnitScope::compile(scope, unit, facts.units().get(unit).dir(), facts.catalog())
     }
 
-    /// The unit.
-    pub fn unit(&self) -> UnitId {
-        self.unit
-    }
-
     /// The language whose files it judges, if it names one.
     pub fn language(&self) -> Option<&'c Language> {
         self.language
-    }
-
-    /// Whether scratch files are judged too (04.9).
-    pub fn scratch(&self) -> Scratch {
-        self.scratch
     }
 
     /// Whether the rule judges `path` in this unit (04.5–04.8). A repository path must be one of this unit's.
@@ -182,17 +155,6 @@ impl<'c> UnitScope<'c> {
     /// The scope as the session plan's snapshot keeps it.
     pub fn saved(&self) -> SavedScope {
         SavedScope::of(&self.held)
-    }
-
-    /// Its patterns as repository globs (`!` before an exclusion), roles expanded to their effective patterns and
-    /// unit globs anchored at the unit: what a tool given the scope as arguments reads.
-    pub fn globs(&self, facts: &ProjectFacts<'c>) -> Vec<String> {
-        let dir = &self.held.dir;
-        match &self.held.entries {
-            None if dir.is_empty() => vec!["**".to_owned()],
-            None => vec![format!("{dir}/**")],
-            Some(entries) => entries.iter().flat_map(|e| e.globs(facts, dir)).collect(),
-        }
     }
 }
 

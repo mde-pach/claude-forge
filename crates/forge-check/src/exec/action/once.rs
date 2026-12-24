@@ -26,6 +26,8 @@ pub(super) struct One<'b> {
     pub(super) reader: Option<&'b Reader>,
     pub(super) run_files: &'b RunFiles,
     pub(super) state_dir: Option<&'b Path>,
+    /// The configuration its tool is given in a scratch run (08.26).
+    pub(super) config: Option<&'b Path>,
     pub(super) timeout: Duration,
     pub(super) own: Duration,
     /// The directory it runs from, unit-relative (`""`: the unit's; `each: dir` runs from each directory, its files
@@ -60,6 +62,7 @@ impl One<'_> {
             unit: Some(job.unit.dir.clone()),
             overlay: exec.overlay.map(<[_]>::to_vec),
             copies: mirror.as_ref().map(|(_, c)| c.clone()),
+            config: self.config.map(Path::to_path_buf),
         };
         let runner = exec.tools.runner().in_tree(exec.env);
         let command = command_line(&job.unit.dir, &self.bound.invocation(&runner, &inputs).display());

@@ -227,7 +227,12 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
             match (&b.project, &b.person) {
                 (ProjectSays::Undecided, _) => undecided.push(id.to_string()),
                 (ProjectSays::Personal(_), p) => {
-                    personal.push(PersonalLine { id: id.to_string(), taken: matches!(p, PersonSays::Takes(_)) });
+                    let (taken, off) = match p {
+                        PersonSays::Takes(_) => (true, None),
+                        PersonSays::Leaves(reason) => (false, Some(reason.clone())),
+                        PersonSays::Silent => (false, None),
+                    };
+                    personal.push(PersonalLine { id: id.to_string(), taken, off });
                 }
                 (ProjectSays::Off { reason, .. }, _) => off.push(WhyLine { id: id.to_string(), why: reason.clone() }),
                 (ProjectSays::Project(_), _) => {}

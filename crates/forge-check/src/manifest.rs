@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_model::EcosystemCode;
+use forge_model::{Declaration, EcosystemCode};
 use forge_packs::Catalog;
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::code::FormShape;
@@ -59,10 +59,8 @@ impl Manifests<'_> {
     /// The packages `text`, the content of the manifest `file`, declares: not the package manager it pins, nor its
     /// language's version.
     fn packages(&self, file: &str, text: &str) -> Vec<NewDependency> {
-        let eco = self.catalog.ecosystems();
-        let sources = eco.dependencies.iter().filter(|s| forge_model::reads_file(s, file));
-        let declared = sources.filter_map(|s| Some((s, s.format.parse(text).ok()?))).flat_map(|(source, value)| {
-            let (found, _) = forge_model::declarations(eco, self.code, source, &value);
+        let read = forge_model::declarations_in(self.catalog.ecosystems(), self.code, file, text).unwrap_or_default();
+        let declared = read.into_iter().flat_map(|(source, found)| {
             found.into_iter().filter(|d| !matches!(d.shape, FormShape::Pin | FormShape::Value)).map(|d| NewDependency {
                 ecosystem: source.ecosystem.to_string(),
                 line: d.at.and_then(|(key, item)| {
@@ -81,28 +79,12 @@ impl Manifests<'_> {
     /// normalised name, each with its declared version as written. `None` when no source reads it or it does not
     /// parse.
     pub(crate) fn declared(&self, name: &str, text: &str) -> Option<BTreeMap<DepKey, String>> {
-        let eco = self.catalog.ecosystems();
-        let mut out = BTreeMap::new();
-        let mut read_any = false;
-        for source in eco.dependencies.iter().filter(|s| forge_model::reads_file(s, name)) {
-            let value = source.format.parse(text).ok()?;
-            read_any = true;
-            // Within the file the last declaration of a name wins; across sources the first, unless the later
-            // one replaces (03.24).
-            let mut in_file = BTreeMap::new();
-            for d in forge_model::declarations(eco, self.code, source, &value)
-                .0
-                .into_iter()
-                .filter(|d| d.shape != FormShape::Pin)
-            {
-                in_file.insert((source.ecosystem.clone(), d.name), d.version.to_string());
-            }
-            for (key, version) in in_file {
-                if source.replaces || !out.contains_key(&key) {
-                    out.insert(key, version);
-                }
-            }
-        }
-        read_any.then_some(out)
+        let read = forge_model::declarations_in(self.catalog.ecosystems(), self.code, name, text)?;
+        // a pin names the package manager, which no lock resolves
+        let versions = |found: Vec<Declaration>| {
+            let of = found.into_iter().filter(|d| d.shape != FormShape::Pin);
+            of.map(|d| (d.name, d.version.to_string())).collect()
+        };
+        Some(forge_model::merged(read.into_iter().map(|(source, found)| (source, versions(found)))))
     }
 }

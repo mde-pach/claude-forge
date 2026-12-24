@@ -201,14 +201,16 @@ impl RulesStage {
         })
     }
 
-    /// The ids whose answer is off, and was not when the stage opened.
-    pub(crate) fn turned_off(&self) -> Vec<String> {
+    /// Each id whose answer is off, with its reason, a parent before its children, and whether it was not when the
+    /// stage opened.
+    pub(crate) fn off(&self) -> Vec<(String, String, bool)> {
         let opened = RulesStage::new(self.packs.clone());
-        let off = |says: &Decision| matches!(says, Decision::Off(_));
         let both = self.stands().zip(opened.stands());
-        both.filter(|((_, _, now, _), (_, _, was, _))| off(now) && !off(was))
-            .map(|((id, ..), _)| id.to_owned())
-            .collect()
+        both.filter_map(|((id, _, now, _), (_, _, was, _))| match now {
+            Decision::Off(reason) => Some((id.to_owned(), reason.clone(), !matches!(was, Decision::Off(_)))),
+            Decision::Project | Decision::Personal => None,
+        })
+        .collect()
     }
 
     /// Each pack and rule: its id, its own answer, the one it has, and the entry it had before.

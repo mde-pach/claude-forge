@@ -20,7 +20,7 @@ dependencies:
     read:
       - {key: tool.uv.dev-dependencies, form: requirements}
 locks:
-  - {rank: 10, ecosystem: pypi, lock: uv.lock, reader: toml-packages}
+  - {rank: 10, ecosystem: pypi, manager: uv, lock: uv.lock, creates: true, manifest: pyproject.toml, reader: toml-packages}
 environments:
   # uv's project environment (docs.astral.sh/uv/concepts/projects/config): UV_PROJECT_ENVIRONMENT
   # (relative: to the project), else .venv beside the project or its workspace root, which its

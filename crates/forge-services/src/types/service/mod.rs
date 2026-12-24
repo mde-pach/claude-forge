@@ -66,7 +66,7 @@ pub struct ServiceWorld<'a> {
 enum Job {
     /// A request, its answer's channel, and whether its asker stopped waiting (06.162).
     Ask(Request, Sender<Response>, Arc<AtomicBool>),
-    /// An LSP client asks to be relayed to the server of a language (06.133).
+    /// An LSP client is relayed to the server in this slot (06.133).
     RelayOpen(u64, String, Out, Sender<Response>),
     /// One of its messages.
     Relay(u64, serde_json::Value),
@@ -143,15 +143,9 @@ impl Service<'_> {
                 let _ = tx.send(r);
                 true
             }
-            Job::RelayOpen(client, language, out, tx) => {
-                let r = match self.config.relays.get(&language) {
-                    Some(slot) => {
-                        self.relay_open(client, slot.clone(), out);
-                        Response::default()
-                    }
-                    None => Response::failed(Failure::UnknownLanguage, format!("no server serves {language} here")),
-                };
-                let _ = tx.send(r);
+            Job::RelayOpen(client, slot, out, tx) => {
+                self.relay_open(client, slot, out);
+                let _ = tx.send(Response::default());
                 true
             }
             Job::Relay(client, msg) => {

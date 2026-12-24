@@ -263,7 +263,7 @@ In this order, as text heading and JSON key:
 | `packs` | `Packs:` and `<id> (<reasons>)`; inactive ones as `<id>: not active (<why>)` | active packs with reasons (`when` with its units and reason, `forge.yaml`); inactive packs that `forge.yaml` removes or whose parent is active |
 | `rules` | `Rules:` and each rule with its decision and one line per enforcement | rules and policies: `id`, `kind`, `origin` (`bundled`, `project`), `decision`, `units`, `enforcements` (each `kind`, `enforced`, `why`, `audit`), `replaces`, `replaced_by`, `overridden_by` |
 | `undecided` | `Undecided:` | item ids |
-| `personal` | `Personal:` | items left to each person, each with `taken` |
+| `personal` | `Personal:` | items left to each person, each with `taken`, or `off` and its reason (07.21) |
 | `off` | `Off:` and `<id>: <reason>` | item ids with reasons |
 | `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason; the rules of active packs set aside because the project's version of a tool is outside Forge's span, with 06.158's reason |
 | `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `selected`, `decided`, `loaded`; inactive ones with `why` |
@@ -297,7 +297,7 @@ unit's repository-relative directory, `""` for the root.
 | `packs` | list of `{"state": "active", "id": str, "reasons": [str]}` or `{"state": "inactive", "id": str, "why": str}` |
 | `rules` | list of `{"id": str, "kind": "rule" \| "policy", "origin": "bundled" \| "project", "decision": str, "units": [<unit>], "enforcements": [{"kind": str, "enforced": bool, "why"?: str, "audit"?: str}], "replaces": [id], "replaced_by": [id], "overridden_by"?: str}` |
 | `undecided` | list of item ids |
-| `personal` | list of `{"id": str, "taken": bool}` |
+| `personal` | list of `{"id": str, "taken": bool, "off"?: str}` (`off`: why this person leaves it out, 07.21) |
 | `off` | list of `{"id": str, "why": str}` |
 | `not_applicable` | list of `{"id": str, "why": str}` |
 | `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
@@ -316,7 +316,7 @@ unit's repository-relative directory, `""` for the root.
 
 `<note>` is `{"kind": <note kind>, "about": str \| null, "text": str, "next"?: {"by": "claude" \| "person", "say": str}}` (`about`: the rule, policy, capability, setup
 or tool id the note is about). `decision` is one of `project`, `undecided`, `personal`, `personal, taken`,
-`off: <reason>`. An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
+`personal, off: <reason>` (left out in the personal file, 07.21), `off: <reason>`. An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
 `files`, `run`), or `tool <tool>` for a `tool` enforcement; a policy's `units` and `enforcements` are empty lists.
 A change's `path` is the file's path, followed by ` (this machine, not committed)` for a machine artifact;
 `ownership` is one of `owned`, `entry`, `block`, `included`, `runtime`; `kind` is its edits joined by `, `, each

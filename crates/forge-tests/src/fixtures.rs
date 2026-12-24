@@ -52,7 +52,8 @@ pub fn facts_pack() -> Pack {
 /// over the ecosystem file (`libraries`, `publish`, ...).
 pub fn deps_ecosystem(extra: Value) -> Pack {
     let eco = json!({
-        "ecosystems": {"acmedeps": {"description": "Test packages.", "names": "pep503"}},
+        "ecosystems": {"acmedeps": {"description": "Test packages.", "names": "pep503", "manager": "acmedeps.pm"}},
+        "facts": {"acmedeps.pm": {"description": "The manager of the test packages.", "otherwise": "acmepm"}},
         "dependencies": [
             {"rank": 10, "name": "acme-deps", "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml",
              "strict": true, "read": [{"key": "deps", "form": "requirements"}]},
@@ -60,8 +61,8 @@ pub fn deps_ecosystem(extra: Value) -> Pack {
              "read": [{"key": "deps", "form": "requirements"}]},
         ],
         "locks": [
-            {"rank": 10, "ecosystem": "acmedeps", "lock": "deps.lock", "reader": "toml-packages"},
-            {"rank": 20, "ecosystem": "acmedeps", "lock": "other.lock", "reader": "toml-packages"},
+            {"rank": 10, "ecosystem": "acmedeps", "manager": "acmepm", "lock": "deps.lock", "creates": true, "manifest": "deps.toml", "reader": "toml-packages"},
+            {"rank": 20, "ecosystem": "acmedeps", "manager": "acmepm", "lock": "other.lock", "manifest": "deps.toml", "reader": "toml-packages"},
         ],
         "workspaces": {"packages": ["deps.toml"]},
     });

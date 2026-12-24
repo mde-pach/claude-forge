@@ -98,6 +98,8 @@ pub enum Request {
     Relay {
         /// A `serve.lsp.languages` id.
         language: String,
+        /// What that server runs with, as the client's starter prepared it: its one language.
+        config: Box<config::TypesConfig>,
     },
 }
 

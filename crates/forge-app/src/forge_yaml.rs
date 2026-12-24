@@ -2,6 +2,7 @@
 //! `decisions` mapping in place, the rest of the file as written; a flow-style one holding entries cannot be edited, so
 //! the new ones are given back for the person to add.
 
+use forge_core::ids::SetupId;
 use forge_core::yaml::parse_strict;
 use forge_core::yaml_edit;
 use forge_project::packs::model::project::Decision;
@@ -23,6 +24,11 @@ pub(crate) struct Entry {
 }
 
 impl Entry {
+    /// A setup declined for `reason` (05.77).
+    pub(crate) fn declined(setup: &SetupId, reason: String) -> Entry {
+        Entry { id: setup.to_string(), says: Decision::Off(reason) }
+    }
+
     /// The entry as one line of a block mapping (no indent).
     pub(crate) fn line(&self) -> String {
         let id = &self.id;

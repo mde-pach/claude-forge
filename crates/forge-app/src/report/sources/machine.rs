@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use forge_apply::record::Recorded;
 use forge_capabilities::{Capabilities, CapabilityLog, SelectorHere};
-use forge_project::model::{Inactivity, Placement, ProjectSays};
+use forge_project::model::{Inactivity, PersonSays, Placement, ProjectSays};
 use forge_project::packs::model::values::Polarity;
 use forge_services::server::ServerName;
 
@@ -80,11 +80,14 @@ impl Sources<'_, '_, '_> {
             .capabilities()
             .filter(|c| caps.get(&c.capability.offer.id).is_none())
             .filter_map(|c| {
-                let why = match (&c.placement, &c.binding.project) {
-                    (_, ProjectSays::Off { reason, .. }) => format!("off: {reason}"),
-                    (Placement::Active { .. }, _) => "personal, not taken".to_owned(),
-                    (Placement::Inactive(Inactivity::PackInactive(_)), _) => return None,
-                    (Placement::Inactive(why), _) => super::inactivity(why),
+                let why = match (&c.placement, &c.binding.project, &c.binding.person) {
+                    (_, ProjectSays::Off { reason, .. }, _) => format!("off: {reason}"),
+                    (Placement::Active { .. }, _, PersonSays::Leaves(reason)) => {
+                        format!("personal, off: {reason}")
+                    }
+                    (Placement::Active { .. }, ..) => "personal, not taken".to_owned(),
+                    (Placement::Inactive(Inactivity::PackInactive(_)), ..) => return None,
+                    (Placement::Inactive(why), ..) => super::inactivity(why),
                 };
                 Some(WhyLine { id: c.capability.offer.id.to_string(), why })
             })

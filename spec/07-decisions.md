@@ -11,7 +11,8 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
   catalogue or setup.
 - **Deciding entry**: the entry of `decisions` that decides an item: its own id's, else its nearest enclosing pack's.
 - **Undecided**: an active item with no deciding entry.
-- **Taken**: said of a `personal` item that this person's personal file names, directly or by a pack.
+- **Taken**: said of an item whose deciding entry in this person's personal file (its own id's, else its nearest
+  enclosing pack's) is `personal`.
 - **Accept entry**: one entry of `accept`, setting aside the findings of one rule that match it.
 - **Pack selection**: `packs.add` and `packs.remove`.
 - **Role change**: one entry of `roles`, changing a file role's patterns for this project.
@@ -77,12 +78,14 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 
 ### The personal file
 
-- **07.20** The personal file holds only `decisions`, whose values may only be `personal`; anything else is refused:
-  `forge: .forge/personal/forge.yaml: /<path>: only personal is decided here`.
-- **07.21** A personal entry takes an item (by its id, or by a pack's) whose project decision is `personal` or `off`.
+- **07.20** The personal file holds only `decisions`, whose values may only be `personal` or `{off: <reason>}`;
+  anything else is refused: `forge: .forge/personal/forge.yaml: /<path>: only personal and off are decided here`.
+- **07.21** A `personal` entry takes the items it decides (07.10: an item's own id, else its nearest enclosing pack)
+  whose project decision is `personal` or `off`; an `off` entry leaves its items out of what a farther entry takes,
+  with its reason (`python: personal` with `python/django: {off: "not for me"}` takes Python without Django).
   An entry for an item the project binds already changes nothing.
-- **07.22** The personal file never turns an item off and never changes what the project binds: a `project` rule
-  stays enforced for everyone.
+- **07.22** The personal file never changes what the project binds: a `project` rule stays enforced for everyone,
+  whatever `off` says there.
 - **07.23** `forge apply` writes `.forge/personal/.gitignore` holding `*`, so the directory is never committed.
 - **07.24** `forge status` lists the items this person takes under `personal`.
 
@@ -91,7 +94,8 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 - **07.25** At project level with a terminal, `forge apply` asks who the undecided rules bind in its tour's Rules
   stage (10.80): a pack at a time, a parent before its children, each pack and each of its rules answered `Project`,
   `Me` (each person) or `Off` (with a reason).
-- **07.26** Each answer is recorded in `forge.yaml`'s `decisions` (the file is created when absent); a `Me` answer is recorded as `personal` there and also taken in the personal file.
+- **07.26** Each answer is recorded in `forge.yaml`'s `decisions` (the file is created when absent); a `Me` answer is recorded as `personal` there and
+  also taken in the personal file; an `Off` answer leaves the item out there too when it would still be taken (10.82).
   Apply then plans again with the new decisions.
 - **07.27** When `decisions` cannot be edited in place (a flow-style mapping holding entries), the new entries are printed for the person
   to add, and nothing is written.
@@ -168,8 +172,10 @@ Schema: `schemas/personal.schema.json`.
 ```yaml
 decisions:
   typescript/biome: personal
+  python: personal
+  python/django: {off: "not for me"}
 ```
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `decisions` | map: pack or item id → `personal` | no | The items this person takes (07.21). |
+| `decisions` | map: pack or item id → `personal` \| `{off: string}` | no | The items this person takes, and those left out of a pack taken (07.21); `off`'s string is the reason, non-empty. |

@@ -1,5 +1,6 @@
 # OpenTofu, from PATH: the substitute (06.26) terraform.yaml names for an
-# OpenTofu repository. Same operations as Terraform's, same words.
+# OpenTofu repository. Same operations as Terraform's, same words: a substitute has its own
+# complete tool file, so `usage`, `errors` and `read` are copies of terraform.yaml's.
 #
 # - 1.6.0 is OpenTofu's first stable release (github.com/opentofu/opentofu/releases/tag/v1.6.0,
 #   forked from Terraform 1.6): `fmt` takes several targets from the start, so one range.

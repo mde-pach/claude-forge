@@ -173,8 +173,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   on the tree as it was at the base included) are that one call's. A `whole` shell action, which says something of
   its own unit, runs in each.
 - **08.26** In an after-edit scratch run, a `lint` run enforcement runs only when its tool has codes in a scratch
-  rule's `tool` enforcement, and only those codes' diagnostics are candidates; where the project does not configure
-  the tool, it runs with Forge's configuration built from the scratch rules alone (chapter 06).
+  rule's `tool` enforcement, and only those codes' diagnostics are candidates; it runs with Forge's configuration
+  built from the scratch rules alone (chapter 06), whatever the project configures: a file outside the project is
+  not held to the project's configuration.
 
 ### Rule runs
 

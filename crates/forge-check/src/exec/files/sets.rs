@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 use forge_core::glob::Polarity;
 use forge_core::keypath::KeyPath;
-use forge_packs::model::data::EngineData;
+use forge_packs::model::ecosystem::EcosystemIndex;
 use forge_packs::model::files::{BlockEnd, Compare, Content, GroupFiles, Matching, Selection};
 use forge_packs::model::values::{Anchor, DataFormat, FilePattern, FilePatterns};
 use serde_json::Value;
@@ -35,13 +35,13 @@ pub(super) fn matches(tree: &Tree<'_>, patterns: &FilePatterns, path: &str) -> b
     })
 }
 
-/// The `comments` engine data (03.58), when a comparison reads it.
+/// What the languages say of comment lines (03.58), when a comparison reads it.
 #[derive(Debug, Default, Clone, Copy)]
-pub(super) struct Comments<'a>(Option<&'a EngineData>);
+pub(super) struct Comments<'a>(Option<&'a EcosystemIndex>);
 
 impl<'a> Comments<'a> {
     pub(super) fn of(tree: &Tree<'a>) -> Comments<'a> {
-        Comments(Some(tree.exec.catalog.engine()))
+        Comments(Some(tree.exec.catalog.ecosystems()))
     }
 
     /// The prefixes of a comment line in `path`.

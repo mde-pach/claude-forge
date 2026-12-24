@@ -68,14 +68,17 @@ your other settings.
 ## The personal file
 
 `.forge/personal/forge.yaml` holds one person's own decisions and is never committed (`forge apply` writes
-`.forge/personal/.gitignore`). Its `decisions` may only say `personal`:
+`.forge/personal/.gitignore`). Its `decisions` say `personal`, or `off`
+with a reason:
 
 ```yaml
 decisions:
-  typescript/biome: personal
+  python: personal
+  python/django: {off: "not for me"}
 ```
 
-An entry takes an item the project decided `personal` or `off`; for an item the project already binds, it changes
+A `personal` entry takes what the project decided `personal` or `off`; an `off` one leaves an item out of a pack you
+take. For an item the project already binds, it changes
 nothing. A personal rule's settings entries go to `.claude/settings.local.json` and its tool settings to
 `.forge/personal/tools/`, recorded on your machine only.
 

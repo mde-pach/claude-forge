@@ -2074,7 +2074,7 @@
             true,
             null
           ],
-          "description": "Comment lines left out (the `comments` data)."
+          "description": "Comment lines left out (as the file's language writes them, 03.58)."
         },
         "blocks": {
           "type": [

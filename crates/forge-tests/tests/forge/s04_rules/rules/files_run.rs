@@ -212,15 +212,12 @@ fn s04_64_data_placeholders_read_the_entry_the_fact_names() {
                 "facts": {"acme.pm": {"description": "The acme package manager.", "otherwise": "none"}},
                 "signals": {"acme.pm": [{"rank": 10, "value": "acme-tool", "when": {"files": ["acme.lock"]}}]},
             }))
-            .data(
-                "locks",
-                json!({"acme-tool": {"files": ["acme.lock"], "default": "acme.lock", "manifest": "acme.toml", "command": "acme lock"}}),
-            )
+            .data("locks", json!({"acme-tool": {"install": "acme lock"}}))
             .rule(
                 "no-hand-lock",
                 files_rule(
                     "The lock is written by its tool.",
-                    json!({"says": "{file}: run {locks[acme.pm].command}", "forbidden": {"files": ["*.lock"]}}),
+                    json!({"says": "{file}: run {locks[acme.pm].install}", "forbidden": {"files": ["*.lock"]}}),
                 ),
             ),
     );

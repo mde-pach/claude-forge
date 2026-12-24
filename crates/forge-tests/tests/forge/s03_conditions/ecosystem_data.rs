@@ -12,17 +12,40 @@ fn s03_56_packs_give_engine_data_keys_and_the_project_overrides_them() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .data("comments", json!({"acmecfg": {"files": ["*.acfg"], "prefixes": [";"]}}))
-            .rule("frozen", frozen_rule()),
+            .ecosystem(acme_pm())
+            .data("locks", json!({"acmepm": {"install": "acmepm lock"}}))
+            .rule("no-stray", no_stray()),
     );
-    p.data("comments", json!({"acmecfg": {"files": ["*.acfg"], "prefixes": ["#"]}}));
-    p.file("app.acfg", "# a comment\nvalue = 1\n").commit("init");
-    p.file("app.acfg", "# another comment\nvalue = 1\n").stage(&["app.acfg"]);
+    p.data("locks", json!({"acmepm": {"install": "acmepm lock --here"}}));
+    p.file("acme.lock", "").file("a.stray", "x\n");
 
-    p.check_changed().no_finding("acme/frozen");
+    assert_eq!(p.check().finding_messages("acme/no-stray"), ["a.stray is stray; run acmepm lock --here"]);
 }
 
-/// A rule: `.acfg` files the base had stay as they were, comment lines aside (03.58's `comments` data).
+/// An ecosystem whose manager is `acmepm` where `acme.lock` is.
+fn acme_pm() -> forge_tests::Value {
+    json!({
+        "ecosystems": {"acmeeco": {"description": "Test packages.", "manager": "acme.pm"}},
+        "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+        "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
+    })
+}
+
+/// A rule whose message names the install of the manager's `locks` entry.
+fn no_stray() -> forge_tests::Value {
+    json!({
+        "description": "No stray files.",
+        "enforce": [{"files": {"says": "{file} is stray; run {locks[acme.pm].install}", "forbidden": {"files": ["**/*.stray"]}}}],
+        "tests": {"match": [{"files": {"a.stray": "x\n"}}]},
+    })
+}
+
+/// A language whose comment lines start with `#`.
+fn acme_language() -> forge_tests::Value {
+    json!({"languages": {"acmecfg": {"description": "Acme configs", "files": ["*.acfg"], "comments": ["#"]}}})
+}
+
+/// A rule: `.acfg` files the base had stay as they were, comment lines aside (03.58).
 fn frozen_rule() -> forge_tests::Value {
     json!({
         "description": ".acfg files are not changed.",
@@ -36,19 +59,9 @@ fn s03_57_lock_entries_are_named_by_the_managers_fact() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .ecosystem(json!({
-                "ecosystems": {"acmeeco": {"description": "Test packages.", "manager": "acme.pm"}},
-                "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
-                "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
-            }))
-            .data("locks", json!({"acmepm": {
-                "files": ["acme.lock"], "default": "acme.lock", "manifest": "acme.toml", "command": "acmepm lock",
-            }}))
-            .rule("no-stray", json!({
-                "description": "No stray files.",
-                "enforce": [{"files": {"says": "{file} is stray; run {locks[acme.pm].command}", "forbidden": {"files": ["**/*.stray"]}}}],
-                "tests": {"match": [{"files": {"a.stray": "x\n"}}]},
-            })),
+            .ecosystem(acme_pm())
+            .data("locks", json!({"acmepm": {"install": "acmepm lock"}}))
+            .rule("no-stray", no_stray()),
     );
     p.file("acme.lock", "").file("a.stray", "x\n");
 
@@ -58,13 +71,9 @@ fn s03_57_lock_entries_are_named_by_the_managers_fact() {
 }
 
 #[test]
-fn s03_58_comments_data_says_which_lines_are_only_comments() {
+fn s03_58_a_language_says_which_lines_are_only_comments() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .data("comments", json!({"acmecfg": {"files": ["*.acfg"], "prefixes": ["#"]}}))
-            .rule("frozen", frozen_rule()),
-    );
+    p.pack(&Pack::new("acme").ecosystem(acme_language()).rule("frozen", frozen_rule()));
     p.file("app.acfg", "# a comment\nvalue = 1\n").commit("init");
 
     // a changed comment line is no change

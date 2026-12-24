@@ -79,7 +79,7 @@ fn each_file(each: &Each, read: &Read, files: &RepoFiles, notes: &mut Vec<String
     let recipe = Recipe { values: &each.values, needs: &each.needs, templates: &templates };
     let mut out = Vec::new();
     for f in targets {
-        let Some(text) = files.text(&f) else { continue };
+        let Some(text) = files.contains(&f).then(|| files.text(&f)).flatten() else { continue };
         let doc = Doc { file: f.clone(), value: Value::String(text.to_string()) };
         if let Some(read) = apply_values(files, &doc, recipe, notes) {
             out.extend(filled(&each.patterns, &read, &PatternSource::Config(f)));
@@ -112,7 +112,7 @@ fn nearest(n: &Nearest, templates: &[RoleGlob], files: &RepoFiles) -> Option<Pat
     let skipped = |f: &str| dir_of(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg));
     let manifests: Vec<&str> = files.matching(&[named]).into_iter().filter(|f| !skipped(f)).collect();
     let selects = |f: &&&str| {
-        let value = files.text(f).and_then(|t| n.format.parse(&t).ok()).and_then(|v| n.key.value(&v));
+        let value = files.document(f, n.format).and_then(Result::ok).and_then(|v| n.key.value(&v));
         value.is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
     };
     let selected: BTreeSet<String> = manifests.iter().filter(selects).map(|f| dir_of(f).to_owned()).collect();

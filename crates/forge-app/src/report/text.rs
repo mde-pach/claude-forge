@@ -197,7 +197,11 @@ impl Section {
             Section::Personal(lines) => heading_list(
                 out,
                 "Personal",
-                lines.iter().map(|p| if p.taken { format!("{} (taken)", p.id) } else { p.id.clone() }),
+                lines.iter().map(|p| match &p.off {
+                    Some(reason) => format!("{} (off: {reason})", p.id),
+                    None if p.taken => format!("{} (taken)", p.id),
+                    None => p.id.clone(),
+                }),
             ),
             Section::Off(lines) => heading_list(out, "Off", why_lines(lines)),
             Section::NotApplicable(lines) => heading_list(out, "Not applicable here", why_lines(lines)),
