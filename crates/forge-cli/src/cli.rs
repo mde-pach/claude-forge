@@ -287,6 +287,7 @@ impl Command {
             | Command::Remove(RemoveArgs { level: Level { user: true, .. }, .. })
             | Command::Hook(HookArgs { user: true, .. }) => Launch::Installed,
             Command::Apply(a) if a.upgrade => Launch::ApplyUpgrade,
+            Command::Apply(a) if a.dry_run => Launch::ApplyDryRun,
             Command::Apply(_) => Launch::Apply,
             Command::Hook(h) if h.event.parse() == Ok(EventName::SessionStart) => Launch::SessionStart,
             Command::Hook(_)

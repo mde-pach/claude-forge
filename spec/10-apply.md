@@ -51,8 +51,9 @@ chapter 06.
   change set's changes written. When some of the files are to commit, the line goes on with
   `; to commit: <file>, <file>…`: every shared project file apply wrote or deleted, every file an accepted setup
   changed (05.76), `forge.lock` when its content changed, and `forge.yaml` when apply recorded decisions in it;
-  repository-relative, sorted, each once. The machine's and this person's files, and those git ignores, are not
-  listed.
+  each named as git knows it (where the project's links lead), from the project's root (`../x` above it), sorted, each
+  once. The machine's and this person's files, those git ignores and those outside the repository are not listed. An
+  apply that a later round's error ends says it too, before the error.
 - **10.76** At a terminal, an apply that wrote changes or accepted setups ends, after 10.74's line, with one line
   `forge: next: sessions started from now on use these rules`, and, when active rules are not enforced here,
   `; <n> are not enforced here (forge status says why)`.
@@ -100,9 +101,10 @@ chapter 06.
   object value sets the path only when it is absent.
 - **10.16** Entries are edited into the file's text in place: comments, key order and the rest of the file stay as
   written; a file that is not a JSON(C) object is an error naming it.
-- **10.17** An entry already present before Forge added it is neither recorded nor ever removed.
+- **10.17** An entry already present before Forge added it is neither recorded nor ever removed; without a record,
+  10.93 says which are Forge's all the same.
 - **10.18** Apply never changes or removes an entry it did not record.
-- **10.19** A recorded entry the desired state no longer wants is removed; containers it leaves empty are removed;
+- **10.19** A recorded entry the desired state no longer wants is removed, with the containers Forge made for it (10.88);
   a settings file Forge created that is left empty is deleted.
 - **10.20** At project level, the shared entries go to `.claude/settings.json`; with `--settings-local`, they go to
   `.claude/settings.local.json` as machine entries instead.
@@ -138,7 +140,8 @@ chapter 06.
 - **10.31** The project's config of that tool, in each unit where the tool applies, gets the tool's include line (the
   facet's include key, or, for a tool whose config includes no other file, the table Forge owns), proposed as an
   include setup (chapter 05) needing consent; once accepted it is recorded as `included`, and where the tool is used
-  and configured nowhere, the include is a new config holding only the include, recorded as created.
+  and configured nowhere, the include is a new config holding only the include, recorded as created (`edited`). A config
+  whose edit is refused (10.87) is said with the line to add by hand.
 
 ### Tool servers and plugins
 
@@ -149,8 +152,9 @@ chapter 06.
   line `command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp <server>; exec <without_forge>
   <args>`: `<without_forge>` is `start.without_forge` with `{package}`, `{version}`, `{binary}` (the tool's pinned package) and
   `{runtime}` (its installer's pinned runtime) filled, `<args>` is `start.args` with `{project}` replaced by
-  `start.from_cwd`, each word quoted for `sh` when it needs it. `{name}` in a facet file is the repository
-  directory's name as a JSON string, and `{languages}` is the JSON list of the languages that hold (06.141).
+  `start.from_cwd`, each word quoted for `sh` when it needs it. `{name}` in a facet file is, as a JSON string, the name
+  the file there already holds, else the repository's: the last part of its remote's address (`origin`, else the first
+  one), else the directory of its main working tree, never that of a linked one; and `{languages}` is the JSON list of the languages that hold (06.141).
 - **10.33** The server's project files the facet names are owned shared files; the directories it names as its
   runtime state (`serve.mcp.runtime`) are recorded as runtime.
   Each file is below a dot directory of the repository (10.56): a tool file naming another place is rejected at load.
@@ -184,9 +188,10 @@ chapter 06.
 - **10.42** A block is added between the block markers of Formats, recorded with the hash of its lines; the rest
   of the file is never changed.
 - **10.43** Nothing is proposed when the manager's file already runs the check (a line, comments left out, runs
-  `forge check`, under either name of the program and with any options), when the file is not YAML or its list or map of hooks
-  is written on one line (`repos: [{…}]`; an empty `[]` or `{}` is filled), when `core.hooksPath` is outside
-  the repository, or without a terminal, `--yes` (the git hook) or `--pre-commit`.
+  `forge check`, under either name of the program and with any options), when `core.hooksPath` is outside
+  the repository, or without a terminal, `--yes` (the git hook) or `--pre-commit`. A manager's file the block cannot be
+  added to (it is not YAML, its list or map of hooks is written on one line or is an alias; an empty `[]` or `{}` is
+  filled) is left as it is, and apply says so with the line to add by hand.
 - **10.44** A commit run by Claude Code (`CLAUDECODE` set), or without `claude-forge` on PATH, passes through the
   hook and the block; the git hook says when Forge is missing.
 
@@ -224,15 +229,53 @@ chapter 06.
 - **10.52** The shared record lists exactly the shared artifacts apply put in place; the machine record exactly
   the machine ones; neither lists a setup-written change.
 - **10.53** The shared record is the same on every machine for the same commit and decisions.
-- **10.54** The record is written after the changes; a record that would list no artifact is deleted rather
-  than written.
-- **10.55** A record that does not parse fails every command that reads it with `<path>: <error>; fix it or delete
-  it`.
+- **10.54** The record is written after the changes, which a journal holds until then (10.89); a record that would list
+  no artifact is deleted rather than written.
+- **10.55** A record that does not parse, but for a conflict (10.92), fails every command that reads it with `<path>:
+  <error>; <advice>`: for `forge.lock`, `restore it from git, or delete it and run `claude-forge apply``, as the
+  launcher says (12.29); 10.93 is what the apply after a deletion does.
 - **10.56** A record with an unknown key, a path outside the base, a path with `.`, `..`, an empty segment or a
   backslash, or an artifact of a kind Forge never writes at that path, is refused as a whole: `<path>: refused:
   <problems>`.
 - **10.57** The record is complete for remove: `forge remove` reads only the record and the actual state, never
   the packs.
+
+### A person's files
+
+- **10.87** An edit of a file others also write (an entry, a block, an include, a decision) changes nothing but its own
+  part: comments, order, layout, each line's ending, a byte order mark and a missing final newline stay, and a line
+  added ends as its neighbour does. Each edited text is read again before it is written: one that its format's reader
+  refuses, or whose value is not exactly the old value with Forge's part added or taken out, is never written, and is
+  said instead, with the line to add by hand.
+- **10.88** The record holds, for each such file, what Forge's edits replaced in it (`edited`): `forge remove` puts it
+  back, so a file nobody changed since is byte for byte what it was before apply. In a file changed since, only
+  Forge's own parts go, and what the person wrote stays; a container that held nothing before Forge's part keeps its
+  empty value (`[]`, `{}`) where its reader refuses a null one.
+
+### A command that is stopped
+
+- **10.89** Before its first change, a write puts what it is about to do in the journal
+  `<state>/<repo-id>/journal.json` (`<state>/user/journal.json` at user level), deleted once the record is written.
+  INT, HUP and TERM wait until then: the files and the record agree, and the command ends as the signal asks. One
+  apply or remove writes at a time; another waits up to 30 seconds, then exits 1 and says why.
+- **10.90** The next apply or remove settles a journal it finds (its command was killed) before anything else: a file
+  that is as the journal says it was before its change was not written, one that is not was, and the record is written
+  to say so. It says `an earlier apply or remove was stopped before it was done: …`; with `--dry-run` it only says that
+  one was.
+- **10.91** An accepted setup that is stopped is put back (05.75): on a signal, before the command ends; after a kill,
+  by the next apply or remove, which keeps a copy of each file as it found it under `<state>/<repo-id>/kept/` and names
+  it, as someone may have changed it since.
+
+### A record in conflict, or gone
+
+- **10.92** A `forge.lock` holding git's conflict markers is read as what either side records: everything one of them
+  lists as Forge's is Forge's, and the version keys are those of the side pinning the newer Forge. An owned file that is
+  itself in conflict is Forge's when a side of it is as recorded. Apply writes the record again from it, and says so; a
+  conflict in `forge.yaml` or in a person's part of a file is theirs to settle.
+- **10.93** Without a record, apply takes as its own what can only be Forge's: an include naming a file under `.forge/`,
+  a hook or a server running `claude-forge`, a block between Forge's markers, an owned file with the very content it
+  would write. A permission or another setting equal to one it would write may be the person's: apply says those were
+  there already and that `forge remove` leaves them.
 
 ### At a terminal: the tour
 
@@ -278,8 +321,8 @@ chapter 06.
   and runtime directory, removes every recorded entry, block and include, then deletes the record.
 - **10.61** After `forge apply` then `forge remove` on a level, every file is as it was before the apply, but for
   setup-written changes.
-- **10.62** A recorded include whose config Forge created and that holds nothing else is deleted; otherwise only
-  the include is taken out, by the config's dialect (06.149).
+- **10.62** A config Forge created (`edited`, `created`) that holds nothing else is deleted; otherwise only the include
+  is taken out: as 10.88 says, else by the config's dialect (06.149).
 - **10.63** `forge remove` never removes an entry, key or line it did not record.
 - **10.64** Stuck changes stop `forge remove` as they stop apply (10.5); `--force` deletes modified owned files; a
   block whose markers are gone is left in place with instructions, and remove exits 1.
@@ -306,11 +349,11 @@ chapter 06.
 |---|---|---|---|---|---|---|
 | owned | `.claude/rules/forge-*.md`, `.forge/tools/<file>`, a server's project files | shared | file, hash | no | writes the whole file | deletes it |
 | owned | `.forge/personal/tools/**`, `.forge/personal/.gitignore`, git's pre-commit hook it created, `~/.claude/agents/quality-reviewer.md` | machine | file, hash | no | writes the whole file | deletes it |
-| entry | `.claude/settings.json`, `.mcp.json` | shared | file, path, value | yes | adds the entry | removes it |
-| entry | `.claude/settings.local.json` (sandbox, plugins, `--settings-local`, personal rules) | machine | file, path, value | no | adds the entry | removes it |
-| entry | `~/.claude/settings.json` | machine (user record) | file, path, value | yes | adds the entry | removes it |
-| block | a hook manager's file | shared | file, manager, created, hash | yes (terminal or `--pre-commit`) | adds the marked block | removes it, and the file when created and left empty |
-| included | the project's config of a tool (its include key, or the table Forge owns) | shared | file, tool, path, value, created | yes | adds the include, or creates the config | removes it, or the config when created and left as created |
+| entry | `.claude/settings.json`, `.mcp.json` | shared | file, path, value; `edited` | yes | adds the entry | removes it |
+| entry | `.claude/settings.local.json` (sandbox, plugins, `--settings-local`, personal rules) | machine | file, path, value; `edited` | no | adds the entry | removes it |
+| entry | `~/.claude/settings.json` | machine (user record) | file, path, value; `edited` | yes | adds the entry | removes it |
+| block | a hook manager's file | shared | file, manager, hash; `edited` | yes (terminal or `--pre-commit`) | adds the marked block | removes it, and the file when created and left empty |
+| included | the project's config of a tool (its include key, or the table Forge owns) | shared | file, tool, path, value; `edited` | yes | adds the include, or creates the config | removes it, or the config when created and left as created |
 | runtime | the directories a server facet names as its state | machine | path | no | nothing | deletes them |
 | setup-written | what an accepted setup changed (edits, created templates, dependencies, locks) | shared | no | yes | the setup writes it | nothing |
 | input | `forge.yaml`, `.forge/` packs, rules and decisions, `.forge/personal/` decisions | — | no | — | reads | nothing |
@@ -348,12 +391,10 @@ hash = "<sha256>"
 file = ".claude/settings.json"
 path = ["permissions", "ask"]
 value = "Edit(forge.yaml)"          # a string; any other JSON value as json = "<JSON text>"
-file_created = false                # whether Forge created the settings file
 
 [[blocks]]
 file = ".pre-commit-config.yaml"
 manager = "pre-commit"
-created = false
 hash = "<sha256>"                   # of the block's lines, indentation removed
 
 [[includes]]
@@ -361,7 +402,17 @@ file = "ruff.toml"
 tool = "ruff"
 path = ["extend"]
 value = ".forge/tools/ruff.toml"    # a string; any other JSON value as json = "<JSON text>"
-created = false
+
+[[edited]]                          # each file holding an entry, a block or an include above
+file = "ruff.toml"
+created = false                     # whether Forge created it
+hash = "<sha256>"                   # of the file as Forge left it
+
+[[edited.undo]]                     # each part Forge's edits changed, for remove to put back (10.88)
+at = 1                              # its first line, as Forge left the file
+lines = 1                           # how many lines it has there
+hash = "<sha256>"                   # of those lines
+was = ""                            # the lines it was made from
 
 [[runtime]]
 path = ".serena/cache"

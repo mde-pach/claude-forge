@@ -234,6 +234,10 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
                     };
                     personal.push(PersonalLine { id: id.to_string(), taken, off });
                 }
+                // the person takes what the project left off: it binds them (07.21)
+                (ProjectSays::Off { .. }, PersonSays::Takes(_)) => {
+                    personal.push(PersonalLine { id: id.to_string(), taken: true, off: None });
+                }
                 (ProjectSays::Off { reason, .. }, _) => off.push(WhyLine { id: id.to_string(), why: reason.clone() }),
                 (ProjectSays::Project(_), _) => {}
             }

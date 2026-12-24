@@ -123,6 +123,8 @@ pub enum BlockForm {
     YamlMap {
         /// The keys down to the map.
         map: Vec<String>,
+        /// The keys beside the map that leave the file alone when it has one.
+        unless: Vec<String>,
     },
 }
 

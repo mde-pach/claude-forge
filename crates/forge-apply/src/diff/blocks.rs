@@ -1,116 +1,126 @@
 //! Hook managers' blocks.
 
-use super::{DiffError, Differ, replacing};
-use crate::artifact::{Audience, Block, Consent, FileMode, Ownership, Proposal};
-use crate::change::{After, BlockState, Change, Drift, Edit, Notice, RecordOp};
-use crate::edit::block;
-use crate::record::Recorded;
+use forge_core::hash::Sha256Hex;
 
-/// Whether a line of a manager's file, a comment left out, runs `forge check`, under either name and by any path.
-fn runs_check(text: &str) -> bool {
-    let between = |c: char| c.is_whitespace() || "\"'`,;&|()[]{}".contains(c);
-    text.lines().filter(|l| !l.trim_start().starts_with('#')).any(|l| {
-        let words: Vec<&str> = l.split(between).filter(|w| !w.is_empty()).collect();
-        let name = |word: &str| word.rsplit('/').next().is_some_and(forge_core::is_forge);
-        words.windows(2).any(|w| name(w[0]) && w[1] == "check")
-    })
-}
+use super::shared::{Refused, SharedEdit};
+use super::{DiffError, Differ, Pending, replacing, runs};
+use crate::artifact::{Audience, Block, Consent, Ownership, Proposal};
+use crate::change::{BlockState, Drift, Edit, Notice, RecordOp};
+use crate::edit::block;
+use crate::place::ArtifactPath;
+use crate::record::Recorded;
 
 impl Differ<'_> {
     pub(super) fn blocks(&mut self, want: &[Block]) -> Result<(), DiffError> {
         for b in want {
             self.block(b)?;
         }
-        let stale =
-            self.recorded_where(|r| matches!(r, Recorded::Block { file, .. } if !want.iter().any(|b| b.file == *file)));
-        for (a, r) in stale {
-            self.stale_block(a, r)?;
+        let stale = |r: &Recorded| matches!(r, Recorded::Block { file, .. } if !want.iter().any(|b| b.file == *file));
+        for file in self.files_of(std::iter::empty(), stale) {
+            self.stale_block(&file)?;
         }
         Ok(())
     }
 
+    /// The block recorded in `file`, both sides' after a merge in conflict (10.92).
+    fn recorded_block(&self, file: &ArtifactPath) -> Vec<(Audience, Recorded)> {
+        self.recorded_where(|r| matches!(r, Recorded::Block { file: f, .. } if f == file))
+    }
+
     fn block(&mut self, b: &Block) -> Result<(), DiffError> {
-        let rec = self.recorded().find_map(|(a, r)| match r {
-            Recorded::Block { file, hash, created, .. } if *file == b.file => {
-                Some((a, r.clone(), hash.clone(), *created))
-            }
-            _ => None,
-        });
+        let rec = self.recorded_block(&b.file);
         let text = self.actual.text(&b.file)?;
         let found = text.as_deref().and_then(block::find);
         let want_hash = block::written_hash(&b.form, &b.lines);
-        let created = rec.as_ref().map_or(text.is_none(), |r| r.3);
-        let new =
-            Recorded::Block { file: b.file.clone(), manager: b.manager.clone(), created, hash: want_hash.clone() };
-        let ops = replacing(rec.as_ref().map(|(a, r, ..)| (*a, r.clone())), Audience::Shared, new);
-        let change = |stuck: bool, consent: Consent, after: String, ops: Vec<RecordOp>| Change {
-            path: b.file.clone(),
-            ownership: Ownership::Block,
-            audience: Audience::Shared,
-            consent,
-            edits: vec![Edit::AddBlock { manager: b.manager.clone() }],
-            before: text.clone(),
-            after: After::Text { text: after, mode: FileMode::Plain },
-            stuck,
-            record: ops,
+        let new = Recorded::Block { file: b.file.clone(), manager: b.manager.clone(), hash: want_hash.clone() };
+        let settled = matches!(rec.as_slice(), [(Audience::Shared, r)] if *r == new);
+        let ops = replacing(&rec, Audience::Shared, new);
+        let by_hand = || Notice::ByHand {
+            file: b.file.clone(),
+            what: "add the check of commits".to_owned(),
+            line: block::by_hand(&b.form, &b.lines),
         };
         let replaced = |f| block::replace(text.as_deref().unwrap_or_default(), f, &b.form, &b.lines);
         let proposed = Consent::Proposal(Proposal::Block);
         let gone = |state| Drift::BlockModified { file: b.file.clone(), state };
-        match (&rec, &found) {
-            (Some((_, _, hash, _)), Some(f)) => {
-                let modified = f.hash != *hash;
+        let (stuck, consent, after) = match (rec.is_empty(), &found) {
+            (false, Some(f)) => {
+                let modified = !recorded_as(&rec, &f.hash);
                 self.drift.extend(modified.then(|| gone(BlockState::Changed)));
-                if f.hash != want_hash {
-                    self.changes.push(change(modified, Consent::None, replaced(f), ops));
-                } else if *hash != want_hash {
-                    self.settle.extend(ops);
+                if f.hash == want_hash {
+                    self.settle.extend(if settled { Vec::new() } else { ops });
+                    return Ok(());
                 }
+                (modified, Consent::None, Some(replaced(f)))
             }
-            (Some(_), None) => self.drift.push(gone(BlockState::MarkersGone)),
-            (None, Some(f)) if f.hash == want_hash => self.settle.extend(ops),
-            (None, Some(f)) => self.changes.push(change(false, proposed, replaced(f), ops)),
+            (false, None) => {
+                self.drift.push(gone(BlockState::MarkersGone));
+                return Ok(());
+            }
+            (true, Some(f)) if f.hash == want_hash => {
+                self.settle.extend(ops);
+                return Ok(());
+            }
+            (true, Some(f)) => (false, proposed, Some(replaced(f))),
             // A manager's file that already runs the check gets no block (10.43).
-            (None, None) if text.as_deref().is_some_and(runs_check) => {}
-            // Nor does one with no place for it.
-            (None, None) => {
-                let with = block::insert(text.as_deref(), &b.form, &b.lines);
-                self.changes.extend(with.map(|t| change(false, proposed, t, ops)));
-            }
+            (true, None) if text.as_deref().is_some_and(|t| runs(t, "check")) => return Ok(()),
+            (true, None) => (false, proposed, block::insert(text.as_deref(), &b.form, &b.lines)),
+        };
+        let edit = after.map(|after| SharedEdit {
+            file: &b.file,
+            ownership: Ownership::Block,
+            audience: Audience::Shared,
+            consent,
+            stuck,
+            before: text.clone(),
+            after,
+            out: Pending { edits: vec![Edit::AddBlock { manager: b.manager.clone() }], ops },
+        });
+        // a file with no place for it (10.43), or that it would break
+        if edit.map(|edit| self.change_shared(edit)) != Some(Ok(())) {
+            self.notices.push(by_hand());
         }
         Ok(())
     }
 
     /// A recorded block no longer wanted: taken out (stuck when modified), or left with a notice when its markers
     /// are gone.
-    fn stale_block(&mut self, a: Audience, r: Recorded) -> Result<(), DiffError> {
-        let Recorded::Block { file, manager, created, hash } = &r else {
-            return Ok(());
-        };
+    fn stale_block(&mut self, file: &ArtifactPath) -> Result<(), DiffError> {
+        let rec = self.recorded_block(file);
         let text = self.actual.text(file)?;
+        let ops: Vec<RecordOp> = rec.iter().map(|(a, r)| RecordOp::Remove(*a, r.clone())).collect();
         let Some(found) = text.as_deref().and_then(block::find) else {
             self.drift.push(Drift::BlockModified { file: file.clone(), state: BlockState::MarkersGone });
             self.notices.push(Notice::BlockLeft(file.clone()));
-            self.settle.push(RecordOp::Remove(a, r.clone()));
+            self.settle.extend(ops);
             return Ok(());
         };
-        let modified = found.hash != *hash;
+        let modified = !recorded_as(&rec, &found.hash);
         self.drift.extend(modified.then(|| Drift::BlockModified { file: file.clone(), state: BlockState::Changed }));
-        let after = match block::remove(text.as_deref().unwrap_or_default(), &found, *created) {
-            Some(t) => After::Text { text: t, mode: FileMode::Plain },
-            None => After::Deleted,
-        };
-        self.changes.push(Change {
-            path: file.clone(),
-            ownership: Ownership::Block,
-            audience: a,
-            consent: Consent::Confirm,
-            edits: vec![Edit::RemoveBlock { manager: manager.clone() }],
-            before: text,
-            after,
-            stuck: modified,
-            record: vec![RecordOp::Remove(a, r.clone())],
+        let managers = rec.iter().filter_map(|(_, r)| match r {
+            Recorded::Block { manager, .. } => Some(Edit::RemoveBlock { manager: manager.clone() }),
+            _ => None,
         });
+        let edit = SharedEdit {
+            file,
+            ownership: Ownership::Block,
+            audience: Audience::Shared,
+            consent: Consent::Confirm,
+            stuck: modified,
+            before: text.clone(),
+            after: text.unwrap_or_default(),
+            out: Pending { edits: managers.take(1).collect(), ops },
+        };
+        if self.change_shared(edit) == Err(Refused) {
+            let (what, line) =
+                ("take the check of commits out".to_owned(), "the lines between forge's markers".to_owned());
+            self.notices.push(Notice::ByHand { file: file.clone(), what, line });
+        }
         Ok(())
     }
+}
+
+/// Whether a block hashing to `now` is as `recorded` says Forge wrote it.
+fn recorded_as(recorded: &[(Audience, Recorded)], now: &Sha256Hex) -> bool {
+    recorded.iter().any(|(_, r)| matches!(r, Recorded::Block { hash, .. } if hash == now))
 }

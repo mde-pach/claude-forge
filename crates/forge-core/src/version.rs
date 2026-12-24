@@ -258,8 +258,22 @@ pub enum PinError {
 /// The shared record's file name, at a project's root.
 pub const LOCK_FILE: &str = "forge.lock";
 
-/// The version a `forge.lock`'s text pins: its `forge` key, the lock read as TOML (12.21).
+/// What to do about a `forge.lock` that does not read, as the launcher and every command say it (10.55, 12.29).
+pub const LOCK_ADVICE: &str = "restore it from git, or delete it and run `claude-forge apply`";
+
+/// The version a `forge.lock`'s text pins: its `forge` key, the lock read as TOML (12.21); of a lock git left in
+/// conflict, the newest its two sides pin (12.29).
 pub fn lock_pin(lock: &str) -> Result<ReleaseVersion, PinError> {
+    let Some(sides) = crate::lines::sides(lock) else { return pin_of(lock) };
+    match sides.each_ref().map(|side| pin_of(side)) {
+        [Ok(ours), Ok(theirs)] => Ok(if ours.version() < theirs.version() { theirs } else { ours }),
+        [Ok(pin), Err(_)] | [Err(_), Ok(pin)] => Ok(pin),
+        [Err(e), Err(_)] => Err(e),
+    }
+}
+
+/// The version a whole lock pins.
+fn pin_of(lock: &str) -> Result<ReleaseVersion, PinError> {
     #[derive(serde::Deserialize)]
     struct Lock {
         forge: Option<String>,

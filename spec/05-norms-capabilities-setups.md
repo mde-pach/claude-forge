@@ -350,7 +350,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   `{why}` no action fills is not said, and the question ends at the last `<what>`.
 - **05.71** `--yes` accepts every open setup without asking.
 - **05.72** Without a terminal and without `--yes`, nothing is written for an open setup, and apply
-  prints `forge: the project's <title> setup is incomplete; re-run with --yes to <what>`.
+  prints `forge: the project's <title> setup is incomplete; re-run with --yes to <what>`; when nothing else is left to
+  write, `forge: up to date` follows.
 - **05.73** `forge status` lists each open setup in its `setups` section as `<id>: <what>`, or
   `Setups: complete` (chapter 11).
 - **05.74** An accepted setup's actions run in order; each edit is made on the file as it is when the
@@ -361,7 +362,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   `forge: <title>: <failed text> (<error>)`: the `failed` text of the action that failed, else its `what`
   (`{files}` there is the file the action names, else `the files it changes`). The files
   are put back byte for byte; one that cannot be is named after the error (`; not put back: <file>: <why>`), and a file
-  that cannot be read beforehand stops the setup before it changes anything.
+  that cannot be read beforehand stops the setup before it changes anything. A setup that is stopped is put back too
+  (10.91).
 - **05.76** The files an accepted setup changed are listed in apply's `to commit` line, with the others to
   commit (10.74); the record lists none of them (chapter 10).
 - **05.77** A declined setup is written to `forge.yaml` as `off` with the reason the person types (empty:
@@ -374,7 +376,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   apply plan again, write what the new plan adds and propose the setups it opens, at most three rounds
   in one apply. Each round installs the tools its own plan needs (06.98) before planning again, so what one apply
   installed is said whichever round installed it; what a round leaves to the person (an include to add by hand) is
-  said once, however many rounds find it.
+  said once, however many rounds find it. A setup accepted in an earlier round and found open again just as it was
+  changed nothing: it is not run again.
 - **05.81** An edit action adds only what the file lacks: a key, value or item the project set is never
   changed, and the file's formatting, comments, order and line endings outside the edit are kept. Of a table both have,
   the keys missing inside it are added. A file that is not of the action's format, or has no place for the edit (a YAML

@@ -162,8 +162,14 @@ pub fn locate(text: &str) -> Option<Node> {
                 let last = done.items.last().map(|n| n.at.end).or(done.members.last().map(|m| m.at.end));
                 // the parser's span of a closing bracket takes in the comment after it
                 let end = if done.flow { start + 1 } else { last.unwrap_or(done.start) };
-                // a block mapping starts at its first key, whatever precedes it (a tag, an anchor)
-                let start = done.members.first().filter(|_| !done.flow).map_or(done.start, |m| m.at.start);
+                // a block mapping starts at its first key, a block list at its first dash, whatever precedes them (a
+                // tag, an anchor)
+                let start = match open.last().and_then(|o| o.key.as_ref()) {
+                    _ if done.flow => done.start,
+                    _ if done.map => done.members.first().map_or(done.start, |m| m.at.start),
+                    Some((_, key)) => first_dash(text, key.end).unwrap_or(done.start),
+                    None => done.start,
+                };
                 let kind = if done.map { Kind::Map(done.members) } else { Kind::List(done.items) };
                 Node { at: start..end, flow: done.flow, kind }
             }
@@ -193,6 +199,22 @@ pub fn locate(text: &str) -> Option<Node> {
         }
     }
     Some(root.unwrap_or(Node { at: 0..0, flow: false, kind: Kind::Scalar }))
+}
+
+/// The dash the block list written as the value of the key ending at `key` starts with. The parser gives a list whose
+/// dashes stand at its key's column (`repos:` then `- repo: x`) its first item's place.
+fn first_dash(text: &str, key: usize) -> Option<usize> {
+    let mut at = key + text[key..].find(':')? + 1;
+    loop {
+        at += text[at..].len() - text[at..].trim_start().len();
+        let rest = &text[at..];
+        at += match rest.as_bytes().first()? {
+            b'-' => return Some(at),
+            b'#' => rest.find('\n')?,
+            b'&' | b'!' => rest.find(char::is_whitespace)?,
+            _ => return None,
+        };
+    }
 }
 
 /// Where the value at `path` starts in `text`: its key, or itself for an item of a list, which its index names; `None`

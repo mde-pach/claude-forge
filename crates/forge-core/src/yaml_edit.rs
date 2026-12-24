@@ -1,9 +1,9 @@
-//! A YAML file edited in place, at the places the parser gives ([`crate::yaml::locate`]): entries added to a block
-//! mapping or list, one entry replaced or taken out. Everything else keeps its bytes: comments, order, quotes, line
-//! endings. An edit that has no place (a flow-style collection holding something, a scalar where a collection goes) or
-//! whose result would not read back with everything the file held is refused (`None`), never written.
+//! A YAML file edited in place, at the places the parser gives ([`crate::yaml::locate`]): entries added to a mapping or
+//! list, one entry replaced or taken out. Everything else keeps its bytes: comments, order, quotes, line endings. An
+//! edit that has no place (an entry of several lines in a collection written on one, a scalar where a collection goes)
+//! or whose result does not read back as exactly what the file said with that edit is refused (`None`), never written.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::lines::splice;
 use crate::yaml::{Kind, Member, Node, locate, parse_lenient};
@@ -25,16 +25,35 @@ fn value(text: &str) -> Option<Value> {
     docs.next().is_none().then_some(first)
 }
 
-/// Whether `after` still says everything `before` does: its keys and items, in their places.
-fn kept(before: &Value, after: &Value) -> bool {
-    match (before, after) {
-        (Value::Null, _) => true,
-        (Value::Object(b), Value::Object(a)) => b.iter().all(|(k, v)| a.get(k).is_some_and(|x| kept(v, x))),
-        (Value::Array(b), Value::Array(a)) => a.len() >= b.len() && b.iter().zip(a).all(|(x, y)| kept(x, y)),
-        (Value::Object(b), _) => b.is_empty(),
-        (Value::Array(b), _) => b.is_empty(),
-        (b, a) => b == a,
+/// `doc` with what `entry` says added to the mapping or list at `path`, the keys on the way made; `None` when something
+/// else is there, or has a key of `entry` already.
+fn with_entry(mut doc: Value, path: &[String], entry: Value) -> Option<Value> {
+    let empty = |v: &Value| match v {
+        Value::Null => true,
+        Value::Array(a) => a.is_empty(),
+        Value::Object(m) => m.is_empty(),
+        _ => false,
+    };
+    let mut at = &mut doc;
+    for key in path {
+        if empty(at) {
+            *at = Value::Object(Map::new());
+        }
+        at = at.as_object_mut()?.entry(key).or_insert(Value::Null);
     }
+    match (at, entry) {
+        (at, entry) if empty(at) => *at = entry,
+        (Value::Array(items), Value::Array(more)) => items.extend(more),
+        (Value::Object(members), Value::Object(more)) => {
+            for (k, v) in more {
+                if members.insert(k, v).is_some() {
+                    return None;
+                }
+            }
+        }
+        _ => return None,
+    }
+    Some(doc)
 }
 
 /// The value at `path`, as deep as it goes: the keys still missing, the node, and where the key holding it starts.
@@ -50,9 +69,16 @@ fn walk<'n, 'p>(root: &'n Node, path: &'p [String]) -> (&'p [String], &'n Node, 
 /// `text` with `entry` (its lines, without indentation) added at the end of the mapping or list at the key path
 /// `path`, the missing keys on the way added; an empty text is a new file.
 pub fn append<S: AsRef<str>>(text: &str, path: &[String], entry: &[S]) -> Option<String> {
-    let before = value(text)?;
+    let said = value(&entry.iter().map(|l| format!("{}\n", l.as_ref())).collect::<String>())?;
+    let expected = with_entry(value(text)?, path, said)?;
     let root = locate(text)?;
     let (missing, node, holder) = walk(&root, path);
+    if let (true, [], [line], Kind::Map(members)) = (node.flow, missing, entry, &node.kind)
+        && let Some(last) = members.last()
+    {
+        let out = format!("{}, {}{}", &text[..last.at.end], line.as_ref(), &text[last.at.end..]);
+        return (value(&out)? == expected).then_some(out);
+    }
     // `[]` and `{}` hold nothing: the entries take their place
     let (text, empty) = match &node.kind {
         Kind::Scalar if node.at.is_empty() => (text.to_owned(), true),
@@ -79,9 +105,7 @@ pub fn append<S: AsRef<str>>(text: &str, path: &[String], entry: &[S]) -> Option
     let pad = " ".repeat(indent + 2 * missing.len());
     added.extend(entry.iter().map(|l| format!("{pad}{}", l.as_ref())));
     let out = splice(&text, at..at, &added);
-    let now = value(&out)?;
-    let holds = path.iter().try_fold(&now, |v, k| v.get(k)).is_some_and(|v| !v.is_null());
-    (holds && kept(&before, &now)).then_some(out)
+    (value(&out)? == expected).then_some(out)
 }
 
 /// `text` without `node`'s own characters and the spaces before them.
@@ -106,7 +130,11 @@ fn after_comments(lines: &[&str], from: usize, column: usize) -> usize {
 /// `text` with `line` (`key: value`) added to each mapping of the block list at the top-level key `list` that lacks
 /// `key`: after the item's last line, at its keys' column.
 pub fn add_to_items(text: &str, list: &str, key: &str, line: &str) -> Option<String> {
-    let before = value(text)?;
+    let mut expected = value(text)?;
+    let added = value(line)?.get(key)?.clone();
+    for item in expected.get_mut(list)?.as_array_mut()? {
+        item.as_object_mut()?.entry(key).or_insert_with(|| added.clone());
+    }
     let root = locate(text)?;
     let path = [list.to_owned()];
     let ([], Node { kind: Kind::List(items), .. }, _) = walk(&root, &path) else { return None };
@@ -122,17 +150,15 @@ pub fn add_to_items(text: &str, list: &str, key: &str, line: &str) -> Option<Str
         let after = line_at(text, item.at.end.saturating_sub(1)) + 1;
         out = splice(&out, after..after, &[format!("{}{line}", " ".repeat(column(text, item.at.start)))]);
     }
-    let now = value(&out)?;
-    let all = now.get(list)?.as_array()?;
-    (all.len() == items.len() && all.iter().all(|i| i.get(key).is_some()) && kept(&before, &now)).then_some(out)
+    (value(&out)? == expected).then_some(out)
 }
 
-/// The entry at `path` of a block mapping, its key's name, and how many entries the mapping has.
-fn entry<'n>(root: &'n Node, path: &[String]) -> Option<(&'n Member, usize)> {
-    let (_, parents) = path.split_last()?;
-    let ([], Node { kind: Kind::Map(siblings), flow: false, .. }, _) = walk(root, parents) else { return None };
-    let ([], _, Some(member)) = walk(root, path) else { return None };
-    Some((member, siblings.len()))
+/// The mapping holding the entry at `path`, its entries, and which one it is.
+fn entry<'n>(root: &'n Node, path: &[String]) -> Option<(&'n Node, &'n [Member], usize)> {
+    let (last, parents) = path.split_last()?;
+    let ([], holder, _) = walk(root, parents) else { return None };
+    let Kind::Map(members) = &holder.kind else { return None };
+    Some((holder, members, members.iter().position(|m| m.key == *last)?))
 }
 
 /// Whether `now` is `before` but for the entry at `path`.
@@ -148,25 +174,38 @@ fn same_but(before: Value, now: &str, path: &[String]) -> Option<bool> {
     Some(without(before)? == without(value(now)?)?)
 }
 
-/// `text` with the entry at `path` of a block mapping written as `line` (`key: value`); a comment after it stays.
+/// `text` with the entry at `path` of a mapping written as `line` (`key: value`); a comment after it stays.
 pub fn replace(text: &str, path: &[String], line: &str) -> Option<String> {
     let root = locate(text)?;
-    let (member, _) = entry(&root, path)?;
-    let out = format!("{}{line}{}", &text[..member.at.start], &text[member.at.end..]);
+    let (_, members, i) = entry(&root, path)?;
+    let at = &members[i].at;
+    let out = format!("{}{line}{}", &text[..at.start], &text[at.end..]);
     same_but(value(text)?, &out, path)?.then_some(out)
 }
 
-/// `text` without the lines of the entry at `path` of a block mapping, which is left as `{}` when it held no other.
+/// `text` without the entry at `path` of a mapping, its lines with it in a block one, which is left as `{}` when it
+/// held no other.
 pub fn remove(text: &str, path: &[String]) -> Option<String> {
     let root = locate(text)?;
-    let (member, count) = entry(&root, path)?;
-    let lines = line_at(text, member.at.start)..line_at(text, member.at.end.saturating_sub(1)) + 1;
-    let mut out = splice::<&str>(text, lines, &[]);
-    if count == 1 {
-        let (_, parents) = path.split_last()?;
-        let (_, _, Some(holder)) = walk(&root, parents) else { return None };
-        let colon = holder.at.start + text[holder.at.start..].find(':')? + 1;
-        out.insert_str(colon, " {}");
-    }
+    let (holder, members, i) = entry(&root, path)?;
+    let at = &members[i].at;
+    let out = if holder.flow {
+        let (from, to) = match (i.checked_sub(1).map(|p| members[p].at.end), members.get(i + 1)) {
+            (_, Some(next)) => (at.start, next.at.start),
+            (Some(before), None) => (before, at.end),
+            (None, None) => (at.start, at.end),
+        };
+        format!("{}{}", &text[..from], &text[to..])
+    } else {
+        let lines = line_at(text, at.start)..line_at(text, at.end.saturating_sub(1)) + 1;
+        let mut out = splice::<&str>(text, lines, &[]);
+        if members.len() == 1 {
+            let (_, parents) = path.split_last()?;
+            let (_, _, Some(holder)) = walk(&root, parents) else { return None };
+            let colon = holder.at.start + text[holder.at.start..].find(':')? + 1;
+            out.insert_str(colon, " {}");
+        }
+        out
+    };
     same_but(value(text)?, &out, path)?.then_some(out)
 }

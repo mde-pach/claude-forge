@@ -56,6 +56,18 @@ fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
 }
 
 #[test]
+fn s03_25_d_a_lock_git_ignores_is_not_read() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({})));
+    p.pack(&needs_dep("acme", "left-pad", ">=2"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
+    p.file(".gitignore", "deps.lock\n").file("deps.lock", &lock(&[("left-pad", "2.0.0")]));
+
+    // the declared range decides, as on a clone that holds no lock
+    assert!(!active_at_root(&p, "acme"));
+}
+
+#[test]
 fn s03_25_c_npm_s_versions_are_read_from_its_shrinkwrap_before_its_lock() {
     let p = Project::new();
     p.pack(&marked_when("acme", json!({"dep": {"ecosystem": "npm", "name": "left-pad", "version": ">=2"}})));

@@ -9,8 +9,10 @@ pub enum Command {
     Installed,
     /// The project's `forge hook session-start`.
     SessionStart,
-    /// `forge apply`.
+    /// `forge apply`, which writes the project's files as the pinned release does, or nothing (spec 12.40).
     Apply,
+    /// `forge apply --dry-run`, which writes nothing.
+    ApplyDryRun,
     /// `forge apply --upgrade`: the installed Forge runs whatever the lock pins (spec 12.40).
     ApplyUpgrade,
     /// Any other command or hook.
@@ -33,7 +35,7 @@ impl Command {
     pub fn on_missing(self) -> OnMissing {
         match self {
             Command::SessionStart => OnMissing::DownloadInBackground,
-            Command::Apply => OnMissing::DownloadThenRun,
+            Command::Apply | Command::ApplyDryRun => OnMissing::DownloadThenRun,
             Command::Installed | Command::ApplyUpgrade | Command::Other => OnMissing::RunInstalled,
         }
     }

@@ -22,7 +22,7 @@ forge apply --yes        # confirm shared changes and accept proposed setups wit
    record of the last apply.
 4. **Confirm.** Changes to files others also write (`.claude/settings.json`, `.mcp.json`) are shown as a diff and need
    a yes, or `--yes`. Changes for this machine only (`.claude/settings.local.json`, `.forge/personal/`) need none.
-5. **Write** the change set, then the record.
+5. **Write** the change set, then the record. `Ctrl-C` waits until both are done.
 6. **Propose setups** (see below), then the commit check.
 7. **Provision** the plan's tools.
 
@@ -92,3 +92,28 @@ forge: stopped. Re-run with --force to overwrite, or move the files away.
 ```
 
 `--force` overwrites them. A hook manager block whose markers are gone is never overwritten; apply says what to do.
+
+It also stops, before anything, where the Forge version `forge.lock` pins cannot run here (it cannot be downloaded or
+started): another version would write the shared files differently. Run it again where the version can be downloaded, or
+move the project to yours with `forge apply --upgrade`.
+
+## Your files stay yours
+
+In a file you also write, Forge changes only its own part: comments, order, line endings and layout stay. Before an edit
+is written, its result is read back; an edit that would change anything else, or leave a file its tool refuses, is not
+made, and apply prints the line to add by hand. The record keeps what each edit replaced, so `forge remove` leaves a file
+you did not change byte for byte as it was.
+
+## When an apply was interrupted
+
+If an apply or a remove is killed, the next one first finishes its bookkeeping: what was written is recorded, a setup
+that was running is put back, and Forge says so.
+
+## When `forge.lock` is in conflict or lost
+
+After a merge that leaves conflict markers in `forge.lock`, run `forge apply`: it keeps what both sides record and
+writes the file again. A conflict in `forge.yaml` is yours to settle first.
+
+If `forge.lock` was deleted or is damaged, restore it from git, or delete it and run `forge apply`: Forge takes back what
+can only be its own (its hooks, servers, blocks and includes). A permission equal to one of Forge's may be yours: apply
+names it, and `forge remove` leaves it.

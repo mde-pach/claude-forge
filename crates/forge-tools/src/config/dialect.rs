@@ -8,7 +8,7 @@ use ast_grep_language::SupportLang;
 use forge_core::keypath::Segments;
 use forge_packs::model::tool_config::DialectKind;
 use serde_json::{Map, Value};
-use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
+use toml_edit::{Array, DocumentMut, Item, TableLike};
 
 use super::{holds, same_path};
 use forge_core::json_edit::JsonDoc;
@@ -208,20 +208,12 @@ fn to_toml(v: &Value) -> Result<toml_edit::Value, DialectError> {
     toml_doc::value_of(v).ok_or_else(|| DialectError::Unwritable(format!("{v} has no TOML form")))
 }
 
-fn fill_table(t: &mut Table, m: &Map<String, Value>) -> Result<(), DialectError> {
-    for (k, v) in m {
-        match v {
-            Value::Object(inner) if !inner.is_empty() => {
-                let mut sub = Table::new();
-                fill_table(&mut sub, inner)?;
-                t.insert(k, Item::Table(sub));
-            }
-            other => {
-                t.insert(k, Item::Value(to_toml(other)?));
-            }
-        }
-    }
-    Ok(())
+/// Refuses a value TOML has no form for, wherever it is in `m`.
+fn writable(m: &Map<String, Value>) -> Result<(), DialectError> {
+    m.values().try_for_each(|v| match v {
+        Value::Object(inner) => writable(inner),
+        other => to_toml(other).map(|_| ()),
+    })
 }
 
 fn table_mut<'d>(doc: &'d mut DocumentMut, path: &Segments) -> Result<&'d mut dyn TableLike, DialectError> {
@@ -237,7 +229,8 @@ impl Dialect for TomlDialect {
     fn write(&self, value: &Value) -> Result<String, DialectError> {
         let mut doc = DocumentMut::new();
         if let Value::Object(m) = value {
-            fill_table(doc.as_table_mut(), m)?;
+            writable(m)?;
+            toml_doc::add_missing(doc.as_table_mut(), m);
         }
         Ok(doc.to_string())
     }

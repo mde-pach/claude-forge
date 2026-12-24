@@ -41,7 +41,8 @@ Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, Snaps
          Project's stages and saved; an answer that depends on state the event changes is the return value of one
          transition on the store item, under that item's lock; an effect is an update whose result no answer reads
          (nothing slow under a lock, no lock over the session)
-Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of Change{Ownership} ─► one writer ─► Record
+Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of Change{Ownership}
+         ─► Journal ─► one writer ─► Record ─► the journal gone (a journal found is settled first)
          remove = apply(Desired::empty);  drift = Actual vs Record
 ```
 
@@ -63,7 +64,7 @@ holds every allowed edge (each crate's allowed dependents) and `cargo deny check
 | 4 | `forge-services` | Supervised servers: the type service (and the LSP clients it relays), MCP servers; the one Starter; `Running`, the served port's implementation. Depends on `forge-tools`. | One lifecycle for every server; a server runs with the configuration its starter hands it. |
 | 4 | `forge-check` | The Run: triggers, the run policy, the repository at a turn's start (`turn`: the one model of it, which the session stores as it is, and the working tree's state), the change against a base, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). Depends on `forge-tools`, never on `forge-services`. | Reaches a server only through the served port it is handed. |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
-| 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
+| 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the journal, the one writer, the generated files. | The only writer of files Forge owns. |
 | 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. Its `PackHost`: the one door into pack code. Its `Runtime`: where each server lives, the one Starter, the served port the ToolTable holds. Its `Snapshot`: what the hooks read of the session plan, taken from the stages' own answers and saved with the questions `RepoFiles` recorded while they were built (09.20). | The only crate that assembles the stages or starts a server; it re-exports their types, never their builders. |
 | 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code's hook protocol is known only in its `host` module: tool names, hook JSON, hook entries, transcript. The Claude Code files Forge writes are `forge-apply`'s. |
 | 7 | `forge-cli` | clap, the composition root (builds the World and the registries) and the terminal (the tour, prompts). | No decision of its own. |

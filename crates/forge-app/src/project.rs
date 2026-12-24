@@ -72,10 +72,10 @@ pub(crate) fn repository<'p>(project: &'p Project<'_>) -> Result<&'p Repository,
 pub(crate) fn places(world: &World, target: Target, project: &Project<'_>) -> Result<Bases, AppError> {
     let claude = claude_dir(world)?;
     Ok(match target {
-        Target::User => Bases::user(claude),
+        Target::User => Bases::user(claude, &world.home),
         Target::Project(_) => {
             let Repository { root, id } = repository(project)?;
-            Bases::project(root.clone(), claude, world.home.machine_record(id))
+            Bases::project(root.clone(), claude, &world.home, id)
         }
     })
 }

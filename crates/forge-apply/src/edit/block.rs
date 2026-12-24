@@ -71,8 +71,27 @@ pub(crate) fn insert(text: Option<&str>, form: &BlockForm, lines: &[String]) -> 
     match form {
         BlockForm::Shell => Some(splice(text, usize::MAX..usize::MAX, &block)),
         BlockForm::YamlList { list } => append(text, std::slice::from_ref(list), &block),
-        BlockForm::YamlMap { map } => append(text, map, &block),
+        BlockForm::YamlMap { map, unless } => {
+            let docs = forge_core::yaml::parse_lenient(text).ok()?;
+            let beside = |doc: &serde_json::Value| {
+                let (_, parents) = map.split_last()?;
+                let holder = parents.iter().try_fold(doc, |at, key| at.get(key))?;
+                unless.iter().find(|key| holder.get(key).is_some()).cloned()
+            };
+            if docs.iter().any(|doc| beside(doc).is_some()) { None } else { append(text, map, &block) }
+        }
     }
+}
+
+/// What a person adds to a manager's file Forge cannot edit: the block's lines and the key they go under.
+pub(crate) fn by_hand(form: &BlockForm, lines: &[String]) -> String {
+    let under = match form {
+        BlockForm::Shell => String::new(),
+        BlockForm::YamlList { list } => format!("under {list}, "),
+        BlockForm::YamlMap { map, .. } => format!("under {}, ", map.join(".")),
+    };
+    let block = render(form, "", lines);
+    format!("{under}\n  {}", block[1..block.len() - 1].join("\n  "))
 }
 
 /// `text` with the found block replaced by `lines`, at the block's indentation.
@@ -80,10 +99,36 @@ pub(crate) fn replace(text: &str, found: &Found, form: &BlockForm, lines: &[Stri
     splice(text, found.begin..found.end + 1, &render(form, &found.indent, lines))
 }
 
-/// `text` without the found block; `None` when Forge created the file and nothing of the project's is left in it
-/// (only blank lines and the keys Forge added on the way, 10.62).
-pub(crate) fn remove(text: &str, found: &Found, created: bool) -> Option<String> {
+/// `text` without the found block. In a YAML file whose list or map held only the block, that key holds an empty one: a
+/// manager refuses a key without a value (10.62).
+pub(crate) fn remove(text: &str, found: &Found, yaml: bool) -> String {
+    let lines: Vec<&str> = text.lines().collect();
     let left = splice::<&str>(text, found.begin..found.end + 1, &[]);
-    let empty = left.lines().map(str::trim).all(|t| t.is_empty() || (t.ends_with(':') && !t.contains(' ')));
-    (!(created && empty)).then_some(left)
+    let empty = match emptied(&lines, found).filter(|_| yaml) {
+        Some(key) => {
+            let holds = if lines[found.begin + 1].trim_start().starts_with('-') { " []" } else { " {}" };
+            let colon = lines[key].find(':').unwrap_or(0) + 1;
+            Some((key, format!("{}{holds}{}", &lines[key][..colon], &lines[key][colon..])))
+        }
+        None => None,
+    };
+    match empty {
+        Some((key, line)) => splice(&left, key..key + 1, &[line]),
+        None => left,
+    }
+}
+
+/// The line of the key whose list or map holds the found block and nothing else.
+fn emptied(lines: &[&str], found: &Found) -> Option<usize> {
+    let says = |l: &&str| !l.trim().is_empty() && !l.trim_start().starts_with('#');
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let key = lines[..found.begin].iter().rposition(says)?;
+    let opens = lines[key].split(" #").next()?.trim_end().ends_with(':');
+    let column = indent(lines[key]);
+    // what follows is in it when it is deeper than the key, or an item of its list written at its column
+    let more = lines[found.end + 1..]
+        .iter()
+        .find(|l| says(l))
+        .is_some_and(|next| indent(next) > column || indent(next) == column && next.trim_start().starts_with("- "));
+    (opens && !more).then_some(key)
 }

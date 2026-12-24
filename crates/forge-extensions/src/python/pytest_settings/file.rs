@@ -221,7 +221,7 @@ fn ini_with(text: &str, section: &str, layout: &Layout, want: &Want) -> Option<S
 /// The settings added in TOML: in the table itself (native: options a list, a number a string), else in its
 /// `legacy` sub-table (INI-style: options one string).
 fn toml_with(text: &str, table: &Segments, form: TomlForm, layout: &Layout, want: &Want) -> Option<String> {
-    use toml_edit::{DocumentMut, value};
+    use toml_edit::{DocumentMut, Value};
     let mut doc: DocumentMut = text.parse().ok()?;
     let table = match form {
         TomlForm::Legacy => table.child(layout.legacy.as_deref()?),
@@ -232,14 +232,14 @@ fn toml_with(text: &str, table: &Segments, form: TomlForm, layout: &Layout, want
         toml_options(t, form, &layout.options, &want.options)?;
     }
     for (k, v) in &want.keys {
-        let item = match (v, form) {
-            (Setting::Bool(b), _) => value(*b),
+        let new = match (v, form) {
+            (Setting::Bool(b), _) => Value::from(*b),
             // a native table wants a plugin's number as a string
-            (Setting::Int(n), TomlForm::Native) => value(n.to_string()),
-            (Setting::Int(n), TomlForm::Legacy) => value(*n),
+            (Setting::Int(n), TomlForm::Native) => Value::from(n.to_string()),
+            (Setting::Int(n), TomlForm::Legacy) => Value::from(*n),
         };
-        t.insert(k, item);
+        forge_core::toml_doc::set(t, k, new);
     }
-    let out = doc.to_string();
+    let out = forge_core::toml_doc::rendered(&doc, text);
     forge_core::toml_doc::parse(&out).ok().map(|_| out)
 }

@@ -1,10 +1,12 @@
 //! Settings entries, by settings file.
 
 use forge_core::json_edit::{JsonDoc, JsonEditError};
+use forge_core::keypath::Segments;
 
+use super::shared::{Refused, SharedEdit};
 use super::{DiffError, Differ, Pending};
-use crate::artifact::{Audience, Entry, EntryForm, FileMode, Ownership};
-use crate::change::{After, Change, Drift, Edit, RecordOp};
+use crate::artifact::{Audience, Entry, EntryForm, Ownership};
+use crate::change::{Drift, Edit, Notice, RecordOp};
 use crate::place::ArtifactPath;
 use crate::record::{RecValue, Recorded};
 
@@ -13,8 +15,8 @@ struct Settings<'a> {
     file: &'a ArtifactPath,
     doc: JsonDoc,
     recs: Vec<(Audience, Recorded)>,
-    /// Whether Forge created the file.
-    created: bool,
+    /// The keys whose value was there with no record to say whose it is (10.93).
+    unclaimed: Vec<Segments>,
 }
 
 impl Settings<'_> {
@@ -37,11 +39,9 @@ impl Differ<'_> {
         let text = self.actual.text(file)?;
         let doc =
             JsonDoc::parse(text.as_deref()).map_err(|source| DiffError::Settings { file: file.clone(), source })?;
-        let created =
-            text.is_none() || recs.iter().any(|(_, r)| matches!(r, Recorded::Entry { file_created: true, .. }));
         let audience =
             want.first().map(|e| e.audience).or_else(|| recs.first().map(|(a, _)| *a)).unwrap_or(Audience::Shared);
-        let mut s = Settings { file, doc, recs, created };
+        let mut s = Settings { file, doc, recs, unclaimed: Vec::new() };
         let mut out = Pending::default();
         for e in want {
             self.add_entry(&mut s, e, &mut out)?;
@@ -49,27 +49,33 @@ impl Differ<'_> {
         for (a, r) in s.recs.clone() {
             self.remove_entry(&mut s, want, (a, r), &mut out)?;
         }
-        let emptied = created && s.doc.is_empty();
-        if out.edits.is_empty() || (emptied && text.is_none()) {
+        if !s.unclaimed.is_empty() {
+            s.unclaimed.dedup();
+            self.notices.push(Notice::AlreadyThere { file: file.clone(), keys: s.unclaimed });
+        }
+        if out.edits.is_empty() {
             self.settle.extend(out.ops);
             return Ok(());
         }
-        let after = if emptied {
-            After::Deleted
-        } else {
-            After::Text { text: self.written(file, audience, s.doc.text().to_owned()), mode: FileMode::Plain }
+        let shown = |edit: &Edit| match edit {
+            Edit::AddEntry { key, value } | Edit::RemoveEntry { key, value } => Some(format!("{key} {value}")),
+            _ => None,
         };
-        self.changes.push(Change {
-            path: file.clone(),
+        let line = out.edits.iter().filter_map(shown).collect::<Vec<_>>().join(", ");
+        let what = if want.is_empty() { "take forge's entries out" } else { "add forge's entries" };
+        let edit = SharedEdit {
+            file,
             ownership: Ownership::Entry,
             audience,
             consent: self.consent_for(audience),
-            edits: out.edits,
-            before: text,
-            after,
             stuck: false,
-            record: out.ops,
-        });
+            before: text,
+            after: self.written(file, audience, s.doc.text().to_owned()),
+            out,
+        };
+        if self.change_shared(edit) == Err(Refused) {
+            self.notices.push(Notice::ByHand { file: file.clone(), what: what.to_owned(), line });
+        }
         Ok(())
     }
 
@@ -92,6 +98,9 @@ impl Differ<'_> {
             (EntryForm::SetIfAbsent, None) => false,
         };
         if present {
+            if rec.is_none() && self.record.lacks(self.level, e.audience) {
+                s.unclaimed.push(e.key.clone());
+            }
             if let Some((a, r)) = rec.filter(|(a, _)| *a != e.audience) {
                 self.settle.extend([RecordOp::Remove(*a, r.clone()), RecordOp::Add(e.audience, r.clone())]);
             }
@@ -107,7 +116,7 @@ impl Differ<'_> {
         }
         .map_err(s.err())?;
         out.edits.push(Edit::AddEntry { key: e.key.clone(), value: e.value.clone() });
-        let added = Recorded::Entry { file: s.file.clone(), key: e.key.clone(), value, file_created: s.created };
+        let added = Recorded::Entry { file: s.file.clone(), key: e.key.clone(), value };
         out.ops.push(RecordOp::Add(e.audience, added));
         Ok(())
     }

@@ -82,7 +82,9 @@ impl Sources<'_, '_, '_> {
             .filter(|c| caps.get(&c.capability.offer.id).is_none())
             .filter_map(|c| {
                 let why = match (&c.placement, &c.binding.project, &c.binding.person) {
-                    (_, ProjectSays::Off { reason, .. }, _) => format!("off: {reason}"),
+                    (_, ProjectSays::Off { reason, .. }, PersonSays::Leaves(_) | PersonSays::Silent) => {
+                        format!("off: {reason}")
+                    }
                     (Placement::Active { .. }, _, PersonSays::Leaves(reason)) => {
                         format!("personal, off: {reason}")
                     }

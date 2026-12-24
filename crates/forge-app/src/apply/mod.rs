@@ -20,9 +20,11 @@ use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{Entry, forget, record};
 use crate::hook::NoteStore;
 use crate::port::{Terminal, Tour};
-use crate::project::{Target, opened};
-use crate::writing::cancelled;
+use crate::project::{Target, opened, places, project};
+use crate::writing::{cancelled, settle_stopped};
 use forge_core::ids::ToolId;
+use forge_core::relpath::{relative_to, seen_from};
+use forge_core::world::home::physically;
 use forge_project::ProjectServer;
 use forge_project::model::Audience;
 use forge_project::{PERSONAL_FILE, PROJECT_FILE};
@@ -63,14 +65,45 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
     if flags.target == Target::User && !flags.dry_run {
         selector_consent(ctx, flags)?;
     }
+    let bases = places(ctx.world, flags.target, &project(ctx, flags.target, crate::project::HOT_PATH)?)?;
+    settle_stopped(ctx, &bases, flags.dry_run)?;
     // 10.79: at project level with a terminal, the questions are the tour's.
     let mut tour: Option<Box<dyn Tour + '_>> =
         (flags.target != Target::User && flags.asks(ctx)).then(|| ctx.prompt.tour());
-    let mut rules_asked = false;
-    let mut first = true;
-    let mut exit = Exit::Done;
     let mut totals = Totals::default();
-    let mut project = None;
+    let ended = rounds(ctx, flags, &mut totals, &mut tour);
+    // what was written is said, whatever stopped a later round (10.74)
+    totals.say(ctx, flags, bases.base(), ended.as_ref().ok().copied());
+    // 10.79: the tour ends; what was told meanwhile is printed now.
+    drop(tour);
+    ended.map(Ending::exit)
+}
+
+/// How the rounds of an apply ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ending {
+    /// The person ended it.
+    Cancelled(Exit),
+    /// Nothing is left to do, or what is left was said.
+    Through(Exit),
+}
+
+impl Ending {
+    fn exit(self) -> Exit {
+        match self {
+            Ending::Cancelled(exit) | Ending::Through(exit) => exit,
+        }
+    }
+}
+
+/// Plans, asks and writes until a round leaves nothing to plan again (05.80).
+fn rounds(
+    ctx: &Context<'_>,
+    flags: ApplyFlags,
+    totals: &mut Totals,
+    tour: &mut Option<Box<dyn Tour + '_>>,
+) -> Result<Ending, AppError> {
+    let mut rules_asked = false;
     for _ in 0..ROUNDS {
         let (round, root) = opened(ctx, (flags.target, crate::project::WAITED), |o| {
             o.stages.project().refuse_unknown_ids()?;
@@ -93,37 +126,24 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                         None => review_new_rules(ctx, a.plan, recorded),
                     }
                 }
-                round(ctx, flags, a, first, (&mut totals, tour.as_deref_mut()))
+                round(ctx, flags, a, (totals, tour.as_deref_mut()))
             })?;
             Ok((round, o.root().map(Path::to_path_buf)))
         })?;
-        project = root;
-        let root = project.as_deref();
-        first = false;
+        let root = root.as_deref();
         match round {
-            Round::Cancelled => {
-                exit = cancelled(ctx);
-                break;
-            }
-            Round::Decided(Decided { entries, personal, untaken }) => {
-                record_decisions(ctx, root, &entries, &mut totals)?;
-                record_in(ctx, root, PERSONAL_FILE, &personal)?;
-                untake(ctx, root, &untaken)?;
-            }
-            Round::Ended { exit: e, declined } => {
-                record_decisions(ctx, root, &declined, &mut totals)?;
-                exit = e;
-                break;
+            Round::Cancelled => return Ok(Ending::Cancelled(cancelled(ctx))),
+            Round::Decided(decided) => record_answers(ctx, root, &decided, totals)?,
+            Round::Ended { exit, declined } => {
+                record_decisions(ctx, root, &declined, totals)?;
+                return Ok(Ending::Through(exit));
             }
             Round::Again { declined } => {
-                record_decisions(ctx, root, &declined, &mut totals)?;
+                record_decisions(ctx, root, &declined, totals)?;
             }
         }
     }
-    totals.say(ctx, flags, project.as_deref());
-    // 10.79: the tour ends; what was told meanwhile is printed now.
-    drop(tour);
-    Ok(exit)
+    Ok(Ending::Through(Exit::Done))
 }
 
 /// What every round of one apply wrote, said once at its end (10.74), and the setups the tour answered (10.83).
@@ -138,21 +158,31 @@ struct Totals {
     not_enforced: usize,
     /// What a round left to the person, said once however many rounds find it (05.80).
     told: std::collections::BTreeSet<String>,
+    /// The proposals accepted, as they are shown: one found open again as it was changed nothing (05.80).
+    accepted: std::collections::BTreeSet<String>,
 }
 
 impl Totals {
-    fn say(mut self, ctx: &Context<'_>, flags: ApplyFlags, project: Option<&Path>) {
-        self.to_commit.sort();
-        self.to_commit.dedup();
-        if let Some(root) = project.filter(|_| !self.to_commit.is_empty()) {
-            self.to_commit = ctx.world.git.repo(root).not_ignored(self.to_commit);
+    /// Tells the person `line` unless an earlier round did.
+    fn tell_once(&mut self, ctx: &Context<'_>, line: String) {
+        if !self.told.contains(&line) {
+            ctx.out.tell(&line);
+            self.told.insert(line);
         }
-        if self.written == 0 && self.to_commit.is_empty() {
+    }
+
+    /// 10.74, or that nothing was to write; `ended`: how the rounds ended, `None` on an error.
+    fn say(self, ctx: &Context<'_>, flags: ApplyFlags, base: &Path, ended: Option<Ending>) {
+        let to_commit = as_git_names(ctx, base, &self.to_commit);
+        if self.written == 0 && to_commit.is_empty() {
+            if ended == Some(Ending::Through(Exit::Done)) && !flags.dry_run {
+                ctx.out.tell("up to date");
+            }
             return;
         }
         let mut summary = format!("applied {} change(s)", self.written);
-        if !self.to_commit.is_empty() {
-            summary.push_str(&format!("; to commit: {}", self.to_commit.join(", ")));
+        if !to_commit.is_empty() {
+            summary.push_str(&format!("; to commit: {}", to_commit.join(", ")));
         }
         ctx.out.tell(&summary);
         // 10.76: at a terminal, what comes next.
@@ -188,6 +218,59 @@ struct Decided {
     untaken: Vec<String>,
 }
 
+/// The files at `paths` (from the project's root) git takes into a commit, each once, in order: where links lead them,
+/// as git knows no path through one, named from the project's root (10.74).
+fn as_git_names(ctx: &Context<'_>, project: &Path, paths: &[String]) -> Vec<String> {
+    let git = &ctx.world.git;
+    let Ok(top) = git.toplevel(project) else { return Vec::new() };
+    let (top, project) = (physically(&top), physically(project));
+    let from_top = |path: &String| relative_to(&top, &physically(&project.join(path)));
+    let mut real: Vec<String> = paths.iter().filter_map(from_top).collect();
+    real.sort();
+    real.dedup();
+    let at = relative_to(&top, &project).unwrap_or_default();
+    git.repo(&top).not_ignored(real).iter().map(|path| seen_from(&at, path)).collect()
+}
+
+/// Records what the Rules stage decided, in forge.yaml and in this person's own file, or in neither: a person asked who
+/// a rule binds gets the whole answer (07.27).
+fn record_answers(
+    ctx: &Context<'_>,
+    root: Option<&Path>,
+    decided: &Decided,
+    totals: &mut Totals,
+) -> Result<(), AppError> {
+    let Some(root) = root else { return Ok(()) };
+    let read = |file: &str| forge_core::fs::read_optional_text(&root.join(file));
+    let project = record(read(PROJECT_FILE)?.as_deref(), &decided.entries);
+    let own = read(PERSONAL_FILE)?;
+    let personal = record(own.as_deref(), &decided.personal)
+        .and_then(|text| decided.untaken.iter().try_fold(text, |text, id| forget(&text, id)));
+    let Some((project, personal)) = project.zip(personal) else {
+        by_hand(ctx, PROJECT_FILE, decided.entries.iter().map(Entry::line));
+        let untaken = decided.untaken.iter().map(|id| format!("{id} (take it out)"));
+        by_hand(ctx, PERSONAL_FILE, decided.personal.iter().map(Entry::line).chain(untaken));
+        return Ok(());
+    };
+    write_within(root, &root.join(PROJECT_FILE), project.as_bytes(), Mode::Keep)?;
+    totals.to_commit.push(PROJECT_FILE.to_owned());
+    if !decided.personal.is_empty() || !decided.untaken.is_empty() {
+        write_within(root, &root.join(PERSONAL_FILE), personal.as_bytes(), Mode::Keep)?;
+    }
+    Ok(())
+}
+
+/// Says the decisions Forge does not write in `file` (07.27).
+fn by_hand(ctx: &Context<'_>, file: &str, lines: impl Iterator<Item = String>) {
+    let mut lines = lines.peekable();
+    if lines.peek().is_some() {
+        ctx.out.tell(&format!("the decisions cannot be edited in place; add these entries to {file} by hand:"));
+    }
+    for line in lines {
+        ctx.out.tell(&format!("  {line}"));
+    }
+}
+
 /// Records the project's decisions, in forge.yaml, which is then to commit (10.74).
 fn record_decisions(
     ctx: &Context<'_>,
@@ -195,57 +278,23 @@ fn record_decisions(
     entries: &[Entry],
     totals: &mut Totals,
 ) -> Result<(), AppError> {
-    if record_in(ctx, root, PROJECT_FILE, entries)? {
-        totals.to_commit.push(PROJECT_FILE.to_owned());
+    let Some(root) = root.filter(|_| !entries.is_empty()) else { return Ok(()) };
+    let path = root.join(PROJECT_FILE);
+    match record(forge_core::fs::read_optional_text(&path)?.as_deref(), entries) {
+        Some(text) => {
+            write_within(root, &path, text.as_bytes(), Mode::Keep)?;
+            totals.to_commit.push(PROJECT_FILE.to_owned());
+        }
+        None => by_hand(ctx, PROJECT_FILE, entries.iter().map(Entry::line)),
     }
     Ok(())
 }
 
-/// Records `entries` in the decisions of `file`, and whether it was written: one whose decisions are a flow mapping
-/// gets the lines to add by hand (07.27).
-fn record_in(ctx: &Context<'_>, root: Option<&Path>, file: &str, entries: &[Entry]) -> Result<bool, AppError> {
-    let Some(root) = root.filter(|_| !entries.is_empty()) else {
-        return Ok(false);
-    };
-    let path = root.join(file);
-    let before = forge_core::fs::read_optional_text(&path)?;
-    match record(before.as_deref(), entries) {
-        Ok(text) => {
-            write_within(root, &path, text.as_bytes(), Mode::Keep)?;
-            Ok(true)
-        }
-        Err(lines) => {
-            ctx.out.tell(&format!("{file}'s decisions are a flow mapping; add these entries to it:"));
-            for l in lines {
-                ctx.out.tell(&format!("  {l}"));
-            }
-            Ok(false)
-        }
-    }
-}
-
-/// Takes `ids`, answered off, out of what this person takes (10.82); one the file's flow mapping holds is said, for the
-/// person to take out.
-fn untake(ctx: &Context<'_>, root: Option<&Path>, ids: &[String]) -> Result<(), AppError> {
-    let Some(root) = root.filter(|_| !ids.is_empty()) else { return Ok(()) };
-    let path = root.join(PERSONAL_FILE);
-    let mut text = forge_core::fs::read_optional_text(&path)?.unwrap_or_default();
-    for id in ids {
-        match forget(&text, id) {
-            Some(without) => text = without,
-            None => ctx.out.tell(&format!(
-                "{PERSONAL_FILE}'s decisions are a flow mapping; take {id} out of it: it still binds you"
-            )),
-        }
-    }
-    Ok(write_within(root, &path, text.as_bytes(), Mode::Keep)?)
-}
-
 /// The drift a write leaves (entries the person overrode, blocks without markers): said, never written (10.11,
 /// 10.49).
-fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
+fn say_drift(ctx: &Context<'_>, cs: &ChangeSet, totals: &mut Totals) {
     for d in cs.drift() {
-        ctx.out.tell(&d.to_string());
+        totals.tell_once(ctx, d.to_string());
     }
 }
 

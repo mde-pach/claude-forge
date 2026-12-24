@@ -19,15 +19,14 @@ use std::cmp::Ordering;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use forge_core::FORGE_VERSION;
-use forge_core::ids::ReleaseVersion;
+use forge_core::ids::{ReleaseVersion, THIS_RELEASE};
 use forge_core::world::World;
 use forge_core::world::env::Switch;
 use forge_core::world::proc::{Colour, Invocation};
 
 pub use command::{Command, OnMissing};
 pub use download::{DownloadError, Fetched, background_download, latest_release};
-pub use note::{Download, LauncherNote, NoDownload};
+pub use note::{CannotStart, Download, LauncherNote, NoDownload};
 use pin::read_lock_state;
 pub use pin::{LockError, LockState};
 
@@ -46,7 +45,7 @@ pub struct Situation {
     /// What the repository's lock pins.
     pub lock: LockState,
     /// This binary's version.
-    pub running: &'static str,
+    pub running: &'static ReleaseVersion,
     /// `FORGE_LAUNCHED_VERSION`, when set.
     pub launched: Option<String>,
     /// The pinned release's executable in the first tool cache layer holding it (spec 12.47).
@@ -56,10 +55,12 @@ pub struct Situation {
 }
 
 /// Whether the pinned release is in the cache.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum Cached {
-    /// At this path (a file; whether it can start is learnt by starting it, 12.28).
+    /// At this path; whether it can start is learnt by starting it (12.28).
     At(PathBuf),
+    /// At this path, a file that cannot be started, and why.
+    Broken(PathBuf, CannotStart),
     /// In no layer (or nothing is pinned).
     Absent,
 }
@@ -81,13 +82,16 @@ impl Situation {
                 .map(|layer| layer.forge_binary(pin))
                 // present is cached: one that cannot start says so (12.28), never "not downloaded yet"
                 .find(|p| p.is_file())
-                .map_or(Cached::Absent, Cached::At),
+                .map_or(Cached::Absent, |path| match download::unusable(&path) {
+                    Some(why) => Cached::Broken(path, why),
+                    None => Cached::At(path),
+                }),
             LockState::Unpinned | LockState::Unreadable(_) => Cached::Absent,
         };
         Situation {
             command,
             lock,
-            running: FORGE_VERSION,
+            running: &THIS_RELEASE,
             launched: world.env.launched_version().map(str::to_owned),
             cached,
             downloads: world.env.downloads(),
@@ -110,28 +114,93 @@ pub enum Decision {
         pin: ReleaseVersion,
         /// Its cached executable.
         path: PathBuf,
+        /// What to do when it does not start.
+        otherwise: Otherwise,
     },
     /// Download the pinned release now, then run it (`forge apply`, spec 12.25).
     DownloadThenExec {
         /// The pinned version.
         pin: ReleaseVersion,
-        /// The running version, which runs instead when the download fails.
-        running: &'static str,
+        /// The running version.
+        running: &'static ReleaseVersion,
+        /// What to do when it is not downloaded, or does not start.
+        otherwise: Otherwise,
     },
     /// Start a detached download of the pinned release and run the installed version now (session start, 12.25).
     DownloadInBackground {
         /// The pinned version.
         pin: ReleaseVersion,
         /// The running version.
-        running: &'static str,
+        running: &'static ReleaseVersion,
     },
     /// Refuse the command: exit 1 with the refusal (spec 12.40).
     Refuse(Refusal),
 }
 
+/// What a command does when the pinned release does not run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Otherwise {
+    /// The installed version runs it, and says so (spec 12.26-12.28).
+    RunInstalled,
+    /// It is refused: another version would write the project's files as the pinned one does not (spec 12.40).
+    Refuse,
+}
+
+impl Otherwise {
+    fn of(command: Command) -> Otherwise {
+        if command == Command::Apply { Otherwise::Refuse } else { Otherwise::RunInstalled }
+    }
+
+    /// What `note`, why the release `pin` did not run, comes to.
+    fn end(self, pin: ReleaseVersion, note: LauncherNote) -> Result<LauncherNote, Refusal> {
+        match self {
+            Otherwise::RunInstalled => Ok(note),
+            Otherwise::Refuse => Err(Refusal::PinDoesNotRun { pinned: pin, installed: &THIS_RELEASE, why: note }),
+        }
+    }
+
+    fn decision(self, pin: ReleaseVersion, note: LauncherNote) -> Decision {
+        self.end(pin, note).map_or_else(Decision::Refuse, Decision::RunInstead)
+    }
+
+    fn outcome(self, pin: ReleaseVersion, note: LauncherNote) -> Outcome {
+        self.end(pin, note).map_or_else(Outcome::Refused, Outcome::RunNoted)
+    }
+}
+
+/// Whether the release `pin` is newer than the version `running`.
+fn is_newer(pin: &ReleaseVersion, running: &ReleaseVersion) -> bool {
+    pin.version().cmp(running.version()) == Ordering::Greater
+}
+
+/// What to do about a pinned release that `why` says did not run.
+fn advice(pinned: &ReleaseVersion, installed: &ReleaseVersion, why: &LauncherNote) -> String {
+    let program = forge_core::PROGRAM;
+    let again = match why {
+        LauncherNote::CachedReportsOther { .. } => "delete the cached binary, then run",
+        _ => "run",
+    };
+    let other = if is_newer(pinned, installed) {
+        format!("update the installed one (`{program} self update`)")
+    } else {
+        format!("move the project to {installed} (`{program} apply --upgrade`)")
+    };
+    format!("{again} `{program} apply` again where it can be downloaded, or {other}")
+}
+
 /// A command the launcher refuses.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, thiserror::Error)]
 pub enum Refusal {
+    /// `forge apply` where the pinned release does not run (spec 12.40).
+    #[error("this project pins Forge {pinned}, {}; nothing was applied; {}", why.cause(), advice(pinned, installed, why))]
+    PinDoesNotRun {
+        /// The pinned version.
+        pinned: ReleaseVersion,
+        /// The running (installed) version.
+        installed: &'static ReleaseVersion,
+        /// Why it did not run.
+        why: LauncherNote,
+    },
     /// `forge apply --upgrade` with an installed version older than the pin (spec 12.40).
     #[error(
         "this project pins Forge {pinned}, newer than the installed {installed}; update Forge first ({} self update)",
@@ -141,7 +210,7 @@ pub enum Refusal {
         /// The pinned version.
         pinned: ReleaseVersion,
         /// The running (installed) version.
-        installed: &'static str,
+        installed: &'static ReleaseVersion,
     },
 }
 
@@ -163,26 +232,31 @@ pub fn decide(s: Situation) -> Decision {
         LockState::Unreadable(e) => return Decision::RunInstead(LauncherNote::BadLock(e)),
         LockState::Pins(pin) => pin,
     };
-    if pin.as_str() == s.running {
+    if &pin == s.running {
         return Decision::RunHere;
     }
     if s.command == Command::ApplyUpgrade {
         return upgrade(pin, s.running);
     }
+    let otherwise = Otherwise::of(s.command);
     if s.launched.as_deref() == Some(pin.as_str()) {
-        return Decision::RunInstead(LauncherNote::CachedReportsOther { pinned: pin, running: s.running });
+        let note = LauncherNote::CachedReportsOther { pinned: pin.clone(), running: s.running };
+        return otherwise.decision(pin, note);
     }
     match s.cached {
-        Cached::At(path) => Decision::Exec { pin, path },
-        Cached::Absent => missing(pin, s.running, &s.command, s.downloads),
+        Cached::At(path) => Decision::Exec { pin, path, otherwise },
+        // a command that waits for a download gets it again
+        Cached::Broken(..) if s.downloads == Switch::On && s.command.on_missing() == OnMissing::DownloadThenRun => {
+            Decision::DownloadThenExec { pin, running: s.running, otherwise }
+        }
+        Cached::Broken(path, error) => otherwise.decision(pin, LauncherNote::CannotStart { path, error }),
+        Cached::Absent => missing(pin, s.running, s.command, s.downloads),
     }
 }
 
 /// `apply-upgrade` with another release pinned: it runs here, unless the pin is newer than this release.
-fn upgrade(pin: ReleaseVersion, running: &'static str) -> Decision {
-    let newer =
-        ReleaseVersion::parse(running).is_ok_and(|running| pin.version().cmp(running.version()) == Ordering::Greater);
-    if newer {
+fn upgrade(pin: ReleaseVersion, running: &'static ReleaseVersion) -> Decision {
+    if is_newer(&pin, running) {
         Decision::Refuse(Refusal::PinNewerThanInstalled { pinned: pin, installed: running })
     } else {
         Decision::RunHere
@@ -190,14 +264,16 @@ fn upgrade(pin: ReleaseVersion, running: &'static str) -> Decision {
 }
 
 /// The pinned release is in no cache layer: downloaded as the command wants it, unless downloads are off.
-fn missing(pin: ReleaseVersion, running: &'static str, command: &Command, downloads: Switch) -> Decision {
+fn missing(pin: ReleaseVersion, running: &'static ReleaseVersion, command: Command, downloads: Switch) -> Decision {
+    let otherwise = Otherwise::of(command);
     let not_done = |why| LauncherNote::NotDownloaded { pinned: pin.clone(), running, download: Download::NotDone(why) };
     if downloads == Switch::Off {
-        return Decision::RunInstead(not_done(NoDownload::TurnedOff));
+        let note = not_done(NoDownload::TurnedOff);
+        return otherwise.decision(pin, note);
     }
     match command.on_missing() {
         OnMissing::DownloadInBackground => Decision::DownloadInBackground { pin, running },
-        OnMissing::DownloadThenRun => Decision::DownloadThenExec { pin, running },
+        OnMissing::DownloadThenRun => Decision::DownloadThenExec { pin, running, otherwise },
         OnMissing::RunInstalled => Decision::RunInstead(not_done(NoDownload::NotThisCommand)),
     }
 }
@@ -214,14 +290,14 @@ pub fn perform(world: &World, decision: Decision, args: &[OsString]) -> Outcome 
         Decision::RunHere => Outcome::Run,
         Decision::RunInstead(note) => Outcome::RunNoted(note),
         Decision::Refuse(refusal) => Outcome::Refused(refusal),
-        Decision::Exec { pin, path } => exec(world, &pin, path, args),
-        Decision::DownloadThenExec { pin, running } => match download::download(world, &pin) {
-            Ok(path) => exec(world, &pin, path, args),
-            Err(e) => Outcome::RunNoted(LauncherNote::NotDownloaded {
-                pinned: pin,
-                running,
-                download: Download::NotDone(NoDownload::Failed(e)),
-            }),
+        Decision::Exec { pin, path, otherwise } => exec(world, (pin, otherwise), path, args),
+        Decision::DownloadThenExec { pin, running, otherwise } => match download::download(world, &pin) {
+            Ok(path) => exec(world, (pin, otherwise), path, args),
+            Err(e) => {
+                let download = Download::NotDone(NoDownload::Failed(e));
+                let note = LauncherNote::NotDownloaded { pinned: pin.clone(), running, download };
+                otherwise.outcome(pin, note)
+            }
         },
         Decision::DownloadInBackground { pin, running } => {
             let download = match start_background(world, &pin) {
@@ -239,13 +315,13 @@ pub fn launch(world: &World, command: Command, args: &[OsString]) -> Outcome {
 }
 
 /// Replaces this process with the cached release; returns only when it could not be started (spec 12.28).
-fn exec(world: &World, pin: &ReleaseVersion, path: PathBuf, args: &[OsString]) -> Outcome {
+fn exec(world: &World, (pin, otherwise): (ReleaseVersion, Otherwise), path: PathBuf, args: &[OsString]) -> Outcome {
     let inv = Invocation::new(&path)
         .args(args.iter().skip(1))
         .env(LAUNCHED_VERSION_VAR, pin.as_str())
         .colour(Colour::Inherit);
-    let error = world.proc.exec(&inv);
-    Outcome::RunNoted(LauncherNote::CannotStart { path, error })
+    let error = world.proc.exec(&inv).into();
+    otherwise.outcome(pin, LauncherNote::CannotStart { path, error })
 }
 
 /// Starts this executable's detached download of `pin` (spec 12.33): own process group, stdio on `/dev/null`,

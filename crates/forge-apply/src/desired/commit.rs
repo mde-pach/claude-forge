@@ -43,8 +43,8 @@ pub(crate) enum CommitArtifact {
     Block(Block),
 }
 
-/// The block's lines for a manager's `block`, or `None` when Forge cannot write it there.
-fn block_of(block: &ManagerBlock, file_text: Option<&str>) -> Option<(BlockForm, Vec<String>)> {
+/// The form and the lines of a manager's `block`; `None` for one that says neither a list nor a map.
+fn block_of(block: &ManagerBlock) -> Option<(BlockForm, Vec<String>)> {
     let yaml = match block {
         ManagerBlock::Shell(_) => return Some((BlockForm::Shell, vec![CHECK.clone()])),
         ManagerBlock::Yaml(y) => &y.yaml,
@@ -57,16 +57,9 @@ fn block_of(block: &ManagerBlock, file_text: Option<&str>) -> Option<(BlockForm,
         return Some((BlockForm::YamlList { list: list.clone() }, lines_of(yaml.item.as_ref()?)));
     }
     let (key, entry) = (yaml.key.as_deref()?, yaml.entry.as_ref()?);
-    if let Some(text) = file_text {
-        let doc = forge_core::yaml::parse_strict(text).ok()?;
-        let at = forge_core::keypath::Segments::new(&yaml.map).get(&doc);
-        if yaml.unless.iter().any(|u| at.and_then(|m| m.get(u)).is_some()) {
-            return None;
-        }
-    }
     let mut lines = vec![format!("{key}:")];
     lines.extend(lines_of(entry).into_iter().map(|l| format!("  {l}")));
-    Some((BlockForm::YamlMap { map: yaml.map.clone() }, lines))
+    Some((BlockForm::YamlMap { map: yaml.map.clone(), unless: yaml.unless.clone() }, lines))
 }
 
 /// The commit-time check this repository gets, if any. It is a proposal until recorded: the caller keeps or drops
@@ -83,8 +76,7 @@ pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> 
         };
         let file = m.file.as_ref().unwrap_or(found);
         let path = ArtifactPath::base(file).ok()?;
-        let text = actual.text(&path).ok()?;
-        let (form, lines) = block_of(&m.block, text.as_deref())?;
+        let (form, lines) = block_of(&m.block)?;
         return Some(CommitArtifact::Block(Block { file: path, manager: name.clone(), form, lines }));
     }
     Some(CommitArtifact::Hook(OwnedFile {

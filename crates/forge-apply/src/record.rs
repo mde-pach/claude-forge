@@ -11,10 +11,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::artifact::{Audience, Meta};
-use crate::place::{ArtifactPath, Bases, PathError, Root, SettingsFile};
+use crate::place::{ArtifactPath, Bases, PathError, Root, SHARED_RECORD, SettingsFile, USER_RECORD};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::ReleaseVersion;
 use forge_core::keypath::Segments;
+use forge_core::lines::sides;
+use forge_core::undo::Hunk;
+use forge_core::version::LOCK_ADVICE;
 
 /// The shared record's first line.
 pub const HEADER: &str = "# Generated file: do not edit.";
@@ -64,8 +67,6 @@ pub enum Recorded {
         key: Segments,
         /// The item or value.
         value: RecValue,
-        /// Whether Forge created the settings file.
-        file_created: bool,
     },
     /// A marked block.
     Block {
@@ -73,8 +74,6 @@ pub enum Recorded {
         file: ArtifactPath,
         /// The manager.
         manager: String,
-        /// Whether Forge created the file.
-        created: bool,
         /// The sha256 of the block's lines, indentation removed.
         hash: Sha256Hex,
     },
@@ -88,8 +87,18 @@ pub enum Recorded {
         key: Segments,
         /// The include path or the key's value.
         value: RecValue,
-        /// Whether Forge created the config.
+    },
+    /// What Forge's writes of a file the project also writes changed in it, while something of Forge's is there
+    /// (10.62): the way back to the project's own text, whatever Forge had to write or replace to make place.
+    Edited {
+        /// The file.
+        file: ArtifactPath,
+        /// Whether Forge created it.
         created: bool,
+        /// The sha256 of the whole file as written.
+        hash: Sha256Hex,
+        /// Each changed part, and what it was.
+        undo: Vec<Hunk>,
     },
     /// A runtime directory.
     Runtime {
@@ -103,9 +112,29 @@ impl Recorded {
     pub fn path(&self) -> &ArtifactPath {
         match self {
             Recorded::File { path, .. } | Recorded::Runtime { path } => path,
-            Recorded::Entry { file, .. } | Recorded::Block { file, .. } | Recorded::Include { file, .. } => file,
+            Recorded::Entry { file, .. }
+            | Recorded::Block { file, .. }
+            | Recorded::Include { file, .. }
+            | Recorded::Edited { file, .. } => file,
         }
     }
+
+    /// Whether it is a part of a file the project also writes.
+    pub(crate) fn is_part(&self) -> bool {
+        matches!(self, Recorded::Entry { .. } | Recorded::Block { .. } | Recorded::Include { .. })
+    }
+}
+
+/// How a store of a level is on disk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Kept {
+    /// There is none.
+    #[default]
+    Absent,
+    /// It is there.
+    Whole,
+    /// It is there as git left it in a merge, in conflict: what either side records is Forge's (10.92).
+    InConflict,
 }
 
 /// Everything recorded at one level, each artifact with its audience (which store holds it).
@@ -115,34 +144,51 @@ pub struct Record {
     pub meta: Option<Meta>,
     /// The artifacts.
     pub items: BTreeSet<(Audience, Recorded)>,
+    /// How the shared (or user) record is on disk.
+    pub shared: Kept,
+    /// How the machine record is on disk.
+    pub machine: Kept,
 }
 
 /// A record that cannot be used (10.55, 10.56).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RecordError {
     /// It cannot be read or does not parse.
-    #[error("{}: {message}; fix it or delete it", path.display())]
+    #[error("{}: {message}; {advice}", path.display())]
     Unreadable {
         /// The record.
         path: PathBuf,
         /// Why.
         message: String,
+        /// What to do.
+        advice: &'static str,
     },
     /// It parses but lists what Forge never writes.
-    #[error("{}: refused: {}", path.display(), problems.join("; "))]
+    #[error("{}: refused: {}; {advice}", path.display(), problems.join("; "))]
     Refused {
         /// The record.
         path: PathBuf,
         /// Each problem.
         problems: Vec<String>,
+        /// What to do.
+        advice: &'static str,
     },
+}
+
+/// What to do about a record that cannot be used.
+fn advice(path: &Path) -> &'static str {
+    match path.file_name().and_then(|n| n.to_str()) {
+        Some(SHARED_RECORD) => LOCK_ADVICE,
+        Some(USER_RECORD) => "delete it and run `claude-forge apply --user`",
+        _ => "delete it and run `claude-forge apply`",
+    }
 }
 
 /// A store as TOML holds it, read and written through serde. Its field order is spec 10's layout; a key Forge never
 /// writes is refused (10.56).
-#[derive(Deserialize, Serialize, Default)]
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 #[serde(deny_unknown_fields)]
-struct Wire {
+pub(crate) struct Wire {
     #[serde(skip_serializing_if = "Option::is_none")]
     forge: Option<ReleaseVersion>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -166,17 +212,19 @@ struct Wire {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     includes: Vec<WireInclude>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    edited: Vec<WireEdited>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     runtime: Vec<WireRuntime>,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct WireFile {
     path: String,
     hash: String,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct WireEntry {
     file: String,
@@ -185,19 +233,17 @@ struct WireEntry {
     value: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     json: Option<String>,
-    file_created: bool,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct WireBlock {
     file: String,
     manager: String,
-    created: bool,
     hash: String,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct WireInclude {
     file: String,
@@ -207,10 +253,19 @@ struct WireInclude {
     value: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     json: Option<String>,
-    created: bool,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct WireEdited {
+    file: String,
+    created: bool,
+    hash: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    undo: Vec<Hunk>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct WireRuntime {
     path: String,
@@ -289,7 +344,7 @@ impl Reader<'_> {
 
     fn file(&mut self, f: WireFile) -> Option<Recorded> {
         let hash = self.hash(&f.path, &f.hash);
-        if f.path == crate::place::SHARED_RECORD || f.path == crate::place::USER_RECORD {
+        if f.path == SHARED_RECORD || f.path == USER_RECORD {
             self.problems.push(format!("{}: Forge never writes a record as an owned file", f.path));
         }
         let path = self.path(&f.path)?;
@@ -305,36 +360,50 @@ impl Reader<'_> {
             self.problems.push(format!("{}: Forge writes no settings entry there", e.file));
             return None;
         }
-        Some(Recorded::Entry { file, key, value, file_created: e.file_created })
+        Some(Recorded::Entry { file, key, value })
     }
 
     fn block(&mut self, b: WireBlock) -> Option<Recorded> {
         let hash = self.hash(&b.file, &b.hash);
         let file = self.path(&b.file)?;
-        Some(Recorded::Block { file, manager: b.manager, created: b.created, hash: hash? })
+        Some(Recorded::Block { file, manager: b.manager, hash: hash? })
     }
 
     fn include(&mut self, i: WireInclude) -> Option<Recorded> {
         let key = Segments::new(i.path);
         let value = self.value(&format!("{} {key}", i.file), i.value, i.json);
         let (file, value) = (self.path(&i.file)?, value?);
-        Some(Recorded::Include { file, tool: i.tool, key, value, created: i.created })
+        Some(Recorded::Include { file, tool: i.tool, key, value })
     }
 
-    fn read(mut self, w: Wire) -> Result<Store, Vec<String>> {
+    fn edited(&mut self, e: WireEdited) -> Option<Recorded> {
+        let hash = self.hash(&e.file, &e.hash);
+        let file = self.path(&e.file)?;
+        Some(Recorded::Edited { file, created: e.created, hash: hash?, undo: e.undo })
+    }
+
+    /// 10.56: a file Forge is recorded to have edited is one it has a part in.
+    fn edited_have_parts(&mut self, items: &[Recorded]) {
+        for edited in items.iter().filter(|r| matches!(r, Recorded::Edited { .. })) {
+            let file = edited.path();
+            if !items.iter().any(|r| r.is_part() && r.path() == file) {
+                self.problems.push(format!("{file}: recorded as edited, with nothing of Forge's in it"));
+            }
+        }
+    }
+
+    fn read(&mut self, w: Wire) -> Store {
         let allowed = self.entry_files();
         let mut out: Vec<Recorded> = w.files.into_iter().filter_map(|f| self.file(f)).collect();
         out.extend(w.entries.into_iter().filter_map(|e| self.entry(e, &allowed)));
         out.extend(w.blocks.into_iter().filter_map(|b| self.block(b)));
         out.extend(w.includes.into_iter().filter_map(|i| self.include(i)));
+        out.extend(w.edited.into_iter().filter_map(|e| self.edited(e)));
         out.extend(w.runtime.into_iter().filter_map(|r| Some(Recorded::Runtime { path: self.path(&r.path)? })));
         if self.bases.level() == Level::User
             && out.iter().any(|r| matches!(r, Recorded::Include { .. } | Recorded::Block { .. }))
         {
             self.problems.push("the user level writes no include or block".to_owned());
-        }
-        if !self.problems.is_empty() {
-            return Err(self.problems);
         }
         let meta = w.forge.map(|forge| Meta {
             forge,
@@ -345,75 +414,88 @@ impl Reader<'_> {
             roles: w.roles,
             tools: w.tools,
         });
-        Ok((meta, out))
+        (meta, out)
     }
+}
+
+/// The version keys `wire` holds.
+pub(crate) fn meta_of(wire: Wire, bases: &Bases) -> Result<Option<Meta>, Vec<String>> {
+    let mut reader = Reader { bases, audience: Audience::Shared, problems: Vec::new() };
+    let (meta, _) = reader.read(wire);
+    if reader.problems.is_empty() { Ok(meta) } else { Err(reader.problems) }
+}
+
+/// The artifacts of `wire`, each for `audience`, checked as a store's are.
+pub(crate) fn items_of(wire: Wire, bases: &Bases, audience: Audience) -> Result<Vec<Recorded>, Vec<String>> {
+    let mut reader = Reader { bases, audience, problems: Vec::new() };
+    let (_, items) = reader.read(wire);
+    if reader.problems.is_empty() { Ok(items) } else { Err(reader.problems) }
 }
 
 /// One store as read: its version keys and tables, and its artifacts.
 type Store = (Option<Meta>, Vec<Recorded>);
 
-fn read_store(path: &Path, bases: &Bases, audience: Audience) -> Result<Option<Store>, RecordError> {
-    let text = forge_core::fs::read_optional_text(path)
-        .map_err(|e| RecordError::Unreadable { path: e.path, message: e.source.to_string() })?;
-    let Some(text) = text else { return Ok(None) };
-    let wire: Wire = toml::from_str(&text).map_err(|e| {
-        let message = e.message().to_owned();
-        if message.starts_with("unknown field") {
-            RecordError::Refused { path: path.to_owned(), problems: vec![message] }
-        } else {
-            RecordError::Unreadable { path: path.to_owned(), message }
-        }
-    })?;
-    let reader = Reader { bases, audience, problems: Vec::new() };
-    reader.read(wire).map(Some).map_err(|problems| RecordError::Refused { path: path.to_owned(), problems })
-}
-
-/// Which records exist on disk.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stores {
-    /// Neither.
-    None,
-    /// Only the shared (or user) record.
-    Shared,
-    /// Only the machine record.
-    Machine,
-    /// Both.
-    Both,
+/// The store at `path` and how it is there; one git left in conflict is what both its sides hold, with the version keys
+/// of the side the newer Forge wrote.
+fn read_store(path: &Path, bases: &Bases, audience: Audience) -> Result<(Kept, Store), RecordError> {
+    let advice = advice(path);
+    let unreadable = |path: &Path, message| RecordError::Unreadable { path: path.to_owned(), message, advice };
+    let refused = |problems| RecordError::Refused { path: path.to_owned(), problems, advice };
+    let text = forge_core::fs::read_optional_text(path).map_err(|e| unreadable(&e.path, e.source.to_string()))?;
+    let Some(text) = text else { return Ok((Kept::Absent, Store::default())) };
+    let one = |text: &str| -> Result<Store, RecordError> {
+        let wire: Wire = toml::from_str(text).map_err(|e| match e.message() {
+            unknown if unknown.starts_with("unknown field") => refused(vec![unknown.to_owned()]),
+            message => unreadable(path, message.to_owned()),
+        })?;
+        let mut reader = Reader { bases, audience, problems: Vec::new() };
+        let store = reader.read(wire);
+        reader.edited_have_parts(&store.1);
+        if reader.problems.is_empty() { Ok(store) } else { Err(refused(reader.problems)) }
+    };
+    let Some([ours, theirs]) = sides(&text) else { return Ok((Kept::Whole, one(&text)?)) };
+    let ((ours, mut items), (theirs, more)) = (one(&ours)?, one(&theirs)?);
+    items.extend(more);
+    let written_by = |m: &Option<Meta>| m.as_ref().map(|m| m.forge.version().clone());
+    let meta = if written_by(&ours) < written_by(&theirs) { theirs } else { ours };
+    Ok((Kept::InConflict, (meta, items)))
 }
 
 impl Record {
     /// Reads the level's records: the shared (or user) record, and the machine record at project level. A
-    /// missing record reads as empty; [`Record::stores`] says which exist.
-    pub fn read(bases: &Bases) -> Result<(Record, Stores), RecordError> {
+    /// missing record reads as empty; `shared` and `machine` say which exist.
+    pub fn read(bases: &Bases) -> Result<Record, RecordError> {
         let shared_audience = match bases.level() {
             Level::Project => Audience::Shared,
             Level::User => Audience::Machine,
         };
-        let mut record = Record::default();
-        let shared = read_store(&bases.shared_record(), bases, shared_audience)?;
-        let machine = match bases.machine_record() {
+        let (shared, (meta, items)) = read_store(&bases.shared_record(), bases, shared_audience)?;
+        let (machine, (_, more)) = match bases.machine_record() {
             Some(p) => read_store(p, bases, Audience::Machine)?,
-            None => None,
+            None => (Kept::Absent, Store::default()),
         };
-        let stores = match (shared.is_some(), machine.is_some()) {
-            (false, false) => Stores::None,
-            (true, false) => Stores::Shared,
-            (false, true) => Stores::Machine,
-            (true, true) => Stores::Both,
+        let items = items.into_iter().map(|i| (shared_audience, i));
+        let items = items.chain(more.into_iter().map(|i| (Audience::Machine, i))).collect();
+        Ok(Record { meta, items, shared, machine })
+    }
+
+    /// Whether there is no record of the artifacts of `audience` at `level`: nothing says what Forge wrote (10.93).
+    pub(crate) fn lacks(&self, level: Level, audience: Audience) -> bool {
+        let store = match (level, audience) {
+            (Level::Project, Audience::Machine) => self.machine,
+            (Level::User, _) | (Level::Project, Audience::Shared) => self.shared,
         };
-        if let Some((meta, items)) = shared {
-            record.meta = meta;
-            record.items.extend(items.into_iter().map(|i| (shared_audience, i)));
-        }
-        if let Some((_, items)) = machine {
-            record.items.extend(items.into_iter().map(|i| (Audience::Machine, i)));
-        }
-        Ok((record, stores))
+        store == Kept::Absent
+    }
+
+    /// Whether a store is to be written again whatever it holds: git left it in conflict.
+    pub(crate) fn in_conflict(&self) -> bool {
+        [self.shared, self.machine].contains(&Kept::InConflict)
     }
 
     /// The machine record at `path` as it is now: its artifacts (a missing record has none).
     pub(crate) fn machine_now(path: &Path, bases: &Bases) -> Result<BTreeSet<(Audience, Recorded)>, RecordError> {
-        let items = read_store(path, bases, Audience::Machine)?.map(|(_, items)| items).unwrap_or_default();
+        let (_, (_, items)) = read_store(path, bases, Audience::Machine)?;
         Ok(items.into_iter().map(|r| (Audience::Machine, r)).collect())
     }
 
@@ -458,6 +540,13 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
     if items.is_empty() {
         return None;
     }
+    let body = toml::to_string(&wire(meta, items.iter().copied()))
+        .expect("a record's strings, lists and tables serialize as TOML");
+    Some(format!("{HEADER}\n{body}"))
+}
+
+/// A store holding `meta` and `items`, as it is written.
+pub(crate) fn wire<'r>(meta: Option<&Meta>, items: impl IntoIterator<Item = &'r Recorded>) -> Wire {
     let mut w = Wire::default();
     if let Some(m) = meta {
         w.forge = Some(m.forge.clone());
@@ -474,23 +563,14 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
             Recorded::File { path, hash } => {
                 w.files.push(WireFile { path: path.recorded(), hash: hash.to_string() });
             }
-            Recorded::Entry { file, key, value, file_created } => {
+            Recorded::Entry { file, key, value } => {
                 let (value, json) = value_keys(value);
-                w.entries.push(WireEntry {
-                    file: file.recorded(),
-                    path: key.segments().to_vec(),
-                    value,
-                    json,
-                    file_created: *file_created,
-                });
+                w.entries.push(WireEntry { file: file.recorded(), path: key.segments().to_vec(), value, json });
             }
-            Recorded::Block { file, manager, created, hash } => w.blocks.push(WireBlock {
-                file: file.recorded(),
-                manager: manager.clone(),
-                created: *created,
-                hash: hash.to_string(),
-            }),
-            Recorded::Include { file, tool, key, value, created } => {
+            Recorded::Block { file, manager, hash } => {
+                w.blocks.push(WireBlock { file: file.recorded(), manager: manager.clone(), hash: hash.to_string() })
+            }
+            Recorded::Include { file, tool, key, value } => {
                 let (value, json) = value_keys(value);
                 w.includes.push(WireInclude {
                     file: file.recorded(),
@@ -498,12 +578,16 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
                     path: key.segments().to_vec(),
                     value,
                     json,
-                    created: *created,
                 });
             }
+            Recorded::Edited { file, created, hash, undo } => w.edited.push(WireEdited {
+                file: file.recorded(),
+                created: *created,
+                hash: hash.to_string(),
+                undo: undo.clone(),
+            }),
             Recorded::Runtime { path } => w.runtime.push(WireRuntime { path: path.recorded() }),
         }
     }
-    let body = toml::to_string(&w).expect("a record's strings, lists and tables serialize as TOML");
-    Some(format!("{HEADER}\n{body}"))
+    w
 }

@@ -141,6 +141,18 @@ pub fn write_within(root: &Path, path: &Path, bytes: &[u8], mode: Mode) -> Resul
     write_atomic(&led_to_within(path, root).map_err(WriteError::at(path))?, bytes, mode)
 }
 
+/// How the name of a file [`write_atomic`] has not finished starts.
+const HALF_WRITTEN: &str = ".forge-tmp-";
+
+/// Deletes from `dir` what a [`write_atomic`] that was killed left there. For the one who writes there: another's write
+/// in progress would lose its file.
+pub fn remove_half_written(dir: &Path) {
+    let names = fs::read_dir(dir).into_iter().flatten().flatten();
+    for left in names.filter(|e| e.file_name().as_encoded_bytes().starts_with(HALF_WRITTEN.as_bytes())) {
+        let _ = fs::remove_file(left.path());
+    }
+}
+
 /// Writes `bytes` to `path` atomically with `mode`, creating its directory. A project's or a person's file is written
 /// where `path` leads ([`led_to`]); Forge's own replaces what is at `path`, a link too.
 pub fn write_atomic(path: &Path, bytes: &[u8], mode: Mode) -> Result<(), WriteError> {
@@ -159,6 +171,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8], mode: Mode) -> Result<(), WriteEr
     };
     // A new file under `Keep` gets `0666` less the umask, as `File::create` gives.
     let mut tmp = tempfile::Builder::new()
+        .prefix(HALF_WRITTEN)
         .permissions(fs::Permissions::from_mode(bits.unwrap_or(0o666)))
         .tempfile_in(dir)
         .map_err(WriteError::at(dir))?;

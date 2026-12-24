@@ -198,5 +198,5 @@ pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Un
     for d in input.deps.iter().filter(|d| !declared.contains(&pep503(&d.name))) {
         deps.push(format!("{}=={}", d.name, d.version));
     }
-    Ok(vec![WrittenFile { path: PYPROJECT.to_owned(), text: doc.to_string() }])
+    Ok(vec![WrittenFile { path: PYPROJECT.to_owned(), text: forge_core::toml_doc::rendered(&doc, text) }])
 }

@@ -185,9 +185,10 @@ impl DepReader<'_> {
         out
     }
 
-    /// The entries of a lock at `path`: none when it is missing, the reader's error noted when it cannot be read.
+    /// The entries of a lock at `path`: none when it is missing or git ignores it (03.14: two clones would plan from
+    /// different versions), the reader's error noted when it cannot be read.
     fn lock_entries(&self, reader: &CodeRef<kind::LockReader>, path: &str) -> Option<Vec<Locked>> {
-        let text = self.files.text(path)?;
+        let text = self.files.text(path).filter(|_| self.files.contains(path))?;
         let read = self.code.read_lock(reader, &text);
         read.map_err(|e| self.files.not_read(path, e.message)).ok()
     }

@@ -489,6 +489,11 @@ impl SessionId {
     }
 }
 
+/// The version of this Forge build ([`crate::FORGE_VERSION`]), as a lock pins one.
+pub static THIS_RELEASE: std::sync::LazyLock<ReleaseVersion> = std::sync::LazyLock::new(|| {
+    ReleaseVersion::parse(crate::FORGE_VERSION).expect("the workspace's version is exact: every apply pins it")
+});
+
 /// An exact release version (of Forge or a tool): `MAJOR.MINOR.PATCH[-pre][+build]` as semver 2.0.0 writes it, used
 /// as a file or directory name (spec 12) and compared as a version. A range, a `v` prefix or a missing part is refused.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]

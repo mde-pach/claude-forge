@@ -2,10 +2,12 @@
 //! `forge apply` diffs the plan's desired state, `forge remove` the empty one ([`Desired::empty`]); status and
 //! `forge diff` read the same change set. Each kind of artifact is diffed in its own module.
 
+mod adopt;
 mod blocks;
 mod entries;
 mod files;
 mod includes;
+mod shared;
 
 use forge_core::fs::ReadError;
 use forge_core::hash::Sha256Hex;
@@ -40,10 +42,21 @@ fn sha(text: &str) -> Sha256Hex {
     Sha256Hex::of_bytes(text.as_bytes())
 }
 
+/// Whether a line of `text`, a comment left out, runs Forge's `subcommand`, under either of its names and by any path.
+fn runs(text: &str, subcommand: &str) -> bool {
+    let between = |c: char| c.is_whitespace() || "\"'`,;&|()[]{}".contains(c);
+    text.lines().filter(|l| !l.trim_start().starts_with('#')).any(|l| {
+        let words: Vec<&str> = l.split(between).filter(|w| !w.is_empty()).collect();
+        let name = |word: &str| word.rsplit('/').next().is_some_and(forge_core::is_forge);
+        words.windows(2).any(|w| name(w[0]) && w[1] == subcommand)
+    })
+}
+
 struct Differ<'a> {
     actual: &'a Actual,
     format: &'a dyn Format,
-    record: &'a Record,
+    /// What is recorded, or taken to be (10.93).
+    record: Record,
     level: Level,
     changes: Vec<Change>,
     drift: Vec<Drift>,
@@ -58,30 +71,35 @@ struct Pending {
     ops: Vec<RecordOp>,
 }
 
-/// The record's ops replacing `old` (if recorded) with `new` for `audience`.
-fn replacing(old: Option<(Audience, Recorded)>, audience: Audience, new: Recorded) -> Vec<RecordOp> {
-    old.map(|(a, r)| RecordOp::Remove(a, r)).into_iter().chain([RecordOp::Add(audience, new)]).collect()
+/// The record's ops replacing `old`, what it holds of the artifact, with `new` for `audience`.
+fn replacing(old: &[(Audience, Recorded)], audience: Audience, new: Recorded) -> Vec<RecordOp> {
+    let old = old.iter().map(|(a, r)| RecordOp::Remove(*a, r.clone()));
+    old.chain([RecordOp::Add(audience, new)]).collect()
 }
 
 /// Computes the change set of `desired` against the files on disk and the record. The shared JSON it writes and
 /// the include lines (a setup's edit) are written as `format` leaves them (10.13): `forge remove` and the user level
 /// pass [`forge_tools::format::Unformatted`].
 pub fn diff(desired: &Desired, actual: &Actual, record: &Record, format: &dyn Format) -> Result<ChangeSet, DiffError> {
+    let adopted = adopt::adopted(desired, actual, record);
+    let mut known = record.clone();
+    known.items.extend(adopted.iter().cloned());
     let mut d = Differ {
         actual,
         format,
-        record,
+        record: known,
         level: desired.level,
         changes: Vec::new(),
         drift: Vec::new(),
         notices: Vec::new(),
-        settle: Vec::new(),
+        settle: adopted.into_iter().map(|(a, r)| RecordOp::Add(a, r)).collect(),
     };
     d.files(&desired.files)?;
     d.entries(&desired.entries)?;
     d.blocks(&desired.blocks)?;
     d.includes(&desired.includes)?;
     d.runtime(&desired.runtime);
+    d.settle_edits();
     d.changes.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(ChangeSet {
         level: desired.level,

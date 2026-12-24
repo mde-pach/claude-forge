@@ -435,3 +435,41 @@ fn s10_78_listed_new_rules_are_not_asked_about() {
     run.success().stderr_has("forge: claude-forge check --all --rules acme/no-fixme shows what they find");
     p.assert_file_lacks("forge.yaml", "acme/no-fixme");
 }
+
+#[test]
+fn s10_74_c_what_to_commit_is_named_as_git_knows_it() {
+    // `.claude` and `.mcp.json`'s neighbour are links into the repository, whose `shared/` keeps one file ignored
+    let p = fresh();
+    std::fs::create_dir_all(p.path("shared/claude")).expect("a directory");
+    std::os::unix::fs::symlink("shared/claude", p.path(".claude")).expect("a link");
+    p.file("shared/.gitignore", "claude/rules/\n").file("shared/claude/keep", "").forge_yaml(bundled_off());
+    p.commit("links");
+    let line = applied_line(&p.forge(["apply", "--yes"])).unwrap_or_default();
+    let files = line.split_once("; to commit: ").map(|(_, f)| f.to_owned());
+    assert_eq!(files, Some(uncommitted(&p).join(", ")), "{line}");
+    assert!(uncommitted(&p).contains(&"shared/claude/settings.json".to_owned()));
+
+    // a project nested in the repository: from where it stands
+    let p = fresh();
+    p.file("app/forge.yaml", bundled_off().as_str()).file("app/.gitignore", ".mcp.json\n").commit("nested");
+    let run = p.forge_cmd().args(["apply", "--yes"]).cwd("app").run();
+    run.success();
+    let line = applied_line(&run).unwrap_or_default();
+    let files = line.split_once("; to commit: ").map(|(_, f)| f.to_owned()).unwrap_or_default();
+    for file in files.split(", ") {
+        assert!(p.exists(&format!("app/{file}")) || p.exists(file), "{file} names no file: {line}");
+    }
+}
+
+#[test]
+fn s10_74_d_what_was_written_is_said_when_a_later_round_fails() {
+    let p = fresh();
+    let broken = forge_tests::json!({"title": "Acme", "actions": [
+        {"template": {"file": ".forge/data/hook-managers.yaml", "template": "bad"}, "what": "create a data file"},
+    ]});
+    p.pack(&normed().setup("broken", broken).file("setups/broken/bad", "pre-commit: 3\n")).commit("a setup");
+    let run = p.forge(["apply", "--yes"]);
+    assert_ne!(run.code, 0, "{run:?}");
+    let line = applied_line(&run).unwrap_or_else(|| panic!("no summary: {run:?}"));
+    assert!(line.contains("forge.lock") && line.contains(".forge/data/hook-managers.yaml"), "{line}");
+}

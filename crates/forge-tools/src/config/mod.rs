@@ -187,6 +187,13 @@ pub fn same_path(a: &str, b: &str) -> bool {
     a.trim_start_matches("./") == b.trim_start_matches("./")
 }
 
+/// How many places of a JavaScript or TypeScript module do not parse: an edit of one adds none.
+pub fn syntax_errors(module: &str) -> usize {
+    use ast_grep_core::tree_sitter::LanguageExt;
+    let tree = ast_grep_language::SupportLang::TypeScript.ast_grep(module);
+    tree.root().dfs().filter(|n| n.is_error() || n.is_missing()).count()
+}
+
 /// Whether `found` holds what Forge recorded at a key: the same value, or (an include path) a list or string naming it.
 pub fn holds(found: Option<&Value>, recorded: &Value) -> bool {
     match (found, recorded) {

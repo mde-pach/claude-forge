@@ -836,7 +836,7 @@ fn ini_refusals(#[case] text: &str, #[case] want: IniError) {
 #[case::keys_missing_deeper("a:\n  x: 1\nz: 1\n", &["a", "c"], Some("a:\n  x: 1\n  c:\n    k: v\nz: 1\n"))]
 #[case::nothing_but_comments("# mine\n", &[], Some("# mine\nk: v\n"))]
 #[case::accents("é: \"ü\"\na:\n  é: 1\nb: 2\n", &["a"], Some("é: \"ü\"\na:\n  é: 1\n  k: v\nb: 2\n"))]
-#[case::a_flow_map("a: {x: 1}\n", &["a"], None)]
+#[case::a_flow_map("a: {x: 1}\n", &["a"], Some("a: {x: 1, k: v}\n"))]
 #[case::inside_a_flow_map("a: {x: 1}\n", &["a", "c"], None)]
 #[case::a_scalar("a: 1\n", &["a"], None)]
 #[case::two_documents("a: 1\n---\nb: 2\n", &[], None)]
@@ -862,7 +862,7 @@ fn yaml_entries_are_replaced_and_taken_out_in_place() {
     let without = yaml_edit::remove(text, &path("z")).expect("a block map");
     assert_eq!(without, text.replace("  z: >\r\n    long\r\n    text\r\n", ""));
     assert_eq!(yaml_edit::remove("a: # ours\n  x: 1\n", &path("x")).as_deref(), Some("a: {} # ours\n"));
-    assert_eq!(yaml_edit::remove("a: {x: 1}\n", &path("x")), None);
+    assert_eq!(yaml_edit::remove("a: {x: 1}\n", &path("x")).as_deref(), Some("a: {}\n"));
 }
 
 // ----- line diff (08.12) -----

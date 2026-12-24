@@ -43,14 +43,19 @@ fn s10_31_the_projects_config_includes_forges() {
     let includes = record_table(&p.path("forge.lock"), "includes");
     let ruff = includes.iter().find(|i| text_of(i, "tool") == Some("ruff")).expect("a ruff include");
     assert_eq!(text_of(ruff, "file"), Some("pyproject.toml"));
-    assert_eq!(ruff.get("created").and_then(|c| c.as_bool()), Some(false));
+    let created = |p: &Project, file: &str| {
+        let edited = record_table(&p.path("forge.lock"), "edited");
+        let of = edited.iter().find(|e| text_of(e, "file") == Some(file)).expect("the file's edits");
+        of.get("created").and_then(|c| c.as_bool())
+    };
+    assert_eq!(created(&p, "pyproject.toml"), Some(false));
 
     let p = python(None);
     p.apply();
     let includes = record_table(&p.path("forge.lock"), "includes");
     let ruff = includes.iter().find(|i| text_of(i, "tool") == Some("ruff")).expect("a ruff include");
-    assert_eq!(ruff.get("created").and_then(|c| c.as_bool()), Some(true));
     let file = text_of(ruff, "file").expect("file");
+    assert_eq!(created(&p, file), Some(true));
     p.assert_file_has(file, ".forge/tools/ruff.toml");
 }
 
@@ -79,6 +84,29 @@ fn s10_33_server_files_are_owned_and_its_state_is_runtime() {
     assert!(recorded_files(&p.path("forge.lock")).contains(&".serena/project.yml".to_string()));
     let runtime = record_table(&p.machine_record(), "runtime");
     assert!(runtime.iter().any(|r| text_of(r, "path") == Some(".serena/cache")), "{runtime:?}");
+}
+
+#[test]
+fn s10_33_d_a_servers_file_never_holds_this_clones_directory() {
+    let name = |p: &Project| {
+        let text = p.read(".serena/project.yml");
+        let line = text.lines().find_map(|l| l.strip_prefix("project_name: ")).unwrap_or_default().to_owned();
+        line.trim_matches('"').to_owned()
+    };
+    // the name the file has stays, whatever the directory
+    let p = served();
+    p.apply();
+    let was = p.read(".serena/project.yml");
+    p.file(".serena/project.yml", &was.replace(&format!("project_name: \"{}\"", name(&p)), "project_name: \"ours\""));
+    p.apply();
+    p.forge(["apply", "--yes"]).success().stderr_has("up to date");
+    p.assert_file_has(".serena/project.yml", "project_name: \"ours\"");
+
+    // the first is the repository's: its remote's
+    let p = served();
+    p.git(["remote", "add", "origin", "git@example.com:team/store.git"]);
+    p.apply();
+    assert_eq!(name(&p), "store");
 }
 
 #[test]
@@ -249,7 +277,9 @@ fn s10_43_when_nothing_is_proposed() {
     for text in [&runs.replace("claude-forge", "forge"), "repos: [{repo: local, hooks: []}]\n"] {
         let p = fresh();
         p.file(".pre-commit-config.yaml", text).commit("pre-commit");
-        p.forge(["apply", "--yes", "--pre-commit"]).success();
+        let run = p.forge(["apply", "--yes", "--pre-commit"]);
+        run.success();
+        assert_eq!(run.stderr.contains("by hand"), text.contains("[{"), "a list on one line is said: {run:?}");
         p.assert_file_eq(".pre-commit-config.yaml", text);
     }
 

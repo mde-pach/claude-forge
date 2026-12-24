@@ -119,6 +119,19 @@ pub fn within<'p>(dir: &str, path: &'p str) -> Option<&'p str> {
     }
 }
 
+/// `path` as a person standing in `dir` names it (both repository paths): `../` for each directory of `dir` that does
+/// not hold it.
+pub fn seen_from(dir: &str, path: &str) -> String {
+    let mut up = String::new();
+    for above in ancestors(dir) {
+        if let Some(rest) = within(above, path) {
+            return format!("{up}{rest}");
+        }
+        up.push_str("../");
+    }
+    format!("{up}{path}")
+}
+
 /// Whether the repository path `path` is the directory `dir` or below it; `""` (the root) holds every path.
 pub fn under(dir: &str, path: &str) -> bool {
     within(dir, path).is_some()

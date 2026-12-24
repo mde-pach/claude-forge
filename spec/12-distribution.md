@@ -63,7 +63,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
 ### npm and PyPI
 
 - **12.15** npm: `@maximedepachtere/claude-forge` provides `claude-forge` and `forge` as one Node script (Node 18 or
-  later) that runs the platform package's binary with the same arguments, stdio and exit status. Each platform
+  later) that runs the platform package's binary with the same arguments, stdio and exit status; an INT, TERM or HUP
+  it gets is passed on, and it ends as the binary does. Each platform
   package (`-darwin-arm64`, `-darwin-x64`, `-linux-arm64`, `-linux-x64`) holds one binary and declares its `os` and
   `cpu`.
 - **12.16** On a platform without a package, or an install that left optional dependencies out, the npm commands
@@ -90,7 +91,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
   pin launches normally.
 - **12.25** When the pinned version is not in the cache: `forge hook session-start` starts a detached download and
   runs the installed version now; `forge apply` downloads it, then runs it; every other command and hook runs the
-  installed version with the note of 12.26 and never downloads. Only `forge apply` and the session start download a
+  installed version with the note of 12.26 and never downloads. A `forge apply` whose pinned version does not run after
+  that is refused (12.40). Only `forge apply` and the session start download a
   pinned release; a cached one is used by every command.
 - **12.26** Each time the installed version runs instead of the pinned one, a `machine` note says so: `This project
   pins Forge <pinned>, which is not downloaded yet, so Forge <running> ran instead.`, followed by ` Forge <pinned> is
@@ -99,9 +101,12 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.27** A cached binary that reports another version: the `config` note `The cached Forge <pinned> binary
   reports version <running>, so it ran as <running>. Delete it and run `forge apply` to download it again.`
 - **12.28** A cached binary that cannot start: the `machine` note `Could not start the cached Forge binary <path>
-  (<why>), so the installed version ran instead.`
-- **12.29** An unreadable lock: the `config` note `<error>. The installed Forge version ran instead; fix forge.lock
-  or run `forge apply`.`
+  (<why>), so the installed version ran instead. Run `forge apply` to get it again.` A file that is not executable, or
+  that does not begin as a script or a program does (cut short, damaged), cannot start: it is never handed to the
+  system, and `forge apply` downloads it again.
+- **12.29** An unreadable lock: the `config` note `<error>; restore it from git, or delete it and run `forge apply`. The
+  installed Forge version ran instead.` A lock holding git's conflict markers pins the newer of its sides' versions,
+  and `forge apply` makes it again (10.92).
 - **12.30** The user-level lock pins nothing: the launcher never reads it.
 - **12.50** `forge self …` is never launched by a pin: it always runs in the installed Forge, which manages the
   install itself.
@@ -118,7 +123,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
   `<cache>/bin/.forge-<version>.lock`; a background download that finds the lock held exits at once.
 - **12.33** The detached download runs in its own process group, with stdio on `/dev/null` and working directory `/`.
 - **12.34** With `FORGE_NO_DOWNLOAD` set to a non-empty value, nothing is downloaded: the launcher runs the installed
-  version (12.26, `The download did not happen: downloads are turned off.`) and `forge self update` refuses.
+  version (12.26, `The download did not happen: downloads are turned off.`), `forge apply` is refused where the pinned
+  version is not cached (12.40), and `forge self update` refuses.
 - **12.35** Downloads use HTTPS only (a redirect cannot go to plain HTTP), the platform's certificate store, and the
   proxies of `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`; the user agent is `claude-forge/<version>`.
 - **12.54** A mirror, `<config>/downloads.yaml` with the one field `mirror: <URL>`, takes every `https://` request
@@ -152,7 +158,11 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.39** `forge self update` never changes a repository's pinned version.
 - **12.40** `forge apply --upgrade` runs the installed Forge whatever the lock pins, so the lock it writes pins the
   installed version. An installed version older than the pinned one is refused: `forge: this project pins Forge
-  <pinned>, newer than the installed <installed>; update Forge first (forge self update)`, exit 1.
+  <pinned>, newer than the installed <installed>; update Forge first (forge self update)`, exit 1. Any other `forge
+  apply` writes as the pinned version does or not at all: when that version cannot be downloaded or started, or reports
+  another one, it is refused, `forge: this project pins Forge <pinned>, <why it did not run>; nothing was applied;
+  <what to do>`, exit 1. The launcher alone refuses, before the command runs; `--dry-run`, which writes nothing, runs
+  the installed version with its note.
 
 ### The cache, state and config roots
 
@@ -168,7 +178,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
   takes the place of a symbolic link there (a project's or a person's file is written where its link leads, 10.85),
   and every change of one of Forge's state files is made under its lock (`.<name>.lock` beside it), on the file as it
   is then, so two processes never lose each other's change; a lock another process holds past its wait fails that
-  change with an error. A state file Forge rebuilds (every file of the tables but the machine record and the capability
+  change with an error. A state file Forge rebuilds (every file of the tables but the machine record, the journal, the kept files and the capability
   selector's consent and key, which hold what was applied or what the person gave) that is absent or
   cannot be read holds its empty value: a file that cannot be read is told to the debug log (11.39), never an error.
 - **12.45** A repository's state lives under its repo id, computed from its physical path (symbolic links
@@ -228,6 +238,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/notes/` | Notes for the person, read and cleared by `forge status` and `forge apply`. |
 | `<repo-id>/notes/hooks.json` | The notes the repository's hooks record (09 Formats, "Notes file"). |
 | `<repo-id>/record.toml` | The machine record (chapter 10). |
+| `<repo-id>/journal.json`, `user/journal.json` | What an apply or a remove is writing, while it does (10.89). |
+| `<repo-id>/kept/`, `user/kept/` | The files a stopped setup had changed, as the next command found them (10.91). |
 | `<repo-id>/memory` | What Forge observed of the repository's files, kept between commands (03.64). |
 | `<repo-id>/snapshot.json` | The session plan's snapshot: what the hooks read of it, with the answers it was built from (09.20). |
 | `<repo-id>/launch.json` | The launches `forge exec` made, kept for the session plan they were made under (06.102). |

@@ -58,7 +58,7 @@ pub(super) fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, Stri
         Some(other) => text.push_str(&format!("decisions: {other}\n")),
     }
     crate::forge_yaml::record(Some(&text), &[Entry { id: rule.id.to_string(), says: Decision::Project }])
-        .map_err(|_| format!("{PROJECT_FILE}: decisions is not a mapping"))
+        .ok_or_else(|| format!("{PROJECT_FILE}: its decisions cannot be edited in place"))
 }
 
 impl RuleCases<'_> {

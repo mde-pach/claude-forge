@@ -184,6 +184,10 @@ fn setups(
         } else {
             p
         };
+        let shown = format!("{}: {}\n{}", p.setup, p.question(), setup_text(p));
+        if totals.accepted.contains(&shown) {
+            continue;
+        }
         let id = p.setup.to_string();
         let accepted = if let Some(t) = &answers.toured {
             // 10.83: the tour's answer, this round's or an earlier one's.
@@ -206,12 +210,13 @@ fn setups(
         if !accepted {
             continue;
         }
-        match accept(p, &a.opened.bases, a.runner) {
+        totals.accepted.insert(shown);
+        match accept(ctx.world, p, &a.opened.bases, a.runner) {
             Ok(files) => {
                 accepted_any = true;
                 totals.to_commit.extend(files.iter().map(ToString::to_string));
             }
-            Err(f) => ctx.out.tell(&f.to_string()),
+            Err(f) => totals.tell_once(ctx, f.to_string()),
         }
     }
     Ok(accepted_any)
@@ -222,7 +227,6 @@ pub(super) fn round(
     ctx: &Context<'_>,
     flags: ApplyFlags,
     a: Analysis<'_, '_, '_>,
-    first: bool,
     (totals, mut tour): (&mut Totals, Option<&mut (dyn Tour + '_)>),
 ) -> Result<Round, AppError> {
     let mut answers = Answers::default();
@@ -269,25 +273,13 @@ pub(super) fn round(
         answers.toured = Some(toured);
     }
     let cs = answers.consented(ctx, flags, &a);
-    if first && cs.is_up_to_date() && a.setups.is_empty() {
-        say_drift(ctx, &cs);
-        provision(ctx, &a, tour);
-        print_notes(ctx, &a);
-        if !answers.unanswered {
-            ctx.out.tell("up to date");
-        }
-        let exit = Exit::no_when(answers.unanswered);
-        return Ok(answers.ended(exit));
-    }
     let toured = answers.toured.is_some();
     if let Some(exit) = write(ctx, flags, &a, &cs, (totals, toured))? {
         return Ok(answers.ended(exit));
     }
-    say_drift(ctx, &cs);
+    say_drift(ctx, &cs, totals);
     for line in notice_lines(&cs) {
-        if totals.told.insert(line.clone()) {
-            ctx.out.tell(&line);
-        }
+        totals.tell_once(ctx, line);
     }
     // A setup proposed on the files as they were before this round's write (a config the include just created) is
     // proposed again from the new state; an accepted setup plans again too (05.80).

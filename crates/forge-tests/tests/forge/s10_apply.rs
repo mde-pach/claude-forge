@@ -9,6 +9,8 @@
 mod apply;
 mod drift;
 mod entries;
+mod files;
+mod interrupted;
 mod record;
 mod remove;
 mod tools;

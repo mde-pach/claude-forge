@@ -7,6 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use forge_core::fs::{led_to, led_to_within};
+use forge_core::world::home::{Home, RepoId};
 use forge_packs::model::items::Level;
 
 /// Claude Code's configuration directory as records and messages write it.
@@ -126,18 +127,21 @@ pub struct Bases {
     base: PathBuf,
     claude: PathBuf,
     machine_record: Option<PathBuf>,
+    journal: PathBuf,
 }
 
 impl Bases {
-    /// The project level of the repository at `root`; `claude` is `$CLAUDE_CONFIG_DIR` or `~/.claude`;
-    /// `machine_record` is `<state>/<repo-id>/record.toml` (forge-core's `Home::machine_record`).
-    pub fn project(root: PathBuf, claude: PathBuf, machine_record: PathBuf) -> Bases {
-        Bases { level: Level::Project, base: root, claude, machine_record: Some(machine_record) }
+    /// The project level of the repository at `root`; `claude` is `$CLAUDE_CONFIG_DIR` or `~/.claude`; `home` has the
+    /// state of `repo`.
+    pub fn project(root: PathBuf, claude: PathBuf, home: &Home, repo: &RepoId) -> Bases {
+        let (record, journal) = (home.machine_record(repo), home.journal(Some(repo)));
+        Bases { level: Level::Project, base: root, claude, machine_record: Some(record), journal }
     }
 
     /// The user level, based at Claude Code's configuration directory.
-    pub fn user(claude: PathBuf) -> Bases {
-        Bases { level: Level::User, base: claude.clone(), claude, machine_record: None }
+    pub fn user(claude: PathBuf, home: &Home) -> Bases {
+        let journal = home.journal(None);
+        Bases { level: Level::User, base: claude.clone(), claude, machine_record: None, journal }
     }
 
     /// The level.
@@ -205,6 +209,11 @@ impl Bases {
     /// The machine record; `None` at user level, where the user record holds every artifact.
     pub fn machine_record(&self) -> Option<&Path> {
         self.machine_record.as_deref()
+    }
+
+    /// Where the write in progress is described (10.89).
+    pub(crate) fn journal(&self) -> &Path {
+        &self.journal
     }
 
     /// A settings file of this level.

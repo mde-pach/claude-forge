@@ -57,6 +57,8 @@ pub enum Edit {
         tool: String,
         /// The key.
         key: Segments,
+        /// Its value.
+        value: Value,
     },
     /// A runtime directory deleted.
     DeleteRuntime,
@@ -110,6 +112,15 @@ impl fmt::Display for Edit {
 pub(crate) enum RecordOp {
     Add(Audience, Recorded),
     Remove(Audience, Recorded),
+}
+
+impl RecordOp {
+    /// What it records or takes out of the record.
+    pub(crate) fn recorded(&self) -> &Recorded {
+        match self {
+            RecordOp::Add(_, r) | RecordOp::Remove(_, r) => r,
+        }
+    }
 }
 
 /// One difference between the desired and the actual state, for one file (spec 10 "Artifact change").
@@ -236,21 +247,22 @@ impl fmt::Display for Drift {
 /// What a change set says besides changes and drift.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
-    /// An include (or owned key) the tool's dialect cannot write: the change to make by hand (05.88, 06.62).
-    ManualInclude {
-        /// The project's config.
+    /// An edit Forge cannot make in the file, or whose result would change something else in it (05.88, 06.62, 10.43,
+    /// 10.87): the change to make by hand.
+    ByHand {
+        /// The file.
         file: ArtifactPath,
-        /// The tool.
-        tool: ToolId,
-        /// What to do.
+        /// What the edit is for (`add ruff's include`).
+        what: String,
+        /// What to write or take out.
         line: String,
     },
-    /// A recorded include Forge cannot take out structurally (`forge remove` leaves it, with what to do).
-    ManualRemoval {
-        /// The project's config.
+    /// What Forge would write was there already, and no record says whose it is (10.93): it is taken for the person's.
+    AlreadyThere {
+        /// The file.
         file: ArtifactPath,
-        /// What to do.
-        line: String,
+        /// Each key.
+        keys: Vec<Segments>,
     },
     /// A recorded block whose markers are gone is left in place (10.64): remove exits 1.
     BlockLeft(ArtifactPath),
@@ -310,30 +322,15 @@ impl ChangeSet {
 
     /// The record once every change is written.
     pub fn record(&self) -> Record {
-        self.record_with(self.changes.iter())
-    }
-
-    pub(crate) fn record_with<'a>(&'a self, done: impl Iterator<Item = &'a Change>) -> Record {
         let mut items = self.before.items.clone();
-        self.record_ops_on(&mut items, done);
-        Record { meta: if items.is_empty() { None } else { self.meta.clone() }, items }
-    }
-
-    /// Makes on `items` the record changes of the settled artifacts and of the changes `done`.
-    pub(crate) fn record_ops_on<'a>(
-        &'a self,
-        items: &mut BTreeSet<(Audience, Recorded)>,
-        done: impl Iterator<Item = &'a Change>,
-    ) {
-        apply_ops(items, &self.settle);
-        for c in done {
-            apply_ops(items, &c.record);
-        }
+        apply_ops(&mut items, self.settle.iter().chain(self.changes.iter().flat_map(|c| &c.record)));
+        let meta = if items.is_empty() { None } else { self.meta.clone() };
+        Record { meta, items, ..self.before.clone() }
     }
 
     /// Whether the record's bytes change.
     pub fn record_changes(&self) -> bool {
-        self.record().render(self.level) != self.before.render(self.level)
+        self.before.in_conflict() || self.record().render(self.level) != self.before.render(self.level)
     }
 
     /// Nothing to write: no change and the record as it is (10.2).

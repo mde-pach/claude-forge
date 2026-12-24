@@ -3,7 +3,8 @@
 //! release's lock (`<cache>/bin/.forge-<version>.lock`).
 
 use std::fs;
-use std::path::PathBuf;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use forge_core::fs::{Lock, LockError, WriteError, is_executable};
@@ -13,6 +14,8 @@ use forge_core::platform::Platform;
 use forge_core::release::{self, FetchError};
 use forge_core::world::World;
 use forge_core::world::http::HttpError;
+
+use crate::note::CannotStart;
 
 /// The largest `SHA256SUMS` accepted.
 const SUMS_LIMIT: u64 = 64 * 1024;
@@ -109,9 +112,24 @@ fn archive_name(platform: Platform) -> (String, String) {
     (format!("{}-", forge_core::PROGRAM), format!("-{}.tar.gz", platform.forge_triple()))
 }
 
+/// How a program this system can start begins: a script, or an ELF or Mach-O file (one architecture's or several's).
+const PROGRAMS: [&[u8]; 5] = [b"#!", b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe"];
+
+/// Why the file at `path` cannot be started, read from its permissions and its first bytes: a shell would take a file
+/// that is no program for its own script (spec 12.28). `None` when nothing says so.
+pub(crate) fn unusable(path: &Path) -> Option<CannotStart> {
+    if !is_executable(path) {
+        return Some(CannotStart::NotExecutable);
+    }
+    let mut start = Vec::new();
+    let read = fs::File::open(path).and_then(|file| file.take(4).read_to_end(&mut start));
+    let program = read.is_err() || PROGRAMS.iter().any(|magic| start.starts_with(magic));
+    (!program).then_some(CannotStart::NoProgram)
+}
+
 /// Downloads the release unless a download that held the lock before already did; the caller holds the lock.
 fn fill(world: &World, pin: &ReleaseVersion, dest: PathBuf) -> Result<PathBuf, DownloadError> {
-    if is_executable(&dest) {
+    if unusable(&dest).is_none() {
         return Ok(dest);
     }
     let platform = Platform::current().ok_or(DownloadError::NoPlatform)?;

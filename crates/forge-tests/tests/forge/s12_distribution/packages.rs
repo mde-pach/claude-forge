@@ -99,3 +99,37 @@ fn s12_18_the_wheels_forge_runs_the_claude_forge_beside_it() {
     run.exit(7);
     assert_eq!(run.stdout, "ran check a b\ntyped\n");
 }
+
+#[test]
+fn s12_15_b_a_signal_to_the_npm_command_reaches_the_binary() {
+    use forge_tests::Signal;
+    use forge_tests::process::{process_alive, send_signal};
+    let p = Project::without_git();
+    let scope = npm_installed(&p);
+    let (os, cpu) = TARGETS.iter().find(|(t, ..)| *t == triple()).map(|(_, o, c)| (o, c)).expect("a target");
+    let at = p.sandbox().join("pid");
+    let binary = scope.join(format!("claude-forge-{os}-{cpu}/bin/claude-forge"));
+    let script = scope.join("claude-forge/bin/claude-forge.js").display().to_string();
+    for (signal, ends, code) in [
+        // the binary's own answer to the signal is the command's
+        (Signal::Term, "trap 'exit 9' TERM; while :; do sleep 0.1; done", 9),
+        (Signal::Int, "exec sleep 60", 130),
+        (Signal::Hup, "exec sleep 60", 129),
+    ] {
+        // the trap is set before the test hears of the process
+        let (trap, waits) = ends.split_once("; ").unwrap_or(("", ends));
+        fs::write(&binary, format!("#!/bin/sh\n{trap}\necho $$ > {}\n{waits}\n", at.display())).expect("binary");
+        let mut running = p.program("/usr/bin/env").args(["node", &script]).env("PATH", machine_path()).spawn();
+        running.wait_for("the binary starting", 30, || fs::read_to_string(&at).is_ok_and(|t| t.ends_with('\n')));
+        let pid: u32 = fs::read_to_string(&at).expect("pid").trim().parse().expect("a pid");
+        running.signal(signal);
+        let ended = running.exited_within(std::time::Duration::from_secs(10));
+        let alive = process_alive(pid);
+        if alive {
+            send_signal(pid, Signal::Kill);
+        }
+        assert!(ended && !alive, "SIG{}: the binary is left running", signal.name());
+        running.finish().exit(code);
+        fs::remove_file(&at).expect("pid");
+    }
+}

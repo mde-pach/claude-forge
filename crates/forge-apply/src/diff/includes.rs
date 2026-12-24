@@ -1,10 +1,14 @@
 //! Include lines and owned keys in the project's tool configs, by config file.
 
-use forge_tools::config::{DialectKind, HasDialect, IncludeEdit, Removal};
+use forge_core::undo::{back, undone};
+use forge_tools::config::{DialectKind, HasDialect, IncludeEdit};
+use serde_json::Value;
 
+use super::shared::{Refused, SharedEdit};
 use super::{DiffError, Differ, Pending};
-use crate::artifact::{Audience, Consent, FileMode, Include, Ownership, Proposal};
-use crate::change::{After, Change, Drift, Edit, Notice, RecordOp};
+use crate::artifact::{Audience, Consent, Include, Ownership, Proposal};
+use crate::change::{Drift, Edit, Notice, RecordOp};
+use crate::edit::shared::stripped;
 use crate::place::ArtifactPath;
 use crate::record::{RecValue, Recorded};
 use forge_core::keypath::Segments;
@@ -16,8 +20,6 @@ struct Config<'a> {
     recs: Vec<(Audience, Recorded)>,
     /// Its text with the edits so far.
     working: Option<String>,
-    /// Whether a removal deletes it.
-    deleted: bool,
     consent: Consent,
     out: Pending,
 }
@@ -35,8 +37,7 @@ impl Differ<'_> {
         let recs = self.recorded_where(|r| matches!(r, Recorded::Include { file: f, .. } if f == file));
         let text = self.actual.text(file)?;
         let working = text.clone();
-        let mut c =
-            Config { file, text, recs, working, deleted: false, consent: Consent::Confirm, out: Pending::default() };
+        let mut c = Config { file, text, recs, working, consent: Consent::Confirm, out: Pending::default() };
         for inc in want {
             self.add_include(&mut c, inc);
         }
@@ -48,23 +49,24 @@ impl Differ<'_> {
                 self.remove_include(&mut c, a, r);
             }
         }
-        let after = match (c.deleted, c.working) {
-            _ if c.out.edits.is_empty() => return Ok(()),
-            (true, _) | (false, None) => After::Deleted,
-            (false, Some(t)) if Some(&t) == c.text.as_ref() => return Ok(()),
-            (false, Some(t)) => After::Text { text: t, mode: FileMode::Plain },
-        };
-        self.changes.push(Change {
-            path: file.clone(),
+        if c.out.edits.is_empty() {
+            self.settle.extend(c.out.ops);
+            return Ok(());
+        }
+        let by_hand: Vec<Notice> = c.out.edits.iter().filter_map(|edit| by_hand(file, edit)).collect();
+        let edit = SharedEdit {
+            file,
             ownership: Ownership::Included,
             audience: Audience::Shared,
             consent: c.consent,
-            edits: c.out.edits,
-            before: c.text,
-            after,
             stuck: false,
-            record: c.out.ops,
-        });
+            before: c.text,
+            after: c.working.unwrap_or_default(),
+            out: c.out,
+        };
+        if self.change_shared(edit) == Err(Refused) {
+            self.notices.extend(by_hand);
+        }
         Ok(())
     }
 
@@ -97,47 +99,73 @@ impl Differ<'_> {
             IncludeEdit::AlreadyIncluded => return,
             IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t.clone(),
             IncludeEdit::Manual(line) => {
-                let (file, tool, line) = (c.file.clone(), inc.tool.clone(), line.clone());
-                return self.notices.push(Notice::ManualInclude { file, tool, line });
+                let what = format!("add {}'s include", inc.tool);
+                return self.notices.push(Notice::ByHand { file: c.file.clone(), what, line: line.clone() });
             }
         };
-        let created =
-            c.text.is_none() || c.recs.iter().any(|(_, r)| matches!(r, Recorded::Include { created: true, .. }));
+        // an include line is a setup's edit (10.13); one of another tool made here before it stays
+        let written = self.formatted(c.file, new_text);
+        let text = c.text.clone().unwrap_or_default();
+        let working = match c.working.as_ref().filter(|w| **w != text) {
+            None => Some(written.clone()),
+            Some(working) => undone(working, &back(&written, &text)),
+        };
+        let Some(working) = working else {
+            let edit = Edit::AddInclude { tool: inc.tool.clone(), keys: inc.keys.clone() };
+            return self.notices.extend(by_hand(c.file, &edit));
+        };
+        c.working = Some(working);
         let mine =
             c.recs.iter().filter(|(_, r)| matches!(r, Recorded::Include { tool, .. } if *tool == inc.tool.as_str()));
         c.out.ops.extend(mine.map(|(a, r)| RecordOp::Remove(*a, r.clone())));
         c.out.ops.extend(inc.keys.iter().map(|(key, value)| {
             let (file, tool, key, value) = (c.file.clone(), inc.tool.to_string(), key.clone(), RecValue::of(value));
-            RecordOp::Add(Audience::Shared, Recorded::Include { file, tool, key, value, created })
+            RecordOp::Add(Audience::Shared, Recorded::Include { file, tool, key, value })
         }));
         c.out.edits.push(Edit::AddInclude { tool: inc.tool.clone(), keys: inc.keys.clone() });
         c.consent = Consent::Proposal(Proposal::Include(inc.setup.clone()));
-        // an include line is a setup's edit (10.13)
-        c.working = Some(self.formatted(c.file, new_text));
     }
 
     /// A recorded key no longer wanted: taken out of the config as its dialect can, else settled (with a notice when
     /// it is the person's to take out).
     fn remove_include(&mut self, c: &mut Config<'_>, a: Audience, r: Recorded) {
-        let Recorded::Include { tool, key, value, created, .. } = &r else {
+        let Recorded::Include { tool, key, value, .. } = &r else {
             return;
         };
-        let name = c.file.rel();
-        let removal = match (c.working.as_deref(), DialectKind::of_config(name)) {
-            (None, _) => Removal::Absent,
-            (Some(current), Some(kind)) => kind.dialect().remove_include(current, key, &value.value(), *created),
-            (Some(_), None) => Removal::Manual(format!("take {key} = {} out of {name}", value.value())),
-        };
-        match removal {
-            Removal::Text(t) => c.working = Some(t),
-            Removal::Delete => c.deleted = true,
-            Removal::Absent => return self.settle.push(RecordOp::Remove(a, r)),
-            Removal::Manual(line) => {
-                self.notices.push(Notice::ManualRemoval { file: c.file.clone(), line });
+        let here = DialectKind::of_config(c.file.rel()).zip(c.working.as_deref()).is_some_and(|(kind, text)| {
+            forge_tools::config::holds(kind.dialect().get(text, key).as_ref(), &value.value())
+        });
+        if !here {
+            return self.settle.push(RecordOp::Remove(a, r));
+        }
+        let edit = Edit::RemoveInclude { tool: tool.clone(), key: key.clone(), value: value.value() };
+        // the last part of Forge's there gives the project's own text back (10.62), whatever the dialect can take out
+        let last = !self.parts_left(c.file, &c.out.ops).iter().any(|(_, other)| *other != r);
+        match stripped(c.file, c.working.as_deref().unwrap_or_default(), [&r]) {
+            Some(text) => c.working = Some(text),
+            None if last => {}
+            None => {
+                self.notices.extend(by_hand(c.file, &edit));
                 return self.settle.push(RecordOp::Remove(a, r));
             }
         }
-        c.out.edits.push(Edit::RemoveInclude { tool: tool.clone(), key: key.clone() });
+        c.out.edits.push(edit);
         c.out.ops.push(RecordOp::Remove(a, r));
     }
+}
+
+/// What to do by hand where Forge does not make `edit` of an include.
+fn by_hand(file: &ArtifactPath, edit: &Edit) -> Option<Notice> {
+    let named = |key: &Segments, value: &Value| {
+        if key.is_empty() { value.to_string() } else { format!("{key} = {value}") }
+    };
+    let (what, line) = match edit {
+        Edit::AddInclude { tool, keys } => {
+            let lines: Vec<String> = keys.iter().map(|(key, value)| named(key, value)).collect();
+            (format!("add {tool}'s include"), lines.join(", "))
+        }
+        Edit::RemoveInclude { tool, key, value } => (format!("take {tool}'s include out"), named(key, value)),
+        _ => return None,
+    };
+    Some(Notice::ByHand { file: file.clone(), what, line })
 }

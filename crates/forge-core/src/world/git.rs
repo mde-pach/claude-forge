@@ -295,6 +295,23 @@ impl GitRepo {
         paths
     }
 
+    /// The repository's name, the same in every clone that has its remote and in every worktree: the last part of its
+    /// remote's address (`origin`, else the first remote), else the name of its main working tree's directory.
+    pub fn name(&self) -> Option<String> {
+        let say = |args: &[&str]| Some(String::from_utf8_lossy(&self.run(args).ok()?).trim().to_owned());
+        let first = || say(&["remote"])?.lines().next().map(str::to_owned);
+        let url = say(&["remote", "get-url", "origin"]).or_else(|| say(&["remote", "get-url", &first()?]));
+        let remote = url.and_then(|url| {
+            let last = url.trim_end_matches('/').rsplit(['/', ':']).next()?.trim_end_matches(".git").to_owned();
+            (!last.is_empty()).then_some(last)
+        });
+        remote.or_else(|| {
+            let git_dir = PathBuf::from(say(&["rev-parse", "--path-format=absolute", "--git-common-dir"])?);
+            let of = if git_dir.file_name()? == ".git" { git_dir.parent()? } else { &git_dir };
+            Some(of.file_name()?.to_string_lossy().trim_end_matches(".git").to_owned())
+        })
+    }
+
     /// The value the attribute `attr` has for each of `paths` where it is set or has a value.
     pub fn attribute(&self, attr: &str, paths: &[String]) -> Result<BTreeMap<String, String>, GitError> {
         let mut found = BTreeMap::new();

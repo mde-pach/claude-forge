@@ -10,8 +10,10 @@ use forge_core::glob::{GlobEntry, Globs};
 use forge_core::ids::PathComponent;
 use forge_core::output::Note;
 use forge_core::platform::Platform;
+use forge_core::template::Template;
 use forge_core::version::Version;
 use forge_core::world::World;
+use forge_core::yaml;
 use forge_project::model::{By, Plan, ProjectFacts, UnitId};
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::Ecosystem;
@@ -219,13 +221,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// `servers` as apply sets them up (10.32): their `.mcp.json` entry, files and plugin conflicts. A server whose
     /// name cannot name its state files (`forge serve mcp <server>`) has none.
     pub(crate) fn desired(&self, servers: &[ProjectServer<'_>], specs: &ToolSpecs) -> Vec<Server> {
-        let name = self.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
+        // 10.33: a shared file holds nothing of this clone's: not the name of its directory
+        let name =
+            std::cell::LazyCell::new(|| self.world.git.repo(self.root).name().unwrap_or_else(|| "project".to_owned()));
         let server = |s: &ProjectServer<'_>| {
             Some(Server {
                 tool: s.tool.id.clone(),
                 name: s.serves.server.clone(),
                 entry: mcp::entry(&s.tool.id, s.serves, specs).ok()?,
-                files: project_files(s.serves, &name, &s.languages),
+                files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
                 // 10.33 (176): the runtime-state directories the facet names.
                 runtime: s.serves.runtime.clone(),
                 conflicts: s.serves.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
@@ -267,11 +271,35 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 }
 
-/// A server's project files (`files`), for the repository `name` and the languages that hold.
-fn project_files(mcp: &McpServe, name: &str, languages: &[String]) -> Vec<(String, String)> {
-    let value = |h: &McpFileHole| match h {
-        McpFileHole::Name => json!(name).to_string().into(),
-        McpFileHole::Languages => json!(languages).to_string().into(),
+/// A server's project files (`files`), for the languages that hold; each keeps the name it holds already, and a first one
+/// gets the repository's, `name` (10.33).
+fn project_files(
+    mcp: &McpServe,
+    root: &Path,
+    name: &dyn Fn() -> String,
+    languages: &[String],
+) -> Vec<(String, String)> {
+    let fill = |text: &Template<McpFileHole>, name: &dyn Fn() -> String| {
+        text.fill(|hole| match hole {
+            McpFileHole::Name => json!(name()).to_string().into(),
+            McpFileHole::Languages => json!(languages).to_string().into(),
+        })
     };
-    mcp.files.iter().map(|(path, text)| (path.clone(), text.fill(value))).collect()
+    let file = |(path, text): (&String, &Template<McpFileHole>)| {
+        let kept = forge_core::fs::read_optional_text(&root.join(path)).ok().flatten().and_then(|now| {
+            let read = |text: &str| yaml::parse_lenient(text).ok()?.into_iter().next();
+            let key = key_of(&read(&fill(text, &|| NAMED.to_owned()))?, &json!(NAMED))?;
+            read(&now)?.get(key)?.as_str().map(str::to_owned)
+        });
+        (path.clone(), fill(text, &|| kept.clone().unwrap_or_else(name)))
+    };
+    mcp.files.iter().map(file).collect()
+}
+
+/// A name no repository has, to find where a file holds one.
+const NAMED: &str = "\u{0}name";
+
+/// The top-level key of `doc` holding `value`.
+fn key_of(doc: &serde_json::Value, value: &serde_json::Value) -> Option<String> {
+    doc.as_object()?.iter().find(|(_, v)| *v == value).map(|(k, _)| k.clone())
 }

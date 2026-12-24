@@ -59,7 +59,7 @@ fn s10_62_an_include_is_taken_out_or_its_created_config_deleted() {
     // the project uses ruff (06.61): its config is created
     p.file("requirements.txt", "requests==2.32.5\nruff==0.8.0\n").file("shop.py", "print(1)\n").commit("init");
     p.apply();
-    let created: Vec<String> = record_table(&p.path("forge.lock"), "includes")
+    let created: Vec<String> = record_table(&p.path("forge.lock"), "edited")
         .into_iter()
         .filter(|i| i.get("created").and_then(|c| c.as_bool()) == Some(true))
         .filter_map(|i| text_of(&i, "file").map(str::to_owned))

@@ -19,6 +19,18 @@ pub fn hunks(before: &str, now: &str) -> Vec<(Range<u32>, Range<u32>)> {
     diff(&input).hunks().map(|h| (h.before, h.after)).collect()
 }
 
+/// [`hunks`] of lines given one by one.
+fn hunks_of<'t>(
+    before: impl Iterator<Item = &'t str>,
+    now: impl Iterator<Item = &'t str>,
+) -> Vec<(Range<usize>, Range<usize>)> {
+    let mut input = InternedInput::default();
+    input.update_before(before);
+    input.update_after(now);
+    let at = |r: Range<u32>| r.start as usize..r.end as usize;
+    diff(&input).hunks().map(|h| (at(h.before), at(h.after))).collect()
+}
+
 /// The unified diff turning `before` into `after` (`None`: no file): `--- a/<name>`, `+++ b/<name>` and the hunks.
 pub fn unified(name: &str, before: Option<&str>, after: Option<&str>) -> String {
     let side =
@@ -40,20 +52,31 @@ pub fn removed<'t>(before: &'t str, now: &str) -> Vec<&'t str> {
     out
 }
 
-/// How `text` ends its lines: as its first one does.
-fn ending(text: &str) -> &'static str {
-    match text.split_once('\n') {
-        Some((first, _)) if first.ends_with('\r') => "\r\n",
-        _ => "\n",
-    }
+/// A line's own ending: `""` for a last line without one.
+fn ending(line: &str) -> &str {
+    &line[line.trim_end_matches('\n').trim_end_matches('\r').len()..]
+}
+
+/// How a line put before the line `at` (from 0) of `all` ends: as the line before it does, else the next one with an
+/// ending.
+fn ending_at<'t>(all: &[&'t str], at: usize) -> &'t str {
+    let (before, after) = all.split_at(at.min(all.len()));
+    let ended = |l: &&'t str| Some(ending(l)).filter(|e| !e.is_empty());
+    before.iter().rev().find_map(ended).or_else(|| after.iter().find_map(ended)).unwrap_or("\n")
+}
+
+/// How a line put at the byte `offset` of `text` ends: as its neighbours do.
+pub fn ending_near(text: &str, offset: usize) -> &str {
+    let all: Vec<&str> = text.split_inclusive('\n').collect();
+    ending_at(&all, text[..offset].matches('\n').count() + 1)
 }
 
 /// `text` with its lines `at` (from 0) replaced by `with`: the other lines keep their bytes, the new ones end as
-/// `text`'s lines do.
+/// their neighbours do.
 pub fn splice<S: AsRef<str>>(text: &str, at: Range<usize>, with: &[S]) -> String {
     let all: Vec<&str> = text.split_inclusive('\n').collect();
     let (from, to) = (at.start.min(all.len()), at.end.min(all.len()));
-    let ending = ending(text);
+    let ending = ending_at(&all, from);
     let mut out = all[..from].concat();
     if !with.is_empty() && !out.is_empty() && !out.ends_with('\n') {
         out.push_str(ending);
@@ -66,9 +89,77 @@ pub fn splice<S: AsRef<str>>(text: &str, at: Range<usize>, with: &[S]) -> String
     out
 }
 
-/// `text`, written with `\n`, with the line endings of `original`.
+/// The byte order mark a file may start with.
+const BOM: char = '\u{feff}';
+
+/// `text`, made from `original` by an editor that ends lines in its own way, with the lines both hold as `original`
+/// writes them, its byte order mark too: a line's ending is the file's, and a new line ends as its neighbours do.
 pub fn with_endings_of(original: &str, text: String) -> String {
-    if ending(original) == "\r\n" { text.replace('\n', "\r\n") } else { text }
+    let (mark, original) = match original.strip_prefix(BOM) {
+        Some(rest) => (&original[..BOM.len_utf8()], rest),
+        None => ("", original),
+    };
+    let old: Vec<&str> = original.split_inclusive('\n').collect();
+    let new: Vec<&str> = text.strip_prefix(BOM).unwrap_or(&text).split_inclusive('\n').collect();
+    let bare = |l: &&str| l.len() - ending(l).len();
+    let changed = hunks_of(old.iter().map(|l| &l[..bare(l)]), new.iter().map(|l| &l[..bare(l)]));
+    let mut out = mark.to_owned();
+    let (mut o, mut n) = (0, 0);
+    for (gone, added) in changed.into_iter().chain([(old.len()..old.len(), new.len()..new.len())]) {
+        while n < added.start {
+            // a line both hold: only a last one without an ending, which is not last any more, gets one
+            out.push_str(old[o]);
+            if ending(old[o]).is_empty() && n + 1 < new.len() {
+                out.push_str(ending_at(&old, o));
+            }
+            (o, n) = (o + 1, n + 1);
+        }
+        for line in &new[added.clone()] {
+            out.push_str(&line[..bare(line)]);
+            if !ending(line).is_empty() {
+                out.push_str(ending_at(&old, o));
+            }
+        }
+        (o, n) = (gone.end, added.end);
+    }
+    out
+}
+
+/// The two sides of a text git left in conflict (`<<<<<<<`, `=======`, `>>>>>>>`), each whole; `None` when it holds no
+/// conflict.
+pub fn sides(text: &str) -> Option<[String; 2]> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum In {
+        Both,
+        Ours,
+        Base,
+        Theirs,
+    }
+    let marks = |line: &str, mark: &str| {
+        line.strip_prefix(mark).is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '\r', '\n']))
+    };
+    let (mut ours, mut theirs, mut now, mut found) = (String::new(), String::new(), In::Both, false);
+    for line in text.split_inclusive('\n') {
+        now = match now {
+            In::Both if marks(line, "<<<<<<<") => In::Ours,
+            In::Ours if marks(line, "|||||||") => In::Base,
+            In::Ours | In::Base if marks(line, "=======") => In::Theirs,
+            In::Theirs if marks(line, ">>>>>>>") => {
+                found = true;
+                In::Both
+            }
+            _ => {
+                if matches!(now, In::Both | In::Ours) {
+                    ours.push_str(line);
+                }
+                if matches!(now, In::Both | In::Theirs) {
+                    theirs.push_str(line);
+                }
+                continue;
+            }
+        };
+    }
+    (found && now == In::Both).then_some([ours, theirs])
 }
 
 /// The number, from 1, of the line at `index` (from 0).

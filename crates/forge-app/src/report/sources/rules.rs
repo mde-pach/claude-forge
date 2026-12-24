@@ -22,6 +22,7 @@ impl Counts {
     }
 }
 
+/// The decision in effect: the project's, and this person's where it changes whom the item binds (07.24).
 fn decision(b: &Binding) -> String {
     match (&b.project, &b.person) {
         (ProjectSays::Undecided, _) => "undecided".to_owned(),
@@ -29,6 +30,7 @@ fn decision(b: &Binding) -> String {
         (ProjectSays::Personal(_), PersonSays::Takes(_)) => "personal, taken".to_owned(),
         (ProjectSays::Personal(_), PersonSays::Leaves(reason)) => format!("personal, off: {reason}"),
         (ProjectSays::Personal(_), PersonSays::Silent) => "personal".to_owned(),
+        (ProjectSays::Off { reason, .. }, PersonSays::Takes(_)) => format!("off, taken: {reason}"),
         (ProjectSays::Off { reason, .. }, _) => format!("off: {reason}"),
     }
 }

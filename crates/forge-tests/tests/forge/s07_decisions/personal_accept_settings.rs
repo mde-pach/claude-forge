@@ -145,17 +145,28 @@ fn s07_26_answers_are_recorded_and_each_person_is_taken_in_the_personal_file() {
 }
 
 #[test]
-fn s07_27_a_flow_style_decisions_mapping_is_printed_not_edited() {
+fn s07_27_a_decisions_mapping_on_one_line_is_added_to_in_place() {
     let p = project();
-    let file = format!("{}decisions: {{t/child: project}}\n", bundled_off());
-    p.forge_yaml(file.as_str());
+    let file = |own: &str| format!("{}decisions: {{t/child: project{own}}}  # ours\n", bundled_off());
+    p.forge_yaml(file("").as_str());
     let mut t = apply_at_terminal(&p);
 
-    t.press(&[Key::Enter]);
-    let run = finish(t);
+    t.press(&[Key::Right, Key::Enter]);
+    finish(t).success();
 
-    assert!(run.stdout.contains("t: project"), "the entry is not printed:\n{run:?}");
-    p.assert_file_eq("forge.yaml", &file);
+    p.assert_file_eq("forge.yaml", &file(", t: personal"));
+    p.assert_file_has(".forge/personal/forge.yaml", "t: personal");
+}
+
+#[test]
+fn s07_27_b_decisions_forge_cannot_add_to_get_nothing_in_either_file() {
+    let p = project();
+    let file = format!("all: &all {{t/child: project}}\n{}decisions: *all\n", bundled_off());
+    p.forge_yaml(file.as_str());
+    let mut t = p.commit("init").forge_cmd().arg("apply").terminal();
+    t.expect("forge.yaml");
+    t.finish();
+    p.assert_file_eq("forge.yaml", &file).assert_absent(".forge/personal/forge.yaml");
 }
 
 #[test]
@@ -419,4 +430,18 @@ fn s07_37_a_packs_settings_reach_its_rules_shell_actions() {
 
     passes.success().ran("t/word");
     fails.exit(1).has_finding("t/word");
+}
+
+#[test]
+fn s07_24_b_an_item_the_project_left_off_and_this_person_takes_is_reported_as_it_binds() {
+    let p = project();
+    p.forge_yaml("decisions:\n  t: {off: \"not for everyone\"}\n");
+    p.personal_yaml("decisions:\n  t/no-todo: personal\n");
+
+    let status = p.status_json();
+    section_has(&status, "personal", RULE);
+    section_lacks(&status, "off", RULE);
+    section_has(&status, "off", CHILD);
+    p.forge(["status"]).success().stdout_has("off, taken: not for everyone");
+    p.forge(["explain", RULE]).success().stdout_has("off, taken: not for everyone");
 }

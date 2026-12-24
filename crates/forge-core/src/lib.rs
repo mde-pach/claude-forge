@@ -35,6 +35,7 @@ pub mod state;
 pub mod template;
 pub mod text;
 pub mod toml_doc;
+pub mod undo;
 pub mod version;
 pub mod world;
 pub mod yaml;

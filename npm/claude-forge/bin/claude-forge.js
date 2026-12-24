@@ -3,7 +3,7 @@
 // one npm installs for this OS and CPU), passing arguments, stdio and the exit status on.
 "use strict";
 
-const { spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
 
 const PACKAGES = {
   "darwin arm64": "@maximedepachtere/claude-forge-darwin-arm64",
@@ -28,7 +28,13 @@ try {
   fail(`${pkg} is not installed (were optional dependencies omitted?). Reinstall claude-forge with optional dependencies, or install with: ${INSTALL}`);
 }
 
-const result = spawnSync(bin, process.argv.slice(2), { stdio: "inherit" });
-if (result.error) fail(`cannot run ${bin}: ${result.error.message}`);
-if (result.signal) process.kill(process.pid, result.signal);
-process.exit(result.status ?? 1);
+// A signal sent to this process alone is the binary's to answer: this one ends as the binary does.
+const child = spawn(bin, process.argv.slice(2), { stdio: "inherit" });
+const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
+for (const signal of SIGNALS) process.on(signal, () => child.kill(signal));
+child.on("error", (error) => fail(`cannot run ${bin}: ${error.message}`));
+child.on("exit", (code, signal) => {
+  if (!signal) process.exit(code);
+  for (const held of SIGNALS) process.removeAllListeners(held);
+  process.kill(process.pid, signal);
+});

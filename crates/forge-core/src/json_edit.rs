@@ -4,6 +4,7 @@
 
 use crate::jsonc::{self, Node};
 use crate::keypath::Segments;
+use crate::lines::ending_near;
 use serde_json::Value;
 
 /// A JSON(C) text that apply cannot edit.
@@ -49,15 +50,23 @@ fn unit(text: &str) -> String {
         .unwrap_or_else(|| "  ".to_owned())
 }
 
-/// A value's text, pretty-printed with `unit`, continuation lines indented by `indent`.
-fn value_text(v: &Value, unit: &str, indent: &str) -> String {
+/// How new lines of a text are written near a place: their indentation, one more level, and their ending.
+#[derive(Clone, Copy)]
+struct Layout<'t> {
+    indent: &'t str,
+    unit: &'t str,
+    ending: &'t str,
+}
+
+/// A value's text, pretty-printed as `layout` says.
+fn value_text(v: &Value, Layout { indent, unit, ending }: Layout<'_>) -> String {
     let mut buf = Vec::new();
     let fmt = serde_json::ser::PrettyFormatter::with_indent(unit.as_bytes());
     let mut ser = serde_json::Serializer::with_formatter(&mut buf, fmt);
     if serde::Serialize::serialize(v, &mut ser).is_err() {
         return v.to_string();
     }
-    String::from_utf8_lossy(&buf).replace('\n', &format!("\n{indent}"))
+    String::from_utf8_lossy(&buf).replace('\n', &format!("{ending}{indent}"))
 }
 
 /// The spans of a container's children: (start, end).
@@ -67,6 +76,25 @@ fn children(node: &Node) -> Vec<(usize, usize)> {
         Node::Array { items, .. } => items.iter().map(|i| (i.start(), i.end())).collect(),
         Node::Scalar { .. } => Vec::new(),
     }
+}
+
+/// What follows a container's last child, up to its closing bracket: where its comma is, and where its line ends,
+/// comments gone through.
+fn after_last(tail: &str) -> (Option<usize>, Option<usize>) {
+    let (mut comma, mut at) = (None, 0);
+    while let Some(c) = tail[at..].chars().next() {
+        let rest = &tail[at..];
+        at += match c {
+            '\n' => return (comma, Some(at - usize::from(tail[..at].ends_with('\r')))),
+            '/' if rest.starts_with("//") => rest.find(['\r', '\n']).unwrap_or(rest.len()),
+            '/' => rest.find("*/").map_or(rest.len(), |n| n + 2),
+            _ => {
+                comma = comma.or((c == ',').then_some(at));
+                c.len_utf8()
+            }
+        };
+    }
+    (comma, None)
 }
 
 impl JsonDoc {
@@ -105,29 +133,40 @@ impl JsonDoc {
         matches!(self.tree(), Ok(Node::Object { members, .. }) if members.is_empty())
     }
 
-    /// Inserts `child` (a member text or an item text) as the last child of the container at `at`.
-    fn insert_child(&mut self, at: &Node, child: impl Fn(&str, &str) -> String) {
-        let unit = unit(&self.text);
+    /// Inserts `child` (a member text or an item text) as the last child of the container at `at`: on a line of its
+    /// own where the container's children have theirs, after the comments of the last one.
+    fn insert_child(&mut self, at: &Node, child: impl Fn(Layout<'_>) -> String) {
+        let text = &self.text;
+        let unit = &unit(text);
         let kids = children(at);
         let (open, close) = (at.start(), at.end() - 1);
-        match (kids.first(), kids.last()) {
-            (Some(&(first, _)), Some(&(_, last_end))) => {
-                let multiline = self.text[open..first].contains('\n');
-                let ins = if multiline {
-                    let indent = line_indent(&self.text, first).to_owned();
-                    format!(",\n{indent}{}", child(&unit, &indent))
-                } else {
-                    format!(", {}", child(&unit, ""))
-                };
-                self.text.insert_str(last_end, &ins);
+        let ending = ending_near(text, close);
+        let (from, to, ins) = match (kids.first(), kids.last()) {
+            (Some(&(first, _)), Some(&(_, last))) if text[open..first].contains('\n') => {
+                let indent = line_indent(text, first);
+                let new = format!("{ending}{indent}{}", child(Layout { indent, unit, ending }));
+                let (comma, line) = after_last(&text[last..close]);
+                let line = line.unwrap_or_else(|| comma.map_or(0, |c| c + 1));
+                let kept = &text[last..last + line];
+                match comma {
+                    Some(_) => (last, last + line, format!("{kept}{new},")),
+                    None => (last, last + line, format!(",{kept}{new}")),
+                }
             }
-            _ => {
-                let closing = line_indent(&self.text, open).to_owned();
-                let inner = format!("{closing}{unit}");
-                let ins = format!("\n{inner}{}\n{closing}", child(&unit, &inner));
-                self.text.replace_range(open + 1..close, &ins);
+            (_, Some(&(_, last))) => (last, last, format!(", {}", child(Layout { indent: "", unit, ending }))),
+            (_, None) => {
+                let closing = line_indent(text, open);
+                let indent = &format!("{closing}{unit}");
+                // the comments of an empty container stay in it
+                let kept = text[open + 1..close].trim_end();
+                (
+                    open + 1,
+                    close,
+                    format!("{kept}{ending}{indent}{}{ending}{closing}", child(Layout { indent, unit, ending })),
+                )
             }
-        }
+        };
+        self.text.replace_range(from..to, &ins);
     }
 
     /// The deepest existing object on `segs` and how many segments it covers.
@@ -163,7 +202,7 @@ impl JsonDoc {
             v = Value::Object(m);
         }
         let key = Value::String(segs[depth].clone()).to_string();
-        self.insert_child(&at, |unit, indent| format!("{key}: {}", value_text(&v, unit, indent)));
+        self.insert_child(&at, |layout| format!("{key}: {}", value_text(&v, layout)));
         Ok(())
     }
 
@@ -178,7 +217,7 @@ impl JsonDoc {
                     return Ok(());
                 }
                 let n = n.clone();
-                self.insert_child(&n, |unit, indent| value_text(item, unit, indent));
+                self.insert_child(&n, |layout| value_text(item, layout));
                 Ok(())
             }
             Some(_) => Err(JsonEditError::Shape(format!("{key} is not an array"))),
@@ -197,8 +236,9 @@ impl JsonDoc {
         let start = self.text[..first].rfind('\n').map_or(0, |i| i + 1);
         let own_line = self.text[start..first].trim().is_empty();
         let indent = if own_line { &self.text[start..first] } else { "" };
-        let after = if own_line { format!(",\n{indent}") } else { ", ".to_owned() };
-        let ins = format!("{}{after}", value_text(item, &unit(&self.text), indent));
+        let ending = ending_near(&self.text, first);
+        let after = if own_line { format!(",{ending}{indent}") } else { ", ".to_owned() };
+        let ins = format!("{}{after}", value_text(item, Layout { indent, unit: &unit(&self.text), ending }));
         self.text.insert_str(first, &ins);
         Ok(())
     }
@@ -215,8 +255,8 @@ impl JsonDoc {
             return self.put(key.segments(), value.clone());
         };
         if at.to_value() != *value {
-            let indent = line_indent(&self.text, at.start()).to_owned();
-            let text = value_text(value, &unit(&self.text), &indent);
+            let (indent, ending) = (line_indent(&self.text, at.start()), ending_near(&self.text, at.start()));
+            let text = value_text(value, Layout { indent, unit: &unit(&self.text), ending });
             self.text.replace_range(at.start()..at.end(), &text);
         }
         Ok(())
@@ -233,7 +273,11 @@ impl JsonDoc {
             return Ok(());
         };
         if kids.len() == 1 {
-            self.text.replace_range(at.start() + 1..at.end() - 1, "");
+            let (open, close) = (at.start() + 1, at.end() - 1);
+            let comma = after_last(&self.text[end..close]).0.map_or(end, |c| end + c + 1);
+            let kept = format!("{}{}", self.text[open..start].trim_end(), &self.text[comma..close]);
+            // its comments stay in a container left empty
+            self.text.replace_range(open..close, if kept.trim().is_empty() { "" } else { &kept });
             return Ok(());
         }
         if index == 0 {
@@ -252,13 +296,15 @@ impl JsonDoc {
         Ok(())
     }
 
-    /// Removes the containers on `segs` left empty, deepest first, never the document itself (10.19).
+    /// Removes the containers on `segs` left empty, no comment in them, deepest first, never the document itself
+    /// (10.19).
     fn prune(&mut self, segs: &[String]) -> Result<(), JsonEditError> {
         for depth in (1..=segs.len()).rev() {
             let tree = self.tree()?;
             let empty = match node_at(&tree, &segs[..depth]) {
-                Some(Node::Object { members, .. }) => members.is_empty(),
-                Some(Node::Array { items, .. }) => items.is_empty(),
+                Some(at @ (Node::Object { .. } | Node::Array { .. })) => {
+                    self.text[at.start() + 1..at.end() - 1].trim().is_empty()
+                }
                 _ => false,
             };
             if !empty {

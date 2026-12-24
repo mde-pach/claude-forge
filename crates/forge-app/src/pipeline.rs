@@ -180,7 +180,7 @@ pub(crate) fn prepare(
 ) -> Result<Prepared, AppError> {
     let actual = Actual::new(opened.bases.clone());
     let built = build(plan, &actual, inputs).map_err(|e| AppError::Desired(e.to_string()))?;
-    let (record, _) = Record::read(&opened.bases)?;
+    let record = Record::read(&opened.bases)?;
     let changes = diff(&built.desired, &actual, &record, format).map_err(|e| AppError::Desired(e.to_string()))?;
     // 05.90: an include setup decided `off` is not open; its include is never proposed nor written.
     let changes = changes.retain(|c| match &c.consent {

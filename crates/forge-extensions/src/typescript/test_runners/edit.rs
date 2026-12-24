@@ -110,11 +110,12 @@ fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Orde
 }
 
 fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
-    use toml_edit::{Array, DocumentMut, value};
+    use forge_core::toml_doc::{rendered, set, table_mut};
+    use toml_edit::{Array, DocumentMut};
     let mut doc: DocumentMut = text.parse().ok()?;
     // a data config names each setting by one key
     let ([setup], [shuffle]) = (edit.setup.segments(), edit.shuffle.segments()) else { return None };
-    let t = forge_core::toml_doc::table_mut(doc.as_table_mut(), edit.table.as_ref()?)?;
+    let t = table_mut(doc.as_table_mut(), edit.table.as_ref()?)?;
     if edit.skip.iter().any(|k| t.contains_key(k)) {
         return None;
     }
@@ -125,12 +126,12 @@ fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Op
     }
     if let Some(s) = load {
         let a: Array = [s].into_iter().collect();
-        t.insert(setup, value(a));
+        set(t, setup, a.into());
     }
     if order == Order::Shuffle {
-        t.insert(shuffle, value(true));
+        set(t, shuffle, true.into());
     }
-    let mut out = doc.to_string();
+    let mut out = rendered(&doc, text);
     if text.is_empty() {
         out = out.trim_start().to_owned();
     }

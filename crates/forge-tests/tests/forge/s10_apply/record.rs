@@ -49,7 +49,9 @@ fn s10_55_a_record_that_does_not_parse_fails_every_reader() {
     p.file("forge.lock", "# Generated file: do not edit.\nforge = \"0.7.0\"\n[[files]\npath = \n");
     for args in [&["status"][..], &["diff"], &["remove", "--yes"], &["apply", "--yes"]] {
         let run = p.forge(args.iter().copied());
-        run.exit(2).stderr_has("forge.lock: ").stderr_has("; fix it or delete it");
+        run.exit(2)
+            .stderr_has("forge.lock: ")
+            .stderr_has("; restore it from git, or delete it and run `claude-forge apply`");
     }
 }
 

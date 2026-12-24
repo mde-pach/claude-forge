@@ -221,7 +221,31 @@ fn s05_72_without_a_terminal_or_yes_an_open_setup_writes_nothing() {
     let run = p.forge(["apply"]);
 
     run.stderr_has("forge: the project's Acme setup is incomplete; re-run with --yes to ignore build/");
+    // nothing else is left: said once, with the state of the rest
+    assert_eq!(run.output().matches("setup is incomplete").count(), 1, "{run:?}");
+    run.stderr_has("forge: up to date");
     p.assert_absent(".gitignore");
+}
+
+#[test]
+fn s05_72_b_a_setup_whose_action_is_always_skipped_is_said_once() {
+    let p = Project::new();
+    // the operation always fails: the setup stays open after each round
+    let mut tool = forge_tests::gg::gg_out("false", None);
+    tool["operations"]["nothing"] = tool["operations"]["out"].take();
+    tool["operations"].as_object_mut().expect("operations").remove("out");
+    let ops = &mut tool["versions"]["ranges"][0]["ops"];
+    ops["nothing"] = ops["out"].take();
+    ops.as_object_mut().expect("ops").remove("out");
+    p.pack(&Pack::new("acme").tool("gg", tool).setup(
+        "never",
+        json!({"title": "Acme", "actions": [{"operation": {"tool": "gg", "op": "nothing", "creates": "made.txt"}, "what": "make made.txt", "failed": "make it by hand"}]}),
+    ));
+    p.commit("init");
+    p.apply();
+    let run = p.forge(["apply", "--yes"]);
+    run.stderr_has("forge: up to date");
+    assert_eq!(run.output().matches("make it by hand").count(), 1, "{run:?}");
 }
 
 #[test]
@@ -896,6 +920,40 @@ fn s05_82_b_pytest_s_setup_waits_for_its_plugins_then_writes_their_settings() {
     p.apply();
 
     p.assert_file_has("pyproject.toml", "--disable-socket").assert_file_has("pyproject.toml", "timeout = 120");
+}
+
+/// The lines of `text` that do not end as Windows writes them.
+fn bare_lines(text: &str) -> Vec<&str> {
+    text.split_inclusive('\n').filter(|l| !l.ends_with("\r\n")).collect()
+}
+
+#[test]
+fn s05_81_e_a_setup_written_in_code_keeps_a_toml_files_line_endings() {
+    let p = Project::new();
+    let packages = "\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.15\", \"pytest-timeout>=2.3\"";
+    let pyproject = format!(
+        "[project]\r\nname = \"shop\"\r\nversion = \"0.1.0\"\r\n\r\n[dependency-groups]\r\ntest = [{packages}]\r\n"
+    );
+    p.file("pyproject.toml", &pyproject);
+    p.file("tests/test_orders.py", "def test_count():\n    assert True\n").commit("init");
+    p.apply();
+    let text = p.assert_file_has("pyproject.toml", "timeout = 120").read("pyproject.toml");
+    assert_eq!(bare_lines(&text), Vec::<&str>::new(), "{text}");
+
+    let p = Project::new();
+    p.file(
+        "package.json",
+        "{\"name\": \"web\", \"devDependencies\": {\"typescript\": \"^5.9.2\", \"nock\": \"^14.0.0\"}}\n",
+    );
+    p.file(
+        "bun.lock",
+        "{\n  \"lockfileVersion\": 1,\n  \"workspaces\": {\"\": {\"name\": \"web\"}},\n  \"packages\": {}\n}\n",
+    );
+    p.file("sum.test.ts", "import { expect, it } from \"bun:test\";\n\nit(\"adds\", () => expect(1 + 1).toBe(2));\n");
+    p.file("bunfig.toml", "[test]\r\ncoverage = false\r\n").commit("init");
+    p.apply();
+    let text = p.assert_file_has("bunfig.toml", "randomize = true").read("bunfig.toml");
+    assert_eq!(bare_lines(&text), Vec::<&str>::new(), "{text}");
 }
 
 #[test]

@@ -28,6 +28,13 @@ struct Flags {
     signal: Arc<AtomicUsize>,
 }
 
+impl Flags {
+    /// The signal that came last.
+    fn last(&self) -> i32 {
+        i32::try_from(self.signal.load(Ordering::SeqCst)).unwrap_or(SIGNALS[0])
+    }
+}
+
 static FLAGS: OnceLock<Option<Flags>> = OnceLock::new();
 
 /// Takes the signals, once per process; `None` when they cannot be taken (the run then goes without the guard).
@@ -83,6 +90,30 @@ impl Hold {
     }
 }
 
+/// A write's hold on the signals: while it lives, INT, HUP or TERM stops the commands running and is kept
+/// ([`requested`]) for what is being written to be finished or put back; dropping it then ends the process as the
+/// signal would have.
+pub struct Finish {
+    guard: Option<Guard>,
+}
+
+impl Finish {
+    /// Holds the signals until dropped.
+    pub fn start(world: &World) -> Finish {
+        Finish { guard: Some(Guard::start(world)) }
+    }
+}
+
+impl Drop for Finish {
+    fn drop(&mut self) {
+        // one held by an outer guard is the outer one's to answer
+        let came = self.guard.take().is_some_and(|guard| guard.holds && requested());
+        if came && let Some(flags) = flags() {
+            let _ = signal_hook::low_level::emulate_default_handler(flags.last());
+        }
+    }
+}
+
 impl Guard {
     /// Starts guarding: signals interrupt the run, and a watcher stops the actions' process groups when one comes.
     pub fn start(world: &World) -> Guard {
@@ -112,8 +143,7 @@ impl Guard {
                     cleanup();
                     proc.kill_running();
                     flags.idle.store(true, Ordering::SeqCst);
-                    let signal = i32::try_from(flags.signal.load(Ordering::SeqCst)).unwrap_or(SIGNALS[0]);
-                    let _ = signal_hook::low_level::emulate_default_handler(signal);
+                    let _ = signal_hook::low_level::emulate_default_handler(flags.last());
                     return;
                 }
                 std::thread::sleep(POLL);

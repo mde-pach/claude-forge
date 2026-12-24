@@ -144,15 +144,63 @@ fn s12_28_a_cached_binary_that_cannot_start() {
 }
 
 #[test]
+fn s12_28_b_a_cached_file_that_is_no_program_is_never_run() {
+    let p = pinned("0.0.1");
+    let path = cached_release(&p, "0.0.1");
+    // executable, and not a program: a shell would read it
+    fs::write(&path, b"\x00\x01not a program\n").expect("garbage");
+    let run = p.forge(["status"]);
+    run.success();
+    assert!(run.output().contains(&format!("Could not start the cached Forge binary {}", path.display())), "{run:?}");
+    assert!(!run.stderr.contains("not found"), "a shell ran it: {run:?}");
+
+    // apply gets it again
+    let server = release_server(&p, "0.0.1", true);
+    p.forge_cmd().args(["apply", "--yes"]).env("FORGE_DOWNLOAD_URL", server.url.clone()).run();
+    assert_eq!(fs::read(&path).expect("cached release"), fs::read(require_forge_bin()).expect("binary"));
+}
+
+#[test]
+fn s12_40_b_apply_without_the_pinned_release_writes_nothing() {
+    let refused = |p: &Project, envs: &[(&str, &str)]| {
+        let before = tree(p.root(), &[".git"]);
+        let cmd = envs.iter().fold(p.forge_cmd().args(["apply", "--yes"]), |c, (k, v)| c.env(k, *v));
+        let run = cmd.run();
+        run.exit(1).stderr_has("this project pins Forge 0.0.1").stderr_has("nothing was applied");
+        assert!(run.stderr.contains("claude-forge apply --upgrade"), "{run:?}");
+        assert_eq!(tree(p.root(), &[".git"]), before);
+    };
+    let p = pinned("0.0.1");
+    let cached = cached_release(&p, "0.0.1");
+    // it cannot start, and cannot be downloaded again
+    fs::set_permissions(&cached, fs::Permissions::from_mode(0o644)).expect("chmod");
+    refused(&p, &[("FORGE_NO_DOWNLOAD", "1")]);
+    fs::remove_file(&cached).expect("unstub");
+    let bad = release_server(&p, "0.0.1", false);
+    refused(&p, &[("FORGE_DOWNLOAD_URL", &bad.url)]);
+    // it is another version
+    fs::copy(require_forge_bin(), &cached).expect("copy");
+    refused(&p, &[]);
+    // what writes nothing goes on
+    fs::remove_file(&cached).expect("uncached");
+    p.forge_cmd().args(["apply", "--dry-run"]).env("FORGE_NO_DOWNLOAD", "1").run().success();
+}
+
+#[test]
 fn s12_29_an_unreadable_lock() {
     let p = pinned("0.0.1");
     p.file("forge.lock", "forge = 12\n");
     let run = p.forge(["status"]);
-    assert!(
-        run.output().contains(". The installed Forge version ran instead; fix forge.lock or run `claude-forge apply`."),
-        "{run:?}"
-    );
+    assert!(run.output().contains("; restore it from git, or delete it and run `claude-forge apply`"), "{run:?}");
     assert!(!launched(&run));
+
+    // a merge conflict is no damage: the newest pin of its sides runs
+    let p = pinned("0.0.2");
+    let lock = p.read("forge.lock");
+    let ours = lock.replace("0.0.2", "0.0.1");
+    p.file("forge.lock", &format!("<<<<<<< HEAD\n{ours}=======\n{lock}>>>>>>> theirs\n"));
+    let run = p.forge(["status"]);
+    assert!(run.stdout.starts_with("launched 0.0.2 status"), "{run:?}");
 }
 
 #[test]
@@ -202,7 +250,7 @@ fn s12_34_no_download_turns_downloads_off() {
         .env("FORGE_NO_DOWNLOAD", "1")
         .env("FORGE_DOWNLOAD_URL", server.url.clone())
         .run();
-    assert!(run.output().contains("The download did not happen: downloads are turned off."), "{run:?}");
+    run.exit(1).stderr_has("downloads are turned off");
     assert!(server.paths().is_empty());
     let update = p.forge_cmd().args(["self", "update"]).env("FORGE_NO_DOWNLOAD", "1").run();
     update.exit(1);

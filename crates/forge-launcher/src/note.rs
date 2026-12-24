@@ -6,6 +6,7 @@ use std::fmt;
 use std::path::PathBuf;
 
 use forge_core::output::{Note, NoteKind};
+use forge_core::version::LOCK_ADVICE;
 use forge_core::world::proc::ProcError;
 
 use crate::download::DownloadError;
@@ -21,7 +22,7 @@ pub enum LauncherNote {
         /// The pinned version.
         pinned: ReleaseVersion,
         /// The version that ran.
-        running: &'static str,
+        running: &'static ReleaseVersion,
         /// What became of the download.
         download: Download,
     },
@@ -30,17 +31,31 @@ pub enum LauncherNote {
         /// The pinned version.
         pinned: ReleaseVersion,
         /// The version the cached binary is.
-        running: &'static str,
+        running: &'static ReleaseVersion,
     },
     /// The cached binary could not be started (spec 12.28).
     CannotStart {
         /// The cached binary.
         path: PathBuf,
         /// Why.
-        error: ProcError,
+        error: CannotStart,
     },
     /// The lock's pin cannot be read (spec 12.29).
     BadLock(LockError),
+}
+
+/// Why the cached binary could not be started.
+#[derive(Debug, thiserror::Error)]
+pub enum CannotStart {
+    /// The system refused.
+    #[error("{0}")]
+    Refused(#[from] ProcError),
+    /// Its permissions do not let it run.
+    #[error("it is not executable")]
+    NotExecutable,
+    /// It is not a program: a download cut short, or a damaged file.
+    #[error("it is not a program")]
+    NoProgram,
 }
 
 /// What became of the pinned release's download.
@@ -81,6 +96,25 @@ impl LauncherNote {
         }
     }
 
+    /// Why the pinned release did not run, after its name in a sentence.
+    pub(crate) fn cause(&self) -> String {
+        match self {
+            LauncherNote::NotDownloaded { download: Download::InBackground, .. } => {
+                "which is being downloaded".to_owned()
+            }
+            LauncherNote::NotDownloaded { download: Download::NotDone(why), .. } => {
+                format!("which is not downloaded: {why}")
+            }
+            LauncherNote::CachedReportsOther { running, .. } => {
+                format!("whose cached binary reports version {running}")
+            }
+            LauncherNote::CannotStart { path, error } => {
+                format!("whose cached binary {} cannot start: {error}", path.display())
+            }
+            LauncherNote::BadLock(error) => format!("which cannot be read: {error}"),
+        }
+    }
+
     /// The note as Forge records it.
     pub fn to_note(&self) -> Note {
         Note::new(self.kind(), self.to_string())
@@ -109,15 +143,13 @@ impl fmt::Display for LauncherNote {
             ),
             LauncherNote::CannotStart { path, error } => write!(
                 f,
-                "Could not start the cached Forge binary {} ({error}), so the installed version ran instead.",
-                path.display()
+                "Could not start the cached Forge binary {} ({error}), so the installed version ran instead. Run \
+                 `{} apply` to get it again.",
+                path.display(),
+                forge_core::PROGRAM
             ),
             LauncherNote::BadLock(error) => {
-                write!(
-                    f,
-                    "{error}. The installed Forge version ran instead; fix forge.lock or run `{} apply`.",
-                    forge_core::PROGRAM
-                )
+                write!(f, "{error}; {LOCK_ADVICE}. The installed Forge version ran instead.")
             }
         }
     }

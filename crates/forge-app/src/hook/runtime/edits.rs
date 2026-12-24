@@ -58,7 +58,7 @@ impl Live<'_> {
         let (false, Some(claude)) = (wanted.is_empty(), world.env.claude_config_dir()) else {
             return Ok(Vec::new());
         };
-        let bases = forge_apply::Bases::project(project.root.clone(), claude, world.home.machine_record(&project.repo));
+        let bases = forge_apply::Bases::project(project.root.clone(), claude, &world.home, &project.repo);
         let mut out = Vec::new();
         for (setup, action, dir) in wanted {
             let Some(file) = action_file(setup, action, &dir) else {

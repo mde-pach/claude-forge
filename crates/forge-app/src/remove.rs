@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use forge_apply::record::Recorded;
-use forge_apply::{Actual, Bases, Change, ChangeSet, Desired, Record, Stores, diff};
+use forge_apply::{Actual, Bases, Change, ChangeSet, Desired, Kept, Record, diff};
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::World;
 use forge_tools::format::Unformatted;
@@ -12,7 +12,7 @@ use forge_tools::format::Unformatted;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{Target, claude_dir, places, project};
-use crate::writing::{Outcome, confirm, diffs, notice_lines, write_changes};
+use crate::writing::{Outcome, confirm, diffs, notice_lines, settle_stopped, write_changes};
 
 /// What `forge remove` was asked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,11 +35,10 @@ fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
     };
     let mut out = Vec::new();
     let mut candidates: Vec<Bases> = Vec::new();
-    candidates.push(Bases::user(claude.clone()));
+    candidates.push(Bases::user(claude.clone(), &world.home));
     for repo in world.home.repos() {
-        let record = world.home.machine_record(&repo);
-        if record.is_file() {
-            candidates.push(Bases::project(PathBuf::from("/"), claude.clone(), record));
+        if world.home.machine_record(&repo).is_file() {
+            candidates.push(Bases::project(PathBuf::from("/"), claude.clone(), &world.home, &repo));
         }
     }
     for b in candidates {
@@ -50,7 +49,7 @@ fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
         if same || own_machine {
             continue;
         }
-        if let Ok((r, _)) = Record::read(&b) {
+        if let Ok(r) = Record::read(&b) {
             out.push((r, b));
         }
     }
@@ -74,8 +73,9 @@ fn keep_shared(world: &World, bases: &Bases, cs: ChangeSet) -> ChangeSet {
 pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
     let world = ctx.world;
     let bases = places(world, flags.target, &project(ctx, flags.target, crate::project::HOT_PATH)?)?;
-    let (record, stores) = Record::read(&bases)?;
-    if matches!(stores, Stores::None | Stores::Machine) {
+    settle_stopped(ctx, &bases, flags.dry_run)?;
+    let record = Record::read(&bases)?;
+    if record.shared == Kept::Absent {
         ctx.out.tell(&format!("no {}; nothing to remove", bases.shared_record().display()));
         return Ok(Exit::No);
     }
@@ -84,7 +84,7 @@ pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
     let cs =
         diff(&Desired::empty(level), &actual, &record, &Unformatted).map_err(|e| AppError::Desired(e.to_string()))?;
     let cs = keep_shared(world, &bases, cs);
-    if stores == Stores::Shared
+    if record.machine == Kept::Absent
         && let Some(machine) = bases.machine_record()
     {
         ctx.out.note(&Note::new(

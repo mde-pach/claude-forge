@@ -247,6 +247,12 @@ impl Home {
         self.repo_state_dir(repo).join("record.toml")
     }
 
+    /// `journal.json` of a level's state: the write of `apply` or `remove` in progress, there after one that was
+    /// stopped (10.89-10.91).
+    pub fn journal(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("journal.json")
+    }
+
     /// `<repo-id>/memory`: what Forge observed of the repository's files, kept between commands (03.64, 03.65).
     pub fn memory_file(&self, repo: &RepoId) -> PathBuf {
         self.repo_state_dir(repo).join("memory")

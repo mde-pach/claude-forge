@@ -8,9 +8,12 @@
 mod edit;
 mod propose;
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
+use forge_core::hash::Sha256Hex;
 use forge_core::ids::{SetupId, ToolId};
+use forge_core::world::World;
+use forge_core::world::interrupt::requested;
 use forge_packs::CodeRef;
 use forge_packs::ids::EcosystemId;
 use forge_packs::ids::{ActionId, OpName};
@@ -22,6 +25,7 @@ use serde_json::Value;
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Ownership};
 use crate::change::{After, Change, Edit};
+use crate::journal::{Journal, Writing, written_hash};
 use crate::place::{ArtifactPath, Bases};
 use crate::write::{Snapshot, holds, perform_all};
 use edit::{Edited, file_edit};
@@ -124,30 +128,48 @@ fn setup_written(path: ArtifactPath, before: Option<String>, after: Option<Strin
     }
 }
 
-/// Accepts a proposal: writes its edits through the one writer, then runs its commands; on any failure puts back
-/// every file it changed (its edits and the files its commands may change) and says so (05.74, 05.75). Returns the
-/// files it changed.
-pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Result<Vec<ArtifactPath>, SetupFailure> {
+/// Accepts a proposal: writes its edits through the one writer, then runs its commands; on any failure, and when a
+/// signal comes meanwhile, puts back every file it changed (its edits and the files its commands may change) and says
+/// so (05.74, 05.75, 10.91). Returns the files it changed.
+pub fn accept(
+    world: &World,
+    p: &SetupProposal,
+    bases: &Bases,
+    runner: &dyn SetupRunner,
+) -> Result<Vec<ArtifactPath>, SetupFailure> {
     let failure = |failed: String, error: String| SetupFailure { title: p.title.clone(), failed, error };
-    let mut watched: BTreeSet<ArtifactPath> = p.files.iter().map(|f| f.change.path.clone()).collect();
+    let mut watched: BTreeMap<ArtifactPath, Option<Sha256Hex>> = BTreeMap::new();
     for c in &p.commands {
-        watched.extend(runner.touches(&c.unit).iter().filter_map(|f| ArtifactPath::base(f).ok()));
+        let touched = runner.touches(&c.unit);
+        watched.extend(touched.iter().filter_map(|f| Some((ArtifactPath::base(f).ok()?, None))));
     }
+    watched.extend(p.files.iter().map(|f| (f.change.path.clone(), written_hash(&f.change))));
     // a file that cannot be read could not be put back: nothing is changed
-    let before = Snapshot::of(watched, bases).map_err(|e| failure(p.what.join(", "), e.to_string()))?;
+    let refused = |e: &dyn std::fmt::Display| failure(p.what.join(", "), e.to_string());
+    let before = Snapshot::of(watched, bases).map_err(|e| refused(&e))?;
+    let journal = Journal::Setup { title: p.title.clone(), files: before.clone() };
+    let writing = Writing::start(world, bases, &journal).map_err(|e| refused(&e))?;
     let write = || match perform_all(p.files.iter().map(|f| &f.change), bases) {
         (done, Some(e)) => Err((&p.files[done.len()].failed, e.to_string())),
         (_, None) => Ok(()),
     };
-    let run = || p.commands.iter().try_for_each(|c| runner.operation(c).map_err(|e| (&c.failed, e)));
+    let run = || {
+        p.commands.iter().try_for_each(|c| {
+            let ran = runner.operation(c);
+            if requested() { Err((&c.failed, "stopped".to_owned())) } else { ran.map_err(|e| (&c.failed, e)) }
+        })
+    };
     if let Err((failed, mut error)) = write().and_then(|()| run()) {
         let left = before.put_back(bases);
         if !left.is_empty() {
             error.push_str(&format!("; not put back: {}", left.join(", ")));
         }
+        writing.done().map_err(|e| failure(failed.clone(), format!("{error}; {e}")))?;
         return Err(failure(failed.clone(), error));
     }
-    Ok(before.changed(bases))
+    let changed = before.changed(bases);
+    writing.done().map_err(|e| refused(&e))?;
+    Ok(changed)
 }
 
 /// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;

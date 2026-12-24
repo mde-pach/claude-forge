@@ -317,7 +317,8 @@ unit's repository-relative directory, `""` for the root.
 
 `<note>` is `{"kind": <note kind>, "about": str \| null, "text": str, "next"?: {"by": "claude" \| "person", "say": str}}` (`about`: the rule, policy, capability, setup
 or tool id the note is about). `decision` is one of `project`, `undecided`, `personal`, `personal, taken`,
-`personal, off: <reason>` (left out in the personal file, 07.21), `off: <reason>`. An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
+`personal, off: <reason>` (left out in the personal file, 07.21), `off: <reason>`, `off, taken: <reason>` (taken in the
+personal file, 07.24). An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
 `files`, `run`), or `tool <tool>` for a `tool` enforcement; a policy's `units` and `enforcements` are empty lists.
 A change's `path` is the file's path, followed by ` (this machine, not committed)` for a machine artifact;
 `ownership` is one of `owned`, `entry`, `block`, `included`, `runtime`; `kind` is its edits joined by `, `, each

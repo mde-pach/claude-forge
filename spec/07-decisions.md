@@ -87,7 +87,8 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 - **07.22** The personal file never changes what the project binds: a `project` rule stays enforced for everyone,
   whatever `off` says there.
 - **07.23** `forge apply` writes `.forge/personal/.gitignore` holding `*`, so the directory is never committed.
-- **07.24** `forge status` lists the items this person takes under `personal`.
+- **07.24** `forge status` lists the items this person takes under `personal`, those the project left off among them;
+  every report gives the decision in effect: `off, taken: <the project's reason>` for such an item (11, `decision`).
 
 ### Asking for decisions
 
@@ -97,8 +98,9 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 - **07.26** Each answer is recorded in `forge.yaml`'s `decisions` (the file is created when absent); a `Me` answer is recorded as `personal` there and
   also taken in the personal file; an `Off` answer leaves the item out there too when it would still be taken (10.82).
   Apply then plans again with the new decisions.
-- **07.27** When `decisions` cannot be edited in place (a flow-style mapping holding entries), the new entries are printed for the person
-  to add, and nothing is written.
+- **07.27** A mapping written on one line (`{git: project}`) is edited in place as any other. When `decisions` cannot be
+  (an alias, a value that is no mapping), in `forge.yaml` or in the personal file, the new entries are printed for the
+  person to add, and neither file is written.
 - **07.28** With `--yes`, `--dry-run`, or no terminal, nothing is asked and undecided items stay undecided.
 
 ### Accept
