@@ -11,7 +11,7 @@ use forge_packs::model::condition::EvalTime;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::{Catalog, ProjectConfig};
 
-use crate::deps::{DepReader, Dependency, UnitDeps};
+use crate::deps::{DepReader, Dependency, RootLock, UnitDeps, root_locks};
 use crate::error::FactsError;
 use crate::eval::{Judge, Moment, PlanState, Truth};
 use forge_core::relpath::within;
@@ -233,6 +233,11 @@ impl<'c> ProjectFacts<'c> {
     /// The units.
     pub fn units(&self) -> &Units {
         &self.units
+    }
+
+    /// The locks of the project root at `root`, in rank order (03.23).
+    pub fn root_locks(&self, root: &str) -> Vec<RootLock<'c, '_>> {
+        root_locks(self.catalog.ecosystems(), &self.files, root).collect()
     }
 
     /// A unit's dependencies.

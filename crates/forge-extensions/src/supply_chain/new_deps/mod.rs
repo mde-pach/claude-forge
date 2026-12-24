@@ -17,7 +17,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::world::http::HttpError;
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, NewDependency, Note, NoteKind};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, NewDependency, Note, NoteKind};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -152,7 +152,7 @@ impl Run<'_> {
     }
 }
 
-pub(crate) fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>, _: &Change) -> Answer {
     let with: With = call.with()?;
     let data: Data = call.data(DATA)?;
     let eco: &str = with.ecosystem.into();

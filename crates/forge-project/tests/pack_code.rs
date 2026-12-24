@@ -16,7 +16,9 @@ use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::items::{Need, SandboxValue, SetupStep};
 use forge_packs::model::support::Tool;
 use forge_project::{SetupGround, Stages};
-use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, BaseRun, Candidate, Location, SameAs, Severity};
+use forge_sdk::action::{
+    ActionRequest, ActionResponse, Attribution, BaseRun, Candidate, CheckFn, Location, SameAs, Severity,
+};
 use forge_sdk::ecosystem::{PrepareInput, WriteDepsInput};
 use forge_sdk::kind;
 use forge_sdk::setup::SetupResponse;
@@ -142,7 +144,7 @@ fn says(request: &ActionRequest, _: &Ports<'_>) -> ActionResponse {
 #[test]
 fn s08_57_an_extension_is_given_what_its_entry_declares() {
     let mut registry = Registry::new();
-    registry.add::<kind::Check>("says", says).data::<BTreeMap<String, Value>>("declared");
+    registry.add::<kind::Check>("says", CheckFn::Tree(says)).data::<BTreeMap<String, Value>>("declared");
     registry.add::<kind::Form>("names", |entry| {
         let names = entry.as_object().into_iter().flatten();
         names
@@ -217,14 +219,17 @@ fn changed(repo: &Repo) -> RunResult {
 #[test]
 fn s08_59_a_response_is_attributed_as_it_says() {
     let mut registry = Registry::new();
-    registry.add::<kind::Check>("own", |_, _| in_b(Attribution::SelfAttributed));
-    registry.add::<kind::Check>("by-file", |_, _| in_b(Attribution::ByFile));
-    registry.add::<kind::Check>("both", |_, _| {
-        let mut found = in_b(Attribution::ByFile);
-        let files = vec!["b.txt".to_owned(), "a.txt".to_owned()];
-        found.candidates.iter_mut().for_each(|c| c.location = Location::Files { files: files.clone() });
-        found
-    });
+    registry.add::<kind::Check>("own", CheckFn::Tree(|_, _| in_b(Attribution::SelfAttributed)));
+    registry.add::<kind::Check>("by-file", CheckFn::Tree(|_, _| in_b(Attribution::ByFile)));
+    registry.add::<kind::Check>(
+        "both",
+        CheckFn::Tree(|_, _| {
+            let mut found = in_b(Attribution::ByFile);
+            let files = vec!["b.txt".to_owned(), "a.txt".to_owned()];
+            found.candidates.iter_mut().for_each(|c| c.location = Location::Files { files: files.clone() });
+            found
+        }),
+    );
     let code =
         ["own", "by-file", "both"].map(|n| json!({"kind": "check", "name": n, "description": "An error in b.txt."}));
     let rules = [
@@ -241,12 +246,15 @@ fn s08_59_a_response_is_attributed_as_it_says() {
 #[test]
 fn s08_71_a_run_at_the_base_that_breaks_is_not_an_empty_one() {
     let mut registry = Registry::new();
-    registry.add::<kind::Check>("breaks-at-base", |request, _| {
-        assert_ne!(std::fs::read_to_string(request.root.join("a.txt")).ok().as_deref(), Some("one\n"), "the base");
-        let mut answer = in_b(Attribution::ByKey(BaseRun::OnTree));
-        answer.candidates[0].same = Some(SameAs { key: "wrong".to_owned(), about: Vec::new() });
-        answer
-    });
+    registry.add::<kind::Check>(
+        "breaks-at-base",
+        CheckFn::Tree(|request, _| {
+            assert_ne!(std::fs::read_to_string(request.root.join("a.txt")).ok().as_deref(), Some("one\n"), "the base");
+            let mut answer = in_b(Attribution::ByKey(BaseRun::OnTree));
+            answer.candidates[0].same = Some(SameAs { key: "wrong".to_owned(), about: Vec::new() });
+            answer
+        }),
+    );
     let code = json!([{"kind": "check", "name": "breaks-at-base", "description": "An error in b.txt."}]);
     let result = changed(&repo(&pack(code, None, &[("old", json!({"extension": "breaks-at-base"}))]), registry));
     assert!(result.output.findings.is_empty(), "{:?}", result.output);
@@ -262,7 +270,7 @@ fn s08_71_a_run_at_the_base_that_breaks_is_not_an_empty_one() {
 #[test]
 fn s08_60_pack_code_that_breaks_is_a_note() {
     let mut registry = Registry::new();
-    registry.add::<kind::Check>("breaks-check", |_, _| panic!("check"));
+    registry.add::<kind::Check>("breaks-check", CheckFn::Tree(|_, _| panic!("check")));
     registry.add::<kind::Form>("breaks-form", |_| panic!("form"));
     registry.add::<kind::LockReader>("breaks-lock", |_| panic!("lock"));
     registry.add::<kind::Names>("breaks-names", |_| panic!("names"));

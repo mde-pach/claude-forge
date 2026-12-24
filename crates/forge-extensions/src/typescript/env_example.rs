@@ -1,11 +1,13 @@
 //! `env-example-ts`: a Zod env schema's keys in a changed file are in the `.env` template next to it (the core:
 //! [`crate::support::env_template`]).
 
+use forge_sdk::action::Change;
+
 use crate::support::env_template::{self, Default, Field, Settings};
 use crate::support::{Answer, Call, regex};
 
 /// The check: the settings fields of a changed file are in its `.env` template.
-pub(crate) fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>, _: &Change) -> Answer {
     env_template::check(call, &SETTINGS)
 }
 

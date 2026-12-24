@@ -11,10 +11,9 @@
 //!
 //! [`WorkTree`] and [`ThisMachine`] are the real implementations over a checkout's directory and this machine.
 
-use std::path::PathBuf;
-
 use forge_core::fs::Identity;
 use forge_core::world::env::Env;
+use forge_core::world::git::GitRepo;
 use forge_packs::CodeRef;
 use forge_packs::model::code::{Declared, Locked, kind};
 use serde_json::Value;
@@ -35,32 +34,50 @@ pub trait ReadFile: Send + Sync {
     fn identity(&self, _path: &str) -> Option<Identity> {
         None
     }
+
+    /// Whether `path` (repository-relative, or absolute) is a symbolic link now.
+    fn is_link(&self, _path: &str) -> bool {
+        false
+    }
+
+    /// Whether git ignores `path`, a file being there or not (03.14): never a tracked one.
+    fn ignores(&self, _path: &str) -> bool {
+        false
+    }
 }
 
 /// The files of a checkout, read from its directory.
 #[derive(Debug, Clone)]
 pub struct WorkTree {
-    root: PathBuf,
+    repo: GitRepo,
 }
 
 impl WorkTree {
-    /// The checkout whose root directory is `root`.
-    pub fn new(root: impl Into<PathBuf>) -> WorkTree {
-        WorkTree { root: root.into() }
+    /// The checkout of `repo`.
+    pub fn new(repo: GitRepo) -> WorkTree {
+        WorkTree { repo }
     }
 }
 
 impl ReadFile for WorkTree {
     fn read(&self, path: &str) -> Option<Vec<u8>> {
-        std::fs::read(self.root.join(path)).ok()
+        std::fs::read(self.repo.root().join(path)).ok()
     }
 
     fn exists(&self, path: &str) -> bool {
-        self.root.join(path).is_file()
+        self.repo.root().join(path).is_file()
     }
 
     fn identity(&self, path: &str) -> Option<Identity> {
-        Identity::of(&self.root.join(path))
+        Identity::of(&self.repo.root().join(path))
+    }
+
+    fn is_link(&self, path: &str) -> bool {
+        self.repo.root().join(path).is_symlink()
+    }
+
+    fn ignores(&self, path: &str) -> bool {
+        self.repo.not_ignored(vec![path.to_owned()]).is_empty()
     }
 }
 

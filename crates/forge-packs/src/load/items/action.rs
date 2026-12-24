@@ -33,7 +33,8 @@ pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut
         wr::Action::Extension(x) => {
             let code = ctx.code_ref::<kind::Check>(&x.extension, owner, file, ptr(&pointer, "extension"))?;
             let tools = ctx.code_entry(&code).map(|c| c.tools.clone()).unwrap_or_default();
-            Some(Action::Extension { code, with: x.with.clone().unwrap_or_default(), tools })
+            let reads = ctx.inventory.check_reads(code.name())?;
+            Some(Action::Extension { code, reads, with: x.with.clone().unwrap_or_default(), tools })
         }
         wr::Action::Shell(s) => {
             let mut path = Vec::new();

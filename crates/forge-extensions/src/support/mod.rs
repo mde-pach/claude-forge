@@ -81,6 +81,16 @@ pub(crate) fn respond(request: &ActionRequest, ports: &Ports<'_>, code: fn(&Call
     code(&Call::new(request, ports)).unwrap_or_else(ExtError::into_response)
 }
 
+/// [`respond`], for a check that judges what the change does.
+pub(crate) fn respond_to_change(
+    request: &ActionRequest,
+    change: &Change,
+    ports: &Ports<'_>,
+    code: fn(&Call<'_>, &Change) -> Answer,
+) -> ActionResponse {
+    code(&Call::new(request, ports), change).unwrap_or_else(ExtError::into_response)
+}
+
 /// Runs a setup action's code on its request; its failure becomes `Failed` with the reason.
 pub(crate) fn propose(
     request: &SetupRequest,
@@ -148,9 +158,8 @@ impl<'a> Call<'a> {
         Ok(self.change().and_then(|c| c.text_at_base(&self.req.unit_dir(), rel)))
     }
 
-    /// The lines of `rel` the change added (08.12), each with its number from 1; none for the whole project.
-    pub(crate) fn added_lines(&self, rel: &str) -> Result<Vec<(u32, String)>, ExtError> {
-        let Some(change) = self.change() else { return Ok(Vec::new()) };
+    /// The lines of `rel` the `change` added (08.12), each with its number from 1.
+    pub(crate) fn added_lines(&self, change: &Change, rel: &str) -> Result<Vec<(u32, String)>, ExtError> {
         let text = self.read(rel)?.unwrap_or_default();
         Ok(text
             .lines()
@@ -161,22 +170,11 @@ impl<'a> Call<'a> {
             .collect())
     }
 
-    /// The lines of `rel`'s base copy the change removed (every one of a deleted file); none for the whole project.
-    pub(crate) fn removed_lines(&self, rel: &str) -> Result<Vec<String>, ExtError> {
-        if self.change().is_none() {
-            return Ok(Vec::new());
-        }
-        let before = self.before(rel)?.unwrap_or_default();
+    /// The lines of `rel`'s base copy the `change` removed (every one of a deleted file).
+    pub(crate) fn removed_lines(&self, change: &Change, rel: &str) -> Result<Vec<String>, ExtError> {
+        let before = change.text_at_base(&self.req.unit_dir(), rel).unwrap_or_default();
         let now = self.read(rel)?.unwrap_or_default();
         Ok(forge_core::lines::removed(&before, &now).into_iter().map(str::to_owned).collect())
-    }
-
-    /// The change, for a check whose entry's `runs` leaves the whole project out (08.66).
-    pub(crate) fn the_change(&self) -> Result<&'a Change, ExtError> {
-        self.change().ok_or_else(|| ExtError::Unusable {
-            what: "the request".to_owned(),
-            why: "the check runs on a change and was called for the whole project".to_owned(),
-        })
     }
 
     /// The unit's files `keep` takes (the request's listing: excluded files left out), those under a directory of

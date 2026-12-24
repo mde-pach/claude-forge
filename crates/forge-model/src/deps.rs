@@ -7,7 +7,7 @@ use forge_core::keypath::Segments;
 use forge_core::version::{DepVersion, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::{CodeRef, Declared, FormShape, Locked, kind};
-use forge_packs::model::ecosystem::{DepRead, DepSource, EcosystemIndex};
+use forge_packs::model::ecosystem::{DepRead, DepSource, EcosystemIndex, Lock};
 use serde_json::Value;
 
 use crate::error::FactsError;
@@ -170,9 +170,9 @@ impl DepReader<'_> {
         }
         let (eco, code) = (self.eco, self.code);
         let mut out = Resolved::new();
-        for lock in &eco.locks {
-            let Some(path) = join(root.dir(), &lock.lock) else { continue };
-            let Some(entries) = lock.reader.as_ref().and_then(|r| self.lock_entries(r, &path)) else {
+        for root_lock in root_locks(eco, self.files, root.dir()).filter(RootLock::is_read) {
+            let lock = root_lock.lock;
+            let Some(entries) = lock.reader.as_ref().and_then(|r| self.lock_entries(r, &root_lock.path)) else {
                 continue;
             };
             let map = out.entry(lock.ecosystem.clone()).or_default();
@@ -185,13 +185,43 @@ impl DepReader<'_> {
         out
     }
 
-    /// The entries of a lock at `path`: none when it is missing or git ignores it (03.14: two clones would plan from
-    /// different versions), the reader's error noted when it cannot be read.
+    /// The entries of the lock at `path`, the reader's error noted when it cannot be read.
     fn lock_entries(&self, reader: &CodeRef<kind::LockReader>, path: &str) -> Option<Vec<Locked>> {
-        let text = self.files.text(path).filter(|_| self.files.contains(path))?;
+        let text = self.files.text(path)?;
         let read = self.code.read_lock(reader, &text);
         read.map_err(|e| self.files.not_read(path, e.message)).ok()
     }
+}
+
+/// A lock an ecosystem declares, at its place in a project root (03.23): the one lookup of a root's locks.
+#[derive(Debug)]
+pub struct RootLock<'c, 'f> {
+    /// Its declaration.
+    pub lock: &'c Lock,
+    path: String,
+    files: &'f RepoFiles,
+}
+
+impl RootLock<'_, '_> {
+    /// Whether the project shares it: a repository file. A lock git ignores is not read (03.14: two clones would
+    /// plan from different versions).
+    fn is_read(&self) -> bool {
+        self.files.contains(&self.path)
+    }
+
+    /// Whether git ignores it here, a file being there or not: no rule judges it (03.14, 04.72).
+    pub fn is_ignored(&self) -> bool {
+        !self.is_read() && self.files.ignores(&self.path)
+    }
+}
+
+/// The locks of the project root at `root`, in rank order.
+pub(crate) fn root_locks<'c, 'f>(
+    eco: &'c EcosystemIndex,
+    files: &'f RepoFiles,
+    root: &str,
+) -> impl Iterator<Item = RootLock<'c, 'f>> {
+    eco.locks.iter().filter_map(move |lock| Some(RootLock { lock, path: join(root, &lock.lock)?, files }))
 }
 
 /// A dependency with the version its project root's locks give it, if they hold it (03.25).

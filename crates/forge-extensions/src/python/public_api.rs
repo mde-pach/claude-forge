@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use forge_sdk::action::{ActionResponse, Attribution, Candidate};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change};
 
 use crate::support::pyast::{
     self, N, Root, args, assign, bases, body, decorators, dotted, ident, is_class, is_def, name_of, string, strings,
@@ -25,11 +25,8 @@ const MAJOR: &str = "if the removal is intended for a major version, ask the use
 /// The standard deprecation warning classes.
 const CATEGORIES: &[&str] = &["DeprecationWarning", "FutureWarning", "PendingDeprecationWarning"];
 
-pub(crate) fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>, change: &Change) -> Answer {
     let mut found = Vec::new();
-    let Some(change) = call.change() else {
-        return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
-    };
     let tests = call.role(TEST_FILES)?;
     let mut index: Option<Index> = None;
     let modules = change.changed.iter().filter(|p| p.ends_with(".py") && !tests.contains(*p));

@@ -32,7 +32,7 @@ use serde_json::Value;
 use crate::change::Coverage;
 use crate::functions::Engine;
 use crate::host::{Held, PackCode};
-use crate::outcome::{Candidate, Origin, Part, RuleRun, Skip};
+use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, Skip};
 use crate::policy::{RunPolicy, Step, Trigger};
 use crate::tools::Tools;
 
@@ -431,11 +431,18 @@ pub(crate) fn is_binary(bytes: &[u8]) -> bool {
     bytes.contains(&0)
 }
 
-/// Runs one job.
+/// Runs one job. One that breaks is Forge's failure, which its rule says and the others go on without (08.33).
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>) -> Done {
     if forge_core::world::interrupt::requested() {
         return Done::of(RuleRun::NotDue);
     }
+    let work = std::panic::AssertUnwindSafe(|| perform(exec, job));
+    std::panic::catch_unwind(work).unwrap_or_else(|_| {
+        Done::of(RuleRun::Ran(Ran::Failed(action::failure(job, "Forge broke while it ran this check".to_owned()))))
+    })
+}
+
+fn perform(exec: &Exec<'_>, job: &Job<'_>) -> Done {
     match job.work {
         Work::Grep(g) => pattern::grep(exec, job, g),
         Work::AstGrep(a, types) => astgrep::run(exec, job, a, types),

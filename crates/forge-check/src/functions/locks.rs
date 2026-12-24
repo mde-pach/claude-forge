@@ -2,13 +2,14 @@
 //! `locks`, the command told to the agent by the `locks` engine data (03.57). `lock-sync` asks the package manager (its
 //! tool's `lock-check` operation) and, where the run policy keeps rewrites, relocks with its `lock` operation;
 //! `lock-updated` asks a changed manifest's lock for a changed line naming each changed dependency. Both judge the one
-//! lock of a project root (03.23), in that unit's run.
+//! lock of a project root (03.23), in that unit's run, and none where the project's git ignores it (03.14).
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_model::RootLock;
 use forge_packs::model::ecosystem::Lock;
 use forge_sdk::SdkError;
-use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Severity};
+use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Change, Severity};
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use serde::Deserialize;
 
@@ -49,6 +50,11 @@ fn succeeded(answer: &ToolAnswer) -> bool {
     }
 }
 
+/// Why no lock rule judges where git ignores `lock` (04.72).
+fn ignored(lock: &Lock) -> ActionResponse {
+    ActionResponse::skipped(format!("git ignores {}: each clone has its own, so it is not judged", lock.lock))
+}
+
 /// `lock-sync` (04.72): the unit's lock matches its manifest. A change is never held to a lock the project never had
 /// (creating it is setup); the full report holds the project to the lock it should have.
 pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
@@ -56,8 +62,9 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
         Ok(w) => w,
         Err(e) => return ActionResponse::failure(&format!("lock-sync: {e}")),
     };
-    let locks = engine.catalog.ecosystems().locks_of(&with.tool);
-    let created = locks.clone().find(|l| l.creates);
+    let mut locks = engine.facts.root_locks(&request.unit);
+    locks.retain(|l| l.lock.manager == with.tool);
+    let created = locks.iter().find(|l| l.lock.creates).map(|l| l.lock);
     let (Some(created), Some(data)) = (created, engine.catalog.engine().locks.get(&with.tool)) else {
         return ActionResponse::failure(&format!("lock-sync: no lock that {} creates is declared", with.tool));
     };
@@ -71,9 +78,12 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     let m = Moments::of(request);
     let severity = severity(request);
     let ran = |cs: Vec<Candidate>| ActionResponse::ran(cs, Attribution::SelfAttributed);
-    let mut files = locks.map(|l| &l.lock);
-    let Some(path) = files.clone().find(|f| m.exists(f)) else {
-        let had = files.any(|f| m.existed(f));
+    let there = |l: &&RootLock<'_, '_>| m.exists(&l.lock.lock);
+    let Some(path) = locks.iter().filter(there).find(|l| !l.is_ignored()).map(|l| &l.lock.lock) else {
+        if let Some(l) = locks.iter().find(|l| (there(l) || l.lock.creates) && l.is_ignored()) {
+            return ignored(l.lock);
+        }
+        let had = locks.iter().any(|l| m.existed(&l.lock.lock));
         let message = format!(
             "is missing: create it with `{install}` and commit it, so every install resolves the same versions."
         );
@@ -123,25 +133,23 @@ struct UpdatedWith {
 
 /// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with its lock, whose changed lines name
 /// each changed dependency. The lock is the one its project root holds (03.23), the first by rank: each project root's
-/// run judges its own lock, for its manifest and its members'. A lock whose `kept_by` rule is active there is left to
+/// run judges its own lock, for its manifest and its members'. Where git ignores the lock, it is not judged. A lock whose `kept_by` rule is active there is left to
 /// that rule, which judges it in the same run.
-pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
+pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change: &Change) -> ActionResponse {
     let m = Moments::of(request);
-    let Some(change) = m.change() else {
-        return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
-    };
     let with: UpdatedWith = match request.with() {
         Ok(w) => w,
         Err(e) => return ActionResponse::failure(&format!("lock-updated: {e}")),
     };
-    let ranked = engine.catalog.ecosystems().locks.iter().filter(|l| l.ecosystem.as_str() == with.ecosystem);
+    let mut locks = engine.facts.root_locks(&request.unit);
+    locks.retain(|l| l.lock.ecosystem.as_str() == with.ecosystem);
     let data = |l: &Lock| engine.catalog.engine().locks.get(&l.manager);
     let manifests = engine.manifests();
     let severity = severity(request);
     let kept_elsewhere = |l: &Lock| {
         data(l).and_then(|d| d.kept_by.as_deref()).is_some_and(|k| request.active_rules.iter().any(|r| r.as_str() == k))
     };
-    let units = engine.units;
+    let units = engine.facts.units();
     let here = units.of_dir(&request.unit);
     // the manifest of a unit whose project root is this one: a directory no declaration names is in no lock
     let locked_here = |f: &str| {
@@ -149,15 +157,11 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         let unit = dir.and_then(|d| units.of_dir(&d));
         unit.is_some_and(|u| Some(units.get(u).project_root()) == here)
     };
+    let mut unjudged = None;
     let mut candidates = Vec::new();
     let mut commands: BTreeSet<String> = BTreeSet::new();
     for f in change.existing.iter().filter(|f| locked_here(f)) {
         let name = f.rsplit('/').next().unwrap_or(f);
-        let lock = ranked.clone().find(|l| l.manifest == name && m.exists(&l.lock));
-        let Some(entry) = lock.filter(|l| !kept_elsewhere(l)) else {
-            continue;
-        };
-        let lock_path = &entry.lock;
         let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
             continue;
         };
@@ -165,6 +169,19 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         if then == now {
             continue;
         }
+        let of_manifest: Vec<_> = locks.iter().filter(|l| l.lock.manifest == name).collect();
+        let judged = of_manifest.iter().find(|l| m.exists(&l.lock.lock) && !l.is_ignored());
+        let Some(entry) = judged.or_else(|| of_manifest.iter().find(|l| l.is_ignored())).map(|l| l.lock) else {
+            continue;
+        };
+        if kept_elsewhere(entry) {
+            continue;
+        }
+        if judged.is_none() {
+            unjudged = Some(entry);
+            continue;
+        }
+        let lock_path = &entry.lock;
         let lines = if m.changed(lock_path) {
             changed_lines(&m.base(lock_path).unwrap_or_default(), &m.now(lock_path).unwrap_or_default())
         } else {
@@ -177,6 +194,9 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         let what = missing.iter().take(5).cloned().collect::<Vec<_>>().join("; ");
         candidates.push(at_file(f, format!("{what}, but {lock_path} has no changed line for it"), severity));
         commands.extend(data(entry).map(|d| d.install.clone()));
+    }
+    if let Some(lock) = unjudged.filter(|_| candidates.is_empty()) {
+        return ignored(lock);
     }
     if !candidates.is_empty() {
         let commands = commands.into_iter().collect::<Vec<_>>().join("` or `");

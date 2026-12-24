@@ -135,15 +135,17 @@ impl<'s, 'e> Stages<'s, 'e> {
     pub(crate) fn repo_files(&self) -> Result<RepoFiles, ProjectError> {
         let world = self.project.world;
         Ok(match &self.project.inputs.ground {
-            Ground::Bundled => RepoFiles::new(Vec::new(), Box::new(WorkTree::new("."))),
-            Ground::Written(repo, files) => RepoFiles::new(files.clone(), Box::new(WorkTree::new(&repo.root))),
+            Ground::Bundled => RepoFiles::new(Vec::new(), Box::new(WorkTree::new(world.git.repo(".")))),
+            Ground::Written(repo, files) => {
+                RepoFiles::new(files.clone(), Box::new(WorkTree::new(world.git.repo(&repo.root))))
+            }
             Ground::Git(Repository { root, id }) => {
                 let listed = kept(&self.cells.listing, || {
                     world.git.repo(root).repository_files().map_err(|e| ProjectError::Listing(e.to_string()))
                 })?;
-                RepoFiles::new(listed.files.clone(), Box::new(WorkTree::new(root)))
+                RepoFiles::new(listed.files.clone(), Box::new(WorkTree::new(world.git.repo(root))))
                     .with_inner(listed.inner.clone())
-                    .with_links(listed.links.clone())
+                    .with_links(listed.links.clone(), listed.unstaged.clone())
                     .with_memory(Box::new(MemoryFile::new(&world.home, world.home.memory_file(id))))
             }
         })

@@ -224,7 +224,7 @@ pub struct EffectiveText {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Effective {
-    /// An operation printing the config the tool runs with, for `{file}`: a file of the rule's scope.
+    /// An operation printing the config the tool runs with, for `{file}`: the rule's test, where it is written.
     #[schemars(with = "Option<String>")]
     pub op: Option<OpName>,
     /// How that operation's text names the codes on.
@@ -239,6 +239,32 @@ pub struct Effective {
     /// not state every code that is on, and this one is not stated.
     #[serde(default)]
     pub own: Vec<Value>,
+    /// The settings that switch every code off, whatever its level.
+    #[serde(default)]
+    pub off: Vec<SwitchedOff>,
+}
+
+/// A setting that switches a tool's every code off: the config holds `value` at `pointer`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SwitchedOff {
+    /// The setting's JSON pointer.
+    #[schemars(with = "String")]
+    #[serde(deserialize_with = "pointed")]
+    pointer: Segments,
+    /// What it holds then.
+    value: Value,
+}
+
+impl SwitchedOff {
+    /// Whether `config` says it.
+    pub fn holds(&self, config: &Value) -> bool {
+        self.pointer.get(config) == Some(&self.value)
+    }
+}
+
+fn pointed<'de, D: Deserializer<'de>>(d: D) -> Result<Segments, D::Error> {
+    Segments::from_pointer(&String::deserialize(d)?).map_err(serde::de::Error::custom)
 }
 
 /// A plain-sources unit: it has one of `files` and none of `without` (06.105).

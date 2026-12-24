@@ -220,6 +220,7 @@ audit:
     # a rule no config states, and one turned "on" (as a group can be), has the level Biome gives it, which it
     # prints nowhere
     own: [null, "on"]
+    off: [{pointer: /linter/enabled, value: false}]
   applies:
     files: [biome.json, biome.jsonc]
     deps: {npm: "@biomejs/biome"}

@@ -76,10 +76,10 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
 /// The texts of a setup's templates (05.85).
 fn templates(f: &Found, ctx: &mut Ctx<'_>) -> BTreeMap<String, String> {
     let mut texts = BTreeMap::new();
-    for (path, content) in &f.templates {
-        match std::str::from_utf8(content.as_bytes()) {
+    for (path, template) in &f.templates {
+        match std::str::from_utf8(template.content.as_bytes()) {
             Ok(text) => _ = texts.insert(path.clone(), text.to_owned()),
-            Err(e) => ctx.issues.error(&f.file.file, "", format!("the template {path} is not text: {e} (05.85)")),
+            Err(e) => ctx.issues.error(&template.file, "", format!("a template is text: {e} (05.85)")),
         }
     }
     texts

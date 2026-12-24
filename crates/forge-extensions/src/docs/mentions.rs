@@ -7,7 +7,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use forge_core::lines;
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, Location, Nowhere};
 use forge_sdk::files::Script;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -71,19 +71,18 @@ enum Side {
     Added,
 }
 
-pub(crate) fn check(call: &Call<'_>) -> Answer {
-    Ok(ActionResponse::ran(stale(call)?, Attribution::SelfAttributed))
+pub(crate) fn check(call: &Call<'_>, change: &Change) -> Answer {
+    Ok(ActionResponse::ran(stale(call, change)?, Attribution::SelfAttributed))
 }
 
 /// The doc lines that mention a changed identifier; none when a doc changed.
-fn stale(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
-    let change = call.the_change()?;
+fn stale(call: &Call<'_>, change: &Change) -> Result<Vec<Candidate>, ExtError> {
     let docs = call.role(DOCS)?;
     if change.changed.iter().any(|f| docs.contains(f)) {
         return Ok(Vec::new());
     }
     let data: Data = call.data(DATA)?;
-    let ids = changed_ids(call, &data.common.into_iter().collect())?;
+    let ids = changed_ids(call, change, &data.common.into_iter().collect())?;
     if ids.ids.is_empty() {
         return Ok(Vec::new());
     }
@@ -166,16 +165,16 @@ impl Defs {
 /// declarations, optional properties, typed members and methods with a modifier. A name counts when a definition
 /// line of it was removed and not added back as it was; a parameter only when it is gone from the function.
 /// Private (`_x`), short and common names are dropped.
-fn changed_ids(call: &Call<'_>, common: &HashSet<String>) -> Result<ChangedIds, ExtError> {
+fn changed_ids(call: &Call<'_>, change: &Change, common: &HashSet<String>) -> Result<ChangedIds, ExtError> {
     let keep = |id: &str| id.len() >= MIN_LEN && !id.starts_with('_') && !common.contains(id);
     let tests = call.role(TESTS)?;
-    let deleted: Vec<String> = call.change().map(|c| c.deleted().cloned().collect()).unwrap_or_default();
+    let deleted: Vec<String> = change.deleted().cloned().collect();
     let mut defs = Defs::default();
     let mut seen = BTreeSet::new();
     for f in call.files().iter().chain(&deleted).filter(|f| seen.insert(f.as_str()) && !tests.contains(*f)) {
         let Some(lang) = Lang::of(f) else { continue };
-        let removed = call.removed_lines(f)?.into_iter().map(|l| (Side::Removed, l));
-        let added = call.added_lines(f)?.into_iter().map(|(_, l)| (Side::Added, l));
+        let removed = call.removed_lines(change, f)?.into_iter().map(|l| (Side::Removed, l));
+        let added = call.added_lines(change, f)?.into_iter().map(|(_, l)| (Side::Added, l));
         for (side, line) in removed.chain(added) {
             lang.defs(side, &line, &keep, &mut defs);
         }

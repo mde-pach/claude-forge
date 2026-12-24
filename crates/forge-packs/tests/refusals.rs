@@ -3,7 +3,7 @@
 //! suite (crates/forge-tests/tests/forge) keeps what needs a command: the message as printed, the exit code, the
 //! commands a load issue stops, the positive halves.
 
-use forge_sdk::action::{ActionRequest, ActionResponse};
+use forge_sdk::action::{ActionRequest, ActionResponse, CheckFn};
 use forge_sdk::{Ports, kind};
 use forge_test_packs::{Load, registry};
 use forge_tests::fixtures::*;
@@ -16,8 +16,8 @@ use rstest::rstest;
 fn s02_47_a_registry_that_disagrees_with_the_packs_is_refused() {
     let mut registry = registry();
     let check = |_: &ActionRequest, _: &Ports<'_>| ActionResponse::skipped("a test");
-    registry.add::<kind::Check>("condor", check).data::<Vec<String>>("docker");
-    registry.add::<kind::Check>("nobody", check);
+    registry.add::<kind::Check>("condor", CheckFn::Tree(check)).data::<Vec<String>>("docker");
+    registry.add::<kind::Check>("nobody", CheckFn::Tree(check));
     let loaded = Load::new().catalog_with(&registry);
     let said: Vec<String> = loaded.err().into_iter().flat_map(|i| i.into_vec()).map(|i| i.message).collect();
     for issue in [
@@ -970,8 +970,19 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
     config(".ggrc", include.clone()).assert_refused_at("tools/gg.yaml", "/config/locations/0/file");
     config("gg.yaml", merge(include.clone(), json!({"create": ".ggrc"})))
         .assert_refused_at("tools/gg.yaml", "/config/create");
-    config("gg.yaml", include).assert_loads();
+    config("gg.yaml", include.clone()).assert_loads();
     config(".ggrc", json!({})).assert_loads();
+
+    // no `dialect`: the first location's name says it, or nothing does
+    let undeclared = |file: &str| {
+        let mut tool = gg();
+        tool["config"] = merge(json!({"locations": [{"file": file}]}), include.clone());
+        let p = Load::new();
+        p.pack(&Pack::new("t").tool("gg", tool));
+        p
+    };
+    undeclared(".ggrc").assert_refused_at("tools/gg.yaml", "/config/locations/0/file");
+    undeclared("gg.yaml").assert_loads();
 }
 #[test]
 fn s06_146_options_for_a_tool_placing_no_options_are_refused() {

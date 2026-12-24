@@ -1838,7 +1838,7 @@
             "string",
             "null"
           ],
-          "description": "An operation printing the config the tool runs with, for `{file}`: a file of the rule's scope."
+          "description": "An operation printing the config the tool runs with, for `{file}`: the rule's test, where it is written."
         },
         "text": {
           "anyOf": [
@@ -1867,6 +1867,13 @@
           "type": "array",
           "items": true,
           "description": "The levels that leave a code at the tool's own, which the config does not say; `null`: what `op` prints does\nnot state every code that is on, and this one is not stated."
+        },
+        "off": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SwitchedOff"
+          },
+          "description": "The settings that switch every code off, whatever its level."
         }
       },
       "description": "How the audit reads whether a code is on in the config the tool runs with (06.108)."
@@ -1923,6 +1930,24 @@
         "pointers"
       ],
       "description": "Where a code sits in the tool's config: codes matching `code` sit at `pointers` (JSON pointers whose segments'\n`{group}` placeholders are the pattern's named groups)."
+    },
+    "SwitchedOff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pointer": {
+          "type": "string",
+          "description": "The setting's JSON pointer."
+        },
+        "value": {
+          "description": "What it holds then."
+        }
+      },
+      "required": [
+        "pointer",
+        "value"
+      ],
+      "description": "A setting that switches a tool's every code off: the config holds `value` at `pointer`."
     },
     "Applies": {
       "type": "object",

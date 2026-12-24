@@ -31,7 +31,9 @@ actions:
       rules: [typescript/npm/lock-sync]
       files: [package.json]
       not:
-        files: [npm-shrinkwrap.json, package-lock.json]
+        any:
+          - local_file: {file: npm-shrinkwrap.json}
+          - local_file: {file: package-lock.json}
     operation: {tool: npm, op: lock}
     what: create package-lock.json with `npm install --package-lock-only --ignore-scripts`
     failed: run it yourself once package.json resolves

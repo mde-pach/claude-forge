@@ -301,6 +301,47 @@ fn s04_70_a_tool_operation_is_read_by_the_tools_reader() {
     assert_eq!((finding["path"].clone(), finding["line"].clone()), (json!("a.py"), json!(1)));
 }
 
+/// 03.14, 04.72: no lock rule judges a lock git ignores, there or not: a note says so.
+#[test]
+fn s04_72_b_a_lock_git_ignores_is_not_judged() {
+    let ignored = |run: &forge_tests::Run, rule: &str, lock: &str| {
+        run.no_finding(rule);
+        let notes = run.notes();
+        let said = notes.iter().any(|n| n["about"] == rule && n.to_string().contains(&format!("git ignores {lock}")));
+        assert!(said, "no note says {rule} does not judge {lock}: {run:?}");
+    };
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({})));
+    p.pack(&Pack::new("t").rule(
+        "locked",
+        json!({
+            "description": "A changed manifest comes with its lock.",
+            "enforce": [{"run": {
+                "phase": "lint",
+                "whole": {"function": "lock-updated", "with": {"ecosystem": "acmedeps"}},
+                "when_changed": ["deps.toml"],
+            }}],
+            "tests": {"match": [{"head": {"deps.lock": ""}, "files": {"deps.toml": "deps = [\"left-pad\"]\n"}}]},
+        }),
+    ));
+    p.file("deps.toml", "deps = []\n").file(".gitignore", "deps.lock\n").commit("init");
+    p.file("deps.toml", "deps = [\"left-pad\"]\n").stage(&["deps.toml"]);
+    ignored(&p.check_changed(), "t/locked", "deps.lock");
+    p.file("deps.lock", "");
+    ignored(&p.check_changed(), "t/locked", "deps.lock");
+    // tracked in spite of the pattern: the project shares it
+    p.git(["add", "-f", "deps.lock"]);
+    p.check_changed().has_finding_at("t/locked", "deps.toml");
+
+    let p = Project::new();
+    let uv = "[project]\nname = \"a\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n[tool.uv]\n";
+    p.file("pyproject.toml", uv).file(".gitignore", "uv.lock\n").commit("init");
+    let check = || p.cold(["check", "--all", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
+    ignored(&check(), "python/uv/lock-sync", "uv.lock");
+    p.file("uv.lock", "version = 1\n");
+    ignored(&check(), "python/uv/lock-sync", "uv.lock");
+}
+
 #[test]
 fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
     // From the unit's directory, its paths made repository-relative.

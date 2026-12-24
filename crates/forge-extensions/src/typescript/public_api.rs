@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 use forge_core::lines;
 use forge_core::pattern::Captures;
-use forge_sdk::action::{ActionResponse, Attribution};
+use forge_sdk::action::{ActionResponse, Attribution, Change};
 use forge_sdk::files::{SCRIPT_EXTENSIONS, Script, script_import};
 use serde_json::Value;
 
@@ -19,7 +19,7 @@ const TEST_FILES: &str = "test-files";
 /// What the person may do about a removal.
 const MAJOR: &str = "if the removal is intended for a major version, ask the user to accept this change";
 
-pub(crate) fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>, _: &Change) -> Answer {
     let mut found = Vec::new();
     let tests = call.role(TEST_FILES)?;
     let js = Js { call };

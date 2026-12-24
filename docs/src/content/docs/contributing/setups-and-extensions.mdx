@@ -126,6 +126,8 @@ written against the `forge-sdk` contract; see [Internals](../internals/).
 An **engine function** is an action Forge itself provides, generic over pack data, called as `{function: <name>,
 with: …}`: `lock-sync` (a unit's lock matches its manifest), `lock-updated` (a changed manifest's lock changed for each
 changed dependency) and `test-edits` (tests that existed at the turn's start, changed or removed without approval).
+Neither lock function judges a lock git ignores. A function or an extension that reads only what a change does says so
+in its code, so a rule that calls it is not applicable to `forge check --all`: the pack marks nothing.
 Engine functions and pack extensions follow one contract: a typed action request in, a typed action response out
 ([chapter 08](../../reference/spec/08-runs/)).
 

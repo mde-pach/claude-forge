@@ -6,7 +6,7 @@ use forge_core::is_forge;
 use forge_guard::{Act, Answer, Decision as Kind, File, Line, Moment, Origin, Reason, ToolCall, Verdict};
 
 use super::ask::route;
-use super::events::{applied_project, hook_call, machine, repo_path};
+use super::events::{applied_project, hook_call, machine, outside_path, repo_path};
 use super::{Ctx, Decision, Effect, Fresh, Internal, answered, capability_effects, failed};
 use crate::hook::error::HookError;
 use crate::hook::event::{AgentKind, Call, EditChange, Reading, Tool};
@@ -174,7 +174,7 @@ fn keep_before(ctx: &Ctx<'_>, call: &Call, reading: &Reading<'_>, effects: &mut 
     if let Some((file, _)) = reading.edit()
         && repo_path(&project.root, file).is_none()
     {
-        effects.extend(file.places.first().map(|path| Effect::Mirror(path.clone())));
+        effects.extend(outside_path(file).map(|path| Effect::Mirror(path.to_owned())));
     }
 }
 

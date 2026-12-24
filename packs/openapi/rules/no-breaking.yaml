@@ -5,7 +5,7 @@ hint: Restore it, or ask the user to accept this change.
 enforce:
   - run:
       phase: lint
-      whole: {extension: openapi-specs, with: {check: breaking}}
+      whole: {extension: openapi-breaking}
       when_changed: ["**/*.yaml", "**/*.yml", "**/*.json"]
 tests:
   match:

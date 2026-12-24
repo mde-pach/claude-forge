@@ -243,11 +243,6 @@ impl EcosystemIndex {
         let mut said = self.languages_of(path).into_iter().map(|l| l.comments.as_slice());
         said.find(|c| !c.is_empty()).unwrap_or_default()
     }
-
-    /// The locks `manager` writes, in rank order.
-    pub fn locks_of<'a>(&'a self, manager: &'a str) -> impl Iterator<Item = &'a Lock> + Clone {
-        self.locks.iter().filter(move |l| l.manager == manager)
-    }
 }
 
 /// Those of `languages`, in name order, whose `files` take the name of `path`, the most specific first

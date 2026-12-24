@@ -212,7 +212,7 @@ impl Snapshot {
 /// Whether an enforcement runs an engine function a rule's `review` rests on (`test-edits`, 04.20).
 fn runs_test_edits(e: &Enforcement) -> bool {
     e.actions().any(
-        |a| matches!(a, Action::Function { function, .. } if function.builtin() == Builtin::Function { review: true }),
+        |a| matches!(a, Action::Function { function, .. } if matches!(function.builtin(), Builtin::Function { review: true, .. })),
     )
 }
 

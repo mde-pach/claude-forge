@@ -1,12 +1,14 @@
 //! `env-example-py`: a pydantic-settings class's fields in a changed file are in the `.env` template next to it
 //! (the core: [`crate::support::env_template`]).
 
+use forge_sdk::action::Change;
+
 use crate::support::env_template::{self, Default, Field, Settings};
 use crate::support::pyast::{self, N, args, assign, bases, body, ident, is_class, last_name, line, name_of, string};
 use crate::support::{Answer, Call};
 
 /// The check: the settings fields of a changed file are in its `.env` template.
-pub(crate) fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>, _: &Change) -> Answer {
     env_template::check(call, &SETTINGS)
 }
 

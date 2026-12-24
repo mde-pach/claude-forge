@@ -877,6 +877,21 @@ fn s05_67_e_a_setups_run_atoms_are_judged_on_this_machine() {
 }
 
 #[test]
+fn s05_67_h_a_lock_git_ignores_is_not_created_again() {
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = []\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
+    );
+    p.file(".gitignore", "uv.lock\n").commit("init");
+    let creates = || p.status_json()["setups"].to_string().contains("create uv.lock");
+
+    assert!(creates(), "there is no lock on this machine: {:#}", p.status_json()["setups"]);
+    p.file("uv.lock", "version = 1\n");
+    assert!(!creates(), "there is one, which git ignores");
+}
+
+#[test]
 fn s05_83_b_a_setup_recommends_a_type_checker_from_the_most_specific_pack_and_declaring_one_closes_them() {
     let p = Project::new();
     p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"django\"]\n");

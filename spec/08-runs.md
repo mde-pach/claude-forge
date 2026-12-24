@@ -114,7 +114,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   its line endings and filters (`.gitattributes`) applied: what the working tree holds when nothing changed it.
 - **08.70** A symbolic link is what git keeps of it: its content is its link text, never what it points to, at the base
   and now, for whether it changed, its copies, its added lines and the patterns read in it. An edit made through a link
-  is one of the file the link leads to, when that file is in the repository. A program is given no link among its files:
+  is one of the file the link leads to, in the repository or outside it. Whether a path is a link is read in the tree the
+  run judges: the index for a commit. A program is given no link among its files:
   what the link leads to is judged at its own path. A `keys` check reads a configuration as its tool does, through the
   link.
 - **08.12** Added lines are those `git diff --no-index -U0` reports against the base copy (Myers, git's slider
@@ -183,10 +184,11 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 ### Rule runs
 
 - **08.27** A rule run is `not-due` when 08.22 does not make it due; it says nothing.
-- **08.28** In the full report, a base-relative enforcement (a `no-increase` or `no-decrease` pattern among them) is
-  `not-applicable`: what the project already has is not a finding. A rule whose every enforcement is not applicable is
-  listed with the note `not applicable to the whole project: it holds what a change does, against what was there
-  before` (kind `not-applicable`).
+- **08.28** In the full report, a base-relative enforcement is what holds a change alone: a `no-increase` or
+  `no-decrease` pattern, or a `run` whose engine function or extension reads only what a change does, which its code
+  says and no pack has to mark. It is `not-applicable`: what the project already has is not a finding. A rule whose
+  every enforcement is not applicable is listed with the note `not applicable to the whole project: it holds what a
+  change does, against what was there before` (kind `not-applicable`).
 - **08.29** A rule run is `skipped`, never failing, with its note, when: its tool is unavailable (the reason's note,
   06.29); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not
@@ -215,7 +217,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.33** A failure of Forge itself is a note of kind `forge-failure` about the rule and never fails a run: a shell
   action that exits other than 0, 1 or 77, or is killed by a signal (`the shell command exited <n> (<why>)`, about the rule so its text does not name it again,
   `<n>` the status or the signal, `<why>` its output's last lines as 06.73 reads them without `errors`), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
-  start. The rule run is then `failed`: it counts as checked (08.32), and the run's status and exit are what its other
+  start, a check that broke (`Forge broke while it ran this check`), whatever its phase. The rule run is then `failed`: it counts as checked (08.32), and the run's status and exit are what its other
   rule runs make them.
 
 ### Writes and fixes
@@ -332,7 +334,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   extension's pack's section of `forge.yaml`'s `settings` (07.35); an extension lists files by a declared role or by
   a file glob (03 Formats) over that listing, and reads no `forge.yaml` of its own.
 - **08.66** A `check` code entry with `runs` is called only at the triggers it names; at another its action finds
-  nothing and the extension is not called.
+  nothing and the extension is not called. One that reads only a change needs no `runs` for the full report: 08.28.
 
 ### Exit code
 

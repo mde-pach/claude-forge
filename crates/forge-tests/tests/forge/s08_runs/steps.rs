@@ -391,6 +391,43 @@ fn s08_28_the_full_report_says_a_base_relative_rule_is_not_applicable() {
     );
 }
 
+/// A check that reads only what a change does is one of these by itself: its rule says nothing of it.
+#[test]
+fn s08_28_b_a_check_of_the_change_alone_is_not_applicable_to_the_whole_project() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({})));
+    let run = |whole: Value| json!([{"run": {"phase": "lint", "whole": whole}}]);
+    let rule = |enforce: Value| {
+        json!({
+            "description": "What the change adds.",
+            "scope": {"files": ["**/*.toml"]},
+            "enforce": enforce,
+            "tests": {"match": [{"head": {"deps.lock": ""}, "files": {"deps.toml": "deps = [\"left-pad\"]\n"}}]},
+        })
+    };
+    p.pack(
+        &Pack::new("t")
+            .rule("locked", rule(run(json!({"function": "lock-updated", "with": {"ecosystem": "acmedeps"}})))),
+    );
+    p.file("deps.toml", "deps = []\n").file("deps.lock", "").file("package.json", "{\"name\": \"a\"}\n");
+    p.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\ndependencies = []\n");
+    p.file("README.md", "x\n").file("tsconfig.json", "{}\n");
+
+    let run = p.check_all();
+
+    let notes = of_kind(&run.notes(), "not-applicable");
+    let named = |rule: &str| notes.iter().any(|n| n.to_string().contains(rule));
+    for rule in [
+        "t/locked",
+        "supply-chain/new-npm-dep-exists",
+        "supply-chain/new-pypi-dep-exists",
+        "typescript/lockfile-updated",
+    ] {
+        assert!(named(rule), "{rule} reads only a change: {notes:#?}");
+        run.not_ran(rule);
+    }
+}
+
 #[test]
 fn s08_29_a_rule_run_of_an_unavailable_tool_is_skipped_not_failed() {
     let p = Project::new();
@@ -970,24 +1007,18 @@ fn s08_63_each_run_has_a_scratch_directory_removed_when_it_ends() {
 
 #[test]
 fn s08_66_a_check_runs_only_at_the_triggers_its_entry_names() {
-    // `new-deps` (supply-chain) runs on a change only; called without its `with`, it cannot do its work.
+    // the check of `typescript/snapshot-stale` names the turn's end alone
     let p = Project::new();
-    let rule = json!({
-        "description": "New dependencies are checked.",
-        "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"extension": "new-deps"}}}],
-        "tests": {"match": [file_case("a.txt", "x\n")]},
-    });
-    p.pack(&Pack::new("t").when(json!({"packs": ["supply-chain"]})).rule("fresh", rule));
-    p.file("requirements.txt", "").file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "y\n").stage(&["app.txt"]);
+    let test = "import { span } from \"./format.ts\";\n\nit(\"a\", () => {\n  expect(span()).toMatchSnapshot();\n});\n";
+    p.file("tsconfig.json", "{}\n").file("src/format.test.ts", test);
+    p.file("package.json", "{\"name\": \"a\", \"devDependencies\": {\"jest\": \"30.0.0\"}}\n");
+    p.file("src/format.ts", "export function span() {\n  return {};\n}\n").commit("init");
+    let s = turn(&p);
+    p.file("src/format.ts", "export function span() {\n  return { kind: \"llm\" };\n}\n").stage(&["src/format.ts"]);
 
-    let notes_of = |run: &forge_tests::Run| -> usize {
-        let notes = run.json()["notes"].as_array().cloned().unwrap_or_default();
-        notes.iter().filter(|n| n["about"] == "t/fresh").count()
-    };
-    let (whole, change) = (p.check_all(), p.check_changed());
+    let commit = p.check_changed();
+    let stop = s.stop();
 
-    assert_eq!(notes_of(&whole), 0, "{whole:?}");
-    assert_eq!(notes_of(&change), 1, "{change:?}");
+    assert_eq!(commit.findings_of("typescript/snapshot-stale"), Vec::<Value>::new(), "{commit:?}");
+    assert!(stop.run.output().contains("its snapshots did not"), "the turn's end does not call it: {stop:?}");
 }

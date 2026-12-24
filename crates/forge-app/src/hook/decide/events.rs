@@ -1,7 +1,7 @@
 //! SessionStart, UserPromptSubmit, PostToolUse, PostToolBatch, capability triggers and Notification (spec 09).
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use forge_capabilities::{CapabilityMemory, HookCall, MemoryStore};
 use forge_core::output::{Note, NoteKind};
@@ -187,6 +187,11 @@ fn open_turn(ctx: &Ctx<'_>, prompt: &str, effects: &mut Vec<Effect>) {
 /// the link leads to, when that is in the repository (08.70).
 pub(super) fn repo_path(root: &Path, file: &File) -> Option<String> {
     file.places.iter().rev().find_map(|place| relative_to(root, place))
+}
+
+/// The path of a file a call edits outside the repository: the one a symbolic link leads to, where it is judged (08.70).
+pub(super) fn outside_path(file: &File) -> Option<&Path> {
+    file.places.last().map(PathBuf::as_path)
 }
 
 /// PostToolBatch (09.64, 09.65).

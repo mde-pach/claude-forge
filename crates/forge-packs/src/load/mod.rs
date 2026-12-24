@@ -48,7 +48,7 @@ pub(crate) struct Found {
     /// The file of the same id this one replaced whole (02.24, 02.29, 06.3, 06.8).
     pub(crate) replaced: Option<TreeFile>,
     /// A setup's templates, by path in its directory.
-    pub(crate) templates: BTreeMap<String, crate::source::Content>,
+    pub(crate) templates: BTreeMap<String, TreeFile>,
 }
 
 impl Found {
@@ -218,7 +218,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     // Every YAML file is parsed at once, on every core; the reads below take the parsed values.
     let mut reader = Reader::new(inputs.bundled_checks == BundledChecks::Trusted);
     reader.prepare(inputs.bundled.yaml_files().chain(inputs.project.yaml_files()).collect());
-    let used = checks::used_names(reader.checked());
+    let used = checks::used_names(&reader, &layout.templates());
     let mut ctx = Ctx {
         issues,
         reader,

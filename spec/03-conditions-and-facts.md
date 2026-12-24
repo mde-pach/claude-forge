@@ -55,8 +55,8 @@
 
 - **03.14** Repository files are read once per command from git: tracked files and untracked files that are not ignored.
   A condition's `key`, a role's source and a workspace declaration read repository files only; a dependency source's
-  file named without wildcards is read from disk, listed or not. A lock git ignores is not read: two people's could
-  differ, and the shared files with them.
+  file named without wildcards is read from disk, listed or not. A lock git ignores is not read, nor is one missing
+  where git would ignore it: two people's could differ, and the shared files with them. No rule judges it (04.72).
 - **03.15** A glob wildcard (`*`, `**`, `?`, `[…]`, `{a,b}`) never matches into a hidden directory, a vendored directory, or a hidden file name.
 - **03.16** A glob reaches a hidden or vendored path only by naming its segment literally (`.github/workflows/*.yml` reaches `.github/`; `**/compose*.yaml` does not reach `.forge/rules/compose.yaml`).
 - **03.17** `build/`, `dist/` and `env/` are reachable by wildcards unless a role marked `vendored` matches them.

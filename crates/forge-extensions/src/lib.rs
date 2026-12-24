@@ -27,7 +27,9 @@ mod kubernetes {
     }
 }
 mod openapi {
-    pub(crate) mod specs;
+    pub(crate) mod breaking;
+    pub(crate) mod lint;
+    mod specs;
 }
 mod python {
     pub(crate) mod alembic;
@@ -58,14 +60,22 @@ mod support;
 use forge_sdk::{Registry, kind};
 
 use docker::compose::{advice, services, setup};
+use forge_sdk::action::CheckFn;
 use kubernetes::helm::lint;
 use python::alembic::{fk_index, squawk};
-use support::{propose, respond};
+use support::{propose, respond, respond_to_change};
 
 /// A check's function as the registry takes it: the request and ports in, the response out.
 macro_rules! check {
     ($code:path) => {
-        |req, ports| respond(req, ports, $code)
+        CheckFn::Tree(|req, ports| respond(req, ports, $code))
+    };
+}
+
+/// The function of a check that judges what the change does: the change in too (08.28).
+macro_rules! check_change {
+    ($code:path) => {
+        CheckFn::Change(|req, change, ports| respond_to_change(req, change, ports, $code))
     };
 }
 
@@ -77,29 +87,30 @@ pub fn register(r: &mut Registry) {
     r.add::<kind::Check>("testcontainers-advice", check!(advice::check)).data::<services::Data>(services::DATA);
     r.add::<kind::SetupAction>("compose-services", |req, _| propose(req, setup::code))
         .data::<services::Data>(services::DATA);
-    r.add::<kind::Check>("docs-mentions", check!(docs::mentions::check))
+    r.add::<kind::Check>("docs-mentions", check_change!(docs::mentions::check))
         .data::<docs::mentions::Data>(docs::mentions::DATA);
     r.add::<kind::Check>("kube-manifests", check!(kubernetes::manifests::check))
         .data::<kubernetes::manifests::Data>(kubernetes::manifests::DATA);
     r.add::<kind::Check>("helm", check!(lint::check));
-    r.add::<kind::Check>("openapi-specs", check!(openapi::specs::check));
+    r.add::<kind::Check>("openapi-lint", check!(openapi::lint::check));
+    r.add::<kind::Check>("openapi-breaking", check_change!(openapi::breaking::check));
     r.add::<kind::Check>("condor", check!(python::condor::check))
         .data::<python::condor::CondorData>(python::condor::DATA);
-    r.add::<kind::Check>("env-example-py", check!(python::env_example::check));
+    r.add::<kind::Check>("env-example-py", check_change!(python::env_example::check));
     r.add::<kind::Check>("import-linter", check!(python::import_linter::check));
-    r.add::<kind::Check>("public-api-py", check!(python::public_api::check));
-    r.add::<kind::Check>("pinned-requirements", check!(python::pinned_requirements::check));
+    r.add::<kind::Check>("public-api-py", check_change!(python::public_api::check));
+    r.add::<kind::Check>("pinned-requirements", check_change!(python::pinned_requirements::check));
     r.add::<kind::Check>("drf-permissions", check!(python::drf_permissions::check));
     r.add::<kind::Check>("alembic-fk-index", check!(fk_index::check));
     r.add::<kind::Check>("squawk-alembic", check!(squawk::check)).data::<squawk::SquawkData>(squawk::DATA);
     r.add::<kind::SetupAction>("settings", |req, _| propose(req, python::pytest_settings::code));
-    r.add::<kind::Check>("new-deps", check!(supply_chain::new_deps::check))
+    r.add::<kind::Check>("new-deps", check_change!(supply_chain::new_deps::check))
         .data::<supply_chain::new_deps::Data>(supply_chain::new_deps::DATA);
     r.add::<kind::Check>("tflint", check!(terraform::tflint::check))
         .data::<terraform::tflint::TflintData>(terraform::tflint::DATA);
-    r.add::<kind::Check>("env-example-ts", check!(typescript::env_example::check));
-    r.add::<kind::Check>("snapshot-stale", check!(typescript::snapshot_stale::check));
-    r.add::<kind::Check>("public-api-ts", check!(typescript::public_api::check));
+    r.add::<kind::Check>("env-example-ts", check_change!(typescript::env_example::check));
+    r.add::<kind::Check>("snapshot-stale", check_change!(typescript::snapshot_stale::check));
+    r.add::<kind::Check>("public-api-ts", check_change!(typescript::public_api::check));
     r.add::<kind::Check>("prisma-drops", check!(typescript::prisma_drops::check));
     r.add::<kind::SetupAction>("test-runners", |req, _| propose(req, typescript::test_runners::code));
 }

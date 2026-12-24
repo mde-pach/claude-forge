@@ -15,6 +15,8 @@ use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::items::{BaseRef, PatternMode, Phase};
 use crate::model::shell::ShellHole;
 use crate::model::support::{OpFiles, Tool};
+use crate::source::TreeFile;
+use crate::wire::Reader;
 use crate::wire::files as wf;
 use crate::wire::rule as wr;
 
@@ -227,9 +229,9 @@ fn review(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
         return;
     }
     let reviews = |a: Option<&wr::Action>| match a {
-        Some(wr::Action::Function(f)) => {
-            ctx.builtin(&f.function, true).is_some_and(|b| b.builtin() == Builtin::Function { review: true })
-        }
+        Some(wr::Action::Function(f)) => ctx
+            .builtin(&f.function, true)
+            .is_some_and(|b| matches!(b.builtin(), Builtin::Function { review: true, .. })),
         _ => false,
     };
     let found = w
@@ -306,10 +308,16 @@ pub(crate) struct Used {
     name: String,
 }
 
-/// The names the texts of `files` give `claude-forge use`; a test case's files are the case's, not the pack's texts.
-pub(crate) fn used_names<'f>(files: impl Iterator<Item = (&'f FileRef, &'f Value)>) -> Vec<Used> {
+/// The names the packs' texts give `claude-forge use`: those of the YAML files `reader` checks, but a test case's files
+/// (the case's, not the pack's texts), and the setups' `templates`, whole.
+pub(crate) fn used_names(reader: &Reader, templates: &[&TreeFile]) -> Vec<Used> {
     let mut used = Vec::new();
-    for (file, value) in files {
+    for t in templates.iter().filter(|t| !reader.trusts(&t.file)) {
+        names_in_text(&String::from_utf8_lossy(t.content.as_bytes()), &mut |name| {
+            used.push(Used { file: t.file.clone(), pointer: String::new(), name: name.to_owned() });
+        });
+    }
+    for (file, value) in reader.checked().filter(|(file, _)| !templates.iter().any(|t| t.file == **file)) {
         let Value::Object(fields) = value else { continue };
         for (key, field) in fields.iter().filter(|(k, _)| *k != "tests") {
             names_in(field, &ptr("", key), &mut |pointer, name| {
@@ -322,19 +330,20 @@ pub(crate) fn used_names<'f>(files: impl Iterator<Item = (&'f FileRef, &'f Value
 
 fn names_in(value: &Value, at: &str, found: &mut dyn FnMut(&str, &str)) {
     match value {
-        Value::String(text) => {
-            for after in text.split(&forge_core::use_command("")).skip(1) {
-                let end =
-                    after.find(|c: char| !(c.is_ascii_alphanumeric() || "/_-".contains(c))).unwrap_or(after.len());
-                // a placeholder (`<name>`) names nothing
-                if end > 0 {
-                    found(at, &after[..end]);
-                }
-            }
-        }
+        Value::String(text) => names_in_text(text, &mut |name| found(at, name)),
         Value::Array(items) => items.iter().enumerate().for_each(|(i, v)| names_in(v, &ptr(at, i), found)),
         Value::Object(fields) => fields.iter().for_each(|(k, v)| names_in(v, &ptr(at, k), found)),
         _ => {}
+    }
+}
+
+fn names_in_text(text: &str, found: &mut dyn FnMut(&str)) {
+    for after in text.split(&forge_core::use_command("")).skip(1) {
+        let end = after.find(|c: char| !(c.is_ascii_alphanumeric() || "/_-".contains(c))).unwrap_or(after.len());
+        // a placeholder (`<name>`) names nothing
+        if end > 0 {
+            found(&after[..end]);
+        }
     }
 }
 

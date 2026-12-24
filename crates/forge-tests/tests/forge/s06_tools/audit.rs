@@ -107,6 +107,44 @@ fn s06_109_audit_examples_are_removed_afterwards() {
     assert_eq!(p.git(["status", "--porcelain", "--ignored"]), before);
 }
 
+/// A `status` stopped while an audit's tool runs leaves none of the audit's files.
+#[test]
+fn s06_109_b_a_stopped_audit_leaves_no_file() {
+    let p = Project::new();
+    let sleeper = p.sleeper();
+    let mut slow = gg_out(&sleeper.action, None);
+    slow["config"] = json!({
+        "locations": [{"file": "gg.toml"}],
+        "layering": {"include": {"file": "gg.toml", "key": "extend"}},
+        "create": "gg.toml",
+    });
+    slow["audit"] = json!({
+        "op": "out",
+        "example": "file",
+        "report": {"lines": [{"pattern": "^(?P<code>[A-Z]+)"}]},
+        "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{rule}"]}], "on": ["error"]},
+        "applies": {"files": ["gg.toml"]},
+    });
+    let rule = json!({
+        "description": "No TODO.",
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"tool": {"tool": "gg", "codes": ["TODO"]}}],
+        "tests": {"match": [{"files": {"notes/a.txt": "TODO\n", "notes/b.txt": "x\n"}}]},
+    });
+    p.pack(&Pack::new("t").tool("gg", slow).rule("no-todo", rule)).file("gg.toml", "").file("app.txt", "x\n");
+    p.commit("init");
+    let before = p.git(["status", "--porcelain", "--ignored"]);
+
+    let mut running = p.forge_cmd().args(["status"]).spawn();
+    running.wait_for_file(&sleeper.started, 120);
+    assert_ne!(p.git(["status", "--porcelain", "--ignored"]), before, "the audit wrote its files");
+    running.signal(forge_tests::Signal::Term);
+    let run = running.finish_within(std::time::Duration::from_secs(60));
+
+    assert_eq!(p.git(["status", "--porcelain", "--ignored"]), before, "{run:?}");
+    sleeper.assert_stopped();
+}
+
 #[test]
 fn s06_111_a_every_match_reported_and_no_no_match_is_satisfied() {
     let p = audited(matching(), "line-length = 100\n");
@@ -253,7 +291,8 @@ fn s06_108_b_eslint_says_which_codes_are_on_for_the_files_of_the_rule() {
     // Forge's run of ESLint blocks on a warning too
     assert_on(&status, "no-var");
     assert_on(&status, "inferrable");
-    assert_eq!(log.take_runs(&["--print-config"]).len(), 1, "the rules of one unit share a printed config");
+    let printed = log.take_runs(&["--print-config"]).into_iter().filter(|run| run.to_string().contains("a.js"));
+    assert_eq!(printed.count(), 1, "the rules whose tests are written at one place share a printed config");
 }
 
 #[test]
@@ -345,6 +384,50 @@ fn s06_108_d_a_config_no_operation_prints_is_read_with_the_files_it_includes() {
     assert_not_on(&status, "var", "lint/suspicious/noVar");
     // `on` is the rule's own level, which the config does not say
     assert_eq!(audit_of(&status, "unsaid").0, "skipped");
+}
+
+/// The config is that of the place the rule's own test is written at, whatever other files the unit holds.
+#[test]
+fn s06_108_e_the_config_read_is_the_one_of_the_place_the_test_is_written_at() {
+    let rule =
+        |code: &str, at: &str| stated_rule("eslint", &[code], json!(["**/*.js"]), json!({at: "export const a = 1;\n"}));
+    let pack = Pack::new("t")
+        .rule("equality", rule("eqeqeq", "src/a.js"))
+        .rule("in-tests", rule("eqeqeq", "__tests__/a.js"))
+        .rule("no-var", rule("no-var", "src/a.js"));
+    let p = npm_project(json!({"eslint": "10.13.0"}), &pack);
+    p.file("__tests__/a.js", "export const c = 1;\n");
+    p.file(
+        "eslint.config.js",
+        "import { forge } from \"./.forge/tools/eslint.config.mjs\";\n\n\
+         export default [\n  ...forge([]),\n  { files: [\"__tests__/**\"], rules: { eqeqeq: \"off\" } },\n];\n",
+    );
+    p.apply();
+    let log = p.debug_log();
+
+    let status = p.status_json();
+
+    assert_on(&status, "equality");
+    assert_not_on(&status, "in-tests", "eqeqeq");
+    assert_on(&status, "no-var");
+    assert_eq!(log.take_runs(&["--print-config"]).len(), 2, "one printed config per place");
+}
+
+/// A config that switches the tool's linter off switches every code off, whatever its level.
+#[test]
+fn s06_108_f_a_linter_switched_off_reports_no_code() {
+    let rule = stated_rule("biome", &["lint/suspicious/noDebugger"], json!(["**/*.js"]), json!({"a.js": "x();\n"}));
+    let mut unprinted = bundled_without_provision("biome");
+    let spans = unprinted["versions"]["ranges"].as_array_mut().expect("Biome's ranges");
+    spans.iter_mut().for_each(|s| s["ops"]["settings"] = Value::Null);
+    let pack = || Pack::new("t").rule("debugger", rule.clone());
+    for pack in [pack(), pack().tool("biome", unprinted)] {
+        let p = npm_project(json!({"@biomejs/biome": "2.6.3"}), &pack);
+        p.file("biome.json", r#"{"extends": ["./.forge/tools/biome.settings.json"], "linter": {"enabled": false}}"#);
+        p.apply();
+
+        assert_not_on(&p.status_json(), "debugger", "lint/suspicious/noDebugger");
+    }
 }
 
 #[test]

@@ -352,7 +352,7 @@ impl PackCode for PackHost<'_> {
             with: call.with.clone(),
         };
         let answer = self.with_tools((call.tools, call.env), (&request.at, resolved), |ports| match function {
-            Function::Extension(code) => self.enter(code, |f| f(&request, ports)),
+            Function::Extension(code) => self.enter(code, |f| f.call(&request, ports)),
             Function::Engine { name, run, .. } => caught("function", name, || run(&request, ports)),
         });
         answer.unwrap_or_else(|e| ActionResponse::failure(&e))

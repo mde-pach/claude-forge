@@ -17,7 +17,7 @@ use crate::ids::{
 };
 use crate::model::Provenance;
 use crate::model::ast::AstRule;
-use crate::model::code::{BuiltinRef, CodeRef, kind};
+use crate::model::code::{Builtin, BuiltinRef, CodeRef, Reads, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
@@ -323,6 +323,8 @@ pub enum Action {
     Extension {
         /// The extension.
         code: CodeRef<kind::Check>,
+        /// What it reads.
+        reads: Reads,
         /// Its arguments.
         with: Map<String, Value>,
         /// The tools its code entry declares.
@@ -333,6 +335,19 @@ pub enum Action {
 }
 
 impl Action {
+    /// Whether it reads only what a change does (08.28): a function or an extension whose code is given the change.
+    fn reads_a_change(&self) -> bool {
+        let reads = match self {
+            Action::Function { function, .. } => match function.builtin() {
+                Builtin::Function { reads, .. } => reads,
+                Builtin::Decider { .. } => Reads::Tree,
+            },
+            Action::Extension { reads, .. } => *reads,
+            Action::Tool { .. } | Action::Shell(_) => Reads::Tree,
+        };
+        reads == Reads::Change
+    }
+
     /// Every tool it runs: a tool operation's tool, those of a shell command, those an extension's code entry declares.
     pub(crate) fn tools(&self) -> Vec<&ToolId> {
         match self {
@@ -434,14 +449,15 @@ pub fn type_tools<'e>(
 impl Enforcement {
     /// Whether it compares the change with its base, so that it does not apply where there is no base (04
     /// Definitions, 08.28): a ratchet pattern (`no-increase`, `no-decrease`), a `keys` comparison, a `files` pair or
-    /// immutable.
+    /// immutable, a `run` whose function reads only the change.
     pub fn compares_with_base(&self) -> bool {
         match self {
             Enforcement::Grep(g) => g.mode != PatternMode::Forbid,
             Enforcement::AstGrep(a) => a.mode != PatternMode::Forbid,
             Enforcement::Keys(k) => k.compares_with_base(),
             Enforcement::Files(f) => f.form.compares_with_base(),
-            Enforcement::Run(_) | Enforcement::Tool(_) => false,
+            Enforcement::Run(r) => r.whole.reads_a_change(),
+            Enforcement::Tool(_) => false,
         }
     }
 

@@ -7,7 +7,7 @@ use forge_core::text::{and_list, paragraphs};
 use forge_core::world::env::Forced;
 use forge_guard::File;
 
-use super::events::{applied_project, hook_call, machine, repo_path};
+use super::events::{applied_project, hook_call, machine, outside_path, repo_path};
 use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TurnView, answered, capability_effects, failed};
 use crate::hook::event::{AgentKind, Call, Ended, Reading, Tool, ToolUseId};
 use crate::hook::response::Response;
@@ -132,7 +132,7 @@ fn not_enforced(ctx: &Ctx<'_>, run: &RunSummary, effects: &mut Vec<Effect>) -> O
 /// A file a call edited outside the repository, judged with the project's rules against its mirrored copy
 /// (09.60).
 fn outside_edit(ctx: &Ctx<'_>, call: &Call, file: &File, caps: Option<String>) -> Decision {
-    let Some(path) = file.places.first() else {
+    let Some(path) = outside_path(file) else {
         return Decision::of(Response::context(caps));
     };
     let key = path.to_string_lossy().into_owned();

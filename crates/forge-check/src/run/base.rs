@@ -156,7 +156,7 @@ impl<'c> Check<'_, '_, 'c> {
         change: &crate::change::Change,
         job: &Job<'c>,
     ) -> Result<Done, String> {
-        let Work::Run { check, mode, voice } = job.work else {
+        let Work::Run { check, mode, .. } = job.work else {
             return Err("it is not a run".to_owned());
         };
         // 06.156: an operation a running server serves is asked again with the base's texts, not run on a copy;
@@ -164,7 +164,7 @@ impl<'c> Check<'_, '_, 'c> {
         if shown(exec, mode, check, change) {
             let overlay = overlay(change);
             let at_base = Exec { overlay: Some(&overlay), ..exec.clone() };
-            let done = exec::action::run_check(&at_base, job, check, mode, voice);
+            let done = exec::run(&at_base, job);
             if !matches!(done.run, RuleRun::Skipped(Skip::Unserved(_))) {
                 return comparable(done, job);
             }
@@ -173,7 +173,7 @@ impl<'c> Check<'_, '_, 'c> {
         let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
         let mut base_job = job.clone();
         base_job.files.retain(|f| keeps_absent(check, mode) || tree.dir.join(f).exists());
-        comparable(exec::action::run_check(&at_base, &base_job, check, mode, voice), job)
+        comparable(exec::run(&at_base, &base_job), job)
     }
 }
 
@@ -181,9 +181,6 @@ impl<'c> Check<'_, '_, 'c> {
 /// `None`: one of them, now or then, is not a file with a text (a symbolic link), so the run is made on the copy of the
 /// base tree.
 fn rerun_in_place(exec: &Exec<'_>, change: &crate::change::Change, job: &Job<'_>) -> Option<Result<Done, String>> {
-    let Work::Run { check, mode, voice } = job.work else {
-        return None;
-    };
     let text = |p: &Path| p.symlink_metadata().map_or(true, |m| m.is_file());
     if !change.changed.iter().all(|f| text(&exec.root.join(f)) && change.base_copy(f).is_none_or(|copy| text(&copy))) {
         return None;
@@ -193,13 +190,14 @@ fn rerun_in_place(exec: &Exec<'_>, change: &crate::change::Change, job: &Job<'_>
         return Some(Err(format!("{}: {e}", empty.display())));
     }
     let at_base = Exec { in_place: Some(&empty), ..exec.clone() };
-    Some(comparable(exec::action::run_check(&at_base, job, check, mode, voice), job))
+    Some(comparable(exec::run(&at_base, job), job))
 }
 
 /// What a job's run at the base gave, or why it gave nothing to compare with: it did not judge, Forge failed, or it was
 /// stopped at its timeout.
 fn comparable(before: Done, job: &Job<'_>) -> Result<Done, String> {
     match &before.run {
+        RuleRun::NotDue => Err("the run was stopped first".to_owned()),
         RuleRun::Skipped(skip) => Err(skip.note(&job.rule.id).text),
         RuleRun::Ran(Ran::Failed(note)) => Err(note.text.clone()),
         // one that stopped at its timeout read nothing to compare

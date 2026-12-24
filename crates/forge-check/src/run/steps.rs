@@ -15,7 +15,7 @@ use super::{Check, Planned, Seat};
 use crate::change::{Change, Coverage};
 use crate::error::CheckError;
 use crate::exec::{self, ActionMode, Done, Exec, Job, Reads, SharedRun, Work};
-use crate::outcome::{Part, Ran, RuleRun};
+use crate::outcome::{Part, RuleRun};
 use crate::policy::{AfterFailure, RunPolicy, RunStatus, Step, StepTime};
 use crate::settle::{Dispositions, RunCandidates, Settlement};
 
@@ -127,16 +127,7 @@ impl<'c> Check<'_, '_, 'c> {
         take_reports(exec, planned, indices);
         let rest: Vec<usize> = indices.iter().copied().filter(|i| planned[*i].done.is_none()).collect();
         let jobs: Vec<&Job<'c>> = rest.iter().map(|i| &planned[*i].job).collect();
-        let results: Vec<Done> = jobs
-            .par_iter()
-            .map(|job| {
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| exec::run(exec, job))).unwrap_or_else(|_| {
-                    let mut d = Done::of(RuleRun::Ran(Ran::Clean));
-                    d.notes.push(crate::exec::action::failure(job, "the check broke".to_owned()));
-                    d
-                })
-            })
-            .collect();
+        let results: Vec<Done> = jobs.par_iter().map(|job| exec::run(exec, job)).collect();
         for (i, done) in rest.into_iter().zip(results) {
             planned[i].done = Some(done);
         }
@@ -272,7 +263,7 @@ fn runs_as(exec: &Exec<'_>, job: &Job<'_>) -> Option<String> {
     match &check.whole {
         Action::Tool { tool, op, args } => Some(format!("{op} {args:?}\0{}", tool_there(tool)?)),
         // an extension: each tool its code entry declares, as it would run here
-        Action::Extension { code, with, tools } if !tools.is_empty() => {
+        Action::Extension { code, with, tools, .. } if !tools.is_empty() => {
             let there: Option<Vec<String>> = tools.iter().map(tool_there).collect();
             Some(format!("{} {with:?}\0{:?}", code.name(), there?))
         }

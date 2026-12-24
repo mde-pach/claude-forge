@@ -224,6 +224,16 @@ pub struct CodeEntry {
     pub tools: Vec<ToolId>,
 }
 
+/// What an engine function or a `check` reads, as the type of its function says: one that reads only the change is given
+/// it, so no pack has to say it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reads {
+    /// The tree the run reads, whatever changed.
+    Tree,
+    /// What a change does: it does not apply to the whole project (08.28).
+    Change,
+}
+
 /// A behaviour built into the engine that pack data names (spec 04): an engine function a run calls (04.72), or a
 /// decider a command guard names (04.111). The crate that implements it declares it, the composition root registers
 /// it with the pack code, and the loader checks each reference against the declaration.
@@ -231,6 +241,8 @@ pub struct CodeEntry {
 pub enum Builtin {
     /// An engine function.
     Function {
+        /// What it reads.
+        reads: Reads,
         /// A rule's `review` rests on it: it judges edits the session asks about first (04.20, 09.50).
         review: bool,
     },
@@ -271,6 +283,9 @@ impl BuiltinRef {
 pub trait Inventory: Sync {
     /// Every pack extension compiled into this Forge, by kind and name.
     fn code(&self) -> Vec<(CodeKind, String)>;
+
+    /// What the `check` named `name` reads; `None`: this Forge has no such check.
+    fn check_reads(&self, name: &CodeName) -> Option<Reads>;
 
     /// What is wrong with the compiled code itself or against the bundled `entries` that bind it: one name registered
     /// twice, data given two schemas, data read that the entry does not declare or declared that no code gives a

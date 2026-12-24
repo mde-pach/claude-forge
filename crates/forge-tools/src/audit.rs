@@ -189,6 +189,11 @@ impl RunsWith {
         if codes.is_empty() {
             return None;
         }
+        if let RunsWith::Printed(settings) | RunsWith::Stated(settings) = self
+            && eff.off.iter().any(|off| off.holds(settings))
+        {
+            return Some(not_on(&codes[0], tool));
+        }
         let says = match self {
             RunsWith::Codes(_) => LayerSays::default(),
             RunsWith::Printed(settings) | RunsWith::Stated(settings) => {

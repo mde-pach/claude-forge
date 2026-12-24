@@ -327,7 +327,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   never makes the move: the project's tool stays the one Forge runs until the project declares the other. A move's
   norm and capability are not set aside by the tool's span (06.158): the move is for the releases outside it. A tool with
   a migration and no `packages`, or two moves of one name, are refused at load.
-- **05.109** A text of a pack that gives the command `claude-forge use <name>` names an item that exists, by its whole id,
+- **05.109** A text of a pack, a setup's template among them, that gives the command `claude-forge use <name>` names an item that exists, by its whole id,
   which `use` takes whatever else is active (05.57); anything else is refused at load.
 
 ### Setups

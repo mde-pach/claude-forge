@@ -182,6 +182,30 @@ fn s08_70_a_symbolic_link_holds_its_link_text() {
     s.stop().no_opinion();
 }
 
+/// 08.70: a program is given the file a link outside the repository leads to, never the link; and a file is what the
+/// run's tree holds: a link put in a file's place and not staged is not what a commit commits.
+#[test]
+fn s08_70_c_a_link_is_told_from_the_tree_the_run_judges() {
+    let p = Project::new();
+    let given = "for f in {files}; do printf '%s:1 given\\n' \"$f\"; done; exit 1";
+    p.pack(&Pack::new("t").rule("no-todo", files_rule("lint", given)));
+    p.file("app.txt", "x\n").commit("init");
+    let (own, link) = (p.home().join("notes/own.txt"), p.home().join("notes/link.txt"));
+    fs::create_dir_all(p.home().join("notes")).expect("test setup");
+    fs::write(&own, "x\n").expect("test setup");
+    std::os::unix::fs::symlink(&own, &link).expect("a link");
+
+    let batch = turn(&p).write_through(&link.display().to_string(), "TODO\n").batch;
+
+    batch.has_context(&format!("{}:1 Advice: given", own.display())).context_lacks("link.txt");
+
+    p.file("app.txt", "TODO\n").stage(&["app.txt"]);
+    p.remove("app.txt");
+    std::os::unix::fs::symlink(&own, p.path("app.txt")).expect("a link");
+    p.check_changed().has_finding_at(RULE, "app.txt");
+    assert!(p.path("app.txt").is_symlink(), "the unstaged link is back");
+}
+
 /// 01.7: what a rule finds depends on the repository, the change and the decisions, not on who runs it, nor where.
 #[test]
 fn s01_7_the_same_project_gives_the_same_findings_whatever_the_machine() {

@@ -60,8 +60,10 @@ pub struct RepoFiles {
     set: HashSet<String>,
     /// The directories of the inner repositories (08.5), sorted.
     inner: Vec<String>,
-    /// The files that are symbolic links.
+    /// The files the index holds as symbolic links.
     links: HashSet<String>,
+    /// The files the index does not hold as the working tree does.
+    unstaged: HashSet<String>,
     reader: Box<dyn ReadFile>,
     texts: Mutex<HashMap<String, ReadText>>,
     /// The vendored directories; `None` until the roles that say them are computed.
@@ -100,6 +102,7 @@ impl RepoFiles {
             set,
             inner: Vec::new(),
             links: HashSet::new(),
+            unstaged: HashSet::new(),
             reader,
             texts: Mutex::new(HashMap::new()),
             vendored: None,
@@ -118,17 +121,23 @@ impl RepoFiles {
         self
     }
 
-    /// These files, `links` of them symbolic links.
+    /// These files, `links` of them symbolic links in the index, which does not hold the `unstaged` ones as they are.
     #[must_use]
-    pub fn with_links(mut self, links: Vec<String>) -> RepoFiles {
+    pub fn with_links(mut self, links: Vec<String>, unstaged: Vec<String>) -> RepoFiles {
         self.links = links.into_iter().collect();
+        self.unstaged = unstaged.into_iter().collect();
         self
     }
 
-    /// Whether the file `path` is a symbolic link: a program is given none (08.70). Not a recorded question: only a
-    /// run asks it, and nothing computed from the files rests on it.
+    /// Whether the file `path` is a symbolic link: a program is given none (08.70). The index says it of a file it
+    /// holds as it is; the disk of any other, when it is asked. Not a recorded question: only a run asks it, and
+    /// nothing computed from the files rests on it.
     pub fn is_link(&self, path: &str) -> bool {
-        self.links.contains(path)
+        if self.set.contains(path) && !self.unstaged.contains(path) {
+            self.links.contains(path)
+        } else {
+            self.reader.is_link(path)
+        }
     }
 
     /// These files with what `memory` kept of them (03.65): answers stand while a file's identity holds, and what
@@ -163,6 +172,11 @@ impl RepoFiles {
         let there = self.reader.exists(path);
         self.asked().on_disk.insert(path.to_owned(), there);
         there
+    }
+
+    /// Whether git ignores `path`, a file being there or not (03.14). Not a recorded question: only a run asks it.
+    pub(crate) fn ignores(&self, path: &str) -> bool {
+        self.reader.ignores(path)
     }
 
     /// The files `patterns` hold, matched from the repository root, sorted (recorded).

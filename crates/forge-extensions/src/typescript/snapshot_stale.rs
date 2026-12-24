@@ -28,10 +28,9 @@ const TYPE_CONTEXT: &[&str] = &[
     "type_arguments",
 ];
 
-pub(crate) fn check(call: &Call<'_>) -> Answer {
+pub(crate) fn check(call: &Call<'_>, change: &Change) -> Answer {
     let mut found = Vec::new();
     let snapshot_file = regex!(r"\.snap$|(^|/)(__snapshots__|testdata|golden|__golden__)/|\.golden(\.|$)");
-    let change = call.the_change()?;
     if change.changed.iter().any(|f| snapshot_file.is_match(f)) {
         return Ok(ActionResponse::ran(found, Attribution::ByFile));
     }

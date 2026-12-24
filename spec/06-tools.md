@@ -467,7 +467,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   text is the result, so the config is back byte for byte (10.61). A config the dialect cannot take it out of is a
   `config` note with what to take out by hand. The config's format is then known by its file's extension alone, so a
   tool with a `layering` whose `locations` or `create` name a file whose extension does not say its dialect is refused
-  at load.
+  at load; so is one with no `dialect` whose file's extension says none.
 - **06.64** With `layering: owned-keys`, Forge writes each expected code at `level` under `table` in the project's config
   location, proposed as the include setup, and records that table as `included` (10.31). The project's other keys are
   left untouched.
@@ -656,20 +656,23 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.107** An audit's operation (`audit.op`) refused with `cannot` or for an uncovered version makes the audit
   `unavailable`. A refusal with `code-too-new` also makes it `unavailable` (06.52).
 - **06.108** With `audit.effective`, the audit first reads whether the expected code, under the name the tool's release
-  gives it (06.54), is on in the config that the tool runs with: printed by an operation (`effective.op`, for a file of
-  the rule's scope in the unit), or, where the tool's release has none, read through the dialect from the project's
-  config and the files it includes. What the tool prints is preferred: only the tool knows its overrides and defaults. A
+  gives it (06.54), is on in the config that the tool runs with: printed by an operation (`effective.op`), or, where the tool's release has none, read through the dialect from the
+  project's config and the files it includes. The file it is asked for is the one the audit judges: the rule's test,
+  where 06.109 writes it (its first `match` test, else its first `no_match` one; of a fixture's files, the first in the
+  rule's scope), so an override of the config for other paths does not speak for it. What the tool prints is preferred: only the tool knows its overrides and defaults. A
   code is on when its level at `effective.at` is one of `effective.on`: the levels Forge's runs of the tool block on (a
   warning, for a tool whose warnings they count). A level of `effective.own` leaves the code at the tool's own, and says
-  nothing; so do a list of codes and a config that cannot be read whole. One printed config serves every rule of the unit that judges its file, so an audit costs one run
-  of the tool per unit and file asked about, none where the config is read. A code that is not on is not tested. If it
+  nothing; so do a list of codes and a config that cannot be read whole. A setting of `effective.off` (a linter switched
+  off whole) turns every code off, whatever its level. One printed config serves every rule of the unit whose test is
+  written at its place, so the config costs one run of the tool per unit and distinct place, none where it is read. A code that is not on is not tested. If it
   is not on, the audit is `unsatisfied: <code> not on
   at a level that blocks in the config <tool> runs with here: the project's config switches it off, or does not include
   Forge's settings (forge apply says what to change)`.
 - **06.109** Each of the rule's `match` and `no_match` tests is handed to the tool as `audit.example` says (`stdin`,
-  `file`, `files`, or a `config` file that Forge writes to name it). The test is written inside the rule's scope, next
-  to the project's config, under a name unique to the audit, and removed once every audit has run, so that no tool
-  meets a file as it goes; a fixture of several files is written under its own directory. The run is given that test's
+  `file`, `files`, or a `config` file that Forge writes to name it). The test is written in the unit, in the directory
+  its rule's test names, under a name unique to the audit; a fixture is written under a directory of its own, in the
+  deepest directory that holds all its files. What the audits wrote, the directories they made included, is removed
+  once every audit has run, so that no tool meets a file as it goes, and when INT, HUP or TERM stops the command. The run is given that test's
   files alone: as `{file}` or `{files}`, or as the remaining arguments of an operation that takes no files. Every
   invocation passes the personal layer when one exists (06.45).
 - **06.110** The audit's output is read by `audit.report`, a reader's line and severity parts (06.70–06.79). A diagnostic that matches
@@ -995,7 +998,7 @@ directory (04.131), for any operation.
 | `op` | Operation run on each test. |
 | `example` | `stdin`, `file`, `files`, or `{config: {file, text}}` (`{stem}`, `{file}`). |
 | `report` | A reader's `format`, `json`, `lines` and `severity` (Formats below), reading the operation's output. `skips: [{on, pattern, says}]`. |
-| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers, options?}], on: [levels], own?: [levels]}` (06.108). `own` holds the levels that leave a code at the tool's own; `null` in it: what `op` prints does not state every code that is on. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. Its `options` says where a code's options go (06.146). |
+| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers, options?}], on: [levels], own?: [levels], off?: [{pointer, value}]}` (06.108). `off` holds the settings that switch every code off, whatever its level. `own` holds the levels that leave a code at the tool's own; `null` in it: what `op` prints does not state every code that is on. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. Its `options` says where a code's options go (06.146). |
 | `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
 
 **Reader (`read.<op>`).**

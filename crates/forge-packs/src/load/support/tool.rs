@@ -257,11 +257,18 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
 
 /// A `config` section, the format of each of its locations resolved. What Forge writes in a project's config is taken
 /// out with no pack read, the file's name alone saying its dialect (06.149): each config it may write in has a name
-/// that says the tool's.
+/// that says the tool's, and a tool Forge writes for has a dialect.
 pub(super) fn config(mut c: Config, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Config {
     c.locations = locations(c.locations, p, file, ctx);
-    let Some(dialect) = c.dialect_kind().filter(|_| c.layering.is_some()) else { return c };
-    let places = c.locations.iter().enumerate().map(|(i, l)| (ptr(&ptr(&ptr(p, "locations"), i), "file"), &l.file));
+    if c.layering.is_none() {
+        return c;
+    }
+    let mut places = c.locations.iter().enumerate().map(|(i, l)| (ptr(&ptr(&ptr(p, "locations"), i), "file"), &l.file));
+    let Some(dialect) = c.dialect_kind() else {
+        let at = places.next().map_or_else(|| ptr(p, "layering"), |(at, _)| at);
+        ctx.issues.error(file, at, "a tool with a `layering` has a `dialect`, or a first location whose name says it: the one Forge writes its settings in and takes them out in (06.149)");
+        return c;
+    };
     for (at, name) in places.chain(c.create.iter().map(|name| (ptr(p, "create"), name))) {
         if DialectKind::of_config(name) != Some(dialect) {
             let m =

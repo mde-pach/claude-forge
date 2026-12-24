@@ -13,7 +13,7 @@ built-ins are one table). Modules are grouped by pack, declared in `lib.rs`.
 | `docs::mentions` | `docs` | check `docs-mentions` (data `docs-mentions`) |
 | `kubernetes::manifests` | `kubernetes` | check `kube-manifests` (kube-linter `lint` with the `with`'s checks) |
 | `kubernetes::helm::lint` | `kubernetes/helm` | check `helm` (helm lint, helm template, kubeconform) |
-| `openapi::specs` | `openapi` | check `openapi-specs` (`check: lint`: redocly/spectral; `check: breaking`: oasdiff) |
+| `openapi::{lint, breaking}` | `openapi` | checks `openapi-lint` (redocly/spectral), `openapi-breaking` (oasdiff) |
 | `python::condor` | `python` | check `condor` (data `condor`) |
 | `python::env_example` | `python` | check `env-example-py` |
 | `python::import_linter` | `python/import-linter` | check `import-linter` |

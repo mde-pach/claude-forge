@@ -156,8 +156,11 @@ pub struct RepositoryFiles {
     pub files: Vec<String>,
     /// The directories of the inner repositories (08.5): the submodules, and the untracked repositories.
     pub inner: Vec<String>,
-    /// The `files` that are symbolic links in the working tree.
+    /// The `files` the index holds as symbolic links.
     pub links: Vec<String>,
+    /// The `files` the index does not hold as the working tree does: the untracked and the changed ones. What each is,
+    /// the disk says when asked: a commit's check sets what is not staged aside.
+    pub unstaged: Vec<String>,
 }
 
 /// What a name-only diff compares.
@@ -257,7 +260,6 @@ impl GitRepo {
         let out = self.run(&args)?;
         let mut found = RepositoryFiles::default();
         let mut deleted = HashSet::new();
-        let mut links = BTreeMap::new();
         let mut seen = HashSet::new();
         for record in split_nul(&out) {
             let Some((state, rest)) = record.split_once(' ') else {
@@ -271,19 +273,21 @@ impl GitRepo {
                 deleted.insert(path.to_owned());
                 continue;
             }
-            // the index says what a file is; one it does not say as it is now is asked of the disk
-            let link = if state == "H" { mode == SYMLINK } else { self.root.join(path).is_symlink() };
-            links.insert(path.to_owned(), link);
+            if state != "H" {
+                found.unstaged.push(path.to_owned());
+            }
             if !seen.insert(path.to_owned()) {
                 // a conflict lists a path once per side, a changed file once more
             } else if mode == GITLINK || state == "?" && path.ends_with('/') {
                 found.inner.push(path.trim_end_matches('/').to_owned());
             } else {
+                if mode == SYMLINK {
+                    found.links.push(path.to_owned());
+                }
                 found.files.push(path.to_owned());
             }
         }
         found.files.retain(|p| !deleted.contains(p));
-        found.links = found.files.iter().filter(|p| links.get(*p) == Some(&true)).cloned().collect();
         Ok(found)
     }
 

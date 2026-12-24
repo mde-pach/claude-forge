@@ -6,10 +6,10 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use forge_packs::ids::DataName;
+use forge_packs::ids::{CodeName, DataName};
 use forge_packs::model::ast::AstRule;
 use forge_packs::model::code::kind::{self, Kind};
-use forge_packs::model::code::{Builtin, CodeEntry};
+use forge_packs::model::code::{Builtin, CodeEntry, Reads};
 use forge_packs::{CodeKind, Inventory, refusal};
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
@@ -275,6 +275,11 @@ pub struct Built<'a> {
 impl Inventory for Built<'_> {
     fn code(&self) -> Vec<(CodeKind, String)> {
         self.registry.entries().map(|(k, n)| (k, n.to_owned())).collect()
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "what the check is declared to read; it is not called")]
+    fn check_reads(&self, name: &CodeName) -> Option<Reads> {
+        self.registry.get::<kind::Check>(name.as_str()).ok().map(|check| check.reads())
     }
 
     fn code_issues(&self, entries: &[&CodeEntry]) -> Vec<String> {

@@ -43,7 +43,7 @@ pub(crate) struct Settings {
     pub(crate) fields: fn(&str) -> Vec<Field>,
 }
 
-/// The check, on a change (its entry's `runs`): for each of the run's files holding settings, the fields its
+/// The check, on the files of a change: for each of the run's files holding settings, the fields its
 /// nearest template leaves out.
 pub(crate) fn check(call: &Call<'_>, settings: &Settings) -> Answer {
     let templates = call.role(TEMPLATES)?;

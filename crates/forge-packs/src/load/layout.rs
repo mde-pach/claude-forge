@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::files_below::yaml_stem;
 use crate::ids::{PackId, is_segment};
 use crate::issues::{Issues, Origin};
-use crate::source::{Content, FileTree, Inputs, Kind, TreeFile};
+use crate::source::{FileTree, Inputs, Kind, TreeFile};
 
 /// Who wins when two files define one id of a kind (02.3, 02.4, 02.24–02.32, 06.3, 06.8). Data files are not
 /// items: they merge by key.
@@ -31,7 +31,7 @@ impl Kind {
 }
 
 /// One item's file, with a setup's templates.
-pub(crate) type ItemFiles<'a> = Vec<(&'a String, &'a TreeFile, Option<&'a BTreeMap<String, Content>>)>;
+pub(crate) type ItemFiles<'a> = Vec<(&'a String, &'a TreeFile, Option<&'a BTreeMap<String, TreeFile>>)>;
 
 /// The files of `kind` among `items` (by stem or id path) and `setups`.
 fn files_of<'a>(
@@ -49,7 +49,7 @@ fn files_of<'a>(
 #[derive(Debug, Clone)]
 pub(crate) struct SetupDir {
     pub(crate) file: TreeFile,
-    pub(crate) templates: BTreeMap<String, Content>,
+    pub(crate) templates: BTreeMap<String, TreeFile>,
 }
 
 /// One pack directory's files.
@@ -99,6 +99,12 @@ pub(crate) struct Layout {
 }
 
 impl Layout {
+    /// Every setup's templates.
+    pub(crate) fn templates(&self) -> Vec<&TreeFile> {
+        let setups = self.packs.values().flat_map(|p| p.setups.values()).chain(self.layer.setups.values());
+        setups.flat_map(|s| s.templates.values()).collect()
+    }
+
     pub(crate) fn read(inputs: &Inputs, issues: &mut Issues) -> Layout {
         let mut layout = Layout::default();
         let bundled: BTreeMap<String, TreeFile> =
@@ -202,7 +208,7 @@ fn place_setups(
         let mut split = (1..segs.len()).rev().map(|n| (segs[..n].join("/"), segs[n..].join("/")));
         let found = split.find(|(dir, _)| setups.contains_key(dir));
         match found.and_then(|(dir, path)| Some((setups.get_mut(&dir)?, path))) {
-            Some((setup, path)) => _ = setup.templates.insert(path, file.content.clone()),
+            Some((setup, path)) => _ = setup.templates.insert(path, file),
             None => issues.error(&file.file, "", "a file under setups/ outside any setup directory (02.36)"),
         }
     }

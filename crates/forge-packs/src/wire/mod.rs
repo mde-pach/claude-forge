@@ -176,10 +176,14 @@ impl Reader {
         }));
     }
 
+    /// Whether `file` is a bundled one, which this reader takes as checked when Forge was built.
+    pub(crate) fn trusts(&self, file: &FileRef) -> bool {
+        self.trust_bundled && file.origin() == crate::issues::Origin::Bundled
+    }
+
     /// The files parsed beforehand and not read yet, but the bundled ones it trusts.
     pub(crate) fn checked(&self) -> impl Iterator<Item = (&FileRef, &Value)> {
-        let trusted = |f: &FileRef| self.trust_bundled && f.origin() == crate::issues::Origin::Bundled;
-        self.parsed.iter().filter(move |(f, _)| !trusted(f)).filter_map(|(f, v)| Some((f, v.as_ref().ok()?)))
+        self.parsed.iter().filter(|(f, _)| !self.trusts(f)).filter_map(|(f, v)| Some((f, v.as_ref().ok()?)))
     }
 
     /// [`Reader::yaml`], taking the value parsed beforehand when there is one.
@@ -223,7 +227,7 @@ impl Reader {
         value: &Value,
         issues: &mut Issues,
     ) -> Option<T> {
-        let trusted = self.trust_bundled && file.origin() == crate::issues::Origin::Bundled;
+        let trusted = self.trusts(file);
         let validator = if trusted {
             None
         } else {

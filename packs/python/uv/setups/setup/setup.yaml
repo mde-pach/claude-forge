@@ -22,7 +22,7 @@ actions:
   - when:
       rules: [python/uv/lock-sync]
       not:
-        files: [uv.lock]
+        local_file: {file: uv.lock}
     operation: {tool: uv, op: lock}
     what: create uv.lock with `uv lock`
     failed: run it yourself once pyproject.toml resolves

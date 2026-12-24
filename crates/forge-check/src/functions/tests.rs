@@ -6,11 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use ast_grep_core::tree_sitter::LanguageExt;
+use forge_model::Places;
 use forge_packs::hook::BlockLanguage;
 use forge_packs::ids::LanguageId;
 use forge_packs::model::data::TestBlockId;
 use forge_packs::model::support::RoleMarker;
-use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Note, NoteKind, Severity};
+use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Change, Note, NoteKind, Severity};
 
 use super::{Engine, Moments, at_file, nowhere};
 use crate::exec::astgrep::{Compiled, compiled};
@@ -204,12 +205,11 @@ impl<'a> TestBlocks<'a> {
 }
 
 /// `test-edits` (04.72).
-pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
+pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, change: &Change) -> ActionResponse {
     let m = Moments::of(request);
-    let judged = request.trigger.policy().test_edits != TestEdits::NotJudged;
-    let Some(change) = m.change().filter(|_| judged) else {
+    if request.trigger.policy().test_edits == TestEdits::NotJudged {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
-    };
+    }
     let languages = engine.catalog.block_languages();
     let blocks = match TestBlocks::new(&languages) {
         Ok(b) => b,
@@ -218,7 +218,7 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
     let in_repository = |f: &str| forge_core::relpath::join(&request.unit, f);
     // A test file is a file of a role marked `tests` as the project's facts have it, a deleted one too (forge.yaml's
     // `set` replacing the role's patterns, 03.43), the answer the hook gives too.
-    let is_test_file = |f: &str| in_repository(f).is_some_and(|p| engine.places.is_marked(RoleMarker::Tests, &p));
+    let is_test_file = |f: &str| in_repository(f).is_some_and(|p| engine.facts.is_marked(RoleMarker::Tests, &p));
     let approved = |f: &str, key: &str| in_repository(f).is_some_and(|p| engine.approved.holds(&p, key));
     let severity = request.rule.severity;
     let mut tests = Vec::new();

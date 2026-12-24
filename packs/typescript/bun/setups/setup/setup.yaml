@@ -16,7 +16,9 @@ actions:
       rules: [typescript/bun/lock-sync]
       files: [package.json]
       not:
-        files: [bun.lock, bun.lockb]
+        any:
+          - local_file: {file: bun.lock}
+          - local_file: {file: bun.lockb}
     operation: {tool: bun, op: lock}
     what: create bun.lock with `bun install --lockfile-only --ignore-scripts`
     failed: run it yourself once package.json resolves

@@ -3,7 +3,7 @@ scope: {files: ["**/*.yaml", "**/*.yml", "**/*.json"]}
 enforce:
   - run:
       phase: lint
-      whole: {extension: openapi-specs, with: {check: lint}}
+      whole: {extension: openapi-lint}
       when_changed: ["**/*.yaml", "**/*.yml", "**/*.json"]
 tests:
   match:

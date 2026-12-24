@@ -13,7 +13,7 @@ actions:
       rules: [typescript/pnpm/lock-sync]
       files: [package.json]
       not:
-        files: [pnpm-lock.yaml]
+        local_file: {file: pnpm-lock.yaml}
     operation: {tool: pnpm, op: lock}
     what: create pnpm-lock.yaml with `pnpm install --lockfile-only --ignore-scripts`
     failed: run it yourself once package.json resolves

@@ -11,6 +11,7 @@ pub use forge_core::output::{NextBy, Note, NoteKind, NoteSubject, Severity};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use forge_packs::model::code::Reads;
 use forge_packs::model::tool_config::{Location as ConfigLocation, Within};
 use forge_packs::model::values::DataFormat;
 
@@ -20,7 +21,36 @@ use crate::ports::Ports;
 
 /// A `check`'s code: the request, the ports → the response. It never panics on its inputs and never fails a run by
 /// its own failure (08.60): it answers a skip or a `forge-failure` note.
-pub type CheckFn = fn(&ActionRequest, &Ports<'_>) -> ActionResponse;
+///
+/// Its type says what it reads (08.28): one that reads only the change is given it, and is not called without one.
+#[derive(Clone, Copy)]
+pub enum CheckFn {
+    /// Reads the tree the run judges.
+    Tree(fn(&ActionRequest, &Ports<'_>) -> ActionResponse),
+    /// Reads what the change does.
+    Change(fn(&ActionRequest, &Change, &Ports<'_>) -> ActionResponse),
+}
+
+impl CheckFn {
+    /// What it reads.
+    pub fn reads(&self) -> Reads {
+        match self {
+            CheckFn::Tree(_) => Reads::Tree,
+            CheckFn::Change(_) => Reads::Change,
+        }
+    }
+
+    /// Its answer to `request`.
+    pub fn call(&self, request: &ActionRequest, ports: &Ports<'_>) -> ActionResponse {
+        match self {
+            CheckFn::Tree(check) => check(request, ports),
+            CheckFn::Change(check) => match &request.change {
+                Coverage::Change(change) => check(request, change, ports),
+                Coverage::Whole => ActionResponse::without_change(),
+            },
+        }
+    }
+}
 
 /// The rule whose action this is.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -556,6 +586,11 @@ impl ActionResponse {
     /// It could not do its work here, for `why`.
     pub fn skipped(why: impl Into<String>) -> ActionResponse {
         ActionResponse::without_result(Outcome::Skipped(why.into()))
+    }
+
+    /// It reads only what a change does, and the run has none.
+    pub fn without_change() -> ActionResponse {
+        ActionResponse::skipped("it reads only what a change does, and this run has no change")
     }
 
     /// It could not do its work (08.60): a declared tool that gave no result is a skip with the tool's note; any other

@@ -8,7 +8,7 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 
 | Kind | Contract | Module |
 |---|---|---|
-| `check` | `CheckFn = fn(&ActionRequest, &Ports) -> ActionResponse` | `action` |
+| `check` | `CheckFn`: `Tree(fn(&ActionRequest, &Ports) -> ActionResponse)`, or `Change(fn(&ActionRequest, &Change, &Ports) -> ActionResponse)` for one that reads only what a change does (08.28) | `action` |
 | `form` | `FormFn = fn(&Value) -> Vec<Declared>` | `ecosystem` |
 | `lock-reader` | `LockReaderFn = fn(&str) -> Result<Vec<Locked>, Unreadable>` | `ecosystem` |
 | `names` | `NamesFn = fn(&str) -> String` | `ecosystem` |
