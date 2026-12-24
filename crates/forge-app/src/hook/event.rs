@@ -2,10 +2,12 @@
 //! prompt. Built once by [`crate::host::wire`] from Claude Code's JSON; nothing downstream reads that JSON again.
 
 use std::borrow::Cow;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use forge_core::ids::{SessionId, ToolId};
-use forge_guard::{Act, Line};
+use forge_core::world::home::{physically, placed};
+use forge_guard::line::Start;
+use forge_guard::{Act, File, Line};
 use forge_project::packs::hook::{KnownServer, ServerTool};
 use forge_project::packs::model::permission::FileTool;
 use forge_project::packs::model::tool_serve::McpEdit;
@@ -149,21 +151,28 @@ pub(crate) enum EditChange {
 }
 
 impl EditChange {
-    /// The file's text after the edit, from its text before (`None`: it does not exist); `None` when it cannot be
-    /// told before the edit runs (a replacement whose text is not there fails the call).
+    /// The file's text after the edit, from its text before (`None`: it does not exist), its line ends as `\n`; `None`
+    /// when it cannot be told before the edit runs (a replacement whose text is not there fails the call).
     pub(crate) fn apply(&self, before: Option<&str>) -> Option<String> {
         match self {
-            EditChange::Whole(text) => Some(text.clone()),
+            EditChange::Whole(text) => Some(unix_lines(text).into_owned()),
             EditChange::Replace(r) => {
-                let text = before.filter(|text| !r.old.is_empty() && text.contains(&r.old))?;
-                Some(match r.every {
-                    Every::All => text.replace(&r.old, &r.new),
-                    Every::First => text.replacen(&r.old, &r.new, 1),
+                let (old, new) = (unix_lines(&r.old), unix_lines(&r.new));
+                let text = unix_lines(before?);
+                let found = !old.is_empty() && text.contains(&*old);
+                found.then(|| match r.every {
+                    Every::All => text.replace(&*old, &new),
+                    Every::First => text.replacen(&*old, &new, 1),
                 })
             }
             EditChange::Unknown => None,
         }
     }
+}
+
+/// `text` with each line ended by `\n` alone, as an editing tool reads a file it finds a text in.
+pub(crate) fn unix_lines(text: &str) -> Cow<'_, str> {
+    if text.contains("\r\n") { Cow::Owned(text.replace("\r\n", "\n")) } else { Cow::Borrowed(text) }
 }
 
 /// One replacement of an edit.
@@ -199,83 +208,75 @@ pub(crate) struct Call {
     pub input: Value,
 }
 
-/// What a call does, told once per call and read by every decision on it: the internals refusal, the policies, the
-/// reviewer's gate, the test-edit ask and what the edit approves (spec 09 "Tool kind").
+/// What a call does, told once per hook event and read by every decision on it: the internals refusal, the policies, the
+/// reviewer's gate, the test-edit ask, the snapshot of the tree and what follows an edit (spec 09 "What a call does").
 #[derive(Debug)]
 pub(crate) struct Reading<'a> {
-    /// The files it names and what it does to each.
+    /// What it does to the files it names.
     pub act: Act<'a>,
-    /// The edit it makes to one file: Claude Code's edit tool or a server's.
-    pub edit: Option<Edit<'a>>,
+    /// What it does to the text of the one file it edits, the act's first: Claude Code's edit tool or a server's.
+    change: Option<Cow<'a, EditChange>>,
     /// The tool file refusing it, and what it says (09.49).
     pub refused: Option<(&'a ToolId, &'a str)>,
+    /// Whether only a snapshot of the tree tells what it changed (09.52): a shell call, or a server's that may change
+    /// files and does not name the one it edits.
+    pub snapshotted: bool,
 }
 
-/// An edit of one file.
-#[derive(Debug)]
-pub(crate) struct Edit<'a> {
-    /// Its path, as the call names it.
-    pub path: Cow<'a, str>,
-    /// What it does to its text.
-    pub change: Cow<'a, EditChange>,
+impl Reading<'_> {
+    /// The file it edits, and what it does to its text.
+    pub(crate) fn edit(&self) -> Option<(&File, &EditChange)> {
+        self.act.files.first().zip(self.change.as_deref())
+    }
 }
 
 impl Call {
-    /// What the call does: `line` is a shell call's command line, parsed; `server`, what the packs say of the server
-    /// whose tool it calls, which runs at `root` (04.97).
+    /// What the call does, made from `start`: `line` is a shell call's command line, parsed; `server`, what the packs
+    /// say of the server whose tool it calls, which runs at the root (04.97).
     pub(crate) fn reading<'a>(
         &'a self,
         line: Option<&'a Line>,
         server: Option<&'a KnownServer>,
-        root: &Path,
+        start: &Start,
     ) -> Reading<'a> {
-        let named = |paths: &'a [String]| paths.iter().map(|p| Cow::Borrowed(p.as_str())).collect();
-        let of = |act| Reading { act, edit: None, refused: None };
-        match &self.tool {
-            Tool::Shell { .. } => of(line.map_or(Act::Other(None), Act::Command)),
-            Tool::Read { tool, paths } => of(Act::Files(*tool, named(paths))),
-            Tool::Edit { tool, path, change } => {
-                let edit = path.as_deref().map(|p| Edit { path: p.into(), change: Cow::Borrowed(change) });
-                Reading { edit, ..of(Act::Files(*tool, named(path.as_slice()))) }
+        let (mut change, mut refused) = (None, None);
+        let act = match &self.tool {
+            Tool::Shell { .. } => line.map_or_else(|| Act::other(None), Act::command),
+            Tool::Read { tool, paths } => Act::tool(*tool, paths, start),
+            Tool::Edit { tool, path, change: edit } => {
+                change = path.as_ref().map(|_| Cow::Borrowed(edit));
+                Act::tool(*tool, path.as_slice(), start)
             }
             Tool::Server { tool, .. } => {
-                server.map_or_else(|| of(Act::Undeclared(Vec::new())), |server| self.served(server, tool, root))
+                let does = server.and_then(|server| server.edits.get(tool));
+                let stands_for = match server.map(|server| server.kind(tool)) {
+                    Some(ServerTool::Read) => Some(FileTool::Read),
+                    Some(ServerTool::Edit) => {
+                        change = Some(Cow::Owned(does.map_or(EditChange::Unknown, |does| self.server_change(does))));
+                        let writes = matches!(does, Some(McpEdit::Write(_)));
+                        Some(if writes { FileTool::Write } else { FileTool::Edit })
+                    }
+                    Some(ServerTool::Refused(says)) => {
+                        refused = server.map(|server| (&server.tool, says));
+                        None
+                    }
+                    Some(ServerTool::Undeclared) | None => None,
+                };
+                let paths = server.map(|server| self.server_paths(server)).unwrap_or_default();
+                Act::served(stands_for, &paths, &Start { cwd: start.root.clone(), ..start.clone() })
             }
-            Tool::Agent { .. } | Tool::Handback { .. } | Tool::Message { .. } | Tool::Other => of(Act::Other(None)),
-        }
+            Tool::Agent { .. } | Tool::Handback { .. } | Tool::Message { .. } | Tool::Other => Act::other(None),
+        };
+        let by_server = server.is_some() && act.may_change() && (change.is_none() || act.files.is_empty());
+        let snapshotted = matches!(self.tool, Tool::Shell { .. }) || by_server;
+        Reading { act: act.followed(|path| [placed(path), physically(path)]), change, refused, snapshotted }
     }
 
-    /// What a call of the tool `tool` of `server` does, as its tool file says.
-    fn served<'a>(&'a self, server: &'a KnownServer, tool: &str, root: &Path) -> Reading<'a> {
-        let paths = self.server_paths(server, root);
-        let read = |act| Reading { act, edit: None, refused: None };
-        match server.kind(tool) {
-            ServerTool::Read => read(Act::Files(FileTool::Read, paths)),
-            ServerTool::Undeclared => read(Act::Undeclared(paths)),
-            ServerTool::Refused(says) => {
-                Reading { refused: Some((&server.tool, says)), ..read(Act::Undeclared(paths)) }
-            }
-            ServerTool::Edit => {
-                let does = server.edits.get(tool);
-                let change = does.map_or(EditChange::Unknown, |does| self.server_change(does));
-                let edit = paths.first().map(|path| Edit { path: path.clone(), change: Cow::Owned(change) });
-                let stands_for = if let Some(McpEdit::Write(_)) = does { FileTool::Write } else { FileTool::Edit };
-                Reading { edit, ..read(Act::Files(stands_for, paths)) }
-            }
-        }
-    }
-
-    /// The paths a server's call names, under the server's `paths` keys, the empty ones left out: a relative one is from
-    /// `root`, wherever the shell is.
-    fn server_paths(&self, server: &KnownServer, root: &Path) -> Vec<Cow<'_, str>> {
+    /// The paths a server's call names, under the server's `paths` keys, the empty ones left out.
+    fn server_paths(&self, server: &KnownServer) -> Vec<&str> {
         let given = server.paths.iter().filter_map(|key| self.input.get(key));
         let each = given.flat_map(|v| v.as_array().map_or(std::slice::from_ref(v), Vec::as_slice));
-        let texts = each.filter_map(Value::as_str).filter(|p| !p.is_empty());
-        let placed = texts.map(|p| match p.starts_with(['/', '~']) {
-            true => Cow::Borrowed(p),
-            false => Cow::Owned(root.join(p).display().to_string()),
-        });
-        placed.collect()
+        each.filter_map(Value::as_str).filter(|p| !p.is_empty()).collect()
     }
 
     /// What a server's edit does to its file's text, as `does` reads the call's input.

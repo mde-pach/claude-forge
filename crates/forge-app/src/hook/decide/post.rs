@@ -5,10 +5,11 @@ use std::path::Path;
 
 use forge_core::text::{and_list, paragraphs};
 use forge_core::world::env::Forced;
+use forge_guard::File;
 
-use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
-use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TestText, TurnView, answered, capability_effects, failed};
-use crate::hook::event::{AgentKind, Call, EditChange, Ended, Tool, ToolUseId};
+use super::events::{applied_project, hook_call, machine, repo_path};
+use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TurnView, answered, capability_effects, failed};
+use crate::hook::event::{AgentKind, Call, Ended, Reading, Tool, ToolUseId};
 use crate::hook::response::Response;
 use crate::hook::review::{self, texts};
 use crate::hook::store::{BashSnap, Held};
@@ -21,18 +22,18 @@ fn kept_for_types(ctx: &Ctx<'_>) -> bool {
         && ctx.ports.session_plan().is_ok_and(|s| !s.type_units.is_empty())
 }
 
-/// The id of a call whose changes a snapshot collects: a shell call, or a server's edit tool (09.55).
-fn snapshot_id<'a>(ctx: &Ctx<'_>, call: &'a Call) -> Option<&'a ToolUseId> {
-    call.id.as_ref().filter(|_| ctx.snapshotted(call))
+/// The id of a call whose changes a snapshot collects (09.52).
+fn snapshot_id<'a>(call: &'a Call, reading: &Reading<'_>) -> Option<&'a ToolUseId> {
+    call.id.as_ref().filter(|_| reading.snapshotted)
 }
 
 /// The files a call changed (09.55, 09.56).
-fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<Effect>) {
+fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call, reading: &Reading<'_>) -> (Vec<String>, Vec<Effect>) {
     let mut effects = Vec::new();
-    if let Tool::Edit { path: Some(p), .. } = &call.tool {
-        return (repo_path(ctx, root, p).into_iter().collect(), effects);
+    if let Some((file, _)) = reading.edit() {
+        return (repo_path(root, file).into_iter().collect(), effects);
     }
-    let Some(id) = snapshot_id(ctx, call) else {
+    let Some(id) = snapshot_id(call, reading) else {
         return (Vec::new(), effects);
     };
     let before = match ctx.ports.bash(id) {
@@ -76,28 +77,6 @@ fn judged(ctx: &Ctx<'_>, files: Vec<String>, effects: &mut Vec<Effect>) -> Vec<S
     });
     files.truncate(ctx.fixed.budgets.edit_files);
     files
-}
-
-/// The test edits a call that ran approved (09.51): the file it edits, as it is now, against the turn's base. An edit
-/// whose text its call did not tell asked nothing, so it approves nothing.
-fn approvals(ctx: &Ctx<'_>, root: &Path, call: &Call, ended: Ended) -> Vec<Effect> {
-    let edit = ctx.reading(call, None).edit.filter(|e| *e.change != EditChange::Unknown);
-    let (Some(edit), Ended::Ran) = (edit, ended) else {
-        return Vec::new();
-    };
-    let Some(path) = repo_path(ctx, root, &edit.path) else {
-        return Vec::new();
-    };
-    if ctx.ports.session_plan().is_err() {
-        return Vec::new();
-    }
-    match ctx.ports.test_edits(&path, TestText::OnDisk, ctx.state.turn.base()) {
-        Ok(Some(found)) if !found.tests.is_empty() => {
-            vec![Effect::Approve { tests: found.tests.into_iter().map(|t| t.key).collect(), path }]
-        }
-        Ok(_) => Vec::new(),
-        Err(e) => vec![failed(&e, "The edited tests could not be read")],
-    }
 }
 
 /// How an after-edit run's findings reach the agent: held for the call's batch, or at once without a
@@ -150,13 +129,15 @@ fn not_enforced(ctx: &Ctx<'_>, run: &RunSummary, effects: &mut Vec<Effect>) -> O
     Some(format!("Forge is not checking these rules now: {}.", each.join("; ")))
 }
 
-/// A file an edit tool wrote outside the repository, judged with the project's rules against its mirrored copy
+/// A file a call edited outside the repository, judged with the project's rules against its mirrored copy
 /// (09.60).
-fn outside_edit(ctx: &Ctx<'_>, call: &Call, written: &str, caps: Option<String>) -> Decision {
-    let path = absolute_path(ctx, written);
+fn outside_edit(ctx: &Ctx<'_>, call: &Call, file: &File, caps: Option<String>) -> Decision {
+    let Some(path) = file.places.first() else {
+        return Decision::of(Response::context(caps));
+    };
     let key = path.to_string_lossy().into_owned();
     let view = TurnView::of(&ctx.state.turn);
-    let file = Outside { path: &path, area: ctx.ports.outside_area(&path), previous: ctx.state.mirror.get(&key) };
+    let file = Outside { path, area: ctx.ports.outside_area(path), previous: ctx.state.mirror.get(&key) };
     match ctx.ports.outside_edit(&file, view) {
         Ok(run) => {
             let (response, effects) = give(ctx, call, &[key], run, caps);
@@ -190,12 +171,13 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
             effects.push(Effect::CapabilityLog(loads));
         }
     }
-    if let Tool::Edit { path: Some(p), .. } = &call.tool
-        && repo_path(ctx, &project.root, p).is_none()
+    let reading = ctx.reading(call, None);
+    if let Some((file, _)) = reading.edit()
+        && repo_path(&project.root, file).is_none()
     {
-        return outside_edit(ctx, call, p, caps).with(effects);
+        return outside_edit(ctx, call, file, caps).with(effects);
     }
-    let (files, more) = changed_files(ctx, &project.root, call);
+    let (files, more) = changed_files(ctx, &project.root, call, &reading);
     effects.extend(more);
     let files = judged(ctx, files, &mut effects);
     if files.is_empty() {
@@ -205,16 +187,13 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     let cats = ctx.ports.catalogues(&files, turn.base(), &turn.catalogues());
     effects.extend(cats.notes.into_iter().map(Effect::Note));
     let caps = paragraphs([caps, catalogues(ctx, cats.texts, &mut effects)].into_iter().flatten());
-    let approve = approvals(ctx, &project.root, call, ended);
     let mut view = TurnView::of(turn);
-    for a in &approve {
-        if let Effect::Approve { path, tests } = a {
-            for t in tests {
-                view.approved.approve(path, t);
-            }
-        }
+    // a call that ran approved the test edits it was found to make (09.51)
+    let ran = call.id.as_ref().filter(|_| ended == Ended::Ran);
+    if let Some((id, found)) = ran.and_then(|id| Some((id, turn.compared(id)?))) {
+        found.tests.iter().for_each(|test| view.approved.approve(&found.path, test));
+        effects.push(Effect::Approve(id.clone()));
     }
-    effects.extend(approve);
     let run = match ctx.ports.after_edit(&files, view) {
         Ok(r) => r,
         Err(e) => {
@@ -272,17 +251,18 @@ pub(super) fn post_tool_types(ctx: &Ctx<'_>, calls: &[Call]) -> Decision {
     let Some(project) = applied_project(ctx) else {
         return Decision::none();
     };
-    let snapshots: Vec<&ToolUseId> = calls.iter().filter_map(|c| snapshot_id(ctx, c)).collect();
+    let read: Vec<(&Call, Reading<'_>)> = calls.iter().map(|call| (call, ctx.reading(call, None))).collect();
     let planned = ctx.ports.session_plan().is_ok_and(|s| !s.type_units.is_empty());
     if !planned || !types_run(ctx) {
-        let collected = snapshots.into_iter().filter(|id| matches!(ctx.ports.bash(id), Some(BashSnap::Changed { .. })));
+        let snapshots = read.iter().filter_map(|(call, reading)| snapshot_id(call, reading));
+        let collected = snapshots.filter(|id| matches!(ctx.ports.bash(id), Some(BashSnap::Changed { .. })));
         return Decision::none().with(collected.map(|id| Effect::DropBash(id.clone())));
     }
     let mut effects = Vec::new();
     let mut files = Vec::new();
-    for call in calls {
-        match (&call.tool, snapshot_id(ctx, call)) {
-            (Tool::Edit { path: Some(p), .. }, _) => files.extend(repo_path(ctx, &project.root, p)),
+    for (call, reading) in &read {
+        match (reading.edit(), snapshot_id(call, reading)) {
+            (Some((file, _)), _) => files.extend(repo_path(&project.root, file)),
             (_, Some(id)) => {
                 effects.push(Effect::DropBash(id.clone()));
                 files.extend(ctx.ports.collected(id).unwrap_or_default());

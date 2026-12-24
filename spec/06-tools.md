@@ -1097,6 +1097,7 @@ for it), `not-loaded` (no starter handed the service the unit, 06.124: the next 
 | `versioned` | Also matches the name followed by a version. |
 | `options` | Option classes before the subcommand (all options for a command without subcommands). |
 | `does` | For a command without subcommands. |
+| `output` | The operand naming the file it writes, without subcommands: `last` (the last of several, or each other's name below it when it is a directory: `cp a b`), not read when an `output` option names it; or `{prefix: <text>}` (`dd of=x`). |
 | `subcommands` | `[{sub: [names], does?, options?, exec?, elsewhere?, leading?}]`. |
 | `bins` | Another word in the subcommand's place runs the project's binary of that name. |
 | `alone` | `{does, options}`: the command with no subcommand and only these options. |
@@ -1111,10 +1112,11 @@ for it), `not-loaded` (no starter handed the service the unit, 06.124: the next 
 | `nested` | `{after: arg \| [arg], until: [arg]}`: the words after one of `after` up to one of `until` run as a command (`find -exec … ;`, 04.99). |
 | `stdin` | `{value, program, reads, before, clusters}`: how an interpreter reads its program from stdin (04.107); options may start with `+` when one listed does; without `clusters`, several letters after one dash are not several options (04.104). |
 
-**`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read`.
+**`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read` (it only
+reads the files it names, but for those its `output` names, or with a `writes` option).
 
 **Option classes.** These take the next word: `value`, `dir`, `requirements`, `with`, `interpreter`, `package`,
-`module`, `files_from`. These take none: `editable`, `elsewhere`, `dry_run`, `program`, `writes`, `locked`.
+`module`, `files_from`, `output` (a file the command writes). These take none: `editable`, `elsewhere`, `dry_run`, `program`, `writes`, `locked`.
 
 **`exec`.** `always`, `installed: [{path, executable?}]` (`{name}`), `scoped`, `paths`, `remote`, `fetches`,
 `late_options`, `initializer: {name, scope, scoped}`, `templates`.

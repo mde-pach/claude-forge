@@ -6,14 +6,14 @@
 
 use std::collections::BTreeMap;
 
-use forge_packs::model::guard::{Behaviour, CallMatcher, CallTarget, Quiet};
+use forge_packs::model::guard::{Behaviour, CallMatcher, CallTarget, Quiet, TouchKind};
 use forge_packs::model::values::{FilePattern, FilePatterns};
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
 use crate::matcher::Holds;
 use crate::model::CommandModels;
-use crate::touch::{Act, Touched};
+use crate::touch::{Act, Deed, File};
 
 /// A moment, in milliseconds since the Unix epoch (from the caller's clock).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -65,20 +65,21 @@ pub struct ToolCall<'a> {
     /// The tool's name, as the host gives it.
     pub tool: &'a str,
     /// What it does.
-    pub act: Act<'a>,
+    pub act: &'a Act<'a>,
     /// The packages an edit adds to a dependency manifest, as `<name>` (04.111 `package-add`); empty otherwise.
     pub adds: &'a [String],
 }
 
-/// Whether the file `written` (as the call names it) matches `files`: a glob meets its repository path (its path as
-/// written when it is outside the repository), a role its files here.
-fn names_file(files: &FilePatterns, written: &str, ctx: &Context<'_>) -> bool {
-    let abs = ctx.absolute(written);
-    let rel = forge_core::relpath::relative_to(ctx.root, &abs);
-    let shown = rel.as_deref().unwrap_or(written);
-    files.is_match(|e| match e {
-        FilePattern::Glob { glob, .. } => glob.is_match(shown),
-        FilePattern::Role { role, .. } => rel.as_deref().is_some_and(|r| ctx.world.has_role(r, role)),
+/// Whether `file` matches `files` at one of the places it may be: a glob meets its repository path (its path as written
+/// when it is outside the repository), a role its files here.
+fn names_file(files: &FilePatterns, file: &File, ctx: &Context<'_>) -> bool {
+    file.places.iter().any(|place| {
+        let rel = forge_core::relpath::relative_to(ctx.root, place);
+        let shown = rel.as_deref().unwrap_or(&file.written);
+        files.is_match(|e| match e {
+            FilePattern::Glob { glob, .. } => glob.is_match(shown),
+            FilePattern::Role { role, .. } => rel.as_deref().is_some_and(|r| ctx.world.has_role(r, role)),
+        })
     })
 }
 
@@ -95,13 +96,20 @@ fn call_holds(m: &CallMatcher, call: &ToolCall<'_>, ctx: &Context<'_>, models: &
     if m.files.as_ref().is_some_and(|f| inert(f, ctx)) {
         return false;
     }
-    let names_one = |files: &[Touched<'_>]| {
-        m.files.as_ref().is_none_or(|f| files.iter().any(|named| names_file(f, &named.path, ctx)))
+    let touched = |file: &File| match m.touch {
+        None => true,
+        Some(TouchKind::Read) => file.touch.may_read(),
+        Some(TouchKind::Change) => file.touch.may_change(),
     };
-    match (&m.target, &call.act) {
-        (CallTarget::Tool(t), act) => t.matches(call.tool) && names_one(&act.files()),
-        (CallTarget::Command(c), Act::Command(line)) => {
-            line.commands.iter().any(|cmd| c.matches(cmd, line, models) && names_one(&cmd.files))
+    let names_one = |of: &dyn Fn(&File) -> bool| {
+        let mut files = call.act.files.iter().filter(|file| of(file) && touched(file));
+        m.files.as_ref().is_none_or(|f| files.any(|file| names_file(f, file, ctx)))
+    };
+    match (&m.target, call.act.deed) {
+        (CallTarget::Tool(t), _) => t.matches(call.tool) && names_one(&|_| true),
+        (CallTarget::Command(c), Deed::Command(line)) => {
+            let mut commands = line.commands.iter().enumerate();
+            commands.any(|(i, cmd)| c.matches(cmd, line, models) && names_one(&|file| file.command == i))
         }
         (CallTarget::Command(_), _) => false,
     }

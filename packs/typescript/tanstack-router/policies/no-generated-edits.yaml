@@ -1,4 +1,4 @@
-description: routeTree.gen.ts is generated from the route files and never edited by hand (TanStack Router's default generatedRouteTree name); edit the routes and regenerate.
+description: routeTree.gen.ts is generated from the route files and never edited by hand (TanStack Router's default generatedRouteTree name); edit the routes and regenerate it (tsr generate, or the bundler plugin when it runs).
 permissions:
   - {decision: deny, rule: "Edit(**/routeTree.gen.ts)", via: hook}
 tests:

@@ -45,7 +45,8 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         Effect::Bash(id, snap) => store.set_bash(&id, &snap)?,
         Effect::DropBash(id) => store.drop_bash(&id),
         Effect::BashChanged(id, files) => store.bash_changed(&id, &files)?,
-        Effect::Approve { path, tests } => store.turn(|t| t.approve(&path, &tests))?,
+        Effect::Compared(id, found) => store.turn(|t| t.compare(id, found))?,
+        Effect::Approve(id) => store.turn(|t| t.approve(&id))?,
         Effect::Mirror(path) => store.mirror(&path, live.budgets.copy_bytes)?,
         Effect::ClearMirror => store.clear_mirror()?,
         Effect::Export(lines) => {

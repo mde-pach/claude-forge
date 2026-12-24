@@ -21,7 +21,8 @@ use forge_core::ids::RuleId;
 use forge_core::output::Note;
 use forge_core::world::env::Forced;
 use forge_core::world::git::WrittenTree;
-use forge_guard::{Judged, Line, ToolCall};
+use forge_guard::line::Start;
+use forge_guard::{File, Judged, Line, ToolCall};
 
 use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
@@ -30,15 +31,17 @@ use crate::hook::response::Response;
 use crate::hook::review::{Attendance, ReviewerEvent};
 use crate::hook::scope::Scope;
 use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
-use crate::hook::turn::{RunSummary, Turn};
+use crate::hook::turn::{ComparedTests, RunSummary, Turn};
 use forge_apply::desired::norms::Written;
-use forge_project::packs::hook::{KnownServer, ServerTool};
+use forge_project::packs::hook::KnownServer;
 use forge_project::{Exposed, PersonalLayer, Snapshot};
 
 /// What decision code asks of the world: each a narrow question, answered by the runtime.
 pub(crate) trait Ports {
     /// The snapshot of this level's session plan (09.18).
     fn session_plan(&self) -> Result<&Snapshot, HookError>;
+    /// Where a call is made from, and what is known there.
+    fn start(&self) -> Start;
     /// A command line, parsed with the command models.
     fn line(&self, command: &str) -> Result<Line, HookError>;
     /// A call as every active policy judges it (09.41), before any count is read.
@@ -63,13 +66,13 @@ pub(crate) trait Ports {
     fn outside_edit(&self, file: &Outside<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
     /// A turn-end run against the turn's base (every uncommitted change without one).
     fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
-    /// The tests of a repository file that existed at the turn's base (HEAD without one) and that the file's text
-    /// changes or removes, `text` being the text after a proposed edit or the file as it is now; `None` when no rule
-    /// running `test-edits` in effect in its unit judges the file (09.50, 09.51).
+    /// The tests of a repository file that existed at the turn's base (HEAD without one) and that the text after
+    /// `change` of the file as it is now changes or removes; `None` when no rule running `test-edits` in effect in its
+    /// unit judges the file, or when the text after cannot be told (09.50).
     fn test_edits(
         &self,
         path: &str,
-        text: TestText<'_>,
+        change: &EditChange,
         base: Option<&TurnStart>,
     ) -> Result<Option<TestEdits>, HookError>;
     /// The packages a proposed edit adds to a dependency manifest (04.111): the names the file declares after
@@ -95,10 +98,8 @@ pub(crate) trait Ports {
     fn catalogues(&self, files: &[String], base: Option<&TurnStart>, given: &BTreeSet<String>) -> CatalogueAnswer;
     /// The project's norms files as written (`.claude/rules/forge-*.md`): file name and content.
     fn norms_files(&self) -> Written;
-    /// What a path is to Forge's internals (09.42–09.45).
-    fn internal(&self, path: &Path) -> Internal;
-    /// The person's home directory (`~`, `$HOME`).
-    fn home_dir(&self) -> Option<&Path>;
+    /// What a file a call names is to Forge's internals, at any place it may be (09.42–09.45).
+    fn internal(&self, file: &File) -> Internal;
     /// The PATH directories of the exposed tools' launchers, written when missing (06.101, 09.26).
     fn launch_dirs(&self, tools: &[Exposed]) -> Vec<std::path::PathBuf>;
     /// The root personal layers that exist (06.66, 06.69), in tool id order.
@@ -186,15 +187,6 @@ pub(crate) enum OutsideArea {
     Elsewhere,
 }
 
-/// The text a test-edit question compares with the turn's base.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum TestText<'a> {
-    /// The text after this proposed edit of the file as it is now (PreToolUse).
-    Proposed(&'a EditChange),
-    /// The file as it is now (after the call ran).
-    OnDisk,
-}
-
 /// The test edits of one file, and the rule that judges them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TestEdits {
@@ -224,7 +216,7 @@ pub(crate) enum Fresh {
     After,
 }
 
-/// What a path is to Forge's internals.
+/// What a file is to Forge's internals.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Internal {
     /// Not Forge's.
@@ -336,13 +328,10 @@ pub(crate) enum Effect {
     DropBash(ToolUseId),
     /// Keep the files a call changed for its `post-tool-types`.
     BashChanged(ToolUseId, Vec<String>),
-    /// Approve the edits of these tests of a repository file for the rest of the turn (09.51).
-    Approve {
-        /// The file.
-        path: String,
-        /// The tests' keys.
-        tests: Vec<String>,
-    },
+    /// Keep, under the call's id, the tests its edit was found to change (09.50).
+    Compared(ToolUseId, ComparedTests),
+    /// Approve the edits of the tests kept under this call for the rest of the turn (09.51).
+    Approve(ToolUseId),
     /// Mirror a file outside the repository before the session first writes it this turn (09.60).
     Mirror(std::path::PathBuf),
     /// Empty the outside mirror (09.37).
@@ -390,16 +379,7 @@ impl<'a> Ctx<'a> {
     where
         'a: 'c,
     {
-        call.reading(line, self.server(call), self.scope.root())
-    }
-
-    /// Whether the call changes the tree in ways only a snapshot sees (09.52, 09.55): Bash, or a server's edit tool.
-    pub(crate) fn snapshotted(&self, call: &Call) -> bool {
-        match &call.tool {
-            Tool::Shell { .. } => true,
-            Tool::Server { tool, .. } => self.server(call).is_some_and(|s| s.kind(tool) == ServerTool::Edit),
-            _ => false,
-        }
+        call.reading(line, self.server(call), &self.ports.start())
     }
 }
 

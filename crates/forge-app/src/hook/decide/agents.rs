@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use forge_core::fs::PathError;
-use forge_guard::Act;
+use forge_guard::{Act, Deed};
 
 use super::{Ctx, Decision, Effect, STORE, answered, failed};
 use crate::hook::error::HookError;
@@ -94,10 +94,8 @@ pub(super) fn reviewer_call(ctx: &Ctx<'_>, call: &Call, act: &Act<'_>) -> Option
         }
         _ => {}
     }
-    match act {
-        Act::Files(tool, _) if tool.edits() => return Some(deny(texts::NO_CHANGES)),
-        Act::Undeclared(_) => return Some(deny(texts::NO_CHANGES)),
-        Act::Files(..) | Act::Command(_) | Act::Other(_) => {}
+    if !matches!(act.deed, Deed::Command(_)) && act.may_change() {
+        return Some(deny(texts::NO_CHANGES));
     }
     match &call.tool {
         Tool::Handback { message } => Some(match caller {

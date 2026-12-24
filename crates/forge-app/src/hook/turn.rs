@@ -13,7 +13,7 @@ use forge_guard::TurnChanges;
 use serde::{Deserialize, Serialize};
 
 use crate::hook::budgets::Budgets;
-use crate::hook::event::Continuing;
+use crate::hook::event::{Continuing, ToolUseId};
 
 /// The last outcome at Stop for one tree (spec 09 "Stop record").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,8 +64,19 @@ pub(crate) struct TurnData {
     pub advice: AdviceLedger,
     /// The test edits approved this turn (09.51): repository path and test key.
     pub approved: BTreeSet<(String, String)>,
+    /// The tests each edit asked for was found to change, by call (09.51): approved when the call runs.
+    pub compared: BTreeMap<ToolUseId, ComparedTests>,
     /// The catalogues given this turn (05.102).
     pub catalogues: BTreeSet<String>,
+}
+
+/// The tests an edit was found to change before it ran (09.50).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct ComparedTests {
+    /// The file, by its repository path.
+    pub path: String,
+    /// The tests' keys.
+    pub tests: BTreeSet<String>,
 }
 
 /// The turn's state.
@@ -145,10 +156,24 @@ impl Turn {
         out
     }
 
-    /// Approves the edits of `tests` of `path`; a turn without a base approves nothing (09.51 approves for the turn).
-    pub(crate) fn approve(&mut self, path: &str, tests: &[String]) {
+    /// The tests the call `id` was found to change.
+    pub(crate) fn compared(&self, id: &ToolUseId) -> Option<&ComparedTests> {
+        self.data()?.compared.get(id)
+    }
+
+    /// Keeps the tests the call `id` was found to change; without a turn, nothing (09.51 approves for the turn).
+    pub(crate) fn compare(&mut self, id: ToolUseId, found: ComparedTests) {
         if let Some(d) = self.data_mut() {
-            d.approved.extend(tests.iter().map(|k| (path.to_owned(), k.clone())));
+            d.compared.insert(id, found);
+        }
+    }
+
+    /// The call `id` ran: the edits of the tests it was found to change are approved.
+    pub(crate) fn approve(&mut self, id: &ToolUseId) {
+        if let Some(d) = self.data_mut()
+            && let Some(ComparedTests { path, tests }) = d.compared.remove(id)
+        {
+            d.approved.extend(tests.into_iter().map(|test| (path.clone(), test)));
         }
     }
 
@@ -196,6 +221,7 @@ impl Turn {
             stops: StopRecord::default(),
             advice: AdviceLedger::new(),
             approved: BTreeSet::new(),
+            compared: BTreeMap::new(),
             catalogues: BTreeSet::new(),
         });
         Opened::New

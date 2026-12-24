@@ -1,16 +1,18 @@
 //! The walk from tree-sitter-bash's tree to [`SimpleCommand`]s, following what runs (spec 04.98–04.101, 04.106).
 
+mod files;
+mod flow;
 mod redirect;
 mod run;
 mod word;
 
 use std::cell::RefCell;
-use std::path::PathBuf;
 
 use tree_sitter::{Node, Parser};
 
-use super::{Dir, Line, MAX_DEPTH, Redirect, Stage, Start, Word, lex};
+use super::{Dir, Dirs, Line, MAX_DEPTH, Redirect, Stage, Start, Word, lex};
 use crate::model::CommandModels;
+use flow::After;
 
 thread_local! {
     static PARSER: RefCell<Option<Parser>> = const { RefCell::new(None) };
@@ -47,19 +49,18 @@ fn brace_scan_overreads(text: &str) -> bool {
 }
 
 pub(super) fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
-    let from = forge_core::relpath::normalize_lexically(&start.cwd);
     let mut w = Walker {
         models,
         out: Line {
             text: text.to_owned(),
             commands: Vec::new(),
+            files: Vec::new(),
             variables: Vec::new(),
             listed: Vec::new(),
             syntax_error: false,
         },
-        dir: Dir::Known(from.clone()),
-        start: from,
-        home: start.home.clone(),
+        dirs: Dirs::one(Dir::Known(forge_core::relpath::normalize_lexically(&start.cwd))),
+        start,
         depth: 0,
         next_pipe: 0,
         pending: None,
@@ -103,10 +104,10 @@ enum Scope {
 struct Walker<'m> {
     models: &'m CommandModels,
     out: Line,
-    dir: Dir,
-    /// Where the line starts running.
-    start: PathBuf,
-    home: Option<PathBuf>,
+    /// Where the statement being walked runs.
+    dirs: Dirs,
+    /// Where the line starts running, and what is known there.
+    start: &'m Start,
     depth: u32,
     next_pipe: u32,
     pending: Option<Pending>,
@@ -116,33 +117,36 @@ struct Walker<'m> {
 
 impl Walker<'_> {
     /// Parses and walks a script: the line itself, or text a nested shell runs.
-    fn script(&mut self, text: &str) {
+    fn script(&mut self, text: &str) -> After {
         if self.depth > MAX_DEPTH {
-            return;
+            return self.stays();
         }
         match tree(text) {
             Some(t) if !t.root_node().has_error() => self.stmt(t.root_node(), text.as_bytes()),
             _ => {
                 self.out.syntax_error |= self.depth == 0;
-                self.fallback(text);
+                self.fallback(text)
             }
         }
     }
 
-    fn fallback(&mut self, text: &str) {
+    /// Each command may follow the one before it, whatever that one did.
+    fn fallback(&mut self, text: &str) -> After {
         let (raws, pipelines) = lex::split(text);
         let base = self.next_pipe;
         self.next_pipe += pipelines;
         for mut raw in raws {
             raw.stage = raw.stage.map(|s| Stage { pipeline: s.pipeline + base, index: s.index });
-            self.emit(raw);
+            let after = self.emit(raw);
+            self.goes_on(&after);
         }
+        self.stays()
     }
 
     /// Runs `f` as a nested script runs: one level deeper, with no pending redirection or stage; in `Scope::Own`
     /// its directory changes are dropped.
     fn nested<T>(&mut self, scope: Scope, f: impl FnOnce(&mut Self) -> T) -> T {
-        let dir = self.dir.clone();
+        let dirs = self.dirs.clone();
         let pending = self.pending.take();
         let stage = self.stage.take();
         self.depth += 1;
@@ -151,39 +155,50 @@ impl Walker<'_> {
         self.stage = stage;
         self.pending = pending;
         if scope == Scope::Own {
-            self.dir = dir;
+            self.dirs = dirs;
         }
         t
     }
 
-    fn stmt(&mut self, n: Node, src: &[u8]) {
+    /// Walks a statement run in `self.dirs`: where what follows it runs.
+    fn stmt(&mut self, n: Node, src: &[u8]) -> After {
         match n.kind() {
             "command" => self.command(n, src),
             "redirected_statement" => self.redirected(n, src),
             "pipeline" => self.pipeline(n, src),
             "subshell" | "command_substitution" | "process_substitution" => {
-                self.nested(Scope::Own, |w| w.children(n, src));
+                self.nested(Scope::Own, |w| w.sequence(n, src));
+                self.stays()
+            }
+            "list" => self.list(n, src, Walker::stmt),
+            "negated_command" => self.sequence(n, src).negated(),
+            "if_statement" => self.conditional(n, src),
+            "for_statement" | "c_style_for_statement" | "while_statement" | "case_statement" => self.perhaps(n, src),
+            "function_definition" => {
+                let dirs = self.dirs.clone();
+                self.sequence(n, src);
+                self.dirs = dirs;
+                self.stays()
+            }
+            "file_redirect" => {
+                let redirect = self.file_redirect(n, src);
+                self.redirections(Pending { redirects: vec![redirect], input: None })
             }
             "variable_assignment" => {
                 let (name, value) = self.assignment(n, src);
                 self.out.variables.push((name.clone(), value.clone()));
                 let stage = self.stage.take();
-                self.emit(Raw { assigns: vec![(name, value)], words: vec![], redirects: vec![], input: None, stage });
+                self.emit(Raw { assigns: vec![(name, value)], words: vec![], redirects: vec![], input: None, stage })
             }
             "declaration_command" | "unset_command" => self.declaration(n, src),
-            "comment" | "heredoc_body" | "heredoc_start" | "heredoc_end" => {}
+            "comment" | "heredoc_body" | "heredoc_start" | "heredoc_end" => self.stays(),
             // words in for lists, case values, test expressions: only their substitutions run
             "word" | "string" | "concatenation" | "raw_string" | "simple_expansion" | "expansion" | "number" => {
                 let word = self.word(n, src);
                 self.out.listed.push(word);
+                self.stays()
             }
-            _ => self.children(n, src),
-        }
-    }
-
-    fn children(&mut self, n: Node, src: &[u8]) {
-        for k in named(n) {
-            self.stmt(k, src);
+            _ => self.sequence(n, src),
         }
     }
 
@@ -195,25 +210,29 @@ impl Walker<'_> {
 
     /// Walks `k` as `stage` of its pipeline (with the redirections pending, if any); `subshell`: its directory changes stay
     /// inside (each stage of a pipeline of several runs in a subshell).
-    fn stage(&mut self, k: Node, src: &[u8], stage: Stage, subshell: bool) {
-        let dir = self.dir.clone();
+    fn stage(&mut self, k: Node, src: &[u8], stage: Stage, subshell: bool) -> After {
+        let dirs = self.dirs.clone();
         self.stage = Some(stage);
-        self.stmt(k, src);
+        let after = self.stmt(k, src);
         self.pending = None;
         self.stage = None;
-        if subshell {
-            self.dir = dir;
+        if !subshell {
+            return after;
         }
+        self.dirs = dirs;
+        self.stays()
     }
 
-    fn pipeline(&mut self, n: Node, src: &[u8]) {
+    fn pipeline(&mut self, n: Node, src: &[u8]) -> After {
         let id = self.new_pipeline();
         let mut c = n.walk();
         let stages: Vec<Node> = n.named_children(&mut c).filter(|k| k.kind() != "comment").collect();
         let several = stages.len() > 1;
+        let mut after = self.stays();
         for (i, k) in stages.into_iter().enumerate() {
-            self.stage(k, src, Stage { pipeline: id, index: index(i) }, several);
+            after = self.stage(k, src, Stage { pipeline: id, index: index(i) }, several);
         }
+        after
     }
 
     fn assignment(&mut self, n: Node, src: &[u8]) -> (String, String) {
@@ -224,7 +243,7 @@ impl Walker<'_> {
 
     /// `export` / `declare` / `local` / `readonly` / `typeset` / `unset`: a command whose words are its arguments,
     /// assignments included as `NAME=value`.
-    fn declaration(&mut self, n: Node, src: &[u8]) {
+    fn declaration(&mut self, n: Node, src: &[u8]) -> After {
         let mut words = Vec::new();
         let mut assigns = Vec::new();
         for i in 0..n.child_count() {
@@ -249,10 +268,10 @@ impl Walker<'_> {
         let stage = self.stage.take();
         let pending = self.pending.take().unwrap_or_default();
         self.out.variables.extend(assigns.iter().cloned());
-        self.emit(Raw { assigns: vec![], words, redirects: pending.redirects, input: pending.input, stage });
+        self.emit(Raw { assigns: vec![], words, redirects: pending.redirects, input: pending.input, stage })
     }
 
-    fn command(&mut self, n: Node, src: &[u8]) {
+    fn command(&mut self, n: Node, src: &[u8]) -> After {
         let stage = self.stage.take();
         let pending = self.pending.take().unwrap_or_default();
         let mut assigns = Vec::new();
@@ -286,7 +305,7 @@ impl Walker<'_> {
                 _ => {}
             }
         }
-        self.emit(Raw { assigns, words, redirects, input, stage });
+        self.emit(Raw { assigns, words, redirects, input, stage })
     }
 }
 

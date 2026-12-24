@@ -2,10 +2,16 @@ options:
   value: [-c, --git-dir, --work-tree, --namespace, --exec-path, --config-env]
   dir: [-C]
 subcommands:
-  - sub: [diff, show, log, blame, status, grep, ls-files]
+  - sub: [diff, show, log]
+    does: read
+    options: {output: [--output]}
+  - sub: [blame, status, grep, ls-files]
+    does: read
+  # they read the files they name into the index or a commit
+  - sub: [add, commit]
     does: read
   # what the capability selector is told a call was (05.30)
-  - sub: [add, branch, clone, commit, config, fetch, init, merge, pull, push, rebase, remote, reset, revert, stash, switch, tag, worktree]
+  - sub: [branch, clone, config, fetch, init, merge, pull, push, rebase, remote, reset, revert, stash, switch, tag, worktree]
   - sub: [checkout]
     leading: 1
     options:

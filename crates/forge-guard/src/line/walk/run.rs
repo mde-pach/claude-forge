@@ -1,26 +1,25 @@
 //! Reading a command: its wrappers and runners, the directory it moves to, and the command lines it runs.
 
+use super::flow::After;
 use super::{Raw, Scope, Walker};
 use crate::line::args::{self, Arg};
-use crate::line::{
-    Dir, Redirect, SimpleCommand, Stage, Word, basename, builtins, call, chdir, is_assignment, is_option,
-};
+use crate::line::{Dir, Dirs, SimpleCommand, Stage, Word, basename, builtins, call, chdir, is_assignment, is_option};
 use crate::model::{OptionClass, Options, Runs};
-use crate::touch::{Touch, Touched};
 
 impl Walker<'_> {
-    /// Reads a command's wrappers and runners, records it, and walks the command lines it runs.
-    pub(super) fn emit(&mut self, raw: Raw) {
+    /// Reads a command's wrappers and runners, records it and the files it names, and walks the command lines it runs:
+    /// where what follows it runs.
+    pub(super) fn emit(&mut self, raw: Raw) -> After {
         let Raw { mut assigns, mut words, redirects, input, stage } = raw;
         let n = words.len();
-        let mut dir = self.dir.clone();
+        let mut dirs = self.dirs.clone();
         let mut positions = Vec::new();
         // the tokenizer leaves assignments among the words
         let mut k = assignments(&words, 0, false, &mut assigns);
         // wrappers: a command that runs the one after its options
         while k < n {
             positions.push(k);
-            let Some((next, operand)) = self.wrapped(&words, k, &mut dir) else { break };
+            let Some((next, operand)) = self.wrapped(&words, k, &mut dirs) else { break };
             // env NAME=value cmd
             k = assignments(&words, next, true, &mut assigns);
             k += usize::from(operand && k < n);
@@ -37,74 +36,47 @@ impl Walker<'_> {
             }
             positions.push(i);
         }
-        let cd_to = effective.and_then(|e| self.moves_to(&words, e, &dir));
+        let moved = effective.and_then(|e| self.moves_to(&words, e, &dirs));
         let runs = match effective {
-            Some(e) if cd_to.is_none() => self.runs(&words, e, input.as_deref(), stage),
+            Some(e) if moved.is_none() => self.runs(&words, e, input.as_deref(), stage),
             _ => Vec::new(),
         };
-        let files = self.files(&words, &positions, &redirects, &dir);
+        let leaves = effective.is_some_and(|e| builtins::LEAVE.contains(&basename(&words[e].text)));
+        self.touches(&words, &positions, &dirs);
+        self.redirects(&redirects);
         self.out.commands.push(SimpleCommand {
             assigns,
             words,
             redirects,
             input,
-            dir: dir.clone(),
+            dirs: dirs.clone(),
             positions,
             stage,
-            files,
             depth: self.depth,
             effective,
         });
+        if leaves {
+            return After { ok: Dirs::default(), failed: Dirs::default() };
+        }
+        let mut after = After { ok: moved.unwrap_or_else(|| self.dirs.clone()), failed: self.dirs.clone() };
         for (nested, scope) in runs {
-            let saved = std::mem::replace(&mut self.dir, dir.clone());
-            self.nested(scope, |w| match nested {
+            let saved = std::mem::replace(&mut self.dirs, dirs.clone());
+            let ran = self.nested(scope, |w| match nested {
                 Nested::Text(text) => w.script(&text),
                 Nested::Words(words) => w.emit(Raw::words(words)),
             });
-            if scope == Scope::Own {
-                self.dir = saved;
+            self.dirs = saved;
+            if scope == Scope::Same {
+                after = ran;
             }
         }
-        if let Some(d) = cd_to {
-            self.dir = d;
-        }
-    }
-
-    /// The files a command names ([`SimpleCommand::files`]): what its last position runs says what it does to its words.
-    fn files(&self, words: &[Word], positions: &[usize], redirects: &[Redirect], dir: &Dir) -> Vec<Touched<'static>> {
-        let home = self.home.as_deref();
-        let call = positions.last().and_then(|&at| call::Call::at(self.models, words, at, dir, home));
-        let touch = if call.as_ref().is_some_and(|c| c.only_reads(words)) { Touch::Reads } else { Touch::Unknown };
-        let runs_in = call.as_ref().map_or(dir, |c| &c.dir);
-        let argued = words.iter().enumerate().filter(|(i, _)| !positions.contains(i));
-        let argued = argued.map(|(_, w)| (self.placed(&w.text, runs_in), touch));
-        let redirected = redirects.iter().filter_map(|r| {
-            let touch = match (r.writes_file(), r.reads_file()) {
-                (true, _) => Touch::Changes,
-                (false, true) => Touch::Reads,
-                (false, false) => return None,
-            };
-            Some((self.placed(&r.target.text, dir), touch))
-        });
-        let named = argued.chain(redirected).filter(|(path, _)| !path.is_empty());
-        named.map(|(path, touch)| Touched { path: path.into(), touch }).collect()
-    }
-
-    /// `path` as a command run in `dir` names it: as written, but from `dir` when it is relative and `dir` is not where
-    /// the line starts.
-    fn placed(&self, path: &str, dir: &Dir) -> String {
-        match dir.known() {
-            Some(dir) if dir != self.start && !path.is_empty() && !path.starts_with(['/', '~', '$']) => {
-                dir.join(path).display().to_string()
-            }
-            _ => path.to_owned(),
-        }
+        after
     }
 
     /// Where the command run by a wrapper at `k` starts, after the wrapper's options, and whether an operand comes
     /// first; `None` when the word is no wrapper or runs no command (`command -v x` only looks a name up;
-    /// `env -S '…'` runs a command line, its `runs`). A `dir` option moves `dir`.
-    fn wrapped(&self, words: &[Word], k: usize, dir: &mut Dir) -> Option<(usize, bool)> {
+    /// `env -S '…'` runs a command line, its `runs`). A `dir` option moves `dirs`.
+    fn wrapped(&self, words: &[Word], k: usize, dirs: &mut Dirs) -> Option<(usize, bool)> {
         let model = self.models.get(basename(&words[k].text))?;
         let (options, operand) = (&model.options, model.wrapper?.operand);
         let mut next = k + 1;
@@ -113,7 +85,8 @@ impl Walker<'_> {
                 Arg::Opt(o) if o.is(options, OptionClass::Lookup) || o.is(options, OptionClass::Split) => return None,
                 Arg::Opt(o) => {
                     if o.is(options, OptionClass::Dir) {
-                        *dir = o.value.map_or(Dir::Unknown, |v| chdir(dir, Some(v), self.home.as_deref()));
+                        let home = self.start.home.as_deref();
+                        *dirs = dirs.map(|dir| o.value.map_or(Dir::Unknown, |v| chdir(dir, Some(v), home)));
                     }
                     next = o.next;
                 }
@@ -125,18 +98,21 @@ impl Walker<'_> {
     }
 
     /// Where the command at `e` moves the shell when it is `cd`, `pushd` or `popd`.
-    fn moves_to(&self, words: &[Word], e: usize, dir: &Dir) -> Option<Dir> {
+    fn moves_to(&self, words: &[Word], e: usize, dirs: &Dirs) -> Option<Dirs> {
         let b = basename(&words[e].text);
         // `pushd` alone, or given a place in the stack, goes back to a directory it kept
         let from_stack = || words.get(e + 1).is_none_or(|w| w.text.starts_with(['+', '-']));
         match b {
-            builtins::POPD => return Some(Dir::Unknown),
-            builtins::PUSHD if from_stack() => return Some(Dir::Unknown),
+            builtins::POPD => return Some(Dirs::one(Dir::Unknown)),
+            builtins::PUSHD if from_stack() => return Some(Dirs::one(Dir::Unknown)),
             builtins::PUSHD | builtins::CHDIR => {}
             _ => return None,
         }
         let target = words[e + 1..].iter().find(|w| !is_option(&w.text));
-        Some(chdir(dir, target.map(|w| w.text.as_str()), self.home.as_deref()))
+        Some(dirs.map(|dir| {
+            let target = target.map(|w| self.expanded(w, dir));
+            chdir(dir, target.as_deref(), self.start.home.as_deref())
+        }))
     }
 
     /// The command lines the command at `e` runs besides its positions, as its model's `runs` say (04.99, 04.106).

@@ -3,15 +3,16 @@
 
 use forge_capabilities::deliver::ON_DEMAND_HEADING;
 use forge_core::is_forge;
-use forge_guard::{Act, Answer, Decision as Kind, Line, Moment, Origin, Reason, ToolCall, Touched, Verdict};
+use forge_guard::{Act, Answer, Decision as Kind, File, Line, Moment, Origin, Reason, ToolCall, Verdict};
 
 use super::ask::route;
-use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
-use super::{Ctx, Decision, Effect, Fresh, Internal, TestText, answered, capability_effects, failed};
+use super::events::{applied_project, hook_call, machine, repo_path};
+use super::{Ctx, Decision, Effect, Fresh, Internal, answered, capability_effects, failed};
 use crate::hook::error::HookError;
-use crate::hook::event::{AgentKind, Call, Edit, Reading, Tool};
+use crate::hook::event::{AgentKind, Call, EditChange, Reading, Tool};
 use crate::hook::response::{Pre, Response};
 use crate::hook::store::BashSnap;
+use crate::hook::turn::ComparedTests;
 
 /// 09.42.
 const INTERNALS: &str = "Internal files of this project's quality tooling: its checks run by themselves after each edit and when you stop; nothing here is needed for your task.";
@@ -24,10 +25,10 @@ fn deny(reason: impl Into<String>) -> Decision {
 
 /// The internals refusal (09.42–09.45).
 fn internals(ctx: &Ctx<'_>, act: &Act<'_>) -> bool {
-    act.files().into_iter().any(|Touched { path, touch }| match ctx.ports.internal(&absolute_path(ctx, &path)) {
+    act.files.iter().any(|file| match ctx.ports.internal(file) {
         Internal::Root => true,
-        Internal::Record => touch.may_change(),
-        Internal::PathDir => touch.may_change() || path.split('/').any(|s| s == ".."),
+        Internal::Record => file.touch.may_change(),
+        Internal::PathDir => file.touch.may_change() || file.written.split('/').any(|s| s == ".."),
         Internal::No => false,
     })
 }
@@ -51,14 +52,13 @@ fn command_line(ctx: &Ctx<'_>, line: &Line) -> Option<String> {
 }
 
 /// Every policy of this level on the call, with the server facet's refusal, under the one precedence (09.41).
-fn policies(ctx: &Ctx<'_>, call: &Call, reading: Reading<'_>, effects: &mut Vec<Effect>) -> Result<Answer, HookError> {
+fn policies(ctx: &Ctx<'_>, call: &Call, reading: &Reading<'_>, effects: &mut Vec<Effect>) -> Result<Answer, HookError> {
     if !ctx.scope.applied() {
         return Ok(Answer::NoOpinion);
     }
     ctx.ports.session_plan()?;
-    let Reading { act, edit, refused } = reading;
-    let adds = manifest_adds(ctx, edit.as_ref())?;
-    let judged = ctx.ports.judge(&ToolCall { tool: &call.name, act, adds: &adds })?;
+    let adds = manifest_adds(ctx, reading.edit())?;
+    let judged = ctx.ports.judge(&ToolCall { tool: &call.name, act: &reading.act, adds: &adds })?;
     // the call is counted once, at this moment, whatever another policy says of it (04.118)
     let counted = if judged.counts() {
         let now = Moment(ctx.fixed.now.saturating_mul(1000));
@@ -68,8 +68,8 @@ fn policies(ctx: &Ctx<'_>, call: &Call, reading: Reading<'_>, effects: &mut Vec<
         Vec::new()
     };
     let mut verdicts = judged.verdicts(counted);
-    verdicts.extend(test_edit_ask(ctx, edit.as_ref())?);
-    verdicts.extend(refused.map(|(tool, says)| Verdict {
+    verdicts.extend(test_edit_ask(ctx, call, reading.edit(), effects)?);
+    verdicts.extend(reading.refused.map(|(tool, says)| Verdict {
         decision: Kind::Deny,
         origin: Origin::Tool(tool.clone()),
         reason: Reason::new(says),
@@ -80,11 +80,11 @@ fn policies(ctx: &Ctx<'_>, call: &Call, reading: Reading<'_>, effects: &mut Vec<
 
 /// The packages an edit adds to a dependency manifest of the project (04.113): empty without an edit, or when the text
 /// after the edit cannot be told before it runs.
-fn manifest_adds(ctx: &Ctx<'_>, edit: Option<&Edit<'_>>) -> Result<Vec<String>, HookError> {
-    let (Some(project), Some(Edit { path: written, change })) = (applied_project(ctx), edit) else {
+fn manifest_adds(ctx: &Ctx<'_>, edit: Option<(&File, &EditChange)>) -> Result<Vec<String>, HookError> {
+    let (Some(project), Some((file, change))) = (applied_project(ctx), edit) else {
         return Ok(Vec::new());
     };
-    let Some(path) = repo_path(ctx, &project.root, written) else {
+    let Some(path) = repo_path(&project.root, file) else {
         return Ok(Vec::new());
     };
     ctx.ports.manifest_adds(&path, change)
@@ -92,18 +92,28 @@ fn manifest_adds(ctx: &Ctx<'_>, edit: Option<&Edit<'_>>) -> Result<Vec<String>, 
 
 /// The test-edit ask (09.50): at project level, an edit of a test file an active rule running
 /// `test-edits` judges asks when it changes beyond formatting, or removes, tests that existed at the turn's base
-/// and whose edit this turn did not approve (09.51).
-fn test_edit_ask(ctx: &Ctx<'_>, edit: Option<&Edit<'_>>) -> Result<Option<Verdict>, HookError> {
-    let (Some(project), Some(Edit { path: written, change })) = (applied_project(ctx), edit) else {
+/// and whose edit this turn did not approve. What it changes is kept under the call's id: the call approves it when it
+/// runs (09.51).
+fn test_edit_ask(
+    ctx: &Ctx<'_>,
+    call: &Call,
+    edit: Option<(&File, &EditChange)>,
+    effects: &mut Vec<Effect>,
+) -> Result<Option<Verdict>, HookError> {
+    let (Some(project), Some((file, change))) = (applied_project(ctx), edit) else {
         return Ok(None);
     };
-    let Some(path) = repo_path(ctx, &project.root, written) else {
+    let Some(path) = repo_path(&project.root, file) else {
         return Ok(None);
     };
     let turn = &ctx.state.turn;
-    let Some(found) = ctx.ports.test_edits(&path, TestText::Proposed(change), turn.base())? else {
+    let Some(found) = ctx.ports.test_edits(&path, change, turn.base())? else {
         return Ok(None);
     };
+    if let Some(id) = call.id.as_ref().filter(|_| !found.tests.is_empty()) {
+        let tests = found.tests.iter().map(|t| t.key.clone()).collect();
+        effects.push(Effect::Compared(id.clone(), ComparedTests { path: path.clone(), tests }));
+    }
     let approved = turn.approved();
     let named: Vec<String> = found
         .tests
@@ -128,7 +138,7 @@ fn line(ctx: &Ctx<'_>, call: &Call, effects: &mut Vec<Effect>) -> Option<Line> {
 }
 
 /// The policies' answer on the call: a deny, an ask where it goes, or no opinion.
-fn answer(ctx: &Ctx<'_>, call: &Call, reading: Reading<'_>, effects: &mut Vec<Effect>) -> Response {
+fn answer(ctx: &Ctx<'_>, call: &Call, reading: &Reading<'_>, effects: &mut Vec<Effect>) -> Response {
     match policies(ctx, call, reading, effects) {
         Err(e) => {
             effects.push(failed(&e, "The policies could not be judged"));
@@ -143,12 +153,12 @@ fn answer(ctx: &Ctx<'_>, call: &Call, reading: Reading<'_>, effects: &mut Vec<Ef
 }
 
 /// What is kept before a call the main agent may make at project level: the working tree's snapshot for a call
-/// whose changes a snapshot collects (09.55), the file outside the repository an edit tool changes (09.60).
-fn keep_before(ctx: &Ctx<'_>, call: &Call, effects: &mut Vec<Effect>) {
+/// whose changes a snapshot collects (09.52), the file outside the repository a call edits (09.60).
+fn keep_before(ctx: &Ctx<'_>, call: &Call, reading: &Reading<'_>, effects: &mut Vec<Effect>) {
     let Some(project) = applied_project(ctx) else {
         return;
     };
-    if let Some(id) = call.id.as_ref().filter(|_| ctx.snapshotted(call)) {
+    if let Some(id) = call.id.as_ref().filter(|_| reading.snapshotted) {
         match ctx.ports.bash_tree(id, Fresh::Before) {
             Ok(before) => effects.push(Effect::Bash(id.clone(), BashSnap::Before { tree: before.tree })),
             Err(HookError::SnapshotBudget(d)) => {
@@ -161,10 +171,10 @@ fn keep_before(ctx: &Ctx<'_>, call: &Call, effects: &mut Vec<Effect>) {
             Err(e) => effects.push(failed(&e, "The working tree could not be snapshotted")),
         }
     }
-    if let Tool::Edit { path: Some(written), .. } = &call.tool
-        && repo_path(ctx, &project.root, written).is_none()
+    if let Some((file, _)) = reading.edit()
+        && repo_path(&project.root, file).is_none()
     {
-        effects.push(Effect::Mirror(absolute_path(ctx, written)));
+        effects.extend(file.places.first().map(|path| Effect::Mirror(path.clone())));
     }
 }
 
@@ -191,9 +201,9 @@ pub(super) fn pre_tool(ctx: &Ctx<'_>, call: &Call) -> Decision {
     if let Some(text) = line.as_ref().filter(|_| duties).and_then(|l| command_line(ctx, l)) {
         return deny(text).with(effects);
     }
-    let response = answer(ctx, call, reading, &mut effects);
+    let response = answer(ctx, call, &reading, &mut effects);
     if !reviewer && !matches!(response, Response::Pre(Pre::Deny(_))) {
-        keep_before(ctx, call, &mut effects);
+        keep_before(ctx, call, &reading, &mut effects);
     }
     // Forge's reviewer is never a subagent the capabilities read (05.27).
     let starts_reviewer = matches!(call.tool, Tool::Agent { kind: AgentKind::Reviewer });

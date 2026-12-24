@@ -84,10 +84,12 @@ fn other_environment(
 ) -> bool {
     let by_path = cmd.positions.iter().filter(|&&q| q <= p).any(|&q| {
         let word = cmd.words[q].text.as_str();
-        word.contains('/') && models.get(cmd.name_at(q)).is_some_and(|m| m.environment) && !inside(ctx, &cmd.dir, word)
+        word.contains('/')
+            && models.get(cmd.name_at(q)).is_some_and(|m| m.environment)
+            && !inside(ctx, cmd.dirs.likely(), word)
     });
     let set = var.and_then(|var| cmd.assigns.iter().find(|(n, _)| n == var));
-    outside_repo(ctx, &cmd.dir) || by_path || set.is_some_and(|(_, v)| !inside(ctx, &cmd.dir, v))
+    outside_repo(ctx, cmd.dirs.likely()) || by_path || set.is_some_and(|(_, v)| !inside(ctx, cmd.dirs.likely(), v))
 }
 
 /// The install at command position `p`, if there is one.
@@ -97,7 +99,7 @@ fn install_at<'a>(
     p: usize,
     ctx: &Context<'_>,
 ) -> Option<Install<'a>> {
-    let call = Call::at(models, &cmd.words, p, &cmd.dir, ctx.home)?;
+    let call = Call::at(models, &cmd.words, p)?;
     let does = call.does().filter(|d| d.installs())?;
     let w = &cmd.words;
     let opts = call.options();
@@ -115,7 +117,7 @@ fn install_at<'a>(
             _ if o.is(opts, OptionClass::Editable) => local = true,
             Some(v) if o.is(opts, OptionClass::With) => packages.push(v),
             Some(v) if o.is(opts, OptionClass::Interpreter) && v.contains('/') => {
-                elsewhere |= !inside(ctx, &cmd.dir, v)
+                elsewhere |= !inside(ctx, cmd.dirs.likely(), v)
             }
             _ => {}
         }
@@ -204,10 +206,10 @@ fn bypass_at(
     (manager, m): (&Command, &Manager),
 ) -> Option<(String, String)> {
     let ctx = inputs.ctx;
-    if outside_repo(ctx, &cmd.dir) {
+    if outside_repo(ctx, cmd.dirs.likely()) {
         return None;
     }
-    let call = Call::at(inputs.models, &cmd.words, p, &cmd.dir, ctx.home)?;
+    let call = Call::at(inputs.models, &cmd.words, p)?;
     if call.model.managed_by.as_ref() != Some(fact) {
         return None;
     }
@@ -242,7 +244,7 @@ fn bypass_at(
         }
         Does::Venv => {
             let args = Args::read(&cmd.words[call.rest.min(cmd.words.len())..], call.options());
-            if args.positionals.first().is_some_and(|d| !inside(ctx, &cmd.dir, d)) {
+            if args.positionals.first().is_some_and(|d| !inside(ctx, cmd.dirs.likely(), d)) {
                 return None;
             }
             Some((reason, detail(&|| format!("`{sync}` creates and fills the project's environment"))))

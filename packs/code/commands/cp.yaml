@@ -1,0 +1,6 @@
+aliases: [install]
+does: read
+output: last
+options:
+  output: [-t, --target-directory]
+  value: [-S, --suffix, -m, --mode, -o, --owner, -g, --group]

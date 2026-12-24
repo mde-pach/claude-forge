@@ -201,8 +201,8 @@ fn ephemeral() -> Acme {
 }
 
 /// The verdict on a call, judged from the root; `None`: no opinion.
-fn verdict(guard: &Guard, world: &World, act: Act<'_>, tool: &str) -> Option<Verdict> {
-    let ctx = Context { root: Path::new(ROOT), cwd: Path::new(ROOT), home: Some(Path::new(HOME)), world };
+fn verdict(guard: &Guard, world: &World, act: &Act<'_>, tool: &str) -> Option<Verdict> {
+    let ctx = Context { root: Path::new(ROOT), home: Some(Path::new(HOME)), world };
     let judged = guard.judge(&ToolCall { tool, act, adds: &[] }, &ctx);
     let counted = judged.count(&mut BTreeMap::new(), Moment(0));
     match precedence(judged.verdicts(counted)) {
@@ -214,7 +214,7 @@ fn verdict(guard: &Guard, world: &World, act: Act<'_>, tool: &str) -> Option<Ver
 /// The reason of the answer on the Bash line `line`, `None` for no opinion; panics when the decision is not `want`.
 fn on_line(loaded: &Loaded, world: &World, line: &str, want: Option<Decision>) -> Option<String> {
     let parsed = Line::parse(line, &loaded.models, &start());
-    let got = verdict(&loaded.guard, world, Act::Command(&parsed), "Bash");
+    let got = verdict(&loaded.guard, world, &Act::command(&parsed), "Bash");
     assert_eq!(got.as_ref().map(|v| v.decision), want, "{line:?}: {got:?}");
     got.map(|v| v.reason.to_string())
 }
@@ -625,7 +625,7 @@ fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule(
         }),
     );
     let name = format!("{tool:?}");
-    let got = verdict(&acme.load().guard, &World::default(), Act::Files(tool, vec![path.into()]), &name);
+    let got = verdict(&acme.load().guard, &World::default(), &Act::tool(tool, &[path], &start()), &name);
     assert_eq!(got.as_ref().map(|v| v.decision), denied.then_some(Decision::Deny), "{path}: {got:?}");
 }
 
@@ -636,7 +636,7 @@ fn bundled_models() -> &'static CommandModels {
 }
 
 fn start() -> Start {
-    Start { cwd: PathBuf::from(ROOT), home: Some(PathBuf::from(HOME)) }
+    Start { home: Some(PathBuf::from(HOME)), ..Start::at(Path::new(ROOT)) }
 }
 
 proptest! {

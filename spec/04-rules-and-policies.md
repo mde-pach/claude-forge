@@ -407,19 +407,28 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   holds for the command line equal to `<text>` (surrounding whitespace aside); `Bash` alone holds for every command
   line.
 - **04.95** A permission `via: hook` is decided by Forge's PreToolUse hook and gives its reason; only file tools
-  (`Read`, `Edit`, `Write`, `NotebookEdit`) and the searches `Grep`, `Glob` (on the path
-  they search) are accepted; another tool is refused at load. `reason` is accepted only `via: hook`. A behaviour
+  (`Read`, `Edit`, `Write`, `NotebookEdit`) and the searches `Grep`, `Glob` are accepted; another tool is refused at
+  load. A `Grep(…)` or a `Glob(…)` with a path is refused at load, whatever its `via`, naming the `Read(…)` that covers
+  it (04.96). `reason` is accepted only `via: hook`. A behaviour
   holds a behaviour alone (04.87): a permission on a search is a permission policy's.
-- **04.96** A hook permission matches a call as Claude Code reads the rule: `Edit(…)` covers every tool that edits a
-  file, any other name its own tool; a rule without a path covers a search that names none; paths are gitignore-style (`*`, `?` stop at `/`, `**`
-  crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything else relative to the project root. A rule that is
-  neither `Tool` nor `Tool(specifier)`, or whose path pattern does not compile, is refused at load.
+- **04.96** A hook permission covers a call by what the call does to the files it names (09 "What a call does").
+  `Read(…)` covers a call that reads a matching file: Read, and Grep and Glob on the path they search, a file a command
+  is redirected from; a `deny` covers a change of it too. `Edit(…)` covers a call that changes one: every tool that
+  edits a file, a file a command is redirected to. `Write(…)` covers a call that writes the whole file, which Claude
+  Code's own rules do not tell apart: Write, a redirection by `>`. `NotebookEdit(…)` covers its own tool. A file a
+  command only names as a word is a command guard's to judge. A path matches as written or once its symbolic links are
+  followed. A rule without a path covers every such call (`Grep` and `Glob` alone: their own tool). Paths are
+  gitignore-style (`*`, `?` stop at `/`, `**` crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything
+  else relative to the project root. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
+  compile, is refused at load.
 - **04.97** A tool server's calls are matched on the paths its `paths` arguments name (a path or a list of them; a
   relative one is from the project's root, where the server runs, wherever the session's shell is), for every server a
-  pack's tool describes, whoever set it up (09 "Tool kind"): a tool declared under `tools.read` as `Read`; one under
-  `tools.edit` as `Write` when its `edits` say it writes the whole file, else as `Edit`. A tool declared as neither may
-  read or change the files it names, so a `Read(…)`, an `Edit(…)` or a `Write(…)` on one of them covers it. A tool file
-  therefore declares under `tools.read` every tool that only reads or searches and takes a path.
+  pack's tool describes, whoever set it up (09 "Tool kind"): a tool declared under `tools.read` reads them; one under
+  `tools.edit` writes them whole when its `edits` say so, else changes them. A tool declared as neither may read or
+  change the files it names, so a `Read(…)` or an `Edit(…)` on one of them covers it; a `Write(…)` does not, as nothing
+  says it writes the whole file. A tool file therefore declares under `tools.read` every tool that only reads or searches
+  and takes a path. Claude Code matches no file rule of its settings against a server's tool, so the hook judges every
+  permission on files for these calls, whatever its `via`; one without a `reason` gives the policy's description.
 
 #### Command guards
 
@@ -434,16 +443,22 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.100** Command positions follow the command models' `wrapper`, `run`, `exec` and `bins` (chapter 06, Formats): `sudo -u
   bob nice -n 5 npx prisma migrate reset` has positions at `sudo`, `nice`, `npx`, `prisma`; `command -v x` runs
   nothing.
-- **04.101** `cd` and `pushd` move the directory of later commands, a model's `chdir` option the wrapped command's; a
-  target with a `$` expansion other than `$HOME`, a `` ` `` or a glob, `cd -`, `popd` and a `pushd` without a directory
-  (alone, `+1`) leave it unknown, and an
-  absolute target makes it known again.
+- **04.101** `cd` and `pushd` move the directory of later commands, a model's `chdir` or `dir` option the command's own,
+  never its redirections', which the shell opens where it is. The directory is the set of those a command may run in,
+  as a `cd` may fail or not run: after `cd x &&` and in the body of `if cd x`, where it leads; after `cd x ||`, where
+  the shell was; after `cd x` ended by `;` or a newline, or in a branch, a loop or a `case`, both. A background job
+  (`&`), a function's body, a subshell and a pipeline's stage are their own shell; nothing follows `exit` and
+  `return`. A variable the line set, `$PWD`, `$HOME` and `$CLAUDE_PROJECT_DIR` are read; a
+  target with any other `$` expansion, a `` ` `` or a glob, `cd -`, `popd` and a `pushd` without a directory
+  (alone, `+1`) leave it unknown, and an absolute target makes it known again. A relative path is placed from each
+  directory of the set; from one that is unknown, it may be any file whose path ends with it. A guard's decider
+  (04.112–04.115) reads the likeliest one: where every `cd` succeeded.
 - **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
   command without a model is read by the shell grammar alone.
 - **04.103** The longest `sub` that matches selects a subcommand; a `versioned` command also matches its name
   followed by a version (`python3.12`, `pip3`).
 - **04.104** An option of a class that takes a word (`value`, `dir`, `requirements`, `with`, `interpreter`,
-  `package`, `module`, `files_from`: 06 Formats, "Option classes") takes the next word; `--x=v` (or `-x=v`) is read as `--x`
+  `package`, `module`, `files_from`, `output`: 06 Formats, "Option classes") takes the next word; `--x=v` (or `-x=v`) is read as `--x`
   with the value `v` whatever its class. An option of the other classes (`editable`, `elsewhere`, `dry_run`,
   `program`, `writes`, `locked`) takes no word, unless it is also listed in a class that takes one. An option no
   class lists takes no word. The options a model's `wrapper`, `shell` and `stdin` list are read the same way, as
@@ -515,10 +530,14 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `decides` is refused at load.
 - **04.122** After deciding a call, the behaviour is quiet for `quiet` seconds, or the rest of the session with
   `quiet: session`: calls go through and nothing is counted.
-- **04.123** A call matcher's `files` (globs, `@role`) hold when the call names a matching file, whatever it does to it:
-  a path a file tool or a server's tool names (04.97), a word of the matched command that is not a command name, or a
-  file it is redirected from or to; a command's relative path is from the directory it runs in (04.101). `files` made only of roles holding
-  no files here match nothing.
+- **04.123** A call matcher's `files` (globs, `@role`) hold when the call names a matching file:
+  a path a file tool or a server's tool names (04.97), a word of the matched command that is not a command name nor an
+  option, an option's value (attached or not), or a file it is redirected from or to (one that is no simple command,
+  `(…) > f`, too); braces are expanded (`a.{b,c}`), and a command's relative path is from each directory it may run in
+  (04.101). With `touch: read` or `touch: change`, only when the call does that to the file, or may (09.43); without
+  it, whatever it does. A file named only when the line runs is not known: a glob's matches (`*.lock`), a loop's
+  variable, what a command prints (`find … | xargs rm`). `files` made only of roles holding no files here match
+  nothing.
 - **04.124** A call matching no kind decides nothing and changes no count.
 
 #### Policy tests
@@ -763,7 +782,7 @@ Command matcher fields: `name`, `sub`, `args_any`, `last_arg`, `flags_any`, `fla
 
 Behaviour fields: `count: [{kind, limit?, calls}]`, `total`, `reset: [call]`, `gap` (seconds), `decision`,
 `decides: [call]`, `reason`, `quiet: <seconds> | session`. A call matcher is `{tool}` or `{command}`, with optional
-`files`.
+`files` and, with them, `touch: read | change` (04.123).
 
 ### Example
 
@@ -773,7 +792,7 @@ description: "Several searches and reads of code in a row: use Serena's code too
 behaviour:
   count:
     - {kind: search, limit: 3, calls: [{tool: Grep}, {command: {name: [grep, rg, ugrep, ag, egrep, fgrep]}}, {command: {name: git, sub: [grep]}}]}
-    - {kind: read, limit: 3, calls: [{tool: Read, files: ["@serena-code"]}, {command: {name: [cat, head, tail, sed, less, more, nl, bat]}, files: ["@serena-code"]}]}
+    - {kind: read, limit: 3, calls: [{tool: Read, files: ["@serena-code"]}, {command: {name: [cat, head, tail, sed, less, more, nl, bat]}, files: ["@serena-code"], touch: read}]}
   total: 4
   reset: [{tool: "mcp__serena__*"}]
   gap: 1000
