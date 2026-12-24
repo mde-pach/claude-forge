@@ -11,6 +11,8 @@ pub mod http;
 pub mod interrupt;
 pub mod proc;
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use clock::Clock;
 use env::Env;
 use git::Git;
@@ -49,5 +51,13 @@ impl World {
         let git = Git::new(&proc, &env, &home);
         let http = Http::new(&env, home.downloads_configuration());
         Ok(World { env, home, proc, git, http, clock: Clock })
+    }
+
+    /// A name nothing else on this machine takes, of digits and `_`: this process, the time, and a count of the names
+    /// it asked for.
+    pub fn unique_name(&self) -> String {
+        static ASKED: AtomicU64 = AtomicU64::new(0);
+        let (time, n) = (self.clock.since_epoch().as_nanos(), ASKED.fetch_add(1, Ordering::Relaxed));
+        format!("{}_{time}_{n}", std::process::id())
     }
 }

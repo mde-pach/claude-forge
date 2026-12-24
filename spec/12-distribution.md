@@ -233,7 +233,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/launch.json` | The launches `forge exec` made, kept for the session plan they were made under (06.102). |
 | `<repo-id>/activation.json` | The environments `forge activate` found, with what finding them read. |
 | `<repo-id>/runs/<run-id>/` | One run's scratch directory, removed when the run ends (08.63). |
-| `<repo-id>/rules/<rule id>/` | One rule's state directory, `{state_dir}` to its shell actions, kept across runs (04.131). |
+| `<repo-id>/rules/<rule id>/` | One rule's state directory, `{state_dir}` to its shell actions, kept across runs (04.131) while a loaded pack has the rule (09.31). |
 | `<repo-id>/verdicts.log` | The reviewer's verdicts, one line each (09.97). |
 | `<repo-id>/sessions/<session>/` | One session's state (chapter 09). |
 | `<repo-id>/capabilities.log` | The capability selector's decisions and the agent's loads (chapter 05). |

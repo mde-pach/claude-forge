@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use forge_core::lines::{Logical, logical};
 use forge_core::pattern::Captures;
 use forge_guard::model::{Does, OptionClass};
 use forge_guard::{CommandModels, Context, Install, Line, Surroundings};
@@ -13,49 +14,10 @@ use forge_packs::model::grep::{
     CommandHole, GrepPattern, Installs, InstallsWhich, InsteadHole, OptionHole, RecordSyntax, Records,
 };
 
-/// The file's records under a syntax: each logical line, its continued lines joined by a space, comment lines left
-/// out.
-fn records(syntax: &RecordSyntax, text: &str) -> Vec<Record> {
-    let mut out = Vec::new();
-    let mut current: Option<Record> = None;
-    for (i, line) in text.lines().enumerate() {
-        let number = u32::try_from(i + 1).unwrap_or(u32::MAX);
-        if syntax.comment.as_ref().is_some_and(|c| c.is_match(line)) {
-            continue;
-        }
-        let (part, goes_on) = match syntax.continued.as_ref().and_then(|c| c.find(line)) {
-            Some(m) => (&line[..m.start()], true),
-            None => (line, false),
-        };
-        let rec = current.get_or_insert_with(Record::default);
-        if !rec.text.is_empty() {
-            rec.text.push(' ');
-        }
-        rec.starts.push((rec.text.len(), number));
-        rec.text.push_str(part);
-        if !goes_on && let Some(r) = current.take().filter(|r| !r.text.trim().is_empty()) {
-            out.push(r);
-        }
-    }
-    if let Some(r) = current.filter(|r| !r.text.trim().is_empty()) {
-        out.push(r);
-    }
-    out
-}
-
-/// One logical record: its text and where each of its lines starts in it.
-#[derive(Debug, Default)]
-struct Record {
-    text: String,
-    /// (offset in `text`, 1-based line).
-    starts: Vec<(usize, u32)>,
-}
-
-impl Record {
-    /// The line of the file holding the text at `offset`.
-    fn line_at(&self, offset: usize) -> u32 {
-        self.starts.iter().take_while(|(o, _)| *o <= offset).last().map_or(1, |(_, l)| *l)
-    }
+/// The file's records under a syntax.
+fn records(syntax: &RecordSyntax, text: &str) -> Vec<Logical> {
+    let comment = |l: &str| syntax.comment.as_ref().is_some_and(|c| c.is_match(l));
+    logical(text, comment, |l| Some(syntax.continued.as_ref()?.find(l)?.start()))
 }
 
 /// What a records grep asks: its records, its patterns, how its commands are read.
@@ -99,7 +61,7 @@ pub(crate) fn scan(asks: &Asks<'_>, text: &str) -> Vec<(u32, String)> {
 }
 
 /// What the patterns match in a record's body (after its head, at `at`), and its installs.
-fn hits(asks: &Asks<'_>, rec: &Record, at: usize, key: &str) -> Vec<(u32, String)> {
+fn hits(asks: &Asks<'_>, rec: &Logical, at: usize, key: &str) -> Vec<(u32, String)> {
     let body = &rec.text[at..];
     let matched = |p: &GrepPattern| -> Vec<(u32, String)> {
         let kept = p.pattern.captures_iter(body).filter(|caps| !p.leaves_out(caps));
@@ -143,7 +105,7 @@ impl Surroundings for Detached {
 
 /// The installs of a record's commands (04.40): those of the project's dependencies (`any`: the record's first), or
 /// those that do not take the lock as it is (`unlocked`: each).
-fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32, String)> {
+fn installs(asks: &Asks<'_>, rec: &Logical, at: usize, i: &Installs) -> Vec<(u32, String)> {
     let body = &rec.text[at..];
     let start = forge_guard::line::Start::at(asks.cwd);
     let line = Line::parse(body, asks.models, &start);

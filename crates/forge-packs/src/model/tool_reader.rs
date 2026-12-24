@@ -206,33 +206,6 @@ pub struct Copies {
     pub neutralise: BTreeMap<String, String>,
 }
 
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "BaseCopy")]
-struct BaseFile {
-    files: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    tree: bool,
-}
-
-/// The base copy a reader needs (`base`).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(from = "BaseFile")]
-#[schemars(with = "BaseFile")]
-pub enum BaseCopy {
-    /// These files of the base.
-    Files(Vec<String>),
-    /// The whole base tree.
-    Tree,
-}
-
-impl From<BaseFile> for BaseCopy {
-    fn from(b: BaseFile) -> BaseCopy {
-        if b.tree { BaseCopy::Tree } else { BaseCopy::Files(b.files.unwrap_or_default()) }
-    }
-}
-
 /// `true` (a report file Forge names) or the report file's name.
 #[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
@@ -635,8 +608,6 @@ pub struct Reader {
     pub(crate) writes_file: BTreeMap<String, WrittenFile>,
     /// Whether it runs on Forge's copies of its files, and what they neutralise.
     pub copies: Option<Copies>,
-    /// The base copy it needs.
-    pub base: Option<BaseCopy>,
     /// Where its report is.
     #[serde(default)]
     pub report: ReportFile,

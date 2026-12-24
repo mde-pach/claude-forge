@@ -111,6 +111,24 @@ fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
     assert!(run.notes().iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("type service"))), "{run:?}");
 }
 
+#[test]
+fn s04_27_an_enforcement_whose_needs_are_not_installed_is_not_in_effect() {
+    let p = Project::new();
+    p.forge_yaml(bundled_off());
+    let stubs = json!([{"ecosystem": "pypi", "name": "Acme_Stubs"}]);
+    let entry = json!({"where": {"A": {"type": {"name": "str"}}}, "needs": stubs});
+    p.pack(&Pack::new("acme").rule("no-print", print_rule(entry)));
+    p.file("pyproject.toml", PYPROJECT).file("a.py", "print('x')\n").commit("init");
+    let why = "the type service needs Acme_Stubs, not installed in the project's environment";
+
+    let run = p.check();
+    let enforcement = status_entry(&p, "rules", "acme/no-print")["enforcements"][0].clone();
+
+    run.no_finding("acme/no-print").has_note_with("not-enforced", why);
+    assert_eq!(enforcement["enforced"], json!(false), "{enforcement:#}");
+    assert!(enforcement["why"].to_string().contains(why), "{enforcement:#}");
+}
+
 // ----- grep -----
 
 #[test]

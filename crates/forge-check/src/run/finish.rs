@@ -51,8 +51,8 @@ impl<'c> Check<'_, '_, 'c> {
                 n.about.get_or_insert_with(|| (&job.rule.id).into());
                 output.note(n.clone());
             }
-            if let RuleRun::Ran(Ran::Found(cands)) = &done.run {
-                runs.push(RunCandidates::of(&job, cands));
+            if !done.run.candidates().is_empty() {
+                runs.push(RunCandidates::of(&job, done.run.candidates()));
             }
             records.push(RuleRunRecord {
                 rule: job.rule.id.clone(),
@@ -134,15 +134,16 @@ fn unknown_before(path: &str) -> String {
     )
 }
 
-/// A job's findings after the steps: what names a file a fix rewrote is the change's (08.34), what only unchanged
-/// files hold as the policy says (08.43, 08.44).
+/// A job's findings after the steps: those in a file a fix rewrote are the change's (08.34), what only unchanged files
+/// hold as the policy says (08.43, 08.44).
 fn attribute(policy: &RunPolicy, coverage: &Coverage, job: &Job<'_>, done: &mut Done) {
-    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+    let RuleRun::Ran(Ran::Found(cands) | Ran::TimedOut(cands)) = &mut done.run else {
         return;
     };
-    // A file a fix rewrote is the change's from then on (08.34): what names it is re-attributed.
+    // A file a fix rewrote is the change's from then on (08.34): a finding is placed again by the file it is in, never
+    // by another it names (08.42).
     if let Some(change) = coverage.change() {
-        let changed = |c: &&mut Candidate| c.finding.paths().any(|p| change.is_changed(p));
+        let changed = |c: &&mut Candidate| c.finding.location.as_ref().is_some_and(|l| change.is_changed(&l.path));
         let rewritten = cands.iter_mut().filter(|c| c.origin == Origin::InUnchangedFile).filter(changed);
         rewritten.for_each(|c| c.origin = Origin::InChangedFile);
     }

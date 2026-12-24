@@ -335,10 +335,11 @@ impl Builder<'_, '_, '_, '_> {
         }
     }
 
-    /// 10.24: with an active capability, the command printing one is allowed.
+    /// 10.24: with an active capability or catalogue, the command printing one is allowed.
     fn capabilities(&mut self) {
-        let binds: Vec<Binds> =
-            self.plan.capabilities().filter(|c| c.is_active()).map(|c| c.binding.audience()).collect();
+        let capabilities = self.plan.capabilities().filter(|c| c.is_active()).map(|c| c.binding.audience());
+        let catalogues = self.plan.catalogues().filter(|c| c.is_active()).map(|c| c.binding.audience());
+        let binds: Vec<Binds> = capabilities.chain(catalogues).collect();
         let target = if binds.contains(&Binds::Everyone) {
             self.target_of(Binds::Everyone)
         } else if binds.contains(&Binds::ThisPerson) {

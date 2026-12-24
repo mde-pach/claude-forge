@@ -485,6 +485,14 @@ impl Enforcement {
         }
     }
 
+    /// An `ast-grep` enforcement.
+    pub fn ast_grep(&self) -> Option<&AstGrep> {
+        match self {
+            Enforcement::AstGrep(a) => Some(a),
+            _ => None,
+        }
+    }
+
     /// A `run` enforcement.
     pub fn run(&self) -> Option<&RunCheck> {
         match self {

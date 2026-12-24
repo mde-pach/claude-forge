@@ -7,8 +7,7 @@ use std::time::{Duration, Instant};
 
 use forge_core::ids::RuleId;
 use forge_core::relpath::join;
-use forge_model::ScopePath;
-use forge_packs::model::items::Action;
+use forge_packs::model::items::{Action, Enforcement, Phase};
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
 use super::base::{BaseTreeCell, mapped_are_the_changes, only_the_runs};
@@ -125,6 +124,7 @@ impl<'c> Check<'_, '_, 'c> {
         for i in first {
             planned[i].done = Some(exec::run(exec, &planned[i].job));
         }
+        take_reports(exec, planned, indices);
         let rest: Vec<usize> = indices.iter().copied().filter(|i| planned[*i].done.is_none()).collect();
         let jobs: Vec<&Job<'c>> = rest.iter().map(|i| &planned[*i].job).collect();
         let results: Vec<Done> = jobs
@@ -221,15 +221,8 @@ impl<'c> Check<'_, '_, 'c> {
     /// Settles candidates (08.50): the one place that says what blocks, for a step's stop (08.20) as for the result.
     pub(super) fn settle(&self, policy: &RunPolicy, runs: Vec<RunCandidates>) -> Settlement {
         let facts = self.facts();
-        let plan = self.plan;
         let in_scope = |rule: &RuleId, path: &str| {
-            let Some(pr) = plan.rule(rule) else {
-                return true;
-            };
-            if Path::new(path).is_absolute() {
-                return pr.units.iter().any(|u| u.scope.contains(facts, ScopePath::Outside(path)));
-            }
-            pr.at_path(facts, path).is_none_or(|u| u.scope.contains(facts, ScopePath::Repository(path)))
+            self.plan.rule(rule).is_none_or(|planned| planned.judging(facts, path).is_some())
         };
         let dispositions =
             Dispositions { policy, accepts: self.decisions.accepts(), ledger: self.ledger, in_scope: &in_scope };
@@ -239,14 +232,30 @@ impl<'c> Check<'_, '_, 'c> {
     /// Whether a step holds a blocking finding (08.20), as the disposition settles its candidates (an accepted one
     /// does not block, 07.32).
     fn step_blocks(&self, policy: &RunPolicy, planned: &[Planned<'_>], indices: &[usize]) -> bool {
-        let runs = indices
-            .iter()
-            .filter_map(|i| match planned[*i].done.as_ref().map(|d| &d.run) {
-                Some(RuleRun::Ran(Ran::Found(cs))) => Some(RunCandidates::of(&planned[*i].job, cs)),
-                _ => None,
-            })
-            .collect();
+        let runs = indices.iter().filter_map(|i| {
+            let p = &planned[*i];
+            let found = p.done.as_ref().map(|d| d.run.candidates()).filter(|found| !found.is_empty())?;
+            Some(RunCandidates::of(&p.job, found))
+        });
+        let runs = runs.collect();
         self.settle(policy, runs).status() == RunStatus::Fail
+    }
+}
+
+/// 04.81: a rule's first `lint` run on files takes what the rule's fix reported there, when that is what it would say.
+fn take_reports(exec: &Exec<'_>, planned: &mut [Planned<'_>], indices: &[usize]) {
+    for &i in indices {
+        let job = &planned[i].job;
+        let Work::Run { check, mode: ActionMode::Files, .. } = job.work else { continue };
+        let lint = |e: &Enforcement| e.run().is_some_and(|r| r.phase == Phase::Lint && r.files.is_some());
+        let first = job.rule.enforce.iter().position(lint).map(Part::Enforcement);
+        if check.phase != Phase::Lint || first != Some(job.part) || job.reads != Reads::First {
+            continue;
+        }
+        let fixed = planned.iter().filter(|p| p.job.part == Part::Fix && p.job.rule.id == job.rule.id);
+        let there = fixed.filter(|p| p.unit == planned[i].unit).find_map(|p| p.done.as_ref()?.reports.as_ref());
+        let reported = there.filter(|r| r.stands_for(exec.root, &job.files)).map(|r| r.performed.clone());
+        planned[i].job.reported = reported;
     }
 }
 

@@ -129,16 +129,11 @@ fn config_places(exec: &Exec<'_>, tool: &ToolId) -> Vec<KeysFile> {
     let locations = exec.tools.spec(tool).and_then(|s| s.config.as_ref()).map_or(&[][..], |c| &c.locations);
     let place = |l: &Location| KeysFile {
         file: l.anywhere.clone(),
-        format: config_format(exec, &l.file),
+        format: l.format.unwrap_or(DataFormat::Text),
         table: l.within.settings(),
         always: l.always,
     };
     locations.iter().map(place).collect()
-}
-
-/// The format of a tool's configuration file.
-fn config_format(exec: &Exec<'_>, file: &str) -> DataFormat {
-    exec.catalog.engine().format_of(file).unwrap_or(DataFormat::Text)
 }
 
 /// The setup action's value of each key its edit writes (04.54), as written in the setup.
@@ -192,7 +187,8 @@ impl Eval<'_> {
     fn configured(&self, tool: &ToolId, side: Side) -> Option<Loaded> {
         let (tree, exec) = (self.tree, self.tree.exec);
         let found = config::location(exec.tools.spec(tool)?, &tree.files(side), &tree.job.unit.dir)?;
-        Some(tree.load(side, &found.file, config_format(exec, &found.file), found.within.settings().as_ref()))
+        let format = found.format.unwrap_or(DataFormat::Text);
+        Some(tree.load(side, &found.file, format, found.within.settings().as_ref()))
     }
 
     /// A changed file that no longer parses (04.55), said once.

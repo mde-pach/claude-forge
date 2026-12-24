@@ -19,6 +19,7 @@ use serde_json::{Map, Value};
 pub use dialect::{Dialect, DialectError, HasDialect, IncludeAt, IncludeEdit, ListForm, Removal};
 use forge_packs::model::items::ToolCheck;
 use forge_packs::model::support::Tool;
+use forge_packs::model::values::DataFormat;
 use forge_sdk::action::ConfigPlace;
 
 /// Forge's layers directory (06.59 "Forge's layer").
@@ -33,6 +34,8 @@ pub struct FoundConfig {
     pub file: String,
     /// The directory holding it, repository-relative (`""` for the root).
     pub dir: String,
+    /// Its format; `None` for a module.
+    pub format: Option<DataFormat>,
     /// The part of it.
     pub within: Within,
     /// Whether it is the config of releases before the tool's first range, which Forge does not attach to (06.159).
@@ -83,7 +86,8 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
                 || l.always
                 || files.text(&rel).is_some_and(|s| matches!(ConfigPlace::of(l).read(&s), Ok(Some(_))));
             if holds {
-                return Some(FoundConfig { file: rel, dir: at.to_owned(), within: l.within.clone(), before });
+                let (dir, within) = (at.to_owned(), l.within.clone());
+                return Some(FoundConfig { file: rel, dir, format: l.format, within, before });
             }
             if l.ends_search {
                 return None;

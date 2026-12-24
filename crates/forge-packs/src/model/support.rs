@@ -377,8 +377,6 @@ pub struct Rename {
 /// A tool's diagnostic codes.
 #[derive(Debug, Clone, Default)]
 pub struct Codes {
-    /// How codes are listed from the tool, if it can.
-    pub list: Option<String>,
     /// The version each code appeared in.
     pub since: BTreeMap<String, Version>,
     /// Renames.

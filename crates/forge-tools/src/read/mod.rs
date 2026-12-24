@@ -20,8 +20,8 @@ use forge_core::template::Template;
 use forge_packs::model::support::Errors;
 pub use forge_packs::model::tool_diagnostics::Diagnostics;
 pub use forge_packs::model::tool_reader::{
-    ArgsFrom, Attribute, BaseCopy, CannotHole, Each, FailsOn, FilesFrom, Format, LinePattern, LineRead, LineRole,
-    Locating, NoBase, Reader, ReportFile, Written, WrittenFrom,
+    ArgsFrom, Attribute, CannotHole, Each, FailsOn, FilesFrom, Format, LinePattern, LineRead, LineRole, Locating,
+    NoBase, Reader, ReportFile, Written, WrittenFrom,
 };
 use forge_packs::model::tool_reader::{FailsHole, FieldHole, SkipHole};
 

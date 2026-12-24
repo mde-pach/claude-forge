@@ -5,24 +5,24 @@
 mod locks;
 mod tests;
 
-use std::path::PathBuf;
-
-use forge_model::EcosystemCode;
+use forge_model::{EcosystemCode, Places};
 use forge_packs::Catalog;
 use forge_packs::model::code::Builtin;
 use forge_sdk::Registry;
 use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Coverage, Location, Nowhere, Severity};
+use forge_sdk::files::FileView;
 
 pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
 
 use crate::manifest::Manifests;
 
-/// The engine functions, with what they read beyond their request: the catalog (languages, role markers), the
-/// ecosystems' code (manifests read at two moments) and the test edits the session approved this turn (09.51).
+/// The engine functions, with what they read beyond their request: the catalog (languages), the ecosystems'
+/// code (manifests read at two moments), where a path belongs (03.51) and the test edits the session approved this turn (09.51).
 #[derive(Clone, Copy)]
 pub(crate) struct Engine<'a> {
     pub(crate) catalog: &'a Catalog,
     pub(crate) code: &'a dyn EcosystemCode,
+    pub(crate) places: &'a (dyn Places + Sync),
     pub(crate) approved: &'a ApprovedTests,
 }
 
@@ -73,22 +73,22 @@ impl<'r> Moments<'r> {
         }
     }
 
-    /// A unit-relative path in the tree now.
-    fn now_path(&self, path: &str) -> PathBuf {
-        self.request.unit_dir().join(path)
+    /// The unit's files now.
+    fn tree(&self) -> FileView {
+        FileView::new(self.request.unit_dir())
     }
 
     /// Its text now.
     fn now(&self, path: &str) -> Option<String> {
         match self.change() {
             Some(c) => c.text_now(&self.request.unit_dir(), path),
-            None => forge_core::fs::read_lossy(&self.now_path(path)),
+            None => forge_core::fs::read_lossy(&self.tree().path(path).ok()?),
         }
     }
 
     /// Whether it exists now.
     fn exists(&self, path: &str) -> bool {
-        self.now_path(path).is_file()
+        self.tree().is_file(path)
     }
 
     /// Its text at the base, when the base had it; `None` in the full report.

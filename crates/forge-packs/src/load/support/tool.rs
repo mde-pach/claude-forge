@@ -14,6 +14,7 @@ use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
 use crate::model::support::{Codes, Errors, Operation, Provided, Rename, SourceSpec, Substitute, Tool, Usage};
 use crate::model::tool_audit::Audit;
+use crate::model::tool_config::{Config, Location, Within};
 use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::{LineRead, Reader, Written, WrittenFrom};
@@ -240,7 +241,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         errors,
         env: w.env.take().into_iter().flatten().collect(),
         codes,
-        config: w.config.take(),
+        config: w.config.take().map(|c| config(c, "/config", &file, ctx)),
         audit: w.audit.take(),
         readers,
         diagnostics: w.diagnostics.take().unwrap_or_default(),
@@ -252,6 +253,25 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         preferred,
         id,
     }
+}
+
+/// A `config` section, the format of each of its locations resolved.
+pub(super) fn config(mut c: Config, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Config {
+    c.locations = locations(c.locations, p, file, ctx);
+    c
+}
+
+/// Config locations written under `p`, each with the format the `config-formats` data gives its file: a table is read
+/// in it, so its file has one.
+pub(super) fn locations(mut all: Vec<Location>, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Vec<Location> {
+    for (i, l) in all.iter_mut().enumerate() {
+        l.format = ctx.names.engine.format_of(&l.file);
+        if l.format.is_none() && matches!(l.within, Within::Table(_)) {
+            let why = "has no format: a config-formats entry gives it by its name or extension (03.59)";
+            ctx.issues.error(file, ptr(&ptr(&ptr(p, "locations"), i), "file"), format!("{} {why}", l.file));
+        }
+    }
+    all
 }
 
 /// One `source` entry: `pinned` needs a pin, a bundled provision or the one a project file's tool keeps.
@@ -287,7 +307,7 @@ fn substitute(s: &wt::Substitute, p: String, file: &FileRef, ctx: &mut Ctx<'_>) 
     Some(Substitute { tool, when })
 }
 
-/// `codes`: the list, each code's first version, and the renames.
+/// `codes`: each code's first version, and the renames.
 fn codes(c: &wt::Codes, file: &FileRef, ctx: &mut Ctx<'_>) -> Codes {
     let since = c
         .since
@@ -304,7 +324,7 @@ fn codes(c: &wt::Codes, file: &FileRef, ctx: &mut Ctx<'_>) -> Codes {
             Some(Rename { code: r.code.clone(), since, earlier: r.earlier.clone() })
         })
         .collect();
-    Codes { list: c.list.clone(), since, renames }
+    Codes { since, renames }
 }
 
 /// One reader: of a declared operation; its `when`, the data it writes from and keeps resolve, and its texts name fields

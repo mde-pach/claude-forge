@@ -215,21 +215,16 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
         Ok(b) => b,
         Err(e) => return ActionResponse::failure(&format!("test-edits: {e}")),
     };
-    let tests_roles: Vec<&forge_packs::model::support::Role> =
-        engine.catalog.roles().filter(|r| r.markers.contains(&RoleMarker::Tests)).collect();
-    // A test file is a file of a role marked `tests` as the project's facts have it (forge.yaml's `set` replacing
-    // the role's patterns, 03.43), the answer the hook gives too.
-    let in_tests_role = |path: &str| {
-        tests_roles.iter().any(|r| request.roles.get(r.name.as_str()).is_some_and(|fs| fs.iter().any(|f| f == path)))
-    };
-    let approved = |f: &str, key: &str| {
-        forge_core::relpath::join(&request.unit, f).is_some_and(|p| engine.approved.holds(&p, key))
-    };
+    let in_repository = |f: &str| forge_core::relpath::join(&request.unit, f);
+    // A test file is a file of a role marked `tests` as the project's facts have it, a deleted one too (forge.yaml's
+    // `set` replacing the role's patterns, 03.43), the answer the hook gives too.
+    let is_test_file = |f: &str| in_repository(f).is_some_and(|p| engine.places.is_marked(RoleMarker::Tests, &p));
+    let approved = |f: &str, key: &str| in_repository(f).is_some_and(|p| engine.approved.holds(&p, key));
     let severity = request.rule.severity;
     let mut tests = Vec::new();
     let mut support = Vec::new();
     let edited: Vec<(&String, String)> =
-        change.changed.iter().filter(|f| in_tests_role(f)).filter_map(|f| Some((f, m.base(f)?))).collect();
+        change.changed.iter().filter(|f| is_test_file(f)).filter_map(|f| Some((f, m.base(f)?))).collect();
     let unparsed = edited.iter().any(|(f, _)| !blocks.knows(f));
     for (f, before) in edited.iter().filter(|(f, _)| blocks.knows(f)) {
         for e in blocks.edits(f, before, m.now(f).as_deref()) {

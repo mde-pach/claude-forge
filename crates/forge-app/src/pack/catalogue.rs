@@ -37,16 +37,13 @@ pub(super) fn catalogue_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, catalogue: 
         .enumerate()
         .map(|(i, case)| {
             let dir = rc.scratch.join(format!("{}-{i}", catalogue.id.as_str().replace('/', "-")));
-            let result = names(ctx, rc, catalogue, case, &dir);
-            let _ = std::fs::remove_dir_all(&dir);
-            let (passed, detail) = match result {
-                Ok(listed) => (
-                    listed == case.lists,
-                    format!("at {}: lists [{}], expected [{}]", case.at, listed.join(", "), case.lists.join(", ")),
-                ),
-                Err(e) => (false, e),
-            };
-            CaseLine { item: item.clone(), case: i, expect: Expect::Match, passed, detail, ms: 0 }
+            CaseLine::timed(item.clone(), i, Expect::Match, || {
+                let listed = names(ctx, rc, catalogue, case, &dir);
+                let _ = std::fs::remove_dir_all(&dir);
+                let (listed, expected) = (listed?, &case.lists);
+                let said = format!("at {}: lists [{}], expected [{}]", case.at, listed.join(", "), expected.join(", "));
+                Ok((listed == *expected, said))
+            })
         })
         .collect()
 }

@@ -63,34 +63,35 @@ pub(crate) enum Packs {
     Dir(PathBuf),
 }
 
-/// How the repository's files are listed, and where its configuration comes from.
+/// The repository a Project is about, how its files are listed and where its configuration comes from.
 #[derive(Debug, Clone)]
-pub(crate) enum Listing {
-    /// As git lists them (tracked and untracked, not ignored), with what Forge observed of them kept between
-    /// commands (03.65); `forge.yaml` and the personal file are read from the root.
-    Git,
-    /// The files a pack test case wrote, all of them. They are what the case is about, never its configuration: the
-    /// default `forge.yaml` and personal file (04.126, 05.106).
-    Written(Vec<String>),
+pub(crate) enum Ground {
+    /// None: the user level, or a pack tool outside a repository.
+    Bundled,
+    /// A repository whose files git lists (tracked and untracked, not ignored), with what Forge observed of them kept
+    /// between commands (03.65); `forge.yaml` and the personal file are read from its root.
+    Git(Repository),
+    /// A pack test case's, whose files are those the case wrote, all of them. They are what the case is about, never
+    /// its configuration: the default `forge.yaml` and personal file (04.126, 05.106).
+    Written(Repository, Vec<String>),
 }
 
 /// What a Project is built from.
 #[derive(Debug, Clone)]
 pub(crate) struct Inputs {
     pub(crate) level: Level,
-    pub(crate) repository: Option<Repository>,
-    pub(crate) listing: Listing,
+    pub(crate) ground: Ground,
 }
 
 impl Inputs {
     /// A project-level repository.
-    fn project(repository: Repository, listing: Listing) -> Inputs {
-        Inputs { level: Level::Project, repository: Some(repository), listing }
+    fn project(ground: Ground) -> Inputs {
+        Inputs { level: Level::Project, ground }
     }
 
     /// No repository: the user level, or a pack tool outside one.
     fn bundled(level: Level) -> Inputs {
-        Inputs { level, repository: None, listing: Listing::Git }
+        Inputs { level, ground: Ground::Bundled }
     }
 
     /// A command's level: the nearest project to the working directory at project level (11.47), the bundled
@@ -98,7 +99,7 @@ impl Inputs {
     pub(crate) fn command(world: &World, level: Level) -> Result<Inputs, ProjectError> {
         match level {
             Level::User => Ok(Inputs::bundled(Level::User)),
-            Level::Project => Ok(Inputs::project(Repository::at(found(world)?)?, Listing::Git)),
+            Level::Project => Ok(Inputs::project(Ground::Git(Repository::at(found(world)?)?))),
         }
     }
 
@@ -106,7 +107,7 @@ impl Inputs {
     /// working directory, still stop it: 12.7).
     pub(crate) fn pack_tool(world: &World) -> Result<Inputs, ProjectError> {
         match found(world) {
-            Ok(root) => Ok(Inputs::project(Repository::at(root)?, Listing::Git)),
+            Ok(root) => Ok(Inputs::project(Ground::Git(Repository::at(root)?))),
             Err(ProjectError::NotInRepository) => Ok(Inputs::bundled(Level::Project)),
             Err(e) => Err(e),
         }
@@ -120,18 +121,26 @@ impl Inputs {
     /// A hook's: the level of its call, with the repository its scope resolved at project level (09 "Project of a
     /// call").
     pub(crate) fn hook(level: Level, repository: Option<(&Path, &RepoId)>) -> Inputs {
-        let repository = repository.map(|(root, id)| Repository { root: root.to_path_buf(), id: id.clone() });
-        Inputs { level, repository, listing: Listing::Git }
+        let at = |(root, id): (&Path, &RepoId)| Ground::Git(Repository { root: root.to_path_buf(), id: id.clone() });
+        Inputs { level, ground: repository.map_or(Ground::Bundled, at) }
     }
 
-    /// A pack test case's repository at `dir`.
-    pub(crate) fn case(dir: &Path, listing: Listing) -> Result<Inputs, ProjectError> {
-        Ok(Inputs::project(Repository::at(dir.to_path_buf())?, listing))
+    /// A pack test case's git repository at `dir`.
+    pub(crate) fn case(dir: &Path) -> Result<Inputs, ProjectError> {
+        Ok(Inputs::project(Ground::Git(Repository::at(dir.to_path_buf())?)))
     }
 
-    /// The repository root; `None` at user level and outside a repository.
-    pub(crate) fn root(&self) -> Option<&Path> {
-        self.repository.as_ref().map(|r| r.root.as_path())
+    /// A pack test case's directory at `dir`, holding the files `written`.
+    pub(crate) fn written_case(dir: &Path, written: Vec<String>) -> Result<Inputs, ProjectError> {
+        Ok(Inputs::project(Ground::Written(Repository::at(dir.to_path_buf())?, written)))
+    }
+
+    /// The repository; `None` at user level and outside one.
+    pub(crate) fn repository(&self) -> Option<&Repository> {
+        match &self.ground {
+            Ground::Bundled => None,
+            Ground::Git(r) | Ground::Written(r, _) => Some(r),
+        }
     }
 }
 

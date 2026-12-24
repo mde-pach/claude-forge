@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use forge_apply::Audience;
-use forge_check::{Disposition, Origin, Ran, Request, RuleRun, RunResult, Skip, TurnStart};
+use forge_check::{Disposition, Origin, Request, RuleRun, RunResult, Skip, TurnStart};
 use forge_core::ids::RuleId;
 use forge_core::world::git::GitRepo;
 use forge_project::Project;
@@ -262,7 +262,7 @@ fn failed(result: &RunResult, rule: &RuleId) -> bool {
         .rule_runs
         .iter()
         .filter(|r| &r.rule == rule)
-        .any(|r| matches!(&r.run, RuleRun::Ran(Ran::Found(found)) if found.iter().any(|c| c.origin == Origin::Failure)))
+        .any(|r| r.run.candidates().iter().any(|c| c.origin == Origin::Failure))
 }
 
 /// A case's verdict from its run (04.84): a `match` case passes when the rule reports a finding (advice counts) and

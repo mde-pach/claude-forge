@@ -1,7 +1,6 @@
 //! The lines a change added, against its base copies as their formatters write them (08.13).
 
 use forge_core::fs::{Content, Held};
-use forge_model::ScopePath;
 use forge_packs::model::items::{Action, Enforcement};
 
 use super::Check;
@@ -46,7 +45,7 @@ impl<'c> Check<'_, '_, 'c> {
         for pr in self.plan.rules() {
             let runs = pr.rule.enforce.iter().filter_map(Enforcement::run);
             let filtering: Vec<_> = runs.filter_map(|r| Some((r, r.format_stdin.as_ref()?))).collect();
-            for ru in pr.units.iter().filter(|u| u.scope.contains(facts, ScopePath::Repository(path))) {
+            for ru in pr.units.iter().filter(|u| u.judges(facts, path)) {
                 for (r, action) in &filtering {
                     let job = Job {
                         rule: pr.rule,
@@ -57,6 +56,7 @@ impl<'c> Check<'_, '_, 'c> {
                         files: vec![path.to_owned()],
                         codes: Codes::Every,
                         reads: Reads::First,
+                        reported: None,
                         shared: None,
                     };
                     filters.push((job, *action));

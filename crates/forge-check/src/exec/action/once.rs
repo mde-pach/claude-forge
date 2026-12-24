@@ -155,7 +155,8 @@ impl One<'_> {
             }
             RunFailure::TimedOut { .. } => Ended::TimedOut { after: self.own, output: String::new() },
             f @ RunFailure::CouldNotStart { .. } => Ended::Skipped(Skip::CouldNotStart(f.to_string())),
-            f => Ended::Failed(f.note()),
+            // a tool's failure in a rule run is about the rule (08.33)
+            f => Ended::Failed(f.note().about(&self.job.rule.id)),
         }
     }
 

@@ -33,17 +33,6 @@ impl<'a> PrivateTrees<'a> {
         PrivateTrees { repo, dir }
     }
 
-    /// The repository's object directory and its index.
-    fn places(&self) -> Result<(PathBuf, PathBuf), GitError> {
-        let out = self.repo.run(&["rev-parse", "--git-path", "objects", "--git-path", "index"])?;
-        let text = String::from_utf8_lossy(&out);
-        let mut lines = text.lines().map(|l| self.repo.root().join(l));
-        match (lines.next(), lines.next()) {
-            (Some(objects), Some(index)) => Ok((objects, index)),
-            _ => Err(self.repo.unexpected("rev-parse --git-path", "it gave no paths")),
-        }
-    }
-
     fn run(&self, args: &[&str], index: &Path, objects: &Path, limit: Duration) -> Result<Vec<u8>, GitError> {
         let inv = self
             .repo
@@ -60,7 +49,7 @@ impl<'a> PrivateTrees<'a> {
     /// copy of the repository's index; otherwise the one the key has is used (only what changed is hashed again).
     pub fn write(&self, key: &str, fresh: bool, without: &str, limit: Duration) -> Result<WrittenTree, GitError> {
         private_dir(&self.dir.join("objects"))?;
-        let (objects, index) = self.places()?;
+        let [objects, index] = self.repo.git_paths(["objects", "index"])?;
         let mine = self.dir.join(format!("{key}.index"));
         if fresh || !mine.is_file() {
             if index.is_file() {
@@ -87,7 +76,7 @@ impl<'a> PrivateTrees<'a> {
 
     /// The files of the tree `after` that `before` lacks or has otherwise.
     pub fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, GitError> {
-        let (objects, index) = self.places()?;
+        let [objects, index] = self.repo.git_paths(["objects", "index"])?;
         let args = ["diff-tree", "-r", "-z", "--no-renames", "--name-only", "--diff-filter=d", before, after];
         Ok(split_nul(&self.run(&args, &index, &objects, DIFF_LIMIT)?).collect())
     }

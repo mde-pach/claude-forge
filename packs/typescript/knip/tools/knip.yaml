@@ -49,7 +49,6 @@ read:
         description: description
         level: severity
     severity: {error: [major, critical, blocker], advice: [minor]}
-    base: {tree: true}
     attribute:
       key: "{check}\t{description}"
       rerun: true

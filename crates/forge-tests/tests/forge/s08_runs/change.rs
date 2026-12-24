@@ -603,6 +603,24 @@ fn s08_26_a_scratch_file_is_linted_for_the_scratch_rules_codes_only() {
 }
 
 #[test]
+fn s08_26_c_a_scratch_file_is_not_linted_for_a_code_a_pack_switches_off() {
+    let mut scratch = ruff_rule(&["S307", "S102"], json!({}));
+    scratch["scope"]["scratch"] = json!(true);
+    let p = Project::new();
+    let off = json!([{"tool": "ruff", "code": "S307", "reason": "Trusted templates."}]);
+    p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()).rule("no-eval", scratch));
+    p.pack(&Pack::new("off").field("tool_off", off));
+    p.file("pyproject.toml", PYPROJECT).file("app.py", "X = 1\n").commit_applied();
+    let s = p.session();
+    s.prompt("try something");
+    let text = "print(eval('1'))\nexec('2')\n";
+
+    let batch = s.write_through(&p.tmp().join("try.py").display().to_string(), text).batch;
+
+    batch.has_context("exec").context_lacks("eval");
+}
+
+#[test]
 fn s08_26_b_a_scratch_file_is_linted_with_the_scratch_rules_alone_whatever_the_project_configures() {
     // the project's configuration selects F401, ignores the scratch rule's code in every file and is the one its own
     // files are linted with

@@ -77,6 +77,7 @@ fn call(
         root: exec.root,
         env: exec.env,
         held: &unit.held,
+        settings: exec.settings,
         rule: RuleRef {
             id: job.rule.id.clone(),
             description: job.rule.description.clone(),

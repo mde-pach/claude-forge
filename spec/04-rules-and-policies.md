@@ -83,10 +83,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.11** `when` is a Condition (chapter 03); the rule is active in a unit only where its pack is active and its
   `when` holds.
-- **04.12** A `when` that reads a machine fact (chapter 03) is evaluated when the rule is about to run, on this
-  machine; the rule stays in the plan, and a run where it does not hold skips the rule (chapter 08) with the note
-  `skipped: <unmet>` when the rule gives `unmet`, else silently.
-- **04.13** `unmet` without a `when` that reads this machine (04.82) is refused at load.
+- **04.12** A `when` evaluated at run time (it has a run atom or a machine fact, chapter 03) is evaluated when the
+  rule is about to run, on this machine; the rule stays in the plan, and a run where it does not hold skips the rule
+  (chapter 08) with the note `skipped: <unmet>` when the rule gives `unmet`, else silently.
+- **04.13** `unmet` without a `when` evaluated at run time (04.12) is refused at load.
 
 #### Severity, hint and review
 
@@ -117,7 +117,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   count moved, and when several did, at the first of them with the others as related locations (11.1).
 - **04.26** An `ast-grep-ignore` comment in the source suppresses the match it applies to, as ast-grep reads it.
 - **04.27** `where` asks the type service (chapter 06) a question about a metavariable; a match is kept only when the
-  answer confirms it. `needs` names packages the type service needs installed to answer. `where` with a ratchet mode,
+  answer confirms it. `needs` names packages the type service needs installed to answer: where one is not, the
+  enforcement is not in effect (04.86). `where` with a ratchet mode,
   and `needs` without `where`, are refused.
 - **04.28** Where the type service cannot answer, an enforcement with `where` is skipped with a note (chapter 08).
 - **04.29** A rule has at most one `ast-grep` enforcement.
@@ -346,12 +347,13 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
   (the codes the apply action's reader reported, else `safe fixes`).
 - **04.81** `reports: true` (needs a `lint` run enforcement with a `files` action) makes the apply action's result the
-  rule's lint result in an after-edit run; the `files` action is not run again.
+  rule's lint result in an after-edit run; the `files` action is run only for a file the fix was not given or that was
+  written since.
 
 #### Tests
 
 - **04.82** A rule has `tests` with at least one `match` case, except: a rule whose enforcements are all `tool`
-  enforcements without `settings`; a rule whose `when` reads this machine (a run atom or a machine fact, chapter 03).
+  enforcements without `settings`; a rule whose `when` is evaluated at run time (04.12).
   A missing `tests` otherwise is refused at load.
 - **04.83** A test case is a fixture `{head, files}`: `head` committed first, `files` written over it as the change;
   `files` names each path. A plain-text case (a string) is allowed only when the rule's scope is
@@ -384,7 +386,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.86** An enforcement of an active rule is not in effect in a unit, with its reason, when: its role holds no
   files there; its tool is not configured there; its codes are switched off by an active pack; it is a stand-in and the
-  tool enforcement is in effect; its extension's pack is not active there; the type service lacks its `needs`; the
+  tool enforcement is in effect; its extension's pack is not active there; its `needs` are not installed there; the
   rule is `off` or not this person's (chapter 07). Status lists each with its reason (chapter 11).
 
 ### Policies

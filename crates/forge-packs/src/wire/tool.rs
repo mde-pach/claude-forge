@@ -168,10 +168,9 @@ pub(crate) struct Usage {
     pub(crate) pattern: crate::model::values::Pattern,
 }
 
-/// `list`, `renames`, and one `{since}` per code.
+/// `renames`, and one `{since}` per code.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub(crate) struct Codes {
-    pub(crate) list: Option<String>,
     pub(crate) renames: Option<Vec<Rename>>,
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
     pub(crate) since: IndexMap<String, CodeSince>,

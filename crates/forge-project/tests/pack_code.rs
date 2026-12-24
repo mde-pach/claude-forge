@@ -13,7 +13,7 @@ use forge_core::version::Version;
 use forge_model::EcosystemCode as _;
 use forge_model::ports::ThisMachine;
 use forge_packs::model::condition::{Condition, Run};
-use forge_packs::model::items::{SandboxValue, SetupStep};
+use forge_packs::model::items::{Need, SandboxValue, SetupStep};
 use forge_packs::model::support::Tool;
 use forge_project::{SetupGround, Stages};
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, BaseRun, Candidate, Location, SameAs, Severity};
@@ -42,6 +42,9 @@ impl UnitView for Root {
     }
     fn declares(&self, _: &Tool) -> bool {
         false
+    }
+    fn lacks(&self, _: &Need) -> bool {
+        true
     }
     fn holds(&self, _: &Condition<Run>) -> bool {
         false
@@ -210,14 +213,25 @@ fn changed(repo: &Repo) -> RunResult {
 }
 
 /// 08.59: `attribution: self` is taken as it is; a `by-file` candidate in a file the change left as it was goes when the
-/// base has it too.
+/// base has it too, whatever other file it names (08.42).
 #[test]
 fn s08_59_a_response_is_attributed_as_it_says() {
     let mut registry = Registry::new();
     registry.add::<kind::Check>("own", |_, _| in_b(Attribution::SelfAttributed));
     registry.add::<kind::Check>("by-file", |_, _| in_b(Attribution::ByFile));
-    let code = ["own", "by-file"].map(|n| json!({"kind": "check", "name": n, "description": "An error in b.txt."}));
-    let rules = [("own", json!({"extension": "own"})), ("by-file", json!({"extension": "by-file"}))];
+    registry.add::<kind::Check>("both", |_, _| {
+        let mut found = in_b(Attribution::ByFile);
+        let files = vec!["b.txt".to_owned(), "a.txt".to_owned()];
+        found.candidates.iter_mut().for_each(|c| c.location = Location::Files { files: files.clone() });
+        found
+    });
+    let code =
+        ["own", "by-file", "both"].map(|n| json!({"kind": "check", "name": n, "description": "An error in b.txt."}));
+    let rules = [
+        ("own", json!({"extension": "own"})),
+        ("by-file", json!({"extension": "by-file"})),
+        ("both", json!({"extension": "both"})),
+    ];
     let result = changed(&repo(&pack(json!(code), None, &rules), registry));
     let rules: Vec<&str> = result.output.findings.iter().map(|f| f.rule.as_str()).collect();
     assert_eq!(rules, ["packs/own"], "{:?}", result.output);
@@ -342,6 +356,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
     let ground = SetupGround {
         plan: stages.plan().expect("a plan"),
         settings: &BTreeMap::new(),
+        machine: &ThisMachine::new(&repo.world.env, &units.0),
         tools: &ToolBench::new(tools, tools.runner(), &units),
         repository: (&root, stages.project().repository().map(|r| &r.id)),
     };

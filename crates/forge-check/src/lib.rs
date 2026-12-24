@@ -30,7 +30,7 @@ pub use exec::action::command_line;
 pub use exec::astgrep::AstGrammars;
 pub use functions::{ApprovedTests, TestBlocks, TestEdit, TestEditKind, register};
 pub use host::{CheckCall, Function, Held, PackCode};
-pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
+pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip, lacks};
 pub use policy::{
     AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere, Fixes,
     InEdit, PhaseMode, PhaseTraits, Relative, Rewrites, RuleSet, RunPolicy, RunStatus, Step, StepTime, Trigger,

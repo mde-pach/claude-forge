@@ -7,7 +7,7 @@ use forge_core::world::git::GitRepo;
 
 use crate::error::CheckError;
 
-/// The patch's name in the repository's `.git` directory.
+/// The patch's name among git's own files of the working tree.
 const PATCH: &str = "forge-unstaged.patch";
 
 /// Unstaged edits set aside for a commit run; [`Unstaged::restore`] puts them back.
@@ -16,25 +16,22 @@ pub(crate) struct Unstaged {
     patch: Option<PathBuf>,
 }
 
-fn patch_path(git: &GitRepo) -> Result<PathBuf, CheckError> {
-    let out = git.run(&["rev-parse", "--git-dir"])?;
-    let dir = String::from_utf8_lossy(&out).trim().to_owned();
-    let dir = if Path::new(&dir).is_absolute() { PathBuf::from(dir) } else { git.root().join(dir) };
-    Ok(dir.join(PATCH))
-}
-
-fn left_behind() -> CheckError {
+/// The patch at `path` is still there: where it is (from the repository's root when under it), and how to put the
+/// edits back.
+fn left_behind(git: &GitRepo, path: &Path) -> CheckError {
+    let shown = path.strip_prefix(git.root()).unwrap_or(path).display().to_string();
+    let quoted = forge_core::shell::quote(&shown);
     CheckError::Unstaged(format!(
-        "unstaged edits are kept in .git/{PATCH}; put them back with `git apply .git/{PATCH}`, then delete it"
+        "unstaged edits are kept in {shown}; put them back with `git apply {quoted}`, then delete it"
     ))
 }
 
 impl Unstaged {
     /// Sets the unstaged edits of tracked files aside; a patch left by an earlier run refuses the run.
     pub(crate) fn set_aside(git: &GitRepo) -> Result<Unstaged, CheckError> {
-        let path = patch_path(git)?;
+        let path = git.git_path(PATCH)?;
         if path.exists() {
-            return Err(left_behind());
+            return Err(left_behind(git, &path));
         }
         let patch = git.run(&["diff", "--binary", "--no-color", "--no-ext-diff"])?;
         if patch.is_empty() {
@@ -53,7 +50,7 @@ impl Unstaged {
         let text = path.to_string_lossy().into_owned();
         match git.run(&["apply", "--binary", &text]) {
             Ok(_) => std::fs::remove_file(&path).map_err(|e| CheckError::io("the unstaged edits' patch", e)),
-            Err(_) => Err(left_behind()),
+            Err(_) => Err(left_behind(git, &path)),
         }
     }
 }

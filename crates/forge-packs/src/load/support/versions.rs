@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::version::Version;
 use indexmap::IndexMap;
 
+use super::tool::{config, locations};
 use crate::ids::OpName;
 use crate::issues::ptr;
 use crate::load::Ctx;
@@ -83,7 +84,11 @@ pub(super) fn versions(
     if spans.len() == v.ranges.len() {
         check_ranges(&spans, operations, file, ctx);
     }
-    Some(Versions { verified, spans, before: v.before.clone() })
+    let before = v.before.clone().map(|mut b| {
+        b.locations = locations(b.locations, "/versions/before", file, ctx);
+        b
+    });
+    Some(Versions { verified, spans, before })
 }
 
 /// One version range; `None` when a bound does not parse.
@@ -110,7 +115,7 @@ fn version_span(
         to,
         source: r.source.clone(),
         ops,
-        config: r.config.clone(),
+        config: r.config.clone().map(|c| config(c, &ptr(&p, "config"), file, ctx)),
         migration: r.migration.clone(),
     })
 }

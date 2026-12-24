@@ -113,7 +113,8 @@ chapter 06.
   `permissions.ask` entry; one decided by the hook adds none.
 - **10.23** Sandbox policies add their entries to `.claude/settings.local.json` as machine entries, whatever
   `--settings-local` says.
-- **10.24** At project level, with an active capability, apply adds `permissions.allow` `Bash(claude-forge use *)`.
+- **10.24** At project level, with an active capability or catalogue, apply adds `permissions.allow`
+  `Bash(claude-forge use *)`.
 - **10.25** A personal rule's entries are machine entries; a rule decided off adds none.
 
 ### Hook entries

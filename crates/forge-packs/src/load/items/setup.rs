@@ -63,7 +63,7 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         id,
         provenance: f.provenance(),
         title: w.title,
-        order: w.order.unwrap_or(0),
+        order: w.order.unwrap_or(ORDER),
         when,
         why: w.why,
         actions,
@@ -72,6 +72,9 @@ pub(super) fn setup(id: SetupId, (f, w): (&Found, ws::SetupFile), env: &Env<'_>,
         needs,
     })
 }
+
+/// The order of a setup that gives none.
+const ORDER: i64 = 100;
 
 /// One action of a setup: its id unique in the setup, its `after` naming earlier actions, its step.
 fn setup_action(

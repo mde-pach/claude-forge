@@ -10,12 +10,15 @@ use forge_core::world::World;
 use forge_project::PackHost;
 use forge_project::model::ports::{Machine, ThisMachine};
 use forge_project::model::{Judge, Plan, ProjectFacts, Truth, UnitId};
+use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::condition::{Condition, Run};
 use forge_project::packs::model::environment::{Installed, ManifestSays};
+use forge_project::packs::model::items::{Enforcement, Need};
 use forge_project::packs::model::support::Tool;
 use forge_project::packs::{Catalog, CodeRef};
-use forge_tools::unit::EnvironmentRecord;
+use forge_sdk::files::FileView;
+use forge_tools::unit::{EnvironmentRecord, package_dir};
 use forge_tools::{ToolTable, UnitView};
 
 use crate::environments::Finder;
@@ -47,6 +50,8 @@ pub struct FactsUnit {
     declared: BTreeSet<String>,
     /// Each run-time condition a tool's substitute names, by its form, and whether it holds here.
     holds: BTreeMap<String, bool>,
+    /// The packages its active rules `need` that its environment does not hold (04.27).
+    lacking: Vec<Need>,
     /// Each ecosystem's `installed` description: the manifest file and its name and version keys (06.15).
     installed: BTreeMap<String, Installed>,
 }
@@ -66,6 +71,10 @@ impl UnitView for FactsUnit {
 
     fn declares(&self, tool: &Tool) -> bool {
         self.declared.contains(tool.id.as_str())
+    }
+
+    fn lacks(&self, need: &Need) -> bool {
+        self.lacking.contains(need)
     }
 
     fn holds(&self, when: &Condition<Run>) -> bool {
@@ -117,6 +126,11 @@ impl FactsUnits {
         let finder = Finder { facts: plan.facts(), judge: &judge, world, host, tools, root, read: Default::default() };
         let (environments, missing) = finder.all();
         let mut units = FactsUnits::build(plan.facts(), &judge, root, environments);
+        for unit in plan.facts().units().all() {
+            if let Some(u) = units.units.iter_mut().find(|u| u.dir == unit.dir()) {
+                u.lacking = lacking(plan, unit.id(), u, host);
+            }
+        }
         units.read = finder.read.into_inner();
         let units_of = plan.facts().units();
         units.missing =
@@ -144,6 +158,7 @@ impl FactsUnits {
                 environments: environments.remove(&unit.id()).unwrap_or_default(),
                 declared: declared(facts, unit.id()),
                 holds: substitutes_hold(facts, judge, unit.id()),
+                lacking: Vec::new(),
                 installed: installed.clone(),
             })
             .collect();
@@ -213,6 +228,37 @@ impl forge_check::UnitViews for FactsUnits {
 fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: UnitId) -> BTreeMap<String, bool> {
     let conditions = facts.catalog().tools().flat_map(|t| &t.substitutes).map(|s| &s.when);
     conditions.map(|c| (format!("{c:?}"), judge.eval(c, unit).truth == Truth::True)).collect()
+}
+
+/// The packages the unit's rules `need` (04.27) that its environment of their ecosystem does not hold: by the names its
+/// package directories hold where the ecosystem's `modules` code reads them (03.67), else by their own manifests
+/// (06.15).
+fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit, host: &PackHost<'_>) -> Vec<Need> {
+    let here = plan.rules().filter(|r| r.units.iter().any(|u| u.unit == unit)).flat_map(|r| &r.rule.enforce);
+    let mut needs: Vec<&Need> = Vec::new();
+    for need in here.filter_map(Enforcement::ast_grep).flat_map(|a| &a.needs) {
+        if !needs.contains(&need) {
+            needs.push(need);
+        }
+    }
+    let facts = plan.facts();
+    let mut held: BTreeMap<&EcosystemId, BTreeSet<String>> = BTreeMap::new();
+    let mut lacks = |need: &Need| {
+        let Some(eco) = facts.catalog().ecosystems().ecosystems.get(&need.ecosystem) else {
+            return true;
+        };
+        let Some(code) = &eco.modules else {
+            return package_dir(at, eco, &need.name).is_none();
+        };
+        let names = held.entry(&eco.id).or_insert_with(|| {
+            let environment = at.environments.iter().find(|e| e.ecosystem == eco.id.as_str());
+            let dirs = environment.and_then(|e| e.values.get("packages")).into_iter().flatten();
+            let dirs: Vec<FileView> = dirs.map(FileView::new).collect();
+            host.holding(code, &dirs).names.iter().map(|n| facts.normalise(&eco.id, n)).collect()
+        });
+        !names.contains(&facts.normalise(&eco.id, &need.name))
+    };
+    needs.into_iter().filter(|n| lacks(n)).cloned().collect()
 }
 
 /// The tools one of whose packages the unit declares, in any group (06.18, 06.20).

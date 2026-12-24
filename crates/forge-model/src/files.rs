@@ -60,6 +60,8 @@ pub struct RepoFiles {
     set: HashSet<String>,
     /// The directories of the inner repositories (08.5), sorted.
     inner: Vec<String>,
+    /// The files that are symbolic links.
+    links: HashSet<String>,
     reader: Box<dyn ReadFile>,
     texts: Mutex<HashMap<String, ReadText>>,
     /// The vendored directories; `None` until the roles that say them are computed.
@@ -97,6 +99,7 @@ impl RepoFiles {
             paths,
             set,
             inner: Vec::new(),
+            links: HashSet::new(),
             reader,
             texts: Mutex::new(HashMap::new()),
             vendored: None,
@@ -115,6 +118,19 @@ impl RepoFiles {
         self
     }
 
+    /// These files, `links` of them symbolic links.
+    #[must_use]
+    pub fn with_links(mut self, links: Vec<String>) -> RepoFiles {
+        self.links = links.into_iter().collect();
+        self
+    }
+
+    /// Whether the file `path` is a symbolic link: a program is given none (08.70). Not a recorded question: only a
+    /// run asks it, and nothing computed from the files rests on it.
+    pub fn is_link(&self, path: &str) -> bool {
+        self.links.contains(path)
+    }
+
     /// These files with what `memory` kept of them (03.65): answers stand while a file's identity holds, and what
     /// this command observes is kept when it ends.
     #[must_use]
@@ -125,7 +141,7 @@ impl RepoFiles {
 
     /// Every file, sorted. Not a recorded question: what a computation takes from the list it asks with
     /// [`RepoFiles::matching`] and the questions beside it.
-    pub fn paths(&self) -> &[String] {
+    pub(crate) fn paths(&self) -> &[String] {
         &self.paths
     }
 

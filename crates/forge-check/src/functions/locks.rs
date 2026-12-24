@@ -9,7 +9,6 @@ use forge_packs::model::ecosystem::Lock;
 use forge_sdk::SdkError;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Severity};
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
-use imara_diff::{Algorithm, Diff as LineDiff, InternedInput};
 use serde::Deserialize;
 
 use forge_core::relpath::dir_of;
@@ -106,20 +105,11 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
 
 /// The lines added or removed between two texts, blank ones left out.
 fn changed_lines(before: &str, now: &str) -> Vec<String> {
-    let input = InternedInput::new(before, now);
-    let mut diff = LineDiff::compute(Algorithm::Myers, &input);
-    diff.postprocess_lines(&input);
-    let before: Vec<&str> = before.lines().collect();
-    let now: Vec<&str> = now.lines().collect();
-    let mut out = Vec::new();
-    for h in diff.hunks() {
-        let take = |lines: &[&str], r: std::ops::Range<u32>| -> Vec<String> {
-            let (a, b) = (r.start as usize, (r.end as usize).min(lines.len()));
-            lines.get(a..b).unwrap_or_default().iter().map(|l| (*l).to_owned()).collect()
-        };
-        out.extend(take(&before, h.before));
-        out.extend(take(&now, h.after));
-    }
+    let lines = |text: &str, at: std::ops::Range<u32>| -> Vec<String> {
+        text.lines().skip(at.start as usize).take(at.len()).map(str::to_owned).collect()
+    };
+    let hunks = forge_core::lines::hunks(before, now).into_iter();
+    let mut out: Vec<String> = hunks.flat_map(|(old, new)| [lines(before, old), lines(now, new)].concat()).collect();
     out.retain(|l| !l.trim().is_empty());
     out
 }

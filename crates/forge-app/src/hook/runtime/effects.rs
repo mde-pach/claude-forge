@@ -1,6 +1,6 @@
 //! The effects decision code returns, performed against the session store, the state root and the services.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use forge_capabilities::CapabilityLog;
@@ -67,34 +67,54 @@ fn older_than(path: &Path, age: Duration, now: Duration) -> bool {
     modified(path).is_some_and(|t| now.saturating_sub(t) > age)
 }
 
-/// When a session store was last touched: the newest of its directory and its entries.
-fn last_touched(store: &Path) -> Option<Duration> {
-    let entries = std::fs::read_dir(store).into_iter().flatten().flatten().filter_map(|e| modified(&e.path()));
-    modified(store).into_iter().chain(entries).max()
+/// When a directory of the state was last touched: the newest of it and its entries.
+fn last_touched(dir: &Path) -> Option<Duration> {
+    modified(dir).into_iter().chain(entries(dir).iter().filter_map(|e| modified(e))).max()
 }
 
-/// The SessionStart sweep (09.31): other sessions' stores and old Bash snapshots.
+/// The entries of `dir`; none when it cannot be read.
+fn entries(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect()
+}
+
+/// The SessionStart sweep (09.31): old Bash snapshots, other sessions' stores, the scratch directories killed runs
+/// left and the state of rules that are gone.
 fn sweep(live: &Live<'_>) {
+    let (home, repo) = (&live.world.home, live.scope.project.as_ref().map(|p| &p.repo));
     let store = &live.scope.store;
-    if let Some(parent) = store.dir().parent()
-        && let Ok(rd) = std::fs::read_dir(parent)
-    {
-        for e in rd.flatten() {
-            let p = e.path();
-            if p != store.dir()
-                && p.is_dir()
-                && last_touched(&p).is_some_and(|t| live.now.saturating_sub(t) > live.budgets.session_sweep)
-            {
-                let _ = std::fs::remove_dir_all(&p);
-            }
+    let sessions = store.dir().parent().map(entries).unwrap_or_default();
+    let left = sessions.into_iter().filter(|p| p != store.dir()).chain(entries(&home.runs_dir(repo)));
+    for dir in left.chain(gone_rules(live, &home.rules_dir(repo))).filter(|p| p.is_dir()) {
+        if last_touched(&dir).is_some_and(|t| live.now.saturating_sub(t) > live.budgets.session_sweep) {
+            let _ = std::fs::remove_dir_all(&dir);
         }
     }
-    if let Ok(rd) = std::fs::read_dir(store.bash_dir()) {
-        for e in rd.flatten() {
-            let p = e.path();
-            if p.is_file() && older_than(&p, live.budgets.bash_sweep, live.now) {
-                let _ = std::fs::remove_file(&p);
-            }
+    for p in entries(&store.bash_dir()) {
+        if p.is_file() && older_than(&p, live.budgets.bash_sweep, live.now) {
+            let _ = std::fs::remove_file(&p);
         }
     }
+}
+
+/// The directories under `rules` (04.131) that are no loaded rule's, the topmost ones: none when there is no state, or
+/// the packs do not load.
+fn gone_rules(live: &Live<'_>, rules: &Path) -> Vec<PathBuf> {
+    let mut within = entries(rules);
+    if within.is_empty() {
+        return within;
+    }
+    let Ok(catalog) = live.stages.catalog() else { return Vec::new() };
+    let repo = live.scope.project.as_ref().map(|p| &p.repo);
+    let kept: Vec<PathBuf> = catalog.rules().map(|r| live.world.home.rule_state_dir(repo, &r.id)).collect();
+    let mut gone = Vec::new();
+    while let Some(dir) = within.pop() {
+        if kept.contains(&dir) {
+            // a rule's own directory, whatever it holds
+        } else if kept.iter().any(|k| k.starts_with(&dir)) {
+            within.extend(entries(&dir));
+        } else {
+            gone.push(dir);
+        }
+    }
+    gone
 }

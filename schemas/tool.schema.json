@@ -1419,12 +1419,6 @@
     "Codes": {
       "type": "object",
       "properties": {
-        "list": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "renames": {
           "type": [
             "array",
@@ -2033,17 +2027,6 @@
           ],
           "description": "Whether it runs on Forge's copies of its files, and what they neutralise."
         },
-        "base": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/BaseCopy"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The base copy it needs."
-        },
         "report": {
           "$ref": "#/$defs/ReportFile",
           "description": "Where its report is."
@@ -2257,28 +2240,6 @@
         }
       },
       "description": "Forge's copies of the files (`copies`): the operation runs from a directory holding only them, so the\nproject's own files there (an ignore file, a config) are not read."
-    },
-    "BaseCopy": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "tree": {
-          "enum": [
-            true,
-            null
-          ]
-        }
-      },
-      "description": "The base copy a reader needs (`base`)."
     },
     "ReportFile": {
       "anyOf": [

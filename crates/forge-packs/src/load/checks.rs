@@ -56,7 +56,11 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     reports(w, s.file, ctx);
     review(w, s.file, ctx);
     if w.unmet.is_some() && s.when.time() != EvalTime::Run {
-        ctx.issues.error(s.file, "/unmet", "unmet is given only with a when that reads a machine fact (04.13)");
+        ctx.issues.error(
+            s.file,
+            "/unmet",
+            "unmet is given only with a when evaluated at run time: a run atom or a machine fact (04.13)",
+        );
     }
     tests(w, s, ctx);
 }

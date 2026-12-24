@@ -125,7 +125,6 @@ read:
       items: "*.messages.*"
       fields: {path: "^filePath", line: line, column: column, code: ruleId, level: severity, message: message}
     severity: {error: ["2", "1"]}
-    base: {tree: true}
     attribute:
       key: "{code}\t{message}"
       rerun: true

@@ -128,6 +128,23 @@ fn s03_43_b_a_role_set_gives_the_hook_and_check_the_same_test_files() {
         .context_lacks("tests/test_math.py test \"test_add\" was changed");
 }
 
+/// 04.72: a test file the turn deletes is a test file still.
+#[test]
+fn s04_72_the_tests_of_a_deleted_test_file_are_reported() {
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"x\"\nversion = \"0\"\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n",
+    );
+    p.file("tests/test_math.py", "def test_add():\n    assert 1 + 1 == 2\n").commit("init");
+    p.apply();
+    let s = p.session();
+    s.prompt("tidy the tests");
+    p.remove("tests/test_math.py");
+
+    s.stop().blocks("tests/test_math.py test \"test_add\" was removed");
+}
+
 #[test]
 fn s03_62_role_globs_are_relative_to_the_unit() {
     let p = Project::new();

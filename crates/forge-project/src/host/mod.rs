@@ -29,7 +29,7 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_model::ports::CodeFailure;
-use forge_model::{EcosystemCode, Plan, UnitId};
+use forge_model::{EcosystemCode, Machine, Plan, UnitId};
 use forge_packs::ids::PackId;
 use forge_packs::model::code::{CodeEntry, CodeRef, Declared, Locked, RunsAt, kind};
 use forge_packs::{Catalog, CodeKind};
@@ -82,6 +82,8 @@ pub struct SetupGround<'a, 'f, 'c> {
     pub plan: &'a Plan<'f, 'c>,
     /// `forge.yaml`'s `settings` (07.35).
     pub settings: &'a BTreeMap<PackId, Value>,
+    /// This machine: what the conditions left to the run are judged on (03.10).
+    pub machine: &'a dyn Machine,
     /// The level's tools.
     pub tools: &'a dyn Tools,
     /// The level's base, absolute, and its repository's id (`None` at user level): its state holds the call's directory.
@@ -94,6 +96,8 @@ struct UnitCall<'a> {
     tools: &'a dyn Tools,
     root: &'a Path,
     held: &'a Held,
+    /// The settings of the code's own pack (07.35).
+    settings: Option<&'a Value>,
     timeout: Duration,
     tmp: PathBuf,
 }
@@ -232,8 +236,7 @@ impl<'w> PackHost<'w> {
         value: &Value,
     ) -> SetupResponse {
         let (root, repo) = on.repository;
-        let run = format!("setup-{}-{}", std::process::id(), self.world.clock.since_epoch().as_nanos());
-        let scratch = match Scratch::create(&self.world.home, repo, &run) {
+        let scratch = match Scratch::create(self.world, repo) {
             Ok(s) => s,
             Err(e) => return SetupResponse::Failed(e.to_string()),
         };
@@ -241,10 +244,11 @@ impl<'w> PackHost<'w> {
         let (catalog, unit): (_, UnitId) = (facts.catalog(), facts.units().of_path(dir));
         let declares = Declares::of(catalog.code_entry(code.kind(), code.name()));
         let roles = declares.roles.iter().map(|r| (*r).to_owned()).collect();
-        let held =
-            Held::of(on.plan, unit).with_roles(on.plan, unit, &roles).with_settings(on.settings.get(code.pack()));
+        let judge = on.plan.judge_at_run(on.machine);
+        let held = Held::of(on.plan, unit, &judge).with_roles(on.plan, unit, &roles);
+        let settings = on.settings.get(code.pack());
         let tmp = scratch.path().to_path_buf();
-        let call = UnitCall { catalog, tools: on.tools, root, held: &held, timeout: SETUP_LIMIT, tmp };
+        let call = UnitCall { catalog, tools: on.tools, root, held: &held, settings, timeout: SETUP_LIMIT, tmp };
         let (at, resolved) = call.request(&declares);
         let version = |eco: &str, name: &String| {
             let eco = catalog.ecosystems().ecosystems.values().find(|e| e.id.as_str() == eco)?;
@@ -301,7 +305,7 @@ impl UnitCall<'_> {
             config: declares.tools.iter().map(places).collect(),
             active_rules: held.active_rules.clone(),
             active_packs: held.active_packs.clone(),
-            settings: held.settings.clone(),
+            settings: self.settings.cloned().unwrap_or_default(),
             downloads: self.tools.downloads(),
             timeout_ms: u64::try_from(self.timeout.as_millis()).unwrap_or(u64::MAX),
             tmp: self.tmp,
@@ -312,26 +316,25 @@ impl UnitCall<'_> {
 
 impl PackCode for PackHost<'_> {
     fn check(&self, function: Function<'_>, call: &CheckCall<'_>) -> ActionResponse {
-        let declares = match function {
+        let (declares, settings) = match function {
             Function::Extension(code) => {
                 let entry = call.catalog.code_entry(code.kind(), code.name());
                 // A check that does not run at this trigger finds nothing (08.66).
                 if entry.and_then(|e| e.runs.as_ref()).is_some_and(|at| !at.contains(&runs_at(call.trigger))) {
                     return ActionResponse::ran(Vec::new(), Attribution::ByFile);
                 }
-                Declares::of(entry)
+                (Declares::of(entry), call.settings.get(code.pack()))
             }
-            Function::Engine { tool, .. } => Declares {
-                data: Vec::new(),
-                roles: call.held.roles.keys().map(String::as_str).collect(),
-                tools: tool.into_iter().collect(),
-            },
+            Function::Engine { tool, .. } => {
+                (Declares { data: Vec::new(), roles: Vec::new(), tools: tool.into_iter().collect() }, None)
+            }
         };
         let unit = UnitCall {
             catalog: call.catalog,
             tools: call.tools,
             root: call.root,
             held: call.held,
+            settings,
             timeout: call.timeout,
             tmp: call.tmp.clone(),
         };

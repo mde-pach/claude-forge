@@ -8,7 +8,6 @@ use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Note, NoteKind};
 use forge_core::relpath::dir_of;
-use forge_packs::model::items::ToolCheck;
 use forge_packs::model::values::DataEntry;
 use forge_tools::config::says::{LayerSays, unstated_text};
 use forge_tools::config::{self, LayerEntry, LayerFiles};
@@ -19,7 +18,7 @@ use forge_tools::{BoundOp, OpCall};
 
 use super::once::One;
 use super::{Budget, Ended, Keyed, Performed};
-use crate::exec::{Codes, Exec, Job};
+use crate::exec::{Codes, Exec, Job, ScratchCheck};
 use crate::outcome::Skip;
 
 /// The files of one run of an operation, and the directory it runs from, unit-relative (`""`: the unit's).
@@ -136,7 +135,9 @@ fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &Path) -> Result<Optio
         return Ok(None);
     };
     let rename = |code: &str| code_on_release(spec, code, bound.version()).ok();
-    let entry = |c: &&ToolCheck| LayerEntry::of(c, LayerFiles::default(), c.codes.iter().map(String::as_str), &rename);
+    let entry = |c: &ScratchCheck<'_>| {
+        LayerEntry::of(c.check, LayerFiles::default(), c.codes.iter().map(String::as_str), &rename)
+    };
     let entries: Vec<LayerEntry> = checks.iter().filter_map(entry).collect();
     let text = config::render_own_layer(spec, &entries).map_err(|e| e.to_string())?;
     let layer = config::own_layer(spec).unwrap_or_default();

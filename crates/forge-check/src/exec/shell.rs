@@ -154,7 +154,8 @@ pub(crate) fn expand(exec: &Exec<'_>, job: &Job<'_>, script: &Script, files: &[S
             }
             ShellHole::Fact(fact) => quote(unit.facts.get(fact.as_str()).map_or("", String::as_str)),
             ShellHole::Setting(key) => {
-                quote(&key.get(&unit.settings).map(forge_core::keypath::text).unwrap_or_default())
+                let of_pack = job.rule.provenance.owner.pack().and_then(|p| exec.settings.get(p));
+                quote(&of_pack.and_then(|s| key.get(s)).map(forge_core::keypath::text).unwrap_or_default())
             }
             ShellHole::Op(tool, op) => op_line(exec, job, tool, op)?,
         }

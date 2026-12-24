@@ -433,7 +433,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.56** A tool's config location for a directory is the first location, in the tool's order, found in that directory
   or in the nearest directory above it, up to the repository root. A location is one of:
   - `file`: the file exists.
-  - `table` (a key path, read in the file's dialect: `tool.ruff` in `pyproject.toml`, `eslintConfig` in `package.json`)
+  - `table` (a key path, read in the file's format, 03.59: `tool.ruff` in `pyproject.toml`, `eslintConfig` in `package.json`)
     or `section` (in an INI file): the file has that table or section, or `always: true`.
   - `ends_search: true`: the file exists without the table, and the search stops there with no location found.
 - **06.57** Every consumer of "where does the project configure tool T for directory D" gets the same answer from one
@@ -511,9 +511,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.70** An operation that has a reader (`read.<op>`) turns its output into findings. The run passes no raw output to
   the agent.
-- **06.71** A reader's preconditions are evaluated once, before it runs: its `when` condition, the files it gets, its
-  `base` (only on a change, never in the full report), and `each: file` against `cannot`. When a precondition fails,
-  the reader does not run and gives a typed skip: a note, or nothing when no file applies.
+- **06.71** A reader's preconditions are evaluated once, before it runs: its `when` condition, the files it gets, and
+  `each: file` against `cannot`. When a precondition fails, the reader does not run and gives a typed skip: a note, or
+  nothing when no file applies.
 - **06.72** A reader with `shared: true` runs once per run for the same invocation. Every enforcement that reads it gets
   the same output. A pattern with `once: true` is reported by the first enforcement that reads it.
 - **06.73** `exit.ok` (default `[0]`) means the tool ran: its output is read, and it may contain nothing. `exit.found`
@@ -765,7 +765,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   or crashed runs every such unit again at its next starter. A plan with no such unit starts no type service at
   `forge check`, `forge pack test`, SessionStart or Stop (only `forge serve lsp` starts it then, 06.133). After an
   edit, the type service is only queried, never started. `forge check`
-  registers with the service as a session of its own (`check-<pid>`), held by the connection that registered it:
+  registers with the service as a session of its own (`check-<unique name>`), held by the connection that registered it:
   when the connection closes, however the check ends (killed included), the session leaves, so a service no session
   uses stops with the check (06.129).
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
@@ -963,7 +963,6 @@ directory (04.131), for any operation.
 
 | Field | Meaning |
 |---|---|
-| `list` | An operation that lists the installed release's codes (informational). |
 | `<code>.since` | Oldest release that has the code. |
 | `renames` | `[{code, since, earlier: [names]}]`: a code's name from `since`, and the names older releases used (06.54). |
 
@@ -972,7 +971,7 @@ directory (04.131), for any operation.
 | Field | Meaning |
 |---|---|
 | `locations` | List of `{file, table?, section?, always?, ends_search?}` in the tool's search order. |
-| `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: the first location's extension (`.toml`; `.json`, `.jsonc`; `.yaml`, `.yml`). |
+| `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: that of the first location's format (03.59). |
 | `layering` | `{include: {file, key?, list?, dot?}}` or `{owned_keys: {table, level}}`. `include.key`: the key that includes (none for `eslint-flat`, whose include is an import); `list: true`: the key holds a list of paths; `dot: true`: the path is written with a leading `./` (`./.forge/tools/<file>`), for tools that read a bare path as a package name. `owned_keys.level` is written in the file's own types (06.147). |
 | `base` | Text that Forge's layer starts with. |
 | `create` | File created where the tool is called and not configured. |
@@ -994,7 +993,7 @@ directory (04.131), for any operation.
 | Group | Fields |
 |---|---|
 | Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `names`, `when` (condition, 03) |
-| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared` |
+| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `report`, `cannot: [{names, says}]`, `shared` |
 | Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
 | Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, role?, once?, sets?}]` (`role`: `finding` (default) \| `start` \| `adds` \| `end`), `unmatched`, `on_file`, `zero_based` |
 | Severity | `severity: {field, error, advice}`, `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist) |

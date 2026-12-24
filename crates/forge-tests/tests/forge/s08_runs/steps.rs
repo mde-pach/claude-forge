@@ -386,7 +386,8 @@ fn s08_30_a_run_with_only_warnings_passes_with_its_note() {
     let run = p.check_changed();
 
     run.success();
-    assert!(run.notes().iter().any(|n| n["text"] == "ok: only warnings"), "{run:?}");
+    // it ran and passed: nothing is missing here (11.6)
+    assert_one_note(&run, "not-applicable", RULE, "ok: only warnings");
 }
 
 #[test]
@@ -527,6 +528,22 @@ fn s08_37_a_patch_left_by_an_earlier_run_stops_the_commit_check() {
 
     run.exit(2);
     assert!(run.output().contains("git apply .git/forge-unstaged.patch"), "{run:?}");
+}
+
+#[test]
+fn s08_37_b_in_a_linked_worktree_the_patch_is_named_where_it_is() {
+    let p = grep_project(&[]);
+    p.file("app.txt", "x\n").commit("init");
+    p.git(["worktree", "add", "-q", "../linked"]);
+    let linked = p.sandbox().join("linked");
+    fs::write(linked.join("app.txt"), "y\n").expect("an edit");
+    let patch = p.git(["-C", "../linked", "rev-parse", "--path-format=absolute", "--git-path", "forge-unstaged.patch"]);
+    fs::write(patch.trim(), "diff --git a/app.txt b/app.txt\n").expect("a patch");
+
+    let run = p.forge_cmd().args(["check", "--changed"]).in_dir(&linked).run();
+
+    run.exit(2);
+    assert!(run.output().contains(&format!("git apply {}", patch.trim())), "{run:?}");
 }
 
 #[rstest::rstest]
@@ -670,6 +687,27 @@ fn compared_where(at_base: &str, extra: impl FnOnce(Pack) -> Pack, setup: impl F
 }
 
 #[test]
+fn s08_43_b_a_run_at_the_base_stopped_at_its_timeout_is_no_comparison() {
+    // the lint ends on the tree, where the kit's cache is, and hangs on the base tree, which leaves it out (08.44)
+    let p = Project::new();
+    let cache = json!({"description": "The kit's cache.", "files": [".kitcache"], "marks": ["tool_cache"]});
+    let script = "if [ ! -e .kitcache/state ]; then exec sleep 30; fi; echo old.txt:1:old #";
+    let mut rule = run_rule("gg", "out");
+    rule["enforce"][0]["run"]["timeout"] = json!(2);
+    let tool = gg_out(script, Some(out_reader()));
+    p.pack(&Pack::new("t").role("kit-cache", cache).tool("gg", tool).rule("no-todo", rule));
+    p.file(".gitignore", ".kitcache/\n").file(".kitcache/state", "warm\n");
+    p.file("old.txt", "old\n").file("new.txt", "x\n").commit("init");
+    p.file("new.txt", "y\n").stage(&["new.txt"]);
+
+    let run = p.check_changed();
+
+    run.exit(1).has_finding_at(RULE, "old.txt");
+    let notes = note_texts(&run, "forge-failure");
+    assert!(notes.iter().any(|n| n.contains("the run there did not finish in time; all of it counts")), "{notes:#?}");
+}
+
+#[test]
 fn s08_44_a_the_base_tree_leaves_out_tool_caches_and_copies_other_ignored_files() {
     let ignored = |p: &Project| {
         p.file(".gitignore", ".kitcache/\n").file(".kitcache/state", "warm\n");
@@ -807,6 +845,23 @@ fn s08_50_a_candidate_out_of_its_rules_scope_is_dropped() {
     let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 1, "in scope".to_string())], "{run:?}");
+}
+
+#[test]
+fn s08_50_c_a_candidate_in_a_unit_where_its_rule_is_not_active_is_dropped() {
+    // the rule runs in api, the one unit holding flag.txt, and names a file of web too
+    let mut rule =
+        shell_rule("lint", "for f in api web; do echo \"$(cd .. && pwd)/$f/note.txt:1 found\"; done; exit 1");
+    rule["when"] = json!({"files": ["flag.txt"]});
+    let p = one_rule(rule);
+    for unit in ["api", "web"] {
+        p.file(&format!("{unit}/pyproject.toml"), &pyproject(unit)).file(&format!("{unit}/note.txt"), "x\n");
+    }
+    p.file("api/flag.txt", "on\n");
+
+    let run = p.check_all();
+
+    assert_eq!(run.finding_paths(RULE), ["api/note.txt"], "{run:?}");
 }
 
 #[test]

@@ -52,7 +52,6 @@ read:
         line: {quoted: specifier}
         comment: {lookup: {list: "summary.ruleSetUsed.*.*", by: name, is: rule, take: comment}}
     severity: {error: [error], advice: [warn]}
-    base: {tree: true}
     attribute:
       key: "{rule}\t{type}\t{to}\t{through}"
       rerun: true

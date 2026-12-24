@@ -48,6 +48,8 @@ pub enum Skip {
     CouldNotStart(String),
     /// The type service cannot answer its `where`, and why.
     NeedsTypeService(String),
+    /// The packages its `where` needs that its unit's environment does not hold (04.27, 04.86).
+    Lacks(Vec<String>),
     /// Its action skipped itself (a shell command's exit 77, a function's or extension's skip), saying why.
     ByAction(String),
     /// At a change's base, the server shown the base's texts did not answer: the base tree's copy is run instead
@@ -73,6 +75,7 @@ impl Skip {
                 not_checked(NoteKind::ForgeFailure, &format!("the check could not start ({why})")).about(rule)
             }
             Skip::NeedsTypeService(why) => untyped(why, [rule]),
+            Skip::Lacks(packages) => note(NoteKind::NotEnforced, format!("not enforced: {}", lacks(packages))),
             Skip::Unserved(why) => forge_tools::ops::unserved_note(why).about(rule),
         }
     }
@@ -81,6 +84,11 @@ impl Skip {
     pub fn is_silent(&self) -> bool {
         matches!(self, Skip::Unmet(None))
     }
+}
+
+/// Why an enforcement whose `needs` are not installed in the unit is not in effect there (04.86).
+pub fn lacks(packages: &[String]) -> String {
+    format!("the type service needs {}, not installed in the project's environment", packages.join(", "))
 }
 
 /// The note of what was not checked, and why (08.29): `forge-failure` when Forge could not check it (the budget, a
@@ -115,6 +123,19 @@ pub enum Ran {
     Failed(Note),
     /// Candidates.
     Found(Vec<Candidate>),
+    /// Stopped at its own timeout: the candidates it gave until then and the one saying so (08.31). They count; as a
+    /// run at the base, it read nothing to compare with (08.43).
+    TimedOut(Vec<Candidate>),
+}
+
+impl Ran {
+    /// Its candidates: none where it passes.
+    pub fn candidates(&self) -> &[Candidate] {
+        match self {
+            Ran::Found(cands) | Ran::TimedOut(cands) => cands,
+            Ran::Clean | Ran::OnlyWarnings | Ran::OnlyForgeFiles | Ran::Failed(_) => &[],
+        }
+    }
 }
 
 /// What became of one enforcement (or fix) of one rule in one unit (08 Definitions).
@@ -134,6 +155,14 @@ impl RuleRun {
     /// Whether it counts the rule as checked (08.32).
     pub fn counts_as_checked(&self) -> bool {
         matches!(self, RuleRun::Ran(_))
+    }
+
+    /// The candidates it gave (08.30).
+    pub fn candidates(&self) -> &[Candidate] {
+        match self {
+            RuleRun::Ran(ran) => ran.candidates(),
+            RuleRun::NotDue | RuleRun::NotApplicable | RuleRun::Skipped(_) => &[],
+        }
     }
 }
 

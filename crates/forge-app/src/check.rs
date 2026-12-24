@@ -116,7 +116,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         let result = checking(ctx, o, |c| {
             // 06.126: the type service, started when none answers, with the plan's type units loaded, held by this
             // check as a session of its own and left when it ends
-            let holder = format!("check-{}", std::process::id());
+            let holder = format!("check-{}", ctx.world.unique_name());
             let (started, held) = c.servers().ensure_types(Some(Holder::Held(&holder)));
             let mut result =
                 c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
@@ -453,11 +453,6 @@ fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
 
 /// 11.26: the run report as one object.
 fn json_report(r: &RunResult) -> Value {
-    let status = match r.status {
-        RunStatus::Pass | RunStatus::AdviceOnly => "pass",
-        RunStatus::Fail => "fail",
-        RunStatus::NotRun => "not-run",
-    };
     let findings: Vec<_> = blocking(r).chain(advice(r)).collect();
     let ms = |steps: &mut dyn Iterator<Item = &(Step, std::time::Duration)>| -> u128 {
         steps.map(|(_, d)| d.as_millis()).sum()
@@ -465,7 +460,7 @@ fn json_report(r: &RunResult) -> Value {
     let tools = ms(&mut r.timings.iter().filter(|(s, _)| matches!(s, Step::Phase(_))));
     let all = ms(&mut r.timings.iter());
     json!({
-        "status": status,
+        "status": r.status,
         "exit": r.exit_code(),
         "findings": findings,
         "notes": r.output.notes,

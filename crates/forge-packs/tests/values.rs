@@ -4,7 +4,7 @@ use forge_core::hash::Sha256Hex;
 use forge_core::version::Version;
 use forge_packs::FileTree;
 use forge_packs::model::environment::{Installed, ManifestSays};
-use forge_packs::model::permission::{Anchor, FileTool, PermissionRule, RuleTool, Spec};
+use forge_packs::model::permission::{FileTool, PathStart, PermissionRule, RuleTool, Spec};
 use forge_packs::model::values::DataFormat;
 
 fn read(text: &str) -> PermissionRule {
@@ -23,10 +23,10 @@ fn s04_96_a_permission_rule_is_read_once() {
         Spec::Path(anchor, glob) => (*anchor, glob.as_str().to_owned()),
         other => panic!("{text} is no path rule: {other:?}"),
     };
-    assert_eq!(anchor("Read(**/.env)"), (Anchor::Anywhere, "**/.env".into()));
-    assert_eq!(anchor("Read(/a/*)"), (Anchor::Root, "a/*".into()));
-    assert_eq!(anchor("Read(~/.ssh/**)"), (Anchor::Home, ".ssh/**".into()));
-    assert_eq!(anchor("Read(//etc/*)"), (Anchor::Absolute, "etc/*".into()));
+    assert_eq!(anchor("Read(**/.env)"), (PathStart::Anywhere, "**/.env".into()));
+    assert_eq!(anchor("Read(/a/*)"), (PathStart::Root, "a/*".into()));
+    assert_eq!(anchor("Read(~/.ssh/**)"), (PathStart::Home, ".ssh/**".into()));
+    assert_eq!(anchor("Read(//etc/*)"), (PathStart::Absolute, "etc/*".into()));
 }
 
 #[test]

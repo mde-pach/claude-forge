@@ -177,16 +177,13 @@ pub(super) fn policy_cases(
         .chain(not)
         .map(|(expect, i, case)| {
             let dir = rc.scratch.join(format!("{}-{}-{i}", policy.id.as_str().replace('/', "-"), <&str>::from(expect)));
-            let result = run.decides(&dir, case);
-            let _ = std::fs::remove_dir_all(&dir);
-            let (passed, detail) = match result {
-                Ok(decided) => (
-                    decided == (expect == Expect::Match),
-                    format!("{case}: {}", if decided { "decided" } else { "not decided" }),
-                ),
-                Err(e) => (false, e),
-            };
-            CaseLine { item: item.clone(), case: i, expect, passed, detail, ms: 0 }
+            CaseLine::timed(item.clone(), i, expect, || {
+                let decides = run.decides(&dir, case);
+                let _ = std::fs::remove_dir_all(&dir);
+                let decided = decides?;
+                let said = if decided { "decided" } else { "not decided" };
+                Ok((decided == (expect == Expect::Match), format!("{case}: {said}")))
+            })
         })
         .collect()
 }

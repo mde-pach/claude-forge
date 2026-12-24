@@ -24,6 +24,19 @@ impl CaseLine {
         CaseLine { item, case, expect, passed: false, detail, ms: 0 }
     }
 
+    /// The line of a case `run` gives, passed or not with what it says, and how long it took.
+    pub(super) fn timed(
+        item: String,
+        case: usize,
+        expect: Expect,
+        run: impl FnOnce() -> Result<(bool, String), String>,
+    ) -> CaseLine {
+        let began = std::time::Instant::now();
+        let (passed, detail) = run().unwrap_or_else(|e| (false, e));
+        let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
+        CaseLine { item, case, expect, passed, detail, ms }
+    }
+
     fn json(&self) -> Value {
         json!({
             "item": self.item,
@@ -58,7 +71,7 @@ fn tested(ctx: &Context<'_>, (ids, json): (&[String], bool), stages: &Stages<'_,
     }
     let began = std::time::Instant::now();
     let mut tally = Tally { json, passed: 0, failed: 0, closed: false };
-    let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
+    let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", world.unique_name()));
     std::fs::create_dir_all(&scratch).map_err(PathError::at(&scratch))?;
     // The type service finds its repository through its working directory, resolved (`/var` → `/private/var`
     // on macOS): the case repositories are named as resolved, or the paths in its fingerprint never agree.

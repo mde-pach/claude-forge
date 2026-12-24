@@ -206,7 +206,8 @@ pub enum NoteKind {
     MissingTool,
     /// An active rule cannot be enforced here (release, tool config or service lacking).
     NotEnforced,
-    /// A rule says nothing in this run: it holds what a change does, and the run has no change.
+    /// A rule has nothing to hold against this run: it holds what a change does and the run has no change, or it ran
+    /// and found only warnings.
     NotApplicable,
     /// Claude was let stop with the Stop check's findings left (09.72, 09.73).
     FindingsLeft,

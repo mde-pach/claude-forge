@@ -67,14 +67,12 @@ impl<'c> Check<'_, '_, 'c> {
         };
         let about = &job.rule.id;
         let base = change.base.label();
-        let rerun = self.rerun_at_base(exec, tree, change, job).map(|d| match d.run {
-            RuleRun::Ran(Ran::Found(b)) => b,
-            _ => Vec::new(),
-        });
-        match rerun {
+        match self.rerun_at_base(exec, tree, change, job) {
             Ok(before) => {
                 let key = |c: &Candidate| Some(compared(comparison, &c.finding));
-                exec::drop_seen(cands, before.iter().filter_map(key), key, |c, _| c.origin = Origin::CausedElsewhere);
+                exec::drop_seen(cands, before.run.candidates().iter().filter_map(key), key, |c, _| {
+                    c.origin = Origin::CausedElsewhere
+                });
                 if cands.is_empty() {
                     done.notes.push(
                         Note::new(
@@ -145,10 +143,6 @@ impl<'c> Check<'_, '_, 'c> {
         let before = if in_place { rerun_in_place(exec, change, job) } else { None };
         let rerun = before.unwrap_or_else(|| self.rerun_at_base(exec, tree, change, job));
         match rerun {
-            // one that stopped at its timeout read nothing to compare
-            Ok(before) if before.rerun.is_none() && matches!(before.run, RuleRun::Ran(Ran::Found(_))) => {
-                uncompared(change, job, done, "the run there did not finish in time");
-            }
             Ok(before) => exec::action::attribute_by_key(done, Some(&before), change),
             Err(why) => uncompared(change, job, done, &why),
         }
@@ -202,11 +196,14 @@ fn rerun_in_place(exec: &Exec<'_>, change: &crate::change::Change, job: &Job<'_>
     Some(comparable(exec::action::run_check(&at_base, job, check, mode, voice), job))
 }
 
-/// What a job's run at the base gave, or why it gave nothing to compare with: it did not judge, or Forge failed.
+/// What a job's run at the base gave, or why it gave nothing to compare with: it did not judge, Forge failed, or it was
+/// stopped at its timeout.
 fn comparable(before: Done, job: &Job<'_>) -> Result<Done, String> {
     match &before.run {
         RuleRun::Skipped(skip) => Err(skip.note(&job.rule.id).text),
         RuleRun::Ran(Ran::Failed(note)) => Err(note.text.clone()),
+        // one that stopped at its timeout read nothing to compare
+        RuleRun::Ran(Ran::TimedOut(_)) => Err("the run there did not finish in time".to_owned()),
         _ => Ok(before),
     }
 }
@@ -279,7 +276,7 @@ pub(super) fn mapped_are_the_changes(job: &Job<'_>, done: &mut Done) {
     if !matches!(check.files_via, FilesVia::Data(..)) {
         return;
     }
-    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+    let RuleRun::Ran(Ran::Found(cands) | Ran::TimedOut(cands)) = &mut done.run else {
         return;
     };
     for c in cands.iter_mut().filter(|c| c.origin == Origin::InUnchangedFile) {

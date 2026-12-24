@@ -170,8 +170,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let trigger = request.trigger();
         let policy = trigger.policy();
         let root = self.git.root().to_path_buf();
-        let run_id = format!("{}-{}", std::process::id(), self.world.clock.since_epoch().as_nanos());
-        let scratch = Scratch::create(&self.world.home, self.repo, &run_id)?;
+        let scratch = Scratch::create(self.world, self.repo)?;
         let staged = policy.judged == crate::policy::Judged::StagedIndex;
         let guard = forge_core::world::interrupt::Guard::start(self.world);
         let unstaged = if staged { Some(Unstaged::set_aside(self.git)?) } else { None };
@@ -203,8 +202,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             tools: self.tools,
             world: self.world,
             host: self.host,
-            engine: Engine { catalog: self.catalog(), code: self.host, approved: self.approved },
+            engine: Engine { catalog: self.catalog(), code: self.host, places: self.facts(), approved: self.approved },
             catalog: self.catalog(),
+            settings: self.settings,
             scratch: seat.scratch,
             repo_id: self.repo,
             deadline: seat.deadline,

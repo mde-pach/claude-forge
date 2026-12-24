@@ -81,23 +81,43 @@ pub fn at_offset(text: &str, offset: usize) -> u32 {
     number(text.as_bytes()[..offset.min(text.len())].iter().filter(|b| **b == b'\n').count())
 }
 
+/// One logical line: its text, and where each of the file's lines it joins starts in it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Logical {
+    /// The text.
+    pub text: String,
+    /// Each joined line's offset in `text` and its number, from 1.
+    starts: Vec<(usize, u32)>,
+}
+
+impl Logical {
+    /// The number, from 1, of the file's line holding the byte `offset` of the text.
+    pub fn line_at(&self, offset: usize) -> u32 {
+        self.starts.iter().take_while(|(start, _)| *start <= offset).last().map_or(1, |(_, line)| *line)
+    }
+
+    fn join(&mut self, part: &str, line: u32) {
+        if !self.text.is_empty() {
+            self.text.push(' ');
+        }
+        self.starts.push((self.text.len(), line));
+        self.text.push_str(part);
+    }
+}
+
 /// The logical lines of `text`, blank ones left out: a line `continued` says where its text ends goes on with the
 /// next one, joined by a space; the lines `comment` takes are left out, between continued lines too.
-pub fn logical(text: &str, comment: impl Fn(&str) -> bool, continued: impl Fn(&str) -> Option<usize>) -> Vec<String> {
+pub fn logical(text: &str, comment: impl Fn(&str) -> bool, continued: impl Fn(&str) -> Option<usize>) -> Vec<Logical> {
     let mut out = Vec::new();
-    let mut current: Option<String> = None;
-    for line in text.lines().filter(|l| !comment(l)) {
+    let mut current = Logical::default();
+    for (i, line) in text.lines().enumerate().filter(|(_, l)| !comment(l)) {
         let end = continued(line);
-        let joined = match current.take() {
-            Some(before) => format!("{before} {}", &line[..end.unwrap_or(line.len())]),
-            None => line[..end.unwrap_or(line.len())].to_owned(),
-        };
-        match end {
-            Some(_) => current = Some(joined),
-            None => out.push(joined),
+        current.join(&line[..end.unwrap_or(line.len())], number(i));
+        if end.is_none() {
+            out.push(std::mem::take(&mut current));
         }
     }
-    out.extend(current);
-    out.retain(|l| !l.trim().is_empty());
+    out.push(current);
+    out.retain(|l| !l.text.trim().is_empty());
     out
 }

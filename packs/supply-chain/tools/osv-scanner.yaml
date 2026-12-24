@@ -34,7 +34,6 @@ read:
     fails: "osv-scanner could not scan {file} ({why})"
     fails_on: machine
     on_file: true
-    base: {}
     attribute:
       key: "{package}\t{id}"
       rerun: true

@@ -119,11 +119,8 @@ impl RuleCases<'_> {
             if self.started.closed() {
                 break;
             }
-            let began = std::time::Instant::now();
-            let (passed, detail) = self.judge(&case, &mut shared).unwrap_or_else(|e| (false, e));
-            let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
-            let (item, expect) = (case.rule.id.to_string(), case.expect);
-            send(CaseLine { item, case: case.index, expect, passed, detail, ms });
+            let id = case.rule.id.to_string();
+            send(CaseLine::timed(id, case.index, case.expect, || self.judge(&case, &mut shared)));
         }
         // The repository's type service goes with it.
         if let Some(socket) = self.types_socket(&shared) {

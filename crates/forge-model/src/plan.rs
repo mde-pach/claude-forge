@@ -119,7 +119,7 @@ pub struct SwitchedOff<'c> {
 
 /// Why an enforcement of an active rule is not in effect in a unit (04.86), as far as the plan decides it. Whether
 /// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`]; whether the
-/// type service has an enforcement's `needs` is decided at run time. A rule that binds nobody here (07) has no unit
+/// type service has an enforcement's `needs` is its unit's environment's answer, found at run time (`UnitView::lacks`). A rule that binds nobody here (07) has no unit
 /// at all ([`PlannedRule::units`]).
 #[derive(Debug, Clone)]
 pub enum NotInEffect<'c> {
@@ -232,6 +232,15 @@ pub struct RuleInUnit<'c> {
 }
 
 impl<'c> RuleInUnit<'c> {
+    /// Whether the rule judges `path` here (04.5–04.10): a repository path of this unit in its scope, or, at the root,
+    /// an absolute one outside the repository (04.8).
+    pub fn judges(&self, facts: &ProjectFacts<'c>, path: &str) -> bool {
+        if std::path::Path::new(path).is_absolute() {
+            return self.unit == UnitId::ROOT && self.scope.contains(facts, ScopePath::Outside(path));
+        }
+        self.scope.contains(facts, ScopePath::Repository(path))
+    }
+
     /// The verdict of `rule`'s condition here when it is left to the run (03.10), as `judge` ([`Plan::judge_at_run`])
     /// decides it; `None` when nothing of it is left: it holds.
     pub fn at_run(&self, rule: &'c Rule, judge: &Judge<'_, 'c>) -> Option<Verdict<'c>> {
@@ -275,10 +284,9 @@ impl<'c> PlannedRule<'c> {
         self.placement.at().is_some()
     }
 
-    /// The rule in the unit holding a repository path, if it is active there.
-    pub fn at_path(&self, facts: &ProjectFacts<'c>, path: &str) -> Option<&RuleInUnit<'c>> {
-        let unit = facts.units().of_path(path);
-        self.units.iter().find(|u| u.unit == unit)
+    /// The rule in the unit where it judges `path` ([`RuleInUnit::judges`]); `None` when it judges it nowhere.
+    pub fn judging(&self, facts: &ProjectFacts<'c>, path: &str) -> Option<&RuleInUnit<'c>> {
+        self.units.iter().find(|u| u.judges(facts, path))
     }
 }
 
