@@ -1,54 +1,42 @@
 //! A rule's `keys` enforcement (spec 04.49–04.55, 04.128): its files with their formats, and its assertions, each
 //! operation given only the parameters it takes, its message only what the operation says.
 
-use std::fmt::Display;
-
 use forge_core::glob::{Dialect, Glob};
-use forge_core::template::{Hole, Template};
+use forge_core::template::Template;
 use forge_core::version::Version;
 
 use super::SetupRef;
+use super::compile::Compile;
 use crate::ids::{ActionId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::keys::{
-    AtLeast, By, Comparison, EntryRead, KeyAssert, KeyCheck, KeyHole, KeySet, KeySetKey, KeyWord, Keys, KeysFile,
-    Loosen, NewEntries, Order, OtherFile, Requirement, Split, Switch, VersionAtLeast, duration,
+    AtLeast, By, Comparison, EntryRead, KeyAssert, KeyCheck, KeyHole, KeyPlaces, KeySet, KeySetKey, KeyWord, Keys,
+    KeysFile, Loosen, NewEntries, Order, OtherFile, Pick, Requirement, Split, Switch, VersionAtLeast, duration,
 };
-use crate::model::values::DataFormat;
+use crate::model::values::{DataFormat, LiteralPath};
 use crate::wire::keys as wk;
 
-/// A `keys` enforcement written at `p`, without the parts that are refused; its setup reference is checked once setups
-/// are compiled.
-pub(super) fn keys(w: &wk::Keys, p: &str, file: &FileRef, setups: &mut Vec<SetupRef>, ctx: &mut Ctx<'_>) -> Keys {
-    let config = w.config.as_deref().and_then(|t| ctx.resolve::<ToolId>(t, file, ptr(p, "config")));
+/// A `keys` enforcement written at `p`; `None` when its places are refused, and without the assertions that are; its
+/// setup reference is checked once setups are compiled.
+pub(super) fn keys(
+    w: &wk::Keys,
+    p: &str,
+    file: &FileRef,
+    setups: &mut Vec<SetupRef>,
+    ctx: &mut Ctx<'_>,
+) -> Option<Keys> {
     let mut c = Compile { file, ctx };
     let setup = w.setup.as_ref().and_then(|s| c.setup(s, ptr(p, "setup"), setups));
-    let at = ptr(p, "files");
-    let files = w.files.iter().flatten().enumerate().filter_map(|(i, f)| c.place(f, &ptr(&at, i))).collect();
+    let pick = w.pick.unwrap_or_default();
+    let places = c.places(w, pick, p);
     let at = ptr(p, "assert");
     let assert = |(i, a)| c.assertion(a, w.setup.is_some(), &ptr(&at, i));
     let asserts = w.assert.iter().enumerate().filter_map(assert).collect();
-    Keys { files, config, pick: w.pick.unwrap_or_default(), absent: w.absent, setup, asserts }
-}
-
-/// The file the enforcement is written in, and what its texts may name.
-struct Compile<'a, 'c> {
-    file: &'a FileRef,
-    ctx: &'a mut Ctx<'c>,
+    Some(Keys { places: places?, pick, absent: w.absent, setup, asserts })
 }
 
 impl Compile<'_, '_> {
-    fn refused<T>(&mut self, pointer: impl Into<String>, why: impl Display) -> Option<T> {
-        self.ctx.issues.error(self.file, pointer.into(), why.to_string());
-        None
-    }
-
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn template<H: Hole>(&mut self, text: &str, pointer: String) -> Option<Template<H>> {
-        Template::parse(text).map_err(|e| self.refused::<()>(pointer, e)).ok()
-    }
-
     fn setup(&mut self, s: &wk::KeysSetup, p: String, refs: &mut Vec<SetupRef>) -> Option<(SetupId, ActionId)> {
         let (Ok(setup), Ok(action)) = (SetupId::parse(&s.setup), ActionId::parse(&s.action)) else {
             return self.refused(p, "setup names a setup id and an action id");
@@ -67,8 +55,30 @@ impl Compile<'_, '_> {
         })
     }
 
-    fn place(&mut self, f: &wk::KeysFile, p: &str) -> Option<KeysFile> {
-        let format = f.format.or_else(|| self.format(f.file.as_str(), p))?;
+    /// The places it reads (04.50): its files, or a tool's configuration locations.
+    fn places(&mut self, w: &wk::Keys, pick: Pick, p: &str) -> Option<KeyPlaces> {
+        let files = match (&w.files, &w.config) {
+            (Some(files), None) => files,
+            (None, Some(tool)) => {
+                return self.ctx.resolve::<ToolId>(tool, self.file, ptr(p, "config")).map(KeyPlaces::Config);
+            }
+            _ => return self.refused(p, "keys reads files or a tool's config, one of them (04.50)"),
+        };
+        let at = ptr(p, "files");
+        if files.is_empty() {
+            return self.refused(at, "no file is given, so nothing is read (04.50)");
+        }
+        let places: Vec<_> = files.iter().enumerate().map(|(i, f)| self.place(f, pick, &ptr(&at, i))).collect();
+        places.into_iter().collect::<Option<_>>().map(KeyPlaces::Files)
+    }
+
+    fn place(&mut self, f: &wk::KeysFile, pick: Pick, p: &str) -> Option<KeysFile> {
+        let at = ptr(p, "file");
+        if pick == Pick::First && !f.file.is_literal() {
+            let why = format!("{} is a pattern: pick: first reads each file by its path (04.50)", f.file);
+            return self.refused(at, why);
+        }
+        let format = f.format.or_else(|| self.format(f.file.as_str(), at))?;
         // an INI file's section is one name
         if let Some(table) = f.table.as_ref().filter(|t| format == DataFormat::Ini && t.segments().len() > 1) {
             let why = format!("{} is an INI file: its table is one section's name, not {table} (04.50)", f.file);
@@ -78,22 +88,24 @@ impl Compile<'_, '_> {
     }
 
     /// The other file a requirement reads.
-    fn other(&mut self, path: &str, pointer: String) -> Option<OtherFile> {
-        Some(OtherFile { path: path.to_owned(), format: self.format(path, pointer)? })
+    fn other(&mut self, path: &LiteralPath, pointer: String) -> Option<OtherFile> {
+        Some(OtherFile { path: path.clone(), format: self.format(path.as_str(), pointer)? })
     }
 
     fn assertion(&mut self, a: &wk::Assert, setup: bool, p: &str) -> Option<KeyAssert> {
         let check = match (a.op, a.present) {
             (None, Some(presence)) => Some(KeyCheck::Require(Requirement::Present(presence))),
-            (Some(op), None) => self.check(op, a, p),
+            (Some(op), None) => self.check(op, (a, setup), p),
             _ => self.refused(p, "an assertion gives op or present, one of them (04.128)"),
         };
         let known = self.parameters(a, p);
         let file = match &a.file {
             Some(path) => {
                 let pointer = ptr(p, "file");
-                let glob = Glob::new(path, Dialect::FILES).map_err(|e| self.refused::<()>(pointer.clone(), e)).ok()?;
-                let format = self.format(path, pointer)?;
+                let glob = Glob::new(path.as_str(), Dialect::FILES)
+                    .map_err(|e| self.refused::<()>(pointer.clone(), e))
+                    .ok()?;
+                let format = self.format(path.as_str(), pointer)?;
                 Some(KeysFile { file: glob, format, table: None, always: true })
             }
             None => None,
@@ -148,7 +160,7 @@ impl Compile<'_, '_> {
     }
 
     /// What the operation `op` asserts, with its parameters.
-    fn check(&mut self, op: wk::KeyOp, a: &wk::Assert, p: &str) -> Option<KeyCheck> {
+    fn check(&mut self, op: wk::KeyOp, (a, setup): (&wk::Assert, bool), p: &str) -> Option<KeyCheck> {
         let by = || By { by: a.by.as_ref().map(|b| b.as_slice().to_vec()), all: a.all.clone() };
         let switch = || Switch { value: a.value.clone(), unless: a.unless.clone() };
         let compare = |c| Some(KeyCheck::Compare(c));
@@ -175,12 +187,19 @@ impl Compile<'_, '_> {
                 let version = match a.version.as_deref().map(|v| (v, Version::parse(v))) {
                     Some((v, Err(e))) => return self.refused(ptr(p, "version"), format!("the version {v:?}: {e}")),
                     Some((_, Ok(version))) => Some(version),
-                    None => None,
+                    None if setup => None,
+                    None => {
+                        return self
+                            .refused(p, "version-at-least needs version, or a setup that writes the key (04.54)");
+                    }
                 };
                 let (pattern, required) = (a.pattern.clone(), a.required.is_some());
                 require(Requirement::VersionAtLeast(VersionAtLeast { version, pattern, required }))
             }
-            wk::KeyOp::ContainsAny => require(Requirement::ContainsAny(a.values.clone().unwrap_or_default())),
+            wk::KeyOp::ContainsAny => match a.values.as_deref().unwrap_or_default() {
+                [] => self.refused(p, "contains-any needs values"),
+                values => require(Requirement::ContainsAny(values.to_vec())),
+            },
             wk::KeyOp::Satisfies => {
                 let Some(of) = &a.of else { return self.refused(p, "satisfies needs of") };
                 let file = self.other(&of.file, ptr(&ptr(p, "of"), "file"))?;
@@ -239,6 +258,9 @@ impl Compile<'_, '_> {
                 format!("{text} is no duration (3d, 72h, 7 days, P1W) nor a data entry holding one"),
             );
         };
+        if seconds < 1.0 {
+            return self.refused(pointer, format!("{text} is under a second, the least a duration asks for"));
+        }
         #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a whole number of seconds")]
         Some(seconds as u64)
     }

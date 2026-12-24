@@ -22,6 +22,46 @@ fn s08_50_b_a_pack_extension_leaves_the_cap_to_the_run() {
 }
 
 #[test]
+fn s08_70_b_pack_code_is_given_no_symbolic_link() {
+    // what the link leads to is read at its own path, once
+    let p = Project::new();
+    p.file("app/settings.py", "class Settings:\n    http_timeout: float = 30\n");
+    p.file("README.md", "Raise `http_timeout` on slow networks.\n");
+    std::os::unix::fs::symlink("README.md", p.path("GUIDE.md")).expect("a link");
+    p.commit("init");
+    let s = turn(&p);
+    p.file("app/settings.py", "class Settings:\n    request_timeout: float = 30\n");
+
+    s.stop().blocks("README.md:1 mentions http_timeout").context_lacks("GUIDE.md");
+}
+
+#[test]
+fn s08_65_b_an_extension_reads_the_settings_of_its_own_pack_whatever_rule_calls_it() {
+    // a rule of the project running the docker/compose pack's extension, which the pack's setting tells to leave `db`
+    let p = Project::new();
+    p.rule(
+        "containers",
+        json!({
+            "description": "The tests start their services.",
+            "scope": {"files": ["tests/**/*.py"]},
+            "enforce": [{"run": {"phase": "lint", "whole": {"extension": "testcontainers-advice"}}}],
+            "tests": {"match": [file_case("tests/test_a.py", "x = 1\n")]},
+        }),
+    );
+    p.file("compose.yaml", "services:\n  db:\n    image: postgres:17\n");
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [\"psycopg>=3.2\"]\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n",
+    );
+    p.file("tests/test_orders.py", "import psycopg\n");
+
+    p.check_all().has_finding("containers");
+
+    p.forge_yaml(json!({"settings": {"docker/compose": {"not-dependencies": ["db"]}}}));
+    p.check_all().no_finding("containers");
+}
+
+#[test]
 fn s08_58_a_a_new_dependency_is_reported_where_it_is_declared() {
     // the registry knows no package; the name is a keyword too, above the dependencies
     let registry = HttpServer::serve(|_| Reply::status(404));

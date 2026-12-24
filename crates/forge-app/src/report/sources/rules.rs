@@ -9,6 +9,7 @@ use forge_project::packs::Origin;
 use forge_project::packs::model::Provenance;
 use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::Enforcement;
+use forge_tools::UnitView as _;
 use forge_tools::audit::AuditStatus;
 
 use super::{Sources, atom_text, because, inactivity, seen_atoms};
@@ -72,16 +73,22 @@ fn overridden(p: &Provenance) -> Option<String> {
 }
 
 impl<'c> Sources<'_, '_, 'c> {
-    /// Why enforcement `e` is not enforced in the unit at `dir`: not in effect there, or a tool it needs is
-    /// unavailable there; `None` when it is enforced there.
+    /// Why enforcement `e` is not enforced in the unit at `dir`: not in effect there, a package it `needs` is not
+    /// installed there, or a tool it needs is unavailable there; `None` when it is enforced there.
     fn why_not_in(&self, e: &Enforcement, here: &EnforcementHere<'_>, dir: &str) -> Option<String> {
         match &here.effect {
             Effect::NotInEffect(n) => Some(not_in_effect(n)),
             Effect::InEffect | Effect::SomeCodes { .. } => {
-                e.tools().into_iter().find_map(|t| match self.table.get(t, dir) {
-                    Some(Err(u)) => Some(u.to_string()),
-                    _ => None,
-                })
+                let needs = e.ast_grep().into_iter().flat_map(|a| &a.needs);
+                let lacking: Vec<String> =
+                    needs.filter(|n| self.machine.units.at(dir).lacks(n)).map(|n| n.name.clone()).collect();
+                let unavailable = || {
+                    e.tools().into_iter().find_map(|t| match self.table.get(t, dir) {
+                        Some(Err(u)) => Some(u.to_string()),
+                        _ => None,
+                    })
+                };
+                if lacking.is_empty() { unavailable() } else { Some(forge_check::lacks(&lacking)) }
             }
         }
     }

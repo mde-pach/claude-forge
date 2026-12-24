@@ -132,11 +132,6 @@ impl Catalog {
         self.code.get(&(kind, name.clone()))
     }
 
-    /// Every code entry.
-    pub fn code_entries(&self) -> impl Iterator<Item = &CodeEntry> {
-        self.code.values()
-    }
-
     /// The pack or item `text` names in `forge.yaml` (`decisions`, spec 07): `Ok(None)` when it is a valid id
     /// that names nothing loaded (07.13), `Err` when it is no valid id (07.3).
     pub fn decidable(&self, text: &str) -> Result<Option<Decidable>, String> {

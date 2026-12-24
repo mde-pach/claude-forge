@@ -1,11 +1,10 @@
 //! A rule's `files` enforcement (spec 04.56–04.66): its form, its file sets and its texts, each compiled over the
 //! placeholders of its place.
 
-use std::fmt::Display;
-
 use forge_core::glob::has_wildcard;
-use forge_core::template::{Hole, Template, TemplateError};
+use forge_core::template::{Hole, Template};
 
+use super::compile::Compile;
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, globs};
 use crate::model::files::{
@@ -35,24 +34,12 @@ pub(super) fn files(w: &wf::Files, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -
     Some(FilesCheck { phase: w.phase.unwrap_or(Phase::Lint), base: w.base.unwrap_or_default(), form: form? })
 }
 
-/// Where the enforcement is written, and what its texts may name.
-struct Compile<'a, 'c> {
-    file: &'a FileRef,
-    ctx: &'a mut Ctx<'c>,
-}
-
 impl Compile<'_, '_> {
-    fn refused<T>(&mut self, pointer: impl Into<String>, why: impl Display) -> Option<T> {
-        self.ctx.issues.error(self.file, pointer.into(), why.to_string());
-        None
-    }
-
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn template<H: Hole>(&mut self, text: &str, pointer: String) -> Option<Template<H>> {
-        Template::parse(text).map_err(|e: TemplateError| self.refused::<()>(pointer, e)).ok()
-    }
-
+    /// The templates of a list, which has one.
     fn templates<H: Hole>(&mut self, texts: &[String], pointer: &str) -> Option<Vec<Template<H>>> {
+        if texts.is_empty() {
+            return self.refused(pointer, "the list is empty: nothing could be found by it");
+        }
         let all: Vec<_> = texts.iter().enumerate().map(|(i, t)| self.template(t, ptr(pointer, i))).collect();
         all.into_iter().collect()
     }
@@ -86,11 +73,20 @@ impl Compile<'_, '_> {
     /// The file patterns of a place with no group; `None` inside: it gives none.
     fn patterns(&mut self, list: Option<&Vec<String>>, pointer: String) -> Option<Option<FilePatterns>> {
         let Some(list) = list else { return Some(None) };
-        let compiled = GroupFiles::parse(list).and_then(GroupFiles::everywhere);
+        self.takes_some(list, &pointer)?;
+        let compiled = GroupFiles::parse(list).and_then(|files| files.everywhere());
         match compiled.and_then(|p| globs::loaded(&p, &self.ctx.names.roles).map(|()| p)) {
             Ok(p) => Some(Some(p)),
-            Err(why) => self.refused(pointer, why),
+            Err(e) => self.refused_entry(&pointer, &e),
         }
+    }
+
+    /// A list with no entry that adds files matches none (04.7).
+    fn takes_some(&mut self, list: &[String], pointer: &str) -> Option<()> {
+        if list.iter().any(|entry| !entry.starts_with('!')) {
+            return Some(());
+        }
+        self.refused(pointer, "no entry adds files, so the list matches none (04.7)")
     }
 
     fn selection(&mut self, w: &wf::Selection, p: &str) -> Option<Selection> {
@@ -149,10 +145,10 @@ impl Compile<'_, '_> {
             let [path] = w.set.files.as_deref().unwrap_or_default() else {
                 return self.refused(p, "key is read in the one file that files names (04.58)");
             };
-            let file: Template<_> = self.template(path, pointer.clone())?;
+            let file: Template<_> = self.template(path, ptr(&pointer, 0))?;
             if path.starts_with(['@', '!', '/']) || has_wildcard(&file.fill(|_| "".into())) {
                 return self.refused(
-                    pointer,
+                    ptr(&pointer, 0),
                     format!("{path}: key is read in one file, which files names by its path (04.58)"),
                 );
             }
@@ -169,16 +165,19 @@ impl Compile<'_, '_> {
         }
         let files = match w.set.files.as_ref().map(|list| GroupFiles::parse(list)).transpose() {
             Ok(files) => files,
-            Err(why) => return self.refused(pointer, why),
+            Err(e) => return self.refused_entry(&pointer, &e),
         };
+        if let Some(list) = &w.set.files {
+            self.takes_some(list, &pointer)?;
+        }
         // roles are checked, and `{dir}` refused without a group, on the list as it reads at a directory
         let checked = match &files {
             Some(f) if grouped => globs::loaded(&f.at(""), &self.ctx.names.roles),
-            Some(f) => f.clone().everywhere().and_then(|f| globs::loaded(&f, &self.ctx.names.roles)),
+            Some(f) => f.everywhere().and_then(|f| globs::loaded(&f, &self.ctx.names.roles)),
             None => Ok(()),
         };
-        if let Err(why) = checked {
-            return self.refused(pointer, why);
+        if let Err(e) = checked {
+            return self.refused_entry(&pointer, &e);
         }
         let (matching, content, compare) = (w.set.matching.clone(), w.set.content.clone(), w.set.compare.clone());
         Some(Need::File { set: Selection { files, matching, content, compare }, added: w.added.is_some() })
@@ -211,7 +210,7 @@ impl Compile<'_, '_> {
         };
         let places = match FilePatterns::parse(&first.iter().map(anywhere).collect::<Vec<_>>()) {
             Ok(places) => places,
-            Err(why) => return self.refused(ptr(&at, "first"), why),
+            Err(e) => return self.refused_entry(&ptr(&at, "first"), &e),
         };
         Some(Companion { changed: changed?, first, places, line: w.line.clone(), says: says?, unmatched: unmatched? })
     }

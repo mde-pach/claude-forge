@@ -14,7 +14,7 @@ use crate::model::values::Pattern;
 #[serde(deny_unknown_fields)]
 pub struct TomlEdit {
     /// The file, relative to the unit.
-    pub file: String,
+    pub(crate) file: String,
     /// The table, as a key path.
     #[schemars(with = "String")]
     pub table: Segments,
@@ -27,7 +27,7 @@ pub struct TomlEdit {
 #[serde(deny_unknown_fields)]
 pub struct JsonEdit {
     /// The file, relative to the unit.
-    pub file: String,
+    pub(crate) file: String,
     /// The key path, written as a JSON pointer.
     #[serde(deserialize_with = "crate::model::values::pointer")]
     #[schemars(with = "String")]
@@ -41,7 +41,7 @@ pub struct JsonEdit {
 #[serde(deny_unknown_fields)]
 pub struct YamlEdit {
     /// The file, relative to the unit.
-    pub file: String,
+    pub(crate) file: String,
     /// The top-level list whose items get the key; absent: the top level.
     pub list: Option<String>,
     /// The key.
@@ -55,7 +55,7 @@ pub struct YamlEdit {
 #[serde(deny_unknown_fields)]
 pub struct IniEdit {
     /// The file, relative to the unit.
-    pub file: String,
+    pub(crate) file: String,
     /// The section (`""`: before the first header).
     pub section: String,
     /// The keys and their values.

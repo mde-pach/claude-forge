@@ -22,10 +22,12 @@ use forge_core::relpath;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_packs::Catalog;
+use forge_packs::ids::PackId;
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck, ToolCheck};
 use forge_packs::model::keys::Keys;
+use serde_json::Value;
 
 use crate::change::Coverage;
 use crate::functions::Engine;
@@ -53,6 +55,8 @@ pub(crate) struct Exec<'a> {
     /// The engine functions.
     pub(crate) engine: Engine<'a>,
     pub(crate) catalog: &'a Catalog,
+    /// Every pack's settings from `forge.yaml` (07.35).
+    pub(crate) settings: &'a BTreeMap<PackId, Value>,
     /// The run scratch directory (08.63).
     pub(crate) scratch: &'a Path,
     /// The repository's id: its state holds the rules' state directories (04.131).
@@ -73,8 +77,24 @@ pub(crate) struct Exec<'a> {
     pub(crate) scratch_checks: &'a ScratchChecks<'a>,
 }
 
-/// The `tool` enforcements of the scratch rules, by tool (08.26); empty outside a scratch run.
-pub(crate) type ScratchChecks<'c> = BTreeMap<ToolId, Vec<&'c ToolCheck>>;
+impl Exec<'_> {
+    /// The directory holding the change's base copies (`{base}`, 04.73, 06.39); a run with no change has none, and what
+    /// reads it does not run.
+    pub(crate) fn base_copies(&self) -> Result<&Path, Skip> {
+        let why = "it compares a change with its base, and this run has no change";
+        self.coverage.change().map(|c| c.base_copies.as_path()).ok_or_else(|| Skip::ByAction(why.to_owned()))
+    }
+}
+
+/// What the scratch rules ask of each tool (08.26); empty outside a scratch run.
+pub(crate) type ScratchChecks<'c> = BTreeMap<ToolId, Vec<ScratchCheck<'c>>>;
+
+/// A `tool` enforcement of a scratch rule, and its codes switched on where the rule is active.
+#[derive(Debug, Clone)]
+pub(crate) struct ScratchCheck<'c> {
+    pub(crate) check: &'c ToolCheck,
+    pub(crate) codes: BTreeSet<String>,
+}
 
 /// What the jobs of a run share, each made once.
 #[derive(Debug, Default)]
@@ -272,6 +292,8 @@ pub(crate) struct Job<'c> {
     pub(crate) codes: Codes,
     /// Whether it reports its reader's `once` findings.
     pub(crate) reads: Reads,
+    /// What its rule's fix reported, when that stands for its own action (04.81): it runs nothing.
+    pub(crate) reported: Option<action::Performed>,
     /// The run it shares with the same rule's jobs in other units (08.67): one run from their common directory.
     pub(crate) shared: Option<SharedRun>,
 }
@@ -334,6 +356,26 @@ pub(crate) struct Done {
     pub(crate) formatted: Vec<(String, String)>,
     /// Its candidates' attribution keys, when they are compared with a run on the base (06.83, 08.71).
     pub(crate) rerun: Option<Rerun>,
+    /// What a fix that `reports` left to report, for its rule's `lint` run (04.81).
+    pub(crate) reports: Option<Reported>,
+}
+
+/// What a fix reported, and its files as it left them.
+#[derive(Debug, Clone)]
+pub(crate) struct Reported {
+    pub(crate) performed: action::Performed,
+    pub(crate) left: Vec<(String, Option<Vec<u8>>)>,
+}
+
+impl Reported {
+    /// Whether it says what a run on `files` would (04.81): the fix was given each of them, and none was rewritten
+    /// since.
+    pub(crate) fn stands_for(&self, root: &Path, files: &[String]) -> bool {
+        let as_left = |f: &String| {
+            self.left.iter().any(|(path, bytes)| path == f && std::fs::read(root.join(path)).ok() == *bytes)
+        };
+        files.iter().all(as_left)
+    }
 }
 
 /// The attribution keys of a run's candidates, in their order (`None`: not keyed, it stays), and what a candidate
@@ -357,7 +399,7 @@ pub(crate) struct Rewrite {
 
 impl Done {
     pub(crate) fn of(run: RuleRun) -> Done {
-        Done { run, notes: Vec::new(), rewrote: Vec::new(), formatted: Vec::new(), rerun: None }
+        Done { run, notes: Vec::new(), rewrote: Vec::new(), formatted: Vec::new(), rerun: None, reports: None }
     }
 
     pub(crate) fn skipped(skip: Skip) -> Done {

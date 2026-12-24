@@ -96,10 +96,10 @@ fn stages(text: &str, syntax: &SyntaxData) -> Vec<Stage> {
     let mut out: Vec<Stage> = Vec::new();
     let ends = |l: &str| syntax.continued.find(l).map(|m| m.start());
     for record in lines::logical(text, |l| syntax.comment.is_match(l), ends) {
-        let Some(head) = syntax.head.captures(&record) else {
+        let Some(head) = syntax.head.captures(&record.text) else {
             continue;
         };
-        let words: Vec<&str> = record[head.get(0).map_or(0, |m| m.end())..].split_whitespace().collect();
+        let words: Vec<&str> = record.text[head.get(0).map_or(0, |m| m.end())..].split_whitespace().collect();
         let key = head.get(1).map_or("", |m| m.as_str());
         if key.eq_ignore_ascii_case(&syntax.stage) {
             let named = words.get(1).is_some_and(|a| a.eq_ignore_ascii_case("as"));

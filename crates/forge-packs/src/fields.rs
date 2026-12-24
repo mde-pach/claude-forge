@@ -2,6 +2,7 @@
 //! a closed list of words. An optional field left empty (`null`) is a field left out.
 
 use std::borrow::Cow;
+use std::fmt::Display;
 
 use schemars::generate::SchemaSettings;
 use schemars::transform::RecursiveTransform;
@@ -29,11 +30,38 @@ pub enum OneOrMany<T> {
 impl<'de, T: DeserializeOwned> Deserialize<'de> for OneOrMany<T> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<OneOrMany<T>, D::Error> {
         let read = match Value::deserialize(d)? {
-            Value::Array(items) => items.into_iter().map(T::deserialize).collect::<Result<_, _>>().map(OneOrMany::Many),
-            one => T::deserialize(one).map(OneOrMany::One),
+            Value::Array(items) => {
+                let each = items.iter().enumerate().map(|(i, item)| part(item, &ptr("", i)));
+                each.collect::<Result<_, _>>().map(OneOrMany::Many)
+            }
+            one => part(&one, "").map(OneOrMany::One),
         };
         read.map_err(serde::de::Error::custom)
     }
+}
+
+/// What opens and closes the pointer an error starts with ([`refused_at`]): no pack's text holds it.
+const AT: char = '\u{1}';
+
+/// The error of a value serde reads without its place, refused at `at`, a pointer inside it: [`refusal`] adds it to the
+/// value's own.
+pub(crate) fn refused_at(at: &str, why: impl Display) -> String {
+    format!("{AT}{at}{AT}{why}")
+}
+
+/// `value`, a part of what serde reads at once, at `at` in it.
+fn part<T: DeserializeOwned>(value: &Value, at: &str) -> Result<T, String> {
+    T::deserialize(value).map_err(|e| {
+        let (inner, why) = refusal::<T>(value).unwrap_or_else(|| (String::new(), e.to_string()));
+        refused_at(&format!("{at}{inner}"), why)
+    })
+}
+
+/// A struct whose fields stand beside its holder's (`#[serde(flatten, deserialize_with = "flat")]`): serde reads one
+/// without saying which of its fields it refuses.
+pub(crate) fn flat<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<T, D::Error> {
+    let fields = serde_json::Map::<String, Value>::deserialize(d)?;
+    part(&Value::Object(fields), "").map_err(serde::de::Error::custom)
 }
 
 impl<T> OneOrMany<T> {
@@ -156,5 +184,10 @@ pub fn refusal<T: DeserializeOwned>(value: &Value) -> Option<(String, String)> {
             Segment::Unknown => break,
         };
     }
-    Some((at, e.into_inner().to_string()))
+    let why = e.into_inner().to_string();
+    // the place inside a part, which the part's error starts with
+    match why.strip_prefix(AT).and_then(|rest| rest.split_once(AT)) {
+        Some((inner, why)) => Some((format!("{at}{inner}"), why.to_owned())),
+        None => Some((at, why)),
+    }
 }

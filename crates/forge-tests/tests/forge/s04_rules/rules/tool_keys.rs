@@ -197,6 +197,27 @@ fn s04_50_d_pick_first_reads_the_config_the_tool_reads_for_the_unit() {
 }
 
 #[test]
+fn s04_50_e_a_changed_config_above_the_unit_is_checked() {
+    let p = Project::new();
+    p.pack(&units_pack());
+    p.pack(&Pack::new("acme").rule("wide", {
+        let mut rule = keys_rule(
+            "Ruff's lines are bounded.",
+            json!({"config": "ruff", "pick": "first",
+                "assert": [{"key": "line-length", "present": "required", "says": "{key} is missing"}]}),
+        );
+        rule["when"] = json!({"files": ["unit.toml"]});
+        rule
+    }));
+    unit(&p, "under");
+    p.file("ruff.toml", "line-length = 100\n");
+    p.commit("base");
+    p.file("ruff.toml", "preview = true\n").stage_all();
+
+    assert_eq!(p.check_changed().finding_paths("acme/wide"), ["ruff.toml"]);
+}
+
+#[test]
 fn s04_51_comparisons_pair_each_file_with_its_base_copy() {
     let assert = json!([{"key": "deps", "op": "no-new-entries", "says": "{entry} is new"}]);
     let p = Project::new();

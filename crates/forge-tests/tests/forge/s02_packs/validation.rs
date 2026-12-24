@@ -277,7 +277,14 @@ fn s02_66_failing_cases_are_printed_and_exit_1() {
 #[test]
 fn s02_67_pack_test_json_is_one_object_per_case() {
     let p = Project::new();
-    p.pack(&marked("acme"));
+    let catalogue = json!({
+        "description": "The helpers here.",
+        "scope": {"language": "python", "files": ["**/shared.py"]},
+        "entry": {"rule": {"kind": "function_definition", "has": {"field": "name", "pattern": "$NAME"}}, "name": "NAME"},
+        "reach": "project",
+        "tests": [{"files": {"shared.py": "def a():\n    pass\n"}, "at": "shared.py", "lists": ["a"]}],
+    });
+    p.pack(&marked("acme").policy("no-rm", no_rm_policy()).catalogue("shared", catalogue));
 
     let run = p.pack_test(&["acme"]);
     let cases = run.json_lines();
@@ -295,6 +302,18 @@ fn s02_67_pack_test_json_is_one_object_per_case() {
     seen.sort();
     assert_eq!(
         seen,
-        [("acme/marker".to_string(), "match".to_string()), ("acme/marker".to_string(), "no_match".to_string())]
+        [
+            ("acme/marker", "match"),
+            ("acme/marker", "no_match"),
+            ("acme/no-rm", "match"),
+            ("acme/no-rm", "no_match"),
+            ("acme/shared", "match"),
+        ]
+        .map(|(item, expect)| (item.to_string(), expect.to_string()))
     );
+    // each kind of case says how long it took
+    for item in ["acme/marker", "acme/no-rm", "acme/shared"] {
+        let took = |c: &&Value| c["item"] == item && c["ms"].as_u64().is_some_and(|ms| ms > 0);
+        assert!(cases.iter().any(|c| took(&c)), "{item}: {cases:#?}");
+    }
 }

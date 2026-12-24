@@ -3,6 +3,7 @@
 //! files: apply (forge-apply) is the only writer; this module says what each file should hold.
 
 pub mod dialect;
+pub mod says;
 
 use forge_core::relpath::join;
 use std::collections::BTreeSet;
@@ -18,6 +19,7 @@ use serde_json::{Map, Value};
 pub use dialect::{Dialect, DialectError, HasDialect, IncludeAt, IncludeEdit, ListForm, Removal};
 use forge_packs::model::items::ToolCheck;
 use forge_packs::model::support::Tool;
+use forge_packs::model::values::DataFormat;
 use forge_sdk::action::ConfigPlace;
 
 /// Forge's layers directory (06.59 "Forge's layer").
@@ -32,6 +34,8 @@ pub struct FoundConfig {
     pub file: String,
     /// The directory holding it, repository-relative (`""` for the root).
     pub dir: String,
+    /// Its format; `None` for a module.
+    pub format: Option<DataFormat>,
     /// The part of it.
     pub within: Within,
     /// Whether it is the config of releases before the tool's first range, which Forge does not attach to (06.159).
@@ -82,7 +86,8 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
                 || l.always
                 || files.text(&rel).is_some_and(|s| matches!(ConfigPlace::of(l).read(&s), Ok(Some(_))));
             if holds {
-                return Some(FoundConfig { file: rel, dir: at.to_owned(), within: l.within.clone(), before });
+                let (dir, within) = (at.to_owned(), l.within.clone());
+                return Some(FoundConfig { file: rel, dir, format: l.format, within, before });
             }
             if l.ends_search {
                 return None;
@@ -209,9 +214,21 @@ pub fn holds(found: Option<&Value>, recorded: &Value) -> bool {
 // ---------------------------------------------------------------------------------------------------------------
 // Rendering what apply writes
 
+/// The files of a rule's scope, as a layer several units share can say them: globs that hold at any depth (`**/…`),
+/// `!` before an exclusion; an empty list says nothing.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LayerFiles {
+    /// Its language's file names.
+    pub names: Vec<String>,
+    /// Its entries.
+    pub paths: Vec<String>,
+}
+
 /// One `tool` enforcement in effect, as Forge's layer receives it (04.45).
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayerEntry {
+    /// The files of its rule's scope, for a format whose settings can hold for some files.
+    pub files: LayerFiles,
     /// Its codes, under the names the installed release uses (06.54), switched on at a blocking level.
     pub codes: Vec<String>,
     /// The options of codes that take some (04.127).
@@ -221,11 +238,12 @@ pub struct LayerEntry {
 }
 
 impl LayerEntry {
-    /// The entry of `check` with `codes` of its codes, each under the name `rename` gives it on the installed release
+    /// The entry of `check` for `files` with `codes` of its codes, each under the name `rename` gives it on the installed release
     /// (06.54). A code that release does not have is left out, its options with it (06.52): `None` when every one was
     /// (a check of settings only stays).
     pub fn of<'c>(
         check: &'c ToolCheck,
+        files: LayerFiles,
         codes: impl IntoIterator<Item = &'c str>,
         rename: &dyn Fn(&str) -> Option<String>,
     ) -> Option<LayerEntry> {
@@ -241,7 +259,7 @@ impl LayerEntry {
             Some((name, v.clone()))
         });
         let options = options.collect();
-        Some(LayerEntry { codes, options, settings: Value::Object(check.settings.clone()) })
+        Some(LayerEntry { files, codes, options, settings: Value::Object(check.settings.clone()) })
     }
 }
 
@@ -437,31 +455,42 @@ pub fn render_own_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, R
 }
 
 /// The content of Forge's layer `.forge/tools/<file>` (06.59): the tool's `base`, then each entry's codes
-/// switched on at a blocking level, then its settings merged in. Settings are relative to the
-/// tool's table; a shared-file table (`tool.ruff`) is not repeated in Forge's own file.
+/// switched on at a blocking level, then its settings merged in; in a format whose settings can hold for some files,
+/// each for the files of its rule's scope. Settings are relative to the tool's table; a shared-file table
+/// (`tool.ruff`) is not repeated in Forge's own file.
 fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, RenderError> {
     let (cfg, dialect) = dialect_of(spec)?;
-    let mut doc = match &cfg.base {
+    let base = match &cfg.base {
         Some(b) => dialect.read(b)?,
         None => Value::Object(Map::new()),
     };
+    let mut parts: Vec<(LayerFiles, Value)> = Vec::new();
     let unplaceable =
         |pointer: &Segments| RenderError::Unplaceable { tool: spec.id.clone(), pointer: pointer.pointer() };
     for e in entries {
+        let files = if dialect.by_files() { e.files.clone() } else { LayerFiles::default() };
+        let at = parts.iter().position(|(f, _)| *f == files).unwrap_or_else(|| {
+            parts.push((files, if parts.is_empty() { base.clone() } else { Value::Object(Map::new()) }));
+            parts.len() - 1
+        });
+        let doc = &mut parts[at].1;
         for code in &e.codes {
             let CodePlace { pointer, value, options: options_at } = code_place(spec, code)
                 .ok_or_else(|| RenderError::NoCodePlace { tool: spec.id.clone(), code: code.clone() })?;
-            put(&mut doc, &pointer, value).ok_or_else(|| unplaceable(&pointer))?;
+            put(doc, &pointer, value).ok_or_else(|| unplaceable(&pointer))?;
             if let Some((_, options)) = e.options.iter().find(|(c, _)| c == code) {
                 let pointer = options_at
                     .as_ref()
                     .ok_or_else(|| RenderError::NoOptionsPlace { tool: spec.id.clone(), code: code.clone() })?;
-                put(&mut doc, pointer, options.clone()).ok_or_else(|| unplaceable(pointer))?;
+                put(doc, pointer, options.clone()).ok_or_else(|| unplaceable(pointer))?;
             }
         }
-        merge(&mut doc, &e.settings);
+        merge(doc, &e.settings);
     }
-    Ok(dialect.write(&doc)?)
+    if parts.is_empty() {
+        parts.push((LayerFiles::default(), base));
+    }
+    Ok(dialect.layer(&parts)?)
 }
 
 /// The include line for each config location (06.61, 06.62): for every unit directory that calls the tool, the

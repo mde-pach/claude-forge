@@ -23,7 +23,6 @@ errors: {stream: stderr, lines: '^Error: '}
 read:
   diff:
     each: file
-    base: {files: ["*.yaml", "*.yml", "*.json"]}
     exit: {ok: [0], found: [1]}
     fails: "oasdiff could not compare {file} ({why})"
     lines:

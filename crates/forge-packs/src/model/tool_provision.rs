@@ -6,10 +6,11 @@ use std::collections::BTreeMap;
 
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{EcosystemId, ReleaseVersion, ToolId};
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::{Hole, Template, means, one_of};
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
+use strum::VariantNames as _;
 
 use crate::model::condition::{Condition, Plan};
 use crate::model::holes::holes;
@@ -67,10 +68,12 @@ impl Hole for InstallHole {
         }
     }
 
-    // a manifest is JSON
+    // a manifest is a text in another language
     fn is_text(_before: &str, name: &str) -> bool {
-        name.contains('"')
+        !means(name, PackageHole::VARIANTS.iter().copied().chain(["name", "dir", "tools"]))
     }
+
+    const ESCAPED: bool = true;
 }
 
 /// One platform's release asset.
@@ -130,9 +133,9 @@ pub struct Manifest {
 #[schemars(rename = "InstallRuntime")]
 pub struct Runtime {
     /// The runtime tool.
-    pub name: String,
+    pub(crate) name: String,
     /// Its version.
-    pub version: String,
+    pub(crate) version: String,
 }
 
 /// What an installer pin installs and how (`provision.installs`, 06.89).

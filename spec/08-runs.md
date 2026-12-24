@@ -145,7 +145,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.22** In a change, a `run` enforcement is due when its scope holds a changed file, there or deleted (a deleted
   file can break the files that used it), or with `when_changed` when a changed file matches it (even with none in
   scope); a rule with no scope and a `when_changed` judges only the files `when_changed` names, so only their change
-  makes it due. In the full report, every enforcement is due. A `files` action given no file that is there does not run.
+  makes it due. A pattern, `keys` or `files` enforcement is due when its scope holds a changed file. In the full
+  report, every enforcement is due, even where its scope holds no file. A `files` action given no file that is there
+  does not run.
 - **08.23** In a change, a due `run` enforcement with a `files` action runs it on its changed files in scope (plus
   changed `config_files`), mapped through `files_via` when given; otherwise it runs `whole`.
 - **08.24** Phase traits:
@@ -190,20 +192,20 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   checked: the check could not start (<why>)`); its pattern does not compile (the `forge-failure` note `not checked:
   <why>`: Forge could not check it); the type service cannot answer its
   `where`: one note per reason for the rules it skips (`not enforced: the type service is not available (<why>); the
-  rules whose matches need it are not checked: <rule>, <rule>…`, about no item). A run only asks the
+  rules whose matches need it are not checked: <rule>, <rule>…`, about no item); its `needs` (04.27) are not installed
+  (`not enforced: the type service needs <names>, not installed in the project's environment`). A run only asks the
   type service for the unit (`forge check` starts it first and the Stop hook launches its starter first, 06.126, 09.29;
   a unit the service has not loaded when it is asked is such a reason), each question within the time the budget has
   left; a match the service answers `unchecked` is dropped with the `not-enforced` note `not checked:
   <why>`.
 - **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `failed` (Forge failed, 08.33: passes); `only-warnings` (an action read without a
-  reader exited 0 and printed diagnostics: passes, with the `not-enforced` note `ok: only warnings` about the rule);
+  reader exited 0 and printed diagnostics: passes, with the `not-applicable` note `ok: only warnings` about the rule);
   `only-forge-files` (every candidate is in a file 03.52 leaves out: passes, with no note and no
-  finding); `found` (candidates). A run whose every candidate is the machine's state (08.45) is `clean`, with that
-  note. There is no `timed-out` status: a run stopped by
-  its timeout is `found`, with 08.31's finding as its candidate.
+  finding); `timed-out` (stopped by its timeout, with 08.31's finding as its candidate); `found` (candidates). A run
+  whose every candidate is the machine's state (08.45) is `clean`, with that note.
 - **08.31** A run past its enforcement's `timeout` is stopped with its process group and is the finding `timed out
   after <n>s and was stopped (a hung test, or a service that never answers?); its output until then:` and an excerpt
-  (on the next lines), an error with no location; the rule run is `found`. When the run's budget would end before the
+  (on the next lines), an error with no location; the rule run is `timed-out`. When the run's budget would end before the
   enforcement's `timeout`, the action gets what is left of the budget, and being stopped then is 08.29's skip `not
   checked: the run's time budget ran out after <n>s, before this check finished`, not a finding. This is the one
   model of a timeout in a run; 06.50 does not apply in a rule run.
@@ -224,11 +226,11 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   fixer writes it: run `<command>`, then add it and commit again.`, the command being the action's resolved command
   line, run from the unit's directory (`(cd <unit> && …)`) when the unit is not the root.
 - **08.36** A commit run judges the staged content: unstaged edits of tracked files are saved as a patch
-  (`.git/forge-unstaged.patch`), those files get their index copy, the run goes, the patch is applied again and
-  deleted; a file not added stays as it is and is not judged.
+  (`forge-unstaged.patch` in git's own directory of the working tree: `.git/`, or a linked worktree's), those files get
+  their index copy, the run goes, the patch is applied again and deleted; a file not added stays as it is and is not judged.
 - **08.37** Putting edits back never overwrites a file changed during the run; a patch that does not apply is kept, the
-  run ends `not-run`, and its message says `git apply .git/forge-unstaged.patch`; a patch left by an earlier run makes
-  the next commit run end `not-run` the same way.
+  run ends `not-run`, and its message names the patch where it is and says `git apply <patch>`; a patch left by an earlier
+  run makes the next commit run end `not-run` the same way.
 - **08.38** An interrupt (INT, HUP, TERM) during a run stops every action's process group at once and ends the run
   `not-run`; a commit run puts the edits back first. A type service the run held is left (06.126).
 - **08.39** A fix is applied as chapter 04 says (04.78–04.81), in its rule's phase, before the rule's `run`
@@ -246,7 +248,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   `tool_cache` are left out, and each
   unit's environment (03.66) whose root is inside the repository is linked or rebuilt as its ecosystem's data says
   (chapter 03); one outside it is used where it is; every command run there, an extension's tools included, has the
-  variables that preparation gives; when it cannot be made or run, the
+  variables that preparation gives; when it cannot be made or run, or
+  the run there is stopped by its timeout, the
   note `could not be compared with <base>: <why>; all of it counts` (typecheck: `… only those in the changed files
   count`) and the stated candidates count.
 - **08.45** A `typecheck` diagnostic the tool's reader marks unresolved-import (chapter 06) for a module a declared
@@ -269,8 +272,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   is `out-of-scope`; (2) attribution: one not the change's by 08.41–08.48 is `not-the-change`; (3) accept: one an accept
   entry holds (07.30–07.31) is `accepted` and dropped (07.32); (4) severity by policy (08.6): errors block, or become advice (outside), advice is shown,
   listed, or `not-reported`; (5) once: advice the ledger already holds is `already-said`; (6) cap: past the cap,
-  `beyond-cap`. A candidate settled as an equal one of an earlier rule run of the same run (two units one config is
-  for) is said once.
+  `beyond-cap`. A candidate about a file, settled as an equal one of an earlier rule run of the same run (two units one
+  config is for), is said once. One about no file, from a unit that is not the root, says which unit it is about: its
+  message starts with `<unit>: ` unless it names the unit's directory.
 - **08.51** A rule run past its cap reports its first findings, the last ending `... and <n> more`; a finding about no
   file is never the one that carries the count.
 - **08.52** Advice shown in an after-edit or turn-end run is added to the advice ledger, keyed by its rule and its
@@ -322,7 +326,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   operation has a reader, reads its output (06.70–06.79, its `writes`, `copies` and `keep` included), so the
   extension gets findings with the fields the reader read; an operation without a reader gives its output unchanged
   (06.51). A refusal (06.35, 06.36), usage error (06.47) or reader skip reaches the extension as that one note.
-- **08.65** An action request carries the unit's file listing (its project files, excluded ones not), its declared
+- **08.65** An action request carries the unit's file listing (its project files, excluded ones and symbolic links not), its declared
   dependencies as the project's facts read them, and the
   extension's pack's section of `forge.yaml`'s `settings` (07.35); an extension lists files by a declared role or by
   a file glob (03 Formats) over that listing, and reads no `forge.yaml` of its own.
@@ -337,7 +341,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 ### Run scratch directory
 
 - **08.63** Each run gets its own run scratch directory, `<state>/<repo-id>/runs/<run-id>/` (`<run-id>` unique on the
-  machine), created when the run starts and removed with its contents when the run ends, whatever its run status.
+  machine), created when the run starts and removed with its contents when the run ends, whatever its run status;
+  what a killed run leaves is swept at a SessionStart (09.31).
   It is `{tmp}` to shell actions (04.73).
 
 ## Formats
@@ -352,13 +357,13 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `unit` | repository-relative directory | where the action runs |
 | `files` | list of unit-relative paths | the run's files for this action |
 | `change` | `null` (whole) or `{base, changed, existing, in_base, unknown, added, base_copies}` | what the run changed in the unit's directory, its paths relative to it; `base`: `{kind, rev?, reference?}` (`turn`, `head`, `merge-base`, `branch-start`, `previous`, `none`); the deleted paths are `changed` less `existing`; `unknown`: the paths of `in_base` whose content there is not known (08.11; their base copy is their content now, and nothing in them is `added`), and each path that cannot be read now, which is not in `changed` and is not judged; `added`: path → line ranges; `base_copies`: a directory holding each changed file's base copy |
-| `roles` | name → list of paths | the declared roles |
+| `roles` | name → list of paths | the declared roles, each with its files that are no symbolic link |
 | `dependencies` | ecosystem → name → version | the unit's declared dependencies (03.24), names normalised by their ecosystem |
 | `facts` | name → value | the unit's known facts |
 | `data` | name → parsed value | the declared data, in its consumer's schema |
 | `tools` | id → resolved invocation or unavailable note | the declared tools (chapter 06); the note is 06.29's |
-| `config` | id → list of `{file, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56) |
-| `active_rules` | list of rule ids, sorted | the rules active in the run for the unit (the engine passes the list; an extension's own data says what it does with it) |
+| `config` | id → list of `{file, format, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56) |
+| `active_rules` | list of rule ids, sorted | the rules active in the unit whose `when` holds on this machine, whatever the run selects (the engine passes the list; an extension's own data says what it does with it) |
 | `active_packs` | list of pack ids, sorted | the packs active in the unit: which packs are active together (a service pack of a language beside the packs reading a service) |
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |
 | `settings` | value \| `null` | the extension's pack's section of `forge.yaml`'s `settings` (08.65) |
@@ -372,7 +377,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 A pack extension of kind `setup-action` (chapter 05) is called with the same unit fields (`root`, `unit`,
 `roles`, `dependencies`, `facts`, `data`, `tools`, `config`, `active_rules`, `active_packs`, `settings`, `downloads`,
 `timeout_ms`, 05.108, `tmp`), `installed` (ecosystem → name → version: what the unit's environment holds of its
-`dependencies`, 06.15) and its action's `value`; the rules active for it are those placed in the unit.
+`dependencies`, 06.15) and its action's `value`.
 
 ### Action response
 

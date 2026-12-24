@@ -11,7 +11,6 @@ use forge_check::{Before, TurnStart};
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
-use forge_project::model::ScopePath;
 use forge_project::packs::Catalog;
 use forge_project::packs::model::items::Phase;
 use forge_sdk::types::{DiagFile, Diagnostic};
@@ -171,17 +170,15 @@ fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String),
     let catalog = live.stages.catalog()?;
     let mut out: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
     for f in files {
-        let at = ScopePath::Repository(f);
         // a rule's units are where it binds someone (`PlannedRule::units`)
-        let langs =
-            plan.rules().filter_map(|r| r.at_path(facts, f)).filter(|u| u.scope.contains(facts, at)).filter_map(|u| {
-                let tool = u.scope.language()?.types.as_ref()?;
-                // Only the project's own type checker's errors (09.66): a typecheck run of the tool the service runs.
-                let checks = u.enforcements.iter().any(|e| {
-                    e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck) && e.enforcement.tools().contains(&tool)
-                });
-                checks.then(|| Some((facts.units().get(u.unit).dir().to_owned(), service_language(catalog, tool)?)))?
+        let langs = plan.rules().filter_map(|r| r.judging(facts, f)).filter_map(|u| {
+            let tool = u.scope.language()?.types.as_ref()?;
+            // Only the project's own type checker's errors (09.66): a typecheck run of the tool the service runs.
+            let checks = u.enforcements.iter().any(|e| {
+                e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck) && e.enforcement.tools().contains(&tool)
             });
+            checks.then(|| Some((facts.units().get(u.unit).dir().to_owned(), service_language(catalog, tool)?)))?
+        });
         for key in langs {
             let list = out.entry(key).or_default();
             if !list.contains(f) {
@@ -201,7 +198,7 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnStart>
     if asked.is_empty() {
         return Ok(answer);
     }
-    let copies = Copies { dir: live.scope.store.dir().join(COPIES).join(std::process::id().to_string()) };
+    let copies = Copies { dir: live.scope.store.dir().join(COPIES).join(live.world.unique_name()) };
     let waits = Waits { question: live.budgets.types_answer, ..HOOK_WAITS };
     for ((unit, lang), files) in asked {
         let Some(client) = client(live, &unit, waits) else {

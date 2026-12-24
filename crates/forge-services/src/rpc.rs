@@ -105,6 +105,7 @@ impl Connection {
         let (program, args) =
             launch.command.split_first().ok_or_else(|| ServerError::Failed("the server has no command".to_owned()))?;
         let invocation = Invocation::new(program).args(args).cwd(&launch.root);
+        let invocation = launch.env.iter().fold(invocation, |inv, (name, value)| inv.env(name, value));
         let wire: Arc<dyn Wire> = Arc::from(wire);
         let waiting: Waiting = Arc::default();
         let listeners: Listeners = Arc::default();

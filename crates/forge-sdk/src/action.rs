@@ -11,7 +11,7 @@ pub use forge_core::output::{NextBy, Note, NoteKind, NoteSubject, Severity};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use forge_packs::model::tool_config::{DialectKind, Location as ConfigLocation, Within};
+use forge_packs::model::tool_config::{Location as ConfigLocation, Within};
 use forge_packs::model::values::DataFormat;
 
 use crate::data::DataSet;
@@ -240,7 +240,9 @@ pub struct ResolvedTool {
 pub struct ConfigPlace {
     /// The file name, relative to the directory searched.
     pub file: String,
-    /// The table of a shared TOML or JSON file (a key path).
+    /// The file's format; `None` for a module.
+    pub format: Option<DataFormat>,
+    /// The table of a shared file (a key path), read in its format.
     pub table: Option<Segments>,
     /// The INI section of a shared file.
     pub section: Option<String>,
@@ -256,22 +258,17 @@ impl ConfigPlace {
             Within::Table(t) => (Some(t.clone()), None),
             Within::Section(s) => (None, Some(s.clone())),
         };
-        ConfigPlace { file: location.file.clone(), table, section, always: location.always }
+        ConfigPlace { file: location.file.clone(), format: location.format, table, section, always: location.always }
     }
 
-    /// The settings `text`, this place's file, holds here: the table's value read in the file's dialect, the section's
+    /// The settings `text`, this place's file, holds here: the table's value read in the file's format, the section's
     /// keys, the whole file's text as a string; `Ok(None)` when the part is not there, `Err` when the file does not
     /// parse.
     pub fn read(&self, text: &str) -> Result<Option<Value>, String> {
         if let Some(section) = &self.section {
             DataFormat::Ini.settings(text, Some(&Segments::new([section])))
         } else if let Some(table) = &self.table {
-            // a shared file is TOML, YAML or JSON, which its tools read with comments
-            let format = match DialectKind::of_file(&self.file) {
-                Some(DialectKind::Toml) => DataFormat::Toml,
-                Some(DialectKind::Yaml) => DataFormat::Yaml,
-                _ => DataFormat::Jsonc,
-            };
+            let format = self.format.ok_or_else(|| format!("{} has no format", self.file))?;
             Ok(format.settings(text, Some(table))?.filter(Value::is_object))
         } else {
             Ok(Some(Value::String(text.to_owned())))

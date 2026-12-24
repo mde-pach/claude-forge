@@ -37,6 +37,34 @@ fn s03_24_sources_are_read_in_rank_order() {
 }
 
 #[test]
+fn s03_24_b_a_manifest_one_source_cannot_parse_is_read_by_the_others() {
+    // a second source takes the same file for JSON: what the first reads of it stays
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({"dependencies": [
+        {"rank": 10, "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml", "read": [{"key": "deps", "form": "requirements"}]},
+        {"rank": 20, "ecosystem": "acmedeps", "files": "deps.toml", "format": "json", "read": [{"key": "deps", "form": "requirements"}]},
+    ]})));
+    p.pack(&Pack::new("t").rule(
+        "locked",
+        json!({
+            "description": "A changed manifest comes with its lock.",
+            "enforce": [{"run": {
+                "phase": "lint",
+                "whole": {"function": "lock-updated", "with": {"ecosystem": "acmedeps"}},
+                "when_changed": ["deps.toml"],
+            }}],
+            "tests": {"match": [{"head": {"deps.lock": ""}, "files": {"deps.toml": "deps = [\"left-pad\"]\n"}}]},
+        }),
+    ));
+    p.file("deps.toml", &deps_toml(&["left-pad>=1.0"]))
+        .file("deps.lock", &lock(&[("left-pad", "1.0.0")]))
+        .commit("init");
+    p.file("deps.toml", &deps_toml(&["left-pad>=1.0", "right-pad>=1.0"])).stage(&["deps.toml"]);
+
+    p.check_changed().has_finding_at("t/locked", "deps.toml");
+}
+
+#[test]
 fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({})));

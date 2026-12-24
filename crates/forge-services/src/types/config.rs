@@ -29,6 +29,8 @@ use crate::server::Fingerprint;
 pub struct Launched {
     /// The command line (the launch candidate that resolved, then the entry's `args`).
     pub command: Vec<String>,
+    /// The variables its tool is launched with (`env`, 06.44).
+    pub env: BTreeMap<String, String>,
     /// What the server entry says that the running server reads.
     pub server: ServerEntry,
     /// Its `configuration`, rendered (06.152).
@@ -171,17 +173,20 @@ fn language(
         let word = |h: &ValueHole| Some(items(h).join(" ")).filter(|_| !items(h).is_empty()).map(Cow::Owned).ok_or(());
         let args: Vec<String> = entry.args.iter().filter_map(|a| a.try_fill(word).ok()).collect();
         let (command, version) = command_of(&launchable, &args);
+        let env = input.resolution.env(&launchable);
         let settings = rendered(entry.configuration.iter().collect());
         let initialization = rendered(entry.initialization.iter().collect());
         let unresolved = tool.diagnostics.unresolved.clone();
         let (server, repository) = (ServerEntry::of(entry), entry.root == ServerRoot::Repository);
-        Ok((Launched { command, server, settings, initialization, unresolved }, (version, layer), repository))
+        Ok((Launched { command, env, server, settings, initialization, unresolved }, (version, layer), repository))
     })();
     let file = tool.provenance.hash.to_string();
     let repository = launch.as_ref().is_ok_and(|(_, _, r)| *r);
     let covered = match &launch {
-        Ok((l, (version, layer), _)) => json!({"tool": tool.id.as_str(), "file": file, "command": l.command,
-            "version": version, "settings": l.settings, "initialization": l.initialization, "layer": layer}),
+        Ok((l, (version, layer), _)) => {
+            json!({"tool": tool.id.as_str(), "file": file, "command": l.command, "env": l.env,
+            "version": version, "settings": l.settings, "initialization": l.initialization, "layer": layer})
+        }
         Err(why) => json!({"tool": tool.id.as_str(), "file": file, "unavailable": why}),
     };
     let language = Language {

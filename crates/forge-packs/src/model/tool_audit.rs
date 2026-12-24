@@ -22,7 +22,7 @@ holes! {
         Stem,
     }
     /// What the text of a config file that names a test names (`example.config.text`).
-    ExampleTextHole in json {
+    ExampleTextHole in program {
         /// The test's file.
         File,
     }
@@ -100,13 +100,13 @@ impl From<ExampleFile> for Example {
 /// A skip of the audit's report: a diagnostic matching `pattern` on the `on` template makes the audit `skipped`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct AuditSkip {
+pub(crate) struct AuditSkip {
     /// The template over the diagnostic's fields.
-    pub on: Template<FieldHole>,
+    pub(crate) on: Template<FieldHole>,
     /// The pattern.
-    pub pattern: Pattern,
-    /// The skip's text.
-    pub says: String,
+    pub(crate) pattern: Pattern,
+    /// The skip's text, over the diagnostic's fields.
+    pub(crate) says: Template<FieldHole>,
 }
 
 /// The audit's reader (06.110): a reader's line reading, with skips that name their text.
@@ -114,25 +114,26 @@ pub struct AuditSkip {
 #[schemars(deny_unknown_fields)]
 pub struct AuditReport {
     /// How the output is read.
-    #[serde(flatten)]
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
     pub read: LineRead,
     /// Skips.
     #[serde(default)]
-    pub skips: Vec<AuditSkip>,
+    pub(crate) skips: Vec<AuditSkip>,
 }
 
 impl AuditReport {
-    /// The skip a diagnostic with these fields matches, if any.
-    pub fn skip_for(&self, fields: &BTreeMap<String, String>) -> Option<&AuditSkip> {
-        let field = |h: &FieldHole| fields.get(h.as_str()).map_or("", String::as_str);
-        self.skips.iter().find(|s| s.pattern.is_match(&s.on.fill(|h| field(h).into())))
+    /// What the skip a diagnostic with these fields matches says, if one does.
+    pub fn skip_for(&self, fields: &BTreeMap<String, String>) -> Option<String> {
+        let fill = |t: &Template<FieldHole>| t.fill(|h| fields.get(h.as_str()).map_or("", String::as_str).into());
+        self.skips.iter().find(|s| s.pattern.is_match(&fill(&s.on))).map(|s| fill(&s.says))
     }
 
     /// The fields its texts name, each with where it is written.
     pub(crate) fn named(&self) -> Vec<(String, &str)> {
         let skips = self.skips.iter().enumerate();
-        let on = skips.flat_map(|(i, s)| s.on.holes().map(move |h| (format!("/skips/{i}/on"), h.as_str())));
-        self.read.named().into_iter().chain(on).collect()
+        let texts = skips.flat_map(|(i, s)| [("on", &s.on), ("says", &s.says)].map(|(key, t)| (i, key, t)));
+        let named = texts.flat_map(|(i, key, t)| t.holes().map(move |h| (format!("/skips/{i}/{key}"), h.as_str())));
+        self.read.named().into_iter().chain(named).collect()
     }
 }
 
@@ -159,7 +160,7 @@ impl CodePointer {
     }
 
     /// Its segments before the first that names a part of the code or appends to a list (`-`).
-    pub fn fixed(&self) -> Segments {
+    pub(crate) fn fixed(&self) -> Segments {
         let fixed = self.0.iter().take_while(|s| s.holes().next().is_none()).map(ToString::to_string);
         Segments::new(fixed.take_while(|s| s != "-"))
     }
@@ -238,9 +239,9 @@ pub struct Effective {
 pub struct Sources {
     /// Globs of the sources.
     #[schemars(with = "Vec<String>")]
-    pub files: Vec<Glob>,
+    pub(crate) files: Vec<Glob>,
     /// Top-level files that rule it out.
-    pub without: Vec<String>,
+    pub(crate) without: Vec<String>,
 }
 
 /// Where the tool applies (06.105).
@@ -249,9 +250,9 @@ pub struct Sources {
 pub struct Applies {
     /// The unit configures the tool through one of these files.
     #[serde(default)]
-    pub files: Vec<String>,
+    pub(crate) files: Vec<String>,
     /// A plain-sources unit.
-    pub sources: Option<Sources>,
+    pub(crate) sources: Option<Sources>,
     /// The unit depends on the tool's package, by ecosystem.
     #[serde(default)]
     #[schemars(with = "BTreeMap<String, String>")]

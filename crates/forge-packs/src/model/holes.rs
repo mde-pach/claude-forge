@@ -1,10 +1,11 @@
 //! The two ways a place's placeholders are given ([`forge_core::template::Hole`]): a closed list ([`holes!`]), an enum
 //! whoever fills the template matches on, and the names the file itself declares ([`names!`]), which the loader checks.
 
-/// The closed list of placeholders one text takes; `in json`, a text that writes JSON, whose own braces are text.
+/// The closed list of placeholders one text takes; `in program`, a text in another language (a file's content), whose
+/// braces are its own unless they hold a placeholder, well or badly spelt.
 macro_rules! holes {
-    (@json $written:ident) => {
-        $written.contains('"')
+    (@program $written:ident) => {
+        !forge_core::template::means($written, <Self as strum::VariantNames>::VARIANTS.iter().copied())
     };
     ($($(#[$doc:meta])* $name:ident $(in $form:ident)? { $($(#[$each:meta])* $hole:ident),+ $(,)? })+) => {
         $(
@@ -24,6 +25,8 @@ macro_rules! holes {
                     fn is_text(_before: &str, written: &str) -> bool {
                         $crate::model::holes::holes!(@$form written)
                     }
+
+                    const ESCAPED: bool = true;
                 )?
             }
         )+

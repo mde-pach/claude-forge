@@ -187,6 +187,11 @@ fn s05_69_setups_run_in_order_each_on_what_earlier_ones_left() {
                 json!({"title": "Early", "order": 10,
                        "actions": [{"template": {"file": "conf.txt", "template": "conf.txt"}, "what": "create conf.txt"}]}),
             )
+            // without an order, 100: after both
+            .setup(
+                "b-last",
+                json!({"title": "Last", "when": {"files": [".gitignore"]}, "actions": [gitignore("last.txt")]}),
+            )
             .file("setups/z-early/conf.txt", "conf\n"),
     );
     p.commit("init");
@@ -194,6 +199,7 @@ fn s05_69_setups_run_in_order_each_on_what_earlier_ones_left() {
     p.apply();
 
     p.assert_file_eq("conf.txt", "conf\n").assert_file_has(".gitignore", "conf.txt");
+    p.assert_file_has(".gitignore", "last.txt");
 }
 
 #[test]

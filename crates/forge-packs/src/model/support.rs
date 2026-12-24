@@ -78,7 +78,7 @@ pub struct Role {
 // Tools
 
 /// What the name of a value of the unit's environment starts with, in a template (03.69).
-pub const ENVIRONMENT_VALUE: &str = "environment.";
+pub(crate) const ENVIRONMENT_VALUE: &str = "environment.";
 
 /// Where a tool's executable comes from (spec 06 `source`), tried in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -150,7 +150,7 @@ pub struct Substitute {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 #[schemars(transform = crate::wire::words)]
-pub enum OpFiles {
+pub(crate) enum OpFiles {
     /// None.
     #[default]
     None,
@@ -170,11 +170,11 @@ pub struct Operation {
     /// Whether more arguments may follow.
     pub rest: bool,
     /// The files it takes.
-    pub files: OpFiles,
+    pub(crate) files: OpFiles,
     /// Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).
     pub stdin: bool,
     /// Whether its template takes the base (`{base}`).
-    pub base: bool,
+    pub(crate) base: bool,
     /// It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).
     #[serde(deserialize_with = "crate::wire::marker")]
     #[schemars(with = "Option<crate::wire::True>")]
@@ -284,9 +284,9 @@ pub struct VersionSpan {
     /// Each operation's words on this span; `None`: it cannot do it.
     pub ops: BTreeMap<OpName, Option<Vec<Word>>>,
     /// Its `config`, when it differs from the tool's (06.159).
-    pub config: Option<crate::model::tool_config::Config>,
+    pub(crate) config: Option<crate::model::tool_config::Config>,
     /// The move from this span to the last one, which Forge prefers (05.107).
-    pub migration: Option<Guide>,
+    pub(crate) migration: Option<Guide>,
 }
 
 /// What the agent needs to move a project to what Forge prefers (05.107): written from the official migration
@@ -296,19 +296,19 @@ pub struct VersionSpan {
 pub struct Guide {
     /// The move, step by step: what changes, how the old settings map to the new, what has no equivalent.
     #[schemars(length(min = 1))]
-    pub guide: String,
+    pub(crate) guide: String,
     /// The official documentation it is written from (URLs).
     #[schemars(length(min = 1))]
-    pub sources: Vec<String>,
+    pub(crate) sources: Vec<String>,
 }
 
 /// The tool Forge prefers to this one for the same job, and the move to it (05.107).
 #[derive(Debug, Clone)]
-pub struct Preferred {
+pub(crate) struct Preferred {
     /// The preferred tool.
-    pub tool: ToolId,
+    pub(crate) tool: ToolId,
     /// The move.
-    pub guide: Guide,
+    pub(crate) guide: Guide,
 }
 
 /// The config files of the releases before a tool's first range (06.159): found, they are the project's config,
@@ -321,30 +321,30 @@ pub struct Before {
     pub source: String,
     /// The config files, in the old releases' search order.
     #[schemars(length(min = 1))]
-    pub locations: Vec<crate::model::tool_config::Location>,
+    pub(crate) locations: Vec<crate::model::tool_config::Location>,
     /// The move from these releases to the first range (05.107).
-    pub migration: Option<Guide>,
+    pub(crate) migration: Option<Guide>,
 }
 
 /// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CodePlaces {
+pub(crate) struct CodePlaces {
     /// Whether it declares where codes are switched on: `audit.effective.at`; else a rule cannot write them.
-    pub codes: bool,
+    pub(crate) codes: bool,
     /// Whether it declares where a code's options go (an `audit.effective.at` entry's `options`); else a rule
     /// cannot write them.
-    pub options: bool,
+    pub(crate) options: bool,
 }
 
 /// A tool's verified versions.
 #[derive(Debug, Clone)]
 pub struct Versions {
     /// The version the pack was verified against.
-    pub verified: Version,
+    pub(crate) verified: Version,
     /// The spans, in order.
     pub spans: Vec<VersionSpan>,
     /// The config files of the releases before the first span.
-    pub before: Option<Before>,
+    pub(crate) before: Option<Before>,
 }
 
 /// A tool's usage error signature.
@@ -377,8 +377,6 @@ pub struct Rename {
 /// A tool's diagnostic codes.
 #[derive(Debug, Clone, Default)]
 pub struct Codes {
-    /// How codes are listed from the tool, if it can.
-    pub list: Option<String>,
     /// The version each code appeared in.
     pub since: BTreeMap<String, Version>,
     /// Renames.
@@ -399,7 +397,7 @@ pub struct Need {
 /// One of a process's output streams.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum Stream {
+pub(crate) enum Stream {
     /// Standard output.
     Stdout,
     /// Standard error.
@@ -410,9 +408,9 @@ pub enum Stream {
 #[derive(Debug, Clone)]
 pub struct Errors {
     /// The stream its errors are on.
-    pub stream: Stream,
+    pub(crate) stream: Stream,
     /// The lines that say why it failed; `None`: that stream's last lines.
-    pub lines: Option<Pattern>,
+    pub(crate) lines: Option<Pattern>,
 }
 
 impl Errors {
@@ -476,7 +474,7 @@ pub struct Tool {
     /// The dependencies (a language) it needs, each from a version (`needs`, 06.158).
     pub needs: Vec<Need>,
     /// The tool Forge prefers to it for the same job (05.107).
-    pub preferred: Option<Preferred>,
+    pub(crate) preferred: Option<Preferred>,
     /// The `type-service` code serving types (`serve.types.code`).
     pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
 }
@@ -562,7 +560,7 @@ impl Tool {
     }
 
     /// Where a rule's codes and their options go in its config: both read from `audit.effective.at`.
-    pub fn code_places(&self) -> CodePlaces {
+    pub(crate) fn code_places(&self) -> CodePlaces {
         let at = self.code_at();
         CodePlaces { codes: !at.is_empty(), options: at.iter().any(|c| c.options.is_some()) }
     }
@@ -570,7 +568,7 @@ impl Tool {
     /// The key paths, relative to the tool's table, where codes are switched on or given options (the pointers and
     /// `options` of `audit.effective.at`, both sides of `config.replaces`), each cut before its first placeholder or
     /// `-`: `settings` never writes under one (04.46).
-    pub fn code_keys(&self) -> Vec<Segments> {
+    pub(crate) fn code_keys(&self) -> Vec<Segments> {
         let at = self.code_at().iter().flat_map(|c| c.pointers.iter().chain(&c.options));
         let mut out: Vec<Segments> = at.map(CodePointer::fixed).collect();
         if let Some(c) = &self.config {
@@ -599,7 +597,7 @@ pub struct CommandModel {
     /// Where it was read.
     pub provenance: Provenance,
     /// The model; its facts are checked to exist.
-    pub model: Saved<crate::model::command::Command>,
+    pub(crate) model: Saved<crate::model::command::Command>,
 }
 
 /// One data name's merged value (02.37, 02.31): top-level keys from every pack, project keys overriding.

@@ -25,6 +25,36 @@ pub trait Hole: Sized {
     fn is_text(_before: &str, _name: &str) -> bool {
         false
     }
+
+    /// Whether the text is in a language with braces of its own (a script, a program), where `\{name}` writes `{name}`
+    /// for a name that is a placeholder's.
+    const ESCAPED: bool = false;
+}
+
+/// Whether `written`, between the braces of a text in another language, is meant as one of the placeholders `names`:
+/// it is one, or one of three letters or more with a letter added, left out or swapped with its neighbour.
+pub fn means<'n>(written: &str, names: impl IntoIterator<Item = &'n str>) -> bool {
+    names.into_iter().any(|name| written == name || misspells(written, name))
+}
+
+fn misspells(written: &str, name: &str) -> bool {
+    let (w, n): (Vec<char>, Vec<char>) = (written.chars().collect(), name.chars().collect());
+    let without = |long: &[char], short: &[char]| {
+        (0..long.len()).any(|i| long[..i].iter().chain(&long[i + 1..]).eq(short.iter()))
+    };
+    let swapped = || {
+        (1..n.len()).any(|i| {
+            let mut n = n.clone();
+            n.swap(i - 1, i);
+            n == w
+        })
+    };
+    n.len() >= 3
+        && match w.len().cmp(&n.len()) {
+            std::cmp::Ordering::Equal => swapped(),
+            std::cmp::Ordering::Greater => without(&w, &n),
+            std::cmp::Ordering::Less => without(&n, &w),
+        }
 }
 
 /// [`Hole::parse`] of a closed list of names: `H`'s strum words.
@@ -84,9 +114,17 @@ impl<H: Hole> Template<H> {
                     let len = name.len() + 2;
                     if H::is_text(&text[..before], name) {
                         push_text(&mut pieces, &text[before..before + len]);
+                    } else if let Some(Piece::Text(last)) = pieces.last_mut().filter(|_| H::ESCAPED)
+                        && last.ends_with('\\')
+                    {
+                        last.pop();
+                        last.push_str(&text[before..before + len]);
                     } else {
-                        let hole = H::parse(name).map_err(|reason| TemplateError { name: name.to_owned(), reason })?;
-                        pieces.push(Piece::Hole(hole));
+                        let escape =
+                            if H::ESCAPED { format!("; \\{{{name}}} writes it as text") } else { String::new() };
+                        let refused =
+                            |reason| TemplateError { name: name.to_owned(), reason: format!("{reason}{escape}") };
+                        pieces.push(Piece::Hole(H::parse(name).map_err(refused)?));
                     }
                     before += len;
                 }

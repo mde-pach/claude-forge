@@ -4,14 +4,15 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use forge_core::ids::{RuleId, ToolId};
+use forge_core::world::World;
 use forge_project::model::{ProjectFacts, UnitId};
 use forge_project::packs::ids::OpName;
 use forge_project::packs::model::items::{Rule, RuleCase, ToolCheck};
 use forge_project::packs::model::tool_audit::{ExampleFileHole, ExampleTextHole};
 use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
+use forge_tools::config::says::{LayerSays, unstated_text};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{Hit, Locating, ReadContext, read_items};
 use forge_tools::{ToolTable, UnitView};
@@ -31,8 +32,7 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
         return out;
     }
     let facts = a.plan.facts();
-    let auditor =
-        Auditor { facts, root: a.opened.base(), tools: a.tools, units: a.runner.units, names: AtomicUsize::new(0) };
+    let auditor = Auditor { facts, root: a.opened.base(), tools: a.tools, units: a.runner.units, world: a.ctx.world };
     let mut audited = Vec::new();
     for r in a.plan.rules().filter(|r| r.is_active()) {
         for (i, e) in r.rule.enforce.iter().enumerate() {
@@ -61,8 +61,8 @@ struct Auditor<'a, 'c> {
     root: &'a Path,
     tools: &'a ToolTable<'a>,
     units: &'a FactsUnits,
-    /// The next free number of the files audits write (audits run at once, in the same directories).
-    names: AtomicUsize,
+    /// This machine, which names the files audits write (audits run at once, in the same directories).
+    world: &'a World,
 }
 
 /// One rule's tool enforcement under audit.
@@ -144,14 +144,12 @@ impl Auditor<'_, '_> {
             };
             file.and_then(|f| Path::new(f).extension()).map_or_else(|| example.clone(), |e| format!(".{}", e.display()))
         };
-        let first = self.names.fetch_add(cases.len(), Ordering::Relaxed);
-        let name = |i: usize, case: &RuleCase| format!("forge_audit_{}_{}{}", std::process::id(), first + i, ext(case));
         // Each case gets its own files and its own binding (a `config` example is named by the config file Forge
         // wrote, the operation's argument, 06.109); the tool then runs on every case at once, and each run is read
         // in the cases' order.
         let mut prepared = Vec::new();
-        for (i, &(expect, case)) in cases.iter().enumerate() {
-            let written = Written::of(&cwd, audit, case, &name(i, case));
+        for &(expect, case) in cases {
+            let written = Written::of(&cwd, audit, case, &self.file_name(&ext(case)));
             let case_bound = if written.args.is_empty() {
                 None
             } else {
@@ -179,6 +177,11 @@ impl Auditor<'_, '_> {
         Ok(runs)
     }
 
+    /// The name of a file of an audit, ending as `ext`.
+    fn file_name(&self, ext: &str) -> String {
+        format!("forge_audit_{}{ext}", self.world.unique_name())
+    }
+
     /// The hits of one case's run, read as the audit's report says (06.110). `Err`: the audit's status when the run
     /// failed, its output cannot be read, or a hit says to skip the audit.
     fn hits(&self, s: &Subject<'_>, dir: &str, outcome: OpOutcome) -> Result<Vec<Hit>, AuditStatus> {
@@ -196,10 +199,14 @@ impl Auditor<'_, '_> {
             errors: None,
         };
         let status = out.code().unwrap_or(-1);
-        let hits = read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx)
+        let mut hits = read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx)
             .map_err(|_| AuditStatus::unreadable(&t.tool, &out.both()))?;
+        let layer = LayerSays::take(&mut hits);
+        if let Some((lack, codes)) = layer.unstated(|code| t.codes.iter().any(|c| c == code)).pop_first() {
+            return Err(AuditStatus::Unsatisfied(unstated_text(t.tool.as_str(), lack, &codes)));
+        }
         match hits.iter().find_map(|h| forge_tools::audit::skip_for(&audit.report, h)) {
-            Some(skip) => Err(AuditStatus::Skipped(skip.says.clone())),
+            Some(says) => Err(AuditStatus::Skipped(says)),
             None => Ok(hits),
         }
     }
@@ -214,7 +221,7 @@ impl Auditor<'_, '_> {
         let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(dir) };
         let language = s.rule.scope.language.as_ref().and_then(|l| self.facts.catalog().ecosystems().languages.get(l));
         let ext = language.and_then(|l| l.example.clone()).map(|e| format!(".{e}")).unwrap_or_default();
-        let name = format!("forge_audit_{}_{}{ext}", std::process::id(), self.names.fetch_add(1, Ordering::Relaxed));
+        let name = self.file_name(&ext);
         let (op, text) = (eff.op.clone()?, eff.text.as_ref()?);
         let bound = match self.bind(view, &t.tool, op) {
             Ok(b) => b,

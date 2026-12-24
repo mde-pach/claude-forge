@@ -3,6 +3,7 @@
 
 mod action;
 mod catalogue;
+mod compile;
 mod enforce;
 mod files;
 mod grep;
@@ -88,7 +89,8 @@ pub(crate) fn compile(
     let env = Env { tools, grammars, settings };
     let (mut items, mut setup_refs, mut replaces) = (Items::default(), Vec::new(), Vec::new());
     let rules = read::<wr::RuleFile, RuleId>(found.rules, Kind::Rule, (&mut replaces, ctx));
-    for (id, f, (w, _)) in rules {
+    for (id, f, (w, written)) in rules {
+        reads_twice(&written, &f.file.file, ctx);
         items.rules.extend(rule::rule(id.clone(), (&f, w), &env, &mut setup_refs, ctx).map(|r| (id, r)));
     }
     let policies = read::<wp::PolicyFile, RuleId>(found.policies, Kind::Policy, (&mut replaces, ctx));
@@ -208,18 +210,41 @@ fn check_replaces(list: Vec<Replaces>, items: &Items, ctx: &mut Ctx<'_>) {
     }
 }
 
-/// Warnings (02.60): `Advice`-prefixed descriptions (04.17), duplicate
-/// `relevant` statements (05.65). A rule without tests is a load issue (04.82).
-fn lint(items: &Items, ctx: &mut Ctx<'_>) {
-    for r in items.rules.values() {
-        if r.description.starts_with("Advice") {
-            ctx.issues.warn(
-                &r.provenance.file,
-                "/description",
-                "a description starting with Advice reads twice in a finding (04.17)",
-            );
+/// The fields of an enforcement that hold a finding's message, or one per kind of finding.
+const MESSAGES: [&str; 2] = ["says", "unmatched"];
+
+/// The messages of the enforcements `written`, each with where it is.
+fn messages<'v>(written: &'v Value, at: String, out: &mut Vec<(String, &'v str)>) {
+    match written {
+        Value::Array(items) => items.iter().enumerate().for_each(|(i, v)| messages(v, ptr(&at, i), out)),
+        Value::Object(fields) => {
+            for (name, v) in fields {
+                let at = ptr(&at, name);
+                match v {
+                    Value::String(text) if MESSAGES.contains(&name.as_str()) => out.push((at, text)),
+                    Value::Object(kinds) if MESSAGES.contains(&name.as_str()) => {
+                        out.extend(kinds.iter().filter_map(|(k, text)| Some((ptr(&at, k), text.as_str()?))));
+                    }
+                    _ => messages(v, at, out),
+                }
+            }
         }
+        _ => {}
     }
+}
+
+/// 04.17: a warning per text of the rule `written` that starts with `Advice`, which an advice finding says before it.
+fn reads_twice(written: &Value, file: &FileRef, ctx: &mut Ctx<'_>) {
+    let mut texts = Vec::new();
+    texts.extend(written["description"].as_str().map(|d| ("/description".to_owned(), d)));
+    messages(&written["enforce"], "/enforce".into(), &mut texts);
+    for (at, _) in texts.into_iter().filter(|(_, text)| text.starts_with("Advice")) {
+        ctx.issues.warn(file, at, "a text starting with Advice reads twice in a finding (04.17)");
+    }
+}
+
+/// Warnings (02.60): duplicate `relevant` statements (05.65). A rule without tests is a load issue (04.82).
+fn lint(items: &Items, ctx: &mut Ctx<'_>) {
     let mut relevant: BTreeMap<&str, &CapabilityId> = BTreeMap::new();
     for c in items.capabilities.values() {
         for (i, text) in c.offer.relevant.iter().enumerate() {
@@ -238,7 +263,7 @@ fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &m
     match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.names.roles) {
         Ok(p) => p,
         Err(e) => {
-            ctx.issues.error(file, pointer, e);
+            ctx.issues.error(file, ptr(&pointer, e.index), e.why);
             FilePatterns::default()
         }
     }

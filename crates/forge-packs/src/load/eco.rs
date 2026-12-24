@@ -251,9 +251,8 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         index.ecosystems.extend(ecosystems);
         for (n, _, fact) in valid(wire.facts.as_ref(), FactName::parse) {
             let time = ctx.names.facts.get(&n).map_or(EvalTime::Plan, |i| i.time);
-            let (description, otherwise) = (fact.description.clone(), fact.otherwise.clone());
-            let entry =
-                Fact { name: n.clone(), pack: f.pack.clone(), description, otherwise, time, signals: Vec::new() };
+            let otherwise = fact.otherwise.clone();
+            let entry = Fact { name: n.clone(), otherwise, time, signals: Vec::new() };
             index.facts.entry(n).or_insert(entry);
         }
         for (n, name, list) in valid(wire.signals.as_ref(), FactName::parse) {
@@ -271,7 +270,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         index.libraries.extend(each(wire.libraries.as_ref(), "/libraries", |l, p| library(l, file, p, ctx)));
         index.publish.extend(each(wire.publish.as_ref(), "/publish", |pb, p| publish(pb, file, p, ctx)));
         let languages = valid(wire.languages.as_ref(), LanguageId::parse)
-            .filter_map(|(id, name, l)| Some((id.clone(), language(id, l, f, ptr("/languages", name), ctx)?)));
+            .filter_map(|(id, name, l)| Some((id.clone(), language(l, f, ptr("/languages", name), ctx)?)));
         index.languages.extend(languages);
     }
     for (name, list) in signals {
@@ -331,8 +330,6 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
     Ecosystem {
         label: e.label.clone().unwrap_or_else(|| id.to_string()),
         id,
-        pack: f.pack.clone(),
-        description: e.description.clone(),
         names,
         modules,
         import_names: e.import_names.clone().unwrap_or_default().into_iter().collect(),
@@ -381,7 +378,6 @@ fn dep_source(d: &w::DepSource, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Op
         })
         .collect();
     let entry = DepSource {
-        rank: d.rank,
         name: d.name.as_deref().and_then(|n| SourceName::parse(n).ok()),
         ecosystem,
         names: None,
@@ -453,21 +449,22 @@ fn library(l: &w::Library, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Opti
     let ecosystem = ctx.resolve::<EcosystemId>(&l.ecosystem, file, ptr(&p, "ecosystem"))?;
     let at = At { file, pointer: ptr(&p, "when"), site: Site::Library, default_file: Some(&l.file) };
     let when = cond::compile(Some(&l.when), &at, &mut ctx.names, &mut ctx.issues);
-    Some(Library { ecosystem, file: l.file.clone(), when })
+    Some(Library { ecosystem, when })
 }
 
 /// One publish entry: its CI globs compile.
 fn publish(pb: &w::Publish, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Publish> {
     let ecosystem = ctx.resolve::<EcosystemId>(&pb.ecosystem, file, ptr(&p, "ecosystem"))?;
-    let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&p, "ci"), e)).ok();
+    let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&ptr(&p, "ci"), e.index), e.why)).ok();
     Some(Publish { ecosystem, ci: ci?, matches: pb.matches.clone(), files: pb.files.clone().unwrap_or_default() })
 }
 
 /// One language: its file globs compile, its grammar is built in (03.41), its ecosystem and type tool
 /// resolve.
-fn language(id: LanguageId, l: &w::Language, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Language> {
+fn language(l: &w::Language, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Language> {
     let file = &f.file;
-    let files = globs::names(&l.files).map_err(|e| ctx.issues.error(file, ptr(&p, "files"), e)).ok()?;
+    let files =
+        globs::names(&l.files).map_err(|e| ctx.issues.error(file, ptr(&ptr(&p, "files"), e.index), e.why)).ok()?;
     if let Some(g) = &l.grammar
         && !ctx.inventory.grammars().contains(g)
     {
@@ -476,9 +473,6 @@ fn language(id: LanguageId, l: &w::Language, f: &EcoFile, p: String, ctx: &mut C
     let ecosystem = l.ecosystem.as_deref().and_then(|e| ctx.resolve(e, file, ptr(&p, "ecosystem")));
     let types = l.types.as_deref().and_then(|t| ctx.resolve::<ToolId>(t, file, ptr(&p, "types")));
     Some(Language {
-        id,
-        pack: f.pack.clone(),
-        description: l.description.clone(),
         files,
         comments: l.comments.clone().unwrap_or_default(),
         grammar: l.grammar.clone(),

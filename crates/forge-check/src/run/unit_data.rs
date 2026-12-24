@@ -2,9 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_model::UnitId;
-use forge_packs::ids::PackId;
-use forge_packs::model::Owner;
+use forge_model::{Judge, UnitId};
 use forge_packs::model::items::{Action, Enforcement, Rule};
 use forge_packs::model::shell::ShellHole;
 
@@ -12,17 +10,20 @@ use super::Check;
 use crate::exec::UnitData;
 use crate::host::{Held, dependencies};
 
-impl Check<'_, '_, '_> {
+impl<'c> Check<'_, '_, 'c> {
     /// What the job of a unit is handed: what it holds and its roles when the rule reads them, else its directory.
-    /// `held`: what each unit asked so far holds, but for a rule's roles and settings.
-    pub(super) fn unit_data(&self, held: &mut BTreeMap<UnitId, Held>, rule: &Rule, unit: UnitId) -> UnitData {
+    /// `held`: what each unit asked so far holds, but for a rule's roles.
+    pub(super) fn unit_data(
+        &self,
+        (held, judge): (&mut BTreeMap<UnitId, Held>, &Judge<'_, 'c>),
+        rule: &Rule,
+        unit: UnitId,
+    ) -> UnitData {
         if needs_unit_data(rule) {
-            let held = held.entry(unit).or_insert_with(|| Held::of(self.plan, unit)).clone();
+            let held = held.entry(unit).or_insert_with(|| Held::of(self.plan, unit, judge)).clone();
             let names = self.roles_of(rule);
             return UnitData {
-                held: held
-                    .with_roles(self.plan, unit, &names)
-                    .with_settings(pack_of(rule).and_then(|p| self.settings.get(p))),
+                held: held.with_roles(self.plan, unit, &names),
                 unnamed: self.unnamed(names),
                 project: self.project_units(unit),
             };
@@ -43,8 +44,8 @@ impl Check<'_, '_, '_> {
         units.all().iter().filter(|u| u.project_root() == root).map(|u| u.dir().to_owned()).collect()
     }
 
-    /// The roles a rule's actions name: `{role:x}` placeholders, extensions' declared roles, every role for a function
-    /// and an enforcement reading them.
+    /// The roles a rule's actions name: `{role:x}` placeholders, extensions' declared roles, every role for an
+    /// enforcement reading them.
     fn roles_of(&self, rule: &Rule) -> BTreeSet<String> {
         let every = || self.facts().roles().all().map(|r| r.name().as_str().to_owned());
         let mut names: BTreeSet<String> = BTreeSet::new();
@@ -57,8 +58,7 @@ impl Check<'_, '_, '_> {
                 let entry = self.catalog().code_entry(forge_packs::CodeKind::Check, code.name());
                 names.extend(entry.into_iter().flat_map(|e| &e.roles).map(|r| r.as_str().to_owned()));
             }
-            Action::Function { .. } => names.extend(every()),
-            Action::Tool { .. } => {}
+            Action::Function { .. } | Action::Tool { .. } => {}
         });
         if rule.enforce.iter().any(Enforcement::reads_roles) {
             names.extend(every());
@@ -72,14 +72,6 @@ impl Check<'_, '_, '_> {
             |n: &String| self.facts().roles().all().any(|r| r.name().as_str() == n && r.patterns().is_empty());
         names.retain(nothing);
         names
-    }
-}
-
-/// The rule's pack, when an active pack owns it.
-fn pack_of(rule: &Rule) -> Option<&PackId> {
-    match &rule.provenance.owner {
-        Owner::Pack(p) => Some(p),
-        Owner::Project => None,
     }
 }
 

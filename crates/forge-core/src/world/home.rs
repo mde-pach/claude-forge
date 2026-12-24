@@ -283,14 +283,19 @@ impl Home {
         self.level_state_dir(repo).join("verdicts.log")
     }
 
-    /// `runs/<run>/` of a level's state: one run's scratch directory (08.63).
-    pub fn run_dir(&self, repo: Option<&RepoId>, run: &PathComponent) -> PathBuf {
-        self.level_state_dir(repo).join("runs").join(run.as_str())
+    /// `runs/` of a level's state: the runs' scratch directories, `<run-id>/` each (08.63).
+    pub fn runs_dir(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("runs")
+    }
+
+    /// `rules/` of a level's state: the rules' state directories (04.131).
+    pub fn rules_dir(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("rules")
     }
 
     /// `rules/<rule id>/` of a level's state: one rule's state directory (04.131), each segment of the id a directory.
     pub fn rule_state_dir(&self, repo: Option<&RepoId>, rule: &RuleId) -> PathBuf {
-        rule.as_str().split('/').fold(self.level_state_dir(repo).join("rules"), |d, s| d.join(s))
+        rule.as_str().split('/').fold(self.rules_dir(repo), |d, s| d.join(s))
     }
 
     /// `<repo-id>/launch.json`: the launches `forge exec` keeps for the session plan (06.102).

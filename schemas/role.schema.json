@@ -240,7 +240,7 @@
             "replace"
           ],
           "additionalProperties": false,
-          "description": "Every match is replaced (`$1` names a group)."
+          "description": "Every match is replaced (`[pattern, text]`, where `$1` names a group)."
         },
         {
           "type": "object",

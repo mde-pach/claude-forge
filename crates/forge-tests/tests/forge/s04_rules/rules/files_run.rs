@@ -66,6 +66,28 @@ fn s04_58_a_pair_needs_a_changed_file_in_each_set() {
 }
 
 #[test]
+fn s04_60_each_unit_has_its_finding_about_no_file() {
+    let p = Project::new();
+    p.pack(&units_pack());
+    let mut said = shell_lint("echo no licence; exit 1");
+    said["when"] = json!({"files": ["unit.toml"]});
+    let bump = json!({"says": "{dir}: bump the version", "pair": {
+        "group": {"nearest": "unit.toml"},
+        "changed": {"files": ["**/*.txt"]},
+        "needs": [{"files": ["{dir}/VERSION"]}],
+    }});
+    p.pack(&Pack::new("acme").rule("said", said).rule("bump", files_rule("A change bumps its unit.", bump)));
+    unit(&p, "a");
+    unit(&p, "b");
+    p.file("a/x.txt", "1\n").file("b/x.txt", "1\n");
+    p.commit("base");
+    p.file("a/x.txt", "2\n").file("b/x.txt", "2\n").stage_all();
+
+    assert_eq!(p.check().sorted_messages("acme/said"), ["a: no licence", "b: no licence"]);
+    assert_eq!(p.check_changed().sorted_messages("acme/bump"), ["a: bump the version", "b: bump the version"]);
+}
+
+#[test]
 fn s04_59_a_companion_is_the_first_existing_one_holding_the_line() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
@@ -320,6 +342,23 @@ fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
     let run = p.check_changed();
     assert_eq!(run.finding_paths("acme/seen"), ["a b.txt"]);
     assert_eq!(run.finding_messages("acme/seen"), ["hello"]);
+}
+
+#[test]
+fn s04_73_a_base_copy_needs_a_change() {
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme")
+            .rule("same", shell_lint("awk '{print}' {base}/a.txt | cmp -s - a.txt || { echo differs; exit 1; }")),
+    );
+    p.file("a.txt", "one\n");
+    p.commit("base");
+
+    let whole = p.check();
+    whole.no_finding("acme/same").has_note_with("not-enforced", "this run has no change");
+
+    p.file("a.txt", "two\n").stage_all();
+    assert_eq!(p.check_changed().finding_messages("acme/same"), ["differs"]);
 }
 
 #[test]

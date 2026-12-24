@@ -82,8 +82,8 @@ pub(crate) fn analyse<'s, R>(
             .collect();
         let inputs = side.inputs(tools.specs(), opened.target.settings(), &sandbox, &versions);
         let prepared = prepare((plan, c.decisions), opened, &inputs, &format)?;
-        let runner =
-            AppSetupRunner { plan, opened, config: opened.stages.project().config()?, tools, units, host: c.host };
+        let config = opened.stages.project().config()?;
+        let runner = AppSetupRunner { plan, opened, config, tools, units, machine: c.machine, host: c.host };
         let judge = plan.judge_at_run(c.machine);
         let by = Proposer { plan, judge: &judge, runner: &runner, format: &format };
         let (setups, setup_notes) = propose(&by, &Actual::new(opened.bases.clone()));

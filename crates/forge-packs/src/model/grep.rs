@@ -10,7 +10,6 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::ids::DataName;
 use crate::model::items::PatternMode;
 use crate::model::values::Pattern;
 
@@ -188,8 +187,6 @@ impl Hole for InsteadHole {
 /// A `records` grep: the record syntax of its data, the keys it reads, and what it asks besides its patterns.
 #[derive(Debug, Clone)]
 pub struct Records {
-    /// The data giving the syntax.
-    pub data: DataName,
     /// The syntax.
     pub syntax: RecordSyntax,
     /// The record keys read; empty: every one.

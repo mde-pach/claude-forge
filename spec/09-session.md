@@ -204,8 +204,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   and the key are unchanged neither plans, else the environments are found again. A variable naming an
   environment it activated counts as unset. So an environment made during the session, whatever its name, is
   activated before the first command after the project is installed in it, and one removed is deactivated.
-- **09.31** The hook removes this session's Bash snapshots older than the sweep budget and other sessions' stores
-  untouched for longer than the session sweep budget.
+- **09.31** The hook removes this session's Bash snapshots older than the sweep budget, and what has been untouched for
+  longer than the session sweep budget: other sessions' stores, the run scratch directories (08.63) killed runs left,
+  and the state directories (04.131) of rules no loaded pack has.
 
 ### UserPromptSubmit (`prompt`) and the turn
 

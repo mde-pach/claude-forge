@@ -26,7 +26,6 @@ read:
     files: change
     names: ["*.tf", "*.tofu"]
     each: dir
-    base: {files: ["*.tf", "*.tofu", "*.tf.json", "*.tofu.json", "*.tfvars", "*.tfvars.json"]}
     attribute:
       key: "{code}\t{resource}"
       rerun: true

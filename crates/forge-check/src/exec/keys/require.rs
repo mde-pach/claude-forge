@@ -73,8 +73,8 @@ impl Eval<'_> {
             }
             Requirement::ContainsAny(values) => ops::contains_any(a, values, doc, l),
             Requirement::Satisfies { file, key } if l.text.is_some() => {
-                let other = tree.document(side, &tree.repo(&file.path), file.format);
-                ops::satisfies(a, (&file.path, key), doc, l, other.as_ref())
+                let other = tree.document(side, &tree.repo(file.path.as_str()), file.format);
+                ops::satisfies(a, (file.path.as_str(), key), doc, l, other.as_ref())
             }
             Requirement::Satisfies { .. } => Vec::new(),
             Requirement::InSet(set) => ops::in_set(a, doc, l, &ops::set_names(set, &tree.set_documents(side, set))),

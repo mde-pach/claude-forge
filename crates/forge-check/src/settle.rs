@@ -10,6 +10,7 @@ use forge_model::Accepts;
 use forge_packs::model::items::Severity as RuleSeverity;
 use serde::{Deserialize, Serialize};
 
+use crate::exec::Job;
 use crate::outcome::{Candidate, Origin};
 use crate::policy::{AdviceShown, Cap, RunPolicy, RunStatus, Weight};
 
@@ -83,6 +84,29 @@ pub struct RunCandidates {
     pub candidates: Vec<Candidate>,
 }
 
+impl RunCandidates {
+    /// The candidates of `job`: one about no file says which unit it is about (08.50), unless that is the repository's
+    /// root or its message names it.
+    pub(crate) fn of(job: &Job<'_>, candidates: &[Candidate]) -> RunCandidates {
+        let dir = job.unit.dir.as_str();
+        let mut candidates = candidates.to_vec();
+        let about_no_file = candidates.iter_mut().map(|c| &mut c.finding).filter(|f| f.location.is_none());
+        for f in about_no_file.filter(|f| !dir.is_empty() && !names(&f.message, dir)) {
+            f.message = format!("{dir}: {}", f.message);
+        }
+        RunCandidates { severity: job.rule.severity, candidates }
+    }
+}
+
+/// Whether `text` holds the directory `dir` as a path, or the start of one.
+fn names(text: &str, dir: &str) -> bool {
+    let of_a_path = |c: char| c.is_alphanumeric() || ['/', '-', '_', '.'].contains(&c);
+    text.match_indices(dir).any(|(i, _)| {
+        let after = text[i + dir.len()..].chars().next();
+        !text[..i].ends_with(of_a_path) && after.is_none_or(|c| c == '/' || c == '.' || !of_a_path(c))
+    })
+}
+
 /// One settled candidate: the finding as the agent reads it (severity after the policy, the cap's count added) and
 /// its disposition.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -140,7 +164,8 @@ impl std::fmt::Debug for Dispositions<'_> {
 
 impl Dispositions<'_> {
     /// Settles every candidate of every rule run, in this order: scope, attribution, accept, severity by policy,
-    /// once, cap (08.50). What a run settles as an earlier one did (two units under one config) is said once.
+    /// once, cap (08.50). What a run settles about a file as an earlier one did (two units under one config) is said
+    /// once.
     pub fn settle(&self, runs: Vec<RunCandidates>) -> Settlement {
         let mut out = Settlement::default();
         let mut said: HashSet<Settled> = HashSet::new();
@@ -150,7 +175,7 @@ impl Dispositions<'_> {
             for c in run.candidates {
                 let (finding, disposition) = self.one(run.severity, c, &out.shown_advice);
                 let mut settled = Settled { finding, disposition };
-                if said.contains(&settled) {
+                if settled.finding.location.is_some() && said.contains(&settled) {
                     continue;
                 }
                 if settled.disposition.shown() {

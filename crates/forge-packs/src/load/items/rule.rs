@@ -89,7 +89,7 @@ fn enforcement(
         wr::Enforcement::AstGrep(a) => ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx).map(Enforcement::AstGrep),
         wr::Enforcement::Grep(g) => Some(Enforcement::Grep(Box::new(grep(g, ptr(&p, "grep"), here.file, ctx)))),
         wr::Enforcement::Tool(t) => tool_check(t, ptr(&p, "tool"), here, ctx).map(Enforcement::Tool),
-        wr::Enforcement::Keys(k) => Some(Enforcement::Keys(keys(k, &ptr(&p, "keys"), here.file, setup_refs, ctx))),
+        wr::Enforcement::Keys(k) => keys(k, &ptr(&p, "keys"), here.file, setup_refs, ctx).map(Enforcement::Keys),
         wr::Enforcement::Files(f) => {
             super::files::files(f, &ptr(&p, "files"), here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
         }

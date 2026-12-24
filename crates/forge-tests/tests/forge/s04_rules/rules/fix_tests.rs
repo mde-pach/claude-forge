@@ -42,6 +42,36 @@ fn s04_80_applied_advice() {
 }
 
 #[test]
+fn s04_81_a_fix_that_reports_is_the_lint_of_an_edit() {
+    let p = Project::new();
+    let runs = p.sandbox().join("lint.log");
+    let lint = format!("echo ran >> {}; {}", runs.display(), grep_files_shell("BAD"));
+    let rule = |reports: bool| {
+        let mut fix = json!({"apply": {"shell": format!("{SED_FIX}; {}", grep_files_shell("BAD"))}});
+        if reports {
+            fix["reports"] = json!(true);
+        }
+        let mut rule = fixable(fix);
+        rule["enforce"][0]["run"]["files"]["shell"] = json!(lint);
+        rule
+    };
+    p.pack(&Pack::new("acme").rule("marks", rule(true)));
+    p.file("README.md", "x\n").commit("init");
+    p.apply();
+
+    let cycle = p.session().write_through("a.txt", "MARK\nBAD\n");
+
+    p.assert_file_eq("a.txt", "done\nBAD\n");
+    cycle.batch.has_context("a.txt:2").has_context("BAD found");
+    assert!(!runs.exists(), "the files action ran after its fix had said what it finds");
+
+    // without `reports`, the fix's own output says nothing: the lint does
+    p.pack(&Pack::new("acme").rule("marks", rule(false)));
+    p.session().write_through("a.txt", "MARK\nBAD\nmore\n").batch.has_context("BAD found");
+    assert!(runs.exists(), "the files action did not run");
+}
+
+#[test]
 fn s04_83_a_fixture_case_commits_head_then_writes_the_change() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(

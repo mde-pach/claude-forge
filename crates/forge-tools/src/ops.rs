@@ -330,7 +330,16 @@ impl BoundOp {
 
     /// Whether its template names the calling rule's state directory.
     pub fn keeps_state(&self) -> bool {
-        self.template.iter().any(|w| matches!(w, Word::Text(t) if t.holes().any(|h| *h == OpHole::StateDir)))
+        self.names(&OpHole::StateDir)
+    }
+
+    /// Whether its template names the change's base copies.
+    pub fn reads_base(&self) -> bool {
+        self.names(&OpHole::Base)
+    }
+
+    fn names(&self, hole: &OpHole) -> bool {
+        self.template.iter().any(|w| matches!(w, Word::Text(t) if t.holes().any(|h| h == hole)))
     }
 
     /// The tool's words for this call: the template filled with the call's arguments and `inputs` (06.39), the

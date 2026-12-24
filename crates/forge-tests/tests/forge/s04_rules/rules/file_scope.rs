@@ -1,6 +1,6 @@
 //! 04.1–04.20: the rule file, scope, `when`, severity, hint and review.
 
-use forge_tests::{Pack, Project, json};
+use forge_tests::{Pack, Project, Value, json};
 
 use super::rule_with;
 use forge_tests::fixtures::*;
@@ -279,6 +279,7 @@ fn s04_17_advice_reads_with_the_advice_prefix_and_an_advice_description_is_linte
     let p = Project::new();
     let mut rule = marker_rule();
     rule["description"] = json!("Advice: no MARK left in text files.");
+    rule["enforce"][0]["grep"] = json!({"patterns": [{"pattern": "MARK", "says": "Advice: take MARK out."}]});
     p.pack(&Pack::new("acme").rule("marker", rule));
     let run = p.pack_validate();
     run.success();
@@ -288,6 +289,10 @@ fn s04_17_advice_reads_with_the_advice_prefix_and_an_advice_description_is_linte
             .any(|i| i["severity"] == "warning" && i["file"].as_str().unwrap_or("").contains("acme/rules/marker.yaml")),
         "{run:?}"
     );
+    let warned: Vec<Value> = run.json_lines().iter().map(|i| i["pointer"].clone()).collect();
+    for text in ["/description", "/enforce/0/grep/patterns/0/says"] {
+        assert!(warned.contains(&json!(text)), "{text} is not reported: {run:?}");
+    }
 }
 
 #[test]

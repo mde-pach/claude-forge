@@ -31,7 +31,7 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         let files = match globs::role_files(w.files.as_deref().unwrap_or_default()) {
             Ok(g) => g,
             Err(e) => {
-                ctx.issues.error(&file, "/files", e);
+                ctx.issues.error(&file, ptr("/files", e.index), e.why);
                 continue;
             }
         };

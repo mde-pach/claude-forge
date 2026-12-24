@@ -5,13 +5,14 @@ use std::fmt;
 
 use std::borrow::Cow;
 
-use forge_core::glob::{Dialect, Glob};
+use forge_core::glob::{Dialect, Glob, has_wildcard};
 use forge_core::keypath::Segments;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub use crate::fields::True;
 use crate::ids::{DataName, RoleName};
+use crate::issues::RefusedEntry;
 
 pub use forge_core::glob::{GlobEntry, Globs, Polarity};
 pub use forge_core::pattern::Pattern;
@@ -32,7 +33,8 @@ pub enum Anchor {
 }
 
 /// One entry of a file-pattern list: a glob, or `@<role>` standing for that role's files (spec 03, 04.7).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(try_from = "String")]
 pub enum FilePattern {
     /// A glob.
     Glob {
@@ -76,6 +78,14 @@ impl Written<'_> {
     }
 }
 
+impl TryFrom<String> for FilePattern {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<FilePattern, String> {
+        FilePattern::parse(&text)
+    }
+}
+
 impl FilePattern {
     /// Compiles one entry.
     pub(crate) fn parse(text: &str) -> Result<FilePattern, String> {
@@ -92,14 +102,14 @@ impl FilePattern {
     }
 
     /// Whether it adds or removes.
-    pub fn polarity(&self) -> Polarity {
+    pub(crate) fn polarity(&self) -> Polarity {
         match self {
             FilePattern::Glob { polarity, .. } | FilePattern::Role { polarity, .. } => *polarity,
         }
     }
 
     /// The entry as written (`!`, `/` and `@` kept).
-    pub fn written(&self) -> String {
+    pub(crate) fn written(&self) -> String {
         let bang = if self.polarity() == Polarity::Exclude { "!" } else { "" };
         match self {
             FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => format!("{bang}/{}", glob.as_str()),
@@ -113,16 +123,14 @@ impl FilePattern {
 /// sets, call matchers' `files`). Compiled once, at load: a glob that does not compile or a role name that does not
 /// parse is refused there, and the loader refuses a role that is not loaded ([`FilePatterns::roles`]).
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(try_from = "Vec<String>")]
+#[serde(from = "Vec<FilePattern>")]
 pub struct FilePatterns {
     entries: Vec<FilePattern>,
 }
 
-impl TryFrom<Vec<String>> for FilePatterns {
-    type Error = String;
-
-    fn try_from(list: Vec<String>) -> Result<FilePatterns, String> {
-        FilePatterns::parse(&list)
+impl From<Vec<FilePattern>> for FilePatterns {
+    fn from(entries: Vec<FilePattern>) -> FilePatterns {
+        FilePatterns { entries }
     }
 }
 
@@ -143,13 +151,8 @@ impl JsonSchema for FilePatterns {
 impl FilePatterns {
     /// Compiles the written entries: `!` excludes, `@<role>` names a role, a glob starting with `/` is anchored at the
     /// repository root (04.8), any other at the unit; every glob in the repository-file dialect (03.15).
-    pub fn parse<S: AsRef<str>>(list: &[S]) -> Result<FilePatterns, String> {
-        list.iter().map(|p| FilePattern::parse(p.as_ref())).collect::<Result<_, _>>().map(FilePatterns::from_entries)
-    }
-
-    /// The list of `entries`.
-    pub(crate) fn from_entries(entries: Vec<FilePattern>) -> FilePatterns {
-        FilePatterns { entries }
+    pub(crate) fn parse<S: AsRef<str>>(list: &[S]) -> Result<FilePatterns, RefusedEntry> {
+        RefusedEntry::each(list, |p| FilePattern::parse(p.as_ref())).map(FilePatterns::from)
     }
 
     /// The entries, in written order.
@@ -175,6 +178,31 @@ impl FilePatterns {
     /// path (where unit globs are anchored, the roles' files there).
     pub fn is_match(&self, hit: impl FnMut(&FilePattern) -> bool) -> bool {
         forge_core::glob::list_matches(&self.entries, FilePattern::polarity, hit)
+    }
+}
+
+/// The path of a file, or its name, below a directory its place gives, read as written: what a pattern would hold (a
+/// wildcard, `!`, `@`, a leading `/`) is refused, as nothing would match it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(try_from = "String")]
+#[schemars(with = "String", inline, description = "")]
+pub struct LiteralPath(String);
+
+impl LiteralPath {
+    /// The path.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for LiteralPath {
+    type Error = String;
+
+    fn try_from(path: String) -> Result<LiteralPath, String> {
+        if path.is_empty() || path.starts_with(['!', '@', '/']) || has_wildcard(&path) {
+            return Err(format!("{path:?} is no path of one file: this place takes no pattern"));
+        }
+        Ok(LiteralPath(path))
     }
 }
 

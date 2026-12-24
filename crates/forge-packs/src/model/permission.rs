@@ -3,7 +3,7 @@
 //! - The tool: `Read`, `Edit` and `Write` cover what a call does to a file; any other file tool covers itself;
 //!   `mcp__<server>` covers that server's tools; any other name covers itself.
 //! - A file tool's specifier is a path pattern, gitignore-style: `*` and `?` stop at `/`, `**` crosses directories
-//!   ([`Anchor`] says where it starts).
+//!   ([`PathStart`] says where it starts).
 //! - Any other tool's `<words>:*` is a prefix: a command starting with these words.
 //! - Any other specifier is matched as written.
 
@@ -63,7 +63,7 @@ pub enum RuleTool {
 
 /// Where a path pattern starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Anchor {
+pub enum PathStart {
     /// `**/…`: any depth, inside the project or outside it.
     Anywhere,
     /// The project root.
@@ -80,7 +80,7 @@ pub enum Spec {
     /// No specifier: every call of the tool.
     Any,
     /// A file tool's path pattern; wildcards reach hidden segments.
-    Path(Anchor, Glob),
+    Path(PathStart, Glob),
     /// `<words>:*`: what starts with these words.
     Prefix(Vec<String>),
     /// Anything else, as written.
@@ -161,16 +161,16 @@ pub fn tool_and_specifier(text: &str) -> Option<(&str, Option<&str>)> {
 
 /// A file tool's specifier.
 fn path(s: &str) -> Result<Spec, GlobError> {
-    let (anchor, glob) = if let Some(g) = s.strip_prefix("~/") {
-        (Anchor::Home, g)
+    let (start, glob) = if let Some(g) = s.strip_prefix("~/") {
+        (PathStart::Home, g)
     } else if let Some(g) = s.strip_prefix("//") {
-        (Anchor::Absolute, g)
+        (PathStart::Absolute, g)
     } else if s.starts_with("**/") {
-        (Anchor::Anywhere, s)
+        (PathStart::Anywhere, s)
     } else {
-        (Anchor::Root, s.strip_prefix('/').unwrap_or(s))
+        (PathStart::Root, s.strip_prefix('/').unwrap_or(s))
     };
-    Ok(Spec::Path(anchor, Glob::new(glob, Dialect::NAMES)?))
+    Ok(Spec::Path(start, Glob::new(glob, Dialect::NAMES)?))
 }
 
 impl PartialEq for PermissionRule {

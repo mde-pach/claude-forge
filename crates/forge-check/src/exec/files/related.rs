@@ -10,6 +10,7 @@ use forge_core::text::{Dollar, has_word};
 use forge_packs::model::files::{
     Lacking, OwnPath, Related, RelatedAsks, RelatedFiles, RelatedRule, Says, Unmentioned, Via, ViaPath,
 };
+use forge_packs::model::values::LiteralPath;
 
 use super::sets::{Comments, dir_of, join, matches, name_of, path_of};
 use super::{Said, Tree};
@@ -22,11 +23,11 @@ fn stem_of(p: &str) -> &str {
 
 /// The path below the outermost of the directories, from the file's own up, that each hold one of `markers` (a
 /// package), without its extension: `experimental/client` for `pkg/experimental/client.py`.
-fn module_of(tree: &Tree<'_>, path: &str, markers: &[String]) -> String {
+fn module_of(tree: &Tree<'_>, path: &str, markers: &[LiteralPath]) -> String {
     let mut d = dir_of(path).to_owned();
     let mut m = stem_of(path).to_owned();
     let mut top = String::new();
-    while !d.is_empty() && markers.iter().filter_map(|k| join(&d, k)).any(|k| tree.exists(&k)) {
+    while !d.is_empty() && markers.iter().filter_map(|k| join(&d, k.as_str())).any(|k| tree.exists(&k)) {
         if !top.is_empty() {
             m = format!("{top}/{m}");
         }

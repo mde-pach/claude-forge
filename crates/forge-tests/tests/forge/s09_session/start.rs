@@ -163,10 +163,24 @@ fn s09_31_old_snapshots_and_other_sessions_stores_are_swept() {
         fs::create_dir_all(dir).expect("store");
         fs::write(dir.join("turn"), "{}").expect("item");
     }
-    age(&old.join("turn"));
-    age(&old);
+    // a run that was killed left its scratch directory, and a rule since taken out its state
+    let runs = p.session_store("x").parent().and_then(|s| s.parent()).expect("the state").join("runs");
+    let (killed, running) = (runs.join("killed"), runs.join("running"));
+    let (gone, kept) = (p.rule_state("t/gone"), p.rule_state("t/no-todo"));
+    for dir in [&killed, &running, &gone, &kept] {
+        fs::create_dir_all(dir).expect("a directory");
+        fs::write(dir.join("left"), "x").expect("a file");
+    }
+    for path in [&old, &killed, &gone, &kept] {
+        for e in fs::read_dir(path).into_iter().flatten().flatten() {
+            age(&e.path());
+        }
+        age(path);
+    }
 
     p.session().session_start("startup");
+    assert!(!killed.exists() && running.exists(), "the runs' directories were not swept by age");
+    assert!(!gone.exists() && kept.exists(), "the rules' states were not swept by rule");
     assert!(!old.exists(), "a store untouched for years was kept");
     assert!(fresh.exists(), "a fresh store was removed");
 }

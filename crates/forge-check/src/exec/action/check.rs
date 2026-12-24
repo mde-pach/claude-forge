@@ -34,7 +34,10 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
     // A silent action keeps what it rewrites (08.24): which files it rewrote is said after a Bash edit (09.59).
     let keeps = !restores && voice == Voice::Silent && mode == ActionMode::Files;
     let before = if restores || keeps { snapshot(exec.root, files) } else { Vec::new() };
-    let performed = perform(exec, job, action, files, check.timeout.unwrap_or(exec.policy.default_timeout));
+    let performed = match &job.reported {
+        Some(fixed) => fixed.clone(),
+        None => perform(exec, job, action, files, check.timeout.unwrap_or(exec.policy.default_timeout)),
+    };
     let judge = Judge { exec, job, check, mode, traits: traits(check.phase) };
     let restored = if restores { restore(exec.root, &before) } else { Vec::new() };
     let mut candidates: Vec<Candidate> = restored.iter().map(|p| judge.rewritten(p, &performed.command)).collect();
@@ -51,11 +54,10 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         Ended::NothingToRead if candidates.is_empty() => RuleRun::Ran(Ran::Clean),
         Ended::NothingToRead => RuleRun::Ran(Ran::Found(candidates)),
         Ended::Skipped(skip) => RuleRun::Skipped(skip),
-        // a tool's failure in a rule run is about the rule (08.33)
-        Ended::Failed(note) => RuleRun::Ran(Ran::Failed(note.about(&job.rule.id))),
+        Ended::Failed(note) => RuleRun::Ran(Ran::Failed(note)),
         Ended::TimedOut { after, output } => {
             candidates.push(judge.timed_out(after, &output));
-            RuleRun::Ran(Ran::Found(candidates))
+            RuleRun::Ran(Ran::TimedOut(candidates))
         }
         Ended::Read(_) if voice == Voice::Silent => RuleRun::Ran(Ran::Clean),
         Ended::Read(r) => judge.read(&mut done, candidates, r),
@@ -154,7 +156,7 @@ impl Judge<'_> {
             }
             (_, _, true) => RuleRun::Ran(Ran::Clean),
             (Reading::Plain, false, false) => {
-                let note = Note::new(NoteKind::NotEnforced, "ok: only warnings");
+                let note = Note::new(NoteKind::NotApplicable, "ok: only warnings");
                 done.notes.push(note.about(&self.job.rule.id));
                 RuleRun::Ran(Ran::OnlyWarnings)
             }

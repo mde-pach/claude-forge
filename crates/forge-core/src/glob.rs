@@ -13,14 +13,14 @@
 //!
 //! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
 //!
-//! A glob compiles to a linear-time regex. The hidden-segment rule needs a lookahead, which only a backtracking
+//! A glob is a linear-time regex, compiled on its first match: a run asks few of the packs' globs. The hidden-segment rule needs a lookahead, which only a backtracking
 //! engine runs; it can only refuse a path that has a hidden segment, so such paths alone are matched by a second,
 //! guarded regex.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::template::{Braces, Hole, Template, TemplateError};
 
@@ -60,12 +60,32 @@ pub struct GlobError {
 #[derive(Debug, Clone)]
 enum Matcher {
     Literal,
-    Regex {
-        /// The glob without the hidden-segment guards: exact for a path with no hidden segment.
-        plain: regex::Regex,
-        /// The glob with them, when its dialect skips hidden segments and it has a wildcard a guard applies to.
-        guarded: Option<fancy_regex::Regex>,
-    },
+    Regex(Arc<Engines>),
+}
+
+/// The expressions of a glob with a wildcard, each checked with the glob and compiled on its first match.
+#[derive(Debug)]
+struct Engines {
+    /// The glob without the hidden-segment guards: exact for a path with no hidden segment.
+    plain: String,
+    /// The glob with them, when its dialect skips hidden segments and it has a wildcard a guard applies to.
+    guarded: Option<String>,
+    of_plain: OnceLock<regex::Regex>,
+    of_guarded: OnceLock<fancy_regex::Regex>,
+}
+
+impl Engines {
+    #[expect(clippy::disallowed_methods, reason = "a glob compiles into an engine here alone")]
+    fn is_match(&self, path: &str) -> bool {
+        const CHECKED: &str = "a glob whose syntax was checked compiles";
+        match &self.guarded {
+            Some(guarded) if has_hidden_segment(path) => {
+                let engine = self.of_guarded.get_or_init(|| fancy_regex::Regex::new(guarded).expect(CHECKED));
+                engine.is_match(path).unwrap_or(false)
+            }
+            _ => self.of_plain.get_or_init(|| regex::Regex::new(&self.plain).expect(CHECKED)).is_match(path),
+        }
+    }
 }
 
 /// One compiled glob.
@@ -97,7 +117,6 @@ impl Glob {
         Ok(glob)
     }
 
-    #[expect(clippy::disallowed_methods, reason = "a glob compiles into an engine here alone")]
     fn compile(pattern: &str, dialect: Dialect) -> Result<Glob, GlobError> {
         let matcher = if has_wildcard(pattern) {
             let chars: Vec<char> = pattern.chars().collect();
@@ -105,14 +124,12 @@ impl Glob {
             let plain = Compiler { dialect: Dialect { hidden: Hidden::Matched }, guards: false }
                 .source(&chars, true)
                 .map_err(error)?;
-            let plain = regex::Regex::new(&format!("^{plain}$")).map_err(|e| error(e.to_string()))?;
+            let plain = format!("^{plain}$");
+            regex_syntax::ast::parse::Parser::new().parse(&plain).map_err(|e| error(e.kind().to_string()))?;
             let guarded = Compiler { dialect, guards: true }.source(&chars, true).map_err(error)?;
-            let guarded = if guarded.contains(GUARD) {
-                Some(fancy_regex::Regex::new(&format!("^{guarded}$")).map_err(|e| error(e.to_string()))?)
-            } else {
-                None
-            };
-            Matcher::Regex { plain, guarded }
+            let guarded = guarded.contains(GUARD).then(|| format!("^{guarded}$"));
+            let (of_plain, of_guarded) = (OnceLock::new(), OnceLock::new());
+            Matcher::Regex(Arc::new(Engines { plain, guarded, of_plain, of_guarded }))
         } else {
             Matcher::Literal
         };
@@ -155,10 +172,7 @@ impl Glob {
             && rest.ends_with(&self.pattern[self.pattern.len() - self.tail..])
             && match &self.matcher {
                 Matcher::Literal => &self.pattern[self.base..] == rest,
-                Matcher::Regex { guarded: Some(g), .. } if has_hidden_segment(rest) => {
-                    g.is_match(rest).unwrap_or(false)
-                }
-                Matcher::Regex { plain, .. } => plain.is_match(rest),
+                Matcher::Regex(engines) => engines.is_match(rest),
             }
     }
 

@@ -18,7 +18,7 @@ use forge_sdk::Built;
 
 use crate::error::ProjectError;
 use crate::host::PackHost;
-use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, Repository, UnknownId};
+use crate::inputs::{Ground, Inputs, PERSONAL_FILE, PROJECT_FILE, Packs, Repository, UnknownId};
 use crate::runtime::Runtime;
 use crate::stages::{Cells, Stages};
 
@@ -142,7 +142,7 @@ impl<'w> Project<'w> {
         catalog: &'w Catalog,
         dir: &Path,
     ) -> Result<Project<'w>, ProjectError> {
-        let inputs = Inputs::case(dir, Listing::Git)?;
+        let inputs = Inputs::case(dir)?;
         Ok(Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog)))
     }
 
@@ -155,7 +155,7 @@ impl<'w> Project<'w> {
         dir: &Path,
         written: Vec<String>,
     ) -> Result<Project<'w>, ProjectError> {
-        let inputs = Inputs::case(dir, Listing::Written(written))?;
+        let inputs = Inputs::written_case(dir, written)?;
         Ok(Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog)))
     }
 
@@ -171,12 +171,12 @@ impl<'w> Project<'w> {
 
     /// The repository root; `None` at user level and outside a repository.
     pub fn root(&self) -> Option<&Path> {
-        self.inputs.root()
+        self.repository().map(|r| r.root.as_path())
     }
 
     /// The repository, its root and id; `None` at user level and outside a repository.
     pub fn repository(&self) -> Option<&Repository> {
-        self.inputs.repository.as_ref()
+        self.inputs.repository()
     }
 
     /// The repository's servers as this Project places, starts and reaches them (`forge` runs `forge serve …`).
@@ -187,7 +187,7 @@ impl<'w> Project<'w> {
     /// The level's base: the repository's root; at user level Claude Code's configuration directory (10 "Level");
     /// `None` outside a repository, or at user level without that directory.
     pub(crate) fn base(&self) -> Option<PathBuf> {
-        match (&self.inputs.repository, self.inputs.level) {
+        match (self.repository(), self.inputs.level) {
             (Some(r), _) => Some(r.root.clone()),
             (None, Level::User) => self.world.env.claude_config_dir(),
             (None, Level::Project) => None,
@@ -272,7 +272,7 @@ impl<'w> Project<'w> {
         let read = || {
             let catalog = self.catalog()?;
             // a written case's files are what it is about, never its configuration (04.126, 05.106)
-            let (Some(root), Listing::Git) = (self.root(), &self.inputs.listing) else {
+            let Ground::Git(Repository { root, .. }) = &self.inputs.ground else {
                 return Ok(Configs {
                     config: ProjectConfig::default(),
                     personal: PersonalConfig::default(),

@@ -9,7 +9,7 @@ use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan, UnitId};
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::support::Tool;
-use forge_tools::config::{self, ConfigWrite, LayerEntry, Layering, RenderError};
+use forge_tools::config::{self, ConfigWrite, LayerEntry, LayerFiles, Layering, RenderError};
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Include, OwnedFile};
@@ -42,6 +42,7 @@ struct Uses {
 /// not in effect only because the tool is configured nowhere there counts.
 fn layer_entry(
     e: &EnforcementHere<'_>,
+    files: &LayerFiles,
     tool: &ToolId,
     rename: &dyn Fn(&str) -> Option<String>,
     counts: &dyn Fn() -> bool,
@@ -53,7 +54,7 @@ fn layer_entry(
         Effect::NotInEffect(NotInEffect::NotConfigured { on, .. }) if counts() => on.clone(),
         Effect::NotInEffect(_) => return None,
     };
-    LayerEntry::of(t, codes, rename)
+    LayerEntry::of(t, files.clone(), codes, rename)
 }
 
 /// `creates(unit)`: apply makes the tool configured in that unit (06.61: the include creates its config, or Forge's
@@ -77,7 +78,9 @@ fn uses(
         };
         for here in &r.units {
             let counts = || binds == Binds::Everyone && creates(here.unit);
-            for entry in here.enforcements.iter().filter_map(|e| layer_entry(e, tool, rename, &counts)) {
+            let (names, paths) = here.scope.at_any_depth(plan.facts());
+            let files = LayerFiles { names, paths };
+            for entry in here.enforcements.iter().filter_map(|e| layer_entry(e, &files, tool, rename, &counts)) {
                 push_new(entries, entry);
                 dirs.insert(units.get(here.unit).dir().to_owned());
             }

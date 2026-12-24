@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use forge_core::glob::Glob;
-use forge_packs::model::permission::{Anchor, Decision, FileTool, PermissionRule, RuleTool, Spec};
+use forge_packs::model::permission::{Decision, FileTool, PathStart, PermissionRule, RuleTool, Spec};
 
 use crate::behaviour::ToolCall;
 use crate::context::Context;
@@ -53,12 +53,12 @@ fn covers_file(tool: FileTool, spec: &Spec, decision: Decision, act: &Act<'_>, c
             matches!(act.deed, Deed::Tool(made) | Deed::Served(Some(made)) if made == tool)
         }
     };
-    let there = |file: &File, anchor: Anchor, glob: &Glob| {
-        file.named == Named::File && does(file.touch) && file.places.iter().any(|p| path_matches(anchor, glob, p, ctx))
+    let there = |file: &File, start: PathStart, glob: &Glob| {
+        file.named == Named::File && does(file.touch) && file.places.iter().any(|p| path_matches(start, glob, p, ctx))
     };
     match spec {
         Spec::Any => act.touches().into_iter().any(does),
-        Spec::Path(anchor, glob) => act.files.iter().any(|file| there(file, *anchor, glob)),
+        Spec::Path(start, glob) => act.files.iter().any(|file| there(file, *start, glob)),
         Spec::Prefix(_) | Spec::Exact(_) => false,
     }
 }
@@ -73,15 +73,15 @@ fn starts_with(line: &Line, words: &[String]) -> bool {
     })
 }
 
-fn path_matches(anchor: Anchor, glob: &Glob, abs: &Path, ctx: &Context<'_>) -> bool {
+fn path_matches(start: PathStart, glob: &Glob, abs: &Path, ctx: &Context<'_>) -> bool {
     let text = |p: &Path| p.to_string_lossy().replace('\\', "/");
     let rel = abs.strip_prefix(ctx.root).ok().map(text);
     let abs_s = text(abs);
     let abs_s = abs_s.trim_start_matches('/');
-    match anchor {
-        Anchor::Anywhere => rel.is_some_and(|r| glob.is_match(&r)) || glob.is_match(abs_s),
-        Anchor::Root => rel.is_some_and(|r| glob.is_match(&r)),
-        Anchor::Home => ctx.home.and_then(|h| abs.strip_prefix(h).ok()).is_some_and(|r| glob.is_match(&text(r))),
-        Anchor::Absolute => glob.is_match(abs_s),
+    match start {
+        PathStart::Anywhere => rel.is_some_and(|r| glob.is_match(&r)) || glob.is_match(abs_s),
+        PathStart::Root => rel.is_some_and(|r| glob.is_match(&r)),
+        PathStart::Home => ctx.home.and_then(|h| abs.strip_prefix(h).ok()).is_some_and(|r| glob.is_match(&text(r))),
+        PathStart::Absolute => glob.is_match(abs_s),
     }
 }

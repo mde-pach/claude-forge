@@ -87,13 +87,8 @@ pub struct Issues {
 
 impl Issues {
     /// Whether a load issue (not a warning) was found.
-    pub fn has_errors(&self) -> bool {
+    pub(crate) fn has_errors(&self) -> bool {
         self.list.iter().any(|i| i.level == IssueLevel::Error)
-    }
-
-    /// Whether nothing was found.
-    pub fn is_empty(&self) -> bool {
-        self.list.is_empty()
     }
 
     /// Every issue, errors and warnings, sorted by file then pointer.
@@ -104,11 +99,6 @@ impl Issues {
     /// The load issues.
     pub fn errors(&self) -> impl Iterator<Item = &Issue> {
         self.list.iter().filter(|i| i.level == IssueLevel::Error)
-    }
-
-    /// The warnings.
-    pub fn warnings(&self) -> impl Iterator<Item = &Issue> {
-        self.list.iter().filter(|i| i.level == IssueLevel::Warning)
     }
 
     /// The issues, owned.
@@ -166,4 +156,24 @@ impl<'a> IntoIterator for &'a Issues {
 /// Appends a segment to a JSON pointer, escaped (RFC 6901).
 pub(crate) fn ptr(base: &str, segment: impl fmt::Display) -> String {
     format!("{base}/{}", forge_core::keypath::escape(&segment.to_string()))
+}
+
+/// The entry of a list that is refused, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RefusedEntry {
+    /// Its place in the list, from 0.
+    pub(crate) index: usize,
+    /// Why.
+    pub(crate) why: String,
+}
+
+impl RefusedEntry {
+    /// Each of `list` read by `read`, the first refused one with its place.
+    pub(crate) fn each<S, T, E: fmt::Display>(
+        list: &[S],
+        read: impl Fn(&S) -> Result<T, E>,
+    ) -> Result<Vec<T>, RefusedEntry> {
+        let read = |(index, s)| read(s).map_err(|e| RefusedEntry { index, why: e.to_string() });
+        list.iter().enumerate().map(read).collect()
+    }
 }

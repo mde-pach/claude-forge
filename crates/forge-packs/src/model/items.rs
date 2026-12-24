@@ -17,7 +17,7 @@ use crate::ids::{
 };
 use crate::model::Provenance;
 use crate::model::ast::AstRule;
-use crate::model::code::{BuiltinRef, CodeEntry, CodeRef, kind};
+use crate::model::code::{BuiltinRef, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
@@ -72,12 +72,12 @@ impl Shape {
     }
 
     /// The shape as a JSON Schema.
-    pub fn schema(&self) -> &Value {
+    pub(crate) fn schema(&self) -> &Value {
         &self.0
     }
 
     /// Whether it declares `key`: each segment a property of the object above it.
-    pub fn declares(&self, key: &Segments) -> bool {
+    pub(crate) fn declares(&self, key: &Segments) -> bool {
         key.segments().iter().try_fold(&self.0, |at, name| at.get("properties")?.get(name)).is_some()
     }
 }
@@ -95,38 +95,34 @@ pub struct Pack {
     pub when: Condition<Plan>,
     /// Its norms.
     pub norms: Vec<Norm>,
-    /// The pack extensions it binds (bundled packs only).
-    pub code: Vec<CodeEntry>,
     /// The shape of its `forge.yaml` settings section; `None`: it takes no settings.
-    pub settings: Option<Shape>,
+    pub(crate) settings: Option<Shape>,
     /// Tool diagnostics it switches off.
     pub tool_off: Vec<ToolOff>,
     /// Its parent pack.
     pub parent: Option<PackId>,
     /// Its child packs.
-    pub children: Vec<PackId>,
-    /// The packs it composes: its parent chain and the packs its own `when` names positively (02.21, 02.44).
-    pub composes: Vec<PackId>,
+    pub(crate) children: Vec<PackId>,
     /// Its moves to what Forge prefers that no tool file holds (05.107); the loader has made each a norm and a
     /// capability.
-    pub migrations: Vec<Migration>,
+    pub(crate) migrations: Vec<Migration>,
 }
 
 /// A move to what Forge prefers (05.107): where `when` holds, the project is on `from`.
 #[derive(Debug, Clone)]
 pub struct Migration {
     /// Its name: the guide is the capability `<pack>/migrate-<name>`.
-    pub name: String,
+    pub(crate) name: String,
     /// What the project uses.
-    pub from: String,
+    pub(crate) from: String,
     /// What Forge prefers.
-    pub to: String,
+    pub(crate) to: String,
     /// Where the project is on `from`.
-    pub when: Condition<Plan>,
+    pub(crate) when: Condition<Plan>,
     /// The tools its norm is about; a move is not gated by a span (it is for the releases outside it too).
-    pub tools: Vec<ToolId>,
+    pub(crate) tools: Vec<ToolId>,
     /// The move.
-    pub guide: crate::model::support::Guide,
+    pub(crate) guide: crate::model::support::Guide,
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -249,7 +245,7 @@ pub struct AstGrep {
     /// Dependencies it needs.
     pub needs: Vec<Need>,
     /// Whether it may judge as a stand-in for a tool in effect (`stand_in: true`).
-    pub stand_in: bool,
+    pub(crate) stand_in: bool,
 }
 
 /// A `tool` enforcement: diagnostics of a tool's audit (spec 04, 06).
@@ -341,7 +337,7 @@ pub enum Action {
 
 impl Action {
     /// Every tool it runs: a tool operation's tool, those of a shell command, those an extension's code entry declares.
-    pub fn tools(&self) -> Vec<&ToolId> {
+    pub(crate) fn tools(&self) -> Vec<&ToolId> {
         match self {
             Action::Tool { tool, .. } => vec![tool],
             Action::Shell(script) => script.tools().collect(),
@@ -489,6 +485,14 @@ impl Enforcement {
         }
     }
 
+    /// An `ast-grep` enforcement.
+    pub fn ast_grep(&self) -> Option<&AstGrep> {
+        match self {
+            Enforcement::AstGrep(a) => Some(a),
+            _ => None,
+        }
+    }
+
     /// A `run` enforcement.
     pub fn run(&self) -> Option<&RunCheck> {
         match self {
@@ -551,14 +555,6 @@ impl Enforcement {
         matches!(self, Enforcement::AstGrep(a) if a.stand_in)
     }
 
-    /// The dependencies it needs installed to judge (`needs`).
-    pub fn needs(&self) -> &[Need] {
-        match self {
-            Enforcement::AstGrep(a) => &a.needs,
-            _ => &[],
-        }
-    }
-
     /// Its own run-time condition (a `run`'s `when`).
     pub fn when(&self) -> Option<&Condition<Run>> {
         self.run().map(|r| &r.when)
@@ -619,7 +615,7 @@ pub struct Fix {
 
 impl Fix {
     /// Its actions.
-    pub fn actions(&self) -> impl Iterator<Item = &Action> {
+    pub(crate) fn actions(&self) -> impl Iterator<Item = &Action> {
         std::iter::once(&self.apply)
     }
 }
@@ -695,7 +691,7 @@ pub struct Rule {
     /// Items it replaces.
     pub replaces: Vec<RuleId>,
     /// The tools it is about without running them (`tools`, 06.158).
-    pub tools: Vec<ToolId>,
+    pub(crate) tools: Vec<ToolId>,
     /// Its tests.
     pub tests: RuleTests,
 }
@@ -912,12 +908,12 @@ impl Judges {
     }
 
     /// Whether it judges no call (a policy made of sandbox entries).
-    pub fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.permissions.is_empty() && self.guards.is_empty() && self.behaviour.is_none()
     }
 
     /// Whether it asks: its behaviour, or one of its permissions or guards.
-    pub fn asks(&self) -> bool {
+    pub(crate) fn asks(&self) -> bool {
         let decisions = self.permissions.iter().map(|p| p.decision).chain(self.guards.iter().map(|g| g.decision));
         decisions.chain(self.behaviour.iter().map(|b| b.decision)).any(|d| d == Decision::Ask)
     }

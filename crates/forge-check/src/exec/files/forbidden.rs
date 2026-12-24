@@ -109,11 +109,7 @@ impl Check<'_, '_> {
 
     /// The file `f` is a copy of, by its name (`copy_of`); `None`: it is no copy.
     fn original(&self, f: &str, copy: &CopyOf) -> Option<String> {
-        let name = name_of(f);
-        if !copy.pattern.is_match(name) {
-            return None;
-        }
-        let original = join(dir_of(f), &copy.pattern.replace(name, copy.original.as_str()))?;
+        let original = join(dir_of(f), &copy.original(name_of(f))?)?;
         (original != f && self.tree.exists(&original)).then_some(original)
     }
 
@@ -127,10 +123,10 @@ impl Check<'_, '_> {
             None => Some(f.to_owned()),
             Some(Placement::Directory) => Some(dirs().find(whole).map_or_else(|| f.to_owned(), |d| format!("{d}/"))),
             Some(Placement::Marker(marker)) => {
-                let marked = |d: &&str| marker.iter().filter_map(|m| join(d, m)).any(|m| self.tree.exists(&m));
+                let marked = |d: &&str| marker.iter().filter_map(|m| join(d, m.as_str())).any(|m| self.tree.exists(&m));
                 dirs().find(marked).map(|d| format!("{d}/"))
             }
-            Some(Placement::Sibling(name)) => join(dir_of(f), name).filter(|sib| !self.tree.ignored(sib)),
+            Some(Placement::Sibling(name)) => join(dir_of(f), name.as_str()).filter(|sib| !self.tree.ignored(sib)),
         }
     }
 }

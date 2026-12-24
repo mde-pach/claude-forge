@@ -495,7 +495,7 @@ fn s06_155_f_formatting_is_asked_of_the_server() {
     let changed = p.check_changed();
 
     assert_eq!(all.finding_paths("python/format"), ["b.py"], "{all:?}");
-    assert!(note_texts(&changed, "not-enforced").iter().any(|n| n == "ok: only warnings"), "{changed:?}");
+    assert!(note_texts(&changed, "not-applicable").iter().any(|n| n == "ok: only warnings"), "{changed:?}");
     let formats: Vec<_> = log.take_runs(&["ruff"]).into_iter().filter(|r| r["args"][0] == "format").collect();
     assert!(formats.is_empty(), "ruff format ran beside its server: {formats:?}");
 }

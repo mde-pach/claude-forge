@@ -10,6 +10,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::fields::{True, marker};
+use crate::model::values::DataFormat;
 
 /// How Forge reads and edits one config format (spec 06 "Dialect").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
@@ -28,24 +29,26 @@ pub enum DialectKind {
 }
 
 impl DialectKind {
-    /// The dialect a file name implies, if any.
-    pub fn of_file(name: &str) -> Option<DialectKind> {
-        let ext = name.rsplit_once('.').map(|(_, e)| e)?;
-        match ext {
-            "toml" => Some(DialectKind::Toml),
-            "json" | "jsonc" => Some(DialectKind::Json),
-            "yaml" | "yml" => Some(DialectKind::Yaml),
-            _ => None,
+    /// The dialect of a file of `format`, if Forge edits one there.
+    fn of_format(format: DataFormat) -> Option<DialectKind> {
+        match format {
+            DataFormat::Toml => Some(DialectKind::Toml),
+            DataFormat::Json | DataFormat::Jsonc => Some(DialectKind::Json),
+            DataFormat::Yaml => Some(DialectKind::Yaml),
+            DataFormat::Ini | DataFormat::KvLines | DataFormat::Text => None,
         }
     }
 
-    /// The dialect of a config file: its data dialect, else a JavaScript or TypeScript module (an ESLint flat
-    /// config).
+    /// The dialect of a config file known by its name alone: a recorded include, which is taken out with no pack read
+    /// (10.61). A JavaScript or TypeScript module is an ESLint flat config.
     pub fn of_config(name: &str) -> Option<DialectKind> {
-        DialectKind::of_file(name).or_else(|| {
-            let ext = name.rsplit_once('.').map(|(_, e)| e)?;
-            matches!(ext, "js" | "mjs" | "cjs" | "ts" | "mts" | "cts").then_some(DialectKind::EslintFlat)
-        })
+        match name.rsplit_once('.')?.1 {
+            "toml" => Some(DialectKind::Toml),
+            "json" | "jsonc" => Some(DialectKind::Json),
+            "yaml" | "yml" => Some(DialectKind::Yaml),
+            "js" | "mjs" | "cjs" | "ts" | "mts" | "cts" => Some(DialectKind::EslintFlat),
+            _ => None,
+        }
     }
 }
 
@@ -104,6 +107,8 @@ pub struct Location {
     pub file: String,
     /// The file in any directory of the unit, as a glob compiled at load (`**/<file>`).
     pub anywhere: Glob,
+    /// Its format, by its name (the `config-formats` data, 03.59); `None` for a module or a file no entry names.
+    pub format: Option<DataFormat>,
     /// The part of it.
     pub within: Within,
     /// Whether it counts whenever the file exists, its table or section missing (`always`).
@@ -122,7 +127,8 @@ impl TryFrom<LocationFile> for Location {
             (None, None) => Within::File,
         };
         let anywhere = Glob::new(&format!("**/{}", l.file), Dialect::FILES)?;
-        Ok(Location { file: l.file, anywhere, within, always: l.always, ends_search: l.ends_search })
+        // the loader says its format, once the packs' data is read
+        Ok(Location { file: l.file, anywhere, format: None, within, always: l.always, ends_search: l.ends_search })
     }
 }
 
@@ -183,7 +189,7 @@ pub struct Config {
     #[serde(default)]
     pub locations: Vec<Location>,
     /// The format.
-    pub dialect: Option<DialectKind>,
+    pub(crate) dialect: Option<DialectKind>,
     /// How Forge's settings reach the tool.
     pub layering: Option<Layering>,
     /// The text Forge's layer starts with.
@@ -200,8 +206,8 @@ pub struct Config {
 }
 
 impl Config {
-    /// The dialect of the tool's files: the declared one, else the first location's extension.
+    /// The dialect of the tool's files: the declared one, else that of its first location's format.
     pub fn dialect_kind(&self) -> Option<DialectKind> {
-        self.dialect.or_else(|| self.locations.first().and_then(|l| DialectKind::of_file(&l.file)))
+        self.dialect.or_else(|| DialectKind::of_format(self.locations.first()?.format?))
     }
 }

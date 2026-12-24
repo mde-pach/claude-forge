@@ -3,7 +3,7 @@
 use std::process::Command;
 
 use forge_tests::paths::{find_in, machine_path};
-use forge_tests::{Pack, Project, Value};
+use forge_tests::{Pack, Project, Value, json};
 
 use super::*;
 
@@ -162,6 +162,21 @@ fn s10_23_sandbox_entries_go_to_the_machine_settings() {
 #[test]
 fn s10_24_an_active_capability_allows_claude_forge_use() {
     let p = project_with(Pack::new("acme").capability("web-check", WEB_CHECK));
+    p.apply();
+    assert!(strings_at(&settings(&p), "permissions.allow").contains(&"Bash(claude-forge use *)".to_string()));
+}
+
+#[test]
+fn s10_24_b_an_active_catalogue_alone_allows_claude_forge_use() {
+    let catalogue = json!({
+        "description": "The helpers here.",
+        "scope": {"language": "python", "files": ["**/shared.py"]},
+        "entry": {"rule": {"kind": "function_definition", "has": {"field": "name", "pattern": "$NAME"}}, "name": "NAME"},
+        "reach": "project",
+        "tests": [{"files": {"shared.py": "def a():\n    pass\n"}, "at": "shared.py", "lists": ["a"]}],
+    });
+    let p = project_with(Pack::new("acme").catalogue("shared", catalogue));
+    p.forge_yaml(forge_tests::fixtures::bundled_off());
     p.apply();
     assert!(strings_at(&settings(&p), "permissions.allow").contains(&"Bash(claude-forge use *)".to_string()));
 }

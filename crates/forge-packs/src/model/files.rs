@@ -5,19 +5,25 @@ use std::borrow::Cow;
 
 use forge_core::glob::{Dialect, Filling, GlobTemplate, Polarity, has_wildcard};
 use forge_core::keypath::KeyPath;
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::{Hole, Template};
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
 
+use crate::fields::refused_at;
 use crate::ids::{DataName, FactName};
+use crate::issues::RefusedEntry;
+use crate::model::holes::holes;
 use crate::model::items::{BaseRef, Phase};
-use crate::model::values::{Anchor, DataFormat, FilePattern, FilePatterns, Globs, Pattern, True, Written};
+use crate::model::values::{
+    Anchor, DataFormat, FilePattern, FilePatterns, GlobEntry, Globs, LiteralPath, Pattern, True, Written,
+};
+use forge_core::pattern::Replacement;
 
 /// A `files` enforcement.
 #[derive(Debug, Clone)]
 pub struct FilesCheck {
     /// The phase it runs in.
-    pub phase: Phase,
+    pub(crate) phase: Phase,
     /// What it compares against.
     pub base: BaseRef,
     /// Its form.
@@ -42,7 +48,7 @@ pub enum FilesForm {
 impl FilesForm {
     /// Whether the form compares the change with its base (a pair, immutable files): with no base it does not
     /// apply.
-    pub fn compares_with_base(&self) -> bool {
+    pub(crate) fn compares_with_base(&self) -> bool {
         matches!(self, FilesForm::Pair(_) | FilesForm::Companion(_) | FilesForm::Immutable(_))
     }
 
@@ -92,24 +98,6 @@ impl<H: Hole> Hole for Said<H> {
 
 /// A message of a `files` form.
 pub type Says<H> = Template<Said<H>>;
-
-/// The placeholders a place of a form defines, each written as its variant in snake case.
-macro_rules! holes {
-    ($($(#[$doc:meta])* $name:ident { $($(#[$of:meta])* $hole:ident,)+ })+) => {$(
-        $(#[$doc])*
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString, strum::VariantNames)]
-        #[strum(serialize_all = "snake_case")]
-        pub enum $name {
-            $($(#[$of])* $hole,)+
-        }
-
-        impl Hole for $name {
-            fn parse(name: &str) -> Result<$name, String> {
-                one_of(name)
-            }
-        }
-    )+};
-}
 
 holes! {
     /// The message of a pair about one file (04.60).
@@ -242,13 +230,24 @@ impl Matching {
 
 impl<'de> Deserialize<'de> for Matching {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Matching, D::Error> {
-        let globs = Globs::new(&Vec::<String>::deserialize(d)?, Dialect::FILES).map_err(serde::de::Error::custom)?;
-        match globs.entries().iter().find(|e| e.polarity == Polarity::Exclude) {
-            Some(e) => {
-                let written = e.glob.as_str();
-                Err(serde::de::Error::custom(format!("!{written}: these globs exclude nothing (04.57)")))
-            }
-            None => Ok(Matching(globs)),
+        let globs: Vec<NameGlob> = Vec::deserialize(d)?;
+        Ok(Matching(Globs::from_entries(globs.into_iter().map(|NameGlob(glob)| glob).collect())))
+    }
+}
+
+/// An entry of `matching`.
+#[derive(Deserialize)]
+#[serde(try_from = "String")]
+struct NameGlob(GlobEntry);
+
+impl TryFrom<String> for NameGlob {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<NameGlob, String> {
+        let entry = GlobEntry::parse(&text, Dialect::FILES).map_err(|e| e.to_string())?;
+        match entry.polarity {
+            Polarity::Include => Ok(NameGlob(entry)),
+            Polarity::Exclude => Err(format!("{text}: these globs exclude nothing (04.57)")),
         }
     }
 }
@@ -310,9 +309,9 @@ impl TryFrom<String> for Via {
 #[schemars(rename = "ContentTest")]
 pub struct Content {
     /// The pattern; its first group is what the test gives.
-    pub pattern: Pattern,
+    pub(crate) pattern: Pattern,
     /// How many lines it reads.
-    pub lines: Option<u32>,
+    pub(crate) lines: Option<u32>,
 }
 
 impl Content {
@@ -370,7 +369,7 @@ pub struct Block {
     pub end: BlockEnd,
 }
 
-/// A block as written: `from`, then `through`, `until` or `balance` (the first given).
+/// A block as written: `from`, then `through`, `until` or `balance`, one of them.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct BlockText {
@@ -384,16 +383,14 @@ impl TryFrom<BlockText> for Block {
     type Error = String;
 
     fn try_from(b: BlockText) -> Result<Block, String> {
-        let end = match (b.through, b.until) {
-            (Some(t), _) => BlockEnd::Through(t),
-            (None, Some(u)) => BlockEnd::Until(u),
-            (None, None) => {
-                let mut cs = b.balance.as_deref().unwrap_or_default().chars();
-                match (cs.next(), cs.next()) {
-                    (Some(o), Some(c)) => BlockEnd::Balance(o, c),
-                    _ => return Err(format!("the block from {:?} has no end", b.from.as_str())),
-                }
-            }
+        let end = match (b.through, b.until, b.balance) {
+            (Some(t), None, None) => BlockEnd::Through(t),
+            (None, Some(u), None) => BlockEnd::Until(u),
+            (None, None, Some(pair)) => match pair.chars().collect::<Vec<_>>().as_slice() {
+                &[open, close] => BlockEnd::Balance(open, close),
+                _ => return Err(format!("balance is an opening and a closing character, not {pair:?}")),
+            },
+            _ => return Err("a block ends by through, until or balance, one of them".to_owned()),
         };
         Ok(Block { from: b.from, end })
     }
@@ -430,7 +427,7 @@ impl BlockEnd {
 
 impl Block {
     /// Its occurrences in `lines`: their first and last line indexes.
-    pub fn ranges(&self, lines: &[&str]) -> Vec<(usize, usize)> {
+    pub(crate) fn ranges(&self, lines: &[&str]) -> Vec<(usize, usize)> {
         let mut out = Vec::new();
         let mut i = 0;
         while i < lines.len() {
@@ -489,8 +486,8 @@ enum GroupPattern {
 impl GroupFiles {
     /// Reads a file-pattern list whose globs may hold `{dir}`.
     #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    pub(crate) fn parse(list: &[String]) -> Result<GroupFiles, String> {
-        let entry = |text: &String| {
+    pub(crate) fn parse(list: &[String]) -> Result<GroupFiles, RefusedEntry> {
+        RefusedEntry::each(list, |text| {
             if let Written::Glob { polarity, anchor, glob } = Written::of(text) {
                 let template = GlobTemplate::parse(glob, Dialect::FILES).map_err(|e| e.to_string())?;
                 if template.holes().next().is_some() {
@@ -498,19 +495,19 @@ impl GroupFiles {
                 }
             }
             FilePattern::parse(text).map(GroupPattern::Everywhere)
-        };
-        list.iter().map(entry).collect::<Result<_, String>>().map(GroupFiles)
+        })
+        .map(GroupFiles)
     }
 
     /// The list of a place with no group, which `{dir}` cannot stand in.
-    pub(crate) fn everywhere(self) -> Result<FilePatterns, String> {
-        let entry = |e| match e {
-            GroupPattern::Everywhere(p) => Ok(p),
+    pub(crate) fn everywhere(&self) -> Result<FilePatterns, RefusedEntry> {
+        let entry = |e: &GroupPattern| match e {
+            GroupPattern::Everywhere(p) => Ok(p.clone()),
             GroupPattern::InGroup { glob, .. } => Err(format!(
                 "{glob}: {{dir}} is the directory of a group, which only the needs of a pair with group have (04.58)"
             )),
         };
-        self.0.into_iter().map(entry).collect::<Result<_, String>>().map(FilePatterns::from_entries)
+        RefusedEntry::each(&self.0, entry).map(FilePatterns::from)
     }
 
     /// The list for the group at `dir`.
@@ -523,7 +520,7 @@ impl GroupFiles {
                 glob: glob.fill(|OfGroup::Dir| Filling::Text(dir.into())),
             },
         };
-        FilePatterns::from_entries(self.0.iter().map(entry).collect())
+        FilePatterns::from(self.0.iter().map(entry).collect::<Vec<_>>())
     }
 }
 
@@ -595,7 +592,7 @@ pub enum PairSays {
 #[serde(deny_unknown_fields)]
 pub struct Group {
     /// The file whose nearest directory is the group.
-    pub nearest: String,
+    pub nearest: LiteralPath,
     /// A pattern of that file's text that leaves the group out.
     pub unless: Option<Pattern>,
 }
@@ -680,14 +677,36 @@ impl Attribute {
     }
 }
 
-/// A copy's name and its original's.
+/// A copy's name, and its original's.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(try_from = "CopyText")]
+#[schemars(with = "CopyText")]
+pub struct CopyOf(Replacement);
+
+impl CopyOf {
+    /// The name of the file `name` copies; `None`: it is no copy's.
+    pub fn original(&self, name: &str) -> Option<String> {
+        self.0.first(name)
+    }
+}
+
+/// A copy as written.
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct CopyOf {
+#[schemars(rename = "CopyOf")]
+struct CopyText {
     /// The copy's name.
-    pub pattern: Pattern,
+    pattern: Pattern,
     /// The original's name, with the pattern's groups.
-    pub original: String,
+    original: String,
+}
+
+impl TryFrom<CopyText> for CopyOf {
+    type Error = String;
+
+    fn try_from(w: CopyText) -> Result<CopyOf, String> {
+        Replacement::new(w.pattern, w.original).map(CopyOf).map_err(|e| refused_at("/original", e))
+    }
 }
 
 /// Where a `forbidden` finding is placed (04.62).
@@ -697,9 +716,9 @@ pub enum Placement {
     /// The shallowest directory every file of which is in the set.
     Directory,
     /// The shallowest directory holding one of these files.
-    Marker(Vec<String>),
+    Marker(Vec<LiteralPath>),
     /// The sibling of this name, where git does not ignore it.
-    Sibling(String),
+    Sibling(LiteralPath),
 }
 
 /// `related` (04.63).
@@ -714,7 +733,7 @@ pub struct Related {
     /// The related files.
     pub related: RelatedFiles,
     /// The markers of a package directory (`{module}`).
-    pub package: Vec<String>,
+    pub package: Vec<LiteralPath>,
     /// What the related files hold.
     pub asks: RelatedAsks,
     /// Comment lines of the related files left out.
@@ -757,28 +776,28 @@ pub enum RelatedAsks {
 pub struct Names {
     /// The sources, the first that applies read.
     #[schemars(length(min = 1))]
-    pub first: Vec<NameSource>,
+    pub(crate) first: Vec<NameSource>,
     /// Only names the base did not have.
-    pub new: Option<True>,
+    pub(crate) new: Option<True>,
     /// Patterns of names the base had.
-    pub known: Option<Vec<Pattern>>,
+    pub(crate) known: Option<Vec<Pattern>>,
 }
 
 /// A source of names: captures of `pattern`, within blocks, or each block's first group holding `has`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct NameSource {
+pub(crate) struct NameSource {
     /// The names it captures.
-    pub pattern: Option<Pattern>,
+    pub(crate) pattern: Option<Pattern>,
     /// The blocks it reads.
-    pub within: Option<Block>,
+    pub(crate) within: Option<Block>,
     /// A pattern a block holds.
-    pub has: Option<Pattern>,
+    pub(crate) has: Option<Pattern>,
 }
 
 impl NameSource {
     /// The names of `lines`, with their line; `None`: the source does not apply.
-    pub fn names(&self, lines: &[&str]) -> Option<Vec<(String, u32)>> {
+    pub(crate) fn names(&self, lines: &[&str]) -> Option<Vec<(String, u32)>> {
         let blocks = match &self.within {
             None if lines.is_empty() => Vec::new(),
             None => vec![(0, lines.len() - 1)],

@@ -247,7 +247,8 @@ pub fn reads_file(source: &DepSource, path: &str) -> bool {
 }
 
 /// What `text`, the content of the manifest `path` (relative to its unit), declares, by each of `sources` that
-/// reads it, in rank order: every declaration, in reading order; `None` when no source reads it or it does not parse.
+/// reads it, in rank order: every declaration, in reading order. A source whose format it does not parse as says
+/// nothing of it; `None` when that leaves none.
 pub fn declarations_in<'e>(
     sources: &'e [DepSource],
     code: &dyn EcosystemCode,
@@ -256,7 +257,7 @@ pub fn declarations_in<'e>(
 ) -> Option<Vec<(&'e DepSource, Vec<Declaration>)>> {
     let sources = sources.iter().filter(|s| reads_file(s, path));
     let read = |s: &'e DepSource| Some((s, declarations(code, s, &s.format.parse(text).ok()?).0));
-    let found: Vec<_> = sources.map(read).collect::<Option<_>>()?;
+    let found: Vec<_> = sources.filter_map(read).collect();
     (!found.is_empty()).then_some(found)
 }
 

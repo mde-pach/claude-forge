@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -15,6 +15,7 @@ use serde_json::{Map, Value};
 use crate::fields::{OneOrMany, one_or_many, refusal, schema_of};
 use crate::ids::DataName;
 use crate::model::ast::AstRule;
+use crate::model::holes::holes;
 use crate::model::values::DataFormat;
 
 /// `locks.<manager>` (03.57): how a package manager is run about its lock, said to the agent. Its lock files are the
@@ -92,17 +93,11 @@ pub struct YamlBlock {
     pub unless: Vec<String>,
 }
 
-/// What the text of a hook manager's block holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-pub enum CheckHole {
-    /// `{check}`: Forge's command, quoted.
-    Check,
-}
-
-impl Hole for CheckHole {
-    fn parse(name: &str) -> Result<CheckHole, String> {
-        one_of(name)
+holes! {
+    /// What the text of a hook manager's block holds.
+    CheckHole in program {
+        /// Forge's command, quoted.
+        Check,
     }
 }
 
@@ -111,13 +106,13 @@ impl Hole for CheckHole {
 #[serde(deny_unknown_fields)]
 pub struct TestBlock {
     /// What the rule matches.
-    pub id: TestBlockId,
+    pub(crate) id: TestBlockId,
     /// The ast-grep rule.
-    pub rule: Map<String, Value>,
+    pub(crate) rule: Map<String, Value>,
     /// Its constraints.
-    pub constraints: Option<Map<String, Value>>,
+    pub(crate) constraints: Option<Map<String, Value>>,
     /// Its utility rules.
-    pub utils: Option<Map<String, Value>>,
+    pub(crate) utils: Option<Map<String, Value>>,
 }
 
 impl TestBlock {

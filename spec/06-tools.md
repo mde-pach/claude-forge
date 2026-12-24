@@ -381,7 +381,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   errors and exit statuses everywhere. A run of an operation a running server answers is asked of it there (06.155).
 - **06.44** An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in the tool's `env`.
   Nothing else in the environment differs from what Forge read at startup, except the search path
-  (06.23).
+  (06.23). A server the tool's file declares is started with the same variables.
 - **06.45** When the tool declares a personal layer argument (`config.personal.arg`) and a personal layer file applies to
   the invocation's directory (06.66), every invocation appends that argument with the layer's path.
 - **06.46** Every tool output that Forge reads has its terminal escape sequences removed first (CSI colours and cursor
@@ -433,7 +433,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.56** A tool's config location for a directory is the first location, in the tool's order, found in that directory
   or in the nearest directory above it, up to the repository root. A location is one of:
   - `file`: the file exists.
-  - `table` (a key path, read in the file's dialect: `tool.ruff` in `pyproject.toml`, `eslintConfig` in `package.json`)
+  - `table` (a key path, read in the file's format, 03.59: `tool.ruff` in `pyproject.toml`, `eslintConfig` in `package.json`)
     or `section` (in an INI file): the file has that table or section, or `always: true`.
   - `ends_search: true`: the file exists without the table, and the search stops there with no location found.
 - **06.57** Every consumer of "where does the project configure tool T for directory D" gets the same answer from one
@@ -444,6 +444,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   active enforcements of every rule that the project enforces (chapter 07). Snippets are merged: tables and objects deeply,
   arrays joined with each item once. Forge writes the layer only through its dialect.
 - **06.60** Forge's layer is written, and recorded with its hash, by apply (chapter 10). It is never written by a run or a hook.
+  Where the dialect can state settings for some files only (`eslint-flat`), a rule's codes are stated for the files of
+  its scope (`scope.files` and the names of its language).
 - **06.61** With `layering: include`, the include line is the edit that the dialect makes to the project's config in each
   config location where an active rule's enforcement calls the tool. Under `create`, it creates the file that
   `config.create` names with only the include, in a unit that calls the tool and has no location: for a tool with
@@ -474,7 +476,14 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   the first pointer of the first `at` pattern that matches it, filled with the pattern's named groups: the first level
   of `effective.on` there, or, for a pointer ending in `/-` (a list, ruff's `extend-select`), the code itself
   appended once. In an `eslint-flat` layer a plugin's code is stated only for the files of the project's config entries
-  that give the plugin, where the plugin has the rule: ESLint refuses a config stating it anywhere else. A rule whose
+  that give the plugin, where the plugin has the rule: ESLint refuses a config stating it anywhere else. It is stated
+  under the name the entry gives the plugin: the code's own, or another one when the plugin's `meta.name` is that of the
+  code's package, or it is the plugin another entry gives under the code's name; findings keep the rule's code. A
+  rule of the plugin that reads types (its `meta.docs.requiresTypeChecking`) ends ESLint on a file without type
+  information: it is stated only for the files an entry gives some (`parserOptions.projectService`, `project`,
+  `program` or `programs`), less those a later entry takes it from. A code no entry gives a plugin for, or no entry
+  gives types for, is not run, and the run says so: `<codes> not enforced: the project's eslint config has no plugin
+  <plugin> with it`, or `gives no type information`; a rule left with no other code did not run. A rule whose
   `tool` enforcement switches on codes of a tool without `audit.effective.at` is refused
   when it loads.
 - **06.146** A code's options (04.127) go where the `options` of the `audit.effective.at` entry that placed the
@@ -502,9 +511,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.70** An operation that has a reader (`read.<op>`) turns its output into findings. The run passes no raw output to
   the agent.
-- **06.71** A reader's preconditions are evaluated once, before it runs: its `when` condition, the files it gets, its
-  `base` (only on a change, never in the full report), and `each: file` against `cannot`. When a precondition fails,
-  the reader does not run and gives a typed skip: a note, or nothing when no file applies.
+- **06.71** A reader's preconditions are evaluated once, before it runs: its `when` condition, the files it gets, and
+  `each: file` against `cannot`. When a precondition fails, the reader does not run and gives a typed skip: a note, or
+  nothing when no file applies.
 - **06.72** A reader with `shared: true` runs once per run for the same invocation. Every enforcement that reads it gets
   the same output. A pattern with `once: true` is reported by the first enforcement that reads it.
 - **06.73** `exit.ok` (default `[0]`) means the tool ran: its output is read, and it may contain nothing. `exit.found`
@@ -541,6 +550,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.80** An operation without a reader, run by a phase enforcement (chapter 08), has its output read with the diagnostics
   forms of exactly the tools that the enforcement calls. The location form `path:line[:column]` always applies. A form
   without a `path` group says that the run's failure is what the tool found, not the tool failing (04.84, 08.47).
+  `message` renders the form's message from the pattern's groups (`{code}`). A name in it that is no group of the
+  pattern, and a group that neither it nor a finding reads (a finding reads `path`, `line`, `column`, `code`,
+  `message`; `header` gives `path`), is refused at load.
 - **06.81** A fix summary (`diagnostics.fixes`) names the files a fix run changed and the codes it fixed. The note about a
   file the fix changed names those codes.
 - **06.82** `diagnostics.unresolved` turns an unresolved-import line into the module name and the ecosystem whose declared
@@ -652,7 +664,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   to the project's config, under a name unique to the audit, and removed afterwards; a fixture of several files is
   written under its own directory. Every invocation passes the personal layer when one exists (06.45).
 - **06.110** The audit's output is read by `audit.report`, a reader's line and severity parts (06.70–06.79). A diagnostic that matches
-  `report.skips` makes the audit `skipped` with `says`. Output that cannot be read makes it `skipped`:
+  `report.skips` makes the audit `skipped` with `says`, which takes the diagnostic's fields (`{tool}`, `{message}`). Output that cannot be read makes it `skipped`:
   `could not read <tool>'s output: <first line>`.
 - **06.111** Audit statuses:
   - `satisfied`: every `match` test gets the expected code as an error, and no `no_match` test gets it.
@@ -753,7 +765,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   or crashed runs every such unit again at its next starter. A plan with no such unit starts no type service at
   `forge check`, `forge pack test`, SessionStart or Stop (only `forge serve lsp` starts it then, 06.133). After an
   edit, the type service is only queried, never started. `forge check`
-  registers with the service as a session of its own (`check-<pid>`), held by the connection that registered it:
+  registers with the service as a session of its own (`check-<unique name>`), held by the connection that registered it:
   when the connection closes, however the check ends (killed included), the session leaves, so a service no session
   uses stops with the check (06.129).
 - **06.127** The type service answers one JSON object per line on each connection, and a connection may carry several
@@ -951,7 +963,6 @@ directory (04.131), for any operation.
 
 | Field | Meaning |
 |---|---|
-| `list` | An operation that lists the installed release's codes (informational). |
 | `<code>.since` | Oldest release that has the code. |
 | `renames` | `[{code, since, earlier: [names]}]`: a code's name from `since`, and the names older releases used (06.54). |
 
@@ -960,7 +971,7 @@ directory (04.131), for any operation.
 | Field | Meaning |
 |---|---|
 | `locations` | List of `{file, table?, section?, always?, ends_search?}` in the tool's search order. |
-| `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: the first location's extension (`.toml`; `.json`, `.jsonc`; `.yaml`, `.yml`). |
+| `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: that of the first location's format (03.59). |
 | `layering` | `{include: {file, key?, list?, dot?}}` or `{owned_keys: {table, level}}`. `include.key`: the key that includes (none for `eslint-flat`, whose include is an import); `list: true`: the key holds a list of paths; `dot: true`: the path is written with a leading `./` (`./.forge/tools/<file>`), for tools that read a bare path as a package name. `owned_keys.level` is written in the file's own types (06.147). |
 | `base` | Text that Forge's layer starts with. |
 | `create` | File created where the tool is called and not configured. |
@@ -982,7 +993,7 @@ directory (04.131), for any operation.
 | Group | Fields |
 |---|---|
 | Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `names`, `when` (condition, 03) |
-| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared` |
+| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `report`, `cannot: [{names, says}]`, `shared` |
 | Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
 | Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, role?, once?, sets?}]` (`role`: `finding` (default) \| `start` \| `adds` \| `end`), `unmatched`, `on_file`, `zero_based` |
 | Severity | `severity: {field, error, advice}`, `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist) |

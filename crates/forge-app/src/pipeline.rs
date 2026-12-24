@@ -30,7 +30,7 @@ use serde_json::Value;
 use crate::context::Context;
 use crate::exit::AppError;
 use crate::project::{Opened, claude_dir};
-use crate::wiring::FactsUnits;
+use crate::wiring::{FactsUnits, WithEnvironments};
 
 /// What this machine adds to a level's desired state: servers, triggers, the person's plugins and home, the
 /// reviewer's settings, git's hooks directory, the OS.
@@ -130,14 +130,10 @@ pub(crate) fn env_notes(world: &World) -> impl Iterator<Item = Note> {
     world.env.invalid().into_iter().map(|e| Note::new(NoteKind::Config, e.to_string()))
 }
 
-/// Where git runs hooks: `git rev-parse --git-path hooks`, inside the repository or not (10.43).
+/// Where git runs hooks, inside the repository or not (10.43).
 fn hooks_dir(world: &World, root: &Path) -> HooksDir {
-    let Ok(out) = world.git.repo(root).run(&["rev-parse", "--git-path", "hooks"]) else {
-        return HooksDir::Outside;
-    };
-    let text = String::from_utf8_lossy(&out).trim().to_owned();
-    let path = if Path::new(&text).is_absolute() { PathBuf::from(&text) } else { root.join(&text) };
-    relative_to(root, &path).map_or(HooksDir::Outside, HooksDir::Inside)
+    let path = world.git.repo(root).git_path("hooks").ok();
+    path.and_then(|p| relative_to(root, &p)).map_or(HooksDir::Outside, HooksDir::Inside)
 }
 
 /// The plugins the person's user settings enable (`enabledPlugins`, 10.35).
@@ -248,6 +244,8 @@ pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
     /// The Project's tool table.
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) units: &'a FactsUnits,
+    /// This machine, its units' environments found.
+    pub(crate) machine: &'a WithEnvironments<'a>,
     pub(crate) host: &'a PackHost<'a>,
 }
 
@@ -299,6 +297,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         let ground = SetupGround {
             plan: self.plan,
             settings: &self.config.settings,
+            machine: self.machine,
             tools: &bench,
             repository: (self.opened.base(), self.opened.repo()),
         };

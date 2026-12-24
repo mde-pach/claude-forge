@@ -8,8 +8,9 @@ use std::time::Duration;
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::relpath;
-use forge_model::{EcosystemCode, FactValue, Places as _, Plan, UnitId};
+use forge_model::{EcosystemCode, FactValue, Judge, Places as _, Plan, PlannedRule, UnitId};
 use forge_packs::Catalog;
+use forge_packs::ids::PackId;
 use forge_packs::model::code::{CodeRef, kind};
 use forge_sdk::Ports;
 use forge_sdk::action::{ActionRequest, ActionResponse, AsBase, Coverage, NewDependency, RuleRef, Trigger};
@@ -33,7 +34,7 @@ pub trait PackCode: EcosystemCode {
 pub enum Function<'a> {
     /// A pack extension, given what its code entry declares.
     Extension(&'a CodeRef<kind::Check>),
-    /// An engine function, given its unit's roles and the tool its `with` names.
+    /// An engine function, given the tool its `with` names.
     Engine {
         /// Its name.
         name: &'a str,
@@ -56,6 +57,8 @@ pub struct CheckCall<'a> {
     pub env: &'a [(String, OsString)],
     /// What it holds of its unit.
     pub held: &'a Held,
+    /// The settings of every pack (07.35): an extension is given its own pack's.
+    pub settings: &'a BTreeMap<PackId, Value>,
     /// The rule.
     pub rule: RuleRef,
     /// The run's trigger.
@@ -83,32 +86,34 @@ pub struct Held {
     pub dir: String,
     /// The unit's known facts.
     pub facts: BTreeMap<String, String>,
-    /// Roles, by name: their files in the unit, unit-relative.
+    /// Roles, by name: their files in the unit, unit-relative, symbolic links left out (08.70).
     pub roles: BTreeMap<String, Vec<String>>,
-    /// The unit's files, unit-relative, excluded ones left out (08.65).
+    /// The unit's files, unit-relative, excluded ones and symbolic links left out (08.65, 08.70).
     pub listing: Vec<String>,
     /// The unit's declared dependencies: normalised name → version, by ecosystem.
     pub dependencies: BTreeMap<String, BTreeMap<String, String>>,
-    /// The ids of the rules active for the unit, sorted.
+    /// The rules active in the unit whose `when` holds on this machine, sorted, whichever of them the run takes.
     pub active_rules: Vec<RuleId>,
     /// The packs active in the unit, sorted.
     pub active_packs: Vec<String>,
-    /// The settings of the pack whose code is called (07.35); `null` when it has none.
-    pub settings: Value,
 }
 
 impl Held {
-    /// What `unit` has, without roles or a pack's settings ([`Held::with_roles`], [`Held::with_settings`]).
-    pub fn of(plan: &Plan<'_, '_>, unit: UnitId) -> Held {
+    /// What `unit` has, without roles ([`Held::with_roles`]); `judge` decides the conditions left to the run
+    /// ([`Plan::judge_at_run`]).
+    pub fn of<'c>(plan: &Plan<'_, 'c>, unit: UnitId, judge: &Judge<'_, 'c>) -> Held {
         let facts = plan.facts();
         let u = facts.units().get(unit);
         let known = facts.facts_of(unit).into_iter().filter_map(|(name, v)| match v {
             FactValue::Known { value, .. } => Some((name.as_str().to_owned(), value)),
             FactValue::Unknown => None,
         });
-        let judged = |f: &&String| u.path_of(f).is_some_and(|p| facts.is_judged(&p));
-        let mut active_rules: Vec<RuleId> =
-            plan.rules().filter(|r| r.units.iter().any(|u| u.unit == unit)).map(|r| r.rule.id.clone()).collect();
+        let judged = |f: &&String| u.path_of(f).is_some_and(|p| facts.is_judged(&p) && !facts.files().is_link(&p));
+        let holds = |r: &&PlannedRule<'c>| {
+            let here = r.units.iter().find(|ru| ru.unit == unit);
+            here.is_some_and(|ru| ru.at_run(r.rule, judge).is_none_or(|v| v.holds()))
+        };
+        let mut active_rules: Vec<RuleId> = plan.rules().filter(holds).map(|r| r.rule.id.clone()).collect();
         active_rules.sort();
         Held {
             dir: u.dir().to_owned(),
@@ -124,7 +129,6 @@ impl Held {
                 .filter(|(_, at)| at.contains(unit))
                 .map(|(id, _)| id.to_string())
                 .collect(),
-            settings: Value::Null,
         }
     }
 
@@ -132,20 +136,15 @@ impl Held {
     #[must_use]
     pub fn with_roles(mut self, plan: &Plan<'_, '_>, unit: UnitId, names: &BTreeSet<String>) -> Held {
         let facts = plan.facts();
+        let u = facts.units().get(unit);
+        let own = |f: &&str| !u.path_of(f).is_some_and(|p| facts.files().is_link(&p));
         let named = facts.roles().all().filter(|r| names.contains(r.name().as_str()));
         self.roles = named
             .map(|r| {
-                let files = facts.role_files_in(r.name(), unit).map(str::to_owned).collect();
+                let files = facts.role_files_in(r.name(), unit).filter(own).map(str::to_owned).collect();
                 (r.name().as_str().to_owned(), files)
             })
             .collect();
-        self
-    }
-
-    /// With the pack's section of `forge.yaml`'s `settings`.
-    #[must_use]
-    pub fn with_settings(mut self, settings: Option<&Value>) -> Held {
-        self.settings = settings.cloned().unwrap_or_default();
         self
     }
 

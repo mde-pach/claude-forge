@@ -156,6 +156,8 @@ pub struct RepositoryFiles {
     pub files: Vec<String>,
     /// The directories of the inner repositories (08.5): the submodules, and the untracked repositories.
     pub inner: Vec<String>,
+    /// The `files` that are symbolic links in the working tree.
+    pub links: Vec<String>,
 }
 
 /// What a name-only diff compares.
@@ -198,6 +200,9 @@ pub struct GitRepo {
 
 /// The mode git gives a submodule's commit.
 const GITLINK: &str = "160000";
+
+/// The mode git gives a symbolic link.
+const SYMLINK: &str = "120000";
 
 /// How many paths one git process is given as arguments.
 const PATHS_A_CALL: usize = 200;
@@ -244,12 +249,15 @@ impl GitRepo {
 
     /// The repository's files and its inner repositories, in git's order, by one git process.
     pub fn repository_files(&self) -> Result<RepositoryFiles, GitError> {
-        // `-t` puts each path's state before it (a file deleted from the working tree is also listed, as `R`), and
-        // `--stage` a tracked one's mode: `H <mode> <oid> <stage>\t<path>`, `? <path>` for an untracked one
-        let args = ["ls-files", "-z", "-t", "--stage", "--cached", "--others", "--deleted", "--exclude-standard"];
+        // `-t` puts each path's state before it (a file deleted from the working tree is also listed, as `R`, one that
+        // differs from the index as `C`), and `--stage` a tracked one's mode: `H <mode> <oid> <stage>\t<path>`,
+        // `? <path>` for an untracked one
+        let mut args = vec!["ls-files", "-z", "-t", "--stage", "--cached", "--others", "--deleted", "--modified"];
+        args.push("--exclude-standard");
         let out = self.run(&args)?;
         let mut found = RepositoryFiles::default();
         let mut deleted = HashSet::new();
+        let mut links = BTreeMap::new();
         let mut seen = HashSet::new();
         for record in split_nul(&out) {
             let Some((state, rest)) = record.split_once(' ') else {
@@ -261,8 +269,13 @@ impl GitRepo {
             };
             if state == "R" {
                 deleted.insert(path.to_owned());
-            } else if !seen.insert(path.to_owned()) {
-                // a conflict lists a path once per side
+                continue;
+            }
+            // the index says what a file is; one it does not say as it is now is asked of the disk
+            let link = if state == "H" { mode == SYMLINK } else { self.root.join(path).is_symlink() };
+            links.insert(path.to_owned(), link);
+            if !seen.insert(path.to_owned()) {
+                // a conflict lists a path once per side, a changed file once more
             } else if mode == GITLINK || state == "?" && path.ends_with('/') {
                 found.inner.push(path.trim_end_matches('/').to_owned());
             } else {
@@ -270,6 +283,7 @@ impl GitRepo {
             }
         }
         found.files.retain(|p| !deleted.contains(p));
+        found.links = found.files.iter().filter(|p| links.get(*p) == Some(&true)).cloned().collect();
         Ok(found)
     }
 
@@ -310,6 +324,20 @@ impl GitRepo {
             let of = if git_dir.file_name()? == ".git" { git_dir.parent()? } else { &git_dir };
             Some(of.file_name()?.to_string_lossy().trim_end_matches(".git").to_owned())
         })
+    }
+
+    /// Where git keeps each of `names` for this working tree (`rev-parse --git-path`), absolute, by one git process.
+    pub fn git_paths<const N: usize>(&self, names: [&str; N]) -> Result<[PathBuf; N], GitError> {
+        let mut args = vec!["rev-parse"];
+        args.extend(names.iter().flat_map(|n| ["--git-path", n]));
+        let out = self.run(&args)?;
+        let paths: Vec<PathBuf> = String::from_utf8_lossy(&out).lines().map(|l| self.root.join(l)).collect();
+        paths.try_into().map_err(|_| self.unexpected("rev-parse --git-path", "it did not give one path per name"))
+    }
+
+    /// Where git keeps `name` for this working tree, absolute.
+    pub fn git_path(&self, name: &str) -> Result<PathBuf, GitError> {
+        self.git_paths([name]).map(|[path]| path)
     }
 
     /// The value the attribute `attr` has for each of `paths` where it is set or has a value.

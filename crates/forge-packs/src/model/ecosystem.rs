@@ -7,7 +7,7 @@ use forge_core::glob::Glob;
 use forge_core::template::Template;
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
+use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
 use crate::issues::FileRef;
 use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{Condition, EvalTime, Plan, Run};
@@ -20,10 +20,6 @@ use crate::model::workspace::Members;
 pub struct Ecosystem {
     /// Its id.
     pub id: EcosystemId,
-    /// The pack that declares it.
-    pub pack: PackId,
-    /// One line: what it is.
-    pub description: String,
     /// Its label; the id when absent.
     pub label: String,
     /// The code normalising its package names.
@@ -53,10 +49,6 @@ pub struct Ecosystem {
 pub struct Fact {
     /// Its name.
     pub name: FactName,
-    /// The pack that declares it.
-    pub pack: PackId,
-    /// One line: what it says.
-    pub description: String,
     /// Its value when no signal holds.
     pub otherwise: String,
     /// `Plan` for a repo fact, `Run` for a machine fact (a signal reads the machine, or names a machine fact).
@@ -120,8 +112,6 @@ pub struct DepRead {
 /// A dependency source (spec 03).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DepSource {
-    /// Its rank.
-    pub rank: u32,
     /// Its name, which `declares` atoms use.
     pub name: Option<SourceName>,
     /// The ecosystem.
@@ -183,8 +173,6 @@ pub struct EnvEntry {
 pub struct Library {
     /// The ecosystem.
     pub ecosystem: EcosystemId,
-    /// The manifest.
-    pub file: String,
     /// Where it holds (plan time, no `packs`, `roles`, `facts`).
     pub when: Condition<Plan>,
 }
@@ -205,20 +193,14 @@ pub struct Publish {
 /// A language (spec 03).
 #[derive(Debug, Clone)]
 pub struct Language {
-    /// Its name.
-    pub id: LanguageId,
-    /// The pack that declares it.
-    pub pack: PackId,
-    /// One line.
-    pub description: String,
     /// The files of the language.
     pub files: Globs,
     /// What starts a line that is only a comment (03.58).
     pub comments: Vec<String>,
     /// The grammar parsing it, known to this Forge.
-    pub grammar: Option<String>,
+    pub(crate) grammar: Option<String>,
     /// The extensions the grammar parses.
-    pub parses: Vec<String>,
+    pub(crate) parses: Vec<String>,
     /// The example path of a test case's text.
     pub example: Option<String>,
     /// Its ecosystem.
@@ -258,7 +240,7 @@ impl EcosystemIndex {
     /// The languages of the file at `path` (03.39: every language whose `files` globs take its name), the most
     /// specific first: the one whose `parses` lists its extension (03.40), then the narrower `files` lists (`.tsx`
     /// is `tsx` before `typescript`), then by name. A caller needing one language takes the first that serves it.
-    pub fn languages_of(&self, path: &str) -> Vec<&Language> {
+    fn languages_of(&self, path: &str) -> Vec<&Language> {
         most_specific(self.languages.values(), |l| (&l.files, &l.parses), path)
     }
 

@@ -83,10 +83,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.11** `when` is a Condition (chapter 03); the rule is active in a unit only where its pack is active and its
   `when` holds.
-- **04.12** A `when` that reads a machine fact (chapter 03) is evaluated when the rule is about to run, on this
-  machine; the rule stays in the plan, and a run where it does not hold skips the rule (chapter 08) with the note
-  `skipped: <unmet>` when the rule gives `unmet`, else silently.
-- **04.13** `unmet` without a `when` that reads this machine (04.82) is refused at load.
+- **04.12** A `when` evaluated at run time (it has a run atom or a machine fact, chapter 03) is evaluated when the
+  rule is about to run, on this machine; the rule stays in the plan, and a run where it does not hold skips the rule
+  (chapter 08) with the note `skipped: <unmet>` when the rule gives `unmet`, else silently.
+- **04.13** `unmet` without a `when` evaluated at run time (04.12) is refused at load.
 
 #### Severity, hint and review
 
@@ -117,7 +117,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   count moved, and when several did, at the first of them with the others as related locations (11.1).
 - **04.26** An `ast-grep-ignore` comment in the source suppresses the match it applies to, as ast-grep reads it.
 - **04.27** `where` asks the type service (chapter 06) a question about a metavariable; a match is kept only when the
-  answer confirms it. `needs` names packages the type service needs installed to answer. `where` with a ratchet mode,
+  answer confirms it. `needs` names packages the type service needs installed to answer: where one is not, the
+  enforcement is not in effect (04.86). `where` with a ratchet mode,
   and `needs` without `where`, are refused.
 - **04.28** Where the type service cannot answer, an enforcement with `where` is skipped with a note (chapter 08).
 - **04.29** A rule has at most one `ast-grep` enforcement.
@@ -140,7 +141,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.35** An entry's `says` is its finding's message (`{key}` and `{<field>}` the record's, `{<n>}` the match's group
   `n`); without `says` the message is the description. A line gives one finding per distinct message.
 - **04.36** An entry's `unless: {group, rows?}` drops a match when its group `group` equals the key of a record of
-  `table` that `rows` selects (absent: any record). A match to leave out by its own text is written in the pattern
+  `table` that `rows` selects (absent: any record); without `table` it is refused at load. A match to leave out by its own text is written in the pattern
   (a look-ahead or look-behind, 03.61).
 - **04.37** A `table` naming an unknown data name, a `{<field>}` no record has, or a placeholder in an entry without
   `rows`, is refused at load, and so is a pattern that does not compile with a record's fields, or a `{<n>}` or a
@@ -199,11 +200,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   without `format`, the `config-formats` data's, 03.59) and asserts values at key paths; it names no tool's semantics, only files, keys, operations and messages.
   A file it names without a format (`assert.file`, `of.file` and `set.file` included), and a placeholder of `says`
   that the assertion's operation does not say (Formats), are refused at load.
-- **04.50** Its places are `files` (each `{file, format, table, always}`, `table` a key path; an INI file's section is
-  its one name) or `config: <tool>`, the tool's configuration locations (chapter 06); `pick: each` (default) asserts
+- **04.50** Its places are one of `files` (at least one, each `{file, format, table, always}`, `table` a key path; an
+  INI file's section is its one name) or `config: <tool>`, the tool's configuration locations (chapter 06); `pick: each` (default) asserts
   every matching changed file, `pick: first` only one, each side (now, base) on its own: the first of `files` that
   holds, or the config the tool reads for the unit (06.56, 06.57), which may be a directory above it; none: nothing
-  is asserted.
+  is asserted. A change of that config is the unit's, wherever it is. `pick: first` reads its `files` by their paths:
+  a pattern there is refused at load.
 - **04.51** Comparison operations (`no-new-entries`, `no-removed-entries`, `coverage-by-prefix`, `stays-on`,
   `stays-off`, `unchanged`, `no-loosen`) compare each changed file with its base copy, pairing matches by what their
   wildcards matched; with `absent: empty` a created or deleted file is compared as an empty one, otherwise a file
@@ -237,7 +239,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.57** A file set is `files` (globs, `@role`, `!`), narrowed by `matching` (globs) and `content`
   (`{pattern, lines}`); `compare` says what counts as a change: `skip` patterns, `comments: true` (lines that are only
   a comment in the file's language, 03.58), `blocks` (`from` … `through`/`until`/
-  `balance`), `indent`, `only`; two texts read alike are no change.
+  `balance`, one of them), `indent`, `only`; two texts read alike are no change. A `files` list with no entry that adds
+  files is refused at load, and so is a pattern where one path is read: a group's `nearest`, `at`'s `marker` and
+  `sibling`, `related`'s `package`, a `keys` assertion's `file`, `of.file` and `set.file`.
 - **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
   file in each `needs` set (a `/` glob is asked of the whole repository's change; `added: true`: created; `key`: that key's value differs from the base's; `any`: one of
   several sets); with `group: {nearest, unless}` the need is per directory holding `nearest`, `{dir}` in texts; `if`
@@ -248,7 +252,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   is `unmatched`, each a finding at the changed file. `first` templates take `{file}` and `{dir}`; `says` takes
   `{file}`, `unmatched` takes `{file}` and `{companion}` (the companion's repository path).
 - **04.60** `pair` `report: each` (default) gives a finding per changed file (`says` taking `{file}`), or per
-  group with `group` (no location; `{dir}`, the group's directory, `.` for the root, and `{value}`, the value the
+  group with `group` (no location; `{dir}`, the group's directory as a repository path, `.` for the root, and `{value}`, the value the
   need's `key` holds now, `unset` when none); `report: once` one finding for all, with no location (`{files}`: the
   first three files joined by `, `, then ` and <n> more` when there are more; `{groups}`: every group's directory
   joined by `, `). Every `pair` text also takes `{if}`: the first group of the first `if` set's `content` match
@@ -306,7 +310,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `{role:<name>}` (the role's files, newline-separated), `{fact:<name>}` (the unit's fact), `{setting.<key>}` (the
   value of `<key>` in the rule's pack's settings, 07.35; empty when unset; a key the pack's `settings` Shape does not
   declare is refused at load), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable
-  passes Forge's context.
+  passes Forge's context. A run with no change has no base copy: a command naming `{base}` is skipped there, with a
+  `not-enforced` note. Any other brace is the command's own (`awk '{print}'`, `{a,b}`, `HEAD^{commit}`, `${name}`), but
+  one near a placeholder is refused at load: a name of three letters or more with one letter added, left out or two
+  neighbours swapped (`{filez}`, `{rol:sources}`). `\{files}` writes `{files}`. The same holds
+  wherever Forge fills a text of another language: an operation's template, a hook manager's block, an MCP server's
+  file, a test's or an example's file, an install line.
 - **04.74** A shell command's output is read as lines `path:line[:col] message`, and lines `path: message` about a
   whole file where `path` is a file of the unit; each line naming no location ends the finding before it; exit 0 with no finding is a pass. Its exit statuses are
   04.130's.
@@ -338,12 +347,13 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
   (the codes the apply action's reader reported, else `safe fixes`).
 - **04.81** `reports: true` (needs a `lint` run enforcement with a `files` action) makes the apply action's result the
-  rule's lint result in an after-edit run; the `files` action is not run again.
+  rule's lint result in an after-edit run; the `files` action is run only for a file the fix was not given or that was
+  written since.
 
 #### Tests
 
 - **04.82** A rule has `tests` with at least one `match` case, except: a rule whose enforcements are all `tool`
-  enforcements without `settings`; a rule whose `when` reads this machine (a run atom or a machine fact, chapter 03).
+  enforcements without `settings`; a rule whose `when` is evaluated at run time (04.12).
   A missing `tests` otherwise is refused at load.
 - **04.83** A test case is a fixture `{head, files}`: `head` committed first, `files` written over it as the change;
   `files` names each path. A plain-text case (a string) is allowed only when the rule's scope is
@@ -376,7 +386,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.86** An enforcement of an active rule is not in effect in a unit, with its reason, when: its role holds no
   files there; its tool is not configured there; its codes are switched off by an active pack; it is a stand-in and the
-  tool enforcement is in effect; its extension's pack is not active there; the type service lacks its `needs`; the
+  tool enforcement is in effect; its extension's pack is not active there; its `needs` are not installed there; the
   rule is `off` or not this person's (chapter 07). Status lists each with its reason (chapter 11).
 
 ### Policies
@@ -644,7 +654,7 @@ other is a load error.
 | `stays-on` / `stays-off` | a value turned off / turned on | `value` or `unless` |
 | `unchanged` | a value differing from the base's | |
 | `no-loosen` | a value lower than the base's | `levels` or `stricter`, `unset`, `object_key`, `inherit` |
-| `at-least` | a duration below `at_least` (a duration, or the `<data>.<key>` entry holding one), or unset | `at_least`, `unit`, `durations` |
+| `at-least` | a duration below `at_least` (a duration of a second or more, or the `<data>.<key>` entry holding one), or unset | `at_least`, `unit`, `durations` |
 | `version-at-least` | a value allowing below `version` | `version`, `pattern`, `required` |
 | `contains-any` | a list holding none of `values` | `values` |
 | `satisfies` | a version outside the ranges at `of`; a partial version names its line as a version manager reads it (`22` is any 22.x, `v` ignored), and holds when a release of the line is in the range | `of: {file, key}` |
@@ -706,7 +716,7 @@ A `<set>` of `pair` is a map of the file set fields plus `added: true`, `deleted
 value must differ from the base's), and `any: [<set>]` (one of several sets).
 
 `compare`: `skip: [regex]`, `comments: true`, `blocks: [<block>]`, `indent: true`, `only` (regex). A block:
-`{from, through? | until? | balance?}`, each a regex.
+`{from, through | until | balance}`: regexes, `balance` an opening and a closing character (`"()"`).
 
 ### `run`
 

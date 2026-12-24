@@ -20,7 +20,7 @@ use forge_tools::config::ProjectFiles;
 use forge_tools::{TableParts, ToolSpecs, ToolTable};
 
 use crate::error::ProjectError;
-use crate::inputs::Listing;
+use crate::inputs::{Ground, Repository};
 use crate::project::Project;
 
 /// The cells of one scope.
@@ -133,22 +133,19 @@ impl<'s, 'e> Stages<'s, 'e> {
     /// The repository's files as the stages read them, with what Forge observed of them kept between commands
     /// (03.65); none without a root.
     pub(crate) fn repo_files(&self) -> Result<RepoFiles, ProjectError> {
-        let inputs = &self.project.inputs;
-        let Some(root) = inputs.root() else {
-            return Ok(RepoFiles::new(Vec::new(), Box::new(WorkTree::new("."))));
-        };
         let world = self.project.world;
-        let listed = kept(&self.cells.listing, || match &inputs.listing {
-            Listing::Git => world.git.repo(root).repository_files().map_err(|e| ProjectError::Listing(e.to_string())),
-            Listing::Written(files) => Ok(RepositoryFiles { files: files.clone(), inner: Vec::new() }),
-        })?;
-        let files =
-            RepoFiles::new(listed.files.clone(), Box::new(WorkTree::new(root))).with_inner(listed.inner.clone());
-        Ok(match (&inputs.listing, &inputs.repository) {
-            (Listing::Git, Some(repo)) => {
-                files.with_memory(Box::new(MemoryFile::new(&world.home, world.home.memory_file(&repo.id))))
+        Ok(match &self.project.inputs.ground {
+            Ground::Bundled => RepoFiles::new(Vec::new(), Box::new(WorkTree::new("."))),
+            Ground::Written(repo, files) => RepoFiles::new(files.clone(), Box::new(WorkTree::new(&repo.root))),
+            Ground::Git(Repository { root, id }) => {
+                let listed = kept(&self.cells.listing, || {
+                    world.git.repo(root).repository_files().map_err(|e| ProjectError::Listing(e.to_string()))
+                })?;
+                RepoFiles::new(listed.files.clone(), Box::new(WorkTree::new(root)))
+                    .with_inner(listed.inner.clone())
+                    .with_links(listed.links.clone())
+                    .with_memory(Box::new(MemoryFile::new(&world.home, world.home.memory_file(id))))
             }
-            _ => files,
         })
     }
 

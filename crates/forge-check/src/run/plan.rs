@@ -1,16 +1,14 @@
 //! The jobs of a run (08.22, 08.27–08.29): the rules it takes, each rule's units and its gate there.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
-use forge_core::ids::RuleId;
-use forge_model::{Judge, PlannedRule, RuleInUnit, ScopePath, UnitId};
+use forge_model::{EnforcementHere, Judge, RuleInUnit, UnitId};
 use forge_packs::model::items::{Action, Enforcement, Phase, Rule, Scratch as ScopeScratch, Severity as RuleSeverity};
 
 use super::jobs::{EnforcementAt, UnitJobs};
 use super::{Check, Planned};
 use crate::change::Coverage;
-use crate::exec::{Codes, ScratchChecks};
+use crate::exec::{Codes, ScratchCheck, ScratchChecks};
 use crate::host::Held;
 use crate::outcome::{Part, Skip};
 use crate::policy::{AdviceRules, RuleSet, RunPolicy};
@@ -29,7 +27,6 @@ impl<'c> Check<'_, '_, 'c> {
     ) -> Vec<Planned<'c>> {
         let judge = self.plan.judge_at_run(self.machine);
         let mut held: BTreeMap<UnitId, Held> = BTreeMap::new();
-        let mut active: BTreeMap<UnitId, BTreeSet<RuleId>> = BTreeMap::new();
         let mut out = Vec::new();
         for pr in self.plan.rules() {
             if !self.selected(pr.rule) || pr.units.is_empty() || advice_skipped(policy, pr.rule) {
@@ -40,15 +37,12 @@ impl<'c> Check<'_, '_, 'c> {
             };
             for ru in &pr.units {
                 let gate = gate(&judge, pr.rule, ru);
-                if gate.is_none() {
-                    active.entry(ru.unit).or_default().insert(pr.rule.id.clone());
-                }
                 let unit = UnitJobs {
                     rule: pr.rule,
                     ru,
                     files: self.files_in_scope(ru, coverage),
                     deleted: self.deleted_in_scope(ru, coverage),
-                    data: self.unit_data(&mut held, pr.rule, ru.unit),
+                    data: self.unit_data((&mut held, &judge), pr.rule, ru.unit),
                     codes: codes.clone(),
                     gate,
                 };
@@ -59,10 +53,6 @@ impl<'c> Check<'_, '_, 'c> {
                 }
             }
         }
-        // the rules active in this run (08 Formats, `active_rules`): those it takes whose `when` holds on this machine
-        for p in &mut out {
-            p.job.unit.held.active_rules = active.get(&p.unit).map(|s| s.iter().cloned().collect()).unwrap_or_default();
-        }
         out
     }
 
@@ -71,17 +61,21 @@ impl<'c> Check<'_, '_, 'c> {
         self.only.is_none_or(|o| o.contains(&rule.id))
     }
 
-    /// The `tool` enforcements with codes of the scratch rules, by tool (08.26); none outside scratch runs.
+    /// What the `tool` enforcements of the scratch rules in effect somewhere switch on, by tool (08.26): the codes no
+    /// active pack switches off (04.47); none outside scratch runs.
     pub(super) fn scratch_checks(&self, policy: &RunPolicy) -> ScratchChecks<'c> {
         let mut out = ScratchChecks::new();
         if policy.rules != RuleSet::ScratchRules {
             return out;
         }
-        let scratch = |r: &&PlannedRule<'c>| !r.units.is_empty() && r.rule.scope.scratch == ScopeScratch::Included;
-        let checks =
-            self.plan.rules().filter(scratch).flat_map(|r| &r.rule.enforce).filter_map(Enforcement::tool_check);
-        for check in checks.filter(|c| !c.codes.is_empty()) {
-            out.entry(check.tool.clone()).or_default().push(check);
+        for r in self.plan.rules().filter(|r| r.rule.scope.scratch == ScopeScratch::Included) {
+            for (i, check) in r.rule.enforce.iter().enumerate().filter_map(|(i, e)| Some((i, e.tool_check()?))) {
+                let here = r.units.iter().filter_map(|ru| ru.enforcements.get(i));
+                let codes: BTreeSet<String> = here.filter_map(EnforcementHere::codes_on).flatten().collect();
+                if !codes.is_empty() {
+                    out.entry(check.tool.clone()).or_default().push(ScratchCheck { check, codes });
+                }
+            }
         }
         out
     }
@@ -89,27 +83,13 @@ impl<'c> Check<'_, '_, 'c> {
     /// The files of the coverage in the rule's scope in this unit: changed and still there, or every file.
     pub(super) fn files_in_scope(&self, ru: &RuleInUnit<'c>, coverage: &Coverage) -> Vec<String> {
         let facts = self.facts();
-        coverage
-            .files()
-            .into_iter()
-            .filter(|p| {
-                if Path::new(p).is_absolute() {
-                    ru.unit == UnitId::ROOT && ru.scope.contains(facts, ScopePath::Outside(p))
-                } else {
-                    ru.scope.contains(facts, ScopePath::Repository(p))
-                }
-            })
-            .map(str::to_owned)
-            .collect()
+        coverage.files().into_iter().filter(|p| ru.judges(facts, p)).map(str::to_owned).collect()
     }
 
     /// The files of a coverage's change deleted in the rule's scope in this unit.
     pub(super) fn deleted_in_scope(&self, ru: &RuleInUnit<'c>, coverage: &Coverage) -> Vec<String> {
         let facts = self.facts();
-        coverage
-            .change()
-            .map(|c| c.deleted().filter(|p| ru.scope.contains(facts, ScopePath::Repository(p))).cloned().collect())
-            .unwrap_or_default()
+        coverage.change().map(|c| c.deleted().filter(|p| ru.judges(facts, p)).cloned().collect()).unwrap_or_default()
     }
 }
 

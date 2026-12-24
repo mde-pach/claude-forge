@@ -32,7 +32,7 @@ holes! {
         Version,
     }
     /// What a file of a test project names.
-    TestFileHole {
+    TestFileHole in program {
         /// The packages, an object of their versions by name.
         Dependencies,
         /// The type-only packages, a list of their names without their prefix.
@@ -41,7 +41,7 @@ holes! {
         Requirements,
     }
     /// What an MCP server's project files name.
-    McpFileHole {
+    McpFileHole in program {
         /// The repository's name, as JSON.
         Name,
         /// The ids of the languages that hold, as a JSON list.
@@ -75,13 +75,13 @@ pub struct PackageVersion {
     /// The package.
     pub package: String,
     /// The lowest major.
-    pub min: Option<u64>,
+    pub(crate) min: Option<u64>,
     /// The highest major.
-    pub max: Option<u64>,
+    pub(crate) max: Option<u64>,
     /// Whether the condition also holds when the package is not installed.
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
-    pub absent: bool,
+    pub(crate) absent: bool,
 }
 
 impl PackageVersion {
@@ -239,7 +239,7 @@ pub struct Serve {
 pub struct TypesServe {
     /// The `type-service` code entry asking its code questions; absent: its server only answers the operations it
     /// serves (06.155).
-    pub code: Option<String>,
+    pub(crate) code: Option<String>,
     /// The language's name.
     pub language: String,
     /// How notes name it.
@@ -258,7 +258,7 @@ pub struct TypesServe {
     pub runtimes: Vec<ToolId>,
     /// Its servers, by the package's major version.
     #[schemars(length(min = 1))]
-    pub servers: Vec<TypesServer>,
+    pub(crate) servers: Vec<TypesServer>,
     /// The project its pack test cases run in.
     pub tests: Option<TypesTests>,
 }
@@ -274,7 +274,7 @@ impl TypesServe {
     }
 
     /// Its server named `name`.
-    pub fn server(&self, name: &str) -> Option<&TypesServer> {
+    pub(crate) fn server(&self, name: &str) -> Option<&TypesServer> {
         self.servers.iter().find(|s| s.name == name)
     }
 }
@@ -326,21 +326,21 @@ pub struct TypesPackage {
 /// A range of major versions, each end optional.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Majors {
+pub(crate) struct Majors {
     /// The lowest major.
-    pub min: Option<u64>,
+    pub(crate) min: Option<u64>,
     /// The highest major.
-    pub max: Option<u64>,
+    pub(crate) max: Option<u64>,
 }
 
 impl Majors {
     /// Whether `major` is in the range.
-    pub fn holds(&self, major: u64) -> bool {
+    pub(crate) fn holds(&self, major: u64) -> bool {
         self.min.is_none_or(|m| major >= m) && self.max.is_none_or(|m| major <= m)
     }
 
     /// Whether it names no end.
-    pub fn is_any(&self) -> bool {
+    pub(crate) fn is_any(&self) -> bool {
         self.min.is_none() && self.max.is_none()
     }
 }
@@ -363,7 +363,7 @@ pub struct TypesServer {
     /// Its name (`ty server`).
     pub name: String,
     /// The package majors it serves.
-    pub version: Option<Majors>,
+    pub(crate) version: Option<Majors>,
     /// Its launch candidates.
     #[schemars(length(min = 1))]
     pub run: Vec<Candidate>,
@@ -440,7 +440,7 @@ pub struct LspServe {
     #[schemars(length(min = 1))]
     pub languages: Vec<String>,
     /// The server of the tool's `serve.types` its clients are relayed to, by name.
-    pub server: String,
+    pub(crate) server: String,
 }
 
 /// A file a server's templates name.
@@ -474,12 +474,12 @@ pub struct McpServe {
     pub home: Option<McpHome>,
     /// The inputs of its tools that name the files they read or change, each a path or a list of paths (04.97).
     #[serde(default)]
-    pub paths: Vec<String>,
+    pub(crate) paths: Vec<String>,
     /// Its tools, as the agent sees them.
-    pub tools: Option<McpTools>,
+    pub(crate) tools: Option<McpTools>,
     /// What its edit tools' inputs say of their file's text after the edit, by tool (04.97).
     #[serde(default)]
-    pub edits: IndexMap<String, McpEdit>,
+    pub(crate) edits: IndexMap<String, McpEdit>,
     /// What it conflicts with.
     pub conflicts: Option<McpConflicts>,
     /// The server's runtime-state directories in the repository (10.33).
@@ -531,7 +531,7 @@ impl Provider {
 pub struct ForgeProvider {
     /// The tools.
     #[schemars(with = "Vec<String>")]
-    pub forge: Vec<ToolId>,
+    pub(crate) forge: Vec<ToolId>,
 }
 
 /// The MCP server provides its own language server.
@@ -622,7 +622,7 @@ pub struct McpTools {
     pub edit: Vec<String>,
     /// Tools refused, with what is said.
     #[serde(default)]
-    pub refused: Vec<Refused>,
+    pub(crate) refused: Vec<Refused>,
 }
 
 /// What an MCP server's edit tool does to its file's text, by the names of its inputs. A tool whose inputs do not tell
@@ -656,9 +656,9 @@ pub struct McpReplace {
 #[serde(deny_unknown_fields)]
 pub struct Refused {
     /// The tools.
-    pub tools: Vec<String>,
+    pub(crate) tools: Vec<String>,
     /// What is said.
-    pub says: String,
+    pub(crate) says: String,
 }
 
 /// What an MCP server conflicts with.

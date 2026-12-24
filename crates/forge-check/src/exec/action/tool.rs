@@ -8,9 +8,9 @@ use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Note, NoteKind};
 use forge_core::relpath::dir_of;
-use forge_packs::model::items::ToolCheck;
 use forge_packs::model::values::DataEntry;
-use forge_tools::config::{self, LayerEntry};
+use forge_tools::config::says::{LayerSays, unstated_text};
+use forge_tools::config::{self, LayerEntry, LayerFiles};
 use forge_tools::ops::code_on_release;
 use forge_tools::read::{CannotHole, Diagnostics, Each, FilesFrom, Reader};
 use forge_tools::run_files::RunFiles;
@@ -18,7 +18,7 @@ use forge_tools::{BoundOp, OpCall};
 
 use super::once::One;
 use super::{Budget, Ended, Keyed, Performed};
-use crate::exec::{Codes, Exec, Job};
+use crate::exec::{Codes, Exec, Job, ScratchCheck};
 use crate::outcome::Skip;
 
 /// The files of one run of an operation, and the directory it runs from, unit-relative (`""`: the unit's).
@@ -41,6 +41,11 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
         Ok(dir) => dir,
         Err(skip) => return Performed::ended(Ended::Skipped(skip)),
     };
+    if bound.reads_base()
+        && let Err(skip) = exec.base_copies()
+    {
+        return Performed::ended(Ended::Skipped(skip));
+    }
     let data = |entry: &DataEntry| Ok(exec.catalog.entry(entry).clone());
     let run_files = match RunFiles::write(&work, reader, &rule_codes(job, &call.tool), &unit, data) {
         Ok(files) => files,
@@ -91,8 +96,25 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
         }
         notes.extend(machine);
     }
+    if let Ended::Read(r) = &ended {
+        let (texts, alone) = unstated(job, &call.tool, &r.layer);
+        if alone {
+            ended = Ended::Skipped(Skip::ByAction(texts.join("; ")));
+        } else {
+            notes.extend(texts.into_iter().map(|text| Note::new(NoteKind::NotEnforced, text).about(&job.rule.id)));
+        }
+    }
     notes.shrink_to_fit();
     Performed { ended, command, notes }
+}
+
+/// What is said of the codes the project's config leaves without their plugin (06.60), and whether the rule runs no
+/// other: it then did not run.
+fn unstated(job: &Job<'_>, tool: &ToolId, layer: &LayerSays) -> (Vec<String>, bool) {
+    let unstated = layer.unstated(|code| job.codes.keeps(Some(code)));
+    let texts = unstated.iter().map(|(lack, codes)| unstated_text(tool.as_str(), lack, codes)).collect();
+    let count: usize = unstated.values().map(Vec::len).sum();
+    (texts, matches!(&job.codes, Codes::Only(codes) if count > 0 && codes.len() == count))
 }
 
 /// The directory of a call's files: the rule's, or for a shared reader the run's, not the rule's (06.72): its files
@@ -113,7 +135,9 @@ fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &Path) -> Result<Optio
         return Ok(None);
     };
     let rename = |code: &str| code_on_release(spec, code, bound.version()).ok();
-    let entry = |c: &&ToolCheck| LayerEntry::of(c, c.codes.iter().map(String::as_str), &rename);
+    let entry = |c: &ScratchCheck<'_>| {
+        LayerEntry::of(c.check, LayerFiles::default(), c.codes.iter().map(String::as_str), &rename)
+    };
     let entries: Vec<LayerEntry> = checks.iter().filter_map(entry).collect();
     let text = config::render_own_layer(spec, &entries).map_err(|e| e.to_string())?;
     let layer = config::own_layer(spec).unwrap_or_default();
