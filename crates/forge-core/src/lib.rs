@@ -43,6 +43,9 @@ pub mod yaml_edit;
 /// The version of this Forge build (the workspace's), as `forge --version` and the user agent show it.
 pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// Where Forge's source and releases are published.
+pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
+
 /// Forge's program: its release binary, and the name the agent runs it by (05.51, 05.57).
 pub const PROGRAM: &str = "claude-forge";
 

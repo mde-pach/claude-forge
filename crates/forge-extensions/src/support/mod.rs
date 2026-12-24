@@ -225,7 +225,7 @@ impl<'a> Call<'a> {
     pub(crate) fn at_line(&self, file: &str, line: u32, message: impl Into<String>) -> Candidate {
         let location = match line {
             0 => Location::File { file: file.to_owned() },
-            line => Location::Line { file: file.to_owned(), line },
+            line => Location::Line { file: file.to_owned(), line, column: None },
         };
         candidate(location, message, self.severity())
     }
@@ -234,7 +234,7 @@ impl<'a> Call<'a> {
     /// whole, or nowhere.
     pub(crate) fn tool_finding(&self, f: ToolFinding) -> Candidate {
         let location = match (f.file, f.line) {
-            (Some(file), Some(line)) if line > 0 => Location::Line { file, line },
+            (Some(file), Some(line)) if line > 0 => Location::Line { file, line, column: f.column },
             (Some(file), _) => Location::File { file },
             (None, _) => Location::Nowhere(Nowhere::Nowhere),
         };

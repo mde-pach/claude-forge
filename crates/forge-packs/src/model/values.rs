@@ -8,7 +8,7 @@ use std::borrow::Cow;
 use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::Segments;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 
 pub use crate::fields::True;
 use crate::ids::{DataName, RoleName};
@@ -270,7 +270,7 @@ impl Default for Places {
 }
 
 /// A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 #[schemars(transform = crate::fields::words)]
 pub enum DataFormat {

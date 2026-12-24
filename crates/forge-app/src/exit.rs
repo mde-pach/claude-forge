@@ -67,6 +67,9 @@ pub enum AppError {
     /// The machine has no cache or state root (12.43).
     #[error(transparent)]
     NoHome(#[from] HomeError),
+    /// The machine has no Claude Code directory (10 "Level").
+    #[error("cannot find Claude Code's directory: set HOME or CLAUDE_CONFIG_DIR to an absolute path")]
+    NoClaudeDir,
     /// Run from the agent's own command (11.30).
     #[error("This project's checks run by themselves after each edit and when you stop; they are not run by hand.")]
     RunByAgent,

@@ -7,17 +7,16 @@ use std::path::Path;
 use forge_core::fs::PathError;
 use forge_core::ids::ReleaseVersion;
 use forge_core::world::env::Switch;
-use forge_core::{FORGE_VERSION, PROGRAM, shell, toml_doc};
+use forge_core::{FORGE_VERSION, PROGRAM, REPOSITORY, shell, toml_doc};
 use forge_launcher::{Fetched, background_download, latest_release};
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 
-/// The `cargo install` line of 12.4.
-const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/claude-forge forge-cli";
-/// What prints `install.sh`, for `sh` to read (12.8).
-pub(crate) const FETCH_INSTALLER: &str =
-    "curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh";
+/// The command that prints `install.sh`, for `sh` to read (12.8).
+pub(crate) fn fetch_installer() -> String {
+    format!("curl -LsSf {REPOSITORY}/releases/latest/download/install.sh")
+}
 
 /// How this Forge was installed (12.38).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,12 +72,15 @@ pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, App
         Install::Pypi => {
             Some(format!("installed from PyPI; update it with: uv tool upgrade {PROGRAM} (or pipx upgrade {PROGRAM})"))
         }
-        Install::Cargo => Some(format!("built from source; update it with: {CARGO_INSTALL}")),
+        Install::Cargo => {
+            Some(format!("built from source; update it with: cargo install --git {REPOSITORY} forge-cli"))
+        }
         Install::Unknown => {
             let dir = installed.parent().unwrap_or(Path::new("/")).to_string_lossy();
             Some(format!(
-                "cannot tell how {} was installed; replace it with a release: {FETCH_INSTALLER} | FORGE_INSTALL_DIR={} sh",
+                "cannot tell how {} was installed; replace it with a release: {} | FORGE_INSTALL_DIR={} sh",
                 installed.display(),
+                fetch_installer(),
                 shell::quote(&dir)
             ))
         }

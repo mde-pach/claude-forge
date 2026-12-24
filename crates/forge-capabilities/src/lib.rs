@@ -30,7 +30,7 @@ pub mod triggers;
 
 pub use config::SelectorConfig;
 pub use deliver::{Delivery, DeliveryBudget, deliver};
-pub use digest::{Digest, DigestLimits, LastTurn, Places, RawAction, RawTarget, is_claude_code_message};
+pub use digest::{Digest, DigestLimits, LastTurn, Places, RawAction, RawTarget};
 pub use error::{SelectorError, SelectorUnusable, StoreError};
 pub use gates::{ActiveCapability, Capabilities};
 pub use log::{CapabilityLog, Counts, LogEntry};

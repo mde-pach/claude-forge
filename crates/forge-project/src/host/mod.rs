@@ -84,8 +84,8 @@ pub struct SetupGround<'a, 'f, 'c> {
     pub settings: &'a BTreeMap<PackId, Value>,
     /// The level's tools.
     pub tools: &'a dyn Tools,
-    /// The repository, absolute, and its id: its state holds the call's directory.
-    pub repository: (&'a Path, &'a RepoId),
+    /// The level's base, absolute, and its repository's id (`None` at user level): its state holds the call's directory.
+    pub repository: (&'a Path, Option<&'a RepoId>),
 }
 
 /// What a code's unit request is built from, whatever its kind.

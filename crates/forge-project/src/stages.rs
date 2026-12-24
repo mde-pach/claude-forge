@@ -227,6 +227,7 @@ impl<'s, 'e> Stages<'s, 'e> {
             let world = self.project.world;
             let specs = ToolSpecs::from_catalog(self.catalog()?);
             let base = self.project.base();
+            let repo = self.project.repository().map(|r| r.id.clone());
             let servers = crate::runtime::running(world, self.project.repository())
                 .map(|r| Box::new(r) as Box<dyn forge_tools::served::Servers>);
             let downloads = match world.env.downloads() {
@@ -235,7 +236,7 @@ impl<'s, 'e> Stages<'s, 'e> {
             };
             let (home, http, proc) = (&world.home, &world.http, &world.proc);
             let path = world.env.path_dirs();
-            Ok(ToolTable::new(TableParts { home, http, proc, specs, base, path, servers, downloads }))
+            Ok(ToolTable::new(TableParts { home, http, proc, specs, base, repo, path, servers, downloads }))
         })
     }
 }

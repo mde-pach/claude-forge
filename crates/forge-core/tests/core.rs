@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs};
+use forge_core::glob::{Dialect, Filling, Glob, GlobTemplate, Globs, literal_path};
 use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{self, KeyPath, Segments};
@@ -74,6 +74,17 @@ fn template_fill_lines_repeats_the_lines_holding_a_placeholder() {
 fn glob_template_text_is_literal(#[case] t: &str, #[case] dir: &str, #[case] path: &str, #[case] want: bool) {
     let t: GlobTemplate<Word> = GlobTemplate::parse(t, Dialect::FILES).expect("a glob template");
     assert_eq!(t.fill(|_| Filling::Text(Cow::Borrowed(dir))).is_match(path), want, "{t} with {dir}: {path}");
+}
+
+#[rstest]
+#[case::plain("a,b/c.txt", "a,b/c.txt")]
+#[case::class("app/[slug]/x.ts", "app/[[]slug[]]/x.ts")]
+#[case::hidden("{.a}/.b*", "[{].a[}]/.b[*]")]
+#[case::excluding("!a/[b].txt", "{!}a/[[]b[]].txt")]
+fn literal_path_matches_that_path(#[case] path: &str, #[case] written: &str) {
+    let entry = literal_path(path);
+    assert_eq!(entry, written);
+    assert!(Globs::new(&[entry], Dialect::FILES).expect("a list of globs").is_match(path), "{written}: {path}");
 }
 
 #[test]

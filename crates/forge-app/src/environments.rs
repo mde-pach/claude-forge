@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use forge_core::glob::{Glob, expand};
 use forge_core::ids::ToolId;
+use forge_core::relpath::named;
 use forge_core::template::Template;
 use forge_core::world::World;
 use forge_project::PackHost;
@@ -299,7 +300,7 @@ impl Finder<'_, '_> {
         for f in &inputs.files {
             parts.extend(self.up(unit).iter().map(|d| Identity::part(&d.join(f))));
         }
-        parts.extend(inputs.machine.iter().map(|m| Identity::part(&self.machine_path(m))));
+        parts.extend(inputs.machine.iter().filter_map(|m| self.machine_path(m)).map(|p| Identity::part(&p)));
         let env = &self.world.env;
         for v in &inputs.vars {
             match v.strip_suffix('*') {
@@ -320,20 +321,14 @@ impl Finder<'_, '_> {
         parts.join(",")
     }
 
-    /// A `machine` input's path: `~` the home directory, `{config_dir}` the per-user configuration directory.
-    fn machine_path(&self, written: &Template<MachineHole>) -> PathBuf {
+    /// A `machine` input's path: `~` the home directory, `{config_dir}` the per-user configuration directory; `None`
+    /// where this machine has none.
+    fn machine_path(&self, written: &Template<MachineHole>) -> Option<PathBuf> {
         let env = &self.world.env;
-        let home = env.home_dir().unwrap_or_default();
-        let config = if cfg!(target_os = "macos") {
-            home.join("Library/Application Support")
-        } else {
-            env.xdg_config_home().unwrap_or_else(|| home.join(".config"))
-        };
-        let filled = written.fill(|MachineHole::ConfigDir| config.to_string_lossy());
-        match filled.strip_prefix("~/") {
-            Some(rest) => home.join(rest),
-            None => PathBuf::from(filled),
-        }
+        let config = env.user_config_dir();
+        let config = config.as_ref().map(|c| c.to_string_lossy());
+        let filled = written.try_fill(|MachineHole::ConfigDir| config.clone().ok_or(())).ok()?;
+        Some(named(&filled, self.root, env.home_dir().as_deref()))
     }
 
     /// What the ecosystem's probe says of `path`, kept by the path's identity (03.69); `None` without a probe, or when

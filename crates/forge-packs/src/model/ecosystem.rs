@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
 use forge_core::template::Template;
+use serde::{Deserialize, Serialize};
 
 use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::FileRef;
@@ -104,7 +105,7 @@ pub struct Signal {
 }
 
 /// One key of a dependency source and the form reading it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DepRead {
     /// The key path; `None`: the file as a whole (a text form).
     pub key: Option<forge_core::keypath::KeyPath>,
@@ -117,7 +118,7 @@ pub struct DepRead {
 }
 
 /// A dependency source (spec 03).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DepSource {
     /// Its rank.
     pub rank: u32,
@@ -125,6 +126,8 @@ pub struct DepSource {
     pub name: Option<SourceName>,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
+    /// The code normalising the names it reads: its ecosystem's `names`.
+    pub names: Option<CodeRef<kind::Names>>,
     /// The manifest files: a literal path is read where it is, a glob matched against the unit's files.
     pub files: Vec<Glob>,
     /// How they parse.

@@ -56,7 +56,7 @@ pub(crate) struct Exec<'a> {
     /// The run scratch directory (08.63).
     pub(crate) scratch: &'a Path,
     /// The repository's id: its state holds the rules' state directories (04.131).
-    pub(crate) repo_id: &'a RepoId,
+    pub(crate) repo_id: Option<&'a RepoId>,
     /// When the run's budget ends.
     pub(crate) deadline: Instant,
     /// The repository's running servers (the tools' served port): what a rule's `where` asks (04.27).

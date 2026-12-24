@@ -158,7 +158,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         .filter(|h| used == Use::Application || h.blocks(Use::Library))
         .map(|h| {
             let severity = if h.blocks(used) { Severity::Error } else { Severity::Advice };
-            let at = Location::Line { file: h.path.clone(), line: h.line.max(1) };
+            let at = Location::Line { file: h.path.clone(), line: h.line.max(1), column: None };
             let same = SameAs { key: format!("{} {}", h.kind, h.name), about: Vec::new() };
             Candidate { same: Some(same), ..candidate(at, h.text(), severity) }
         })

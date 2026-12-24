@@ -393,13 +393,11 @@ impl Ports for Live<'_> {
         let Some(after) = change.apply(before.as_deref()) else {
             return Ok(Vec::new());
         };
-        let project = self.stages.project();
-        let within = forge_core::relpath::within(self.snapshot()?.unit_of(path), path).unwrap_or(path);
-        let had = match before {
-            Some(b) => project.declared_in(within, &b)?,
-            None => Default::default(),
-        };
-        let after = project.declared_in(within, &after)?;
+        let snapshot = self.snapshot()?;
+        let within = forge_core::relpath::within(snapshot.unit_of(path), path).unwrap_or(path);
+        let declared = |text: &str| self.stages.project().declared_in(&snapshot.packs.dependencies, within, text);
+        let had = before.as_deref().map(declared).unwrap_or_default();
+        let after = declared(&after);
         Ok(after.into_iter().filter(|d| !had.contains(d)).map(|(_, name)| name).collect())
     }
 

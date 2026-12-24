@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Note, NoteKind};
+use forge_core::relpath::dir_of;
 use forge_packs::model::values::DataEntry;
 use forge_tools::OpCall;
 use forge_tools::read::{CannotHole, Diagnostics, Each, FilesFrom, Reader};
@@ -103,7 +104,7 @@ fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
             let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
             for f in files {
                 let rel = job.unit.relative(f);
-                let dir = rel.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_owned());
+                let dir = dir_of(&rel).to_owned();
                 dirs.entry(dir).or_default().push(f.clone());
             }
             dirs.into_iter().map(|(dir, files)| (files, dir)).collect()

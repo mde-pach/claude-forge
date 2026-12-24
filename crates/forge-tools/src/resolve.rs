@@ -310,9 +310,10 @@ pub struct TableParts<'w> {
     pub proc: &'w Proc,
     /// The catalog's tools.
     pub specs: ToolSpecs,
-    /// The level's base (the repository root, Claude Code's directory at user level) and its state id; `None`
-    /// outside a repository (no failure memory, 06.94; no running servers).
-    pub base: Option<(PathBuf, RepoId)>,
+    /// The level's base (the repository root, Claude Code's directory at user level); `None` outside a repository.
+    pub base: Option<PathBuf>,
+    /// The repository whose failure memory it keeps (06.94); `None` outside a repository and at user level.
+    pub repo: Option<RepoId>,
     /// The `PATH` Forge read at startup.
     pub path: Vec<PathBuf>,
     /// The repository's running servers, which every tool run asks first (06.155).
@@ -326,10 +327,10 @@ impl<'w> ToolTable<'w> {
     pub fn new(parts: TableParts<'w>) -> ToolTable<'w> {
         let launchers = parts.home.launch_root();
         let inherited: Vec<PathBuf> = parts.path.into_iter().filter(|d| !d.starts_with(&launchers)).collect();
-        let (root, repo) = parts.base.map_or((PathBuf::new(), None), |(root, id)| (root, Some(id)));
+        let root = parts.base.unwrap_or_default();
         let provisioner = Provisioner::new(ProvisionWorld {
             home: parts.home,
-            repo,
+            repo: parts.repo,
             http: parts.http,
             proc: parts.proc,
             search: SearchPath::new(Vec::new(), inherited.clone()),

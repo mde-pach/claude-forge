@@ -13,6 +13,7 @@ use std::sync::{Arc, OnceLock};
 use serde::{Deserialize, Serialize};
 
 use crate::fs::is_executable;
+use crate::platform::Os;
 use crate::state::StateFile;
 use crate::world::env::Env;
 use crate::world::home::Home;
@@ -80,7 +81,7 @@ impl Git {
 
     fn resolve(&self) -> Option<PathBuf> {
         let git = self.0.path_git.clone()?;
-        if !(cfg!(target_os = "macos") && git == Path::new("/usr/bin/git")) {
+        if !(Os::current() == Some(Os::Darwin) && git == Path::new("/usr/bin/git")) {
             return Some(git);
         }
         if let Some(p) = self.0.fact.read().filter(|p| is_executable(p)) {

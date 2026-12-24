@@ -14,7 +14,7 @@ use forge_core::output::{Finding, Location, Note};
 use forge_core::world::env::Caller;
 use forge_core::world::home::RepoId;
 use forge_project::Stages;
-use forge_project::model::{Decisions, Plan};
+use forge_project::model::{AcceptBy, Decisions, Plan};
 use forge_project::packs::ids::PackId;
 use forge_tools::ToolTable;
 use forge_tools::runner::ToolRunner;
@@ -165,7 +165,7 @@ pub(crate) struct Checker<'a, 'f, 'c> {
     /// The decisions the plan was built with.
     pub(crate) decisions: &'a Decisions<'c>,
     settings: &'a BTreeMap<PackId, Value>,
-    repo: &'a RepoId,
+    repo: Option<&'a RepoId>,
     /// The Project's tool table.
     pub(crate) tools: &'a ToolTable<'a>,
     /// The units, as forge-tools resolves in them.
@@ -181,15 +181,15 @@ pub(crate) struct Checker<'a, 'f, 'c> {
 }
 
 /// What a level is read into before it is made ready: its plan and decisions (a command's, or the session's cached
-/// ones), its packs' settings, its Project's tool table, pack host and runtime, its repository
-/// id and base.
+/// ones), its packs' settings, its Project's tool table, pack host and runtime, the id of its
+/// repository (`None` at user level) and its base.
 pub(crate) struct Level<'a, 'f, 'c> {
     pub(crate) stages: Stages<'c, 'c>,
     pub(crate) plan: &'a Plan<'f, 'c>,
     pub(crate) decisions: &'a Decisions<'c>,
     pub(crate) settings: &'a BTreeMap<PackId, Value>,
     pub(crate) tools: &'a ToolTable<'a>,
-    pub(crate) repo: &'a RepoId,
+    pub(crate) repo: Option<&'a RepoId>,
     pub(crate) root: &'a Path,
     pub(crate) host: &'a PackHost<'a>,
     pub(crate) runtime: Runtime<'a>,
@@ -235,7 +235,7 @@ pub(crate) fn checking<'s, R>(
     let settings = &stages.project().config()?.settings;
     let (host, runtime) = (stages.project().host(), stages.project().runtime(ctx.exe));
     let level =
-        Level { stages, plan, decisions, settings, tools, repo: &opened.repo, root: opened.base(), host, runtime };
+        Level { stages, plan, decisions, settings, tools, repo: opened.repo(), root: opened.base(), host, runtime };
     Ok(ready(ctx, &level, f))
 }
 
@@ -442,11 +442,11 @@ fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
         out.push_str("accept:\n");
     }
     for f in blocking(r) {
-        let entry = match &f.location {
-            Some(l) => format!("{{rule: {}, file: {}, reason: \"<why>\"}}", f.rule, serde_json::json!(l.path)),
-            None => format!("{{rule: {}, text: {}, reason: \"<why>\"}}", f.rule, serde_json::json!(f.message)),
+        let (key, value) = match AcceptBy::holding(f) {
+            AcceptBy::File(glob) => ("file", glob),
+            AcceptBy::Text(text) => ("text", text),
         };
-        let _ = writeln!(out, "  - {entry}");
+        let _ = writeln!(out, "  - {{rule: {}, {key}: {}, reason: \"<why>\"}}", f.rule, serde_json::json!(value));
     }
     out
 }

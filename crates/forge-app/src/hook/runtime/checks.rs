@@ -44,7 +44,7 @@ pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookE
         decisions: live.stages.decisions()?,
         settings: &config.settings,
         tools: live.stages.tools()?,
-        repo: &project.repo,
+        repo: Some(&project.repo),
         root: project.root.as_path(),
         host: live.stages.project().host(),
         runtime: live.stages.project().runtime(live.ctx.exe),

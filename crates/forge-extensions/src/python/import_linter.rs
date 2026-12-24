@@ -136,7 +136,7 @@ fn placed(call: &Call<'_>, py: &[String], chain: &Chain) -> (Location, Vec<Strin
     let about = chain.links.iter().flat_map(|l| [file(&l.importer), file(&l.imported)]).flatten().collect();
     let importers = || chain.links.iter().filter_map(|l| Some((file(&l.importer)?, l.lines.first().copied())));
     let at = match importers().find(|(f, _)| call.is_changed(f)).or_else(|| importers().next()) {
-        Some((file, Some(line))) => Location::Line { file, line },
+        Some((file, Some(line))) => Location::Line { file, line, column: None },
         Some((file, None)) => Location::File { file },
         None => Location::Nowhere(Nowhere::Nowhere),
     };

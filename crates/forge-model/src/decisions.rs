@@ -173,6 +173,28 @@ impl<'a> Accepts<'a> {
     }
 }
 
+/// The accept entry that holds one finding, as the person writes it in `forge.yaml` (11.29).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AcceptBy {
+    /// `file:` its one file.
+    File(String),
+    /// `text:` its message: a finding about no file, or about several.
+    Text(String),
+}
+
+impl AcceptBy {
+    /// The entry holding `finding` ([`Accepts::holding`]).
+    pub fn holding(finding: &Finding) -> AcceptBy {
+        let mut paths = finding.paths();
+        match paths.next() {
+            Some(first) if paths.all(|p| p == first) => {
+                AcceptBy::File(forge_core::glob::literal_path(first).into_owned())
+            }
+            _ => AcceptBy::Text(finding.message.clone()),
+        }
+    }
+}
+
 /// A `file:` glob holds a finding whose every path (its location's and its related locations') it matches, and never
 /// one with no path (07.31); a text holds the finding whose message it equals, alone or after its `path:line` prefix.
 fn holds(a: &Accept, finding: &Finding) -> bool {

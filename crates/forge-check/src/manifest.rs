@@ -59,10 +59,9 @@ impl Manifests<'_> {
     /// The packages `text`, the content of the manifest `file`, declares: not the package manager it pins, nor its
     /// language's version.
     fn packages(&self, file: &str, text: &str) -> Vec<NewDependency> {
-        let eco = self.catalog.ecosystems();
-        let sources = eco.dependencies.iter().filter(|s| forge_model::reads_file(s, file));
+        let sources = self.catalog.ecosystems().dependencies.iter().filter(|s| forge_model::reads_file(s, file));
         let declared = sources.filter_map(|s| Some((s, s.format.parse(text).ok()?))).flat_map(|(source, value)| {
-            let (found, _) = forge_model::declarations(eco, self.code, source, &value);
+            let (found, _) = forge_model::declarations(self.code, source, &value);
             found.into_iter().filter(|d| !matches!(d.shape, FormShape::Pin | FormShape::Value)).map(|d| NewDependency {
                 ecosystem: source.ecosystem.to_string(),
                 line: d.at.and_then(|(key, item)| {
@@ -81,19 +80,17 @@ impl Manifests<'_> {
     /// normalised name, each with its declared version as written. `None` when no source reads it or it does not
     /// parse.
     pub(crate) fn declared(&self, name: &str, text: &str) -> Option<BTreeMap<DepKey, String>> {
-        let eco = self.catalog.ecosystems();
+        let sources = &self.catalog.ecosystems().dependencies;
         let mut out = BTreeMap::new();
         let mut read_any = false;
-        for source in eco.dependencies.iter().filter(|s| forge_model::reads_file(s, name)) {
+        for source in sources.iter().filter(|s| forge_model::reads_file(s, name)) {
             let value = source.format.parse(text).ok()?;
             read_any = true;
             // Within the file the last declaration of a name wins; across sources the first, unless the later
             // one replaces (03.24).
             let mut in_file = BTreeMap::new();
-            for d in forge_model::declarations(eco, self.code, source, &value)
-                .0
-                .into_iter()
-                .filter(|d| d.shape != FormShape::Pin)
+            for d in
+                forge_model::declarations(self.code, source, &value).0.into_iter().filter(|d| d.shape != FormShape::Pin)
             {
                 in_file.insert((source.ecosystem.clone(), d.name), d.version.to_string());
             }

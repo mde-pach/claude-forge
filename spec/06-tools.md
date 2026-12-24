@@ -189,7 +189,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   another model answers to, naming both models and the name.
 - **06.10** A hook on a fresh snapshot loads no pack to decide a call: the snapshot holds the command models and
   everything else the guard and the hooks' decisions read of the packs (09.20). Work that needs the whole plan (the
-  checks after an edit and at Stop, an edit of a dependency manifest a `package-add` guard judges) loads them.
+  checks after an edit and at Stop) loads them.
 
 ### Source and resolution
 

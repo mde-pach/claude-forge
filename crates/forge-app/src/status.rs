@@ -39,7 +39,7 @@ pub(crate) enum HookNotes {
 /// The notes a report shows beyond the plan's: recorded by hooks (as `hooks` says), ids that name nothing, setups
 /// that could not be judged.
 fn extra_notes(a: &Analysis<'_, '_, '_>, hooks: HookNotes) -> Result<Vec<Note>, AppError> {
-    let store = NoteStore::of(&a.ctx.world.home, Some(&a.opened.repo));
+    let store = NoteStore::of(&a.ctx.world.home, a.opened.repo());
     let hooks = match hooks {
         HookNotes::Take => store.taken(),
         HookNotes::Read => store.read(),

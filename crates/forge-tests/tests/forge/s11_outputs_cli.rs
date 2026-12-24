@@ -7,7 +7,7 @@
 
 use std::process::{Command, Stdio};
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{Pack, Project, Run, Value, json};
 
 use forge_tests::files::tree;
 use forge_tests::fixtures::*;
@@ -219,6 +219,23 @@ fn s11_9_b_a_recorded_note_keeps_what_it_is_about() {
     p.forge(["apply", "--yes"]).stderr_has(
         "forge: note: t/r1: skipped: g1 is not installed (looked in repo)\nforge:   next: tell Claude: \"install this project's development dependencies (g1 is missing here)\"\n",
     );
+}
+
+#[test]
+fn s11_9_c_the_user_level_prints_and_clears_its_own_hooks_notes() {
+    let p = Project::without_git();
+    p.apply_user();
+    let s = p.session().unattended().user_level();
+    // the session's store cannot be made: the hook records the failure for the person
+    let sessions = p.user_session_store(s.id()).parent().expect("the sessions directory").to_path_buf();
+    std::fs::create_dir_all(sessions.parent().expect("the user state")).expect("test setup");
+    std::fs::write(&sessions, "").expect("test setup");
+    s.permission(&s.bash("rm -rf build"));
+    let failures = |run: &Run| run.notes().iter().filter(|n| n["kind"] == "forge-failure").count();
+
+    assert_eq!(failures(&p.forge(["status", "--user", "--json"])), 1);
+    p.forge(["status", "--user"]).success().stdout_has("Notes:\n  The session store: cannot ");
+    assert_eq!(failures(&p.forge(["status", "--user", "--json"])), 0, "the notes were not cleared");
 }
 
 #[test]
@@ -564,6 +581,33 @@ fn s11_29_a_failed_commit_check_ends_with_accept_entries() {
     let out = p.forge(["check", "--changed"]).stdout;
     assert!(!out.contains("accept:"), "{out}");
     assert!(out.lines().last().unwrap_or_default().contains("{rule: acme/no-todo, file: \"a.txt\", reason: "), "{out}");
+}
+
+#[test]
+fn s11_29_b_the_accept_entry_holds_the_finding_it_is_given_for() {
+    let accept = |p: &Project| {
+        let out = p.forge(["check", "--changed"]).exit(1).stdout.clone();
+        let (_, entries) = out.split_once("\naccept:\n").unwrap_or_else(|| panic!("no accept entries:\n{out}"));
+        p.forge_yaml(format!("accept:\n{entries}").as_str());
+        entries.to_owned()
+    };
+
+    // a path with a glob's characters is that path, not a pattern
+    let p = ready(&[todo_pack()]);
+    p.file("app/[slug]/a.txt", "TODO\n").stage_all();
+    let entry = accept(&p);
+    p.forge(["check", "--changed"]).success();
+    // …and no other
+    p.file("app/s/a.txt", "TODO\n").stage_all();
+    p.forge(["check", "--changed"]).exit(1);
+    assert!(entry.contains("file: "), "{entry}");
+
+    // a finding about several files is accepted by its text: one file's entry would not hold it
+    let p = ready(&[Pack::new("acme").rule("hacks", NO_MORE_HACKS)]);
+    p.file("h1.txt", "HACK\n").file("h2.txt", "HACK\n").commit("hacks");
+    p.file("h1.txt", "HACK\nHACK\n").file("h2.txt", "HACK\nHACK\n").stage_all();
+    accept(&p);
+    p.forge(["check", "--changed"]).success();
 }
 
 #[test]

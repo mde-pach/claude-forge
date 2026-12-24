@@ -40,16 +40,23 @@ pub struct Platform {
     pub libc: Libc,
 }
 
+impl Os {
+    /// The system this program runs on; `None` on one Forge publishes nothing for (spec 12).
+    pub fn current() -> Option<Os> {
+        if cfg!(target_os = "linux") {
+            Some(Os::Linux)
+        } else if cfg!(target_os = "macos") {
+            Some(Os::Darwin)
+        } else {
+            None
+        }
+    }
+}
+
 impl Platform {
     /// This machine; `None` on a platform Forge publishes nothing for (spec 12).
     pub fn current() -> Option<Platform> {
-        let os = if cfg!(target_os = "linux") {
-            Os::Linux
-        } else if cfg!(target_os = "macos") {
-            Os::Darwin
-        } else {
-            return None;
-        };
+        let os = Os::current()?;
         let arch = if cfg!(target_arch = "x86_64") {
             Arch::X86_64
         } else if cfg!(target_arch = "aarch64") {

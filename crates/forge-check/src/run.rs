@@ -61,7 +61,7 @@ pub struct Check<'a, 'f, 'c> {
     /// The repository.
     pub git: &'a GitRepo,
     /// The repository's id: its state holds the run's scratch directory and the rules' state directories.
-    pub repo: &'a RepoId,
+    pub repo: Option<&'a RepoId>,
     /// Only these rules (`forge check --rules`); `None`: every rule the policy runs.
     pub only: Option<&'a BTreeSet<RuleId>>,
     /// The advice already shown this turn (09).

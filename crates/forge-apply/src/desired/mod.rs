@@ -85,8 +85,8 @@ pub struct Inputs<'a> {
     pub servers: &'a [Server],
     /// The hook entries of the level: `(event, matcher group)`, the host's (spec 09 Formats, "Hook entries").
     pub hooks: &'a [(String, Value)],
-    /// This machine's OS.
-    pub os: Os,
+    /// This machine's OS, when policies name it.
+    pub os: Option<Os>,
     /// This machine's sandbox values.
     pub sandbox: &'a dyn SandboxValues,
     /// The plugins the person's user settings enable (their ids, `<name>@<marketplace>`).
@@ -277,7 +277,7 @@ impl Builder<'_, '_, '_, '_> {
                 };
                 self.entry(target.clone(), Segments::new(["permissions", list]), one(&perm.rule));
             }
-            for s in p.policy.sandbox.iter().filter(|s| s.os.is_none_or(|os| os == self.inputs.os)) {
+            for s in p.policy.sandbox.iter().filter(|s| s.os.is_none_or(|os| Some(os) == self.inputs.os)) {
                 let (policy, key) = (&p.policy.id, Segments::new(["sandbox"]).join(&s.key));
                 let value = match &s.value {
                     SandboxValue::Literal(v) => v.clone(),

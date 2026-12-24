@@ -124,8 +124,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   holds no file (04.123); the tools put on the agent's PATH (06.101); each pack's norms that
   hold (05.11); where each tool's root personal layer is and how the tool is given it (09.27); the `config` notes of
   07.13; and, of the packs, as their files write it: the command models, what each policy in effect judges calls by,
-  what each capability in effect offers, the test blocks of each language (03.63), and the known servers with their
-  tools' kinds and paths. It is saved with what it was built from: this
+  what each capability in effect offers, the test blocks of each language (03.63), the known servers with their
+  tools' kinds and paths, and the dependency sources (03.24). It is saved with what it was built from: this
   Forge's version; the digest of its bundled packs; the bytes, as the build read them, of the record, `forge.yaml`, the personal file and the project's
   packs and items (`.forge/`); and every question the build asked of the repository's files, with the answer it used:
   whether a path is a file, a file's text, where the inner repositories are (08.5), a pattern's first matching line in a file, the files or directories a list
@@ -452,8 +452,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `<state>/user/sessions/<session>/` outside a project), never in the repository.
 - **09.104** The store's directories are readable by the user only (0700); every write goes through a temporary
   file and a rename.
-- **09.105** `<session>` is the input's `session_id` with characters outside `[A-Za-z0-9_-]` replaced by `_`
-  (`default` when absent); `<repo-id>` is the root's repo id (chapter 12).
+- **09.105** `<session>` is the input's `session_id` with characters outside `[A-Za-z0-9_-]` replaced by `_`,
+  cut to its first 120 characters (`default` when absent); `<repo-id>` is the root's repo id (chapter 12).
 - **09.106** The store holds exactly the items of the Formats table; no item is meant by a file's existence alone.
 - **09.107** Two concurrent hook processes of one session never lose each other's update of the same item, and never
   answer from the same state of it: each update is one transition made on the item as it is then, under that item's

@@ -281,6 +281,9 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
     }
     check_managers(&index, &runs, ctx);
+    for d in &mut deps {
+        d.entry.names = index.ecosystems.get(&d.entry.ecosystem).and_then(|e| e.names.clone());
+    }
     index.dependencies = per_ecosystem(deps, |d: &DepSource| d.ecosystem.clone(), "dependency sources", ctx);
     index.locks = per_ecosystem(locks, |l: &Lock| l.ecosystem.clone(), "locks", ctx);
     index.environments = runs.into_iter().map(|r| r.0).collect();
@@ -379,6 +382,7 @@ fn dep_source(d: &w::DepSource, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Op
         rank: d.rank,
         name: d.name.as_deref().and_then(|n| SourceName::parse(n).ok()),
         ecosystem,
+        names: None,
         files: d.files.clone().into_vec(),
         format: d.format,
         strict: d.strict == Some(true),

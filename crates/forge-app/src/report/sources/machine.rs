@@ -60,7 +60,8 @@ impl Sources<'_, '_, '_> {
             Ok(SelectorHere::Off(why)) => why.to_string(),
             Err(e) => e.to_string(),
         };
-        let counts = CapabilityLog::new(&world.home, &self.opened.repo).counts().unwrap_or_default();
+        let counts =
+            self.opened.repo().and_then(|r| CapabilityLog::new(&world.home, r).counts().ok()).unwrap_or_default();
         let active = caps
             .active()
             .iter()

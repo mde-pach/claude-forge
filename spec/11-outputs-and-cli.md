@@ -134,8 +134,9 @@ report of `forge check`, the exit codes, and every command and flag.
   rule's findings, `<rule> (<n>)`, a message several findings share said once with each place below it as
   `- <path>:<line>`; then the other notes.
 - **11.29** When the commit check fails, its text (not `--json`) ends with the accept entry that would set aside
-  each failing finding, ready to paste into `forge.yaml`: `{rule: <id>, file: "<path>", reason: "<why>"}`, or
-  `{rule: <id>, text: "<message>", reason: "<why>"}` for a finding with no path; under `accept:` where `forge.yaml` is
+  each failing finding, ready to paste into `forge.yaml`: `{rule: <id>, file: "<path>", reason: "<why>"}` (a
+  character of the path that means something in a glob written as itself, `app/[[]slug[]]/page.tsx`), or
+  `{rule: <id>, text: "<message>", reason: "<why>"}` for a finding with no path or about several files (07.31); under `accept:` where `forge.yaml` is
   absent or has no `accept`, else as the entries alone.
 
 ### Refusal to the agent

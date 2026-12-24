@@ -5,9 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::keypath::Segments;
 use forge_core::version::{DepVersion, VersionRange};
-use forge_packs::Catalog;
 use forge_packs::ids::{EcosystemId, SourceName};
-use forge_packs::model::code::{Declared, FormShape, Locked};
+use forge_packs::model::code::{CodeRef, Declared, FormShape, Locked, kind};
 use forge_packs::model::ecosystem::{DepRead, DepSource, EcosystemIndex, Lock};
 use serde_json::Value;
 
@@ -149,7 +148,7 @@ impl DepReader<'_> {
     /// A manifest's dependencies by name, the last declaration of a name winning (03.24); the `form` code's errors
     /// are noted.
     fn file_deps(&mut self, source: &DepSource, file: String, value: &Value) -> BTreeMap<String, Dependency> {
-        let (entries, errors) = declarations(self.eco, self.code, source, value);
+        let (entries, errors) = declarations(self.code, source, value);
         self.notes.extend(errors.into_iter().map(|message| FactNote { file: file.clone(), message }));
         let dep = |d: Declaration| Dependency {
             name: d.name,
@@ -236,10 +235,12 @@ fn resolved(mut dep: Dependency, locked: Option<&BTreeMap<String, (String, DepVe
 
 /// A package name as its ecosystem compares it (03.27): its `names` code applied.
 pub fn normalise(eco: &EcosystemIndex, code: &dyn EcosystemCode, ecosystem: &EcosystemId, name: &str) -> String {
-    match eco.ecosystems.get(ecosystem).and_then(|e| e.names.as_ref()) {
-        Some(names) => code.normalise(names, name),
-        None => name.to_owned(),
-    }
+    normalised(eco.ecosystems.get(ecosystem).and_then(|e| e.names.as_ref()), code, name)
+}
+
+/// `name` as the `names` code of its ecosystem gives it; as it is without one.
+fn normalised(names: Option<&CodeRef<kind::Names>>, code: &dyn EcosystemCode, name: &str) -> String {
+    names.map_or_else(|| name.to_owned(), |names| code.normalise(names, name))
 }
 
 /// Where a manifest declares something: a key, and the item of the list there.
@@ -275,21 +276,20 @@ pub fn reads_file(source: &DepSource, name: &str) -> bool {
 }
 
 /// The packages a manifest's text declares (03.24), as `<ecosystem>:<name>` normalised: every dependency source
-/// of `catalog` whose files name `path` (relative to its unit) read from `text`; none when no source reads it or it
+/// of `sources` whose files name `path` (relative to its unit) read from `text`; none when no source reads it or it
 /// does not parse.
 pub fn declared_in(
-    catalog: &Catalog,
+    sources: &[DepSource],
     code: &dyn EcosystemCode,
     path: &str,
     text: &str,
 ) -> BTreeSet<(EcosystemId, String)> {
-    let eco = catalog.ecosystems();
-    eco.dependencies
+    sources
         .iter()
         .filter(|source| reads_file(source, path))
         .filter_map(|source| Some((source, source.format.parse(text).ok()?)))
         .flat_map(|(source, value)| {
-            let (found, _) = declarations(eco, code, source, &value);
+            let (found, _) = declarations(code, source, &value);
             found.into_iter().map(move |d| (source.ecosystem.clone(), d.name))
         })
         .collect()
@@ -298,12 +298,7 @@ pub fn declared_in(
 /// What `value`, a manifest of `source` parsed by its format, declares, in reading order (within a file the last of
 /// a name wins, 03.24): each `read` entry's key walked, its `form` code called, `skip` names left out, names
 /// normalised. The second list holds the `form` code's errors.
-pub fn declarations(
-    eco: &EcosystemIndex,
-    code: &dyn EcosystemCode,
-    source: &DepSource,
-    value: &Value,
-) -> (Vec<Declaration>, Vec<String>) {
+pub fn declarations(code: &dyn EcosystemCode, source: &DepSource, value: &Value) -> (Vec<Declaration>, Vec<String>) {
     let (mut out, mut errors) = (Vec::new(), Vec::new());
     for read in &source.read {
         for (at, input) in read_inputs(read, value) {
@@ -312,7 +307,7 @@ pub fn declarations(
                     |Declared { name: written, version, range }| {
                         let entry = input.get(&written).filter(|_| read.shape == FormShape::Table);
                         Declaration {
-                            name: normalise(eco, code, &source.ecosystem, &written),
+                            name: normalised(source.names.as_ref(), code, &written),
                             version,
                             shape: read.shape,
                             range,

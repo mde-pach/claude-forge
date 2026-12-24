@@ -36,7 +36,7 @@ mod roles;
 mod units;
 
 pub use activation::{Activation, Cause, Inactive, PackState};
-pub use decisions::{Accepts, Audience, Binding, Decisions, PersonSays, ProjectSays};
+pub use decisions::{AcceptBy, Accepts, Audience, Binding, Decisions, PersonSays, ProjectSays};
 pub use deps::{
     Declaration, Dependency, FactNote, UnitDeps, VersionSource, declarations, declared_in, normalise, reads_file,
 };
