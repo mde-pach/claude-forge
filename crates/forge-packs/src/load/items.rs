@@ -3,6 +3,7 @@
 
 mod action;
 mod catalogue;
+mod compile;
 mod enforce;
 mod files;
 mod grep;
@@ -238,7 +239,7 @@ fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &m
     match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.names.roles) {
         Ok(p) => p,
         Err(e) => {
-            ctx.issues.error(file, pointer, e);
+            ctx.issues.error(file, ptr(&pointer, e.index), e.why);
             FilePatterns::default()
         }
     }

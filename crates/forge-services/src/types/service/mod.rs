@@ -271,6 +271,7 @@ impl Service<'_> {
             folder: self.config.root.join(&self.config.folder),
             unit: self.config.unit.clone(),
             command: launched.command,
+            env: launched.env,
             server: launched.server,
             settings: launched.settings,
             initialization: launched.initialization,

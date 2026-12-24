@@ -8,6 +8,7 @@ use forge_core::pattern::{self, Fixed};
 use forge_core::shell::quote;
 use forge_core::world::proc::{ExitStatus, Invocation};
 use forge_packs::model::shell::{Script, ShellHole};
+use forge_tools::config::says::LayerSays;
 use forge_tools::{OpCall, OpInputs};
 
 use super::action::{Budget, Ended, Performed, Reading, Readout, command_line};
@@ -63,6 +64,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budge
             attribution: forge_sdk::action::Attribution::ByFile,
             read: Reading::Decided,
             keyed: None,
+            layer: LayerSays::default(),
         }),
         ExitStatus::Exited(SKIP_STATUS) => {
             let why = stdout.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no reason given").to_owned();
@@ -85,6 +87,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budge
                 // lines read without a reader are an unread output (08.47)
                 read: Reading::Plain,
                 keyed: None,
+                layer: LayerSays::default(),
             })
         }
         ExitStatus::Exited(status) | ExitStatus::Signalled(status) => {
@@ -142,10 +145,7 @@ pub(crate) fn expand(exec: &Exec<'_>, job: &Job<'_>, script: &Script, files: &[S
         Ok(match hole {
             ShellHole::Files => quoted_list(files.iter().map(|f| unit.relative(f))),
             ShellHole::File => quote(&files.first().map(|f| unit.relative(f)).unwrap_or_default()),
-            ShellHole::Base => {
-                let copies = exec.coverage.change().map(|c| c.base_copies.join(&unit.dir));
-                quote(&copies.unwrap_or_default().to_string_lossy())
-            }
+            ShellHole::Base => quote(&exec.base_copies()?.join(&unit.dir).to_string_lossy()),
             ShellHole::Tmp => quote(&exec.scratch.to_string_lossy()),
             ShellHole::StateDir => quote(&state_dir(exec, job)?.to_string_lossy()),
             ShellHole::Role(role) => {
@@ -178,7 +178,8 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, tool: &ToolId, op: &OpName) -> Result
     let call = OpCall { tool: tool.clone(), op: op.clone(), args: Vec::new() };
     let bound = exec.tools.bind(&job.unit.dir, &call).map_err(|r| Skip::Unavailable(r.note()))?;
     let state_dir = bound.keeps_state().then(|| state_dir(exec, job)).transpose()?;
-    let inputs = OpInputs { state_dir, ..OpInputs::default() };
+    let base = bound.reads_base().then(|| exec.base_copies()).transpose()?;
+    let inputs = OpInputs { state_dir, base: base.map(|b| b.to_string_lossy().into_owned()), ..OpInputs::default() };
     let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     Ok(forge_core::shell::join(&words))
 }

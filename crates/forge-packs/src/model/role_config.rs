@@ -6,11 +6,12 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::{Dialect, Glob, GlobTemplate, Globs, Polarity};
 use forge_core::keypath::KeyPath;
+use forge_core::pattern::Replacement;
 use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
-use crate::fields::{OneOrMany, True, marker, one_or_many, some_one_or_many};
+use crate::fields::{OneOrMany, True, marker, one_or_many, refused_at, some_one_or_many};
 use crate::model::condition::ValueKind;
 use crate::model::holes::{holes, names};
 use crate::model::values::{DataFormat, Pattern};
@@ -220,10 +221,17 @@ pub struct RoleValue {
 pub enum Step {
     /// Each match's first group (else the whole match) is an item; an item with no match is dropped.
     Capture(Pattern),
-    /// Every match is replaced (`$1` names a group).
-    Replace(Pattern, String),
+    /// Every match is replaced (`[pattern, text]`, where `$1` names a group).
+    #[serde(deserialize_with = "replacement")]
+    #[schemars(with = "(Pattern, String)")]
+    Replace(Replacement),
     /// An item that does not match is invalid.
     Keep(Pattern),
+}
+
+fn replacement<'de, D: Deserializer<'de>>(d: D) -> Result<Replacement, D::Error> {
+    let (pattern, with) = <(Pattern, String)>::deserialize(d)?;
+    Replacement::new(pattern, with).map_err(|e| serde::de::Error::custom(refused_at("/1", e)))
 }
 
 impl Step {
@@ -239,7 +247,7 @@ impl Step {
     fn apply(&self, item: String) -> Vec<Option<String>> {
         match self {
             Step::Capture(re) => re.firsts_or_wholes(&item).map(|m| Some(m.to_owned())).collect(),
-            Step::Replace(re, with) => vec![Some(re.replace_all(&item, with.as_str()).into_owned())],
+            Step::Replace(replacement) => vec![Some(replacement.all(&item))],
             Step::Keep(re) => vec![re.is_match(&item).then_some(item)],
         }
     }

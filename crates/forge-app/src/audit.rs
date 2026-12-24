@@ -12,6 +12,7 @@ use forge_project::packs::ids::OpName;
 use forge_project::packs::model::items::{Rule, RuleCase, ToolCheck};
 use forge_project::packs::model::tool_audit::{ExampleFileHole, ExampleTextHole};
 use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
+use forge_tools::config::says::{LayerSays, unstated_text};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{Hit, Locating, ReadContext, read_items};
 use forge_tools::{ToolTable, UnitView};
@@ -196,10 +197,14 @@ impl Auditor<'_, '_> {
             errors: None,
         };
         let status = out.code().unwrap_or(-1);
-        let hits = read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx)
+        let mut hits = read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx)
             .map_err(|_| AuditStatus::unreadable(&t.tool, &out.both()))?;
+        let layer = LayerSays::take(&mut hits);
+        if let Some((lack, codes)) = layer.unstated(|code| t.codes.iter().any(|c| c == code)).pop_first() {
+            return Err(AuditStatus::Unsatisfied(unstated_text(t.tool.as_str(), lack, &codes)));
+        }
         match hits.iter().find_map(|h| forge_tools::audit::skip_for(&audit.report, h)) {
-            Some(skip) => Err(AuditStatus::Skipped(skip.says.clone())),
+            Some(says) => Err(AuditStatus::Skipped(says)),
             None => Ok(hits),
         }
     }

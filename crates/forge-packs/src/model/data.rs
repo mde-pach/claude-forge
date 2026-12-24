@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
-use forge_core::template::{Hole, Template, one_of};
+use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -16,6 +16,7 @@ use serde_json::{Map, Value};
 use crate::fields::{OneOrMany, one_or_many, refusal, schema_of};
 use crate::ids::DataName;
 use crate::model::ast::AstRule;
+use crate::model::holes::holes;
 use crate::model::values::DataFormat;
 
 /// `locks.<manager>` (03.57): what `lock-sync` and `lock-updated` read of a package manager.
@@ -46,9 +47,9 @@ pub struct Lock {
 pub struct Comments {
     /// Globs of the files' names or paths.
     #[schemars(with = "Vec<String>")]
-    pub files: Vec<Glob>,
+    pub(crate) files: Vec<Glob>,
     /// What starts a comment line.
-    pub prefixes: Vec<String>,
+    pub(crate) prefixes: Vec<String>,
 }
 
 /// `hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to.
@@ -113,17 +114,11 @@ pub struct YamlBlock {
     pub unless: Vec<String>,
 }
 
-/// What the text of a hook manager's block holds.
-#[derive(Debug, Clone, Copy, strum::EnumString, strum::VariantNames)]
-#[strum(serialize_all = "snake_case")]
-pub enum CheckHole {
-    /// `{check}`: Forge's command, quoted.
-    Check,
-}
-
-impl Hole for CheckHole {
-    fn parse(name: &str) -> Result<CheckHole, String> {
-        one_of(name)
+holes! {
+    /// What the text of a hook manager's block holds.
+    CheckHole in program {
+        /// Forge's command, quoted.
+        Check,
     }
 }
 
@@ -132,13 +127,13 @@ impl Hole for CheckHole {
 #[serde(deny_unknown_fields)]
 pub struct TestBlock {
     /// What the rule matches.
-    pub id: TestBlockId,
+    pub(crate) id: TestBlockId,
     /// The ast-grep rule.
-    pub rule: Map<String, Value>,
+    pub(crate) rule: Map<String, Value>,
     /// Its constraints.
-    pub constraints: Option<Map<String, Value>>,
+    pub(crate) constraints: Option<Map<String, Value>>,
     /// Its utility rules.
-    pub utils: Option<Map<String, Value>>,
+    pub(crate) utils: Option<Map<String, Value>>,
 }
 
 impl TestBlock {

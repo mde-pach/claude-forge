@@ -1,6 +1,7 @@
 //! The files a `keys` enforcement reads: its places, and the tree now and at the change's base.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use forge_core::keypath::Segments;
 use forge_packs::model::keys::{KeySet, KeysFile, OtherFile};
@@ -35,13 +36,14 @@ impl Tree<'_> {
         self.job.unit.repo_path(unit_relative)
     }
 
-    /// The text of a configuration as its tool reads it: through a symbolic link, unless the change made or changed
-    /// the link (08.70).
+    /// The repository's files on `side`.
+    pub(super) fn files(&self, side: Side) -> SideFiles<'_> {
+        SideFiles { root: self.exec.root, coverage: self.exec.coverage, side }
+    }
+
+    /// The text of the file at `path` on `side`.
     pub(super) fn read(&self, side: Side, path: &str) -> Option<String> {
-        match side {
-            Side::Now => forge_core::fs::read_lossy(&self.exec.root.join(path)),
-            Side::Base => self.exec.coverage.text_at_base(self.exec.root, path),
-        }
+        self.files(side).text(path)
     }
 
     /// The files a glob place may match: the judged files and the unit's deleted ones; every file of the unit in
@@ -83,7 +85,7 @@ impl Tree<'_> {
         if !set.workspaces {
             return self.enclosing_document(side, &set.file).into_iter().collect();
         }
-        let in_package = |d: &String| forge_core::relpath::join(d, &set.file.path);
+        let in_package = |d: &String| forge_core::relpath::join(d, set.file.path.as_str());
         self.job
             .unit
             .project
@@ -97,7 +99,7 @@ impl Tree<'_> {
     /// directory above it up to the repository root (an `in-set` set read in a workspace member, from its project).
     fn enclosing_document(&self, side: Side, file: &OtherFile) -> Option<Value> {
         forge_core::relpath::ancestors(&self.job.unit.dir).find_map(|dir| {
-            let path = forge_core::relpath::join(dir, &file.path)?;
+            let path = forge_core::relpath::join(dir, file.path.as_str())?;
             let text = self.read(side, &path)?;
             Some(file.format.parse(&text).ok())
         })?
@@ -106,7 +108,8 @@ impl Tree<'_> {
 
 /// The repository's files on one side, as a tool's config locations ask them.
 pub(super) struct SideFiles<'t> {
-    pub(super) tree: &'t Tree<'t>,
+    pub(super) root: &'t Path,
+    pub(super) coverage: &'t Coverage,
     pub(super) side: Side,
 }
 
@@ -115,8 +118,13 @@ impl ProjectFiles for SideFiles<'_> {
         self.text(path).is_some()
     }
 
+    /// The text of a configuration as its tool reads it: through a symbolic link, unless the change made or changed
+    /// the link (08.70).
     fn text(&self, path: &str) -> Option<String> {
-        self.tree.read(self.side, path)
+        match self.side {
+            Side::Now => forge_core::fs::read_lossy(&self.root.join(path)),
+            Side::Base => self.coverage.text_at_base(self.root, path),
+        }
     }
 }
 

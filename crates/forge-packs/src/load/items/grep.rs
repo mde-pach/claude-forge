@@ -82,7 +82,7 @@ fn records(name: &str, g: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>)
     let syntax = RecordSyntax::of(&ctx.names.data[&data]);
     let syntax = syntax.map_err(|e| ctx.issues.error(file, ptr(p, "records"), e)).ok()?;
     let key = g.key.clone().unwrap_or_default();
-    Some(Records { data, syntax, key, after: g.after.clone(), installs: g.installs.clone() })
+    Some(Records { syntax, key, after: g.after.clone(), installs: g.installs.clone() })
 }
 
 /// The field of a `patterns` entry that is refused, and why.
@@ -124,6 +124,12 @@ impl At<'_> {
     fn entry(&self, entry: &wr::GrepPattern) -> Result<Vec<GrepPattern>, Refused> {
         let says = entry.says.as_deref().map(Template::<SaysHole>::parse).transpose();
         let says = says.map_err(|e| ("says", e.to_string()))?;
+        if entry.unless.is_some() && self.table.is_none() {
+            return Err((
+                "unless",
+                "unless reads the records of a table, which the grep does not name (04.36)".to_owned(),
+            ));
+        }
         let unless = entry.unless.as_ref().map(|u| Unless {
             group: usize::try_from(u.group).unwrap_or(usize::MAX),
             values: self

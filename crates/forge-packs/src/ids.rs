@@ -27,7 +27,7 @@ pub enum Decidable {
 
 impl Decidable {
     /// The id as written in `forge.yaml`.
-    pub fn as_str(&self) -> &str {
+    pub(crate) fn as_str(&self) -> &str {
         match self {
             Decidable::Pack(id) => id.as_str(),
             Decidable::Rule(id) => id.as_str(),

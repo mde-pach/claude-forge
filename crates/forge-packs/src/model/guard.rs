@@ -8,6 +8,8 @@ use serde::Deserialize;
 
 use super::permission::Decision;
 use super::values::{FilePatterns, Pattern};
+use crate::fields::refused_at;
+use crate::issues::ptr;
 use crate::wire::{OneOrMany, True};
 
 /// A name or value with `*` wildcards, matched whole.
@@ -43,10 +45,10 @@ impl Wild {
     }
 }
 
-/// The regular expression of the field `at`, which an error names.
+/// The regular expression of the field at the pointer `at`, where an error is reported.
 #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn regex(at: &str, pattern: &str) -> Result<Pattern, String> {
-    Pattern::new(pattern).map_err(|e| format!("{at}: {e}"))
+    Pattern::new(pattern).map_err(|e| refused_at(at, e))
 }
 
 /// A positional pattern: `*` globs, `|` alternatives (in `sub`), or a `/regex/`.
@@ -162,18 +164,18 @@ impl TryFrom<MatcherFile> for CommandMatcher {
     type Error = String;
 
     fn try_from(w: MatcherFile) -> Result<CommandMatcher, String> {
-        let opt = |field: &str, s: Option<String>| s.map(|p| regex(field, &p)).transpose();
+        let opt = |field: &str, s: Option<String>| s.map(|p| regex(&ptr("", field), &p)).transpose();
         let patterns = |field: &str, list: Option<Vec<String>>, alternatives: bool| {
             list.unwrap_or_default()
                 .iter()
                 .enumerate()
-                .map(|(i, s)| ArgPattern::new(format!("{field}/{i}"), s, alternatives))
+                .map(|(i, s)| ArgPattern::new(format!("/{field}/{i}"), s, alternatives))
                 .collect::<Result<Vec<_>, _>>()
         };
         let wild = |list: Option<Vec<String>>| list.unwrap_or_default().iter().map(|s| Wild::new(s)).collect();
         let mut option_values: Vec<(Vec<String>, Pattern)> = Vec::new();
         for (k, v) in w.option_values.unwrap_or_default() {
-            option_values.push((k.split('|').map(str::to_owned).collect(), regex(&format!("option_values/{k}"), &v)?));
+            option_values.push((k.split('|').map(str::to_owned).collect(), regex(&ptr("/option_values", &k), &v)?));
         }
         Ok(CommandMatcher {
             names: w.name.map(OneOrMany::into_vec).unwrap_or_default().iter().map(|n| Wild::new(n)).collect(),

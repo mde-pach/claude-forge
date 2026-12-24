@@ -1,6 +1,6 @@
 //! 06.56–06.69 and 06.145–06.147: config locations, dialects and layers.
 
-use forge_tests::{Pack, Project, json};
+use forge_tests::{Pack, Project, Value, json};
 
 use super::support::*;
 
@@ -183,6 +183,63 @@ fn an_eslint_config_is_given_and_comes_back(ending: &str) {
     let require = "const { forge } = require(\"../.forge/tools/eslint.config.mjs\");";
     assert_eq!(given_commonjs, format!("{require}\n\nmodule.exports = forge(require(\"./rules.cjs\").config)"));
     p.assert_file_eq("eslint.config.mjs", &config).assert_file_eq("b/eslint.config.cjs", commonjs);
+}
+
+/// A project with ESLint installed, whose config is `config`, and one rule for `codes` in `files`.
+fn eslint_project(config: &str, codes: &[&str], files: Value) -> Project {
+    let rule = json!({
+        "description": "Checked by ESLint.",
+        "scope": {"files": files},
+        "enforce": [{"tool": {"tool": "eslint", "codes": codes}}],
+    });
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("codes", rule));
+    // else its one run of the whole project's ESLint answers for the rule
+    p.forge_yaml(json!({"decisions": {"typescript/eslint/lint": {"off": "the rule's own run is read"}}}));
+    p.file(".gitignore", "node_modules\n");
+    let installed = json!({"eslint": "10.13.0", "typescript-eslint": "8.77.0", "typescript": "6.0.3"});
+    p.file("package.json", &json!({"name": "a", "type": "module", "devDependencies": installed}).to_string());
+    p.install_npm_tools();
+    p.file("tsconfig.json", r#"{"include": ["src"]}"#);
+    p.file("src/a.ts", "export const a = Promise.resolve(1);\na;\n").file("tool.js", "export const b = 1;\n");
+    p.file("eslint.config.js", config);
+    p.commit("init");
+    p
+}
+
+#[test]
+fn s06_61_e_the_projects_eslint_runs_as_before_with_forges_layer() {
+    // an awaited config, whose plugin is given to every file and whose types to the TypeScript ones only
+    let config = "import tseslint from \"typescript-eslint\";\n\nexport default Promise.resolve([\n  \
+        { plugins: { \"@typescript-eslint\": tseslint.plugin } },\n  \
+        { files: [\"src/**/*.ts\"], languageOptions: { parser: tseslint.parser, \
+        parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } } },\n]);\n";
+    let p = eslint_project(config, &["@typescript-eslint/no-floating-promises"], json!(["src/**/*.ts"]));
+    let eslint = || p.program(p.path("node_modules/.bin/eslint")).arg(".").run();
+    eslint().success();
+
+    p.apply();
+
+    eslint().exit(1).stdout_has("no-floating-promises").stdout_lacks("requires type information");
+    assert_eq!(p.check_all().finding_paths("t/codes"), ["src/a.ts"]);
+}
+
+#[test]
+fn s06_61_f_a_code_the_projects_eslint_has_no_plugin_for_is_said() {
+    let without = "export default [];\n";
+    let p = eslint_project(without, &["@typescript-eslint/no-inferrable-types"], json!(["tool.js"]));
+    p.apply();
+    let run = p.check_all();
+    run.not_ran("t/codes").has_note_with("not-enforced", "@typescript-eslint/no-inferrable-types");
+    run.has_note_with("not-enforced", "has no plugin @typescript-eslint");
+
+    // the plugin is there, under a name of the project's
+    let renamed = "import tseslint from \"typescript-eslint\";\n\n\
+        export default [{ plugins: { ts: tseslint.plugin }, languageOptions: { parser: tseslint.parser } }];\n";
+    let p = eslint_project(renamed, &["@typescript-eslint/no-inferrable-types"], json!(["tool.js"]));
+    p.file("tool.js", "export const b: number = 1;\n");
+    p.apply();
+    p.check_all().has_finding_at("t/codes", "tool.js").has_note_with("not-enforced", "gives no type information");
 }
 
 #[test]

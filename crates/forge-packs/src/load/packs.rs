@@ -91,14 +91,12 @@ fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pa
             guide: crate::model::support::Guide { guide: m.guide.clone(), sources: m.sources.clone() },
         })
         .collect();
-    let code = ctx.code.values().filter(|c| c.pack == id).cloned().collect();
     let provenance = Provenance {
         file: file.clone(),
         owner: Owner::Pack(id.clone()),
         overrides: None,
         hash: layout::hash(&dir.pack),
     };
-    let composes = ctx.composes.get(&id).map(|s| s.iter().filter(|p| **p != id).cloned().collect()).unwrap_or_default();
     Pack {
         parent: id.parent(),
         id,
@@ -106,11 +104,9 @@ fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pa
         description: w.description,
         when,
         norms,
-        code,
         settings: settings.map(|s| Shape::new(s.clone())),
         tool_off,
         children: Vec::new(),
-        composes,
         migrations,
     }
 }

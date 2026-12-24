@@ -11,6 +11,7 @@ use forge_sdk::action::{
     ActionRequest, ActionResponse, AsBase, Attribution, Candidate, Change, Coverage as ReqCoverage,
     Location as ReqLocation, NewDependency, Outcome, RuleRef,
 };
+use forge_tools::config::says::LayerSays;
 use forge_tools::read::NoBase;
 use serde_json::{Map, Value};
 
@@ -154,6 +155,7 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
             attribution: r.attribution,
             read: Reading::Decided,
             keyed,
+            layer: LayerSays::default(),
         }),
     };
     Performed { ended, command: String::new(), notes }

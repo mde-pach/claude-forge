@@ -10,7 +10,7 @@ use forge_packs::model::tool_config::DialectKind;
 use serde_json::{Map, Value};
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
 
-use super::{holds, same_path};
+use super::{LayerFiles, holds, same_path};
 use forge_core::json_edit::JsonDoc;
 use forge_core::lines::{splice, with_endings_of};
 use forge_core::toml_doc::{self, rendered};
@@ -112,6 +112,15 @@ pub trait Dialect: Sync {
     }
     /// A fresh document holding `value` (Forge's layer, a personal layer).
     fn write(&self, value: &Value) -> Result<String, DialectError>;
+    /// Whether a layer's settings can hold for some files only.
+    fn by_files(&self) -> bool {
+        false
+    }
+    /// A layer's document: settings, each with the files they hold for; one part, for every file, unless
+    /// [`Dialect::by_files`].
+    fn layer(&self, parts: &[(LayerFiles, Value)]) -> Result<String, DialectError> {
+        parts.first().map_or_else(|| Ok(String::new()), |(_, settings)| self.write(settings))
+    }
     /// The paths the document includes at `at`: the include key's path or paths.
     fn included(&self, text: &str, at: &IncludeAt<'_>) -> Result<Vec<String>, DialectError> {
         let doc = self.read(text)?;
@@ -485,26 +494,126 @@ impl Dialect for YamlDialect {
 #[derive(Debug, Clone, Copy)]
 pub struct EslintFlatDialect;
 
-/// What a layer's module holds after its settings. ESLint refuses a config that states a rule for a file whose
-/// config lacks the rule's plugin, so a plugin's rules are stated beside each entry giving the plugin, for that
-/// entry's files; ESLint's own rules are stated for every file.
+/// What a layer's module holds after its settings, a list of config objects, each for its files. ESLint refuses a
+/// config that states a rule for a file whose config lacks the rule's plugin, so a plugin's rules are stated beside
+/// each entry giving the plugin, for that entry's files, under the name the entry gives it; one that reads types, which
+/// ends ESLint on a file without them, only where an entry gives them too. ESLint's own rules are stated for every file. What it could not state as asked it says to Forge's own runs alone (`says`).
 const ESLINT_LAYER: &str = r#"
 // The config with these settings last: a plugin's rules only where an entry of the config gives the plugin.
 export const forge = (config) => {
+  if (typeof config?.then === "function") return Promise.resolve(config).then(forge);
   const entries = [config].flat(Infinity);
-  const rules = (stated) => Object.fromEntries(Object.entries(settings.rules ?? {}).filter(([code]) => stated(code)));
-  const has = ([name, plugin], code) => code.startsWith(`${name}/`) && code.slice(name.length + 1) in (plugin.rules ?? {});
-  const given = entries
-    .filter((entry) => entry?.plugins)
-    .map(({ plugins, files, ignores, basePath }) => ({
-      ...(basePath && { basePath }),
-      ...(files && { files }),
-      ...(ignores && { ignores }),
-      rules: rules((code) => Object.entries(plugins).some((plugin) => has(plugin, code))),
-    }));
-  return [...entries, { ...settings, rules: rules((code) => !code.includes("/")) }, ...given];
+  const given = entries.flatMap((entry) => Object.entries(entry?.plugins ?? {}));
+  const parts = (code) => [code.slice(0, code.lastIndexOf("/")), code.slice(code.lastIndexOf("/") + 1)];
+  // eslint-plugin-<name>, @<scope>/eslint-plugin and @<scope>/eslint-plugin-<name>, as ESLint names plugins
+  const packageOf = (name) => {
+    const [scope, rest] = name.startsWith("@") ? name.split("/") : ["", name];
+    return [scope, ["eslint-plugin", rest].filter(Boolean).join("-")].filter(Boolean).join("/");
+  };
+  // What `code` is called where `plugins` are given: its own name, or the one its plugin has there.
+  const called = (code, plugins) => {
+    const [name, rule] = parts(code);
+    const holding = Object.entries(plugins ?? {}).filter(([, plugin]) => rule in (plugin?.rules ?? {}));
+    const same = ([, plugin]) =>
+      plugin.meta?.name === packageOf(name) || given.some(([other, its]) => other === name && its === plugin);
+    const found = holding.find(([own]) => own === name) ?? holding.find(same);
+    return found && `${found[0]}/${rule}`;
+  };
+  const typed = (name, plugins) => {
+    const [plugin, rule] = parts(name);
+    return plugins[plugin].rules[rule].meta?.docs?.requiresTypeChecking === true;
+  };
+  // Where the files have type information: the entries giving it, less the files of a later entry taking it away.
+  const parsing = entries.map((entry) => entry?.languageOptions?.parserOptions ?? {});
+  const gives = (options) => Boolean(options.projectService || options.project || options.program || options.programs);
+  const takes = (options) => !gives(options) && ["projectService", "project", "program", "programs"].some((key) => key in options);
+  const types = entries.flatMap((entry, i) => {
+    if (!gives(parsing[i])) return [];
+    const after = entries.filter((_, j) => j > i && takes(parsing[j]));
+    if (after.some(({ files, ignores }) => !files && !ignores)) return [];
+    const less = after.flatMap(({ files, ignores }) => (ignores ? [] : files)).filter((glob) => typeof glob === "string");
+    return [{ entry, ignores: [...(entry.ignores ?? []), ...less] }];
+  });
+  const only = (outside, ignores = []) => {
+    const all = outside.some((glob) => glob.startsWith("!")) ? [...outside, ...ignores] : [...ignores, ...outside];
+    return all.length > 0 && { ignores: all };
+  };
+  const stated = settings.flatMap(({ ignores = [], rules = {}, ...rest }) => {
+    const [own, others] = [false, true].map((other) => Object.entries(rules).filter(([code]) => code.includes("/") === other));
+    const beside = entries.filter((entry) => entry?.plugins).flatMap((entry) => {
+      const here = others.map(([code, level]) => [called(code, entry.plugins), level]).filter(([code]) => code);
+      const of = (wanted) => Object.fromEntries(here.filter(([code]) => typed(code, entry.plugins) === wanted));
+      const part = ({ basePath, files, ignores: its }, rules) => ({
+        ...(basePath && { basePath }),
+        ...(files && { files }),
+        ...only(ignores, its),
+        rules,
+      });
+      const both = types.flatMap((given) => {
+        const placed = [entry, given.entry].filter(({ files, ignores }) => files || ignores);
+        if (new Set(placed.map(({ basePath }) => basePath)).size > 1) return [];
+        const all = [entry, given.entry].map(({ files }) => files).filter(Boolean);
+        const files = new Set(all).size < 2 ? all[0] : all[0].flatMap((a) => all[1].map((b) => [a, b].flat()));
+        return [part({ basePath: placed[0]?.basePath, files, ignores: [...(entry.ignores ?? []), ...given.ignores] }, of(true))];
+      });
+      return [part(entry, of(false)), ...both].filter(({ rules }) => Object.keys(rules).length > 0);
+    });
+    return [{ ...rest, ...only(ignores), rules: Object.fromEntries(own) }, ...beside];
+  });
+  const lacks = (code) => {
+    const at = entries.filter((entry) => called(code, entry?.plugins));
+    if (at.length === 0) return "unstated";
+    return types.length === 0 && at.every(({ plugins }) => typed(called(code, plugins), plugins)) && "untyped";
+  };
+  return [...entries, ...stated, ...says(entries, called, lacks)];
+};
+
+// What could not be stated as asked, for the runs Forge starts: a finding only they get.
+const says = (entries, called, lacks) => {
+  if (!process.env.CLAUDE_FORGE_LAYER) return [];
+  const codes = settings.flatMap(({ rules = {} }) => Object.keys(rules)).filter((code) => code.includes("/"));
+  const texts = codes.flatMap((code) => {
+    const lack = lacks(code);
+    if (lack) return [`${lack} ${code}`];
+    const names = entries.map((entry) => called(code, entry?.plugins)).filter(Boolean);
+    return [...new Set(names)].filter((name) => name !== code).map((name) => `stated ${code} ${name}`);
+  });
+  const before = entries.findLast((entry) => entry?.plugins?.["claude-forge"]);
+  const rule = {
+    meta: { schema: false },
+    create: (context) => ({
+      Program: () => context.options.forEach((message) => context.report({ loc: { line: 1, column: 0 }, message })),
+    }),
+  };
+  const all = [...(before?.rules["claude-forge/layer"].slice(1) ?? []), ...texts];
+  if (all.length === 0) return [];
+  const plugins = before?.plugins ?? { "claude-forge": { rules: { layer: rule } } };
+  return [{ plugins, rules: { "claude-forge/layer": [2, ...new Set(all)] } }];
 };
 "#;
+
+/// The patterns of the files `files` leaves out, as an ESLint entry's `ignores`. An entry that names `files` makes
+/// ESLint lint them, whatever the project gave it: one that ignores the others does not.
+fn eslint_ignores(files: &LayerFiles) -> Vec<String> {
+    let outside = |list: &[String]| -> Vec<String> {
+        let (out, takes): (Vec<&String>, Vec<&String>) = list.iter().partition(|p| p.starts_with('!'));
+        let name = |p: &&String| p.strip_prefix("**/").filter(|n| !n.contains(['/', '{', '('])).map(str::to_owned);
+        let names: Option<Vec<String>> = takes.iter().map(name).collect();
+        match names {
+            _ if takes.is_empty() => out.iter().map(|p| p[1..].to_owned()).collect(),
+            Some(names) => std::iter::once(format!("**/!({})", names.join("|")))
+                .chain(out.iter().map(|p| p[1..].to_owned()))
+                .collect(),
+            None => {
+                let flipped = |p: &String| p.strip_prefix('!').map_or_else(|| format!("!{p}"), str::to_owned);
+                std::iter::once("**/*".to_owned()).chain(list.iter().map(flipped)).collect()
+            }
+        }
+    };
+    let mut ignores = outside(&files.paths);
+    ignores.extend(outside(&files.names).into_iter().filter(|p| !ignores.contains(p)).collect::<Vec<_>>());
+    ignores
+}
 
 /// What a layer's module exports when it stands over no config.
 const ESLINT_ALONE: &str = "\nexport default forge([]);\n";
@@ -555,7 +664,26 @@ impl Dialect for EslintFlatDialect {
     }
 
     fn write(&self, value: &Value) -> Result<String, DialectError> {
-        let settings = serde_json::to_string_pretty(value).map_err(|e| DialectError::Unwritable(e.to_string()))?;
+        self.layer(&[(LayerFiles::default(), value.clone())])
+    }
+
+    fn by_files(&self) -> bool {
+        true
+    }
+
+    fn layer(&self, parts: &[(LayerFiles, Value)]) -> Result<String, DialectError> {
+        let part = |(files, settings): &(LayerFiles, Value)| {
+            let mut part = Map::new();
+            let ignores: Vec<Value> = eslint_ignores(files).into_iter().map(Value::String).collect();
+            if !ignores.is_empty() {
+                part.insert("ignores".to_owned(), Value::Array(ignores));
+            }
+            let mut part = Value::Object(part);
+            super::merge(&mut part, settings);
+            part
+        };
+        let settings: Vec<Value> = parts.iter().map(part).collect();
+        let settings = serde_json::to_string_pretty(&settings).map_err(|e| DialectError::Unwritable(e.to_string()))?;
         Ok(format!("const settings = {settings};\n{ESLINT_LAYER}{ESLINT_ALONE}"))
     }
 

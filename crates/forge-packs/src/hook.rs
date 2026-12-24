@@ -158,7 +158,7 @@ fn written_names<S: Serializer>(files: &Globs, s: S) -> Result<S::Ok, S::Error> 
 }
 
 fn read_names<'de, D: Deserializer<'de>>(d: D) -> Result<Globs, D::Error> {
-    globs::names(&Vec::<String>::deserialize(d)?).map_err(D::Error::custom)
+    globs::names(&Vec::<String>::deserialize(d)?).map_err(|e| D::Error::custom(e.why))
 }
 
 impl BlockLanguage {

@@ -14,6 +14,7 @@ use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
 use crate::model::support::{Codes, Errors, Operation, Provided, Rename, SourceSpec, Substitute, Tool, Usage};
 use crate::model::tool_audit::Audit;
+use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::{LineRead, Reader, Written, WrittenFrom};
 use crate::wire::{Kind, tool as wt};
@@ -175,6 +176,9 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     check_provided(w.provided.as_ref(), &file, ctx);
     if let Some(audit) = &w.audit {
         check_audit(audit, &operations, &file, ctx);
+    }
+    for (at, name) in w.diagnostics.iter().flat_map(Diagnostics::unknown) {
+        ctx.issues.error(&file, format!("/diagnostics{at}"), format!("{name} is read by nothing here (06.80)"));
     }
     if let Some(u) = w.diagnostics.as_ref().and_then(|d| d.unresolved.as_ref()) {
         ctx.resolve::<EcosystemId>(u.ecosystem.as_str(), &file, "/diagnostics/unresolved/ecosystem".into());

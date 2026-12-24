@@ -1825,7 +1825,7 @@
         },
         "says": {
           "type": "string",
-          "description": "The skip's text."
+          "description": "The skip's text, over the diagnostic's fields."
         }
       },
       "required": [
@@ -2453,7 +2453,7 @@
             "string",
             "null"
           ],
-          "description": "The message template; the rest of the line when absent."
+          "description": "The message, over the pattern's groups; its `message` group, else the whole line, when absent."
         },
         "header": {
           "type": [

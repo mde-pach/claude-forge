@@ -3,7 +3,10 @@
 //! the enforcement calls; the location form `path:line[:column]` always applies.
 
 use forge_core::pattern::{self, Captures, Fixed};
+use forge_core::template::Template;
 pub use forge_packs::model::tool_diagnostics::{DiagLine, Diagnostics, Fixes, Unresolved};
+
+use forge_packs::model::tool_reader::FieldHole;
 
 use super::Hit;
 
@@ -13,13 +16,13 @@ static LOCATION: Fixed =
 
 /// The hit of a matched line: at `path` (the file a header line named), else at its `path` group; about no file for a
 /// form without one.
-fn hit_of(c: &Captures<'_>, path: Option<&str>, message: Option<&str>, raw: &str) -> Hit {
+fn hit_of(c: &Captures<'_>, path: Option<&str>, message: Option<&Template<FieldHole>>, raw: &str) -> Hit {
     let path = path.or_else(|| c.name("path").map(|m| m.as_str())).map(str::to_owned);
     let line = c.name("line").and_then(|m| m.as_str().parse().ok());
     let column = c.name("column").and_then(|m| m.as_str().parse().ok());
     let code = c.name("code").map(|m| m.as_str().to_owned());
     let text = match message {
-        Some(t) => t.to_owned(),
+        Some(t) => t.fill(|h| c.name(h.as_str()).map_or("", |m| m.as_str()).into()),
         None => c.name("message").map_or_else(|| raw.trim().to_owned(), |m| m.as_str().trim().to_owned()),
     };
     match path {
@@ -71,7 +74,7 @@ fn grouped(form: &Diagnostics, raw: &str, under: Option<&str>) -> Option<Grouped
             return Some(Grouped::Header(path.to_owned()));
         }
         if let (Some(path), Some(c)) = (under, l.pattern.captures(raw)) {
-            return Some(Grouped::Hit(hit_of(&c, Some(path), l.message.as_deref(), raw)));
+            return Some(Grouped::Hit(hit_of(&c, Some(path), l.message.as_ref(), raw)));
         }
     }
     None
@@ -80,6 +83,6 @@ fn grouped(form: &Diagnostics, raw: &str, under: Option<&str>) -> Option<Grouped
 /// The hit of a line by the first line form of no group that matches it, else by the location form.
 fn ungrouped(form: &Diagnostics, raw: &str) -> Option<Hit> {
     let mut own = form.lines.iter().filter(|l| l.header.is_none());
-    own.find_map(|l| Some(hit_of(&l.pattern.captures(raw)?, None, l.message.as_deref(), raw)))
+    own.find_map(|l| Some(hit_of(&l.pattern.captures(raw)?, None, l.message.as_ref(), raw)))
         .or_else(|| Some(hit_of(&LOCATION.captures(raw)?, None, None, raw)))
 }

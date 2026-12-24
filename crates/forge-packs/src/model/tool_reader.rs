@@ -13,7 +13,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
 use crate::fields::{OneOrMany, True, marker};
-use crate::ids::DataName;
 use crate::model::condition::{Condition, Run};
 use crate::model::holes::{holes, names};
 use crate::model::values::{DataEntry, Pattern};
@@ -489,10 +488,10 @@ pub struct SeverityMap {
     pub field: String,
     /// Levels that block (`*`: every one).
     #[serde(default)]
-    pub error: Vec<String>,
+    pub(crate) error: Vec<String>,
     /// Levels that never block (`*`: every other).
     #[serde(default)]
-    pub advice: Vec<String>,
+    pub(crate) advice: Vec<String>,
 }
 
 impl SeverityMap {
@@ -660,10 +659,10 @@ pub struct Reader {
     #[serde(default)]
     pub skips: Vec<Skip>,
     /// How its output is read.
-    #[serde(flatten)]
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
     pub read: LineRead,
     /// How what it reads is located.
-    #[serde(flatten)]
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
     pub locating: Locating,
     /// The data entry of the codes kept.
     #[serde(skip)]
@@ -676,15 +675,6 @@ pub struct Reader {
 }
 
 impl Reader {
-    /// The data it reads: the data its `keep` names and the data its `writes` write out.
-    pub fn data(&self) -> impl Iterator<Item = &DataName> {
-        let written = self.writes.values().filter_map(|w| match &w.from {
-            WrittenFrom::Data(d) => Some(d),
-            WrittenFrom::Text(_) | WrittenFrom::Blocks { .. } | WrittenFrom::Empty => None,
-        });
-        written.chain(&self.keep).map(DataEntry::data)
-    }
-
     /// The fields what it reads can have, its attribution key's texts among them.
     pub(crate) fn named(&self) -> Vec<(String, &str)> {
         let key = self.attribute.iter().flat_map(|a| a.key.holes());

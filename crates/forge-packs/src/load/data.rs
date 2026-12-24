@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 use super::Ctx;
 use super::items::RELATED_KEY;
 use super::layout::Layout;
+use crate::fields::refusal;
 use crate::ids::{DataName, LanguageId};
 use crate::issues::{FileRef, Issues, ptr};
 use crate::model::data::{EngineData, TEST_BLOCKS, TestBlock};
@@ -105,8 +106,8 @@ pub(super) fn check_test_blocks(files: &DataFiles, languages: &BTreeMap<Language
 /// 04.129: the `related` entries of a data `files_via` names are related-file rules.
 fn check_related(list: &[(FileRef, Value)], issues: &mut Issues) {
     for (file, rules) in list.iter().filter_map(|(file, value)| Some((file, value.get(RELATED_KEY)?))) {
-        if let Err(e) = serde_json::from_value::<Vec<RelatedRule>>(rules.clone()) {
-            issues.error(file, ptr("", RELATED_KEY), format!("{e} (04.129)"));
+        if let Some((at, why)) = refusal::<Vec<RelatedRule>>(rules) {
+            issues.error(file, format!("{}{at}", ptr("", RELATED_KEY)), format!("{why} (04.129)"));
         }
     }
 }

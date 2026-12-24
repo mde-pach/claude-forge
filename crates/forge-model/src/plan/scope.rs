@@ -184,6 +184,32 @@ impl<'c> UnitScope<'c> {
         SavedScope::of(&self.held)
     }
 
+    /// What holds its files wherever its unit is, for a config several units share: its language's file names, and its
+    /// entries at any depth (`**/…`), `!` before an exclusion. They may hold more files than it does, never fewer: an
+    /// exclusion placed in a directory is left out, as it would reach another unit's files.
+    pub fn at_any_depth(&self, facts: &ProjectFacts<'c>) -> (Vec<String>, Vec<String>) {
+        let shown = |polarity: Polarity, p: &PathPattern| {
+            let (anywhere, glob) = (p.by == By::Name || p.glob.as_str().starts_with("**/"), p.glob.as_str());
+            let deep = if glob.starts_with("**/") { glob.to_owned() } else { format!("**/{glob}") };
+            match polarity {
+                Polarity::Include => Some(deep),
+                Polarity::Exclude => anywhere.then(|| format!("!{deep}")),
+            }
+        };
+        let of_role = |outer: Polarity, p: &PathPattern| {
+            shown(if outer == p.polarity { Polarity::Include } else { Polarity::Exclude }, p)
+        };
+        let paths = self.held.entries.iter().flatten().flat_map(|e| match e {
+            Entry::Pattern(p) => vec![shown(p.polarity, p)],
+            Entry::Role(polarity, role) => {
+                let patterns = facts.roles().get(role).into_iter().flat_map(|r| r.patterns());
+                patterns.map(|p| of_role(*polarity, &p.pattern)).collect()
+            }
+        });
+        let names = self.held.names.iter().flatten().filter_map(|p| shown(p.polarity, p)).collect();
+        (names, paths.flatten().collect())
+    }
+
     /// Its patterns as repository globs (`!` before an exclusion), roles expanded to their effective patterns and
     /// unit globs anchored at the unit: what a tool given the scope as arguments reads.
     pub fn globs(&self, facts: &ProjectFacts<'c>) -> Vec<String> {

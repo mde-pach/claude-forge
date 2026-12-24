@@ -12,9 +12,8 @@ use crate::issues::{FileRef, Issues, ptr};
 use crate::load::globs;
 use crate::model::condition::{Atom, Condition, DepOf, EvalTime, KeyAtom, KeyTest, Node, Site, Time};
 use crate::model::data::EngineData;
-use crate::model::values::{DataEntry, Globs, Pattern, Places};
+use crate::model::values::{DataEntry, Globs, LiteralPath, Pattern, Places};
 use crate::wire::condition as w;
-use forge_core::glob::{Dialect, Glob};
 use forge_core::keypath::KeyPath;
 
 /// A fact as conditions see it.
@@ -301,7 +300,7 @@ fn add<T: Time>(
 }
 
 fn globs_at(list: &[String], at: &At<'_>, issues: &mut Issues) -> Option<Globs> {
-    globs::files(list).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+    globs::files(list).map_err(|e| issues.error(at.file, ptr(&at.pointer, e.index), e.why)).ok()
 }
 
 fn files_atom(files: &w::FilesAtom, at: &At<'_>, issues: &mut Issues) -> Option<Atom> {
@@ -405,15 +404,6 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, engine: &EngineData, issues: &mut Issue
         tests.push(KeyTest::ItemMatches(pattern(m, &at.sub("matches"), issues)?));
     }
     let key = KeyPath::parse(&k.at).map_err(|e| issues.error(at.file, ptr(&at.pointer, "at"), e)).ok()?;
-    let file_glob = Glob::new(&file, Dialect::FILES)
-        .map_err(|e| issues.error(at.file, ptr(&at.pointer, "file"), e.to_string()))
-        .ok()?;
-    Some(KeyAtom {
-        file,
-        file_glob: Box::new(file_glob),
-        format,
-        at: key,
-        tests,
-        places: Places::new(k.places.as_ref()),
-    })
+    LiteralPath::try_from(file.clone()).map_err(|e| issues.error(at.file, ptr(&at.pointer, "file"), e)).ok()?;
+    Some(KeyAtom { file, format, at: key, tests, places: Places::new(k.places.as_ref()) })
 }

@@ -102,6 +102,8 @@ operations:
   "settings": {rest: true}
 usage: {exit: [2], pattern: "^Invalid (option .--|value for option )"}
 errors: {stream: stderr}
+# Forge's layer says to the runs Forge starts which codes the project's config gives no plugin for (06.60)
+env: {CLAUDE_FORGE_LAYER: says}
 config:
   locations:
     - {file: eslint.config.js}

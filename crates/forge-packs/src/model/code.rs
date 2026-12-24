@@ -202,13 +202,13 @@ pub enum RunsAt {
 #[derive(Debug, Clone)]
 pub struct CodeEntry {
     /// The pack that binds it.
-    pub pack: PackId,
+    pub(crate) pack: PackId,
     /// Its name, unique per kind across packs (02.41).
     pub name: CodeName,
     /// Its kind.
     pub kind: CodeKind,
     /// The shape of what a `form` reads; `None` for the other kinds.
-    pub shape: Option<FormShape>,
+    pub(crate) shape: Option<FormShape>,
     /// The triggers a `check` runs at; `None`: every one. At another it finds nothing (08.66).
     pub runs: Option<Vec<RunsAt>>,
     /// One line: what it does.

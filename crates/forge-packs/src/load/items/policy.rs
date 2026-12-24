@@ -70,7 +70,7 @@ fn check(judges: &Judges, file: &FileRef, ctx: &mut Ctx<'_>) {
         }
         for (at, files) in b.files() {
             if let Err(e) = crate::load::globs::loaded(files, &ctx.names.roles) {
-                ctx.issues.error(file, at, e);
+                ctx.issues.error(file, ptr(&at, e.index), e.why);
             }
         }
     }
@@ -93,6 +93,9 @@ fn check(judges: &Judges, file: &FileRef, ctx: &mut Ctx<'_>) {
 /// One guard: a command, a decider of its decision, or both; the decider given a fact when it reads one (04.111,
 /// 04.114).
 fn guard(g: &Guard, p: String, file: &FileRef, ctx: &mut Ctx<'_>) {
+    if g.commands.as_ref().is_some_and(Vec::is_empty) {
+        ctx.issues.error(file, ptr(&p, "command"), "no command is given: the guard would match none (04.110)");
+    }
     let Some(name) = &g.decider else {
         if g.commands.is_none() {
             ctx.issues.error(file, p.clone(), "a guard gives command, decider or both");

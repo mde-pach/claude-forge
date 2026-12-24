@@ -9,7 +9,7 @@ use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan, UnitId};
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::support::Tool;
-use forge_tools::config::{self, ConfigWrite, LayerEntry, Layering, RenderError};
+use forge_tools::config::{self, ConfigWrite, LayerEntry, LayerFiles, Layering, RenderError};
 use serde_json::Value;
 
 use crate::actual::Actual;
@@ -43,6 +43,7 @@ struct Uses {
 /// not in effect only because the tool is configured nowhere there counts.
 fn layer_entry(
     e: &EnforcementHere<'_>,
+    files: &LayerFiles,
     tool: &ToolId,
     rename: &dyn Fn(&str) -> Option<String>,
     counts: &dyn Fn() -> bool,
@@ -67,7 +68,7 @@ fn layer_entry(
         Some((name, v.clone()))
     });
     let options = options.collect();
-    Some(LayerEntry { codes, options, settings: Value::Object(t.settings.clone()) })
+    Some(LayerEntry { files: files.clone(), codes, options, settings: Value::Object(t.settings.clone()) })
 }
 
 /// `creates(unit)`: apply makes the tool configured in that unit (06.61: the include creates its config, or Forge's
@@ -91,7 +92,9 @@ fn uses(
         };
         for here in &r.units {
             let counts = || binds == Binds::Everyone && creates(here.unit);
-            for entry in here.enforcements.iter().filter_map(|e| layer_entry(e, tool, rename, &counts)) {
+            let (names, paths) = here.scope.at_any_depth(plan.facts());
+            let files = LayerFiles { names, paths };
+            for entry in here.enforcements.iter().filter_map(|e| layer_entry(e, &files, tool, rename, &counts)) {
                 push_new(entries, entry);
                 dirs.insert(units.get(here.unit).dir().to_owned());
             }

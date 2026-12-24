@@ -381,7 +381,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   errors and exit statuses everywhere. A run of an operation a running server answers is asked of it there (06.155).
 - **06.44** An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in the tool's `env`.
   Nothing else in the environment differs from what Forge read at startup, except the search path
-  (06.23).
+  (06.23). A server the tool's file declares is started with the same variables.
 - **06.45** When the tool declares a personal layer argument (`config.personal.arg`) and a personal layer file applies to
   the invocation's directory (06.66), every invocation appends that argument with the layer's path.
 - **06.46** Every tool output that Forge reads has its terminal escape sequences removed first (CSI colours and cursor
@@ -444,6 +444,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   active enforcements of every rule that the project enforces (chapter 07). Snippets are merged: tables and objects deeply,
   arrays joined with each item once. Forge writes the layer only through its dialect.
 - **06.60** Forge's layer is written, and recorded with its hash, by apply (chapter 10). It is never written by a run or a hook.
+  Where the dialect can state settings for some files only (`eslint-flat`), a rule's codes are stated for the files of
+  its scope (`scope.files` and the names of its language).
 - **06.61** With `layering: include`, the include line is the edit that the dialect makes to the project's config in each
   config location where an active rule's enforcement calls the tool. Under `create`, it creates the file that
   `config.create` names with only the include, in a unit that calls the tool and has no location: for a tool with
@@ -474,7 +476,14 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   the first pointer of the first `at` pattern that matches it, filled with the pattern's named groups: the first level
   of `effective.on` there, or, for a pointer ending in `/-` (a list, ruff's `extend-select`), the code itself
   appended once. In an `eslint-flat` layer a plugin's code is stated only for the files of the project's config entries
-  that give the plugin, where the plugin has the rule: ESLint refuses a config stating it anywhere else. A rule whose
+  that give the plugin, where the plugin has the rule: ESLint refuses a config stating it anywhere else. It is stated
+  under the name the entry gives the plugin: the code's own, or another one when the plugin's `meta.name` is that of the
+  code's package, or it is the plugin another entry gives under the code's name; findings keep the rule's code. A
+  rule of the plugin that reads types (its `meta.docs.requiresTypeChecking`) ends ESLint on a file without type
+  information: it is stated only for the files an entry gives some (`parserOptions.projectService`, `project`,
+  `program` or `programs`), less those a later entry takes it from. A code no entry gives a plugin for, or no entry
+  gives types for, is not run, and the run says so: `<codes> not enforced: the project's eslint config has no plugin
+  <plugin> with it`, or `gives no type information`; a rule left with no other code did not run. A rule whose
   `tool` enforcement switches on codes of a tool without `audit.effective.at` is refused
   when it loads.
 - **06.146** A code's options (04.127) go where the `options` of the `audit.effective.at` entry that placed the
@@ -541,6 +550,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.80** An operation without a reader, run by a phase enforcement (chapter 08), has its output read with the diagnostics
   forms of exactly the tools that the enforcement calls. The location form `path:line[:column]` always applies. A form
   without a `path` group says that the run's failure is what the tool found, not the tool failing (04.84, 08.47).
+  `message` renders the form's message from the pattern's groups (`{code}`). A name in it that is no group of the
+  pattern, and a group that neither it nor a finding reads (a finding reads `path`, `line`, `column`, `code`,
+  `message`; `header` gives `path`), is refused at load.
 - **06.81** A fix summary (`diagnostics.fixes`) names the files a fix run changed and the codes it fixed. The note about a
   file the fix changed names those codes.
 - **06.82** `diagnostics.unresolved` turns an unresolved-import line into the module name and the ecosystem whose declared
@@ -652,7 +664,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   to the project's config, under a name unique to the audit, and removed afterwards; a fixture of several files is
   written under its own directory. Every invocation passes the personal layer when one exists (06.45).
 - **06.110** The audit's output is read by `audit.report`, a reader's line and severity parts (06.70–06.79). A diagnostic that matches
-  `report.skips` makes the audit `skipped` with `says`. Output that cannot be read makes it `skipped`:
+  `report.skips` makes the audit `skipped` with `says`, which takes the diagnostic's fields (`{tool}`, `{message}`). Output that cannot be read makes it `skipped`:
   `could not read <tool>'s output: <first line>`.
 - **06.111** Audit statuses:
   - `satisfied`: every `match` test gets the expected code as an error, and no `no_match` test gets it.

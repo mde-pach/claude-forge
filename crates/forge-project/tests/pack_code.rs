@@ -351,6 +351,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
         folder: root.clone(),
         unit: String::new(),
         command: Vec::new(),
+        env: BTreeMap::new(),
         server: serde_json::from_value(server).expect("a server"),
         settings: Value::Null,
         initialization: Value::Null,

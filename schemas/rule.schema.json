@@ -2339,7 +2339,7 @@
         "pattern",
         "original"
       ],
-      "description": "A copy's name and its original's."
+      "description": "A copy's name, and its original's."
     },
     "Placement": {
       "oneOf": [

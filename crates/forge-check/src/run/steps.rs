@@ -242,9 +242,7 @@ impl<'c> Check<'_, '_, 'c> {
         let runs = indices
             .iter()
             .filter_map(|i| match planned[*i].done.as_ref().map(|d| &d.run) {
-                Some(RuleRun::Ran(Ran::Found(cs))) => {
-                    Some(RunCandidates { severity: planned[*i].job.rule.severity, candidates: cs.clone() })
-                }
+                Some(RuleRun::Ran(Ran::Found(cs))) => Some(RunCandidates::of(&planned[*i].job, cs)),
                 _ => None,
             })
             .collect();

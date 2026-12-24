@@ -841,6 +841,7 @@ dependencies = [
  "percent-encoding",
  "proptest",
  "regex",
+ "regex-syntax",
  "rstest",
  "rustix",
  "saphyr-parser",

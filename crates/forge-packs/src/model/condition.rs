@@ -16,7 +16,6 @@ use serde_json::Value;
 
 use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName, ToolId};
 use crate::model::values::{DataFormat, Globs, Pattern, Places, UnitIs};
-use forge_core::glob::Glob;
 use forge_core::keypath::KeyPath;
 
 /// When a condition or a fact is judged (spec 03).
@@ -72,7 +71,7 @@ impl<T: Time> Clone for Condition<T> {
 
 impl<T: Time> Condition<T> {
     /// The condition that always holds (an absent `when`).
-    pub fn always() -> Condition<T> {
+    pub(crate) fn always() -> Condition<T> {
         Condition { node: Node::All(Vec::new()), _time: PhantomData }
     }
 
@@ -93,7 +92,7 @@ impl<T: Time> Condition<T> {
     }
 
     /// The latest time one of its atoms is judged at.
-    pub fn time(&self) -> EvalTime {
+    pub(crate) fn time(&self) -> EvalTime {
         self.node.time()
     }
 
@@ -127,7 +126,7 @@ pub enum Node {
 
 impl Node {
     /// The latest time one of its atoms is judged at.
-    pub fn time(&self) -> EvalTime {
+    pub(crate) fn time(&self) -> EvalTime {
         match self {
             Node::All(c) | Node::Any(c) => c.iter().map(Node::time).max().unwrap_or(EvalTime::Plan),
             Node::Not(c) => c.time(),
@@ -189,8 +188,6 @@ pub enum KeyTest {
 pub struct KeyAtom {
     /// The file, relative to each place.
     pub file: String,
-    /// The file as a glob, compiled at load: what the plan's inputs match it by (09.20).
-    pub file_glob: Box<Glob>,
     /// How it parses, from its extension.
     pub format: DataFormat,
     /// The key path; empty: the file parses.
@@ -369,7 +366,7 @@ impl AtomKind {
     }
 
     /// When an atom of this kind is judged; a fact, when its own signals are.
-    pub fn time(self) -> EvalTime {
+    pub(crate) fn time(self) -> EvalTime {
         match self {
             AtomKind::Env | AtomKind::LocalFile | AtomKind::Environment => EvalTime::Run,
             _ => EvalTime::Plan,
@@ -429,7 +426,7 @@ pub enum Site {
 
 impl Site {
     /// Whether an atom of this kind may be written here (the Sites table; time is checked apart).
-    pub fn allows(self, kind: AtomKind) -> bool {
+    pub(crate) fn allows(self, kind: AtomKind) -> bool {
         match kind {
             AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
             AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Environment | Site::Library),

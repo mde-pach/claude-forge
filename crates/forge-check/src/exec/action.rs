@@ -15,6 +15,7 @@ use forge_core::output::{Finding, Note, NoteKind};
 use forge_core::relpath::relative_to;
 use forge_packs::model::items::Action;
 use forge_sdk::action::{Attribution, BaseRun};
+use forge_tools::config::says::LayerSays;
 
 use super::{Exec, Job, shell};
 use crate::outcome::Skip;
@@ -55,6 +56,7 @@ impl Ended {
                 if r.status == 0 {
                     r.status = more.status;
                 }
+                r.layer.extend(more.layer);
                 Ended::Read(r)
             }
             (Ended::Read(_), other) => other,
@@ -78,6 +80,8 @@ pub(crate) struct Readout {
     pub(crate) read: Reading,
     /// Each finding's attribution key, when it is compared with a run on the base (06.83, 08.71).
     pub(crate) keyed: Option<Keyed>,
+    /// What Forge's layer of the tool's config said of its codes (06.60).
+    pub(crate) layer: LayerSays,
 }
 
 /// The attribution keys of a reader's findings (`attribute.key`, 06.83) or a response's (08.71), in the findings'

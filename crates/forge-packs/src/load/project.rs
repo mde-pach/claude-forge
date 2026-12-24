@@ -94,7 +94,7 @@ impl Parsing<'_> {
         let Some(rule) = self.accepted_rule(ptr(&pointer, "rule"), &entry.rule) else { return };
         match entry.file.map(|g| globs::files(&[g])).transpose() {
             Ok(file) => self.out.accept.push(Accept { rule, file, text: entry.text, reason: entry.reason }),
-            Err(e) => self.issues.error(self.file, ptr(&pointer, "file"), e),
+            Err(e) => self.issues.error(self.file, ptr(&pointer, "file"), e.why),
         }
     }
 
@@ -134,7 +134,7 @@ impl Parsing<'_> {
             Ok(g) => {
                 self.out.roles.insert(role, if set { RoleChange::Set(g) } else { RoleChange::Add(g) });
             }
-            Err(e) => self.issues.error(self.file, ptr(&pointer, field), e),
+            Err(e) => self.issues.error(self.file, ptr(&ptr(&pointer, field), e.index), e.why),
         }
     }
 

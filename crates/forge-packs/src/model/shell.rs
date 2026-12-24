@@ -2,7 +2,7 @@
 //! something loaded.
 
 use forge_core::keypath::Segments;
-use forge_core::template::{Hole, Template};
+use forge_core::template::{Hole, Template, means};
 
 use crate::ids::{FactName, OpName, RoleName, ToolId};
 
@@ -58,10 +58,25 @@ impl Hole for ShellHole {
         })
     }
 
-    /// The shell's `${name}`, an escaped brace, and a regular expression's `{6}`.
+    /// A script's braces are its own (`${name}`, `awk '{print}'`, `HEAD^{commit}`) unless they are shaped as Forge's
+    /// (04.73): a plain name or a prefix, well or badly spelt.
     fn is_text(before: &str, name: &str) -> bool {
-        before.ends_with(['$', '\\']) || name.chars().all(|c| c.is_ascii_digit() || c == ',')
+        let ours = PREFIXES.iter().any(|p| name.starts_with(p)) || means(name, PLAIN) || misspelt_prefix(name);
+        before.ends_with('$') || !ours
     }
+
+    const ESCAPED: bool = true;
+}
+
+/// The placeholders that are one name.
+const PLAIN: [&str; 5] = ["files", "file", "base", "tmp", "state_dir"];
+/// What starts the others.
+const PREFIXES: [&str; 4] = ["role:", "fact:", "setting.", "op:"];
+
+/// Whether `name` is a prefix badly spelt, then a name.
+fn misspelt_prefix(name: &str) -> bool {
+    let Some((word, rest)) = name.split_once([':', '.']) else { return false };
+    rest.starts_with(|c: char| c.is_ascii_lowercase()) && means(word, ["role", "fact", "setting"])
 }
 
 /// A shell command of a rule.
@@ -75,7 +90,7 @@ pub struct Script {
 
 impl Script {
     /// Every tool it runs: those on its PATH, then those of its `{op:<tool>/<op>}`.
-    pub fn tools(&self) -> impl Iterator<Item = &ToolId> {
+    pub(crate) fn tools(&self) -> impl Iterator<Item = &ToolId> {
         self.path.iter().chain(self.text.holes().filter_map(|h| match h {
             ShellHole::Op(tool, _) => Some(tool),
             _ => None,

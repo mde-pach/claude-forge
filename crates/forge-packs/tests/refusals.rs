@@ -1257,7 +1257,7 @@ mod s04_rules_rules_tool_keys {
         p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0/tool/settings");
     }
     #[test]
-    fn s04_50_b_an_assertions_file_is_a_glob_that_compiles() {
+    fn s04_50_b_an_assertions_file_is_one_path() {
         let rule = |file: &str| {
             json!({
                 "description": "Named.",
@@ -1270,8 +1270,8 @@ mod s04_rules_rules_tool_keys {
         };
         Project::new().pack(&Pack::new("acme").rule("named", rule("pkg/package.json"))).assert_loads();
         let p = Project::new();
-        p.pack(&Pack::new("acme").rule("named", rule("pkg/a[b")));
-        p.assert_refused_saying("invalid glob");
+        p.pack(&Pack::new("acme").rule("named", rule("pkg/*.json")));
+        p.assert_refused_saying("no path of one file");
     }
     #[test]
     fn s04_50_c_an_ini_files_table_is_one_section() {
@@ -1550,6 +1550,10 @@ mod s06_tools_versions {
     #[case("/audit", json!({"op": "lint", "example": "stdin", "report": {}, "applies": {},
                             "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{name}"]}]}}),
            "/audit/effective/at/0/pointers/0", "{name}")]
+    #[case("/diagnostics", json!({"lines": [{"pattern": "^(?<path>.+)$", "message": "{wat}"}]}),
+           "/diagnostics/lines/0/message", "{wat}")]
+    #[case("/diagnostics", json!({"lines": [{"pattern": "^(?<file>.+)$"}]}), "/diagnostics/lines/0/pattern", "file")]
+    #[case("/read/lint/lines/0/pattern", "(", "/read/lint/lines/0/pattern", "does not compile")]
     fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written(
         #[case] at: &str,
         #[case] value: impl Into<Value>,
@@ -1632,13 +1636,41 @@ mod s04_rules_compiled_texts {
     }
 
     #[rstest::rstest]
-    #[case::unknown("cat {bogus}", "{bogus}")]
+    #[case::near_a_name("cat {filez}", "{filez}")]
+    #[case::near_a_prefix("cat {rol:sources}", "{rol:sources}")]
+    #[case::escape("cat {filez}", "\\{filez} writes it")]
     #[case::role("cat {role:no-such-role}", "no-such-role")]
     #[case::fact("echo {fact:no.such-fact}", "no.such-fact")]
     #[case::no_operation("{op:ruff}", "{op:ruff}")]
     #[case::operation("{op:ruff/no-such-op}", "no-such-op")]
     fn s04_73_a_shell_command(#[case] shell: &str, #[case] says: &str) {
         refused(json!({"run": {"phase": "lint", "whole": {"shell": shell}}}), "run/whole/shell", says);
+    }
+
+    /// The braces of a shell and of the programs it runs are its own.
+    #[test]
+    fn s04_73_a_shells_braces_are_text() {
+        for shell in [
+            "awk '{print}' {files}",
+            "jq '{name,version}' {files}",
+            "jq '{name}' {files}",
+            "jq -c '.[]|{name}' {files}",
+            "cat {a,b}.txt",
+            "git rev-parse HEAD^{commit}",
+            "curl -w '%{http_code}' x",
+            "echo \\{filez}",
+        ] {
+            let p = Project::new();
+            p.pack(&Pack::new("acme").rule(
+                "texts",
+                json!({
+                    "description": "Texts.",
+                    "enforce": [{"run": {"phase": "lint", "whole": {"shell": shell}}}],
+                    "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
+                }),
+            ));
+            p.assert_loads();
+        }
     }
 
     #[rstest::rstest]
@@ -1655,6 +1687,21 @@ mod s04_rules_compiled_texts {
         refused(json!({"files": files}), "files", says);
     }
 
+    /// What would find nothing, silently, is refused where it is written.
+    #[rstest::rstest]
+    #[case::no_file("immutable/files", json!({"immutable": {"files": []}}), "04.7")]
+    #[case::only_excluded("immutable/files", json!({"immutable": {"files": ["!a"]}}), "04.7")]
+    #[case::which_glob("immutable/files/1", json!({"immutable": {"files": ["a", "[z-a]"]}}), "[z-a]")]
+    #[case::no_related("related/related/templates", json!({"related": {"names": {"first": [{"pattern": "(a)"}]}, "related": {"templates": []}}}), "empty")]
+    #[case::no_companion("pair/companion/first", json!({"pair": {"changed": {"files": ["a"]}, "companion": {"first": [], "line": "x", "unmatched": "x"}}}), "empty")]
+    #[case::marker("forbidden/at/marker/1", json!({"forbidden": {"files": ["b"], "at": {"marker": ["ok", "*.toml"]}}}), "*.toml")]
+    #[case::nearest("pair/group/nearest", json!({"pair": {"group": {"nearest": "*.toml"}, "needs": [{"files": ["b"]}]}}), "*.toml")]
+    #[case::copy_group("forbidden/copy_of/original", json!({"forbidden": {"files": ["b"], "copy_of": {"pattern": "(a)", "original": "$2"}}}), "2")]
+    fn s04_57_files_that_match_nothing(#[case] at: &str, #[case] mut files: Value, #[case] says: &str) {
+        files["says"] = json!("x");
+        refused(json!({"files": files}), &format!("files/{at}"), says);
+    }
+
     #[test]
     fn s04_76_when_changed_excludes_nothing() {
         let run = json!({"phase": "lint", "whole": {"shell": "true"}, "when_changed": ["*.lock", "!b.lock"]});
@@ -1665,10 +1712,46 @@ mod s04_rules_compiled_texts {
     #[case::unknown(json!({"key": "a", "present": "required", "says": "{valeu}"}), "says", "{valeu}")]
     #[case::other_operation(json!({"key": "a", "present": "required", "says": "{range}"}), "says", "{range}")]
     #[case::at_least(json!({"key": "a", "op": "at-least", "at_least": "3 moons", "says": "x"}), "at_least", "3 moons")]
+    #[case::under_a_second(json!({"key": "a", "op": "at-least", "at_least": "500ms", "says": "x"}), "at_least", "500ms")]
+    #[case::no_values(json!({"key": "a", "op": "contains-any", "says": "x"}), "", "values")]
+    #[case::no_version(json!({"key": "a", "op": "version-at-least", "says": "x"}), "", "version")]
     #[case::level(json!({"key": "a", "op": "no-loosen", "levels": ["off", "on"], "unset": "maybe", "says": "x"}), "unset", "maybe")]
     fn s04_49_a_keys_assertion(#[case] assert: Value, #[case] field: &str, #[case] says: &str) {
         let keys = json!({"files": [{"file": "a.toml"}], "assert": [assert]});
-        refused(json!({"keys": keys}), &format!("keys/assert/0/{field}"), says);
+        refused(json!({"keys": keys}), format!("keys/assert/0/{field}").trim_end_matches('/'), says);
+    }
+
+    #[rstest::rstest]
+    #[case::neither("keys", json!({}), "one of them")]
+    #[case::both("keys", json!({"files": [{"file": "a.toml"}], "config": "ruff"}), "one of them")]
+    #[case::no_file("keys/files", json!({"files": []}), "no file")]
+    #[case::first_of_a_pattern("keys/files/1/file", json!({"files": [{"file": "a.toml"}, {"file": "*.toml"}], "pick": "first"}), "*.toml")]
+    fn s04_50_a_keys_places(#[case] at: &str, #[case] mut keys: Value, #[case] says: &str) {
+        keys["assert"] = json!([{"key": "a", "present": "required", "says": "x"}]);
+        refused(json!({"keys": keys}), at, says);
+    }
+
+    #[test]
+    fn s04_36_unless_reads_a_table() {
+        let grep = json!({"grep": {"patterns": [{"pattern": "(M)ARK", "unless": {"group": 1}}]}});
+        refused(grep, "grep/patterns/0/unless", "table");
+    }
+
+    #[rstest::rstest]
+    #[case::two_ends(json!({"from": "a", "through": "b", "until": "c"}), "one of them")]
+    #[case::no_end(json!({"from": "a"}), "one of them")]
+    #[case::balance(json!({"from": "a", "balance": "(x)"}), "(x)")]
+    fn s04_57_a_block(#[case] block: Value, #[case] says: &str) {
+        let immutable = json!({"immutable": {"files": ["a"], "compare": {"blocks": [block]}}, "says": "x"});
+        refused(json!({"files": immutable}), "files/immutable/compare", says);
+    }
+
+    #[test]
+    fn s04_110_a_guard_with_no_command() {
+        let p = Project::new();
+        let guard = json!({"command": [], "decision": "deny"});
+        p.pack(&Pack::new("acme").policy("none", json!({"description": "None.", "guards": [guard]})));
+        p.assert_refused_at("acme/policies/none.yaml", "/guards/0/command");
     }
 
     /// Code data and engine data hold patterns and structural rules too: each is compiled with its file.

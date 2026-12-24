@@ -11,15 +11,13 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{ActionId, SetupId, ToolId};
-use crate::model::values::{DataFormat, Pattern};
+use crate::model::values::{DataFormat, LiteralPath, Pattern};
 
 /// A `keys` enforcement.
 #[derive(Debug, Clone)]
 pub struct Keys {
-    /// The files it reads (`files`).
-    pub files: Vec<KeysFile>,
-    /// The tool whose configuration locations it reads too (`config`).
-    pub config: Option<ToolId>,
+    /// Where it reads.
+    pub places: KeyPlaces,
     /// Which places it reads.
     pub pick: Pick,
     /// How a file missing on one side of a comparison is read.
@@ -32,9 +30,18 @@ pub struct Keys {
 
 impl Keys {
     /// Whether one of its assertions compares the change with its base: with no base it does not apply.
-    pub fn compares_with_base(&self) -> bool {
+    pub(crate) fn compares_with_base(&self) -> bool {
         self.asserts.iter().any(|a| matches!(a.check, KeyCheck::Compare(_)))
     }
+}
+
+/// The places a `keys` enforcement reads (04.50).
+#[derive(Debug, Clone)]
+pub enum KeyPlaces {
+    /// Its `files`.
+    Files(Vec<KeysFile>),
+    /// The configuration locations of a tool (`config`).
+    Config(ToolId),
 }
 
 /// A file a `keys` enforcement reads.
@@ -181,7 +188,7 @@ pub struct KeySet {
 #[derive(Debug, Clone)]
 pub struct OtherFile {
     /// Its path.
-    pub path: String,
+    pub path: LiteralPath,
     /// Its format.
     pub format: DataFormat,
 }
@@ -461,7 +468,7 @@ pub struct Captured(usize);
 
 impl Captured {
     /// Its number, from 1.
-    pub fn number(self) -> usize {
+    pub(crate) fn number(self) -> usize {
         self.0
     }
 

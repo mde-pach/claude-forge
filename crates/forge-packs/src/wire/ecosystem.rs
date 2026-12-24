@@ -34,6 +34,7 @@ pub(crate) struct EcosystemFile {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Ecosystem {
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    #[expect(dead_code, reason = "for who reads the file")]
     pub(crate) description: String,
     pub(crate) label: Option<String>,
     pub(crate) names: Option<String>,
@@ -50,6 +51,7 @@ pub(crate) struct Ecosystem {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Fact {
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    #[expect(dead_code, reason = "for who reads the file")]
     pub(crate) description: String,
     pub(crate) otherwise: String,
 }
@@ -142,6 +144,7 @@ pub(crate) struct Publish {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Language {
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    #[expect(dead_code, reason = "for who reads the file")]
     pub(crate) description: String,
     #[schemars(length(min = 1))]
     pub(crate) files: Vec<String>,

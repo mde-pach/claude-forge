@@ -71,6 +71,15 @@ pub(crate) struct Exec<'a> {
     pub(crate) in_place: Option<&'a Path>,
 }
 
+impl Exec<'_> {
+    /// The directory holding the change's base copies (`{base}`, 04.73, 06.39); a run with no change has none, and what
+    /// reads it does not run.
+    pub(crate) fn base_copies(&self) -> Result<&Path, Skip> {
+        let why = "it compares a change with its base, and this run has no change";
+        self.coverage.change().map(|c| c.base_copies.as_path()).ok_or_else(|| Skip::ByAction(why.to_owned()))
+    }
+}
+
 /// What the jobs of a run share, each made once.
 #[derive(Debug, Default)]
 pub(crate) struct SharedRuns {

@@ -62,7 +62,7 @@ pub struct Environment {
     /// Its executables' directory, under its root (`.bin`, `bin`).
     pub bin: String,
     /// The `probe` code that turns the path a way found into the root and its values (resolved on the ecosystem).
-    pub probe: Option<String>,
+    pub(crate) probe: Option<String>,
     /// How a base tree copy takes it (08.44).
     pub base: Base,
     /// How it is activated in the agent's shell (03.71); never, without.
@@ -194,5 +194,5 @@ pub struct Base {
     #[serde(rename = "as")]
     pub as_: BaseAs,
     /// The `prepare` code that readies a linked one (resolved on the ecosystem as `prepare`).
-    pub prepare: Option<String>,
+    pub(crate) prepare: Option<String>,
 }

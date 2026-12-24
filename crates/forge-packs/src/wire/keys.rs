@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::{OneOrMany, True};
 use crate::model::keys::{Absent, DurationUnit, KeyIf, Pick, Presence, Stricter};
-use crate::model::values::{DataFormat, Pattern};
+use crate::model::values::{DataFormat, LiteralPath, Pattern};
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -89,7 +89,7 @@ pub(crate) struct Assert {
     pub(crate) present: Option<Presence>,
     #[schemars(length(min = 1))]
     pub(crate) says: String,
-    pub(crate) file: Option<String>,
+    pub(crate) file: Option<LiteralPath>,
     // entry parameters
     pub(crate) split: Option<String>,
     pub(crate) value_flags: Option<Vec<String>>,
@@ -129,7 +129,7 @@ pub(crate) struct Assert {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct KeyRef {
-    pub(crate) file: String,
+    pub(crate) file: LiteralPath,
     #[schemars(with = "OneOrMany<String>")]
     pub(crate) key: OneOrMany<KeyPath>,
 }
@@ -139,7 +139,7 @@ pub(crate) struct KeyRef {
 #[serde(deny_unknown_fields)]
 pub(crate) struct KeySet {
     /// The file the names are read from.
-    pub(crate) file: String,
+    pub file: LiteralPath,
     /// Read in each package of the unit's workspace.
     pub(crate) workspaces: Option<True>,
     /// A document where this holds gives no names.

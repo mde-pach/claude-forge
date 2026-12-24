@@ -268,8 +268,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   is `out-of-scope`; (2) attribution: one not the change's by 08.41–08.48 is `not-the-change`; (3) accept: one an accept
   entry holds (07.30–07.31) is `accepted` and dropped (07.32); (4) severity by policy (08.6): errors block, or become advice (outside), advice is shown,
   listed, or `not-reported`; (5) once: advice the ledger already holds is `already-said`; (6) cap: past the cap,
-  `beyond-cap`. A candidate settled as an equal one of an earlier rule run of the same run (two units one config is
-  for) is said once.
+  `beyond-cap`. A candidate about a file, settled as an equal one of an earlier rule run of the same run (two units one
+  config is for), is said once. One about no file, from a unit that is not the root, says which unit it is about: its
+  message starts with `<unit>: ` unless it names the unit's directory.
 - **08.51** A rule run past its cap reports its first findings, the last ending `... and <n> more`; a finding about no
   file is never the one that carries the count.
 - **08.52** Advice shown in an after-edit or turn-end run is added to the advice ledger, keyed by its rule and its

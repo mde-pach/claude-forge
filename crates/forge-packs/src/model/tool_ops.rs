@@ -117,6 +117,13 @@ impl Hole for OpHole {
             },
         })
     }
+
+    /// What no name is: a program the tool is given (`jsonpath={.items}`).
+    fn is_text(_before: &str, name: &str) -> bool {
+        !name.chars().all(|c| c.is_ascii_alphanumeric() || ['_', '-', ':'].contains(&c))
+    }
+
+    const ESCAPED: bool = true;
 }
 
 crate::model::holes::names! {

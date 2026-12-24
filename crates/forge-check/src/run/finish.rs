@@ -52,7 +52,7 @@ impl<'c> Check<'_, '_, 'c> {
                 output.note(n.clone());
             }
             if let RuleRun::Ran(Ran::Found(cands)) = &done.run {
-                runs.push(RunCandidates { severity: job.rule.severity, candidates: cands.clone() });
+                runs.push(RunCandidates::of(&job, cands));
             }
             records.push(RuleRunRecord {
                 rule: job.rule.id.clone(),

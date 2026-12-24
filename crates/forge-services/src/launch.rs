@@ -2,6 +2,7 @@
 //! (06.120, 06.123). forge-tools decides which candidate is available; this turns it into a command line, or into
 //! the note that says why there is none.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use forge_core::ids::{EcosystemId, ToolId};
@@ -53,6 +54,16 @@ impl Resolution<'_, '_> {
             runtimes,
         };
         choose(candidates, &mut cx)
+    }
+
+    /// The variables `launchable`'s tool is launched with (06.44).
+    pub fn env(&self, launchable: &Launchable) -> BTreeMap<String, String> {
+        match launchable {
+            Launchable::Tool { resolved, .. } => {
+                self.table.specs().get(&resolved.tool).map(|spec| spec.env.clone()).unwrap_or_default()
+            }
+            Launchable::File(_) | Launchable::Script { .. } => BTreeMap::new(),
+        }
     }
 }
 

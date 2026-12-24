@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use forge_core::output::Finding;
 use forge_sdk::action::{Attribution, BaseRun};
+use forge_tools::config::says::LayerSays;
 use forge_tools::ops::Copies;
 use forge_tools::output::ToolOutput;
 use forge_tools::read::diagnostics::read_plain;
@@ -104,10 +105,11 @@ impl One<'_> {
             diagnostics: Some(&self.bound.spec().diagnostics),
             errors: self.bound.spec().errors.as_ref(),
         };
-        let hits = match forge_tools::read::read(r, out, &ctx) {
+        let mut hits = match forge_tools::read::read(r, out, &ctx) {
             ReadOutcome::Hits(hits) => hits,
             ReadOutcome::Skipped(note) => return Ended::Skipped(Skip::Unavailable(note)),
         };
+        let layer = LayerSays::take(&mut hits);
         let listed = |h: &&Hit| self.run_files.keeps(h.code.as_deref());
         let once = |h: &&Hit| h.once == Once::Each || self.job.reads == Reads::First;
         let hits: Vec<&Hit> = hits.iter().filter(listed).filter(|h| self.keeps(h)).filter(once).collect();
@@ -124,18 +126,22 @@ impl One<'_> {
             attribution: Attribution::ByFile,
             read: Reading::Decided,
             keyed,
+            layer,
         })
     }
 
     /// The output read as plain diagnostics (06.80).
     fn plain(&self, out: &ToolOutput) -> Ended {
         let output = out.both();
-        let hits = read_plain(&self.bound.spec().diagnostics, &output);
-        let findings: Vec<Finding> = hits.iter().filter(|h| self.keeps(h)).map(|h| self.finding(h, true)).collect();
+        let mut hits = read_plain(&self.bound.spec().diagnostics, &output);
+        let reported = hits.len();
+        let layer = LayerSays::take(&mut hits);
+        let kept = hits.iter().filter(|h| self.keeps(h));
+        let findings: Vec<Finding> = kept.map(|h| self.finding(h, true)).collect();
         // Diagnostics left out by their codes account for the failure: it is read, not unread (08.47).
-        let read = if findings.len() < hits.len() { Reading::Decided } else { Reading::Plain };
+        let read = if findings.len() < reported { Reading::Decided } else { Reading::Plain };
         let status = out.code().unwrap_or(-1);
-        Ended::Read(Readout { findings, status, output, attribution: Attribution::ByFile, read, keyed: None })
+        Ended::Read(Readout { findings, status, output, attribution: Attribution::ByFile, read, keyed: None, layer })
     }
 
     /// A run that gave no output to read: past the run's budget, past its own timeout, not started, or failed.

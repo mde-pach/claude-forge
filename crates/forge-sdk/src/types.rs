@@ -417,6 +417,8 @@ pub struct ServerLaunch {
     pub unit: String,
     /// The command line of the launch candidate that resolved (06.123).
     pub command: Vec<String>,
+    /// The variables its tool is launched with (`env`, 06.44).
+    pub env: BTreeMap<String, String>,
     /// The server entry (its protocol, languages, capabilities).
     pub server: ServerEntry,
     /// Its `configuration`, rendered (06.152): its answers to `workspace/configuration`, by section.

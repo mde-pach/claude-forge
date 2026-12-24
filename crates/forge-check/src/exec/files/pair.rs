@@ -98,7 +98,7 @@ fn need(tree: &Tree<'_>, n: &Need, dir: &str) -> (bool, Option<String>) {
 fn group_of(tree: &Tree<'_>, g: &Group, file: &str) -> Option<String> {
     let mut d = dir_of(file).to_owned();
     let found = loop {
-        if join(&d, &g.nearest).is_some_and(|f| tree.exists(&f)) {
+        if join(&d, g.nearest.as_str()).is_some_and(|f| tree.exists(&f)) {
             break d;
         }
         if d.is_empty() {
@@ -107,7 +107,7 @@ fn group_of(tree: &Tree<'_>, g: &Group, file: &str) -> Option<String> {
         d = dir_of(&d).to_owned();
     };
     if let Some(u) = &g.unless
-        && join(&found, &g.nearest).and_then(|f| tree.now(&f)).is_some_and(|t| u.is_match(&t))
+        && join(&found, g.nearest.as_str()).and_then(|f| tree.now(&f)).is_some_and(|t| u.is_match(&t))
     {
         return None;
     }
@@ -131,7 +131,7 @@ fn condition(tree: &Tree<'_>, p: &Pair) -> Option<String> {
 
 /// The findings for the groups missing a need, as `says` reports: one per file, per group, or one in all.
 fn report(tree: &Tree<'_>, says: &PairSays, missing: &[Missing], cond: &str) -> Vec<Said> {
-    let shown = |d: &str| if d.is_empty() { ".".to_owned() } else { d.to_owned() };
+    let shown = |d: &str| Some(tree.repo(d)).filter(|d| !d.is_empty()).unwrap_or_else(|| ".".to_owned());
     let said = |at: Option<&String>, message: String| Said { at: at.cloned(), line: None, message };
     match says {
         PairSays::File(says) => {

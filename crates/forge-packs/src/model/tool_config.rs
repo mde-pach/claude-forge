@@ -183,7 +183,7 @@ pub struct Config {
     #[serde(default)]
     pub locations: Vec<Location>,
     /// The format.
-    pub dialect: Option<DialectKind>,
+    pub(crate) dialect: Option<DialectKind>,
     /// How Forge's settings reach the tool.
     pub layering: Option<Layering>,
     /// The text Forge's layer starts with.

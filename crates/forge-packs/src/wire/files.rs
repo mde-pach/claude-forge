@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use crate::model::files::{Compare, Content, CopyOf, Group, Matching, Names, Placement, Report};
 use crate::model::items::{BaseRef, Phase};
-use crate::model::values::{Pattern, True};
+use crate::model::values::{LiteralPath, Pattern, True};
 
 /// A `files` enforcement as written: the four forms as fields, exactly one given.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -41,10 +41,10 @@ pub(crate) struct Selection {
 
 /// A file set of a pair: a selection, or `any` of several sets.
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[schemars(deny_unknown_fields)]
 pub(crate) struct FileSet {
     /// The selection.
-    #[serde(flatten)]
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
     pub(crate) set: Selection,
     /// Only files the change created.
     pub(crate) added: Option<True>,
@@ -123,7 +123,7 @@ pub(crate) struct Related {
     /// The related files.
     pub(crate) related: RelatedFiles,
     /// The markers of a package directory (`{module}`).
-    pub(crate) package: Option<Vec<String>>,
+    pub package: Option<Vec<LiteralPath>>,
     /// The file's mention its related files hold, instead of its names.
     pub(crate) mention: Option<String>,
     /// The mention is asked only where the first related file names another file of the set.

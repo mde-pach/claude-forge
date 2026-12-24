@@ -1,13 +1,14 @@
 //! The one regular expression (03.61): the Rust `regex` syntax with look-around and backreferences. A [`Pattern`]
-//! compiles once, where its text is read, and matching never fails: a match that exceeds the engine's backtracking
+//! is checked where its text is read and compiled once, on its first match: the packs hold hundreds, and a run asks a
+//! few. Matching never fails: a match that exceeds the engine's backtracking
 //! limit counts as no match. The engine behind it is not reachable, so no caller decides that again.
 
 use std::borrow::Cow;
 use std::fmt;
 use std::ops::Deref;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
-use fancy_regex::{Regex, Replacer};
+use fancy_regex::{Expander, Regex, Replacer};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
@@ -27,17 +28,31 @@ pub struct PatternError {
     pub reason: String,
 }
 
-/// A compiled regular expression. Two are equal when they are written the same.
+/// A regular expression that compiles. Two are equal when they are written the same.
 #[derive(Debug, Clone, JsonSchema)]
 #[schemars(with = "String", inline, description = "")]
-pub struct Pattern(Regex);
+pub struct Pattern(Arc<Expression>);
+
+#[derive(Debug)]
+struct Expression {
+    source: String,
+    compiled: OnceLock<Regex>,
+}
 
 impl Pattern {
-    /// Compiles `source`.
-    #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
+    /// Reads `source`: its syntax alone when that says it compiles ([`is_plain`]), else by compiling it.
     pub fn new(source: &str) -> Result<Pattern, PatternError> {
-        let error = |e: fancy_regex::Error| PatternError { pattern: source.to_owned(), reason: e.to_string() };
-        Regex::new(source).map(Pattern).map_err(error)
+        let compiled = if is_plain(source) {
+            OnceLock::new()
+        } else {
+            let error = |e: fancy_regex::Error| PatternError { pattern: source.to_owned(), reason: e.to_string() };
+            OnceLock::from(compile(source).map_err(error)?)
+        };
+        Ok(Pattern(Arc::new(Expression { source: source.to_owned(), compiled })))
+    }
+
+    fn regex(&self) -> &Regex {
+        self.0.compiled.get_or_init(|| compile(&self.0.source).expect("a plain expression compiles"))
     }
 
     /// Compiles `source`, matching letters of either case: the expression `(?i)<source>`.
@@ -48,37 +63,37 @@ impl Pattern {
 
     /// The expression as written.
     pub fn as_str(&self) -> &str {
-        self.0.as_str()
+        &self.0.source
     }
 
     /// How many groups it has, the whole match (group 0) aside.
     pub fn group_count(&self) -> usize {
-        self.0.captures_len() - 1
+        self.regex().captures_len() - 1
     }
 
     /// Whether the expression matches somewhere in `text`.
     pub fn is_match(&self, text: &str) -> bool {
-        self.0.is_match(text).unwrap_or(false)
+        self.regex().is_match(text).unwrap_or(false)
     }
 
     /// The first match in `text`.
     pub fn find<'t>(&self, text: &'t str) -> Option<Match<'t>> {
-        self.0.find(text).ok().flatten()
+        self.regex().find(text).ok().flatten()
     }
 
     /// Every match in `text`, in order.
     pub fn find_iter<'t>(&self, text: &'t str) -> impl Iterator<Item = Match<'t>> {
-        self.0.find_iter(text).map_while(Result::ok)
+        self.regex().find_iter(text).map_while(Result::ok)
     }
 
     /// The groups of the first match in `text`.
     pub fn captures<'t>(&self, text: &'t str) -> Option<Captures<'t>> {
-        self.0.captures(text).ok().flatten()
+        self.regex().captures(text).ok().flatten()
     }
 
     /// The groups of every match in `text`, in order.
     pub fn captures_iter<'t>(&self, text: &'t str) -> impl Iterator<Item = Captures<'t>> {
-        self.0.captures_iter(text).map_while(Result::ok)
+        self.regex().captures_iter(text).map_while(Result::ok)
     }
 
     /// The first group of each match in `text` that has one.
@@ -98,13 +113,13 @@ impl Pattern {
 
     /// Its named groups.
     pub fn groups(&self) -> impl Iterator<Item = &str> {
-        self.0.capture_names().flatten()
+        self.regex().capture_names().flatten()
     }
 
     /// The named groups that took part in the first match in `text`, each with its text; `None` when nothing matches.
     pub fn fields<'t>(&self, text: &'t str) -> Option<Vec<(&str, &'t str)>> {
         let c = self.captures(text)?;
-        Some(self.0.capture_names().flatten().filter_map(|n| Some((n, c.name(n)?.as_str()))).collect())
+        Some(self.regex().capture_names().flatten().filter_map(|n| Some((n, c.name(n)?.as_str()))).collect())
     }
 
     /// The named group `name` of the first match in `text`, when it took part in it.
@@ -114,12 +129,86 @@ impl Pattern {
 
     /// `text` with its first match replaced (`$1` names a group).
     pub fn replace<'t>(&self, text: &'t str, with: impl Replacer) -> Cow<'t, str> {
-        self.0.try_replacen(text, 1, with).unwrap_or(Cow::Borrowed(text))
+        self.regex().try_replacen(text, 1, with).unwrap_or(Cow::Borrowed(text))
     }
 
     /// `text` with every match replaced (`$1` names a group).
     pub fn replace_all<'t>(&self, text: &'t str, with: impl Replacer) -> Cow<'t, str> {
-        self.0.try_replacen(text, 0, with).unwrap_or(Cow::Borrowed(text))
+        self.regex().try_replacen(text, 0, with).unwrap_or(Cow::Borrowed(text))
+    }
+}
+
+#[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
+fn compile(source: &str) -> Result<Regex, fancy_regex::Error> {
+    Regex::new(source)
+}
+
+/// Whether the syntax of `source` says it compiles: it holds only what both engines read alike (no look-around,
+/// backreference, Unicode class, escape of another letter, flag but `i`, `m`, `s` and `x`, or class with more than
+/// characters, ranges and escapes), and counts too small to make it too large.
+fn is_plain(source: &str) -> bool {
+    let mut rest = source;
+    let (mut class, mut counts) = (false, 1);
+    while let Some(c) = rest.chars().next() {
+        rest = &rest[c.len_utf8()..];
+        let plain = match c {
+            '\\' => {
+                let escaped = rest.chars().next();
+                rest = &rest[escaped.map_or(0, char::len_utf8)..];
+                escaped.is_some_and(|e| !e.is_alphanumeric() || "dDwWsSbBnrtAz".contains(e))
+            }
+            '[' if class => false,
+            '[' => {
+                class = true;
+                !rest.trim_start_matches('^').starts_with(']')
+            }
+            ']' => {
+                class = false;
+                true
+            }
+            '&' | '~' | '-' if class => !rest.starts_with(c),
+            '(' if !class && rest.starts_with('?') => {
+                let after = rest[1..].trim_start_matches(['i', 'm', 's', 'x']);
+                after.starts_with([':', ')']) || rest.starts_with("?P<") || rest.starts_with("?<")
+            }
+            '{' if !class => {
+                let count = rest.split(['}', ',']).take(2).filter_map(|n| n.parse::<u32>().ok()).max();
+                counts *= count.unwrap_or(1).clamp(1, 100);
+                counts < 100
+            }
+            _ => true,
+        };
+        if !plain {
+            return false;
+        }
+    }
+    regex_syntax::ast::parse::Parser::new().parse(source).is_ok()
+}
+
+/// What stands for a pattern's match: a text whose `$1`, `${1}` and `${name}` are groups the pattern has (`$$`: a `$`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Replacement {
+    pattern: Pattern,
+    with: String,
+}
+
+impl Replacement {
+    /// `with` in the place of what `pattern` matches; a group the pattern has not is an error.
+    pub fn new(pattern: Pattern, with: String) -> Result<Replacement, String> {
+        match Expander::default().check(&with, pattern.regex()) {
+            Ok(()) => Ok(Replacement { pattern, with }),
+            Err(e) => Err(format!("{with:?} names a group {:?} has not ({e})", pattern.as_str())),
+        }
+    }
+
+    /// `text` with its first match replaced; `None` when nothing matches.
+    pub fn first(&self, text: &str) -> Option<String> {
+        self.pattern.is_match(text).then(|| self.pattern.replace(text, self.with.as_str()).into_owned())
+    }
+
+    /// `text` with every match replaced.
+    pub fn all(&self, text: &str) -> String {
+        self.pattern.replace_all(text, self.with.as_str()).into_owned()
     }
 }
 

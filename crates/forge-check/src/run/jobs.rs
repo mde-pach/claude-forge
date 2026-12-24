@@ -129,7 +129,7 @@ impl<'c> Check<'_, '_, 'c> {
             Enforcement::Grep(g) => self.grep_job(unit, g),
             Enforcement::AstGrep(a) => self.ast_grep_job(unit, a),
             Enforcement::Run(r) => self.run_job(unit, r, at),
-            Enforcement::Keys(k) => keys_job(unit, k, at.coverage),
+            Enforcement::Keys(k) => self.keys_job(unit, k, at.coverage),
             Enforcement::Files(f) => self.files_job(unit, f, at),
             Enforcement::Tool(_) => return None, // its own job, above
         };
@@ -199,6 +199,14 @@ impl<'c> Check<'_, '_, 'c> {
             done: (!due).then(|| Done::of(RuleRun::NotDue)),
             on_branch: false,
         }
+    }
+
+    /// A `keys` check: the files in scope; not due when a change touches none, nor the config the unit reads (04.50).
+    fn keys_job(&self, unit: &UnitJobs<'_, 'c>, k: &'c Keys, coverage: &Coverage) -> KindJob<'c> {
+        let config = || exec::keys::config_changed(k, self.tools, self.git.root(), coverage, &unit.data.dir);
+        let due = coverage.change().is_none() || !unit.files.is_empty() || config();
+        let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
+        KindJob { work: Work::Keys(k), files: unit.files.clone(), done: not_due, on_branch: false }
     }
 
     /// A `files` check: the files in scope and the deleted ones; with `base: branch` in a run comparing with
@@ -283,12 +291,6 @@ fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir:
         FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => rel.is_some_and(|r| glob.is_match(r)),
         FilePattern::Role { role, .. } => facts.has_role(path, role),
     })
-}
-
-/// A `keys` check: the files in scope; not due when a change touches none.
-fn keys_job<'c>(unit: &UnitJobs<'_, 'c>, k: &'c Keys, coverage: &Coverage) -> KindJob<'c> {
-    let not_due = (unit.files.is_empty() && coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
-    KindJob { work: Work::Keys(k), files: unit.files.clone(), done: not_due, on_branch: false }
 }
 
 /// A rule in one unit, as its jobs are prepared.

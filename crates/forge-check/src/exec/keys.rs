@@ -14,11 +14,12 @@ mod tree;
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use forge_core::ids::ToolId;
 use forge_core::keypath::Segments;
 use forge_core::output::{self, Finding, Note, Severity};
-use forge_packs::model::keys::{KeyAssert, KeyCheck, KeyHole, KeyWord, Keys, KeysFile, Pick};
+use forge_packs::model::keys::{KeyAssert, KeyCheck, KeyHole, KeyPlaces, KeyWord, Keys, KeysFile, Pick};
 use forge_packs::model::values::DataFormat;
 use forge_tools::config::{self, Location};
 use serde_json::Value;
@@ -27,7 +28,9 @@ use self::doc::line;
 use self::ops::{Hit, Loaded};
 use self::tree::{Side, SideFiles, Tree, holds};
 use super::{Done, Exec, Job};
+use crate::change::Coverage;
 use crate::outcome::{Candidate, Ran, RuleRun};
+use crate::tools::Tools;
 
 /// Whether the assertion's precondition (`if`) holds on a document.
 fn precondition(k: &KeyAssert, doc: &Value) -> bool {
@@ -92,13 +95,21 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
     done
 }
 
-/// The places of a `keys` enforcement: its `files`, then its tool's configuration locations.
+/// Whether the change holds the config a `pick: first` reads for the unit at `dir`, now or at the base: it may be in a
+/// directory above it, out of the unit's files (04.50).
+pub(crate) fn config_changed(keys: &Keys, tools: &dyn Tools, root: &Path, coverage: &Coverage, dir: &str) -> bool {
+    let KeyPlaces::Config(tool) = &keys.places else { return false };
+    let read = |side| config::location(tools.spec(tool)?, &SideFiles { root, coverage, side }, dir);
+    keys.pick == Pick::First
+        && [Side::Now, Side::Base].into_iter().filter_map(read).any(|found| coverage.is_changed(&found.file))
+}
+
+/// The places of a `keys` enforcement: its `files`, or its tool's configuration locations.
 fn places_of(exec: &Exec<'_>, keys: &Keys) -> Vec<KeysFile> {
-    let mut all = keys.files.clone();
-    if let Some(tool) = &keys.config {
-        all.extend(config_places(exec, tool));
+    match &keys.places {
+        KeyPlaces::Files(files) => files.clone(),
+        KeyPlaces::Config(tool) => config_places(exec, tool),
     }
-    all
 }
 
 /// The places of the `keys` enforcements of the job's rule before the job's own.
@@ -144,7 +155,8 @@ impl Eval<'_> {
     fn files(&self, places: &[KeysFile]) -> Vec<(String, KeysFile)> {
         let tree = self.tree;
         if self.keys.pick == Pick::First {
-            return self.keys.files.iter().map(|p| (tree.repo(p.file.as_str()), p.clone())).collect();
+            let KeyPlaces::Files(files) = &self.keys.places else { return Vec::new() };
+            return files.iter().map(|p| (tree.repo(p.file.as_str()), p.clone())).collect();
         }
         let mut out: Vec<(String, KeysFile)> = Vec::new();
         // a file may hold several places (pyproject.toml's tables)
@@ -170,13 +182,16 @@ impl Eval<'_> {
     fn picked(&self, a: &KeyAssert, files: &[(String, KeysFile)], side: Side) -> Option<Loaded> {
         let mut read = files.iter().map(|(f, p)| (self.tree.load(side, f, p.format, p.table.as_ref()), p));
         let own = read.find_map(|(l, p)| holds(&l, p).then_some(l));
-        own.or_else(|| self.keys.config.as_ref().filter(|_| a.file.is_none()).and_then(|t| self.configured(t, side)))
+        own.or_else(|| match &self.keys.places {
+            KeyPlaces::Config(tool) if a.file.is_none() => self.configured(tool, side),
+            KeyPlaces::Config(_) | KeyPlaces::Files(_) => None,
+        })
     }
 
     /// The file a tool reads its settings from in the unit, on a side.
     fn configured(&self, tool: &ToolId, side: Side) -> Option<Loaded> {
         let (tree, exec) = (self.tree, self.tree.exec);
-        let found = config::location(exec.tools.spec(tool)?, &SideFiles { tree, side }, &tree.job.unit.dir)?;
+        let found = config::location(exec.tools.spec(tool)?, &tree.files(side), &tree.job.unit.dir)?;
         Some(tree.load(side, &found.file, config_format(exec, &found.file), found.within.settings().as_ref()))
     }
 
