@@ -1,4 +1,4 @@
-//! Looking up Docker's socket on this machine (resolution 82): what Docker itself defines, shared by the pack code
+//! Looking up Docker's socket on this machine: what Docker itself defines, shared by the pack code
 //! that needs a daemon. Its `DOCKER_HOST` endpoint form (`unix://`), the Docker CLI's context files, and the API's
 //! `GET /_ping`. Which sockets to try, in which order, is pack data; this module only answers about one.
 //!

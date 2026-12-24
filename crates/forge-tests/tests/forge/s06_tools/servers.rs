@@ -938,6 +938,31 @@ fn s06_124_f_the_repositorys_one_ruff_reads_each_projects_own_configuration() {
     assert!(log.contains("ruff served by ruff server"), "ruff was not asked through its server:\n{log}");
 }
 
+#[test]
+fn s06_118_b_status_prints_a_server_s_note_with_its_next_step() {
+    use std::io::{BufRead, BufReader, Write};
+
+    let p = typed_project();
+    // a type service whose answer to a ping holds a note with a next step
+    let sock = p.types_socket_path();
+    fs::create_dir_all(sock.parent().expect("a directory")).expect("test setup");
+    let listener = std::os::unix::net::UnixListener::bind(&sock).expect("test setup");
+    let note = json!({"kind": "missing-tool", "about": "ty", "text": "ty is missing", "next": {"by": "person", "say": "make tools"}});
+    let answer = json!({"status": {"pid": 1, "fingerprint": "a-forge", "notes": [note]}});
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let mut out = stream.try_clone().expect("test setup");
+            for _ in BufReader::new(stream).lines().map_while(Result::ok) {
+                let _ = writeln!(out, "{answer}");
+            }
+        }
+    });
+
+    let text = p.status_text();
+
+    assert!(text.contains("  types: ready\n    ty: ty is missing\n      next: run make tools\n"), "{text}");
+}
+
 /// Sends SIGKILL to `pid`: a server's crash.
 fn kill(pid: u32) {
     assert!(send_signal(pid, Signal::Kill), "no process {pid}");
@@ -1128,6 +1153,34 @@ fn s06_133_c_a_client_is_served_a_language_no_rule_asks_and_later_starters_keep_
     assert_eq!(init["result"]["serverInfo"]["name"], "ty", "{init}");
     let answer = hover(&mut lsp, &uri);
     assert!(answer.contains(INT), "its server still answers: {answer}");
+}
+
+#[test]
+fn s06_125_b_a_server_started_for_a_client_alone_is_the_one_a_rule_added_later_asks() {
+    // the pack is active, its items off: no rule asks a server, only the client
+    let p = Project::new();
+    let off = bundled_off().replace("python, ", "");
+    p.forge_yaml(off + "decisions: {python: {off: \"a test\"}}\n");
+    p.file("pyproject.toml", PYPROJECT).file("app.py", "x = 1\n").commit("init");
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/app.py", root.display());
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let service = serve.running().pid();
+    let mut lsp = python_client(&p);
+    lsp.initialize(&root);
+    let for_the_client = child_of(service, "ty server");
+
+    p.pack(&Pack::new("t").rule("no-str-upper", str_upper_rule()));
+    serve.loaded();
+    let ask = r#"{"op":"diagnostics","lang":"python","files":[{"path":"app.py"}]}"#;
+    let answered = ask_socket(&sock, &[ask]).remove(0);
+
+    assert!(for_the_client.is_some(), "no server for the client");
+    assert_eq!(child_of(service, "ty server"), for_the_client, "one server, shared");
+    assert!(answered["diagnostics"].is_array(), "{answered}");
+    let hovered = hover(&mut lsp, &uri);
+    assert!(hovered.contains(INT), "it still answers the client: {hovered}");
 }
 
 #[test]

@@ -8,7 +8,7 @@ use forge_core::template::Template;
 use serde_json::{Map, Value};
 
 use crate::ids::ToolId;
-use crate::issues::{FileRef, ptr};
+use crate::issues::{FileRef, Issues, ptr};
 use crate::load::Ctx;
 use crate::model::code::Builtin;
 use crate::model::condition::{Condition, EvalTime, Run};
@@ -156,7 +156,7 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
 #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     let Some(action) = &r.files else { return };
-    // `files_via: tool`: the tool selects the files itself (resolution 68).
+    // `files_via: tool`: the tool selects the files itself.
     if matches!(r.files_via, Some(wr::FilesVia::Tool(_))) {
         return;
     }
@@ -297,4 +297,54 @@ pub(crate) fn unnamed_issue(missing: &[&ToolId]) -> String {
         "it talks about {}: it names them in `tools`, so the tools' version spans apply to it (06.158)",
         list.join(", ")
     )
+}
+
+/// A name a pack's text gives `claude-forge use` (05.109), and where.
+pub(crate) struct Used {
+    file: FileRef,
+    pointer: String,
+    name: String,
+}
+
+/// The names the texts of `files` give `claude-forge use`; a test case's files are the case's, not the pack's texts.
+pub(crate) fn used_names<'f>(files: impl Iterator<Item = (&'f FileRef, &'f Value)>) -> Vec<Used> {
+    let mut used = Vec::new();
+    for (file, value) in files {
+        let Value::Object(fields) = value else { continue };
+        for (key, field) in fields.iter().filter(|(k, _)| *k != "tests") {
+            names_in(field, &ptr("", key), &mut |pointer, name| {
+                used.push(Used { file: file.clone(), pointer: pointer.to_owned(), name: name.to_owned() });
+            });
+        }
+    }
+    used
+}
+
+fn names_in(value: &Value, at: &str, found: &mut dyn FnMut(&str, &str)) {
+    match value {
+        Value::String(text) => {
+            for after in text.split(&forge_core::use_command("")).skip(1) {
+                let end =
+                    after.find(|c: char| !(c.is_ascii_alphanumeric() || "/_-".contains(c))).unwrap_or(after.len());
+                // a placeholder (`<name>`) names nothing
+                if end > 0 {
+                    found(at, &after[..end]);
+                }
+            }
+        }
+        Value::Array(items) => items.iter().enumerate().for_each(|(i, v)| names_in(v, &ptr(at, i), found)),
+        Value::Object(fields) => fields.iter().for_each(|(k, v)| names_in(v, &ptr(at, k), found)),
+        _ => {}
+    }
+}
+
+/// 05.109: each name a text gives `claude-forge use` is the whole id of one of `usable`, the capabilities and
+/// catalogues loaded.
+pub(crate) fn check_used(used: &[Used], usable: &BTreeSet<String>, issues: &mut Issues) {
+    for u in used.iter().filter(|u| !usable.contains(&u.name)) {
+        let meant = usable.iter().find(|id| id.rsplit('/').next() == Some(&u.name));
+        let meant = meant.map(|id| format!("; it is {id}")).unwrap_or_default();
+        let m = format!("{} is not the whole id of a capability or catalogue{meant} (05.109)", u.name);
+        issues.error(&u.file, u.pointer.clone(), m);
+    }
 }

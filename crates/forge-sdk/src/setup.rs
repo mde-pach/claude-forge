@@ -75,6 +75,8 @@ pub enum SetupResponse {
         edits: Vec<FileEdit>,
         /// The packages the edits need: while the unit lacks one, the setup waits (05.82).
         packages: Vec<DevPackage>,
+        /// Why, of each thing the edits add: they join the action's own `why` in the setup's question (05.70).
+        whys: Vec<String>,
     },
     /// The action cannot be judged here; the reason is a note.
     Failed(String),

@@ -21,7 +21,7 @@ pub struct Ports<'a> {
     pub http: &'a Http,
     /// The clock.
     pub clock: &'a Clock,
-    /// The declared tools' operations (resolution 106): the only way pack code runs a declared tool.
+    /// The declared tools' operations: the only way pack code runs a declared tool.
     pub tools: &'a dyn Tools,
 }
 

@@ -134,16 +134,10 @@ impl<'w> Project<'w> {
         Project::loading(world, code, (inputs, trigger), Packs::Level(BundledChecks::Trusted))
     }
 
-    /// A pack test case's git repository at `dir` (04.84), over the test's catalog, under `full-report` (08.69:
+    /// A pack test case's git repository (04.84), over the test's catalog, under `full-report` (08.69:
     /// `forge pack test`).
-    pub fn case(
-        world: &'w World,
-        code: Built<'w>,
-        catalog: &'w Catalog,
-        dir: &Path,
-    ) -> Result<Project<'w>, ProjectError> {
-        let inputs = Inputs::case(dir)?;
-        Ok(Project::of(world, code, (inputs, Trigger::FullReport), CatalogCell::Lent(catalog)))
+    pub fn case(world: &'w World, code: Built<'w>, catalog: &'w Catalog, repository: &Repository) -> Project<'w> {
+        Project::of(world, code, (Inputs::case(repository), Trigger::FullReport), CatalogCell::Lent(catalog))
     }
 
     /// A pack test case's directory at `dir` holding the files `written` and nothing else (a policy's or a

@@ -465,7 +465,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   goes, and the tables or objects it leaves empty go too. Where the dialect's own include turns an earlier text into the
   config exactly (a string the include made a list, a line it appended), that earlier
   text is the result, so the config is back byte for byte (10.61). A config the dialect cannot take it out of is a
-  `config` note with what to take out by hand.
+  `config` note with what to take out by hand. The config's format is then known by its file's extension alone, so a
+  tool with a `layering` whose `locations` or `create` name a file whose extension does not say its dialect is refused
+  at load.
 - **06.64** With `layering: owned-keys`, Forge writes each expected code at `level` under `table` in the project's config
   location, proposed as the include setup, and records that table as `included` (10.31). The project's other keys are
   left untouched.

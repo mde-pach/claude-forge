@@ -176,6 +176,12 @@ impl Reader {
         }));
     }
 
+    /// The files parsed beforehand and not read yet, but the bundled ones it trusts.
+    pub(crate) fn checked(&self) -> impl Iterator<Item = (&FileRef, &Value)> {
+        let trusted = |f: &FileRef| self.trust_bundled && f.origin() == crate::issues::Origin::Bundled;
+        self.parsed.iter().filter(move |(f, _)| !trusted(f)).filter_map(|(f, v)| Some((f, v.as_ref().ok()?)))
+    }
+
     /// [`Reader::yaml`], taking the value parsed beforehand when there is one.
     pub(crate) fn yaml_of(&mut self, file: &FileRef, bytes: &[u8], issues: &mut Issues) -> Option<Value> {
         let parsed = match self.parsed.remove(file) {

@@ -148,7 +148,7 @@ fn check_key(k: &str, v: &Value, p: String, file: &FileRef, issues: &mut Issues)
     false
 }
 
-/// `type` is implied: an object with properties may say `type: object`, and a description (resolution 189).
+/// `type` is implied: an object with properties may say `type: object`, and a description.
 fn properties_alone(map: &Map<String, Value>, pointer: &str, file: &FileRef, issues: &mut Issues) -> bool {
     let other = |(k, v): (&String, &Value)| match k.as_str() {
         "properties" | "description" => false,

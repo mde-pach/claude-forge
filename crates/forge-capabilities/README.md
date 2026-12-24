@@ -36,7 +36,7 @@ reaches the agent only when the task needs it, and never enforces. Two gates, ea
 
 - No vendor client, model or endpoint in code: the protocol is an enum variant, everything else is the selector
   configuration's data.
-- The key goes only into `PostRequest::bearer`; hooks never read it from the environment.
+- The key goes only into `JsonPost::bearer`; hooks never read it from the environment.
 - A selector failure becomes one note by kind (`machine`, `config`, `forge-failure`) and selects nothing; it is never
   retried and never reaches the agent.
 - Decision code is pure: `at_trigger` returns effects; only `SelectorStore` and `CapabilityLog` touch files, each the one reader and writer of its format.

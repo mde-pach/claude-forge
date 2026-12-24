@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use forge_check::Trigger;
 use forge_project::packs::model::items::Rule;
 use forge_project::packs::{Catalog, Issue, IssueLevel};
-use forge_project::{PackHost, Project};
+use forge_project::{PackHost, Project, Repository};
 use forge_tools::ToolTable;
 use forge_tools::audit::Expect;
 use serde_json::{Value, json};
@@ -156,8 +156,8 @@ struct Prepared<'r> {
 
 /// One case repository, as its cases share it: where it is, the files the last case left, the type services'
 /// units, whether the repository exists.
-struct Shared<'d> {
-    dir: &'d Path,
+struct Shared {
+    repository: Repository,
     previous: BTreeMap<String, String>,
     typed: BTreeSet<String>,
     /// The repository's type service socket, as its Project's runtime places it.

@@ -1,5 +1,5 @@
 //! The code compiled into this Forge: the registry of pack code (forge-ecosystems and forge-extensions), which is
-//! also forge-model's ecosystem code (resolution 163).
+//! also forge-model's ecosystem code.
 
 use forge_sdk::Registry;
 

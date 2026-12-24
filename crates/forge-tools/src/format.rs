@@ -1,4 +1,4 @@
-//! Bytes written as the project's formatter would leave them (10.13, resolution 118). A tool whose tool file
+//! Bytes written as the project's formatter would leave them (10.13). A tool whose tool file
 //! declares an operation with `formats: true` (standard input in, the formatted bytes out, `{file}` naming the
 //! path) is a formatter; which formatter covers a path is the caller's to say (the plan's active rules), as
 //! [`Covering`]s.

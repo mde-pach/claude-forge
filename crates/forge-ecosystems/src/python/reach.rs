@@ -5,23 +5,17 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
+use forge_core::fs::Identity;
 use forge_sdk::files::{FileView, python_module};
 use forge_sdk::version::pep503;
 
 use super::imports::import_spans;
 use super::installed::{dists, package_dirs};
 
-/// A file's size and modification time: what tells a kept reading is still the file's.
-type Stamp = (u64, Option<SystemTime>);
-
-fn stamp(path: &Path) -> Option<Stamp> {
-    std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()))
-}
-
-fn stamps(dirs: &[PathBuf]) -> Vec<Option<Stamp>> {
-    dirs.iter().map(|d| stamp(d)).collect()
+/// The identity of each of `dirs`: what tells a reading kept of them is still theirs.
+fn identities(dirs: &[PathBuf]) -> Vec<Option<Identity>> {
+    dirs.iter().map(|d| Identity::of(d)).collect()
 }
 
 /// What answering needs: where the project's modules and the installed distributions are, and what was read.
@@ -31,10 +25,10 @@ pub(super) struct Reach {
     roots: Vec<PathBuf>,
     /// The environment's package directories; none when it was not found.
     sites: Vec<PathBuf>,
-    /// The installed distributions, read as the package directories were at their stamps.
-    dists: Option<(Vec<Option<Stamp>>, Dists)>,
-    /// Each file's imports, read as it was at its stamp.
-    imports: HashMap<PathBuf, (Stamp, Vec<String>)>,
+    /// The installed distributions, with the package directories as they were read.
+    dists: Option<(Vec<Option<Identity>>, Dists)>,
+    /// Each file's imports, with the file as it was read.
+    imports: HashMap<PathBuf, (Identity, Vec<String>)>,
     /// The answers of the question being answered, by (file, packages): files do not change during one.
     answers: HashMap<(PathBuf, Vec<String>), bool>,
 }
@@ -63,7 +57,7 @@ impl Reach {
     /// A question begins: files and the environment may have changed since the last.
     pub(super) fn asking(&mut self) {
         self.answers.clear();
-        let now = stamps(&self.sites);
+        let now = identities(&self.sites);
         self.dists.take_if(|(read, _)| *read != now);
     }
 
@@ -72,7 +66,7 @@ impl Reach {
         if !self.has_environment() {
             return true;
         }
-        let (_, dists) = self.dists.get_or_insert_with(|| (stamps(&self.sites), Dists::of(&self.sites)));
+        let (_, dists) = self.dists.get_or_insert_with(|| (identities(&self.sites), Dists::of(&self.sites)));
         // a package no installed distribution provides could come from anywhere
         let Some(wanted) = packages.iter().map(|p| dists.owners.get(p)).collect::<Option<Vec<_>>>() else {
             return true;
@@ -123,7 +117,7 @@ impl Reach {
 
     /// The modules `file` imports, read again only when it changed.
     fn imports_of(&mut self, file: &Path) -> Option<Vec<String>> {
-        let now = stamp(file)?;
+        let now = Identity::of(file)?;
         if let Some((s, m)) = self.imports.get(file)
             && *s == now
         {

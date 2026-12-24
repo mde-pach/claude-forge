@@ -7,13 +7,12 @@ becomes, and gives the run result and exit code.
 ## API
 
 ```rust
-let functions = Engine::new(&catalog, &code, &approved_tests);
-let check = Check { plan, decisions, settings, tools, registry, functions: &functions, code: &code, world, machine, git, repo_state, only, ledger };
+let check = Check { plan, decisions, settings, tools, servers, host, approved, world, machine, git, repo, only, ledger };
 let result: RunResult = check.run(&Request::Commit)?;   // Err(CheckError) = `not-run`
 std::process::exit(result.exit_code());
 ```
 
-- `Request`: `AfterEdit { area, files, turn, part }`, `TurnEnd { turn }`, `Commit`, `PullRequest { reference }`,
+- `Request`: `AfterEdit { area, files, turn }`, `TurnEnd { turn }`, `Commit`, `PullRequest { reference }`,
   `FullReport`. The hooks send the first two. forge-cli sends the others: `--changed`, `--since <ref>`,
   `--all`, and the pre-commit check.
 - `TurnStart` (`turn.rs`) is the one model of the repository at a turn's start: HEAD, its tree hash, and what each
@@ -36,13 +35,13 @@ std::process::exit(result.exit_code());
   - the `Settlement`;
   - every `RuleRunRecord`;
   - the checked rules and the not-applicable rules;
-  - the files fixes rewrote;
+  - the files fixes rewrote, and those a formatter rewrote silently;
   - the hints of the rules with a shown finding (04.18), for the caller to show once after their findings;
   - the step timings.
 - Ports:
   - `Tools`: tool binding and resolution, with `ToolBench` built over the Project's tool table (each tool resolved once per unit and process, never stored).
   - `UnitViews`.
-  - `PackCode` (forge-project's pack host): calls a pack extension or an engine function, and a `prepare`. `Engine`
+  - `PackCode` (forge-project's pack host): calls a pack extension and a `prepare`. `Engine`
     holds the engine functions (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`: one table of name,
     declaration and function; `register` gives the declarations to the registry).
   - The forge-sdk `Registry`: pack code, the ecosystems' among it (forge-model's `EcosystemCode`, to read a
@@ -60,7 +59,7 @@ std::process::exit(result.exit_code());
 | `run`, shell | `exec/shell.rs` | placeholders quoted, tool launchers on PATH, exit 0/1/77 |
 | `run`, function / extension | `exec/action/code.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
 | fix | `exec/action/fix.rs` | applied or not applied |
-| `keys` | `exec/keys.rs`, `exec/keys/` | key paths, every op and `present`, formats, `config: <tool>` places; 04.54's setup edit is not written (only its value is read) |
+| `keys` | `exec/keys.rs`, `exec/keys/` | key paths, every op and `present`, formats, `config: <tool>` places; of 04.54's setup edit, the value alone: the session writes it before the run |
 | `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |
 | `format_stdin` | `exec/filter.rs` | a tool's formatting operation (`formats: true`) through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13), formatted in each run (08.14) |
 

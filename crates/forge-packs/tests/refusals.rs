@@ -1353,6 +1353,24 @@ mod s06_tools_config {
 
         p.assert_refused_at("rules/codes.yaml", "");
     }
+    /// What Forge writes in a config is taken out knowing its file's name alone.
+    #[test]
+    fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
+        let config = |file: &str, layering: Value| {
+            let mut tool = gg();
+            tool["config"] = merge(json!({"locations": [{"file": file}], "dialect": "yaml"}), layering);
+            let p = Project::new();
+            p.pack(&Pack::new("t").tool("gg", tool));
+            p
+        };
+        let include = json!({"layering": {"include": {"file": "gg.yaml", "key": "extends"}}});
+
+        config(".ggrc", include.clone()).assert_refused_at("tools/gg.yaml", "/config/locations/0/file");
+        config("gg.yaml", merge(include.clone(), json!({"create": ".ggrc"})))
+            .assert_refused_at("tools/gg.yaml", "/config/create");
+        config("gg.yaml", include).assert_loads();
+        config(".ggrc", json!({})).assert_loads();
+    }
     #[test]
     fn s06_146_options_for_a_tool_placing_no_options_are_refused() {
         let p = Project::new();

@@ -124,7 +124,7 @@ pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'
 }
 
 /// A run's `files_via` (04.129): the data whose related-file rules map the changes (a file whose rules do not read is
-/// reported with the data), or its tool operation, which needs one (resolution 68).
+/// reported with the data), or its tool operation, which needs one.
 fn files_via(
     via: Option<&wr::FilesVia>,
     whole: Option<&Action>,
@@ -151,7 +151,7 @@ fn files_via(
         }
         Some(wr::FilesVia::Tool(_)) => {
             if !matches!(whole, Some(Action::Tool { .. })) {
-                ctx.issues.error(file, p, "files_via: tool needs a tool operation (resolution 68)");
+                ctx.issues.error(file, p, "files_via: tool needs a tool operation");
             }
             FilesVia::Tool
         }

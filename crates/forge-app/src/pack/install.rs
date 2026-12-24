@@ -42,7 +42,7 @@ pub(super) fn link_environments(dir: &Path, installed: &[Installed]) -> std::io:
 }
 
 impl RuleCases<'_> {
-    /// The case project's declared packages (`tests.deps`, 04.83, resolution 190): each ecosystem's `write-deps`
+    /// The case project's declared packages (`tests.deps`, 04.83): each ecosystem's `write-deps`
     /// code declares them in the case's manifest (the head's, and the change's when the case changes it; a manifest
     /// only the code writes goes in the head); those of the ecosystems in `reads` are installed.
     pub(super) fn declare_deps(
@@ -127,6 +127,8 @@ impl RuleCases<'_> {
                 .provision
                 .as_ref()
                 .ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
+            // Forge's own pin of the installer, for the test run: a failure is this machine's, not one of the case
+            // project's tools (no note of a missing tool)
             let exe = self.tools.provisioner().ensure(pin).map_err(|e| format!("{tool}: {e}"))?;
             let argv: Vec<String> =
                 std::iter::once(exe.to_string_lossy().into_owned()).chain(args.iter().cloned()).collect();

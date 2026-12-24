@@ -300,7 +300,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   binds no code (chapter 02).
 - **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the ecosystem's `locks` and the `locks` data, 03.57;
   `with: {tool}`, whose operations `lock-check` and `lock` it runs), `lock-updated` (a
-  changed manifest's lock changed for each changed dependency; `with: {ecosystem}`, whose locks it looks for), `test-edits`
+  changed manifest's lock changed for each changed dependency; `with: {ecosystem}`, whose locks it looks for; the lock is
+  the one at the manifest's project root, 03.23, and one its `kept_by` rule keeps is left to that rule), `test-edits`
   (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without
   approval, the tests found by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
 - **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
@@ -465,7 +466,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   target with any other `$` expansion, a `` ` `` or a glob, `cd -`, `popd` and a `pushd` without a directory
   (alone, `+1`) leave it unknown, and an absolute target makes it known again. A relative path is placed from each
   directory of the set; from one that is unknown, it may be any file whose path ends with it. A guard's decider
-  (04.112–04.115) reads the likeliest one: where every `cd` succeeded.
+  (04.112–04.115) reads the likeliest one, where every `cd` succeeded: reading each would refuse a right command
+  (`cd sub; git checkout -- a.txt` judged on the root's `a.txt` too).
 - **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
   command without a model is read by the shell grammar alone.
 - **04.103** The longest `sub` that matches selects a subcommand; a `versioned` command also matches its name

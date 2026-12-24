@@ -1,4 +1,4 @@
-//! The typescript pack's `type-service` code `typescript` (spec 06, "The type service"; resolution 116): what it
+//! The typescript pack's `type-service` code `typescript` (spec 06, "The type service"): what it
 //! asks the project's own TypeScript, started through the SDK's language clients as the tool's `serve.types` entry
 //! says (7 and later: the native compiler's language server, `protocol: lsp`; 5 and 6: tsserver,
 //! `protocol: tsserver`). Its own: the two servers behind one [`TsProtocol`] (tsserver in [`super::tsserver`]),

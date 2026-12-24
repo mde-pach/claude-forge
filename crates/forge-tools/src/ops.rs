@@ -242,7 +242,8 @@ pub enum OpOutcome {
     Usage(UsageError),
     /// The tool gave no output to read.
     Failed(RunFailure),
-    /// It was given other texts for files and no server answered it: the command line cannot read them (06.156).
+    /// It was given other texts for files and no server answered it: the command line cannot read them (06.156). Not a
+    /// `Failed`: the tool was not run, and only the comparison with the base is lost.
     Unserved(String),
 }
 

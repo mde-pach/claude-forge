@@ -48,6 +48,7 @@ impl<'a> PrivateTrees<'a> {
     /// The working tree as it is, `without` one directory, within `limit`, by the index `key`. `fresh` starts from a
     /// copy of the repository's index; otherwise the one the key has is used (only what changed is hashed again).
     pub fn write(&self, key: &str, fresh: bool, without: &str, limit: Duration) -> Result<WrittenTree, GitError> {
+        // git writes its objects with modes of its own: their directory, open to its user alone, keeps them private
         private_dir(&self.dir.join("objects"))?;
         let [objects, index] = self.repo.git_paths(["objects", "index"])?;
         let mine = self.dir.join(format!("{key}.index"));

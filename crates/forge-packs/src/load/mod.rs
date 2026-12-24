@@ -219,6 +219,7 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     // Every YAML file is parsed at once, on every core; the reads below take the parsed values.
     let mut reader = Reader::new(inputs.bundled_checks == BundledChecks::Trusted);
     reader.prepare(inputs.bundled.yaml_files().chain(inputs.project.yaml_files()).collect());
+    let used = checks::used_names(reader.checked());
     let mut ctx = Ctx {
         issues,
         reader,
@@ -258,6 +259,10 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     let items = [&rules_found, &policies_found, &capabilities_found, &catalogues_found, &setups_found];
     found::check_id_collisions(&layout, items, &mut ctx.issues);
     found::check_norms_files(&layout, &mut ctx.issues);
+    let mut usable: BTreeSet<String> = BTreeSet::new();
+    if !used.is_empty() {
+        usable.extend(capabilities_found.iter().chain(&catalogues_found).map(|f| f.id.clone()));
+    }
 
     // Names.
     ctx.names.roles = roles_found.iter().filter_map(|f| RoleName::parse(&f.id).ok()).collect();
@@ -302,6 +307,10 @@ fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
     );
     let mut catalog_items = catalog_items;
     migrations::desugar(&mut packs, &tools, &mut catalog_items.capabilities, &mut ctx.issues);
+    if !used.is_empty() {
+        usable.extend(catalog_items.capabilities.keys().map(ToString::to_string));
+        checks::check_used(&used, &usable, &mut ctx.issues);
+    }
     data::check_data(&data, &data_files, &mut ctx);
     data::check_test_blocks(&data_files, &ecosystems.languages, &mut ctx);
     check_ast_grep(&mut ctx);

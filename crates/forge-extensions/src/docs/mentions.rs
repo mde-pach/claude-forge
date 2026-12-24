@@ -44,7 +44,8 @@ enum Lang {
 }
 
 impl Lang {
-    /// The language of a path.
+    /// Which of the two definition readers below reads the file at `path`: what they can parse, not the catalog's
+    /// languages.
     fn of(path: &str) -> Option<Lang> {
         if path.ends_with(".py") || path.ends_with(".pyi") {
             return Some(Lang::Python);

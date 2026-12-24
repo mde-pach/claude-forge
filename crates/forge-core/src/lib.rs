@@ -5,8 +5,9 @@
 //! - [`world`]: the only door to the outside world: environment, home, processes, git, HTTP and clock, built once
 //!   by [`world::World::from_process`].
 //! - [`pattern`], [`template`], [`json_template`], [`glob`]: a pack's texts, each parsed once where it is read.
-//! - Utilities: [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`] (read), [`yaml_edit`] (edited in place), [`toml_doc`], [`ini`], [`number`], [`version`], [`fs`], [`state`], [`file_uri`], [`hash`], [`shell`],
-//!   [`random`], [`relpath`], [`archive`], [`release`], [`platform`].
+//! - Utilities: [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`] (read), [`yaml_edit`] (edited
+//!   in place), [`toml_doc`], [`ini`], [`number`], [`lines`], [`text`], [`undo`], [`failure`], [`version`], [`fs`],
+//!   [`state`], [`file_uri`], [`hash`], [`shell`], [`random`], [`relpath`], [`archive`], [`release`], [`platform`].
 #![warn(missing_docs)]
 
 pub mod archive;

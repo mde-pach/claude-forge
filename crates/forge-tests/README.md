@@ -24,12 +24,12 @@ The profile is nextest's: `NEXTEST_PROFILE=ci`, or `--profile ci` (an argument, 
 `<target>/forge-test/claude-forge`, or the binary that `FORGE_BIN` names. If the binary is missing, they fail and
 say how to build it.
 
-There are two test binaries:
+The tests of this crate are two binaries, and some crates have their own:
 
 | Binary | What |
 |---|---|
 | `forge` (`tests/forge/`) | Behaviours. Each spec chapter has its own module (`s02_packs` … `s12_distribution`). A case with its own setup is its own test: a lettered test `sNN_M_<letter>_<slug>`, or an `rstest` case. Several commands checked against one setup stay one test. Items several chapters use live in `forge_tests::fixtures`; a chapter never imports another's support module. |
-| unit tests | The pure cores, in the crate that owns them: `forge-core/tests/core.rs` (templates, key paths, globs, versions, numbers, the JSON(C), TOML, YAML and INI readers and editors, the line diff) `forge-model/tests/conditions.rs` (the condition evaluator), as `rstest` tables and `proptest` properties; and `forge-packs/tests/refusals.rs`, the load refusals of chapters 02–06: pack files built with the harness's `Pack`, loaded in memory beside the bundled packs with the code this Forge is built with. A refusal test that also checks a command (exit code, message, a positive half) stays a behaviour. |
+| crate tests | What needs no process, in the crate that owns it: `forge-core/tests/core.rs` (templates, key paths, globs, versions, numbers, the JSON(C), TOML, YAML and INI readers and editors, the line diff), `forge-model/tests/conditions.rs` (the condition evaluator) and `forge-guard/tests/guard.rs` (command lines and calls through the guard), as `rstest` tables and `proptest` properties; `forge-packs/tests/refusals.rs`, the load refusals of chapters 02–06: pack files built with the harness's `Pack`, loaded in memory beside the bundled packs with the code this Forge is built with; `forge-packs/tests/schemas.rs` (`schemas/` is what the types generate, 02.50) and `values.rs` (compiled values); `forge-project/tests/` (`pack_code.rs`, `snapshot.rs`) and `forge-services/tests/start.rs`, moments no command can be stopped at. A refusal test that also checks a command (exit code, message, a positive half) stays a behaviour. |
 | `packs` (`tests/packs/`) | Each case that `claude-forge pack test --json` prints becomes a trial named `<item>::<expect>[<case>]`; one more trial fails when it prints a case without a trial. Listing names the cases from `pack dump` and starts `pack test` in the background, so it runs beside the behaviours; it runs once per build of the binary and of the harness, and each trial waits for its result, then reads its item's small file of it (`pack-test/<key>/`, the key hashing both executables; the bundled packs are inside the binary). Only an outcome `pass` passes. At most 4 trials run at once (nextest's `packs` test group). |
 
 ## No fakes, no skips

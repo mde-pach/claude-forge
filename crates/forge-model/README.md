@@ -52,6 +52,6 @@ The crate does no I/O of its own. The caller builds these at the edge, with the 
   resolved, language) and each enforcement's `Effect` (in effect, some tool codes switched off, or not in effect:
   empty roles, every code off, extension pack inactive).
 
-Whether a tool is configured in a unit, whether the type service has an enforcement's `needs`, and which stand-in
-runs are the tool table's to decide (forge-tools), not this crate's.
+Whether a tool is configured in a unit, whether the unit's environment holds what an enforcement `needs`, and which
+stand-in runs are forge-tools' to decide (the tool table, `UnitView`), not this crate's.
 

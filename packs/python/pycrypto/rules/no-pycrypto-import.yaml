@@ -1,4 +1,4 @@
-description: "No new import of PyCrypto's `Crypto` package while pycrypto is a dependency: it is unmaintained with unpatched vulnerabilities (CVE-2013-7459, CVE-2018-6594). Move to pycryptodome or cryptography; `claude-forge use migrate-pycryptodome` has the steps."
+description: "No new import of PyCrypto's `Crypto` package while pycrypto is a dependency: it is unmaintained with unpatched vulnerabilities (CVE-2013-7459, CVE-2018-6594). Move to pycryptodome or cryptography; `claude-forge use python/pycrypto/migrate-pycryptodome` has the steps."
 # pycrypto.org: "unmaintained, obsolete, and contains security vulnerabilities"; OSV: no fixed release
 # The ban is in this pack because pycryptodome uses the same `Crypto` import name: it fires only while pycrypto is declared.
 scope: {language: python}

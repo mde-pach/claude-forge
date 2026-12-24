@@ -117,7 +117,7 @@ pub enum RegistryIssue {
         /// The data name.
         data: String,
     },
-    /// A function that reads data its code entry does not declare (02.45, resolution 105): the request would not
+    /// A function that reads data its code entry does not declare (02.45): the request would not
     /// hold it.
     #[error("the {kind} code {code} reads the data {data}, which its code entry does not declare")]
     DataUndeclared {

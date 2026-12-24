@@ -248,8 +248,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.44** A read of a directory Forge puts on the agent's PATH is not refused; a change to it, or a path past it
   with `..`, is.
 - **09.45** A path matches the internals lexically (after `..` and `~`, `$HOME`, `${HOME}` expansion) and
-  physically (through symbolic links, and in the case the file system gives a file's name). One in a directory not
-  known matches a record file whose path ends with it (04.101).
+  physically (through symbolic links, and in the case the file system gives a file's name; a hard link made outside the
+  session is not followed: it has no target to read). One in a directory not known matches a record file whose path ends
+  with it (04.101).
 - **09.46** A Bash command that runs a Forge command 11.30 refuses, or `forge statusline` (the person's, 11.44), is denied with: `This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.`, followed, where capabilities are on, by
   the on-demand capabilities offered so far and how to load each.

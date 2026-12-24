@@ -5,8 +5,7 @@
 //! function and the schema of each data name it reads.
 //!
 //! An extension gets one request and answers one response (spec 08.56): it reads only what its code entry
-//! declared, runs its tools only through the request's resolved command lines and the process port, and never
-//! fails a run by its own failure (08.60). `support` holds what several share.
+//! declared, runs its tools only through the port of declared tools, and never fails a run by its own failure (08.60). `support` holds what several share.
 
 #![warn(missing_docs)]
 

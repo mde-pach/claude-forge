@@ -47,7 +47,8 @@ pub struct Repository {
 }
 
 impl Repository {
-    fn at(root: PathBuf) -> Result<Repository, ProjectError> {
+    /// The repository whose root is `root`, a directory that exists.
+    pub fn at(root: PathBuf) -> Result<Repository, ProjectError> {
         let id = RepoId::of_root(&root).map_err(|e| ProjectError::io(&root, &e))?;
         Ok(Repository { root, id })
     }
@@ -125,9 +126,9 @@ impl Inputs {
         Inputs { level, ground: repository.map_or(Ground::Bundled, at) }
     }
 
-    /// A pack test case's git repository at `dir`.
-    pub(crate) fn case(dir: &Path) -> Result<Inputs, ProjectError> {
-        Ok(Inputs::project(Ground::Git(Repository::at(dir.to_path_buf())?)))
+    /// A pack test case's git repository.
+    pub(crate) fn case(repository: &Repository) -> Inputs {
+        Inputs::project(Ground::Git(repository.clone()))
     }
 
     /// A pack test case's directory at `dir`, holding the files `written`.

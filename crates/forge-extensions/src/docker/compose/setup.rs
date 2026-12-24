@@ -109,5 +109,6 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     Ok(SetupResponse::Proposed {
         edits: Vec::new(),
         packages: packages.into_iter().map(|name| DevPackage { name, version: String::new() }).collect(),
+        whys: Vec::new(),
     })
 }

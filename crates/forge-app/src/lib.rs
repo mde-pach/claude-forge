@@ -1,4 +1,4 @@
-//! Layer 5 of Forge: the use cases. One function per command, each taking the [`Context`] the composition root
+//! Layer 6 of Forge: the use cases. One function per command, each taking the [`Context`] the composition root
 //! (forge-cli) builds once: the World, the registries and the ports. A use case returns an [`Exit`] (11.31) or an
 //! [`AppError`] (exit 2, or 141 for a closed stdout); it prints only through [`port::Out`] and asks only through
 //! [`port::Prompt`].
@@ -11,12 +11,13 @@
 //! | `forge explain <id>` | [`status::explain`] |
 //! | `forge diff` | [`status::diff`] |
 //! | `forge check` (and the pre-commit check) | [`check::check`] |
-//! | `forge use <name>` | [`capability::use_named`] |
+//! | `forge use <name> [<path>]` | [`capability::use_named`] |
 //! | `forge pack validate / test / dump` | [`pack::validate`], [`pack::test`], [`pack::dump`] |
 //! | `forge types <op>` | [`types::types`] |
 //! | `forge serve <server>` | [`servers::serve`] |
+//! | `forge activate`, `forge exec <tool> <name>` | [`activate::activate`], [`exec::exec`] |
 //! | `forge self update` | [`self_update::self_update`] |
-//! | `forge hook <event>` | [`hook::run`] |
+//! | `forge hook <event>`, `forge statusline` | [`hook::run`], [`hook::statusline`] |
 //!
 //! [`check::refuse_agent`] is 11.30's refusal, for the commands it covers.
 #![warn(missing_docs)]

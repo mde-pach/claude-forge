@@ -170,7 +170,7 @@ fn yarn_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
 /// The manifest a rule test's project declares its npm packages in.
 const PACKAGE_JSON: &str = "package.json";
 
-/// Write-deps `package-json-deps` (resolution 156): the case's `package.json` (else a minimal private package)
+/// Write-deps `package-json-deps`: the case's `package.json` (else a minimal private package)
 /// with each package added to `dependencies` at its exact version.
 pub fn package_json_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
     let mut doc: Value = match input.files.get(PACKAGE_JSON) {

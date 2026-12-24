@@ -39,7 +39,7 @@ fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
             out.push(String::new());
             continue;
         }
-        // a glob: the directory before its first wildcard
+        // a glob, which git reads, in its own dialect (no braces): the directory before its first wildcard
         let literal = match spec.find(['*', '?', '[']) {
             Some(i) => forge_core::relpath::dir_of(&spec[..i]),
             None => spec,

@@ -201,8 +201,16 @@ fn s03_47_a_value_outside_the_repository_is_dropped_or_fails_its_part() {
     p.file("acme.toml", "[acme]\ndirs = [\"/etc\", \"../elsewhere\", \"spec\"]\n");
     p.file("spec/a.txt", "MARK\n").file("default/a.txt", "MARK\n");
     assert_eq!(p.check().finding_paths("acme/in-configured"), ["spec/a.txt"]);
-    let roles = p.status_json()["roles"].clone();
-    assert!(roles.to_string().contains("/etc is not in the repository"), "{roles:#}");
+    let status = p.status_json();
+    let role = status["roles"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|r| r["role"] == "configured")
+        .cloned()
+        .unwrap_or_default();
+    let said = json!({"kind": "config", "about": null, "text": "/etc is not in the repository"});
+    assert!(role["notes"].as_array().is_some_and(|notes| notes.contains(&said)), "{role:#}");
 
     let q = Project::new();
     q.pack(

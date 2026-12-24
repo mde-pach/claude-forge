@@ -928,6 +928,54 @@ fn s05_82_b_pytest_s_setup_waits_for_its_plugins_then_writes_their_settings() {
     p.assert_file_has("pyproject.toml", "--disable-socket").assert_file_has("pyproject.toml", "timeout = 120");
 }
 
+/// What `forge status` says of the open setup `id`: its question.
+fn question(p: &Project, id: &str) -> String {
+    let status = p.status_json();
+    let open = status["setups"]["open"].as_array().into_iter().flatten().find(|s| s["id"] == id);
+    open.and_then(|s| s["why"].as_str()).unwrap_or_else(|| panic!("{id} is not open: {status:#}")).to_owned()
+}
+
+#[test]
+fn s05_70_d_a_setup_written_in_code_says_why_of_each_setting_it_adds() {
+    let packages = "\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.15\", \"pytest-timeout>=2.3\"";
+    let pytest = |settings: &str| {
+        let p = Project::new();
+        p.file(
+            "pyproject.toml",
+            &format!("[project]\nname = \"shop\"\nversion = \"0.1.0\"\n\n[dependency-groups]\ntest = [{packages}]\n{settings}"),
+        );
+        p.file("tests/test_orders.py", "def test_count():\n    assert True\n").commit("init");
+        question(&p, "python/pytest/setup")
+    };
+    let all = pytest("");
+    assert!(
+        all.ends_with(
+            "(a test then fails when it reaches the network; hangs; uses an unknown marker or setting; is marked xfail and passes)"
+        ),
+        "{all}"
+    );
+    // a setting the project has is not one the setup adds
+    let timed = pytest("\n[tool.pytest.ini_options]\ntimeout = 10\n");
+    assert!(timed.contains("reaches the network") && !timed.contains("hangs"), "{timed}");
+
+    let p = Project::new();
+    p.file(
+        "package.json",
+        "{\"name\": \"web\", \"jest\": {}, \"devDependencies\": {\"typescript\": \"^5.9.2\", \"jest\": \"^29.7.0\", \"nock\": \"^14.0.0\"}}\n",
+    );
+    p.file("src/sum.test.ts", "it(\"adds\", () => expect(1 + 1).toBe(2));\n").commit("init");
+    let shuffled = question(&p, "typescript/test-runner");
+    p.file("test/no-network.cjs", "require(\"nock\").disableNetConnect();\n").commit("network");
+    let both = question(&p, "typescript/test-runner");
+    assert!(shuffled.ends_with("(a test then fails when it depends on the order the tests run in)"), "{shuffled}");
+    assert!(
+        both.ends_with(
+            "(a test then fails when it reaches a host other than this machine; depends on the order the tests run in)"
+        ),
+        "{both}"
+    );
+}
+
 /// The lines of `text` that do not end as Windows writes them.
 fn bare_lines(text: &str) -> Vec<&str> {
     text.split_inclusive('\n').filter(|l| !l.ends_with("\r\n")).collect()

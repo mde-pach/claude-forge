@@ -1,4 +1,4 @@
-description: "No new import of orjson: it has unpatched critical vulnerabilities (PYSEC-2026-4403 to 4406, every release from at least 3.10.6 to 3.13.0). Use the standard json module or jiter, or meteorjson (`import meteorjson as orjson`) until the project moves off it; `claude-forge use migrate-meteorjson` has the steps."
+description: "No new import of orjson: it has unpatched critical vulnerabilities (PYSEC-2026-4403 to 4406, every release from at least 3.10.6 to 3.13.0). Use the standard json module or jiter, or meteorjson (`import meteorjson as orjson`) until the project moves off it; `claude-forge use python/orjson/migrate-meteorjson` has the steps."
 # blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson: no patched upstream release
 scope: {language: python}
 enforce:

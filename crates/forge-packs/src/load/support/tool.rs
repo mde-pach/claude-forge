@@ -14,7 +14,7 @@ use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
 use crate::model::support::{Codes, Errors, Operation, Provided, Rename, SourceSpec, Substitute, Tool, Usage};
 use crate::model::tool_audit::Audit;
-use crate::model::tool_config::{Config, Location, Within};
+use crate::model::tool_config::{Config, DialectKind, Location, Within};
 use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::{LineRead, Reader, Written, WrittenFrom};
@@ -26,7 +26,7 @@ struct ReadTool {
     found: Found,
     origin: Origin,
     wire: wt::ToolFile,
-    /// The pin of the bundled file an override replaced (06.5, resolution 104).
+    /// The pin of the bundled file an override replaced (06.5).
     bundled_pin: Option<Provision>,
 }
 
@@ -127,7 +127,7 @@ fn read_tool(f: Found, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
     let id = ToolId::parse(&f.id).ok()?;
     let origin = f.file.file.origin();
     // A bundled file an override replaced still says whether a pin exists (06.5), and its pin is the override's
-    // (resolution 104: a project tool file states no provision of its own, 06.4).
+    // (a project tool file states none of its own, 06.4).
     let bundled_pin = f.replaced.clone().and_then(|b| {
         let wire = ctx.reader.read::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
         compile_provision(wire.provision.as_ref()?, &id, &b.file, ctx)
@@ -255,9 +255,20 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     }
 }
 
-/// A `config` section, the format of each of its locations resolved.
+/// A `config` section, the format of each of its locations resolved. What Forge writes in a project's config is taken
+/// out with no pack read, the file's name alone saying its dialect (06.149): each config it may write in has a name
+/// that says the tool's.
 pub(super) fn config(mut c: Config, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Config {
     c.locations = locations(c.locations, p, file, ctx);
+    let Some(dialect) = c.dialect_kind().filter(|_| c.layering.is_some()) else { return c };
+    let places = c.locations.iter().enumerate().map(|(i, l)| (ptr(&ptr(&ptr(p, "locations"), i), "file"), &l.file));
+    for (at, name) in places.chain(c.create.iter().map(|name| (ptr(p, "create"), name))) {
+        if DialectKind::of_config(name) != Some(dialect) {
+            let m =
+                format!("{name}: its extension does not say the format the tool's settings are written in (06.149)");
+            ctx.issues.error(file, at, m);
+        }
+    }
     c
 }
 

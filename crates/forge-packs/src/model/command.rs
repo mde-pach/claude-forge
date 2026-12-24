@@ -611,7 +611,7 @@ struct StdinFile {
     clusters: Option<True>,
 }
 
-/// What text the command runs as a nested command line besides a `shell` script option (resolution 89).
+/// What text the command runs as a nested command line besides a `shell` script option.
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 enum Interprets {

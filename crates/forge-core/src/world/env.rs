@@ -85,7 +85,7 @@ impl Env {
         Env(Arc::new(Snapshot { vars: vars.into_iter().collect(), cwd, exe: None }))
     }
 
-    /// This process's executable at start (resolution 62); `None` when it was unreadable, or for an environment
+    /// This process's executable at start; `None` when it was unreadable, or for an environment
     /// built from explicit values.
     pub fn current_exe(&self) -> Option<&Path> {
         self.0.exe.as_deref()

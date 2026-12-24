@@ -108,6 +108,8 @@ struct Doing<'a, 'o> {
     commands: Vec<Command>,
     /// The packages it needs that the unit does not declare (05.82).
     waiting: Vec<DevPackage>,
+    /// Why, as an extension says it of each thing it adds (05.70).
+    whys: Vec<String>,
 }
 
 impl Doing<'_, '_> {
@@ -199,7 +201,7 @@ impl Doing<'_, '_> {
             SetupStep::Extension { code, value } => match self.runner.extension(code, unit, value) {
                 SetupResponse::NothingToDo => {}
                 SetupResponse::Failed(why) => return Err(why),
-                SetupResponse::Proposed { edits, packages } => {
+                SetupResponse::Proposed { edits, packages, whys } => {
                     for e in edits {
                         match e {
                             FileEdit::Write { path, content } => self.put(at(&path)?, Some(content))?,
@@ -207,6 +209,7 @@ impl Doing<'_, '_> {
                         }
                     }
                     self.need(&packages);
+                    self.whys.extend(whys);
                 }
             },
         }
@@ -214,7 +217,7 @@ impl Doing<'_, '_> {
     }
 }
 
-/// A setup's `why` as the question says it (05.70, resolution 162): `{why}` joined from the actions' `why`; a `why`
+/// A setup's `why` as the question says it (05.70): `{why}` joined from the actions' `why`; a `why`
 /// whose `{why}` no action fills is not said, never shown with the placeholder.
 fn rendered_why(template: Option<&Template<WhyHole>>, whys: &[String]) -> Option<String> {
     let joined = whys.join("; ");
@@ -247,13 +250,15 @@ struct Proposing<'a> {
 }
 
 impl Proposing<'_> {
-    fn add(&mut self, action: &SetupAction, changed: &[String], commands: Vec<Command>) {
+    fn add(&mut self, action: &SetupAction, changed: &[String], commands: Vec<Command>, whys: Vec<String>) {
         let line = action.what.fill(|ActionHole::Files| changed.join(", ").into());
         if !self.what.contains(&line) {
             self.what.push(line);
         }
-        if let Some(w) = action.why.as_ref().filter(|w| !self.whys.contains(w)) {
-            self.whys.push(w.clone());
+        for w in action.why.iter().cloned().chain(whys) {
+            if !self.whys.contains(&w) {
+                self.whys.push(w);
+            }
         }
         self.commands.extend(commands);
     }
@@ -281,9 +286,10 @@ impl Proposing<'_> {
                 changed: Vec::new(),
                 commands: Vec::new(),
                 waiting: Vec::new(),
+                whys: Vec::new(),
             };
             doing.step(setup, &action.step).map_err(|e| format!("{}: {failed} ({e})", setup.title))?;
-            let (changed, commands) = (doing.changed, doing.commands);
+            let (changed, commands, whys) = (doing.changed, doing.commands, doing.whys);
             for p in doing.waiting {
                 if !self.waiting.contains(&p) {
                     self.waiting.push(p);
@@ -291,7 +297,7 @@ impl Proposing<'_> {
             }
             if !changed.is_empty() || !commands.is_empty() {
                 made.extend(&action.id);
-                self.add(action, &changed, commands);
+                self.add(action, &changed, commands, whys);
             }
         }
         Ok(())

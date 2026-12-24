@@ -144,7 +144,8 @@ versions:
 
 Where the project depends on the old tool (or an older release) and not on the preferred one, the pack gets a norm
 naming both, and the guide becomes the on-demand capability `migrate-<tool>-to-<preferred>` (or
-`migrate-<tool>-before-<major>`, `migrate-<tool>-<from>`), printed by `claude-forge use`. Write the guide from the
+`migrate-<tool>-before-<major>`, `migrate-<tool>-<from>`), printed by `claude-forge use <pack>/migrate-…`: a pack's
+text names it by that whole id. Write the guide from the
 official migration documentation and list it in `sources`. Moves that no tool file holds (a library's major
 release, a package manager) go in the pack's `migrations` with an explicit `when` (spec 05.107).
 

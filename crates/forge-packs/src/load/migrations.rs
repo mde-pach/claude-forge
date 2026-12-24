@@ -135,6 +135,7 @@ pub(crate) fn desugar(
             issues.error(&provenance.file, "", format!("{name} is not a capability name"));
             continue;
         };
+        let read = forge_core::use_command(id.as_str());
         let sources: Vec<String> = m.guide.sources.iter().map(|s| format!("- {s}")).collect();
         capabilities.insert(
             id.clone(),
@@ -163,12 +164,11 @@ pub(crate) fn desugar(
         if let Some(pack) = packs.get_mut(&pack_id) {
             pack.norms.push(Norm {
                 text: format!(
-                    "This project uses {}; Forge prefers {}. Keep to {} in this task; before a change that moves to {}, read `{}`.\n",
+                    "This project uses {}; Forge prefers {}. Keep to {} in this task; before a change that moves to {}, read `{read}`.\n",
                     m.from,
                     m.to,
                     m.from,
                     m.to,
-                    forge_core::use_command(&name)
                 ),
                 when: m.when,
                 tools: m.tools,

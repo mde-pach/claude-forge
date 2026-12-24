@@ -1,7 +1,7 @@
-//! Layer 5 of Forge: the session (spec chapter 09).
+//! The session (spec chapter 09).
 //!
 //! `forge hook <event>` calls [`run`] with the event's word and Claude Code's JSON on stdin. The input is parsed
-//! once at the edge (`wire`, the only module that knows Claude Code's JSON) into an [`Envelope`]; the scope is
+//! once at the edge (`host::wire`, the only module that knows Claude Code's JSON) into an [`Envelope`]; the scope is
 //! resolved once; the session store is read once; `decide` returns a response and effects for that one event;
 //! the runtime performs the effects; the response is rendered once. A failure inside Forge becomes a
 //! `forge-failure` note and no opinion: it never denies, asks or blocks (09.108).

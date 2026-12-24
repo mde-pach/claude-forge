@@ -776,7 +776,7 @@
           "description": "Its arguments, joined (`eval 'rm -rf x'`)."
         }
       ],
-      "description": "What text the command runs as a nested command line besides a `shell` script option (resolution 89)."
+      "description": "What text the command runs as a nested command line besides a `shell` script option."
     },
     "Nested": {
       "type": "object",

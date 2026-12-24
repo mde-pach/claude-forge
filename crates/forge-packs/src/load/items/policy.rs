@@ -65,7 +65,7 @@ fn check(judges: &Judges, file: &FileRef, ctx: &mut Ctx<'_>) {
     }
     if let Some(b) = &judges.behaviour {
         if b.kinds.is_empty() {
-            let says = "a behaviour counts calls (count) or decides calls (decides) (resolution 94)";
+            let says = "a behaviour counts calls (count) or decides calls (decides)";
             ctx.issues.error(file, "/behaviour", says);
         }
         for (at, files) in b.files() {
@@ -133,7 +133,7 @@ fn sandbox_entry(s: &wp::SandboxEntry, p: String, f: &Found, ctx: &mut Ctx<'_>) 
     Some(SandboxEntry { key: s.key.clone(), value, os: s.os })
 }
 
-/// Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which one
+/// Two sandbox entries setting one key from packs at the same depth of one level: which one
 /// wins is not decided, unless both are lists (merged) or both set the same value. A value found on the machine is
 /// known when it is applied, and settled there. Entries of two levels go to two settings files.
 pub(super) fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut Ctx<'_>) {
@@ -152,10 +152,7 @@ pub(super) fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut 
                 ctx.issues.error(
                     &p.provenance.file,
                     "/sandbox",
-                    format!(
-                        "{id} and {other_id} both set sandbox.{} from packs at the same depth (resolution 93)",
-                        e.key
-                    ),
+                    format!("{id} and {other_id} both set sandbox.{} from packs at the same depth", e.key),
                 );
             }
         }

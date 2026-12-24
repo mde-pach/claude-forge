@@ -21,7 +21,8 @@ pub struct Running {
     root: PathBuf,
     /// Its socket, or why there is none.
     socket: Result<PathBuf, TypesError>,
-    /// Each unit, once looked up: whether the service has it loaded.
+    /// Each unit, once looked up: whether the service has it loaded. Kept for the run, so that every rule of a run
+    /// gets one answer for a unit.
     units: Mutex<BTreeMap<String, Result<PathBuf, TypesError>>>,
 }
 

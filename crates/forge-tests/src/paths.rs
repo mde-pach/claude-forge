@@ -191,8 +191,8 @@ pub fn base_path() -> String {
     .clone()
 }
 
-/// The machine's `PATH` (the test process's own), for the `packs` binary, whose cases run the machine's real tools
-/// (resolution 225).
+/// The machine's `PATH` (the test process's own), for the `packs` binary, whose cases run the machine's real
+/// tools.
 pub fn machine_path() -> String {
     non_empty("PATH").unwrap_or_default()
 }

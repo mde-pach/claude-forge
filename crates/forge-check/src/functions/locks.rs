@@ -1,7 +1,8 @@
 //! `lock-sync` and `lock-updated` (04.72): a unit's lock agrees with its manifest, both named by the ecosystem's
 //! `locks`, the command told to the agent by the `locks` engine data (03.57). `lock-sync` asks the package manager (its
-//! tool's `lock-check` operation) and, where the run policy keeps rewrites, relocks with its `lock` operation; `lock-updated` asks a changed manifest's lock for a changed line
-//! naming each changed dependency.
+//! tool's `lock-check` operation) and, where the run policy keeps rewrites, relocks with its `lock` operation;
+//! `lock-updated` asks a changed manifest's lock for a changed line naming each changed dependency. Both judge the one
+//! lock of a project root (03.23), in that unit's run.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -120,9 +121,10 @@ struct UpdatedWith {
     ecosystem: String,
 }
 
-/// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with a lock of the ecosystem (next to it,
-/// else at the unit's root; the first by rank) whose changed lines name each changed dependency. A lock whose
-/// `kept_by` rule is active is left to that rule.
+/// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with its lock, whose changed lines name
+/// each changed dependency. The lock is the one its project root holds (03.23), the first by rank: each project root's
+/// run judges its own lock, for its manifest and its members'. A lock whose `kept_by` rule is active there is left to
+/// that rule, which judges it in the same run.
 pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
     let m = Moments::of(request);
     let Some(change) = m.change() else {
@@ -139,12 +141,23 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
     let kept_elsewhere = |l: &Lock| {
         data(l).and_then(|d| d.kept_by.as_deref()).is_some_and(|k| request.active_rules.iter().any(|r| r.as_str() == k))
     };
+    let units = engine.units;
+    let here = units.of_dir(&request.unit);
+    // the manifest of a unit whose project root is this one: a directory no declaration names is in no lock
+    let locked_here = |f: &str| {
+        let dir = forge_core::relpath::join(&request.unit, f).map(|p| dir_of(&p).to_owned());
+        let unit = dir.and_then(|d| units.of_dir(&d));
+        unit.is_some_and(|u| Some(units.get(u).project_root()) == here)
+    };
     let mut candidates = Vec::new();
     let mut commands: BTreeSet<String> = BTreeSet::new();
-    for f in &change.existing {
-        let Some((lock_path, entry)) = lock_of(ranked.clone(), f, &m).filter(|(_, l)| !kept_elsewhere(l)) else {
+    for f in change.existing.iter().filter(|f| locked_here(f)) {
+        let name = f.rsplit('/').next().unwrap_or(f);
+        let lock = ranked.clone().find(|l| l.manifest == name && m.exists(&l.lock));
+        let Some(entry) = lock.filter(|l| !kept_elsewhere(l)) else {
             continue;
         };
+        let lock_path = &entry.lock;
         let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
             continue;
         };
@@ -152,8 +165,8 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         if then == now {
             continue;
         }
-        let lines = if m.changed(&lock_path) {
-            changed_lines(&m.base(&lock_path).unwrap_or_default(), &m.now(&lock_path).unwrap_or_default())
+        let lines = if m.changed(lock_path) {
+            changed_lines(&m.base(lock_path).unwrap_or_default(), &m.now(lock_path).unwrap_or_default())
         } else {
             Vec::new()
         };
@@ -175,21 +188,6 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         ));
     }
     ActionResponse::ran(candidates, Attribution::SelfAttributed)
-}
-
-/// The lock of a manifest, with its path: of the ranked locks for its name, the first whose file is next to it,
-/// else at the unit's root.
-fn lock_of<'l>(
-    mut ranked: impl Iterator<Item = &'l Lock>,
-    manifest: &str,
-    m: &Moments<'_>,
-) -> Option<(String, &'l Lock)> {
-    let name = manifest.rsplit('/').next().unwrap_or(manifest);
-    let dir = dir_of(manifest);
-    ranked.find_map(|l| {
-        let near = forge_core::relpath::join(dir, &l.lock).filter(|_| l.manifest == name)?;
-        [near, l.lock.clone()].into_iter().find(|p| m.exists(p)).map(|p| (p, l))
-    })
 }
 
 /// Each dependency added, changed or removed between `then` and `now` that no changed line of the lock names,

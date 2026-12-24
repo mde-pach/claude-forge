@@ -44,7 +44,8 @@ pub(super) fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, Stri
         }
     }
     // Block YAML, each value as JSON (which is YAML) and the decisions an entry a line, so that the one writer of
-    // decisions adds the rule's (10.82).
+    // decisions adds the rule's (10.82). A decision's id is `[a-z][a-z0-9-]*` segments (02.6): always a plain scalar,
+    // never quoted.
     let held = obj.remove("decisions");
     let mut text: String =
         obj.iter().map(|(key, value)| format!("{}: {value}\n", Value::String(key.clone()))).collect();

@@ -40,7 +40,8 @@ impl DialectKind {
     }
 
     /// The dialect of a config file known by its name alone: a recorded include, which is taken out with no pack read
-    /// (10.61). A JavaScript or TypeScript module is an ESLint flat config.
+    /// (10.61). A JavaScript or TypeScript module is an ESLint flat config. The loader refuses a tool whose config's
+    /// name says another dialect than the tool's (06.149), so the two never differ.
     pub fn of_config(name: &str) -> Option<DialectKind> {
         match name.rsplit_once('.')?.1 {
             "toml" => Some(DialectKind::Toml),

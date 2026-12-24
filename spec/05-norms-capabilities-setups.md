@@ -321,12 +321,14 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   written from the official migration documentation its `sources` name. Where the project is on the old thing (a
   tool's: the unit depends on its package, in the range, and not on the preferred tool's package; a pack's: its
   `when`), the pack holding it has the norm `This project uses <from>; Forge prefers <to>. Keep to <from> in this
-  task; before a change that moves to <to>, read \`claude-forge use migrate-<name>\`.`, and the on-demand capability
+  task; before a change that moves to <to>, read \`claude-forge use <pack>/migrate-<name>\`.`, and the on-demand capability
   `<pack>/migrate-<name>` holds `<from> → <to>`, the guide, and its sources. A tool's moves are named
   `<tool>-to-<preferred>`, `<tool>-before-<first range's major>` and `<tool>-<range's from, dots as dashes>`. Forge
   never makes the move: the project's tool stays the one Forge runs until the project declares the other. A move's
   norm and capability are not set aside by the tool's span (06.158): the move is for the releases outside it. A tool with
   a migration and no `packages`, or two moves of one name, are refused at load.
+- **05.109** A text of a pack that gives the command `claude-forge use <name>` names an item that exists, by its whole id,
+  which `use` takes whatever else is active (05.57); anything else is refused at load.
 
 ### Setups
 
@@ -346,7 +348,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   setups left it.
 - **05.70** A proposal shows the diff of its edits and the commands its actions run, then asks one
   question: `forge: <what>, <what>… (<why>)? [y/N]`. `<why>` is the setup's `why` with `{why}` replaced by the
-  `why` of the actions that make a change, joined by `; `; without a setup `why`, it is those joined. A `why` whose
+  `why` of the actions that make a change, with those an extension gives of what it adds, joined by `; `; without a setup `why`, it is those joined. A `why` whose
   `{why}` no action fills is not said, and the question ends at the last `<what>`.
 - **05.71** `--yes` accepts every open setup without asking.
 - **05.72** Without a terminal and without `--yes`, nothing is written for an open setup, and apply

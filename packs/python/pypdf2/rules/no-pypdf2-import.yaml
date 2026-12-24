@@ -1,4 +1,4 @@
-description: "No new import of PyPDF2: it gets no more releases and CVE-2023-36464 has no PyPDF2 fix. Use pypdf (`claude-forge use migrate-pypdf` has the steps)."
+description: "No new import of PyPDF2: it gets no more releases and CVE-2023-36464 has no PyPDF2 fix. Use pypdf (`claude-forge use python/pypdf2/migrate-pypdf` has the steps)."
 # github.com/advisories/GHSA-4vvm-4w3v-6mr8: PyPDF2 >= 2.2.0, <= 3.0.1, patched versions: none
 scope: {language: python}
 enforce:

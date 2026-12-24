@@ -1,4 +1,4 @@
-//! The SDK's tool port (resolution 106) over this crate: a pack code's [`ToolCall`] bound to the tool it declared,
+//! The SDK's tool port over this crate: a pack code's [`ToolCall`] bound to the tool it declared,
 //! as the run resolved it, run through the one [`ToolRunner`], and its output read by the operation's reader. What
 //! the reader writes for the run (`writes`), its copies (`copies.neutralise`) and its `keep` are carried out here;
 //! which files, directories and base the operation gets is the pack code's (it names them in the call).

@@ -121,6 +121,6 @@ pub struct WrittenFile {
 #[error("cannot declare the test's packages: {0}")]
 pub struct Unwritable(pub String);
 
-/// A `write-deps`'s code (an ecosystem's `write_deps`, resolution 156): the manifest declaring a rule test's
+/// A `write-deps`'s code (an ecosystem's `write_deps`): the manifest declaring a rule test's
 /// packages. The engine writes the files it returns; it never writes a manifest of its own.
 pub type WriteDepsFn = fn(&WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable>;

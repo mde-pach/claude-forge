@@ -36,7 +36,7 @@ fn s05_107_a_a_tool_s_preferred_tool_is_named_where_the_project_uses_the_old_one
     let on_old = project(&[("old-lint", "1.0.0")]);
     on_old.apply();
     on_old.assert_file_has(NORMS, "This project uses old; Forge prefers gg.");
-    on_old.assert_file_has(NORMS, "claude-forge use migrate-old-to-gg");
+    on_old.assert_file_has(NORMS, "read `claude-forge use t/migrate-old-to-gg`");
     on_old
         .agent_use(".", &["migrate-old-to-gg"])
         .success()
@@ -112,7 +112,7 @@ fn s05_107_d_an_eslint_8_project_is_pointed_to_the_current_eslint_and_its_flat_c
 
     let norms = ".claude/rules/forge-typescript-eslint.md";
     p.assert_file_has(norms, "This project uses eslint before 9.0.0; Forge prefers eslint 10.0.0.");
-    p.assert_file_has(norms, "claude-forge use migrate-eslint-before-9");
+    p.assert_file_has(norms, "claude-forge use typescript/eslint/migrate-eslint-before-9");
     p.agent_use(".", &["migrate-eslint-before-9"])
         .success()
         .stdout_has("@eslint/migrate-config")
@@ -490,4 +490,38 @@ fn s05_107_k_status_lists_each_move_open_or_declined() {
     let status = p.status_json();
     assert_eq!(status["moves"][0]["state"], "declined", "{status}");
     assert_eq!(status["moves"][0]["why"], "we stay on old", "{status}");
+}
+
+#[test]
+fn s05_107_n_a_move_s_norm_names_its_guide_by_the_id_that_works_beside_any_other_item() {
+    let p = Project::new();
+    let mut old = tool("old-lint");
+    old["preferred"] = json!({"tool": "gg", "guide": "Replace old with gg.", "sources": ["https://example.org/gg"]});
+    p.pack(&Pack::new("t").tool("old", old).tool("gg", tool("gg-lint")).norm("t holds."));
+    // another active capability with the move's last segment
+    p.pack(&Pack::new("z").capability("migrate-old-to-gg", capability("Ours.", "Our way.")));
+    p.file("package.json", &package_json(&[("old-lint", "1.0.0")]));
+    p.apply();
+
+    let norms = p.read(NORMS);
+    let named = norms.split("claude-forge use ").nth(1).and_then(|t| t.split('`').next()).unwrap_or_default();
+
+    p.agent_use(".", &[named]).success().stdout_has("Replace old with gg.");
+}
+
+#[test]
+fn s05_109_a_pack_text_names_a_capability_by_its_whole_id() {
+    let validated = |name: &str| {
+        let p = Project::new();
+        let rule = json!({
+            "description": format!("No TODO; `claude-forge use {name}` has the steps."),
+            "enforce": [{"grep": {"pattern": "TODO"}}],
+            "tests": {"match": [{"files": {"a.txt": "TODO\n"}}]},
+        });
+        p.pack(&Pack::new("t").rule("no-todo", rule).capability("steps", capability("Steps.", "Do it.")));
+        p.forge(["pack", "validate"])
+    };
+
+    validated("t/steps").success();
+    validated("steps").exit(1).stdout_has("/description").stdout_has("t/steps");
 }

@@ -302,7 +302,7 @@ impl Builder<'_, '_, '_, '_> {
 
     /// What `entries`, every entry of the sandbox key `key`, deepest first, write in this machine's settings: lists
     /// merge, a deeper pack's scalar wins, and of two values of one depth that are neither, none is written
-    /// (resolution 93, 04.116).
+    /// (04.116).
     fn sandbox_key(&mut self, key: Segments, entries: Vec<SandboxHere<'_>>) {
         let mut kept: Vec<Value> = Vec::new();
         for depth in entries.chunk_by(|a, b| a.depth == b.depth) {

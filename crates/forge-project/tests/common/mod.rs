@@ -8,7 +8,7 @@ use forge_check::AstGrammars;
 use forge_core::world::World;
 use forge_core::world::env::Env;
 use forge_packs::{BundledChecks, Catalog, FileTree, Inputs};
-use forge_project::Project;
+use forge_project::{Project, Repository};
 use forge_sdk::{Built, Registry};
 use serde_json::Value;
 
@@ -64,7 +64,7 @@ impl Repo {
 
     pub(crate) fn project(&self) -> Project<'_> {
         let code = Built { registry: &self.registry, grammars: &AstGrammars };
-        Project::case(&self.world, code, &self.catalog, &self.root()).expect("a project")
+        Project::case(&self.world, code, &self.catalog, &Repository::at(self.root()).expect("a repository"))
     }
 }
 

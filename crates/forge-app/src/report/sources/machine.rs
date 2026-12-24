@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use forge_apply::record::Recorded;
 use forge_capabilities::{Capabilities, CapabilityLog, SelectorHere};
+use forge_core::output::{Note, NoteKind};
 use forge_project::model::{Inactivity, PersonSays, Placement, ProjectSays};
 use forge_project::packs::model::values::Polarity;
 use forge_services::server::ServerName;
@@ -137,7 +138,7 @@ impl Sources<'_, '_, '_> {
             .map(|r| RoleLine {
                 role: r.name().to_string(),
                 empty: facts.role_is_empty(r.name()),
-                notes: r.notes().to_vec(),
+                notes: r.notes().iter().map(|n| Note::new(NoteKind::Config, n.clone())).collect(),
                 patterns: r
                     .patterns()
                     .iter()

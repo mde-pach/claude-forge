@@ -5,7 +5,7 @@
 mod locks;
 mod tests;
 
-use forge_model::{EcosystemCode, Places};
+use forge_model::{EcosystemCode, Places, Units};
 use forge_packs::Catalog;
 use forge_packs::model::code::Builtin;
 use forge_sdk::Registry;
@@ -17,11 +17,13 @@ pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
 use crate::manifest::Manifests;
 
 /// The engine functions, with what they read beyond their request: the catalog (languages), the ecosystems'
-/// code (manifests read at two moments), where a path belongs (03.51) and the test edits the session approved this turn (09.51).
+/// code (manifests read at two moments), the units, where a path belongs (03.51) and the test edits the session approved
+/// this turn (09.51).
 #[derive(Clone, Copy)]
 pub(crate) struct Engine<'a> {
     pub(crate) catalog: &'a Catalog,
     pub(crate) code: &'a dyn EcosystemCode,
+    pub(crate) units: &'a Units,
     pub(crate) places: &'a (dyn Places + Sync),
     pub(crate) approved: &'a ApprovedTests,
 }

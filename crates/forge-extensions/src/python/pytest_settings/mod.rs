@@ -3,10 +3,8 @@
 //! declares them (spec 05.82). Each edit only adds: a value the project set is
 //! never changed, and a file whose shape these edits do not understand is left alone.
 //!
-//! The tool's config places are the request's (its tool file's `config.locations`). What the request does not
-//! give, and how this code does without it:
-//! - which rules are active: the `entries` a rule expects are not added;
-//! - the Compose services the tests connect to: only the `local` dependencies make the local options.
+//! The tool's config places are the request's (its tool file's `config.locations`). The request does not say which
+//! Compose services the tests connect to: only the `local` dependencies make the local options.
 
 use std::collections::BTreeMap;
 
@@ -96,6 +94,8 @@ struct Plugin {
     local_options: Vec<String>,
     #[serde(default)]
     keys: BTreeMap<String, serde_json::Value>,
+    /// What a test then fails for, said when its settings are added (05.70).
+    why: String,
 }
 
 /// A setting the tool has in several forms (`set`), added as an option or a key where the project has it in none.
@@ -106,6 +106,8 @@ struct Strict {
     option: Option<String>,
     #[serde(default)]
     key: Option<String>,
+    /// What a test then fails for, said when it is added (05.70).
+    why: String,
 }
 
 /// The forms a setting is had in: one of `options`, one of `keys` set to anything, one of `on` set true.
@@ -139,11 +141,12 @@ impl Setting {
     }
 }
 
-/// What to add to the settings.
+/// What to add to the settings, and why.
 #[derive(Debug, Clone, Default)]
 struct Want {
     options: Vec<String>,
     keys: Vec<(String, Setting)>,
+    whys: Vec<String>,
 }
 
 impl Want {
@@ -163,6 +166,9 @@ impl Want {
                 why: "neither a boolean nor an integer".to_owned(),
             })?;
             self.keys.push((k.clone(), s));
+        }
+        if p.brings() == Brings::Settings {
+            self.whys.push(p.why.clone());
         }
         Ok(())
     }
@@ -214,6 +220,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     for st in value.strict.iter().filter(|st| !cfg.has(&st.set)) {
         want.options.extend(st.option.iter().cloned());
         want.keys.extend(st.key.iter().map(|k| (k.clone(), Setting::Bool(true))));
+        want.whys.push(st.why.clone());
     }
     let file = cfg.file.path().to_owned();
     let before = setup.read(&file)?.unwrap_or_default();
@@ -223,13 +230,9 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
         add.retain(|(_, b)| *b == Brings::Nothing);
     }
     let edit = after.map(|content| FileEdit::Write { path: file, content });
-    Ok(proposal(add.into_iter().map(|(a, _)| a).collect(), edit))
-}
-
-/// What the action proposes: the packages it needs (05.82) and the settings edit.
-fn proposal(packages: Vec<DevPackage>, edit: Option<FileEdit>) -> SetupResponse {
+    let packages: Vec<DevPackage> = add.into_iter().map(|(a, _)| a).collect();
     if packages.is_empty() && edit.is_none() {
-        return SetupResponse::NothingToDo;
+        return Ok(SetupResponse::NothingToDo);
     }
-    SetupResponse::Proposed { edits: edit.into_iter().collect(), packages }
+    Ok(SetupResponse::Proposed { edits: edit.into_iter().collect(), packages, whys: want.whys })
 }

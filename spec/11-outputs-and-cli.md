@@ -89,7 +89,8 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.46** A command a text tells the person to run (a next step, an advice, a heading's hint, a launcher's note) is
   written with the program name every install puts on the search path, `claude-forge` (12.5): this spec writes
   `forge` for short (`(forge status)` prints `(claude-forge status)`). The `forge: ` prefix of 11.13 and the
-  status line's `forge` label are not commands and stay as they are.
+  status line's `forge` label are not commands and stay as they are; nor is a reason Forge records in `forge.yaml`
+  (`declined at forge apply`, 05.77, 10.80).
 - **11.16** A command whose stdout is closed early (`forge status | head`) ends quietly with exit 141.
 
 ### The report
@@ -271,10 +272,10 @@ In this order, as text heading and JSON key:
 | `catalogues` | `Catalogues:` and `<id> (<reach>): <n> entries` | each active catalogue's `id`, `reach`, `entries` (05.105) |
 | `moves` | `Moves:` and `<from> → <to> (claude-forge use <name>)`, or `<from> → <to>: declined: <reason>` | each move whose capability is active (open) or decided `off` (declined) |
 | `setups` | `Setups (forge apply proposes them):` and `<id>: <what>`, or `Setups: complete` | open setups; a declined include setup's `config` note (05.90) |
-| `roles` | `Roles:` and `<role>: <patterns>` | effective patterns and where each came from (pack, tool config, `forge.yaml`) |
+| `roles` | `Roles:` and `<role>: <patterns>` | effective patterns and where each came from (pack, tool config, `forge.yaml`), then its notes (03.47) |
 | `audits` | `Audits:` | each audited enforcement: its audit status (`satisfied`, `unsatisfied`, `skipped`, `unavailable`), with why |
 | `tools` | `Missing tools:`, `Tool versions:`, `Tool pins:` (`Tool pins: as this Forge pins them` when every pin agrees), then `Replaced tools:` when a project file replaces a bundled tool | `missing`, `versions` (what an installed release cannot do), `pins` (`tool`, `locked`, `forge`), `replaced_tools` (`tool`, `file`) |
-| `servers` | `Servers:` and `<server>: <state>`, then its notes | each of the repository's servers: `name`, `state` (06.114), `why`, and its notes (06.118) |
+| `servers` | `Servers:` and `<server>: <state>`, then its notes, each as 11.25 prints one | each of the repository's servers: `name`, `state` (06.114), `why`, and its notes (06.118) |
 | `commit_check` | `Commit check: <state>` | installed, or why not and how to install it |
 | `ci` | `CI:` and the commands to run | `claude-forge check --since origin/<default branch>`, `claude-forge check --all` |
 | `changes` | `<n> file(s) differ from what apply would write (forge diff)` | each change: `path`, `ownership`, `kind`, `diff` |
@@ -305,7 +306,7 @@ unit's repository-relative directory, `""` for the root.
 | `catalogues` | `[{"id": str, "reach": "project" \| "inherited", "entries": int}]` |
 | `moves` | list of `{"id": str, "from": str, "to": str, "state": "open" \| "declined", "why"?: str}` (`id`: the move's capability) |
 | `setups` | `{"open": [{"id": str, "why": str}], "notes": [str]}` (`why`: the setup's `<what>`; `notes`: the `config` notes' texts, 05.90) |
-| `roles` | list of `{"role": str, "patterns": [{"pattern": str, "from": str}]}` |
+| `roles` | list of `{"role": str, "empty": bool, "patterns": [{"pattern": str, "from": str}], "notes"?: [<note>]}` (`empty`: it matches no file here; `notes`: what reading its config said, 03.47) |
 | `audits` | list of `{"rule": str, "tool": str, "status": "satisfied" \| "unsatisfied" \| "skipped" \| "unavailable", "why"?: str}` |
 | `tools` | `{"missing": [{"tool": str, "unit": <unit>, "why": str}], "versions": [str], "pins": [{"tool": str, "locked": str \| null, "forge": str \| null}], "replaced_tools": [{"tool": str, "file": str}]}` |
 | `servers` | list of `{"name": str, "state": str, "why"?: str, "notes": [<note>]}` (`name` as 06.119 gives it, `state` one of 06's supervision states) |

@@ -37,18 +37,23 @@ fn why_lines(lines: &[WhyLine]) -> impl Iterator<Item = String> + '_ {
     lines.iter().map(|o| format!("{}: {}", o.id, o.why))
 }
 
-/// A note as a report prints it (11.25, 11.40): `  <about>: <text>`, then its next step on the line under it,
-/// `    next: …`. The one form of a note in `forge check`, `forge status` and `forge explain`.
-pub(crate) fn note_lines(out: &mut String, n: &Note) {
-    let _ = writeln!(out, "  {n}");
-    if let Some(step) = &n.next {
-        let _ = writeln!(out, "    {step}");
-    }
+/// A note as a report prints it (11.25, 11.40): `<about>: <text>`, then its next step on the line under it,
+/// `  next: …`. The one form of a note in `forge check`, `forge status` and `forge explain`.
+fn note_text(n: &Note) -> String {
+    let next = n.next.as_ref().map(|step| format!("\n  {step}")).unwrap_or_default();
+    format!("{n}{next}")
 }
 
-/// `line`, then each note on a line of its own.
-fn with_notes<N: std::fmt::Display>(line: String, notes: &[N]) -> String {
-    notes.iter().fold(line, |l, n| format!("{l}\n{n}"))
+/// A note of a `Notes:` list, indented under it.
+pub(crate) fn note_lines(out: &mut String, n: &Note) {
+    note_text(n).lines().for_each(|l| {
+        let _ = writeln!(out, "  {l}");
+    });
+}
+
+/// `line`, then each of `under` below it.
+fn with_lines(line: String, under: impl IntoIterator<Item = String>) -> String {
+    under.into_iter().fold(line, |l, n| format!("{l}\n{n}"))
 }
 
 impl ForgeLine {
@@ -97,8 +102,7 @@ impl RuleLine {
         if let Some(d) = &self.deferred {
             let _ = write!(s, ", {d}");
         }
-        let enforcements: Vec<String> = self.enforcements.iter().map(EnforcementLine::text).collect();
-        with_notes(s, &enforcements)
+        with_lines(s, self.enforcements.iter().map(EnforcementLine::text))
     }
 }
 
@@ -115,7 +119,7 @@ impl RoleLine {
     fn text(&self) -> String {
         let pats: Vec<String> = self.patterns.iter().map(|p| format!("{} ({})", p.pattern, p.from)).collect();
         let empty = if self.empty { "; matches no file here" } else { "" };
-        with_notes(format!("{}: {}{empty}", self.role, pats.join(", ")), &self.notes)
+        with_lines(format!("{}: {}{empty}", self.role, pats.join(", ")), self.notes.iter().map(note_text))
     }
 }
 
@@ -143,7 +147,7 @@ impl PinLine {
 impl ServerLine {
     fn text(&self) -> String {
         let why = self.why.as_ref().map(|w| format!(" ({w})")).unwrap_or_default();
-        with_notes(format!("{}: {}{why}", self.name, self.state), &self.notes)
+        with_lines(format!("{}: {}{why}", self.name, self.state), self.notes.iter().map(note_text))
     }
 }
 

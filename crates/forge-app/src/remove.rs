@@ -1,5 +1,5 @@
 //! `forge remove` (10.57–10.68): the change set of the empty desired state, read from the record and the disk
-//! alone, never the packs. A machine-wide file (the reviewer) stays while another record lists it (resolution 121).
+//! alone, never the packs. A machine-wide file (the reviewer) stays while another record lists it.
 
 use std::path::PathBuf;
 

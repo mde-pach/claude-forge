@@ -1,13 +1,13 @@
 # forge-cli
 
-Layer 6 of Forge: the command line and the composition root. It builds the binary `claude-forge`. The installer
+Layer 7 of Forge: the command line and the composition root. It builds the binary `claude-forge`. The installer
 also links it as `forge` (spec 12.5, 12.12), and help and `--version` use the name it was invoked as (11.15). This
 crate makes no decisions. It builds the World and the registries once, parses the command line, hands the command to
 the crate that owns it, and turns the result into output and an exit code.
 
 ## One run
 
-1. `World::from_process()`. The environment snapshot includes `current_exe` (resolution 62). If there is no cache
+1. `World::from_process()`. The environment snapshot includes `current_exe`. If there is no cache
    or state root, the command fails with `forge: cannot find a home directory…` and exit 2, but a hook exits 0
    silently (12.43).
 2. clap parses the arguments (`cli.rs`). Every command, flag and hidden command of spec 11 is defined there, and
@@ -47,5 +47,5 @@ the crate that owns it, and turns the result into output and an exit code.
 | `terminal.rs` | forge-app's ports over this process: `Out` (stdout for reports, `forge: ` on every stderr line) and `Prompt` (questions on stderr, answers on stdin, echo off for secrets). |
 | `tour.rs` | `Prompt::tour`: apply's questions on the whole terminal (10.79–10.84), drawn with ratatui. |
 | `held.rs` | What is printed while the tour has the terminal, written once it ends (10.79). |
-| `code.rs` | The `Registry` (`forge_ecosystems::register` and `forge_extensions::register`; forge-sdk makes it forge-model's `EcosystemCode`, resolution 163). |
+| `code.rs` | The `Registry` (`forge_ecosystems::register` and `forge_extensions::register`; forge-sdk makes it forge-model's `EcosystemCode`). |
 | `internal.rs` | `forge internal download-forge`. |

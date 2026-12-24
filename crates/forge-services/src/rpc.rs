@@ -1,6 +1,6 @@
 //! Messages to and from a language server: `Content-Length` framing, and a [`Connection`] that numbers requests,
 //! waits for their answers (pipelined) and answers the server's own requests, in the [`Wire`] its code gives.
-//! [`Clients`] is the SDK's `LanguageClients` port over it (resolution 116), which the type service hands each
+//! [`Clients`] is the SDK's `LanguageClients` port over it, which the type service hands each
 //! language's `start`.
 
 use std::collections::HashMap;

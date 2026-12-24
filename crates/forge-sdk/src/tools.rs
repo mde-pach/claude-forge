@@ -1,4 +1,4 @@
-//! Running a declared tool from pack code (resolution 106): pack code names an operation of the tool's file and
+//! Running a declared tool from pack code: pack code names an operation of the tool's file and
 //! what it hands it; the tool's file says the command line (06.33–06.42) and how its output is read (its reader,
 //! 06.70–06.79). Pack code never builds a tool's argv or parses its diagnostics by hand.
 //!

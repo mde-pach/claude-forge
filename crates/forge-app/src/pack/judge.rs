@@ -8,9 +8,9 @@ use forge_apply::Audience;
 use forge_check::{Disposition, Origin, Request, RuleRun, RunResult, Skip, TurnStart};
 use forge_core::ids::RuleId;
 use forge_core::world::git::GitRepo;
-use forge_project::Project;
 use forge_project::model::{Placement, Plan};
 use forge_project::packs::model::items::Severity;
+use forge_project::{Project, Repository};
 use forge_services::policy::WAITS;
 use forge_services::types::client::TypesClient;
 use forge_tools::audit::Expect;
@@ -77,12 +77,12 @@ fn tool_configs(o: &Opened<'_>, rule: &RuleId) -> Result<Files, String> {
 
 impl RuleCases<'_> {
     /// The socket of the type service of the cases' repository, once a case of it asked the service.
-    pub(super) fn types_socket(&self, shared: &Shared<'_>) -> Option<PathBuf> {
+    pub(super) fn types_socket(&self, shared: &Shared) -> Option<PathBuf> {
         shared.socket.clone().filter(|_| !shared.typed.is_empty())
     }
 
     /// Waits until the repository's type service loads no project, at most [`TYPES_LOADED_WAIT`].
-    fn wait_loaded(&self, shared: &Shared<'_>) {
+    fn wait_loaded(&self, shared: &Shared) {
         let until = std::time::Instant::now() + TYPES_LOADED_WAIT;
         let Some(socket) = self.types_socket(shared) else { return };
         for unit in &shared.typed {
@@ -95,8 +95,14 @@ impl RuleCases<'_> {
 
     /// The case's head committed, its `forge.yaml` kept with the rule's packs and decision added; then its change
     /// written over it and the environments linked. The head and the change.
-    fn commit_head(&self, git: &GitRepo, case: &Prepared<'_>, dir: &Path) -> Result<(Files, Files), String> {
+    fn commit_head(
+        &self,
+        git: &GitRepo,
+        case: &Prepared<'_>,
+        repository: &Repository,
+    ) -> Result<(Files, Files), String> {
         let io = |e: std::io::Error| e.to_string();
+        let dir = repository.root.as_path();
         let mut files = case.files.clone();
         // The case's own `forge.yaml` (its files over its head) is kept, with the rule's packs and decision added.
         let own = files.remove(PROJECT_FILE).or_else(|| case.head.get(PROJECT_FILE).cloned());
@@ -104,7 +110,7 @@ impl RuleCases<'_> {
         committed.insert(PROJECT_FILE.to_owned(), case_config(case.rule, own.as_deref())?);
         let mut next = committed.clone();
         next.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));
-        self.clear(dir, case, &next).map_err(io)?;
+        self.clear(repository, case, &next).map_err(io)?;
         write_files(dir, &committed).map_err(io)?;
         git.run(&["add", "-A"]).map_err(|e| e.to_string())?;
         // A file the case adds that the previous case left in place (same text, kept for the type services) is
@@ -122,7 +128,7 @@ impl RuleCases<'_> {
 
     /// The files this case wrote over the previous one's, told to the running type services: they re-read them
     /// (06.128).
-    fn tell_changed(&self, shared: &mut Shared<'_>, now: Files) {
+    fn tell_changed(&self, shared: &mut Shared, now: Files) {
         let mut changed: Vec<String> =
             now.iter().filter(|(p, t)| shared.previous.get(*p) != Some(*t)).map(|(p, _)| p.clone()).collect();
         changed.extend(shared.previous.keys().filter(|p| !now.contains_key(*p)).cloned());
@@ -134,21 +140,21 @@ impl RuleCases<'_> {
 
     /// A case judged as `forge check` judges a change (04.84): its head committed with Forge's tool configs, its
     /// change written over it, then a turn-end run of the rule alone, the turn opened at the head.
-    pub(super) fn judge(&self, case: &Prepared<'_>, shared: &mut Shared<'_>) -> Result<(bool, String), String> {
-        let dir = shared.dir;
+    pub(super) fn judge(&self, case: &Prepared<'_>, shared: &mut Shared) -> Result<(bool, String), String> {
+        let repository = shared.repository.clone();
+        let dir = repository.root.as_path();
         let err = |e: AppError| e.to_string();
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         let git = self.ctx.world.git.repo(dir);
         if !shared.ready {
             git.run(&["init", "-q"]).map_err(|e| e.to_string())?;
             shared.ready = true;
         }
-        let (committed, files) = self.commit_head(&git, case, dir)?;
+        let (committed, files) = self.commit_head(&git, case, &repository)?;
         let ctx = self.ctx;
-        let open = || Project::case(ctx.world, ctx.inventory(), self.catalog, dir).map_err(|e| e.to_string());
+        let open = || Project::case(ctx.world, ctx.inventory(), self.catalog, &repository);
         // 04.84: the tool configs `forge apply` writes, committed with the head. A tool is Forge's once its layer is
         // written (06.61), so the project judged is the one opened after them, as `forge check` opens it after apply.
-        let applied = open()?;
+        let applied = open();
         let configs = applied.with(|stages| {
             let o = Opened::of(ctx.world, PROJECT, *stages).map_err(err)?;
             tool_configs(&o, &case.rule.id)
@@ -158,7 +164,7 @@ impl RuleCases<'_> {
             git.run(&[&["add", "--"][..], &add[..]].concat()).map_err(|e| e.to_string())?;
             commit(&git, true)?;
         }
-        let project = if configs.is_empty() { applied } else { open()? };
+        let project = if configs.is_empty() { applied } else { open() };
         shared.socket = project.runtime(ctx.exe).types_socket();
         self.tell_changed(shared, committed.into_iter().chain(files).chain(configs).collect());
         let turn = TurnStart::at_head(&git).map_err(|e| e.to_string())?;
@@ -175,7 +181,7 @@ impl RuleCases<'_> {
         &self,
         c: &Checker<'_, '_, '_>,
         case: &Prepared<'_>,
-        shared: &mut Shared<'_>,
+        shared: &mut Shared,
         request: &Request,
     ) -> Result<(bool, String), String> {
         let rule = case.rule;
@@ -205,14 +211,15 @@ impl RuleCases<'_> {
         }
         let mut result = result.map_err(|e| e.to_string())?;
         result.output.notes.splice(0..0, started);
-        let judged = verdict(case, shared.dir, &result);
+        let dir = shared.repository.root.as_path();
+        let judged = verdict(case, dir, &result);
         if !served(c, rule) || !judged.0 {
             return Ok(judged);
         }
         // 06.155: an operation a server serves finds what its command line finds; the case is run again with every
         // operation's command line, and both runs must find the same
         let unserved = c.run_unserved(request, Some(&only)).map_err(|e| e.to_string())?;
-        let (by_server, by_command) = (found(case, shared.dir, &result).0, found(case, shared.dir, &unserved).0);
+        let (by_server, by_command) = (found(case, dir, &result).0, found(case, dir, &unserved).0);
         if by_server == by_command {
             return Ok(judged);
         }

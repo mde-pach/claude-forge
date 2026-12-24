@@ -30,6 +30,8 @@ struct RunnersValue {
     ecosystem: String,
     runners: Vec<Runner>,
     network: Network,
+    /// What a test then fails for, said when the random order is turned on (05.70).
+    shuffle_why: String,
 }
 
 /// The setup file's package; not where the project declares one of `unless`.
@@ -38,6 +40,8 @@ struct Network {
     package: Package,
     #[serde(default)]
     unless: Vec<String>,
+    /// What a test then fails for, said when a config loads the setup file (05.70).
+    why: String,
 }
 
 /// A package: its name, and what the package manager is given (`nock@^14`).
@@ -135,8 +139,11 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
         })
         .into_iter()
         .collect();
+    let shuffles = planned.iter().any(|p| p.edit.order == Order::Shuffle);
+    let whys = [(loads, &net.why), (shuffles, &value.shuffle_why)];
+    let whys = whys.into_iter().filter(|(added, _)| *added).map(|(_, why)| why.clone()).collect();
     let edits = planned.into_iter().map(|p| FileEdit::Write { path: p.file, content: p.edit.text }).collect();
-    Ok(SetupResponse::Proposed { edits, packages })
+    Ok(SetupResponse::Proposed { edits, packages, whys })
 }
 
 /// A runner's config edit: its config, and the edit.

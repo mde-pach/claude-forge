@@ -1,8 +1,7 @@
 # pytest's setup: the plugins that make hidden problems fail, which it waits for until the
 # project declares them as test dependencies (05.82: the project adds them its own way), their
-# settings, pytest's strictness, and the filterwarnings entries the active
-# python/pytest/*-deprecations-error rules expect. A plugin the settings switch off
-# (`-p no:<plugin>`) and a setting the project has are its choice. Guards:
+# settings, and pytest's strictness. A plugin the settings switch off (`-p no:<plugin>`) and
+# a setting the project has are its choice. Guards:
 # python/config-ratchet, python/pytest/no-socket-opt-out, python/pytest/no-plugin-opt-out,
 # python/pytest/no-new-skip.
 title: pytest
@@ -14,8 +13,7 @@ actions:
       name: settings
       value:
         tool: pytest
-      # `addopts` holds options, `filterwarnings` a list of entries (a bare `error` covers every
-      # other); in pyproject.toml the settings are [tool.pytest.ini_options]'s, or pytest 9's
+      # `addopts` holds options, `filterwarnings` a list; in pyproject.toml the settings are [tool.pytest.ini_options]'s, or pytest 9's
       # native [tool.pytest] table (lists, and a plugin's number as a string); `-p no:<plugin>`
       # switches a plugin off
         layout:
@@ -23,7 +21,6 @@ actions:
           list: filterwarnings
           legacy: ini_options
           plugin_off: {option: "-p", value: "no:{plugin}"}
-          covering: [error]
         plugins:
           - package: pytest-socket
             version: ">=0.7"
@@ -57,12 +54,7 @@ actions:
           - set: {keys: [xfail_strict, strict_xfail], on: [strict]}
             key: xfail_strict
             why: is marked xfail and passes
-        entries:
-          python/pytest/django-deprecations-error: "error::django.utils.deprecation.RemovedInNextVersionWarning"
-          python/pytest/drf-deprecations-error: "error::rest_framework.deprecation.RemovedInNextDRFVersionWarning"
-          python/pytest/pydantic-deprecations-error: "error::pydantic.warnings.PydanticDeprecationWarning"
-        entries_why: uses a deprecated API
       # the tests connect to this machine (a datastore, a broker, a local server): pytest-socket
       # then allows it (local_options), so the offer does not break such a suite
         local: [psycopg, psycopg2, psycopg2-binary, psycopg-binary, asyncpg, aiopg, pymysql, mysqlclient, aiomysql, asyncmy, redis, aioredis, valkey, pymongo, motor, beanie, elasticsearch, opensearch-py, cassandra-driver, pika, aio-pika, kafka-python, aiokafka, confluent-kafka, nats-py, celery, django, pytest-django, pytest-postgresql, pytest-mysql, pytest-redis, pytest-mongodb, testcontainers, pytest-docker, pytest-httpserver, pytest-localserver, pytest-xprocess, uvicorn, minio, moto]
-    what: set pytest's plugins, strictness and warning filters in {files}
+    what: set pytest's plugins and strictness in {files}

@@ -483,9 +483,9 @@ pub struct Identity {
 }
 
 impl Identity {
-    /// The identity of the file `path` leads to; `None` when there is none.
+    /// The identity of the file or directory `path` leads to; `None` when there is none.
     pub fn of(path: &Path) -> Option<Identity> {
-        fs::metadata(path).ok().filter(fs::Metadata::is_file).map(|m| Identity::read(&m))
+        fs::metadata(path).ok().map(|m| Identity::read(&m))
     }
 
     /// The identity of what is at `path` itself, a symbolic link not followed; `None` when nothing is.

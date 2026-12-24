@@ -233,7 +233,7 @@ fn ensure(dir: &Path) {
     }
     clear_projects();
     // A fresh git repository with no project pack: only the bundled packs' cases run. The cases judge rules against
-    // the real tools of this machine, as a person running `forge pack test` does (resolution 225): runtimes and
+    // the real tools of this machine, as a person running `forge pack test` does: runtimes and
     // programs Forge does not download (node, docker, …) are machine copies found on the machine's `PATH`, and
     // docker keeps its CLI plugins (Compose) through `DOCKER_CONFIG`. HOME, state and caches stay the sandbox's.
     let project = Project::new();

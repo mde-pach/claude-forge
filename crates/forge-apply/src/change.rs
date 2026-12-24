@@ -349,7 +349,7 @@ impl ChangeSet {
         self
     }
 
-    /// The changes `release` picks are not made, but their record entries go (resolution 152): what another record
+    /// The changes `release` picks are not made, but their record entries go: what another record
     /// keeps (the shared reviewer) stays on disk and leaves this record; a record left empty is deleted.
     pub fn release(mut self, release: impl Fn(&Change) -> bool) -> ChangeSet {
         let (released, kept): (Vec<Change>, Vec<Change>) = self.changes.into_iter().partition(|c| release(c));

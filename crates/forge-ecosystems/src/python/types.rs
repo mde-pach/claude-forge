@@ -1,4 +1,4 @@
-//! The python pack's `type-service` code `ty` (spec 06, "The type service"; resolution 116): what it asks
+//! The python pack's `type-service` code `ty` (spec 06, "The type service"): what it asks
 //! `ty server`, started through the SDK's language clients as the tool's `serve.types` entry says. Its own: ty's
 //! settings (the project's environment), each expression bound to a fresh name to ask its type, the type hierarchy,
 //! a declaration's package and module from its file (site-packages, the standard library, typeshed, `-stubs`),

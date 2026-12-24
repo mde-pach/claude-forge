@@ -66,7 +66,7 @@ impl Owner {
     }
 }
 
-/// How deep an item's owner sits (resolution 93: of two sandbox entries setting one key, the deeper one's wins).
+/// How deep an item's owner sits (of two sandbox entries setting one key, the deeper one's wins).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Depth {
     /// A pack, by the number of segments of its id.

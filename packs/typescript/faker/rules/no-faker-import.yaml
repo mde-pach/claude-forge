@@ -1,4 +1,4 @@
-description: "No new import of faker: 6.6.6 has no code (GHSA-5w9c-rv96-fr7g) and the project is abandoned. Import @faker-js/faker; `claude-forge use migrate-faker-js` has the steps."
+description: "No new import of faker: 6.6.6 has no code (GHSA-5w9c-rv96-fr7g) and the project is abandoned. Import @faker-js/faker; `claude-forge use typescript/faker/migrate-faker-js` has the steps."
 # osv.dev GHSA-5w9c-rv96-fr7g: functional code removed, no fixed faker release; continuation at @faker-js/faker
 scope: {language: typescript}
 enforce:

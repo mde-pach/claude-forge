@@ -187,7 +187,7 @@ impl<'a> Sel<'a> {
     }
 }
 
-/// A list for the agent: three items, then how many more.
+/// A list for the agent, in the form 04.60 gives it: three items, then how many more, on one line.
 pub(super) fn few(items: &[String]) -> String {
     let mut s = items.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
     if items.len() > 3 {

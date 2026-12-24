@@ -1,5 +1,5 @@
 //! Running a declared tool: pack code names the operation and what it hands it; the tool's file says the command
-//! line and how its output is read (resolution 106), through [`forge_sdk::tools::Tools`].
+//! line and how its output is read, through [`forge_sdk::tools::Tools`].
 
 use forge_sdk::tools::{Passed, ToolAnswer, ToolCall, ToolFinding};
 

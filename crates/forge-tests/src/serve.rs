@@ -84,7 +84,8 @@ impl Served<'_> {
 }
 
 /// Sends `lines` on one connection to the socket at `sock` and reads one JSON answer line per request (each within
-/// [`START_SECS`]).
+/// [`START_SECS`]). The harness writes the protocol itself, with no Forge crate: the tests hold what is on the socket
+/// (06.127), not what Forge's client reads.
 #[track_caller]
 pub fn ask_socket(sock: &Path, lines: &[&str]) -> Vec<Value> {
     exchange(sock, lines, START_SECS).unwrap_or_else(|e| panic!("{}: {e}", sock.display()))

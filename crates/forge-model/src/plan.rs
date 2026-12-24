@@ -118,9 +118,9 @@ pub struct SwitchedOff<'c> {
 }
 
 /// Why an enforcement of an active rule is not in effect in a unit (04.86), as far as the plan decides it. Whether
-/// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`]; whether the
-/// type service has an enforcement's `needs` is its unit's environment's answer, found at run time (`UnitView::lacks`). A rule that binds nobody here (07) has no unit
-/// at all ([`PlannedRule::units`]).
+/// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`]; whether the unit's
+/// environment holds the packages an enforcement `needs` is found at run time (`UnitView::lacks`). A rule that binds
+/// nobody here (07) has no unit at all ([`PlannedRule::units`]).
 #[derive(Debug, Clone)]
 pub enum NotInEffect<'c> {
     /// Its tool is not configured in the unit (04.47, 06.20).

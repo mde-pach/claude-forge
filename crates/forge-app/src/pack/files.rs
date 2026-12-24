@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_project::Project;
 use forge_project::packs::Catalog;
+use forge_project::{Project, Repository};
 
 use super::{Prepared, RuleCases};
 use crate::context::Context;
@@ -81,13 +81,13 @@ impl RuleCases<'_> {
     /// project (04.84: one type service serves all the cases).
     pub(super) fn clear(
         &self,
-        dir: &Path,
+        repository: &Repository,
         case: &Prepared<'_>,
         next: &BTreeMap<String, String>,
     ) -> std::io::Result<()> {
         let keep = |name: &str| name == ".git" || case.installed.iter().any(|i| i.dir == name);
-        prune(dir, "", next, &keep)?;
-        let repo_state = self.ctx.world.home.repo_state_dir(&forge_core::world::home::RepoId::of_root(dir)?);
+        prune(&repository.root, "", next, &keep)?;
+        let repo_state = self.ctx.world.home.repo_state_dir(&repository.id);
         let entries = std::fs::read_dir(repo_state).into_iter().flatten().flatten();
         for entry in
             // the type service's files, its record's lock file (`.types…lock`) among them

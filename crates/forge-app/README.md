@@ -16,11 +16,13 @@ a closed stdout). Use cases print only through `port::Out` and ask only through 
 | `forge explain <id> [--json]` | `status::explain(ctx, Target, id, Render)` |
 | `forge diff [--json]` | `status::diff(ctx, Target, Render)` |
 | `forge check [--changed\|--since <ref>\|--all] [--rules] [--json]`, and the pre-commit check (`--changed`) | `check::check(ctx, &CheckFlags)` |
-| `forge use <name>` | `capability::use_named(ctx, name)` |
+| `forge use <name> [<path>]` | `capability::use_named(ctx, name, path)` |
 | `forge pack validate [<dir>] [--json]` / `test [<id>…] [--json]` / `dump` | `pack::validate`, `pack::test`, `pack::dump` |
 | `forge types <op>` | `types::types(ctx, unit, op, fields)` |
 | `forge serve <server>` | `servers::serve(ctx, words)` |
+| `forge activate`, `forge exec <tool> <name> [args…]` | `activate::activate(ctx)`, `exec::exec(ctx, tool, name, args)` |
 | `forge self update [--version <v>]` | `self_update::self_update(ctx, version)` |
+| `forge statusline` | `hook::statusline(world, input)` |
 | `forge hook [--user] <event>` | `hook::run(ctx, level, event, stdin)` → `Emitted` (stdout, stderr, exit code) |
 | 11.30's refusal | `check::refuse_agent(ctx, words)` (`check::agent_may_run` for the hook, 09.46; one table of who may run each command) |
 
@@ -40,18 +42,19 @@ Ports (`port`):
   at that level (`Opened`). No use case loads the packs, reads `forge.yaml` or builds facts or a plan itself: it asks
   the `Project` or its `Stages` (ARCHITECTURE.md invariant 9).
 - `wiring` (public for forge-cli: `FactsUnits`): the units forge-tools resolves in (`FactsUnits::of` over a plan),
-  and the sandbox values; the tool table is the Project's (`Stages::tools`). The registry is
-  forge-model's `EcosystemCode` itself (forge-sdk, resolution 163).
-- `servers`: a project's servers from its plan, in one place (`ProjectServers`): the `Prepare` that `forge serve`
-  runs with (type service, LSP hub, MCP server), the type services `forge check` starts (06.126, `ensure_types`),
-  and the MCP servers apply writes to `.mcp.json` (10.32, `mcp_servers`).
+  and the sandbox values; the tool table is the Project's (`Stages::tools`), and forge-model's `EcosystemCode` its
+  pack host (`PackHost`).
+- `servers`: a project's servers from its plan, in one place (`ProjectServers`): the configuration each is handed as
+  it starts (the type service's units, an MCP server's, an LSP client's relay), the type service `forge check` starts
+  (06.126, `ensure_types`), and the MCP servers apply writes to `.mcp.json` (10.32).
 - `audit`: the audits of `forge status` and `forge explain` (06.104–06.113): tests written in the unit and removed,
   the audit operation run and read with `audit.report`, `effective.op` read, `forge_tools::audit::judge`.
 - `analysis::analyse`: one pass over a level, made ready by `check::checking`. It resolves the plan's tools through the Project's tool table, the active
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.
 - `report`: the one report model (11.17). A report is an ordered `Vec<Section>`; a section's JSON key is its variant
   and its text is one match, so the section names match (11 Formats, "Report JSON"). `about(id)` gives `explain`'s
-  view, `diff()` `diff`'s sections, `diff_text` (writing.rs) its text, each change's by `change_line`.
+  view, `diff()` `diff`'s sections, `diff_text` its text, each change's by `change_line`. A note is printed one way, wherever a
+  report holds it (`note_text`), its next step under it.
 - `check::ready`: the one builder of a level made ready (`Checker`: its plan, decisions, the Project's tool table,
   units); `check::checking` reads a loaded level into it, the session gives its cached plan
   (`hook::runtime::checks`). `forge check`, `forge serve`, the setup commands and the session run through it, and
@@ -62,10 +65,8 @@ Ports (`port`):
 - `forge_yaml`: records decisions in place in block-style `decisions`. For a flow-style mapping, the entries are
   printed instead (07.27).
 
-Resolution 121 is handled here in two places:
-
 - `remove` keeps a machine-wide file (the reviewer) while the user record or any other machine record lists it.
-- A declined setup (or include) is written to `forge.yaml` as `{off: <reason>}`, with the default reason
+- `apply` writes a declined setup (or include) to `forge.yaml` as `{off: <reason>}`, with the default reason
   `declined at forge apply`.
 
 ## Claude Code: `host`
@@ -78,12 +79,12 @@ Claude Code tool.
 
 ## The session: `hook`
 
-it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_note()`). SessionStart shows that
-  note's text as its message (09.30); the composition root records the note itself.
+- `Context::launcher`: what the version launcher said when it ran this Forge instead of the pinned one (forge-launcher's
+  `LauncherNote::to_note()`). SessionStart shows that note's text as its message (09.30).
 - `Settings::of(&world, launcher)`, `Budgets::SPEC`: chapter 09's environment rows and budget table.
-- `NoteStore::{of_repo, of_user}` with `read`/`take`: the one reader of the notes file hooks record
+- `NoteStore::of(home, repo)` (`None`: the user level's): the one reader and writer of the notes file hooks record
   (`<state>/<repo-id>/notes/hooks.json`, `<state>/user/notes/hooks.json`; 09 Formats "Notes file"). `forge status`
-  and `forge apply` call `take` (read and clear, 11.9).
+  and `forge apply` take them (`taken`: read and cleared, 11.9).
 
 ### Flow of one hook call
 
@@ -92,7 +93,7 @@ it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_
 2. `scope::resolve` finds the project of the call (`forge.lock`, else `forge.yaml`, under the git toplevel), whether
    each level is applied, which level holds the duties (09 "Deferral rule"), the session store and the notes file.
 3. The session store (`store.rs`) is read once. One file per item (`turn.json`, `reviews.json`, `reviewers.json`,
-  `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `norms.json`, `bash/`, `bases/`), private,
+  `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `norms.json`, `not_enforced.json`, `bash/`, `bases/`), private,
   written atomically, each under its own lock. An answer that depends on state the event changes is what one
   transition on the item returns, on the item as it is then (09.107); no lock covers a decision.
 4. `decide::decide(&Ctx) -> Decision { response, effects }`, per event (`decide/`: `events.rs`, `pre.rs`,
@@ -107,9 +108,9 @@ it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_
    calls, or whose `expose.when` holds). Runs go
    through forge-check (`checks.rs`) with the turn's approved test edits; a turn-end run may download tools, an
    after-edit run never does. Capabilities go through forge-capabilities, and only when a trigger reads the event.
-   The type service (`types.rs`) is registered with at SessionStart (started detached under its start lock
-   when none answers, then waited for and registered within the start budget), told a new turn's changed files,
-   asked after an edit, and left at SessionEnd.
+   The type service (`types.rs`) is started and registered with at SessionStart by the one starter, launched detached
+   (`forge serve start types <session>`) and waited for within the start budget (09.29); told a new turn's changed
+   files, started again when needed at Stop, asked after an edit, and left at SessionEnd.
 6. A panic or failure inside becomes a `forge-failure` note (`notes/hooks.json`) and no opinion.
 
 State machines: `turn.rs` (`Turn::{None, Open, Ended}`, its transitions `continued`, `opened`, `stopping`, `stopped` for 09.33–09.77) and
@@ -120,8 +121,8 @@ call for the hooks and for a policy's cases (04.126): what it does to the files 
 it makes to one file (Claude Code's own or a server's, by its `serve.mcp.edits`), whether only a snapshot tells what it
 changed (09.52), and the tool file refusing it. The internals refusal, the policies, the reviewer's gate, the test-edit
 ask and what follows an edit all take it. The tests an edit was found to change are kept in the turn under the call's id
-(`ComparedTests`), and approved when it ran (09.51). `runtime/bash.rs` keeps the per-call Bash trees in a private index and
-object directory.
+(`ComparedTests`), and approved when it ran (09.51). The per-call Bash trees are kept in a private index
+and object directory (forge-core's `PrivateTrees`).
 
 ### After an edit
 
@@ -142,13 +143,8 @@ object directory.
 
 ## Gaps
 
-- `forge check` starts the type services its rules ask (06.126), but forge-check still skips a `where` rule
-  (`NeedsTypeService`): it asks no service yet.
-- Audits read `effective` only through `effective.op`; a config read through the dialect (`effective.at` alone) is
-  not done, and apply does not run audits (06.104 lists it).
-- `pack test` judges a rule of `tool` enforcements alone through the audit (`audit::case_hits`), not through a
-  check run: forge-check runs a tool only from the rules that run it.
-- Claude Code's settings files and directories (`.claude/settings.json`, `agents/`, `rules/`) are still forge-apply's
-  (`place.rs`, `desired/norms.rs`), not `host`'s.
-- A setup extension cannot give its own `why` (forge-sdk's `SetupResponse::Proposed` has none), so a setup `why`
-  with `{why}` filled by no action is left out (05.70).
+- An audit reads whether a code is on in the project's config (06.108) only where the tool file's `effective.op` prints
+  the codes that are on (`effective.text`, ruff). For a tool whose config or printed config is read at `effective.at`
+  (ty, Biome, oxlint, ESLint) the audit judges the rule's tests alone.
+- The places of Claude Code's settings files and directories (`.claude/settings.json`, `agents/`, `rules/`) are
+  forge-apply's (`place.rs`, `desired/norms.rs`), not `host`'s.

@@ -15,7 +15,13 @@ names: everything about a tool comes from its pack's tool file, through the Cata
 | `audit` | `judge`, `codes_in_text` → `AuditStatus` (06.104–06.113). Writing the test files is the caller's job. |
 | `serve` | Launch candidates (`Candidate`) and `choose` for forge-services (06.120, 06.123). |
 | `served` | The served port (06.155): `Servers` (`served`: an operation a running server answers; `verdicts`: a code question's answers, or `NoAnswer`), which forge-services' `Running` implements and the ToolTable holds; forge-check asks a server through it alone. |
-| `unit` | `UnitView`: what resolution needs from a unit. It is a port until forge-model provides one. |
+| `unit` | `UnitView`: what resolution needs from a unit. A port: forge-app answers it from the plan (`FactsUnits`). |
+| `format` | `Formatters`: bytes as the active formatter covering their path leaves them (10.13). |
+| `launch` | `Launch`: a tool as the agent's own calls run it, kept with the identities of what it was made from (06.102, 06.150). |
+| `provided` | Provided values: another tool's operation run once per unit and run, kept across runs (06.151). |
+| `versions` | `VersionCache`: what each executable identity answers, across runs (06.12). |
+| `run_files`, `output` | What Forge writes and reads beside one run; what a tool printed, escape sequences removed (06.46). |
+| `sdk` | `PackTools`: the SDK's tool port, a pack code's `ToolCall` run and read here. |
 
 Caches are values, never globals: the `ToolTable` holds the `VersionCache` (`<state>/facts/tool-versions.json`, LRU)
 and the `Provisioner`.

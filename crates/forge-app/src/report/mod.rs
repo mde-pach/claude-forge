@@ -194,7 +194,7 @@ pub struct RoleLine {
     pub empty: bool,
     /// What reading its config values said (a value outside the repository, 03.47).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub notes: Vec<String>,
+    pub notes: Vec<Note>,
     /// Its effective patterns.
     pub patterns: Vec<RolePatternLine>,
 }

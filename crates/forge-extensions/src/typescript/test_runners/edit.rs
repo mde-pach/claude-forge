@@ -26,11 +26,12 @@ pub(super) enum Order {
     Kept,
 }
 
-/// A config edit: its new text, and whether it loads the setup file.
+/// A config edit: its new text, whether it loads the setup file and whether it turns the random order on.
 #[derive(Debug, Clone)]
 pub(super) struct RunnerEdit {
     pub(super) text: String,
     pub(super) load: Load,
+    pub(super) order: Order,
 }
 
 impl Load {
@@ -75,8 +76,8 @@ fn code_member(path: &Segments, value: &str) -> String {
     m
 }
 
-/// The members to add, and what they do.
-fn members(edit: &Edits, load: Option<&str>, order: Order) -> Option<(Vec<String>, Load)> {
+/// The members to add; `None` when there is none.
+fn members(edit: &Edits, load: Option<&str>, order: Order) -> Option<Vec<String>> {
     let mut items = Vec::new();
     if let Some(s) = load {
         items.push(code_member(&edit.setup, &format!("[\"{s}\"]")));
@@ -84,7 +85,7 @@ fn members(edit: &Edits, load: Option<&str>, order: Order) -> Option<(Vec<String
     if order == Order::Shuffle {
         items.push(code_member(&edit.shuffle, "true"));
     }
-    (!items.is_empty()).then_some((items, Load::of(load)))
+    (!items.is_empty()).then_some(items)
 }
 
 #[expect(clippy::disallowed_methods, reason = "the expression is a key's name, escaped")]
@@ -92,10 +93,10 @@ fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Orde
     let Some(t) = text else {
         // a created config: the members on lines of their own, where `{members}` is
         let created = edit.created.as_ref()?;
-        let (items, l) = members(edit, load, order)?;
+        let items = members(edit, load, order)?;
         created.holes().next()?;
         let text = created.fill_lines(&items, |CreatedHole::Members, item| format!("{item},").into());
-        return Some(RunnerEdit { text, load: l });
+        return Some(RunnerEdit { text, load: Load::of(load), order });
     };
     let word = |w: &str| Pattern::new(&format!(r"\b{}\b", escape(w))).is_ok_and(|r| r.is_match(t));
     if edit.skip.iter().any(|k| word(k)) {
@@ -105,8 +106,8 @@ fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Orde
     let has = |path: &Segments| path.segments().iter().any(|s| word(s));
     let load = load.filter(|_| !has(&edit.setup));
     let order = order.unless(has(&edit.shuffle));
-    let (items, l) = members(edit, load, order)?;
-    Some(RunnerEdit { text: insert_members(t, at, &items), load: l })
+    let items = members(edit, load, order)?;
+    Some(RunnerEdit { text: insert_members(t, at, &items), load: Load::of(load), order })
 }
 
 fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
@@ -135,7 +136,7 @@ fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Op
     if text.is_empty() {
         out = out.trim_start().to_owned();
     }
-    Some(RunnerEdit { text: out, load: Load::of(load) })
+    Some(RunnerEdit { text: out, load: Load::of(load), order })
 }
 
 /// The edit on JSON, in place. `under`: the key of the object the settings go in (added when absent), else the root.
@@ -161,7 +162,7 @@ fn json_runner(text: &str, under: Option<&str>, edit: &Edits, load: Option<&str>
     if order == Order::Shuffle {
         doc.set_absent(&on, &Value::Bool(true)).ok()?;
     }
-    Some(RunnerEdit { text: doc.text().to_owned(), load: Load::of(load) })
+    Some(RunnerEdit { text: doc.text().to_owned(), load: Load::of(load), order })
 }
 
 /// Where the one match of `pattern` in `text` ends; `None` when there is none or several.

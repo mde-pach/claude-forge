@@ -467,7 +467,7 @@ pub enum Incoming {
     Other,
 }
 
-/// How a language server's messages are written and read (resolution 116). It is the server's code's: the engine
+/// How a language server's messages are written and read. It is the server's code's: the engine
 /// knows no server's protocol. Messages from the server are `Content-Length` frames.
 pub trait Wire: Send + Sync {
     /// Whether messages to the server are JSON lines rather than frames.
@@ -551,7 +551,7 @@ impl Wire for JsonRpc {
     }
 }
 
-/// A started language server (resolution 116): requests and notifications as its [`Wire`] writes them.
+/// A started language server: requests and notifications as its [`Wire`] writes them.
 pub trait LanguageConnection: Send {
     /// Whether it still runs.
     fn alive(&self) -> bool;
@@ -570,7 +570,7 @@ pub trait LanguageConnection: Send {
 /// What hears a server's notifications (its method and params): `false` when it no longer listens.
 pub type Listener = Box<dyn Fn(&str, &Value) -> bool + Send>;
 
-/// Opens language-server clients (resolution 116): the port `type-service` code drives its servers through. The
+/// Opens language-server clients: the port `type-service` code drives its servers through. The
 /// client starts the launch's command in the repository, with its stderr in the launch's log, and speaks `wire`.
 pub trait LanguageClients {
     /// Starts the server `launch` resolved.

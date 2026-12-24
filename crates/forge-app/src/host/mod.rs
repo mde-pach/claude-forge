@@ -22,7 +22,7 @@ pub(crate) const TOOL_FAILED: &str = "PostToolUseFailure";
 /// The input key holding the shell tool's command line.
 const COMMAND_KEY: &str = "command";
 /// The input keys naming a file tool's file (`Read`, `Edit`, `Write`, the notebook tools), then the path a search
-/// tool searches (`Grep`, `Glob`): resolution 158.
+/// tool searches (`Grep`, `Glob`).
 const PATH_KEYS: [&str; 3] = ["file_path", "notebook_path", "path"];
 
 /// Its own messages, sent as prompts: never a request, never the start of a turn (05.22).

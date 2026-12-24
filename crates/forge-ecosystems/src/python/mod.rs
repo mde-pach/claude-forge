@@ -180,7 +180,7 @@ fn pipfile_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
 /// The manifest a rule test's project declares its PyPI packages in.
 const PYPROJECT: &str = "pyproject.toml";
 
-/// Write-deps `pyproject-deps` (resolution 156): the case's `pyproject.toml` (else a minimal project) with each
+/// Write-deps `pyproject-deps`: the case's `pyproject.toml` (else a minimal project) with each
 /// package it does not declare yet added to `[project] dependencies` as `name==version`.
 pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
     let text = input.files.get(PYPROJECT).map_or("[project]\nname = \"forge-test\"\nversion = \"0\"\n", String::as_str);

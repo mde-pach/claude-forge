@@ -11,7 +11,7 @@ use forge_tools::audit::Expect;
 
 use super::test::pool;
 use super::{CaseLine, Prepared, RuleCases, Shared};
-use forge_project::PROJECT_FILE;
+use forge_project::{PROJECT_FILE, Repository};
 
 /// The most cases one case repository runs: a larger group is split over several repositories (each with its own
 /// type services) so that the workers share it.
@@ -113,8 +113,19 @@ impl RuleCases<'_> {
     /// The cases of one repository, in sequence: each case's files written, run and removed; the type services
     /// they started stopped at the end, and the repository removed.
     fn run_group(&self, dir: &Path, group: Vec<Prepared<'_>>, send: &dyn Fn(CaseLine)) {
+        let made = std::fs::create_dir_all(dir).map_err(|e| e.to_string());
+        let found = made.and_then(|()| Repository::at(dir.to_path_buf()).map_err(|e| e.to_string()));
+        let repository = match found {
+            Ok(repository) => repository,
+            Err(why) => {
+                for case in group {
+                    send(CaseLine::failed(case.rule.id.to_string(), case.index, case.expect, why.clone()));
+                }
+                return;
+            }
+        };
         let mut shared =
-            Shared { dir, previous: BTreeMap::new(), typed: Default::default(), socket: None, ready: false };
+            Shared { repository, previous: BTreeMap::new(), typed: Default::default(), socket: None, ready: false };
         for case in group {
             if self.started.closed() {
                 break;
@@ -126,9 +137,7 @@ impl RuleCases<'_> {
         if let Some(socket) = self.types_socket(&shared) {
             self.started.stop(&socket);
         }
-        if let Ok(repo) = forge_core::world::home::RepoId::of_root(dir) {
-            let _ = std::fs::remove_dir_all(self.ctx.world.home.repo_state_dir(&repo));
-        }
+        let _ = std::fs::remove_dir_all(self.ctx.world.home.repo_state_dir(&shared.repository.id));
         let _ = std::fs::remove_dir_all(dir);
     }
 }

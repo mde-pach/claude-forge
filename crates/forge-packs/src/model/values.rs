@@ -269,7 +269,7 @@ impl std::fmt::Display for UnitIs {
 pub enum Place {
     /// The unit itself.
     Unit,
-    /// The repository root (resolution 108: `in: project` means it everywhere).
+    /// The repository root (`in: project` means it everywhere).
     Project,
 }
 

@@ -7,7 +7,9 @@ use forge_core::world::home::RepoId;
 
 use crate::error::CheckError;
 
-/// A run's own directory: base copies, reports, tool launchers, the run's tool table.
+/// A run's own directory: base copies, reports, tool launchers, the run's tool table. The directory, open to its user
+/// alone (0700), is what keeps them private: the files in it have the modes they were made with (a launcher is
+/// executable, and tools write there too).
 #[derive(Debug)]
 pub struct Scratch {
     dir: PathBuf,
