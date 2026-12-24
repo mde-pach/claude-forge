@@ -125,6 +125,42 @@ fn s03_72_a_lock_that_does_not_parse_is_a_note_of_status() {
 }
 
 #[test]
+fn s03_72_b_any_file_a_fact_is_read_from_that_does_not_parse_is_a_note_of_status() {
+    // a workspace declaration, a condition's key, a role's source: each is read by one reader
+    let p = Project::new();
+    p.pack(&marked_when("keyed", json!({"key": {"file": "acme.toml", "at": "on"}})));
+    p.pack(&Pack::new("acme-roles").role(
+        "acme-src",
+        json!({
+            "description": "The sources acme names.",
+            "config": [{"from": [{"file": "acme.json", "format": "json", "key": "src"}], "values": {"src": {}}, "patterns": ["{src}/**"]}]
+        }),
+    ));
+    p.file("package.json", "{\"name\": \"app\"}\n").file("pnpm-workspace.yaml", "packages: [\n");
+    p.file("acme.toml", "on = [\n").file("acme.json", "{\"src\": \n");
+
+    let run = p.forge(["status", "--json"]);
+
+    let notes = note_texts(run.success(), "config");
+    for file in ["pnpm-workspace.yaml", "acme.toml", "acme.json"] {
+        let of = notes.iter().filter(|n| n.starts_with(&format!("{file}: "))).count();
+        assert_eq!(of, 1, "one note for {file}: {notes:#?}");
+    }
+}
+
+#[test]
+fn s03_14_a_key_is_not_read_from_an_ignored_file() {
+    let p = Project::new();
+    p.pack(&marked_when("keyed", json!({"key": {"file": "acme.toml", "at": "on"}})));
+    p.file("a.txt", "MARK\n").file("acme.toml", "on = true\n");
+    assert!(active_at_root(&p, "keyed"));
+
+    p.file(".gitignore", "acme.toml\n");
+
+    assert!(!active_at_root(&p, "keyed"), "what git ignores differs from a machine to the next (01.7)");
+}
+
+#[test]
 fn s03_28_a_strict_manifest_that_does_not_parse_stops_planning() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({})));

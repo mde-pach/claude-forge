@@ -3,11 +3,11 @@
 //! One test per behaviour, named `s11_<M>_<slug>` after behaviour 11.M.
 
 // Not observable: none. 11.46 (commands are told as `claude-forge`) is held by the texts the tests of each chapter
-// compare; 11.48 (a switch's other values) has no test yet. 11.11 asks the harness's loopback capability selector (`forge_tests::Selector`).
+// compare. 11.11 asks the harness's loopback capability selector (`forge_tests::Selector`).
 
 use std::process::{Command, Stdio};
 
-use forge_tests::{Pack, Project, Value, json};
+use forge_tests::{Pack, Project, Run, Value, json};
 
 use forge_tests::files::tree;
 use forge_tests::fixtures::*;
@@ -219,6 +219,23 @@ fn s11_9_b_a_recorded_note_keeps_what_it_is_about() {
     p.forge(["apply", "--yes"]).stderr_has(
         "forge: note: t/r1: skipped: g1 is not installed (looked in repo)\nforge:   next: tell Claude: \"install this project's development dependencies (g1 is missing here)\"\n",
     );
+}
+
+#[test]
+fn s11_9_c_the_user_level_prints_and_clears_its_own_hooks_notes() {
+    let p = Project::without_git();
+    p.apply_user();
+    let s = p.session().unattended().user_level();
+    // the session's store cannot be made: the hook records the failure for the person
+    let sessions = p.user_session_store(s.id()).parent().expect("the sessions directory").to_path_buf();
+    std::fs::create_dir_all(sessions.parent().expect("the user state")).expect("test setup");
+    std::fs::write(&sessions, "").expect("test setup");
+    s.permission(&s.bash("rm -rf build"));
+    let failures = |run: &Run| run.notes().iter().filter(|n| n["kind"] == "forge-failure").count();
+
+    assert_eq!(failures(&p.forge(["status", "--user", "--json"])), 1);
+    p.forge(["status", "--user"]).success().stdout_has("Notes:\n  The session store: cannot ");
+    assert_eq!(failures(&p.forge(["status", "--user", "--json"])), 0, "the notes were not cleared");
 }
 
 #[test]
@@ -567,6 +584,33 @@ fn s11_29_a_failed_commit_check_ends_with_accept_entries() {
 }
 
 #[test]
+fn s11_29_b_the_accept_entry_holds_the_finding_it_is_given_for() {
+    let accept = |p: &Project| {
+        let out = p.forge(["check", "--changed"]).exit(1).stdout.clone();
+        let (_, entries) = out.split_once("\naccept:\n").unwrap_or_else(|| panic!("no accept entries:\n{out}"));
+        p.forge_yaml(format!("accept:\n{entries}").as_str());
+        entries.to_owned()
+    };
+
+    // a path with a glob's characters is that path, not a pattern
+    let p = ready(&[todo_pack()]);
+    p.file("app/[slug]/a.txt", "TODO\n").stage_all();
+    let entry = accept(&p);
+    p.forge(["check", "--changed"]).success();
+    // …and no other
+    p.file("app/s/a.txt", "TODO\n").stage_all();
+    p.forge(["check", "--changed"]).exit(1);
+    assert!(entry.contains("file: "), "{entry}");
+
+    // a finding about several files is accepted by its text: one file's entry would not hold it
+    let p = ready(&[Pack::new("acme").rule("hacks", NO_MORE_HACKS)]);
+    p.file("h1.txt", "HACK\n").file("h2.txt", "HACK\n").commit("hacks");
+    p.file("h1.txt", "HACK\nHACK\n").file("h2.txt", "HACK\nHACK\n").stage_all();
+    accept(&p);
+    p.forge(["check", "--changed"]).success();
+}
+
+#[test]
 fn s11_30_commands_refuse_an_agent() {
     let p = ready(&[pack()]);
     for args in [
@@ -717,6 +761,35 @@ fn s11_38_pack_dump_prints_the_loaded_packs_as_json() {
     for want in ["acme", "no-todo", "No TODO left in code.", "python", "ruff"] {
         assert!(text.contains(want), "the dump lacks {want}");
     }
+}
+
+#[test]
+fn s11_48_a_value_a_variable_does_not_take_changes_nothing_and_is_noted() {
+    let p = Project::new();
+    p.pack(&pack()).commit("init");
+    let sections = |p: &Project| {
+        let status = p.status_json();
+        (status["servers"].clone(), status["capabilities"].clone())
+    };
+    let without = sections(&p);
+    let said = [
+        "FORGE_SERVERS=\"no\" is not valid: expected off",
+        "FORGE_CAPABILITIES=\"0\" is not valid: expected off",
+        "FORGE_ASK_REVIEW=\"yes\" is not valid: expected always or never",
+        "FORGE_EDIT_TYPECHECK=\"off\" is not valid: expected always or never",
+    ];
+    p.env("FORGE_SERVERS", "no").env("FORGE_CAPABILITIES", "0");
+    p.env("FORGE_ASK_REVIEW", "yes").env("FORGE_EDIT_TYPECHECK", "off");
+
+    let status = p.status_json();
+    let apply = p.forge(["apply", "--yes"]);
+
+    let notes = status["notes"].as_array().cloned().unwrap_or_default();
+    for text in said {
+        assert!(notes.iter().any(|n| n["kind"] == "config" && n["text"] == text), "{text}: {notes:#?}");
+        apply.success().stderr_has(text);
+    }
+    assert_eq!(sections(&p), without);
 }
 
 #[test]

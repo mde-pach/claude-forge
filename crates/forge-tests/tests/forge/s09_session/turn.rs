@@ -1,7 +1,8 @@
-//! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.39 and 09.40: see the chapter's module).
+//! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.40: see the chapter's module).
 
 use std::fs;
 
+use forge_tests::serve::ask_socket;
 use forge_tests::{Pack, json};
 
 use super::support::*;
@@ -277,4 +278,37 @@ fn s09_38_the_turn_request_keeps_the_first_8000_characters_of_each_prompt() {
     assert!(text.contains(&"a".repeat(8000)), "the prompt's first 8000 characters are not kept");
     assert!(!text.contains("TAIL-MARK"), "more than 8000 characters were kept");
     assert!(text.contains("second prompt kept too"), "the second prompt is not in the request");
+}
+
+#[test]
+fn s09_39_opening_a_turn_tells_the_type_service_the_files_changed_since_the_last() {
+    let p = python_shop(&[("b.py", "from shop import total\n\nx: int = total([1])\n")]);
+    let s = p.session();
+    s.session_start("startup");
+    let mut sock = None;
+    assert!(
+        wait_until(60, || {
+            sock = p.types_socket();
+            sock.is_some()
+        }),
+        "the session started no type service"
+    );
+    let sock = sock.expect("just seen");
+    let errors = |path: &str| {
+        let ask = format!(r#"{{"op":"diagnostics","lang":"python","files":[{{"path":"{path}"}}]}}"#);
+        ask_socket(&sock, &[&ask]).remove(0)
+    };
+    s.prompt("look around");
+    // the question shows shop.py to the server
+    assert_eq!(errors("shop.py")["diagnostics"], json!([]));
+    assert_eq!(errors("b.py")["diagnostics"], json!([]));
+    s.stop();
+
+    // the person deletes it between two turns
+    p.remove("shop.py");
+    s.prompt("go on");
+    let after = errors("b.py");
+    s.session_end("other");
+
+    assert_eq!(after["diagnostics"][0]["code"], "import-not-found", "{after:#}");
 }

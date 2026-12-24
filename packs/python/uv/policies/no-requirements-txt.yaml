@@ -3,5 +3,5 @@ permissions:
   - {decision: deny, rule: "Write(**/requirements*.txt)", via: hook}
   - {decision: deny, rule: "Edit(**/requirements*.txt)", via: hook}
 tests:
-  match: ["Write(requirements.txt)", "Edit(requirements-dev.txt)", "Write(docker/requirements.prod.txt)"]
+  match: ["Write(requirements.txt)", "Edit(requirements-dev.txt)", "Write(docker/requirements.prod.txt)", "Bash(uv export > requirements.txt)", "Bash(uv pip freeze >> requirements.txt)"]
   no_match: ["Edit(pyproject.toml)", "Write(docs/requirements.md)", "Bash(uv export -o requirements.txt)"]

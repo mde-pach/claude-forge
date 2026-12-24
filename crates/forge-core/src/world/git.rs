@@ -13,6 +13,7 @@ use std::sync::{Arc, OnceLock};
 use serde::{Deserialize, Serialize};
 
 use crate::fs::is_executable;
+use crate::platform::Os;
 use crate::state::StateFile;
 use crate::world::env::Env;
 use crate::world::home::Home;
@@ -80,7 +81,7 @@ impl Git {
 
     fn resolve(&self) -> Option<PathBuf> {
         let git = self.0.path_git.clone()?;
-        if !(cfg!(target_os = "macos") && git == Path::new("/usr/bin/git")) {
+        if !(Os::current() == Some(Os::Darwin) && git == Path::new("/usr/bin/git")) {
             return Some(git);
         }
         if let Some(p) = self.0.fact.read().filter(|p| is_executable(p)) {
@@ -281,6 +282,17 @@ impl GitRepo {
     /// Whether git's ignore patterns match `path`, tracked or not.
     pub fn is_ignored(&self, path: &str) -> bool {
         self.run(&["check-ignore", "-q", "--no-index", "--", path]).is_ok()
+    }
+
+    /// The `paths` git does not ignore: a tracked one is never ignored. Outside a repository, all of them.
+    pub fn not_ignored(&self, mut paths: Vec<String>) -> Vec<String> {
+        let asked = paths.iter().flat_map(|p| [p.as_bytes(), b"\0"]).flatten().copied().collect();
+        // it fails when none of them is ignored
+        if let Ok(out) = self.run_with_input(&["check-ignore", "-z", "--stdin"], asked) {
+            let ignored: HashSet<String> = split_nul(&out).collect();
+            paths.retain(|p| !ignored.contains(p));
+        }
+        paths
     }
 
     /// The value the attribute `attr` has for each of `paths` where it is set or has a value.

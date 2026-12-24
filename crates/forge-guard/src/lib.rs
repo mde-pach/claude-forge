@@ -6,7 +6,7 @@
 //! - [`Guard`]: the active policies, compiled as they were read; [`Guard::judge`] judges a tool call, [`Judged::count`] counts it in
 //!   the agent's behaviour states, [`Judged::verdicts`] gives every policy's verdict. Built-in deciders are pure functions of the
 //!   parsed line; what they need from the project and the machine comes through the caller's [`Surroundings`].
-//! - [`Act`]: what a call does, with the files it names and what it does to each ([`Touched`]): told once per call.
+//! - [`Act`]: what a call does, with the files it names and what it does to each ([`File`]): told once per call.
 //! - [`precedence`]: the one function combining answers (deny > ask > no opinion; 04.90).
 //!
 //! Pure: no file system, process, environment or clock. The caller passes the moment and the lookups.
@@ -31,4 +31,4 @@ pub use decider::{Install, builtins, installs};
 pub use guard::{BehaviourStates, Guard, Judged, Permissions};
 pub use line::{Line, SimpleCommand};
 pub use model::{CommandModels, Does};
-pub use touch::{Act, Touch, Touched};
+pub use touch::{Act, Deed, File, Named, Touch};

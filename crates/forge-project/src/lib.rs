@@ -87,7 +87,7 @@ pub mod packs {
 
         /// `forge.yaml`'s decisions.
         pub mod project {
-            pub use forge_packs::model::project::Decision;
+            pub use forge_packs::model::project::{Decision, PersonalDecision};
         }
 
         /// Roles, tools and sources.
@@ -117,9 +117,10 @@ pub mod packs {
 /// The project facts', the decisions' and the plan's types (forge-model) the use cases read, by name.
 pub mod model {
     pub use forge_model::{
-        Audience, Binding, By, Cause, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive, Inactivity, Judge,
-        NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedPolicy, PlannedRule, ProjectFacts,
-        ProjectSays, Reason, ScopePath, Truth, UnitId, UnitScope, Units, Verdict, Where, is_forges_own,
+        AcceptBy, Audience, Binding, By, Cause, Decisions, Effect, EnforcementHere, FactValue, Gate, Inactive,
+        Inactivity, Judge, NotInEffect, PackState, PerUnit, PersonSays, Placement, Places, Plan, PlannedPolicy,
+        PlannedRule, ProjectFacts, ProjectSays, Reason, ScopePath, Truth, UnitId, UnitScope, Units, Verdict, Where,
+        is_forges_own,
     };
 
     /// What run atoms read from this machine.

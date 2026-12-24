@@ -7,7 +7,7 @@ use forge_apply::Bases;
 use forge_apply::desired::SettingsTarget;
 use forge_check::{Area, Trigger};
 use forge_core::world::World;
-use forge_core::world::home::{HomeError, RepoId};
+use forge_core::world::home::RepoId;
 use forge_project::packs::model::items::Level;
 use forge_project::{Project, ProjectError, Repository, Stages};
 
@@ -55,7 +55,7 @@ pub(crate) const WAITED: Trigger = Trigger::FullReport;
 
 /// Claude Code's configuration directory: `$CLAUDE_CONFIG_DIR`, else `~/.claude` (10 "Level").
 pub fn claude_dir(world: &World) -> Result<PathBuf, AppError> {
-    Ok(world.env.claude_config_dir().ok_or(HomeError)?)
+    world.env.claude_config_dir().ok_or(AppError::NoClaudeDir)
 }
 
 /// A command's Project at `target`, under the trigger the command runs under (08.69).
@@ -68,30 +68,25 @@ pub(crate) fn repository<'p>(project: &'p Project<'_>) -> Result<&'p Repository,
     Ok(project.repository().ok_or(ProjectError::NotInRepository)?)
 }
 
-/// The places apply writes and records at `target`, and the id of its state: the repository's at project level, the
-/// user state's at user level (10 "Level").
-pub(crate) fn places(world: &World, target: Target, project: &Project<'_>) -> Result<(Bases, RepoId), AppError> {
+/// The places apply writes and records at `target` (10 "Level").
+pub(crate) fn places(world: &World, target: Target, project: &Project<'_>) -> Result<Bases, AppError> {
     let claude = claude_dir(world)?;
-    let (base, id) = match target {
-        Target::User => project.base().ok_or(HomeError)?,
-        Target::Project(_) => project.base().ok_or(ProjectError::NotInRepository)?,
-    };
     Ok(match target {
-        Target::User => (Bases::user(base), id),
-        Target::Project(_) => (Bases::project(base, claude, world.home.machine_record(&id)), id),
+        Target::User => Bases::user(claude),
+        Target::Project(_) => {
+            let Repository { root, id } = repository(project)?;
+            Bases::project(root.clone(), claude, world.home.machine_record(id))
+        }
     })
 }
 
-/// A level opened for a use case: its stages, and what the level adds to them: the places apply writes and records,
-/// and the id of its state.
+/// A level opened for a use case: its stages, and the places apply writes and records.
 #[derive(Clone)]
 pub(crate) struct Opened<'s> {
     /// The level.
     pub(crate) target: Target,
     /// The stages.
     pub(crate) stages: Stages<'s, 's>,
-    /// The id of the level's state: the repository's, the user state's at user level.
-    pub(crate) repo: RepoId,
     /// The places apply writes and records.
     pub(crate) bases: Bases,
 }
@@ -99,13 +94,19 @@ pub(crate) struct Opened<'s> {
 impl<'s> Opened<'s> {
     /// The stages of `target` with the level's places.
     pub(crate) fn of(world: &World, target: Target, stages: Stages<'s, 's>) -> Result<Opened<'s>, AppError> {
-        let (bases, repo) = places(world, target, stages.project())?;
-        Ok(Opened { target, stages, repo, bases })
+        let bases = places(world, target, stages.project())?;
+        Ok(Opened { target, stages, bases })
     }
 
     /// The repository root; `None` at user level.
     pub(crate) fn root(&self) -> Option<&'s Path> {
         self.stages.project().root()
+    }
+
+    /// The repository whose state is the level's; `None` at user level, whose state is the user's (12 Formats, "State
+    /// root").
+    pub(crate) fn repo(&self) -> Option<&'s RepoId> {
+        self.stages.project().repository().map(|r| &r.id)
     }
 
     /// The repository root, or the level's base at user level.

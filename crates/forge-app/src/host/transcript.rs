@@ -1,7 +1,9 @@
 //! Claude Code's session transcript (JSON lines): the last turn the capability digest reads (05.29–05.32).
 
-use forge_capabilities::{LastTurn, RawAction, RawTarget, is_claude_code_message};
+use forge_capabilities::{LastTurn, RawAction, RawTarget};
 use serde_json::Value;
+
+use crate::host::is_claude_code_message;
 
 /// What a tool call names: a shell call's command line, else the file its input names.
 fn raw_target(tool: &str, input: &Value) -> Option<RawTarget> {

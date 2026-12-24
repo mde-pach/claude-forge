@@ -13,7 +13,7 @@ use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
 
 use super::edit::file_edit;
-use forge_core::relpath::join;
+use forge_core::relpath::{dir_of, join};
 
 use super::{Command, FileChange, SetupProposal, SetupRunner, setup_written};
 use crate::actual::Actual;
@@ -131,7 +131,10 @@ impl Doing<'_, '_> {
             return first(e.file.iter().filter_map(|f| join(self.unit, f.as_str())).collect()).into_iter().collect();
         };
         let name = |path: &String| {
-            let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!("{d}/"));
+            let dir = match dir_of(path) {
+                "" => String::new(),
+                d => format!("{d}/"),
+            };
             let filled = |t: &Template<IgnoreHole>| {
                 t.fill(|hole| match hole {
                     IgnoreHole::Path => path.as_str().into(),

@@ -5,7 +5,7 @@ use forge_core::template::Template;
 use indexmap::IndexMap;
 
 use crate::model::environment::{Environment, Installed, LaunchHole, Otherwise, Way};
-use crate::model::values::{DataFormat, Pattern};
+use crate::model::values::{DataFormat, Pattern, True};
 use crate::model::workspace::Members;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -96,8 +96,11 @@ pub(crate) struct DepRead {
 pub(crate) struct Lock {
     pub(crate) rank: u32,
     pub(crate) ecosystem: String,
+    pub(crate) manager: String,
     pub(crate) lock: String,
-    pub(crate) reader: String,
+    pub(crate) creates: Option<True>,
+    pub(crate) manifest: String,
+    pub(crate) reader: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -148,6 +151,8 @@ pub(crate) struct Language {
     pub(crate) description: String,
     #[schemars(length(min = 1))]
     pub(crate) files: Vec<String>,
+    #[schemars(length(min = 1))]
+    pub(crate) comments: Option<Vec<String>>,
     pub(crate) grammar: Option<String>,
     pub(crate) parses: Option<Vec<String>>,
     pub(crate) example: Option<String>,

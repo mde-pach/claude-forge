@@ -251,6 +251,13 @@ impl<'de> Deserialize<'de> for KeyPath {
     }
 }
 
+/// Written as its text, so what holds one is kept in Forge's state and read back.
+impl Serialize for KeyPath {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.text)
+    }
+}
+
 /// A key path that names one key, as its segments (spec 10 Formats: a segment may hold dots). Written as a key path
 /// (`tool."ruff.lint"`) or as a JSON pointer (`/tool/ruff.lint`); the empty path is the whole document.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]

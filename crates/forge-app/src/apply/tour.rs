@@ -7,10 +7,13 @@ use forge_apply::setup::SetupProposal;
 use forge_apply::{ChangeSet, Consent, Proposal};
 use forge_core::ids::{PackId, RuleId};
 use forge_core::{CHECK_CHANGED, PROGRAM};
-use forge_project::model::{Decisions, PackState, Plan, ProjectSays};
+use forge_project::model::{Decisions, PackState, PersonSays, Plan, ProjectSays};
+use forge_project::packs::Catalog;
 use forge_project::packs::ids::Decidable;
+use forge_project::packs::model::Owner;
+use forge_project::packs::model::project::PersonalDecision;
 
-use super::{Decided, DecidedEntry};
+use super::Decided;
 use crate::analysis::Analysis;
 use crate::forge_yaml::Entry;
 use crate::port::{Decision, FileStep, RulesStage, StepKind, TourPack, TourRule};
@@ -91,18 +94,42 @@ pub(super) fn rules_stage(
     Some(RulesStage::new(packs))
 }
 
-/// 10.82: the entries the answers make, each where it differs from what decided it before, and the ids turned off that
-/// this person takes.
-pub(super) fn answers(stage: &RulesStage, decisions: &Decisions<'_>) -> Decided {
-    let entry = |(id, says): (&str, &Decision)| DecidedEntry {
-        entry: Entry { id: id.to_owned(), says: says.clone() },
-        personal_too: *says == Decision::Personal,
-    };
-    let taken: BTreeSet<String> = decisions.personal().takes.iter().map(ToString::to_string).collect();
-    Decided {
-        entries: stage.changed().map(entry).collect(),
-        untaken: stage.turned_off().into_iter().filter(|id| taken.contains(id)).collect(),
+/// 10.82: the entries the answers make, each where it differs from what decided it before; and in this person's own
+/// file what `Me` takes, and what `Off` leaves: its entry goes, and where an enclosing pack's would still take it, it is
+/// off there too.
+pub(super) fn answers(stage: &RulesStage, decisions: &Decisions<'_>, catalog: &Catalog) -> Decided {
+    let entries: Vec<Entry> =
+        stage.changed().map(|(id, says)| Entry { id: id.to_owned(), says: says.clone() }).collect();
+    let decidable = |id: &str| catalog.decidable(id).ok().flatten();
+    let before = &decisions.personal().decisions;
+    let mut after = before.clone();
+    let mut personal: Vec<Entry> = entries.iter().filter(|e| e.says == Decision::Personal).cloned().collect();
+    after.extend(personal.iter().filter_map(|e| Some((decidable(&e.id)?, PersonalDecision::Personal))));
+    let mut untaken = Vec::new();
+    for (id, reason, turned) in stage.off() {
+        let Some(item) = decidable(&id) else { continue };
+        let pack = match &item {
+            Decidable::Pack(p) => Some(p.clone()),
+            item => PackId::parse(item.as_str()).ok().and_then(|p| p.parent()),
+        };
+        let owner = pack.map_or(Owner::Project, Owner::Pack);
+        let takes = |file: &BTreeMap<_, _>| matches!(PersonSays::of(file, &item, &owner), PersonSays::Takes(_));
+        // off already, and taken all the same: decided so in both files (07.21)
+        if !turned && takes(before) {
+            continue;
+        }
+        let own = after.get(&item) == Some(&PersonalDecision::Personal);
+        if own {
+            after.remove(&item);
+        }
+        if takes(&after) {
+            personal.push(Entry { id, says: Decision::Off(reason.clone()) });
+            after.insert(item, PersonalDecision::Off(reason));
+        } else if own {
+            untaken.push(id);
+        }
     }
+    Decided { entries, personal, untaken }
 }
 
 /// The change of a proposal, said for the person.

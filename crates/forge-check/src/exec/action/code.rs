@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use forge_core::ids::ToolId;
-use forge_core::output::{Finding, Location};
+use forge_core::output::{Finding, Location, Position};
 use forge_packs::model::code::{BuiltinRef, CodeRef, kind};
 use forge_sdk::Ports;
 use forge_sdk::action::{
@@ -137,7 +137,9 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
                         None => f,
                     };
                     match c.location {
-                        ReqLocation::Line { file, line } => f.at(Location::line(at(&file), line)),
+                        ReqLocation::Line { file, line, column } => {
+                            f.at(Location { path: at(&file), position: Some(Position { line, column }) })
+                        }
                         ReqLocation::File { file } => f.at(Location::file(at(&file))),
                         ReqLocation::Files { files } => {
                             let mut paths = files.iter().map(|p| Location::file(at(p)));

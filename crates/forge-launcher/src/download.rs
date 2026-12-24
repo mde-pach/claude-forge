@@ -3,11 +3,10 @@
 //! release's lock (`<cache>/bin/.forge-<version>.lock`).
 
 use std::fs;
-use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
-use forge_core::fs::{Lock, LockError, is_executable};
+use forge_core::fs::{Lock, LockError, WriteError, is_executable};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::ReleaseVersion;
 use forge_core::platform::Platform;
@@ -63,14 +62,8 @@ pub enum DownloadError {
     #[error(transparent)]
     Lock(#[from] LockError),
     /// A file of the cache could not be written or renamed.
-    #[error("cannot write {}: {source}", path.display())]
-    Io {
-        /// The file.
-        path: PathBuf,
-        /// Why.
-        #[source]
-        source: io::Error,
-    },
+    #[error(transparent)]
+    Write(#[from] WriteError),
 }
 
 /// What a download that does not wait for the release's lock did.
@@ -135,7 +128,7 @@ fn fill(world: &World, pin: &ReleaseVersion, dest: PathBuf) -> Result<PathBuf, D
         .ok_or_else(|| DownloadError::NotListed { version: pin.clone(), asset: asset.clone() })?;
     let stage = release::fetch(&world.http, &format!("{base}/{asset}"), &expected, &[forge_core::PROGRAM], &dest)
         .map_err(|source| DownloadError::Archive { asset, source })?;
-    fs::rename(stage.path().join(forge_core::PROGRAM), &dest).map_err(|e| io_error(&dest, e))?;
+    fs::rename(stage.path().join(forge_core::PROGRAM), &dest).map_err(WriteError::at(&dest))?;
     Ok(dest)
 }
 
@@ -145,8 +138,4 @@ fn listed(sums: &str) -> impl Iterator<Item = (&str, &str)> {
         let mut words = line.split_whitespace();
         Some((words.next()?, words.next()?.trim_start_matches('*')))
     })
-}
-
-fn io_error(path: &Path, source: io::Error) -> DownloadError {
-    DownloadError::Io { path: path.to_path_buf(), source }
 }

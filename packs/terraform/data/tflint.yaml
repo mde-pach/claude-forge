@@ -9,7 +9,8 @@ config: |
   }
 
 # The provider rulesets Forge pins, by provider: the tool that is its ruleset (its version
-# forge-tools'), each enabled where a .terraform.lock.hcl of the repository lists hashicorp/<provider>.
+# forge-tools'; the same names are in this pack's `code: tools`, each with a tool file for its
+# checksums), each enabled where a .terraform.lock.hcl of the repository lists hashicorp/<provider>.
 rulesets: {aws: tflint-ruleset-aws, google: tflint-ruleset-google, azurerm: tflint-ruleset-azurerm}
 
 # A ruleset is used where a lock file has a line matching `used` ({provider}: the provider).

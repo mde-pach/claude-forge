@@ -34,10 +34,12 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   it in its `serve` facet (chapter 06), which gives its tools' kinds and paths; it counts whoever set the server up,
   Forge or the person.
 - **What a call does**: told once per call, and read by the internals refusal, the policies, the behaviours, the
-  reviewer's gate and the test-edit ask: the files it names and, for each, whether it reads it, changes it, or may do
-  either. A file tool and a server's `read` and `edit` tools say which; a command reads its words when its model says it
-  only reads (09.43), else may do either, reads what `<` names and changes what its other redirections name; a
-  `server-other` tool may do either. What may be a change is held to what refuses a change.
+  reviewer's gate, the test-edit ask, the snapshot of the tree and what follows an edit: the files it names and, for
+  each, whether it reads it, changes it, writes it whole, or may do any of these. A file tool and a server's `read` and
+  `edit` tools say which; a command reads the files its words name when its model says it only reads (09.43), writes
+  those its model says it writes (`output`), else may do either; `<` reads its file, `>` writes it whole, `>>` changes
+  it; a `server-other` tool may do either. What may be a change is held to what refuses a change. Each file is at every
+  path it may be (04.101), as written and with symbolic links followed.
 - **Actor**: who made a call: the **main agent**, a **subagent**, or the **reviewer** (a subagent of the reviewer
   agent type that Forge linked to a review).
 - **Prompt**: a UserPromptSubmit input. A **person's prompt** is one the person wrote; a **delivered prompt** is
@@ -122,8 +124,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   holds no file (04.123); the tools put on the agent's PATH (06.101); each pack's norms that
   hold (05.11); where each tool's root personal layer is and how the tool is given it (09.27); the `config` notes of
   07.13; and, of the packs, as their files write it: the command models, what each policy in effect judges calls by,
-  what each capability in effect offers, the test blocks of each language (03.63), and the known servers with their
-  tools' kinds and paths. It is saved with what it was built from: this
+  what each capability in effect offers, the test blocks of each language (03.63), the known servers with their
+  tools' kinds and paths, and the dependency sources (03.24). It is saved with what it was built from: this
   Forge's version; the digest of its bundled packs; the bytes, as the build read them, of the record, `forge.yaml`, the personal file and the project's
   packs and items (`.forge/`); and every question the build asked of the repository's files, with the answer it used:
   whether a path is a file, a file's text, where the inner repositories are (08.5), a pattern's first matching line in a file, the files or directories a list
@@ -240,11 +242,13 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   (`forge.lock`, the user lock) or may change one, is denied with: `Internal files of this project's quality tooling: its checks
   run by themselves after each edit and when you stop; nothing here is needed for your task.`
 - **09.43** A read of a record file (Read, Grep, a server's read tool, or a Bash command that only reads: its
-  model says `does: read` and no `writes` option is given, 04.104) is not refused.
+  model says `does: read` and no `writes` option is given, 04.104) is not refused, unless it is the file the command
+  writes (`sort -o F`, `cp x F`: 06 Formats, `output`).
 - **09.44** A read of a directory Forge puts on the agent's PATH is not refused; a change to it, or a path past it
   with `..`, is.
 - **09.45** A path matches the internals lexically (after `..` and `~`, `$HOME`, `${HOME}` expansion) and
-  physically (through symbolic links).
+  physically (through symbolic links, and in the case the file system gives a file's name). One in a directory not
+  known matches a record file whose path ends with it (04.101).
 - **09.46** A Bash command that runs a Forge command 11.30 refuses, or `forge statusline` (the person's, 11.44), is denied with: `This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.`, followed, where capabilities are on, by
   the on-demand capabilities offered so far and how to load each.
@@ -261,14 +265,15 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   with the reason `Changing tests that existed before this turn needs approval: <file>: "<test>" changed, "<test>"
   removed.` (each such test once, `changed` or `removed`, in the blocks' order), the rule's id and its `review`
   question. New tests and support code do not ask; an edit whose text after it cannot be told before it runs (a
-  replacement whose text is not in the file, a notebook cell, a server's edit by pattern or by symbol) does not ask: Stop
+  replacement whose text is not in the file, line ends compared as `\n`; a notebook cell, a server's edit by pattern or by symbol) does not ask: Stop
   judges what it did.
-- **09.51** When such an edit, its text after it told by the call, ran, the tests the file as it is now changes or removes against
-  the turn's base are approved for the rest of the turn: no later edit asks about them, and neither the call's
+- **09.51** The tests such a comparison found changed or removed are kept under the call's `tool_use_id`; when that call
+  ran, they are approved for the rest of the turn: no later edit asks about them, and neither the call's
   after-edit run nor Stop reports them. A test changed by any other means (a shell command, an edit that could not be
   compared before it ran) is not approved.
-- **09.52** After a shell call or a server edit call that is not denied, the hook snapshots the working tree
-  without writing the repository's index or object store.
+- **09.52** Before a shell call that is not denied, or a call of a known server's tool that may change files and is not
+  declared as the edit of a file it names, the hook snapshots the working tree
+  without writing the repository's index or object store; it does again after it.
 - **09.53** A Bash snapshot past the snapshot budget is recorded as skipped and leaves a `machine` note once per
   session; the call's changes are then left to Stop.
 - **09.54** A reason the agent reads names no rule id, no path or command of Forge's internals, and does not name
@@ -276,8 +281,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 ### PostToolUse and PostToolUseFailure (`post-tool`)
 
-- **09.55** The files a call changed are: an edit tool's file; for a shell call or a server edit call, the
-  files added or modified between its two snapshots that still exist. A symbolic link an edit tool writes through
+- **09.55** The files a call changed are: the file it edits (an edit tool's, or a server's tool declared as one); for a
+  call snapshotted (09.52), the files added or modified between its two snapshots that still exist. A symbolic link an edit is made through
   stands for the file it leads to (08.70). When git cannot read some files into a snapshot, the others are compared, with
   a `machine` note giving what git said; when it fails otherwise, nothing is judged after the call, with a
   `forge-failure` note, and Stop judges the change.
@@ -292,9 +297,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   Stop judges it. After a Bash call, the files its
   formatters rewrote are said as context, one line per formatter: `` `a.py` was formatted with ruff. `` (its tool,
   else its rule); after an edit tool, Claude Code says it itself.
-- **09.60** A file an edit tool writes outside the repository is judged by an after-edit run with the project's rules
+- **09.60** A file an edit (09.55) writes outside the repository is judged by an after-edit run with the project's rules
   (area `outside`, chapter 08), against its previous copy in the session's outside mirror, and its findings are
-  given under its real path. The mirror takes the previous copy at the PreToolUse of the turn's first edit-tool call
+  given under its real path. The mirror takes the previous copy at the PreToolUse of the turn's first edit
   that is not denied for that path: the file's content then (up to the copy budget; a larger or unreadable file is
   judged whole), or that it did not exist. A scratch file (under `CLAUDE_CODE_TMPDIR` or `TMPDIR`, the session's
   temporary directories) is judged with area `scratch`: only by rules with `scope.scratch`, and never rewritten.
@@ -317,7 +322,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 ### Asynchronous type check (`post-tool-types`)
 
 - **09.66** Once a batch of calls has ended (PostToolBatch, so one call's error that a later call of the batch fixes
-  is never reported), the files its calls changed (09.55: an edit tool's file; for a shell or server edit call, the
+  is never reported), the files its calls changed (09.55: the file it edits; for a call snapshotted, the
   files its `post-tool` collected, waited for within the post-tool wait budget), collected as 09.57 and 09.58 say,
   each once, are type checked when an active rule's `typecheck` run judges them with the tool that serves their language's types (a
   run of another type checker, such as mypy where ty serves the types, gives no after-edit check): the hook asks
@@ -447,8 +452,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `<state>/user/sessions/<session>/` outside a project), never in the repository.
 - **09.104** The store's directories are readable by the user only (0700); every write goes through a temporary
   file and a rename.
-- **09.105** `<session>` is the input's `session_id` with characters outside `[A-Za-z0-9_-]` replaced by `_`
-  (`default` when absent); `<repo-id>` is the root's repo id (chapter 12).
+- **09.105** `<session>` is the input's `session_id` with characters outside `[A-Za-z0-9_-]` replaced by `_`,
+  cut to its first 120 characters (`default` when absent); `<repo-id>` is the root's repo id (chapter 12).
 - **09.106** The store holds exactly the items of the Formats table; no item is meant by a file's existence alone.
 - **09.107** Two concurrent hook processes of one session never lose each other's update of the same item, and never
   answer from the same state of it: each update is one transition made on the item as it is then, under that item's
@@ -517,7 +522,7 @@ out, and a response with no part left gives no context or message.
 
 | Item | Holds | Lifetime |
 |---|---|---|
-| turn | state (none, open, ended), base snapshot, turn request, stop record, advice ledger (chapter 08), approved test edits (path and test, 09.51) | replaced when a turn opens |
+| turn | state (none, open, ended), base snapshot, turn request, stop record, advice ledger (chapter 08), approved test edits (path and test, 09.51), the tests each compared edit changes, per `tool_use_id` (09.51) | replaced when a turn opens |
 | reviews | each review: ask key, what its prompt says (tool, input, concern, question, turn request, files), state (the last hand-out's id and Agent call; its verdict and reason once answered) | the session |
 | reviewers | per agent id of the session's reviewers: state, start time, answers refused | the session |
 | told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys), the rules told as not enforced and why (09.63) | the session |

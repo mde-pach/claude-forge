@@ -25,6 +25,22 @@ const COMMAND_KEY: &str = "command";
 /// tool searches (`Grep`, `Glob`): resolution 158.
 const PATH_KEYS: [&str; 3] = ["file_path", "notebook_path", "path"];
 
+/// Its own messages, sent as prompts: never a request, never the start of a turn (05.22).
+const CLAUDE_CODE_MESSAGES: &[&str] = &[
+    "<local-command",
+    "<command-name>",
+    "<command-message>",
+    "<task-notification>",
+    "<agent-message",
+    "<system-reminder>",
+];
+
+/// Whether a prompt is its own message rather than the person's (05.22).
+pub(crate) fn is_claude_code_message(text: &str) -> bool {
+    let t = text.trim_start();
+    CLAUDE_CODE_MESSAGES.iter().any(|m| t.starts_with(m))
+}
+
 /// The input of a shell call running `command`.
 pub(crate) fn shell_input(command: &str) -> Value {
     json!({ COMMAND_KEY: command })

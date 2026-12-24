@@ -30,7 +30,7 @@
 - **Role marker**: a field of a role file (`prose: true`, `excluded: true`, …) that the engine reads; the engine never reads a role's name (03.51).
 - **Hidden directory**: a directory whose name starts with `.`.
 - **Vendored directory**: a directory a path inside which matches the effective patterns of a role marked `vendored`.
-- **Engine data**: the data names (chapter 02) the engine itself reads: `locks`, `comments`, `config-formats`,
+- **Engine data**: the data names (chapter 02) the engine itself reads: `locks`, `config-formats`,
   `hook-managers` and `test-blocks`; packs give their entries, the engine names no entry.
 
 ## Behaviours
@@ -54,6 +54,8 @@
 ### Repository files
 
 - **03.14** Repository files are read once per command from git: tracked files and untracked files that are not ignored.
+  A condition's `key`, a role's source and a workspace declaration read repository files only; a dependency source's
+  file named without wildcards and a lock are read from disk, listed or not.
 - **03.15** A glob wildcard (`*`, `**`, `?`, `[…]`, `{a,b}`) never matches into a hidden directory, a vendored directory, or a hidden file name.
 - **03.16** A glob reaches a hidden or vendored path only by naming its segment literally (`.github/workflows/*.yml` reaches `.github/`; `**/compose*.yaml` does not reach `.forge/rules/compose.yaml`).
 - **03.17** `build/`, `dist/` and `env/` are reachable by wildcards unless a role marked `vendored` matches them.
@@ -75,7 +77,8 @@
   is shown it is `an unreadable version`.
 - **03.27** Package names are compared as the ecosystem's `names` code normalises them.
 - **03.28** A manifest of a `strict` source that does not parse at the root unit is an error for every command that plans.
-- **03.72** Any other manifest that does not parse, a lock its reader refuses and a dependency entry that cannot be read
+- **03.72** Any other manifest that does not parse, a file a condition's `key`, a role's source or a workspace
+  declaration reads that does not, a lock its reader refuses and a dependency entry that cannot be read
   declare nothing, and each file gives one `config` note, `<file>: <error>`, which `forge status` shows.
 
 ### Facts
@@ -165,17 +168,18 @@
 
 ### Data the engine reads
 
-- **03.56** The engine reads five data names, the engine data: `locks`, `comments`, `config-formats`,
+- **03.56** The engine reads four data names, the engine data: `locks`, `config-formats`,
   `hook-managers` and `test-blocks` (Formats); any pack may give their keys, each key once (02.37), and
   `.forge/data/` overrides a key (02.31). The engine reads no other data name of its own accord; every other data
   name is read only by the item that names it.
-- **03.57** `locks` holds, per package manager (its key is a value of an ecosystem's `manager` fact), the lock files
-  it reads in order, the one it creates, the manifest the lock derives from and the command that writes it; the engine
-  functions `lock-sync` and `lock-updated` (04.72) read it, and texts name its entries as `{locks[<fact>].<key>}`
-  (04.64).
-- **03.58** `comments` holds, per key, file globs and the prefixes that start a line that is only a comment; a file
-  takes the first entry, by key, whose globs match its name. `compare: {comments: true}` (04.57) and `related`'s
-  `comments: true` (04.63) read it; a file no entry matches has no comment lines.
+- **03.57** `locks` holds, per package manager (its key is a value of an ecosystem's `manager` fact), the
+  command that creates and updates its lock, said to the agent, how it runs a package's command and the rule that
+  keeps its lock in sync; its lock files, their order and their manifest are the ecosystem's `locks`. The engine
+  functions `lock-sync` and `lock-updated` (04.72) read both, and texts name the data's entries as
+  `{locks[<fact>].<key>}` (04.64).
+- **03.58** A language's `comments` are the prefixes that start a line that is only a comment; a file takes those of
+  its first language (03.39) that has some. `compare: {comments: true}` (04.57) and `related`'s
+  `comments: true` (04.63) read it; a file of no such language has no comment lines.
 - **03.59** `config-formats` maps a file name, or `*.<extension>`, to a `keys` format (04.49); a `keys` place without
   `format`, and a condition's `key`, take their file name's format, else its extension's, else they are refused at
   load.
@@ -252,7 +256,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `facts` | map name → `{description, otherwise}` | no | Facts this pack declares; `otherwise` is the value when no signal holds. |
 | `signals` | map fact → list of Signal | no | Ways to set facts (any pack's facts). |
 | `dependencies` | list of Dependency source | no | Manifest keys that declare dependencies. |
-| `locks` | list of `{rank, ecosystem, lock, reader}` | no | Lock files (`lock`, a file name at the project root) and their `lock-reader`. |
+| `locks` | list of Lock | no | The package managers' lock files. |
 | `environments` | list of Environment entry | no | How each package manager's environment is found and its tools run (03.66). |
 | `workspaces` | Workspaces | no | How units are found. |
 | `libraries` | list of `{ecosystem, file, when}` | no | When a unit publishes a library; `key` atoms without `file` read `file`. |
@@ -305,6 +309,18 @@ Dependency source:
 | `replaces` | bool | no | Its declarations replace earlier sources' of the same name. |
 | `read` | list of `{key, form, skip?: [name]}` | yes | Keys (`*` any entry) and the `form` code reading each; `skip` names left out. |
 
+Lock:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `rank` | integer | yes | Reading order, and the order `lock-updated` looks for a manifest's lock in. |
+| `ecosystem` | ecosystem id | yes | The ecosystem of what it locks. |
+| `manager` | string | yes | The package manager that writes it: a value of the ecosystem's manager fact (03.8). |
+| `lock` | file name | yes | The file, at the project root. |
+| `creates` | `true` | no | The one its manager creates where there is none. |
+| `manifest` | file name | yes | The manifest it derives from. |
+| `reader` | `lock-reader` code name | no | Reads its versions (03.25); absent: none is read from it (`bun.lockb`). |
+
 Environment entry: `ecosystem`, `manager` (a value of the ecosystem's manager fact, 03.8), `when` (Condition),
 `find` (list of Way), `otherwise` (`default` \| `none`; default `none`), `launch` (list of string with `{tool}`:
 how the unit's project tools run, 06.18), `runtime` (the runtime `launch` runs tools on; a tool whose `project`
@@ -324,6 +340,7 @@ Language:
 |---|---|---|---|
 | `description` | string | yes | One line. |
 | `files` | list of glob | yes | File names of the language. |
+| `comments` | list of string | no | What starts a line that is only a comment (03.58). |
 | `grammar` | grammar name | no | The grammar its sources parse with. |
 | `parses` | list of extension | no | Extensions parsed with that grammar. |
 | `example` | extension | no | The extension of a test case's file. |
@@ -362,22 +379,15 @@ Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]`
 
 Repository paths: a path relative to a directory is joined to it with its `./` and empty segments dropped and `..` taken, never ending in `/`; an absolute path, or one leaving the repository, is no repository path. A directory holds every path at or below it (the repository root holds every path), and a path equal to a unit's directory is of that unit: a path's unit is the deepest unit at or above it.
 
-### Engine data (`data/locks.yaml`, `data/comments.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
+### Engine data (`data/locks.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
 
 `locks.<manager>`:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `files` | list of file name | yes | The lock files the manager reads, in order. |
-| `default` | file name | yes | The lock it creates. |
-| `manifest` | file name | yes | The manifest the lock derives from. |
-| `command` | string | yes | The command that writes the lock, said to the agent. |
-| `rank` | integer | no | Where its lock is looked for among the ecosystem's managers (`lock-updated`). |
-| `install` | string | no | The install that updates the lock, said to the agent. |
+| `install` | string | yes | The command that creates and updates the lock, said to the agent. |
 | `exec` | string | no | How it runs a package's command (`{locks[js.pm].exec}`). |
 | `kept_by` | rule id | no | The rule that keeps its lock in sync, so `lock-updated` leaves it to that rule. |
-
-`comments.<key>`: `{files: [glob], prefixes: [string]}`.
 
 `test-blocks.<language>`: a list of ast-grep rule objects (`id` one of `forge-test`, `forge-test-scope`,
 `forge-test-support`; `rule`, with `constraints` and `utils`), compiled for the language's grammar (04.22).

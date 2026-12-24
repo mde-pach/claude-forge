@@ -160,7 +160,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.42** The state root is `$FORGE_HOME/state`, else `$XDG_STATE_HOME/forge`, else `~/.local/state/forge`.
 - **12.43** A relative or empty value of these variables is ignored. With no root found, a command fails at startup
   with `forge: cannot find a home directory: set HOME or FORGE_HOME to an absolute path` (exit 2), and a hook exits 0
-  silently; nothing falls back to running a tool another way.
+  silently. A command that needs Claude Code's directory (10 "Level") and finds none fails with
+  `forge: cannot find Claude Code's directory: set HOME or CLAUDE_CONFIG_DIR to an absolute path` (exit 2); nothing falls back to running a tool another way.
 - **12.44** The roots are the same on macOS and Linux; their layout is the table in Formats. What Forge writes under
   them is private: each directory it makes is `0700`, each file of the tables it writes and each lock `0600` (`0700`
   for an executable). A file is written whole, through a temporary sibling with a unique name and a rename, which
@@ -241,6 +242,6 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
 | `facts/tool-versions.json` | Answers kept by the identities of the files they came from: tool versions (06.12), `ask` answers and environment probes (03.68, 03.69), provided values (06.151). Shared by every repository. |
 | `facts/git-exe` | The git executable behind macOS's `/usr/bin/git`, found once. |
-| `user/` | The user level's state, laid out as a repository's: `sessions/`, `notes/hooks.json` (09 Formats, "Notes file"), `snapshot.json`, `verdicts.log`. |
+| `user/` | The user level's state, laid out as a repository's: `sessions/`, `notes/hooks.json` (09 Formats, "Notes file"), `snapshot.json`, `verdicts.log`, `runs/`. |
 | `user/selector/consent`, `user/selector/key` | The capability selector's consent and key (05.40). |
 | `<dir>/.<name>.lock` | The lock of the state file `<dir>/<name>` (12.44). |

@@ -8,11 +8,11 @@ use forge_core::ids::SetupId;
 use forge_core::{CHECK_CHANGED, PROGRAM};
 
 use super::tour::{Stands, file_steps};
-use super::{ApplyFlags, DecidedEntry, Round, Totals, print_notes, provision, say_drift};
+use super::{ApplyFlags, Round, Totals, print_notes, provision, say_drift};
 use crate::analysis::Analysis;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::forge_yaml::DECLINED;
+use crate::forge_yaml::{DECLINED, Entry};
 use crate::port::{Question, Reply, StepAnswer, Tour};
 use crate::project::Target;
 use crate::writing::{Outcome, accepts, confirm, diff_text, notice_lines, setup_text, write_changes};
@@ -21,7 +21,7 @@ use crate::writing::{Outcome, accepts, confirm, diff_text, notice_lines, setup_t
 #[derive(Default)]
 struct Answers {
     /// The setups declined, each with its reason.
-    declined: Vec<DecidedEntry>,
+    declined: Vec<Entry>,
     /// A confirmation was needed without a terminal (11.31): the round ends with 1.
     unanswered: bool,
     /// The tour's answers for this round (10.83); `None` without the tour.
@@ -60,7 +60,7 @@ impl Answers {
                     Reply::Text(t) if !t.trim().is_empty() => t.trim().to_owned(),
                     _ => DECLINED.to_owned(),
                 };
-                self.declined.push(DecidedEntry::declined(setup, reason));
+                self.declined.push(Entry::declined(setup, reason));
             }
             None => ctx.out.tell(&format!("the project's {title} setup is incomplete; re-run with --yes to {what}")),
         }
@@ -74,7 +74,7 @@ impl Answers {
                 || t.proposals.get(p).copied().unwrap_or(false);
             // A skipped include is its setup declined (05.77).
             if let (false, Proposal::Include(setup)) = (yes, p) {
-                self.declined.push(DecidedEntry::declined(setup, DECLINED.to_owned()));
+                self.declined.push(Entry::declined(setup, DECLINED.to_owned()));
             }
             return yes;
         }
@@ -142,9 +142,19 @@ fn write(
     if let Some(exit) = confirm(ctx, cs, flags.yes || toured, "Write forge's entries to")? {
         return Ok(Some(exit));
     }
-    Ok(match write_changes(ctx, &a.opened.bases, cs, flags.force)? {
+    let bases = &a.opened.bases;
+    let recorded = || forge_core::fs::read_optional_text(&bases.shared_record());
+    let before = recorded()?;
+    Ok(match write_changes(ctx, bases, cs, flags.force)? {
         Outcome::Written(w) => {
             totals.written += w.changes;
+            if flags.target != Target::User {
+                let shared = cs.changes().iter().filter(|c| c.audience == Audience::Shared);
+                totals.to_commit.extend(shared.map(|c| c.path.to_string()));
+                if recorded()? != before {
+                    totals.to_commit.push(bases.shared_record_path().to_string());
+                }
+            }
             None
         }
         Outcome::Ended(exit) => Some(exit),
@@ -180,7 +190,7 @@ fn setups(
             match t.setups.get(&id) {
                 Some(Ok(())) => true,
                 Some(Err(reason)) => {
-                    answers.declined.push(DecidedEntry::declined(&p.setup, reason.clone()));
+                    answers.declined.push(Entry::declined(&p.setup, reason.clone()));
                     false
                 }
                 None => totals.setup_answers.get(&id).copied().unwrap_or(false),
@@ -279,7 +289,6 @@ pub(super) fn round(
             ctx.out.tell(&line);
         }
     }
-    totals.to_commit.extend(cs.changes().iter().filter(|c| c.audience == Audience::Shared).map(|c| c.path.to_string()));
     // A setup proposed on the files as they were before this round's write (a config the include just created) is
     // proposed again from the new state; an accepted setup plans again too (05.80).
     // 05.80: a round that plans again installs what its own plan needs first, and says so; the next installs

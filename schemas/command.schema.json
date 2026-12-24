@@ -37,6 +37,16 @@
         }
       ]
     },
+    "output": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Output"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "subcommands": {
       "type": [
         "array",
@@ -249,6 +259,15 @@
             "type": "string"
           }
         },
+        "output": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
         "editable": {
           "type": [
             "array",
@@ -321,6 +340,29 @@
         "read"
       ],
       "description": "What a command or subcommand does (spec 06, `does`)."
+    },
+    "Output": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "last",
+          "description": "The last of several, or each other's name below it when it is a directory (`cp a b`)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "prefix": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "prefix"
+          ],
+          "additionalProperties": false,
+          "description": "The one starting with this (`dd of=x`)."
+        }
+      ],
+      "description": "The operand naming the file a command writes (spec 06, `output`)."
     },
     "Subcommand": {
       "type": "object",

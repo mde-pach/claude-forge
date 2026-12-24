@@ -11,8 +11,6 @@ use forge_core::text::paragraphs;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::digest::is_claude_code_message;
-
 /// The embedded triggers.
 const TRIGGERS: &str = include_str!("../data/triggers.yaml");
 /// Where they come from.
@@ -208,7 +206,7 @@ impl Trigger {
             }
             return None;
         }
-        let text = self.request_text(item, memory).filter(|text| !is_claude_code_message(text))?;
+        let text = self.request_text(item, memory)?;
         if let Some(v) = once {
             memory.mark(&self.id, v);
         }

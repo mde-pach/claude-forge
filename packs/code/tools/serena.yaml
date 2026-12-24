@@ -92,7 +92,7 @@ serve:
 
   # What each Serena tool is, as the built-in tool it stands next to: `read`
   # (reads or navigates: as Read, Grep, Glob), `edit` (edits the one file it names: as Edit and
-  # Write), `refused` (its configuration and its shell). A tool not listed (its notes and
+  # Write), `refused` (its configuration, its shell, an edit of every file a glob matches). A tool not listed (its notes and
   # instructions, a rename across files, a newer Serena's) may read or change the files it names,
   # so what protects them from either holds; every tool that only reads is listed for that.
     tools:
@@ -103,6 +103,8 @@ serve:
           says: Run commands with Bash in this project.
         - tools: [activate_project, remove_project, get_current_config, open_dashboard, switch_modes]
           says: Serena's project and configuration are fixed in this project; use its code tools.
+        - tools: [replace_in_files]
+          says: Which files it changes is known only once it ran; edit each file with replace_content.
 
   # The file's text after an edit, where the call gives it: a changed test asks before the edit, and a
   # package added to a manifest too. The symbol tools name a symbol only their language server can place:

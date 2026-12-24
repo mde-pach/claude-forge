@@ -24,7 +24,7 @@ pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
         return exists.then(|| Doc { file: path.clone(), value: Value::String(path.clone()) });
     }
     let file = s.file.as_ref()?;
-    let parsed = s.format.unwrap_or(DataFormat::Text).parse(&files.text(file)?).ok()?;
+    let parsed = files.document(file, s.format.unwrap_or(DataFormat::Text))?.ok()?;
     let value = match at_keys(parsed, &s.key) {
         Some(v) => v,
         None if s.even_empty => Value::Object(serde_json::Map::new()),

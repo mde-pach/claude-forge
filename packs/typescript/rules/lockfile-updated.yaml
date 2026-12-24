@@ -3,7 +3,7 @@ severity: advice
 enforce:
   - run:
       phase: lint
-      whole: {function: lock-updated}
+      whole: {function: lock-updated, with: {ecosystem: npm}}
       when_changed: ["**/package.json"]
 tests:
   match:

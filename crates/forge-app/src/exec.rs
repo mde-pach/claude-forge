@@ -7,11 +7,9 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use forge_core::fs::is_executable;
 use forge_core::ids::ToolId;
 use forge_core::relpath::real_relative_to;
 use forge_core::state::StateFile;
-use forge_core::world::World;
 use forge_core::world::proc::{Colour, Invocation};
 use forge_project::{Project, Repository};
 use forge_tools::launch::{Launch, Launches};
@@ -23,7 +21,8 @@ use crate::project::{HOT_PATH, PROJECT, within};
 /// with the exit code to end with.
 pub fn exec(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> u8 {
     let world = ctx.world;
-    let argv = launched(ctx, tool, name, args).or_else(|| on_path(world, name).map(|exe| with(exe, args)));
+    let argv = launched(ctx, tool, name, args)
+        .or_else(|| world.env.find_executable_outside(name, &world.home.launch_root()).map(|exe| with(exe, args)));
     let Some(argv) = argv else {
         ctx.out.tell(&format!("{name}: command not found"));
         return 127;
@@ -90,18 +89,6 @@ pub(crate) fn write_launchers(dir: &Path, forge: &Path, tool: &str, names: &[Str
         forge_core::shell::write_launcher(&dir.join(name), &argv).map_err(|e| e.to_string())?;
     }
     Ok(dir.to_path_buf())
-}
-
-/// The first executable `name` on PATH outside Forge's launchers.
-fn on_path(world: &World, name: &str) -> Option<PathBuf> {
-    let launchers = world.home.launch_root();
-    world
-        .env
-        .path_dirs()
-        .into_iter()
-        .filter(|d| !d.starts_with(&launchers))
-        .map(|d| d.join(name))
-        .find(|p| is_executable(p))
 }
 
 fn with(exe: PathBuf, args: &[String]) -> Vec<String> {

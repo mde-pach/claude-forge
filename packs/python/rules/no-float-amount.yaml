@@ -3,7 +3,8 @@ scope: {language: python}
 severity: advice
 enforce:
   # advise: a total or cost may count something else (python/no-float-money forbids the names
-  # that are always money)
+  # that are always money); the matcher below the names is the same in both: rules share no
+  # ast-grep block
   - ast-grep:
       rule:
         kind: assignment

@@ -1,11 +1,11 @@
-//! `lock-sync` and `lock-updated` (04.72): a unit's lock agrees with its manifest, read from the `locks` engine data
-//! (03.57). `lock-sync` asks the package manager (its tool's `lock-check` operation) and, where the run policy keeps
-//! rewrites, relocks with its `lock` operation; `lock-updated` asks a changed manifest's lock for a changed line
+//! `lock-sync` and `lock-updated` (04.72): a unit's lock agrees with its manifest, both named by the ecosystem's
+//! `locks`, the command told to the agent by the `locks` engine data (03.57). `lock-sync` asks the package manager (its
+//! tool's `lock-check` operation) and, where the run policy keeps rewrites, relocks with its `lock` operation; `lock-updated` asks a changed manifest's lock for a changed line
 //! naming each changed dependency.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_packs::model::data::Lock;
+use forge_packs::model::ecosystem::Lock;
 use forge_sdk::SdkError;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Severity};
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
@@ -56,9 +56,12 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
         Ok(w) => w,
         Err(e) => return ActionResponse::failure(&format!("lock-sync: {e}")),
     };
-    let Some(lock) = engine.catalog.engine().locks.get(&with.tool) else {
-        return ActionResponse::failure(&format!("lock-sync: the locks data has no entry {}", with.tool));
+    let locks = engine.catalog.ecosystems().locks_of(&with.tool);
+    let created = locks.clone().find(|l| l.creates);
+    let (Some(created), Some(data)) = (created, engine.catalog.engine().locks.get(&with.tool)) else {
+        return ActionResponse::failure(&format!("lock-sync: no lock that {} creates is declared", with.tool));
     };
+    let (manifest, install) = (&created.manifest, &data.install);
     // A stale lock is relocked where the run policy keeps rewrites, reported where it restores them, and not judged
     // where they do not run (08.6).
     let stale = request.trigger.policy().rewrites;
@@ -68,18 +71,18 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     let m = Moments::of(request);
     let severity = severity(request);
     let ran = |cs: Vec<Candidate>| ActionResponse::ran(cs, Attribution::SelfAttributed);
-    let Some(path) = lock.files.iter().find(|f| m.exists(f)) else {
-        let had = lock.files.iter().any(|f| m.existed(f));
+    let mut files = locks.map(|l| &l.lock);
+    let Some(path) = files.clone().find(|f| m.exists(f)) else {
+        let had = files.any(|f| m.existed(f));
         let message = format!(
-            "is missing: create it with `{}` and commit it, so every install resolves the same versions.",
-            lock.command
+            "is missing: create it with `{install}` and commit it, so every install resolves the same versions."
         );
         let held = m.change().is_none() || had;
-        return ran(held.then(|| at_file(&lock.default, message, severity)).into_iter().collect());
+        return ran(held.then(|| at_file(&created.lock, message, severity)).into_iter().collect());
     };
     let call = |op: &str| ports.tools.call(&ToolCall::new(&with.tool, op).dir(RunDir::Unit(String::new())));
     let reported = || {
-        let message = format!("does not match {}: run `{}` and commit the result.", lock.manifest, lock.command);
+        let message = format!("does not match {manifest}: run `{install}` and commit the result.");
         ran(vec![at_file(path, message, severity)])
     };
     match call(CHECK_OP) {
@@ -90,12 +93,12 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
             Err(SdkError::ToolUnavailable(note)) => reported().with_note(note),
             Err(e) => ActionResponse::failed(e),
             Ok(a) if succeeded(&a) => {
-                ran(vec![at_file(path, format!("was updated to match {}.", lock.manifest), Severity::Advice)])
+                ran(vec![at_file(path, format!("was updated to match {manifest}."), Severity::Advice)])
             }
             Ok(a) => {
                 let why = failure(&a);
-                let message = format!("{} does not resolve, so {path} cannot be updated: {why}", lock.manifest);
-                ran(vec![at_file(&lock.manifest, message, severity)])
+                let message = format!("{manifest} does not resolve, so {path} cannot be updated: {why}");
+                ran(vec![at_file(manifest, message, severity)])
             }
         },
     }
@@ -121,24 +124,35 @@ fn changed_lines(before: &str, now: &str) -> Vec<String> {
     out
 }
 
-/// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with a lock (next to it, else at the
-/// unit's root; the first by the entries' `rank`) whose changed lines name each changed dependency. A lock whose
+/// `lock-updated`'s `with`.
+#[derive(Debug, Deserialize)]
+struct UpdatedWith {
+    ecosystem: String,
+}
+
+/// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with a lock of the ecosystem (next to it,
+/// else at the unit's root; the first by rank) whose changed lines name each changed dependency. A lock whose
 /// `kept_by` rule is active is left to that rule.
 pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
     let m = Moments::of(request);
     let Some(change) = m.change() else {
         return ActionResponse::ran(Vec::new(), Attribution::SelfAttributed);
     };
-    let mut ranked: Vec<&Lock> = engine.catalog.engine().locks.values().filter(|l| l.rank.is_some()).collect();
-    ranked.sort_by_key(|l| l.rank);
+    let with: UpdatedWith = match request.with() {
+        Ok(w) => w,
+        Err(e) => return ActionResponse::failure(&format!("lock-updated: {e}")),
+    };
+    let ranked = engine.catalog.ecosystems().locks.iter().filter(|l| l.ecosystem.as_str() == with.ecosystem);
+    let data = |l: &Lock| engine.catalog.engine().locks.get(&l.manager);
     let manifests = engine.manifests();
     let severity = severity(request);
-    let kept_elsewhere =
-        |l: &Lock| l.kept_by.as_deref().is_some_and(|k| request.active_rules.iter().any(|r| r.as_str() == k));
+    let kept_elsewhere = |l: &Lock| {
+        data(l).and_then(|d| d.kept_by.as_deref()).is_some_and(|k| request.active_rules.iter().any(|r| r.as_str() == k))
+    };
     let mut candidates = Vec::new();
     let mut commands: BTreeSet<String> = BTreeSet::new();
     for f in &change.existing {
-        let Some((lock_path, entry)) = lock_of(&ranked, f, &m).filter(|(_, l)| !kept_elsewhere(l)) else {
+        let Some((lock_path, entry)) = lock_of(ranked.clone(), f, &m).filter(|(_, l)| !kept_elsewhere(l)) else {
             continue;
         };
         let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
@@ -159,7 +173,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         }
         let what = missing.iter().take(5).cloned().collect::<Vec<_>>().join("; ");
         candidates.push(at_file(f, format!("{what}, but {lock_path} has no changed line for it"), severity));
-        commands.insert(entry.install.clone().unwrap_or_else(|| entry.command.clone()));
+        commands.extend(data(entry).map(|d| d.install.clone()));
     }
     if !candidates.is_empty() {
         let commands = commands.into_iter().collect::<Vec<_>>().join("` or `");
@@ -173,16 +187,18 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
     ActionResponse::ran(candidates, Attribution::SelfAttributed)
 }
 
-/// The lock of a manifest, with its path: of the ranked entries for its name, the first whose file is next to it,
+/// The lock of a manifest, with its path: of the ranked locks for its name, the first whose file is next to it,
 /// else at the unit's root.
-fn lock_of<'l>(ranked: &[&'l Lock], manifest: &str, m: &Moments<'_>) -> Option<(String, &'l Lock)> {
+fn lock_of<'l>(
+    mut ranked: impl Iterator<Item = &'l Lock>,
+    manifest: &str,
+    m: &Moments<'_>,
+) -> Option<(String, &'l Lock)> {
     let name = manifest.rsplit('/').next().unwrap_or(manifest);
     let dir = dir_of(manifest);
-    ranked.iter().filter(|l| l.manifest == name).find_map(|l| {
-        l.files.iter().find_map(|file| {
-            let near = forge_core::relpath::join(dir, file)?;
-            [near, file.clone()].into_iter().find(|p| m.exists(p)).map(|p| (p, *l))
-        })
+    ranked.find_map(|l| {
+        let near = forge_core::relpath::join(dir, &l.lock).filter(|_| l.manifest == name)?;
+        [near, l.lock.clone()].into_iter().find(|p| m.exists(p)).map(|p| (p, l))
     })
 }
 

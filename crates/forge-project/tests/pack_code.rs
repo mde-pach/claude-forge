@@ -78,7 +78,7 @@ fn run(repo: &Repo, request: &Request) -> (RunResult, Vec<Note>) {
             world: &repo.world,
             machine: &ThisMachine::new(&repo.world.env, &units.0),
             git: &git,
-            repo: &project.base().expect("a repository").1,
+            repo: project.repository().map(|r| &r.id),
             only: None,
             ledger: &AdviceLedger::new(),
         }
@@ -192,7 +192,7 @@ fn s08_57_an_extension_is_given_what_its_entry_declares() {
 
 /// An error in `b.txt`, attributed `by`.
 fn in_b(by: Attribution) -> ActionResponse {
-    let location = Location::Line { file: "b.txt".to_owned(), line: 1 };
+    let location = Location::Line { file: "b.txt".to_owned(), line: 1, column: None };
     let candidate =
         Candidate { location, message: "wrong".to_owned(), code: None, severity: Severity::Error, same: None };
     ActionResponse::ran(vec![candidate], by)
@@ -279,6 +279,7 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
         "ecosystems": {"x": {
             "description": "Packages",
             "label": "X",
+            "manager": "x.pm",
             "names": "breaks-names",
             "modules": "breaks-modules",
             "environment": {
@@ -290,7 +291,8 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
             "write_deps": "breaks-write",
         }},
         "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "format": "json", "read": [{"key": "deps", "form": "breaks-form"}]}],
-        "locks": [{"rank": 1, "ecosystem": "x", "lock": "x.lock", "reader": "breaks-lock"}],
+        "facts": {"x.pm": {"description": "The manager.", "otherwise": "x"}},
+        "locks": [{"rank": 1, "ecosystem": "x", "manager": "x", "lock": "x.lock", "manifest": "deps.json", "reader": "breaks-lock"}],
     });
     let mut files = pack(json!(code), Some(ecosystem), &[("breaks", json!({"extension": "breaks-check"}))]);
     let extension = json!({"extension": {"name": "breaks-setup", "value": 1}, "what": "break"});
@@ -341,7 +343,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
         plan: stages.plan().expect("a plan"),
         settings: &BTreeMap::new(),
         tools: &ToolBench::new(tools, tools.runner(), &units),
-        repository: (&root, &stages.project().base().expect("a repository").1),
+        repository: (&root, stages.project().repository().map(|r| &r.id)),
     };
     let proposed = host.setup(&ground, code, "", value);
     assert_eq!(proposed, SetupResponse::Failed("the setup-action breaks-setup broke".to_owned()));

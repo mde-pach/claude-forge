@@ -12,8 +12,6 @@
 //!   crates/forge-project/tests/pack_code.rs).
 //! - 08.13 (the formatted base copy) is seen through 08.14's test, 08.69 (what each command may download) through
 //!   06.96's.
-//! - 08.26: needs a scratch rule's tool codes and the tool's configuration built from them (ruff's), driven by a
-//!   session's scratch directory; left to the session chapter's tests.
 
 use std::fs;
 

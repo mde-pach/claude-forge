@@ -467,6 +467,8 @@ pub enum Location {
         file: String,
         /// The line, from 1.
         line: u32,
+        /// The column, from 1, when it is known.
+        column: Option<u32>,
     },
     /// A file as a whole.
     File {

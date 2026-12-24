@@ -12,7 +12,7 @@ use forge_core::version::VersionRange;
 use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
 use forge_packs::model::items::{
-    Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup, ToolOff,
+    Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup,
 };
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{SavedScope, ScopePath, UnitScope};
@@ -367,17 +367,6 @@ impl PlannedSetup<'_> {
     }
 }
 
-/// A pack's `tool_off` entry, where its pack is active.
-#[derive(Debug, Clone)]
-pub struct PlannedToolOff<'c> {
-    /// The pack.
-    pub pack: &'c PackId,
-    /// The entry.
-    pub entry: &'c ToolOff,
-    /// Where it holds.
-    pub at: Where,
-}
-
 /// The compiled plan of one level.
 #[derive(Debug)]
 pub struct Plan<'f, 'c> {
@@ -391,7 +380,6 @@ pub struct Plan<'f, 'c> {
     capabilities: BTreeMap<CapabilityId, PlannedCapability<'c>>,
     catalogues: BTreeMap<CatalogueId, PlannedCatalogue<'c>>,
     setups: BTreeMap<SetupId, PlannedSetup<'c>>,
-    tool_off: Vec<PlannedToolOff<'c>>,
 }
 
 impl<'f, 'c> Plan<'f, 'c> {
@@ -450,20 +438,12 @@ impl<'f, 'c> Plan<'f, 'c> {
         // Norms, capabilities and setups may name rules: they are judged with the rules placed.
         let judge = facts.judge(Moment::Plan, &state);
         let mut norms = Vec::new();
-        let mut tool_off = Vec::new();
         for pack in catalog.packs() {
             for (index, norm) in pack.norms.iter().enumerate() {
                 let mut placement = placer.place(&Owner::Pack(pack.id.clone()), &norm.when, &judge);
                 // 06.158: not where a tool it is about is outside its span
                 within_spans(facts, &mut placement, &norm.tools.iter().collect::<Vec<_>>());
                 norms.push(PlannedNorm { pack, index, norm, placement });
-            }
-            if let Some(at) = activation.at(&pack.id) {
-                tool_off.extend(pack.tool_off.iter().map(|entry| PlannedToolOff {
-                    pack: &pack.id,
-                    entry,
-                    at: at.clone(),
-                }));
             }
         }
         let items: Vec<Item<'c>> = catalog
@@ -503,7 +483,7 @@ impl<'f, 'c> Plan<'f, 'c> {
             .collect();
         drop(judge);
 
-        Plan { facts, level, activation, state, rules, policies, norms, capabilities, catalogues, setups, tool_off }
+        Plan { facts, level, activation, state, rules, policies, norms, capabilities, catalogues, setups }
     }
 
     /// The facts it was planned on.
@@ -617,11 +597,6 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// Every setup, by id, placed or not.
     pub fn setups(&self) -> impl Iterator<Item = &PlannedSetup<'c>> {
         self.setups.values()
-    }
-
-    /// The `tool_off` entries of active packs.
-    pub fn tool_off(&self) -> &[PlannedToolOff<'c>] {
-        &self.tool_off
     }
 
     /// What the `packs` and `rules` atoms read in this plan.
@@ -872,14 +847,14 @@ fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, too
 }
 
 /// The unit's version of `tool` when its tool file's span does not cover it (06.158): the version the unit's
-/// dependency on the tool's package resolves to (03.25); none when the unit does not depend on it, or its version
-/// cannot be read.
+/// dependency on the tool's package resolves to (03.25), a member's that declares none its project root's; none when
+/// neither depends on it, or its version cannot be read.
 fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) -> Option<SpanMiss<'c>> {
     let catalog = facts.catalog();
     let spec = catalog.tool(tool)?;
     // the tools it needs (a language) first: where it can be none from their floor on, it does not apply at all
     let needed = spec.needs.iter().find_map(|n| {
-        let dep = dep_of(facts, unit, &n.ecosystem, &n.name)?;
+        let dep = facts.tool_dependency(unit, [(&n.ecosystem, &n.name)])?;
         (!dep.may_be(&VersionRange::span(Some(&n.from), None))).then(|| SpanMiss {
             tool: &n.name,
             version: dep.shown(),
@@ -895,7 +870,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     let spans = &spec.versions.as_ref()?.spans;
     let (first, last) = (spans.first()?, spans.last()?);
     let span = VersionRange::span(Some(&first.from), last.to.as_ref());
-    let dep = tool_dep(facts, spec, unit)?;
+    let dep = facts.tool_dependency(unit, &spec.packages)?;
     (!dep.may_be(&span)).then(|| SpanMiss {
         tool: tool.as_str(),
         version: dep.shown(),
@@ -923,7 +898,7 @@ fn within_codes<'c>(
         let mut found = None;
         for check in checks.iter().flatten() {
             let spec = catalog.tool(&check.tool)?;
-            let dep = tool_dep(facts, spec, unit)?;
+            let dep = facts.tool_dependency(unit, &spec.packages)?;
             let too_new: Vec<(&'c str, &'c forge_core::version::Version)> = check
                 .codes
                 .iter()
@@ -951,23 +926,4 @@ fn within_codes<'c>(
         Some(left) => *at = left,
         None => *placement = Placement::Inactive(Inactivity::OutsideSpan(first.clone())),
     }
-}
-
-/// The unit's dependency on one of `tool`'s packages; `None` when it has none.
-fn tool_dep<'f>(
-    facts: &'f ProjectFacts<'_>,
-    tool: &forge_packs::model::support::Tool,
-    unit: UnitId,
-) -> Option<&'f crate::deps::Dependency> {
-    tool.packages.iter().find_map(|(eco, name)| dep_of(facts, unit, eco, name))
-}
-
-/// A unit's dependency `name` of `ecosystem`; `None` without one.
-fn dep_of<'f>(
-    facts: &'f ProjectFacts<'_>,
-    unit: UnitId,
-    ecosystem: &forge_packs::ids::EcosystemId,
-    name: &str,
-) -> Option<&'f crate::deps::Dependency> {
-    facts.deps(unit).of(ecosystem)?.get(&facts.normalise(ecosystem, name))
 }

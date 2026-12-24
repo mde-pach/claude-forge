@@ -5,10 +5,14 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use forge_tests::files::{files_below, wait_until};
-use forge_tests::fixtures::{PYPROJECT, pyproject, ruff_rule, str_upper_rule, ty_project};
+use forge_tests::files::{files_below, wait_until, write_exe};
+use forge_tests::fixtures::{
+    PYPROJECT, bundled_off, on_path, pyproject, ruff_lint_rule, ruff_rule, str_upper_rule, ty_project,
+};
 use forge_tests::gg::{or_broken, shell_rule};
 use forge_tests::lsp::Lsp;
+use forge_tests::pinned::pinned;
+use forge_tests::process::{Signal, child_of, process_alive, send_signal};
 use forge_tests::report::{finding_tuples, note_texts};
 use forge_tests::serve::ask_socket;
 use forge_tests::{Pack, Project, json};
@@ -23,19 +27,25 @@ fn typed_project() -> Project {
     p
 }
 
+/// A TypeScript rule asking the type service whether what `name()` is called on is a string.
+fn no_string_method(name: &str) -> serde_json::Value {
+    json!({
+        "description": format!("No {name}() on strings."),
+        "scope": {"language": "typescript"},
+        "enforce": [{"ast-grep": {"rule": {"pattern": format!("$S.{name}()")}, "where": {"S": {"type": {"name": "string"}}}}}],
+        "tests": {"match": [{"files": {"a.ts": format!("export const x = 'a'.{name}();\n")}}], "no_match": [{"files": {"a.ts": "export const x = 1;\n"}}]}
+    })
+}
+
 #[test]
 fn s06_123_b_a_type_server_whose_package_is_not_installed_says_so_once_for_its_rules() {
     // the lock gives TypeScript's version; nothing is installed here
     let p = Project::new();
-    let typed = |name: &str| {
-        json!({
-            "description": format!("No {name}() on strings."),
-            "scope": {"language": "typescript"},
-            "enforce": [{"ast-grep": {"rule": {"pattern": format!("$S.{name}()")}, "where": {"S": {"type": {"name": "string"}}}}}],
-            "tests": {"match": [{"files": {"a.ts": format!("export const x = 'a'.{name}();\n")}}], "no_match": [{"files": {"a.ts": "export const x = 1;\n"}}]}
-        })
-    };
-    p.pack(&Pack::new("t").rule("no-upper", typed("toUpperCase")).rule("no-lower", typed("toLowerCase")));
+    p.pack(
+        &Pack::new("t")
+            .rule("no-upper", no_string_method("toUpperCase"))
+            .rule("no-lower", no_string_method("toLowerCase")),
+    );
     p.file("package.json", r#"{"name": "app", "version": "0.0.0", "devDependencies": {"typescript": "7.0.2"}}"#);
     p.file(
         "package-lock.json",
@@ -379,17 +389,6 @@ fn s06_155_c_the_server_and_the_command_line_give_the_same_findings_levels_inclu
         "{served:?}"
     );
     assert_eq!(found(&served), found(&command_line), "{command_line:?}");
-}
-
-/// A rule running ruff's `lint` on the whole project (`ruff check .`) or on the files given.
-fn ruff_lint_rule() -> serde_json::Value {
-    json!({
-        "description": "The files pass ruff.",
-        "scope": {"files": ["**/*.py"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
-            "files": {"tool": "ruff", "op": "lint"}}}],
-        "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
-    })
 }
 
 /// A Python project whose rule runs ruff's `lint` (`ruff check`), which ruff server serves file by file (06.155) in
@@ -937,4 +936,362 @@ fn s06_124_f_the_repositorys_one_ruff_reads_each_projects_own_configuration() {
     assert_eq!(run.finding_paths("python/lint"), ["a/app.py"], "{run:?}");
     let log = service_logs(&p);
     assert!(log.contains("ruff served by ruff server"), "ruff was not asked through its server:\n{log}");
+}
+
+/// Sends SIGKILL to `pid`: a server's crash.
+fn kill(pid: u32) {
+    assert!(send_signal(pid, Signal::Kill), "no process {pid}");
+}
+
+/// What `forge status` says of the type service (06.118): its notes.
+fn service_notes(p: &Project) -> Vec<String> {
+    let status = p.status_json();
+    let servers = status["servers"].as_array().cloned().unwrap_or_default();
+    let types = servers.iter().find(|s| s["name"] == "types").unwrap_or_else(|| panic!("no type service: {status:#}"));
+    types["notes"].as_array().into_iter().flatten().filter_map(|n| n["text"].as_str().map(str::to_owned)).collect()
+}
+
+#[test]
+fn s06_114_a_language_server_that_crashes_is_started_again_until_it_gives_up_and_status_says_both() {
+    let p = typed_project();
+    let mut serve = p.serve(["types"]);
+    let sock = serve.loaded();
+    let service = serve.running().pid();
+    let answered = || {
+        let ask = r#"{"op":"diagnostics","lang":"python","files":[{"path":"app.py"}]}"#;
+        ask_socket(&sock, &[ask])[0]["diagnostics"].is_array()
+    };
+    assert!(answered(), "the server answers before it crashes");
+
+    // five restarts within five minutes, then none (06.117)
+    let mut dead = Vec::new();
+    for crash in 1..=5 {
+        let ty = child_of(service, "ty server").unwrap_or_else(|| panic!("no ty before crash {crash}"));
+        kill(ty);
+        assert!(wait_until(20, &answered), "ty answers again after crash {crash}: {:?}", service_notes(&p));
+        dead.push(ty);
+    }
+    let restarted = service_notes(&p);
+    kill(child_of(service, "ty server").expect("ty runs after its fifth restart"));
+    let gave_up = wait_until(20, || !answered());
+    let answers_again = answered();
+    let notes = service_notes(&p);
+
+    assert!(gave_up && !answers_again, "it is not started again: {notes:?}");
+    assert!(child_of(service, "ty server").is_none(), "a ty runs");
+    let again = |n: &String| n.contains(" stopped (") && n.ends_with(") and was started again");
+    assert!(restarted.iter().any(again), "{restarted:?}");
+    let last = |n: &String| {
+        n.contains(" stopped 6 times within 5 minutes (") && n.ends_with("it is not started again in this session")
+    };
+    assert_eq!(notes.iter().filter(|n| last(n)).count(), 1, "{notes:?}");
+}
+
+#[test]
+fn s06_118_a_type_service_that_crashed_is_started_again_by_the_next_starter_and_status_says_so() {
+    let p = typed_project();
+    p.commit_applied();
+    let start = || p.session().session_start("startup");
+    let pid = || {
+        let sock = p.types_socket()?;
+        ask_socket(&sock, &[r#"{"op":"ping"}"#])[0]["status"]["pid"].as_u64().and_then(|n| u32::try_from(n).ok())
+    };
+    start();
+    let first = pid().expect("the session started the type service");
+    assert_eq!(service_notes(&p), Vec::<String>::new());
+
+    kill(first);
+    assert!(wait_until(10, || !process_alive(first)), "{first} still runs");
+    start();
+
+    let second = pid().expect("the next session started it again");
+    assert_ne!(first, second);
+    let notes = service_notes(&p);
+    assert!(notes.iter().any(|n| n.ends_with(") and was started again")), "{notes:?}");
+}
+
+#[test]
+fn s06_116_a_server_another_forge_left_is_stopped_and_replaced() {
+    use std::io::{BufRead, BufReader, Write};
+
+    let p = typed_project();
+    // another Forge's type service: it answers with its own fingerprint, and leaves when asked to stop
+    let sock = p.types_socket_path();
+    fs::create_dir_all(sock.parent().expect("a directory")).expect("test setup");
+    let listener = std::os::unix::net::UnixListener::bind(&sock).expect("test setup");
+    let (left, at) = (std::sync::Arc::new(std::sync::Mutex::new(false)), sock.clone());
+    let stopped = left.clone();
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let mut out = stream.try_clone().expect("test setup");
+            for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                let stop = line.contains("\"stop\"");
+                let answer = if stop {
+                    json!({"stopping": true})
+                } else {
+                    json!({"status": {"pid": 1, "fingerprint": "another-forge", "notes": []}})
+                };
+                let _ = writeln!(out, "{answer}");
+                if stop {
+                    *stopped.lock().expect("one thread writes") = true;
+                    let _ = fs::remove_file(&at);
+                    return;
+                }
+            }
+        }
+    });
+
+    p.forge_cmd()
+        .args(["serve", "start", "types"])
+        .env("CLAUDE_PROJECT_DIR", p.root().display().to_string())
+        .run()
+        .success();
+
+    assert!(*left.lock().expect("one thread writes"), "it was asked to stop");
+    let status = ask_socket(&sock, &[r#"{"op":"ping"}"#]).remove(0);
+    let fingerprint = status["status"]["fingerprint"].as_str().unwrap_or_default();
+    assert!(!fingerprint.is_empty() && fingerprint != "another-forge", "{status}");
+
+    // a second server where one answers refuses to start
+    let mut second = p.serve(["types"]);
+    assert!(second.exited_within(Duration::from_secs(20)), "two services on one socket");
+    assert_ne!(second.stop().code, 0);
+    let now = ask_socket(&sock, &[r#"{"op":"ping"}"#]).remove(0);
+    assert_eq!(now["status"]["pid"], status["status"]["pid"], "the first still serves");
+}
+
+/// A client of the Python language server (`forge serve lsp python_ty`), not initialized yet.
+fn python_client(p: &Project) -> Lsp {
+    p.forge_cmd().args(["serve", "lsp", "python_ty"]).lsp()
+}
+
+/// What the server says of `uri`'s first name: its type.
+fn hover(lsp: &mut Lsp, uri: &str) -> String {
+    let at = json!({"textDocument": {"uri": uri}, "position": {"line": 0, "character": 0}});
+    let answer = lsp.request("textDocument/hover", at, 60);
+    answer["result"]["contents"]["value"].as_str().unwrap_or_else(|| panic!("no type: {answer}")).to_owned()
+}
+
+/// What [`hover`] says of `x = 1` and of `x = b''`.
+const INT: &str = "Literal[1]";
+const BYTES: &str = "Literal[b\"\"]";
+
+#[test]
+fn s06_134_an_editors_initialize_starts_the_language_server_and_its_exit_leaves_it_to_the_others() {
+    // the one rule asks for ruff's server; Serena, which the pack `code` declares, is given the active pack `python`'s
+    // language: ty's server is for clients only (06.133)
+    let p = Project::new();
+    let off = bundled_off().replace("code, ", "").replace("python, ", "");
+    p.forge_yaml(off + "decisions: {code: {off: \"a test\"}, python: {off: \"a test\"}}\n");
+    p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()));
+    p.file("pyproject.toml", PYPROJECT).file("app.py", "x = 1\n").commit("init");
+    let mut serve = p.serve(["types"]);
+    let sock = serve.loaded();
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/app.py", root.display());
+    let (mut one, mut two) = (python_client(&p), python_client(&p));
+    wait_until(30, || !running_servers(&sock).is_empty());
+    assert_eq!(running_servers(&sock), ["ruff"]);
+
+    let first = one.initialize(&root);
+    let running = running_servers(&sock);
+    let second = two.initialize(&root);
+    let shutdown = one.request("shutdown", json!(null), 60);
+    one.notify("exit", json!(null));
+
+    assert_eq!(running, ["python", "ruff"], "initialize started it");
+    assert_eq!(first["result"]["serverInfo"]["name"], "ty", "{first}");
+    assert_eq!(first["result"], second["result"], "each gets the server's answer");
+    assert_eq!(shutdown["result"], json!(null), "{shutdown}");
+    assert!(shutdown.get("error").is_none(), "{shutdown}");
+    let answer = hover(&mut two, &uri);
+    assert!(answer.contains(INT), "the server still answers the other: {answer}");
+}
+
+#[test]
+fn s06_133_c_a_client_is_served_a_language_no_rule_asks_and_later_starters_keep_its_server() {
+    // the packs are active, their items off: no unit asks a server, and no MCP server is given a language
+    let p = Project::new();
+    let off = bundled_off().replace("python, ", "");
+    p.forge_yaml(off + "decisions: {python: {off: \"a test\"}}\n");
+    p.file("pyproject.toml", PYPROJECT).file("app.py", "x = 1\n").commit("init");
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/app.py", root.display());
+    let mut lsp = python_client(&p);
+
+    let init = lsp.initialize(&root);
+    // a rule now asks for another server of the same unit
+    p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()));
+    let dir = root.display().to_string();
+    p.forge_cmd().args(["serve", "start", "types"]).env("CLAUDE_PROJECT_DIR", dir).run().success();
+
+    assert_eq!(init["result"]["serverInfo"]["name"], "ty", "{init}");
+    let answer = hover(&mut lsp, &uri);
+    assert!(answer.contains(INT), "its server still answers: {answer}");
+}
+
+#[test]
+fn s06_135_each_client_gets_the_answers_to_its_own_requests() {
+    // both number their requests from 1, and ask at once
+    let p = typed_project();
+    p.file("one.py", "x = 1\n").file("two.py", "x = b''\n").commit("two files");
+    let mut serve = p.serve(["types"]);
+    serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+
+    let asking = |file: &str| {
+        let mut lsp = python_client(&p);
+        lsp.initialize(&root);
+        let uri = format!("file://{}/{file}", root.display());
+        move || (0..20).map(|_| hover(&mut lsp, &uri)).collect::<Vec<_>>()
+    };
+    let (one, two) = (std::thread::spawn(asking("one.py")), std::thread::spawn(asking("two.py")));
+    let (one, two) = (one.join().expect("the first client"), two.join().expect("the second client"));
+
+    assert!(one.iter().all(|a| a.contains(INT)), "{one:?}");
+    assert!(two.iter().all(|a| a.contains(BYTES)), "{two:?}");
+}
+
+#[test]
+fn s06_136_the_clients_share_one_text_of_a_document_open_while_one_has_it_open() {
+    let p = typed_project();
+    p.file("doc.py", "x = 1\n").commit("a document");
+    let mut serve = p.serve(["types"]);
+    serve.types_socket();
+    let root = p.root().canonicalize().expect("test setup");
+    let uri = format!("file://{}/doc.py", root.display());
+    let (mut one, mut two) = (python_client(&p), python_client(&p));
+    one.initialize(&root);
+    two.initialize(&root);
+    let open = |lsp: &mut Lsp| {
+        lsp.notify(
+            "textDocument/didOpen",
+            json!({"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": "x = 1\n"}}),
+        );
+    };
+    let close = |lsp: &mut Lsp| lsp.notify("textDocument/didClose", json!({"textDocument": {"uri": uri}}));
+    open(&mut one);
+    open(&mut two);
+
+    // one replaces the `1`
+    let range = json!({"start": {"line": 0, "character": 4}, "end": {"line": 0, "character": 5}});
+    one.notify(
+        "textDocument/didChange",
+        json!({"textDocument": {"uri": uri, "version": 2}, "contentChanges": [{"range": range, "text": "b''"}]}),
+    );
+    // a client's messages are taken in turn: its own answer says its change was
+    let changed = (hover(&mut one, &uri), hover(&mut two, &uri));
+    close(&mut one);
+    let after_one = (hover(&mut one, &uri), hover(&mut two, &uri));
+    close(&mut two);
+    let after_both = hover(&mut two, &uri);
+
+    assert!(changed.0.contains(BYTES) && changed.1.contains(BYTES), "both see the change: {changed:?}");
+    assert!(after_one.0.contains(BYTES) && after_one.1.contains(BYTES), "two has it open: {after_one:?}");
+    assert!(after_both.contains(INT), "nobody has it open, the file on disk counts: {after_both}");
+}
+
+/// Serena in the project's own environment: it writes what it was started with and each method it is sent to
+/// `heard`, answers with its process id, leaves the tool `slow` unanswered and exits on the tool `crash`.
+fn serena_project() -> Project {
+    let p = Project::new();
+    p.private_cache();
+    p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", py_modules=[])\n");
+    p.file("app.py", "x = 1\n").file(".gitignore", ".venv/\n");
+    p.venv_with_project(".venv");
+    let script = format!(
+        "#!{python}\nimport json, os, sys\n\n\ndef hear(what):\n    with open({heard:?}, \"a\") as f:\n        f.write(json.dumps(what) + \"\\n\")\n\n\n\
+         hear({{\"args\": sys.argv[1:], \"home\": os.environ.get(\"SERENA_HOME\")}})\n\
+         for line in sys.stdin:\n    m = json.loads(line)\n    tool = m.get(\"params\", {{}}).get(\"name\")\n    hear({{\"method\": m[\"method\"]}})\n    \
+         if tool == \"crash\":\n        sys.exit(3)\n    if \"id\" in m and tool != \"slow\":\n        \
+         print(json.dumps({{\"jsonrpc\": \"2.0\", \"id\": m[\"id\"], \"result\": {{\"pid\": os.getpid()}}}}), flush=True)\n",
+        python = p.path(".venv/bin/python").display(),
+        heard = p.sandbox().join("heard").display().to_string(),
+    );
+    write_exe(&p.path(".venv/bin/serena"), &script);
+    p.commit("init");
+    p
+}
+
+/// What Serena heard so far, one JSON value per line.
+fn heard(p: &Project) -> Vec<serde_json::Value> {
+    let text = fs::read_to_string(p.sandbox().join("heard")).unwrap_or_default();
+    text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+}
+
+#[test]
+fn s06_138_serve_mcp_starts_the_declared_server_and_starts_it_again_when_it_exits() {
+    let p = serena_project();
+    let root = p.root().display().to_string();
+    let mut mcp = p.forge_cmd().args(["serve", "mcp", "serena"]).env("CLAUDE_PROJECT_DIR", &root).mcp();
+    let call =
+        |id: u32, tool: &str| json!({"jsonrpc": "2.0", "id": id, "method": "tools/call", "params": {"name": tool}});
+
+    mcp.send(&json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}));
+    let first = mcp.next(60);
+    mcp.send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+    mcp.send(&call(2, "slow"));
+    mcp.send(&call(3, "crash"));
+    let failed = [mcp.next(30), mcp.next(30)];
+    mcp.send(&call(4, "find"));
+    let again = mcp.next(30);
+
+    // 06.138: its declared arguments, its home below Forge's cache
+    let said = heard(&p);
+    let args: Vec<&str> = said[0]["args"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).collect();
+    assert_eq!(args[0], "start-mcp-server", "{args:?}");
+    assert!(
+        args.windows(2)
+            .any(|w| w[0] == "--project" && p.root().ends_with(w[1].trim_start_matches('/'))
+                || w == ["--project", &root]),
+        "{args:?}"
+    );
+    let home = p.cache_root().join("servers/serena/home");
+    assert_eq!(
+        said[0]["home"].as_str().map(|h| h.trim_end_matches('/')),
+        Some(&*home.display().to_string()),
+        "{said:?}"
+    );
+    // 06.140: the calls in flight get an error, the new server the handshake, whose answer stays with Forge
+    let mut ids: Vec<u64> = failed.iter().filter_map(|m| m["id"].as_u64()).collect();
+    ids.sort_unstable();
+    assert_eq!(ids, [2, 3], "{failed:?}");
+    assert!(failed.iter().all(|m| m["error"]["message"] == "Serena restarted; make the call again."), "{failed:?}");
+    assert_eq!(again["id"], 4, "{again}");
+    assert!(again["result"]["pid"].is_u64() && again["result"]["pid"] != first["result"]["pid"], "{first} {again}");
+    let methods: Vec<&str> = said.iter().filter_map(|h| h["method"].as_str()).collect();
+    let handshake = ["initialize", "notifications/initialized"];
+    let calls = ["tools/call", "tools/call"];
+    assert_eq!(methods, [&handshake[..], &calls[..], &handshake[..], &calls[..1]].concat(), "{said:?}");
+}
+
+#[test]
+fn s06_125_the_language_server_is_the_one_for_the_projects_version() {
+    let server_with = |typescript: &str| {
+        let p = Project::new();
+        p.pack(&Pack::new("t").rule("no-upper", no_string_method("toUpperCase")));
+        p.file(
+            "package.json",
+            &json!({"name": "app", "private": true, "devDependencies": {"typescript": typescript}}).to_string(),
+        );
+        p.file("tsconfig.json", r#"{"compilerOptions": {"strict": true, "noEmit": true}}"#);
+        p.file(".gitignore", "node_modules/\n").file("a.ts", "export const x = 1;\n");
+        // the JavaScript runtime the servers' scripts run on
+        on_path(&p, "bun", "bun", &pinned("bun"));
+        p.install_npm_tools().commit("init");
+        let mut serve = p.serve(["types"]);
+        let sock = serve.loaded();
+        let mut server = String::new();
+        wait_until(10, || {
+            let status = ask_socket(&sock, &[r#"{"op":"ping"}"#]).remove(0);
+            server = status["status"]["servers"]["typescript"].as_str().unwrap_or_default().to_owned();
+            !server.is_empty()
+        });
+        server
+    };
+
+    let servers = ["5.9.2", "7.0.2"].map(server_with);
+
+    // TypeScript 6 and older are served by tsserver, 7 and later by the compiler itself, which names itself so
+    assert_eq!(servers, ["tsserver 5.9.2", "typescript-go 7.0.2"]);
 }

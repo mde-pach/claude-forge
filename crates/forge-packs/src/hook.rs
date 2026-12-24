@@ -1,5 +1,5 @@
 //! What the guard and a hook read of the packs, one value ([`HookPacks`]): the command models, what the policies in
-//! effect judge by, the capabilities' offers, the test blocks, the known servers. A session saves it with its snapshot
+//! effect judge by, the capabilities' offers, the test blocks, the known servers, the dependency sources. A session saves it with its snapshot
 //! (06.10): what a pack file writes is saved as the file's own JSON ([`Saved`]) and read back by the type that read
 //! the file, so the guard is the same whether it comes from the catalog or from a snapshot.
 
@@ -18,7 +18,7 @@ use crate::load::globs;
 use crate::model::ast::AstRule;
 use crate::model::command::Command;
 use crate::model::data::TestBlockId;
-use crate::model::ecosystem::most_specific;
+use crate::model::ecosystem::{DepSource, most_specific};
 use crate::model::items::{Judges, Offer};
 use crate::model::tool_serve::{McpEdit, McpTools};
 use crate::model::values::Globs;
@@ -232,6 +232,8 @@ pub struct HookPacks {
     pub test_blocks: Vec<BlockLanguage>,
     /// The servers known by name.
     pub servers: Vec<KnownServer>,
+    /// The dependency sources: which packages an edit adds to a manifest (04.111).
+    pub dependencies: Vec<DepSource>,
 }
 
 impl Catalog {
@@ -244,6 +246,7 @@ impl Catalog {
             capabilities: capabilities.iter().filter_map(|id| Some(self.capability(id)?.offer.clone())).collect(),
             test_blocks: self.block_languages(),
             servers: self.known_servers(),
+            dependencies: self.ecosystems.dependencies.clone(),
         }
     }
 

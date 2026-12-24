@@ -132,11 +132,11 @@ fn installed(places: &[Installed], start: &Path, name: &str, inputs: &Inputs<'_>
 }
 
 fn at(inputs: &Inputs<'_>, cmd: &SimpleCommand, k: usize, out: &mut Vec<Seen>) {
-    let Some(call) = Call::at(inputs.models, &cmd.words, k, &cmd.dir, inputs.ctx.home) else {
+    let Some(call) = Call::at(inputs.models, &cmd.words, k) else {
         return;
     };
     let Some(exec) = call.exec() else { return };
-    let mut l = Launch { w: &cmd.words, dir: call.dir.clone(), out };
+    let mut l = Launch { w: &cmd.words, dir: call.runs_in(cmd.dirs.likely(), inputs.ctx.home), out };
     match call.does() {
         Some(Does::Exec) if !exec.fetches.is_empty() => l.module(call.rest, &call.name, exec, call.options()),
         Some(Does::Exec) => l.launcher(call.rest, &call.launcher(), exec, call.options()),

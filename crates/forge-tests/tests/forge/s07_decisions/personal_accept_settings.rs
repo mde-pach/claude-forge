@@ -7,7 +7,7 @@ use super::*;
 // ----- the personal file -----
 
 #[test]
-fn s07_20_the_personal_file_decides_only_personal() {
+fn s07_20_the_personal_file_decides_only_personal_and_off() {
     let p = project();
     p.personal_yaml("decisions:\n  t/no-todo: project\n");
 
@@ -15,7 +15,7 @@ fn s07_20_the_personal_file_decides_only_personal() {
 
     run.exit(2)
         .stderr_has("forge: .forge/personal/forge.yaml: /decisions/")
-        .stderr_has("only personal is decided here");
+        .stderr_has("only personal and off are decided here");
 }
 
 #[test]
@@ -38,6 +38,18 @@ fn s07_22_the_personal_file_never_changes_what_the_project_binds() {
     let run = p.check_all();
 
     run.exit(1).has_finding(RULE).has_finding(CHILD);
+}
+
+#[test]
+fn s07_21_b_a_personal_entry_of_off_leaves_an_item_out_of_a_pack_taken() {
+    let p = project();
+    p.forge_yaml("decisions:\n  t: personal\n");
+    p.personal_yaml("decisions:\n  t: personal\n  t/child: {off: \"not for me\"}\n");
+
+    let run = p.check_all();
+
+    run.exit(1).has_finding(RULE).no_finding(CHILD);
+    p.forge(["explain", CHILD]).success().stdout_has("not for me");
 }
 
 #[test]

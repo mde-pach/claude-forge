@@ -10,6 +10,7 @@ use forge_core::hash::Sha256Hex;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_packs::ids::EcosystemId;
+use forge_packs::model::ecosystem::DepSource;
 use forge_packs::model::items::Level;
 use forge_packs::source::{FileTree, Inputs as Load};
 use forge_packs::{BundledChecks, Catalog, Issue, PersonalConfig, ProjectConfig};
@@ -183,14 +184,12 @@ impl<'w> Project<'w> {
         Runtime::new(self.world, forge, self.repository(), &self.host)
     }
 
-    /// The level's base and the id of its state: the repository's root and id; at user level Claude Code's
-    /// configuration directory (10 "Level"); `None` outside a repository, or at user level without that directory.
-    pub fn base(&self) -> Option<(PathBuf, RepoId)> {
+    /// The level's base: the repository's root; at user level Claude Code's configuration directory (10 "Level");
+    /// `None` outside a repository, or at user level without that directory.
+    pub(crate) fn base(&self) -> Option<PathBuf> {
         match (&self.inputs.repository, self.inputs.level) {
-            (Some(r), _) => Some((r.root.clone(), r.id.clone())),
-            (None, Level::User) => {
-                self.world.env.claude_config_dir().map(|c| (c.clone(), RepoId::of_physical_path(&c)))
-            }
+            (Some(r), _) => Some(r.root.clone()),
+            (None, Level::User) => self.world.env.claude_config_dir(),
             (None, Level::Project) => None,
         }
     }
@@ -322,10 +321,12 @@ impl<'w> Project<'w> {
         if unknown.is_empty() { Ok(()) } else { Err(ProjectError::UnknownIds(unknown)) }
     }
 
-    /// The packages a manifest's text declares (03.24), `path` relative to its unit: what an edit would add to it
-    /// is read without the project facts (04.111).
-    pub fn declared_in(&self, path: &str, text: &str) -> Result<BTreeSet<(EcosystemId, String)>, ProjectError> {
-        Ok(forge_model::declared_in(self.catalog()?, &self.host, path, text))
+    /// The packages a manifest's text declares by `sources` (03.24), `path` relative to its unit: what an edit would
+    /// add to it is read without the packs or the project facts (04.111, 06.10).
+    pub fn declared_in(&self, sources: &[DepSource], path: &str, text: &str) -> BTreeSet<(EcosystemId, String)> {
+        let read = forge_model::declarations_in(sources, &self.host, path, text);
+        let found = read.into_iter().flatten().flat_map(|(source, found)| found.into_iter().map(move |d| (source, d)));
+        found.map(|(source, d)| (source.ecosystem.clone(), d.name)).collect()
     }
 
     /// Hands `f` the stages, each built at most once while `f` runs (decision 6: the plan borrows the facts and the

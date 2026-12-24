@@ -107,6 +107,7 @@ impl PackTools<'_> {
             unit: Some(req.unit.clone()),
             overlay: None,
             copies: neutralise,
+            config: None,
         };
         let out = bound.run(&self.runner, &inputs).output().map_err(SdkError::ToolUnavailable)?;
         let Some(reader) = reader else {

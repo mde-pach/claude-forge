@@ -16,7 +16,7 @@ use crate::hook::event::{
     Prompt, Replacement, StartSource, Tool, ToolUseId,
 };
 use crate::hook::response::{AllowDeny, Pre, Response};
-use crate::host::{AGENT, HANDBACK, MESSAGE, REVIEWER, SHELL, TOOL_FAILED};
+use crate::host::{AGENT, HANDBACK, MESSAGE, REVIEWER, SHELL, TOOL_FAILED, is_claude_code_message};
 
 /// The input as Claude Code writes it.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -155,7 +155,7 @@ fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
             _ => StartSource::Startup,
         }),
         EventName::Prompt => match &input.prompt {
-            Some(p) if forge_capabilities::is_claude_code_message(p) => HookEvent::Prompt(Prompt::Delivered),
+            Some(p) if is_claude_code_message(p) => HookEvent::Prompt(Prompt::Delivered),
             Some(p) => HookEvent::Prompt(Prompt::Person(p.clone())),
             None => incomplete,
         },

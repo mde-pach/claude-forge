@@ -11,7 +11,7 @@ use forge_capabilities::Triggers;
 use forge_check::ToolBench;
 use forge_core::ids::{SetupId, ToolId};
 use forge_core::output::{Note, NoteKind};
-use forge_core::platform::{Os as PlatformOs, Platform};
+use forge_core::platform::Os as PlatformOs;
 use forge_core::relpath::relative_to;
 use forge_core::world::World;
 use forge_project::model::{Decisions, Plan, ProjectSays, UnitId};
@@ -41,7 +41,7 @@ pub(crate) struct MachineSide {
     home: Option<PathBuf>,
     reviewer: String,
     hooks_dir: HooksDir,
-    os: Os,
+    os: Option<Os>,
 }
 
 /// The default reviewer model and effort (10.37).
@@ -102,12 +102,12 @@ impl MachineSide {
     }
 }
 
-/// This machine's OS, as policies name it.
-fn this_os() -> Os {
-    match Platform::current().map(|p| p.os) {
-        Some(PlatformOs::Darwin) => Os::Macos,
-        _ => Os::Linux,
-    }
+/// This machine's OS, as policies name it; `None` on one they do not name.
+fn this_os() -> Option<Os> {
+    PlatformOs::current().map(|os| match os {
+        PlatformOs::Darwin => Os::Macos,
+        PlatformOs::Linux => Os::Linux,
+    })
 }
 
 /// 04.93: the notes of the active policies for this machine's OS, said by apply and status.
@@ -119,10 +119,15 @@ pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
             p.policy
                 .os_notes
                 .iter()
-                .filter(|n| n.os == os)
+                .filter(|n| Some(n.os) == os)
                 .map(|n| Note::new(NoteKind::Machine, n.says.clone()).about(&p.policy.id))
         })
         .collect()
+}
+
+/// 11.48: the notes of the `FORGE_*` variables holding a value they do not take, said by apply and status.
+pub(crate) fn env_notes(world: &World) -> impl Iterator<Item = Note> {
+    world.env.invalid().into_iter().map(|e| Note::new(NoteKind::Config, e.to_string()))
 }
 
 /// Where git runs hooks: `git rev-parse --git-path hooks`, inside the repository or not (10.43).
@@ -264,12 +269,9 @@ impl AppSetupRunner<'_, '_, '_> {
 impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     fn missing_packages(&self, unit: &str, packages: &[DevPackage]) -> Vec<DevPackage> {
         let facts = self.plan.facts();
-        let deps = facts.deps(self.unit(unit));
-        packages
-            .iter()
-            .filter(|p| !deps.all().any(|(eco, d)| d.contains_key(&facts.normalise(eco, &p.name))))
-            .cloned()
-            .collect()
+        let unit = self.unit(unit);
+        let declared = |name: &str| facts.deps(unit).all().any(|(eco, _)| facts.depends_on(unit, eco, name));
+        packages.iter().filter(|p| !declared(&p.name)).cloned().collect()
     }
 
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage> {
@@ -298,7 +300,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
             plan: self.plan,
             settings: &self.config.settings,
             tools: &bench,
-            repository: (self.opened.base(), &self.opened.repo),
+            repository: (self.opened.base(), self.opened.repo()),
         };
         self.host.setup(&ground, code, unit, value)
     }

@@ -28,7 +28,8 @@ pub struct WriteError {
 }
 
 impl WriteError {
-    fn at(path: &Path) -> impl FnOnce(io::Error) -> WriteError + '_ {
+    /// The error of writing `path`, for `map_err`.
+    pub fn at(path: &Path) -> impl FnOnce(io::Error) -> WriteError + '_ {
         move |source| WriteError { path: path.to_path_buf(), source }
     }
 }

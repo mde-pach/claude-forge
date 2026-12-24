@@ -3,11 +3,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::ids::PackId;
 use forge_core::output::Finding;
 use forge_packs::ids::Decidable;
 use forge_packs::model::Owner;
-use forge_packs::model::project::{Accept, Decision};
+use forge_packs::model::project::{Accept, Decision, PersonalDecision};
 use forge_packs::{PersonalConfig, ProjectConfig};
 
 /// What the project's `forge.yaml` says of an item (07.9–07.12).
@@ -33,8 +32,32 @@ pub enum ProjectSays {
 pub enum PersonSays {
     /// The person takes it, by this entry (the item's id or an enclosing pack's).
     Takes(Decidable),
+    /// The person leaves it out of what they take, by the nearest entry, with this reason (07.21).
+    Leaves(String),
     /// The personal file does not name it.
     Silent,
+}
+
+impl PersonSays {
+    /// What a personal file of these decisions says of an item (07.21).
+    pub fn of(decisions: &BTreeMap<Decidable, PersonalDecision>, item: &Decidable, owner: &Owner) -> PersonSays {
+        match nearest(decisions, item, owner) {
+            None => PersonSays::Silent,
+            Some((by, PersonalDecision::Personal)) => PersonSays::Takes(by),
+            Some((_, PersonalDecision::Off(reason))) => PersonSays::Leaves(reason.clone()),
+        }
+    }
+}
+
+/// The entry of `decisions` deciding an item: its own id's, else its nearest enclosing pack's (07.10).
+fn nearest<'d, D>(
+    decisions: &'d BTreeMap<Decidable, D>,
+    item: &Decidable,
+    owner: &Owner,
+) -> Option<(Decidable, &'d D)> {
+    let packs = owner.pack().into_iter().flat_map(|p| std::iter::once(p.clone()).chain(p.ancestors()));
+    let mut entries = std::iter::once(item.clone()).chain(packs.map(Decidable::Pack));
+    entries.find_map(|e| decisions.get(&e).map(|d| (e, d)))
 }
 
 /// Who an item binds (07.14–07.19).
@@ -63,7 +86,9 @@ impl Binding {
         match (&self.project, &self.person) {
             (ProjectSays::Undecided | ProjectSays::Project(_), _) => Audience::Everyone,
             (ProjectSays::Personal(_) | ProjectSays::Off { .. }, PersonSays::Takes(_)) => Audience::ThisPerson,
-            (ProjectSays::Personal(_) | ProjectSays::Off { .. }, PersonSays::Silent) => Audience::Nobody,
+            (ProjectSays::Personal(_) | ProjectSays::Off { .. }, PersonSays::Leaves(_) | PersonSays::Silent) => {
+                Audience::Nobody
+            }
         }
     }
 
@@ -103,7 +128,7 @@ impl<'a> Decisions<'a> {
             settings: BTreeMap::new(),
             notes: Vec::new(),
         };
-        static PERSONAL: PersonalConfig = PersonalConfig { takes: BTreeSet::new(), notes: Vec::new() };
+        static PERSONAL: PersonalConfig = PersonalConfig { decisions: BTreeMap::new(), notes: Vec::new() };
         Decisions { project: &PROJECT, personal: &PERSONAL }
     }
 
@@ -117,40 +142,20 @@ impl<'a> Decisions<'a> {
         self.personal
     }
 
-    /// The deciding entries an item is looked up under, nearest first: its id, then each enclosing pack (07.10).
-    fn entries(item: &Decidable, owner: &Owner) -> Vec<Decidable> {
-        let mut out = vec![item.clone()];
-        if let Owner::Pack(pack) = owner {
-            out.push(Decidable::Pack(pack.clone()));
-            out.extend(pack.ancestors().map(Decidable::Pack));
-        }
-        out
-    }
-
     /// Who an item binds.
     pub fn binding(&self, item: &Decidable, owner: &Owner) -> Binding {
-        let entries = Self::entries(item, owner);
-        let project = entries.iter().find_map(|e| self.project.decisions.get(e).map(|d| (e, d))).map_or(
-            ProjectSays::Undecided,
-            |(e, d)| match d {
-                Decision::Project => ProjectSays::Project(e.clone()),
-                Decision::Personal => ProjectSays::Personal(e.clone()),
-                Decision::Off(reason) => ProjectSays::Off { by: e.clone(), reason: reason.clone() },
-            },
-        );
-        let person =
-            entries.into_iter().find(|e| self.personal.takes.contains(e)).map_or(PersonSays::Silent, PersonSays::Takes);
-        Binding { project, person }
+        let project = match nearest(&self.project.decisions, item, owner) {
+            None => ProjectSays::Undecided,
+            Some((by, Decision::Project)) => ProjectSays::Project(by),
+            Some((by, Decision::Personal)) => ProjectSays::Personal(by),
+            Some((by, Decision::Off(reason))) => ProjectSays::Off { by, reason: reason.clone() },
+        };
+        Binding { project, person: PersonSays::of(&self.personal.decisions, item, owner) }
     }
 
     /// The accept entries.
     pub fn accepts(&self) -> Accepts<'a> {
         Accepts { entries: &self.project.accept }
-    }
-
-    /// The packs `forge.yaml` names in `packs.add`.
-    pub fn added(&self) -> impl Iterator<Item = &'a PackId> {
-        self.project.add.iter()
     }
 }
 
@@ -161,15 +166,32 @@ pub struct Accepts<'a> {
 }
 
 impl<'a> Accepts<'a> {
-    /// Every entry.
-    pub fn entries(&self) -> &'a [Accept] {
-        self.entries
-    }
-
     /// The first entry holding the finding, if one does (07.30, 07.31); a held finding is dropped from the run
     /// (07.32).
     pub fn holding(&self, finding: &Finding) -> Option<&'a Accept> {
         self.entries.iter().find(|a| a.rule == finding.rule && holds(a, finding))
+    }
+}
+
+/// The accept entry that holds one finding, as the person writes it in `forge.yaml` (11.29).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AcceptBy {
+    /// `file:` its one file.
+    File(String),
+    /// `text:` its message: a finding about no file, or about several.
+    Text(String),
+}
+
+impl AcceptBy {
+    /// The entry holding `finding` ([`Accepts::holding`]).
+    pub fn holding(finding: &Finding) -> AcceptBy {
+        let mut paths = finding.paths();
+        match paths.next() {
+            Some(first) if paths.all(|p| p == first) => {
+                AcceptBy::File(forge_core::glob::literal_path(first).into_owned())
+            }
+            _ => AcceptBy::Text(finding.message.clone()),
+        }
     }
 }
 

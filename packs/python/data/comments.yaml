@@ -1,6 +1,0 @@
-# Python's line comments: the files they are in and what starts a line that is only a
-# comment, for a file target's `compare: {comments: true}`. A project's
-# .forge/data/comments.yaml replaces a key.
-python:
-  files: ["*.py", "*.pyi"]
-  prefixes: ["#"]

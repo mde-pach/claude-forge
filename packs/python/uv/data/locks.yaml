@@ -1,6 +1,3 @@
 # read by lock-sync and lock-updated (04.72); a project's .forge/data/locks.yaml replaces a key (03.57)
 uv:
-  files: [uv.lock]
-  default: uv.lock
-  manifest: pyproject.toml
-  command: uv lock
+  install: uv lock

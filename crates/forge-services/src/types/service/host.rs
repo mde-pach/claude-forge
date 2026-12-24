@@ -71,6 +71,7 @@ pub fn serve(root: &Path, place: &Place, world: HostWorld<'_>) -> Result<(), Ser
             shared: shared.clone(),
             world,
             units: BTreeMap::new(),
+            clients: BTreeMap::new(),
             instances: BTreeMap::new(),
             relayed: BTreeMap::new(),
             log,
@@ -99,6 +100,9 @@ struct Host<'scope, 'env> {
     world: HostWorld<'env>,
     /// Each unit's configuration, as its starter handed it.
     units: BTreeMap<String, TypesConfig>,
+    /// What each language LSP clients are relayed for runs with, as their starter handed it (06.133): beside the
+    /// units, whose `load`s never drop it.
+    clients: BTreeMap<String, TypesConfig>,
     instances: BTreeMap<Fingerprint, Instance>,
     /// Each relayed client's instance (06.133).
     relayed: BTreeMap<u64, Fingerprint>,
@@ -160,12 +164,16 @@ impl<'scope, 'env> Host<'scope, 'env> {
                 }
                 true
             }
-            HostJob::RelayOpen(client, unit, language, out, tx) => {
-                let unit = unit.unwrap_or_default();
-                let slot = self.config(&unit).ok().and_then(|c| c.languages.get(c.relays.get(&language)?));
-                match slot.and_then(|l| Some((l.key.clone(), self.instances.get(&l.key)?))) {
-                    Some((key, instance)) => {
-                        if instance.jobs.send(Job::RelayOpen(client, language, out, tx)).is_ok() {
+            HostJob::RelayOpen(client, language, config, out, tx) => {
+                let served = config.languages.iter().next().map(|(slot, l)| (slot.clone(), l.key.clone()));
+                if self.clients.get(&language).is_none_or(|c| c.fingerprint != config.fingerprint) {
+                    self.log.line(&format!("relaying {language}"));
+                    self.clients.insert(language.clone(), *config);
+                    self.sync();
+                }
+                match served.and_then(|(slot, key)| Some((self.instances.get(&key)?, slot, key))) {
+                    Some((instance, slot, key)) => {
+                        if instance.jobs.send(Job::RelayOpen(client, slot, out, tx)).is_ok() {
                             self.relayed.insert(client, key);
                         }
                     }
@@ -248,9 +256,14 @@ impl<'scope, 'env> Host<'scope, 'env> {
         self.units.get(unit).ok_or_else(|| format!("{} is not loaded", self.label(unit)))
     }
 
-    /// The instances `unit` uses.
+    /// The configurations the service runs: the units', and the relayed clients'.
+    fn configs(&self) -> impl Iterator<Item = &TypesConfig> {
+        self.units.values().chain(self.clients.values())
+    }
+
+    /// The instances `unit` uses, those its relayed clients do included.
     fn keys(&self, unit: &str) -> BTreeSet<Fingerprint> {
-        self.config(unit).map(|c| c.languages.values().map(|l| l.key.clone()).collect()).unwrap_or_default()
+        self.configs().filter(|c| c.unit == unit).flat_map(|c| c.languages.values().map(|l| l.key.clone())).collect()
     }
 
     /// Hands `job` to the instance `key`; `false` when it is gone.
@@ -270,11 +283,12 @@ impl<'scope, 'env> Host<'scope, 'env> {
         self.sync();
     }
 
-    /// Starts the instances the units use and none runs, starts the server of one spawned waiting for a relayed client
-    /// that a unit now wants at once (06.125), stops those no unit uses, and publishes the units.
+    /// Starts the instances the units and the relayed clients use and none runs, starts the server of one spawned
+    /// waiting for a relayed client that a unit now wants at once (06.125), stops those none uses, and publishes the
+    /// units.
     fn sync(&mut self) {
         let mut wanted: BTreeMap<Fingerprint, (TypesConfig, bool)> = BTreeMap::new();
-        for config in self.units.values() {
+        for config in self.configs() {
             for (slot, language) in &config.languages {
                 let entry = wanted.entry(language.key.clone());
                 match entry {
@@ -358,7 +372,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// re-sent to every instance.
     fn changed(&mut self, paths: &[String]) {
         let mut reset: BTreeSet<Fingerprint> = BTreeSet::new();
-        for config in self.units.values() {
+        for config in self.configs() {
             if paths.iter().any(|p| config.environment.is_match(p)) {
                 reset.extend(config.languages.values().map(|l| l.key.clone()));
             }

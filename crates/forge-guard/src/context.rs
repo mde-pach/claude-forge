@@ -2,7 +2,7 @@
 //! the parsed line, the command models and these answers; the caller decides where the answers come from (the
 //! file system, a session's cache, a test's fixture).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use forge_core::ids::RoleName;
 use forge_packs::ids::FactName;
@@ -47,8 +47,6 @@ pub trait Surroundings {
 pub struct Context<'a> {
     /// The repository root (absolute); outside a repository, the directory the session runs in.
     pub root: &'a Path,
-    /// The directory the call is made from (absolute).
-    pub cwd: &'a Path,
     /// The home directory, when known (`~`, `$HOME`).
     pub home: Option<&'a Path>,
     /// The lookups.
@@ -68,10 +66,5 @@ impl Context<'_> {
             Ok(r) => r.display().to_string(),
             Err(_) => p.display().to_string(),
         }
-    }
-
-    /// The path a call names, from `cwd`.
-    pub(crate) fn absolute(&self, path: &str) -> PathBuf {
-        forge_core::relpath::named(path, self.cwd, self.home)
     }
 }

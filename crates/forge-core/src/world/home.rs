@@ -160,28 +160,6 @@ impl Home {
         &self.state
     }
 
-    /// Whether `path`, lexically or physically, is under the agent's PATH dirs or the launchers (09.44).
-    pub fn in_path_dirs(&self, path: &Path) -> bool {
-        let roots = [self.path_root(), self.launch_root()];
-        let lexical = normalize_lexically(path);
-        if roots.iter().any(|r| lexical.starts_with(r)) {
-            return true;
-        }
-        let physical = placed(&lexical);
-        roots.iter().any(|r| physical.starts_with(physically(r)))
-    }
-
-    /// Whether `path` (absolute) is inside the cache or the state root, lexically or once symbolic links are resolved.
-    pub fn contains(&self, path: &Path) -> bool {
-        let roots = [&self.cache, &self.state];
-        let lexical = normalize_lexically(path);
-        if roots.iter().any(|r| lexical.starts_with(r)) {
-            return true;
-        }
-        let physical = physically(&lexical);
-        roots.iter().any(|r| physical.starts_with(physically(r)))
-    }
-
     // ---- the cache root (12 Formats, "Cache root")
 
     /// The tool cache layers in lookup order: `FORGE_TOOL_CACHE` (read-only) first, then the cache root (spec 12).
@@ -279,6 +257,11 @@ impl Home {
         self.level_state_dir(repo).join("notes").join("hooks.json")
     }
 
+    /// The cache root and the state root.
+    pub fn roots(&self) -> [&Path; 2] {
+        [&self.cache, &self.state]
+    }
+
     /// `snapshot.json` of a level's state: the session plan's snapshot, what the hooks read of it (09.20).
     pub fn snapshot_file(&self, repo: Option<&RepoId>) -> PathBuf {
         self.level_state_dir(repo).join("snapshot.json")
@@ -294,14 +277,14 @@ impl Home {
         self.level_state_dir(repo).join("verdicts.log")
     }
 
-    /// `<repo-id>/runs/<run>/`: one run's scratch directory (08.63).
-    pub fn run_dir(&self, repo: &RepoId, run: &PathComponent) -> PathBuf {
-        self.repo_state_dir(repo).join("runs").join(run.as_str())
+    /// `runs/<run>/` of a level's state: one run's scratch directory (08.63).
+    pub fn run_dir(&self, repo: Option<&RepoId>, run: &PathComponent) -> PathBuf {
+        self.level_state_dir(repo).join("runs").join(run.as_str())
     }
 
-    /// `<repo-id>/rules/<rule id>/`: one rule's state directory (04.131), each segment of the id a directory.
-    pub fn rule_state_dir(&self, repo: &RepoId, rule: &RuleId) -> PathBuf {
-        rule.as_str().split('/').fold(self.repo_state_dir(repo).join("rules"), |d, s| d.join(s))
+    /// `rules/<rule id>/` of a level's state: one rule's state directory (04.131), each segment of the id a directory.
+    pub fn rule_state_dir(&self, repo: Option<&RepoId>, rule: &RuleId) -> PathBuf {
+        rule.as_str().split('/').fold(self.level_state_dir(repo).join("rules"), |d, s| d.join(s))
     }
 
     /// `<repo-id>/launch.json`: the launches `forge exec` keeps for the session plan (06.102).
@@ -377,7 +360,7 @@ pub fn placed(path: &Path) -> PathBuf {
 
 /// `path` (absolute, lexically normal) with symbolic links resolved: its deepest existing ancestor canonicalized,
 /// the rest (which does not exist yet) appended as written.
-pub(crate) fn physically(path: &Path) -> PathBuf {
+pub fn physically(path: &Path) -> PathBuf {
     let mut rest = Vec::new();
     let mut at = path;
     loop {

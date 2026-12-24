@@ -4,4 +4,4 @@ permissions:
   - {decision: deny, rule: "Write(**/setup.cfg)", via: hook}
 tests:
   match: ["Write(setup.py)", "Write(packages/core/setup.cfg)"]
-  no_match: ["Write(pyproject.toml)", "Write(app/setup_db.py)"]
+  no_match: ["Write(pyproject.toml)", "Write(app/setup_db.py)", "Edit(setup.py)"]

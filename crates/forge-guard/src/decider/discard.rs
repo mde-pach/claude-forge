@@ -14,12 +14,11 @@ use forge_core::relpath::normalize_lexically as normalize;
 /// directory, a `files_from` option, a path outside the repository).
 fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
     let ctx = inputs.ctx;
-    let call = cmd
-        .positions
-        .iter()
-        .find_map(|&i| Call::at(inputs.models, &cmd.words, i, &cmd.dir, ctx.home).filter(|c| c.sub.is_some()))?;
+    let call =
+        cmd.positions.iter().find_map(|&i| Call::at(inputs.models, &cmd.words, i).filter(|c| c.sub.is_some()))?;
     let sub = call.subcommand()?;
-    let dir = call.dir.known()?.to_path_buf();
+    let dir = call.runs_in(cmd.dirs.likely(), ctx.home);
+    let dir = dir.known()?;
     let words = &cmd.words[call.rest.min(cmd.words.len())..];
     let args = Args::read(words, &sub.options);
     if args.options.iter().any(|o| o.is(&sub.options, OptionClass::FilesFrom)) {

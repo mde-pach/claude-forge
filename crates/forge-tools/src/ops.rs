@@ -151,6 +151,9 @@ pub struct OpInputs {
     pub overlay: Option<Vec<forge_sdk::types::Overlaid>>,
     /// The reader's copies (`copies.neutralise`): the files given, read with texts replaced.
     pub copies: Option<Copies>,
+    /// The configuration file this run is given in place of the unit's layer (08.26), by the tool's
+    /// `config.personal.arg`: no running server has it, so the command line runs.
+    pub config: Option<PathBuf>,
 }
 
 impl Default for OpInputs {
@@ -166,6 +169,7 @@ impl Default for OpInputs {
             unit: None,
             overlay: None,
             copies: None,
+            config: None,
         }
     }
 }
@@ -368,9 +372,10 @@ impl BoundOp {
         if self.decl.rest && !took_rest {
             out.extend(rest.iter().cloned());
         }
-        if let (Some(layer), Some(arg)) =
-            (&self.resolved.personal_layer, self.spec.config.as_ref().and_then(|c| c.personal.arg.as_ref()))
-        {
+        if let (Some(layer), Some(arg)) = (
+            inputs.config.as_ref().or(self.resolved.personal_layer.as_ref()),
+            self.spec.config.as_ref().and_then(|c| c.personal.arg.as_ref()),
+        ) {
             out.push(arg.clone());
             out.push(layer.to_string_lossy().into_owned());
         }
@@ -417,7 +422,9 @@ impl BoundOp {
     /// the operation is asked; otherwise its command line runs, and a usage error is read out of its output
     /// (06.47, 06.48).
     pub fn run(&self, runner: &ToolRunner<'_>, inputs: &OpInputs) -> OpOutcome {
-        if let Some(out) = crate::served::ask(self, runner, inputs) {
+        if inputs.config.is_none()
+            && let Some(out) = crate::served::ask(self, runner, inputs)
+        {
             return OpOutcome::Ran(out);
         }
         if inputs.overlay.is_some() {

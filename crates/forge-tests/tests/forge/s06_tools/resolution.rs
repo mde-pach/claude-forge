@@ -482,3 +482,42 @@ fn s06_17_c_a_virtual_environment_the_project_is_not_installed_in_is_passed_over
 
     run.success().stdout_has("found by venv");
 }
+
+#[test]
+fn s06_21_playwright_runs_from_the_projects_bin_under_buns_runtime() {
+    // Bun's runtime asked for: gg, whose source names no runtime, runs through it; Playwright, whose source names
+    // Node's, does not
+    let p = Project::new();
+    let script = |tool: &str| {
+        json!({
+            "description": format!("{tool} passes."),
+            "enforce": [{"run": {"phase": "lint", "whole": {"tool": tool, "op": if tool == "gg" { "lint" } else { "test" }}}}],
+            "tests": {"match": [file_case("a.txt", "x\n")]}
+        })
+    };
+    p.pack(&Pack::new("t").tool("gg", unavailable()).rule("gg", script("gg")).rule("e2e", script("playwright")));
+    p.file("package.json", "{\"name\": \"app\", \"devDependencies\": {\"@playwright/test\": \"1.64.1\"}}\n");
+    p.file("bun.lock", "{\"lockfileVersion\": 1, \"workspaces\": {}, \"packages\": {}}\n");
+    p.file("bunfig.toml", "[run]\nbun = true\n");
+    p.file("node_modules/@playwright/test/package.json", "{\"name\": \"@playwright/test\", \"version\": \"1.64.1\"}\n");
+    copy_exe(&real_git(), &p.path("node_modules/.bin/gg"));
+    write_exe(
+        &p.path("node_modules/.bin/playwright"),
+        "#!/bin/sh\n[ \"$1\" != --version ] || echo \"Version 1.64.1\"\n",
+    );
+    let log = p.debug_log();
+
+    p.check_all();
+
+    let runs = log.take();
+    let ran = |words: &[&str]| {
+        let command = |r: &forge_tests::Value| {
+            let args: Vec<&str> = r["args"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).collect();
+            format!("{} {}", r["ran"].as_str().unwrap_or_default(), args.join(" "))
+        };
+        runs.iter().map(command).any(|c| words.iter().all(|w| c.contains(w)))
+    };
+    assert!(ran(&["run --bun gg"]), "gg runs on Bun: {runs:#?}");
+    assert!(ran(&["node_modules/.bin/playwright test --reporter=line"]), "{runs:#?}");
+    assert!(!ran(&["--bun playwright"]), "{runs:#?}");
+}

@@ -1,7 +1,7 @@
 //! Chapter 06's own setup (actionlint, ruff), and the harness modules its tests use (`forge_tests::{fixtures, gg,
 //! report, files}`).
 
-pub(crate) use forge_tests::files::{copy_exe, files_below, find_named, some_file_has};
+pub(crate) use forge_tests::files::{copy_exe, files_below, find_named, some_file_has, write_exe};
 pub(crate) use forge_tests::fixtures::*;
 pub(crate) use forge_tests::gg::*;
 pub(crate) use forge_tests::pinned::pinned;

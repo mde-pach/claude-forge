@@ -1,2 +1,2 @@
-aliases: [head, tail, less, more, nl, wc, sort, uniq, cut, ls, stat, file, diff, cmp]
+aliases: [head, tail, tac, less, more, nl, wc, cut, tr, paste, join, comm, column, od, hexdump, strings, ls, tree, du, stat, file, diff, cmp, jq, echo, printf, test, basename, dirname, realpath, readlink, cksum, md5, md5sum, shasum, sha1sum, sha256sum, sha512sum]
 does: read

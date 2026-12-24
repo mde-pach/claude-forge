@@ -4,13 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use forge_core::ids::RuleId;
-use forge_model::{Judge, RuleInUnit, ScopePath, UnitId};
+use forge_model::{Judge, PlannedRule, RuleInUnit, ScopePath, UnitId};
 use forge_packs::model::items::{Action, Enforcement, Phase, Rule, Scratch as ScopeScratch, Severity as RuleSeverity};
 
 use super::jobs::{EnforcementAt, UnitJobs};
 use super::{Check, Planned};
 use crate::change::Coverage;
-use crate::exec::Codes;
+use crate::exec::{Codes, ScratchChecks};
 use crate::host::Held;
 use crate::outcome::{Part, Skip};
 use crate::policy::{AdviceRules, RuleSet, RunPolicy};
@@ -23,11 +23,11 @@ impl<'c> Check<'_, '_, 'c> {
     pub(super) fn prepare(
         &self,
         policy: &RunPolicy,
+        scratch: &ScratchChecks<'c>,
         coverage: &Coverage,
         branch: Option<&Coverage>,
     ) -> Vec<Planned<'c>> {
         let judge = self.plan.judge_at_run(self.machine);
-        let scratch_codes = self.scratch_codes(policy);
         let mut held: BTreeMap<UnitId, Held> = BTreeMap::new();
         let mut active: BTreeMap<UnitId, BTreeSet<RuleId>> = BTreeMap::new();
         let mut out = Vec::new();
@@ -35,7 +35,7 @@ impl<'c> Check<'_, '_, 'c> {
             if !self.selected(pr.rule) || pr.units.is_empty() || advice_skipped(policy, pr.rule) {
                 continue;
             }
-            let Some(codes) = scratch_run_codes(policy, pr.rule, &scratch_codes) else {
+            let Some(codes) = scratch_run_codes(policy, pr.rule, scratch) else {
                 continue;
             };
             for ru in &pr.units {
@@ -71,20 +71,18 @@ impl<'c> Check<'_, '_, 'c> {
         self.only.is_none_or(|o| o.contains(&rule.id))
     }
 
-    /// The codes each tool's `tool` enforcements of scratch rules switch on (08.26); empty outside scratch runs.
-    fn scratch_codes(&self, policy: &RunPolicy) -> BTreeMap<forge_core::ids::ToolId, BTreeSet<String>> {
-        let mut out: BTreeMap<forge_core::ids::ToolId, BTreeSet<String>> = BTreeMap::new();
+    /// The `tool` enforcements with codes of the scratch rules, by tool (08.26); none outside scratch runs.
+    pub(super) fn scratch_checks(&self, policy: &RunPolicy) -> ScratchChecks<'c> {
+        let mut out = ScratchChecks::new();
         if policy.rules != RuleSet::ScratchRules {
             return out;
         }
-        for pr in self.plan.rules().filter(|r| !r.units.is_empty() && r.rule.scope.scratch == ScopeScratch::Included) {
-            for e in &pr.rule.enforce {
-                if let Some(t) = e.tool_check() {
-                    out.entry(t.tool.clone()).or_default().extend(t.codes.iter().cloned());
-                }
-            }
+        let scratch = |r: &&PlannedRule<'c>| !r.units.is_empty() && r.rule.scope.scratch == ScopeScratch::Included;
+        let checks =
+            self.plan.rules().filter(scratch).flat_map(|r| &r.rule.enforce).filter_map(Enforcement::tool_check);
+        for check in checks.filter(|c| !c.codes.is_empty()) {
+            out.entry(check.tool.clone()).or_default().push(check);
         }
-        out.retain(|_, codes| !codes.is_empty());
         out
     }
 
@@ -123,14 +121,11 @@ fn advice_skipped(policy: &RunPolicy, rule: &Rule) -> bool {
 /// The codes a rule's jobs take as candidates; `None` when the run does not run the rule. 08.26: in a scratch run, a
 /// rule that does not judge scratch files runs only its `lint` runs whose tool scratch rules give codes, and only
 /// those codes' diagnostics are candidates.
-fn scratch_run_codes(
-    policy: &RunPolicy,
-    rule: &Rule,
-    scratch_codes: &BTreeMap<forge_core::ids::ToolId, BTreeSet<String>>,
-) -> Option<Codes> {
+fn scratch_run_codes(policy: &RunPolicy, rule: &Rule, scratch: &ScratchChecks<'_>) -> Option<Codes> {
     match policy.rules {
         RuleSet::ScratchRules if rule.scope.scratch != ScopeScratch::Included => {
-            scratch_lint_tool(rule).and_then(|t| scratch_codes.get(t)).map(|c| Codes::Only(c.clone()))
+            let checks = scratch.get(scratch_lint_tool(rule)?)?;
+            Some(Codes::Only(checks.iter().flat_map(|c| &c.codes).cloned().collect()))
         }
         RuleSet::ScratchRules | RuleSet::AllActive => Some(Codes::Every),
     }

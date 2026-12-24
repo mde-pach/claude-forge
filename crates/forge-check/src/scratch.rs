@@ -1,4 +1,4 @@
-//! The run scratch directory (08.63): `<state>/<repo-id>/runs/<run-id>/`, removed when the run ends.
+//! The run scratch directory (08.63): `runs/<run-id>/` in the level's state, removed when the run ends.
 
 use std::path::{Path, PathBuf};
 
@@ -14,8 +14,8 @@ pub struct Scratch {
 }
 
 impl Scratch {
-    /// Creates the run `id`'s directory in the state of the repository `repo`.
-    pub fn create(home: &Home, repo: &RepoId, id: &str) -> Result<Scratch, CheckError> {
+    /// Creates the run `id`'s directory in the state of the repository `repo` (`None`: the user level's).
+    pub fn create(home: &Home, repo: Option<&RepoId>, id: &str) -> Result<Scratch, CheckError> {
         let run = PathComponent::parse(id)
             .map_err(|e| CheckError::io("the run's scratch directory", std::io::Error::other(e.to_string())))?;
         let dir = home.run_dir(repo, &run);

@@ -54,6 +54,20 @@ fn s09_55_the_files_a_call_changed() {
 }
 
 #[test]
+fn s09_55_b_a_server_tool_that_may_change_files_is_followed_as_a_command_is() {
+    let p = super::pre_tool::pytest_project();
+    let s = p.session();
+    s.prompt("remove the test of the total");
+    // the tool names one file and changes others
+    let call = s.call("mcp__serena__safe_delete_symbol", json!({"relative_path": "shop.py", "name_path": "total"}));
+    s.pre_tool(&call).not_refused();
+    p.file("tests/test_cart.py", "from shop import total\n");
+    s.post_tool(&call, json!("OK"));
+    let told = s.batch_end(&[&call]).context().unwrap_or_default();
+    assert!(told.contains("test_total"), "{told}");
+}
+
+#[test]
 fn s09_56_a_failed_bash_calls_changes_are_collected() {
     let p = ready(&[todo_pack()]);
     let s = p.session();

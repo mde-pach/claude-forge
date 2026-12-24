@@ -98,7 +98,7 @@ fn config_of<'c>(call: &'c Call<'_>, tool: &str) -> Result<Option<&'c str>, ExtE
 /// Whether a candidate is on a line the change adds (every candidate for the whole project).
 fn added(change: Option<&Change>, c: &Candidate) -> bool {
     let Some(change) = change else { return true };
-    let Location::Line { file, line } = &c.location else {
+    let Location::Line { file, line, .. } = &c.location else {
         return true;
     };
     change.is_added(file, *line)

@@ -3,7 +3,8 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use forge_tests::http::{mirror_url, write_mirror_config};
+use forge_tests::files::sha256_hex;
+use forge_tests::http::{HttpServer, Reply, mirror_url, write_mirror_config};
 use forge_tests::{Pack, Project, json};
 
 use super::support::*;
@@ -113,6 +114,27 @@ fn s06_86_concurrent_processes_install_a_pin_once() {
 }
 
 #[test]
+fn s06_87_a_download_that_is_not_the_pinned_one_installs_nothing_and_says_so() {
+    let p = actionlint_project();
+    let pin = bundled_pin(ACTIONLINT);
+    let mirror = HttpServer::serve(|_| Reply::ok(None, "another file"));
+    write_mirror_config(&p.config_root(), &mirror.url);
+
+    let run = p.cold(["check", "--all", "--json"]).run();
+
+    run.success().no_finding("t/workflows");
+    let got = sha256_hex("another file");
+    let notes = note_texts(&run, "config");
+    let said = |n: &String| {
+        n.starts_with(&format!("The downloaded actionlint {pin} (https://"))
+            && n.contains(") does not match its pinned sha256 ")
+            && n.ends_with(&format!(" (got {got}), so it was not installed"))
+    };
+    assert!(notes.iter().any(said), "{run:?}");
+    assert!(!pin_dir(&p, "actionlint", &pin).exists(), "nothing is installed");
+}
+
+#[test]
 fn s06_88_only_the_complete_pin_directory_is_left() {
     let p = actionlint_project();
     let pin = bundled_pin(ACTIONLINT);
@@ -168,6 +190,56 @@ fn s06_91_an_incomplete_package_install_is_installed_again() {
         find_named(&pin_dir(&p, "hadolint", &pin), "hadolint").is_some(),
         "the directory without its marker was replaced by a complete install"
     );
+}
+
+#[test]
+fn s06_92_an_install_that_leaves_no_executable_is_said() {
+    // a registry whose lockfile-lint has no `bin`: Bun installs it, and there is nothing to run
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule(
+        "lock",
+        json!({
+            "description": "The lock file is sound.",
+            "scope": {"files": ["package-lock.json"]},
+            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "lockfile-lint", "op": "lint"}}}],
+            "tests": {"match": [file_case("package-lock.json", "{}\n")]}
+        }),
+    ));
+    p.file("package-lock.json", "{\"name\": \"app\", \"lockfileVersion\": 3, \"packages\": {}}\n");
+    let pin = bundled_pin("lockfile-lint");
+    let manifest = json!({"name": "lockfile-lint", "version": pin});
+    let package = p.sandbox().join("registry/package");
+    fs::create_dir_all(&package).expect("test setup");
+    fs::write(package.join("package.json"), manifest.to_string()).expect("test setup");
+    let archive = p.sandbox().join("registry/package.tgz");
+    p.program("tar")
+        .args(["-czf"])
+        .arg(&archive)
+        .arg("-C")
+        .arg(p.sandbox().join("registry"))
+        .arg("package")
+        .run()
+        .success();
+    let archive = fs::read(archive).expect("test setup");
+    let registry = HttpServer::serve(move |r| {
+        if r.path.ends_with(".tgz") {
+            return Reply::ok(None, archive.clone());
+        }
+        let host = r.header("host").unwrap_or_default();
+        let mut version = manifest.clone();
+        version["dist"] = json!({"tarball": format!("http://{host}/lockfile-lint.tgz")});
+        let version_id = version["version"].as_str().unwrap_or_default().to_owned();
+        let index =
+            json!({"name": "lockfile-lint", "dist-tags": {"latest": version_id}, "versions": {&version_id: version}});
+        Reply::ok(Some("application/json"), index.to_string())
+    });
+    p.env("BUN_CONFIG_REGISTRY", &registry.url);
+
+    let run = p.cold(["check", "--all", "--json"]).run();
+
+    let said = format!("bun installed lockfile-lint {pin} but it has no lockfile-lint executable");
+    assert!(note_texts(&run, "config").contains(&said), "{run:?}");
+    assert!(!pin_dir(&p, "lockfile-lint", &pin).exists(), "nothing is left of it");
 }
 
 #[test]
@@ -232,6 +304,23 @@ fn s06_94_c_a_later_success_forgets_the_failure() {
     run.exit(1);
     let text = fs::read_to_string(p.repo_state().join("tools/failures.json")).unwrap_or_default();
     assert!(!text.contains("actionlint"), "{text}");
+}
+
+#[test]
+fn s06_95_a_download_over_plain_http_follows_no_redirect() {
+    // plain HTTP is this machine's own mirror (12.54): what it answers never leads elsewhere
+    let p = actionlint_project();
+    let elsewhere = HttpServer::serve(|_| Reply::ok(None, "another file"));
+    let to = elsewhere.url.clone();
+    let mirror = HttpServer::serve(move |r| Reply::redirect(format!("{to}{}", r.path)));
+    write_mirror_config(&p.config_root(), &mirror.url);
+
+    let run = p.cold(["check", "--all", "--json"]).run();
+
+    run.success().no_finding("t/workflows");
+    assert!(!mirror.paths().is_empty(), "the mirror was asked: {run:?}");
+    assert_eq!(elsewhere.paths(), Vec::<String>::new(), "the redirect was followed");
+    assert!(!pin_dir(&p, "actionlint", &bundled_pin(ACTIONLINT)).exists(), "nothing is installed");
 }
 
 #[test]

@@ -3,6 +3,8 @@
 
 use std::time::Duration;
 
+use crate::host::hooks::{POST_TOOL_TIMEOUT, PRE_TOOL_TIMEOUT};
+
 /// A cap on text the agent reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TextCap {
@@ -87,10 +89,6 @@ pub struct Budgets {
     pub types_start: Duration,
 }
 
-/// The `pre-tool` entry's timeout (spec 09 Formats, "Hook entries").
-const PRE_TOOL_TIMEOUT: Duration = Duration::from_secs(180);
-/// The `post-tool` entry's timeout.
-const POST_TOOL_TIMEOUT: Duration = Duration::from_secs(60);
 /// What a review leaves of the `pre-tool` timeout.
 const REVIEW_MARGIN: Duration = Duration::from_secs(10);
 const HOUR: u64 = 3600;

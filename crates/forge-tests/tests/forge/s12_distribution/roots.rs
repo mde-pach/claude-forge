@@ -75,6 +75,22 @@ fn s12_43_relative_values_are_ignored_and_no_root_fails() {
 }
 
 #[test]
+fn s12_43_b_the_user_level_without_claude_codes_directory_says_so() {
+    let p = project();
+    for args in [&["status", "--user"][..], &["apply", "--user", "--yes"]] {
+        let mut cmd =
+            p.forge_cmd().args(args.iter().copied()).env("FORGE_HOME", p.tmp().join("forge").to_string_lossy());
+        for k in ["HOME", "CLAUDE_CONFIG_DIR"] {
+            cmd = cmd.env_remove(k);
+        }
+        let run = cmd.run();
+        run.exit(2);
+        let want = "forge: cannot find Claude Code's directory: set HOME or CLAUDE_CONFIG_DIR to an absolute path";
+        assert_eq!(run.stderr.lines().last(), Some(want), "{args:?}");
+    }
+}
+
+#[test]
 fn s12_44_what_forge_writes_under_the_state_root_is_private() {
     let p = project();
     p.apply();

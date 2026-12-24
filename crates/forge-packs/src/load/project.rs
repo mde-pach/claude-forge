@@ -6,7 +6,9 @@ use crate::catalog::Catalog;
 use crate::ids::{Decidable, PackId, RoleName, RuleId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::load::globs;
-use crate::model::project::{Accept, ConfigNote, Decision, PersonalConfig, ProjectConfig, RoleChange};
+use crate::model::project::{
+    Accept, ConfigNote, Decision, PersonalConfig, PersonalDecision, ProjectConfig, RoleChange,
+};
 use crate::wire::{self, Kind, Reader};
 
 /// Reads YAML that may be absent or empty: comments only, or `null`, is no file (07.2).
@@ -204,6 +206,9 @@ impl ProjectConfig {
     }
 }
 
+/// The refusal of anything the personal file does not decide (07.20).
+const ONLY_PERSONAL: &str = "only personal and off are decided here";
+
 impl PersonalConfig {
     /// Reads the personal file's bytes (shown as `shown`) against the catalog.
     pub fn parse(catalog: &Catalog, shown: &str, bytes: &[u8]) -> Result<PersonalConfig, Issues> {
@@ -212,17 +217,17 @@ impl PersonalConfig {
         let Some(value) = read_value(&file, bytes, &mut issues) else {
             return Err(issues);
         };
-        // Any value other than `personal` gets the one message 07.20 gives.
+        // Anything but `personal` and `{off: …}` gets the one message 07.20 gives.
         if let Some(Value::Object(decisions)) = value.get("decisions") {
             for (key, v) in decisions {
-                if v.as_str() != Some("personal") {
-                    issues.error(&file, ptr("/decisions", key), "only personal is decided here");
+                if v.as_str() != Some("personal") && v.get("off").is_none() {
+                    issues.error(&file, ptr("/decisions", key), ONLY_PERSONAL);
                 }
             }
         }
         if let Value::Object(map) = &value {
             for key in map.keys().filter(|k| *k != "decisions") {
-                issues.error(&file, ptr("", key), "only personal is decided here");
+                issues.error(&file, ptr("", key), ONLY_PERSONAL);
             }
         }
         if issues.has_errors() {
@@ -233,11 +238,15 @@ impl PersonalConfig {
             return Err(issues);
         };
         let mut out = PersonalConfig::default();
-        for key in wire.decisions.unwrap_or_default().into_keys() {
+        for (key, decision) in wire.decisions.unwrap_or_default() {
             let pointer = ptr("/decisions", &key);
+            if matches!(&decision, PersonalDecision::Off(reason) if reason.trim().is_empty()) {
+                issues.error(&file, ptr(&pointer, "off"), "the reason is empty");
+                continue;
+            }
             match catalog.decidable(&key) {
                 Ok(Some(id)) => {
-                    out.takes.insert(id);
+                    out.decisions.insert(id, decision);
                 }
                 Ok(None) => out.notes.push(ConfigNote { pointer, message: format!("no pack or item {key} is loaded") }),
                 Err(e) => issues.error(&file, pointer, e),

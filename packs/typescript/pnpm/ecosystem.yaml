@@ -5,7 +5,7 @@ signals:
     - {rank: 40, value: pnpm, when: {files: [pnpm-workspace.yaml]}}
     - {rank: 50, value: pnpm, when: {files: {globs: [pnpm-workspace.yaml], in: [project]}}}
 locks:
-  - {rank: 20, ecosystem: npm, lock: pnpm-lock.yaml, reader: pnpm-lock}
+  - {rank: 20, ecosystem: npm, manager: pnpm, lock: pnpm-lock.yaml, creates: true, manifest: package.json, reader: pnpm-lock}
 workspaces:
   members:
     - {file: pnpm-workspace.yaml, format: yaml, key: packages}

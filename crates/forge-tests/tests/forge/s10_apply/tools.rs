@@ -93,6 +93,21 @@ fn s10_33_b_the_bundled_policy_reads_the_languages_in_the_file_apply_wrote() {
 }
 
 #[test]
+fn s10_33_c_the_bundled_policy_counts_the_code_a_command_reads_not_what_it_writes() {
+    let p = served();
+    p.apply();
+    let s = p.session();
+    for line in ["cat notes.md > shop.py", "cat > shop.py <<'EOF'\nx = 1\nEOF", "grep x notes.md > shop.py"] {
+        for _ in 0..4 {
+            s.pre_tool(&s.bash(line)).not_refused();
+        }
+    }
+    s.pre_tool(&s.bash("cat < shop.py")).not_refused();
+    s.pre_tool(&s.bash("cat < shop.py")).not_refused();
+    s.pre_tool(&s.bash("cat < shop.py")).denies("Serena");
+}
+
+#[test]
 fn s10_34_settings_local_sets_up_no_server() {
     let p = served();
     let run = p.forge(["apply", "--yes", "--settings-local"]);

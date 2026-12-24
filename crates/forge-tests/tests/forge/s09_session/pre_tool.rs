@@ -73,6 +73,158 @@ fn s09_42_b_what_a_command_reads_from_or_reaches_after_a_cd_is_internal_too() {
     s.pre_tool(&s.bash("wc -l < forge.lock")).not_refused();
 }
 
+/// Each line is refused by the internals refusal, or left without opinion.
+fn judged(p: &Project, refused: &[&str], free: &[&str]) {
+    let s = p.session();
+    let wrong = |lines: &[&str], want: bool| -> Vec<String> {
+        let denied = |line: &str| s.pre_tool(&s.bash(line)).reason().is_some_and(|r| r.contains(INTERNALS));
+        lines.iter().filter(|line| denied(line) != want).map(|line| (*line).to_owned()).collect()
+    };
+    let (let_through, stopped) = (wrong(refused, true), wrong(free, false));
+    assert!(let_through.is_empty() && stopped.is_empty(), "let through: {let_through:#?}\nrefused: {stopped:#?}");
+}
+
+#[test]
+fn s09_42_c_a_command_changes_what_it_may_reach_from_every_directory_it_may_run_in() {
+    let p = ready(&[todo_pack()]);
+    p.file("sub/a.txt", "x\n");
+    judged(
+        &p,
+        &[
+            // a wrapper's directory is the command's, not the redirection's
+            "env -C sub echo x > forge.lock",
+            "env -C sub rm ../forge.lock",
+            // a `cd` that may not have happened
+            "cd nope; rm forge.lock",
+            "cd nope\nrm forge.lock",
+            "cd nope 2>/dev/null || true; rm forge.lock",
+            "[ -d nope ] && cd nope; rm forge.lock",
+            "if [ -d nope ]; then cd nope; fi; rm forge.lock",
+            "false && cd sub; rm forge.lock",
+            "cd sub & rm forge.lock",
+            "f() { cd sub; }; rm forge.lock",
+            "for d in sub; do cd $d; done; rm forge.lock",
+            "cd nope || rm forge.lock",
+            "! cd nope && rm forge.lock",
+            // a redirection on anything but a simple command
+            "> forge.lock",
+            "(echo x) > forge.lock",
+            "{ echo x; } > forge.lock",
+            "for i in 1; do echo $i; done > forge.lock",
+            "while read l; do echo $l; done < sub/a.txt > forge.lock",
+            "if true; then echo x; fi > forge.lock",
+            "[[ -f x ]] > forge.lock",
+            "echo a | while read l; do echo $l; done > forge.lock",
+            // a directory not known, and what the line or the session tells of one
+            "cd \"$(git rev-parse --show-toplevel)\" && echo x > forge.lock",
+            "echo x > \"$(git rev-parse --show-toplevel)/forge.lock\"",
+            "cd sub && cd \"$CLAUDE_PROJECT_DIR\" && echo x > forge.lock",
+            "cd sub && echo x > $PWD/../forge.lock",
+            "F=forge.lock; echo x > $F",
+            "D=..; cd sub && rm \"${D}/forge.lock\"",
+            "rm forge.{lock,x}",
+        ],
+        &[
+            "cd sub && rm forge.lock",
+            "cd sub || exit 1; rm forge.lock",
+            "cd sub && echo x > forge.lock && rm forge.lock",
+            "(cd sub && rm forge.lock)",
+            "env -C sub rm forge.lock",
+            "if cd sub; then rm forge.lock; fi",
+            "echo x > '$F'",
+            "echo x > out.txt 2>/dev/null",
+            "npm test 2>&1 | tail -20",
+            "for f in *.py; do wc -l \"$f\"; done > counts.txt",
+            "{ git status; git diff; } > /tmp/state.txt",
+            "cd \"$(git rev-parse --show-toplevel)\" && cat forge.lock",
+            "cd \"$CLAUDE_PROJECT_DIR\" && npm run build",
+            "cd nope; ls; cat forge.lock | head -3",
+            "while read l; do echo $l; done < forge.lock",
+        ],
+    );
+    // from a directory below the root, a directory not known may be the root
+    let s = p.session();
+    let from_sub = |line: &str| json!({"cwd": p.path("sub"), "tool_name": "Bash", "tool_input": {"command": line}});
+    for line in [
+        "cd \"$(git rev-parse --show-toplevel)\" && echo x > forge.lock",
+        "cd \"$CLAUDE_PROJECT_DIR\" && echo x > forge.lock",
+        "cd - && rm ./forge.lock",
+    ] {
+        s.hook("pre-tool", "PreToolUse", from_sub(line)).denies(INTERNALS);
+    }
+    s.hook("pre-tool", "PreToolUse", from_sub("rm forge.lock")).not_refused();
+}
+
+#[test]
+fn s09_43_b_a_commands_model_says_which_files_it_writes() {
+    let p = ready(&[todo_pack()]);
+    judged(
+        &p,
+        &[
+            "sort -o forge.lock a.txt",
+            "sort -oforge.lock a.txt",
+            "sort --output=forge.lock a.txt",
+            "uniq a.txt forge.lock",
+            "git diff --output forge.lock",
+            "git diff --output=forge.lock",
+            "dd if=a.txt of=forge.lock",
+            "cp a.txt forge.lock",
+            "cp /tmp/forge.lock .",
+            "cp -t . /tmp/forge.lock",
+            "mv forge.lock old.lock",
+            "echo x | tee forge.lock",
+            "git checkout -- forge.lock",
+            "git rm forge.lock",
+            "truncate -s 0 forge.lock",
+            "find . -name forge.lock -delete",
+            "find . -name forge.lock -exec rm {} +",
+        ],
+        &[
+            "git add forge.lock",
+            "git add -A && git commit -m 'update the pins' -- forge.lock",
+            "git diff --stat HEAD -- forge.lock",
+            "git log --oneline -5 forge.lock",
+            "jq . forge.lock",
+            "echo forge.lock",
+            "printf '%s\\n' forge.lock",
+            "test -f forge.lock && echo yes",
+            "[ -f forge.lock ] && echo yes",
+            "cp forge.lock /tmp/x",
+            "sha256sum forge.lock",
+            "shasum -a 256 forge.lock",
+            "sort forge.lock | uniq -c",
+            "uniq forge.lock",
+            "dd if=forge.lock of=/tmp/x",
+            "grep -c rules forge.lock",
+            "ls -la forge.lock",
+            "diff forge.lock /tmp/x",
+            "basename forge.lock",
+            "find . -name forge.lock",
+        ],
+    );
+}
+
+#[test]
+fn s09_45_b_a_record_is_itself_by_any_path_that_leads_to_it() {
+    let p = ready(&[todo_pack()]);
+    let link = |to: &std::path::Path, at: &str| std::os::unix::fs::symlink(to, p.path(at)).expect("link");
+    link(&p.path("forge.lock"), "record");
+    link(&p.path(""), "here");
+    link(&p.path("gone"), "nowhere");
+    let mut paths = vec!["record".to_owned(), "here/forge.lock".to_owned()];
+    // the same file under another spelling, where the file system has one
+    let root = p.path("forge.lock").display().to_string();
+    paths.extend(root.strip_prefix("/private").map(str::to_owned));
+    paths.extend(p.path("FORGE.LOCK").exists().then(|| "FORGE.LOCK".to_owned()));
+    let s = p.session();
+    for path in &paths {
+        s.pre_tool(&s.bash(&format!("echo x > {path}"))).denies(INTERNALS);
+        s.pre_tool(&s.write(path, "x")).denies(INTERNALS);
+        s.pre_tool(&s.read(path)).not_refused();
+    }
+    s.pre_tool(&s.write("nowhere", "x")).not_refused();
+}
+
 #[test]
 fn s09_43_reading_a_record_is_not_refused() {
     let p = ready(&[todo_pack()]);
@@ -229,6 +381,29 @@ fn s09_51_a_test_edit_that_ran_is_approved_for_the_turn() {
     s.batch_end(&[&call]);
     let stop = s.stop();
     stop.context_lacks("test_cart");
+}
+
+#[test]
+fn s09_51_b_what_was_not_compared_before_the_call_is_not_approved_after_it() {
+    let base =
+        "from shop import total\n\n\ndef test_total() -> None:\n    cart = [40, 60]\n    assert total(cart) == 100\n";
+    let changed = base.replace("== 100", "== 90");
+    let p = pytest_project();
+    p.file("tests/test_cart.py", &base.replace('\n', "\r\n")).commit("a file with Windows line ends");
+    let s = p.session();
+    s.prompt("the total changes to 90 for this cart");
+    // a replaced text over two lines is found whatever the file's line ends
+    let (old, new) = ("60]\n    assert total(cart) == 100", "60]\n    assert total(cart) == 90");
+    s.pre_tool(&s.edit("tests/test_cart.py", old, new)).asks("\"test_total\" changed");
+    let by_server = json!({"relative_path": "tests/test_cart.py", "needle": old, "repl": new, "mode": "literal"});
+    s.pre_tool(&s.call("mcp__serena__replace_content", by_server)).asks("\"test_total\" changed");
+    // an edit whose text was not to be found asked nothing: what it did is not approved
+    let missed = s.edit("tests/test_cart.py", "total(cart)  == 100", "total(cart) == 90");
+    s.pre_tool(&missed).not_refused();
+    p.file("tests/test_cart.py", &changed);
+    s.post_tool(&missed, json!({}));
+    s.batch_end(&[&missed]);
+    s.stop().blocks("test_total");
 }
 
 #[test]

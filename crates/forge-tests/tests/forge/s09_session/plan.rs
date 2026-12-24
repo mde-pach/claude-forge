@@ -233,6 +233,24 @@ fn s06_10_a_hook_on_a_fresh_snapshot_reads_the_packs_from_it() {
 }
 
 #[test]
+fn s06_10_b_an_edit_of_a_manifest_is_judged_by_the_dependency_sources_of_the_snapshot() {
+    let adds = json!({
+        "description": "Adding a package needs a yes.",
+        "guards": [{"decision": "ask", "decider": "package-add"}],
+        "tests": {"match": ["pip install requests"], "no_match": ["true"]},
+    });
+    let p = ready(&[Pack::new("acme").policy("adds", adds)]);
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\ndependencies = [\"django>=5\"]\n");
+    let s = p.session();
+    let add = || s.edit("pyproject.toml", "\"django>=5\"", "\"django>=5\", \"httpx\"");
+    s.pre_tool(&add()).asks("httpx");
+    let path = p.repo_state().join("snapshot.json");
+    let text = std::fs::read_to_string(&path).expect("a snapshot");
+    std::fs::write(&path, text.replace("project.dependencies", "project.ships")).expect("the snapshot is written");
+    s.pre_tool(&add()).not_refused();
+}
+
+#[test]
 fn s09_20_l_a_plan_that_cannot_be_saved_is_read_and_said() {
     let p = ready(&[acme()]);
     let s = p.session();

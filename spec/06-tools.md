@@ -189,7 +189,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   another model answers to, naming both models and the name.
 - **06.10** A hook on a fresh snapshot loads no pack to decide a call: the snapshot holds the command models and
   everything else the guard and the hooks' decisions read of the packs (09.20). Work that needs the whole plan (the
-  checks after an edit and at Stop, an edit of a dependency manifest a `package-add` guard judges) loads them.
+  checks after an edit and at Stop) loads them.
 
 ### Source and resolution
 
@@ -840,9 +840,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.133** `forge serve lsp <language>` relays its stdin and stdout, as an LSP client's, to the type service, which
   it starts (06.115) when none answers. The service relays the client to the root unit's server of the tool whose
-  `serve.lsp.languages` holds `<language>`: the `serve.types` server `serve.lsp.server` names. Every unit can run the
-  servers of the languages the project's MCP servers are given (06.141), so units with the same servers still share
-  their instances (06.124); one that no rule of the unit asks starts only when a client is relayed to it. A `serve.lsp.server` that is not a server of the tool's
+  `serve.lsp.languages` holds `<language>`: the `serve.types` server `serve.lsp.server` names. A client is served
+  whether or not a rule asks for that server: its `relay` hands the service the server's configuration, prepared as a
+  unit's (06.124). The service keeps it beside the units', so a later `load` never drops it, and a unit whose server is
+  the same shares the instance; one no unit asks starts only when a client is relayed to it. A `serve.lsp.server` that is not a server of the tool's
   `serve.types` is refused at load.
 - **06.134** A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer;
   the server was initialized by the service, with its entry's `capabilities`, `initialization` and settings. A
@@ -1094,7 +1095,7 @@ is refused at load (06.38).
 | `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, or asked its formatting its formatted text where it differs, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
-| `relay` | `language` (a `serve.lsp.languages` id) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
+| `relay` | `language` (a `serve.lsp.languages` id), `config`: the configuration of its server, as the client's starter prepared it (06.133) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
 
 Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
 (06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured
@@ -1108,6 +1109,7 @@ for it), `not-loaded` (no starter handed the service the unit, 06.124: the next 
 | `versioned` | Also matches the name followed by a version. |
 | `options` | Option classes before the subcommand (all options for a command without subcommands). |
 | `does` | For a command without subcommands. |
+| `output` | The operand naming the file it writes, without subcommands: `last` (the last of several, or each other's name below it when it is a directory: `cp a b`), not read when an `output` option names it; or `{prefix: <text>}` (`dd of=x`). |
 | `subcommands` | `[{sub: [names], does?, options?, exec?, elsewhere?, leading?}]`. |
 | `bins` | Another word in the subcommand's place runs the project's binary of that name. |
 | `alone` | `{does, options}`: the command with no subcommand and only these options. |
@@ -1122,10 +1124,11 @@ for it), `not-loaded` (no starter handed the service the unit, 06.124: the next 
 | `nested` | `{after: arg \| [arg], until: [arg]}`: the words after one of `after` up to one of `until` run as a command (`find -exec … ;`, 04.99). |
 | `stdin` | `{value, program, reads, before, clusters}`: how an interpreter reads its program from stdin (04.107); options may start with `+` when one listed does; without `clusters`, several letters after one dash are not several options (04.104). |
 
-**`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read`.
+**`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read` (it only
+reads the files it names, but for those its `output` names, or with a `writes` option).
 
 **Option classes.** These take the next word: `value`, `dir`, `requirements`, `with`, `interpreter`, `package`,
-`module`, `files_from`. These take none: `editable`, `elsewhere`, `dry_run`, `program`, `writes`, `locked`.
+`module`, `files_from`, `output` (a file the command writes). These take none: `editable`, `elsewhere`, `dry_run`, `program`, `writes`, `locked`.
 
 **`exec`.** `always`, `installed: [{path, executable?}]` (`{name}`), `scoped`, `paths`, `remote`, `fetches`,
 `late_options`, `initializer: {name, scope, scoped}`, `templates`.

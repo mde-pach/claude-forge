@@ -116,6 +116,9 @@ pub struct PersonalLine {
     pub id: String,
     /// Whether this person takes it.
     pub taken: bool,
+    /// Why this person leaves it out, when their own file says `off` (07.21).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub off: Option<String>,
 }
 
 /// An item and a reason (`off`, `not_applicable`, inactive capabilities).

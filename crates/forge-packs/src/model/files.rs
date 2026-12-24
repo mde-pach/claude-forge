@@ -337,7 +337,7 @@ impl Content {
 pub struct Compare {
     /// Lines left out.
     pub skip: Option<Vec<Pattern>>,
-    /// Comment lines left out (the `comments` data).
+    /// Comment lines left out (as the file's language writes them, 03.58).
     pub comments: Option<True>,
     /// Blocks of lines left out.
     pub blocks: Option<Vec<Block>>,

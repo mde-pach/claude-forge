@@ -8,19 +8,36 @@
         "null"
       ],
       "additionalProperties": {
-        "$ref": "#/$defs/PersonalWord"
+        "$ref": "#/$defs/PersonalDecision"
       }
     }
   },
-  "description": "One person's own decisions: only `personal`.",
+  "description": "One person's own decisions: what they take, and what they leave out of a pack they take.",
   "title": "PersonalFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "PersonalWord": {
-      "type": "string",
-      "enum": [
-        "personal"
-      ]
+    "PersonalDecision": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "personal",
+          "description": "The person takes it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "off": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "off"
+          ],
+          "additionalProperties": false,
+          "description": "The person leaves it out of a pack they take, with the reason."
+        }
+      ],
+      "description": "What a person's own file says of an item (07.20): `personal` or `{off: <reason>}`, as `forge.yaml` writes them."
     }
   }
 }

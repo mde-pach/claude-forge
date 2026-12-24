@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use forge_core::ids::RuleId;
+use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, Severity};
 use forge_core::relpath;
 use forge_core::world::World;
@@ -24,7 +24,7 @@ use forge_core::world::home::RepoId;
 use forge_packs::Catalog;
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
-use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck};
+use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck, ToolCheck};
 use forge_packs::model::keys::Keys;
 
 use crate::change::Coverage;
@@ -56,7 +56,7 @@ pub(crate) struct Exec<'a> {
     /// The run scratch directory (08.63).
     pub(crate) scratch: &'a Path,
     /// The repository's id: its state holds the rules' state directories (04.131).
-    pub(crate) repo_id: &'a RepoId,
+    pub(crate) repo_id: Option<&'a RepoId>,
     /// When the run's budget ends.
     pub(crate) deadline: Instant,
     /// The repository's running servers (the tools' served port): what a rule's `where` asks (04.27).
@@ -69,6 +69,8 @@ pub(crate) struct Exec<'a> {
     /// At a base an extension is asked at in the working tree (08.71): the empty file that stands for each one the
     /// base does not have.
     pub(crate) in_place: Option<&'a Path>,
+    /// In a scratch run, what the scratch rules ask of each tool: its runs are configured by it alone (08.26).
+    pub(crate) scratch_checks: &'a ScratchChecks<'a>,
 }
 
 impl Exec<'_> {
@@ -79,6 +81,9 @@ impl Exec<'_> {
         self.coverage.change().map(|c| c.base_copies.as_path()).ok_or_else(|| Skip::ByAction(why.to_owned()))
     }
 }
+
+/// The `tool` enforcements of the scratch rules, by tool (08.26); empty outside a scratch run.
+pub(crate) type ScratchChecks<'c> = BTreeMap<ToolId, Vec<&'c ToolCheck>>;
 
 /// What the jobs of a run share, each made once.
 #[derive(Debug, Default)]
@@ -312,8 +317,7 @@ impl SharedRun {
 pub(crate) enum Codes {
     /// Every one its reader reads.
     Every,
-    /// Only these codes' (a scratch run: the codes scratch rules switch on); Forge's configuration of the tool
-    /// is built from them.
+    /// Only these codes' (a scratch run: the codes scratch rules switch on).
     Only(std::collections::BTreeSet<String>),
 }
 

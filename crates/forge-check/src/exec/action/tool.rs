@@ -2,16 +2,20 @@
 //! for, the runs' readings added up.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use forge_core::glob::Glob;
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Note, NoteKind};
+use forge_core::relpath::dir_of;
+use forge_packs::model::items::ToolCheck;
 use forge_packs::model::values::DataEntry;
-use forge_tools::OpCall;
 use forge_tools::config::says::{LayerSays, unstated_text};
+use forge_tools::config::{self, LayerEntry, LayerFiles};
+use forge_tools::ops::code_on_release;
 use forge_tools::read::{CannotHole, Diagnostics, Each, FilesFrom, Reader};
 use forge_tools::run_files::RunFiles;
+use forge_tools::{BoundOp, OpCall};
 
 use super::once::One;
 use super::{Budget, Ended, Keyed, Performed};
@@ -48,6 +52,10 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
         Ok(files) => files,
         Err(why) => return Performed::ended(Ended::Skipped(Skip::ByAction(why.to_string()))),
     };
+    let config = match scratch_config(exec, &bound, &work) {
+        Ok(config) => config,
+        Err(why) => return Performed::ended(Ended::Skipped(Skip::ByAction(why))),
+    };
     let (files, mut notes) = reader_files(job, reader, files);
     // what the resolution says of the tool in the unit: a declared tool not installed, a provider that gave nothing
     // (06.20, 06.151)
@@ -70,6 +78,7 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
                 reader,
                 run_files: &run_files,
                 state_dir: state_dir.as_deref(),
+                config: config.as_deref(),
                 timeout,
                 own,
                 sub: &sub,
@@ -118,6 +127,24 @@ fn call_dir(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, shared: bool) -> Resu
     Ok(work)
 }
 
+/// 08.26: in a scratch run, the configuration a tool the scratch rules ask is given, written in `work`: Forge's layer of
+/// those rules alone, whatever the project's holds. `None` outside one, and for a tool no run can be given a
+/// configuration.
+fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &Path) -> Result<Option<PathBuf>, String> {
+    let spec = bound.spec();
+    let Some(checks) = exec.scratch_checks.get(&spec.id).filter(|_| config::forge_runs_layer(spec)) else {
+        return Ok(None);
+    };
+    let rename = |code: &str| code_on_release(spec, code, bound.version()).ok();
+    let entry = |c: &&ToolCheck| LayerEntry::of(c, LayerFiles::default(), c.codes.iter().map(String::as_str), &rename);
+    let entries: Vec<LayerEntry> = checks.iter().filter_map(entry).collect();
+    let text = config::render_own_layer(spec, &entries).map_err(|e| e.to_string())?;
+    let layer = config::own_layer(spec).unwrap_or_default();
+    let path = work.join(layer.rsplit('/').next().unwrap_or(&layer));
+    std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(Some(path))
+}
+
 /// The groups an operation runs on (`each`): each file, each directory's files, or all of them in one run.
 fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
     match each {
@@ -126,7 +153,7 @@ fn groups(job: &Job<'_>, each: Option<Each>, files: &[String]) -> Vec<Group> {
             let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
             for f in files {
                 let rel = job.unit.relative(f);
-                let dir = rel.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_owned());
+                let dir = dir_of(&rel).to_owned();
                 dirs.entry(dir).or_default().push(f.clone());
             }
             dirs.into_iter().map(|(dir, files)| (files, dir)).collect()

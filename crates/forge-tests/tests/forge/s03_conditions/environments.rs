@@ -133,6 +133,33 @@ fn s03_68_an_ask_answer_is_kept_until_one_of_its_inputs_changes() {
 }
 
 #[test]
+fn s03_68_d_without_a_home_directory_its_machine_inputs_are_no_files() {
+    let p = acme(
+        json!([]),
+        json!([{"ecosystem": "acmeeco", "manager": "acmepm", "find": [{"ask": {
+            "run": ["sh", "-c", "echo asked >> .git/asked.log; cat where.txt"],
+            "inputs": {"machine": ["~/acmepm.toml"]}
+        }}]}]),
+    );
+    let outside = p.tmp().join("asked-env");
+    env_with_gg(&outside);
+    p.file("where.txt", &format!("{}\n", outside.display()));
+    let check = || {
+        let forge = p.tmp().join("forge").to_string_lossy().into_owned();
+        let claude = p.tmp().join("claude").to_string_lossy().into_owned();
+        let cmd = p.forge_cmd().args(["check", "--all"]).env("FORGE_HOME", forge).env("CLAUDE_CONFIG_DIR", claude);
+        cmd.env_remove("HOME").run()
+    };
+
+    check().exit(1).stdout_has(RULE);
+    // not the home directory's: the project's own file of that name
+    p.file("acmepm.toml", "");
+    check().exit(1).stdout_has(RULE);
+
+    assert_eq!(p.read(".git/asked.log").lines().count(), 1, "a file of the project was read as the home directory's");
+}
+
+#[test]
 fn s03_69_a_file_is_no_environment() {
     // without a probe, a way that finds a file finds nothing, whatever its directory holds
     for find in

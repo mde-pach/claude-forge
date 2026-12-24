@@ -58,7 +58,7 @@ pub struct Language {
     pub preload: bool,
     /// The files of its language (`watch`): those a change of which it is told.
     pub watch: Watch,
-    /// Whether it starts only when an LSP client is relayed to it (06.133): no rule of the unit asks it.
+    /// Whether it starts only when an LSP client is relayed to it (06.133): no rule asks it.
     pub lazy: bool,
     /// The folder its server opens, repository-relative: the unit's (its [`TypesConfig::folder`]), or the
     /// repository's for a server entry with `root: repository` (06.124).
@@ -79,8 +79,6 @@ pub struct TypesConfig {
     pub folder: String,
     /// Its servers, by slot: a language's (`serve.types.language`), or a server without code's tool (06.155).
     pub languages: BTreeMap<String, Language>,
-    /// The slot each LSP language (`serve.lsp.languages`) is relayed to (06.133).
-    pub relays: BTreeMap<String, String>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
     #[serde(serialize_with = "patterns", deserialize_with = "file_globs")]
     pub environment: Globs,
@@ -109,11 +107,10 @@ pub struct TypesInput<'a, 'w> {
     pub unit: &'a str,
     /// The folder its servers open, repository-relative (06.124).
     pub folder: String,
-    /// The tools whose `serve.types` the unit's active rules ask.
+    /// The tools whose `serve.types` it runs: those the unit's active rules ask, or a relayed client's (06.133).
     pub tools: Vec<&'a Tool>,
-    /// The tools whose `serve.lsp` languages the project's MCP servers are given (06.141): their clients are
-    /// relayed to the unit's service (06.133).
-    pub relayed: Vec<&'a Tool>,
+    /// Whether its servers wait for a client to be relayed to them (06.133): no rule asks them.
+    pub lazy: bool,
     /// Tools and packages.
     pub resolution: Resolution<'a, 'w>,
     /// The files of the `type_environment` roles.
@@ -199,7 +196,7 @@ fn language(
         launch: launch.map(|(l, _, _)| l),
         preload: types.preload,
         watch: types.watch.clone(),
-        lazy: false,
+        lazy: input.lazy,
         folder: String::new(),
         key: Fingerprint::default(),
     };
@@ -208,36 +205,24 @@ fn language(
 
 /// Prepares a unit's type service.
 pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
-    let (mut languages, mut relays) = (BTreeMap::new(), BTreeMap::new());
+    let mut languages = BTreeMap::new();
     let mut covered = serde_json::Map::new();
-    let asked = std::mem::take(&mut input.tools);
-    let relayed = std::mem::take(&mut input.relayed);
-    let lazy: Vec<&Tool> = relayed.iter().copied().filter(|t| !asked.iter().any(|a| a.id == t.id)).collect();
-    for tool in &relayed {
-        let (Some((slot, _)), Some(lsp)) = (tool.type_server(), tool.serve.as_ref().and_then(|s| s.lsp.as_ref()))
-        else {
-            continue;
-        };
-        relays.extend(lsp.languages.iter().map(|l| (l.clone(), slot.to_owned())));
-    }
-    for (tool, lazy) in asked.into_iter().map(|t| (t, false)).chain(lazy.into_iter().map(|t| (t, true))) {
+    for tool in std::mem::take(&mut input.tools) {
         let Some((slot, types)) = tool.type_server() else { continue };
         let code = tool.type_service.as_ref().map(|code| code.name().as_str().to_owned());
         let (mut language, fp, repository) = language(tool, types, code, &mut input);
-        language.lazy = lazy;
         language.folder = if repository { String::new() } else { input.folder.clone() };
         language.key = Fingerprint::of(&json!({"slot": slot, "server": fp, "folder": language.folder}));
-        covered.insert(slot.to_owned(), json!({"server": fp, "lazy": lazy, "folder": language.folder}));
+        covered.insert(slot.to_owned(), json!({"server": fp, "folder": language.folder}));
         languages.insert(slot.to_owned(), language);
     }
     // not the unit: what its servers run with and where (06.121)
-    let fingerprint = Fingerprint::of(&json!({"languages": covered, "relays": relays, "folder": input.folder}));
+    let fingerprint = Fingerprint::of(&json!({"languages": covered, "folder": input.folder}));
     TypesConfig {
         root: input.root.to_path_buf(),
         unit: input.unit.to_owned(),
         folder: input.folder,
         languages,
-        relays,
         environment: input.environment_files,
         files: input.files,
         fingerprint,
@@ -245,8 +230,7 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
 }
 
 impl TypesConfig {
-    /// What the instance of its language in `slot` runs with: that language alone, opening its own folder, with the
-    /// LSP languages relayed to it (06.124, 06.133).
+    /// What the instance of its language in `slot` runs with: that language alone, opening its own folder (06.124).
     pub fn instance(&self, slot: &str) -> Option<TypesConfig> {
         let language = self.languages.get(slot)?.clone();
         Some(TypesConfig {
@@ -254,7 +238,6 @@ impl TypesConfig {
             unit: self.unit.clone(),
             folder: language.folder.clone(),
             fingerprint: language.key.clone(),
-            relays: self.relays.iter().filter(|(_, s)| *s == slot).map(|(l, s)| (l.clone(), s.clone())).collect(),
             languages: BTreeMap::from([(slot.to_owned(), language)]),
             environment: Globs::default(),
             files: self.files.clone(),

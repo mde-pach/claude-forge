@@ -1,14 +1,14 @@
 //! SessionStart, UserPromptSubmit, PostToolUse, PostToolBatch, capability triggers and Notification (spec 09).
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use forge_capabilities::{CapabilityMemory, HookCall, MemoryStore};
 use forge_core::output::{Note, NoteKind};
-use forge_core::relpath::{named, relative_to};
+use forge_core::relpath::relative_to;
 use forge_core::shell::quote;
 use forge_core::text::{first, paragraphs, shortened};
-use forge_core::world::home::placed;
+use forge_guard::File;
 
 use super::{Ctx, Decision, Effect, EnvFile, RepoSummary, Terminal, TypesEffect, answered, capability_effects, failed};
 use crate::hook::budgets::Budgets;
@@ -183,18 +183,10 @@ fn open_turn(ctx: &Ctx<'_>, prompt: &str, effects: &mut Vec<Effect>) {
     }
 }
 
-/// A path a call names, absolute and normalised, the home directory expanded (09.45).
-pub(super) fn absolute_path(ctx: &Ctx<'_>, written: &str) -> PathBuf {
-    named(written, &ctx.scope.cwd, ctx.ports.home_dir())
-}
-
-/// The repository path a call that names `written` acts on; `None` outside the repository. Through a symbolic link it is
-/// the path the link leads to, when that is in the repository (08.70).
-pub(super) fn repo_path(ctx: &Ctx<'_>, root: &Path, written: &str) -> Option<String> {
-    let lexical = absolute_path(ctx, written);
-    // a file not there yet is where its directory leads
-    let real = lexical.canonicalize().unwrap_or_else(|_| placed(&lexical));
-    relative_to(root, &real).or_else(|| relative_to(root, &lexical))
+/// The repository path of the file a call edits; `None` outside the repository. Through a symbolic link it is the path
+/// the link leads to, when that is in the repository (08.70).
+pub(super) fn repo_path(root: &Path, file: &File) -> Option<String> {
+    file.places.iter().rev().find_map(|place| relative_to(root, place))
 }
 
 /// PostToolBatch (09.64, 09.65).

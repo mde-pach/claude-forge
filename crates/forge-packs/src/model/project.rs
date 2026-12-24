@@ -26,6 +26,16 @@ pub enum Decision {
     Off(String),
 }
 
+/// What a person's own file says of an item (07.20): `personal` or `{off: <reason>}`, as `forge.yaml` writes them.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
+pub enum PersonalDecision {
+    /// The person takes it.
+    Personal,
+    /// The person leaves it out of a pack they take, with the reason.
+    Off(String),
+}
+
 /// One `accept` entry.
 #[derive(Debug, Clone)]
 pub struct Accept {
@@ -76,11 +86,11 @@ pub struct ProjectConfig {
     pub notes: Vec<ConfigNote>,
 }
 
-/// `.forge/personal/forge.yaml`: the items this person takes.
+/// `.forge/personal/forge.yaml`: the items this person takes, and those left out of a pack taken.
 #[derive(Debug, Clone, Default)]
 pub struct PersonalConfig {
-    /// The packs and items taken.
-    pub takes: BTreeSet<Decidable>,
+    /// What it says of each pack and item it names.
+    pub decisions: BTreeMap<Decidable, PersonalDecision>,
     /// Entries dropped because their id names nothing loaded.
     pub notes: Vec<ConfigNote>,
 }

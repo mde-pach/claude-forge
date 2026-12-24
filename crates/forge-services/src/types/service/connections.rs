@@ -16,14 +16,15 @@ use serde_json::json;
 use super::relay::Out;
 use crate::rpc::{read_frame, write_line};
 use crate::server::Fingerprint;
+use crate::types::config::TypesConfig;
 use crate::types::{Addressed, Failure, Request, Response, Status};
 
 /// What the connections hand the host.
 pub(super) enum HostJob {
     /// A request for a unit (`None`: the root), its answer's channel, and whether its asker stopped waiting (06.162).
     Ask(Option<String>, Request, Sender<Response>, Arc<AtomicBool>),
-    /// An LSP client of a unit asks to be relayed to the server of a language (06.133).
-    RelayOpen(u64, Option<String>, String, Out, Sender<Response>),
+    /// An LSP client asks to be relayed to the server of a language, which runs with this configuration (06.133).
+    RelayOpen(u64, String, Box<TypesConfig>, Out, Sender<Response>),
     /// One of its messages.
     Relay(u64, serde_json::Value),
     /// It left.
@@ -162,8 +163,8 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<HostJob>) {
             continue;
         }
         let response = match serde_json::from_str::<Addressed>(&line) {
-            Ok(Addressed { unit, request: Request::Relay { language } }) => {
-                return relay(reader, out, (unit, language), shared, jobs);
+            Ok(Addressed { request: Request::Relay { language, config }, .. }) => {
+                return relay(reader, out, (language, config), shared, jobs);
             }
             Ok(Addressed { unit, request }) => {
                 if let Request::Register { session, held: true } = &request {
@@ -184,7 +185,7 @@ fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<HostJob>) {
 fn relay(
     mut reader: BufReader<UnixStream>,
     out: UnixStream,
-    (unit, language): (Option<String>, String),
+    (language, config): (String, Box<TypesConfig>),
     shared: &Shared,
     jobs: &Sender<HostJob>,
 ) {
@@ -192,7 +193,7 @@ fn relay(
     let client = NEXT.fetch_add(1, Ordering::SeqCst) + 1;
     let out = Arc::new(Mutex::new(out));
     let (tx, rx) = mpsc::channel();
-    if jobs.send(HostJob::RelayOpen(client, unit, language, out.clone(), tx)).is_err() {
+    if jobs.send(HostJob::RelayOpen(client, language, config, out.clone(), tx)).is_err() {
         return;
     }
     let Ok(response) = rx.recv() else {

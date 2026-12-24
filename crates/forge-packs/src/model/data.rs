@@ -7,7 +7,6 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::glob::Glob;
 use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -19,37 +18,17 @@ use crate::model::ast::AstRule;
 use crate::model::holes::holes;
 use crate::model::values::DataFormat;
 
-/// `locks.<manager>` (03.57): what `lock-sync` and `lock-updated` read of a package manager.
+/// `locks.<manager>` (03.57): how a package manager is run about its lock, said to the agent. Its lock files are the
+/// ecosystem's (`locks`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Lock {
-    /// Its lock files, in the order it reads them.
-    pub files: Vec<String>,
-    /// The lock file it creates.
-    pub default: String,
-    /// The manifest the lock derives from.
-    pub manifest: String,
-    /// The command that writes the lock, said to the agent.
-    pub command: String,
-    /// The order its lock is looked for in by `lock-updated`; absent: not looked for.
-    pub rank: Option<u32>,
-    /// The install that updates the lock; absent: `command`.
-    pub install: Option<String>,
+    /// The command that creates and updates the lock.
+    pub install: String,
     /// How it runs a package's command (read by texts, `{locks[<manager>].exec}`).
     pub exec: Option<String>,
     /// The rule that keeps the lock in sync itself: `lock-updated` leaves it to that rule where it is active.
     pub kept_by: Option<String>,
-}
-
-/// `comments.<language>` (03.58): the files of a language and what starts a line that is only a comment.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Comments {
-    /// Globs of the files' names or paths.
-    #[schemars(with = "Vec<String>")]
-    pub(crate) files: Vec<Glob>,
-    /// What starts a comment line.
-    pub(crate) prefixes: Vec<String>,
 }
 
 /// `hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to.
@@ -197,8 +176,6 @@ macro_rules! engine_data {
 engine_data! {
     /// `locks` (03.57), by package manager.
     locks: "locks" => Lock,
-    /// `comments` (03.58), by language.
-    comments: "comments" => Comments,
     /// `config-formats` (03.59): a file name, or `*.<extension>`, to its format.
     config_formats: "config-formats" => DataFormat,
     /// `hook-managers` (10.44), by manager.
@@ -223,15 +200,5 @@ impl EngineData {
         let name = path.rsplit('/').next().unwrap_or(path);
         let by_extension = || self.config_formats.get(&format!("*.{}", name.rsplit_once('.')?.1));
         self.config_formats.get(name).or_else(by_extension).copied()
-    }
-
-    /// The prefixes of a comment line in `path` (unit-relative): its first language's whose globs match its name
-    /// or path; none when no language's do.
-    pub fn comment_prefixes(&self, path: &str) -> &[String] {
-        let name = path.rsplit('/').next().unwrap_or(path);
-        self.comments
-            .values()
-            .find(|c| c.files.iter().any(|g| g.is_match(name) || g.is_match(path)))
-            .map_or(&[], |c| &c.prefixes)
     }
 }

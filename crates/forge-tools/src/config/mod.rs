@@ -6,6 +6,7 @@ pub mod dialect;
 pub mod says;
 
 use forge_core::relpath::join;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::ToolId;
@@ -16,6 +17,7 @@ pub use forge_packs::model::tool_config::{
 use serde_json::{Map, Value};
 
 pub use dialect::{Dialect, DialectError, HasDialect, IncludeAt, IncludeEdit, ListForm, Removal};
+use forge_packs::model::items::ToolCheck;
 use forge_packs::model::support::Tool;
 use forge_sdk::action::ConfigPlace;
 
@@ -224,6 +226,32 @@ pub struct LayerEntry {
     pub settings: Value,
 }
 
+impl LayerEntry {
+    /// The entry of `check` for `files` with `codes` of its codes, each under the name `rename` gives it on the installed release
+    /// (06.54). A code that release does not have is left out, its options with it (06.52): `None` when every one was
+    /// (a check of settings only stays).
+    pub fn of<'c>(
+        check: &'c ToolCheck,
+        files: LayerFiles,
+        codes: impl IntoIterator<Item = &'c str>,
+        rename: &dyn Fn(&str) -> Option<String>,
+    ) -> Option<LayerEntry> {
+        let mut codes = codes.into_iter().peekable();
+        let asked = codes.peek().is_some();
+        let codes: Vec<String> = codes.filter_map(rename).collect();
+        if asked && codes.is_empty() {
+            return None;
+        }
+        // what is said of a code goes by the name the code has there
+        let options = check.options.iter().filter_map(|(k, v)| {
+            let name = if check.codes.contains(k) { rename(k)? } else { k.clone() };
+            Some((name, v.clone()))
+        });
+        let options = options.collect();
+        Some(LayerEntry { files, codes, options, settings: Value::Object(check.settings.clone()) })
+    }
+}
+
 /// A file content apply should write, or an edit it should make, with what it says about it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConfigWrite {
@@ -403,11 +431,23 @@ fn targets(cfg: &Config, spec: &Tool, root: &Path, dirs: &[String]) -> Vec<(Stri
     out
 }
 
+/// The content of Forge's own layer of the tool ([`own_layer`]), which its runs can be given alone: Forge's layer
+/// (06.59), or for an owned-keys tool the entries' codes at their level under its table (06.61).
+pub fn render_own_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, RenderError> {
+    let (cfg, dialect) = dialect_of(spec)?;
+    let Some(Layering::OwnedKeys(owned)) = &cfg.layering else {
+        return render_forge_layer(spec, entries);
+    };
+    let codes: BTreeSet<&String> = entries.iter().flat_map(|e| &e.codes).collect();
+    let keys: Vec<(String, Value)> = codes.into_iter().map(|c| (c.clone(), owned.level.clone())).collect();
+    Ok(dialect.set("", &owned.table, &keys)?)
+}
+
 /// The content of Forge's layer `.forge/tools/<file>` (06.59): the tool's `base`, then each entry's codes
 /// switched on at a blocking level, then its settings merged in; in a format whose settings can hold for some files,
 /// each for the files of its rule's scope. Settings are relative to the tool's table; a shared-file table
 /// (`tool.ruff`) is not repeated in Forge's own file.
-pub fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, RenderError> {
+fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, RenderError> {
     let (cfg, dialect) = dialect_of(spec)?;
     let base = match &cfg.base {
         Some(b) => dialect.read(b)?,
@@ -468,12 +508,6 @@ pub fn include_edits(
         ConfigWrite { file, keys: vec![(key, Value::String(path))], edit }
     });
     Ok(writes.collect())
-}
-
-/// A file of owned keys alone (06.61: Forge's layer of an owned-keys tool): `keys` under `table`.
-pub fn render_owned(spec: &Tool, table: &Segments, keys: &[(String, Value)]) -> Result<String, RenderError> {
-    let (_, dialect) = dialect_of(spec)?;
-    Ok(dialect.set("", table, keys)?)
 }
 
 /// Owned keys (06.64): each code at `level` under `table` in the project's config location for each directory.

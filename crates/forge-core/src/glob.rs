@@ -195,6 +195,13 @@ impl<'de> serde::Deserialize<'de> for Glob {
     }
 }
 
+/// Written as its text, so what holds one is kept in Forge's state and read back: a glob of repository files.
+impl serde::Serialize for Glob {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.pattern)
+    }
+}
+
 /// Two globs are equal when they are written the same in the same dialect: they match the same paths.
 impl PartialEq for Glob {
     fn eq(&self, other: &Glob) -> bool {
@@ -302,6 +309,16 @@ impl<'de, H: Hole> serde::Deserialize<'de> for GlobTemplate<H> {
 impl<H> std::fmt::Display for GlobTemplate<H> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.template.fmt(f)
+    }
+}
+
+/// The path `path` as an entry of a list of globs ([`Globs`]) that matches it alone: itself, unless a character of it
+/// has a meaning there.
+pub fn literal_path(path: &str) -> Cow<'_, str> {
+    match path.strip_prefix('!') {
+        Some(rest) => Cow::Owned(format!("{{!}}{}", escape(rest))),
+        None if has_wildcard(path) => Cow::Owned(escape(path)),
+        None => Cow::Borrowed(path),
     }
 }
 

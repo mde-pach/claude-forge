@@ -2,6 +2,8 @@
 //! Formats). Claude Code's tools join the matchers by kind; the tools of every server the packs know join theirs from
 //! its `serve` facet, whoever set the server up (09.2, 09.3).
 
+use std::time::Duration;
+
 use forge_capabilities::triggers::TriggerEntry;
 use forge_project::packs::hook::KnownServer;
 use forge_project::packs::model::items::Level;
@@ -11,7 +13,7 @@ use strum::IntoEnumIterator as _;
 
 use super::{AGENT, HANDBACK, MESSAGE, REVIEWER, SHELL, TOOL_FAILED};
 use crate::hook::event::EventName;
-use crate::self_update::FETCH_INSTALLER;
+use crate::self_update::fetch_installer;
 
 /// A class of tool calls an entry's matcher names (spec 09 "Tool kind").
 #[derive(Debug, Clone, Copy)]
@@ -54,7 +56,7 @@ struct Row {
     other: Option<&'static str>,
     matcher: Matcher,
     levels: Levels,
-    timeout: u32,
+    timeout: Duration,
     extra: Extra,
 }
 
@@ -64,39 +66,56 @@ impl Row {
     }
 }
 
-const fn row(hook: EventName, matcher: Matcher, levels: Levels, timeout: u32) -> Row {
+const fn row(hook: EventName, matcher: Matcher, levels: Levels, timeout: Duration) -> Row {
     Row { hook, other: None, matcher, levels, timeout, extra: Extra::None }
 }
 
 use EventName as E;
 use ToolKind as K;
 
+const fn secs(n: u64) -> Duration {
+    Duration::from_secs(n)
+}
+
+/// The `pre-tool` entries' timeout: a review is waited for within it.
+pub(crate) const PRE_TOOL_TIMEOUT: Duration = secs(180);
+/// The `post-tool` entries' timeout: `post-tool-types` waits for the call's `post-tool` as long.
+pub(crate) const POST_TOOL_TIMEOUT: Duration = secs(60);
+
 /// Spec 09's table, in its order.
 const ROWS: &[Row] = &[
-    row(E::SessionStart, Matcher::Fixed("startup|resume|clear|compact"), Levels::Project, 10),
-    row(E::Prompt, Matcher::None, Levels::Project, 10),
-    Row { extra: Extra::FailClosed, ..row(E::PreTool, Matcher::Kinds(&[K::Shell]), Levels::Both, 180) },
+    row(E::SessionStart, Matcher::Fixed("startup|resume|clear|compact"), Levels::Project, secs(10)),
+    row(E::Prompt, Matcher::None, Levels::Project, secs(10)),
+    Row { extra: Extra::FailClosed, ..row(E::PreTool, Matcher::Kinds(&[K::Shell]), Levels::Both, PRE_TOOL_TIMEOUT) },
     row(
         E::PreTool,
         Matcher::Kinds(&[K::Read, K::Edit, K::ServerOther, K::Agent, K::Handback, K::Message]),
         Levels::Both,
-        180,
+        PRE_TOOL_TIMEOUT,
     ),
-    row(E::PostTool, Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther, K::Agent]), Levels::Project, 60),
-    row(E::PostTool, Matcher::Kinds(&[K::Agent]), Levels::User, 30),
-    Row { other: Some(TOOL_FAILED), ..row(E::PostTool, Matcher::Kinds(&[K::Shell]), Levels::Project, 60) },
-    row(E::BatchEnd, Matcher::None, Levels::Project, 30),
-    Row { extra: Extra::AsyncRewake, ..row(E::PostToolTypes, Matcher::None, Levels::Project, 300) },
-    row(E::Stop, Matcher::None, Levels::Project, 600),
-    row(E::Permission, Matcher::None, Levels::Both, 180),
-    row(E::SubagentStart, Matcher::Fixed(REVIEWER), Levels::Both, 30),
-    row(E::SubagentStop, Matcher::Fixed(REVIEWER), Levels::Both, 30),
-    row(E::Notification, Matcher::Fixed("permission_prompt|idle_prompt"), Levels::User, 5),
-    row(E::SessionEnd, Matcher::None, Levels::Project, 10),
+    row(
+        E::PostTool,
+        Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther, K::Agent]),
+        Levels::Project,
+        POST_TOOL_TIMEOUT,
+    ),
+    row(E::PostTool, Matcher::Kinds(&[K::Agent]), Levels::User, secs(30)),
+    Row {
+        other: Some(TOOL_FAILED),
+        ..row(E::PostTool, Matcher::Kinds(&[K::Shell]), Levels::Project, POST_TOOL_TIMEOUT)
+    },
+    row(E::BatchEnd, Matcher::None, Levels::Project, secs(30)),
+    Row { extra: Extra::AsyncRewake, ..row(E::PostToolTypes, Matcher::None, Levels::Project, secs(300)) },
+    row(E::Stop, Matcher::None, Levels::Project, secs(600)),
+    row(E::Permission, Matcher::None, Levels::Both, secs(180)),
+    row(E::SubagentStart, Matcher::Fixed(REVIEWER), Levels::Both, secs(30)),
+    row(E::SubagentStop, Matcher::Fixed(REVIEWER), Levels::Both, secs(30)),
+    row(E::Notification, Matcher::Fixed("permission_prompt|idle_prompt"), Levels::User, secs(5)),
+    row(E::SessionEnd, Matcher::None, Levels::Project, secs(10)),
 ];
 
 /// A trigger entry's timeout.
-const TRIGGER_TIMEOUT: u32 = 10;
+const TRIGGER_TIMEOUT: Duration = secs(10);
 
 /// The tools of `kind`: Claude Code's own, then those of the known servers.
 fn names(kind: ToolKind, servers: &[KnownServer]) -> Vec<String> {
@@ -141,7 +160,8 @@ fn wrapper(level: Level, hook: EventName) -> String {
     };
     let missing = if hook == EventName::SessionStart {
         let message = format!(
-            "Forge is not installed, so this project's checks are off. Install it with: {FETCH_INSTALLER} | sh"
+            "Forge is not installed, so this project's checks are off. Install it with: {} | sh",
+            fetch_installer()
         );
         let json = json!({ "systemMessage": message }).to_string();
         let escaped = json.replace('"', "\\\"").replace('\'', "\\047");
@@ -171,11 +191,11 @@ fn spinner(hook: EventName) -> Option<&'static str> {
     }
 }
 
-fn group(level: Level, event_matcher: Option<String>, hook: EventName, timeout: u32, extra: Extra) -> Value {
+fn group(level: Level, event_matcher: Option<String>, hook: EventName, timeout: Duration, extra: Extra) -> Value {
     let mut h = Map::new();
     h.insert("type".into(), json!("command"));
     h.insert("command".into(), json!(wrapper(level, hook)));
-    h.insert("timeout".into(), json!(timeout));
+    h.insert("timeout".into(), json!(timeout.as_secs()));
     if let Some(text) = spinner(hook) {
         h.insert("statusMessage".into(), json!(text));
     }

@@ -10,7 +10,7 @@ use std::marker::PhantomData;
 
 use forge_core::version::{DepVersion, VersionRange};
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
@@ -117,9 +117,12 @@ pub struct Locked {
 
 /// A reference from pack data to a pack extension of kind `K`, resolved at load: the entry exists, is of kind
 /// `K`, is compiled into Forge, and its pack is the referencing item's pack or one it composes (02.43, 02.44).
+#[derive(Serialize, Deserialize)]
+#[serde(bound = "")]
 pub struct CodeRef<K: kind::Kind> {
     name: CodeName,
     pack: PackId,
+    #[serde(skip)]
     _kind: PhantomData<fn() -> K>,
 }
 
@@ -165,7 +168,7 @@ impl<K: kind::Kind> PartialEq for CodeRef<K> {
 impl<K: kind::Kind> Eq for CodeRef<K> {}
 
 /// What a manifest entry read by a `form` looks like.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 #[schemars(transform = crate::fields::words)]
 pub enum FormShape {

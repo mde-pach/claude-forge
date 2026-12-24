@@ -47,9 +47,12 @@ chapter 06.
 - **10.1** `forge apply` computes the change set of the level's desired state, writes its changes, and writes the
   record; it writes nothing that is not a change of the change set.
 - **10.2** A second `forge apply` with nothing changed prints `forge: up to date`, writes nothing, and exits 0.
-- **10.74** An apply that wrote changes or accepted setups ends with one line, `forge: applied <n> change(s)`, where
-  `<n>` counts the change set's changes written; when accepted setups changed project files, the line goes on with
-  `; to commit: <file>, <file>…`, those files repository-relative, sorted, each once.
+- **10.74** An apply that changed files ends with one line, `forge: applied <n> change(s)`, where `<n>` counts the
+  change set's changes written. When some of the files are to commit, the line goes on with
+  `; to commit: <file>, <file>…`: every shared project file apply wrote or deleted, every file an accepted setup
+  changed (05.76), `forge.lock` when its content changed, and `forge.yaml` when apply recorded decisions in it;
+  repository-relative, sorted, each once. The machine's and this person's files, and those git ignores, are not
+  listed.
 - **10.76** At a terminal, an apply that wrote changes or accepted setups ends, after 10.74's line, with one line
   `forge: next: sessions started from now on use these rules`, and, when active rules are not enforced here,
   `; <n> are not enforced here (forge status says why)`.
@@ -253,8 +256,9 @@ chapter 06.
   decision before the tour (an unanswered pack's included) and from its parent's answer; a rule's when it differs
   from its pack's. An id `decisions` already holds is recorded whenever its answer differs from its entry, its
   parent's answer included, and replaces the entry in place, so the answer given is what holds. An id answered `Off`
-  that was not is also taken out of the personal file, where it would still bind the person (07.21). Apply then plans
-  again.
+  that was not, or that the `Me` answers now take, is off for this person too: its own `personal` entry leaves the
+  personal file, and where an enclosing pack's would still take it, `{off: <reason>}` is recorded there (07.21); a
+  later `Me` replaces it. Apply then plans again.
 - **10.83** The Your files stage's steps are, in order: Forge's files needing consent (10.7), each listed as new or
   changed, answered `Write them` or `Cancel` (10.8); the commit check (10.40) and each include (05.72), answered
   `Accept` or `Skip`; each setup (05.70), with its diff and commands, answered `Accept` or `Skip`, `Skip` asking the

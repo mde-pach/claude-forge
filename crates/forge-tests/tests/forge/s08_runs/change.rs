@@ -580,3 +580,43 @@ fn s08_18_without_a_default_branch_the_runs_own_change_is_judged_with_a_note() {
         "{run:?}"
     );
 }
+
+#[test]
+fn s08_26_a_scratch_file_is_linted_for_the_scratch_rules_codes_only() {
+    // the project does not configure ruff, so Forge's configuration is given to it: ruff's defaults, which find unused
+    // imports, and the S307 of the scratch rule
+    let mut scratch = ruff_rule(&["S307"], json!({}));
+    scratch["scope"]["scratch"] = json!(true);
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()).rule("no-eval", scratch));
+    p.file("pyproject.toml", PYPROJECT);
+    p.file("app.py", "X = 1\n").commit_applied();
+    let s = p.session();
+    s.prompt("try something");
+    let text = "import os\n\nprint(eval('1'))\n";
+
+    let outside = s.write_through(&p.tmp().join("try.py").display().to_string(), text).batch;
+    let inside = s.write_through("try.py", text).batch;
+
+    outside.has_context("eval").context_lacks("`os` imported but unused");
+    inside.has_context("`os` imported but unused");
+}
+
+#[test]
+fn s08_26_b_a_scratch_file_is_linted_with_the_scratch_rules_alone_whatever_the_project_configures() {
+    // the project's configuration selects F401, ignores the scratch rule's code in every file and is the one its own
+    // files are linted with
+    let mut scratch = ruff_rule(&["S307"], json!({}));
+    scratch["scope"]["scratch"] = json!(true);
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("lint", ruff_lint_rule()).rule("no-eval", scratch));
+    p.file("pyproject.toml", PYPROJECT);
+    p.file("ruff.toml", "[lint]\nselect = [\"F401\"]\nignore = [\"S307\"]\n");
+    p.file("app.py", "X = 1\n").commit_applied();
+    let s = p.session();
+    s.prompt("try something");
+    let text = "import os\n\nprint(eval('1'))\n";
+    let outside = s.write_through(&p.tmp().join("try.py").display().to_string(), text).batch;
+
+    outside.has_context("eval").context_lacks("`os` imported but unused");
+}

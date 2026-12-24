@@ -103,22 +103,6 @@ impl Places<'_> {
     }
 }
 
-/// Claude Code's own messages, sent as prompts: never a request, never the start of a turn (05.22).
-const CLAUDE_CODE_MESSAGES: &[&str] = &[
-    "<local-command",
-    "<command-name>",
-    "<command-message>",
-    "<task-notification>",
-    "<agent-message",
-    "<system-reminder>",
-];
-
-/// Whether a prompt is Claude Code's own message rather than the person's (05.22).
-pub fn is_claude_code_message(text: &str) -> bool {
-    let t = text.trim_start();
-    CLAUDE_CODE_MESSAGES.iter().any(|m| t.starts_with(m))
-}
-
 /// The last turn, as the host reads it from the session's transcript: the agent's last message and the tool calls
 /// since the person's last prompt, oldest first.
 #[derive(Debug, Clone, Default)]
@@ -159,7 +143,7 @@ impl RawTarget {
 /// Each command of a line as its program and subcommand, `; `-separated, shell setup left out (05.30). A line with a
 /// syntax error names none: what its commands are is a guess, and a word taken for a program may be an argument.
 fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> Option<String> {
-    let start = Start { cwd: places.root.to_path_buf(), home: places.home.map(Path::to_path_buf) };
+    let start = Start { home: places.home.map(Path::to_path_buf), ..Start::at(places.root) };
     let line = Line::parse(command, places.models, &start);
     if line.syntax_error {
         return None;
@@ -185,6 +169,6 @@ fn program(c: &SimpleCommand, places: &Places<'_>) -> Option<String> {
     if name.is_empty() || builtins::SETUP.contains(&name) {
         return None;
     }
-    let call = Call::at(places.models, &c.words, at, &c.dir, places.home);
+    let call = Call::at(places.models, &c.words, at);
     Some(call.map_or_else(|| name.to_owned(), |call| call.typed))
 }

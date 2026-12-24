@@ -337,7 +337,7 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
                 json!({
                     "description": "These files are the person's.",
                     "permissions": [{"decision": "deny", "rule": "Read(docs/*.md)", "via": "hook"}],
-                    "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(docs/sub/a.md)", "Edit(docs/a.md)"]},
+                    "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(docs/sub/a.md)", "Edit(docs/sub/a.md)", "Bash(cat docs/a.md)"]},
                 }),
             )
             .policy(

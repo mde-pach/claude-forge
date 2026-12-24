@@ -14,7 +14,7 @@ signals:
         facts: {js.pm: yarn}
     - {rank: 20, value: classic, when: {facts: {js.pm: yarn}}}
 locks:
-  - {rank: 30, ecosystem: npm, lock: yarn.lock, reader: yarn-lock}
+  - {rank: 30, ecosystem: npm, manager: yarn, lock: yarn.lock, creates: true, manifest: package.json, reader: yarn-lock}
 environments:
   # Yarn 2 and later link with Plug'n'Play unless .yarnrc.yml says otherwise: no node_modules/.bin
   # ("the PnP installs don't generate [it] at all", yarnpkg.com/migration/pnp); the project's

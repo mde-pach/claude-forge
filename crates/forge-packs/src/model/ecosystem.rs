@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
 use forge_core::template::Template;
+use serde::{Deserialize, Serialize};
 
 use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
 use crate::issues::FileRef;
@@ -96,7 +97,7 @@ pub struct Signal {
 }
 
 /// One key of a dependency source and the form reading it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DepRead {
     /// The key path; `None`: the file as a whole (a text form).
     pub key: Option<forge_core::keypath::KeyPath>,
@@ -109,12 +110,14 @@ pub struct DepRead {
 }
 
 /// A dependency source (spec 03).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DepSource {
     /// Its name, which `declares` atoms use.
     pub name: Option<SourceName>,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
+    /// The code normalising the names it reads: its ecosystem's `names`.
+    pub names: Option<CodeRef<kind::Names>>,
     /// The manifest files: a literal path is read where it is, a glob matched against the unit's files.
     pub files: Vec<Glob>,
     /// How they parse.
@@ -134,10 +137,16 @@ pub struct Lock {
     pub rank: u32,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
+    /// The value of the ecosystem's manager fact that writes it.
+    pub manager: String,
     /// The file name at the project root.
     pub lock: String,
-    /// Its reader.
-    pub reader: CodeRef<kind::LockReader>,
+    /// Whether it is the one its manager creates where there is none.
+    pub creates: bool,
+    /// The manifest it derives from, a file name.
+    pub manifest: String,
+    /// Its reader; without one no version is read from it.
+    pub reader: Option<CodeRef<kind::LockReader>>,
 }
 
 /// How one package manager's environment is found and its tools run (spec 03 `environments`, 03.66).
@@ -186,6 +195,8 @@ pub struct Publish {
 pub struct Language {
     /// The files of the language.
     pub files: Globs,
+    /// What starts a line that is only a comment (03.58).
+    pub comments: Vec<String>,
     /// The grammar parsing it, known to this Forge.
     pub(crate) grammar: Option<String>,
     /// The extensions the grammar parses.
@@ -225,9 +236,29 @@ pub struct EcosystemIndex {
     pub languages: BTreeMap<LanguageId, Language>,
 }
 
-/// Those of `languages`, in name order, that hold the file at `path` (03.39: every one whose `files` globs take its
-/// name), the most specific first: the one whose `parses` lists its extension (03.40), then the narrower `files` lists
-/// (`.tsx` is `tsx` before `typescript`), then by name; `of` gives a language's `files` and `parses`.
+impl EcosystemIndex {
+    /// The languages of the file at `path` (03.39: every language whose `files` globs take its name), the most
+    /// specific first: the one whose `parses` lists its extension (03.40), then the narrower `files` lists (`.tsx`
+    /// is `tsx` before `typescript`), then by name. A caller needing one language takes the first that serves it.
+    fn languages_of(&self, path: &str) -> Vec<&Language> {
+        most_specific(self.languages.values(), |l| (&l.files, &l.parses), path)
+    }
+
+    /// What starts a line of the file at `path` that is only a comment, as the first of its languages that says it has
+    /// it (03.58); none when none does.
+    pub fn comment_prefixes(&self, path: &str) -> &[String] {
+        let mut said = self.languages_of(path).into_iter().map(|l| l.comments.as_slice());
+        said.find(|c| !c.is_empty()).unwrap_or_default()
+    }
+
+    /// The locks `manager` writes, in rank order.
+    pub fn locks_of<'a>(&'a self, manager: &'a str) -> impl Iterator<Item = &'a Lock> + Clone {
+        self.locks.iter().filter(move |l| l.manager == manager)
+    }
+}
+
+/// Those of `languages`, in name order, whose `files` take the name of `path`, the most specific first
+/// ([`EcosystemIndex::languages_of`]); `of` gives a language's `files` and `parses`.
 pub(crate) fn most_specific<'l, L>(
     languages: impl Iterator<Item = &'l L>,
     of: impl Fn(&'l L) -> (&'l Globs, &'l [String]),
