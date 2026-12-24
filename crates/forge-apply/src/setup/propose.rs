@@ -188,9 +188,10 @@ impl Doing<'_, '_> {
                 }
             }
             SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&at(c)?) => {}
-            SetupStep::Operation { tool, op, .. } => {
+            SetupStep::Operation { tool, op, creates } => {
+                let creates = creates.as_deref().map(at).transpose()?;
                 let (unit, failed) = (unit.to_owned(), self.failed.to_owned());
-                self.commands.push(Command { unit, tool: tool.clone(), op: op.clone(), failed });
+                self.commands.push(Command { unit, tool: tool.clone(), op: op.clone(), creates, failed });
             }
             SetupStep::Delete(path) => {
                 let file = at(path)?;

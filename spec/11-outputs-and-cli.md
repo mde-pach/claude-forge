@@ -155,7 +155,7 @@ report of `forge check`, the exit codes, and every command and flag.
   | Code | Meaning | When |
   |---|---|---|
   | 0 | done, nothing wrong | the command did its work; `forge check` ended `pass` (advice only included, 08.6) |
-  | 1 | done, the answer is no | `forge check` has a blocking finding; `forge diff` has a change or drift; `forge apply` stopped on drift or a conflict, or was answered no; a confirmation was needed without a terminal; `forge remove` left a block in place; `forge pack validate` found a load issue; `forge pack test` had a failing case; `forge self update` refused |
+  | 1 | done, the answer is no | `forge check` has a blocking finding; `forge diff` has a change or drift; `forge apply` stopped on drift or a conflict, or was answered no; a write or a setup of `forge apply` or `forge remove` failed (05.75, 10.12), another one was writing (10.89), or files kept changing under it (10.95); a confirmation was needed without a terminal; `forge remove` left a block in place, or found nothing to remove (10.66); `forge pack validate` found a load issue; `forge pack test` had a failing case; `forge self update` refused |
   | 2 | could not run | a usage error; not inside a git repository; Claude Code missing or too old for `forge apply` (12.6); no cache or state root (12.43); an input refused (`forge.yaml`, the personal file, the lock, the machine record); an unknown id (`forge explain`, 07.13); the packs did not load; no merge base; `forge check` ended `not-run`; run by the agent (11.30) |
   | 141 | stdout closed | 11.16 |
 

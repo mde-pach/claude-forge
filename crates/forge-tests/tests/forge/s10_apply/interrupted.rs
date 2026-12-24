@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use forge_tests::process::poll;
-use forge_tests::{Project, Running, Signal, json};
+use forge_tests::{Key, Project, Running, Signal, json};
 
 use super::files::PRE_COMMIT;
 use super::*;
@@ -16,15 +16,23 @@ use super::*;
 fn piped() -> Project {
     let p = served();
     p.file(".claude/settings.json", SETTINGS).commit("settings");
-    p.program("/usr/bin/mkfifo").args([p.path(".mcp.json").display().to_string()]).run().success();
+    pipe_at(&p, ".mcp.json");
     p
+}
+
+/// Puts a pipe at `rel`, in place of the file there.
+fn pipe_at(p: &Project, rel: &str) {
+    if p.exists(rel) {
+        p.remove(rel);
+    }
+    p.program("/usr/bin/mkfifo").args([p.path(rel).display().to_string()]).run().success();
 }
 
 const SETTINGS: &str = "{\"model\": \"sonnet\"}";
 
-/// Answers the reads of the pipe at `path` with an empty object, until `written` holds: that read is left waiting, its
-/// answer in the test's hand.
-fn hold(running: &mut Running, path: &Path, written: impl Fn() -> bool) -> fs::File {
+/// Answers the reads of the pipe at `path` with `text`, until `written` holds: that read is left waiting, its answer in
+/// the test's hand.
+fn hold(running: &mut Running, path: &Path, text: &str, written: impl Fn() -> bool) -> fs::File {
     let nonblock = i32::try_from(rustix::fs::OFlags::NONBLOCK.bits()).expect("flags");
     let mut held = None;
     running.wait_for("the changes being half written", 60, || {
@@ -34,7 +42,9 @@ fn hold(running: &mut Running, path: &Path, written: impl Fn() -> bool) -> fs::F
             held = Some(pipe);
             return true;
         }
-        pipe.write_all(b"{}\n").expect("the pipe");
+        // a text longer than the pipe holds waits for its reader, who may stop before its end
+        rustix::fs::fcntl_setfl(&pipe, rustix::fs::OFlags::empty()).expect("the pipe");
+        let _ = pipe.write_all(text.as_bytes());
         drop(pipe);
         std::thread::sleep(Duration::from_millis(50));
         false
@@ -47,7 +57,7 @@ fn half_applied(p: &Project) -> (Running, fs::File) {
     let mut running = p.forge_cmd().args(["apply", "--yes"]).spawn();
     let settings = p.path(".claude/settings.json");
     let written = || fs::read_to_string(&settings).is_ok_and(|t| t.contains("claude-forge"));
-    let pipe = hold(&mut running, &p.path(".mcp.json"), written);
+    let pipe = hold(&mut running, &p.path(".mcp.json"), "{}\n", written);
     (running, pipe)
 }
 
@@ -151,6 +161,8 @@ fn s10_91_a_setup_that_is_stopped_is_put_back() {
     let mut running = in_setup(&p);
     running.signal(Signal::Kill);
     running.finish();
+    // what a write stopped before its rename leaves
+    p.file(".forge-tmp-Abc123", "[acme");
     // the command outlives a kill: it ends here
     p.file(&p.sandbox().join("stop").display().to_string(), "");
     // what the person did since is not lost
@@ -158,6 +170,7 @@ fn s10_91_a_setup_that_is_stopped_is_put_back() {
     let run = p.forge(["remove", "--yes"]);
     run.success().stderr_has("Acme").stderr_has("conf.toml").stderr_has("lock.bin");
     assert_put_back(&p);
+    assert_clean(&p);
     let kept = run
         .stderr
         .split_whitespace()
@@ -227,7 +240,14 @@ fn s10_93_without_a_record_apply_takes_as_its_own_only_what_can_only_be_forges()
     }
 
     p.remove("forge.lock");
-    p.forge(["apply", "--yes"]).success().stderr_has("permissions").stderr_has("leaves them");
+    let run = p.forge(["apply", "--yes"]);
+    run.success().stderr_has("permissions").stderr_has("leaves them");
+    let theirs = run.stderr.lines().find_map(|l| l.split_once("who wrote ")).expect("what was there").1;
+    let mut keys: Vec<&str> = theirs.split(", there already").next().into_iter().flat_map(|k| k.split(", ")).collect();
+    let all = keys.len();
+    keys.sort_unstable();
+    keys.dedup();
+    assert_eq!(keys.len(), all, "a key is named twice: {theirs}");
     p.forge(["remove", "--yes"]).success();
 
     p.assert_file_eq("ruff.toml", "line-length = 100\n").assert_file_eq(PRE_COMMIT, PRE_COMMIT_CONFIG);
@@ -237,4 +257,175 @@ fn s10_93_without_a_record_apply_takes_as_its_own_only_what_can_only_be_forges()
     assert!(forge_entries(&left).is_empty(), "{left}");
     // a permission may be the person's: it stays, as apply said
     assert!(!strings_at(&left, "permissions.ask").is_empty(), "{left}");
+}
+
+/// Runs Forge until `written` holds as it reads `rel`, whose text is `text` until then, and kills it there.
+fn killed(p: &Project, args: &[&str], (rel, text): (&str, &str), written: impl Fn() -> bool) {
+    pipe_at(p, rel);
+    let mut running = p.forge_cmd().args(args.iter().copied()).spawn();
+    let pipe = hold(&mut running, &p.path(rel), text, written);
+    running.signal(Signal::Kill);
+    drop(pipe);
+    running.finish();
+    p.remove(rel);
+    p.file(rel, text);
+}
+
+const BRAVO: &str = ".claude/rules/forge-bravo.md";
+
+/// `served()` applied, then with one more pack: its norms file is written before `.mcp.json` is read again.
+fn one_more_pack() -> Project {
+    let p = served();
+    p.forge_yaml("decisions:\n  acme: project\n").commit("decide");
+    p.apply().commit("applied");
+    p.pack(&Pack::new("bravo").norm("One more.").rule("no-todo", TODO_RULE));
+    p.forge_yaml("decisions:\n  acme: project\n  bravo: project\n").commit("bravo");
+    // a change of `.mcp.json` comes after it
+    p.file(".mcp.json", "{}\n");
+    p
+}
+
+#[test]
+fn s10_90_b_the_apply_after_a_killed_one_tells_what_both_wrote() {
+    let p = one_more_pack();
+    killed(&p, &["apply", "--yes"], (".mcp.json", "{}\n"), || p.exists(BRAVO));
+
+    let run = p.forge(["apply", "--yes"]);
+    run.success().stderr_lacks("up to date").stderr_has("rules new since the last apply").stderr_has("bravo/no-todo");
+    let line = run.stderr.lines().find(|l| l.contains("to commit")).unwrap_or_else(|| panic!("{run:?}"));
+    for file in [BRAVO, ".mcp.json", "forge.lock"] {
+        assert!(line.contains(file), "{line}");
+    }
+    assert!(recorded_files(&p.path("forge.lock")).contains(&BRAVO.to_owned()));
+    p.forge(["apply", "--yes"]).success().stderr_has("up to date");
+    assert_clean(&p);
+
+    // killed with every change made and the record not written: what it wrote is told all the same
+    let p = one_more_pack();
+    p.remove(".mcp.json");
+    let lock = p.read("forge.lock");
+    let servers = || p.exists(BRAVO) && p.exists(".mcp.json");
+    killed(&p, &["apply", "--yes"], ("forge.lock", &lock), servers);
+    let run = p.forge(["apply", "--yes"]);
+    run.success().stderr_lacks("up to date").stderr_has(BRAVO).stderr_has("forge.lock");
+    assert!(!run.stderr.contains("applied 0"), "{run:?}");
+    p.forge(["apply", "--yes"]).success().stderr_has("up to date");
+}
+
+#[test]
+fn s10_90_c_the_remove_after_a_killed_one_finishes_it() {
+    let applied = || {
+        let p = served();
+        p.file(".claude/settings.json", SETTINGS).commit("settings");
+        p.apply();
+        p
+    };
+    let gone = |p: &Project| {
+        p.assert_file_eq(".claude/settings.json", SETTINGS).assert_absent("forge.lock").assert_absent(NORMS);
+        p.assert_absent(".mcp.json").assert_absent(".serena/project.yml").assert_absent(".git/hooks/pre-commit");
+        assert!(!p.machine_record().exists());
+        assert_clean(p);
+    };
+    let removed = |run: &forge_tests::Run| {
+        let line = run.stderr.lines().find(|l| l.contains("removed ")).unwrap_or_else(|| panic!("{run:?}")).to_owned();
+        line.split(' ').nth(2).and_then(|n| n.parse::<usize>().ok()).unwrap_or_else(|| panic!("{line}"))
+    };
+    let p = applied();
+    let whole = p.forge(["remove", "--yes"]);
+    whole.success();
+
+    // half way, then with every change made and the record still there
+    for rel in [".mcp.json", "forge.lock"] {
+        let p = applied();
+        let text = p.read(rel);
+        let done = |p: &Project| !p.exists(if rel == "forge.lock" { ".git/hooks/pre-commit" } else { NORMS });
+        let reviewer = p.user_claude_dir().join("agents/quality-reviewer.md");
+        killed(&p, &["remove", "--yes"], (rel, &text), || done(&p) && (rel != "forge.lock" || !reviewer.exists()));
+        let run = p.forge(["remove", "--yes"]);
+        run.success().stderr_lacks("nothing to remove");
+        assert_eq!(removed(&run), removed(&whole), "{rel}: {run:?}");
+        gone(&p);
+    }
+
+    // an apply settles it too, and Forge is there again
+    let p = applied();
+    let text = p.read(".mcp.json");
+    killed(&p, &["remove", "--yes"], (".mcp.json", &text), || !p.exists(NORMS));
+    p.forge(["apply", "--yes"]).success().stderr_lacks("up to date");
+    p.forge(["apply", "--yes"]).success().stderr_has("up to date");
+    p.forge(["remove", "--yes"]).success();
+    gone(&p);
+}
+
+/// Answers each read of the pipe at `path` with another object, until the command ends.
+fn keep_changing(mut running: Running, path: &Path) -> forge_tests::Run {
+    let nonblock = i32::try_from(rustix::fs::OFlags::NONBLOCK.bits()).expect("flags");
+    let mut n = 0;
+    while running.is_running() {
+        if let Ok(mut pipe) = OpenOptions::new().write(true).custom_flags(nonblock).open(path) {
+            n += 1;
+            pipe.write_all(format!("{{\"n\": {n}}}\n").as_bytes()).expect("the pipe");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    running.finish()
+}
+
+#[test]
+fn s10_95_a_file_that_keeps_changing_ends_apply_and_remove_which_say_so() {
+    let p = piped();
+    let before = [p.read(".claude/settings.json"), p.read("pyproject.toml")];
+    let run = keep_changing(p.forge_cmd().args(["apply", "--yes"]).spawn(), &p.path(".mcp.json"));
+    run.exit(1).stderr_has("forge: .mcp.json changed while forge was planning; run the command again");
+    run.stderr_lacks("applied").stderr_lacks("up to date");
+    p.assert_absent("forge.lock").assert_absent(NORMS);
+    assert_eq!([p.read(".claude/settings.json"), p.read("pyproject.toml")], before);
+
+    p.remove(".mcp.json");
+    p.apply();
+    pipe_at(&p, ".mcp.json");
+    let run = keep_changing(p.forge_cmd().args(["remove", "--yes"]).spawn(), &p.path(".mcp.json"));
+    run.exit(1).stderr_has("forge: .mcp.json changed while forge was planning; run the command again");
+    p.assert_exists("forge.lock").assert_exists(NORMS);
+}
+
+#[test]
+fn s10_95_b_a_command_that_waited_for_an_answer_plans_again_on_what_it_finds() {
+    // another apply went through while the tour waited
+    let p = super::apply::undecided();
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.expect_screen("Who should these rules bind?").press(&[Key::Tab]);
+    t.expect_screen(" Forge's files ");
+    p.forge(["apply", "--yes"]).success();
+    let lock = p.read("forge.lock");
+    t.press(&[Key::Tab]);
+    t.finish().success().stdout_lacks("cancelled").stdout_lacks("changed while");
+    p.assert_file_eq("forge.lock", &lock).assert_exists(NORMS);
+    p.forge(["apply", "--yes"]).success().stderr_has("up to date");
+
+    // someone edited a file it asked about: the answer stands, and so does the edit
+    let edited = |p: &Project| {
+        let mut s = settings(p);
+        s["model"] = "opus".into();
+        p.file(".claude/settings.json", &s.to_string());
+    };
+    let mut t = p.forge_cmd().arg("remove").terminal();
+    t.expect("[y/N]");
+    edited(&p);
+    t.send("y\n");
+    let run = t.finish();
+    run.success().stdout_has("forge: removed ");
+    assert_eq!(run.stdout.matches("[y/N]").count(), 1, "{run:?}");
+    assert_eq!(settings(&p), json!({"model": "opus"}));
+    p.assert_absent("forge.lock").assert_absent(NORMS);
+
+    // another remove went through while this one waited
+    p.apply();
+    let mut t = p.forge_cmd().arg("remove").terminal();
+    t.expect("[y/N]");
+    p.forge(["remove", "--yes"]).success();
+    t.send("y\n");
+    t.finish().success().stdout_lacks("nothing to remove");
+    p.assert_absent("forge.lock").assert_absent(NORMS);
+    assert_eq!(settings(&p), json!({"model": "opus"}));
 }

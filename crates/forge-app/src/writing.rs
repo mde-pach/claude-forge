@@ -1,22 +1,32 @@
 //! Writing a change set as apply and remove both do: consent for shared changes (10.7, 10.8, 10.65), stuck
 //! changes (10.5, 10.64), the write itself and how it ended (10.12).
 
+use std::collections::BTreeSet;
+
+use forge_apply::journal::Settled;
 use forge_apply::setup::SetupProposal;
-use forge_apply::{Bases, ChangeSet, Consent, Force, Kept, Notice, WriteError, Written, journal, write};
+use forge_apply::{
+    ArtifactPath, Bases, ChangeSet, Consent, Force, Kept, Made, Notice, Stale, WriteError, journal, write,
+};
 use forge_check::command_line;
 use forge_core::PROGRAM;
 
 use crate::context::Context;
-use crate::exit::{AppError, Exit};
+use crate::exit::AppError;
 use crate::port::{Question, Reply, Terminal};
 use crate::report::sources::{change_line, change_lines};
+
+/// At most this many plans in a row, each found stale when its turn to write came (10.95).
+pub(crate) const PLANS: usize = 3;
 
 /// How a write ended for the person.
 pub(crate) enum Outcome {
     /// Written.
-    Written(Written),
-    /// Stopped before writing, or partly written; the command exits with this.
-    Ended(Exit),
+    Written(Made),
+    /// It ended before its end, which was said: what it wrote before; the command exits 1.
+    Unfinished(Made),
+    /// Nothing was written: what it was planned on changed, it is to be planned again.
+    Stale(Stale),
 }
 
 /// The changes' unified diffs, as `forge diff` prints them.
@@ -32,8 +42,12 @@ pub(crate) fn diff_text(cs: &ChangeSet) -> String {
 /// A setup's proposal as shown before it is asked: its changes as a diff, then its commands.
 pub(crate) fn setup_text(p: &SetupProposal) -> String {
     let diffs = p.files.iter().map(|f| change_line(&f.change).diff);
-    let commands = p.commands.iter().map(|c| format!("$ {}\n", command_line(&c.unit, &format!("{} {}", c.tool, c.op))));
-    diffs.chain(commands).collect()
+    diffs.chain(commands(p).map(|c| format!("$ {c}\n"))).collect()
+}
+
+/// The command lines a setup runs.
+pub(crate) fn commands(p: &SetupProposal) -> impl Iterator<Item = String> {
+    p.commands.iter().map(|c| command_line(&c.unit, &format!("{} {}", c.tool, c.op)))
 }
 
 /// Whether the person accepts: `given` when a flag says yes already, else their answer to `question` at the
@@ -48,35 +62,54 @@ pub(crate) fn accepts(ctx: &Context<'_>, given: bool, question: &str) -> Option<
     }
 }
 
-/// The person ended the command before it wrote (10.8).
-pub(crate) fn cancelled(ctx: &Context<'_>) -> Exit {
-    ctx.out.tell("cancelled; nothing written");
-    Exit::No
+/// The person ended the command (10.8); `wrote`: it had written something before.
+pub(crate) fn cancelled(ctx: &Context<'_>, wrote: bool) {
+    ctx.out.tell(if wrote { "cancelled; nothing more is written" } else { "cancelled; nothing written" });
 }
 
-/// Asks once for the changes needing a yes (10.7): `--yes` gives it; without a terminal the question is the error
-/// line; a no cancels (10.8). `Ok(None)`: go on.
-pub(crate) fn confirm(ctx: &Context<'_>, cs: &ChangeSet, yes: bool, verb: &str) -> Result<Option<Exit>, AppError> {
-    let shared: Vec<String> =
-        cs.changes().iter().filter(|c| c.consent == Consent::Confirm).map(|c| c.path.to_string()).collect();
-    if shared.is_empty() || yes {
-        return Ok(None);
+/// The files of `cs` needing a yes (10.7) that no earlier one covers.
+pub(crate) fn unconfirmed(cs: &ChangeSet, confirmed: &BTreeSet<ArtifactPath>) -> Vec<ArtifactPath> {
+    let needs = cs.changes().iter().filter(|c| c.consent == Consent::Confirm && !confirmed.contains(&c.path));
+    needs.map(|c| c.path.clone()).collect()
+}
+
+/// How the changes needing a yes were answered.
+pub(crate) enum Confirmed {
+    /// Go on.
+    Yes,
+    /// No (10.8).
+    No,
+    /// Nobody is there to ask, which was said (10.7).
+    Unasked,
+}
+
+/// Asks for the changes needing a yes (10.7), those `confirmed` covers aside, which it adds to: `--yes` gives it; without
+/// a terminal the question is the error line.
+pub(crate) fn confirm(
+    ctx: &Context<'_>,
+    cs: &ChangeSet,
+    confirmed: &mut BTreeSet<ArtifactPath>,
+    yes: bool,
+    verb: &str,
+) -> Result<Confirmed, AppError> {
+    let files = unconfirmed(cs, confirmed);
+    if files.is_empty() || yes {
+        return Ok(Confirmed::Yes);
     }
-    let question = format!("{verb} {}?", shared.join(", "));
+    let names: Vec<String> = files.iter().map(ToString::to_string).collect();
+    let question = format!("{verb} {}?", names.join(", "));
     // 10.7: the diff of what needs the yes comes first.
-    let shown: String = change_lines(cs)
-        .into_iter()
-        .zip(cs.changes())
-        .filter(|(_, c)| c.consent == Consent::Confirm)
-        .map(|(l, _)| l.diff)
-        .collect();
-    ctx.out.print(&shown)?;
+    let needing = change_lines(cs).into_iter().zip(cs.changes()).filter(|(_, c)| files.contains(&c.path));
+    ctx.out.print(&needing.map(|(l, _)| l.diff).collect::<String>())?;
     Ok(match accepts(ctx, yes, &question) {
-        Some(true) => None,
-        Some(false) => Some(cancelled(ctx)),
+        Some(true) => {
+            confirmed.extend(files);
+            Confirmed::Yes
+        }
+        Some(false) => Confirmed::No,
         None => {
             ctx.out.tell(&format!("{question} Re-run with --yes to confirm non-interactively."));
-            Some(Exit::No)
+            Confirmed::Unasked
         }
     })
 }
@@ -102,19 +135,21 @@ pub(crate) fn notice_lines(cs: &ChangeSet) -> Vec<String> {
 }
 
 /// Settles what an earlier apply or remove that was stopped left (10.90, 10.91), and says it; a preview only says it is
-/// there.
-pub(crate) fn settle_stopped(ctx: &Context<'_>, bases: &Bases, preview: bool) -> Result<(), AppError> {
-    let said = if preview {
-        journal::is_left(bases).then(|| {
-            format!("an earlier apply or remove was stopped before it was done: the next {PROGRAM} apply settles it")
-        })
-    } else {
-        journal::settle(ctx.world, bases).map_err(|e| AppError::Other(e.to_string()))?
-    };
-    if let Some(said) = said {
-        ctx.out.tell(&said);
+/// there. What that one made was never told: the caller tells it.
+pub(crate) fn settle_stopped(ctx: &Context<'_>, bases: &Bases, preview: bool) -> Result<Option<Settled>, AppError> {
+    if preview {
+        if journal::is_left(bases) {
+            ctx.out.tell(&format!(
+                "an earlier apply or remove was stopped before it was done: the next {PROGRAM} apply settles it"
+            ));
+        }
+        return Ok(None);
     }
-    Ok(())
+    let settled = journal::settle(ctx.world, bases)?;
+    if let Some(settled) = &settled {
+        ctx.out.tell(&settled.said);
+    }
+    Ok(settled)
 }
 
 /// Writes `cs` (stuck changes stop it without `force`, listed with their drift and diff, 10.5).
@@ -125,15 +160,22 @@ pub(crate) fn write_changes(
     force: bool,
 ) -> Result<Outcome, AppError> {
     let force = if force { Force::Yes } else { Force::No };
-    match write(ctx.world, cs, bases, force) {
-        Ok(w) => {
+    let error = match write(ctx.world, cs, bases, force) {
+        Ok(made) => {
             if cs.record_before().shared == Kept::InConflict && bases.shared_record().is_file() {
                 let record = bases.shared_record_path();
                 ctx.out.tell(&format!("{record} was in conflict: it is made again from what both sides record"));
             }
-            Ok(Outcome::Written(w))
+            return Ok(Outcome::Written(made));
         }
-        Err(WriteError::Stopped { stuck }) => {
+        Err(e) => e,
+    };
+    let said = error.to_string();
+    let made = match error {
+        WriteError::Stale(stale) => return Ok(Outcome::Stale(stale)),
+        WriteError::Journal(e) => return Err(e.into()),
+        WriteError::Unfinished { made, .. } => made,
+        WriteError::Stopped { stuck } => {
             let mut text = String::new();
             for d in cs.drift().iter().filter(|d| stuck.contains(d.file())) {
                 text.push_str(&format!("{d}\n"));
@@ -142,13 +184,9 @@ pub(crate) fn write_changes(
                 text.push_str(&line.diff);
             }
             ctx.out.print(&text)?;
-            ctx.out.tell(&WriteError::Stopped { stuck }.to_string());
-            Ok(Outcome::Ended(Exit::No))
+            Made::default()
         }
-        Err(e @ (WriteError::Changed { .. } | WriteError::Failed { .. })) => {
-            ctx.out.tell(&e.to_string());
-            Ok(Outcome::Ended(Exit::No))
-        }
-        Err(e @ (WriteError::Record { .. } | WriteError::Journal(_))) => Err(AppError::Other(e.to_string())),
-    }
+    };
+    ctx.out.tell(&said);
+    Ok(Outcome::Unfinished(made))
 }

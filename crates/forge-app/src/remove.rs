@@ -1,18 +1,23 @@
 //! `forge remove` (10.57–10.68): the change set of the empty desired state, read from the record and the disk
 //! alone, never the packs. A machine-wide file (the reviewer) stays while another record lists it.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use forge_apply::record::Recorded;
-use forge_apply::{Actual, Bases, Change, ChangeSet, Desired, Kept, Record, diff};
+use forge_apply::desired::REVIEWER_FILE;
+use forge_apply::journal::Stopped;
+use forge_apply::{Actual, ArtifactPath, Bases, Desired, Kept, Record, Stale, diff};
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::World;
+use forge_project::packs::model::items::Level;
 use forge_tools::format::Unformatted;
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{Target, claude_dir, places, project};
-use crate::writing::{Outcome, confirm, diffs, notice_lines, settle_stopped, write_changes};
+use crate::writing::{
+    Confirmed, Outcome, PLANS, cancelled, confirm, diffs, notice_lines, settle_stopped, write_changes,
+};
 
 /// What `forge remove` was asked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,63 +33,105 @@ pub struct RemoveFlags {
     pub force: bool,
 }
 
-/// The records of this machine other than `bases`' own: the user record, and every repository's machine record.
-fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
-    let Ok(claude) = claude_dir(world) else {
-        return Vec::new();
-    };
-    let mut out = Vec::new();
-    let mut candidates: Vec<Bases> = Vec::new();
-    candidates.push(Bases::user(claude.clone(), &world.home));
-    for repo in world.home.repos() {
-        if world.home.machine_record(&repo).is_file() {
-            candidates.push(Bases::project(PathBuf::from("/"), claude.clone(), &world.home, &repo));
-        }
-    }
-    for b in candidates {
-        let same = b.shared_record() == bases.shared_record() && b.machine_record() == bases.machine_record();
-        let own_machine = b.level() == forge_project::packs::model::items::Level::Project
-            && b.machine_record().is_some()
-            && b.machine_record() == bases.machine_record();
-        if same || own_machine {
+/// Whether another record of this machine, the user record or another repository's machine record, lists the reviewer
+/// (10.39). One that cannot be read may: it counts, and is named.
+fn reviewer_is_used(ctx: &Context<'_>, bases: &Bases) -> Result<bool, AppError> {
+    let world: &World = ctx.world;
+    let claude = claude_dir(world)?;
+    let user = Bases::user(claude.clone(), &world.home);
+    let repos = world.home.repos();
+    // a machine record names the project's files from a root it does not say: none of them is the reviewer
+    let others = repos.iter().map(|repo| Bases::project(PathBuf::from("/"), claude.clone(), &world.home, repo));
+    let mut used = false;
+    for other in others.chain((bases.level() == Level::Project).then_some(user)) {
+        if other.machine_record().is_some() && other.machine_record() == bases.machine_record() {
             continue;
         }
-        if let Ok(r) = Record::read(&b) {
-            out.push((r, b));
+        match Record::on_machine(&other) {
+            Ok(items) => {
+                let reviewer = claude.join(REVIEWER_FILE);
+                used |= items.iter().any(|r| other.abs(r.path()) == reviewer);
+            }
+            Err(e) => {
+                used = true;
+                ctx.out.note(&Note::new(NoteKind::Machine, format!("{REVIEWER_FILE} is left in place: {e}")));
+            }
         }
     }
-    out
+    Ok(used)
 }
 
-/// Keeps every file another record of this machine lists (121), released from this record (152): the
-/// machine-wide reviewer stays while another level or repository uses it.
-fn keep_shared(world: &World, bases: &Bases, cs: ChangeSet) -> ChangeSet {
-    let listed: Vec<PathBuf> = other_records(world, bases)
-        .iter()
-        .flat_map(|(r, b)| {
-            r.items.iter().filter(|(_, x)| matches!(x, Recorded::File { .. })).map(|(_, x)| b.abs(x.path()))
-        })
-        .collect();
-    cs.release(|c: &Change| listed.contains(&bases.abs(&c.path)))
+/// What the plans of one remove came to so far.
+#[derive(Default)]
+struct Removal {
+    /// The files confirmed (10.65).
+    confirmed: BTreeSet<ArtifactPath>,
+    /// The changes made.
+    made: usize,
+    /// Whether an earlier plan of this command, or the remove it settled, found something to remove.
+    begun: bool,
 }
 
-/// `forge remove`: takes out exactly what the record holds (10.60). Exit 1 with no shared record (10.66), on a stuck
-/// change without `--force`, without consent, or when a block is left in place (10.64).
+/// How one plan of a remove ended.
+enum Ended {
+    /// With this.
+    Exit(Exit),
+    /// Nothing is left of Forge's here.
+    Through(Exit),
+    /// What it was planned on changed (10.95).
+    Stale(Stale),
+}
+
+/// `forge remove`: takes out exactly what the records hold (10.60). Exit 1 with no record at all (10.66), on a stuck
+/// change without `--force`, without consent, on a failed write, or when a block is left in place (10.64).
 pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
-    let world = ctx.world;
-    let bases = places(world, flags.target, &project(ctx, flags.target, crate::project::HOT_PATH)?)?;
-    settle_stopped(ctx, &bases, flags.dry_run)?;
-    let record = Record::read(&bases)?;
-    if record.shared == Kept::Absent {
-        ctx.out.tell(&format!("no {}; nothing to remove", bases.shared_record().display()));
-        return Ok(Exit::No);
+    let bases = places(ctx.world, flags.target, &project(ctx, flags.target, crate::project::HOT_PATH)?)?;
+    let mut so_far = Removal::default();
+    let mut plans = 1;
+    let ended = loop {
+        match plan(ctx, flags, &bases, &mut so_far) {
+            Ok(Ended::Stale(_)) if plans < PLANS => plans += 1,
+            Ok(Ended::Stale(stale)) => {
+                ctx.out.tell(&stale.to_string());
+                break Ok(Ended::Exit(Exit::No));
+            }
+            ended => break ended,
+        }
+    };
+    // what was removed is said, however it ended
+    if so_far.made > 0 || matches!(ended, Ok(Ended::Through(_))) {
+        ctx.out.tell(&format!("removed {} change(s)", so_far.made));
     }
-    let level = bases.level();
+    match ended? {
+        Ended::Exit(exit) | Ended::Through(exit) => Ok(exit),
+        Ended::Stale(_) => Ok(Exit::No),
+    }
+}
+
+/// One plan of a remove, from what the records and the files hold now, and its write.
+fn plan(ctx: &Context<'_>, flags: RemoveFlags, bases: &Bases, so_far: &mut Removal) -> Result<Ended, AppError> {
+    if let Some(settled) = settle_stopped(ctx, bases, flags.dry_run)?
+        && settled.stopped == Stopped::Remove
+    {
+        so_far.begun = true;
+        so_far.made += settled.made.changes.len();
+    }
+    let record = Record::read(bases)?;
+    if (record.shared, record.machine) == (Kept::Absent, Kept::Absent) {
+        if so_far.begun {
+            return Ok(Ended::Through(Exit::Done));
+        }
+        ctx.out.tell(&format!("no {}; nothing to remove", bases.shared_record().display()));
+        return Ok(Ended::Exit(Exit::No));
+    }
     let actual = Actual::new(bases.clone());
-    let cs =
-        diff(&Desired::empty(level), &actual, &record, &Unformatted).map_err(|e| AppError::Desired(e.to_string()))?;
-    let cs = keep_shared(world, &bases, cs);
+    let empty = Desired::empty(bases.level());
+    let cs = diff(&empty, &actual, &record, &Unformatted).map_err(|e| AppError::Desired(e.to_string()))?;
+    let reviewer = claude_dir(ctx.world)?.join(REVIEWER_FILE);
+    let kept = cs.changes().iter().any(|c| bases.abs(&c.path) == reviewer) && reviewer_is_used(ctx, bases)?;
+    let cs = cs.release(|c| kept && bases.abs(&c.path) == reviewer);
     if record.machine == Kept::Absent
+        && !so_far.begun
         && let Some(machine) = bases.machine_record()
     {
         ctx.out.note(&Note::new(
@@ -97,18 +144,28 @@ pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
     }
     if flags.dry_run {
         ctx.out.print(&diffs(&cs))?;
-        return Ok(Exit::Done);
+        return Ok(Ended::Exit(Exit::Done));
     }
-    if let Some(exit) = confirm(ctx, &cs, flags.yes, "Remove forge's entries from")? {
-        return Ok(exit);
+    so_far.begun = true;
+    match confirm(ctx, &cs, &mut so_far.confirmed, flags.yes, "Remove forge's entries from")? {
+        Confirmed::Yes => {}
+        Confirmed::No => {
+            cancelled(ctx, so_far.made > 0);
+            return Ok(Ended::Exit(Exit::No));
+        }
+        Confirmed::Unasked => return Ok(Ended::Exit(Exit::No)),
     }
-    let written = match write_changes(ctx, &bases, &cs, flags.force)? {
-        Outcome::Written(w) => w,
-        Outcome::Ended(exit) => return Ok(exit),
+    let made = match write_changes(ctx, bases, &cs, flags.force)? {
+        Outcome::Written(made) => made,
+        Outcome::Unfinished(made) => {
+            so_far.made += made.changes.len();
+            return Ok(Ended::Exit(Exit::No));
+        }
+        Outcome::Stale(stale) => return Ok(Ended::Stale(stale)),
     };
+    so_far.made += made.changes.len();
     for line in notice_lines(&cs) {
         ctx.out.tell(&line);
     }
-    ctx.out.tell(&format!("removed {} change(s)", written.changes));
-    Ok(Exit::no_when(cs.leaves_blocks()))
+    Ok(Ended::Through(Exit::no_when(cs.leaves_blocks())))
 }

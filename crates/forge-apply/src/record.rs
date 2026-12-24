@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::artifact::{Audience, Meta};
+use crate::change::{Ended, RecordOp, apply_ops};
 use crate::place::{ArtifactPath, Bases, PathError, Root, SHARED_RECORD, SettingsFile, USER_RECORD};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::ReleaseVersion;
@@ -493,16 +494,28 @@ impl Record {
         [self.shared, self.machine].contains(&Kept::InConflict)
     }
 
-    /// The machine record at `path` as it is now: its artifacts (a missing record has none).
-    pub(crate) fn machine_now(path: &Path, bases: &Bases) -> Result<BTreeSet<(Audience, Recorded)>, RecordError> {
-        let (_, (_, items)) = read_store(path, bases, Audience::Machine)?;
-        Ok(items.into_iter().map(|r| (Audience::Machine, r)).collect())
+    /// What the level records of this machine's files: a repository's machine record, or the user record (10.39).
+    pub fn on_machine(bases: &Bases) -> Result<Vec<Recorded>, RecordError> {
+        let path = bases.machine_record().map_or_else(|| bases.shared_record(), Path::to_owned);
+        read_store(&path, bases, Audience::Machine).map(|(_, (_, items))| items)
     }
 
-    /// The machine record's text holding the machine artifacts of `items`; `None` when there is none.
-    pub(crate) fn render_machine(items: &BTreeSet<(Audience, Recorded)>) -> Option<String> {
-        let machine: Vec<&Recorded> = items.iter().filter(|(a, _)| *a == Audience::Machine).map(|(_, r)| r).collect();
-        render_store(None, &machine)
+    /// The record once `ops` are made. Its version keys are what the last write that was finished planned with, `new`
+    /// for this one: an unfinished write keeps those there were (10.54).
+    pub(crate) fn after<'o>(
+        &self,
+        ops: impl IntoIterator<Item = &'o RecordOp>,
+        new: Option<&Meta>,
+        ended: Ended,
+    ) -> Record {
+        let mut items = self.items.clone();
+        apply_ops(&mut items, ops);
+        let kept = || self.meta.clone().or_else(|| new.map(Meta::unfinished));
+        let meta = match ended {
+            Ended::Whole => new.cloned().or_else(kept),
+            Ended::Partly => kept(),
+        };
+        Record { meta, items, ..self.clone() }
     }
 
     /// The Forge version the shared record pins, if any.
@@ -551,7 +564,7 @@ pub(crate) fn wire<'r>(meta: Option<&Meta>, items: impl IntoIterator<Item = &'r 
     if let Some(m) = meta {
         w.forge = Some(m.forge.clone());
         w.claude_code_min = Some(m.claude_code_min.clone());
-        w.plan = Some(m.plan.clone());
+        w.plan = Some(m.plan.clone()).filter(|plan| !plan.is_empty());
         w.rules = m.rules.clone();
         w.capabilities = m.capabilities.clone();
         w.roles = m.roles.clone();

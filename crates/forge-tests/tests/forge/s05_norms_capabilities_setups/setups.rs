@@ -272,9 +272,9 @@ fn s05_72_b_a_setup_whose_action_is_always_skipped_is_said_once() {
         json!({"title": "Acme", "actions": [{"operation": {"tool": "gg", "op": "nothing", "creates": "made.txt"}, "what": "make made.txt", "failed": "make it by hand"}]}),
     ));
     p.commit("init");
-    p.apply();
+    p.forge(["apply", "--yes"]).exit(1).stderr_has("forge: applied ");
     let run = p.forge(["apply", "--yes"]);
-    run.stderr_has("forge: up to date");
+    run.exit(1).stderr_lacks("up to date");
     assert_eq!(run.output().matches("make it by hand").count(), 1, "{run:?}");
 }
 
@@ -354,8 +354,10 @@ fn s05_75_a_failing_action_puts_back_every_file_of_its_setup() {
 
     let run = p.forge(["apply", "--yes"]);
 
-    run.stderr_has("forge: Acme: remove the file blocker (");
+    run.exit(1).stderr_has("forge: Acme: remove the file blocker (").stderr_lacks("up to date");
     p.assert_absent(".gitignore");
+    // with nothing else to write, it is all there is to say
+    p.forge(["apply", "--yes"]).exit(1).stderr_has("remove the file blocker (").stderr_lacks("up to date");
 }
 
 #[test]
@@ -1091,7 +1093,10 @@ fn refuses_the_network(
     p.commit("init");
 
     // nothing is written before the project declares what the file imports
-    p.forge(["apply", "--yes"]).success().stderr_has("typescript/test-runner: waiting for test dependencies: nock^14");
+    let run = p.forge(["apply", "--yes"]);
+    run.exit(1).stderr_has("typescript/test-runner: waiting for test dependencies: nock^14");
+    // the setup installing from the lock is refused: its program is not here yet
+    run.stderr_has("bun is not installed");
     p.assert_absent(written);
 
     p.file("package.json", &manifest(&forge_tests::merge(packages, json!({"nock": "14.0.10"}))));

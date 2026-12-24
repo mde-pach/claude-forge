@@ -438,10 +438,15 @@ impl Project {
         Forge::new(self, program.into())
     }
 
-    /// `forge apply --yes`, which must succeed: the record the hooks judge with (09.21).
+    /// `forge apply --yes`, which must write everything: the record the hooks judge with (09.21). Only a setup may fail,
+    /// for a program (a package manager) this sandbox does not hold (05.75).
     #[track_caller]
     pub fn apply(&self) -> &Self {
-        self.forge(["apply", "--yes"]).success();
+        let run = self.forge(["apply", "--yes"]);
+        let left = |line: &&str| line.contains("(skipped: ") && line.contains(" is not installed (looked in ");
+        if run.code != 1 || !run.stderr.lines().any(|line| left(&line)) || !run.stderr.contains("forge: applied ") {
+            run.success();
+        }
         self
     }
 

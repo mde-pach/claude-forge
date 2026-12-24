@@ -4,8 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_apply::setup::SetupProposal;
-use forge_apply::{ChangeSet, Consent, Proposal};
-use forge_core::ids::{PackId, RuleId};
+use forge_apply::{ArtifactPath, Proposal};
+use forge_core::ids::{PackId, RuleId, SetupId};
 use forge_core::{CHECK_CHANGED, PROGRAM};
 use forge_project::model::{Decisions, PackState, PersonSays, Plan, ProjectSays};
 use forge_project::packs::Catalog;
@@ -13,11 +13,12 @@ use forge_project::packs::ids::Decidable;
 use forge_project::packs::model::Owner;
 use forge_project::packs::model::project::PersonalDecision;
 
-use super::{Decided, Totals};
+use super::Decided;
+use super::totals::{Answers, shown};
 use crate::analysis::Analysis;
 use crate::forge_yaml::Entry;
 use crate::port::{Decision, FileStep, RulesStage, StepKind, TourPack, TourRule};
-use crate::writing::setup_text;
+use crate::writing::{setup_text, unconfirmed};
 
 /// The entry deciding it, when one does.
 fn by(says: &ProjectSays) -> Option<&Decidable> {
@@ -132,8 +133,9 @@ pub(super) fn answers(stage: &RulesStage, decisions: &Decisions<'_>, catalog: &C
     Decided { entries, personal, untaken }
 }
 
-/// The change of a proposal, said for the person.
-fn proposal_step(p: &Proposal, path: &str, title: Option<&str>) -> FileStep {
+/// A proposal's step: what it does, and every file it changes.
+fn proposal_step(p: &Proposal, files: &[ArtifactPath], title: Option<&str>) -> FileStep {
+    let body: Vec<String> = files.iter().map(ToString::to_string).collect();
     let (title, what) = match p {
         Proposal::GitHook => (
             "Commit check".to_owned(),
@@ -141,57 +143,47 @@ fn proposal_step(p: &Proposal, path: &str, title: Option<&str>) -> FileStep {
         ),
         Proposal::Block => (
             "Commit check".to_owned(),
-            format!("Your own commits are checked too, with {PROGRAM} {CHECK_CHANGED}, in {path}."),
+            format!("Your own commits are checked too, with {PROGRAM} {CHECK_CHANGED}, in {}.", body.join(", ")),
         ),
         Proposal::Include(setup) => {
             let tool = setup.as_str().rsplit('/').next().unwrap_or(setup.as_str());
             (
                 title.map_or_else(|| format!("{tool} settings"), str::to_owned),
-                format!("Forge's {tool} settings reach {tool}: its include is added to {path}."),
+                format!("Forge's {tool} settings reach {tool}: its include is added to {}.", body.join(", ")),
             )
         }
     };
-    FileStep { title, what, body: vec![path.to_owned()], kind: StepKind::Proposal }
+    FileStep { title, what, body, kind: StepKind::Proposal }
 }
 
-/// 10.83: the Your files stage's steps of this round: Forge's files needing consent, the proposals and
-/// the setups not answered in an earlier round (each once). Each comes with what it stands for.
-pub(super) fn file_steps(
-    a: &Analysis<'_, '_, '_>,
-    cs: &ChangeSet,
-    pre_commit: bool,
-    answered: &Totals,
-) -> Vec<(FileStep, Stands)> {
+/// 10.83: the Your files stage's steps of this round: Forge's files needing consent, the proposals and the setups, for
+/// what no answer covers yet. Each comes with what it asks for.
+pub(super) fn file_steps(a: &Analysis<'_, '_, '_>, answers: &Answers) -> Vec<(FileStep, Asks)> {
+    let cs = &a.prepared.changes;
     let mut steps = Vec::new();
-    let confirm: Vec<String> =
-        cs.changes().iter().filter(|c| c.consent == Consent::Confirm).map(|c| c.path.to_string()).collect();
-    if !confirm.is_empty() {
-        steps.push((
-            FileStep {
-                title: "Forge's files".to_owned(),
-                what: "Forge adds or changes these files, committed with your project.".to_owned(),
-                body: confirm,
-                kind: StepKind::Write,
-            },
-            Stands::Write,
-        ));
+    let files = unconfirmed(cs, &answers.confirmed);
+    if !files.is_empty() {
+        let step = FileStep {
+            title: "Forge's files".to_owned(),
+            what: "Forge adds or changes these files, committed with your project.".to_owned(),
+            body: files.iter().map(ToString::to_string).collect(),
+            kind: StepKind::Write,
+        };
+        steps.push((step, Asks::Write(files)));
     }
-    let mut seen = BTreeSet::new();
-    for c in cs.changes() {
-        if let Consent::Proposal(p) = &c.consent
-            && seen.insert(p.clone())
-            && !answered.proposal_answers.contains_key(p)
-            && !(pre_commit && matches!(p, Proposal::GitHook | Proposal::Block))
-        {
-            let title = match p {
-                Proposal::Include(s) => a.plan.facts().catalog().setup(s).map(|s| s.title.as_str()),
-                _ => None,
-            };
-            steps.push((proposal_step(p, &c.path.to_string(), title), Stands::Proposal(p.clone())));
+    for (p, mut files) in cs.proposals() {
+        files.retain(|file| answers.proposal(&p, file).is_none());
+        if files.is_empty() {
+            continue;
         }
+        let title = match &p {
+            Proposal::Include(s) => a.plan.facts().catalog().setup(s).map(|s| s.title.as_str()),
+            _ => None,
+        };
+        steps.push((proposal_step(&p, &files, title), Asks::Proposal(p, files)));
     }
-    for p in a.setups.iter().filter(|p| !answered.setup_answers.contains_key(&p.setup.to_string())) {
-        steps.push((setup_step(p), Stands::Setup(p.setup.to_string())));
+    for p in a.setups.iter().filter(|p| answers.setup(p).is_none()) {
+        steps.push((setup_step(p), Asks::Setup(p.setup.clone(), shown(p))));
     }
     steps
 }
@@ -206,13 +198,13 @@ fn setup_step(p: &SetupProposal) -> FileStep {
     }
 }
 
-/// What a step of the Your files stage stands for.
+/// What a step of the Your files stage asks for.
 #[derive(Debug, Clone)]
-pub(super) enum Stands {
-    /// The consent to write (10.7).
-    Write,
-    /// A proposal (10.40, 05.72).
-    Proposal(Proposal),
-    /// A setup, by id (05.70).
-    Setup(String),
+pub(super) enum Asks {
+    /// The consent to write these files (10.7).
+    Write(Vec<ArtifactPath>),
+    /// A proposal, for these files (10.40, 05.72).
+    Proposal(Proposal, Vec<ArtifactPath>),
+    /// A setup, with what it shows (05.70).
+    Setup(SetupId, BTreeSet<String>),
 }

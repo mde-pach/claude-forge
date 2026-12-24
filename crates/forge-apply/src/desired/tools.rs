@@ -121,7 +121,7 @@ impl ToolAt<'_> {
     fn include(&self, write: ConfigWrite) -> Result<Include, ToolConfigError> {
         let ConfigWrite { file, keys, edit } = write;
         let setup = self.spec.include_setup().ok_or_else(|| ToolConfigError::NoPack(self.spec.id.clone()))?;
-        Ok(Include { file: ArtifactPath::base(&file)?, tool: self.spec.id.clone(), setup, keys, edit })
+        Ok(Include { file: ArtifactPath::base(&file)?, tool: self.spec.id.clone(), setup, keys, declined: false, edit })
     }
 
     /// Forge's layer of the project's rules, and the include line in the config of each of `dirs`.

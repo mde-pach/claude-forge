@@ -354,7 +354,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.71** `--yes` accepts every open setup without asking.
 - **05.72** Without a terminal and without `--yes`, nothing is written for an open setup, and apply
   prints `forge: the project's <title> setup is incomplete; re-run with --yes to <what>`; when nothing else is left to
-  write, `forge: up to date` follows.
+  write, `forge: up to date` follows. An include setup's `<what>` names every file it goes in, here and in 05.73.
 - **05.73** `forge status` lists each open setup in its `setups` section as `<id>: <what>`, or
   `Setups: complete` (chapter 11).
 - **05.74** An accepted setup's actions run in order; each edit is made on the file as it is when the
@@ -366,11 +366,12 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   (`{files}` there is the file the action names, else `the files it changes`). The files
   are put back byte for byte; one that cannot be is named after the error (`; not put back: <file>: <why>`), and a file
   that cannot be read beforehand stops the setup before it changes anything. A setup that is stopped is put back too
-  (10.91).
+  (10.91). The other setups still run, and apply exits 1, never saying `forge: up to date`.
 - **05.76** The files an accepted setup changed are listed in apply's `to commit` line, with the others to
   commit (10.74); the record lists none of them (chapter 10).
 - **05.77** A declined setup is written to `forge.yaml` as `off` with the reason the person types (empty:
-  `declined at forge apply`), and is not proposed again while that decision stands.
+  `declined at forge apply`), and is not proposed again while that decision stands. It is written however the apply
+  ends after the answer. An include setup skipped for some of its files and accepted for others is not declined.
 - **05.78** After acceptance, the files a setup changed are the project's, but for the include line
   (05.89): they are not drift, `forge diff` does not show them, and `forge remove` does not revert them.
 - **05.79** An accepted setup is proposed again only when its `when` holds and an action has something

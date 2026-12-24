@@ -214,3 +214,65 @@ fn s10_84_the_tools_stage_shows_each_tool_as_it_installs() {
     t.expect("Forge's checks run these copies").expect("of ").expect("ready").expect("ruff").expect("waiting");
     t.finish().success();
 }
+
+/// Two configs of a tool, and a setup that edits one of them.
+fn two_configs() -> Project {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("ruff.toml", "line-length = 100\n").file("pk/ruff.toml", "line-length = 90\n");
+    p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n").file("pk/one.py", "ONE = 1\n");
+    p.file("pk/pyproject.toml", "[project]\nname = \"pk\"\nversion = \"0\"\n");
+    p.pack(&Pack::new("acme").rule("no-todo", TODO_RULE).setup(
+        "level",
+        json!({"title": "Acme", "actions": [
+            {"toml": {"file": "ruff.toml", "table": "acme", "keys": {"level": "high"}}, "what": "add acme.level"},
+        ]}),
+    ));
+    p.commit("init");
+    p
+}
+
+/// The tour of `p` at its first step after Forge's files and the commit check, both accepted.
+fn past_the_first_files(p: &Project) -> Terminal {
+    let mut t = tour(p);
+    t.press(&[Key::Tab]).expect_screen("Write them").press(&[Key::Enter]);
+    t.expect_screen("Your own commits are checked too").press(&[Key::Enter]);
+    t
+}
+
+#[test]
+fn s10_83_c_a_step_shows_every_file_its_answer_covers() {
+    let p = two_configs();
+    let mut t = past_the_first_files(&p);
+    t.expect_screen("its include is added to pk/ruff.toml, ruff.toml.");
+}
+
+#[test]
+fn s10_83_d_an_answer_is_kept_when_the_write_changes_what_a_setup_edits() {
+    let p = two_configs();
+    let mut t = past_the_first_files(&p);
+    t.expect_screen("its include is added to").press(&[Key::Enter]);
+    t.expect_screen("mark forge.lock and").press(&[Key::Enter]);
+    t.expect_screen("add acme.level?").press(&[Key::Right, Key::Enter]).expect_screen("Why skip it?");
+    t.send("not our level").press(&[Key::Enter]);
+    t.finish().success();
+    p.assert_file_has("ruff.toml", ".forge/tools/ruff.toml").assert_file_lacks("ruff.toml", "acme");
+    p.assert_file_has("forge.yaml", "acme/level: {off: \"not our level\"}");
+}
+
+#[test]
+fn s10_83_e_a_no_to_one_tool_leaves_the_other_its_place_in_the_same_file() {
+    let p = Project::new();
+    p.file(
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = 100\n\n[tool.ty.rules]\nall = \"warn\"\n",
+    );
+    p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n").commit("init");
+    let mut t = past_the_first_files(&p);
+    t.expect_screen("its include is added to pyproject.toml").press(&[Key::Enter]);
+    t.expect_screen("Forge's ty settings").press(&[Key::Right, Key::Enter]);
+    t.expect_screen("mark forge.lock and").press(&[Key::Enter]);
+    t.finish().success();
+    p.assert_file_has("pyproject.toml", ".forge/tools/ruff.toml").assert_file_lacks("pyproject.toml", "forge/tools/ty");
+    p.assert_file_has("forge.yaml", "declined at forge apply");
+}

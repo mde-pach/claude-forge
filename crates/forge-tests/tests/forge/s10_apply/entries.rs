@@ -307,3 +307,37 @@ fn s10_29_the_wrapper_is_posix_with_no_quote_or_backslash_pair() {
         assert_eq!(out.status.code(), Some(0), "with no PATH at all: {script}");
     }
 }
+
+#[test]
+fn s10_94_a_value_forge_wants_changed_is_changed_in_place_unless_a_person_changed_it() {
+    const LOCAL: &str = ".claude/settings.local.json";
+    let sandbox = |value: &str| Pack::new("acme").policy("sandbox", SANDBOX_ON.replace("true", value));
+    let value = |p: &Project| json_at(p, LOCAL)["sandbox"][SANDBOX_KEY].clone();
+    let before = "{\n  \"model\": \"sonnet\",\n  \"sandbox\": {\n    \"enabled\": true\n  }\n}\n";
+    let p = Project::new();
+    p.pack(&sandbox("true")).file(LOCAL, before).commit("init");
+    p.apply();
+    assert_eq!(value(&p), true);
+
+    p.pack(&sandbox("false"));
+    p.forge(["diff"]).exit(1).stdout_lacks("forge wrote").stdout_lacks("missing");
+    let run = p.forge(["apply", "--yes"]);
+    run.success().stderr_has("applied 1 change(s)");
+    assert_eq!(value(&p), false, "{run:?}");
+    p.forge(["apply", "--yes"]).success().stderr_has("up to date");
+
+    // a person's value stays, said with what Forge wrote, whatever Forge wants now
+    let theirs = p.read(LOCAL).replace("false", "\"theirs\"");
+    p.file(LOCAL, &theirs).pack(&sandbox("true"));
+    for _ in 0..2 {
+        p.forge(["apply", "--yes"]).success().stderr_has("theirs").stderr_has("forge wrote false");
+        p.assert_file_eq(LOCAL, &theirs);
+    }
+
+    // and undone, the file is as it was before Forge
+    p.file(LOCAL, &theirs.replace("\"theirs\"", "false"));
+    p.forge(["apply", "--yes"]).success();
+    assert_eq!(value(&p), true);
+    p.forge(["remove", "--yes"]).success();
+    p.assert_file_eq(LOCAL, before);
+}

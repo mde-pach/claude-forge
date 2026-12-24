@@ -42,7 +42,8 @@ Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, Snaps
          transition on the store item, under that item's lock; an effect is an update whose result no answer reads
          (nothing slow under a lock, no lock over the session)
 Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of Change{Ownership}
-         ─► Journal ─► one writer ─► Record ─► the journal gone (a journal found is settled first)
+         ─► its turn (the plan's files and records unchanged, else planned again) ─► Journal ─► one writer ─► Record
+         ─► the journal gone (a journal found is settled first)
          remove = apply(Desired::empty);  drift = Actual vs Record
 ```
 

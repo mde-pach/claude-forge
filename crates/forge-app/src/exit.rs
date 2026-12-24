@@ -1,5 +1,6 @@
 //! How a use case ends (11.31): an [`Exit`] for what it did, or an [`AppError`] when it could not run.
 
+use forge_apply::journal::JournalError;
 use forge_core::fs::{PathError, ReadError, WriteError};
 use forge_core::world::home::HomeError;
 
@@ -52,6 +53,9 @@ pub enum AppError {
     /// A record that cannot be read or is refused (10.55, 10.56).
     #[error("{0}")]
     Record(#[from] forge_apply::RecordError),
+    /// Another apply or remove is writing here (10.89).
+    #[error("{0}")]
+    Busy(JournalError),
     /// The desired state could not be built.
     #[error("{0}")]
     Desired(String),
@@ -82,11 +86,21 @@ pub enum AppError {
 }
 
 impl AppError {
-    /// The exit code (11.31): 141 for a closed stdout, else 2.
+    /// The exit code (11.31): 141 for a closed stdout, 1 while another command writes, else 2.
     pub fn exit(&self) -> Exit {
         match self {
             AppError::StdoutClosed => Exit::StdoutClosed,
+            AppError::Busy(_) => Exit::No,
             _ => Exit::CouldNotRun,
+        }
+    }
+}
+
+impl From<JournalError> for AppError {
+    fn from(e: JournalError) -> AppError {
+        match e {
+            JournalError::Busy => AppError::Busy(e),
+            e => AppError::Other(e.to_string()),
         }
     }
 }

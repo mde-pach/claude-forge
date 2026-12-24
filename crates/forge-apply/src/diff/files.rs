@@ -65,7 +65,7 @@ impl Differ<'_> {
             (false, None) => self.changes.push(write(false, f.consent.clone(), None, ops)),
             (false, Some(t)) if t == content => self.settle.extend(ops),
             // Git's hook is created only when absent (10.41): someone else's hook stays, unproposed.
-            (false, Some(_)) if f.consent == Consent::Proposal(Proposal::GitHook) => {}
+            (false, Some(_)) if f.consent == Consent::proposed(Proposal::GitHook) => {}
             (false, Some(t)) => {
                 self.drift.push(Drift::NotForges(f.path.clone()));
                 self.changes.push(write(true, Consent::None, Some(t), ops));

@@ -22,7 +22,8 @@ forge apply --yes        # confirm shared changes and accept proposed setups wit
    record of the last apply.
 4. **Confirm.** Changes to files others also write (`.claude/settings.json`, `.mcp.json`) are shown as a diff and need
    a yes, or `--yes`. Changes for this machine only (`.claude/settings.local.json`, `.forge/personal/`) need none.
-5. **Write** the change set, then the record. `Ctrl-C` waits until both are done.
+5. **Write** the change set, then the record. `Ctrl-C` waits until both are done. If a file apply planned on changed
+   while it waited for your answers, it plans again and keeps the answers you gave.
 6. **Propose setups** (see below), then the commit check.
 7. **Provision** the plan's tools.
 
@@ -73,6 +74,7 @@ add uv's cooldown to pyproject.toml, create uv.lock with `uv lock` (uv then reso
   except an include line.
 - Skipped: recorded `off` in `forge.yaml` with the reason you type, and not proposed again.
 - Without a terminal and without `--yes`: nothing is written for it, and apply says how to complete it.
+- Failed: every file it changed is put back, apply says what to do and exits 1.
 
 An accepted setup that changes the project's facts (a dependency added, a lock created) makes apply plan again, at
 most three rounds.
@@ -108,7 +110,13 @@ you did not change byte for byte as it was.
 ## When an apply was interrupted
 
 If an apply or a remove is killed, the next one first finishes its bookkeeping: what was written is recorded, a setup
-that was running is put back, and Forge says so.
+that was running is put back, and Forge says so. The files to commit it then lists include what the killed one wrote.
+
+If a write fails (a folder you cannot write in), apply says which file and why, says what it had written, and exits 1.
+Fix the cause and run it again: it writes the rest.
+
+`<file> changed while forge was planning; run the command again` means that something kept rewriting that file while
+Forge ran. Nothing was written after that; stop what writes it, then run the command again.
 
 ## When `forge.lock` is in conflict or lost
 

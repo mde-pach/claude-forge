@@ -1,5 +1,7 @@
 //! Include lines and owned keys in the project's tool configs, by config file.
 
+use std::collections::BTreeSet;
+
 use forge_core::undo::{back, undone};
 use forge_tools::config::{DialectKind, HasDialect, IncludeEdit};
 use serde_json::Value;
@@ -20,7 +22,8 @@ struct Config<'a> {
     recs: Vec<(Audience, Recorded)>,
     /// Its text with the edits so far.
     working: Option<String>,
-    consent: Consent,
+    /// The setups proposing the edits so far; none where Forge's own are only taken out.
+    proposals: BTreeSet<Proposal>,
     out: Pending,
 }
 
@@ -37,7 +40,7 @@ impl Differ<'_> {
         let recs = self.recorded_where(|r| matches!(r, Recorded::Include { file: f, .. } if f == file));
         let text = self.actual.text(file)?;
         let working = text.clone();
-        let mut c = Config { file, text, recs, working, consent: Consent::Confirm, out: Pending::default() };
+        let mut c = Config { file, text, recs, working, proposals: BTreeSet::new(), out: Pending::default() };
         for inc in want {
             self.add_include(&mut c, inc);
         }
@@ -58,7 +61,7 @@ impl Differ<'_> {
             file,
             ownership: Ownership::Included,
             audience: Audience::Shared,
-            consent: c.consent,
+            consent: if c.proposals.is_empty() { Consent::Confirm } else { Consent::Proposed(c.proposals) },
             stuck: false,
             before: c.text,
             after: c.working.unwrap_or_default(),
@@ -92,7 +95,8 @@ impl Differ<'_> {
 
     /// `inc` written where one of its keys does not hold, as its setup proposes (a manual one is a notice).
     fn add_include(&mut self, c: &mut Config<'_>, inc: &Include) {
-        if self.include_holds(c, inc) {
+        // 05.90: declined, it is neither proposed nor written
+        if self.include_holds(c, inc) || inc.declined {
             return;
         }
         let new_text = match &inc.edit {
@@ -123,7 +127,7 @@ impl Differ<'_> {
             RecordOp::Add(Audience::Shared, Recorded::Include { file, tool, key, value })
         }));
         c.out.edits.push(Edit::AddInclude { tool: inc.tool.clone(), keys: inc.keys.clone() });
-        c.consent = Consent::Proposal(Proposal::Include(inc.setup.clone()));
+        c.proposals.insert(Proposal::Include(inc.setup.clone()));
     }
 
     /// A recorded key no longer wanted: taken out of the config as its dialect can, else settled (with a notice when

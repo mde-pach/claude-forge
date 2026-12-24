@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use forge_core::fs::{ReadError, read_optional_text};
+use forge_core::hash::Sha256Hex;
 
 use crate::place::{ArtifactPath, Bases};
 
@@ -33,6 +34,12 @@ impl Actual {
         let text = read_optional_text(&self.bases.abs(p))?;
         self.texts.borrow_mut().insert(p.clone(), text.clone());
         Ok(text)
+    }
+
+    /// Each file read so far and the hash of what it held (`None`: there was none): what a plan stands on (10.95).
+    pub(crate) fn read(&self) -> Vec<(ArtifactPath, Option<Sha256Hex>)> {
+        let hash = |text: &String| Sha256Hex::of_bytes(text.as_bytes());
+        self.texts.borrow().iter().map(|(path, text)| (path.clone(), text.as_ref().map(hash))).collect()
     }
 
     /// Whether a directory exists.

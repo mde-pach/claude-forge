@@ -420,6 +420,13 @@ fn s10_77_rules_new_since_the_last_apply_are_listed() {
     let again = p.forge(["apply", "--yes"]);
     assert!(!again.stderr.contains("new since the last apply"), "{again:?}");
 
+    // Nor does it list what the project turned off, or left to each person, at every apply.
+    for says in ["{off: \"not here\"}", "personal"] {
+        p.forge_yaml(format!("{}decisions:\n  acme: {says}\n", bundled_off()));
+        p.apply();
+        p.forge(["apply", "--yes"]).success().stderr_has("up to date").stderr_lacks("new since the last apply");
+    }
+
     // A first apply has no record to compare with.
     let p = fresh();
     p.forge_yaml(format!("{}decisions:\n  acme: project\n", bundled_off())).commit("decide");

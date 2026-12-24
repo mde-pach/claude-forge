@@ -2,7 +2,7 @@
 //! audience. Built by [`crate::desired`] from the plan, the decisions and this machine's facts; the empty desired
 //! state ([`Desired::empty`]) is what `forge remove` applies.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::{ReleaseVersion, SetupId, ToolId};
 use forge_packs::model::items::Level;
@@ -42,12 +42,12 @@ pub enum Ownership {
 /// rest of the apply going (05.87, 10.40).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Proposal {
-    /// A tool's include setup (05.87).
-    Include(SetupId),
     /// Git's pre-commit hook (10.41): a terminal or `--yes`.
     GitHook,
     /// A hook manager's block (10.42): a terminal or `--pre-commit`.
     Block,
+    /// A tool's include setup (05.87).
+    Include(SetupId),
 }
 
 /// The consent a change needs before it is written (10.7, 10.9).
@@ -57,8 +57,15 @@ pub enum Consent {
     None,
     /// A yes for files others also write (shared entries, user settings): declining cancels the apply (10.8).
     Confirm,
-    /// A proposal, asked on its own.
-    Proposal(Proposal),
+    /// The proposals it makes, each asked on its own: written once every one is accepted.
+    Proposed(BTreeSet<Proposal>),
+}
+
+impl Consent {
+    /// The consent of a change that makes `proposal` alone.
+    pub(crate) fn proposed(proposal: Proposal) -> Consent {
+        Consent::Proposed(BTreeSet::from([proposal]))
+    }
 }
 
 /// The permissions a written owned file gets.
@@ -152,6 +159,8 @@ pub struct Include {
     pub setup: SetupId,
     /// Each key Forge owns there and its value (the include path, or an owned key's level).
     pub keys: Vec<(Segments, Value)>,
+    /// Whether its setup is decided `off` (05.90): one that is not there is neither proposed nor written.
+    pub declined: bool,
     /// The project's config made to include it, as the tool's dialect edits it.
     pub edit: forge_tools::config::IncludeEdit,
 }
@@ -180,6 +189,21 @@ pub struct Meta {
     pub roles: BTreeMap<String, Vec<String>>,
     /// The tool pins of this Forge version.
     pub tools: BTreeMap<String, String>,
+}
+
+impl Meta {
+    /// What a first write that was not finished says: the Forge that wrote it, and nothing of a plan (10.54).
+    pub(crate) fn unfinished(&self) -> Meta {
+        Meta {
+            forge: self.forge.clone(),
+            claude_code_min: self.claude_code_min.clone(),
+            plan: String::new(),
+            rules: BTreeMap::new(),
+            capabilities: BTreeMap::new(),
+            roles: BTreeMap::new(),
+            tools: BTreeMap::new(),
+        }
+    }
 }
 
 /// Everything a level wants. Two builds on the same inputs are equal (10.3).

@@ -25,9 +25,9 @@ use serde_json::Value;
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Ownership};
 use crate::change::{After, Change, Edit};
-use crate::journal::{Journal, Writing, written_hash};
+use crate::journal::{Journal, JournalError, Turn, written_hash};
 use crate::place::{ArtifactPath, Bases};
-use crate::write::{Snapshot, holds, perform_all};
+use crate::write::{Snapshot, Stale, holds, perform_all};
 use edit::{Edited, file_edit};
 pub use propose::{Proposer, propose, propose_again};
 
@@ -56,6 +56,8 @@ pub struct Command {
     pub tool: ToolId,
     /// The operation.
     pub op: OpName,
+    /// The file it creates, repository-relative: with it there, there is nothing to run (05.86).
+    pub creates: Option<String>,
     /// What to say when it fails: its action's `failed` text, or what the action does.
     pub failed: String,
 }
@@ -95,10 +97,23 @@ impl SetupProposal {
         }
     }
 
-    /// Whether a file it edits is no longer as the proposal read it.
-    pub fn is_stale(&self, bases: &Bases) -> bool {
-        self.files.iter().any(|f| !holds(&bases.abs(&f.change.path), f.change.before.as_deref()).unwrap_or(false))
+    /// The file that is no longer as the proposal read it: one it edits, or one a command of its creates.
+    pub fn stale(&self, bases: &Bases) -> Option<String> {
+        let as_read = |c: &Change| holds(&bases.abs(&c.path), c.before.as_deref()).unwrap_or(false);
+        let edited = self.files.iter().map(|f| &f.change).find(|c| !as_read(c)).map(|c| c.path.to_string());
+        let made = || self.commands.iter().filter_map(|c| c.creates.clone()).find(|f| bases.base().join(f).exists());
+        edited.or_else(made)
     }
+}
+
+/// How an accepted setup ended.
+#[derive(Debug)]
+pub enum Accepted {
+    /// Done: the files it changed.
+    Changed(Vec<ArtifactPath>),
+    /// A file it was proposed on changed before this command could write: nothing was done, it is to be proposed again
+    /// (10.95).
+    Stale(Stale),
 }
 
 /// An accepted setup that failed: everything it changed is back as it was (05.75).
@@ -130,13 +145,13 @@ fn setup_written(path: ArtifactPath, before: Option<String>, after: Option<Strin
 
 /// Accepts a proposal: writes its edits through the one writer, then runs its commands; on any failure, and when a
 /// signal comes meanwhile, puts back every file it changed (its edits and the files its commands may change) and says
-/// so (05.74, 05.75, 10.91). Returns the files it changed.
+/// so (05.74, 05.75, 10.91).
 pub fn accept(
     world: &World,
     p: &SetupProposal,
     bases: &Bases,
     runner: &dyn SetupRunner,
-) -> Result<Vec<ArtifactPath>, SetupFailure> {
+) -> Result<Accepted, SetupFailure> {
     let failure = |failed: String, error: String| SetupFailure { title: p.title.clone(), failed, error };
     let mut watched: BTreeMap<ArtifactPath, Option<Sha256Hex>> = BTreeMap::new();
     for c in &p.commands {
@@ -146,9 +161,16 @@ pub fn accept(
     watched.extend(p.files.iter().map(|f| (f.change.path.clone(), written_hash(&f.change))));
     // a file that cannot be read could not be put back: nothing is changed
     let refused = |e: &dyn std::fmt::Display| failure(p.what.join(", "), e.to_string());
+    let turn = match Turn::take(bases) {
+        Err(JournalError::Left(path)) => return Ok(Accepted::Stale(Stale(path.display().to_string()))),
+        turn => turn.map_err(|e| refused(&e))?,
+    };
+    if let Some(file) = p.stale(bases) {
+        return Ok(Accepted::Stale(Stale(file)));
+    }
     let before = Snapshot::of(watched, bases).map_err(|e| refused(&e))?;
     let journal = Journal::Setup { title: p.title.clone(), files: before.clone() };
-    let writing = Writing::start(world, bases, &journal).map_err(|e| refused(&e))?;
+    let writing = turn.start(world, &journal).map_err(|e| refused(&e))?;
     let write = || match perform_all(p.files.iter().map(|f| &f.change), bases) {
         (done, Some(e)) => Err((&p.files[done.len()].failed, e.to_string())),
         (_, None) => Ok(()),
@@ -169,7 +191,7 @@ pub fn accept(
     }
     let changed = before.changed(bases);
     writing.done().map_err(|e| refused(&e))?;
-    Ok(changed)
+    Ok(Accepted::Changed(changed))
 }
 
 /// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;

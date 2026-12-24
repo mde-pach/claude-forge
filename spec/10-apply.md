@@ -53,7 +53,9 @@ chapter 06.
   changed (05.76), `forge.lock` when its content changed, and `forge.yaml` when apply recorded decisions in it;
   each named as git knows it (where the project's links lead), from the project's root (`../x` above it), sorted, each
   once. The machine's and this person's files, those git ignores and those outside the repository are not listed. An
-  apply that a later round's error ends says it too, before the error.
+  apply says it however it ends: before the error of a later round, after a write that failed (10.12), and with what a
+  stopped command had written, when it settles it (10.90). `forge: up to date` is said only by an apply that had nothing
+  to write and exits 0. `forge remove` counts the same way in `forge: removed <n> change(s)`.
 - **10.76** At a terminal, an apply that wrote changes or accepted setups ends, after 10.74's line, with one line
   `forge: next: sessions started from now on use these rules`, and, when active rules are not enforced here,
   `; <n> are not enforced here (forge status says why)`.
@@ -73,13 +75,17 @@ chapter 06.
   never overwritten and is reported with what to do.
 - **10.7** A change needing consent is shown as a diff first; without consent (no terminal and no `--yes`), apply
   fails with `forge: <question> Re-run with --yes to confirm non-interactively.`, writes nothing, and exits 1.
-- **10.8** Answering no prints `forge: cancelled; nothing written`, writes nothing, and exits 1.
+- **10.8** Answering no prints `forge: cancelled; nothing written`, writes nothing, and exits 1; where the command had
+  written something before the question (a decision, an earlier round), it prints `forge: cancelled; nothing more is
+  written`, and says what it wrote (10.74).
 - **10.9** At project level, machine-audience changes need no consent and are shown as this machine's (`(this
   machine, not committed)`); at user level, consent is as the Ownership table says.
 - **10.10** A missing recorded owned file and a missing recorded entry are written again without stopping.
-- **10.11** An entry overridden by the person is left as the person set it and reported.
-- **10.12** When a write fails, apply records what it wrote before the failure, reports the failure, and exits 1;
-  `forge remove` then undoes what was written.
+- **10.11** An entry overridden by the person is left as the person set it and reported, with the value Forge had
+  written, whatever Forge wants there now.
+- **10.12** When a write fails, apply records what it wrote before the failure, reports the failure, says what it wrote
+  as a write that went through does (10.74), and exits 1; the next apply writes the rest, and `forge remove` undoes what
+  was written. A failed `forge remove` does the same: the next one goes on from there.
 - **10.85** A file Forge edits, makes or deletes for a project or a person (its artifacts, the setups' files,
   `forge.yaml` and the personal file, a file a tool's server formats) is the one its path leads to: where a symbolic
   link is, the file the link names is replaced whole or deleted, or made when it does not exist, and the link stays.
@@ -98,7 +104,7 @@ chapter 06.
 ### Settings entries
 
 - **10.15** An entry with an array value appends its items to the array at its path; an entry with a scalar or
-  object value sets the path only when it is absent.
+  object value sets the path only when it is absent, or still holds what Forge wrote there (10.94).
 - **10.16** Entries are edited into the file's text in place: comments, key order and the rest of the file stay as
   written; a file that is not a JSON(C) object is an error naming it.
 - **10.17** An entry already present before Forge added it is neither recorded nor ever removed; without a record,
@@ -177,7 +183,8 @@ chapter 06.
 - **10.38** A file of that name Forge did not record is not Forge's: apply stops on it (10.5).
 - **10.39** `forge remove` deletes the definition only when no other level applied on this machine still records
   it, as read from the user record and every machine record under the state root. When another record keeps it, the
-  file stays and its entry leaves this level's record (it is released); a record left empty is deleted.
+  file stays and its entry leaves this level's record (it is released); a record left empty is deleted. A record that
+  cannot be read may keep it: the file stays, and a note says so and names the record.
 
 ### The commit-time check
 
@@ -231,7 +238,9 @@ chapter 06.
   the machine ones; neither lists a setup-written change.
 - **10.53** The shared record is the same on every machine for the same commit and decisions.
 - **10.54** The record is written after the changes, which a journal holds until then (10.89); a record that would list
-  no artifact is deleted rather than written.
+  no artifact is deleted rather than written. Its version keys and tables are those of the last apply that made every
+  change; one that did not (10.12, 10.90) leaves those there were, and with none writes the version keys alone. So a
+  shared record always names a Forge version, and a rule is new until an apply that wrote it all (10.77).
 - **10.55** A record that does not parse, but for a conflict (10.92), fails every command that reads it with `<path>:
   <error>; <advice>`: for `forge.lock`, `restore it from git, or delete it and run `claude-forge apply``, as the
   launcher says (12.29); 10.93 is what the apply after a deletion does.
@@ -258,11 +267,14 @@ chapter 06.
 - **10.89** Before its first change, a write puts what it is about to do in the journal
   `<state>/<repo-id>/journal.json` (`<state>/user/journal.json` at user level), deleted once the record is written.
   INT, HUP and TERM wait until then: the files and the record agree, and the command ends as the signal asks. One
-  apply or remove writes at a time; another waits up to 30 seconds, then exits 1 and says why.
+  apply or remove writes at a time; another waits up to 30 seconds, then exits 1 and says why. When its turn comes, it
+  looks again at what it planned on (10.95).
 - **10.90** The next apply or remove settles a journal it finds (its command was killed) before anything else: a file
   that is as the journal says it was before its change was not written, one that is not was, and the record is written
   to say so. It says `an earlier apply or remove was stopped before it was done: …`; with `--dry-run` it only says that
-  one was.
+  one was. What the stopped command wrote is told with its own (10.74); a remove that finds
+  nothing left once it settled a stopped remove exits 0. The files a stopped command left half written beside those it was changing are deleted, a setup's
+  (10.91) as an apply's.
 - **10.91** An accepted setup that is stopped is put back (05.75): on a signal, before the command ends; after a kill,
   by the next apply or remove, which keeps a copy of each file as it found it under `<state>/<repo-id>/kept/` and names
   it, as someone may have changed it since.
@@ -271,12 +283,24 @@ chapter 06.
 
 - **10.92** A `forge.lock` holding git's conflict markers is read as what either side records: everything one of them
   lists as Forge's is Forge's, and the version keys are those of the side pinning the newer Forge. An owned file that is
-  itself in conflict is Forge's when a side of it is as recorded. Apply writes the record again from it, and says so; a
+  itself in conflict is Forge's when every side of it is as recorded: a side someone edited is drift (10.46). Apply writes the record again from it, and says so; a
   conflict in `forge.yaml` or in a person's part of a file is theirs to settle.
 - **10.93** Without a record, apply takes as its own what can only be Forge's: an include naming a file under `.forge/`,
   a hook or a server running `claude-forge`, a block between Forge's markers, an owned file with the very content it
   would write. A permission or another setting equal to one it would write may be the person's: apply says those were
-  there already and that `forge remove` leaves them.
+  there already, each once, and that `forge remove` leaves them.
+
+### What changed since
+
+- **10.94** An entry with one value (10.15) whose value Forge wants changed is changed in place where the file still holds
+  what Forge wrote: one change, and `forge remove` takes out the new value. Where a person changed it, it stays theirs
+  (10.11).
+- **10.95** What a write was planned on may change before it is this command's turn to write, while it waits for an
+  answer or for another command: the records, or a file the plan read. Then it writes nothing and plans again on what is
+  there, with the answers given (10.83, 10.65); so does an accepted setup, for the files it edits and creates. After
+  three plans in a row that found this, it writes nothing more, prints `forge: <file> changed while forge was planning;
+  run the command again`, and exits 1. `forge remove` does the same; when another one removed everything meanwhile, it
+  is done, and exits 0.
 
 ### At a terminal: the tour
 
@@ -306,8 +330,10 @@ chapter 06.
 - **10.83** The Your files stage's steps are, in order: Forge's files needing consent (10.7), each listed as new or
   changed, answered `Write them` or `Cancel` (10.8); the commit check (10.40) and each include (05.72), answered
   `Accept` or `Skip`; each setup (05.70), with its diff and commands, answered `Accept` or `Skip`, `Skip` asking the
-  reason in place (05.77). A proposal or a setup found again in a later round (05.80) keeps its
-  answer: each is asked once.
+  reason in place (05.77). A step lists every file its answer covers, and an answer holds for the whole apply: found
+  again in a later round (05.80, 10.95), a file, a proposal or a setup is not asked about again, but for files it did not
+  show; a setup that now changes other files, or runs other commands, is asked whole. Of a file two tools' includes go
+  in, a no to one leaves the other its place.
 - **10.84** While the tools of 06.98 are looked for and installed, the tour's Tools stage lists those with a pin,
   each `waiting`, `installing…`, then `installed`, `already here` or `failed` (its note printed after the tour), and
   how many are done; the progress bar counts them.
@@ -327,9 +353,12 @@ chapter 06.
   is taken out: as 10.88 says, else by the config's dialect (06.149).
 - **10.63** `forge remove` never removes an entry, key or line it did not record.
 - **10.64** Stuck changes stop `forge remove` as they stop apply (10.5); `--force` deletes modified owned files; a
-  block whose markers are gone is left in place with instructions, and remove exits 1.
+  block whose markers are gone is left in place with instructions, and remove exits 1. A block whose file is gone is
+  gone with it: there is nothing to say.
 - **10.65** Consent for shared changes is asked as apply asks it.
-- **10.66** With no shared record, `forge remove` prints `forge: no <record path>; nothing to remove` and exits 1.
+- **10.66** With neither a shared record nor a machine record, `forge remove` prints `forge: no <record path>; nothing to
+  remove` and exits 1. With the machine record alone (a remove that failed or was stopped, someone else's remove pulled),
+  it removes what that one lists.
 - **10.67** Without the machine record, the machine artifacts are left in place and remove says so with the `machine`
   note `this machine has no record of what forge added here; the files <machine record> would list are left as they
   are` (printed as 11.8 says): remove reads only the records and the disk (10.57), so it cannot name those files.

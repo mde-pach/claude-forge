@@ -107,6 +107,7 @@ pub fn diff(desired: &Desired, actual: &Actual, record: &Record, format: &dyn Fo
         drift: d.drift,
         notices: d.notices,
         before: record.clone(),
+        read: actual.read(),
         meta: desired.meta.clone(),
         settle: d.settle,
     })

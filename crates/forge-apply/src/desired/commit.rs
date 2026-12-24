@@ -84,6 +84,6 @@ pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> 
         content: git_hook(),
         mode: FileMode::Executable,
         audience: Audience::Machine,
-        consent: Consent::Proposal(Proposal::GitHook),
+        consent: Consent::proposed(Proposal::GitHook),
     }))
 }

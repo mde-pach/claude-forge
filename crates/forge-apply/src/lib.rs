@@ -39,4 +39,4 @@ pub use desired::{Built, Inputs, build};
 pub use diff::diff;
 pub use place::{ArtifactPath, Bases, Root};
 pub use record::{Kept, Record, RecordError};
-pub use write::{Force, WriteError, Written, write};
+pub use write::{Force, Halt, Made, Stale, WriteError, write};

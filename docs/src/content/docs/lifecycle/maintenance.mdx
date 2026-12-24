@@ -73,7 +73,8 @@ Drift is a difference between the disk and the record of the last apply:
 | block modified | `<file>: forge's block was modified` |
 | include missing | `<file>: <key> is absent (forge wrote <recorded>)` |
 
-A missing file or entry is written again by the next `forge apply`. An entry you changed is left as you set it.
+A missing file or entry is written again by the next `forge apply`. An entry you changed is left as you set it, even
+when Forge wants another value there later.
 Modified and not-Forge's files stop apply until you pass `--force` or move them away.
 
 ## forge remove
@@ -92,3 +93,6 @@ It asks before changing shared files (`--yes` confirms), stops on drifted files 
 and never removes an entry it did not record. Run in a project it leaves the user level alone; `forge remove --user`
 leaves every project alone. On a machine with no machine record (another clone), it leaves the machine files in place
 and says so.
+
+If it fails or is stopped half way, run it again: it goes on from there. After pulling a commit in which someone else
+ran it, `forge remove` takes out what is left on your machine: git's pre-commit hook, your personal files, the reviewer.

@@ -2,8 +2,8 @@
 //! and gone after the last, so that a command stopped anywhere between leaves what the next one needs to finish. The
 //! changes of a change set are recorded as far as they were made; a setup's are put back.
 //!
-//! One command writes at a time: the journal's lock is held from its first line to its deletion. INT, HUP and TERM wait
-//! for that too, so only a kill leaves a journal.
+//! One command writes at a time: a [`Turn`], the journal's lock, is held from before its first line to its deletion. INT,
+//! HUP and TERM wait for that too, so only a kill leaves a journal.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -17,10 +17,10 @@ use forge_core::world::interrupt::Finish;
 use serde::{Deserialize, Serialize};
 
 use crate::artifact::Audience;
-use crate::change::{After, Change, ChangeSet, RecordOp};
+use crate::change::{After, Change, ChangeSet, Ended, RecordOp};
 use crate::place::{ArtifactPath, Bases, PathError};
-use crate::record::{Record, RecordError, Recorded, Wire, items_of, meta_of, wire};
-use crate::write::{Snapshot, WriteError, write_records};
+use crate::record::{Kept, Record, RecordError, Recorded, Wire, items_of, meta_of, wire};
+use crate::write::{Halt, Made, Snapshot, prune_forge_dirs, write_records};
 
 /// A write in progress.
 #[derive(Debug, Serialize, Deserialize)]
@@ -41,10 +41,10 @@ pub(crate) enum Journal {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Changes {
-    /// The record's version keys once written.
+    /// The record's version keys once written; `None`: it is a remove's.
     meta: Option<Wire>,
-    /// The record changes that need no file.
-    settle: Ops,
+    /// The hash of the shared (or user) record before it; `None`: there was none.
+    record: Option<Sha256Hex>,
     /// The changes, in the order they are made.
     steps: Vec<Step>,
 }
@@ -110,8 +110,8 @@ impl Ops {
 }
 
 impl Changes {
-    /// The changes of `cs`.
-    pub(crate) fn of(cs: &ChangeSet) -> Changes {
+    /// The changes of `cs`, to be made on `record`, the shared record's bytes.
+    pub(crate) fn of(cs: &ChangeSet, record: Option<&[u8]>) -> Changes {
         let step = |c: &Change| Step {
             path: c.path.recorded(),
             before: c.before.as_ref().map(|text| Sha256Hex::of_bytes(text.as_bytes())),
@@ -119,7 +119,7 @@ impl Changes {
         };
         Changes {
             meta: cs.meta.as_ref().map(|meta| wire(Some(meta), [])),
-            settle: Ops::of(&cs.settle),
+            record: record.map(Sha256Hex::of_bytes),
             steps: cs.changes.iter().map(step).collect(),
         }
     }
@@ -133,7 +133,7 @@ pub enum JournalError {
     Busy,
     /// A command that was stopped left its journal since this one started.
     #[error("an earlier apply or remove was stopped before it was done; run the command again")]
-    Left,
+    Left(PathBuf),
     /// It cannot be read or written, or what it names cannot.
     #[error("{}: {source}", path.display())]
     Io {
@@ -156,7 +156,7 @@ pub enum JournalError {
     Record(#[from] RecordError),
     /// The record it completes cannot be written.
     #[error(transparent)]
-    Write(#[from] Box<WriteError>),
+    Write(#[from] Halt),
 }
 
 impl JournalError {
@@ -173,6 +173,12 @@ fn lock(path: &Path) -> Result<Lock, JournalError> {
     })
 }
 
+/// This command's turn to write here, nothing written yet: what it planned is looked at again under it (10.95).
+pub(crate) struct Turn {
+    path: PathBuf,
+    lock: Lock,
+}
+
 /// A write with its journal on disk: the signals wait until it is dropped.
 pub(crate) struct Writing {
     path: PathBuf,
@@ -181,23 +187,28 @@ pub(crate) struct Writing {
     _signals: Finish,
 }
 
-impl Writing {
-    /// Puts `journal` on disk: what it says may be changed from now on.
-    pub(crate) fn start(world: &World, bases: &Bases, journal: &Journal) -> Result<Writing, JournalError> {
+impl Turn {
+    /// Waits for the command writing here, if any.
+    pub(crate) fn take(bases: &Bases) -> Result<Turn, JournalError> {
         let path = bases.journal().to_owned();
         let lock = lock(&path)?;
-        if path.exists() {
-            return Err(JournalError::Left);
-        }
+        if path.exists() { Err(JournalError::Left(path)) } else { Ok(Turn { path, lock }) }
+    }
+
+    /// Puts `journal` on disk: what it says may be changed from now on.
+    pub(crate) fn start(self, world: &World, journal: &Journal) -> Result<Writing, JournalError> {
+        let Turn { path, lock } = self;
         let signals = Finish::start(world);
         let text = serde_json::to_vec(journal).expect("a journal's strings and lists serialize as JSON");
         write_atomic(&path, &text, Mode::Private).map_err(|e| JournalError::io(&path)(e.source))?;
         Ok(Writing { path, _lock: lock, _signals: signals })
     }
+}
 
+impl Writing {
     /// Everything it says is done or put back: the journal goes.
-    pub(crate) fn done(self) -> Result<(), JournalError> {
-        std::fs::remove_file(&self.path).map_err(JournalError::io(&self.path))
+    pub(crate) fn done(self) -> Result<(), Halt> {
+        std::fs::remove_file(&self.path).map_err(|source| Halt::Failed { path: self.path.clone(), source })
     }
 }
 
@@ -214,9 +225,29 @@ pub fn is_left(bases: &Bases) -> bool {
     path.exists() && Lock::of(path, std::time::Duration::ZERO).is_ok()
 }
 
-/// Settles what a stopped command left (10.90, 10.91): the changes it made are recorded, a setup's are put back. What
-/// it did, for the person; `None`: there was nothing.
-pub fn settle(world: &World, bases: &Bases) -> Result<Option<String>, JournalError> {
+/// The command that was stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stopped {
+    /// `forge apply`.
+    Apply,
+    /// `forge remove`.
+    Remove,
+}
+
+/// What settling a stopped command's journal did.
+#[derive(Debug, Clone)]
+pub struct Settled {
+    /// What is said of it.
+    pub said: String,
+    /// Which command it was.
+    pub stopped: Stopped,
+    /// What it had made, never told: the command settling it tells it (10.90).
+    pub made: Made,
+}
+
+/// Settles what a stopped command left (10.90, 10.91): the changes it made are recorded, a setup's are put back;
+/// `None`: there was nothing.
+pub fn settle(world: &World, bases: &Bases) -> Result<Option<Settled>, JournalError> {
     let path = bases.journal();
     if !path.exists() {
         return Ok(None);
@@ -224,33 +255,41 @@ pub fn settle(world: &World, bases: &Bases) -> Result<Option<String>, JournalErr
     let _lock = lock(path)?;
     let Some(journal) = read(path)? else { return Ok(None) };
     let _signals = Finish::start(world);
-    let said = match journal {
+    let settled = match journal {
         Journal::Changes(changes) => settle_changes(*changes, bases)?,
-        Journal::Setup { title, files } => put_back(&title, &files, bases)?,
+        Journal::Setup { title, files } => {
+            clean(&files.paths(bases), bases);
+            Settled { said: put_back(&title, &files, bases)?, stopped: Stopped::Apply, made: Made::default() }
+        }
     };
     std::fs::remove_file(path).map_err(JournalError::io(path))?;
-    Ok(Some(said))
+    Ok(Some(settled))
 }
 
-/// Records the changes that were made: those whose file is no longer as it was before them.
-fn settle_changes(changes: Changes, bases: &Bases) -> Result<String, JournalError> {
+/// Deletes the half written files a stopped command left beside those at `paths`.
+fn clean(paths: &[ArtifactPath], bases: &Bases) {
+    let beside = |path| bases.led_to(path).ok()?.parent().map(Path::to_owned);
+    let dirs: BTreeSet<PathBuf> = paths.iter().filter_map(beside).collect();
+    dirs.iter().for_each(|dir| remove_half_written(dir));
+}
+
+/// Records the changes that were made: those whose file is no longer as it was before them. A record change that needed
+/// no file is the next plan's to find.
+fn settle_changes(changes: Changes, bases: &Bases) -> Result<Settled, JournalError> {
     let unreadable = |problems: Vec<String>| JournalError::Unreadable {
         path: bases.journal().to_owned(),
         message: problems.join("; "),
     };
     let refused = |e: PathError| unreadable(vec![e.to_string()]);
-    let mut ops = changes.settle.read(bases).map_err(unreadable)?;
-    let mut made: Vec<String> = Vec::new();
-    let half_written = |path: &ArtifactPath| {
-        if let Some(dir) = bases.led_to(path).ok().as_deref().and_then(Path::parent) {
-            remove_half_written(dir);
-        }
-    };
-    half_written(&bases.shared_record_path());
+    let stopped = if changes.meta.is_some() { Stopped::Apply } else { Stopped::Remove };
+    let mut ops = Vec::new();
+    let mut paths = vec![bases.shared_record_path()];
+    let mut made = Vec::new();
+    let mut ended = Ended::Whole;
     for step in changes.steps {
         let path = ArtifactPath::parse_recorded(&step.path, bases.level()).map_err(refused)?;
         let abs = bases.abs(&path);
-        half_written(&path);
+        paths.push(path.clone());
         let record = step.record.read(bases).map_err(unreadable)?;
         let is_made = if record.iter().any(|op| matches!(op.recorded(), Recorded::Runtime { .. })) {
             !abs.exists()
@@ -258,17 +297,33 @@ fn settle_changes(changes: Changes, bases: &Bases) -> Result<String, JournalErro
             let now = read_optional(&abs).map_err(|e| JournalError::io(&abs)(e.source))?;
             now.map(|bytes| Sha256Hex::of_bytes(&bytes)) != step.before
         };
-        if is_made {
-            ops.extend(record);
-            made.push(step.path);
+        if !is_made {
+            ended = Ended::Partly;
+            continue;
         }
+        if !abs.exists() {
+            prune_forge_dirs(bases, &path);
+        }
+        let shared = record.iter().any(|op| op.audience() == Audience::Shared);
+        made.push((path, if shared { Audience::Shared } else { Audience::Machine }));
+        ops.extend(record);
     }
+    clean(&paths, bases);
     let meta = changes.meta.map(|wire| meta_of(wire, bases)).transpose().map_err(unreadable)?.flatten();
-    let record = Record::read(bases)?;
-    write_records(bases, &record, meta.as_ref(), &ops).map_err(Box::new)?;
+    let before = Record::read(bases)?;
+    write_records(bases, &before.after(&ops, meta.as_ref(), ended))?;
+    // the stopped command may have written it already, and told nobody
+    let path = bases.shared_record();
+    let now = read_optional(&path).map_err(|e| JournalError::io(&path)(e.source))?;
+    let record = now.map(|bytes| Sha256Hex::of_bytes(&bytes)) != changes.record;
+    let names: Vec<String> = made.iter().map(|(path, _)| path.to_string()).collect();
     let what =
-        if made.is_empty() { "it had changed nothing".to_owned() } else { format!("recorded {}", made.join(", ")) };
-    Ok(format!("an earlier apply or remove was stopped before it was done: {what}"))
+        if names.is_empty() { "it had changed nothing".to_owned() } else { format!("recorded {}", names.join(", ")) };
+    let mut said = format!("an earlier apply or remove was stopped before it was done: {what}");
+    if before.shared == Kept::InConflict {
+        said.push_str(&format!("; {} was in conflict: it is made again", bases.shared_record_path()));
+    }
+    Ok(Settled { said, stopped, made: Made { changes: made, record } })
 }
 
 /// Puts a setup's files back; one holding neither what it held nor what the setup's edits wrote is kept first, as what

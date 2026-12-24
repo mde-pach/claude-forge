@@ -1,6 +1,7 @@
 //! 10 "`forge remove`" and "User level": 10.60–10.72.
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 
 use forge_tests::{Project, json};
 
@@ -205,4 +206,86 @@ fn s10_72_the_launcher_never_reads_the_user_record() {
     forge_tests::record::pin_version_at(&p.user_claude_dir().join("forge-user.lock"), "0.0.1");
     let run = p.forge(["status", "--user"]);
     run.stderr_lacks("pins Forge 0.0.1");
+}
+
+/// Refuses changes of what `dir` holds while `act` runs.
+fn closed<T>(dir: &std::path::Path, act: impl FnOnce() -> T) -> T {
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o555)).expect("chmod");
+    let did = act();
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o755)).expect("chmod");
+    did
+}
+
+#[test]
+fn s10_12_b_a_write_that_fails_says_what_it_wrote_and_the_next_one_finishes() {
+    let p = served();
+    fs::create_dir_all(p.path(".serena")).expect(".serena");
+    let run = closed(&p.path(".serena"), || p.forge(["apply", "--yes"]));
+    run.exit(1).stderr_has("/.serena/").stderr_has("forge: applied ").stderr_lacks("up to date");
+    let line = run.stderr.lines().find(|l| l.contains("to commit: ")).unwrap_or_else(|| panic!("{run:?}"));
+    for file in [NORMS, ".claude/settings.json", ".mcp.json", "forge.lock"] {
+        assert!(line.contains(file), "{line}");
+    }
+    p.assert_file_has("forge.lock", "\nforge = ");
+    let run = p.forge(["apply", "--yes"]);
+    run.success().stderr_has(".serena/project.yml").stderr_lacks("new since the last apply");
+    p.commit("applied");
+
+    // a remove that fails half way leaves a record every command reads
+    let run = closed(&p.path(".serena"), || p.forge(["remove", "--yes"]));
+    run.exit(1).stderr_has("/.serena/").stderr_has("forge: removed ");
+    p.assert_absent(NORMS).assert_file_has("forge.lock", "\nforge = ");
+    p.forge(["status"]).success();
+    p.forge(["remove", "--yes"]).success();
+    p.assert_absent("forge.lock").assert_absent(".serena/project.yml");
+    assert!(!p.machine_record().exists());
+}
+
+#[test]
+fn s10_66_b_a_remove_goes_on_where_another_one_ended() {
+    // the last file refused: the shared record is gone, the machine's is not
+    let p = fresh();
+    p.apply();
+    let agents = p.user_claude_dir().join("agents");
+    closed(&agents, || p.forge(["remove", "--yes"])).exit(1).stderr_has("quality-reviewer.md");
+    p.assert_absent("forge.lock").assert_absent(NORMS);
+    assert!(agents.join("quality-reviewer.md").exists() && p.machine_record().exists());
+    p.forge(["remove", "--yes"]).success().stderr_has("forge: removed 1 change(s)");
+    assert!(!agents.join("quality-reviewer.md").exists() && !p.machine_record().exists());
+    p.forge(["remove", "--yes"]).exit(1).stderr_has("forge.lock; nothing to remove");
+
+    // someone else's remove, pulled
+    p.apply().commit("applied");
+    p.git(["revert", "--no-edit", "HEAD"]);
+    p.assert_absent("forge.lock").assert_exists(".git/hooks/pre-commit");
+    p.forge(["remove", "--yes"]).success();
+    p.assert_absent(".git/hooks/pre-commit");
+    assert!(!agents.join("quality-reviewer.md").exists() && !p.machine_record().exists());
+}
+
+#[test]
+fn s10_39_b_a_record_that_cannot_be_read_keeps_the_reviewer() {
+    let p = fresh();
+    p.apply();
+    let own = p.machine_record();
+    let id = own.parent().and_then(|d| d.file_name()).expect("a state folder").to_string_lossy().into_owned();
+    let other = p.state_root().join(id.chars().rev().collect::<String>()).join("record.toml");
+    p.file(&other.display().to_string(), "forge = [\n");
+    let run = p.forge(["remove", "--yes"]);
+    run.success().stderr_has("agents/quality-reviewer.md is left in place").stderr_has(&other.display().to_string());
+    assert!(p.user_claude_dir().join("agents/quality-reviewer.md").exists());
+    assert!(!own.exists());
+}
+
+#[test]
+fn s10_64_b_a_block_whose_file_is_gone_is_gone_too() {
+    let p = hooked();
+    p.remove(".pre-commit-config.yaml");
+    p.forge(["remove", "--yes"]).success().stderr_lacks("left in place");
+    p.assert_absent("forge.lock").assert_absent(".pre-commit-config.yaml");
+
+    let p = hooked();
+    p.remove(".pre-commit-config.yaml");
+    p.forge(["apply", "--yes"]).success().stderr_lacks("left in place");
+    p.assert_file_lacks("forge.lock", ".pre-commit-config.yaml");
 }

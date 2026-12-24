@@ -6,15 +6,14 @@ use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use forge_core::fs::{Lock, Mode, ReadError, led_to, read_optional, write_atomic};
+use forge_core::fs::{Mode, ReadError, led_to, read_optional, write_atomic};
 use forge_core::hash::Sha256Hex;
-use forge_core::state::STATE_WAIT;
 use forge_core::world::World;
 use serde::{Deserialize, Serialize};
 
-use crate::artifact::{FileMode, Meta};
-use crate::change::{After, Change, ChangeSet, RecordOp, apply_ops};
-use crate::journal::{Changes, Journal, JournalError, Writing};
+use crate::artifact::{Audience, FileMode};
+use crate::change::{After, Change, ChangeSet, Ended};
+use crate::journal::{Changes, Journal, JournalError, Turn};
 use crate::place::{ArtifactPath, Bases, Root};
 use crate::record::Record;
 
@@ -27,33 +26,22 @@ pub enum Force {
     Yes,
 }
 
-/// What a write did.
-#[derive(Debug, Clone)]
-pub struct Written {
-    /// The changes written.
-    pub changes: usize,
-    /// The record as written.
-    pub record: Record,
+/// What a write made, whole or not: what its command tells, and what is to commit (10.74).
+#[derive(Debug, Clone, Default)]
+pub struct Made {
+    /// Each file or directory written or deleted, and whom it is for.
+    pub changes: Vec<(ArtifactPath, Audience)>,
+    /// Whether the shared (or user) record's bytes changed.
+    pub record: bool,
 }
 
-/// Why a write stopped.
+/// Why a write stopped before its end.
 #[derive(Debug, thiserror::Error)]
-pub enum WriteError {
-    /// Stuck changes and no `--force`: nothing was written (10.5).
-    #[error("stopped. Re-run with --force to overwrite, or move the files away.")]
-    Stopped {
-        /// The stuck changes' paths.
-        stuck: Vec<ArtifactPath>,
-    },
-    /// A file changed between the diff and the write: what was written before it is recorded.
-    #[error("{path} changed while forge was writing; run the command again")]
-    Changed {
-        /// The file.
-        path: ArtifactPath,
-        /// The changes written before it.
-        written: usize,
-    },
-    /// A write failed: what was written before it is recorded (10.12).
+pub enum Halt {
+    /// A file changed since the write began.
+    #[error("{0} changed while forge was writing; run the command again")]
+    Changed(ArtifactPath),
+    /// A file could not be read, written or deleted.
     #[error("{}: {source}", path.display())]
     Failed {
         /// The file.
@@ -61,13 +49,8 @@ pub enum WriteError {
         /// Why.
         #[source]
         source: io::Error,
-        /// The changes written before it.
-        written: usize,
     },
-    /// The journal could not be written, or another command is writing: nothing was written.
-    #[error(transparent)]
-    Journal(#[from] JournalError),
-    /// The record could not be written.
+    /// The record could not be written: the journal stays, and the next command records what was written (10.90).
     #[error("cannot write the record {}: {source}", path.display())]
     Record {
         /// The record.
@@ -78,12 +61,57 @@ pub enum WriteError {
     },
 }
 
-impl WriteError {
-    /// The error of a file that could not be read before its write.
-    fn from_read(e: ReadError, written: usize) -> WriteError {
-        WriteError::Failed { path: e.path, source: e.source, written }
+impl Halt {
+    fn failed(path: PathBuf) -> impl FnOnce(io::Error) -> Halt {
+        |source| Halt::Failed { path, source }
     }
 }
+
+impl From<ReadError> for Halt {
+    fn from(e: ReadError) -> Halt {
+        Halt::Failed { path: e.path, source: e.source }
+    }
+}
+
+/// Why a change set is not written, or not whole.
+#[derive(Debug, thiserror::Error)]
+pub enum WriteError {
+    /// Stuck changes and no `--force`: nothing was written (10.5).
+    #[error("stopped. Re-run with --force to overwrite, or move the files away.")]
+    Stopped {
+        /// The stuck changes' paths.
+        stuck: Vec<ArtifactPath>,
+    },
+    /// What it was planned on is no longer so: nothing was written, the change set is to be made again (10.95).
+    #[error(transparent)]
+    Stale(#[from] Stale),
+    /// It ended before its end; what was written before is recorded (10.12).
+    #[error("{why}")]
+    Unfinished {
+        /// What was written before.
+        made: Made,
+        /// Why it ended.
+        why: Halt,
+    },
+    /// The journal could not be written, or another command is writing: nothing was written.
+    #[error(transparent)]
+    Journal(JournalError),
+}
+
+impl From<JournalError> for WriteError {
+    /// A command stopped since the plan left a journal: it is settled before anything is planned on it.
+    fn from(e: JournalError) -> WriteError {
+        match e {
+            JournalError::Left(path) => WriteError::Stale(Stale(path.display().to_string())),
+            e => WriteError::Journal(e),
+        }
+    }
+}
+
+/// What a plan stands on changed since (10.95): the file, or the record.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0} changed while forge was planning; run the command again")]
+pub struct Stale(pub String);
 
 /// Whether the file at `path` holds `text` (`None`: there is no file).
 pub(crate) fn holds(path: &Path, text: Option<&str>) -> Result<bool, ReadError> {
@@ -174,6 +202,11 @@ impl Snapshot {
         })
     }
 
+    /// The files.
+    pub(crate) fn paths(&self, bases: &Bases) -> Vec<ArtifactPath> {
+        self.0.iter().filter_map(|was| was.path(bases)).collect()
+    }
+
     /// The files changed since.
     pub(crate) fn changed(&self, bases: &Bases) -> Vec<ArtifactPath> {
         self.differing(bases).map(|(_, path, _)| path).collect()
@@ -240,7 +273,7 @@ fn gone(removed: io::Result<()>) -> io::Result<()> {
 }
 
 /// The directories under `.forge/` a deletion emptied, deepest first, `.forge` itself included (10.14).
-fn prune_forge_dirs(bases: &Bases, deleted: &ArtifactPath) {
+pub(crate) fn prune_forge_dirs(bases: &Bases, deleted: &ArtifactPath) {
     if !deleted.is_under(Root::Base, FORGE_DIR) {
         return;
     }
@@ -256,103 +289,109 @@ fn prune_forge_dirs(bases: &Bases, deleted: &ArtifactPath) {
 /// Forge's directory in a repository.
 const FORGE_DIR: &str = ".forge";
 
-/// Writes both records: `ops` made on what `before` holds of the shared one, with `meta`, and on the machine record as it
-/// is now.
-pub(crate) fn write_records(
-    bases: &Bases,
-    before: &Record,
-    meta: Option<&Meta>,
-    ops: &[RecordOp],
-) -> Result<Record, WriteError> {
-    let mut items = before.items.clone();
-    apply_ops(&mut items, ops);
-    let meta = if items.is_empty() { None } else { meta.cloned() };
-    let record = Record { meta, items, ..before.clone() };
-    // The shared record is the repository's file.
+/// Writes both stores of `record` where they hold something else, under the journal's lock (12.44); whether the shared
+/// one changed.
+pub(crate) fn write_records(bases: &Bases, record: &Record) -> Result<bool, Halt> {
+    let (shared, machine) = record.render(bases.level());
+    // the shared record is the repository's file (10.86), the machine record Forge's own (12.44)
     let path = bases.shared_record();
-    let text = record.render(bases.level()).0;
-    if !holds(&path, text.as_deref()).unwrap_or(false) {
-        let res = bases.led_to(&bases.shared_record_path()).and_then(|at| match text {
-            Some(t) => write_atomic(&at, t.as_bytes(), Mode::Keep).map_err(|e| e.source),
-            None => gone(std::fs::remove_file(&at)),
-        });
-        res.map_err(|source| WriteError::Record { path: path.clone(), source })?;
+    let changed = write_store(&path, shared, Mode::Keep, || bases.led_to(&bases.shared_record_path()))?;
+    if let Some(path) = bases.machine_record() {
+        write_store(path, machine, Mode::Private, || Ok(path.to_owned()))?;
     }
-    if let Some(p) = bases.machine_record() {
-        write_machine_record(ops, bases, p).map_err(|source| WriteError::Record { path: p.to_path_buf(), source })?;
-    }
-    Ok(record)
+    Ok(changed)
 }
 
-/// The machine record is Forge's own state file (12.44): this write's record changes are made under its lock, on
-/// the record as it is then, so another apply's entries written since this one read it are kept. A record that
-/// cannot be read is an error, never emptied.
-fn write_machine_record(ops: &[RecordOp], bases: &Bases, path: &Path) -> io::Result<()> {
-    let _lock = Lock::of(path, STATE_WAIT).map_err(io::Error::other)?;
-    let mut items = Record::machine_now(path, bases).map_err(io::Error::other)?;
-    let before = Record::render_machine(&items);
-    apply_ops(&mut items, ops);
-    match Record::render_machine(&items) {
-        text if text == before => Ok(()),
-        Some(t) => write_atomic(path, t.as_bytes(), Mode::Private).map_err(|e| e.source),
-        None => gone(std::fs::remove_file(path)),
+/// Writes the store at `path`, which is at `place`, or deletes it when it lists nothing; whether it changed.
+fn write_store(
+    path: &Path,
+    text: Option<String>,
+    mode: Mode,
+    place: impl FnOnce() -> io::Result<PathBuf>,
+) -> Result<bool, Halt> {
+    if holds(path, text.as_deref()).unwrap_or(false) {
+        return Ok(false);
     }
+    let written = place().and_then(|at| match text {
+        Some(text) => write_atomic(&at, text.as_bytes(), mode).map_err(|e| e.source),
+        None => gone(std::fs::remove_file(&at)),
+    });
+    written.map_err(|source| Halt::Record { path: path.to_owned(), source })?;
+    Ok(true)
 }
 
 /// Performs changes in order, each checked against the file as the diff read it; stops at the first failure.
 pub(crate) fn perform_all<'c>(
     changes: impl Iterator<Item = &'c Change>,
     bases: &Bases,
-) -> (Vec<&'c Change>, Option<WriteError>) {
+) -> (Vec<&'c Change>, Option<Halt>) {
     let mut done: Vec<&Change> = Vec::new();
     for c in changes {
-        let abs = bases.abs(&c.path);
-        if !matches!(c.after, After::DirDeleted) {
-            match holds(&abs, c.before.as_deref()) {
-                Ok(true) => {}
-                Ok(false) => {
-                    return (done.clone(), Some(WriteError::Changed { path: c.path.clone(), written: done.len() }));
-                }
-                Err(e) => {
-                    return (done.clone(), Some(WriteError::from_read(e, done.len())));
-                }
-            }
-        }
-        if let Err(source) = perform(c, bases) {
-            return (done.clone(), Some(WriteError::Failed { path: abs, source, written: done.len() }));
-        }
-        if matches!(c.after, After::Deleted | After::DirDeleted) {
-            prune_forge_dirs(bases, &c.path);
+        if let Err(halt) = checked(c, bases) {
+            return (done, Some(halt));
         }
         done.push(c);
     }
     (done, None)
 }
 
-/// Writes the change set under `bases`: none of it when a link leads a change out of the project (10.86); else each
-/// change atomically, in path order, each checked against the file as the diff read it; then the emptied `.forge/`
-/// directories go; then the record. A failure records what was written before it; a signal waits for the record, and a
-/// kill leaves the journal the next command records from (10.89, 10.90).
-pub fn write(world: &World, cs: &ChangeSet, bases: &Bases, force: Force) -> Result<Written, WriteError> {
+/// Performs `c` where its file is still as the diff read it.
+fn checked(c: &Change, bases: &Bases) -> Result<(), Halt> {
+    let abs = bases.abs(&c.path);
+    if !matches!(c.after, After::DirDeleted) && !holds(&abs, c.before.as_deref())? {
+        return Err(Halt::Changed(c.path.clone()));
+    }
+    perform(c, bases).map_err(Halt::failed(abs))?;
+    if matches!(c.after, After::Deleted | After::DirDeleted) {
+        prune_forge_dirs(bases, &c.path);
+    }
+    Ok(())
+}
+
+impl ChangeSet {
+    /// What it was computed from that is no longer so: a record, or a file it read (10.95).
+    fn stale(&self, bases: &Bases) -> Result<(), Stale> {
+        if Record::read(bases).ok().as_ref() != Some(&self.before) {
+            return Err(Stale(bases.shared_record_path().to_string()));
+        }
+        let now = |path: &ArtifactPath| read_optional(&bases.abs(path)).map(|b| b.map(|b| Sha256Hex::of_bytes(&b)));
+        let changed = self.read.iter().find(|(path, was)| now(path).ok().as_ref() != Some(was));
+        changed.map_or(Ok(()), |(path, _)| Err(Stale(path.to_string())))
+    }
+}
+
+/// Writes the change set under `bases`: none of it when a link leads a change out of the project (10.86), or when what
+/// it was computed from changed before this command could write (10.95); else each change atomically, in path order,
+/// each checked against the file as the diff read it; then the emptied `.forge/` directories go; then the record. A
+/// failure records what was written before it; a signal waits for the record, and a kill leaves the journal the next
+/// command records from (10.89, 10.90).
+pub fn write(world: &World, cs: &ChangeSet, bases: &Bases, force: Force) -> Result<Made, WriteError> {
     if force == Force::No {
         let stuck: Vec<ArtifactPath> = cs.stuck().map(|c| c.path.clone()).collect();
         if !stuck.is_empty() {
             return Err(WriteError::Stopped { stuck });
         }
     }
+    let nothing = |why| WriteError::Unfinished { made: Made::default(), why };
     for c in cs.changes() {
-        place(c, bases).map_err(|source| WriteError::Failed { path: bases.abs(&c.path), source, written: 0 })?;
+        place(c, bases).map_err(Halt::failed(bases.abs(&c.path))).map_err(nothing)?;
     }
-    bases
-        .led_to(&bases.shared_record_path())
-        .map_err(|source| WriteError::Record { path: bases.shared_record(), source })?;
-    let writing = Writing::start(world, bases, &Journal::Changes(Box::new(Changes::of(cs))))?;
-    let (done, failure) = perform_all(cs.changes().iter(), bases);
-    let ops: Vec<RecordOp> = cs.settle.iter().chain(done.iter().flat_map(|c| &c.record)).cloned().collect();
-    let record = write_records(bases, &cs.before, cs.meta.as_ref(), &ops)?;
-    writing.done()?;
-    match failure {
-        Some(e) => Err(e),
-        None => Ok(Written { changes: done.len(), record }),
+    let shared = bases.shared_record();
+    let unwritable = |source| nothing(Halt::Record { path: shared.clone(), source });
+    bases.led_to(&bases.shared_record_path()).map_err(unwritable)?;
+    let turn = Turn::take(bases)?;
+    cs.stale(bases)?;
+    let record = read_optional(&shared).map_err(|e| nothing(e.into()))?;
+    let writing = turn.start(world, &Journal::Changes(Box::new(Changes::of(cs, record.as_deref()))))?;
+    let (done, halt) = perform_all(cs.changes().iter(), bases);
+    // what needs no file is recorded, and told, by a whole write alone: the next plan finds it again
+    let (ended, settle) = if halt.is_none() { (Ended::Whole, &*cs.settle) } else { (Ended::Partly, &[][..]) };
+    let ops = settle.iter().chain(done.iter().flat_map(|c| &c.record));
+    let written = write_records(bases, &cs.before.after(ops, cs.meta.as_ref(), ended));
+    let made = |record| Made { changes: done.iter().map(|c| (c.path.clone(), c.audience)).collect(), record };
+    let record = written.map_err(|why| WriteError::Unfinished { made: made(false), why })?;
+    match writing.done().err().or(halt) {
+        Some(why) => Err(WriteError::Unfinished { made: made(record), why }),
+        None => Ok(made(record)),
     }
 }

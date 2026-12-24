@@ -1,14 +1,15 @@
 //! The change set (spec 10 "Change set"): the changes one diff found, the drift, and the record that results.
 //! Apply, diff, status and remove read only this; nothing re-derives drift (10.45).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use forge_core::hash::Sha256Hex;
 use forge_core::ids::ToolId;
 use forge_packs::model::items::Level;
 use serde_json::Value;
 
-use crate::artifact::{Audience, Consent, FileMode, Meta, Ownership};
+use crate::artifact::{Audience, Consent, FileMode, Meta, Ownership, Proposal};
 use crate::place::ArtifactPath;
 use crate::record::{Record, Recorded};
 use forge_core::keypath::Segments;
@@ -22,6 +23,13 @@ pub enum Edit {
     DeleteFile,
     /// A settings entry added.
     AddEntry {
+        /// Its path.
+        key: Segments,
+        /// Its value.
+        value: Value,
+    },
+    /// A settings entry given the value Forge wants now (10.94).
+    ReplaceEntry {
         /// Its path.
         key: Segments,
         /// Its value.
@@ -97,6 +105,7 @@ impl fmt::Display for Edit {
             Edit::WriteFile => f.write_str("write"),
             Edit::DeleteFile => f.write_str("delete"),
             Edit::AddEntry { key, .. } => write!(f, "add {}", key),
+            Edit::ReplaceEntry { key, .. } => write!(f, "change {}", key),
             Edit::RemoveEntry { key, .. } => write!(f, "remove {}", key),
             Edit::AddBlock { manager } => write!(f, "add {manager} block"),
             Edit::RemoveBlock { manager } => write!(f, "remove {manager} block"),
@@ -115,6 +124,13 @@ pub(crate) enum RecordOp {
 }
 
 impl RecordOp {
+    /// The store it changes.
+    pub(crate) fn audience(&self) -> Audience {
+        match self {
+            RecordOp::Add(audience, _) | RecordOp::Remove(audience, _) => *audience,
+        }
+    }
+
     /// What it records or takes out of the record.
     pub(crate) fn recorded(&self) -> &Recorded {
         match self {
@@ -276,9 +292,18 @@ pub struct ChangeSet {
     pub(crate) drift: Vec<Drift>,
     pub(crate) notices: Vec<Notice>,
     pub(crate) before: Record,
+    /// The files it was computed from, as they were ([`crate::Actual`]).
+    pub(crate) read: Vec<(ArtifactPath, Option<Sha256Hex>)>,
     pub(crate) meta: Option<Meta>,
     /// Record changes that need no file change (an artifact found already in place, a recorded one gone).
     pub(crate) settle: Vec<RecordOp>,
+}
+
+/// Whether every change of a write was made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Ended {
+    Whole,
+    Partly,
 }
 
 pub(crate) fn apply_ops<'a>(items: &mut BTreeSet<(Audience, Recorded)>, ops: impl IntoIterator<Item = &'a RecordOp>) {
@@ -322,10 +347,8 @@ impl ChangeSet {
 
     /// The record once every change is written.
     pub fn record(&self) -> Record {
-        let mut items = self.before.items.clone();
-        apply_ops(&mut items, self.settle.iter().chain(self.changes.iter().flat_map(|c| &c.record)));
-        let meta = if items.is_empty() { None } else { self.meta.clone() };
-        Record { meta, items, ..self.before.clone() }
+        let ops = self.settle.iter().chain(self.changes.iter().flat_map(|c| &c.record));
+        self.before.after(ops, self.meta.as_ref(), Ended::Whole)
     }
 
     /// Whether the record's bytes change.
@@ -341,6 +364,19 @@ impl ChangeSet {
     /// The stuck changes (10.5).
     pub fn stuck(&self) -> impl Iterator<Item = &Change> {
         self.changes.iter().filter(|c| c.stuck)
+    }
+
+    /// The proposals, each with every file it changes.
+    pub fn proposals(&self) -> BTreeMap<Proposal, Vec<ArtifactPath>> {
+        let mut out: BTreeMap<Proposal, Vec<ArtifactPath>> = BTreeMap::new();
+        for c in &self.changes {
+            if let Consent::Proposed(proposals) = &c.consent {
+                for p in proposals {
+                    out.entry(p.clone()).or_default().push(c.path.clone());
+                }
+            }
+        }
+        out
     }
 
     /// The changes kept by `keep`: what is written once the person has answered. The record follows.

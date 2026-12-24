@@ -66,7 +66,8 @@ Ports (`port`):
 - `forge_yaml`: records decisions in place in block-style `decisions`. For a flow-style mapping, the entries are
   printed instead (07.27).
 
-- `remove` keeps a machine-wide file (the reviewer) while the user record or any other machine record lists it.
+- `remove` keeps a machine-wide file (the reviewer) while the user record or any other machine record lists it, or cannot be read.
+- `apply` keeps one `Totals` over its rounds: the answers, each with the files it covers, and what was made. What it says and how it exits come from there, however the rounds end. Both commands plan again on a stale plan, at most `writing::PLANS` times in a row.
 - `apply` writes a declined setup (or include) to `forge.yaml` as `{off: <reason>}`, with the default reason
   `declined at forge apply`.
 

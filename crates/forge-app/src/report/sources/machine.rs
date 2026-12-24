@@ -103,11 +103,13 @@ impl Sources<'_, '_, '_> {
         let mut open: Vec<WhyLine> =
             self.setups.iter().map(|p| WhyLine { id: p.setup.to_string(), why: p.question() }).collect();
         // 05.73: an include the change set proposes is an open setup too.
-        for c in self.prepared.changes.changes() {
-            if let forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) = &c.consent
+        for (p, files) in self.prepared.changes.proposals() {
+            if let forge_apply::Proposal::Include(setup) = p
                 && !open.iter().any(|o| o.id == setup.to_string())
             {
-                open.push(WhyLine { id: setup.to_string(), why: format!("add forge's include to {}", c.path) });
+                let files: Vec<String> = files.iter().map(ToString::to_string).collect();
+                let why = format!("add forge's include to {}", files.join(", "));
+                open.push(WhyLine { id: setup.to_string(), why });
             }
         }
         let notes = self

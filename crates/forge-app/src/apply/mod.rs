@@ -3,17 +3,18 @@
 
 mod ask;
 mod round;
+mod totals;
 mod tour;
 
 use std::path::Path;
 
-use forge_apply::ChangeSet;
-use forge_core::PROGRAM;
+use forge_apply::{Bases, Stale};
 use forge_core::fs::{Mode, write_within};
 use forge_core::output::{Note, NoteKind};
 
 use self::ask::{claude_code_refusal, review_new_rules, selector_consent};
 use self::round::round;
+use self::totals::Totals;
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
@@ -21,10 +22,8 @@ use crate::forge_yaml::{Entry, forget, record};
 use crate::hook::NoteStore;
 use crate::port::{Terminal, Tour};
 use crate::project::{Target, opened, places, project};
-use crate::writing::{cancelled, settle_stopped};
+use crate::writing::{PLANS, cancelled, settle_stopped};
 use forge_core::ids::ToolId;
-use forge_core::relpath::{relative_to, seen_from};
-use forge_core::world::home::physically;
 use forge_project::ProjectServer;
 use forge_project::model::Audience;
 use forge_project::{PERSONAL_FILE, PROJECT_FILE};
@@ -58,156 +57,45 @@ impl ApplyFlags {
     }
 }
 
-/// `forge apply`: exit 0 when written or up to date; 1 on a stuck change, a refused consent, a failed write, or a
-/// confirmation needed without a terminal (11.31).
+/// `forge apply`: exit 0 when written or up to date; 1 on a stuck change, a refused consent, a failed write or setup, or
+/// a confirmation needed without a terminal (11.31).
 pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
     claude_code_refusal(ctx)?;
     if flags.target == Target::User && !flags.dry_run {
         selector_consent(ctx, flags)?;
     }
     let bases = places(ctx.world, flags.target, &project(ctx, flags.target, crate::project::HOT_PATH)?)?;
-    settle_stopped(ctx, &bases, flags.dry_run)?;
     // 10.79: at project level with a terminal, the questions are the tour's.
     let mut tour: Option<Box<dyn Tour + '_>> =
         (flags.target != Target::User && flags.asks(ctx)).then(|| ctx.prompt.tour());
     let mut totals = Totals::default();
-    let ended = rounds(ctx, flags, &mut totals, &mut tour);
+    let ended = rounds(ctx, flags, &bases, &mut totals, &mut tour);
     // what was written is said, whatever stopped a later round (10.74)
     totals.say(ctx, flags, bases.base(), ended.as_ref().ok().copied());
     // 10.79: the tour ends; what was told meanwhile is printed now.
     drop(tour);
-    ended.map(Ending::exit)
+    ended.map(|ended| totals.exit(ended))
 }
 
 /// How the rounds of an apply ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Ending {
-    /// The person ended it.
-    Cancelled(Exit),
+    /// Before their end, for what was said: the person's no, a stuck change, a write that failed.
+    Stopped,
     /// Nothing is left to do, or what is left was said.
-    Through(Exit),
-}
-
-impl Ending {
-    fn exit(self) -> Exit {
-        match self {
-            Ending::Cancelled(exit) | Ending::Through(exit) => exit,
-        }
-    }
-}
-
-/// Plans, asks and writes until a round leaves nothing to plan again (05.80).
-fn rounds(
-    ctx: &Context<'_>,
-    flags: ApplyFlags,
-    totals: &mut Totals,
-    tour: &mut Option<Box<dyn Tour + '_>>,
-) -> Result<Ending, AppError> {
-    let mut rules_asked = false;
-    for _ in 0..ROUNDS {
-        let (round, root) = opened(ctx, (flags.target, crate::project::WAITED), |o| {
-            o.stages.project().refuse_unknown_ids()?;
-            let round = analyse(ctx, o, |a| {
-                let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
-                if !rules_asked && flags.target != Target::User && !flags.dry_run {
-                    rules_asked = true;
-                    match tour.as_deref_mut() {
-                        Some(t) => {
-                            if let Some(stage) = tour::rules_stage(a.plan, a.decisions, recorded) {
-                                let Some(answered) = t.rules(stage) else {
-                                    return Ok(Round::Cancelled);
-                                };
-                                let decided = tour::answers(&answered, a.decisions, a.plan.facts().catalog());
-                                if !decided.entries.is_empty() {
-                                    return Ok(Round::Decided(decided));
-                                }
-                            }
-                        }
-                        None => review_new_rules(ctx, a.plan, recorded),
-                    }
-                }
-                round(ctx, flags, a, (totals, tour.as_deref_mut()))
-            })?;
-            Ok((round, o.root().map(Path::to_path_buf)))
-        })?;
-        let root = root.as_deref();
-        match round {
-            Round::Cancelled => return Ok(Ending::Cancelled(cancelled(ctx))),
-            Round::Decided(decided) => record_answers(ctx, root, &decided, totals)?,
-            Round::Ended { exit, declined } => {
-                record_decisions(ctx, root, &declined, totals)?;
-                return Ok(Ending::Through(exit));
-            }
-            Round::Again { declined } => {
-                record_decisions(ctx, root, &declined, totals)?;
-            }
-        }
-    }
-    Ok(Ending::Through(Exit::Done))
-}
-
-/// What every round of one apply wrote, said once at its end (10.74), and what the tour answered (10.83).
-#[derive(Debug, Default)]
-struct Totals {
-    written: usize,
-    /// The project's files this apply wrote, edited or deleted, the machine's and this person's aside (10.74).
-    to_commit: Vec<String>,
-    /// Each setup the tour answered, by id: accepted or not.
-    setup_answers: std::collections::BTreeMap<String, bool>,
-    /// Each proposal the tour answered (the commit check, an include): accepted or not.
-    proposal_answers: std::collections::BTreeMap<forge_apply::Proposal, bool>,
-    /// Active rules not enforced here, as the last round planned them (10.76).
-    not_enforced: usize,
-    /// What a round left to the person, said once however many rounds find it (05.80).
-    told: std::collections::BTreeSet<String>,
-    /// The proposals accepted, as they are shown: one found open again as it was changed nothing (05.80).
-    accepted: std::collections::BTreeSet<String>,
-}
-
-impl Totals {
-    /// Tells the person `line` unless an earlier round did.
-    fn tell_once(&mut self, ctx: &Context<'_>, line: String) {
-        if !self.told.contains(&line) {
-            ctx.out.tell(&line);
-            self.told.insert(line);
-        }
-    }
-
-    /// 10.74, or that nothing was to write; `ended`: how the rounds ended, `None` on an error.
-    fn say(self, ctx: &Context<'_>, flags: ApplyFlags, base: &Path, ended: Option<Ending>) {
-        let to_commit = as_git_names(ctx, base, &self.to_commit);
-        if self.written == 0 && to_commit.is_empty() {
-            if ended == Some(Ending::Through(Exit::Done)) && !flags.dry_run {
-                ctx.out.tell("up to date");
-            }
-            return;
-        }
-        let mut summary = format!("applied {} change(s)", self.written);
-        if !to_commit.is_empty() {
-            summary.push_str(&format!("; to commit: {}", to_commit.join(", ")));
-        }
-        ctx.out.tell(&summary);
-        // 10.76: at a terminal, what comes next.
-        if flags.asks(ctx) {
-            let mut next = "next: sessions started from now on use these rules".to_owned();
-            if self.not_enforced > 0 {
-                next.push_str(&format!("; {} are not enforced here ({PROGRAM} status says why)", self.not_enforced));
-            }
-            ctx.out.tell(&next);
-        }
-    }
+    Through,
 }
 
 /// What one round ended with.
 enum Round {
-    /// The person ended apply in the tour (10.79).
-    Cancelled,
     /// The person decided: record and plan again (07.26).
     Decided(Decided),
-    /// Done; with the setups declined.
-    Ended { exit: Exit, declined: Vec<Entry> },
-    /// A setup was accepted: plan again (05.80).
-    Again { declined: Vec<Entry> },
+    /// The rounds end.
+    Ended(Ending),
+    /// What it was planned on changed before it could write: plan again (10.95).
+    Stale(Stale),
+    /// Something was written that changes the plan: plan again (05.80).
+    Again,
 }
 
 /// What the Rules stage decided.
@@ -220,18 +108,73 @@ struct Decided {
     untaken: Vec<String>,
 }
 
-/// The files at `paths` (from the project's root) git takes into a commit, each once, in order: where links lead them,
-/// as git knows no path through one, named from the project's root (10.74).
-fn as_git_names(ctx: &Context<'_>, project: &Path, paths: &[String]) -> Vec<String> {
-    let git = &ctx.world.git;
-    let Ok(top) = git.toplevel(project) else { return Vec::new() };
-    let (top, project) = (physically(&top), physically(project));
-    let from_top = |path: &String| relative_to(&top, &physically(&project.join(path)));
-    let mut real: Vec<String> = paths.iter().filter_map(from_top).collect();
-    real.sort();
-    real.dedup();
-    let at = relative_to(&top, &project).unwrap_or_default();
-    git.repo(&top).not_ignored(real).iter().map(|path| seen_from(&at, path)).collect()
+/// Plans, asks and writes until a round leaves nothing to plan again: at most [`ROUNDS`] that wrote (05.80), and
+/// [`PLANS`] in a row that could not (10.95).
+fn rounds(
+    ctx: &Context<'_>,
+    flags: ApplyFlags,
+    bases: &Bases,
+    totals: &mut Totals,
+    tour: &mut Option<Box<dyn Tour + '_>>,
+) -> Result<Ending, AppError> {
+    let mut rules_asked = flags.target == Target::User || flags.dry_run;
+    let (mut written, mut stale) = (0, 0);
+    while written < ROUNDS {
+        if let Some(settled) = settle_stopped(ctx, bases, flags.dry_run)? {
+            totals.made(&settled.made, bases);
+        }
+        let mut root = None;
+        let round = opened(ctx, (flags.target, crate::project::WAITED), |o| {
+            o.stages.project().refuse_unknown_ids()?;
+            root = o.root().map(Path::to_path_buf);
+            analyse(ctx, o, |a| {
+                if !std::mem::replace(&mut rules_asked, true)
+                    && let Some(round) = review_rules(ctx, &a, tour, totals)
+                {
+                    return Ok(round);
+                }
+                round(ctx, flags, a, (totals, tour.as_deref_mut()))
+            })
+        });
+        // 05.77: a no is recorded whatever way the round ended
+        let declined = totals.newly_declined();
+        record_decisions(ctx, root.as_deref(), &declined, totals)?;
+        match round? {
+            Round::Decided(decided) => record_answers(ctx, root.as_deref(), &decided, totals)?,
+            Round::Ended(ending) => return Ok(ending),
+            Round::Again => (written, stale) = (written + 1, 0),
+            Round::Stale(changed) => {
+                stale += 1;
+                if stale == PLANS {
+                    ctx.out.tell(&changed.to_string());
+                    return Ok(Ending::Stopped);
+                }
+            }
+        }
+    }
+    Ok(Ending::Through)
+}
+
+/// The Rules stage (10.80), or without the tour what is new since the last apply (10.77); how the round ends when it
+/// ends there.
+fn review_rules(
+    ctx: &Context<'_>,
+    a: &Analysis<'_, '_, '_>,
+    tour: &mut Option<Box<dyn Tour + '_>>,
+    totals: &Totals,
+) -> Option<Round> {
+    let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
+    let Some(t) = tour else {
+        review_new_rules(ctx, a.plan, recorded);
+        return None;
+    };
+    let stage = tour::rules_stage(a.plan, a.decisions, recorded)?;
+    let Some(answered) = t.rules(stage) else {
+        cancelled(ctx, totals.wrote());
+        return Some(Round::Ended(Ending::Stopped));
+    };
+    let decided = tour::answers(&answered, a.decisions, a.plan.facts().catalog());
+    (!decided.entries.is_empty()).then_some(Round::Decided(decided))
 }
 
 /// Records what the Rules stage decided, in forge.yaml and in this person's own file, or in neither: a person asked who
@@ -290,14 +233,6 @@ fn record_decisions(
         None => by_hand(ctx, PROJECT_FILE, entries.iter().map(Entry::line)),
     }
     Ok(())
-}
-
-/// The drift a write leaves (entries the person overrode, blocks without markers): said, never written (10.11,
-/// 10.49).
-fn say_drift(ctx: &Context<'_>, cs: &ChangeSet, totals: &mut Totals) {
-    for d in cs.drift() {
-        totals.tell_once(ctx, d.to_string());
-    }
 }
 
 /// 06.98, 06.99: installs the pins of the tools the rules in effect run and of those the MCP servers run on.

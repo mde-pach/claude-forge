@@ -28,8 +28,12 @@ impl Differ<'_> {
     }
 
     fn block(&mut self, b: &Block) -> Result<(), DiffError> {
-        let rec = self.recorded_block(&b.file);
+        let mut rec = self.recorded_block(&b.file);
         let text = self.actual.text(&b.file)?;
+        if text.is_none() {
+            // nothing of it is left: proposed as the first time
+            self.settle.extend(rec.drain(..).map(|(a, r)| RecordOp::Remove(a, r)));
+        }
         let found = text.as_deref().and_then(block::find);
         let want_hash = block::written_hash(&b.form, &b.lines);
         let new = Recorded::Block { file: b.file.clone(), manager: b.manager.clone(), hash: want_hash.clone() };
@@ -41,7 +45,7 @@ impl Differ<'_> {
             line: block::by_hand(&b.form, &b.lines),
         };
         let replaced = |f| block::replace(text.as_deref().unwrap_or_default(), f, &b.form, &b.lines);
-        let proposed = Consent::Proposal(Proposal::Block);
+        let proposed = Consent::proposed(Proposal::Block);
         let gone = |state| Drift::BlockModified { file: b.file.clone(), state };
         let (stuck, consent, after) = match (rec.is_empty(), &found) {
             (false, Some(f)) => {
@@ -83,13 +87,17 @@ impl Differ<'_> {
         Ok(())
     }
 
-    /// A recorded block no longer wanted: taken out (stuck when modified), or left with a notice when its markers
-    /// are gone.
+    /// A recorded block no longer wanted: taken out (stuck when modified), left with a notice when its markers are gone,
+    /// or settled when its file is.
     fn stale_block(&mut self, file: &ArtifactPath) -> Result<(), DiffError> {
         let rec = self.recorded_block(file);
         let text = self.actual.text(file)?;
         let ops: Vec<RecordOp> = rec.iter().map(|(a, r)| RecordOp::Remove(*a, r.clone())).collect();
-        let Some(found) = text.as_deref().and_then(block::find) else {
+        let Some(text) = text else {
+            self.settle.extend(ops);
+            return Ok(());
+        };
+        let Some(found) = block::find(&text) else {
             self.drift.push(Drift::BlockModified { file: file.clone(), state: BlockState::MarkersGone });
             self.notices.push(Notice::BlockLeft(file.clone()));
             self.settle.extend(ops);
@@ -107,8 +115,8 @@ impl Differ<'_> {
             audience: Audience::Shared,
             consent: Consent::Confirm,
             stuck: modified,
-            before: text.clone(),
-            after: text.unwrap_or_default(),
+            before: Some(text.clone()),
+            after: text,
             out: Pending { edits: managers.take(1).collect(), ops },
         };
         if self.change_shared(edit) == Err(Refused) {
