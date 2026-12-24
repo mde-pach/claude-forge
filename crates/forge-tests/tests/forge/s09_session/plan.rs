@@ -43,8 +43,9 @@ fn s09_18_a_policy_that_became_active_applies_from_the_next_call() {
 #[test]
 fn s09_19_a_new_package_manager_brings_its_guard_at_the_next_call() {
     let p = Project::new();
-    p.file("pyproject.toml", PYPROJECT);
-    p.file("uv.lock", "version = 1\n");
+    for (path, text) in UV_PROJECT {
+        p.file(path, text);
+    }
     p.file("shop.py", "print(1)\n");
     // the bundled safety pack asks before any package is added
     p.forge_yaml(json!({"packs": {"remove": ["safety"]}}));

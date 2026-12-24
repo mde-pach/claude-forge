@@ -431,6 +431,17 @@ pub fn ty_rule() -> Value {
 /// A `pyproject.toml` of a project that declares nothing.
 pub const PYPROJECT: &str = "[project]\nname = \"app\"\nversion = \"0\"\n";
 
+/// The files of a project uv manages, which declares nothing, with the lock uv writes for it: applying creates its
+/// environment.
+pub const UV_PROJECT: [(&str, &str); 2] = [
+    ("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n"),
+    (
+        "uv.lock",
+        "version = 1\nrevision = 3\nrequires-python = \">=3.12\"\n\n\
+         [[package]]\nname = \"app\"\nversion = \"0\"\nsource = { virtual = \".\" }\n",
+    ),
+];
+
 /// A `pyproject.toml` of a project `name` that declares nothing: one project beside others.
 pub fn pyproject(name: &str) -> String {
     PYPROJECT.replace("app", name)

@@ -2,7 +2,7 @@
 //! (every form of each behaviour) is tested in forge-guard's own tests (`crates/forge-guard/tests/guard.rs`), on
 //! `Guard::decide`.
 
-use forge_tests::fixtures::{PYPROJECT, decider_policy, deploy_guard, guard, ready};
+use forge_tests::fixtures::{UV_PROJECT, decider_policy, deploy_guard, guard, ready};
 use forge_tests::{LoadIssues, Pack, Project, json};
 
 const DENIED: &str = "Production is deployed by the release pipeline";
@@ -90,7 +90,7 @@ fn s04_101_b_a_pushd_without_a_directory_goes_back_to_one_it_kept() {
             "tests": {"match": ["pip install requests"], "no_match": ["true"]},
         }),
     ));
-    p.file("pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n").file("uv.lock", "").commit("init");
+    UV_PROJECT.iter().fold(&p, |p, (path, text)| p.file(path, text)).commit("init");
     p.apply();
     let s = p.session();
     // Outside the repository, only the question on a named package is left
@@ -302,7 +302,7 @@ fn s04_114_package_manager_finds_packages_put_in_around_the_manager() {
         }),
     ));
     // The fact comes from the project's files: uv.lock makes uv the manager.
-    p.file("pyproject.toml", PYPROJECT).file("uv.lock", "").commit("init");
+    UV_PROJECT.iter().fold(&p, |p, (path, text)| p.file(path, text)).commit("init");
     p.apply();
     let s = p.session();
     s.pre_tool(&s.bash("pip install requests")).denies("uv");
