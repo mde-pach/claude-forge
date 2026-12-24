@@ -10,7 +10,7 @@ use forge_model::Accepts;
 use forge_packs::model::items::Severity as RuleSeverity;
 use serde::{Deserialize, Serialize};
 
-use crate::exec::Job;
+use crate::exec::{Job, Work};
 use crate::outcome::{Candidate, Origin};
 use crate::policy::{AdviceShown, Cap, RunPolicy, RunStatus, Weight};
 
@@ -80,6 +80,9 @@ impl Disposition {
 pub struct RunCandidates {
     /// Its rule's severity.
     pub severity: RuleSeverity,
+    /// Whether they are about the config the unit reads, which is the unit's wherever it is (04.50): its rule's scope,
+    /// the files of the unit, drops none.
+    pub of_unit_config: bool,
     /// Its candidates, in the order they were found.
     pub candidates: Vec<Candidate>,
 }
@@ -94,7 +97,8 @@ impl RunCandidates {
         for f in about_no_file.filter(|f| !dir.is_empty() && !names(&f.message, dir)) {
             f.message = format!("{dir}: {}", f.message);
         }
-        RunCandidates { severity: job.rule.severity, candidates }
+        let of_unit_config = matches!(job.work, Work::Keys(k) if k.unit_config().is_some());
+        RunCandidates { severity: job.rule.severity, of_unit_config, candidates }
     }
 }
 
@@ -173,7 +177,7 @@ impl Dispositions<'_> {
             let mut kept = 0usize;
             let mut capped: Vec<Settled> = Vec::new();
             for c in run.candidates {
-                let (finding, disposition) = self.one(run.severity, c, &out.shown_advice);
+                let (finding, disposition) = self.one((run.severity, run.of_unit_config), c, &out.shown_advice);
                 let mut settled = Settled { finding, disposition };
                 if settled.finding.location.is_some() && said.contains(&settled) {
                     continue;
@@ -198,11 +202,16 @@ impl Dispositions<'_> {
         out
     }
 
-    fn one(&self, severity: RuleSeverity, c: Candidate, shown: &AdviceLedger) -> (Finding, Disposition) {
+    fn one(
+        &self,
+        (severity, of_unit_config): (RuleSeverity, bool),
+        c: Candidate,
+        shown: &AdviceLedger,
+    ) -> (Finding, Disposition) {
         let Candidate { mut finding, origin } = c;
         // (1) scope
         let paths: Vec<String> = finding.paths().map(str::to_owned).collect();
-        if !paths.is_empty() && !paths.iter().any(|p| (self.in_scope)(&finding.rule, p)) {
+        if !of_unit_config && !paths.is_empty() && !paths.iter().any(|p| (self.in_scope)(&finding.rule, p)) {
             return (finding, Disposition::OutOfScope);
         }
         // (2) attribution

@@ -29,6 +29,15 @@ pub struct Keys {
 }
 
 impl Keys {
+    /// The tool whose config, the one it reads for the unit, this judges (`pick: first`, 04.50): the unit's wherever it
+    /// is, a directory above it included.
+    pub fn unit_config(&self) -> Option<&ToolId> {
+        match &self.places {
+            KeyPlaces::Config(tool) if self.pick == Pick::First => Some(tool),
+            _ => None,
+        }
+    }
+
     /// Whether one of its assertions compares the change with its base: with no base it does not apply.
     pub(crate) fn compares_with_base(&self) -> bool {
         self.asserts.iter().any(|a| matches!(a.check, KeyCheck::Compare(_)))

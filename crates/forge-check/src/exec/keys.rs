@@ -98,10 +98,9 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
 /// Whether the change holds the config a `pick: first` reads for the unit at `dir`, now or at the base: it may be in a
 /// directory above it, out of the unit's files (04.50).
 pub(crate) fn config_changed(keys: &Keys, tools: &dyn Tools, root: &Path, coverage: &Coverage, dir: &str) -> bool {
-    let KeyPlaces::Config(tool) = &keys.places else { return false };
+    let Some(tool) = keys.unit_config() else { return false };
     let read = |side| config::location(tools.spec(tool)?, &SideFiles { root, coverage, side }, dir);
-    keys.pick == Pick::First
-        && [Side::Now, Side::Base].into_iter().filter_map(read).any(|found| coverage.is_changed(&found.file))
+    [Side::Now, Side::Base].into_iter().filter_map(read).any(|found| coverage.is_changed(&found.file))
 }
 
 /// The places of a `keys` enforcement: its `files`, or its tool's configuration locations.

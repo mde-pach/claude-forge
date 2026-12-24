@@ -204,7 +204,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   INI file's section is its one name) or `config: <tool>`, the tool's configuration locations (chapter 06); `pick: each` (default) asserts
   every matching changed file, `pick: first` only one, each side (now, base) on its own: the first of `files` that
   holds, or the config the tool reads for the unit (06.56, 06.57), which may be a directory above it; none: nothing
-  is asserted. A change of that config is the unit's, wherever it is. `pick: first` reads its `files` by their paths:
+  is asserted. A change of that config is the unit's, wherever it is, and so is a finding in it (04.10). `pick: first` reads its `files` by their paths:
   a pattern there is refused at load.
 - **04.51** Comparison operations (`no-new-entries`, `no-removed-entries`, `coverage-by-prefix`, `stays-on`,
   `stays-off`, `unchanged`, `no-loosen`) compare each changed file with its base copy, pairing matches by what their
