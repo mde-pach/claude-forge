@@ -13,11 +13,8 @@ actions:
       rules: [typescript/bun/lock-sync]
       files: [package.json]
       not:
-        any:
-          - files: [bun.lock]
-            on_disk: true
-          - files: [bun.lockb]
-            on_disk: true
+        files: [bun.lock, bun.lockb]
+        on_disk: true
     run: bun/lock
     what: create bun.lock with `bun install --lockfile-only --ignore-scripts`
     failed: run it yourself once package.json resolves

@@ -61,9 +61,7 @@ migrations:
     from: Flask-Security 3.x (the archived original) or the Flask-Security-Too name
     to: Flask-Security 5 (the continued project, published as Flask-Security)
     when:
-      any:
-        - dep: pypi:flask-security <4.0.0
-        - dep: pypi:flask-security-too
+      dep: [pypi:flask-security <4.0.0, pypi:flask-security-too]
     guide: |
       The original Flask-Security (3.0) is archived; Flask-Security-Too replaced it and is published as both names; point the
       requirements to `flask-security`. Flask-Security 3.0.0 has an open-redirect advisory (CVE-2021-23385) fixed only in

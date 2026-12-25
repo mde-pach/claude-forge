@@ -17,12 +17,5 @@ managers:
       launch: [npm, exec, --no, --, "{program}"]
 signals:
   js.pm:
-    - {rank: 23, value: npm, when: {any: [files: [package-lock.json], files: [npm-shrinkwrap.json]]}}
-    - rank: 33
-      value: npm
-      when:
-        any:
-          - files: [package-lock.json]
-            in: [project]
-          - files: [npm-shrinkwrap.json]
-            in: [project]
+    - {rank: 23, value: npm, when: {files: [package-lock.json, npm-shrinkwrap.json]}}
+    - {rank: 33, value: npm, when: {files: [package-lock.json, npm-shrinkwrap.json], in: project}}

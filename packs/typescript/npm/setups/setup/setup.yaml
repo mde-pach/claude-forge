@@ -30,11 +30,8 @@ actions:
       rules: [typescript/npm/lock-sync]
       files: [package.json]
       not:
-        any:
-          - files: [npm-shrinkwrap.json]
-            on_disk: true
-          - files: [package-lock.json]
-            on_disk: true
+        files: [npm-shrinkwrap.json, package-lock.json]
+        on_disk: true
     run: npm/lock
     what: create package-lock.json with `npm install --package-lock-only --ignore-scripts`
     failed: run it yourself once package.json resolves

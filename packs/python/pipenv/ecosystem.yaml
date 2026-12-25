@@ -19,7 +19,7 @@ managers:
         - default
 signals:
   python.pm:
-    - {rank: 40, value: pipenv, when: {any: [files: [Pipfile.lock], files: [Pipfile]]}}
+    - {rank: 40, value: pipenv, when: {files: [Pipfile.lock, Pipfile]}}
 dependencies:
   - rank: 50
     ecosystem: pypi
