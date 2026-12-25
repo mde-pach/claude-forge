@@ -11,8 +11,10 @@ managers:
     environment:
       # Poetry decides where its environment is: its cache (hashed names, envs.toml), an existing
       # .venv, virtualenvs.in-project, an activated environment first
-      # (python-poetry.org/docs/configuration, /docs/managing-environments). Forge asks it; where
-      # Poetry is not on this machine, the ecosystem's own lookup.
+      # (python-poetry.org/docs/configuration, /docs/managing-environments). Forge asks it. `env info`
+      # names none when the active Python is outside the project's range, though `poetry sync` used
+      # another one: the environments Poetry lists for the project come next. Where Poetry is not on
+      # this machine, the ecosystem's own lookup.
       find:
         - ask: [poetry, env, info, --path]
           kept_by:
@@ -22,6 +24,13 @@ managers:
             - "{config_dir}/pypoetry/config.toml"
             - $VIRTUAL_ENV
             - $CONDA_PREFIX
+            - $POETRY_*
+        - ask: [poetry, env, list, --full-path]
+          kept_by:
+            - pyproject.toml
+            - poetry.toml
+            - poetry.lock
+            - "{config_dir}/pypoetry/config.toml"
             - $POETRY_*
         - default
 signals:

@@ -106,8 +106,13 @@ pub fn tool_bin(spec: &str) -> PathBuf {
 
 /// The interpreter of the managed Python 3.12 the pinned uv installs (once, shared).
 pub fn python312() -> PathBuf {
-    must_run(&mut uv_command(&["python", "install", "--quiet", "3.12"]));
-    PathBuf::from(must_run(&mut uv_command(&["python", "find", "3.12"])).trim())
+    python("3.12")
+}
+
+/// The interpreter of the managed Python `version` the pinned uv installs (once, shared).
+pub fn python(version: &str) -> PathBuf {
+    must_run(&mut uv_command(&["python", "install", "--quiet", version]));
+    PathBuf::from(must_run(&mut uv_command(&["python", "find", version])).trim())
 }
 
 /// The PyPI index of the mirror, as a package manager's index URL.

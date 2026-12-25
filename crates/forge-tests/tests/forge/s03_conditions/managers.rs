@@ -6,7 +6,7 @@
 
 use forge_tests::files::tree;
 use forge_tests::report::note_texts;
-use forge_tests::uv::{pypi_mirror, python312, tool_bin};
+use forge_tests::uv::{pypi_mirror, python, python312, tool_bin};
 use forge_tests::{Pack, Project};
 
 const RULE: &str = "t/types";
@@ -187,6 +187,32 @@ fn s03_68_e_looking_for_pdm_s_environment_makes_none_and_its_setup_does() {
     let open = open_setups(&p);
     assert!(!open.iter().any(|id| id == "python/pdm/environment"), "{open:?}");
     p.forge(["status"]).success().stdout_has("(found by .pdm-python)");
+}
+
+#[test]
+fn s03_68_f_poetry_s_environment_is_found_when_the_active_python_is_not_the_project_s() {
+    let bin = tool_bin("poetry==2.5.3");
+    let p = six_app(
+        "pyproject.toml",
+        &format!(
+            "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"six\"]\n\n\
+             [tool.poetry]\npackage-mode = false\n\n[[tool.poetry.source]]\nname = \"mirror\"\nurl = \"{}\"\npriority = \"primary\"\n",
+            pypi_mirror()
+        ),
+    );
+    let envs = p.home().join(".cache/pypoetry/virtualenvs");
+    let cache = forge_tests::paths::shared_cache().join("harness/poetry-cache");
+    p.env("POETRY_VIRTUALENVS_PATH", &envs.display().to_string()).env("POETRY_CACHE_DIR", &cache.display().to_string());
+    // the Python Poetry looks at first is too old for the project: it uses the next one that is not
+    p.prepend_path(folder(&python312())).prepend_path(folder(&python("3.11"))).prepend_path(&bin);
+    for args in [&["lock"][..], &["sync", "--quiet"]] {
+        p.program(bin.join("poetry")).args(args).run().success();
+    }
+    p.commit("lock");
+
+    p.forge(["status"]).success().stdout_has("(pypi): ").stdout_has("/.cache/pypoetry/virtualenvs/app-");
+    let open = open_setups(&p);
+    assert!(!open.iter().any(|id| id == "python/poetry/environment"), "{open:?}");
 }
 
 /// `forge status`'s environment line of the root, for a JavaScript project of `files`.
