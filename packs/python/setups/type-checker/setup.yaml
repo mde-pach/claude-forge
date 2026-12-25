@@ -15,8 +15,8 @@ when:
         in: [unit, project]
       - key: tool.pyright
         file: pyproject.toml
-needs: {ecosystem: pypi, role: dev}
+adds_to: {pypi: dev}
 actions:
-  - add: {tool: ty}
+  - add: ty
     what: add ty as a development dependency
     why: the project's code is then type-checked; Forge recommends ty, fast and the checker its python rules use

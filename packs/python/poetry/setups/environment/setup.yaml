@@ -9,7 +9,7 @@ when:
   in: [unit, project]
   not: {environment: pypi}
 actions:
-  - operation: {tool: poetry, op: sync}
+  - run: poetry/sync
     what: create the project's environment from its lock
     why: the type checks and the project's own tools run in it
     failed: install the project's dependencies from its lock with poetry yourself

@@ -10,7 +10,7 @@ use crate::action::UnitRequest;
 use crate::error::SdkError;
 use crate::ports::Ports;
 
-/// What a setup action is called with: what it holds about its unit, and the action's `value`.
+/// What a setup action is called with: what it holds about its unit, and what the action gives (`with`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct SetupRequest {
     /// What it holds about its unit.
@@ -18,9 +18,9 @@ pub struct SetupRequest {
     /// The version installed in the unit's environment of each of its `dependencies` (03.66, 06.15), by ecosystem; one
     /// that is not installed, or whose ecosystem says nothing of it, is not there.
     pub installed: BTreeMap<String, BTreeMap<String, String>>,
-    /// The action's `value`, typed by the extension.
+    /// What the action gives (`with`), typed by the extension.
     pub value: Value,
-    /// The texts beside `setup.yaml`, by path in its directory: what an action's `template` names (05.85).
+    /// The texts beside `setup.yaml`, by path in its directory: what an action's `create` names (05.85).
     pub templates: BTreeMap<String, String>,
 }
 
@@ -33,10 +33,9 @@ impl std::ops::Deref for SetupRequest {
 }
 
 impl SetupRequest {
-    /// The action's value, read as `T`.
+    /// What the action gives, read as `T`.
     pub fn value<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
-        T::deserialize(&self.value)
-            .map_err(|e| SdkError::DataShape { name: "value".to_owned(), message: e.to_string() })
+        T::deserialize(&self.value).map_err(|e| SdkError::DataShape { name: "with".to_owned(), message: e.to_string() })
     }
 
     /// The text of the setup's template `name`.

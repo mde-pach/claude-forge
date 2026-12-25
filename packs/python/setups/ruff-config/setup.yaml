@@ -8,5 +8,5 @@ when:
     - not:
         configured: [ruff]
 actions:
-  - template: {file: ruff.toml, template: ruff.toml}
+  - create: ruff.toml
     what: create ruff.toml with Forge's starting settings

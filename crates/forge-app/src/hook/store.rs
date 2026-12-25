@@ -12,7 +12,7 @@ use forge_capabilities::{CapabilityMemory, MemoryStore};
 use forge_core::fs::{HeldDir, Mode, write_atomic};
 use forge_core::state::StateFile;
 use forge_core::world::home::Home;
-use forge_guard::BehaviourStates;
+use forge_guard::AgentCounts;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -63,8 +63,8 @@ pub(crate) enum Mirrored {
     NotCopied,
 }
 
-/// The behaviour counts: per agent (`main`, `agent-<id>`), per behaviour policy.
-type BehaviourCounts = BTreeMap<String, BehaviourStates>;
+/// The call counts: per agent (`main`, `agent-<id>`), per policy that counts calls.
+type Counts = BTreeMap<String, AgentCounts>;
 
 /// What a hook reads of the session, once per process: for what it changes and decides on, it calls the store's
 /// transitions instead (09.107).
@@ -90,7 +90,7 @@ enum Item {
     Reviews,
     Reviewers,
     Told,
-    Behaviour,
+    Counts,
     Held,
     Mirror,
     #[strum(serialize = "norms")]
@@ -200,13 +200,9 @@ impl SessionStore {
         self.update(Item::Reviews, change)
     }
 
-    /// A change of one agent's behaviour states, with its answer.
-    pub(crate) fn behaviours<R>(
-        &self,
-        agent: &str,
-        change: impl FnOnce(&mut BehaviourStates) -> R,
-    ) -> Result<R, HookError> {
-        self.update(Item::Behaviour, |b: &mut BehaviourCounts| change(b.entry(agent.to_owned()).or_default()))
+    /// A change of one agent's call counts, with its answer.
+    pub(crate) fn counts<R>(&self, agent: &str, change: impl FnOnce(&mut AgentCounts) -> R) -> Result<R, HookError> {
+        self.update(Item::Counts, |b: &mut Counts| change(b.entry(agent.to_owned()).or_default()))
     }
 
     /// What happens to the reviewer `agent`: where it is then; `None` for an agent that is no reviewer.

@@ -11,7 +11,7 @@ use forge_project::model::{FactValue, ProjectFacts};
 use forge_project::packs::Catalog;
 use forge_project::packs::hook::KnownServer;
 use forge_project::packs::ids::{FactName, RoleName};
-use forge_project::packs::model::items::{Policy, PolicyCase};
+use forge_project::packs::model::items::{CallsStep, Policy, PolicyCase};
 use forge_project::packs::model::permission::{FileTool, tool_and_specifier};
 use forge_tools::audit::Expect;
 
@@ -54,12 +54,11 @@ struct CaseCall {
     call: Call,
     /// The argument of a `Tool(<argument>)` that is neither a command line nor a file's path (04.126).
     specifier: Option<String>,
-    after: u64,
 }
 
 impl CaseCall {
     fn of(tool: &str, input: &Value) -> Option<CaseCall> {
-        Some(CaseCall { call: call_from(Some(tool), input, None)?, specifier: None, after: 0 })
+        Some(CaseCall { call: call_from(Some(tool), input, None)?, specifier: None })
     }
 }
 
@@ -67,38 +66,32 @@ fn shell(command: &str) -> Option<CaseCall> {
     CaseCall::of(crate::host::SHELL, &crate::host::shell_input(command))
 }
 
-/// A case's `Tool(specifier)`, else a command string.
+/// The call a case writes: `Tool(specifier)`, `Tool({"input": …})`, else a command.
 fn text_call(t: &str) -> Option<CaseCall> {
-    match tool_and_specifier(t) {
-        None | Some((_, None)) => shell(t),
-        Some((crate::host::SHELL, Some(command))) => shell(command),
-        Some((tool, Some(path))) if tool.parse::<FileTool>().is_ok() => {
-            CaseCall::of(tool, &crate::host::file_input(path))
-        }
-        Some((tool, Some(argument))) => {
+    let named = tool_and_specifier(t).and_then(|(tool, specifier)| Some((tool, specifier?)));
+    let input = named.and_then(|(tool, text)| Some((tool, serde_json::from_str::<Value>(text).ok()?)));
+    if let Some((tool, input)) = input.filter(|(_, input)| input.is_object()) {
+        return CaseCall::of(tool, &input);
+    }
+    match named {
+        None => shell(t),
+        Some((crate::host::SHELL, command)) => shell(command),
+        Some((tool, path)) if tool.parse::<FileTool>().is_ok() => CaseCall::of(tool, &crate::host::file_input(path)),
+        Some((tool, argument)) => {
             CaseCall::of(tool, &Value::Null).map(|c| CaseCall { specifier: Some(argument.to_owned()), ..c })
         }
     }
 }
 
-/// The calls of a case (04.126): `Tool(specifier)`, a command string, `{command, files}`, or a list of calls.
-fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
+/// What a case does (04.126), and the files it is done among.
+fn steps_of(case: &PolicyCase) -> (Vec<CallsStep>, BTreeMap<String, String>) {
     match case {
-        PolicyCase::Text(t) => (text_call(t).into_iter().collect(), BTreeMap::new()),
+        PolicyCase::Text(text) => (vec![CallsStep::Call(text.clone())], BTreeMap::new()),
         PolicyCase::Command(c) => {
             let files = c.files.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-            (shell(&c.command).into_iter().collect(), files)
+            (vec![CallsStep::Call(format!("{}({})", crate::host::SHELL, c.command))], files)
         }
-        PolicyCase::Calls(list) => {
-            let calls = list.iter().filter_map(|c| {
-                let call = match &c.command {
-                    Some(command) => shell(command),
-                    None => CaseCall::of(c.tool.as_deref()?, c.input.as_ref().unwrap_or(&Value::Null)),
-                };
-                call.map(|made| CaseCall { after: c.after, ..made })
-            });
-            (calls.collect(), BTreeMap::new())
-        }
+        PolicyCase::Calls(c) => (c.calls.clone(), BTreeMap::new()),
     }
 }
 
@@ -115,16 +108,16 @@ struct PolicyRun<'a> {
 impl PolicyRun<'_> {
     /// Whether the policy decides the case's last call, its calls made in turn from `dir` holding its files.
     fn decides(&self, dir: &Path, case: &PolicyCase) -> Result<bool, String> {
-        let (calls, files) = calls_of(case);
+        let (steps, files) = steps_of(case);
         let project = case_project(self.ctx, self.catalog, dir, &files)?;
         project.with(|stages| {
             let facts = stages.facts().map_err(|e| e.to_string())?;
-            Ok(self.decided(dir, &calls, &CaseSurroundings { facts }))
+            Ok(self.decided(dir, &steps, &CaseSurroundings { facts }))
         })
     }
 
-    /// Whether the policy decides the last of `calls`, made in turn from `dir` in `world`.
-    fn decided(&self, dir: &Path, calls: &[CaseCall], world: &CaseSurroundings<'_, '_>) -> bool {
+    /// Whether the policy decides the last call of `steps`, made in turn from `dir` in `world`.
+    fn decided(&self, dir: &Path, steps: &[CallsStep], world: &CaseSurroundings<'_, '_>) -> bool {
         let home = self.home.as_deref();
         let gctx = GuardContext { root: dir, home, world };
         let start = Start {
@@ -135,8 +128,15 @@ impl PolicyRun<'_> {
         let mut states = BTreeMap::new();
         let mut now = Moment(1_000_000);
         let mut decided = false;
-        for CaseCall { call, specifier, after } in calls {
-            now = now.after(*after);
+        for step in steps {
+            let made = match step {
+                CallsStep::Call(text) => text_call(text),
+                CallsStep::Pause(seconds) => {
+                    now = now.after(*seconds);
+                    continue;
+                }
+            };
+            let Some(CaseCall { call, specifier }) = &made else { continue };
             let line = match &call.tool {
                 Tool::Shell { command } => Some(Line::parse(command, self.models, &start)),
                 _ => None,

@@ -1,17 +1,12 @@
 description: 'Snapshots are not rewritten to make a test pass (no update flag on the test command): a changed snapshot is reviewed and updated on purpose.'
 when:
   packs: [typescript/bun, typescript/jest, typescript/node-test, typescript/playwright, typescript/vitest]
-guards:
-  - decision: ask
-    command: {name: bun, sub: [test], flags_any: [-u, --update-snapshots]}
-  - decision: ask
-    command: {name: jest, flags_any: [-u, --updateSnapshot]}
-  - decision: ask
-    command: {name: node, flags_any: [--test-update-snapshots]}
-  - decision: ask
-    command: {name: playwright, sub: [test], flags_any: [--update-snapshots, -u]}
-  - decision: ask
-    command: {name: vitest, flags_any: [-u, --update]}
+ask:
+  - bun test {-u,--update-snapshots}
+  - jest {-u,--updateSnapshot}
+  - node --test-update-snapshots
+  - playwright test {--update-snapshots,-u}
+  - vitest {-u,--update}
 tests:
   match:
     - "bun test -u"

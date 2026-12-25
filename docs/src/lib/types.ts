@@ -52,17 +52,21 @@ export interface RuleFile {
   tests?: { match?: RuleCase[]; no_match?: RuleCase[] };
 }
 
-/** A policy test case: `Tool(spec)`, a command, `{command, files}` or a call list (04 Formats). */
-export type PolicyCase = string | Record<string, unknown> | unknown[];
+/** A policy test case: a call as a text, `{command, files}` or `{calls}` (04.126). */
+export type PolicyCase = string | Record<string, unknown>;
+
+/** What a policy refuses or asks about: a command, or keys (04 Formats). */
+export type PolicyEntry = string | Record<string, unknown>;
 
 export interface PolicyFile {
   description: string;
   when?: Condition;
   review?: string;
-  permissions?: { decision: string; rule: string; via?: string; reason?: string }[];
-  guards?: { decision: string; command?: unknown; decider?: string; fact?: unknown; reason?: string }[];
+  let?: Record<string, string>;
+  deny?: PolicyEntry | PolicyEntry[];
+  ask?: PolicyEntry | PolicyEntry[];
   sandbox?: { key: string; value: unknown; os?: string }[];
-  behaviour?: Record<string, unknown>;
+  note?: { macos?: string; linux?: string };
   replaces?: string[];
   tests?: { match?: PolicyCase[]; no_match?: PolicyCase[] };
 }

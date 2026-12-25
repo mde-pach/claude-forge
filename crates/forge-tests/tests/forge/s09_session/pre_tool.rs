@@ -9,27 +9,18 @@ use super::support::*;
 
 const ASK_SHIPIT: &str = r#"
 description: Shipping asks first.
-guards:
-  - decision: ask
-    command: {name: [shipit]}
-    reason: Shipping asks first.
+ask: shipit
 tests:
   match: ["shipit now"]
   no_match: ["ls"]
 "#;
 
 const TWO_READS: &str = r#"
-description: Two reads in a row are enough.
-behaviour:
-  count:
-    - kind: read
-      limit: 2
-      calls: [{tool: Read}]
-  decision: deny
-  reason: Two reads in a row are enough; act on what you read.
+description: Two reads in a row are enough; act on what you read.
+deny:
+  repeated: {times: 2, of: {tool: Read}}
 tests:
-  match:
-    - [{tool: Read, input: {file_path: a.txt}}, {tool: Read, input: {file_path: b.txt}}]
+  match: [{calls: [Read(a.txt), Read(b.txt)]}]
 "#;
 
 #[test]
@@ -289,7 +280,7 @@ fn s09_46_running_forge_by_hand_is_denied() {
 }
 
 #[test]
-fn s09_47_a_behaviour_counts_each_agent_apart() {
+fn s09_47_calls_are_counted_each_agent_apart() {
     let p = ready(&[Pack::new("acme").policy("two-reads", TWO_READS)]);
     let s = p.session();
     let helper = s.as_subagent("helper-1", "general-purpose");
@@ -300,7 +291,7 @@ fn s09_47_a_behaviour_counts_each_agent_apart() {
 }
 
 #[test]
-fn s09_48_a_hook_permission_refuses_with_its_own_reason() {
+fn s09_48_an_entry_on_files_refuses_with_the_policys_reason() {
     let p = ready(&[Pack::new("acme").policy("secrets", READ_SECRETS)]);
     let s = p.session();
     let r = s.pre_tool(&s.read("secrets/key.txt"));

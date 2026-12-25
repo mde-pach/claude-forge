@@ -82,7 +82,7 @@
 
 - **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `catalogues/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected.
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; no pack, top-level or child, can be named after a reserved directory.
-- **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
+- **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are the texts that setup's actions write, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
 - **02.38** A data name that no condition, code entry, rule enforcement (`table`, `records`, `files_via`) or tool operation (`prepares`) names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
 - **02.39** `ecosystem.yaml` of every loaded pack is read whether the pack is active or not (chapter 03).
@@ -145,7 +145,7 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
   roles/<name>.yaml         one file role (chapter 03)
   tools/<tool>.yaml         one tool (chapter 06)
   commands/<cmd>.yaml       one command model (chapter 06)
-  setups/<name>/setup.yaml  one setup, its templates beside it (chapter 05)
+  setups/<name>/setup.yaml  one setup, the texts it writes beside it (chapter 05)
   data/<name>.yaml          data for pack extensions
   <child>/                  a child pack
 
@@ -225,10 +225,10 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | Kind | Common fields | Defined in |
 |---|---|---|
 | `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tests` (`match`, `no_match`, `deps`), `replaces` | chapter 04 |
-| `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `permissions`, `guards`, `sandbox`, or `behaviour` alone, `review`, `os_notes`, `tests`, `replaces` | chapter 04 |
+| `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `deny`, `ask`, `sandbox`, `review`, `let`, `note`, `tests`, `replaces` | chapter 04 |
 | `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `yields_to`, `replaces` | chapter 05 |
 | `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
-| `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `replaces` | chapter 05 |
+| `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `adds_to`, `replaces` | chapter 05 |
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
 | `tools/<tool>.yaml` | `description` (required), `source`, `releases`, `operations`, `config`, `audit`, `pin`, `language_server`, `mcp` | chapter 06 |
 | `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |

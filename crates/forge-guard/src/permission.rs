@@ -1,6 +1,6 @@
 //! How a permission rule (`Tool` or `Tool(specifier)`, [`PermissionRule`]) covers a call, as Claude Code decides it
-//! (spec 04.96), so the hook can decide a `via: hook` permission itself, with a reason, and every permission's tests
-//! can be judged. A command tool's `prefix:*` covers a command line one of whose simple commands, at one of its command
+//! (spec 04.96), so the hook can decide it itself, with a reason, and the tests of those Claude Code decides
+//! (`via: settings`) can be judged. A command tool's `prefix:*` covers a command line one of whose simple commands, at one of its command
 //! positions, starts with the words of `prefix` (04.94: the line as the command models parse it).
 
 use std::path::Path;
@@ -8,9 +8,9 @@ use std::path::Path;
 use forge_core::glob::Glob;
 use forge_packs::model::permission::{Decision, FileTool, PathStart, PermissionRule, RuleTool, Spec};
 
-use crate::behaviour::ToolCall;
 use crate::context::Context;
 use crate::line::Line;
+use crate::repeated::ToolCall;
 use crate::touch::{Act, Deed, File, Named, Touch};
 
 /// Whether `rule`, which decides `decision`, covers `call`.
@@ -42,7 +42,7 @@ pub(crate) fn covers(rule: &PermissionRule, decision: Decision, call: &ToolCall<
 
 /// Whether a rule on `tool` covers what `act` does to a file `spec` names: `Read` a call that reads it (a deny, one that
 /// changes it too), `Edit` one that changes it, `Write` one that writes it whole, another its own tool (04.96). A server's
-/// tool that may do anything reads and edits it (04.97). A file a command only names as a word is a command guard's to
+/// tool that may do anything reads and edits it (04.97). A file a command only names as a word is an entry on that command's to
 /// judge.
 fn covers_file(tool: FileTool, spec: &Spec, decision: Decision, act: &Act<'_>, ctx: &Context<'_>) -> bool {
     let does = |touch: Touch| match tool {

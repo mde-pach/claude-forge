@@ -10,6 +10,7 @@ mod propose;
 
 use std::collections::BTreeMap;
 
+use forge_core::fs::read_optional;
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{SetupId, ToolId};
 use forge_core::world::World;
@@ -27,8 +28,8 @@ use crate::artifact::{Audience, Consent, FileMode, Ownership};
 use crate::change::{After, Change, Edit};
 use crate::journal::{Journal, JournalError, Turn, written_hash};
 use crate::place::{ArtifactPath, Bases};
-use crate::write::{Snapshot, Stale, holds, perform_all};
-use edit::{Edited, file_edit};
+use crate::write::{Snapshot, Stale, delete, holds, perform_all};
+use edit::{Edited, with_values};
 pub use propose::{Proposer, propose, propose_again};
 
 /// What the caller runs for setups: tool operations and pack extensions, through forge-tools and forge-sdk with the
@@ -36,7 +37,7 @@ pub use propose::{Proposer, propose, propose_again};
 pub trait SetupRunner {
     /// The packages of `packages` the unit does not declare yet (05.82).
     fn missing_packages(&self, unit: &str, packages: &[DevPackage]) -> Vec<DevPackage>;
-    /// The package `add: {tool}` needs: the tool's package of `ecosystem` at the oldest release its tool file drives
+    /// The package `add: <tool>` needs: the tool's package of `ecosystem` at the oldest release its tool file drives
     /// (05.83).
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage>;
     /// Runs a setup's tool operation in its unit.
@@ -62,6 +63,26 @@ pub struct Command {
     pub failed: String,
 }
 
+/// What an accepted setup does once its edits are written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Run {
+    /// Runs a tool operation.
+    Command(Command),
+    /// Deletes a file.
+    Delete(Deletion),
+}
+
+/// A file an accepted setup deletes, a binary one too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Deletion {
+    /// The file.
+    pub path: ArtifactPath,
+    /// The hash of what it held when the setup was proposed.
+    was: Sha256Hex,
+    /// What to say when it fails, as a [`Command`]'s.
+    failed: String,
+}
+
 /// A file edit of a setup.
 #[derive(Debug, Clone)]
 pub struct FileChange {
@@ -84,8 +105,8 @@ pub struct SetupProposal {
     pub why: Option<String>,
     /// Its file edits.
     pub files: Vec<FileChange>,
-    /// Its commands, in order, after the edits.
-    pub commands: Vec<Command>,
+    /// Its commands and deletions, in order, after the edits.
+    pub runs: Vec<Run>,
 }
 
 impl SetupProposal {
@@ -101,8 +122,14 @@ impl SetupProposal {
     pub fn stale(&self, bases: &Bases) -> Option<String> {
         let as_read = |c: &Change| holds(&bases.abs(&c.path), c.before.as_deref()).unwrap_or(false);
         let edited = self.files.iter().map(|f| &f.change).find(|c| !as_read(c)).map(|c| c.path.to_string());
-        let made = || self.commands.iter().filter_map(|c| c.creates.clone()).find(|f| bases.base().join(f).exists());
-        edited.or_else(made)
+        let moved = |run: &Run| match run {
+            Run::Command(c) => c.creates.clone().filter(|f| bases.base().join(f).exists()),
+            Run::Delete(d) => {
+                let now = read_optional(&bases.abs(&d.path)).ok().flatten();
+                (now.map(|bytes| Sha256Hex::of_bytes(&bytes)).as_ref() != Some(&d.was)).then(|| d.path.to_string())
+            }
+        };
+        edited.or_else(|| self.runs.iter().find_map(moved))
     }
 }
 
@@ -128,22 +155,22 @@ pub struct SetupFailure {
     pub error: String,
 }
 
-/// A setup's write of `path`, never recorded (05.78): `after` is its text, `None` deletes it.
-fn setup_written(path: ArtifactPath, before: Option<String>, after: Option<String>) -> Change {
+/// A setup's write of the text `after` at `path`, never recorded (05.78).
+fn setup_written(path: ArtifactPath, before: Option<String>, after: String) -> Change {
     Change {
         path,
         ownership: Ownership::SetupWritten,
         audience: Audience::Shared,
         consent: Consent::None,
-        edits: vec![if after.is_some() { Edit::WriteFile } else { Edit::DeleteFile }],
-        after: after.map_or(After::Deleted, |text| After::Text { text, mode: FileMode::Plain }),
+        edits: vec![Edit::WriteFile],
+        after: After::Text { text: after, mode: FileMode::Plain },
         before,
         stuck: false,
         record: Vec::new(),
     }
 }
 
-/// Accepts a proposal: writes its edits through the one writer, then runs its commands; on any failure, and when a
+/// Accepts a proposal: writes its edits through the one writer, then its commands and deletions; on any failure, and when a
 /// signal comes meanwhile, puts back every file it changed (its edits and the files its commands may change) and says
 /// so (05.74, 05.75, 10.91).
 pub fn accept(
@@ -154,9 +181,16 @@ pub fn accept(
 ) -> Result<Accepted, SetupFailure> {
     let failure = |failed: String, error: String| SetupFailure { title: p.title.clone(), failed, error };
     let mut watched: BTreeMap<ArtifactPath, Option<Sha256Hex>> = BTreeMap::new();
-    for c in &p.commands {
-        let touched = runner.touches(&c.unit);
-        watched.extend(touched.iter().filter_map(|f| Some((ArtifactPath::base(f).ok()?, None))));
+    for run in &p.runs {
+        match run {
+            Run::Command(c) => {
+                let touched = runner.touches(&c.unit);
+                watched.extend(touched.iter().filter_map(|f| Some((ArtifactPath::base(f).ok()?, None))));
+            }
+            Run::Delete(d) => {
+                watched.insert(d.path.clone(), None);
+            }
+        }
     }
     watched.extend(p.files.iter().map(|f| (f.change.path.clone(), written_hash(&f.change))));
     // a file that cannot be read could not be put back: nothing is changed
@@ -176,9 +210,12 @@ pub fn accept(
         (_, None) => Ok(()),
     };
     let run = || {
-        p.commands.iter().try_for_each(|c| {
-            let ran = runner.operation(c);
-            if requested() { Err((&c.failed, "stopped".to_owned())) } else { ran.map_err(|e| (&c.failed, e)) }
+        p.runs.iter().try_for_each(|run| {
+            let (ran, failed) = match run {
+                Run::Command(c) => (runner.operation(c), &c.failed),
+                Run::Delete(d) => (delete(&d.path, bases).map_err(|e| format!("{}: {e}", d.path)), &d.failed),
+            };
+            if requested() { Err((failed, "stopped".to_owned())) } else { ran.map_err(|e| (failed, e)) }
         })
     };
     if let Err((failed, mut error)) = write().and_then(|()| run()) {
@@ -194,11 +231,10 @@ pub fn accept(
     Ok(Accepted::Changed(changed))
 }
 
-/// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;
-/// `None` for an action that edits no single file, an unknown action, or a file its unit's path would put above the
-/// repository's root.
+/// The file a setup action sets values in (`set`) in a unit, repository-relative; `None` for an action that does
+/// something else, an unknown action, or a file its unit's path would put above the repository's root.
 pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<String> {
-    setup.action(action)?.step.file().and_then(|f| forge_core::relpath::join(unit, f))
+    setup.action(action)?.step.set().and_then(|set| forge_core::relpath::join(unit, &set.file))
 }
 
 /// One setup action's edit, written.
@@ -206,8 +242,8 @@ pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<Strin
 pub struct ActionWritten {
     /// The file it changed, repository-relative.
     pub file: String,
-    /// Each key it added with the action's value, in the action's order (04.54): its dotted path, under the action's
-    /// table, section or list; a string value as it is, any other as JSON.
+    /// Each path it set and its value, in the action's order (04.54): the path as the setup writes it; a string value
+    /// as it is, any other as JSON.
     pub added: Vec<(String, String)>,
 }
 
@@ -219,10 +255,10 @@ impl ActionWritten {
     }
 }
 
-/// Performs one setup action's file edit now (04.54: a file the change created gets the edit of the action a
-/// `settings` enforcement names before it is asserted): one [`Ownership::SetupWritten`] change written by the one
+/// Sets one setup action's values now (04.54: a file the change created gets the edit of the action a
+/// `settings` enforcement names before it is checked): one [`Ownership::SetupWritten`] change written by the one
 /// writer and, like an accepted setup's, never recorded (05.78). `Ok(None)`: the file already has what the action
-/// adds, or the action edits no single file. `unit` is the unit's directory.
+/// adds, or the action sets no values. `unit` is the unit's directory.
 pub fn write_action(
     setup: &Setup,
     action: &ActionId,
@@ -232,14 +268,14 @@ pub fn write_action(
     let Some(found) = setup.action(action) else {
         return Err(format!("{}: no action {action}", setup.id));
     };
-    let Some(file) = action_file(setup, action, unit) else {
+    let (Some(set), Some(file)) = (found.step.set(), action_file(setup, action, unit)) else {
         return Ok(None);
     };
     let path = ArtifactPath::base(&file).map_err(|e| e.to_string())?;
     let actual = Actual::new(bases.clone());
     let before = actual.text(&path).map_err(|e| e.to_string())?;
-    let Some(Edited { text, added }) = file_edit(&found.step, before.as_deref())? else { return Ok(None) };
-    let change = setup_written(path, before, Some(text));
+    let Some(Edited { text, added }) = with_values(set, before.as_deref())? else { return Ok(None) };
+    let change = setup_written(path, before, text);
     if let (_, Some(e)) = perform_all(std::iter::once(&change), bases) {
         return Err(e.to_string());
     }

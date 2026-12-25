@@ -1,15 +1,11 @@
 description: Running bun test with --pass-with-no-tests needs confirmation; it turns a missing or mistyped test file into a pass.
 when:
   packs: [typescript/bun, typescript/jest, typescript/playwright, typescript/vitest]
-guards:
-  - decision: ask
-    command: {name: bun, sub: [test], flags_any: [--pass-with-no-tests]}
-  - decision: ask
-    command: {name: jest, flags_any: [--passWithNoTests]}
-  - decision: ask
-    command: {name: playwright, sub: [test], flags_any: [--pass-with-no-tests]}
-  - decision: ask
-    command: {name: vitest, flags_any: [--passWithNoTests]}
+ask:
+  - bun test --pass-with-no-tests
+  - jest --passWithNoTests
+  - playwright test --pass-with-no-tests
+  - vitest --passWithNoTests
 tests:
   match:
     - "bun test ./src/cart.test.ts --pass-with-no-tests"

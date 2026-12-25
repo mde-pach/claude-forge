@@ -179,7 +179,7 @@ pub(super) fn file_steps(a: &Analysis<'_, '_, '_>, answers: &Answers) -> Vec<(Fi
     steps
 }
 
-/// A setup's step: its question, its diff and its commands.
+/// A setup's step: its question, its diff, what it runs and deletes.
 fn setup_step(p: &SetupProposal) -> FileStep {
     FileStep {
         title: p.title.clone(),

@@ -14,7 +14,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
 /// A file tool a permission rule names (04.95): one that reads or edits files, or searches them, by its Claude Code
-/// name (`Read`, `NotebookEdit`). A `via: hook` permission names only these.
+/// name (`Read`, `NotebookEdit`). The only tools the hook decides by name.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, strum::Display, strum::EnumString, strum::EnumIter, strum::VariantNames,
 )]
@@ -40,7 +40,7 @@ impl FileTool {
     }
 }
 
-/// What a permission, guard or behaviour decides.
+/// What a policy decides.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, strum::IntoStaticStr)]
 #[serde(rename_all = "lowercase")]
 #[schemars(transform = crate::fields::words)]

@@ -8,15 +8,14 @@ when:
   files: ["@python-tests"]
   not:
     dep: pypi:testcontainers
-needs: {ecosystem: pypi, role: test}
+adds_to: {pypi: test}
 actions:
-  - extension:
-      name: compose-services
-      value:
-        language: python
-        packages: [testcontainers]
-        services:
-          extras: "{package}[{modules}]"
-          rename: {mariadb: mysql}
+  - run: forge/compose-services
+    with:
+      language: python
+      packages: [testcontainers]
+      services:
+        extras: "{package}[{modules}]"
+        rename: {mariadb: mysql}
     what: add testcontainers, with the modules of the Compose services, as a development dependency
     why: the tests then start those services themselves, each in a throwaway container, instead of needing one already running

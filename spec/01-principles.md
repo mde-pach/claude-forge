@@ -16,7 +16,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 | **Norm** | Text every session reads while its pack is active: what is true here, never what is checked. |
 | **Capability** | A procedure or tool the agent may use, selected at a trigger only when the task needs it; it never enforces. |
 | **Catalogue** | What the project already holds of one kind, read from its files, listed for the agent so it reuses rather than re-creates; it never enforces. |
-| **Setup** | A change Forge proposes to the project's own files (setup actions, setup templates, the tool-config include line); once accepted the files are the project's, except the include line, which Forge owns and `forge remove` takes out. |
+| **Setup** | A change Forge proposes to the project's own files (setup actions, the tool-config include line); once accepted the files are the project's, except the include line, which Forge owns and `forge remove` takes out. |
 | **Tool** | An external program Forge finds or supplies, drives through versioned operations, reads output from, audits the configuration of, and may run as a server. |
 | **Project facts** | What Forge reads from the repository, and, marked as such, from the machine, to decide what applies where. |
 | **Decision** | Who a rule, capability or setup binds: `project`, `personal` or `off` with a reason; `accept` sets one finding aside. |
@@ -44,7 +44,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 - **01.7** Whether a rule applies, and what it finds, depends only on the repository's content, the change, the
   decisions in `forge.yaml` and the personal file, and the releases of the tools it runs. The same inputs give the
   same findings on every machine.
-- **01.8** No model, network answer or session history decides whether a rule applies. A behaviour policy counts
+- **01.8** No model, network answer or session history decides whether a rule applies. A policy may count
   the session's own recorded tool calls, which are facts of the session (chapter 04).
 - **01.9** A fact read from the machine (not from committed files) is marked as a machine fact; a rule's activation
   never depends on a machine fact, and an answer that uses one says nothing of it (04.12).
@@ -161,10 +161,10 @@ What a pack provides (its **kinds**) and where each is specified:
 |---|---|---|
 | Pack manifest, norms, code entries | `pack.yaml` | 02, 05 |
 | Rule | `rules/<name>.yaml` | 04 |
-| Policy (permission, command guard, sandbox, behaviour) | `policies/<name>.yaml` | 04 |
+| Policy (commands, files, tools, repeated calls, sandbox) | `policies/<name>.yaml` | 04 |
 | Capability | `capabilities/<name>.yaml` | 05 |
 | Catalogue | `catalogues/<name>.yaml` | 05 |
-| Setup | `setups/<name>/setup.yaml` and templates | 05 |
+| Setup | `setups/<name>/setup.yaml` and the texts beside it | 05 |
 | File role | `roles/<name>.yaml` | 03 |
 | Tool | `tools/<tool>.yaml` | 06 |
 | Command model | `commands/<cmd>.yaml` | 06 (format), 04 (reading and matching) |
@@ -213,14 +213,10 @@ chapter that restates a term uses this definition.
   already there (08).
 - **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `never` of
   `settings`, a `files` `pair` or `immutable` (04).
-- **Behaviour policy**: a policy that counts the session's tool calls per agent and decides a call when a count is
-  reached, then stays quiet for a time (04).
 - **Budget**: a limit on time, count or size that a run (08.6) or a session (chapter 09, Budgets) keeps to; past it,
   Forge stops and leaves a note.
 - **Bundled pack**: a pack of Forge's own `packs/` directory, built into the binary (02).
 - **Cache root**: the per-user directory of re-downloadable files: Forge releases and tools (12).
-- **Call matcher**: what a behaviour policy counts or decides: `tool: <name>` or `command: <matcher>`, optionally
-  with `files` (04).
 - **Candidate**: a finding before the run settles its disposition (08).
 - **Candidate capability**: an active capability not yet given in this session (05).
 - **Cap**: the most findings one rule run reports (08).
@@ -239,7 +235,6 @@ chapter that restates a term uses this definition.
 - **Code options**: the options a `tool` enforcement gives a code it switches on (`options`), written beside the
   code's level (04).
 - **Code reference**: a field of an item that names a code entry by kind and name (02).
-- **Command guard**: a policy entry that decides a parsed Bash command line, by command matchers and/or a decider (04).
 - **Command model**: what the guard knows of one command's options, subcommands and what each does,
   `commands/<cmd>.yaml` (06 format, 04 reading).
 - **Command position**: a place in a simple command where a command runs, as the command models say (04).
@@ -258,7 +253,7 @@ chapter that restates a term uses this definition.
   consumer's schema by code entries, rule enforcements, tools and the engine (02).
 - **Data table**: a data name a `grep` enforcement reads as records: a map of record key → fields (04).
 - **Decidable item**: an item a decision applies to: a rule, policy, capability or setup (07).
-- **Decider**: an engine predicate a command guard names (`decider:`) over the parsed command line, the command
+- **Decider**: an engine predicate a policy entry names (`run: forge/<decider>`) over the parsed command line, the command
   models and project facts (04).
 - **Deciding entry**: the `decisions` entry that decides an item: its own id's, else its nearest enclosing pack's (07).
 - **Defaults line**: the line opening the first norms file without frontmatter, telling the agent explicit requests
@@ -389,10 +384,7 @@ chapter that restates a term uses this definition.
 - **Parent chain**: a pack's parent, that parent's parent, and so on to its root pack (02).
 - **Parent pack**: the pack whose directory directly holds a child pack (02).
 - **PATH directory**: `<cache>/path/<tool>/`, the links to a pinned tool's executables (06, 12).
-- **Permission**: a Claude Code permission rule (`Tool(specifier)`) with a policy decision, enforced through Claude
-  Code's settings or Forge's hook (04).
-- **Permission policy**: a policy of `permissions` entries, written to Claude Code's settings or decided by Forge's hook
-  when the reason must reach the agent (04).
+- **Permission**: a Claude Code permission rule (`Tool(specifier)`); a policy entry `via: settings` is one (04).
 - **Person**: whoever runs Forge's commands and reads its notes; the owner of the session.
 - **Person text**: what a command prints for the person: its report on stdout, its `forge: ` lines on stderr (11).
 - **Personal**: the decision that leaves an item to each person; it binds only those who take it (07).
@@ -406,8 +398,10 @@ chapter that restates a term uses this definition.
 - **Plan atom** / **run atom**: an atom judged from the repository and the plan / one that reads the machine and is
   judged only at run time (03).
 - **Platform**: an operating system and processor pair Forge publishes a binary for (12).
-- **Policy**: a file `policies/<name>.yaml`: permissions, command guards, sandbox entries or a behaviour; a rule to
-  the person (04).
+- **Policy**: a file `policies/<name>.yaml`: what is refused (`deny`), what a person is asked about (`ask`), sandbox
+  entries; a rule to the person (04).
+- **Policy entry**: one thing a policy refuses or asks about: a command, reading or changing files, calling a tool, what a
+  decider finds, or repeated calls (04).
 - **Policy decision**: `deny` or `ask`, what a policy entry decides about a call; deny wins over ask over allow (04).
 - **Project**: the decision that an item binds everyone on the repository (07).
 - **Project facts**: what Forge reads from the repository, and, marked as such, from the machine, to decide what
@@ -429,6 +423,8 @@ chapter that restates a term uses this definition.
 - **Release**: one published Forge version: archives, `install.sh`, `SHA256SUMS`, wheels, npm packages (12).
 - **Relevant**: said of a capability one of whose statements the selector holds at or above its threshold (05).
 - **Rename**: an entry of a tool's `renamed`: the release that gave a code another name, its old name and its new one (06).
+- **Repeated calls**: the entry of a policy that counts the session's tool calls per agent and decides a call when a
+  count is reached, then stays quiet for a time (04).
 - **Replacement**: an item's `replaces:` list, making each named item of its kind inactive where the replacing item's
   pack is active (02).
 - **Repo fact**: a fact none of whose signals uses a run atom or names a machine fact (03).
@@ -485,10 +481,9 @@ chapter that restates a term uses this definition.
 - **Settings entry**: one value Forge adds to a Claude Code settings file and records (10).
 - **Setup**: a directory `setups/<name>/` of a pack: a change Forge proposes to the project's own files; once
   accepted the files are the project's, except the include line (05).
-- **Setup action**: one step of a setup: a structural edit, a development dependency added, a file from a template,
-  a tool operation, a file deleted, or a pack extension's action (05).
+- **Setup action**: one step of a setup: values set in a config file, lines added to a text file, a dependency the
+  project adds, a file created, a tool operation or a pack extension run, a file deleted (05).
 - **Setup stage**: the part of `forge apply`, at project level, where open setups are proposed (05).
-- **Setup template**: a file beside `setup.yaml` that a setup action creates where no file exists (05).
 - **Severity**: of a finding, `error` (blocks) or `advice`; of a rule, also `advice-in-turn` (04, 08).
 - **Shape**: the JSON Schema subset in which a pack declares its settings (02).
 - **Signal**: a ranked way to set a fact to a value in a unit when its condition holds (03).

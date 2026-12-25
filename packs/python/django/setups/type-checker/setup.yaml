@@ -14,10 +14,10 @@ when:
         in: [unit, project]
       - key: tool.pyright
         file: pyproject.toml
-needs: {ecosystem: pypi, role: dev}
+adds_to: {pypi: dev}
 actions:
-  - add: {tool: mypy}
+  - add: mypy
     what: add mypy as a development dependency
     why: "Django's models, managers and querysets are typed through django-stubs' mypy plugin"
-  - add: {package: django-stubs}
+  - add: pypi:django-stubs
     what: add django-stubs as a development dependency

@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use forge_core::fs::{ReadError, read_optional_text};
+use forge_core::fs::{ReadError, read_optional, read_optional_text};
 use forge_core::hash::Sha256Hex;
 
 use crate::place::{ArtifactPath, Bases};
@@ -34,6 +34,11 @@ impl Actual {
         let text = read_optional_text(&self.bases.abs(p))?;
         self.texts.borrow_mut().insert(p.clone(), text.clone());
         Ok(text)
+    }
+
+    /// The hash of a file, whatever it holds; `None`: there is none.
+    pub(crate) fn hash(&self, p: &ArtifactPath) -> Result<Option<Sha256Hex>, ReadError> {
+        Ok(read_optional(&self.bases.abs(p))?.map(|bytes| Sha256Hex::of_bytes(&bytes)))
     }
 
     /// Each file read so far and the hash of what it held (`None`: there was none): what a plan stands on (10.95).

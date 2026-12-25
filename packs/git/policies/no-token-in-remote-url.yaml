@@ -1,9 +1,9 @@
 description: "A git remote URL carries no credentials (https://user:token@host, https://<token>@host, ?token=): git stores the URL in .git/config in clear text and prints it in its output. Authenticate through a credential helper (gh auth setup-git, git credential-manager) or SSH."
-guards:
-  - decision: deny
-    command:
-      - {name: git, sub: ['clone|fetch|pull|push|ls-remote|submodule'], arg_regex: '^https?://([^/@:\s]*:[^/@\s]+|(gh[pousr]_|github_pat_|glpat-|\$)[^/@:\s]*)@|[?&](access_|private_)?token='}
-      - {name: git, sub: [remote, 'add|set-url'], arg_regex: '^https?://([^/@:\s]*:[^/@\s]+|(gh[pousr]_|github_pat_|glpat-|\$)[^/@:\s]*)@|[?&](access_|private_)?token='}
+let:
+  token: '^https?://([^/@:\s]*:[^/@\s]+|(gh[pousr]_|github_pat_|glpat-|\$)[^/@:\s]*)@|[?&](access_|private_)?token='
+deny:
+  - {command: 'git {clone,fetch,pull,push,ls-remote,submodule}', word: '{token}'}
+  - {command: 'git remote {add,set-url}', word: '{token}'}
 tests:
   match:
     - "git clone https://x-access-token:ghp_abc123@github.com/acme/shop.git"

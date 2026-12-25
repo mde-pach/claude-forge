@@ -1,6 +1,6 @@
 ---
 title: Policies
-description: Permissions, command guards, sandbox entries and behaviours — the rules that decide Claude's tool calls.
+description: What Claude is refused, what it asks you about, and the sandbox settings a stack needs.
 ---
 
 A policy is a file `policies/<name>.yaml` of a pack. It decides Claude's tool calls, or bounds them through Claude
@@ -8,72 +8,102 @@ Code's settings. To a person a policy is a rule: its id is `<pack id>/<name>` in
 decided in `forge.yaml` the same way, and `forge status` lists it with the rules. Every bundled policy is under
 [All policies](../../packs/policies/).
 
-A policy holds `description`, and at least one of `permissions`, `guards` and `sandbox`, or a `behaviour` alone:
+A policy holds `description`, and at least one of `deny`, `ask` and `sandbox`:
 
 | Field | Meaning |
 |---|---|
-| `description` | One line; the reason Claude reads when an entry gives none. |
+| `description` | One line: what the policy guards. Claude reads it as the reason. |
 | `when` | A plan-time condition. |
-| `permissions` | Claude Code permission rules with a decision. |
-| `guards` | Decisions on Bash command lines. |
+| `deny`, `ask` | What is refused, and what you are asked about: one entry or a list. |
+| `let` | Texts named once, used as `{name}` in commands and regular expressions. |
 | `sandbox` | Entries under Claude Code's `sandbox` settings. |
-| `behaviour` | A decision taken from counts of the session's own calls. |
 | `review` | The question the reviewer answers for an ask nobody is there to answer. |
-| `os_notes` | Notes for the person on one operating system. |
+| `note` | What `apply` and `status` tell you on one operating system: `note: {linux: "…"}`. |
 | `tests` | `match` and `no_match` cases (required unless the policy is only sandbox entries). |
 | `replaces` | Rule or policy ids this one replaces where its pack is active. |
 
 **Precedence.** Every active policy that judges a call decides it on its own. The call is denied when any policy
 denies, else asked when any asks, else Claude Code's own permissions decide. The order policies are read in never
-matters. Claude reads the entry's `reason`, else the policy's description, never a rule id or Forge's name.
+matters. Claude reads the policy's description, never a rule id or Forge's name: two reasons are two policies.
 
 The format is in [chapter 04](../../reference/spec/04-rules-and-policies/) and the
 [`policy` schema](../../reference/schemas/#policy).
 
-## Permissions
+## Commands
+
+An entry that is a text is a command, written as you would type it:
+
+```yaml
+# packs/safety/policies/git-force-push.yaml (excerpt)
+description: Force-pushing overwrites remote history. Use --force-with-lease if you must.
+deny:
+  - git push {--force,-f}
+  - git push ** +*
+tests:
+  match: ["git push --force", "git push -uf origin main", "git push origin +main"]
+  no_match: ["git push", "git push --force-with-lease"]
+```
+
+Forge reads the command line Claude runs into simple commands and follows what actually runs — lists, pipes, subshells,
+`$(…)`, function bodies, wrappers such as `sudo`, `env` or `xargs`, runners such as `npx` or `uv run`, `find -exec`,
+`sh -c` scripts and heredocs fed to a shell — then holds each entry against each command. A quoted argument is one
+word: `git commit -m "git push --force"` pushes nothing.
+
+| Written | Holds for |
+|---|---|
+| `git push` | `git` with `push` as its first word that is no option, whatever follows |
+| `{fly,flyctl} {apps,volume} rm` | each of the choices, as the shell expands braces |
+| `aws * rb`, `python*` | `*`: any word there; within a word, any text |
+| `docker compose ** down` | `down` somewhere after `compose` |
+| `git push {-f,--force}` | one of these options, wherever it stands (`--force=x`, `-uf`) |
+| `kubectl scale --replicas=0` | the option with this value, written `--replicas=0` or `--replicas 0` |
+| `git -c=re:^core\.` | a value, or a word, matching a regular expression, which runs to the next space |
+| `HUSKY=* git commit` | the variable set for the command, on it or earlier on the line |
+| `curl \| {sh,bash}` | the output piped into one of these, when it runs what it reads |
+| `* > re:\.lock$` | the output of any command redirected into such a file |
+
+For what the shell has no sign for, write `command` with more keys:
+
+```yaml
+deny:
+  # any word after the command, options included
+  - {command: '{source,.}', word: '(^|/)bin/activate$'}
+  # a word, or the text a heredoc feeds it
+  - {command: psql, word_or_stdin: '(?i)\bdrop\s+table\b'}
+  # the last word that is no option
+  - {command: '{cp,mv}', last_word: '(^|/)uv\.lock$'}
+  # none of these options is given
+  - {command: git clean, without: [-n, --dry-run]}
+```
+
+Which options take a value is not said here: it is a fact of the command, in its [command model](#command-models).
+
+## Files and tools
+
+```yaml
+# packs/typescript/drizzle/policies/meta-files.yaml (excerpt)
+deny:
+  edit: ['**/meta/_journal.json', '**/meta/*_snapshot.json']
+```
+
+`read`, `edit` and `write` hold for what a call does to a file, with any tool: `edit` covers Edit, Write, a server's
+editing tool and `echo x > file`; `write` only a call that writes the whole file. Paths are Claude Code's: `**/…` at any
+depth, `~/…` under home, `//…` absolute, anything else from the project root.
+
+`tool` holds for calling a tool, named as Claude Code's permission rules name it (`Grep`, `WebFetch(domain:x.com)`).
+
+Forge's hook decides these entries and says why. With `via: settings`, they are written under `permissions.deny` or
+`permissions.ask` of the level's settings file, and Claude Code decides: that holds where Forge does not run and for
+sandboxed commands, but gives no reason. Other tools than the file tools need it.
 
 ```yaml
 # packs/safety/policies/secret-files.yaml (excerpt)
-permissions:
-  - {decision: deny, rule: "Read(**/.env)"}
-  - {decision: deny, rule: "Edit(**/.env)"}
-  - {decision: deny, rule: "Read(~/.ssh/id_*)"}
-tests:
-  match: ["Read(.env)", "Edit(.env.local)", "Read(~/.ssh/id_ed25519)"]
-  no_match: ["Read(.env.example)", "Read(~/.ssh/known_hosts)"]
+deny:
+  read: ['**/*.pem', ~/.ssh/id_*, ~/.netrc]
+  via: settings
 ```
 
-`rule` is written as Claude Code reads it: `Tool` or `Tool(specifier)`. With `via: settings` (the default), the
-permission is an entry under `permissions.deny` or `permissions.ask` of the level's settings file: it holds even where
-Forge does not run, and gives no reason. With `via: hook`, Forge's PreToolUse hook decides it and gives `reason`; only
-file tools (`Read`, `Edit`, `Write`, …) and the searches `Grep` and `Glob` can be decided by the hook.
-
-## Command guards
-
-A guard decides Bash command lines. The guard parses the line into simple commands and follows what actually runs —
-lists, pipes, subshells, `$(…)`, function bodies, wrappers such as `sudo`, `env` or `xargs`, runners such as `npx` or
-`uv run`, `find -exec`, `sh -c` scripts and heredocs fed to a shell — then matches each command at each **command
-position**. A quoted argument is one word; it never triggers a guard by its text.
-
-```yaml
-# packs/python/django/policies/migrate-guard.yaml
-description: "manage.py or django-admin migrate --fake, migrate <app> zero, flush, reset_db and sqlflush piped to a shell reset data or the database's migration state; confirm them."
-review: Is the user aware that this resets data or the migration state of the target database, and does the request ask for it?
-guards:
-  - decision: ask
-    command:
-      - {name: [manage.py, django-admin], sub: [migrate], flags_any: [--fake]}
-      - {name: [manage.py, django-admin], sub: [migrate], args_any: [zero]}
-      - {name: [manage.py, django-admin], sub: ['flush|reset_db']}
-      - {name: [manage.py, django-admin], sub: [sqlflush], pipe_to: ['*']}
-tests:
-  match: ["python manage.py migrate --fake", "uv run python manage.py flush --no-input"]
-  no_match: ["python manage.py migrate", "python manage.py migrate --fake-initial"]
-```
-
-A guard entry has a `command` matcher (one or a list, any matching), a `decider`, or both. Matcher fields include
-`name`, `sub`, `args_any`, `last_arg`, `flags_any`, `flags_all`, `flags_none`, `arg_regex`, `option_values`,
-`env_any`, `wrapped_by`, `pipe_to` and `redirect_to`; `{}` matches any command.
+## Deciders
 
 A **decider** is an engine predicate over the parsed line, the command models and the project's facts. Each has its
 decision:
@@ -82,15 +112,14 @@ decision:
 |---|---|---|
 | `ephemeral-exec` | ask | a launcher that would fetch what it runs (`npx some-cli`, `uvx tool`) |
 | `package-add` | ask | an install naming a package |
-| `package-manager` | deny | packages put into the project around the manager its `fact` names (`pip install` in a uv project) |
+| `package-manager` | deny | packages put into the project around the manager the fact it is given names (`pip install` in a uv project) |
 | `pre-turn-changes` | deny | a `git checkout`/`git restore` that would discard changes from before the turn |
 
 ```yaml
 # packs/python/policies/pip-install.yaml (excerpt)
-guards:
-  - decision: deny
-    decider: package-manager
-    fact: python.pm
+deny:
+  run: forge/package-manager
+  with: {fact: python.pm}
 tests:
   match:
     - {command: "pip install requests", files: {pyproject.toml: "[project]\nname = \"x\"\n", uv.lock: ""}}
@@ -98,9 +127,14 @@ tests:
     - {command: "pip install -r requirements.txt", files: {requirements.txt: "requests==2.32.5\n"}}
 ```
 
-A guard case is a command string, or `{command, files}` run in a repository holding `files`.
+With `commands`, the decider judges those only, instead of every command of the line.
 
-### Command models
+## Tests
+
+A case is a call as Claude would make it: a command, or `Tool(argument)` (`Read(.env)`, `Grep({"pattern": "x"})`).
+`{command, files}` runs the command in a repository holding `files`.
+
+## Command models
 
 What the guard knows about a command beyond the shell comes from **command models**, `commands/<cmd>.yaml`: its
 options and which take a value, its subcommands, and what each does (`run` another command, `exec` a package's binary,
@@ -139,34 +173,35 @@ Each entry is written under `sandbox.<key>` of the level's settings (at project 
 for one key merge; otherwise the deeper pack wins. A value `"{<name>}"` is found on the machine by a pack extension of
 kind `sandbox-value`.
 
-## Behaviours
+## Repeated calls
 
-A behaviour counts Claude's tool calls in the session, per agent (the main agent and each subagent apart), and
-decides a call when a count is reached; then it stays quiet for a while.
+`repeated` counts Claude's tool calls in the session, per agent (the main agent and each subagent apart), and decides a
+call when a count is reached. A policy has one `repeated`.
 
 ```yaml
 # packs/code/policies/use-serena.yaml (excerpt)
-behaviour:
-  count:
-    - {kind: search, limit: 3, calls: [{tool: Grep}, {command: {name: [grep, rg]}}]}
-    - {kind: read, limit: 3, calls: [{tool: Read, files: ["@serena-code"]}]}
+deny:
+  repeated:
+    - times: 3
+      of: [{tool: Grep}, '{rg,ag}', git grep]
+    - times: 3
+      of:
+        - {tool: Read, read: '@serena-code'}
+        - {command: '{cat,head,tail}', read: '@serena-code'}
   total: 4
-  reset: [{tool: "mcp__serena__*"}]
-  gap: 1000
-  decision: deny
-  decides: [{command: {}}, {tool: Read}, {tool: Grep}]
-  quiet: 120
+  reset_by: {tool: mcp__serena__*}
+  forget_after: 1000s
+  quiet_for: 120s
 ```
 
 | Field | Meaning |
 |---|---|
-| `count` | kinds of calls, each with its matchers and an optional `limit` |
-| `total` | a limit on all counts together |
-| `reset` | calls that restart the counts |
-| `gap` | seconds after which the next counted call restarts the counts |
-| `decision`, `reason` | what is decided, and why |
-| `decides` | which calls it decides when a count is reached (default: any counted call) |
-| `quiet` | seconds, or `session`, during which calls go through uncounted |
+| `repeated` | lists of calls: `of` them, the call that makes `times` is decided |
+| `total` | the same for all the lists together |
+| `reset_by` | calls after which the counts start again |
+| `forget_after` | the time without a counted call after which the counts start again |
+| `quiet_for` | how long nothing is decided after a decision: a time, or `session` |
 
-A behaviour's counts are facts of the session, not a model's judgement. A behaviour case is a list of calls
-(`{tool, input}` or `{command}`, with an optional `after: <seconds>`); `match` means the behaviour decides the last one.
+A call is a command or a `tool` (its name), narrowed with `read` and `edit` to the files it touches: globs and `@role`s.
+The counts are facts of the session, not a model's judgement. Its cases are calls in order, a time between two letting it
+pass: `{calls: ["rg x", "31s", "rg y"]}`; `match` means that the last call is decided.

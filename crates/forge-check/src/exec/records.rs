@@ -1,7 +1,7 @@
 //! `grep` over logical records (04.38–04.40): a file read with the record syntax a data file gives (continued lines,
 //! comment lines, the head that starts a record and names its key, the key that starts a stage), records kept by
 //! key and by what comes before them in their stage, their bodies read by the patterns, or their commands read as
-//! the command guard parses them (`installs`).
+//! the guard parses them (`installs`).
 
 use std::path::Path;
 

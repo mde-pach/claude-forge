@@ -1,143 +1,156 @@
-//! Command matchers (spec 04.110, Formats "Command matcher fields") held against a parsed line: a matcher holds when
-//! every field it gives holds at one command position.
+//! A command a policy tells (spec 04.110, Formats "Commands") held against a parsed line: it holds when everything it
+//! gives holds at one command position.
 
-use forge_packs::model::guard::{CommandMatcher, Wild};
+use forge_packs::model::command_pattern::{CommandMatcher, OptionPattern, PipesTo, WordPattern};
+use forge_packs::model::values::Pattern;
 
-use crate::line::args::{Args, Vocabulary};
-use crate::line::{Line, SimpleCommand, basename, builtins, call};
-use crate::model::{Command, CommandModels};
+use crate::line::args::{self, Arg, Opt, Vocabulary};
+use crate::line::{Call, Line, SimpleCommand, basename, builtins, call};
+use crate::model::{Command, CommandModels, Options};
 
-/// How a command matcher holds on a line.
-pub(crate) trait Holds {
-    /// The command positions of `cmd` (in `line`) the matcher holds at.
-    fn positions(&self, cmd: &SimpleCommand, line: &Line, models: &CommandModels) -> Vec<usize>;
-
-    /// Whether the matcher holds for `cmd` at one of its positions.
-    fn matches(&self, cmd: &SimpleCommand, line: &Line, models: &CommandModels) -> bool {
-        !self.positions(cmd, line, models).is_empty()
+/// Whether `m` holds for `cmd`, a command of `line`.
+pub(crate) fn holds(m: &CommandMatcher, cmd: &SimpleCommand, line: &Line, models: &CommandModels) -> bool {
+    if !(is_set(m, cmd, line) && writes(m, cmd) && pipes(m, cmd, line, models)) {
+        return false;
     }
+    let Some(name) = &m.name else {
+        return match cmd.effective() {
+            Some(e) => holds_at(m, &m.words, cmd, e, models),
+            // a bare assignment
+            None => !needs_command(m),
+        };
+    };
+    let mut called = cmd.positions.iter().enumerate();
+    called.any(|(k, &p)| {
+        if !names(name, cmd.name_at(p), models) {
+            return false;
+        }
+        match m.words.split_first() {
+            // `sudo pip install`: after a wrapper comes the command it runs, whatever stands between
+            Some((run, words)) if wraps(models, cmd.name_at(p)) => (cmd.positions[k + 1..].iter())
+                .any(|&q| names(run, cmd.name_at(q), models) && holds_at(m, words, cmd, q, models)),
+            _ => holds_at(m, &m.words, cmd, p, models),
+        }
+    })
 }
 
-impl Holds for CommandMatcher {
-    fn positions(&self, cmd: &SimpleCommand, line: &Line, models: &CommandModels) -> Vec<usize> {
-        // an assignment for the named command: on it, or set as a statement of the line (`export HUSKY=0 && git
-        // commit`); without a name, any command assigning it
-        if !self.env_any.is_empty()
-            && !assigns_any(self, cmd)
-            && (self.names.is_empty() || !line.commands.iter().any(|c| sets_any(self, c)))
-        {
-            return Vec::new();
-        }
-        if let Some(re) = &self.redirect_to
-            && !cmd.redirects.iter().any(|r| r.writes_file() && re.is_match(&r.target.text))
-        {
-            return Vec::new();
-        }
-        if !self.pipe_to.is_empty() {
-            let Some(next) = cmd.stage.and_then(|s| line.next_stage(s)) else {
-                return Vec::new();
-            };
-            if !next.positions.iter().any(|&i| {
-                self.pipe_to.iter().any(|g| named(g, next.name_at(i), models))
-                    && (!self.pipe_runs_stdin || call::runs_stdin(models, &next.words, i))
-            }) {
-                return Vec::new();
-            }
-        }
-        if self.names.is_empty() {
-            return match cmd.effective() {
-                Some(e) if holds_at(self, cmd, e, models) => vec![e],
-                Some(_) => Vec::new(),
-                // a bare assignment
-                None if !self.needs_args() && self.arg_regex.is_none() => vec![0],
-                None => Vec::new(),
-            };
-        }
-        cmd.positions
-            .iter()
-            .enumerate()
-            .filter(|&(k, &p)| {
-                let name = cmd.name_at(p);
-                self.names.iter().any(|g| named(g, name, models))
-                    && (self.wrapped_by.is_empty()
-                        || cmd.positions[..k]
-                            .iter()
-                            .any(|&w| self.wrapped_by.iter().any(|g| named(g, cmd.name_at(w), models))))
-                    && holds_at(self, cmd, p, models)
-            })
-            .map(|(_, &p)| p)
-            .collect()
-    }
+/// Whether one of the variables `m` gives is set for `cmd`: on it, or as a statement of the line (`export HUSKY=0 && git
+/// commit`); when `m` names no command, by `cmd` itself.
+fn is_set(m: &CommandMatcher, cmd: &SimpleCommand, line: &Line) -> bool {
+    m.sets.is_empty()
+        || sets_one(m, &cmd.assigns)
+        || exports_one(m, cmd)
+        || m.name.is_some()
+            && line.commands.iter().any(|c| (c.positions.is_empty() && sets_one(m, &c.assigns)) || exports_one(m, c))
 }
 
-fn assigns_any(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
-    cmd.assigns.iter().any(|(n, v)| m.env_named(n, v)) || exports_any(m, cmd)
-}
-
-/// A statement setting one of the variables: `NAME=…` alone, or declared.
-fn sets_any(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
-    (cmd.positions.is_empty() && cmd.assigns.iter().any(|(n, v)| m.env_named(n, v))) || exports_any(m, cmd)
+/// Whether one of `assigned` is a variable `m` gives, set to a value it gives.
+fn sets_one(m: &CommandMatcher, assigned: &[(String, String)]) -> bool {
+    assigned.iter().any(|(name, value)| m.sets.iter().any(|(n, v)| n == name && v.matches(value)))
 }
 
 /// `export NAME=…` (or another declaration builtin) of one of the variables.
-fn exports_any(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
-    let Some(e) = cmd.effective() else {
+fn exports_one(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
+    let Some(e) = cmd.effective().filter(|&e| builtins::DECLARE.contains(&cmd.name_at(e))) else {
         return false;
     };
-    builtins::DECLARE.contains(&cmd.name_at(e))
-        && cmd.words[e + 1..].iter().any(|w| w.text.split_once('=').is_some_and(|(n, v)| m.env_named(n, v)))
+    let words = cmd.words[e + 1..].iter().filter_map(|w| w.text.split_once('='));
+    let assigned: Vec<_> = words.map(|(name, value)| (name.to_owned(), value.to_owned())).collect();
+    sets_one(m, &assigned)
 }
 
-fn holds_at(m: &CommandMatcher, cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
-    let rest = &cmd.words[p + 1..];
-    let args_hold = !m.needs_args() || {
-        let vocab = Read { model: models.get(basename(&cmd.words[p].text)), matcher: m };
-        args_hold(m, &Args::read(rest, &vocab))
+fn writes(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
+    m.writes.as_ref().is_none_or(|file| cmd.redirects.iter().any(|r| r.writes_file() && file.matches(&r.target.text)))
+}
+
+fn pipes(m: &CommandMatcher, cmd: &SimpleCommand, line: &Line, models: &CommandModels) -> bool {
+    let Some(into) = &m.pipes_to else { return true };
+    let Some(next) = cmd.stage.and_then(|s| line.next_stage(s)) else { return false };
+    match into {
+        PipesTo::Anything => true,
+        PipesTo::Runner(runner) => next
+            .positions
+            .iter()
+            .any(|&i| names(runner, next.name_at(i), models) && call::runs_stdin(models, &next.words, i)),
+    }
+}
+
+/// Whether `m` says something of the command's words.
+fn needs_command(m: &CommandMatcher) -> bool {
+    let keys = [&m.word, &m.word_or_stdin, &m.last_word];
+    keys.into_iter().any(Option::is_some)
+        || !(m.words.is_empty() && m.options.is_empty() && m.without.is_empty() && m.later.is_none())
+}
+
+/// Whether the command at `p` has the options and words `m` gives, `words` being its first ones.
+fn holds_at(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
+    let word = |re: &Pattern| cmd.words[p + 1..].iter().any(|w| re.is_match(&w.text));
+    let fed = |re: &Pattern| cmd.input.as_deref().is_some_and(|input| re.is_match(input));
+    m.word.as_ref().is_none_or(word)
+        && m.word_or_stdin.as_ref().is_none_or(|re| word(re) || fed(re))
+        && args_hold(m, words, cmd, p, models)
+}
+
+fn args_hold(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
+    let model = models.get(basename(&cmd.words[p].text));
+    let called = Call::at(models, &cmd.words, p);
+    let sub = called.as_ref().and_then(Call::subcommand);
+    let split = called.as_ref().filter(|_| sub.is_some()).map_or(cmd.words.len(), |c| c.rest);
+    let mut read = args::tokens(&cmd.words[..split], p + 1, &Read { model, sub: None, matcher: m });
+    let after = Read { model, sub: sub.map(|s| &s.options), matcher: m };
+    read.extend(args::tokens(&cmd.words, split, &after));
+    let options: Vec<&Opt<'_>> = read.iter().filter_map(|a| if let Arg::Opt(o) = a { Some(o) } else { None }).collect();
+    let given = |wanted: &OptionPattern| {
+        options.iter().any(|o| {
+            o.gives(&wanted.name)
+                && wanted.value.as_ref().is_none_or(|value| o.value.is_some_and(|given| value.matches(given)))
+        })
     };
-    let input = cmd.input.as_deref().filter(|_| m.stdin);
-    args_hold
-        && m.arg_regex
-            .as_ref()
-            .is_none_or(|re| rest.iter().any(|w| re.is_match(&w.text)) || input.is_some_and(|i| re.is_match(i)))
-}
-
-/// Whether a command's arguments, read with the matcher's vocabulary, meet its argument conditions.
-fn args_hold(m: &CommandMatcher, args: &Args<'_>) -> bool {
-    let pos = &args.positionals;
-    let after_sub = &pos[m.sub.len().min(pos.len())..];
+    let position = |a: &Arg<'_>| if let Arg::Positional(i) = a { Some(cmd.words[*i].text.as_str()) } else { None };
+    let positionals: Vec<&str> = read.iter().filter_map(position).collect();
+    let Some((first, later)) = positionals.split_at_checked(words.len()) else { return false };
     [
-        m.sub.iter().enumerate().all(|(i, alts)| pos.get(i).is_some_and(|a| alts.matches(a))),
-        m.args_any.is_empty() || after_sub.iter().any(|a| m.args_any.iter().any(|g| g.matches(a))),
-        m.last_arg.as_ref().is_none_or(|re| pos.last().is_some_and(|a| re.is_match(a))),
-        m.flags_any.is_empty() || m.flags_any.iter().any(|f| args.has(f)),
-        m.flags_all.iter().all(|f| f.split('|').any(|alt| args.has(alt))),
-        m.option_values.is_empty()
-            || m.option_values.iter().any(|(names, re)| {
-                args.options.iter().any(|o| names.iter().any(|n| o.gives(n)) && o.value.is_some_and(|v| re.is_match(v)))
-            }),
-        !m.flags_none.iter().any(|f| args.has(f)),
+        words.iter().zip(first).all(|(word, text)| word.matches(text)),
+        m.later.as_ref().is_none_or(|word| later.iter().any(|text| word.matches(text))),
+        m.last_word.as_ref().is_none_or(|re| positionals.last().is_some_and(|text| re.is_match(text))),
+        m.options.iter().all(|one_of| one_of.iter().any(given)),
+        !m.without.iter().any(given),
     ]
     .into_iter()
     .all(|held| held)
 }
 
-/// How a matcher reads a command's words: its model's vocabulary, and the options whose value it matches take one.
+/// How a matcher reads a command's words: with its subcommand's options (after it), the command's own, which may stand
+/// anywhere (`pnpm config --dir x set …`), and those the matcher gives with a value.
 struct Read<'a> {
     model: Option<&'a Command>,
+    sub: Option<&'a Options>,
     matcher: &'a CommandMatcher,
+}
+
+impl Read<'_> {
+    fn valued(&self, name: &str) -> bool {
+        self.matcher.options.iter().flatten().chain(&self.matcher.without).any(|o| o.name == name && o.takes_value())
+    }
 }
 
 impl Vocabulary for Read<'_> {
     fn lists(&self, name: &str) -> bool {
-        self.model.is_some_and(|m| m.lists(name)) || self.matcher.value_flags.iter().any(|x| x == name)
+        self.valued(name)
+            || self.sub.is_some_and(|options| options.lists(name))
+            || self.model.is_some_and(|m| m.lists(name))
     }
 
     fn takes_value(&self, name: &str) -> bool {
-        self.model.is_some_and(|m| m.takes_value(name)) || self.matcher.value_flags.iter().any(|x| x == name)
+        self.valued(name)
+            || match self.sub.filter(|options| options.lists(name)) {
+                Some(options) => options.takes_value(name),
+                None => self.model.is_some_and(|m| m.takes_value(name)),
+            }
     }
 
     fn plus(&self) -> bool {
-        self.model.is_some_and(Command::plus)
+        self.sub.is_some_and(Options::plus) || self.model.is_some_and(Command::plus)
     }
 
     fn clusters(&self) -> bool {
@@ -145,8 +158,13 @@ impl Vocabulary for Read<'_> {
     }
 }
 
-/// Whether the command name pattern `g` names the command `name`: as written, or, for a version of a command, by its
-/// name without the version (`python3.12` is `python`, 04.103).
-fn named(g: &Wild, name: &str, models: &CommandModels) -> bool {
-    g.matches(name) || models.versioned_base(name).is_some_and(|b| g.matches(b))
+/// Whether the command `name` runs the one after it, and does nothing else (`sudo`, `env`, `nice`).
+fn wraps(models: &CommandModels, name: &str) -> bool {
+    models.get(name).is_some_and(|m| m.subcommands.is_empty() && m.operands.command())
+}
+
+/// Whether `word` names the command `name`: as written, or, for a version of a command, by its name without the
+/// version (`python3.12` is `python`, 04.103).
+fn names(word: &WordPattern, name: &str, models: &CommandModels) -> bool {
+    word.matches(name) || models.versioned_base(name).is_some_and(|base| word.matches(base))
 }

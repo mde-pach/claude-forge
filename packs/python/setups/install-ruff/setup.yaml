@@ -8,8 +8,8 @@ when:
   rules: [python/lint, python/format]
   not:
     dep: pypi:ruff
-needs: {ecosystem: pypi, role: dev}
+adds_to: {pypi: dev}
 actions:
-  - add: {tool: ruff}
+  - add: ruff
     what: add ruff as a development dependency
     why: everyone runs the ruff the project's rules are checked with

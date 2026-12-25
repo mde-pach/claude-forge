@@ -1,4 +1,4 @@
-//! What a tool call does to the files it names: the one answer the policies, the behaviours' matchers, the internals
+//! What a tool call does to the files it names: the one answer the policies, the calls they count, the internals
 //! refusal, the reviewer's gate and what follows an edit read (spec 04.96, 04.97, 04.123, 09.42, 09.90).
 
 use std::path::{Path, PathBuf};

@@ -1,7 +1,5 @@
 description: alembic downgrade and stamp change the database's revision; confirm them.
-guards:
-  - decision: ask
-    command: {name: alembic, sub: ['downgrade|stamp']}
+ask: alembic {downgrade,stamp}
 tests:
   match: ["alembic downgrade -1", "uv run alembic stamp head"]
   no_match: ["alembic upgrade head", "alembic revision --autogenerate -m x"]

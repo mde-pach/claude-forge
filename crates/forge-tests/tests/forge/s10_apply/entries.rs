@@ -9,8 +9,7 @@ use super::*;
 
 const NO_RM_BUILD: &str = r#"
 description: The build directory is not removed by force.
-permissions:
-  - {decision: deny, rule: "Bash(rm -rf build:*)"}
+deny: {tool: "Bash(rm -rf build:*)", via: settings}
 tests:
   match: ["Bash(rm -rf build/x)"]
   no_match: ["Bash(ls)"]
@@ -146,7 +145,7 @@ fn s10_22_settings_permissions_add_entries_hook_permissions_none() {
     p.apply();
     assert!(strings_at(&settings(&p), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
     let all = format!("{}{}", p.read(".claude/settings.json"), p.read_or_empty(".claude/settings.local.json"));
-    assert!(!all.contains("secrets/"), "a hook permission was written to settings");
+    assert!(!all.contains("secrets/"), "an entry the hook decides was written to settings");
 }
 
 #[test]

@@ -264,6 +264,11 @@ fn perform(c: &Change, bases: &Bases) -> io::Result<()> {
     }
 }
 
+/// Deletes the file at `path`, where its links lead; one already gone is deleted.
+pub(crate) fn delete(path: &ArtifactPath, bases: &Bases) -> io::Result<()> {
+    gone(std::fs::remove_file(bases.led_to(path)?))
+}
+
 /// A removal's result, a file already gone being removed.
 fn gone(removed: io::Result<()>) -> io::Result<()> {
     match removed {

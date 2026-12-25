@@ -1,23 +1,23 @@
-//! Spec chapter 04, policies (04.87–04.126): the policy file, permissions, command guards, sandbox, behaviours,
-//! policy tests. Guards, hook permissions and behaviours are observed through the hook protocol after `forge apply`
-//! (without a record no policy is active, 09.21); settings permissions and sandbox entries in the settings files apply
+//! Spec chapter 04, policies (04.87–04.126, 04.133, 04.134): the policy file, files and tools, commands, sandbox,
+//! repeated calls, policy tests. What the hook decides is observed through the hook protocol after `forge apply`
+//! (without a record no policy is active, 09.21); `via: settings` and sandbox entries in the settings files apply
 //! writes; test-case semantics through `forge pack test --json`.
 //!
 //! Not observable: none.
 
-mod behaviours;
+mod commands;
 mod file;
-mod guards;
-mod permissions;
+mod files;
+mod repeated;
 
 use forge_tests::{Value, json};
 
-/// A behaviour policy around `behaviour`, with tests.
-fn behaviour_policy(behaviour: Value) -> Value {
+/// A policy refusing calls that `repeated` counts (the entry), with tests.
+fn builds_policy(repeated: Value) -> Value {
     json!({
         "description": "Several builds in a row: read the last build's output before building again.",
-        "behaviour": behaviour,
-        "tests": {"match": [[{"command": "make build"}]], "no_match": [[{"command": "ls"}]]},
+        "deny": repeated,
+        "tests": {"match": ["make build"], "no_match": ["ls"]},
     })
 }
 

@@ -1,11 +1,12 @@
 description: "Commits in this repository carry a Developer Certificate of Origin sign-off: commit with git commit -s (--signoff), which adds the Signed-off-by trailer of the configured git user."
-guards:
-  - decision: deny
-    command: {name: git, sub: [commit], flags_none: [-s, --signoff, --amend]}
+deny:
+  command: git commit
+  without: [-s, --signoff, --amend]
 tests:
   match:
     - "git commit -m \"Fix the cart total\""
     - "git commit -am 'Fix the cart total'"
+    - "git commit -mhost"
   no_match:
     - "git commit -s -m \"Fix the cart total\""
     - "git commit -sm 'Fix the cart total'"

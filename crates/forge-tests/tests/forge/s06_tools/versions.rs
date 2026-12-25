@@ -359,7 +359,7 @@ fn s06_158_d_an_item_of_a_tool_s_pack_that_talks_about_it_names_it() {
 fn s06_158_e_a_setup_that_runs_a_tool_outside_its_span_is_not_proposed() {
     let project = |version: &str| {
         let p = Project::new();
-        let setup = json!({"title": "gg", "actions": [{"operation": {"tool": "gg", "op": "lint"}, "what": "run gg"}]});
+        let setup = json!({"title": "gg", "actions": [{"run": "gg/lint", "what": "run gg"}]});
         p.pack(&Pack::new("t").tool("gg", packaged_gg()).setup("run-gg", setup));
         p.file("package.json", &gg_lint_at(version));
         p

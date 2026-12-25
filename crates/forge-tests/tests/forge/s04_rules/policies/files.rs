@@ -1,15 +1,15 @@
-//! Permissions (04.94–04.97).
+//! Entries on files and tools (04.94–04.97).
 
 use forge_tests::fixtures::{json_at, ready, strings_at};
-use forge_tests::{LoadIssues, Pack, Project, json};
+use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
 #[test]
-fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position() {
+fn s04_94_an_entry_via_settings_is_a_settings_entry_judged_by_command_position() {
     let p = ready(&[Pack::new("acme").policy(
         "no-deploy",
         json!({
             "description": "Deploys go through the pipeline.",
-            "permissions": [{"decision": "deny", "rule": "Bash(make deploy:*)"}],
+            "deny": {"tool": "Bash(make deploy:*)", "via": "settings"},
             "tests": {
                 "match": ["Bash(make deploy)", "Bash(cd app && sudo make deploy prod)"],
                 "no_match": ["Bash(make deployment)", "Bash(echo make deploy)"],
@@ -29,12 +29,12 @@ fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position()
 }
 
 #[test]
-fn s04_95_a_hook_permission_gives_its_reason_on_file_tools_only() {
+fn s04_95_the_hook_gives_the_reason_on_file_tools_only() {
     let p = ready(&[Pack::new("acme").policy(
         "secrets",
         json!({
-            "description": "Secrets files are edited by the person.",
-            "permissions": [{"decision": "deny", "rule": "Edit(**/secrets.cfg)", "via": "hook", "reason": "Ask the user to change secrets.cfg."}],
+            "description": "Ask the user to change secrets.cfg.",
+            "deny": {"edit": "**/secrets.cfg"},
             "tests": {"match": ["Edit(conf/secrets.cfg)"], "no_match": ["Edit(conf/app.cfg)"]},
         }),
     )]);
@@ -48,88 +48,93 @@ fn s04_95_a_hook_permission_gives_its_reason_on_file_tools_only() {
         "bash-hook",
         json!({
             "description": "No make.",
-            "permissions": [{"decision": "deny", "rule": "Bash(make:*)", "via": "hook"}],
+            "deny": {"tool": "Bash(make:*)"},
             "tests": {"match": ["Bash(make)"], "no_match": ["Bash(ls)"]},
         }),
     ));
-    p.assert_refused_at("acme/policies/bash-hook.yaml", "/permissions");
+    p.assert_refused_at("acme/policies/bash-hook.yaml", "/deny/tool");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
-        "settings-reason",
+        "as-a-tool",
         json!({
-            "description": "No make.",
-            "permissions": [{"decision": "deny", "rule": "Bash(make:*)", "reason": "Use the scripts."}],
-            "tests": {"match": ["Bash(make)"], "no_match": ["Bash(ls)"]},
+            "description": "Secrets stay out.",
+            "deny": {"tool": "Read(**/secrets.cfg)"},
+            "tests": {"match": ["Read(secrets.cfg)"], "no_match": ["Read(app.cfg)"]},
         }),
     ));
-    p.assert_refused_at("acme/policies/settings-reason.yaml", "/permissions");
+    let refused = p.assert_refused_at("acme/policies/as-a-tool.yaml", "/deny/tool");
+    assert!(refused.to_string().contains("`read: <path>`"), "{refused}");
 }
 
 #[test]
-fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule() {
+fn s04_96_an_entry_on_files_matches_as_claude_code_reads_the_path() {
     let p = ready(&[Pack::new("acme").policy(
         "paths",
         json!({
             "description": "These files are the person's.",
-            "permissions": [
-                {"decision": "deny", "rule": "Read(docs/*.md)", "via": "hook"},
-                {"decision": "deny", "rule": "Edit(conf/**)", "via": "hook"},
-                {"decision": "deny", "rule": "Read(~/.netrc)", "via": "hook"},
-                {"decision": "deny", "rule": "Read(//etc/hosts)", "via": "hook"},
-                {"decision": "deny", "rule": "Read(**/private.key)", "via": "hook"},
-            ],
+            "deny": {"read": ["docs/*.md", "~/.netrc", "//etc/hosts", "**/private.key"], "edit": "conf/**"},
             "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(docs/sub/a.md)"]},
         }),
     )]);
-    // Every form of the rule is read in forge-guard's own tests; through the hook, one call.
+    // Every form of a path is read in forge-guard's own tests; through the hook, one call.
     let s = p.session();
     s.pre_tool(&s.write("conf/deep/app.toml", "x = 1\n")).denies("These files are the person's.");
 }
 
 #[test]
-fn s04_96_c_a_file_rule_covers_what_a_call_certainly_does_to_the_file() {
-    let deny = |rule: &str| json!({"decision": "deny", "rule": rule, "via": "hook", "reason": format!("By {rule}.")});
-    let p = ready(&[Pack::new("acme").policy(
-        "paths",
-        json!({
-            "description": "These files are the person's.",
-            "permissions": [deny("Read(docs/**)"), deny("Edit(**/app.lock)"), deny("Write(**/setup.py)")],
-            "tests": {
-                "match": ["Read(docs/a.md)", "Grep(docs/a.md)", "Edit(docs/a.md)", "Bash(make > app.lock)"],
-                "no_match": ["Read(a.md)", "Read(app.lock)", "Bash(cat app.lock)"],
-            },
-        }),
-    )]);
+fn s04_96_c_an_entry_on_files_covers_what_a_call_certainly_does_to_the_file() {
+    let deny = |entry: Value, reason: &str, covered: &[&str], left: &[&str]| json!({"description": reason, "deny": entry, "tests": {"match": covered, "no_match": left}});
+    let (read, edited, written) =
+        ("The documents stay out.", "make writes app.lock.", "setup.py is not written whole.");
+    let p = ready(&[Pack::new("acme")
+        .policy(
+            "docs",
+            deny(
+                json!({"read": "docs/**"}),
+                read,
+                &["Read(docs/a.md)", "Grep(docs/a.md)", "Edit(docs/a.md)"],
+                &["Read(a.md)"],
+            ),
+        )
+        .policy(
+            "lock",
+            deny(
+                json!({"edit": "**/app.lock"}),
+                edited,
+                &["Bash(make > app.lock)"],
+                &["Read(app.lock)", "Bash(cat app.lock)"],
+            ),
+        )
+        .policy("setup", deny(json!({"write": "**/setup.py"}), written, &["Write(setup.py)"], &["Edit(setup.py)"]))]);
     p.file("docs/a.md", "x\n").file("app.lock", "x\n");
     std::os::unix::fs::symlink(p.path("app.lock"), p.path("pins")).expect("link");
     let s = p.session();
-    let by = |rule: &str| format!("By {rule}.");
     for line in ["wc -l < docs/a.md", "cd docs && wc -l < a.md", "echo x > docs/new.md"] {
-        s.pre_tool(&s.bash(line)).denies(&by("Read(docs/**)"));
+        s.pre_tool(&s.bash(line)).denies(read);
     }
     for line in ["make lock > app.lock", "echo x >> sub/app.lock", "echo x > pins", "{ echo x; } > app.lock"] {
-        s.pre_tool(&s.bash(line)).denies(&by("Edit(**/app.lock)"));
+        s.pre_tool(&s.bash(line)).denies(edited);
     }
-    s.pre_tool(&s.write("pins", "x")).denies(&by("Edit(**/app.lock)"));
-    s.pre_tool(&s.bash("cat > setup.py <<'EOF'\nx = 1\nEOF")).denies(&by("Write(**/setup.py)"));
-    // a word is a command guard's to judge, an append writes no whole file
+    s.pre_tool(&s.write("pins", "x")).denies(edited);
+    s.pre_tool(&s.bash("cat > setup.py <<'EOF'\nx = 1\nEOF")).denies(written);
+    // a word is an entry on that command's to judge, an append writes no whole file
     for line in ["cat docs/a.md", "rm app.lock", "echo x >> setup.py", "make < app.lock"] {
         s.pre_tool(&s.bash(line)).not_refused();
     }
 
-    // a search is covered by a rule on reading its path
-    for rule in ["Grep(docs/**)", "Glob(docs/**)"] {
+    // a search is covered by an entry on reading its path
+    for tool in ["Grep(docs/**)", "Glob(docs/**)"] {
         let p = Project::new();
         p.pack(&Pack::new("acme").policy(
             "search",
             json!({
                 "description": "The documents stay out.",
-                "permissions": [deny(rule)],
+                "deny": {"tool": tool},
                 "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(a.md)"]},
             }),
         ));
-        let refused = p.assert_refused_at("acme/policies/search.yaml", "/permissions/0/rule");
+        let refused = p.assert_refused_at("acme/policies/search.yaml", "/deny/tool");
         assert!(refused.to_string().contains("Read(docs/**)"), "{refused}");
     }
 }
@@ -140,10 +145,7 @@ fn s04_97_a_tool_servers_reads_and_edits_are_matched_on_their_paths() {
         "paths",
         json!({
             "description": "These files are the person's.",
-            "permissions": [
-                {"decision": "deny", "rule": "Read(docs/secret.md)", "via": "hook"},
-                {"decision": "deny", "rule": "Edit(conf/**)", "via": "hook"},
-            ],
+            "deny": {"read": "docs/secret.md", "edit": "conf/**"},
             "tests": {"match": ["Read(docs/secret.md)"], "no_match": ["Read(docs/a.md)"]},
         }),
     )]);
@@ -161,13 +163,13 @@ fn s04_97_a_tool_servers_reads_and_edits_are_matched_on_their_paths() {
 }
 
 #[test]
-fn s04_96_b_a_rule_without_a_path_covers_a_search_that_names_none() {
+fn s04_96_b_a_tool_without_a_path_covers_a_search_that_names_none() {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
         "no-grep",
         json!({
             "description": "Search by symbol.",
-            "permissions": [{"decision": "deny", "rule": "Grep", "via": "hook"}],
+            "deny": {"tool": "Grep"},
             "tests": {"match": ["Grep(src)"], "no_match": ["Read(src/a.py)"]},
         }),
     ));
@@ -184,14 +186,10 @@ fn s04_97_b_a_server_tool_that_is_neither_read_nor_edit_is_held_to_both_on_the_f
         "paths",
         json!({
             "description": "These files are the person's.",
-            "permissions": [
-                {"decision": "deny", "rule": "Read(docs/secret.md)", "via": "hook"},
-                {"decision": "deny", "rule": "Edit(conf/**)", "via": "hook"},
-                {"decision": "deny", "rule": "Write(**/setup.py)", "via": "hook"},
-            ],
+            "deny": {"read": "docs/secret.md", "edit": "conf/**", "write": "**/setup.py"},
             "tests": {
-                "match": [[{"tool": "mcp__serena__rename_symbol", "input": {"relative_path": "conf/app.py"}}]],
-                "no_match": [[{"tool": "mcp__serena__find_symbol", "input": {"relative_path": "conf/app.py"}}]],
+                "match": [r#"mcp__serena__rename_symbol({"relative_path": "conf/app.py"})"#],
+                "no_match": [r#"mcp__serena__find_symbol({"relative_path": "conf/app.py"})"#],
             },
         }),
     ));
@@ -223,7 +221,7 @@ fn s04_97_b_a_server_tool_that_is_neither_read_nor_edit_is_held_to_both_on_the_f
 }
 
 #[test]
-fn s04_97_c_a_servers_call_is_held_to_every_file_rule_whoever_decides_it() {
+fn s04_97_c_a_servers_call_is_held_to_every_entry_on_files_whoever_decides_it() {
     let p = ready(&[]);
     p.file(".env", "KEY=1\n");
     let s = p.session();

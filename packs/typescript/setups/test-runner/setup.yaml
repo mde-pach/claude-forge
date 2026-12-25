@@ -9,58 +9,57 @@
 title: test runner
 order: 40
 why: a test then fails when it {why}
-needs: {ecosystem: npm, role: test}
+adds_to: {npm: test}
 actions:
-  - extension:
-      name: test-runners
-      value:
-      # the ecosystem the runners and the setup file's package are packages of
-        ecosystem: npm
-        network:
-          package: {name: nock, spec: "nock@^14"}
-          unless: [msw]
-          why: reaches a host other than this machine
-        shuffle_why: depends on the order the tests run in
-        runners:
-        # Vitest's config is code: the keys go at the start of its one `test: {…}` object
-          - rule: typescript/vitest/run
-            edit:
-              object: '(?m)(?:^|[\s,{])test\s*:\s*\{'
-              setup: setupFiles
-              shuffle: sequence.shuffle
-              created: |
-                import { defineConfig } from "vitest/config";
+  - run: forge/test-runners
+    with:
+    # the ecosystem the runners and the setup file's package are packages of
+      ecosystem: npm
+      network:
+        package: {name: nock, spec: "nock@^14"}
+        unless: [msw]
+        why: reaches a host other than this machine
+      shuffle_why: depends on the order the tests run in
+      runners:
+      # Vitest's config is code: the keys go at the start of its one `test: {…}` object
+        - rule: typescript/vitest/run
+          edit:
+            object: '(?m)(?:^|[\s,{])test\s*:\s*\{'
+            setup: setupFiles
+            shuffle: sequence.shuffle
+            created: |
+              import { defineConfig } from "vitest/config";
 
-                export default defineConfig({
-                  test: {
-                    {members}
-                  },
-                });
-            configs: [vitest.config.ts, vitest.config.mts, vitest.config.cts, vitest.config.js, vitest.config.mjs, vitest.config.cjs, vite.config.ts, vite.config.mts, vite.config.cts, vite.config.js, vite.config.mjs, vite.config.cjs]
-            otherwise: vitest.config.ts
-            create: true
-            setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
-          - rule: typescript/bun/test
-            edit: {table: test, setup: preload, shuffle: randomize}
-            configs: [bunfig.toml]
-            otherwise: bunfig.toml
-            create: true
-            setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
-        # jest.config.* first: Jest refuses a project with both it and package.json's "jest".
-        # The setup file is CommonJS, which Jest loads untransformed in every project, from Jest
-        # 28 (whose node environment first has the fetch globals nock needs); randomize from 29.5.
-        # a jest.config.* module is code: the keys go at the start of its one exported object
-        # (module.exports = {, export default {, defineConfig({, or one const config = {); a
-        # config with projects (each has its own setup) gets nothing
-          - rule: typescript/jest/run
-            edit:
-              object: '(?m)(?:module\.exports\s*=|export\s+default|defineConfig\(|^\s*(?:export\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*(?:\s*:\s*[\w.<>]+)?\s*=)\s*\{'
-              under: {package.json: jest}
-              setup: setupFilesAfterEnv
-              shuffle: randomize
-              skip: [projects]
-            configs: [jest.config.ts, jest.config.js, jest.config.mjs, jest.config.cjs, jest.config.cts, jest.config.mts, jest.config.json]
-            otherwise: package.json
-            setup: {file: test/no-network.cjs, template: no-network.cjs, as: "<rootDir>/test/no-network.cjs"}
-            version: {package: jest, setup: ">=28.0.0", shuffle: ">=29.5.0"}
+              export default defineConfig({
+                test: {
+                  {members}
+                },
+              });
+          configs: [vitest.config.ts, vitest.config.mts, vitest.config.cts, vitest.config.js, vitest.config.mjs, vitest.config.cjs, vite.config.ts, vite.config.mts, vite.config.cts, vite.config.js, vite.config.mjs, vite.config.cjs]
+          otherwise: vitest.config.ts
+          create: true
+          setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
+        - rule: typescript/bun/test
+          edit: {table: test, setup: preload, shuffle: randomize}
+          configs: [bunfig.toml]
+          otherwise: bunfig.toml
+          create: true
+          setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
+      # jest.config.* first: Jest refuses a project with both it and package.json's "jest".
+      # The setup file is CommonJS, which Jest loads untransformed in every project, from Jest
+      # 28 (whose node environment first has the fetch globals nock needs); randomize from 29.5.
+      # a jest.config.* module is code: the keys go at the start of its one exported object
+      # (module.exports = {, export default {, defineConfig({, or one const config = {); a
+      # config with projects (each has its own setup) gets nothing
+        - rule: typescript/jest/run
+          edit:
+            object: '(?m)(?:module\.exports\s*=|export\s+default|defineConfig\(|^\s*(?:export\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*(?:\s*:\s*[\w.<>]+)?\s*=)\s*\{'
+            under: {package.json: jest}
+            setup: setupFilesAfterEnv
+            shuffle: randomize
+            skip: [projects]
+          configs: [jest.config.ts, jest.config.js, jest.config.mjs, jest.config.cjs, jest.config.cts, jest.config.mts, jest.config.json]
+          otherwise: package.json
+          setup: {file: test/no-network.cjs, template: no-network.cjs, as: "<rootDir>/test/no-network.cjs"}
+          version: {package: jest, setup: ">=28.0.0", shuffle: ">=29.5.0"}
     what: make the test runners shuffle the tests and load the setup that refuses other hosts, in {files}

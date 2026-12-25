@@ -17,12 +17,12 @@ use crate::context::Context;
 use crate::exit::Exit;
 use crate::forge_yaml::{DECLINED, Entry};
 use crate::port::StepAnswer;
-use crate::writing::commands;
+use crate::writing::runs;
 
 /// How a setup was answered.
 #[derive(Debug, Clone)]
 enum SetupAnswer {
-    /// Yes, to these files and commands.
+    /// Yes, to these files, commands and deletions.
     Accepted(BTreeSet<String>),
     /// No, for this reason.
     Declined(String),
@@ -37,9 +37,9 @@ pub(super) struct Answers {
     setups: BTreeMap<SetupId, SetupAnswer>,
 }
 
-/// What a setup shows: the files it edits, the commands it runs.
+/// What a setup shows: the files it edits, what it runs and deletes.
 pub(super) fn shown(p: &SetupProposal) -> BTreeSet<String> {
-    p.files.iter().map(|f| f.change.path.to_string()).chain(commands(p)).collect()
+    p.files.iter().map(|f| f.change.path.to_string()).chain(runs(p)).collect()
 }
 
 impl Answers {

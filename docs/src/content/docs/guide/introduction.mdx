@@ -18,7 +18,7 @@ languages whose code structure rules can match, which are built into the binary.
 |---|---|
 | **Pack** | A named bundle of knowledge about one technology, active in a unit when its condition (and its parent's) holds. `python`, `python/django`, `typescript/astro/react`. |
 | **Rule** | A convention the project holds, decided only by deterministic facts, with the enforcements that check it, the tests that prove it, and optionally a fix. |
-| **Policy** | A rule about Claude's tool calls: a permission, a command guard, a sandbox setting or a behaviour. To you it is a rule: same ids, same decisions, same status. |
+| **Policy** | A rule about Claude's tool calls: commands, files or tools it is refused or asks about, calls it repeats, a sandbox setting. To you it is a rule: same ids, same decisions, same status. |
 | **Norm** | Text every session reads while its pack is active: what is true here, never what is checked. |
 | **Capability** | A procedure or tool Claude may use, given only when the task needs it. It never enforces. |
 | **Catalogue** | What the project already has of one kind (its helpers, its test fixtures), read from its files and shown to Claude so that it reuses one before writing another. It never enforces. |

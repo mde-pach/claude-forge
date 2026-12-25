@@ -1,39 +1,21 @@
-//! The policy file (04.87–04.93).
+//! The policy file (04.87–04.93, 04.133).
 
 use forge_tests::fixtures::{guard, ready};
 use forge_tests::{LoadIssues, Pack, Project, json};
 
 use super::here_and_other;
 
-/// What a policy file holding no kind, or a behaviour beside another kind, is refused with.
-const ALONE: &str = "a policy holds permissions, guards or sandbox, or a behaviour alone";
-
 #[test]
-fn s04_87_a_policy_holds_a_decision_kind_or_a_behaviour_alone() {
+fn s04_87_a_policy_refuses_asks_or_bounds_the_sandbox() {
     let p = Project::new();
     p.pack(
-        &Pack::new("acme").policy(
-            "no-deploy",
-            guard("No deploys from a session.", "deny", json!({"name": ["deploy"]}), "deploy prod"),
-        ),
+        &Pack::new("acme").policy("no-deploy", guard("No deploys from a session.", "deny", "deploy", "deploy prod")),
     );
     p.explain("acme/no-deploy");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("empty", json!({"description": "Nothing at all."})));
-    p.assert_refused("acme/policies/empty.yaml", ALONE);
-
-    let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "mixed",
-        json!({
-            "description": "A behaviour with a guard beside it.",
-            "behaviour": {"decision": "deny", "decides": [{"command": {"name": ["make"]}}]},
-            "guards": [{"decision": "deny", "command": {"name": ["deploy"]}}],
-            "tests": {"match": ["deploy"], "no_match": ["true"]},
-        }),
-    ));
-    p.assert_refused("acme/policies/mixed.yaml", ALONE);
+    p.assert_refused("acme/policies/empty.yaml", "a policy holds deny, ask or sandbox");
 }
 
 #[test]
@@ -41,7 +23,7 @@ fn s04_88_a_policy_is_active_where_its_pack_and_when_hold_and_is_decided_as_a_ru
     let policy = json!({
         "description": "Production is deployed by the release pipeline.",
         "when": {"files": ["deploy.cfg"]},
-        "guards": [{"decision": "deny", "command": {"name": ["deploy"]}}],
+        "deny": "deploy",
         "tests": {"match": ["deploy"], "no_match": ["true"]},
     });
 
@@ -69,10 +51,10 @@ fn s04_88_a_policy_is_active_where_its_pack_and_when_hold_and_is_decided_as_a_ru
 #[test]
 fn s04_90_deny_wins_over_ask_and_the_reason_is_the_first_policy_in_id_order() {
     let p = ready(&[Pack::new("acme")
-        .policy("a-ask", guard("Deploys need the person's yes.", "ask", json!({"name": ["deploy"]}), "deploy prod"))
-        .policy("b-deny", guard("Deploys go through the pipeline.", "deny", json!({"name": ["deploy"]}), "deploy prod"))
-        .policy("c-deny", guard("Deploys are frozen this week.", "deny", json!({"name": ["deploy"]}), "deploy prod"))
-        .policy("d-ask", guard("Releases need the person's yes.", "ask", json!({"name": ["release"]}), "release v1"))]);
+        .policy("a-ask", guard("Deploys need the person's yes.", "ask", "deploy", "deploy prod"))
+        .policy("b-deny", guard("Deploys go through the pipeline.", "deny", "deploy", "deploy prod"))
+        .policy("c-deny", guard("Deploys are frozen this week.", "deny", "deploy", "deploy prod"))
+        .policy("d-ask", guard("Releases need the person's yes.", "ask", "release", "release v1"))]);
     let s = p.session();
 
     let deploy = s.pre_tool(&s.bash("deploy prod"));
@@ -82,24 +64,16 @@ fn s04_90_deny_wins_over_ask_and_the_reason_is_the_first_policy_in_id_order() {
 }
 
 #[test]
-fn s04_91_the_reason_is_the_entry_reason_else_the_description_with_the_decider_detail() {
+fn s04_91_the_reason_is_the_description_with_the_decider_detail() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .policy(
-                "with-reason",
-                json!({
-                    "description": "Deploys go through the pipeline.",
-                    "guards": [{"decision": "deny", "command": {"name": ["deploy"]}, "reason": "Push a tag; the pipeline deploys it."}],
-                    "tests": {"match": ["deploy"], "no_match": ["true"]},
-                }),
-            )
-            .policy("described", guard("Releases are cut by the pipeline.", "deny", json!({"name": ["release"]}), "release v1"))
+            .policy("described", guard("Releases are cut by the pipeline.", "deny", "release", "release v1"))
             .policy(
                 "discard",
                 json!({
                     "description": "Uncommitted work from before the task is never discarded.",
-                    "guards": [{"decision": "deny", "command": {"name": ["git"], "sub": ["restore"]}, "decider": "pre-turn-changes"}],
+                    "deny": {"run": "forge/pre-turn-changes", "commands": "git restore"},
                     "tests": {"match": ["git restore a.txt"], "no_match": ["true"]},
                 }),
             ),
@@ -110,8 +84,6 @@ fn s04_91_the_reason_is_the_entry_reason_else_the_description_with_the_decider_d
     let s = p.session();
     s.prompt("tidy up the docs");
 
-    let r = s.pre_tool(&s.bash("deploy prod"));
-    assert_eq!(r.reason().as_deref(), Some("Push a tag; the pipeline deploys it."), "{r:?}");
     let r = s.pre_tool(&s.bash("release v1"));
     assert_eq!(r.reason().as_deref(), Some("Releases are cut by the pipeline."), "{r:?}");
     let r = s.pre_tool(&s.bash("git restore a.txt"));
@@ -129,7 +101,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
         json!({
             "description": "No deploys.",
             "review": "Is this deploy what the user asked for?",
-            "guards": [{"decision": "deny", "command": {"name": ["deploy"]}}],
+            "deny": "deploy",
             "tests": {"match": ["deploy"], "no_match": ["true"]},
         }),
     ));
@@ -140,7 +112,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
         json!({
             "description": "Deploys need a yes.",
             "review": "Is this deploy what the user asked for?",
-            "guards": [{"decision": "ask", "command": {"name": ["deploy"]}}],
+            "ask": "deploy",
             "tests": {"match": ["deploy"], "no_match": ["true"]},
         }),
     )]);
@@ -155,7 +127,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
 }
 
 #[test]
-fn s04_93_os_notes_of_this_machine_are_said_by_apply_and_status() {
+fn s04_93_the_note_of_this_machine_is_said_by_apply_and_status() {
     let (here, other) = here_and_other();
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
@@ -163,10 +135,10 @@ fn s04_93_os_notes_of_this_machine_are_said_by_apply_and_status() {
         json!({
             "description": "Bash runs in the sandbox.",
             "sandbox": [{"key": "enabled", "value": true}],
-            "os_notes": [
-                {"os": here, "says": "The sandbox here cannot reach the local test database."},
-                {"os": other, "says": "The sandbox there needs a helper installed."},
-            ],
+            "note": {
+                here: "The sandbox here cannot reach the local test database.",
+                other: "The sandbox there needs a helper installed.",
+            },
         }),
     ));
     p.file("app.txt", "x\n").commit("init");

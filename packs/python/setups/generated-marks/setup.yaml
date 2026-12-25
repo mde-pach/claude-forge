@@ -5,11 +5,12 @@
 title: generated modules marked
 order: 90
 actions:
-  - ignore:
-      per: python-generated
-      file: [.gitattributes]
+  - lines:
+    # where there is a generated module; the lines go to the root's one .gitattributes
+      each: "@python-generated"
+      file: .gitattributes
       header: "# Generated from .proto files"
-      patterns: ["*_pb2.py linguist-generated", "*_pb2.pyi linguist-generated", "*_pb2_grpc.py linguist-generated", "*_pb2_grpc.pyi linguist-generated"]
-      unless: ['(?m)_pb2.*linguist-generated']
+      add: ["*_pb2.py linguist-generated", "*_pb2.pyi linguist-generated", "*_pb2_grpc.py linguist-generated", "*_pb2_grpc.pyi linguist-generated"]
+      unless: '(?m)_pb2.*linguist-generated'
     what: mark the protobuf-generated modules generated in {files}
     why: they are regenerated from their .proto; a pull request's diff collapses them, and an edit by hand is flagged
