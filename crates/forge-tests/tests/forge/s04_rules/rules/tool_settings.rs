@@ -410,7 +410,7 @@ fn s04_54_b_the_setup_edit_fills_a_nested_key_of_a_created_file_only() {
     p.assert_file_eq("tool.toml", "[tool.limits]\nmin = 1\nmax = 3\n");
 
     // conf.yaml was there: it is checked as it is
-    assert_eq!(p.check().finding_messages("acme/aged"), ["set age"]);
+    assert_eq!(p.check().finding_messages("acme/aged"), ["set limits.age"]);
 }
 
 #[test]
