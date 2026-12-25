@@ -131,7 +131,7 @@ fn at<'a>(inputs: &Inputs<'a>, cmd: &'a SimpleCommand, k: usize, out: &mut Vec<S
     let Some(call) = Call::at(inputs.models, &cmd.words, k) else {
         return;
     };
-    let dir = call.runs_in(cmd.dirs.likely(), inputs.ctx.home);
+    let dir = call.runs_in(&cmd.words, cmd.dirs.likely(), inputs.ctx.home);
     let mut l = Launch { w: &cmd.words, dir, call: &call, inputs, out };
     match call.does() {
         Some(Does::Exec) if call.runs_modules() => l.module(),

@@ -455,14 +455,16 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   argument, or a heredoc or here-string fed to a command that is not a shell, is one word of that command.
 - **04.99** The guard follows what runs: lists, pipelines, subshells, `$(…)`, backticks, `<(…)`, the bodies of `if`,
   `while`, `for`, `case` and functions, and what the command models say runs: wrappers (`xargs`, `env -S`), the
-  commands nested in arguments (`<command>... (;|+)` options: `find -exec … ;`), and the text a command interprets
+  commands nested in arguments (`<command>... (;|+)` options: `find -exec … ;`), and the text a command interprets, at
+  every command position
   (`<shell>` options, `stdin: shell` — heredocs, here-strings and text piped in —, `<shell>...` operands — `eval`), 8
   levels deep. No command name is known to the guard but the shell's own `cd`, `pushd`, `popd`, `echo` and
   declarations (`export`, `declare`, `typeset`, `readonly`, `local`).
 - **04.100** Command positions follow the command models' `<command>` operands and options, `does: run` and
   `does: exec` (chapter 06, Formats): `sudo -u bob nice -n 5 npx prisma migrate reset` has positions at `sudo`,
-  `nice`, `npx`, `prisma`; `command -v x` (a `no-op` option) runs nothing.
-- **04.101** `cd` and `pushd` move the directory of later commands, a model's `<dir>` option the command's own,
+  `nice`, `npx`, `prisma`, and a runner may run a wrapper (`uv run env A=1 prisma migrate reset`); `command -v x` (a `no-op` option) runs nothing.
+- **04.101** `cd` and `pushd` move the directory of later commands, a model's `<dir>` option the command's own (before
+  its subcommand or after it; past its first operand, only an install's),
   never its redirections', which the shell opens where it is. The directory is the set of those a command may run in,
   as a `cd` may fail or not run: after `cd x &&` and in the body of `if cd x`, where it leads; after `cd x ||`, where
   the shell was; after `cd x` ended by `;` or a newline, or in a branch, a loop or a `case`, both. A background job
@@ -486,13 +488,16 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.105** A subcommand or command whose `does` is `run` makes the word after its options a command position; one
   whose `does` is `exec` runs a package's binary, and fetches it unless it is installed
   (04.112).
-- **04.106** The value of a `<shell>` option is parsed as a nested command line; a command with `stdin: shell` parses the
-  input it reads when it has neither such an option nor a script file (a heredoc, a
-  here-string, the text `echo` or a fed command pipes into it); one whose operands are `<shell>...` parses its
-  arguments, joined, as a command line run in the same shell (a `cd` inside moves later commands).
-- **04.107** A command with `stdin` that runs a `<program>` reads its program from stdin when it is given none: no file,
-  no `<shell>`, `<command>` or `inline-program` option; or when it is told to (`-`, a `stdin` option). A command
-  without a model is taken to read its program from stdin.
+- **04.106** The value of a `<shell>` option is parsed as a nested command line, and so are the operands, joined, with a
+  `shell` option (`pnpm exec -c 'a && b'`). A command with `stdin: shell` that is given nothing to run (04.107) parses the
+  input it reads (a heredoc, a here-string, the text `echo` or a fed command pipes into it). One whose operands are
+  `<shell>...` parses its arguments, joined, as a command line run in the same shell (a `cd` inside moves later commands).
+- **04.107** A command with `stdin` reads there what it runs when it is given nothing to run. It is given something by
+  the first of its options or operands that says so: a `<shell>`, `<command>` or `inline-program` option, or the first
+  operand that is no `<value>`. A `stdin` option, or a `-` there, tells it to read its input, whatever follows
+  (`bash -s arg`). `<value>` operands are passed over, options may follow them (`su bob -c 'x'`), a `-` is none of them
+  (`su - bob`), and a `<first-operand>` option stands for the first (`runuser -u bob cmd`). The options are its
+  subcommand's, when it has one. A command without a model is taken to read its program from stdin.
 - **04.108** A line with a syntax error is split by a plain tokenizer and judged the same way; no input makes the
   guard fail.
 - **04.109** A guard entry has `command` (one matcher or a list, any matching), `decider`, or both; with both, the

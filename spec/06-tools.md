@@ -1143,7 +1143,7 @@ for it), `not-loaded` (no starter handed the service the unit, 06.124: the next 
 | `ecosystem` | The ecosystem whose packages it installs or runs (chapter 03): its manager owns them, its environment is where they are. |
 | `environment` | Which environment it installs into: `its-folder`, the one its own file is in when it is run by a path; `$NAME`, the one that variable names. |
 | `local` | Argument prefixes that name a local package (`file:`, `link:`). |
-| `does` | What it does. Beside `subcommands`, what it does alone: with no word after it, and only options listed here that take no value (`yarn --immutable`). |
+| `does` | What it does. Beside `subcommands`, what it does alone: with no word after it, and only options listed here (`yarn --immutable`, `yarn --cwd web`). |
 | `downloads` | For `does: exec` and `create`: `always`, or the modules it downloads (`['npm:*']`; it then runs modules, and any other is a local one). Left out, it downloads what is not installed. |
 | `options` | Its options by kind; beside `subcommands`, those before the subcommand. They may start with `+` when one listed does (`+o`). |
 | `options_combine` | `false`: letters after one dash are one option (`node -pe`). Left out, each is an option (`-yp` is `-y -p`). |
@@ -1159,12 +1159,14 @@ reads the files it names, but for those an `<output>` names, or with a `writes` 
 | Kind | Meaning |
 |---|---|
 | `<value>` | Its word says nothing more (`--registry x`). |
+| `<first-operand>` | It takes the first operand's place: what is after it is read as if that operand had been given (`grep -e x file`, `runuser -u bob cmd`). |
 | `<dir>` | The directory the command runs in (`git -C`). |
 | `<requirements>` | A requirements file (`pip -r`). |
 | `<package>` | A package it fetches (`npx -p`, `uv tool install --with`). |
 | `<interpreter>` | The interpreter of the environment it installs into. |
 | `<command>` | The command it runs, with the words after it (`python -m`). |
 | `<shell>` | A command line it runs (`sh -c`); where the operands are a `<command>`, the words after it belong to that line (`env -S`). |
+| `shell` | The operands are a command line it runs (`pnpm exec -c 'a && b'`). |
 | `<paths-file>` | A file listing paths (`--pathspec-from-file`). |
 | `<output>` | A file the command writes (`git diff --output`). |
 | `<editable>`, `editable` | It installs a local package in place: the one it takes (`pip -e x`), or the one named (`uv add --editable`). |

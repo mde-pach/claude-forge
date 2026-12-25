@@ -19,7 +19,7 @@ use super::Inputs;
 use crate::context::Context;
 use crate::line::args::{Args, Opt};
 use crate::line::{Call, Dir, SimpleCommand, names_path};
-use crate::model::{Command, CommandModels, Does, EnvironmentPlace, OptionKind};
+use crate::model::{CommandModels, Does, EnvironmentPlace, OptionKind};
 
 /// One install a command line runs (spec 04.113).
 #[derive(Debug, Clone)]
@@ -73,16 +73,17 @@ fn is_local(a: &str, prefixes: &[String]) -> bool {
     names_path(a) || prefixes.iter().any(|p| a.starts_with(p.as_str()))
 }
 
-/// Whether the command `model` at `p` runs in an environment outside the repository: it runs outside the repository, a
+/// Whether the command `call` at `p` runs in an environment outside the repository: it runs outside the repository, a
 /// command of an environment's folder (it or a runner before it) is run by a path outside it, or a variable naming its
 /// environment is set to a path outside it.
 fn other_environment(
     models: &CommandModels,
     cmd: &SimpleCommand,
     p: usize,
-    model: &Command,
+    call: &Call<'_>,
     ctx: &Context<'_>,
 ) -> bool {
+    let dir = &call.runs_in(&cmd.words, cmd.dirs.likely(), ctx.home);
     let by_path = cmd.positions.iter().filter(|&&q| q <= p).any(|&q| {
         let word = cmd.words[q].text.as_str();
         word.contains('/')
@@ -93,8 +94,8 @@ fn other_environment(
         EnvironmentPlace::Variable(var) => cmd.assigns.iter().find(|(n, _)| n == var),
         EnvironmentPlace::ItsFolder => None,
     };
-    let by_variable = model.environment.iter().filter_map(set).any(|(_, v)| !inside(ctx, cmd.dirs.likely(), v));
-    outside_repo(ctx, cmd.dirs.likely()) || by_path || by_variable
+    let by_variable = call.model.environment.iter().filter_map(set).any(|(_, v)| !inside(ctx, cmd.dirs.likely(), v));
+    outside_repo(ctx, dir) || by_path || by_variable
 }
 
 /// The install at command position `p`, if there is one.
@@ -110,8 +111,7 @@ fn install_at<'a>(
     let opts = call.options();
     let args = Args::read(&w[call.rest.min(w.len())..], call.vocabulary());
     let options: Vec<Opt<'a>> = call.pre.iter().chain(&args.options).copied().collect();
-    let mut elsewhere =
-        gives(&call, &options, OptionKind::Elsewhere) || other_environment(models, cmd, p, call.model, ctx);
+    let mut elsewhere = gives(&call, &options, OptionKind::Elsewhere) || other_environment(models, cmd, p, &call, ctx);
     let mut local = args.positionals.iter().any(|a| is_local(a, &call.model.local));
     let mut packages = Vec::new();
     let mut requirements = Vec::new();
@@ -212,10 +212,10 @@ fn bypass_at(
     (value, m): (&str, &Manager),
 ) -> Option<(String, String)> {
     let ctx = inputs.ctx;
-    if outside_repo(ctx, cmd.dirs.likely()) {
+    let call = Call::at(inputs.models, &cmd.words, p)?;
+    if outside_repo(ctx, &call.runs_in(&cmd.words, cmd.dirs.likely(), ctx.home)) {
         return None;
     }
-    let call = Call::at(inputs.models, &cmd.words, p)?;
     if inputs.models.manager_fact(call.model) != Some(fact) {
         return None;
     }

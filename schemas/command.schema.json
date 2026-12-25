@@ -49,7 +49,7 @@
           "type": "null"
         }
       ],
-      "description": "What it does; beside `subcommands`, what it does alone: with no word after it, and only options listed here\nthat take no value (`yarn --immutable`)."
+      "description": "What it does; beside `subcommands`, what it does alone: with no word after it, and only options listed here\n(`yarn --immutable`, `yarn --cwd web`)."
     },
     "downloads": {
       "anyOf": [
@@ -161,6 +161,13 @@
           },
           "description": "Takes a value that says nothing more (`--registry x`)."
         },
+        "<first-operand>": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes the first operand's place (`grep -e x file`)."
+        },
         "<dir>": {
           "type": "array",
           "items": {
@@ -202,6 +209,13 @@
             "type": "string"
           },
           "description": "Takes a command line it runs (`sh -c`, `env -S`)."
+        },
+        "shell": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Makes the operands a command line it runs (`pnpm exec -c`)."
         },
         "inline-program": {
           "type": "array",

@@ -1,0 +1,3 @@
+does: read
+options: {<first-operand>: [-f, --from-file], <value>: [-L, --indent]}
+operands: [<value>, <path>...]

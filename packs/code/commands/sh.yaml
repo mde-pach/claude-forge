@@ -1,8 +1,8 @@
 aliases: [bash, zsh, dash, ksh, ash, mksh, fish]
 options:
-  <shell>: [-c]
+  # --command is fish's
+  <shell>: [-c, --command]
   <value>: [-o, +o, -O, +O, --rcfile, --init-file]
-  inline-program: [--command, --eval, --print]
   stdin: [-s]
 operands: [<program>]
 stdin: shell

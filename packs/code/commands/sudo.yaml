@@ -4,3 +4,5 @@ options:
      --other-user, --host, --command-timeout]
   <dir>: [-D, --chdir]
 operands: [<command>]
+# `sudo -s` and `sudo -i` run a shell
+stdin: shell

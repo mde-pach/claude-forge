@@ -1,1 +1,4 @@
-subcommands: [{names: [sh, ash], options: {<shell>: [-c]}, operands: [<program>], stdin: shell}]
+# its applets are commands: `busybox rm -rf x` is `rm -rf x`
+aliases: [toybox]
+options: {no-op: [--list, --list-full, --install, --help]}
+operands: [<command>]

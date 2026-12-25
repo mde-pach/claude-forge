@@ -17,7 +17,7 @@ fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
     let call =
         cmd.positions.iter().find_map(|&i| Call::at(inputs.models, &cmd.words, i).filter(|c| c.sub.is_some()))?;
     let sub = call.subcommand()?;
-    let dir = call.runs_in(cmd.dirs.likely(), ctx.home);
+    let dir = call.runs_in(&cmd.words, cmd.dirs.likely(), ctx.home);
     let dir = dir.known()?;
     let words = &cmd.words[call.rest.min(cmd.words.len())..];
     let args = Args::read(words, &sub.options);
@@ -27,7 +27,8 @@ fn discarded(cmd: &SimpleCommand, inputs: &Inputs<'_>) -> Option<Vec<String>> {
     let specs: Vec<&str> = match words.iter().position(|w| w.text == "--") {
         Some(i) => words[i + 1..].iter().map(|w| w.text.as_str()).collect(),
         None => {
-            let (rest, before) = (&args.positionals, sub.operands.before_paths());
+            let given = args.options.iter().filter(|o| o.is(&sub.options, OptionKind::FirstOperand)).count();
+            let (rest, before) = (&args.positionals, sub.operands.values().saturating_sub(given));
             if rest.len() > before { rest[before..].to_vec() } else { rest.clone() }
         }
     };

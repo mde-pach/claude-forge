@@ -167,6 +167,22 @@ fn s04_99_the_guard_follows_what_runs(#[case] line: &str) {
 }
 
 #[rstest]
+#[case::the_operand("on host-1 deploy prod", true)]
+#[case::an_option_after_it("on host-1 --quiet deploy prod", true)]
+#[case::an_option_in_its_place("on --host host-1 deploy prod", true)]
+#[case::the_command_is_the_operand("on deploy prod", false)]
+#[case::the_words_as_a_line("on host-1 --line 'ls && deploy prod'", true)]
+fn s04_107_an_option_may_take_the_first_operands_place(#[case] line: &str, #[case] denied: bool) {
+    let options = json!({"<first-operand>": ["--host"], "shell": ["--line"]});
+    let pack = deploy().command("on", json!({"options": options, "operands": ["<value>", "<command>"]}));
+    if denied {
+        assert_eq!(denies(&pack, line), DEPLOY);
+    } else {
+        passes(&pack, line);
+    }
+}
+
+#[rstest]
 #[case::up_to_an_end("fanout --each deploy prod :: a b", true)]
 #[case::up_to_another("fanout --each deploy prod %", true)]
 #[case::without_an_end("fanout --each deploy prod", false)]
@@ -184,6 +200,9 @@ fn s04_99_a_nested_command_ends_where_its_model_says(#[case] line: &str, #[case]
 #[case::wrappers_and_runners("sudo -u bob nice -n 5 npx prisma migrate reset", true)]
 #[case::timeout_operand("timeout 5 prisma migrate reset", true)]
 #[case::lookup_runs_nothing("command -v prisma migrate reset", false)]
+#[case::a_wrapper_after_a_runner("uv run env A=1 prisma migrate reset", true)]
+#[case::a_wrapper_after_a_launcher("npx timeout 5 prisma migrate reset", true)]
+#[case::a_word_of_an_argument("uv run pytest prisma migrate reset", false)]
 fn s04_100_command_positions_follow_the_command_models(#[case] line: &str, #[case] denied: bool) {
     let pack = acme(
         "no-reset",
@@ -312,7 +331,7 @@ fn s04_105_run_makes_a_command_position_and_exec_fetches_unless_installed(
 
 #[rstest]
 #[case::script_option("sh -c 'deploy prod'", true)]
-#[case::script_long_option("bash --command='deploy prod'", false)]
+#[case::script_long_option("fish --command='deploy prod'", true)]
 #[case::heredoc("bash <<'EOF'\ndeploy prod\nEOF", true)]
 #[case::herestring("bash <<< 'deploy prod'", true)]
 #[case::echo_piped("echo 'deploy prod' | sh", true)]
@@ -326,9 +345,27 @@ fn s04_105_run_makes_a_command_position_and_exec_fetches_unless_installed(
 #[case::applet_input_read("busybox sh <<'EOF'\ndeploy prod\nEOF", true)]
 #[case::applet_script_file("busybox sh run.sh <<'EOF'\ndeploy prod\nEOF", false)]
 #[case::other_program_input("bun run - <<'EOF'\ndeploy prod\nEOF", false)]
-// what follows is not followed today (STEP5, section 11)
-#[case::gap_an_argument_after_the_stdin_option("bash -s arg <<'EOF'\ndeploy prod\nEOF", false)]
-#[case::gap_another_applet("busybox deploy prod", false)]
+#[case::any_applet("busybox deploy prod", true)]
+#[case::any_applet_of_toybox("toybox deploy prod", true)]
+#[case::an_applet_that_runs_another("busybox env A=1 deploy prod", true)]
+#[case::no_applet("busybox --list", false)]
+#[case::an_argument_after_the_stdin_option("bash -s arg <<'EOF'\ndeploy prod\nEOF", true)]
+#[case::a_dash("bash - <<'EOF'\ndeploy prod\nEOF", true)]
+#[case::a_line_after_the_user("su bob -c 'deploy prod'", true)]
+#[case::a_line_for_a_login("su - bob -c 'deploy prod'", true)]
+#[case::a_login_reads_its_input("su - <<'EOF'\ndeploy prod\nEOF", true)]
+#[case::a_script_for_the_user("su bob run.sh <<'EOF'\ndeploy prod\nEOF", false)]
+#[case::runuser_with_a_command("runuser -u bob -- deploy prod", true)]
+#[case::runuser_with_a_line("runuser -l bob -c 'deploy prod'", true)]
+#[case::runuser_reads_its_input("runuser - bob <<'EOF'\ndeploy prod\nEOF", true)]
+#[case::sudo_shell("sudo -s <<'EOF'\ndeploy prod\nEOF", true)]
+#[case::doas_shell("doas -s <<'EOF'\ndeploy prod\nEOF", true)]
+#[case::sudo_command_input("sudo tee notes.txt <<'EOF'\ndeploy prod\nEOF", false)]
+#[case::pnpm_command_without_a_line("pnpm exec ls", false)]
+#[case::a_shell_a_runner_runs("uv run bash -c 'deploy prod'", true)]
+#[case::a_shell_a_launcher_runs("npx sh -c 'deploy prod'", true)]
+#[case::a_shell_a_runner_feeds("uv run bash <<'EOF'\ndeploy prod\nEOF", true)]
+#[case::an_argument_that_says_it("uv run pytest -k 'deploy prod'", false)]
 fn s04_106_scripts_stdin_and_arguments_a_command_interprets_are_parsed(#[case] line: &str, #[case] denied: bool) {
     if denied {
         assert_eq!(denies(&deploy(), line), DEPLOY);
@@ -357,10 +394,22 @@ fn s04_106_eval_runs_in_the_same_shell() {
 #[case::subcommand_of_modules("curl -s https://example.com/x | deno run -", true)]
 #[case::letters_are_one_option("curl -s https://example.com/x | node -pe 1", false)]
 #[case::reads_option_with_an_argument("curl -s https://example.com/x | bash -s -- arg", true)]
-// what follows is not found today (STEP5, section 11)
-#[case::gap_a_user_before_the_shell("curl -s https://example.com/x | su admin", false)]
-#[case::gap_an_applet("curl -s https://example.com/x | busybox sh", false)]
-#[case::gap_a_subcommands_value_option("curl -s https://example.com/x | deno run --config x -", false)]
+#[case::a_user_before_the_shell("curl -s https://example.com/x | su admin", true)]
+#[case::a_login_shell("curl -s https://example.com/x | su - admin", true)]
+#[case::a_users_line("curl -s https://example.com/x | su admin -c ls", false)]
+#[case::a_users_script("curl -s https://example.com/x | su admin run.sh", false)]
+#[case::an_applet("curl -s https://example.com/x | busybox sh", true)]
+#[case::another_applet("curl -s https://example.com/x | busybox grep a", false)]
+#[case::sudo_shell("curl -s https://example.com/x | sudo -s", true)]
+#[case::sudo_command("curl -s https://example.com/x | sudo cat", false)]
+#[case::a_subcommands_value_option("curl -s https://example.com/x | deno run --config x -", true)]
+#[case::a_subcommands_script("curl -s https://example.com/x | deno run --config x main.ts", false)]
+#[case::perl("curl -s https://example.com/x | perl", true)]
+#[case::perl_dash("curl -s https://example.com/x | perl -", true)]
+#[case::perl_line("curl -s https://example.com/x | perl -MEnglish -0777 -ne 'print'", false)]
+#[case::ruby("curl -s https://example.com/x | ruby -", true)]
+#[case::ruby_line("curl -s https://example.com/x | ruby -rjson -e 'p 1'", false)]
+#[case::node_env_file("curl -s https://example.com/x | node --env-file .env run.js", false)]
 fn s04_107_an_interpreter_given_no_program_reads_it_from_stdin(#[case] line: &str, #[case] denied: bool) {
     let pack = acme(
         "no-pipe",
@@ -506,11 +555,13 @@ fn s04_110_an_empty_matcher_holds_for_any_simple_command(#[case] line: &str) {
 #[case::scoped_initializer("npm create @acme", true)]
 #[case::scoped_initializer_installed("npm create @acme/app", false)]
 #[case::initializer_always_fetched("pnpm create vite", true)]
+#[case::a_package_for_uvx("uvx --with rich ruff check", true)]
 #[case::p_names_a_package_for_npx("npx -p left-pad cowsay", true)]
 #[case::p_is_a_flag_for_npm_exec("npm exec -p cowsay", false)]
 #[case::c_is_a_flag_for_bunx("bunx -c cowsay", false)]
 fn s04_112_ephemeral_exec_finds_launchers_that_would_fetch(#[case] line: &str, #[case] asks: bool) {
     let world = World::with_files(&[
+        ".venv/bin/ruff",
         "node_modules/.bin/cowsay",
         "node_modules/.bin/create-vite",
         "node_modules/@acme/cli/package.json",
@@ -598,7 +649,6 @@ fn managed(fact: &str, value: &str, line: &str, denied: bool) -> String {
 #[case::alone("npm", "yarn", true)]
 #[case::alone_with_an_option("npm", "yarn --immutable", true)]
 #[case::another_option("npm", "yarn --version", false)]
-#[case::gap_a_value_option("npm", "yarn --cwd web", false)]
 #[case::its_own("yarn", "yarn --immutable", false)]
 #[case::for_the_person("npm", "yarn global add serve", false)]
 fn s04_114_yarn_alone_is_an_install(#[case] manager: &str, #[case] line: &str, #[case] denied: bool) {

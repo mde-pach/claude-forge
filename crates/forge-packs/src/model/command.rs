@@ -60,6 +60,8 @@ impl Does {
 pub enum OptionKind {
     /// Its word says nothing more.
     Value,
+    /// Its word is what the first operand is without it.
+    FirstOperand,
     /// The directory the command runs in.
     Dir,
     /// A requirements file.
@@ -72,6 +74,8 @@ pub enum OptionKind {
     Command,
     /// A command line it runs.
     Shell,
+    /// The operands are a command line it runs.
+    ShellOperands,
     /// The words up to one of its ends are a command it runs.
     Nested,
     /// Its program is given inline.
@@ -112,14 +116,16 @@ const fn alone(written: &'static str, kind: OptionKind, says: &'static str) -> N
 }
 
 /// Every kind of option, as a file writes it, but for [`nested_ends`]'s: the one list the loader and the schema read.
-const KINDS: [Notation; 18] = [
+const KINDS: [Notation; 20] = [
     takes("<value>", OptionKind::Value, "Takes a value that says nothing more (`--registry x`)."),
+    takes("<first-operand>", OptionKind::FirstOperand, "Takes the first operand's place (`grep -e x file`)."),
     takes("<dir>", OptionKind::Dir, "Takes the directory the command runs in (`git -C`)."),
     takes("<requirements>", OptionKind::Requirements, "Takes a requirements file (`pip -r`)."),
     takes("<package>", OptionKind::Package, "Takes a package it fetches (`npx -p`, `uv tool install --with`)."),
     takes("<interpreter>", OptionKind::Interpreter, "Takes the interpreter of the environment it installs into."),
     takes("<command>", OptionKind::Command, "Takes the command it runs, with the words after it (`python -m`)."),
     takes("<shell>", OptionKind::Shell, "Takes a command line it runs (`sh -c`, `env -S`)."),
+    alone("shell", OptionKind::ShellOperands, "Makes the operands a command line it runs (`pnpm exec -c`)."),
     alone("inline-program", OptionKind::InlineProgram, "The program is given inline, not in a file (`python -c`)."),
     takes("<paths-file>", OptionKind::PathsFile, "Takes a file listing paths (`--pathspec-from-file`)."),
     takes("<output>", OptionKind::Output, "Takes a file the command writes (`git diff --output`)."),
@@ -293,14 +299,14 @@ impl TryFrom<Vec<Operand>> for Operands {
 }
 
 impl Operands {
-    /// How many words come before the command they run; `None` when they run none.
-    pub fn before_command(&self) -> Option<usize> {
-        self.0.iter().position(|o| *o == Operand::Command)
+    /// How many words come first that say nothing more.
+    pub fn values(&self) -> usize {
+        self.0.iter().take_while(|o| **o == Operand::Value).count()
     }
 
-    /// How many words come before the paths they name.
-    pub fn before_paths(&self) -> usize {
-        self.0.iter().position(|o| *o == Operand::Paths).unwrap_or_default()
+    /// Whether they are, or end with, a command to run.
+    pub fn command(&self) -> bool {
+        self.0.last() == Some(&Operand::Command)
     }
 
     /// Whether the first is a program to run.
@@ -440,7 +446,7 @@ pub struct Command {
     #[schemars(with = "Option<Vec<String>>")]
     pub local: Vec<String>,
     /// What it does; beside `subcommands`, what it does alone: with no word after it, and only options listed here
-    /// that take no value (`yarn --immutable`).
+    /// (`yarn --immutable`, `yarn --cwd web`).
     pub does: Option<Does>,
     /// What it downloads, for `does: exec` and `create`.
     pub downloads: Option<Downloads>,

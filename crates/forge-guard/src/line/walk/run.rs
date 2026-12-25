@@ -3,6 +3,7 @@
 use super::flow::After;
 use super::{Raw, Scope, Walker};
 use crate::line::args::{self, Arg};
+use crate::line::call::Given;
 use crate::line::{
     Call, Dir, Dirs, SimpleCommand, Stage, Word, basename, builtins, call, chdir, is_assignment, is_option,
 };
@@ -13,33 +14,34 @@ impl Walker<'_> {
     /// where what follows it runs.
     pub(super) fn emit(&mut self, raw: Raw) -> After {
         let Raw { mut assigns, mut words, redirects, input, stage } = raw;
-        let n = words.len();
         let mut dirs = self.dirs.clone();
         let mut positions = Vec::new();
+        let mut effective = None;
         // the tokenizer leaves assignments among the words
         let mut k = assignments(&words, 0, false, &mut assigns);
-        // wrappers: a command that runs the one after its options
-        while k < n {
+        while k < words.len() && !positions.contains(&k) {
             positions.push(k);
-            let Some((next, before)) = self.wrapped(&words, k, &mut dirs) else { break };
-            // env NAME=value cmd
-            k = n.min(assignments(&words, next, true, &mut assigns) + before);
-        }
-        let effective = positions.last().copied();
-        // runners: npx X, uv run X, python -m X …
-        while let Some(runs) = positions.last().and_then(|&e| call::runs_at(self.models, &words, e)) {
-            let i = match runs {
-                call::Runs::Word(i) => i,
-                call::Runs::Attached(at, len) => detach(&mut words, at, len),
-            };
-            if i >= words.len() || positions.contains(&i) {
-                break;
+            // wrappers: a command that runs the one after its options
+            if let Some(next) = self.wrapped(&words, k, &mut dirs) {
+                // env NAME=value cmd
+                k = assignments(&words, next, true, &mut assigns);
+                continue;
             }
-            positions.push(i);
+            effective = effective.or(Some(k));
+            // runners: npx X, uv run X, python -m X …
+            k = match call::runs_at(self.models, &words, k) {
+                Some(call::Runs::Word(i)) => i,
+                Some(call::Runs::Attached(at, len)) => detach(&mut words, at, len),
+                None => break,
+            };
         }
+        let effective = effective.or(positions.last().copied());
         let moved = effective.and_then(|e| self.moves_to(&words, e, &dirs));
         let runs = match effective {
-            Some(e) if moved.is_none() => self.runs(&words, e, input.as_deref(), stage),
+            Some(e) if moved.is_none() => {
+                let from = positions.iter().filter(|&&p| p >= e);
+                from.flat_map(|&p| self.runs(&words, p, input.as_deref(), stage)).collect()
+            }
             _ => Vec::new(),
         };
         let leaves = effective.is_some_and(|e| builtins::LEAVE.contains(&basename(&words[e].text)));
@@ -74,28 +76,38 @@ impl Walker<'_> {
         after
     }
 
-    /// Where the command run by a wrapper at `k` starts, after the wrapper's options, and how many words come before
-    /// it; `None` when the word is no wrapper or runs no command (`command -v x` only looks a name up; `env -S '…'`
-    /// runs a command line). A `<dir>` option moves `dirs`.
-    fn wrapped(&self, words: &[Word], k: usize, dirs: &mut Dirs) -> Option<(usize, usize)> {
+    /// Where the command run by a wrapper at `k` is, past the wrapper's options and the words that say nothing more; the
+    /// end of the words when it is given none, `None` when the word is no wrapper or runs no command (`command -v x` only
+    /// looks a name up; `env -S '…'` runs a command line). A `<dir>` option moves `dirs`.
+    fn wrapped(&self, words: &[Word], k: usize, dirs: &mut Dirs) -> Option<usize> {
         let model = self.models.get(basename(&words[k].text)).filter(|m| m.subcommands.is_empty())?;
-        let (options, before) = (&model.options, model.operands.before_command()?);
-        let mut next = k + 1;
+        let (options, operands) = (&model.options, &model.operands);
+        if !operands.command() {
+            return None;
+        }
+        let mut values = operands.values();
         for arg in args::tokens(words, k + 1, model) {
             match arg {
-                Arg::Opt(o) if o.is(options, OptionKind::NoOp) || o.is(options, OptionKind::Shell) => return None,
+                Arg::Opt(o)
+                    if [OptionKind::NoOp, OptionKind::Shell, OptionKind::ShellOperands]
+                        .iter()
+                        .any(|kind| o.is(options, *kind)) =>
+                {
+                    return None;
+                }
                 Arg::Opt(o) => {
+                    values = values.saturating_sub(usize::from(o.is(options, OptionKind::FirstOperand)));
                     if o.is(options, OptionKind::Dir) {
                         let home = self.start.home.as_deref();
                         *dirs = dirs.map(|dir| o.value.map_or(Dir::Unknown, |v| chdir(dir, Some(v), home)));
                     }
-                    next = o.next;
                 }
-                Arg::End(i) => return Some((i + 1, before)),
-                Arg::Positional(i) => return Some((i, before)),
+                Arg::End(_) => {}
+                Arg::Positional(i) if values > 0 => values -= usize::from(words[i].text != "-"),
+                Arg::Positional(i) => return Some(i),
             }
         }
-        Some((next, before))
+        Some(words.len())
     }
 
     /// Where the command at `e` moves the shell when it is `cd`, `pushd` or `popd`.
@@ -116,25 +128,22 @@ impl Walker<'_> {
         }))
     }
 
-    /// The command lines the command at `e` runs besides its positions (04.99, 04.106): a `<shell>` option's, the text
-    /// on its input when it is a shell given no script, its `<shell>...` operands, the words nested in its arguments.
-    fn runs(&self, words: &[Word], e: usize, input: Option<&str>, stage: Option<Stage>) -> Vec<(Nested, Scope)> {
-        let Some(call) = Call::at(self.models, words, e) else {
+    /// The command lines the command at the position `p` runs besides the positions after it (04.99, 04.106): the one it
+    /// is given, the text on its input when it is a shell given nothing to run, its `<shell>...` operands, the words
+    /// nested in its arguments.
+    fn runs(&self, words: &[Word], p: usize, input: Option<&str>, stage: Option<Stage>) -> Vec<(Nested, Scope)> {
+        let Some(call) = Call::at(self.models, words, p) else {
             return Vec::new();
         };
         let rest = &words[call.rest.min(words.len())..];
         let mut out = Vec::new();
-        let reads_input = match given(rest, &call) {
-            Given::Text(text) => {
-                out.push((Nested::Text(text), Scope::Own));
-                false
+        match call::given(words, &call) {
+            Given::Line(text) => out.push((Nested::Text(text), Scope::Own)),
+            Given::Nothing if call.stdin() == Some(Stdin::Shell) => {
+                let piped = || self.piped_into(stage?);
+                out.extend(input.map(str::to_owned).or_else(piped).map(|t| (Nested::Text(t), Scope::Own)));
             }
-            Given::Word => !call.operands().program(),
-            Given::Nothing => true,
-        };
-        if call.stdin() == Some(Stdin::Shell) && reads_input {
-            let piped = || self.piped_into(stage?);
-            out.extend(input.map(str::to_owned).or_else(piped).map(|t| (Nested::Text(t), Scope::Own)));
+            Given::Program | Given::Nothing => {}
         }
         if call.operands().shell() {
             out.push((Nested::Text(join_texts(rest)), Scope::Same));
@@ -157,33 +166,6 @@ enum Nested {
     Text(String),
     /// Words, read as one simple command.
     Words(Vec<Word>),
-}
-
-/// What a command that may run a command line is given: that line, another word first, or neither.
-enum Given {
-    Text(String),
-    Word,
-    Nothing,
-}
-
-/// What `words`, those after the command `call`, give it: the value of its first `<shell>` option, with the words after
-/// it where its operands are a command (`env -S`), or an operand.
-fn given(words: &[Word], call: &Call<'_>) -> Given {
-    for arg in args::tokens(words, 0, call.vocabulary()) {
-        match arg {
-            Arg::Opt(o) if o.is(call.options(), OptionKind::Shell) => {
-                let after = match call.operands().before_command() {
-                    Some(_) => &words[o.next.min(words.len())..],
-                    None => &[],
-                };
-                let texts: Vec<&str> = o.value.into_iter().chain(after.iter().map(|w| w.text.as_str())).collect();
-                return if texts.is_empty() { Given::Nothing } else { Given::Text(texts.join(" ")) };
-            }
-            Arg::Opt(_) | Arg::End(_) => {}
-            Arg::Positional(_) => return Given::Word,
-        }
-    }
-    Given::Nothing
 }
 
 /// The text a pipeline stage writes, when the line holds it: a command fed a heredoc or here-string and given no

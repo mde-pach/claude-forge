@@ -26,7 +26,7 @@ impl Walker<'_> {
             self.word_names(word, value, Touch::Unknown, dirs);
         }
         let home = self.start.home.as_deref();
-        let dirs = dirs.map(|dir| call.runs_in(dir, home));
+        let dirs = dirs.map(|dir| call.runs_in(words, dir, home));
         let given = args::tokens(words, call.rest, call.vocabulary());
         let touch = call.touch(&given);
         let (output, given): (Vec<Arg<'_>>, Vec<Arg<'_>>) =
