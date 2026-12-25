@@ -314,7 +314,7 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
         "ecosystems": {"x": {
             "code": "breaks-ecosystem",
             "manager": "x.pm",
-            "environment": {"find": [{"dir": "*", "holds": "mark"}], "bin": "bin"},
+            "environment": {"holds": ["mark"], "find": [{"dir": "*"}], "bin": "bin"},
         }},
         "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": [{"key": "deps", "read_by": "breaks-form"}]}],
         "facts": {"x.pm": "x"},
