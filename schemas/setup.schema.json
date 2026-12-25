@@ -4,6 +4,7 @@
   "properties": {
     "title": {
       "type": "string",
+      "description": "Its name in the question.",
       "pattern": "^[^\\n\\t]+$"
     },
     "order": {
@@ -11,7 +12,8 @@
         "integer",
         "null"
       ],
-      "format": "int64"
+      "format": "int64",
+      "description": "When it is proposed among the others, the lowest first; left out, 100."
     },
     "when": {
       "anyOf": [
@@ -21,13 +23,15 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "Where it is proposed; left out, wherever its pack is active."
     },
     "why": {
       "type": [
         "string",
         "null"
       ],
+      "description": "Why, in the question; `{why}` is its actions' `why`, joined.",
       "pattern": "^[^\\n\\t]+$"
     },
     "actions": {
@@ -44,18 +48,20 @@
       ],
       "items": {
         "type": "string"
-      }
+      },
+      "description": "The setups of other packs this one stands for."
     },
-    "needs": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Needs"
-        },
-        {
-          "type": "null"
-        }
+    "adds_to": {
+      "type": [
+        "object",
+        "null"
       ],
-      "description": "The kind of dependencies its packages are (05.82): the project adds and installs them."
+      "additionalProperties": {
+        "$ref": "#/$defs/DependencyRole"
+      },
+      "description": "The dependencies its packages are added to, `{pypi: test}`: an ecosystem and what they are to the project. The\nproject adds and installs them, the setup waits until it has.",
+      "minProperties": 1,
+      "maxProperties": 1
     }
   },
   "required": [
@@ -406,6 +412,7 @@
             "string",
             "null"
           ],
+          "description": "The name later actions (`after`) and `settings` rules (`new_file_gets`) know it by.",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "when": {
@@ -425,10 +432,12 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Earlier actions: it runs only when each of them changed something."
         },
         "what": {
           "type": "string",
+          "description": "What it does, in the question; `{files}` is the files it changes.",
           "pattern": "^[^\\n\\t]+$"
         },
         "why": {
@@ -443,133 +452,93 @@
             "string",
             "null"
           ],
+          "description": "What is said when it fails; left out, its `what`.",
           "pattern": "^[^\\n\\t]+$"
         },
-        "toml": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/TomlEdit"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "set": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "description": "One file and the values it lacks: `{pyproject.toml: {tool.uv.exclude-newer: 7 days}}`. A path that already holds\nsomething is left as it is.",
+          "minProperties": 1,
+          "maxProperties": 1
         },
-        "json": {
+        "lines": {
           "anyOf": [
             {
-              "$ref": "#/$defs/JsonEdit"
+              "$ref": "#/$defs/AddLines"
             },
             {
               "type": "null"
             }
-          ]
-        },
-        "yaml": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/YamlEdit"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "ini": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/IniEdit"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "ignore": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/IgnoreEdit"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          ],
+          "description": "The lines a text file lacks."
         },
         "add": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Add"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A package the project adds to its dependencies: a tool's (`ruff`), or `<ecosystem>:<name>` and its versions\n(`pypi:django-stubs >=5`)."
         },
-        "template": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/TemplateFile"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "create": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A file, with the text beside `setup.yaml` at the same path; one that is there is left as it is."
         },
-        "operation": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Operation"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `create`: the text's path beside `setup.yaml`, where it is not the file's (a `.gitignore` there would act\non the pack)."
+        },
+        "run": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A tool's operation (`uv/lock`), or the pack's own code (`forge/<name>`).",
+          "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+        },
+        "creates": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside a tool's operation: the file it makes; with it there, it does not run."
+        },
+        "with": {
+          "description": "Beside `run: forge/<name>`: what it is given."
         },
         "delete": {
           "type": [
             "string",
             "null"
-          ]
-        },
-        "extension": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Extension"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          ],
+          "description": "A file to delete."
         }
       },
       "required": [
         "what"
       ],
-      "description": "One step: common fields and exactly one action key.",
+      "description": "One step: what it does, said (`what`) and done (exactly one of `set`, `lines`, `add`, `create`, `run`, `delete`).",
       "oneOf": [
         {
           "required": [
-            "toml"
+            "set"
           ]
         },
         {
           "required": [
-            "json"
-          ]
-        },
-        {
-          "required": [
-            "yaml"
-          ]
-        },
-        {
-          "required": [
-            "ini"
-          ]
-        },
-        {
-          "required": [
-            "ignore"
+            "lines"
           ]
         },
         {
@@ -579,272 +548,78 @@
         },
         {
           "required": [
-            "template"
+            "create"
           ]
         },
         {
           "required": [
-            "operation"
+            "run"
           ]
         },
         {
           "required": [
             "delete"
           ]
-        },
-        {
-          "required": [
-            "extension"
-          ]
         }
-      ]
-    },
-    "TomlEdit": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "The file, relative to the unit."
-        },
-        "table": {
-          "type": "string",
-          "description": "The table, as a key path."
-        },
-        "keys": {
-          "type": "object",
-          "additionalProperties": true,
-          "description": "The keys and their values."
-        }
-      },
-      "required": [
-        "file",
-        "table",
-        "keys"
       ],
-      "description": "`toml`: sets the keys a TOML table lacks, deeply (05.81)."
+      "dependentRequired": {
+        "creates": [
+          "run"
+        ],
+        "with": [
+          "run"
+        ],
+        "from": [
+          "create"
+        ]
+      }
     },
-    "JsonEdit": {
+    "AddLines": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string",
-          "description": "The file, relative to the unit."
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The file, relative to the unit. Several: the first that exists, else the last. With `each`, relative to the\nrepository, with `{path}` and `{dir}`."
         },
-        "pointer": {
-          "type": "string",
-          "description": "The key path, written as a JSON pointer."
-        },
-        "value": {
-          "description": "The value."
-        }
-      },
-      "required": [
-        "file",
-        "pointer",
-        "value"
-      ],
-      "description": "`json`: sets a value at a pointer when absent."
-    },
-    "YamlEdit": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "The file, relative to the unit."
-        },
-        "list": {
+        "each": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The top-level list whose items get the key; absent: the top level."
-        },
-        "key": {
-          "type": "string",
-          "description": "The key."
-        },
-        "value": {
-          "description": "The value."
-        }
-      },
-      "required": [
-        "file",
-        "key",
-        "value"
-      ],
-      "description": "`yaml`: adds a key at the top level, or to each item of a top-level list (05.92)."
-    },
-    "IniEdit": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "The file, relative to the unit."
-        },
-        "section": {
-          "type": "string",
-          "description": "The section (`\"\"`: before the first header)."
-        },
-        "keys": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "The keys and their values."
-        }
-      },
-      "required": [
-        "file",
-        "section",
-        "keys"
-      ],
-      "description": "`ini`: adds the keys a section lacks."
-    },
-    "IgnoreEdit": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Where the ignore file goes (`{path}`, `{dir}` with `per`): the first that exists, else the last.",
-          "minItems": 1
-        },
-        "per": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "One ignore file per file of this role; absent: one file of the unit."
+          "description": "Once for each file of this role (`\"@dockerfile\"`): `{path}` is that file, `{dir}` its directory with a `/`\nafter it, empty at the root.",
+          "pattern": "^@"
         },
         "header": {
-          "type": "string",
-          "description": "The comment line written before the patterns."
-        },
-        "patterns": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The patterns.",
-          "minItems": 1
-        },
-        "unless": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "A file holding a line one of these matches already ignores what the patterns would."
-        }
-      },
-      "required": [
-        "file",
-        "header",
-        "patterns"
-      ],
-      "description": "`ignore`: adds patterns to the ignore file of each file of a role, else to one file of the unit (05.93)."
-    },
-    "Add": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "package": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "version": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The package's version requirement, in its ecosystem's syntax (with `package`)."
-        }
-      },
-      "description": "A tool's package, or a package, to add as a dependency (exactly one of `tool` and `package`)."
-    },
-    "TemplateFile": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string"
+          "description": "The comment line written before the lines, unless the file has it."
         },
-        "template": {
-          "type": "string"
+        "add": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The lines."
+        },
+        "unless": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Regexes: a file whose text one of them matches is left alone."
         }
       },
       "required": [
         "file",
-        "template"
-      ]
+        "add"
+      ],
+      "description": "`lines`: adds the lines a text file lacks (05.93), a `.gitattributes`' or a `.dockerignore`'s."
     },
-    "Operation": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
-          "type": "string"
-        },
-        "op": {
-          "type": "string"
-        },
-        "creates": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "tool",
-        "op"
-      ]
-    },
-    "Extension": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "value": true
-      },
-      "required": [
-        "name",
-        "value"
-      ]
-    },
-    "Needs": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ecosystem": {
-          "type": "string"
-        },
-        "role": {
-          "$ref": "#/$defs/NeedRole"
-        }
-      },
-      "required": [
-        "ecosystem",
-        "role"
-      ]
-    },
-    "NeedRole": {
+    "DependencyRole": {
       "oneOf": [
         {
           "type": "string",

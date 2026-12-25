@@ -34,6 +34,29 @@ fn s02_20_a_replacement_holds_where_the_replacing_pack_is_active() {
 }
 
 #[test]
+fn s02_20_b_a_policy_and_a_setup_are_replaced_as_a_rule_is() {
+    let mut policy = guard("Production is deployed by its pipeline.", "deny", "deploy prod", "deploy prod");
+    policy["replaces"] = json!(["base/deploys"]);
+    let mut setup = ignore_setup("Strict", "strict/");
+    setup["replaces"] = json!(["base/ignore"]);
+    let p = Project::new();
+    p.pack(
+        &Pack::new("base")
+            .role(ANY_FILE, any_file_role())
+            .policy("deploys", guard("Nothing is deployed from here.", "deny", "deploy", "deploy any"))
+            .setup("ignore", ignore_setup("Base", "base/"))
+            .child(Pack::new("strict").policy("deploys", policy).setup("ignore", setup)),
+    );
+    p.file("app.txt", "x\n").commit("init");
+    p.apply();
+
+    p.assert_file_has(".gitignore", "strict/").assert_file_lacks(".gitignore", "base/");
+    let s = p.session();
+    s.pre_tool(&s.bash("deploy prod")).denies("Production is deployed by its pipeline.");
+    s.pre_tool(&s.bash("deploy staging")).not_refused();
+}
+
+#[test]
 fn s02_21_only_composed_or_project_items_may_replace() {
     let p = Project::new();
     p.pack(&marked("one"));
@@ -162,7 +185,7 @@ fn s02_31_project_data_overrides_a_key_whole() {
 // ----- Layout -----
 
 #[test]
-fn s02_36_a_setups_other_files_are_its_templates() {
+fn s02_36_a_setups_other_files_are_the_texts_it_writes() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
@@ -170,7 +193,7 @@ fn s02_36_a_setups_other_files_are_its_templates() {
                 "editor",
                 json!({
                     "title": "acme",
-                    "actions": [{"template": {"file": ".editorconfig", "template": "editorconfig"}, "what": "create .editorconfig"}],
+                    "actions": [{"create": ".editorconfig", "from": "editorconfig", "what": "create .editorconfig"}],
                 }),
             )
             .file("setups/editor/editorconfig", "root = true\n"),

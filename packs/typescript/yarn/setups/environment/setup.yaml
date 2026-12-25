@@ -11,7 +11,7 @@ when:
     - {files: [yarn.lock], in: [unit, project]}
     - not: {environment: npm}
 actions:
-  - operation: {tool: yarn, op: sync}
+  - run: yarn/sync
     what: create the project's environment from its lock
     why: the type checks and the project's own tools run in it
     failed: install the project's dependencies from its lock with yarn yourself

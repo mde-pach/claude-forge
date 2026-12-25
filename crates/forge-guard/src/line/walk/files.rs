@@ -6,6 +6,7 @@ use crate::line::{Dir, Dirs, Redirect, Word, basename, call, is_option};
 use crate::model::{OptionKind, Options};
 use crate::touch::{File, Named, Touch, end_of};
 use forge_core::relpath::{named, normalize_lexically, resolve};
+use forge_core::shell::expand_braces;
 
 impl Walker<'_> {
     /// The files the words of a command run in `dirs` name: what its last position runs says what it does to them.
@@ -98,7 +99,7 @@ impl Walker<'_> {
     fn word_names(&mut self, w: &Word, path: &str, touch: Touch, dirs: &Dirs) {
         let mut each = vec![path.to_owned()];
         if !w.quoted {
-            each = alternatives(path);
+            each = expand_braces(path);
         }
         for path in each {
             self.names(&path, w.dynamic, (touch, Named::Word), dirs);
@@ -174,47 +175,4 @@ impl Walker<'_> {
             None => of_start(),
         }
     }
-}
-
-/// The words `text` stands for once its braces are expanded (`a.{b,c}` is `a.b` and `a.c`); past 64, `text` alone.
-fn alternatives(text: &str) -> Vec<String> {
-    const MOST: usize = 64;
-    let (mut done, mut left) = (Vec::new(), vec![text.to_owned()]);
-    while let Some(next) = left.pop() {
-        match braces(&next) {
-            Some(each) => left.extend(each),
-            None => done.push(next),
-        }
-        if done.len() + left.len() > MOST {
-            return vec![text.to_owned()];
-        }
-    }
-    done
-}
-
-/// `text` with each part of its first braces holding a comma in their place; `None` without any.
-fn braces(text: &str) -> Option<Vec<String>> {
-    for (open, _) in text.match_indices('{').filter(|(i, _)| !text[..*i].ends_with('$')) {
-        let (mut depth, mut from, mut parts) = (0, open + 1, Vec::new());
-        for (i, c) in text[open..].char_indices().map(|(i, c)| (open + i, c)) {
-            match c {
-                '{' => depth += 1,
-                '}' => depth -= 1,
-                ',' if depth == 1 => {
-                    parts.push(&text[from..i]);
-                    from = i + 1;
-                }
-                _ => {}
-            }
-            if depth == 0 {
-                if parts.is_empty() {
-                    break;
-                }
-                parts.push(&text[from..i]);
-                let (before, after) = (&text[..open], &text[i + 1..]);
-                return Some(parts.iter().map(|part| format!("{before}{part}{after}")).collect());
-            }
-        }
-    }
-    None
 }

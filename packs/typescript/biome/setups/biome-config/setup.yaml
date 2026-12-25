@@ -8,10 +8,10 @@ when:
         files:
           - biome.json
           - biome.jsonc
-    # the template is Biome 2's: a Biome 1 project moves first (the biome-2 migration)
+    # the biome.json beside this file is Biome 2's: a Biome 1 project moves first (the biome-2 migration)
     - not:
         dep: npm:@biomejs/biome <2.0.0
         in: [unit, project]
 actions:
-  - template: {file: biome.json, template: biome.json}
+  - create: biome.json
     what: create biome.json with Forge's starting settings

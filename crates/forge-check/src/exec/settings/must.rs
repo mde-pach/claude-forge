@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::keypath::{KeyPath, Match, text};
 use forge_core::output::{Finding, Location};
-use forge_packs::model::settings::{Check, DAY, HOUR, ListedIn, Must, Places, SettingWord, duration};
+use forge_packs::model::settings::{Check, ListedIn, Must, Places, SettingWord};
+use forge_packs::model::values::{DAY, HOUR, duration};
 use serde_json::Value;
 
 use super::entries::{cut, entries};

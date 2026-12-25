@@ -433,11 +433,11 @@ fn s09_107_b_two_after_edit_runs_at_once_keep_both_rules_told_as_not_enforced() 
 
 #[test]
 fn s09_107_c_two_calls_decided_at_once_both_count() {
-    // a behaviour refusing the third `make` in a row: two decided at once count as two
+    // a policy refusing the third `make` in a row: two decided at once count as two
     let builds = json!({
         "description": "Several builds in a row.",
-        "behaviour": {"count": [{"kind": "build", "limit": 3, "calls": [{"command": {"name": ["make"]}}]}], "decision": "deny"},
-        "tests": {"match": [[{"command": "make"}, {"command": "make"}, {"command": "make"}]], "no_match": [[{"command": "ls"}]]},
+        "deny": {"repeated": {"times": 3, "of": "make"}},
+        "tests": {"match": [{"calls": ["make", "make", "make"]}], "no_match": ["ls"]},
     });
     let p = ready(&[Pack::new("acme").policy("builds", builds)]);
     let s = p.session();

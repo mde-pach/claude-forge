@@ -343,7 +343,7 @@ ordered, and the first one there is is used.
   a span from 5.7.0), and below a `requires` floor only where it allows no version from it (`requires-python >=3.8` is
   not below 3.0.0).
   Every rule that runs the tool or names it (`tools`), its fix with it, every norm that names it (`tools`), and
-  every setup that adds or runs it (`add`, `operation`), is inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
+  every setup that adds or runs it (`add`, `run`), is inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
   Forge covers <from> and later` (`… <from> to before <to>`). A tool's `requires` widen it: where a unit's version of a
   dependency it requires (its project root's where a member does not declare it) is below its `from`, the tool is outside its span, with the reason `the project's <name> is
   <version>; Forge's <tool> needs <from> and later`. Python's floor is the dependency `python` (pypi), read from

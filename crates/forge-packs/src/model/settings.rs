@@ -5,7 +5,6 @@ use std::borrow::Cow;
 
 use forge_core::glob::Glob;
 use forge_core::keypath::{self, KeyPath, Segments};
-use forge_core::pattern::{self, Fixed};
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::Version;
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
@@ -386,40 +385,4 @@ impl Hole for SettingHole {
             None => one_of(name).map(SettingHole::Word),
         }
     }
-}
-
-/// The seconds of an hour.
-pub const HOUR: u64 = 3600;
-/// The seconds of a day.
-pub const DAY: u64 = 86_400;
-
-/// `3d`, `1.5h`, `500ms`; `7 days`, `36 hours`.
-static AMOUNT: Fixed =
-    pattern::fixed(r"^([0-9]+(?:\.[0-9]+)?)(ms|[smhdw])$|^([0-9]+)[ \t]*(week|day|hour|minute|second)s?$");
-/// ISO 8601: `P1W`, `P3D`, `PT72H`.
-static ISO: Fixed = pattern::fixed(r"^p(?:([0-9]+)w)?(?:([0-9]+)d)?(?:t(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?)?$");
-
-/// The seconds a text gives as a duration: `3d`, `72h`, `90s`, `500ms`, `2w`, `5m`; `7 days`, `36 hours`, `2 weeks`;
-/// ISO 8601's `P1W`, `P3D`, `PT72H`.
-pub fn duration(text: &str) -> Option<f64> {
-    let text = text.trim().to_lowercase();
-    #[expect(clippy::cast_precision_loss, reason = "the seconds of a unit")]
-    let of = |number: &str, unit: &str| {
-        let seconds = match unit {
-            "ms" => 0.001,
-            "s" | "second" => 1.0,
-            "m" | "minute" => 60.0,
-            "h" | "hour" => HOUR as f64,
-            "d" | "day" => DAY as f64,
-            _ => (7 * DAY) as f64,
-        };
-        number.parse::<f64>().ok().map(|n| n * seconds)
-    };
-    if let Some(c) = AMOUNT.captures(&text) {
-        let (number, unit) = c.get(1).zip(c.get(2)).or_else(|| c.get(3).zip(c.get(4)))?;
-        return of(number.as_str(), unit.as_str());
-    }
-    let c = ISO.captures(&text).filter(|_| text.len() > 1 && !text.ends_with('t'))?;
-    let part = |(i, unit): (usize, &str)| c.get(i).and_then(|m| of(m.as_str(), unit));
-    Some([(1, "w"), (2, "d"), (3, "h"), (4, "m"), (5, "s")].into_iter().filter_map(part).sum())
 }

@@ -1,17 +1,15 @@
-//! Behaviour policies (spec 04.118–04.124): counts of the session's calls per agent, a decision when a count is
-//! reached, then a quiet period.
+//! Policies that count calls (`repeated`, spec 04.118–04.124): counts of the session's calls per agent, a decision when
+//! a count is reached, then a quiet period.
 //!
-//! No storage here: the caller hands over the agent's [`BehaviourState`] of a policy (only for a call the policy
-//! counts, resets or decides, 09.47) and keeps the state the step leaves.
+//! No storage here: the caller hands over the agent's [`CallCounts`] of a policy (only for a call the policy
+//! counts or restarts its counts for, 09.47) and keeps the state the step leaves.
 
-use std::collections::BTreeMap;
-
-use forge_packs::model::guard::{Behaviour, CallMatcher, CallTarget, Quiet, TouchKind};
+use forge_packs::model::guard::{CallFiles, CallMatcher, CallTarget, Quiet, Repeated, Touches};
 use forge_packs::model::values::{FilePattern, FilePatterns};
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
-use crate::matcher::Holds;
+use crate::matcher;
 use crate::model::CommandModels;
 use crate::touch::{Act, Deed, File};
 
@@ -26,7 +24,7 @@ impl Moment {
     }
 }
 
-/// Until when a behaviour lets calls through after deciding one (04.122).
+/// Until when a policy lets calls through after deciding one (04.122).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum QuietUntil {
     /// Not quiet.
@@ -38,18 +36,18 @@ pub enum QuietUntil {
     Session,
 }
 
-/// What a session keeps for one behaviour policy and one agent (09 "behaviour counts").
+/// What a session keeps for one policy that counts calls and one agent (09 "call counts").
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct BehaviourState {
-    /// The calls of each kind counted since the counts last restarted.
-    pub counts: BTreeMap<String, u32>,
+pub struct CallCounts {
+    /// The calls counted since the counts last restarted, for each of the policy's counts.
+    pub counts: Vec<u32>,
     /// When the last counted call was made.
     pub last: Option<Moment>,
     /// The quiet period.
     pub quiet: QuietUntil,
 }
 
-impl BehaviourState {
+impl CallCounts {
     fn is_quiet(&self, now: Moment) -> bool {
         match self.quiet {
             QuietUntil::No => false,
@@ -93,71 +91,70 @@ fn inert(files: &FilePatterns, ctx: &Context<'_>) -> bool {
 
 /// Whether the call matcher `m` holds for `call`.
 fn call_holds(m: &CallMatcher, call: &ToolCall<'_>, ctx: &Context<'_>, models: &CommandModels) -> bool {
-    if m.files.as_ref().is_some_and(|f| inert(f, ctx)) {
-        return false;
-    }
-    let touched = |file: &File| match m.touch {
-        None => true,
-        Some(TouchKind::Read) => file.touch.may_read(),
-        Some(TouchKind::Change) => file.touch.may_change(),
+    let touches = |f: &CallFiles, file: &File| {
+        let touched = match f.touches {
+            Touches::Read => file.touch.may_read(),
+            Touches::Edit => file.touch.may_change(),
+        };
+        touched && !inert(&f.files, ctx) && names_file(&f.files, file, ctx)
     };
     let names_one = |of: &dyn Fn(&File) -> bool| {
-        let mut files = call.act.files.iter().filter(|file| of(file) && touched(file));
-        m.files.as_ref().is_none_or(|f| files.any(|file| names_file(f, file, ctx)))
+        let mut files = call.act.files.iter().filter(|file| of(file));
+        m.files.is_empty() || files.any(|file| m.files.iter().any(|f| touches(f, file)))
     };
     match (&m.target, call.act.deed) {
         (CallTarget::Tool(t), _) => t.matches(call.tool) && names_one(&|_| true),
         (CallTarget::Command(c), Deed::Command(line)) => {
             let mut commands = line.commands.iter().enumerate();
-            commands.any(|(i, cmd)| c.matches(cmd, line, models) && names_one(&|file| file.command == i))
+            commands.any(|(i, cmd)| matcher::holds(c, cmd, line, models) && names_one(&|file| file.command == i))
         }
         (CallTarget::Command(_), _) => false,
     }
 }
 
-/// What `call` is to the behaviour `b`, before any state is read; `None`: `b` does not count, reset or decide it, and
-/// no state is read (09.47).
-pub(crate) fn classify(b: &Behaviour, call: &ToolCall<'_>, ctx: &Context<'_>, models: &CommandModels) -> Option<Class> {
+/// What `call` is to `repeated`, before any state is read; `None`: it is neither counted nor restarts the counts, and no
+/// state is read (09.47).
+pub(crate) fn classify(
+    repeated: &Repeated,
+    call: &ToolCall<'_>,
+    ctx: &Context<'_>,
+    models: &CommandModels,
+) -> Option<Class> {
     let holds = |m: &CallMatcher| call_holds(m, call, ctx, models);
-    if b.reset.iter().any(holds) {
+    if repeated.reset_by.iter().any(holds) {
         return Some(Class::Reset);
     }
-    let kind = b.kinds.iter().position(|k| k.calls.iter().any(holds))?;
-    Some(Class::Counted(kind, b.decides.as_ref().is_none_or(|ms| ms.iter().any(holds))))
+    repeated.counts.iter().position(|c| c.of.iter().any(holds)).map(Class::Counted)
 }
 
-/// The call of class `class` against the state `st` at `now`: whether the behaviour `b` decides it, and the state after it.
-pub(crate) fn step(b: &Behaviour, class: Class, mut st: BehaviourState, now: Moment) -> (bool, BehaviourState) {
+/// The call of class `class` against the state `st` at `now`: whether it is decided, and the state after it.
+pub(crate) fn step(repeated: &Repeated, class: Class, mut st: CallCounts, now: Moment) -> (bool, CallCounts) {
     let decided = match class {
         Class::Reset => {
             st.counts.clear();
             false
         }
-        Class::Counted(..) if st.is_quiet(now) => false,
-        Class::Counted(i, decides) => {
-            if let (Some(gap), Some(last)) = (b.gap, st.last)
+        Class::Counted(_) if st.is_quiet(now) => false,
+        Class::Counted(i) => {
+            if let (Some(gap), Some(last)) = (repeated.forget_after, st.last)
                 && now > last.after(gap)
             {
                 st.counts.clear();
             }
             st.last = Some(now);
-            let Some(kind) = b.kinds.get(i) else {
-                return (false, st);
-            };
-            let n = st.counts.entry(kind.name.clone()).or_default();
-            *n += 1;
-            let n = *n;
-            let total: u32 = st.counts.values().sum();
-            if kind.limit.is_some_and(|l| n >= l) || b.total.is_some_and(|t| total >= t) {
+            st.counts.resize(repeated.counts.len(), 0);
+            st.counts[i] += 1;
+            let (n, total) = (st.counts[i], st.counts.iter().sum::<u32>());
+            let reached = |bound: Option<u32>, count: u32| bound.is_some_and(|bound| count >= bound);
+            let decided = reached(repeated.counts[i].times, n) || reached(repeated.total, total);
+            if decided {
                 st.counts.clear();
-                decides
-            } else {
-                false
             }
+            decided
         }
     };
     if decided {
-        st.quiet = match b.quiet {
+        st.quiet = match repeated.quiet_for {
             None => st.quiet,
             Some(Quiet::Seconds(s)) => QuietUntil::Moment(now.after(s)),
             Some(Quiet::Session) => QuietUntil::Session,
@@ -166,11 +163,11 @@ pub(crate) fn step(b: &Behaviour, class: Class, mut st: BehaviourState, now: Mom
     (decided, st)
 }
 
-/// What a call is to one behaviour.
+/// What a call is to a policy that counts calls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Class {
     /// Restarts the counts.
     Reset,
-    /// Counted as the kind at this index; decided, when true, if it brings a count to its bound.
-    Counted(usize, bool),
+    /// Counted in the count at this index; decided if it brings it, or the total, to its bound.
+    Counted(usize),
 }

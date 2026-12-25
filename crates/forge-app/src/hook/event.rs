@@ -322,7 +322,7 @@ pub(crate) enum Actor {
 }
 
 impl Actor {
-    /// The key its behaviour counts are kept under.
+    /// The key its call counts are kept under.
     pub(crate) fn key(&self) -> String {
         match self {
             Actor::Main => "main".to_owned(),

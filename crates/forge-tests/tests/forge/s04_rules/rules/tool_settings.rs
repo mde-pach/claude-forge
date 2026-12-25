@@ -348,7 +348,7 @@ fn s04_54_a_created_file_gets_the_setup_edit_before_it_is_checked() {
                 "cfg",
                 json!({"title": "acme", "actions": [{
                     "id": "defaults",
-                    "toml": {"file": "tool.toml", "table": "tool", "keys": {"mode": "strict"}},
+                    "set": {"tool.toml": {"tool.mode": "strict"}},
                     "what": "set the strict mode",
                 }]}),
             )
@@ -369,7 +369,7 @@ fn s04_54_a_created_file_gets_the_setup_edit_before_it_is_checked() {
     p.apply();
 
     let cycle = p.session().write_through("tool.toml", "[tool]\nother = 1\n");
-    cycle.batch.has_context("tool.toml: added ");
+    cycle.batch.has_context("tool.toml: added tool.mode = strict.");
     p.assert_file_has("tool.toml", "mode = \"strict\"");
 }
 
@@ -394,19 +394,19 @@ fn s04_54_b_the_setup_edit_fills_a_nested_key_of_a_created_file_only() {
                 "cfg",
                 json!({"title": "acme", "actions": [
                     {"id": "nested", "what": "set the limits",
-                     "toml": {"file": "tool.toml", "table": "tool", "keys": {"limits": {"max": 3}}}},
-                    {"id": "age", "what": "set the age", "yaml": {"file": "conf.yaml", "key": "age", "value": 7}},
+                     "set": {"tool.toml": {"tool.limits.max": 3}}},
+                    {"id": "age", "what": "set the age", "set": {"conf.yaml": {"limits.age": 7, "limits.pages": 9}}},
                 ]}),
             )
             .rule("limited", limited(json!({"file": "tool.toml", "key": "tool"}), "nested", "limits.max"))
-            .rule("aged", limited(json!("conf.yaml"), "age", "age")),
+            .rule("aged", limited(json!({"file": "conf.yaml", "key": "limits"}), "age", "age")),
     );
     p.file("README.md", "x\n").file("conf.yaml", "other: 1\n").commit("init");
     p.apply();
 
     // the file has the table the action writes into, not the key
     let cycle = p.session().write_through("tool.toml", "[tool.limits]\nmin = 1\n");
-    cycle.batch.has_context("tool.toml: added limits.max = 3.");
+    cycle.batch.has_context("tool.toml: added tool.limits.max = 3.");
     p.assert_file_eq("tool.toml", "[tool.limits]\nmin = 1\nmax = 3\n");
 
     // conf.yaml was there: it is checked as it is

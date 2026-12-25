@@ -660,7 +660,7 @@ fn s03_51_role_markers_are_a_closed_list() {
     q.assert_loads();
 }
 
-// ----- 04: command guards -----
+// ----- 04: policies -----
 
 #[test]
 fn s04_111_a_decider_has_its_own_decision() {
@@ -675,42 +675,96 @@ fn s04_111_a_decider_has_its_own_decision() {
                 "ask-manager",
                 json!({
                     "description": "Packages go through the manager.",
-                    "guards": [{"decision": "ask", "decider": "package-manager", "fact": "python.pm"}],
+                    "ask": {"run": "forge/package-manager", "with": {"fact": "python.pm"}},
                     "tests": {"match": ["pip install requests"], "no_match": ["true"]},
                 }),
             ),
     );
-    p.assert_refused_at("acme/policies/deny-ephemeral.yaml", "/guards");
-    p.assert_refused_at("acme/policies/ask-manager.yaml", "/guards");
+    p.assert_refused_at("acme/policies/deny-ephemeral.yaml", "/deny/run");
+    p.assert_refused_at("acme/policies/ask-manager.yaml", "/ask/run");
 }
 
 #[test]
-fn s04_114_a_fact_without_its_decider_is_refused() {
-    let p = Load::new();
-    let mut policy =
-        decider_policy("Packages go through the manager.", "deny", "package-manager", "pip install requests");
-    policy["guards"] = json!([{"decision": "deny", "command": {"name": "pip"}, "fact": "python.pm"}]);
-    p.pack(&Pack::new("acme").policy("manager", policy));
-    p.assert_refused_at("acme/policies/manager.yaml", "/guards/0/fact");
+fn s04_111_an_unknown_decider_is_refused() {
+    refused_policy(json!({"deny": {"run": "forge/no-such-thing"}}), "/deny/run", "the engine has no decider");
 }
 
-// ----- 04: permissions -----
+/// A policy holding `fields` is refused at `pointer`, saying `says`.
+fn refused_policy(fields: Value, pointer: &str, says: &str) {
+    let p = Load::new();
+    let policy = forge_tests::merge(
+        json!({"description": "Not here.", "tests": {"match": ["x"], "no_match": ["true"]}}),
+        fields,
+    );
+    p.pack(&Pack::new("acme").policy("told", policy));
+    let issue = p.assert_refused_at("acme/policies/told.yaml", pointer);
+    assert!(issue.to_string().contains(says), "{issue}");
+}
 
 #[rstest]
-#[case::unclosed("Read(docs/**", "is no permission rule: write Tool or Tool(specifier) (04.96)")]
-#[case::a_glob_that_does_not_compile("Read(docs/[a)", "docs/[a")]
-fn s04_96_a_malformed_permission_rule_is_refused(#[case] rule: &str, #[case] says: &str) {
+#[case::nothing(json!({}), "/deny", "an entry gives one of")]
+#[case::two_things(json!({"command": "make", "read": "a"}), "/deny", "an entry gives one of")]
+#[case::a_key_of_another(json!({"command": "make", "via": "settings"}), "/deny/via", "goes with `read`")]
+#[case::a_fact_without_a_decider(json!({"command": "pip", "with": {"fact": "python.pm"}}), "/deny/with", "`run`")]
+#[case::a_word_without_a_command(json!({"tool": "Grep", "word": "x"}), "/deny/word", "says more of a `command`")]
+#[case::a_word_beside_a_count(json!({"repeated": {"times": 2, "of": "make"}, "word": "x"}), "/deny/word", "says more of a `command`")]
+#[case::two_counts(json!([{"repeated": {"times": 2, "of": "make"}}, {"repeated": {"times": 2, "of": "x"}}]), "/deny/1", "one `repeated`")]
+#[case::a_word_is_no_option(json!({"command": "x", "without": "force"}), "/deny/without", "starting with a dash")]
+#[case::no_regex(json!({"command": "x", "last_word": "("}), "/deny/last_word", "(")]
+#[case::no_entry(json!([]), "/deny", "no entry is given")]
+#[case::no_command_to_judge(json!({"run": "forge/package-add", "commands": []}), "/deny/commands", "no command is given")]
+#[case::no_call(json!({"repeated": {"times": 2, "of": []}}), "/deny/repeated/of", "no call is given")]
+#[case::a_count_that_never_decides(json!({"repeated": {"of": "make"}}), "/deny/repeated", "no number of calls decides")]
+#[case::no_time(json!({"repeated": {"times": 2, "of": "make"}, "quiet_for": "soon"}), "/deny/quiet_for", "90s, 10m, 2h")]
+#[case::a_tools_path(json!({"repeated": {"times": 2, "of": {"tool": "Read(a)"}}}), "/deny/repeated/of/tool", "`read` and `edit`")]
+fn s04_87_an_entry_that_tells_no_one_thing(#[case] entry: Value, #[case] pointer: &str, #[case] says: &str) {
+    refused_policy(json!({"deny": entry}), pointer, says);
+}
+
+#[rstest]
+#[case::empty("", "no command is given")]
+#[case::a_quote("git commit -m 'a b'", "no quotes here")]
+#[case::two_dashes("git checkout -- x", "options end at `--`")]
+#[case::open_braces("git {push,pull", "a choice of words")]
+#[case::one_choice("git {push}", "a name of `let`")]
+#[case::options_and_words("git {-f,push}", "a choice holds options or other words")]
+#[case::a_regex_in_a_choice("git {re:a,b}", "stands outside of")]
+#[case::a_words_value("git push=re:x", "only an option has a value here")]
+#[case::a_regex_that_is_none("git re:(", "(")]
+#[case::an_option_first("-f git", "not an option")]
+#[case::a_pipe_first("| sh", "no command is given")]
+#[case::a_pipe_into_nothing("curl |", "one word stands after |")]
+#[case::two_pipes("curl | sh | sh", "one word stands after |")]
+#[case::two_files("make > a > b", "one word stands after >")]
+#[case::words_after_a_pipe("curl | sh -c", "one word stands after |")]
+#[case::two_laters("docker ** a ** b", "then only options")]
+#[case::an_option_later("docker ** -f", "not an option")]
+#[case::words_after_a_later("docker ** a b", "then only options")]
+fn s04_110_a_command_that_cannot_be_read(#[case] command: &str, #[case] says: &str) {
+    refused_policy(json!({"deny": command}), "/deny", says);
+    refused_policy(json!({"ask": ["make", {"command": command}]}), "/ask/1/command", says);
+}
+
+#[test]
+fn s04_133_a_name_is_lowercase() {
+    refused_policy(json!({"let": {"Hosts": "a"}, "deny": "make"}), "/let/Hosts", "lowercase letters");
+}
+
+#[rstest]
+#[case::unclosed(json!({"tool": "Grep(docs/**"}), "/deny/tool", "is no permission rule: write Tool or Tool(specifier) (04.96)")]
+#[case::a_glob_that_does_not_compile(json!({"read": ["a", "docs/[a"]}), "/deny/read/1", "docs/[a")]
+fn s04_96_a_malformed_tool_or_path_is_refused(#[case] entry: Value, #[case] pointer: &str, #[case] says: &str) {
     let p = Load::new();
     p.pack(&Pack::new("acme").policy(
         "paths",
         json!({
             "description": "These files are the person's.",
-            "permissions": [{"decision": "deny", "rule": rule, "via": "hook"}],
+            "deny": entry,
             "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(a.md)"]},
         }),
     ));
     p.assert_refused("acme/policies/paths.yaml", says);
-    p.assert_refused_at("acme/policies/paths.yaml", "/permissions");
+    p.assert_refused_at("acme/policies/paths.yaml", pointer);
 }
 
 // ----- 04: the rule file -----
@@ -1577,14 +1631,6 @@ fn s04_57_a_block(#[case] block: Value, #[case] says: &str) {
     refused(json!({"files": immutable}), "files/immutable/compare", says);
 }
 
-#[test]
-fn s04_110_a_guard_with_no_command() {
-    let p = Load::new();
-    let guard = json!({"command": [], "decision": "deny"});
-    p.pack(&Pack::new("acme").policy("none", json!({"description": "None.", "guards": [guard]})));
-    p.assert_refused_at("acme/policies/none.yaml", "/guards/0/command");
-}
-
 /// Code data and engine data hold patterns and structural rules too: each is compiled with its file.
 #[rstest]
 #[case::code_pattern("docker", json!({"nonroot_images": "("}), "/nonroot_images")]
@@ -1598,15 +1644,78 @@ fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: 
 #[rstest]
 #[case::what("what", json!("in {file}"), "/actions/0/what", "{file}")]
 #[case::failed("failed", json!("{why}"), "/actions/0/failed", "{why}")]
-#[case::ignore("ignore", json!({"file": ["{dir}.gitignore"], "header": "# acme", "patterns": ["x"]}), "/actions/0/ignore/file/0", "`per`")]
+#[case::lines("lines", json!({"file": "{dir}.gitignore", "add": "x"}), "/actions/0/lines/file", "`each`")]
 fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] pointer: &str, #[case] says: &str) {
-    let mut action =
-        json!({"ignore": {"file": [".gitignore"], "header": "# acme", "patterns": ["x"]}, "what": "ignore x"});
+    let mut action = json!({"lines": {"file": ".gitignore", "add": "x"}, "what": "ignore x"});
     action[field] = value;
     let p = Load::new();
     p.items(Pack::new("").setup("acme", json!({"title": "Acme", "actions": [action]})));
     let issue = p.assert_refused_at("setups/acme/setup.yaml", pointer);
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+}
+
+/// One action of a setup, its `what` given.
+#[rstest]
+#[case::nothing(json!({}), "", "none of the accepted forms")]
+#[case::two_things(json!({"delete": "a.txt", "run": "uv/lock"}), "", "more than one")]
+#[case::two_files(json!({"set": {"a.toml": {"a": 1}, "b.toml": {"a": 1}}}), "/set", "more than 1 property")]
+#[case::no_value(json!({"set": {"a.toml": {}}}), "/set/a.toml", "no value")]
+#[case::no_format(json!({"set": {"a.acme": {"a": 1}}}), "/set/a.acme", "a.acme has no format")]
+#[case::each_elsewhere(json!({"set": {"a.toml": {"a.*.b": 1}}}), "/set/a.toml/a.*.b", "a list at the top of a YAML file")]
+#[case::each_deeper(json!({"set": {"a.yaml": {"a.b.*.c": 1}}}), "/set/a.yaml/a.b.*.c", "a list at the top of a YAML file")]
+#[case::several_keys(json!({"set": {"a.yaml": {"a.{b,c}": 1}}}), "/set/a.yaml/a.{b,c}", "names more than one key")]
+#[case::whole_file(json!({"set": {"a.yaml": {".": 1}}}), "/set/a.yaml/.", "names no key")]
+#[case::ini_no_section(json!({"set": {"a.ini": {"a": 1}}}), "/set/a.ini/a", "`<section>.<key>`")]
+#[case::line_in_a_section(json!({"set": {".npmrc": {"a.b": 1}}}), "/set/.npmrc/a.b", "one key")]
+#[case::toml_null(json!({"set": {"a.toml": {"a": null}}}), "/set/a.toml/a", "TOML has no null")]
+#[case::ini_list(json!({"set": {"a.ini": {"a.b": [1]}}}), "/set/a.ini/a.b", "not lists or maps")]
+#[case::lines_nothing(json!({"lines": {"file": "a", "add": []}}), "/lines/add", "is empty")]
+#[case::lines_no_role(json!({"lines": {"file": "a", "add": "x", "each": "@no-such-role"}}), "/lines/each", "no role no-such-role")]
+#[case::lines_role_unmarked(json!({"lines": {"file": "a", "add": "x", "each": "dockerfile"}}), "/lines/each", "does not match")]
+#[case::add_no_tool(json!({"add": "no-such-tool"}), "/add", "no-such-tool")]
+#[case::add_elsewhere(json!({"add": "npm:left-pad"}), "/add", "no package of pypi")]
+#[case::add_no_versions(json!({"add": "pypi:attrs newest"}), "/add", "does not parse")]
+#[case::create_no_text(json!({"create": "a.txt"}), "/create", "no a.txt beside setup.yaml")]
+#[case::create_no_from(json!({"create": "a.txt", "from": "b.txt"}), "/from", "no b.txt beside setup.yaml")]
+#[case::run_no_operation(json!({"run": "uv/no-such-op"}), "/run", "uv has no operation no-such-op")]
+#[case::run_no_code(json!({"run": "forge/no-such-code"}), "/run", "no setup-action code entry no-such-code")]
+#[case::with_a_tool(json!({"run": "uv/lock", "with": 1}), "/with", "`forge/<name>`")]
+#[case::creates_alone(json!({"delete": "a.txt", "creates": "b.txt"}), "", "\"run\" is a required property")]
+#[case::from_alone(json!({"delete": "a.txt", "from": "b.txt"}), "", "\"create\" is a required property")]
+fn s05_110_a_setup_action_that_cannot_be_read(#[case] mut action: Value, #[case] at: &str, #[case] says: &str) {
+    action["what"] = json!("do it");
+    let p = Load::new();
+    let setup = json!({"title": "Acme", "adds_to": {"pypi": "dev"}, "actions": [action]});
+    p.items(Pack::new("").setup("acme", setup));
+    let issue = p.assert_refused_at("setups/acme/setup.yaml", &format!("/actions/0{at}"));
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+}
+
+#[test]
+fn s05_84_a_setup_adds_to_the_dependencies_of_one_ecosystem() {
+    let p = Load::new();
+    let action = json!({"add": "ruff", "what": "add ruff"});
+    let setup = json!({"title": "Acme", "adds_to": {"pypi": "dev", "npm": "dev"}, "actions": [action]});
+    p.items(Pack::new("").setup("acme", setup));
+    p.assert_refused_at("setups/acme/setup.yaml", "/adds_to");
+}
+
+#[test]
+fn s04_54_a_settings_rule_names_a_setup_action_that_sets_values() {
+    let p = Load::new();
+    let setup = json!({"title": "Acme", "actions": [{"id": "lock", "run": "uv/lock", "what": "lock"}]});
+    let enforcement = json!({
+        "settings": ["a.toml"],
+        "new_file_gets": "acme/lock#lock",
+        "check": [{"key": "a", "must": "be_set", "says": "set a"}],
+    });
+    let rule = json!({
+        "description": "a is set.",
+        "enforce": [enforcement],
+        "tests": {"match": [{"files": {"a.toml": "b = 1\n"}}]},
+    });
+    p.pack(&Pack::new("acme").setup("lock", setup).rule("set", rule));
+    p.assert_refused_at(".forge/packs/acme/rules/set.yaml", "/enforce/0/new_file_gets");
 }
 
 #[test]

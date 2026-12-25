@@ -10,10 +10,10 @@ use crate::ids::{ActionId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::settings::{
-    Check, Cut, DAY, Entries, Levels, ListedIn, Must, Never, OtherFile, Place, Places, SettingHole, SettingWord,
-    Settings, Test, duration,
+    Check, Cut, Entries, Levels, ListedIn, Must, Never, OtherFile, Place, Places, SettingHole, SettingWord, Settings,
+    Test,
 };
-use crate::model::values::{DataFormat, LiteralPath};
+use crate::model::values::{DAY, DataFormat, LiteralPath, duration};
 use crate::wire::settings as ws;
 
 /// A `settings` enforcement written at `p`; `None` when its places are refused, and without the checks that are; its

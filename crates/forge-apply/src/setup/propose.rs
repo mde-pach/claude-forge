@@ -7,15 +7,15 @@ use forge_core::ids::SetupId;
 use forge_core::template::Template;
 use forge_model::{Judge, Plan, ProjectFacts, UnitId};
 use forge_packs::ids::ActionId;
-use forge_packs::model::items::{NeedRole, Setup, SetupAction, SetupStep};
-use forge_packs::model::setup::{ActionHole, IgnoreEdit, IgnoreHole, WhyHole};
+use forge_packs::model::items::{DependencyRole, Setup, SetupAction, SetupStep};
+use forge_packs::model::setup::{ActionHole, AddLines, LinesHole, WhyHole};
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
 
-use super::edit::file_edit;
+use super::edit::with_values;
 use forge_core::relpath::{dir_of, join};
 
-use super::{Command, FileChange, SetupProposal, SetupRunner, setup_written};
+use super::{Command, Deletion, FileChange, Run, SetupProposal, SetupRunner, setup_written};
 use crate::actual::Actual;
 use crate::place::ArtifactPath;
 
@@ -23,12 +23,14 @@ use crate::place::ArtifactPath;
 struct Overlay<'a> {
     actual: &'a Actual,
     files: BTreeMap<String, Edit>,
+    /// The files they delete.
+    deleted: BTreeSet<String>,
 }
 
 /// A file as the actions so far leave it.
 struct Edit {
-    /// Its text; `None`: deleted.
-    text: Option<String>,
+    /// Its text.
+    text: String,
     /// What to say when it cannot be written: the last action's that edits it.
     failed: String,
 }
@@ -36,8 +38,11 @@ struct Edit {
 impl Overlay<'_> {
     /// A file's text; an error where it is there and cannot be read as text, so no edit is made of what it is not.
     fn get(&self, rel: &str) -> Result<Option<String>, String> {
+        if self.deleted.contains(rel) {
+            return Ok(None);
+        }
         match self.files.get(rel) {
-            Some(e) => Ok(e.text.clone()),
+            Some(e) => Ok(Some(e.text.clone())),
             None => {
                 let path = ArtifactPath::base(rel).map_err(|e| e.to_string())?;
                 self.actual.text(&path).map_err(|e| e.to_string())
@@ -46,15 +51,17 @@ impl Overlay<'_> {
     }
 
     fn exists(&self, rel: &str) -> bool {
-        match self.files.get(rel) {
-            Some(e) => e.text.is_some(),
-            None => ArtifactPath::base(rel).is_ok_and(|p| self.actual.exists(&p)),
-        }
+        let there = || ArtifactPath::base(rel).is_ok_and(|p| self.actual.exists(&p));
+        !self.deleted.contains(rel) && (self.files.contains_key(rel) || there())
     }
 
-    /// Sets a file, for the action that says `failed`; whether it changed. One whose text cannot be read is not set.
-    fn set(&mut self, rel: &str, text: Option<String>, failed: &str) -> Result<bool, String> {
-        if self.get(rel)? == text {
+    /// Sets a file, for the action that says `failed`; whether it changed. One whose text cannot be read is not set, nor
+    /// one an action before it deletes: the deletion comes after every edit.
+    fn set(&mut self, rel: &str, text: String, failed: &str) -> Result<bool, String> {
+        if self.deleted.contains(rel) {
+            return Err(format!("{rel} is deleted by an action before"));
+        }
+        if self.get(rel)?.as_ref() == Some(&text) {
             return Ok(false);
         }
         self.files.insert(rel.to_owned(), Edit { text, failed: failed.to_owned() });
@@ -68,29 +75,29 @@ impl Overlay<'_> {
             .filter_map(|(rel, Edit { text, failed })| {
                 let path = ArtifactPath::base(rel).ok()?;
                 let before = self.actual.text(&path).ok().flatten();
-                let after = text.clone().map(|t| format.format_text(t, rel));
-                let changed = before != after;
+                let after = format.format_text(text.clone(), rel);
+                let changed = before.as_ref() != Some(&after);
                 changed.then(|| FileChange { change: setup_written(path, before, after), failed: failed.clone() })
             })
             .collect()
     }
 }
 
-/// `text` with the `missing` patterns added at its end, under `header` when it lacks it.
-fn with_patterns(text: &str, header: &str, missing: &[&String]) -> String {
+/// `text` with the `missing` lines added at its end, under `header` when it lacks it.
+fn with_lines(text: &str, header: Option<&str>, missing: &[&String]) -> String {
     let mut new = text.to_owned();
     if !new.is_empty() && !new.ends_with('\n') {
         new.push('\n');
     }
-    if !header.is_empty() && !text.lines().any(|l| l.trim() == header) {
+    if let Some(header) = header.filter(|h| !text.lines().any(|l| l.trim() == *h)) {
         if !new.is_empty() {
             new.push('\n');
         }
         new.push_str(header);
         new.push('\n');
     }
-    for p in missing {
-        new.push_str(p);
+    for line in missing {
+        new.push_str(line);
         new.push('\n');
     }
     new
@@ -105,7 +112,7 @@ struct Doing<'a, 'o> {
     /// What to say when what it does fails: its `failed` text, else what it does.
     failed: &'o str,
     changed: Vec<String>,
-    commands: Vec<Command>,
+    runs: Vec<Run>,
     /// The packages it needs that the unit does not declare (05.82).
     waiting: Vec<DevPackage>,
     /// Why, as an extension says it of each thing it adds (05.70).
@@ -113,10 +120,25 @@ struct Doing<'a, 'o> {
 }
 
 impl Doing<'_, '_> {
-    fn put(&mut self, rel: String, text: Option<String>) -> Result<(), String> {
+    fn put(&mut self, rel: String, text: String) -> Result<(), String> {
         if self.overlay.set(&rel, text, self.failed)? {
             self.changed.push(rel);
         }
+        Ok(())
+    }
+
+    /// Deletes a file that is there, whatever it holds, after what the actions before it do (05.74).
+    fn delete(&mut self, rel: String) -> Result<(), String> {
+        if !self.overlay.exists(&rel) {
+            return Ok(());
+        }
+        let path = ArtifactPath::base(&rel).map_err(|e| e.to_string())?;
+        if let Some(was) = self.overlay.actual.hash(&path).map_err(|e| e.to_string())? {
+            self.runs.push(Run::Delete(Deletion { path, was, failed: self.failed.to_owned() }));
+        }
+        self.overlay.files.remove(&rel);
+        self.overlay.deleted.insert(rel.clone());
+        self.changed.push(rel);
         Ok(())
     }
 
@@ -125,11 +147,11 @@ impl Doing<'_, '_> {
         self.waiting.extend(self.runner.missing_packages(self.unit, packages));
     }
 
-    /// The ignore file of each file of the role, else the unit's one: the first of the names that exists, else
-    /// the last (05.93).
-    fn ignore_files(&self, e: &IgnoreEdit) -> Vec<String> {
+    /// The file `lines` adds to, for each file of its role, else the unit's one: the first of the names that exists,
+    /// else the last (05.93).
+    fn lines_files(&self, e: &AddLines) -> Vec<String> {
         let first = |names: Vec<String>| names.iter().find(|n| self.overlay.exists(n)).or(names.last()).cloned();
-        let Some(role) = &e.per else {
+        let Some(role) = &e.each else {
             return first(e.file.iter().filter_map(|f| join(self.unit, f.as_str())).collect()).into_iter().collect();
         };
         let name = |path: &String| {
@@ -137,10 +159,10 @@ impl Doing<'_, '_> {
                 "" => String::new(),
                 d => format!("{d}/"),
             };
-            let filled = |t: &Template<IgnoreHole>| {
+            let filled = |t: &Template<LinesHole>| {
                 t.fill(|hole| match hole {
-                    IgnoreHole::Path => path.as_str().into(),
-                    IgnoreHole::Dir => dir.as_str().into(),
+                    LinesHole::Path => path.as_str().into(),
+                    LinesHole::Dir => dir.as_str().into(),
                 })
             };
             first(e.file.iter().map(filled).collect())
@@ -148,14 +170,14 @@ impl Doing<'_, '_> {
         (self.unit_files)(role).iter().filter_map(name).collect()
     }
 
-    /// The patterns each ignore file lacks, added (unless a pattern of `unless` matches it).
-    fn ignore(&mut self, e: &IgnoreEdit) -> Result<(), String> {
-        for file in self.ignore_files(e) {
+    /// The lines each file lacks, added (unless a regex of `unless` matches its text).
+    fn lines(&mut self, e: &AddLines) -> Result<(), String> {
+        for file in self.lines_files(e) {
             let text = self.overlay.get(&file)?.unwrap_or_default();
             let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
-            let missing: Vec<&String> = e.patterns.iter().filter(|p| !have.contains(p.as_str())).collect();
+            let missing: Vec<&String> = e.add.iter().filter(|l| !have.contains(l.as_str())).collect();
             if !missing.is_empty() && !e.unless.iter().any(|u| u.is_match(&text)) {
-                self.put(file, Some(with_patterns(&text, &e.header, &missing)))?;
+                self.put(file, with_lines(&text, e.header.as_deref(), &missing))?;
             }
         }
         Ok(())
@@ -165,48 +187,44 @@ impl Doing<'_, '_> {
         let unit = self.unit;
         let at = |rel: &str| join(unit, rel).ok_or_else(|| format!("{rel} is not a path in the repository"));
         match step {
-            SetupStep::Toml(_) | SetupStep::Json(_) | SetupStep::Yaml(_) | SetupStep::Ini(_) => {
-                let file = at(step.file().unwrap_or_default())?;
+            SetupStep::Set(set) => {
+                let file = at(&set.file)?;
                 let before = self.overlay.get(&file)?;
-                if let Some(edit) = file_edit(step, before.as_deref()).map_err(|e| format!("{file}: {e}"))? {
-                    self.put(file, Some(edit.text))?;
+                if let Some(edit) = with_values(set, before.as_deref()).map_err(|e| format!("{file}: {e}"))? {
+                    self.put(file, edit.text)?;
                 }
             }
-            SetupStep::Ignore(e) => self.ignore(e)?,
+            SetupStep::Lines(e) => self.lines(e)?,
             SetupStep::AddTool(tool) => {
-                let package = setup.needs.as_ref().and_then(|n| self.runner.tool_package(&n.ecosystem, tool));
+                let package = setup.adds_to.as_ref().and_then(|to| self.runner.tool_package(&to.ecosystem, tool));
                 self.need(&package.into_iter().collect::<Vec<_>>());
             }
-            SetupStep::AddPackage { name, version } => {
-                self.need(&[DevPackage { name: name.clone(), version: version.clone() }]);
+            SetupStep::AddPackage(package) => {
+                let version = package.range.as_ref().map(|r| r.as_str().to_owned()).unwrap_or_default();
+                self.need(&[DevPackage { name: package.name.clone(), version }]);
             }
-            SetupStep::Template { file, template } => {
+            SetupStep::Create { file, from } => {
                 let file = at(file)?;
                 if !self.overlay.exists(&file) {
-                    let text = setup.templates.get(template).ok_or(format!("no template {template}"))?;
-                    self.put(file, Some(text.clone()))?;
+                    let text = setup.templates.get(from).ok_or_else(|| format!("no {from} beside setup.yaml"))?;
+                    self.put(file, text.clone())?;
                 }
             }
             SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&at(c)?) => {}
             SetupStep::Operation { tool, op, creates } => {
                 let creates = creates.as_deref().map(at).transpose()?;
                 let (unit, failed) = (unit.to_owned(), self.failed.to_owned());
-                self.commands.push(Command { unit, tool: tool.clone(), op: op.clone(), creates, failed });
+                self.runs.push(Run::Command(Command { unit, tool: tool.clone(), op: op.clone(), creates, failed }));
             }
-            SetupStep::Delete(path) => {
-                let file = at(path)?;
-                if self.overlay.exists(&file) {
-                    self.put(file, None)?;
-                }
-            }
+            SetupStep::Delete(path) => self.delete(at(path)?)?,
             SetupStep::Extension { code, value } => match self.runner.extension(setup, code, unit, value) {
                 SetupResponse::NothingToDo => {}
                 SetupResponse::Failed(why) => return Err(why),
                 SetupResponse::Proposed { edits, packages, whys } => {
                     for e in edits {
                         match e {
-                            FileEdit::Write { path, content } => self.put(at(&path)?, Some(content))?,
-                            FileEdit::Delete { path } => self.put(at(&path)?, None)?,
+                            FileEdit::Write { path, content } => self.put(at(&path)?, content)?,
+                            FileEdit::Delete { path } => self.delete(at(&path)?)?,
                         }
                     }
                     self.need(&packages);
@@ -231,7 +249,7 @@ fn rendered_why(template: Option<&Template<WhyHole>>, whys: &[String]) -> Option
 /// What to say when `action` fails (05.75): its `failed` text, else what it does; the files it changes are not known
 /// then, but for the one it names.
 fn failed_text(action: &SetupAction) -> String {
-    let file = action.step.file().unwrap_or("the files it changes");
+    let file = action.step.set().map_or("the files it changes", |set| set.file.as_str());
     action.failed.as_ref().unwrap_or(&action.what).fill(|ActionHole::Files| file.into())
 }
 
@@ -246,12 +264,12 @@ struct Proposing<'a> {
     overlay: Overlay<'a>,
     what: Vec<String>,
     whys: Vec<String>,
-    commands: Vec<Command>,
+    runs: Vec<Run>,
     waiting: Vec<DevPackage>,
 }
 
 impl Proposing<'_> {
-    fn add(&mut self, action: &SetupAction, changed: &[String], commands: Vec<Command>, whys: Vec<String>) {
+    fn add(&mut self, action: &SetupAction, changed: &[String], runs: Vec<Run>, whys: Vec<String>) {
         let line = action.what.fill(|ActionHole::Files| changed.join(", ").into());
         if !self.what.contains(&line) {
             self.what.push(line);
@@ -261,7 +279,7 @@ impl Proposing<'_> {
                 self.whys.push(w);
             }
         }
-        self.commands.extend(commands);
+        self.runs.extend(runs);
     }
 
     /// Runs a setup's actions in one unit, each once its `when` holds and the actions it comes `after` made something;
@@ -285,20 +303,20 @@ impl Proposing<'_> {
                 unit_files: &unit_files,
                 failed,
                 changed: Vec::new(),
-                commands: Vec::new(),
+                runs: Vec::new(),
                 waiting: Vec::new(),
                 whys: Vec::new(),
             };
             doing.step(setup, &action.step).map_err(|e| format!("{}: {failed} ({e})", setup.title))?;
-            let (changed, commands, whys) = (doing.changed, doing.commands, doing.whys);
+            let (changed, runs, whys) = (doing.changed, doing.runs, doing.whys);
             for p in doing.waiting {
                 if !self.waiting.contains(&p) {
                     self.waiting.push(p);
                 }
             }
-            if !changed.is_empty() || !commands.is_empty() {
+            if !changed.is_empty() || !runs.is_empty() {
                 made.extend(&action.id);
-                self.add(action, &changed, commands, whys);
+                self.add(action, &changed, runs, whys);
             }
         }
         Ok(())
@@ -307,7 +325,7 @@ impl Proposing<'_> {
 
 /// A waiting setup's note (05.82): `<setup>: waiting for test dependencies: a>=1, b; add them …`.
 fn waiting(setup: &Setup, packages: &[DevPackage]) -> String {
-    let kind = setup.needs.as_ref().map_or(NeedRole::Dev, |n| n.role).words();
+    let kind = setup.adds_to.as_ref().map_or(DependencyRole::Dev, |to| to.role).words();
     let list: Vec<String> = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
     format!(
         "{}: waiting for {kind}: {}; add them where this project keeps its {kind}, install them, then run {} apply",
@@ -354,9 +372,9 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
             continue;
         };
         let setup = planned.setup;
-        let overlay = Overlay { actual, files: BTreeMap::new() };
+        let overlay = Overlay { actual, files: BTreeMap::new(), deleted: BTreeSet::new() };
         let mut proposing =
-            Proposing { overlay, what: Vec::new(), whys: Vec::new(), commands: Vec::new(), waiting: Vec::new() };
+            Proposing { overlay, what: Vec::new(), whys: Vec::new(), runs: Vec::new(), waiting: Vec::new() };
         let before = notes.len();
         // 05.69: only where its own `when` holds; holding at the root does not carry it to the other units
         // its run atoms (an environment found, 03) judged on this machine
@@ -371,9 +389,9 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
             if changed.iter().any(|c| forge_core::relpath::under(c, dir)) {
                 continue;
             }
-            let (files, commands) = (proposing.overlay.files.len(), proposing.commands.len());
+            let (files, runs) = (proposing.overlay.files.len(), proposing.runs.len());
             notes.extend(proposing.unit(by, setup, unit).err());
-            if proposing.overlay.files.len() > files || proposing.commands.len() > commands {
+            if proposing.overlay.files.len() > files || proposing.runs.len() > runs {
                 changed.push(dir.to_owned());
             }
         }
@@ -385,7 +403,7 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
             notes.push(waiting(setup, &proposing.waiting));
             continue;
         }
-        if proposing.overlay.files.is_empty() && proposing.commands.is_empty() {
+        if proposing.overlay.files.is_empty() && proposing.runs.is_empty() {
             continue;
         }
         out.push(SetupProposal {
@@ -394,7 +412,7 @@ fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>)
             what: proposing.what,
             why: rendered_why(setup.why.as_ref(), &proposing.whys),
             files: proposing.overlay.changes(format),
-            commands: proposing.commands,
+            runs: proposing.runs,
         });
     }
     (out, notes)

@@ -92,13 +92,13 @@ deepest directory both are under, plus the directories descended from there to t
 **Added entry.** An entry of a file whose name the file's turn-base copy (chapter 09) holds no entry
 of; every entry of a file absent from the base is added.
 
-**Setup.** A directory `setups/<name>/` of a pack with a `setup.yaml` and its templates; id
+**Setup.** A directory `setups/<name>/` of a pack with a `setup.yaml` and the texts beside it; id
 `<pack id>/<name>`. A change Forge proposes to the project's own files: setup actions run in order,
 under one question.
 
-**Setup action.** One step of a setup: a structural edit of a file, a development dependency added,
-a file created from a template, a tool operation run, a file deleted, or a pack extension of kind
-`setup-action`.
+**Setup action.** One step of a setup: values set in a config file (`set`), lines added to a text file
+(`lines`), a dependency the project adds (`add`), a file created (`create`), a tool operation or a pack
+extension of kind `setup-action` run (`run`), or a file deleted (`delete`).
 
 **Include setup.** The setup Forge derives from each tool whose config Forge writes in
 (chapter 06): the include line, the one line or key in the project's config of the tool that includes
@@ -328,7 +328,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   never makes the move: the project's tool stays the one Forge runs until the project declares the other. A move's
   norm and capability are not set aside by the tool's span (06.158): the move is for the releases outside it. A tool with
   a migration and no `packages`, or two moves of one name, are refused at load.
-- **05.109** A text of a pack, a setup's template among them, that gives the command `claude-forge use <name>` names an item that exists, by its whole id,
+- **05.109** A text of a pack, one beside a `setup.yaml` among them, that gives the command `claude-forge use <name>` names an item that exists, by its whole id,
   which `use` takes whatever else is active (05.57); anything else is refused at load.
 
 ### Setups
@@ -348,7 +348,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.69** Open setups are proposed in `order`, then id; each is made from the repository as earlier
   setups left it.
 - **05.70** At a terminal, a proposal is a step of `forge apply`'s tour (10.83): it asks one question,
-  `<what>, <what>… (<why>)?`, over the diff of its edits and the commands its actions run. `<why>` is the
+  `<what>, <what>… (<why>)?`, over the diff of its edits, the commands its actions run and the
+  files they delete. `<why>` is the
   setup's `why` with `{why}` replaced by the `why` of the actions that make a change, with those an extension gives of
   what it adds, joined by `; `; without a setup `why`, it is those joined. A `why` whose `{why}` no action fills is not
   said, and the question ends at the last `<what>`.
@@ -359,8 +360,10 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.73** `forge status` lists each open setup in its `setups` section as `<id>: <what>`, or
   `Setups: complete` (chapter 11).
 - **05.74** An accepted setup's actions run in order; each edit is made on the file as it is when the
-  action runs. A setup whose files a setup accepted before it in the same round changed is proposed
-  again on them as they are, before it is asked.
+  action runs. Its edits are written first, then its commands run and its files are deleted, in order: a command can
+  read the file a later action deletes, which need not be text and may be gone by then. A setup with an action that
+  writes a file one before it deletes is not proposed, and a note says so. A setup whose files a setup accepted before
+  it in the same round changed is proposed again on them as they are, before it is asked.
 - **05.75** An action that fails stops its setup, puts back every file the setup's actions changed
   (including manifests and locks its tool operations may change), and prints
   `forge: <title>: <failed text> (<error>)`: the `failed` text of the action that failed, else its `what`
@@ -383,25 +386,38 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   installed is said whichever round installed it; what a round leaves to the person (an include to add by hand) is
   said once, however many rounds find it. A setup accepted in an earlier round and found open again just as it was
   changed nothing: it is not run again.
-- **05.81** An edit action adds only what the file lacks: a key, value or item the project set is never
-  changed, and the file's formatting, comments, order and line endings outside the edit are kept. Of a table both have,
-  the keys missing inside it are added. A file that is not of the action's format, or has no place for the edit (a YAML
-  value on one line, where a block goes), is left as it is, and the note says so.
+- **05.81** `set` and `lines` add only what the file lacks: a key, value or line the project wrote is never
+  changed, and the file's formatting, comments, order and line endings outside the edit are kept. A path of `set` that
+  already holds something, whatever it is, is left as it is: a map written as one value is not completed key by key
+  (each key a setup adds by itself has its own path). A file that is not of its format, or has no place for the edit (a
+  YAML value on one line, where a block goes), is left as it is, and the note says so.
+- **05.110** `set` names one file, another file being another action, and each value by its path. The file's name gives
+  its format (the `config-formats` data, 03.59): TOML, JSON, YAML, INI or `key=value` lines; a file whose format is not
+  known, or is `text`, is refused at load. A path is a key path (chapter 04 Formats) that names one key, a key with a
+  dot in it quoted: `tool.uv.exclude-newer`. In an INI file it is `<section>.<key>`; in a file of `key=value` lines
+  (`.npmrc`) one key, added before the first section header if there is one. The tables on the way are created. `null`
+  in a TOML file, and a list or a map in an INI file or `key=value` lines, are refused at load.
 - **05.82** Forge never installs a package. The packages a setup needs (`add`'s, an extension's) that the unit
   does not declare make it wait: it is not proposed, writes nothing and runs nothing, and `forge status` and
   `forge apply` say `<setup>: waiting for <test|development> dependencies: <package><version>, …; add them where this
   project keeps its <test|development> dependencies, install them, then run forge apply`. Once the unit declares
   them all, it is proposed as any other; declining it stays `off: <reason>` (05.77).
-- **05.83** `add: {tool}` needs that tool's package of the setup's `needs.ecosystem`, at the oldest release its tool
-  file drives (`<package>>=<first>` in the ecosystem's syntax); `add: {package, version}` needs that package at that
-  requirement (a tool's plugin or stubs: `django-stubs`).
-- **05.84** A setup with an `add` action declares `needs: {ecosystem, role}` (`role`: `test` or `dev`, the words of
-  its waiting line); the loader refuses one without.
-- **05.85** `template` creates its file from the template beside `setup.yaml` only when no file exists
-  at that path. A `setup-action` extension is given the texts of its setup's templates, and writes them on the same
-  terms.
-- **05.86** `operation` runs a tool operation (chapter 06); with `creates:`, it has nothing to do when
-  that file exists.
+- **05.83** `add: <tool>` needs that tool's package of the ecosystem `adds_to` names, at the oldest release its tool
+  file drives (`<package>>=<first>` in the ecosystem's syntax); `add: <ecosystem>:<name> <versions>` (chapter 02
+  Formats, "Package") needs that package at those versions, any without them (a tool's plugin or stubs:
+  `pypi:django-stubs`). A package of another ecosystem than `adds_to`'s is refused at load.
+- **05.84** A setup with an `add` action says which dependencies its packages are added to, `adds_to: {<ecosystem>:
+  <test|dev>}`, the words of its waiting line; the loader refuses one without, and one that names several ecosystems.
+  A setup whose extension gives packages says it too.
+- **05.85** `create` creates its file with the text of the file at the same path beside `setup.yaml`, or at the path
+  `from` gives (a `.gitignore`, a `package.json` would act on the pack it lies in), only when no file exists at the
+  created file's path in the unit; without such a text it is refused at load. A `setup-action` extension is given
+  the texts beside its `setup.yaml`, and writes them on the same terms.
+- **05.86** `run: <tool>/<operation>` runs a tool operation (chapter 06); with `creates:`, it has nothing to do when
+  that file exists, and a proposal whose file appears before it is accepted is made again (10.95).
+- **05.111** `run: forge/<name>` runs the pack's own code: a `setup-action` extension bound in a pack's `code:`
+  (chapter 02), given the value of `with`, whose shape is the extension's. `with` beside a tool's operation, `creates`
+  beside `forge/<name>`, and either without `run`, are refused at load.
 - **05.87** An include setup is open in a unit where Forge writes Forge's layer for a tool and
   the project's config of that tool there does not include it; accepted, it adds the tool's include
   with the tool's config dialect, or creates the tool's config holding only the include where the unit
@@ -413,14 +429,16 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.90** Where an include setup is declined, the tool's audit (chapter 06) is unsatisfied for the
   rules that need the include, and `forge status` says so with a `config` note naming the setup.
 - **05.91** Setups never run in hooks.
-- **05.92** A `yaml` action with `list` adds `key` to each item of that top-level list that lacks it, after the
-  item's last line at its keys' column, the items located by the YAML parser (lists, text and comments inside an item
-  are the item's); the edit is kept only when the file then reads back with the key in every item. Without `list`,
-  it adds the top-level key (path `/<key>`) when the file lacks it, creating the file when absent.
-- **05.93** An `ignore` action edits one ignore file for each file of its `per` role in the unit:
-  the first of the `file` templates (`{path}`: the role file's path; `{dir}`: its directory with a trailing `/`,
-  empty at the root) that names an existing file, else the last one, created. Without `per`, it edits one file of
-  the unit: the first of `file` that exists, else the last, created.
+- **05.92** In a YAML file, the path `<list>.*.<key>` of `set` adds the key to each item of that top-level list that
+  lacks it, after the item's last line at its keys' column, the items located by the YAML parser (lists, text and
+  comments inside an item are the item's); the edit is kept only when the file then reads back with the key in every
+  item. Any other path that names several keys is refused at load.
+- **05.93** `lines` adds the lines of `add` that a text file lacks, at its end, under its `header` (a comment line,
+  written unless the file has it); a file whose text one of the regexes `unless` matches is left alone. The file is one
+  of the unit: the first of `file` that exists, else the last, created. With `each: "@<role>"` it is done for each file
+  of that role in the unit, and `file` is relative to the repository: `{path}` is the role file's path, `{dir}` its
+  directory with a trailing `/`, empty at the root. `{path}` or `{dir}` without `each`, a role that is not loaded, and
+  an empty `file` or `add` are refused at load.
 
 ## Formats
 
@@ -546,13 +564,13 @@ command's arguments or a tool's output.
 | `why` | string | no | Said in the question; `{why}` joins the actions' `why`. |
 | `actions` | list of actions | yes | In order. |
 | `replaces` | list of setup ids | no | Setups of packs this one composes (02.20). |
-| `needs` | `{ecosystem, role}` | with `add` | What its packages are to the project: their ecosystem and `test` or `dev` (05.82–05.84). |
+| `adds_to` | `{<ecosystem>: test \| dev}` | with `add`, or an extension that gives packages | The dependencies its packages are added to: the project adds and installs them, the setup waits (05.82–05.84). |
 
-Each action has exactly one action key and these fields:
+Each action does one thing, one of the action keys below, and has these fields:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `id` | string | no | Named by a later action's `after`. |
+| `id` | string | no | Named by a later action's `after`, and by a `settings` rule's `new_file_gets` (04.54). |
 | `when` | Condition | no | The action has something to do only when it holds. |
 | `after` | list of action ids | no | Only when those actions made a change. |
 | `what` | string | yes | What it does, for the person (`{files}`: the files it changes). A placeholder a text of a setup does not have is refused at load. |
@@ -563,13 +581,9 @@ Action keys:
 
 | Key | Value | Does |
 |---|---|---|
-| `toml` | `{file, table, keys}` | Adds the keys the table lacks. |
-| `json` | `{file, pointer, value}` | Adds the value where the pointer has none. |
-| `yaml` | `{file, list?, key, value}` | Adds the key to each item of the list that lacks it; without `list`, the top-level key (05.92). |
-| `ini` | `{file, section, keys}` | Adds the keys the section lacks; `section: ''` is the keys before the first section header (`.npmrc`'s `key=value` lines). |
-| `ignore` | `{file: [template], per?: role, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header, in one file per file of a role, else in one file of the unit (05.93); nothing to do in a file whose text matches one of `unless`. |
-| `add` | `{tool}` or `{package, version?}` | The tool's package, or that package at that requirement, which the setup waits for until the project declares it (05.82). |
-| `template` | `{file, template}` | Creates the file from the template beside `setup.yaml`. |
-| `operation` | `{tool, op, creates?}` | Runs a tool operation. |
-| `delete` | path | Deletes the file. |
-| `extension` | `{name, value}` | A pack extension of kind `setup-action` bound in `pack.yaml`'s `code:`; its value is typed by the extension. |
+| `set` | `{<file>: {<path>: <value>}}` | Adds each value whose path the file lacks; the file's name says its format (05.110). |
+| `lines` | `{file, each?, header?, add, unless?}` | Adds the lines a text file lacks, under the header: `file`, `add` and `unless` one or a list; `each: "@<role>"` once for each file of the role (05.93). |
+| `add` | `<tool>` or `<ecosystem>:<name> <versions>` | The tool's package, or that package, which the setup waits for until the project declares it (05.82, 05.83). |
+| `create` | path | Creates the file with the text at the same path beside `setup.yaml`, or at the path `from` gives (05.85). |
+| `run` | `<tool>/<operation>` or `forge/<name>` | Runs a tool operation, with `creates: <path>` only where that file is not (05.86); or the pack's own code, given `with` (05.111). |
+| `delete` | path | Deletes the file, after what the actions before it do (05.74). |

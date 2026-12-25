@@ -328,7 +328,7 @@ fn curl_policy(forge_yaml: &str) -> Project {
         "no-curl",
         json!({
             "description": "No curl.",
-            "permissions": [{"decision": "deny", "rule": "Bash(curl:*)"}],
+            "deny": {"tool": "Bash(curl:*)", "via": "settings"},
             "tests": {"match": ["Bash(curl https://example.com)"], "no_match": ["Bash(ls)"]}
         }),
     ));
@@ -395,7 +395,7 @@ fn notes_setup(p: &Project) {
                 "notes",
                 json!({
                     "title": "notes",
-                    "actions": [{"template": {"file": "NOTES.md", "template": "notes.md"}, "what": "creates NOTES.md"}]
+                    "actions": [{"create": "NOTES.md", "from": "notes.md", "what": "creates NOTES.md"}]
                 }),
             )
             .file("setups/notes/notes.md", "# Notes\n"),

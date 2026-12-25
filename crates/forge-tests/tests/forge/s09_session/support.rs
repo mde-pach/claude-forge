@@ -37,14 +37,11 @@ pub(crate) const STOPPED_AFTER_SHOWN: &str = "Claude stopped with the Stop check
 
 // ----- test packs -----
 
-/// A guard asking before `deploy`, with a review question.
+/// A policy asking before `deploy`, with a review question.
 pub(crate) const DEPLOY_ASK: &str = r#"
-description: Deploying needs a yes.
+description: Deploying to production needs a yes.
 review: Does the request ask for a deploy?
-guards:
-  - decision: ask
-    command: {name: [deploy]}
-    reason: Deploying to production needs a yes.
+ask: deploy
 tests:
   match: ["deploy prod"]
   no_match: ["ls"]

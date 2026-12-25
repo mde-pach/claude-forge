@@ -9,11 +9,9 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::fields::{OneOrMany, or_default, some_one_or_many};
 use crate::hook::Saved;
 use crate::ids::{
-    ActionId, CapabilityId, CatalogueId, DataName, EcosystemId, FactName, LanguageId, OpName, PackId, RuleId, SetupId,
-    ToolId,
+    ActionId, CapabilityId, CatalogueId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId,
 };
 use crate::model::Provenance;
 use crate::model::ast::AstRule;
@@ -21,11 +19,12 @@ use crate::model::code::{Builtin, BuiltinRef, CodeRef, Reads, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
-use crate::model::guard::{Behaviour, CommandMatcher};
+use crate::model::guard::Judges;
+use crate::model::package::PackageOf;
 use crate::model::settings::Settings;
-use crate::model::setup::{ActionHole, IgnoreEdit, IniEdit, JsonEdit, TomlEdit, WhyHole, YamlEdit};
+use crate::model::setup::{ActionHole, AddLines, SetValues, WhyHole};
 use crate::model::shell::Script;
-use crate::model::values::FilePatterns;
+use crate::model::values::{FilePatterns, duration};
 
 // ---------------------------------------------------------------------------------------------------------------
 // Packs
@@ -743,57 +742,6 @@ impl Rule {
 // ---------------------------------------------------------------------------------------------------------------
 // Policies
 
-use crate::model::permission::{Decision, PermissionRule};
-
-/// How a permission reaches Claude Code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
-pub enum Via {
-    /// Written into settings.
-    #[default]
-    Settings,
-    /// Decided by Forge's hook.
-    Hook,
-}
-
-/// A permission rule (`Tool(specifier)`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Permission {
-    /// The decision.
-    pub decision: Decision,
-    /// The permission rule as Claude Code reads it: `Tool` or `Tool(specifier)`.
-    pub rule: PermissionRule,
-    /// How it is delivered.
-    #[serde(default)]
-    pub via: Via,
-    /// Why, for the agent.
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub reason: Option<String>,
-}
-
-/// A command guard: a command, a decider of its decision, or both.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Guard {
-    /// The decision.
-    pub decision: Decision,
-    /// The commands it matches, by structure (any of them); absent: every command of the line.
-    #[serde(rename = "command", default, deserialize_with = "some_one_or_many")]
-    #[schemars(with = "Option<OneOrMany<CommandMatcher>>")]
-    pub commands: Option<Vec<CommandMatcher>>,
-    /// The engine decider that judges the matched commands (04.111); absent: matching is enough.
-    #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]
-    pub decider: Option<String>,
-    /// The fact the decider reads.
-    #[schemars(with = "Option<String>")]
-    pub fact: Option<FactName>,
-    /// Why, for the agent.
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub reason: Option<String>,
-}
-
 /// The operating systems a sandbox entry or note applies to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -825,28 +773,38 @@ pub struct SandboxEntry {
     pub os: Option<Os>,
 }
 
-/// A note shown on one OS.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+/// What apply and status say on one OS (04.93).
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct OsNote {
-    /// The OS.
-    pub os: Os,
-    /// The note.
+pub struct Notes {
+    /// On macOS.
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub says: String,
+    pub macos: Option<String>,
+    /// On Linux.
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    pub linux: Option<String>,
 }
 
-/// A policy test case (04.126): a permission case (`Tool(specifier)`) or a command string; a command run among
-/// files; a list of calls.
+impl Notes {
+    /// The note for `os`.
+    pub fn on(&self, os: Os) -> Option<&str> {
+        match os {
+            Os::Macos => self.macos.as_deref(),
+            Os::Linux => self.linux.as_deref(),
+        }
+    }
+}
+
+/// A policy test case (04.126): a call; a command run among files; calls in order.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum PolicyCase {
-    /// `Tool(specifier)`, or a command.
+    /// A command, or another tool's call: `Read(.env)`, `Grep({"pattern": "x"})`.
     Text(String),
     /// A command run in a directory holding files.
     Command(CommandCase),
     /// Calls in order.
-    Calls(Vec<CallCase>),
+    Calls(CallsCase),
 }
 
 /// A command run in a directory holding files.
@@ -860,19 +818,41 @@ pub struct CommandCase {
     pub files: indexmap::IndexMap<String, String>,
 }
 
-/// One call of a list.
+/// Calls in order, the last one judged.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct CallCase {
-    /// The tool called; absent with `command`.
-    pub tool: Option<String>,
-    /// The tool's input.
-    pub input: Option<Value>,
-    /// A command.
-    pub command: Option<String>,
-    /// Seconds after the previous call.
-    #[serde(default)]
-    pub after: u64,
+pub struct CallsCase {
+    /// Each call as a case alone is written, or the time that passes before the next one (`31s`).
+    #[schemars(length(min = 1))]
+    pub calls: Vec<CallsStep>,
+}
+
+/// One step of a list of calls.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(from = "String")]
+#[schemars(with = "String", inline, description = "")]
+pub enum CallsStep {
+    /// A call.
+    Call(String),
+    /// Seconds that pass.
+    Pause(u64),
+}
+
+impl From<String> for CallsStep {
+    fn from(text: String) -> CallsStep {
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a time is positive")]
+        let seconds = duration(&text).map(|s| s as u64);
+        seconds.map_or(CallsStep::Call(text), CallsStep::Pause)
+    }
+}
+
+impl std::fmt::Display for CallsStep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CallsStep::Call(call) => f.write_str(call),
+            CallsStep::Pause(seconds) => write!(f, "{seconds}s"),
+        }
+    }
 }
 
 /// A policy's tests.
@@ -892,56 +872,10 @@ impl std::fmt::Display for PolicyCase {
         match self {
             PolicyCase::Text(t) => f.write_str(t),
             PolicyCase::Command(c) => f.write_str(&c.command),
-            PolicyCase::Calls(calls) => {
-                let each = calls.iter().map(|c| match (&c.command, &c.tool, &c.input) {
-                    (Some(cmd), _, _) => cmd.clone(),
-                    (None, tool, input) => format!(
-                        "{}({})",
-                        tool.as_deref().unwrap_or_default(),
-                        input.as_ref().map(Value::to_string).unwrap_or_default()
-                    ),
-                });
-                f.write_str(&each.collect::<Vec<_>>().join("; "))
+            PolicyCase::Calls(c) => {
+                f.write_str(&c.calls.iter().map(CallsStep::to_string).collect::<Vec<_>>().join("; "))
             }
         }
-    }
-}
-
-/// What a policy judges calls by, as its file writes it: permissions and command guards, or a behaviour alone.
-#[derive(Debug, Clone, Deserialize)]
-pub struct Judges {
-    /// One line: what it guards, the reason of an entry that gives none.
-    pub description: String,
-    /// Who reviews a decided call; `None`: anyone.
-    pub review: Option<String>,
-    /// Permission rules.
-    #[serde(default, deserialize_with = "or_default")]
-    pub permissions: Vec<Permission>,
-    /// Command guards.
-    #[serde(default, deserialize_with = "or_default")]
-    pub guards: Vec<Guard>,
-    /// A behaviour.
-    pub behaviour: Option<Behaviour>,
-}
-
-impl Judges {
-    /// What a policy's file, `written`, holds of it.
-    pub(crate) fn of_file(written: Value) -> Value {
-        const KEYS: [&str; 5] = ["description", "review", "permissions", "guards", "behaviour"];
-        let Value::Object(mut fields) = written else { return written };
-        fields.retain(|key, _| KEYS.contains(&key.as_str()));
-        Value::Object(fields)
-    }
-
-    /// Whether it judges no call (a policy made of sandbox entries).
-    pub(crate) fn is_empty(&self) -> bool {
-        self.permissions.is_empty() && self.guards.is_empty() && self.behaviour.is_none()
-    }
-
-    /// Whether it asks: its behaviour, or one of its permissions or guards.
-    pub(crate) fn asks(&self) -> bool {
-        let decisions = self.permissions.iter().map(|p| p.decision).chain(self.guards.iter().map(|g| g.decision));
-        decisions.chain(self.behaviour.iter().map(|b| b.decision)).any(|d| d == Decision::Ask)
     }
 }
 
@@ -959,7 +893,7 @@ pub struct Policy {
     /// Its sandbox entries.
     pub sandbox: Vec<SandboxEntry>,
     /// Notes per OS.
-    pub os_notes: Vec<OsNote>,
+    pub note: Notes,
     /// Its tests.
     pub tests: PolicyTests,
     /// Items it replaces.
@@ -1079,33 +1013,22 @@ pub struct Catalogue {
 /// What one setup action does (spec 05): exactly one kind.
 #[derive(Debug, Clone)]
 pub enum SetupStep {
-    /// Sets keys of a TOML table.
-    Toml(TomlEdit),
-    /// Sets a JSON value at a pointer.
-    Json(JsonEdit),
-    /// Adds a YAML key.
-    Yaml(YamlEdit),
-    /// Sets INI keys.
-    Ini(IniEdit),
-    /// Adds ignore patterns.
-    Ignore(IgnoreEdit),
-    /// Adds a tool as a project dependency.
+    /// `set`: values a config file lacks.
+    Set(SetValues),
+    /// `lines`: lines a text file lacks.
+    Lines(AddLines),
+    /// `add: <tool>`: its package, a dependency the project adds (05.83).
     AddTool(ToolId),
-    /// Adds a package as a project dependency (05.83).
-    AddPackage {
-        /// The package.
-        name: String,
-        /// Its version requirement in the ecosystem's syntax; empty: any.
-        version: String,
-    },
-    /// Writes a template of the setup.
-    Template {
-        /// The file written.
+    /// `add: <ecosystem>:<name>`: a dependency the project adds (05.83).
+    AddPackage(PackageOf),
+    /// `create`: a file with a text that is beside `setup.yaml` (05.85).
+    Create {
+        /// The file.
         file: String,
-        /// The template's path in the setup's directory.
-        template: String,
+        /// The text's path in the setup's directory.
+        from: String,
     },
-    /// Runs a tool operation.
+    /// `run: <tool>/<operation>`.
     Operation {
         /// The tool.
         tool: ToolId,
@@ -1114,25 +1037,22 @@ pub enum SetupStep {
         /// The file it creates, if any.
         creates: Option<String>,
     },
-    /// Deletes a file.
+    /// `delete`: deletes a file.
     Delete(String),
-    /// Runs a `setup-action` extension.
+    /// `run: forge/<name>`: a `setup-action` extension.
     Extension {
         /// The extension.
         code: CodeRef<kind::SetupAction>,
-        /// Its argument.
+        /// What it is given (`with`).
         value: Value,
     },
 }
 
 impl SetupStep {
-    /// The one file it edits, relative to the unit (`toml`, `json`, `yaml`, `ini`).
-    pub fn file(&self) -> Option<&str> {
+    /// The values it sets in a file, when that is what it does.
+    pub fn set(&self) -> Option<&SetValues> {
         match self {
-            SetupStep::Toml(e) => Some(&e.file),
-            SetupStep::Json(e) => Some(&e.file),
-            SetupStep::Yaml(e) => Some(&e.file),
-            SetupStep::Ini(e) => Some(&e.file),
+            SetupStep::Set(set) => Some(set),
             _ => None,
         }
     }
@@ -1174,12 +1094,12 @@ pub struct Setup {
     pub why: Option<Template<WhyHole>>,
     /// Its actions, never empty.
     pub actions: Vec<SetupAction>,
-    /// Its templates' texts, by path relative to its directory.
+    /// The texts beside its `setup.yaml`, by path relative to its directory.
     pub templates: BTreeMap<String, String>,
     /// Items it replaces.
     pub replaces: Vec<SetupId>,
-    /// The kind of dependencies the packages it needs are (05.82).
-    pub needs: Option<Needs>,
+    /// The dependencies its packages are added to (05.82).
+    pub adds_to: Option<AddsTo>,
 }
 
 impl Setup {
@@ -1188,7 +1108,7 @@ impl Setup {
         self.actions.iter().find(|a| a.id.as_ref() == Some(id))
     }
 
-    /// The tools its actions add or run (`add`, `operation`): their spans bound it (06.158).
+    /// The tools its actions add or run (`add`, `run`): their spans bound it (06.158).
     pub fn tools(&self) -> Vec<&ToolId> {
         self.actions
             .iter()
@@ -1200,32 +1120,32 @@ impl Setup {
     }
 }
 
-/// The dependencies a setup needs (05.82): the project adds them its own way and installs them; the setup waits
-/// until it declares them.
+/// The dependencies a setup's packages are added to (05.82), `{pypi: test}`: the project adds them its own way and
+/// installs them; the setup waits until it declares them.
 #[derive(Debug, Clone)]
-pub struct Needs {
-    /// Their ecosystem: where `add: {tool}` takes the tool's package from.
-    pub ecosystem: crate::ids::EcosystemId,
+pub struct AddsTo {
+    /// Their ecosystem: where `add: <tool>` takes the tool's package from.
+    pub ecosystem: EcosystemId,
     /// What they are to the project.
-    pub role: NeedRole,
+    pub role: DependencyRole,
 }
 
 /// What a setup's packages are to the project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum NeedRole {
+pub enum DependencyRole {
     /// Test dependencies.
     Test,
     /// Development dependencies.
     Dev,
 }
 
-impl NeedRole {
+impl DependencyRole {
     /// How the waiting note names them: `test dependencies`.
     pub fn words(self) -> &'static str {
         match self {
-            NeedRole::Test => "test dependencies",
-            NeedRole::Dev => "development dependencies",
+            DependencyRole::Test => "test dependencies",
+            DependencyRole::Dev => "development dependencies",
         }
     }
 }

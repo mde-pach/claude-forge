@@ -8,8 +8,8 @@ when:
   rules: [typescript/typecheck]
   not:
     dep: npm:typescript
-needs: {ecosystem: npm, role: dev}
+adds_to: {npm: dev}
 actions:
-  - add: {tool: tsc}
+  - add: tsc
     what: add tsc as a development dependency
     why: everyone runs the tsc the project's rules are checked with

@@ -1,20 +1,20 @@
-//! Sandbox entries, behaviours and policy tests (04.116–04.126).
+//! Sandbox entries, repeated calls and policy tests (04.116–04.126).
 
 use forge_tests::fixtures::{PYPROJECT, deploy_guard, json_at, ready, strings_at};
 use forge_tests::{LoadIssues, Pack, Project, Value, json};
 
-use super::{behaviour_policy, here_and_other};
+use super::{builds_policy, here_and_other};
 
 const REASON: &str = "Several builds in a row";
 
-/// A committed project holding the behaviour policy `acme/builds` around `behaviour`, applied.
-fn behaviour_project(behaviour: Value) -> Project {
-    ready(&[Pack::new("acme").policy("builds", behaviour_policy(behaviour))])
+/// A committed project holding the policy `acme/builds`, which refuses what `entry` counts, applied.
+fn builds_project(entry: Value) -> Project {
+    ready(&[Pack::new("acme").policy("builds", builds_policy(entry))])
 }
 
-/// `make` counted under `kind` up to `limit`.
-fn makes(kind: &str, limit: u32) -> Value {
-    json!({"kind": kind, "limit": limit, "calls": [{"command": {"name": ["make"]}}]})
+/// `make`, decided the `times`th time.
+fn makes(times: u32) -> Value {
+    json!({"times": times, "of": "make"})
 }
 
 fn sandbox_policy(entries: Value) -> Value {
@@ -72,13 +72,12 @@ fn s04_116_c_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_
 }
 
 #[test]
-fn s04_118_a_behaviour_counts_per_agent_and_a_call_counts_for_its_first_kind() {
-    let p = behaviour_project(json!({
-        "count": [makes("build", 2), {"kind": "any", "limit": 1, "calls": [{"command": {"name": ["make", "cargo"]}}]}],
-        "decision": "deny",
+fn s04_118_calls_are_counted_per_agent_each_in_the_first_list_holding_it() {
+    let p = builds_project(json!({
+        "repeated": [makes(2), {"times": 1, "of": "{make,cargo}"}],
     }));
     let s = p.session();
-    // Counted as `build` only: `any` (limit 1) would decide it otherwise.
+    // Counted in the first list only: the second (once) would decide it otherwise.
     s.pre_tool(&s.bash("make build")).not_refused();
     let sub = s.as_subagent("agent-1", "general-purpose");
     sub.pre_tool(&sub.bash("make build")).not_refused();
@@ -86,11 +85,10 @@ fn s04_118_a_behaviour_counts_per_agent_and_a_call_counts_for_its_first_kind() {
 }
 
 #[test]
-fn s04_119_the_call_reaching_a_limit_or_the_total_is_decided_and_counts_restart() {
-    let p = behaviour_project(json!({
-        "count": [makes("build", 5), {"kind": "cargo", "limit": 5, "calls": [{"command": {"name": ["cargo"]}}]}],
+fn s04_119_the_call_reaching_a_count_or_the_total_is_decided_and_counts_restart() {
+    let p = builds_project(json!({
+        "repeated": [makes(5), {"of": "cargo"}],
         "total": 2,
-        "decision": "deny",
     }));
     let s = p.session();
     s.pre_tool(&s.bash("make build")).not_refused();
@@ -100,8 +98,8 @@ fn s04_119_the_call_reaching_a_limit_or_the_total_is_decided_and_counts_restart(
 }
 
 #[test]
-fn s04_119_b_the_call_reaching_a_limit_is_decided_when_two_are_counted_at_once() {
-    let p = behaviour_project(json!({"count": [makes("build", 3)], "decision": "deny"}));
+fn s04_119_b_the_call_reaching_a_count_is_decided_when_two_are_counted_at_once() {
+    let p = builds_project(json!({"repeated": makes(3)}));
     let s = p.session();
     let make = |id: &str| json!({"tool_name": "Bash", "tool_input": {"command": "make build"}, "tool_use_id": id});
     for round in 0..3 {
@@ -114,30 +112,25 @@ fn s04_119_b_the_call_reaching_a_limit_is_decided_when_two_are_counted_at_once()
 }
 
 #[test]
-fn s04_120_a_reset_call_or_a_gap_restarts_the_counts() {
-    let behaviour = json!({
-        "count": [makes("build", 2)],
-        "reset": [{"command": {"name": ["git"], "sub": ["status"]}}],
-        "gap": 30,
-        "decision": "deny",
-    });
-    let p = behaviour_project(behaviour.clone());
+fn s04_120_a_reset_call_or_a_long_time_restarts_the_counts() {
+    let twice = json!({"repeated": makes(2), "reset_by": "git status", "forget_after": "30s"});
+    let p = builds_project(twice.clone());
     let s = p.session();
     s.pre_tool(&s.bash("make build")).not_refused();
     s.pre_tool(&s.bash("git status")).not_refused();
     s.pre_tool(&s.bash("make build")).not_refused();
     s.pre_tool(&s.bash("make build")).denies(REASON);
 
-    // A gap longer than `gap` restarts them too (the cases' `after`).
+    // A time longer than `forget_after` restarts them too.
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
         "builds",
         json!({
             "description": "Several builds in a row: read the last build's output before building again.",
-            "behaviour": behaviour,
+            "deny": twice,
             "tests": {
-                "match": [[{"command": "make build"}, {"command": "make build", "after": 10}]],
-                "no_match": [[{"command": "make build"}, {"command": "make build", "after": 31}]],
+                "match": [{"calls": ["make build", "10s", "make build"]}],
+                "no_match": [{"calls": ["make build", "31s", "make build"]}],
             },
         }),
     ));
@@ -147,20 +140,24 @@ fn s04_120_a_reset_call_or_a_gap_restarts_the_counts() {
 }
 
 #[test]
-fn s04_121_without_count_a_behaviour_decides_every_matching_call() {
-    let p = behaviour_project(json!({"decision": "ask", "decides": [{"command": {"name": ["make"]}}]}));
+fn s04_121_once_decides_every_call_of_the_list() {
+    let mut asks = builds_policy(Value::Null);
+    asks["ask"] = json!({"repeated": makes(1)});
+    asks.as_object_mut().expect("a policy").remove("deny");
+    let p = ready(&[Pack::new("acme").policy("builds", asks)]);
     let s = p.session();
     s.pre_tool(&s.bash("make build")).asks(REASON);
     s.pre_tool(&s.bash("ls")).not_refused();
 
     let p = Project::new();
-    p.pack(&Pack::new("acme").policy("builds", behaviour_policy(json!({"decision": "deny"}))));
-    p.assert_refused_at("acme/policies/builds.yaml", "/behaviour");
+    p.pack(&Pack::new("acme").policy("builds", builds_policy(json!({"repeated": {"of": "make"}}))));
+    // no number of calls decides
+    p.assert_refused_at("acme/policies/builds.yaml", "/deny/repeated");
 }
 
 #[test]
-fn s04_122_after_deciding_a_behaviour_is_quiet() {
-    let p = behaviour_project(json!({"count": [makes("build", 1)], "decision": "deny", "quiet": "session"}));
+fn s04_122_after_deciding_a_policy_is_quiet() {
+    let p = builds_project(json!({"repeated": makes(1), "quiet_for": "session"}));
     let s = p.session();
     s.pre_tool(&s.bash("make build")).denies(REASON);
     s.pre_tool(&s.bash("make build")).not_refused();
@@ -171,10 +168,10 @@ fn s04_122_after_deciding_a_behaviour_is_quiet() {
         "builds",
         json!({
             "description": "Several builds in a row: read the last build's output before building again.",
-            "behaviour": {"count": [makes("build", 1)], "decision": "deny", "quiet": 60},
+            "deny": {"repeated": makes(1), "quiet_for": "60s"},
             "tests": {
-                "match": [[{"command": "make build"}, {"command": "make build", "after": 61}]],
-                "no_match": [[{"command": "make build"}, {"command": "make build", "after": 30}]],
+                "match": [{"calls": ["make build", "61s", "make build"]}],
+                "no_match": [{"calls": ["make build", "30s", "make build"]}],
             },
         }),
     ));
@@ -184,7 +181,7 @@ fn s04_122_after_deciding_a_behaviour_is_quiet() {
 }
 
 #[test]
-fn s04_123_a_call_matcher_files_hold_when_the_call_names_a_matching_file() {
+fn s04_123_a_counted_call_on_files_is_one_that_names_a_matching_file() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
@@ -193,22 +190,19 @@ fn s04_123_a_call_matcher_files_hold_when_the_call_names_a_matching_file() {
                 "docs",
                 json!({
                     "description": "Read the docs index instead of every page.",
-                    "behaviour": {
-                        "count": [{"kind": "docs", "limit": 1, "calls": [
-                            {"tool": "Read", "files": ["**/docs/*.md"]},
-                            {"command": {"name": ["cat"]}, "files": ["**/docs/*.md"]},
-                        ]}],
-                        "decision": "deny",
-                    },
-                    "tests": {"match": [[{"tool": "Read", "input": {"file_path": "docs/a.md"}}]], "no_match": [[{"command": "ls"}]]},
+                    "deny": {"repeated": {"times": 1, "of": [
+                        {"tool": "Read", "read": "**/docs/*.md"},
+                        {"command": "cat", "read": "**/docs/*.md"},
+                    ]}},
+                    "tests": {"match": ["Read(docs/a.md)", "cat docs/a.md"], "no_match": ["ls"]},
                 }),
             )
             .policy(
                 "empty-role",
                 json!({
                     "description": "Nothing to read here.",
-                    "behaviour": {"decision": "deny", "decides": [{"tool": "Read", "files": ["@acme-empty"]}]},
-                    "tests": {"match": [[{"tool": "Read", "input": {"file_path": "nothing/a.md"}}]], "no_match": [[{"command": "ls"}]]},
+                    "deny": {"repeated": {"times": 1, "of": {"tool": "Read", "read": "@acme-empty"}}},
+                    "tests": {"match": ["Read(nothing/a.md)"], "no_match": ["ls"]},
                 }),
             ),
     );
@@ -223,9 +217,9 @@ fn s04_123_a_call_matcher_files_hold_when_the_call_names_a_matching_file() {
     s.pre_tool(&s.bash("cat docs/a.md")).denies("Read the docs index");
 }
 
-/// One file-pattern list everywhere (03 Formats): `!@role` takes the role's files out of a call matcher's `files`.
+/// One file-pattern list everywhere (03 Formats): `!@role` takes the role's files out of a counted call's.
 #[test]
-fn s04_123_b_call_matcher_files_exclude_a_role_with_bang_at() {
+fn s04_123_b_a_counted_calls_files_exclude_a_role_with_bang_at() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
@@ -234,8 +228,8 @@ fn s04_123_b_call_matcher_files_exclude_a_role_with_bang_at() {
                 "py",
                 json!({
                     "description": "Edit the sources, not what is generated.",
-                    "behaviour": {"decision": "deny", "decides": [{"tool": "Read", "files": ["**/*.py", "!@acme-generated"]}]},
-                    "tests": {"match": [[{"tool": "Read", "input": {"file_path": "src/a.py"}}]], "no_match": [[{"command": "ls"}]]},
+                    "deny": {"repeated": {"times": 1, "of": {"tool": "Read", "read": ["**/*.py", "!@acme-generated"]}}},
+                    "tests": {"match": ["Read(src/a.py)"], "no_match": ["ls"]},
                 }),
             ),
     );
@@ -246,27 +240,26 @@ fn s04_123_b_call_matcher_files_exclude_a_role_with_bang_at() {
     s.pre_tool(&s.read("src/a.py")).denies("Edit the sources");
 }
 
-/// An `@role` naming no loaded role is a load issue in a call matcher's `files`, as in every pattern list.
+/// An `@role` naming no loaded role is a load issue in a counted call's files, as in every pattern list.
 #[test]
-fn s04_123_c_an_unknown_role_in_a_call_matcher_is_a_load_issue() {
+fn s04_123_c_an_unknown_role_in_a_counted_call_is_a_load_issue() {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
         "py",
         json!({
             "description": "Nothing to read here.",
-            "behaviour": {"decision": "deny", "decides": [{"tool": "Read", "files": ["**/*.py", "!@acme-nowhere"]}]},
-            "tests": {"match": [[{"tool": "Read", "input": {"file_path": "a.py"}}]], "no_match": [[{"command": "ls"}]]},
+            "deny": {"repeated": {"times": 1, "of": {"tool": "Read", "read": ["**/*.py", "!@acme-nowhere"]}}},
+            "tests": {"match": ["Read(a.py)"], "no_match": ["ls"]},
         }),
     ));
-    let issue = p.assert_refused_at("acme/policies/py.yaml", "/behaviour/decides/0/files");
+    let issue = p.assert_refused_at("acme/policies/py.yaml", "/deny/repeated/of/read/1");
     assert!(issue.to_string().contains("acme-nowhere"), "{issue}");
 }
 
 #[test]
-fn s04_123_c_files_hold_on_what_a_redirection_names_from_where_the_command_runs() {
-    let p = behaviour_project(json!({
-        "count": [{"kind": "log", "limit": 2, "calls": [{"command": {}, "files": ["out.log"]}]}],
-        "decision": "deny",
+fn s04_123_d_files_hold_on_what_a_redirection_names_from_where_the_command_runs() {
+    let p = builds_project(json!({
+        "repeated": {"times": 2, "of": {"command": "*", "read": "out.log", "edit": "out.log"}},
     }));
     let s = p.session();
     s.pre_tool(&s.bash("echo x > other.log")).not_refused();
@@ -275,8 +268,8 @@ fn s04_123_c_files_hold_on_what_a_redirection_names_from_where_the_command_runs(
 }
 
 #[test]
-fn s04_124_a_call_matching_no_kind_changes_nothing() {
-    let p = behaviour_project(json!({"count": [makes("build", 2)], "decision": "deny"}));
+fn s04_124_a_call_in_no_list_changes_nothing() {
+    let p = builds_project(json!({"repeated": makes(2)}));
     let s = p.session();
     s.pre_tool(&s.bash("make build")).not_refused();
     s.pre_tool(&s.bash("ls")).not_refused();
@@ -348,10 +341,7 @@ fn s04_117_a_value_found_on_this_machine_is_written_and_one_not_found_is_left_ou
 #[test]
 fn s04_125_tests_are_required_except_for_sandbox_only_policies() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").policy(
-        "no-tests",
-        json!({"description": "No deploys.", "guards": [{"decision": "deny", "command": {"name": ["deploy"]}}]}),
-    ));
+    p.pack(&Pack::new("acme").policy("no-tests", json!({"description": "No deploys.", "deny": "deploy"})));
     p.assert_refused("acme/policies/no-tests.yaml", "a policy has tests, unless it is made only of sandbox entries");
 
     let p = Project::new();
@@ -360,7 +350,7 @@ fn s04_125_tests_are_required_except_for_sandbox_only_policies() {
 }
 
 #[test]
-fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
+fn s04_126_a_case_is_a_call_as_the_agent_makes_it() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
@@ -368,7 +358,7 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
                 "paths",
                 json!({
                     "description": "These files are the person's.",
-                    "permissions": [{"decision": "deny", "rule": "Read(docs/*.md)", "via": "hook"}],
+                    "deny": {"read": "docs/*.md"},
                     "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(docs/sub/a.md)", "Edit(docs/sub/a.md)", "Bash(cat docs/a.md)"]},
                 }),
             )
@@ -376,7 +366,7 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
                 "fetches",
                 json!({
                     "description": "This site is not read.",
-                    "permissions": [{"decision": "deny", "rule": "WebFetch(domain:example.com)"}],
+                    "deny": {"tool": "WebFetch(domain:example.com)", "via": "settings"},
                     "tests": {"match": ["WebFetch(domain:example.com)"], "no_match": ["WebFetch(domain:other.org)"]},
                 }),
             )
@@ -384,7 +374,7 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
                 "ephemeral",
                 json!({
                     "description": "Packages fetched on the fly need a yes.",
-                    "guards": [{"decision": "ask", "decider": "ephemeral-exec"}],
+                    "ask": {"run": "forge/ephemeral-exec"},
                     "tests": {
                         "match": ["npx cowsay hi"],
                         "no_match": [{"command": "npx cowsay hi", "files": {"node_modules/.bin/cowsay": ""}}],
@@ -395,10 +385,10 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
                 "builds",
                 json!({
                     "description": "Several builds in a row: read the last build's output before building again.",
-                    "behaviour": {"count": [makes("build", 2)], "decision": "deny"},
+                    "deny": {"repeated": makes(2)},
                     "tests": {
-                        "match": [[{"command": "make build"}, {"tool": "Read", "input": {"file_path": "a.txt"}}, {"command": "make build"}]],
-                        "no_match": [[{"command": "make build"}, {"command": "ls"}]],
+                        "match": [{"calls": ["make build", "Read(a.txt)", r#"Grep({"pattern": "x"})"#, "make build"]}],
+                        "no_match": [{"calls": ["make build", "ls"]}],
                     },
                 }),
             )
@@ -406,7 +396,7 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
                 "wrong",
                 json!({
                     "description": "Production is deployed by the release pipeline.",
-                    "guards": deploy_guard()["guards"].clone(),
+                    "deny": deploy_guard()["deny"].clone(),
                     "tests": {"match": ["ls"], "no_match": ["true"]},
                 }),
             ),

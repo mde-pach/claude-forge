@@ -125,10 +125,10 @@ pub fn any_file_role() -> Value {
     json!({"description": "Every file.", "files": ["**"]})
 }
 
-/// An `ignore` action adding `pattern` to the root `.gitignore` under `# test`, for the files of [`ANY_FILE`].
+/// A `lines` action adding `pattern` to the root `.gitignore` under `# test`, for the files of [`ANY_FILE`].
 pub fn gitignore(pattern: &str) -> Value {
     json!({
-        "ignore": {"per": ANY_FILE, "file": [".gitignore"], "header": "# test", "patterns": [pattern]},
+        "lines": {"each": format!("@{ANY_FILE}"), "file": ".gitignore", "header": "# test", "add": pattern},
         "what": format!("ignore {pattern}"),
     })
 }
@@ -299,31 +299,31 @@ pub fn nonroot_rule() -> Value {
     })
 }
 
-/// A policy with one guard entry deciding `decision` on `command`, its description `description`; its match case is
-/// the command line `case`, and `true` its no-match one.
-pub fn guard(description: &str, decision: &str, command: Value, case: &str) -> Value {
+/// A policy with one entry deciding `decision` on `command`, as a policy writes it, its description `description`; its
+/// match case is the command line `case`, and `true` its no-match one.
+pub fn guard(description: &str, decision: &str, command: impl Into<Value>, case: &str) -> Value {
     json!({
         "description": description,
-        "guards": [{"decision": decision, "command": command}],
+        decision: command.into(),
         "tests": {"match": [case], "no_match": ["true"]},
     })
 }
 
-/// The guard every test of the parsing behaviours uses: deny `deploy prod` (a command no pack models).
+/// The policy every test of the reading of a line uses: deny `deploy prod` (a command no pack models).
 pub fn deploy_guard() -> Value {
     guard(
         "Production is deployed by the release pipeline, never from a session.",
         "deny",
-        json!({"name": ["deploy"], "args_any": ["prod"]}),
+        "deploy ** prod",
         "deploy prod",
     )
 }
 
-/// A policy whose one guard entry is decided by `decider`, with the match case `case`.
+/// A policy whose one entry is decided by `decider`, with the match case `case`.
 pub fn decider_policy(description: &str, decision: &str, decider: &str, case: &str) -> Value {
     json!({
         "description": description,
-        "guards": [{"decision": decision, "decider": decider}],
+        decision: {"run": format!("forge/{decider}")},
         "tests": {"match": [case], "no_match": ["true"]},
     })
 }
@@ -367,13 +367,10 @@ tests:
 /// The agent text of a `NOTE` finding.
 pub const NOTE_MSG: &str = "Notes are better kept in the tracker.";
 
-/// A guard denying `shipit`.
+/// A policy denying `shipit`.
 pub const SHIPIT_DENY: &str = r#"
-description: Shipping is done by the release pipeline.
-guards:
-  - decision: deny
-    command: {name: [shipit]}
-    reason: Shipping is done by the release pipeline, not by hand.
+description: Shipping is done by the release pipeline, not by hand.
+deny: shipit
 tests:
   match: ["shipit now"]
   no_match: ["ls"]
@@ -391,11 +388,10 @@ tests:
     - {head: {a.txt: "HACK\n"}, files: {a.txt: "HACK\nHACK\n"}}
 "#;
 
-/// A permission keeping `secrets/` out of the session, through the hook.
+/// A policy keeping `secrets/` out of the session.
 pub const READ_SECRETS: &str = r#"
-description: Secrets stay out of the session.
-permissions:
-  - {decision: deny, rule: "Read(secrets/**)", via: hook, reason: The secrets folder stays out of the session.}
+description: The secrets folder stays out of the session.
+deny: {read: secrets/**}
 tests:
   match: ["Read(secrets/key.txt)"]
   no_match: ["Read(src/app.txt)"]
@@ -414,8 +410,8 @@ text: |
 /// A policy that denies `rm` wherever it runs, saying `rm is not used here`.
 pub fn no_rm_policy() -> Value {
     json!({
-        "description": "No rm.",
-        "guards": [{"decision": "deny", "command": {"name": ["rm"]}, "reason": "rm is not used here"}],
+        "description": "rm is not used here.",
+        "deny": "rm",
         "tests": {"match": ["rm -rf build"], "no_match": ["ls"]}
     })
 }

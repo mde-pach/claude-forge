@@ -1,11 +1,10 @@
 description: "No data-destroying database commands: DROP TABLE / DATABASE / SCHEMA, TRUNCATE or a DELETE FROM without WHERE through psql, mysql, mariadb or sqlite3; dropDatabase() or .drop() through mongosh or mongo; heroku pg:reset; supabase db reset on a linked or remote database."
-guards:
-  - decision: deny
-    command:
-      - {name: [psql, mysql, mariadb, sqlite3], stdin: true, arg_regex: '(?i)(\bdrop\s+(table|database|schema)(\s|;|$)|\btruncate(\s|;|$)|\bdelete\s+from\s+[a-z0-9_."]+\s*(;|$))'}
-      - {name: [mongosh, mongo], stdin: true, arg_regex: '(dropDatabase|\.drop)\s*\('}
-      - {name: heroku, sub: ['pg:reset']}
-      - {name: supabase, sub: [db, reset], flags_any: [--linked, --db-url]}
+deny:
+  - command: '{psql,mysql,mariadb,sqlite3}'
+    word_or_stdin: (?i)(\bdrop\s+(table|database|schema)(\s|;|$)|\btruncate(\s|;|$)|\bdelete\s+from\s+[a-z0-9_."]+\s*(;|$))
+  - {command: '{mongosh,mongo}', word_or_stdin: '(dropDatabase|\.drop)\s*\('}
+  - heroku pg:reset
+  - supabase db reset {--linked,--db-url}
 tests:
   match:
     - "psql \"$DATABASE_URL\" -c 'DROP TABLE users;'"

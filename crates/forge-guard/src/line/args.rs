@@ -198,13 +198,4 @@ impl<'a> Args<'a> {
         }
         a
     }
-
-    /// Whether option `flag` is given: `--force` (also `--force=x`, not `--force-with-lease`), `-f` (also inside a
-    /// cluster `-uf`, or with text attached: `-i.bak`); `--x=v` asks for that value.
-    pub(crate) fn has(&self, flag: &str) -> bool {
-        match flag.split_once('=') {
-            Some((name, want)) => self.options.iter().any(|o| o.name == name && o.value == Some(want)),
-            None => self.options.iter().any(|o| o.gives(flag)),
-        }
-    }
 }

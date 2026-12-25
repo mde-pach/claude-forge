@@ -1,8 +1,7 @@
 description: Claude asks before running a package fetched from a registry on the fly (pnpm dlx, pipx run, a launcher given --package or name@version, npx / bunx / uvx on a command not installed in the project, deno run npm:…, and create / init forms whose create-<name> initializer is not installed); a typo or a hijacked name runs someone else's code. Tools installed in the project (npx tsc, bunx prisma) run as usual.
 review: "This command would fetch a package from a registry and run it (the rule's finding names it): is that exact package a well-known, legitimate one that this work plausibly needs, spelled right? Deny a name you cannot place, a likely typo or a lookalike of a known package."
-guards:
-  - decision: ask
-    decider: ephemeral-exec
+ask:
+  run: forge/ephemeral-exec
 tests:
   match:
     - "npx -y create-next-app@latest shop"

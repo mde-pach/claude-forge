@@ -5,7 +5,7 @@ description: Setups and their actions, the include setup, pack extensions bound 
 
 ## Setups
 
-A setup is a directory `setups/<name>/` of a pack: a `setup.yaml` and its templates. It is a change Forge proposes to
+A setup is a directory `setups/<name>/` of a pack: a `setup.yaml` and the texts it writes. It is a change Forge proposes to
 the project's own files, under one question, at `forge apply`. Its id is `<pack id>/<name>`. Once accepted, the files
 are the project's: Forge does not record them, `forge diff` does not show them, and `forge remove` does not revert them.
 
@@ -21,19 +21,17 @@ actions:
   - id: cooldown
     when:
       rules: [python/uv/exclude-newer]
-    toml:
-      file: pyproject.toml
-      table: tool.uv
-      keys:
-        exclude-newer: '7 days'
-        required-version: '>=0.9.17'
+    set:
+      pyproject.toml:
+        tool.uv.exclude-newer: 7 days
+        tool.uv.required-version: ">=0.9.17"
     what: add uv's cooldown to pyproject.toml
     why: uv then resolves only versions published at least 7 days ago
   - when:
       rules: [python/uv/lock-sync]
       not:
         files: [uv.lock]
-    operation: {tool: uv, op: lock}
+    run: uv/lock
     what: create uv.lock with `uv lock`
     failed: run it yourself once pyproject.toml resolves
 ```
@@ -46,7 +44,7 @@ actions:
 | `why` | Said in the question; `{why}` joins the actions' `why`. |
 | `actions` | Run in order. Required. |
 | `replaces` | Setups of packs this one composes. |
-| `needs` | `{ecosystem, role: test \| dev}`: what the packages it needs are to the project. Required with `add`. |
+| `adds_to` | `{pypi: test}` or `{npm: dev}`: the dependencies its packages are added to. Required with `add`, or with an extension that gives packages. |
 
 A setup is **open** in a unit when its pack is active, its decision is not `off`, its `when` holds, and at least one
 action has something to do; an action with nothing to do is left out of the question. Each action has `what` (for the
@@ -55,13 +53,32 @@ action key:
 
 | Key | Does |
 |---|---|
-| `toml`, `json`, `yaml`, `ini` | Adds the keys or values the file lacks; never changes a value the project set, keeps formatting and comments. |
-| `ignore` | Appends ignore patterns a file lacks, under a header, in one ignore file per file of a role (`per: {role, file}`). |
-| `add` | Needs a tool's package (`{tool}`: at the oldest release its file drives). |
-| `template` | Creates a file from a template beside `setup.yaml`, only where none exists. |
-| `operation` | Runs a tool operation (`creates:` makes it a no-op when that file exists). |
-| `delete` | Deletes a file. |
-| `extension` | A pack extension of kind `setup-action`; it is given the setup's templates. |
+| `set` | One file and the values it lacks, each by its path: `{pyproject.toml: {tool.uv.exclude-newer: 7 days}}`. |
+| `lines` | The lines a text file lacks (`.gitattributes`, `.dockerignore`), under a header. |
+| `add` | A package the project adds to its dependencies: a tool's (`ruff`, at the oldest release its file drives) or a named one (`pypi:django-stubs >=5`). |
+| `create` | A file, with the text at the same path beside `setup.yaml`, or at the path `from` gives (a `.gitignore` there would act on the pack); only where none exists. |
+| `run` | A tool's operation (`uv/lock`), with `creates: <file>` only where that file is not there; or a pack extension of kind `setup-action` (`forge/<name>`), given `with`. |
+| `delete` | Deletes a file, after what the actions before it do. |
+
+**`set`** reads and writes TOML, JSON, YAML, INI and `key=value` files, whose name says which they are (the
+`config-formats` data). A path that already holds something is left as it is, so a setup never changes what the project
+chose, and comments and formatting stay. A path is dotted; a key with a dot in it is quoted. In an INI file it is
+`<section>.<key>`. In a YAML file `updates.*.cooldown` is the key `cooldown` of each item of the list `updates`. A map
+written as one value (`devEngines: {packageManager: …}`) is one value: where the file has a `devEngines`, nothing is
+added inside it. One action sets values in one file.
+
+**`lines`** adds to `file`, or to the first that exists of several, else the last. `each: "@dockerfile"` does it once for
+each file of the role, and `file` may then use `{path}` (that file) and `{dir}` (its directory, with a `/` after it):
+
+```yaml
+- lines:
+    each: "@dockerfile"
+    file: ["{path}.dockerignore", "{dir}.dockerignore", .dockerignore]
+    header: "# Secrets stay out of the build context"
+    add: ["**/.env", "!**/.env.example"]
+    unless: '(?m)^[ \t]*(?:[^#\s][^\n]*)?\.env' # a file that names .env already is left alone
+  what: exclude in {files} .env files
+```
 
 Forge installs nothing. A setup whose packages (`add`'s, or an extension's) the project does not declare **waits**:
 it writes nothing, and `forge status` and `forge apply` say `<setup>: waiting for test dependencies: pytest-socket>=0.7,
@@ -113,7 +130,7 @@ nothing and the code is not called. Items reference code structurally, by kind a
 | `lock-reader` | a lock's `read_by` |
 | `names`, `modules`, `probe`, `prepare`, `write-deps` | an ecosystem's `code`, one name for them all |
 | `type-service` | the `code` of a tool's language server |
-| `setup-action` | a setup action's `extension` |
+| `setup-action` | a setup action's `run`, `forge/<name>` |
 | `sandbox-value` | a sandbox policy value `"{<name>}"` |
 
 An item may reference code of its own pack or of a pack its pack composes. Project packs declare no code; their items

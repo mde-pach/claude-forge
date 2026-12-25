@@ -7,8 +7,8 @@ when:
   rules: [typescript/biome/format-lint]
   not:
     dep: npm:@biomejs/biome
-needs: {ecosystem: npm, role: dev}
+adds_to: {npm: dev}
 actions:
-  - add: {tool: biome}
+  - add: biome
     what: add biome as a development dependency
     why: everyone runs the Biome the project's rules are checked with
