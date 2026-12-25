@@ -143,24 +143,20 @@ audit:
 pin: {version: 0.17.1, linked: [ruff]}
 # on the agent's PATH only where the project uses it itself (06.101): a project that configures ruff (a declared ruff counts by its package)
 on_path_when: {any: [{files: [ruff.toml, .ruff.toml]}, {key: tool.ruff, file: pyproject.toml}]}
-serve:
-  types:
-    language: python
-    label: ruff
-    watch: [py, pyi]
-    servers:
-      # `ruff server`, stable from 0.5.3: an older ruff's server does not start, and its command
-      # line runs
-      - name: ruff server
-        run:
-          - {tool: ruff}
-        args: [server]
-        # it finds each file's configuration itself: one server for the repository (06.124)
-        root: repository
-        languages: {"*": python}
-        capabilities: {diagnostic: {}, formatting: {}}
-        # what `ruff check` gets on its command line: Forge's layer of its configuration
-        # (`--config`, 06.45), which an editor's configuration is in ruff server
-        initialization:
-          settings:
-            configuration: "{personal_layer}"
+language_server:
+  language: python
+  label: ruff
+  servers:
+    # `ruff server`, stable from 0.5.3: an older ruff's server does not start, and its command
+    # line runs
+    - name: ruff server
+      args: [server]
+      # it finds each file's configuration itself
+      opens: repository
+      language_ids: {py: python, pyi: python}
+      capabilities: {diagnostic: {}, formatting: {}}
+      # what `ruff check` gets on its command line: Forge's layer of its configuration
+      # (`--config`, 06.45), which an editor's configuration is in ruff server
+      initialization_options:
+        settings:
+          configuration: "{personal_layer}"

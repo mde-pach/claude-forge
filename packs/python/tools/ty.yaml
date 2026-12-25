@@ -61,31 +61,28 @@ audit:
 pin: {version: 1.4.0, linked: [ty]}
 # on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
 on_path_when: {any: [{files: [ty.toml]}, {key: tool.ty, file: pyproject.toml}]}
-serve:
-  types:
-    code: ty
-    language: python
-    label: Python
-    lsp: [python_ty]
-    watch: [py, pyi]
-    servers:
-      - name: ty server
-        run:
-          - {tool: ty}
-        args: [server]
-        languages: {"*": python}
-        capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}, documentSymbol: {hierarchicalDocumentSymbolSupport: true}, references: {}, hover: {contentFormat: [markdown, plaintext]}}
-        # what `ty check` gets on its command line: every file's diagnostics, the project's environment
-        # (--python) and the folders editable installs serve (--extra-search-path)
-        configuration:
-          ty:
-            diagnosticMode: workspace
-            configuration:
-              environment:
-                python: "{environment.interpreter}"
-                extra-paths: ["{import_folders}"]
-    tests:
-      files:
-        pyproject.toml:
-          text: "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{requirements}]\n"
-      requirement: '"{name}=={version}"'
+language_server:
+  language: python
+  label: Python
+  servers:
+    - name: ty server
+      code: ty
+      args: [server]
+      language_ids: {py: python, pyi: python}
+      capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}, documentSymbol: {hierarchicalDocumentSymbolSupport: true}, references: {}, hover: {contentFormat: [markdown, plaintext]}}
+      # what `ty check` gets on its command line: every file's diagnostics, the project's environment
+      # (--python) and the folders editable installs serve (--extra-search-path)
+      configuration:
+        ty:
+          diagnosticMode: workspace
+          configuration:
+            environment:
+              python: "{environment.interpreter}"
+              extra-paths: ["{import_folders}"]
+  tests:
+    files:
+      pyproject.toml: |
+        [project]
+        name = "examples"
+        version = "0"
+        requires-python = ">=3.12"

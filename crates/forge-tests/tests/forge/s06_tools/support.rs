@@ -15,7 +15,7 @@ use forge_tests::{Project, Value, json};
 pub(crate) fn bundled_for_a_project(id: &str) -> Value {
     let mut tool = bundled_tool(id);
     let fields = tool.as_object_mut().expect("a tool is a map");
-    for bundled_only in ["pin", "on_path_when", "installer", "serve"] {
+    for bundled_only in ["pin", "on_path_when", "installer", "language_server", "mcp"] {
         fields.remove(bundled_only);
     }
     for op in fields.get_mut("operations").and_then(Value::as_object_mut).into_iter().flat_map(|o| o.values_mut()) {

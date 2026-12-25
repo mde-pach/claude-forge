@@ -24,7 +24,7 @@ use crate::model::tool_findings::{Copies, Findings, FindingsOf, NotReady, Prepar
 use crate::model::tool_ops::{ValueHole, Word};
 use crate::model::tool_pin::Pin;
 use crate::model::tool_release::{ByRelease, Codes, Guide, Releases};
-use crate::model::tool_serve::TypesServe;
+use crate::model::tool_serve::{LanguageServer, Mcp};
 use crate::model::tool_version::VersionRead;
 use crate::model::values::{Globs, Pattern};
 
@@ -119,6 +119,7 @@ pub struct OperationOf {
 impl TryFrom<String> for OperationOf {
     type Error = String;
 
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, read at load")]
     fn try_from(text: String) -> Result<OperationOf, String> {
         let (tool, op) = text.split_once('/').ok_or_else(|| format!("{text:?} is not <tool>/<operation>"))?;
         let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
@@ -221,7 +222,7 @@ impl Operation {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Served {
-    /// The server: one of `serve.types.servers`, by name.
+    /// The server: one of the tool's `language_server.servers`, by name.
     pub by: String,
     /// What it is asked.
     pub ask: ServedAsk,
@@ -364,16 +365,16 @@ pub struct Tool {
     pub audit: Option<Audit>,
     /// Forge's pin, if any (bundled tools only).
     pub pin: Option<Pin>,
-    /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
-    pub serve: Option<crate::model::tool_serve::Serve>,
+    /// Its language server, which the type service runs (bundled tools only).
+    pub language_server: Option<LanguageServer>,
+    /// The MCP server it is (bundled tools only).
+    pub mcp: Option<Mcp>,
     /// Values it takes from other tools' operations, by name (06.151).
     pub values: BTreeMap<String, FromTool>,
     /// The dependencies (a language) it requires, each with its versions (`requires`, 06.158).
     pub requires: Vec<PackageOf>,
     /// The tool Forge prefers to it for the same job (05.107).
     pub(crate) preferred: Option<Preferred>,
-    /// The `type-service` code serving types (`serve.types.code`).
-    pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
 }
 
 impl Tool {
@@ -387,11 +388,12 @@ impl Tool {
         self.operations.get(op).is_some_and(|o| o.served.is_some())
     }
 
-    /// Its type service with the slot its server runs in (06.155): its language's when its `serve.types` has code (the
+    /// Its language server with the slot of the type service it runs in (06.155): its language's when it has code (the
     /// language's code questions go to it), else its own.
-    pub fn type_server(&self) -> Option<(&str, &TypesServe)> {
-        let types = self.serve.as_ref()?.types.as_ref()?;
-        Some((if self.type_service.is_some() { types.language.as_str() } else { self.id.as_str() }, types))
+    pub fn type_server(&self) -> Option<(&str, &LanguageServer)> {
+        let serves = self.language_server.as_ref()?;
+        let coded = serves.servers.iter().any(|s| s.code.is_some());
+        Some((if coded { serves.language.as_str() } else { self.id.as_str() }, serves))
     }
 
     /// Whether its templates name a value of its unit as `name` (06.150): its environment's, or one of its `values`.

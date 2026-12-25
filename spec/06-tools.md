@@ -5,7 +5,7 @@
 **Tool.** An external program Forge finds or supplies, drives through versioned operations, reads output from,
 audits the configuration of, and may run as a server. A tool is one file, `tools/<tool>.yaml`, in the pack of that
 tool (chapter 02). Its **tool id** is the file stem. A tool file is made of **sections**: `source`, `releases`, `operations`,
-`codes`, `config`, `audit`, `pin`, `serve`. Each section is optional, but `source` is
+`codes`, `config`, `audit`, `pin`, `language_server`, `mcp`. Each section is optional, but `source` is
 required. A file that has no `releases` describes a tool that Forge finds and reports but does not drive.
 
 **Command model.** What the guard knows about a command line beyond the shell: its options, its subcommands, and what
@@ -150,10 +150,11 @@ asks.
 **exposed** to a session when its launcher directory is on the agent's `PATH`.
 
 **Server.** A long-lived process that runs a tool on Forge's behalf, started by the hidden command
-`forge serve` (chapter 11). A tool's `serve` section declares its servers. There are two **server kinds**:
-- `types`: the **type service**, one per repository (06.124), which runs the tools' language servers for every unit: it answers code questions
-  (chapter 04), the operations they serve, and the LSP clients relayed to them (`serve.types.lsp`).
-- `mcp`: an MCP server that each session of the project gets (Serena).
+`forge serve` (chapter 11). There are two **server kinds**:
+- `types`: the **type service**, one per repository (06.124), which runs the tools' language servers (a tool file's
+  `language_server`) for every unit: it answers code questions (chapter 04), the operations they serve, and the LSP
+  clients relayed to them (06.133).
+- `mcp`: an MCP server that each session of the project gets (Serena), a tool file's `mcp`.
 
 **Supervision.** The one lifecycle that every server follows. Its states are `absent`, `starting`, `ready`,
 `failed`, `gave-up` and `disabled`. Each state has one transition function.
@@ -161,9 +162,9 @@ asks.
 **Fingerprint.** A stable hash (sha256) of Forge's version and a server's full configuration. A running server with
 another fingerprint is stopped and started again.
 
-**Launch candidate.** One way to obtain a file or command that a server needs: a resolved tool (optionally a file
-inside its install), a file of the project's installed package (under a version condition), or a package script
-run on a runtime tool. Candidates are ordered, and the first one available is used.
+**Launch candidate.** One place a server's program, or a file it needs, is looked for: a file of the package the
+project has installed, at the versions named, or the same file in Forge's own copy, a tool's pin. Candidates are
+ordered, and the first one there is is used.
 
 ## Behaviours
 
@@ -174,7 +175,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   name also fail the build.
 - **06.3** A project pack's `tools/<tool>.yaml` that has a bundled tool's id replaces that tool whole. `forge status` lists
   each replaced tool together with the file that replaces it.
-- **06.4** A project pack's tool file that says `pin`, `on_path_when`, `installer` or `serve` is refused when it loads:
+- **06.4** A project pack's tool file that says `pin`, `on_path_when`, `installer`, `language_server` or `mcp` is refused when it loads:
   `invalid tool: <tool> says `<section>`; Forge downloads and serves only what its bundled packs declare`.
 - **06.5** A project pack's tool file whose source has a `pinned` entry is refused unless a bundled tool with the same id
   pins a release: `invalid tool: <tool> pins a release no bundled pack pins`. The pin's version and source are always
@@ -325,12 +326,13 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   followed (its own provider included), is a load issue, bundled and project tool files alike: one check over both
   relations, whose issue is `invalid tool: <tool> leads back to itself: <tool> takes <value> from <tool>, <tool> is launched
   (<ecosystem> <manager>) by <tool>, …`.
-- **06.152** A server entry's `configuration` answers the server's `workspace/configuration`, by section, and its
-  `initialization` is its `initializationOptions`. Their strings may name the values of 06.150
-  (`{environment.<value>}`, `{<value>}`) and `{personal_layer}`, the personal layer an invocation of the tool in the
-  unit gets (06.45): a string becomes its text with each value's items, and in a list an item that is only `{<name>}`
-  becomes one item per value item. A string naming a value that has none is left out with its key. The rendered
-  values, and the personal layer's text, are part of the server's fingerprint (06.121).
+- **06.152** A server's `configuration` answers its `workspace/configuration`, by section (it is what tsserver, whose
+  protocol has no such question, is configured with), and its `initialization_options` are the protocol's. Their
+  strings may name the values of 06.150 (`{environment.<value>}`, `{<value>}`), its `files` and `{personal_layer}`, the
+  personal layer an invocation of the tool in the unit gets (06.45): a string becomes its text with each value's items,
+  and in a list an item that is only `{<name>}` becomes one item per value item. A string naming a value that has none
+  is left out with its key. The rendered values, and the personal layer's text, are part of the server's fingerprint
+  (06.121).
 - **06.40** An operation call with fewer arguments than the operation's parameters is refused when its enforcement loads (chapter 04).
 - **06.41** An operation call that names an operation the tool does not declare is refused when its enforcement loads:
   `invalid rule: <tool> has no operation <op>`.
@@ -620,7 +622,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.99** `forge apply` installs the pins of every tool that a rule in effect calls (active, and binding everyone or
   this person: one decided `off`, or `personal` and not taken, needs no tool; the lock's `[tools]` lists those of the
   rules binding everyone), of every tool an MCP server it
-  sets up (10.32) runs on (the server's tool and the tools Forge provides its languages through), of every
+  sets up (10.32) runs on (the server's tool, and the tools and pins the language servers given to it run or take a file of, 06.123), of every
   tool their `values` come from (06.151), and of every installer they need. It prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is
   shared, such as an installer, is noted once.
 - **06.100** The executables a pin's `linked` names are linked into `<cache>/path/<tool>/` when the pin is installed;
@@ -743,31 +745,33 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   language has a type-service tool in some unit; each MCP server the
   project has (10.32), named `mcp-<server>`.
   `forge status` itself never starts a server, with or without `FORGE_SERVERS`.
-- **06.120** A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under
-  the invocation's downloads (06.96). A server that cannot be resolved stays `failed` with the unavailable reason's note.
+- **06.120** A server runs the tool it names, resolved through the tool table (06.11), or a launch candidate (06.123),
+  under the invocation's downloads (06.96). A server that cannot be resolved stays `failed`, with a note saying why.
 - **06.121** A server's fingerprint covers Forge's version, the tool file that declares the server (so its server
   section), the resolved executables and versions, and the configuration that the pack extension computed (chapter 02).
   The type service's covers Forge's version and the repository; each unit it serves has the fingerprint of what its
   servers run with (those, and each server's folder, 06.124), which does not name the unit.
 - **06.122** Servers write their logs to `<state>/<repo-id>/<server>.log`. They write nothing in the repository.
-- **06.123** Launch candidates are tried in order. A candidate's file may hold globs (`node_modules/@typescript/*/lib/tsc`,
-  the dialect of spec 03, hidden names included), each matching within one name: the first existing match, in name order, is the file. A `tool` candidate is available when its tool resolves (and its `file`
-  exists in the install). A `project` candidate is available when its file exists and its `version` condition holds
-  on the project's installed package. A `script` candidate is available when the package's file exists and a runtime
-  tool in `runtimes` resolves. When no candidate is available, the server is `failed` with its `missing` text; when
-  the type service's `package` is not installed here (a version the lock gives, no package directory), with the
-  package's `missing` text instead: that, not a runtime, is what is missing.
+- **06.123** Launch candidates are tried in order. A `package` candidate is there when the package is installed in the
+  unit's environment (03.70) at a version in its range, its folder has `file`, and a tool of its `runs_on`, when it has
+  some, resolves. A `pin` candidate takes Forge's copy of the package that tool pins, installed first where downloads
+  are allowed; a tool that pins no package is refused at load. `file` is looked for in the package's real folder, its
+  links followed, and may lead beside it (`../`), where a package manager puts what the package depends on. It may be a
+  glob, each `*` within one name; one that several files match matches none, since which is this machine's is not
+  known. When no candidate is there, the note says what is missing: a runtime rather than a file, a file rather
+  than another version, and `the project has no typescript package (node_modules/typescript): install the project's
+  dependencies` when the package is not installed.
 
 #### The type service
 
 - **06.124** The type service runs once per repository, on `<cache>/types/<repo-id>.sock` (a socket path longer than
   103 bytes is replaced by `$TMPDIR/forge-<16 hex>.sock`). Every request names the unit it is for (`unit`,
   repository-relative; absent: the root). It runs one instance of each server per workspace folder, the server's
-  `rootUri`: a server entry with `root: repository` opens the repository's directory, so the units share it (a server
+  `rootUri`: a server with `opens: repository` opens the repository's directory, so the units share it (a server
   that finds each file's configuration itself, as ruff's does); otherwise it opens the directory of the unit's project
   root (spec 03) when the unit runs in that project's environments, else the unit's own, never a directory above it:
   the members of a workspace with one environment share one instance, and packages with environments of their own
-  have one each. Units whose server runs the same command, version, rendered configuration and initialization, layer
+  have one each. Units whose server runs the same command, version, rendered `configuration` and `initialization_options`, layer
   and folder share its instance. The service runs a unit with the configuration a starter hands it in `load` (its
   servers, their configuration and environment, and the files that restart them, 06.128), prepared from the project
   by that starter: the service never reads the project, so a changed configuration reaches it only through the next
@@ -776,9 +780,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   more stops; an instance that runs the same is kept. A request naming a unit no `load` handed is answered
   `<unit> is not loaded` (failure `not-loaded`).
 - **06.125** The type service starts a unit's servers as soon as the unit is loaded, a server it had started only for
-  relayed clients (06.133) included once a loaded unit asks it. A language's
-  server is the first entry of `serve.types.servers` whose `version` range holds for the project's package major
-  version.
+  relayed clients (06.133) included once a loaded unit asks it. A tool's server is the first of its
+  `language_server.servers` whose program is a tool, or a file of a package the unit has at a version named: one of
+  another version only is passed over, and when none fits the server is `failed` (06.123).
 - **06.126** Every starter of the type service (`forge check`, `forge pack test`, `forge serve lsp`, and the one
   SessionStart and the Stop hook launch detached, 09.29) starts it when none answers and `load`s every unit of the plan
   with a file where an active rule asks a code question (chapter 04) or runs an operation a server serves (06.155),
@@ -817,7 +821,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   is not asked: its matches are `unchecked` (08.29), with one note per reason, `not checked: <package> cannot be
   imported where Forge type-checks this code (<no environment of it was found | it is not installed in its
   environment>)`, never answered `fails` for a type the server cannot see.
-- **06.155** An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name)
+- **06.155** An operation declared with `served` is answered by a server of the tool's `language_server` (`by`, by name)
   instead of its command line, whatever runs it (a rule, the base of a change, a formatter, pack code, apply, a
   provided value, an audit: each run goes through the one runner, 06.43), when the files it is given are the
   repository's and the running type service has that server for the unit; otherwise its command line runs. It is
@@ -838,31 +842,31 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   position order, is read by the operation's `findings` as one of the command line's: its fields are `path`, `line` and
   `column` from 1, `level` (LSP's severity: `error`, `warning`, `information`, `hint`), `code` and `message`, its first
   line. The run failed (its status is 1, else 0) when one of them blocks. A served operation that its type service does not answer runs its command line. A
-  `served.by` that is not a server of the tool's `serve.types`, an operation whose served diagnostics no `findings`
+  `served.by` that is not a server of the tool's `language_server`, an operation whose served diagnostics no `findings`
   read, a `served.files` that is not an operation of the tool,
   and a `served.files` with `workspace/diagnostic` are refused at load.
-- **06.157** A unit's server runs in a slot of its own: its language's when its `serve.types` has
-  code (the language's code questions go to it), else its tool's; so a language's type checker and its linters each
+- **06.157** A unit's server runs in a slot of its own: its language's when its servers have
+  `code` (the language's code questions go to it), else its tool's; so a language's type checker and its linters each
   run their server.
 - **06.156** A served operation's run at the base of a change (chapter 08) asks the same server with each changed file
   shown as the base has it, in memory, then shown as it is on disk again: no copy of the base tree is made. A change
-  that adds or deletes a file of the server's language (its `watch` extensions) runs at a copy of the base tree, since
+  that adds or deletes a file its tool's servers read (`language_ids`) runs at a copy of the base tree, since
   a server reads the disk for which files exist; so does a run whose server does not answer.
-- **06.143** `serve.types.code` names the `type-service` code entry (chapter 02) that asks the language's code
-  questions: one declared by the tool's pack or a pack it composes (02.44); naming another kind is refused at load. A
-  `types` section without it starts its server over LSP and answers only the operations it serves (06.155); a code
-  question to it fails.
+- **06.143** A server's `code` names the `type-service` code entry (chapter 02) that asks it the language's code
+  questions: one declared by the tool's pack or a pack it composes (02.44); naming another kind is refused at load. The
+  servers of a tool all have one, or none (refused at load). A server without it is started over LSP and answers
+  only the operations it serves (06.155) and the clients relayed to it (06.133); a code question to it fails.
 
 #### LSP clients
 
 - **06.133** `forge serve lsp <language>` relays its stdin and stdout, as an LSP client's, to the type service, which
-  it starts (06.115) when none answers. The service relays the client to the root unit's server of the tool whose
-  `serve.types.lsp` holds `<language>`. A client is served
+  it starts (06.115) when none answers. The service relays the client to the root unit's server of the tool an
+  MCP server's `languages` gives `<language>` (06.139). A client is served
   whether or not a rule asks for that server: its `relay` hands the service the server's configuration, prepared as a
   unit's (06.124). The service keeps it beside the units', so a later `load` never drops it, and a unit whose server is
   the same shares the instance; one no unit asks starts only when a client is relayed to it.
 - **06.134** A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer;
-  the server was initialized by the service, with its entry's `capabilities`, `initialization` and settings. A
+  the server was initialized by the service, with its entry's `capabilities`, `initialization_options` and `configuration`. A
   client's `initialized`, `shutdown`, `exit` and `$/cancelRequest` are not passed on.
 - **06.135** A client's requests are sent to the server as the service's own, and each answer goes back to it with its
   id. The server's own requests are answered by the service (`workspace/configuration` from its entry's
@@ -876,24 +880,27 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 #### MCP servers
 
-- **06.138** `forge serve mcp <server>` starts the MCP server that a bundled tool's `serve.mcp` declares, with its
-  pinned executable, its `start.args`, and its home directory `<cache>/servers/<tool>/home/` named by
-  `home.variable`. It installs the pin first: `forge serve` runs under `full-report`, whose downloads are `allowed`
-  (06.96).
-- **06.139** Before each start of the server, `forge serve mcp` writes the server's settings file in its home (`home.settings`). It
-  keeps the rest of the file as the server wrote it. For each language with `forge` (the tools Forge provides its server through), it sets the
-  entry's command to `forge serve lsp <language>`.
+- **06.138** `forge serve mcp <server>` starts the MCP server the bundled tool `<server>` is (`mcp`): its executable,
+  then its `args`, in the repository's folder, its home `<cache>/servers/<tool>/home/` named by `home_variable`. It
+  installs the pin first: `forge serve` runs under `full-report`, whose downloads are `allowed` (06.96). An `mcp` of a
+  tool that pins no package, or whose ecosystem's installer has no `run_once`, is refused at load: a machine without
+  Forge could not run it (10.32).
+- **06.139** Before each start of the server, `forge serve mcp` writes the server's settings file in its home
+  (`settings`): the keys of `default` it lacks, and those of `set`, with an entry for each language that holds and whose
+  `server` can run here, its `{command}` being `forge serve lsp <language>`. The rest of the file stays as the server
+  wrote it. A `server` that cannot run is a note, and the MCP server uses its own.
 - **06.140** `forge serve mcp` passes lines through between Claude Code and the server. When the server exits during
   the session, it starts it again (06.114), replays the MCP handshake, and answers the calls in flight with an
   error.
-- **06.141** A language of an MCP server holds when its pack is active, or when one of its `files` is at the root, and its
-  `version` condition holds on the project's installed package (or on the package the root manifest declares).
-- **06.142** What apply writes for an MCP server (its `.mcp.json` entry, `files`, settings, plugin conflicts) and how hooks
-  treat its tools (`tools`, `edits`, `paths`) are in 10, 04 (04.97) and 09. The data comes from `serve.mcp`. `edits` says,
-  for a tool of `tools.edit` whose call tells the file's text after the edit, which inputs hold it: `write`, the whole
-  text; `replace`, the text found (`find`), what replaces it (`with`), the input that replaces every occurrence (`all`),
-  and the inputs a call must have for `find` to be the text itself (`literal`). An edit without one, or not `literal`, is
-  judged once made (09.50). An `edits` entry for a tool outside `tools.edit` is refused at load.
+- **06.141** A language of an MCP server holds when its `when` holds in one of the project's units, judged on this
+  machine (`installed` is the version the project has, whatever its manifest declares).
+- **06.142** What apply writes for an MCP server (its `.mcp.json` entry, `files`, plugin conflicts) and how hooks treat
+  its tools (`tools`) are in 10, 04 (04.97) and 09. `path_inputs` are the inputs naming the files a tool reads or
+  changes. `read` lists the tools that read; `edit` maps each tool that edits the file it names to the inputs that
+  tell the file's text after the edit: `content`, the whole text; or `old`, the text replaced, `new`, what replaces it,
+  `all`, the input that, true, replaces every occurrence, and `if_input`, the values other inputs must have for `old` to
+  be the text itself. A tool with none (`{}`), or whose call lacks them, is judged once made (09.50). `content` beside
+  `old`, one of `old` and `new` alone, and `all` or `if_input` without them are refused at load.
 - **06.144** A tool version a tool file writes (`covers`, `until`, `tested`, a release that keys a value) is exact semver
   (`2.16.0`); `2.16` or `v2.16.0` is a load issue (02.55).
 
@@ -926,7 +933,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `pin` | map | The one release Forge installs itself (bundled packs only). |
 | `on_path_when` | condition | Where the pinned tool is put on the agent's `PATH`, besides where the project declares it (06.101; bundled packs only). |
 | `installer` | map | For a tool that installs packages: how it installs one that Forge pins (06.89; bundled packs only). |
-| `serve` | map | Servers (bundled packs only). |
+| `language_server` | map | The language server the type service runs for it (06.125; bundled packs only). |
+| `mcp` | map | The MCP server it is (06.138; bundled packs only). |
 
 ```yaml
 # packs/python/tools/ruff.yaml (excerpt)
@@ -982,7 +990,7 @@ operations:
 | `not_ready` | none | `[{pattern, says}]` (06.74). |
 | `findings` | none | How its output becomes findings (below), or the name of the operation of this tool whose findings they are (06.70). |
 | `fixed` | none | The form of a line naming a code it fixed: its group `code` (06.81). |
-| `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/formatting`), `files?` (an operation listing a whole run's files, for a file-by-file ask): a server answers it (06.155). |
+| `served` | none | `by` (the name of one of `language_server.servers`), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/formatting`), `files?` (an operation listing a whole run's files, for a file-by-file ask): a server answers it (06.155). |
 
 `{state_dir}` is the calling rule's state directory (04.131), for any operation.
 
@@ -1086,16 +1094,60 @@ Placeholders: see Placeholders below.
 | `files` | Files written in the install directory before it runs, by name. |
 | `program` | Where it puts the package's executable. Required. |
 | `launch` | The words that run that executable, when it does not run by itself. |
+| `run_once` | The words that run a package's executable where Forge is not installed, its arguments following (10.32). |
 
-**`serve`.** One or more of the following:
+**`language_server`.** A server a project's tool file cannot declare (06.4).
 
-| Key | Fields |
+| Field | Meaning |
 |---|---|
-| `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `lsp: [id]` (the languages an LSP client is relayed to its server for, 06.133), `preload`, `watch: [ext]` (the extensions of its language's files, at least one: a changed file with another is none of its business), `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, root? (`unit`, the default, or `repository`: the folder it opens, 06.124), protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), initialization (`initializationOptions`, templates: 06.152), paths (`{<name>: [launch candidate]}`: the file its first available candidate names, a value its `args`, `configuration` and `initialization` name as `{<name>}`), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
-| `mcp` | `server`, `label`, `languages: [{id, pack?, files?, version?, forge?: [tool]}]` (`forge`: the tools Forge provides its language server through; absent: the server's own), `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `paths`, `tools: {read, edit, refused: [{tools, says}]}`, `edits: {<tool>: {write: <input>} \| {replace: {find, with, all?, literal?: {<input>: <value>}}}}` (06.142), `conflicts: [plugin]` |
+| `language` | The language it reads. Required. |
+| `label` | How notes name it. Required. |
+| `servers` | The servers it can be, in order: the first whose program is of a version the project has (06.125). Required. |
+| `tests` | The project that tests of rules asking it run in: `deps`, packages every case has, each at one version (`npm:typescript 5.9.3`); `files`, `{<path>: <text>}`. A case's own packages and files come first. |
 
-**Launch candidate.** `{tool, file?}` | `{project: <path>, version: {ecosystem, package, min?, max?, absent?}}` |
-`{native: <path>, platforms, arches}` | `{script: <path>}` (run on the first `runtimes` tool that resolves).
+Each of `servers`:
+
+| Field | Meaning |
+|---|---|
+| `name` | Its name, in notes and in an operation's `served.by`. Required. |
+| `code` | The `type-service` code that asks it the language's code questions (06.143). |
+| `run` | What runs: a tool's id, or launch candidates. Absent: the tool itself. |
+| `args` | Its arguments. |
+| `files` | `{<name>: launch candidates}`: files its `args`, `configuration` and `initialization_options` name (`{<name>}`). |
+| `opens` | The folder it opens: `unit` (the default) or `repository` (06.124). |
+| `language_ids` | `{<extension>: <name>}`: the files it reads, each with the name the protocol gives its language. Required. |
+| `capabilities` | The text-document capabilities it is initialized with. |
+| `configuration` | Its settings, by section (06.152). |
+| `initialization_options` | The protocol's `initializationOptions` (06.152). |
+
+**Launch candidates.** One, or a list tried in order (06.123): `{package: <package>, file, runs_on?}` or
+`{pin: <tool>, file, runs_on?}`. `file` is in the package's folder and may be a glob; `runs_on` lists the tools that can
+run it, absent when it runs by itself.
+
+```yaml
+# packs/typescript/tools/tsc.yaml (excerpt)
+language_server:
+  language: typescript
+  label: TypeScript
+  servers:
+    - name: tsserver
+      code: tsserver
+      run: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, runs_on: [node, bun]}
+```
+
+**`mcp`.** Its name in `.mcp.json` and in `forge serve mcp` is the tool's id.
+
+| Field | Meaning |
+|---|---|
+| `label` | How notes name it. Required. |
+| `args` | Its arguments. It starts in the repository's folder. |
+| `languages` | `{<id>: {when, server?}}`: the languages it can read, by the id it gives them; `when`, where the project has it (06.141); `server`, the tool whose `language_server` Forge gives it (06.139), absent: its own. |
+| `files` | `{<path>: <text>}`: its files in the repository (10.33). |
+| `state` | The folders it writes in the repository while it runs (10.33). |
+| `home_variable` | The variable naming its home, a folder of Forge's cache (06.138). |
+| `settings` | Its settings file in its home: `file`, its name; `default`, keys written when the file has none; `set`, keys written each time, each `{"{language}": {<key>: <value>}}`, one entry for each language Forge has a server for (06.139). |
+| `tools` | Its tools as the agent sees them (06.142): `path_inputs`, `read`, `edit`, `refused: [{tools, says}]`. |
+| `conflicting_plugins` | The Claude Code plugins that would give the agent a second one (10.35). |
 
 ### Placeholders
 
@@ -1123,13 +1175,10 @@ is refused at load (06.38).
 | operation `prepares.<name>` | `{code}` | a code the call takes: a line naming it is written once per code |
 | operation `findings.message` | a field its findings are read with | the finding's field (06.75) |
 | operation `not_ready[].says` | `{tool}`, `{file}`, `{dir}`, `{why}` | the tool, the file of a run on one file, the run's directory, why it failed (06.73) |
-| `serve.types.servers[]` `missing`, `serve.types.package.missing` | `{version}` | the installed version |
-| `serve.types.servers[]` `args`, `configuration`, `initialization` | `{<path>}`, the values of 06.150, `{personal_layer}` | the server's `paths` and the tool's values (06.152) |
-| `serve.types.tests` `files`, `requirement` | `{dependencies}`, `{types}`, `{requirements}`; `{name}`, `{version}` | the test project's packages; one package |
-| `serve.mcp` `files` | `{name}`, `{languages}` | the repository's name and the languages that hold, as JSON (10.32) |
-| `serve.mcp.start` `project` | `{root}` | the repository |
-| `serve.mcp.start` `args`; `without_forge` | `{project}`; `{package}`, `{version}`, `{binary}`, `{runtime}` | `start.project`'s words; the tool's pinned package (10.32) |
-| `serve.mcp.home.settings.entry` | `{command}` | the language server's command, a list |
+| `installer.run_once` | `{package}`, `{version}`, `{program}` | the package, the pin, the name of its executable (10.32) |
+| `language_server.servers[]` `args`, `configuration`, `initialization_options` | `{<name>}`, the values of 06.150, `{personal_layer}` | the server's `files` and the tool's values (06.152) |
+| `mcp.files` | `{name}`, `{languages}` | the repository's name and the languages that hold, as JSON (10.32) |
+| `mcp.settings.set` | `{command}` | the language server's command, a list |
 
 ### Type service requests
 
@@ -1144,7 +1193,7 @@ is refused at load (06.38).
 | `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, or asked its formatting its formatted text where it differs, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
-| `relay` | `language` (a `serve.types.lsp` id), `config`: the configuration of its server, as the client's starter prepared it (06.133) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
+| `relay` | `language` (a language of an MCP server, 06.133), `config`: the configuration of its server, as the client's starter prepared it (06.133) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
 
 Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
 (06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured

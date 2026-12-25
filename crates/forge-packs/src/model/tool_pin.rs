@@ -101,6 +101,8 @@ pub struct Installer {
     pub program: Template<InstallHole>,
     /// The words that run that executable, when it does not run by itself.
     pub launch: Option<Vec<Template<LauncherHole>>>,
+    /// The words that run a package's executable without Forge, its arguments following (10.32).
+    pub run_once: Option<Vec<Template<PackageHole>>>,
 }
 
 /// The one release of the tool that Forge installs itself, when the project has none: its package, or a download.
@@ -170,6 +172,11 @@ impl Pin {
 }
 
 impl PinFile {
+    /// Whether it is a download, not the tool's `package`.
+    pub(crate) fn is_download(&self) -> bool {
+        self.url.is_some()
+    }
+
     /// Where the pin comes from: its downloads, else the tool's `package`; `None` with neither.
     pub(crate) fn source(&self, package: Option<&PackageOf>) -> Option<PinSource> {
         match &self.url {

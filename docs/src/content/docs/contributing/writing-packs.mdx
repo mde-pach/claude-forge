@@ -101,8 +101,9 @@ Every `when:` in Forge is one condition language: `all`, `any`, `not` over **ato
 | `packs: [id]` | one of the packs is active in the unit |
 | `env: {NAME: <regex>}` | (run time only) the variable is set on this machine and matches |
 | `environment: pypi` | (run time only) the unit's environment is found on this machine |
+| `installed: npm:typescript >=7` | (run time only) the package is installed in the unit's environment, in the range, whatever is declared |
 
-`in: [unit, project]` beside `files`, `key`, `dep` or `facts` says where they are looked for: the unit (the default), its
+`in: [unit, project]` beside `files`, `key`, `dep`, `installed` or `facts` says where they are looked for: the unit (the default), its
 project root, or the whole `repository`.
 
 A pack's, norm's, policy's, capability's and catalogue's `when` is judged at plan time, on the repository's files only.

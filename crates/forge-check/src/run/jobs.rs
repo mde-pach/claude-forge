@@ -148,7 +148,7 @@ impl<'c> Check<'_, '_, 'c> {
         let types = (unit.ru.scope.language())
             .and_then(|l| l.types.as_ref())
             .and_then(|tool| self.catalog().tool(tool))
-            .and_then(|t| Some(t.serve.as_ref()?.types.as_ref()?.language.as_str()));
+            .and_then(|t| Some(t.language_server.as_ref()?.language.as_str()));
         let lacking = || {
             let packages: Vec<String> =
                 self.tools.lacking(&unit.data.dir, &a.needs).iter().map(|n| n.name.clone()).collect();

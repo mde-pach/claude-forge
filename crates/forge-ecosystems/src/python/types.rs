@@ -1,5 +1,5 @@
 //! The python pack's `type-service` code `ty` (spec 06, "The type service"): what it asks
-//! `ty server`, started through the SDK's language clients as the tool's `serve.types` entry says. Its own: ty's
+//! `ty server`, started through the SDK's language clients as the tool's `language_server` entry says. Its own: ty's
 //! settings (the project's environment), each expression bound to a fresh name to ask its type, the type hierarchy,
 //! a declaration's package and module from its file (site-packages, the standard library, typeshed, `-stubs`),
 //! `typing.Any` and ty's own Unknown, and Python's import statements ([`super::imports`]).

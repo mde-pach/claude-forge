@@ -213,7 +213,7 @@ says.
 | `modules` | an ecosystem's `modules` (chapter 03) | Says what an environment's package directories hold: distributions, and the local folders they were installed from (03.67). |
 | `prepare` | an environment's `base.prepare` (chapter 03) | Prepares a copy of the project's environment. |
 | `probe` | an environment's `probe` (chapter 03) | Turns the path a way found into an environment's root and values (03.69). |
-| `type-service` | a tool's `serve.types.code` (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
+| `type-service` | the `code` of a tool's language server (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
 | `write-deps` | an ecosystem's `write_deps` (chapter 03) | Writes the manifest of a rule test's project declaring its `tests.deps` (04.83). |
@@ -230,7 +230,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `replaces` | chapter 05 |
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
-| `tools/<tool>.yaml` | `description` (required), `source`, `releases`, `operations`, `config`, `audit`, `pin`, `serve` | chapter 06 |
+| `tools/<tool>.yaml` | `description` (required), `source`, `releases`, `operations`, `config`, `audit`, `pin`, `language_server`, `mcp` | chapter 06 |
 | `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |
 | `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `environments`, `workspaces`, `languages` | chapter 03 |
 

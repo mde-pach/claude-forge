@@ -31,7 +31,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `read` (Read, Grep, Glob, a server's read tools), `edit` (Edit, Write, NotebookEdit, a server's edit tools),
   `server-other` (any other tool of a known server: it may read or change the files it names, 04.97), `agent` (Agent), `handback`
   (SubagentHandback), `message` (SendMessage), `other`. A server is known when a tool of any pack names
-  it in its `serve` facet (chapter 06), which gives its tools' kinds and paths; it counts whoever set the server up,
+  it as an MCP server (`mcp`, chapter 06), which gives its tools' kinds and paths; it counts whoever set the server up,
   Forge or the person.
 - **What a call does**: told once per call, and read by the internals refusal, the policies, the behaviours, the
   reviewer's gate, the test-edit ask, the snapshot of the tree and what follows an edit: the files it names and, for
@@ -258,11 +258,11 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   each subagent counted apart); a call no behaviour policy counts reads no session state.
 - **09.48** A permission policy decided by the hook (chapter 04) refuses or asks with its reason, never with
   Claude Code's own words.
-- **09.49** A server tool its tool's `serve` facet refuses is denied with the facet's reason.
+- **09.49** A server's tool that its tool file refuses (`mcp.tools.refused`) is denied with the reason it `says`.
 - **09.50** At project level, an edit of a repository file (an edit tool's call, Claude Code's or a server's) that an active rule running the engine
   function `test-edits` (04.72) judges (the file in the rule's scope and in a role marked `tests`) compares the
   file's text after the edit (Write's content, or Edit's replacement applied to the file as it is now; for a server's
-  tool, what its `serve.mcp.edits` read of the call's input, 06.142) with its text at the turn's base (HEAD before the first prompt), by the `test-blocks` data (03.63). When it
+  tool, what its `mcp.tools.edit` reads of the call's input, 06.142) with its text at the turn's base (HEAD before the first prompt), by the `test-blocks` data (03.63). When it
   removes, or changes beyond formatting, a test the base had and whose edit is not approved (09.51), the call asks
   with the reason `Changing tests that existed before this turn needs approval: <file>: "<test>" changed, "<test>"
   removed.` (each such test once, `changed` or `removed`, in the blocks' order), the rule's id and its `review`
@@ -328,7 +328,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   files its `post-tool` collected, waited for within the post-tool wait budget), collected as 09.57 and 09.58 say,
   each once, are type checked when an active rule's `typecheck` run judges them with the tool that serves their language's types (a
   run of another type checker, such as mypy where ty serves the types, gives no after-edit check): the hook asks
-  the type service for each file's unit, with the language the tool serves (`serve.types.language`), for the
+  the type service for each file's unit, with the language the tool serves (`language_server.language`), for the
   errors the edit added against the file's text at the turn's base (HEAD before the first prompt; a file the base
   did not have: all its errors), within the type question budget. When there are any, it exits 2 with
   `The edited files have type errors:` then at most the after-edit lines budget of lines

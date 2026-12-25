@@ -216,9 +216,9 @@ fn shown(exec: &Exec<'_>, mode: ActionMode, check: &RunCheck, change: &crate::ch
     let Some(spec) = exec.tools.spec(tool) else {
         return false;
     };
-    let types = spec.serve.as_ref().and_then(|s| s.types.as_ref()).filter(|_| spec.is_served(op.as_str()));
+    let serves = spec.language_server.as_ref().filter(|_| spec.is_served(op.as_str()));
     let edited = |p: &String| change.in_base.contains(p) && change.existing.contains(p);
-    types.is_some_and(|t| change.changed.iter().all(|p| edited(p) || !t.watch.takes(p)))
+    serves.is_some_and(|s| change.changed.iter().all(|p| edited(p) || !s.reads(p)))
 }
 
 /// The change's files as the base has them (06.156): each changed one's base text.

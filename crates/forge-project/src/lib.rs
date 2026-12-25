@@ -102,9 +102,7 @@ pub mod packs {
 
         /// What a tool serves.
         pub mod tool_serve {
-            pub use forge_packs::model::tool_serve::{
-                McpEdit, McpFileHole, McpServe, RequirementHole, TestFile, TestFileHole,
-            };
+            pub use forge_packs::model::tool_serve::{Mcp, McpEdit, McpFileHole};
         }
 
         /// Values.
@@ -125,6 +123,6 @@ pub mod model {
 
     /// What run atoms read from this machine.
     pub mod ports {
-        pub use forge_model::ports::{Machine, ThisMachine};
+        pub use forge_model::ports::{InstalledHere, Machine, ThisMachine};
     }
 }

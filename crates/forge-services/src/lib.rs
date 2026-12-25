@@ -22,7 +22,6 @@
 pub mod child;
 pub mod control;
 pub mod error;
-pub mod launch;
 pub mod lifecycle;
 pub mod mcp;
 pub mod policy;

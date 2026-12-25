@@ -2,29 +2,24 @@
 //! type services `forge check` starts (06.126), and the MCP servers apply writes (10.32–10.36). Every server is started
 //! through the Project's runtime, handed what it runs with: none reads the project while it runs.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use forge_apply::desired::Server;
-use forge_check::UnitViews as _;
 use forge_core::glob::{GlobEntry, Globs};
 use forge_core::ids::PathComponent;
 use forge_core::output::Note;
-use forge_core::platform::Platform;
 use forge_core::template::Template;
-use forge_core::version::Version;
 use forge_core::world::World;
 use forge_core::yaml;
 use forge_project::model::{By, Plan, ProjectFacts, UnitId};
-use forge_project::packs::ids::EcosystemId;
-use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_project::packs::model::support::{RoleMarker, Tool};
-use forge_project::packs::model::tool_serve::{McpFileHole, McpServe};
+use forge_project::packs::model::tool_serve::{Mcp, McpFileHole};
 use forge_project::{ProjectError, ProjectServer, Runtime, Stages};
-use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
 use forge_services::types::client::{self, Held, Holder};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
 use forge_services::{ServeTarget, ServiceError};
+use forge_tools::serve::Places;
 use forge_tools::unit::UnitView;
 use forge_tools::{ToolSpecs, ToolTable};
 use serde_json::json;
@@ -32,7 +27,7 @@ use serde_json::json;
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{PROJECT, opened};
-use crate::wiring::FactsUnits;
+use crate::wiring::{FactsUnits, WithEnvironments};
 
 /// `forge serve <words>` (hidden): runs the server the words name until it ends, or (`start types`) starts the type
 /// service. A server is handed what it runs with: the type service by its starters (06.124), an MCP server once, as
@@ -83,6 +78,7 @@ pub(crate) struct ProjectServers<'a, 'f, 'c> {
     pub(crate) root: &'a Path,
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) units: &'a FactsUnits,
+    pub(crate) machine: &'a WithEnvironments<'a>,
     pub(crate) forge: &'a Path,
     pub(crate) runtime: Runtime<'a>,
 }
@@ -94,19 +90,10 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
 
     /// Starts the type service when none answers, registers `holder` with it, and loads every type unit of the plan
     /// with the configuration prepared here (06.124, 06.126: every starter loads them all, so a service restarted
-    /// after it idled or crashed runs every unit again): a unit whose configuration cannot be prepared is a note.
+    /// after it idled or crashed runs every unit again).
     pub(crate) fn start_types(&self, holder: Option<Holder<'_>>) -> Result<client::Started, ServiceError> {
-        let mut notes = Vec::new();
-        let mut configs = Vec::new();
-        for unit in &self.plan.type_units(|_| true) {
-            match self.types(unit) {
-                Ok(config) => configs.push(config),
-                Err(e) => notes.push(Note::new(forge_core::output::NoteKind::Machine, e.to_string())),
-            }
-        }
-        let mut started = self.runtime.start_types(&configs, holder)?;
-        notes.into_iter().for_each(|n| forge_core::output::record(&mut started.notes, n));
-        Ok(started)
+        let configs: Vec<TypesConfig> = self.plan.type_units(|_| true).iter().map(|unit| self.types(unit)).collect();
+        self.runtime.start_types(&configs, holder)
     }
 
     /// [`ProjectServers::start_types`] as `forge check` and pack tests ask it: what starting said, and the hold; with
@@ -122,29 +109,16 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         }
     }
 
-    /// Hands `f` how tools resolve in the unit `id` at `dir`: the Project's tool table, the unit's installed
+    /// Where a server's program is looked for in the unit at `dir`: the Project's tool table, the unit's installed
     /// packages (06.18, 06.24).
-    fn resolving<R>(
-        &self,
-        (id, dir): (UnitId, &str),
-        f: impl FnOnce(Resolution<'_, '_>) -> Result<R, ServiceError>,
-    ) -> Result<R, ServiceError> {
-        let installed = |eco: &EcosystemId, name: &str| self.installed(id, eco, name);
-        let package_dir = |eco: &EcosystemId, name: &str| self.package_dir(dir, eco, name);
-        let platform = Platform::current()
-            .ok_or_else(|| ServiceError::Unavailable("this platform is not supported".to_owned()))?;
-        f(Resolution {
-            table: self.tools,
-            unit: self.units.at(dir),
-            platform,
-            installed: &installed,
-            package_dir: &package_dir,
-        })
+    fn places(&self, dir: &str) -> Places<'_, '_> {
+        let ecosystems = &self.facts().catalog().ecosystems().ecosystems;
+        Places { table: self.tools, unit: self.units.at(dir), ecosystems }
     }
 
-    /// A unit's type service: the tools whose `serve.types` its active rules ask, the packages their questions
+    /// A unit's type service: the tools whose `language_server` its active rules ask, the packages their questions
     /// need, its environment and the files that restart it (06.125, 06.128).
-    pub(crate) fn types(&self, unit: &str) -> Result<TypesConfig, ServiceError> {
+    pub(crate) fn types(&self, unit: &str) -> TypesConfig {
         let catalog = self.facts().catalog();
         let id = self.facts().units().of_path(unit);
         let mut tools: Vec<&Tool> = Vec::new();
@@ -160,19 +134,18 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         self.prepared(id, tools, false)
     }
 
-    /// What the server an LSP client asks for `language` runs with (06.133): the root unit's, of the tool whose
-    /// `serve.types.lsp` names it, whether or not a rule asks that tool.
+    /// What the server an LSP client asks for `language` runs with (06.133): the root unit's, of the tool an
+    /// MCP server's `languages` gives it, whether or not a rule asks that tool.
     fn relayed(&self, language: &str) -> Result<TypesConfig, ServiceError> {
-        let serves = |t: &&Tool| {
-            t.serve.as_ref().and_then(|s| s.types.as_ref()).is_some_and(|t| t.lsp.iter().any(|l| l == language))
-        };
-        let tool = self.facts().catalog().tools().find(serves);
+        let catalog = self.facts().catalog();
+        let given = catalog.tools().filter_map(|t| t.mcp.as_ref()?.languages.get(language)?.server.as_ref()).next();
+        let tool = given.and_then(|server| catalog.tool(server));
         let tool = tool.ok_or_else(|| ServiceError::Unavailable(format!("no tool serves {language}")))?;
-        self.prepared(UnitId::ROOT, vec![tool], true)
+        Ok(self.prepared(UnitId::ROOT, vec![tool], true))
     }
 
     /// What `tools`' servers run with in the unit `id`; `lazy`: they wait for a relayed client.
-    fn prepared(&self, id: UnitId, tools: Vec<&Tool>, lazy: bool) -> Result<TypesConfig, ServiceError> {
+    fn prepared(&self, id: UnitId, tools: Vec<&Tool>, lazy: bool) -> TypesConfig {
         let units = self.facts().units();
         let unit = units.get(id);
         let dir = unit.dir();
@@ -180,18 +153,15 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let project = units.get(unit.project_root()).dir();
         let roots = |d: &str| self.units.at(d).environments().iter().map(|e| e.root.clone()).collect::<Vec<_>>();
         let folder = if roots(project) == roots(dir) { project } else { dir };
-        self.resolving((id, dir), |resolution| {
-            let input = TypesInput {
-                root: self.root,
-                unit: dir,
-                folder: folder.to_owned(),
-                tools,
-                lazy,
-                resolution,
-                environment_files: self.environment_files(dir),
-                files: unit.files().iter().filter_map(|f| unit.path_of(f)).collect(),
-            };
-            Ok(types_config::prepare(input))
+        types_config::prepare(TypesInput {
+            root: self.root,
+            unit: dir,
+            folder: folder.to_owned(),
+            tools,
+            lazy,
+            places: self.places(dir),
+            environment_files: self.environment_files(dir),
+            files: unit.files().iter().filter_map(|f| unit.path_of(f)).collect(),
         })
     }
 
@@ -201,21 +171,19 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             .ok_or_else(|| ServiceError::Unknown(server.to_string()))?;
         let servers = self.mcp().map_err(|e| ServiceError::Unavailable(e.to_string()))?;
         let holding = servers.into_iter().filter(|s| s.tool.id == tool.id).flat_map(|s| s.languages).collect();
-        self.resolving((UnitId::ROOT, ""), |resolution| {
-            mcp::prepare(McpInput {
-                root: self.root,
-                tool,
-                holding: &holding,
-                forge: self.forge,
-                home: self.world.home.server_home(&tool.id),
-                resolution,
-            })
+        mcp::prepare(McpInput {
+            root: self.root,
+            tool,
+            holding: &holding,
+            forge: self.forge,
+            home: self.world.home.server_home(&tool.id),
+            places: self.places(""),
         })
     }
 
-    /// The MCP servers the project has, a language's version judged on the package installed at the root.
+    /// The MCP servers the project has.
     pub(crate) fn mcp(&self) -> Result<Vec<ProjectServer<'c>>, ProjectError> {
-        self.stages.servers(&|eco, name| self.installed(UnitId::ROOT, eco, name))
+        self.stages.servers(self.machine)
     }
 
     /// `servers` as apply sets them up (10.32): their `.mcp.json` entry, files and plugin conflicts. A server whose
@@ -227,12 +195,12 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let server = |s: &ProjectServer<'_>| {
             Some(Server {
                 tool: s.tool.id.clone(),
-                name: s.serves.server.clone(),
+                name: s.tool.id.to_string(),
                 entry: mcp::entry(&s.tool.id, s.serves, specs).ok()?,
                 files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
-                // 10.33 (176): the runtime-state directories the facet names.
-                runtime: s.serves.runtime.clone(),
-                conflicts: s.serves.conflicts.clone(),
+                // 10.33 (176): the folders it writes while it runs (`state`).
+                runtime: s.serves.state.clone(),
+                conflicts: s.serves.conflicting_plugins.clone(),
             })
         };
         servers.iter().filter_map(server).collect()
@@ -253,32 +221,11 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             .collect();
         Globs::from_entries(entries)
     }
-
-    /// The ecosystem, by id.
-    fn ecosystem(&self, eco: &EcosystemId) -> Option<&Ecosystem> {
-        self.facts().catalog().ecosystems().ecosystems.get(eco)
-    }
-
-    /// The directory of an installed package (`node_modules/<name>`).
-    fn package_dir(&self, unit: &str, eco: &EcosystemId, name: &str) -> Option<PathBuf> {
-        forge_tools::unit::package_dir(self.units.unit(unit), self.ecosystem(eco)?, name)
-    }
-
-    /// The installed version of a package.
-    fn installed(&self, unit: UnitId, eco: &EcosystemId, name: &str) -> Option<Version> {
-        let unit = self.units.unit(self.facts().units().get(unit).dir());
-        forge_tools::unit::installed_version(unit, self.ecosystem(eco)?, name)
-    }
 }
 
 /// A server's project files (`files`), for the languages that hold; each keeps the name it holds already, and a first one
 /// gets the repository's, `name` (10.33).
-fn project_files(
-    mcp: &McpServe,
-    root: &Path,
-    name: &dyn Fn() -> String,
-    languages: &[String],
-) -> Vec<(String, String)> {
+fn project_files(mcp: &Mcp, root: &Path, name: &dyn Fn() -> String, languages: &[String]) -> Vec<(String, String)> {
     let fill = |text: &Template<McpFileHole>, name: &dyn Fn() -> String| {
         text.fill(|hole| match hole {
             McpFileHole::Name => json!(name()).to_string().into(),

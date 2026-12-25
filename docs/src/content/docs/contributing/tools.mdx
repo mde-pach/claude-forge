@@ -30,7 +30,8 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `pin` | The one release Forge installs itself (bundled packs only). |
 | `on_path_when` | Where Claude's shell gets the pinned tool, besides where the project declares it (bundled packs only). |
 | `installer` | For uv and Bun: how they install a package Forge pins (bundled packs only). |
-| `serve` | Servers: the type service's language servers, the LSP clients relayed to them, an MCP server (bundled packs only). |
+| `language_server` | The language server Forge keeps running for it (bundled packs only). |
+| `mcp` | The MCP server it is, for Claude Code (bundled packs only). |
 
 ## Source and resolution
 
@@ -256,38 +257,71 @@ missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the backg
 
 ## Servers
 
-`serve` declares long-lived processes, started by Forge and shared by every session of the repository:
+A tool file declares two kinds of long-lived processes, started by Forge:
 
-- `types`: the **type service**, one per set of units that run the same servers (a workspace sharing one environment has one), which answers the code questions of `ast-grep` `where` tests and the type
-  check after an edit (`forge types <op>` asks it one question by hand).
-- `lsp`: the languages an MCP server's language support (Serena's) gets one of the type service's servers for:
-  `forge serve lsp <language>` relays it to that server, the very process Forge's own checks ask, with the same
-  settings. A server only these clients use starts when the first one comes.
+- `language_server`: the server the **type service** runs for the tool. The service runs once per repository and shares
+  each server between the units that run it alike. It answers the code questions of `ast-grep` `where` tests, the type
+  check after an edit (`forge types <op>` asks it one question by hand) and the operations it serves (below).
+- `mcp`: an MCP server each session gets (Serena), written to `.mcp.json` by apply.
 
 ```yaml
 # packs/python/tools/ty.yaml (excerpt)
-serve:
-  types:
-    servers:
-      - name: ty server
-        run: [{tool: ty}]
-        args: [server]
-  lsp:
-    languages: [python_ty]   # Serena's language id
-    server: ty server
+language_server:
+  language: python
+  label: Python                               # how notes name it
+  servers:
+    - name: ty server
+      code: ty                                # the pack code asking it code questions
+      args: [server]                          # of the tool itself: no `run`
+      language_ids: {py: python, pyi: python} # the files it reads
 ```
 
-A server entry's `paths` names files by launch candidates, for its `args`, `configuration` and `initialization` to
-use: `typescript-language-server` runs on Node with `args: ["{server}", --stdio]` and tells its tsserver with
-`initialization: {tsserver: {path: "{tsserver}"}}`.
-- `mcp`: an MCP server each session gets (Serena), written to `.mcp.json` by apply.
+A server runs the tool itself, another tool (`run: eslint-server`), or a program found in a package. A program is
+looked for in the package the project has installed, at the versions named, or in Forge's own copy, the `pin` of a tool.
+Several places are tried in order, and so are several `servers`: the first whose program is of a version the project has.
+
+```yaml
+# packs/typescript/tools/typescript-language-server.yaml (excerpt)
+run:
+  - {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
+  - {pin: typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
+files:                                        # files the texts below name
+  tsserver:
+    - {package: npm:typescript <7.0.0-0, file: lib/tsserver.js}
+    - {pin: typescript, file: lib/tsserver.js}
+initialization_options: {tsserver: {path: "{tsserver}"}}
+```
+
+A server opens the folder of its unit; one that finds each file's configuration itself says `opens: repository`, and
+every unit shares it.
+
+An `mcp` section says what the server is started with, the files it needs in the repository, and what its tools do, so
+that the rules that protect files hold for them too. Each of its `languages` has a `when`, the same condition as
+anywhere else, and may name the tool whose language server it is given: `forge serve lsp <language>` relays it to the
+very process Forge's own checks ask, with the same settings.
+
+```yaml
+# packs/code/tools/serena.yaml (excerpt)
+mcp:
+  label: Serena
+  languages:
+    python_ty: {when: {packs: python}, server: ty}
+    rust: {when: {files: [Cargo.toml], in: repository}}   # no server: Serena's own
+  tools:
+    path_inputs: [relative_path, file_path]   # the inputs naming files
+    read: [find_symbol, read_file]
+    edit:                                     # the inputs that tell the file's text after the edit
+      replace_content: {old: needle, new: repl, all: allow_multiple_occurrences, if_input: {mode: literal}}
+      create_text_file: {content: content}
+      replace_symbol_body: {}                 # none: judged once made
+```
 
 Every server follows one supervised lifecycle (`starting`, `ready`, `failed`, …) shown in `forge status`.
 `FORGE_SERVERS=off` starts none.
 
 ### Served operations
 
-An operation can say that a `serve.types` server answers it instead of its command line. The server already holds
+An operation can say that the tool's language server answers it instead of its command line. The server already holds
 the project in memory, so a check over the whole project costs a question, not a cold run:
 
 ```yaml
@@ -296,7 +330,7 @@ operations:
   typecheck:
     args: [check, "{args}"]
     served:
-      by: ty server                    # one of serve.types.servers, by name
+      by: ty server                    # one of language_server.servers, by name
       ask: workspace/diagnostic        # the LSP method: every file's diagnostics
 ```
 
@@ -313,17 +347,17 @@ configuration:
         extra-paths: ["{import_folders}"]        # one item per provided folder
 ```
 
-A server that takes its settings at start reads them from `initialization` (its `initializationOptions`), templated
+A server that takes its settings at start reads them from `initialization_options`, templated
 the same way; `{personal_layer}` names the personal layer the command line gets (`--config` for ruff):
 
 ```yaml
 # packs/python/tools/ruff.yaml (excerpt)
-initialization:
+initialization_options:
   settings:
     configuration: "{personal_layer}"
 ```
 
-A `serve.types` section without `code` needs no Rust at all: Forge drives its server over LSP and it answers only the
+A server without `code` needs no Rust at all: Forge drives it over LSP and it answers only the
 operations it serves, in a slot of its own, so a linter's server runs beside the language's type checker. `code` is
 for a language whose rules ask code questions (`ast-grep` `where`).
 

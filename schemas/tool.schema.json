@@ -212,10 +212,20 @@
         }
       ]
     },
-    "serve": {
+    "language_server": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Serve"
+          "$ref": "#/$defs/LanguageServer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mcp": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Mcp"
         },
         {
           "type": "null"
@@ -409,7 +419,7 @@
           ],
           "description": "One of the packages is a dependency of the unit, in its range: `npm:next >=15`. A dependency source's name\nstands for the ecosystem where only what that source declares counts, and `*` for any package."
         },
-        "in": {
+        "installed": {
           "anyOf": [
             {
               "$ref": "#/$defs/OneOrMany3"
@@ -418,7 +428,18 @@
               "type": "null"
             }
           ],
-          "description": "Beside `files`, `key`, `dep` or `facts`: where they are looked for, in order (absent: the unit)."
+          "description": "One of the packages is installed in the unit's environment on this machine, in its range, whatever is declared\n(run time)."
+        },
+        "in": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany4"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside `files`, `key`, `dep`, `installed` or `facts`: where they are looked for, in order (absent: the unit)."
         },
         "facts": {
           "type": [
@@ -483,7 +504,7 @@
         "unit": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany4"
+              "$ref": "#/$defs/OneOrMany5"
             },
             {
               "type": "null"
@@ -562,6 +583,20 @@
     "OneOrMany3": {
       "anyOf": [
         {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "OneOrMany4": {
+      "anyOf": [
+        {
           "$ref": "#/$defs/Place"
         },
         {
@@ -582,7 +617,7 @@
       ],
       "description": "Where an atom is looked for (spec 03: `in`)."
     },
-    "OneOrMany4": {
+    "OneOrMany5": {
       "anyOf": [
         {
           "$ref": "#/$defs/UnitIs"
@@ -863,7 +898,7 @@
       "properties": {
         "by": {
           "type": "string",
-          "description": "The server: one of `serve.types.servers`, by name."
+          "description": "The server: one of the tool's `language_server.servers`, by name."
         },
         "ask": {
           "$ref": "#/$defs/ServedAsk",
@@ -1790,6 +1825,16 @@
             "type": "string"
           },
           "description": "The words that run that executable, when it does not run by itself."
+        },
+        "run_once": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The words that run a package's executable without Forge, its arguments following (10.32)."
         }
       },
       "required": [
@@ -1799,214 +1844,96 @@
       ],
       "description": "For a tool that installs packages: how it installs one that Forge pins, away from the project's settings."
     },
-    "Serve": {
+    "LanguageServer": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "types": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/TypesServe"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The type service's language (06.125)."
-        },
-        "mcp": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/McpServe"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The MCP server (06.138)."
-        }
-      },
-      "description": "What Forge serves from a bundled tool (spec 06 Formats, `serve`): a type service, an MCP server.",
-      "minProperties": 1
-    },
-    "TypesServe": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "code": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The `type-service` code entry asking its code questions; absent: its server only answers the operations it\nserves (06.155)."
-        },
         "language": {
           "type": "string",
-          "description": "The language's name."
+          "description": "The language it reads."
         },
         "label": {
           "type": "string",
           "description": "How notes name it."
         },
-        "lsp": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The languages editors and MCP servers reach its server for, as they name them (06.133)."
-        },
-        "preload": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether its server loads the project in the background once started."
-        },
-        "watch": {
-          "$ref": "#/$defs/Watch",
-          "description": "Which files are its language's."
-        },
-        "package": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/TypesPackage"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The project package its servers come from."
-        },
-        "runtimes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The runtime tools that may run a script candidate."
-        },
         "servers": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/TypesServer"
+            "$ref": "#/$defs/Server"
           },
-          "description": "Its servers, by the package's major version.",
+          "description": "The servers it can be: the first whose program is of a version the project has.",
           "minItems": 1
         },
         "tests": {
           "anyOf": [
             {
-              "$ref": "#/$defs/TypesTests"
+              "$ref": "#/$defs/ServerTests"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The project its pack test cases run in."
+          "description": "The project that tests of rules asking it run in."
         }
       },
       "required": [
         "language",
         "label",
-        "watch",
         "servers"
       ],
-      "description": "`serve.types`: a language of the type service."
+      "description": "The tool's language server, which the type service runs: it answers the language's code questions (`code`), the\noperations it serves, and the editors and MCP servers relayed to it."
     },
-    "Watch": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "The files of a server's language, by their extensions (at least one): those a change of which it is told, those it\nis shown and asked about (06.128, 06.155, 06.156).",
-      "minItems": 1
-    },
-    "TypesPackage": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ecosystem": {
-          "type": "string",
-          "description": "The ecosystem."
-        },
-        "name": {
-          "type": "string",
-          "description": "The package."
-        },
-        "missing": {
-          "type": "string",
-          "description": "What is said when no server fits its version."
-        },
-        "absent": {
-          "type": "string",
-          "description": "What is said when it is not installed."
-        }
-      },
-      "required": [
-        "ecosystem",
-        "name",
-        "missing",
-        "absent"
-      ],
-      "description": "The project package a type service's servers come from."
-    },
-    "TypesServer": {
+    "Server": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "name": {
           "type": "string",
-          "description": "Its name (`ty server`)."
+          "description": "Its name (`ty server`), which notes and an operation's `served.by` use."
         },
-        "version": {
+        "code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The `type-service` pack code that asks it the language's code questions. Absent: it only answers the operations\nit serves (06.155) and the clients relayed to it (06.133)."
+        },
+        "run": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Majors"
+              "$ref": "#/$defs/Run"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The package majors it serves."
-        },
-        "run": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Candidate"
-          },
-          "description": "Its launch candidates.",
-          "minItems": 1
-        },
-        "missing": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "What is said when no candidate is available."
+          "description": "What runs. Absent: the tool itself."
         },
         "args": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Its arguments after the candidate; its unit's values, its `paths` and its `personal_layer` by name, one naming a\nvalue that has none left out."
+          "description": "Its arguments. They name its unit's values, its `files` and `personal_layer`; one naming a value that has none is\nleft out."
         },
-        "root": {
-          "$ref": "#/$defs/ServerRoot",
-          "description": "The folder it opens (06.124): its unit's, or the repository's for a server that finds each file's\nconfiguration itself, so the units share it."
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Candidates"
+          },
+          "description": "Files its `args`, `configuration` and `initialization_options` name (`{<name>}`), each the first candidate there\nis."
         },
-        "protocol": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The protocol, for a `type-service` code that speaks several; absent: the code's own default."
+        "opens": {
+          "$ref": "#/$defs/Opens",
+          "description": "The folder it opens: its unit's, or the repository's for a server that finds each file's configuration itself."
         },
-        "languages": {
+        "language_ids": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Its language ids, by file extension."
+          "description": "The files it reads, by extension, each with the name the protocol gives its language.",
+          "minProperties": 1
         },
         "capabilities": {
           "description": "The text-document capabilities it is initialized with."
@@ -2014,229 +1941,116 @@
         "configuration": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152)."
+          "description": "Its settings, by section: its answers to `workspace/configuration`. Their strings name values as `args` do\n(06.152)."
         },
-        "initialization": {
+        "initialization_options": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Its `initializationOptions`; its strings name values as templates do (06.152)."
-        },
-        "paths": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/Candidate"
-            }
-          },
-          "description": "Files its `args`, `configuration` and `initialization` name (`{<name>}`), each its first available\nlaunch candidate (06.123)."
-        },
-        "configure": {
-          "description": "What it is configured with once started."
-        },
-        "deprecated": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "description": "Its diagnostic codes that mean a deprecated symbol."
+          "description": "Its `initializationOptions`; their strings name values as `args` do (06.152)."
         }
       },
       "required": [
         "name",
-        "run"
+        "language_ids"
       ],
-      "description": "One server of a type service."
+      "description": "One language server."
     },
-    "Majors": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "min": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The lowest major."
+    "Run": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A tool, as Forge finds it for a rule."
         },
-        "max": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The highest major."
+        {
+          "$ref": "#/$defs/Candidates",
+          "description": "A program: the first candidate there is."
         }
-      },
-      "description": "A range of major versions, each end optional."
+      ],
+      "description": "What a server is: a tool, or a program of a package."
+    },
+    "Candidates": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Candidate",
+          "description": "One."
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "minItems": 1,
+          "description": "Several."
+        }
+      ],
+      "description": "One candidate, or several tried in order."
     },
     "Candidate": {
       "anyOf": [
         {
-          "$ref": "#/$defs/ToolCandidate"
+          "$ref": "#/$defs/PackageFile",
+          "description": "In a package of the project."
         },
         {
-          "$ref": "#/$defs/ProjectCandidate"
-        },
-        {
-          "$ref": "#/$defs/NativeCandidate"
-        },
-        {
-          "$ref": "#/$defs/ScriptCandidate"
+          "$ref": "#/$defs/PinFile",
+          "description": "In Forge's own copy."
         }
       ],
-      "description": "One way to obtain a file or command a server needs (06.123)."
+      "description": "One place a program or a file is looked for (06.123)."
     },
-    "ToolCandidate": {
+    "PackageFile": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "tool": {
-          "type": "string"
-        },
-        "file": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "tool"
-      ]
-    },
-    "ProjectCandidate": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "project": {
-          "type": "string"
-        },
-        "version": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PackageVersion"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "project"
-      ]
-    },
-    "PackageVersion": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ecosystem": {
-          "type": "string",
-          "description": "The ecosystem."
-        },
         "package": {
           "type": "string",
-          "description": "The package."
+          "description": "The package, in the unit's environment, and the versions it is taken from: `npm:typescript >=7.0.0-0`."
         },
-        "min": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The lowest major."
+        "file": {
+          "type": "string",
+          "description": "The file, in the package's folder (its links followed). A glob that matches several files matches none."
         },
-        "max": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "description": "The highest major."
-        },
-        "absent": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether the condition also holds when the package is not installed."
-        }
-      },
-      "required": [
-        "ecosystem",
-        "package"
-      ],
-      "description": "A version condition on a project's installed package: its major in `min`..=`max`, or `absent` when it is not\ninstalled."
-    },
-    "NativeCandidate": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "native": {
-          "type": "string"
-        },
-        "platforms": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Names"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "arches": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Names"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "native"
-      ]
-    },
-    "Names": {
-      "anyOf": [
-        {
+        "runs_on": {
           "type": "array",
           "items": {
             "type": "string"
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "Platform or architecture names a native candidate supports, as Forge names them, each with the release's name."
-    },
-    "ScriptCandidate": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "script": {
-          "type": "string"
+          },
+          "description": "The tools that can run it, the first available; absent: it runs by itself."
         }
       },
       "required": [
-        "script"
-      ]
+        "package",
+        "file"
+      ],
+      "description": "A file of the project's package: the server's program, or one it names."
     },
-    "ServerRoot": {
+    "PinFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pin": {
+          "type": "string",
+          "description": "The tool whose `pin` it is: Forge's copy of its package, installed when it is needed."
+        },
+        "file": {
+          "type": "string",
+          "description": "The file, in the package's folder."
+        },
+        "runs_on": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tools that can run it, the first available; absent: it runs by itself."
+        }
+      },
+      "required": [
+        "pin",
+        "file"
+      ],
+      "description": "The same file, in Forge's own copy of a package."
+    },
+    "Opens": {
       "oneOf": [
         {
           "type": "string",
@@ -2246,264 +2060,53 @@
         {
           "type": "string",
           "const": "repository",
-          "description": "The repository's: every unit shares the server."
+          "description": "The repository's, so every unit shares the server."
         }
       ],
-      "description": "The folder a type service's server opens (06.124)."
+      "description": "The folder a server opens (06.124)."
     },
-    "TypesTests": {
+    "ServerTests": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "files": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/TestFile"
+        "deps": {
+          "type": "array",
+          "items": {
+            "type": "string"
           },
-          "description": "Files the case does not write, by path."
+          "description": "Packages every case has, each at one version: `npm:typescript 5.9.3`. A case's own `deps` come first."
         },
-        "requirement": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "How a package is written in `{requirements}`; absent: its name."
-        },
-        "defaults": {
+        "files": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Packages every case gets, with their versions."
-        },
-        "types": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The prefix of type-only packages (`@types/`), listed in `{types}`."
+          "description": "Files every case has, by path; those it writes itself come first."
         }
       },
-      "required": [
-        "files"
-      ],
-      "description": "The project a type service's pack test cases run in."
+      "description": "The project that tests of rules asking a language server run in."
     },
-    "TestFile": {
-      "anyOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "text": {
-              "type": "string",
-              "description": "The text."
-            }
-          },
-          "required": [
-            "text"
-          ],
-          "description": "Its text."
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "json": {
-              "description": "The JSON."
-            }
-          },
-          "required": [
-            "json"
-          ],
-          "description": "Its JSON."
-        }
-      ],
-      "description": "A file of a type service's test project: a text, or JSON."
-    },
-    "McpServe": {
+    "Mcp": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "server": {
-          "type": "string",
-          "description": "Its name."
-        },
         "label": {
           "type": "string",
           "description": "How notes name it."
         },
-        "languages": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/McpLanguage"
-          },
-          "description": "Its languages."
-        },
-        "files": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Its project files, by path."
-        },
-        "start": {
-          "$ref": "#/$defs/McpStart",
-          "description": "How it starts."
-        },
-        "home": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/McpHome"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Its home and settings file."
-        },
-        "paths": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The inputs of its tools that name the files they read or change, each a path or a list of paths (04.97)."
-        },
-        "tools": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/McpTools"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Its tools, as the agent sees them."
-        },
-        "edits": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/McpEdit"
-          },
-          "description": "What its edit tools' inputs say of their file's text after the edit, by tool (04.97)."
-        },
-        "conflicts": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The Claude Code plugins it conflicts with."
-        },
-        "runtime": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The server's runtime-state directories in the repository (10.33)."
-        }
-      },
-      "required": [
-        "server",
-        "label",
-        "start"
-      ],
-      "description": "`serve.mcp`: an MCP server for Claude Code sessions."
-    },
-    "McpLanguage": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Its id."
-        },
-        "pack": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The pack whose activity makes it hold."
-        },
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Root files whose presence makes it hold."
-        },
-        "version": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PackageVersion"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A condition on the project's package."
-        },
-        "forge": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "The tools Forge provides its language server through; absent: the MCP server's own."
-        }
-      },
-      "required": [
-        "id"
-      ],
-      "description": "A language of an MCP server."
-    },
-    "McpStart": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
         "args": {
           "type": "array",
           "items": {
-            "description": "An argument of an MCP server: a word, or `{project}`, the words naming its project (`project`, or `from_cwd` without\nForge).",
             "type": "string"
           },
           "description": "Its arguments."
         },
-        "project": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The project words Forge gives."
-        },
-        "from_cwd": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The project words without Forge, from the working directory."
-        },
-        "without_forge": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Its command without Forge, the same pinned package run by its installer."
-        }
-      },
-      "required": [
-        "args"
-      ],
-      "description": "How an MCP server starts."
-    },
-    "McpHome": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "variable": {
-          "type": "string",
-          "description": "The variable naming it."
+        "home_variable": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The variable naming its home, the folder of its settings and of what it keeps: one of Forge's cache."
         },
         "settings": {
           "anyOf": [
@@ -2514,13 +2117,51 @@
               "type": "null"
             }
           ],
-          "description": "Its settings file."
+          "description": "Its settings file, in its home."
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The files it needs in the repository, by path."
+        },
+        "state": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The folders it writes in the repository while it runs, which git ignores."
+        },
+        "languages": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/McpLanguage"
+          },
+          "description": "The languages it can read, by the id it gives them."
+        },
+        "tools": {
+          "$ref": "#/$defs/McpTools",
+          "description": "Its tools, as the agent sees them.",
+          "default": {
+            "path_inputs": [],
+            "read": [],
+            "edit": {},
+            "refused": []
+          }
+        },
+        "conflicting_plugins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The Claude Code plugins that would give the agent a second one."
         }
       },
       "required": [
-        "variable"
+        "label"
       ],
-      "description": "An MCP server's home."
+      "description": "An MCP server for Claude Code sessions, named by the tool's id. It starts in the repository's folder."
     },
     "McpSettings": {
       "type": "object",
@@ -2528,34 +2169,73 @@
       "properties": {
         "file": {
           "type": "string",
-          "description": "The file, in the home."
+          "description": "Its name."
         },
-        "key": {
-          "type": "string",
-          "description": "The key whose section Forge writes."
-        },
-        "entry": {
+        "default": {
           "type": "object",
           "additionalProperties": true,
-          "description": "Each language's entry."
+          "description": "Keys Forge writes when the file has none."
         },
-        "required": {
+        "set": {
           "type": "object",
-          "additionalProperties": true,
-          "description": "Keys a new file must have."
+          "additionalProperties": {
+            "$ref": "#/$defs/PerLanguage"
+          },
+          "description": "Keys Forge writes each time the server starts, with an entry for each language Forge has a server for."
         }
       },
       "required": [
-        "file",
-        "key",
-        "entry"
+        "file"
       ],
-      "description": "An MCP server's settings file: the section Forge owns."
+      "description": "An MCP server's settings file."
+    },
+    "PerLanguage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "{language}": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The entry of one language."
+        }
+      },
+      "required": [
+        "{language}"
+      ],
+      "description": "A map with one entry for each language Forge has a server for, by its id."
+    },
+    "McpLanguage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/Condition",
+          "description": "Where the project has it: the condition holds in one of its units."
+        },
+        "server": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The tool whose `language_server` Forge gives it. Absent: it uses its own."
+        }
+      },
+      "required": [
+        "when"
+      ],
+      "description": "A language an MCP server can read."
     },
     "McpTools": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "path_inputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The inputs that name the files a tool reads or changes, each a path or a list of paths (04.97)."
+        },
         "read": {
           "type": "array",
           "items": {
@@ -2564,11 +2244,11 @@
           "description": "Tools that read. A tool neither here nor in `edit` may read or change the files it names (04.97)."
         },
         "edit": {
-          "type": "array",
-          "items": {
-            "type": "string"
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/McpEdit"
           },
-          "description": "Tools that edit the file they name."
+          "description": "Tools that edit the file they name, each with what its inputs say of the file's text."
         },
         "refused": {
           "type": "array",
@@ -2579,6 +2259,60 @@
         }
       },
       "description": "An MCP server's tools, as the agent sees them."
+    },
+    "McpEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The input holding the file's whole new text."
+        },
+        "old": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The input holding the text replaced."
+        },
+        "new": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The input holding what replaces it."
+        },
+        "all": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The input that, `true`, replaces every occurrence; else the first."
+        },
+        "if_input": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The values a call's inputs must have for `old` to be the text itself, not a pattern."
+        }
+      },
+      "description": "The inputs of an edit tool that tell its file's text after the edit. With none, the edit is judged once made (09.50).",
+      "dependentRequired": {
+        "old": [
+          "new"
+        ],
+        "new": [
+          "old"
+        ],
+        "all": [
+          "old"
+        ],
+        "if_input": [
+          "old"
+        ]
+      }
     },
     "Refused": {
       "type": "object",
@@ -2601,68 +2335,6 @@
         "says"
       ],
       "description": "Tools of an MCP server the guard refuses."
-    },
-    "McpEdit": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "write": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "write"
-          ],
-          "additionalProperties": false,
-          "description": "The input holding the file's whole new text."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "replace": {
-              "$ref": "#/$defs/McpReplace"
-            }
-          },
-          "required": [
-            "replace"
-          ],
-          "additionalProperties": false,
-          "description": "A text replaced by another."
-        }
-      ],
-      "description": "What an MCP server's edit tool does to its file's text, by the names of its inputs. A tool whose inputs do not tell\nthe text has none (09.50)."
-    },
-    "McpReplace": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "find": {
-          "type": "string",
-          "description": "The input holding the text replaced."
-        },
-        "with": {
-          "type": "string",
-          "description": "The input holding what replaces it."
-        },
-        "all": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The input that, `true`, replaces every occurrence; else the first."
-        },
-        "literal": {
-          "type": "object",
-          "additionalProperties": true,
-          "description": "The inputs a call must have for `find` to hold the text itself (not a pattern); absent: it always does."
-        }
-      },
-      "required": [
-        "find",
-        "with"
-      ],
-      "description": "The inputs of a tool that replaces a text of its file."
     },
     "FromTool": {
       "type": "object",

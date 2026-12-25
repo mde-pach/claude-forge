@@ -245,6 +245,12 @@ fn node<T: Time>(c: &w::Condition, at: &At<'_>, names: &mut Names, issues: &mut 
     add::<T>(o, at.sub("environment"), issues, |at, issues| {
         names.at(c.environment.as_ref()?, at, issues).map(Atom::Environment)
     });
+    add::<T>(o, at.sub("installed"), issues, |at, issues| {
+        let packages = c.installed.as_ref()?.as_slice();
+        let ecosystems: Vec<String> = packages.iter().map(|p| p.ecosystem.to_string()).collect();
+        names.resolve_all::<EcosystemId>(&ecosystems, at.file, &at.pointer, issues)?;
+        Some(Atom::Installed { packages: packages.to_vec(), places: places.clone() })
+    });
     add::<T>(o, at.sub("unit"), issues, |_, _| Some(Atom::Unit(c.unit.clone()?.into_vec())));
     for (var, matches) in c.env.iter().flatten() {
         add::<T>(o, at.sub("env").sub(var), issues, |at, issues| {
@@ -268,9 +274,12 @@ fn check_beside(c: &w::Condition, at: &At<'_>, issues: &mut Issues) {
     for (name, _, _, beside) in of.into_iter().filter(|(_, given, held, _)| *given && !held) {
         at.sub(name).refuse(format!("{name} is written beside {beside}"), issues);
     }
-    let looked_for = [files, key, c.dep.is_some(), c.facts.is_some()].into_iter().filter(|given| *given).count();
+    let looked_for = [files, key, c.dep.is_some(), c.installed.is_some(), c.facts.is_some()]
+        .into_iter()
+        .filter(|given| *given)
+        .count();
     if c.places.is_some() && looked_for != 1 {
-        at.sub("in").refuse("in is written beside one of files, key, dep and facts", issues);
+        at.sub("in").refuse("in is written beside one of files, key, dep, installed and facts", issues);
     }
 }
 

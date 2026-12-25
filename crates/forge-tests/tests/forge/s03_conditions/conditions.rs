@@ -4,7 +4,7 @@ use forge_tests::{Pack, Project, json};
 
 use super::fixtures::*;
 use forge_tests::fixtures::*;
-use forge_tests::report::entry;
+use forge_tests::report::{entry, finding_tuples};
 
 #[test]
 fn s03_1_a_condition_is_atoms_all_any_not() {
@@ -234,4 +234,39 @@ fn s03_10_b_a_file_git_ignores_is_read_when_the_rule_runs() {
 
     p.file(".env", "MODE=on\n");
     p.check().has_finding_at("acme/marker", "a.txt");
+}
+
+#[test]
+fn s03_74_an_installed_package_is_what_the_units_environment_has_whatever_is_declared() {
+    let p = Project::new();
+    let when = |condition| Pack::new("acme").rule("marker", marker_when(condition));
+    p.file(
+        "package.json",
+        r#"{"name": "app", "private": true, "workspaces": ["pkgs/*"], "dependencies": {"left": "^1.0.0"}}"#,
+    );
+    p.file("pkgs/a/package.json", r#"{"name": "a", "version": "0.0.0"}"#);
+    p.file(".gitignore", "node_modules/\n").file("a.txt", "MARK\n").file("pkgs/a/a.txt", "MARK\n");
+    let found = |condition| {
+        p.pack(&when(condition));
+        let run = p.check();
+        let mut files: Vec<String> = finding_tuples(&run, "acme/marker").into_iter().map(|(file, _, _)| file).collect();
+        files.sort();
+        files
+    };
+
+    // declared, not installed
+    let absent = found(json!({"installed": "npm:left"}));
+    assert_eq!(absent, Vec::<String>::new());
+
+    // installed at another version than the declared one; in one member, at a third
+    p.file("node_modules/left/package.json", r#"{"name": "left", "version": "2.1.0"}"#);
+    p.file("pkgs/a/node_modules/left/package.json", r#"{"name": "left", "version": "3.0.0"}"#);
+    assert_eq!(found(json!({"installed": "npm:left ^2.0.0"})), ["a.txt"]);
+    assert_eq!(found(json!({"installed": "npm:left ^3.0.0"})), ["pkgs/a/a.txt"]);
+    assert_eq!(found(json!({"installed": "npm:left ^2.0.0", "in": "repository"})), ["a.txt", "pkgs/a/a.txt"]);
+    assert_eq!(found(json!({"installed": ["npm:right", "npm:left >=2.0.0"]})), ["a.txt", "pkgs/a/a.txt"]);
+
+    // a version that cannot be read
+    p.file("node_modules/left/package.json", "{}");
+    assert_eq!(found(json!({"installed": "npm:left"})), ["pkgs/a/a.txt"]);
 }

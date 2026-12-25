@@ -204,7 +204,8 @@ pub(crate) fn ready<'f, 'c, R>(
     let world = ctx.world;
     let here = machine(world, level.root);
     let units = FactsUnits::of(level.plan, level.root, &here, (world, level.host), level.tools);
-    let here = WithEnvironments { here, units: &units };
+    let ecosystems = &level.plan.facts().catalog().ecosystems().ecosystems;
+    let here = WithEnvironments { here, units: &units, ecosystems };
     let out = f(&Checker {
         ctx,
         stages: level.stages,
@@ -249,6 +250,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             root: self.root,
             tools: self.tools,
             units: self.units,
+            machine: self.machine,
             forge: self.ctx.exe,
             runtime: self.runtime,
         }

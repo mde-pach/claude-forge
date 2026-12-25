@@ -76,52 +76,45 @@ audit:
   applies:
     files: [tsconfig.json]
     deps: {npm: typescript}
-serve:
-  types:
-    code: typescript
-    language: typescript
-    label: TypeScript
-    preload: true
-    # json: an imported JSON module has a type
-    watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs, json]
-    package:
-      ecosystem: npm
-      name: typescript
-      missing: "the TypeScript types engine needs the project's TypeScript installed (node_modules/typescript); the rules that ask for types are not checked"
-      absent: "the project has no typescript package (node_modules/typescript): install the project's dependencies"
-    runtimes: [node, bun]
-    servers:
-      - name: tsc --lsp
-        version: {min: 7}
-        run:
-          - native: "@typescript/typescript-{platform}-{arch}/lib/tsc"
-            platforms: {macos: darwin, windows: win32}
-            arches: {x86_64: x64, aarch64: arm64}
-          - {script: bin/tsc}
-        missing: "TypeScript {version}'s native compiler is not installed and no JavaScript runtime is configured"
-        args: [--lsp, --stdio]
-        languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
-        capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, inlayHint: {}, diagnostic: {}, hover: {contentFormat: [markdown]}}
-        configuration:
-          js/ts: {inlayHints: {parameterTypes: {enabled: true}}}
-          typescript: {inlayHints: {parameterTypes: {enabled: true}}}
-      # its suggestion diagnostics for a deprecated use
-        deprecated: [6385, 6387]
-      - name: tsserver
-        version: {max: 6}
-        run:
-          - {script: lib/tsserver.js}
-        missing: "TypeScript {version} needs a JavaScript runtime for tsserver, and none is configured"
-        args: [--disableAutomaticTypingAcquisition, --suppressDiagnosticEvents]
-        protocol: tsserver
-        languages: {ts: TS, mts: TS, cts: TS, tsx: TSX, jsx: JSX, "*": JS}
-        configure: {preferences: {includeInlayFunctionParameterTypeHints: true, interactiveInlayHints: true}, hostInfo: forge}
-        deprecated: [6385, 6387]
-    tests:
-      files:
-        package.json: {json: {name: examples, private: true, devDependencies: "{dependencies}"}}
-        tsconfig.json:
-          json:
-            compilerOptions: {strict: true, target: es2022, module: esnext, moduleResolution: bundler, jsx: preserve, lib: [es2022, dom], skipLibCheck: true, noEmit: true, types: "{types}"}
-      defaults: {typescript: "5.9.3"}
-      types: "@types/"
+language_server:
+  language: typescript
+  label: TypeScript
+  servers:
+    - name: tsc --lsp
+      code: typescript
+      # bin/tsc runs the compiler of this machine; where nothing runs it, that compiler itself, which
+      # npm puts beside the package or in the package's own folder
+      run:
+        - {package: npm:typescript >=7.0.0-0, file: bin/tsc, runs_on: [node, bun]}
+        - {package: npm:typescript >=7.0.0-0, file: "../@typescript/typescript-*/lib/tsc"}
+        - {package: npm:typescript >=7.0.0-0, file: "node_modules/@typescript/typescript-*/lib/tsc"}
+      args: [--lsp, --stdio]
+      # json: an imported JSON module has a type
+      language_ids: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, js: javascript, mjs: javascript, cjs: javascript, jsx: javascriptreact, json: javascript}
+      # tagSupport: it marks a deprecated use (tag 2) only for a client that reads the mark
+      capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, inlayHint: {}, diagnostic: {tagSupport: {valueSet: [2]}}, hover: {contentFormat: [markdown]}}
+      configuration:
+        js/ts: {inlayHints: {parameterTypes: {enabled: true}}}
+        typescript: {inlayHints: {parameterTypes: {enabled: true}}}
+    - name: tsserver
+      code: tsserver
+      run: {package: npm:typescript <7.0.0-0, file: lib/tsserver.js, runs_on: [node, bun]}
+      args: [--disableAutomaticTypingAcquisition, --suppressDiagnosticEvents]
+      language_ids: {ts: TS, mts: TS, cts: TS, tsx: TSX, js: JS, mjs: JS, cjs: JS, jsx: JSX, json: JS}
+      configuration: {preferences: {includeInlayFunctionParameterTypeHints: true, interactiveInlayHints: true}, hostInfo: forge}
+  tests:
+    deps: ["npm:typescript 5.9.3"]
+    files:
+      tsconfig.json: |
+        {
+          "compilerOptions": {
+            "strict": true,
+            "target": "es2022",
+            "module": "esnext",
+            "moduleResolution": "bundler",
+            "jsx": "preserve",
+            "lib": ["es2022", "dom"],
+            "skipLibCheck": true,
+            "noEmit": true
+          }
+        }

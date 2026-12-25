@@ -5,12 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::version::Version;
 use indexmap::IndexMap;
 
-use super::serve::{check_serve, check_served};
+use super::serve::{check_language_server, check_served, mcp};
 use super::versions::{check_releases, check_templates, declared_op, is_value, operations};
 use crate::ids::{EcosystemId, OpName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::{Ctx, Found};
-use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
 use crate::model::package::{Package, PackageOf};
@@ -19,6 +18,7 @@ use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{Config, DialectKind, Location, Within};
 use crate::model::tool_pin::Pin;
 use crate::model::tool_release::Codes;
+use crate::model::tool_serve::LanguageServer;
 use crate::model::values::DataFormat;
 use crate::wire::{Kind, OneOrMany, tool as wt};
 
@@ -43,6 +43,7 @@ pub(crate) fn compile_tools(found: Vec<Found>, envs: &[EnvEntry], ctx: &mut Ctx<
         .collect();
     check_providers(&read, ctx);
     check_cycles(&read, envs, ctx);
+    check_servers(&read, ctx);
     read.into_iter().map(|t| (t.id.clone(), tool(t, &pinned, ctx))).collect()
 }
 
@@ -60,6 +61,42 @@ fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
                 Some(_) => continue,
             };
             ctx.issues.error(&t.found.file.file, ptr(&ptr("/values", name), "run"), why);
+        }
+    }
+}
+
+/// What a tool's servers take from other tools: Forge's copy of a package, a language server, the words that run the
+/// MCP server where Forge is not installed (10.32).
+fn check_servers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
+    let by_id = |id: &ToolId| read.iter().find(|o| o.id == *id);
+    // the package its pin is, not a download
+    let packaged = |t: &ReadTool| {
+        let pin = t.wire.pin.as_ref()?;
+        (!pin.is_download()).then_some(t.wire.package.as_ref()?.of.clone())
+    };
+    let runs_once = |ecosystem: &str| {
+        let mut installers = read.iter().filter_map(|t| t.wire.installer.as_ref());
+        installers.any(|i| i.ecosystem.as_str() == ecosystem && i.run_once.is_some())
+    };
+    for t in read {
+        let file = &t.found.file.file;
+        for pin in t.wire.language_server.iter().flat_map(LanguageServer::pins) {
+            if by_id(pin).and_then(packaged).is_none() {
+                let why = format!("invalid tool: {} takes a file of {pin}'s pin, which is no package", t.id);
+                ctx.issues.error(file, "/language_server/servers", why);
+            }
+        }
+        let Some(mcp) = &t.wire.mcp else { continue };
+        for (id, server) in mcp.languages.iter().filter_map(|(id, l)| Some((id, l.server.as_ref()?))) {
+            if by_id(server).is_none_or(|s| s.wire.language_server.is_none()) {
+                let why = format!("{server} is no tool with a language_server");
+                ctx.issues.error(file, ptr(&ptr("/mcp/languages", id), "server"), why);
+            }
+        }
+        if !packaged(t).is_some_and(|ecosystem| runs_once(&ecosystem)) {
+            let why = "a machine without Forge runs the server from its package: the tool pins one, and the installer of \
+                       its ecosystem says `run_once` (10.32)";
+            ctx.issues.error(file, "/mcp", why);
         }
     }
 }
@@ -141,7 +178,9 @@ fn read_tool(f: Found, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
 /// 06.4: a project tool file holds nothing Forge downloads, installs or serves with, whatever the section holds (so before the schema,
 /// which an invalid section fails).
 fn project_sections(f: &Found, id: &ToolId, written: &serde_json::Value, ctx: &mut Ctx<'_>) {
-    for section in ["pin", "on_path_when", "installer", "serve"].into_iter().filter(|k| written.get(k).is_some()) {
+    for section in
+        ["pin", "on_path_when", "installer", "language_server", "mcp"].into_iter().filter(|k| written.get(k).is_some())
+    {
         ctx.issues.error(
             &f.file.file,
             ptr("", section),
@@ -202,10 +241,11 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
     let configs = w.config.take().unwrap_or_default().map(config_of);
     let newest = configs.values().next_back().cloned();
     let pin = if origin == Origin::Bundled { compile_pin(&w, package.as_ref(), &id, &file, ctx) } else { bundled_pin };
-    check_served(&operations, w.serve.as_ref(), &file, ctx);
-    if let Some(serve) = &w.serve {
-        check_serve(serve, &|name| is_value(name, w.values.as_ref()), &file, ctx);
+    check_served(&operations, w.language_server.as_ref(), &file, ctx);
+    if let Some(serves) = &w.language_server {
+        check_language_server(serves, &|name| is_value(name, w.values.as_ref()), (&file, &f.owner), ctx);
     }
+    let mcp = w.mcp.take().map(|m| mcp(m, &file, ctx));
     let requires = (w.requires.iter().flat_map(OneOrMany::as_slice).enumerate())
         .filter_map(|(i, n)| {
             let at = ptr("/requires", i);
@@ -221,12 +261,6 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
         let guide = crate::model::tool_release::Guide { guide: p.guide.clone(), sources: p.sources.clone() };
         Some(crate::model::support::Preferred { tool, guide })
     });
-    let type_service = w
-        .serve
-        .as_ref()
-        .and_then(|s| s.types.as_ref())
-        .and_then(|t| t.code.as_ref())
-        .and_then(|code| ctx.code_ref::<kind::TypeService>(code, &f.owner, &file, "/serve/types/code".into()));
     Tool {
         label: w.label.clone().unwrap_or_else(|| id.to_string()),
         provenance: f.provenance(),
@@ -247,8 +281,8 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
         configs,
         audit: w.audit.take(),
         pin,
-        serve: w.serve.take(),
-        type_service,
+        language_server: w.language_server.take(),
+        mcp,
         values: w.values.take().unwrap_or_default().into_iter().collect(),
         requires,
         preferred,

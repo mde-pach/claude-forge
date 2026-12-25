@@ -15,7 +15,7 @@ use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
 use crate::model::tool_pin::{Installer, PinFile};
 use crate::model::tool_release::{ByRelease, Releases};
-use crate::model::tool_serve::Serve;
+use crate::model::tool_serve::{LanguageServer, Mcp};
 use crate::model::tool_version::VersionRead;
 
 /// An external program Forge finds or supplies, drives, reads, audits and may serve. Its id is the file stem.
@@ -59,7 +59,8 @@ pub(crate) struct ToolFile {
     /// Where the pin is on the agent's PATH, beside the projects that declare the tool: one that uses it itself.
     pub(crate) on_path_when: Option<Condition>,
     pub(crate) installer: Option<Installer>,
-    pub(crate) serve: Option<Serve>,
+    pub(crate) language_server: Option<LanguageServer>,
+    pub(crate) mcp: Option<Mcp<Condition>>,
     /// Values its texts name, each asked of another tool: `{import_folders}`.
     pub(crate) values: Option<IndexMap<String, crate::model::support::FromTool>>,
     /// What a project must be on for the tool to work with it: `pypi:python >=3.0.0` (06.158).

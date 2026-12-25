@@ -6,7 +6,7 @@
 //!   `toml-packages`, `pipfile-lock`; names `pep503`; modules `python-modules`; prepare `python-paths`;
 //!   type service `ty`; write-deps `pyproject-deps`.
 //! - [`typescript`] (`packs/typescript`): forms `ranges`, `pin`; lock readers `npm-lock`, `pnpm-lock`, `yarn-lock`,
-//!   `bun-lock`; names `scoped`; type service `typescript` (tsserver and the native compiler's language server);
+//!   `bun-lock`; names `scoped`; type services `typescript` (the native compiler's language server) and `tsserver`;
 //!   write-deps `package-json-deps`.
 //! - [`docker`] (`packs/docker`): sandbox value `docker-socket`.
 //!

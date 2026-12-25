@@ -393,7 +393,7 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
 #[case::content(json!({"content": "x"}), "/when/content", "content is written beside files")]
 #[case::git_ignored(json!({"key": "a", "file": "a.json", "git_ignored": true}), "/when/git_ignored", "beside files")]
 #[case::equals(json!({"files": ["a"], "equals": 1}), "/when/equals", "equals is written beside key")]
-#[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, key, dep and facts")]
+#[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, key, dep, installed and facts")]
 #[case::two_to_look_for(json!({"files": ["a"], "dep": "npm:x", "in": "project"}), "/when/in", "one of files")]
 #[case::no_file(json!({"key": "a"}), "/when/key", "name it beside")]
 #[case::anchored(json!({"files": ["b", "/a"]}), "/when/files/1", "in: repository")]
@@ -1022,7 +1022,7 @@ fn s06_1_a_tool_file_naming_itself_is_refused(#[values("id", "name", "tool")] fi
 }
 #[rstest]
 fn s06_4_a_project_tool_with_a_pin_or_a_server_is_refused(
-    #[values("pin", "on_path_when", "installer", "serve")] section: &str,
+    #[values("pin", "on_path_when", "installer", "language_server", "mcp")] section: &str,
 ) {
     let p = Load::new();
     let mut tool = gg();

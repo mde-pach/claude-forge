@@ -129,9 +129,9 @@ fn label_of() -> String {
     chars.next().map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
-/// The language name a type-service tool serves (`serve.types.language`): what its service is asked with.
+/// The language name a type-service tool serves (`language_server.language`): what its service is asked with.
 fn service_language(catalog: &Catalog, tool: &forge_core::ids::ToolId) -> Option<String> {
-    Some(catalog.tool(tool)?.serve.as_ref()?.types.as_ref()?.language.clone())
+    Some(catalog.tool(tool)?.language_server.as_ref()?.language.clone())
 }
 
 /// One diagnostic as the agent reads it, on one line.

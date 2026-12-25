@@ -7,7 +7,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Deref;
 use std::sync::Arc;
 
-use indexmap::IndexMap;
 use serde::de::{DeserializeOwned, Error as _};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
@@ -20,7 +19,7 @@ use crate::model::command::Command;
 use crate::model::data::TestBlockId;
 use crate::model::ecosystem::{DepSource, most_specific};
 use crate::model::items::{Judges, Offer};
-use crate::model::tool_serve::{McpEdit, McpTools};
+use crate::model::tool_serve::McpTools;
 use crate::model::values::Globs;
 
 /// A value with the JSON it was read from: saved as that JSON, read back by the same type. Two are equal when they
@@ -175,19 +174,13 @@ impl PartialEq for BlockLanguage {
     }
 }
 
-/// An MCP server the packs know by name (`serve.mcp`): how its tools count, whoever set it up (09 "Tool kind").
+/// An MCP server the packs know by name (`mcp`): how its tools count, whoever set it up (09 "Tool kind").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KnownServer {
-    /// The tool whose file describes it.
+    /// The tool whose file describes it: its name.
     pub tool: ToolId,
-    /// Its name.
-    pub server: String,
-    /// Its tools by kind, and those refused.
+    /// Its tools by kind, those refused, and what their inputs say.
     pub tools: McpTools,
-    /// The input keys naming paths (04.97).
-    pub paths: Vec<String>,
-    /// What its edit tools' inputs say of the text after the edit, by tool (09.50).
-    pub edits: IndexMap<String, McpEdit>,
 }
 
 /// How a server's tool counts (09 "Tool kind").
@@ -209,7 +202,7 @@ impl KnownServer {
         let holds = |tools: &[String]| tools.iter().any(|t| t == name);
         if let Some(r) = self.tools.refused.iter().find(|r| holds(&r.tools)) {
             ServerTool::Refused(&r.says)
-        } else if holds(&self.tools.edit) {
+        } else if self.tools.edit.contains_key(name) {
             ServerTool::Edit
         } else if holds(&self.tools.read) {
             ServerTool::Read
@@ -269,14 +262,7 @@ impl Catalog {
     /// The MCP servers the tool files describe, in tool order.
     pub fn known_servers(&self) -> Vec<KnownServer> {
         let of = |(id, tool): (&ToolId, &crate::model::support::Tool)| {
-            let mcp = tool.serve.as_ref()?.mcp.as_ref()?;
-            Some(KnownServer {
-                tool: id.clone(),
-                server: mcp.server.clone(),
-                tools: mcp.tools.clone().unwrap_or_default(),
-                paths: mcp.paths.clone(),
-                edits: mcp.edits.clone(),
-            })
+            Some(KnownServer { tool: id.clone(), tools: tool.mcp.as_ref()?.tools.clone() })
         };
         self.tools.iter().filter_map(of).collect()
     }

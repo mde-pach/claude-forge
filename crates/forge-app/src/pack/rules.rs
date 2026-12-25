@@ -99,7 +99,7 @@ impl RuleCases<'_> {
             .iter()
             .map(|d| (d.ecosystem.clone(), TestPackage { name: d.name.clone(), version: d.version.clone() }))
             .collect();
-        let typed = self.type_project(rule, &mut packages, &mut head, &files)?;
+        let typed = self.type_project(rule, &mut packages, &mut head, &files);
         let reads = self.read_ecosystems(rule, typed.as_ref(), &packages);
         let installed = self.declare_deps(&packages, &reads, &mut head, &mut files)?;
         let language = rule.scope.language.as_ref().map(ToString::to_string).unwrap_or_default();

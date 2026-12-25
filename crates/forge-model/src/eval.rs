@@ -139,6 +139,8 @@ pub enum Seen {
     },
     /// None of the names is a dependency.
     NoDependency,
+    /// None of the packages is installed here.
+    NotInstalled,
     /// Whether the unit is of the kind, its environment found.
     Found(bool),
     /// A fact's value here.
@@ -189,6 +191,7 @@ impl fmt::Display for Seen {
             Seen::Key { path, found: KeyFound::Unparsable(e) } => write!(f, "{path} does not parse ({e})"),
             Seen::Dependency { name, version } => write!(f, "{name} {version}"),
             Seen::NoDependency => f.write_str("not a dependency"),
+            Seen::NotInstalled => f.write_str("not installed"),
             Seen::Found(b) => f.write_str(if *b { "yes" } else { "no" }),
             Seen::Fact { value, origin: FactOrigin::ThisMachine } => write!(f, "{value} (this machine)"),
             Seen::Fact { value, origin: FactOrigin::Repository } => write!(f, "{value}"),

@@ -24,7 +24,6 @@ use crate::port::{Terminal, Tour};
 use crate::project::{Target, opened, places, project};
 use crate::writing::{PLANS, cancelled, settle_stopped};
 use forge_core::ids::ToolId;
-use forge_project::ProjectServer;
 use forge_project::model::Audience;
 use forge_project::{PERSONAL_FILE, PROJECT_FILE};
 
@@ -245,7 +244,8 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
         return;
     }
     let by_rules = a.plan.tools_run(|binds| binds != Audience::Nobody);
-    let run_by_servers: Vec<ToolId> = a.servers.iter().flat_map(ProjectServer::runs_on).collect();
+    let catalog = a.plan.facts().catalog();
+    let run_by_servers: Vec<ToolId> = a.servers.iter().flat_map(|s| s.runs_on(catalog)).collect();
     let tools: Vec<_> = by_rules.iter().chain(&run_by_servers).collect();
     let provisioner = a.tools.provisioner();
     // 10.84: the tour shows each pinned tool as it is looked for and installed.

@@ -14,7 +14,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{EcosystemId, FactName, PackId, RuleId, SourceName, ToolId};
-use crate::model::package::Package;
+use crate::model::package::{Package, PackageOf};
 use crate::model::values::{DataFormat, FilePatterns, LiteralPath, Pattern, Places, UnitIs};
 use forge_core::keypath::KeyPath;
 
@@ -263,6 +263,13 @@ pub enum Atom {
     Configured(Vec<ToolId>),
     /// The unit's environment of that ecosystem is found on this machine (03.66; run time).
     Environment(EcosystemId),
+    /// One of the packages is installed on this machine, in its range (run time).
+    Installed {
+        /// The packages.
+        packages: Vec<PackageOf>,
+        /// Whose environments are looked in.
+        places: Places,
+    },
     /// The unit is one of these kinds (03.3: a condition naming it is not spread from the root).
     Unit(Vec<UnitIs>),
     /// The environment variable is set, not empty, and matches (run time).
@@ -296,6 +303,7 @@ impl Atom {
             Atom::Env { .. } => AtomKind::Env,
             Atom::LocalFiles { .. } => AtomKind::GitIgnored,
             Atom::Environment(_) => AtomKind::Environment,
+            Atom::Installed { .. } => AtomKind::Installed,
             Atom::Unit(_) => AtomKind::Unit,
         }
     }
@@ -325,6 +333,8 @@ pub enum AtomKind {
     GitIgnored,
     /// `environment` (run).
     Environment,
+    /// `installed` (run).
+    Installed,
     /// `unit`.
     Unit,
 }
@@ -338,7 +348,7 @@ impl AtomKind {
     /// When an atom of this kind is judged; a fact, when its own signals are.
     pub(crate) fn time(self) -> EvalTime {
         match self {
-            AtomKind::Env | AtomKind::GitIgnored | AtomKind::Environment => EvalTime::Run,
+            AtomKind::Env | AtomKind::GitIgnored | AtomKind::Environment | AtomKind::Installed => EvalTime::Run,
             _ => EvalTime::Plan,
         }
     }
@@ -380,6 +390,9 @@ pub enum Site {
     /// A tool substitute's `when`.
     #[strum(to_string = "substitute when")]
     Substitute,
+    /// The `when` of an MCP server's language.
+    #[strum(to_string = "MCP language when")]
+    Language,
     /// An ecosystem signal's `when`.
     #[strum(to_string = "signal when")]
     Signal,
@@ -394,7 +407,9 @@ impl Site {
         match kind {
             AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
             // what environment entries find: their own `when` and the signals they read cannot ask it
-            AtomKind::Packs | AtomKind::Environment => !matches!(self, Site::Signal | Site::Environment),
+            AtomKind::Packs | AtomKind::Environment | AtomKind::Installed => {
+                !matches!(self, Site::Signal | Site::Environment)
+            }
             _ => true,
         }
     }

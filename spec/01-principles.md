@@ -342,7 +342,8 @@ chapter that restates a term uses this definition.
   ecosystem data, data (01).
 - **Language**: a named set of source files with a grammar and a type-serving tool, declared in an `ecosystem.yaml`
   (03).
-- **Launch candidate**: one way to obtain a file or command a server needs; the first available is used (06).
+- **Launch candidate**: one place a server's program, or a file it needs, is looked for; the first there is is used
+  (06).
 - **Launcher (of a tool)**: the script on the agent's `PATH`, named as a tool's executable, that runs the agent's own
   call of the tool as Forge's rules run it (06.102).
 - **Layering**: how Forge's settings reach a tool: `include` or `owned-keys` (06).

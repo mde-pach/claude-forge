@@ -1,5 +1,5 @@
 //! The typescript pack's `type-service` code `typescript` (spec 06, "The type service"): what it
-//! asks the project's own TypeScript, started through the SDK's language clients as the tool's `serve.types` entry
+//! asks the project's own TypeScript, started through the SDK's language clients as the tool's `language_server` entry
 //! says (7 and later: the native compiler's language server, `protocol: lsp`; 5 and 6: tsserver,
 //! `protocol: tsserver`). Its own: the two servers behind one [`TsProtocol`] (tsserver in [`super::tsserver`]),
 //! the declaration scanner ([`super::tsscan`]) for names, heritage and bindings, a declaration's package
@@ -11,13 +11,10 @@ use std::path::{Path, PathBuf};
 use forge_core::file_uri::{path_of, uri};
 use forge_core::relpath::real_relative_to;
 use forge_core::text::Dollar;
-use forge_sdk::Ports;
 use forge_sdk::files::Script;
 use forge_sdk::lsp::{Lsp, list};
 use forge_sdk::position::Pos;
-use forge_sdk::types::{
-    Decl, Findings, Found, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
-};
+use forge_sdk::types::{Decl, Findings, Found, ServerError, ServerLaunch, TypeServer, TypeServiceCode};
 use serde_json::{Value, json};
 
 use super::tsscan::{NameAt, alias_members, heritage, in_import, key_position, name_at, skip_trivia, top_level_names};
@@ -26,24 +23,16 @@ use crate::lsp::{Loc, Locations, Protocol, ask_at, report, same_file};
 use crate::type_server::{Item, Language, Overlay, TypeService, overlay, push_new, slots};
 use forge_core::fs::read_lossy;
 
-/// The `type-service` code `typescript`.
-pub(crate) const TYPESCRIPT: TypeServiceCode = TypeServiceCode { start };
+/// The `type-service` code `typescript`: the native compiler's language server (TypeScript 7).
+pub(crate) const TYPESCRIPT: TypeServiceCode =
+    TypeServiceCode { start: |launch, clients, _| Ok(service(launch, Box::new(Lsp::start(launch, clients)?))) };
 
-/// The servers take no settings of this code's (`configuration` and `configure` are the entry's).
-fn start(
-    launch: &ServerLaunch,
-    clients: &dyn LanguageClients,
-    _: &Ports<'_>,
-) -> Result<Box<dyn TypeServer>, ServerError> {
-    // the server entry's `protocol`: `tsserver` (TypeScript 6 and older), else LSP
-    let server: Box<dyn TsProtocol> = if launch.server.protocol.as_deref() == Some("tsserver") {
-        Box::new(TsServer::start(launch, clients)?)
-    } else {
-        Box::new(Lsp::start(launch, clients)?)
-    };
-    let deprecated = launch.server.deprecated.to_vec();
-    let preload = preload(&launch.root, &launch.files);
-    Ok(Box::new(TypeService::new(&launch.root, server, TypeScript { deprecated }, preload)))
+/// The `type-service` code `tsserver` (TypeScript 6 and older).
+pub(crate) const TSSERVER: TypeServiceCode =
+    TypeServiceCode { start: |launch, clients, _| Ok(service(launch, Box::new(TsServer::start(launch, clients)?))) };
+
+fn service(launch: &ServerLaunch, server: Box<dyn TsProtocol>) -> Box<dyn TypeServer> {
+    Box::new(TypeService::new(&launch.root, server, TypeScript, preload(&launch.root, &launch.files)))
 }
 
 /// One source file of each tsconfig project among the unit's files, so the server loads them early.
@@ -73,13 +62,16 @@ pub(super) struct Hint {
 pub(super) trait TsProtocol: Protocol {
     /// The inlay hints between `start` and `end` of what it has for `file`.
     fn inlay_hints(&self, file: &Path, start: Pos, end: Pos) -> Result<Vec<Hint>, ServerError>;
-    /// The ranges of its diagnostics of `file` whose code is one of `codes`.
-    fn deprecated_ranges(&self, file: &Path, codes: &[i64]) -> Result<Vec<(Pos, Pos)>, ServerError>;
+    /// The ranges of its diagnostics of `file` it marks as a deprecated use.
+    fn deprecated_ranges(&self, file: &Path) -> Result<Vec<(Pos, Pos)>, ServerError>;
     /// Whether what is at `pos` of `file` is deprecated.
     fn deprecated_at(&self, file: &Path, pos: Pos) -> Result<bool, ServerError>;
     /// Makes `file` (its text `text`) part of a project before its names are asked of.
     fn adopt(&mut self, _file: &Path, _text: &str) {}
 }
+
+/// The protocol's `DiagnosticTag.Deprecated`, sent to a client that says it reads it (`tagSupport`).
+const DEPRECATED: u64 = 2;
 
 impl TsProtocol for Lsp {
     fn inlay_hints(&self, file: &Path, start: Pos, end: Pos) -> Result<Vec<Hint>, ServerError> {
@@ -111,14 +103,11 @@ impl TsProtocol for Lsp {
             .collect())
     }
 
-    fn deprecated_ranges(&self, file: &Path, codes: &[i64]) -> Result<Vec<(Pos, Pos)>, ServerError> {
+    fn deprecated_ranges(&self, file: &Path) -> Result<Vec<(Pos, Pos)>, ServerError> {
         let r = report(self, file).wait()?;
         Ok(list(&r["items"])
             .iter()
-            .filter(|d| {
-                let c = d["code"].as_i64().or_else(|| d["code"].as_str().and_then(|s| s.parse().ok()));
-                c.is_some_and(|c| codes.contains(&c))
-            })
+            .filter(|d| list(&d["tags"]).iter().any(|t| t.as_u64() == Some(DEPRECATED)))
             .filter_map(|d| Some((Pos::from_json(&d["range"]["start"])?, Pos::from_json(&d["range"]["end"])?)))
             .collect())
     }
@@ -139,10 +128,8 @@ impl TsProtocol for Lsp {
     }
 }
 
-/// TypeScript's language: the codes of the diagnostics for a deprecated use (the entry's `deprecated`).
-struct TypeScript {
-    deprecated: Vec<i64>,
-}
+/// TypeScript's language.
+struct TypeScript;
 
 impl Language for TypeScript {
     type Server = dyn TsProtocol;
@@ -206,12 +193,8 @@ impl Language for TypeScript {
     /// Whether each name is a use of a deprecated declaration.
     fn deprecated(s: &mut TypeService<TypeScript>, file: &Path, items: &[Item]) -> Result<Findings, ServerError> {
         let text = s.sync(file)?;
-        let ranges: Vec<(usize, usize)> = s
-            .server
-            .deprecated_ranges(file, &s.lang.deprecated)?
-            .into_iter()
-            .map(|(a, b)| (a.index(&text), b.index(&text)))
-            .collect();
+        let ranges: Vec<(usize, usize)> =
+            s.server.deprecated_ranges(file)?.into_iter().map(|(a, b)| (a.index(&text), b.index(&text))).collect();
         let mut found = HashMap::new();
         for (n, v, a, b) in items {
             let (a, b) = (*a, *b);

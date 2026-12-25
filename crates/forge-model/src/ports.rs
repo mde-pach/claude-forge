@@ -12,6 +12,8 @@
 //! [`WorkTree`] and [`ThisMachine`] are the real implementations over a checkout's directory and this machine.
 
 use forge_core::fs::Identity;
+use forge_core::ids::EcosystemId;
+use forge_core::version::Version;
 use forge_core::world::env::Env;
 use forge_core::world::git::GitRepo;
 use forge_packs::CodeRef;
@@ -104,6 +106,17 @@ impl ToolConfigs for EveryToolConfigured {
     }
 }
 
+/// What this machine has of a package (the `installed` atom).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstalledHere {
+    /// Not known yet, while the environments are found.
+    Unknown,
+    /// Not installed, or at a version that cannot be read.
+    Absent,
+    /// Installed, at a version.
+    At(Version),
+}
+
 /// What run atoms read on this machine (spec 03: `env`, `git_ignored` files).
 pub trait Machine {
     /// The value of an environment variable, as the process was started with it.
@@ -117,6 +130,11 @@ pub trait Machine {
     /// `environment` atom); `None` where this machine's environments are not known yet (while they are found).
     fn environment(&self, _unit: &str, _ecosystem: &str) -> Option<bool> {
         None
+    }
+
+    /// What the environment of the unit at `unit` has of the package `name` of `ecosystem` (the `installed` atom).
+    fn installed(&self, _unit: &str, _ecosystem: &EcosystemId, _name: &str) -> InstalledHere {
+        InstalledHere::Unknown
     }
 }
 

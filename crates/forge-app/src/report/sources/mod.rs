@@ -116,6 +116,7 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
         Atom::Configured(t) => list(t),
         Atom::Env { var, matches } => format!("{var} /{matches}/"),
         Atom::Environment(e) => e.to_string(),
+        Atom::Installed { packages, .. } => list(packages),
         Atom::Unit(k) => list(k),
     };
     format!("{} {arg}", atom.kind().as_str())

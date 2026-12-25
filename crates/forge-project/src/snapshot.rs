@@ -206,7 +206,7 @@ impl Snapshot {
 
     /// The server `name`, when the packs know it, whoever set it up (09 "Tool kind").
     pub fn server(&self, name: &str) -> Option<&KnownServer> {
-        self.packs.servers.iter().find(|s| s.server == name)
+        self.packs.servers.iter().find(|s| s.tool.as_str() == name)
     }
 }
 

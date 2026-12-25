@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::{OneOrMany, True};
 pub(crate) use crate::model::condition::ValueKind;
-use crate::model::package::Package;
+use crate::model::package::{Package, PackageOf};
 pub(crate) use crate::model::values::{Place, UnitIs};
 
 /// A condition: a mapping of atoms and combinators, holding when each of its keys holds.
@@ -41,7 +41,10 @@ pub(crate) struct Condition {
     /// One of the packages is a dependency of the unit, in its range: `npm:next >=15`. A dependency source's name
     /// stands for the ecosystem where only what that source declares counts, and `*` for any package.
     pub(crate) dep: Option<OneOrMany<Package>>,
-    /// Beside `files`, `key`, `dep` or `facts`: where they are looked for, in order (absent: the unit).
+    /// One of the packages is installed in the unit's environment on this machine, in its range, whatever is declared
+    /// (run time).
+    pub(crate) installed: Option<OneOrMany<PackageOf>>,
+    /// Beside `files`, `key`, `dep`, `installed` or `facts`: where they are looked for, in order (absent: the unit).
     #[serde(rename = "in")]
     pub(crate) places: Option<OneOrMany<Place>>,
     /// Each fact has one of its values in the unit.
@@ -80,7 +83,7 @@ impl Condition {
 
     /// Whether it reads the machine itself, not the conditions inside it.
     pub(crate) fn reads_machine(&self) -> bool {
-        self.env.is_some() || self.environment.is_some() || self.git_ignored.is_some()
+        self.env.is_some() || self.environment.is_some() || self.installed.is_some() || self.git_ignored.is_some()
     }
 
     /// The packs it names; `positive`: only outside any `not` (the packs an item's pack composes, 02.21).

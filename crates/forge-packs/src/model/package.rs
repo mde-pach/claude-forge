@@ -1,7 +1,7 @@
 //! The one notation of a package (spec 02 Formats, "Package"): `npm:typescript <7`, `pypi:django >=5.0`.
 
 use forge_core::ids::EcosystemId;
-use forge_core::version::VersionRange;
+use forge_core::version::{Version, VersionRange};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -42,8 +42,10 @@ impl std::fmt::Display for Package {
     }
 }
 
-/// A package of a loaded ecosystem, as the loader resolved it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A package of an ecosystem.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(try_from = "String")]
+#[schemars(with = "String", inline, description = "")]
 pub struct PackageOf {
     /// Its ecosystem.
     pub ecosystem: EcosystemId,
@@ -51,4 +53,27 @@ pub struct PackageOf {
     pub name: String,
     /// The versions meant; `None`: any.
     pub range: Option<VersionRange>,
+}
+
+impl PackageOf {
+    /// The one version it is meant at (`npm:typescript 5.9.3`), when it is.
+    pub fn version(&self) -> Option<Version> {
+        Version::parse(self.range.as_ref()?.as_str()).ok()
+    }
+}
+
+impl TryFrom<String> for PackageOf {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<PackageOf, String> {
+        let Package { of, name, range } = Package::try_from(text)?;
+        Ok(PackageOf { ecosystem: EcosystemId::parse(&of).map_err(|e| e.to_string())?, name, range })
+    }
+}
+
+impl std::fmt::Display for PackageOf {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}:{}", self.ecosystem, self.name)?;
+        self.range.as_ref().map_or(Ok(()), |r| write!(f, " {r}"))
+    }
 }

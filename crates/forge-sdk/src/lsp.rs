@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::{path_of, uri};
 use forge_packs::model::support::ServedAsk;
+use forge_packs::model::tool_serve;
 use serde_json::{Value, json};
 
 use crate::position::Pos;
@@ -340,10 +341,9 @@ pub fn absolute(root: &Path, asked: &Asked) -> (Vec<PathBuf>, Vec<(PathBuf, Stri
     (files, asked.overlay.iter().map(|o| (root.join(&o.path), o.text.clone())).collect())
 }
 
-/// The language id of `path` by its extension, from a server entry's `languages` (`*`: any other).
+/// The language id of `path` by its extension, from a server entry's `language_ids`; empty for a file it does not read.
 pub fn language_id(server: &ServerEntry, path: &Path) -> String {
-    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-    server.languages.get(ext).or_else(|| server.languages.get("*")).cloned().unwrap_or_default()
+    tool_serve::language_id(&server.language_ids, path).unwrap_or_default().to_owned()
 }
 
 /// A value as a list (`null`: none; one value: itself).

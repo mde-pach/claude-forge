@@ -81,6 +81,8 @@ installer:
   env: {UV_TOOL_DIR: "{dir}/env", UV_TOOL_BIN_DIR: "{dir}/bin", UV_CACHE_DIR: "{tools}/.uv-cache", UV_PYTHON_INSTALL_DIR: "{tools}/.python", UV_PYTHON_DOWNLOADS: automatic, UV_NO_PROGRESS: "1"}
   unset: [VIRTUAL_ENV, UV_PYTHON, UV_SYSTEM_PYTHON, UV_PYTHON_PREFERENCE]
   program: bin/{program}
+  # a teammate's machine without Forge runs a pinned MCP server so
+  run_once: [uvx, --python, "3.12", --from, "{package}=={version}", "{program}"]
 # on the agent's PATH only where the project chose uv: elsewhere a `uv run` would lock and sync
 # the project with a package manager it never chose (03.71 activates its own environment)
 on_path_when: {facts: {python.pm: [uv]}}

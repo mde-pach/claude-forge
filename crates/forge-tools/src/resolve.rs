@@ -67,9 +67,6 @@ pub struct ResolvedTool {
     /// The config file its runs are given: the person's personal layer for the unit when one applies (06.45,
     /// 06.66), else Forge's layer where the project has no config for the tool (06.61).
     pub personal_layer: Option<PathBuf>,
-    /// The directory of Forge's install of its pin, when the executable is there: where a `tool` launch candidate's
-    /// `file` is (06.123).
-    pub install: Option<PathBuf>,
     /// The values its templates may name (06.150): its unit's environment's (`environment.<value>`) and its
     /// provided ones (06.151), each a list of items.
     #[serde(default)]
@@ -440,7 +437,6 @@ impl<'w> ToolTable<'w> {
                 provenance: found.provenance,
                 version,
                 personal_layer: crate::config::run_layer(spec, unit.root(), unit.dir()),
-                install: self.install_of(spec, &found.exe),
                 values,
                 notes,
             }
@@ -478,9 +474,23 @@ impl<'w> ToolTable<'w> {
         self.provisioner.ensure(pin).ok()
     }
 
-    /// The directory of Forge's install of the tool's pin that holds `exe` (its links followed), if one does.
-    fn install_of(&self, spec: &Tool, exe: &Path) -> Option<PathBuf> {
-        let pin = spec.pin.as_ref()?;
+    /// The folder Forge's pin is installed in, installed now when the network is allowed (06.24).
+    pub(crate) fn pin_dir(&self, pin: &Pin) -> Result<PathBuf, Unavailable> {
+        let missing = || Unavailable::PinMissing { tool: pin.tool.clone(), pin: pin.version.clone(), on_path: None };
+        match self.provisioner.ensure(pin) {
+            Ok(exe) => self.dir_of(pin, &exe).ok_or_else(missing),
+            Err(ProvisionError::Remembered(failure)) => {
+                Err(Unavailable::InstallFailed { tool: pin.tool.clone(), failure })
+            }
+            Err(e) if self.downloads() == Downloads::Allowed => {
+                Err(Unavailable::from_provision(pin, &e, self.platform))
+            }
+            Err(_) => Err(missing()),
+        }
+    }
+
+    /// The folder of Forge's install of `pin` that holds `exe` (its links followed), if one does.
+    fn dir_of(&self, pin: &Pin, exe: &Path) -> Option<PathBuf> {
         let real = fs::canonicalize(exe).unwrap_or_else(|_| exe.to_path_buf());
         self.home()
             .tool_cache_layers()

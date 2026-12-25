@@ -8,106 +8,96 @@ source: [project, pinned]
 package: pypi:serena-agent
 pin: {version: 2.1.0}
 
-serve:
-  mcp:
-    server: serena
-    label: Serena
+mcp:
+  label: Serena
 
-  # A language is the project's when its pack is active, else when one of its files is at the
-  # root; `typescript` picks the server by the project's TypeScript (up to 6, or none: tsserver;
-  # 7 and later: the native compiler's). The server: one Forge's root type service runs, which installs these pinned
-  # tools of Forge's (their `pin`), or Serena's own download. The role serena-code
-  # lists the files of the code each language's server reads.
-    languages:
-      - {id: python_ty, pack: python, forge: [ty]}
-      - {id: typescript, pack: typescript, version: {ecosystem: npm, package: typescript, max: 6, absent: true}, forge: [typescript-language-server, typescript]}
-      - {id: typescript_tsgo, pack: typescript, version: {ecosystem: npm, package: typescript, min: 7}, forge: [typescript-native]}
-      - {id: terraform, pack: terraform}
-      - {id: rust, files: [Cargo.toml]}
-      - {id: go, files: [go.mod]}
-      - {id: java, files: [pom.xml, build.gradle, build.gradle.kts]}
-      - {id: ruby, files: [Gemfile]}
-      - {id: php, files: [composer.json]}
-      - {id: csharp, files: ["*.csproj", "*.sln"]}
-      - {id: swift, files: [Package.swift]}
+  # One tool per operation, Serena's context for Claude Code, and no dashboard or window.
+  # Its project is the folder it starts in: Claude Code and Forge start it in the repository.
+  args: [start-mcp-server, --project-from-cwd, --context, claude-code, --agent-interface, tools, --enable-web-dashboard, "false", --open-web-dashboard, "false", --enable-gui-log-window, "false", --log-level, WARNING]
+
+  # The languages the project has, by Serena's names. `server`: the language server of Forge's that
+  # Serena is given; without it, Serena downloads its own. TypeScript 7 has another server than the
+  # versions before it. The role serena-code lists the files of the code each language's server reads.
+  languages:
+    python_ty: {when: {packs: python}, server: ty}
+    typescript: {when: {packs: typescript, not: {installed: npm:typescript >=7.0.0-0, in: repository}}, server: typescript-language-server}
+    typescript_tsgo: {when: {packs: typescript, installed: npm:typescript >=7.0.0-0, in: repository}, server: typescript-native}
+    terraform: {when: {packs: terraform}}
+    rust: {when: {files: [Cargo.toml], in: repository}}
+    go: {when: {files: [go.mod], in: repository}}
+    java: {when: {files: [pom.xml, build.gradle, build.gradle.kts], in: repository}}
+    ruby: {when: {files: [Gemfile], in: repository}}
+    php: {when: {files: [composer.json], in: repository}}
+    csharp: {when: {files: ["*.csproj", "*.sln"], in: repository}}
+    swift: {when: {files: [Package.swift], in: repository}}
 
   # .serena/project.yml: every key Serena 2.1 reads, so it never re-saves the file; its own
   # .gitignore (its symbol cache and local overrides).
-    files:
-      .serena/project.yml: |
-        # Written by the project's tooling; Serena's project configuration (see .mcp.json).
-        project_name: {name}
-        ignore_all_files_in_gitignore: true
-        read_only: false
-        language_servers: {languages}
-        default_modes:
-        added_modes:
-        included_apis: []
-        excluded_apis: []
-        excluded_tools: []
-        included_optional_tools: []
-        fixed_tools: []
-        symbol_info_budget:
-        language_backend:
-        agent_interface:
-        line_ending:
-        read_only_memory_patterns: []
-        ignored_memory_patterns: []
-        ls_specific_settings: {}
-        ignored_paths: []
-        ls_workspace_folders:
-          - .
-        ls_additional_workspace_folders: []
-        initial_prompt: ""
-        encoding: utf-8
-        activation_command:
-        activation_command_timeout: 180.0
-      .serena/.gitignore: "/cache\n/project.local.yml\n"
+  files:
+    .serena/project.yml: |
+      # Written by the project's tooling; Serena's project configuration (see .mcp.json).
+      project_name: {name}
+      ignore_all_files_in_gitignore: true
+      read_only: false
+      language_servers: {languages}
+      default_modes:
+      added_modes:
+      included_apis: []
+      excluded_apis: []
+      excluded_tools: []
+      included_optional_tools: []
+      fixed_tools: []
+      symbol_info_budget:
+      language_backend:
+      agent_interface:
+      line_ending:
+      read_only_memory_patterns: []
+      ignored_memory_patterns: []
+      ls_specific_settings: {}
+      ignored_paths: []
+      ls_workspace_folders:
+        - .
+      ls_additional_workspace_folders: []
+      initial_prompt: ""
+      encoding: utf-8
+      activation_command:
+      activation_command_timeout: 180.0
+    .serena/.gitignore: "/cache\n/project.local.yml\n"
+  state: [.serena/cache]
 
-  # The MCP server on the project, one tool per operation, Serena's context for Claude Code, and
-  # no dashboard or window. Without Forge (a teammate's clone), the same pinned Serena by uv.
-    start:
-      args: [start-mcp-server, "{project}", --context, claude-code, --agent-interface, tools, --enable-web-dashboard, "false", --open-web-dashboard, "false", --enable-gui-log-window, "false", --log-level, WARNING]
-      project: [--project, "{root}"]
-      from_cwd: [--project-from-cwd]
-      without_forge: [uvx, --python, "3.12", --from, "{package}=={version}", "{program}"]
+  # Serena's home: its machine configuration, the servers it downloads, its logs. Serena reads a
+  # server's command only from its machine configuration: a project it does not trust (Forge trusts
+  # none) cannot choose what Serena runs.
+  home_variable: SERENA_HOME
+  settings:
+    file: serena_config.yml
+    default: {projects: []}
+    set:
+      ls_specific_settings:
+        "{language}": {ls_base_cmd: "{command}", ls_args: []}
 
-  # Serena's home (its machine configuration, the servers it downloads, its logs) in Forge's
-  # cache. Serena reads a server's command only from its machine configuration: a project it does
-  # not trust (Forge trusts none) cannot choose what Serena runs.
-    home:
-      variable: SERENA_HOME
-      settings:
-        file: serena_config.yml
-        key: ls_specific_settings
-        entry: {ls_base_cmd: "{command}", ls_args: []}
-        required: {projects: []}
-
-    paths: [relative_path, file_path]
-
-  # What each Serena tool is, as the built-in tool it stands next to: `read`
-  # (reads or navigates: as Read, Grep, Glob), `edit` (edits the one file it names: as Edit and
-  # Write), `refused` (its configuration, its shell, an edit of every file a glob matches). A tool not listed (its notes and
-  # instructions, a rename across files, a newer Serena's) may read or change the files it names,
-  # so what protects them from either holds; every tool that only reads is listed for that.
-    tools:
-      read: [find_symbol, find_referencing_symbols, get_symbols_overview, find_declaration, find_implementations, get_diagnostics_for_file, read_file, list_dir, find_file, search_for_pattern]
-      edit: [replace_content, replace_symbol_body, insert_before_symbol, insert_after_symbol, create_text_file]
-      refused:
-        - tools: [execute_shell_command]
-          says: Run commands with Bash in this project.
-        - tools: [activate_project, remove_project, get_current_config, open_dashboard, switch_modes]
-          says: Serena's project and configuration are fixed in this project; use its code tools.
-        - tools: [replace_in_files]
-          says: Which files it changes is known only once it ran; edit each file with replace_content.
-
-  # The file's text after an edit, where the call gives it: a changed test asks before the edit, and a
-  # package added to a manifest too. The symbol tools name a symbol only their language server can place:
-  # their edits are judged once made.
-    edits:
-      replace_content: {replace: {find: needle, with: repl, literal: {mode: literal}, all: allow_multiple_occurrences}}
-      create_text_file: {write: content}
+  # A tool not listed (its notes and instructions, a rename across files, a newer Serena's) may read
+  # or change the files it names, so what protects them from either holds; every tool that only reads
+  # is listed for that.
+  tools:
+    path_inputs: [relative_path, file_path]
+    read: [find_symbol, find_referencing_symbols, get_symbols_overview, find_declaration, find_implementations, get_diagnostics_for_file, read_file, list_dir, find_file, search_for_pattern]
+    # The file's text after an edit, where the call gives it: a changed test asks before the edit, and
+    # a package added to a manifest too. The symbol tools name a symbol only their language server can
+    # place: their edits are judged once made.
+    edit:
+      replace_content: {old: needle, new: repl, all: allow_multiple_occurrences, if_input: {mode: literal}}
+      create_text_file: {content: content}
+      replace_symbol_body: {}
+      insert_before_symbol: {}
+      insert_after_symbol: {}
+    refused:
+      - tools: [execute_shell_command]
+        says: Run commands with Bash in this project.
+      - tools: [activate_project, remove_project, get_current_config, open_dashboard, switch_modes]
+        says: Serena's project and configuration are fixed in this project; use its code tools.
+      - tools: [replace_in_files]
+        says: Which files it changes is known only once it ran; edit each file with replace_content.
 
   # A Serena plugin the person enabled would give the agent a second Serena.
-    conflicts: [serena]
-    runtime: [.serena/cache]
+  conflicting_plugins: [serena]
