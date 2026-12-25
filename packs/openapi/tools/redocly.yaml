@@ -5,8 +5,7 @@
 # find and a usage error (yargs), 2 a redocly.yaml it cannot load.
 
 description: Redocly CLI, Forge's own pinned OpenAPI linter
-source:
-  - pinned
+source: [pinned]
 releases:
   covers: 2.62.1
   tested: 2.62.1
@@ -32,9 +31,6 @@ config:
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures Redocly
-  expose:
-    when: {files: [redocly.yaml]}
+  expose: {files: [redocly.yaml]}
   version: "2.62.1"
-  package:
-    from: npm
-    name: "@redocly/cli"
+  package: {npm: "@redocly/cli"}

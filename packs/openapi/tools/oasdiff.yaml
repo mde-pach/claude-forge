@@ -7,8 +7,7 @@
 # 103-107 other failures.
 
 description: oasdiff, Forge's own pinned OpenAPI diff
-source:
-  - pinned
+source: [pinned]
 releases:
   covers: 1.33.0
   tested: 1.33.0

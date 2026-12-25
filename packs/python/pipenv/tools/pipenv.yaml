@@ -24,8 +24,7 @@
 # Errors are on stderr.
 
 description: Pipenv, the project's package manager, found on PATH
-source:
-  - path
+source: [path]
 releases:
   covers: 11.10.2
   tested: 2026.12.6

@@ -17,8 +17,7 @@
 #   `Unknown arguments: <names>` (or `Unknown argument: <name>`) as the last line.
 
 description: MikroORM's CLI, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: '@mikro-orm/cli'}
 releases:
   covers: 5.0.0

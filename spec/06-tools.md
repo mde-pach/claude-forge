@@ -227,11 +227,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   machine copy available resolves to `not-installed`.
 - **06.20** A tool installed in the unit's environment is the project's, whether or not a manifest declares it. A
   unit declares a tool when its manifest or, for a workspace member, its project root's (03) names the tool's
-  package in any group. When a `project` entry with `declared: true` yields nothing in a unit that declares the tool
+  package in any group. When the `project` entry yields nothing in a unit that declares the tool
   and a later entry resolves it, the resolution carries the note (kind `machine`) `the project declares <tool> but <its environment (<where>) does not
   have it | no environment of it was found>; Forge's <tool> <version> runs instead`, given once per run with the
   first finding or note of a rule that runs the tool in the unit.
-- **06.21** A tool whose `project` source names a `runtime` (`node`) is never launched (06.18) by an entry whose
+- **06.21** A tool that names a `runtime` (`node`) is never launched (06.18) by an entry whose
   `runtime` is another; it runs from the environment's `bin` instead. Under Bun's runtime (`bunfig.toml`
   `run.bun = true`), Playwright runs as `node_modules/.bin/playwright`, not `bun run --bun playwright`.
 - **06.22** A `path` entry yields the first executable named `path_names` (default: the tool id) on the search path, with
@@ -624,7 +624,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.101** A tool is exposed to a session (chapter 09) only where the project uses it itself. A tool without a pin
   (the project's or the machine's, such as its interpreter) is exposed when an active rule calls one of its
   operations in the session's repository. A pinned tool is exposed when a unit declares one of its `packages` as a
-  dependency, or when its pin's `provision.expose.when` condition holds at the root (the project's own use: its
+  dependency, or when its pin's `provision.expose` condition holds at the root (the project's own use: its
   package manager, its config file); a tool that only Forge's rules run (Forge's ruff in a project formatted with
   black, a scanner the project does not configure) is never on the agent's `PATH`. Its launcher directory
   holds one launcher for each of its executables: its pin's `provision.path`, else its `path_names`, else its id. The
@@ -903,7 +903,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 |---|---|---|
 | `description` | string | One line. |
 | `label` | string | Name used for the tool in notes when it is missing (06.31). Default: the id after substitution. |
-| `source` | list of source entries | Where the executable comes from, in order (06.17–06.24). Required. |
+| `source` | list of `project`, `pinned`, `path` | Where the executable comes from, in order (06.17–06.24). Required. |
+| `path_names` | list | The names its executable is looked for under, in order. Default: the id. |
+| `runtime` | string | The runtime the tool runs on: never launched by an environment of another (06.21). |
+| `packages` | map ecosystem → package | The tool's package in each ecosystem: a `project` entry uses it (06.18, 06.20), and so do `version.from: manifest` and the pin. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
 | `version` | map | How the version is read. |
 | `releases` | map | The releases it covers, what was read about them, and the moves between them. Without it, the tool is found and reported but not driven. |
@@ -922,22 +925,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `provision` | map | The pin (bundled packs only). |
 | `serve` | map | Servers (bundled packs only). |
 
-**Source entry.** A bare kind (`project`, `pinned`, `path`), or a one-key map with options:
-
-| Entry | Option | Meaning |
-|---|---|---|
-| `project` | `declared: true` | Where the unit declares the tool's package and its environment lacks it, the note of 06.20. |
-| `project` | `runtime` | The runtime the tool runs on: never launched by an entry of another (06.21). |
-| `path` | `path_names` | Executable names to look for. Default: the id. |
-
-`packages: {<ecosystem>: <package>}` (top level) names the tool's package in each ecosystem. A `project` entry uses
-it (06.18, 06.20), and so does `version.from: manifest`.
-
 ```yaml
 # packs/python/tools/ruff.yaml (excerpt)
-source:
-  - project: {declared: true}
-  - pinned
+source: [project, pinned]
 packages: {pypi: ruff}
 ```
 
@@ -1052,12 +1042,14 @@ provided:
 |---|---|
 | `version` | The pin. |
 | `release` | `{url, files, assets: {<platform>: {file, sha256}}}`. `url` is an `https://` directory ending in `/`. `{version}` is substituted in `url` and `file`. Platforms: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64`, plus optional `-musl` keys. |
-| `package` | `{from: pypi \| npm, name, binary?, sha256?: {<platform>: hex}}`. |
+| `package` | `{<ecosystem>: <name>}`, one package. Default, without a `release`: the tool's (`packages`). |
+| `binary` | The executable the package provides. Default: the id. |
+| `sha256` | `{<platform>: hex}`: the sha256 of the binary a package repackages (06.90). |
 | `path` | Executables linked into `<cache>/path/<tool>/`. |
-| `expose` | `{when: <condition>}` (06.101). |
+| `expose` | A condition (06.101). |
 | `installs` | Installer: `{ecosystem, args, env, unset, manifest?: {file, text}, bin, launch?, runtime?: <version>}`. Placeholders: see Placeholders below. |
 
-Exactly one of `release` and `package` is given. sha256 values are 64 lowercase hex digits.
+A pin is one release or one package. sha256 values are 64 lowercase hex digits.
 
 **`serve`.** One or more of the following:
 

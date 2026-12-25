@@ -5,8 +5,7 @@
 # stderr: `error: <message>`, then ` ┌─ <path>:<line>:<column>`. Exit: 0 clean, 1 an invalid file.
 
 description: taplo, Forge's own pinned TOML checker
-source:
-  - pinned
+source: [pinned]
 packages: {pypi: "taplo"}
 releases:
   covers: 0.9.3
@@ -29,9 +28,5 @@ errors: {stream: stderr}
 # Forge's pinned copy: where it is downloaded from.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures taplo
-  expose:
-    when: {files: [.taplo.toml, taplo.toml]}
+  expose: {files: [.taplo.toml, taplo.toml]}
   version: "0.9.3"
-  package:
-    from: pypi
-    name: "taplo"

@@ -17,8 +17,7 @@
 #   `error: unexpected argument '--x' found` (exit 2, 5.x).
 
 description: jscpd, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: "jscpd"}
 releases:
   covers: 3.0.0

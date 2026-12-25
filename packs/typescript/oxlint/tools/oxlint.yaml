@@ -30,8 +30,7 @@
 #   `severity`, `message`) is the same from 1.11.2 to 1.90.0.
 
 description: oxlint, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: oxlint}
 releases:
   covers: 1.11.2

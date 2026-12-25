@@ -13,11 +13,11 @@ use crate::load::{Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
-use crate::model::support::{Errors, Operation, Provided, SourceSpec, Substitute, Tool, Usage};
+use crate::model::support::{Errors, Operation, Provided, Source, Substitute, Tool, Usage};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{Config, DialectKind, Location, Within};
 use crate::model::tool_diagnostics::Diagnostics;
-use crate::model::tool_provision::{Provision, ProvisionFile};
+use crate::model::tool_provision::Provision;
 use crate::model::tool_reader::{Findings, Reader, Written, WrittenFrom};
 use crate::model::tool_release::Codes;
 use crate::wire::{Kind, tool as wt};
@@ -74,14 +74,8 @@ fn needs<'r>(t: &'r ReadTool, envs: &'r [EnvEntry]) -> Vec<(&'r str, String)> {
         .flatten()
         .map(|(name, p)| (p.from.tool.as_str(), format!("provides {name} from")))
         .collect();
-    let project = t
-        .wire
-        .source
-        .iter()
-        .any(|s| matches!(s, wt::SourceEntry::Bare(wt::SourceKind::Project) | wt::SourceEntry::Project(_)));
-    if project {
-        let named =
-            |eco: &EcosystemId| t.wire.packages.as_ref().is_none_or(|p| p.is_empty() || p.contains_key(eco.as_str()));
+    if t.wire.source.contains(&Source::Project) {
+        let named = |eco: &EcosystemId| t.wire.packages.as_ref().is_none_or(|p| p.is_empty() || p.contains_key(eco));
         for env in envs.iter().filter(|e| named(&e.ecosystem)) {
             if let Some(first) = env.launch.as_ref().and_then(|l| l.first()).filter(|w| w.as_str() != t.id.as_str()) {
                 out.push((first.as_str(), format!("is launched ({} {}) by", env.ecosystem, env.manager)));
@@ -132,7 +126,7 @@ fn read_tool(f: Found, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
     // (a project tool file states none of its own, 06.4).
     let bundled_pin = f.replaced.clone().and_then(|b| {
         let wire = ctx.reader.read::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
-        compile_provision(wire.provision.as_ref()?, &id, &b.file, ctx)
+        compile_provision(&wire, &id, &b.file, ctx)
     });
     let written = ctx.reader.yaml_of(&f.file.file, f.file.content.as_bytes(), &mut ctx.issues)?;
     if origin == Origin::Project {
@@ -158,13 +152,25 @@ fn project_sections(f: &Found, id: &ToolId, written: &serde_json::Value, ctx: &m
 fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
     let ReadTool { id, found: f, origin, wire: mut w, bundled_pin } = t;
     let file = f.file.file.clone();
-    let here = (&id, origin, w.provision.is_some(), provisioned.contains(&id));
-    let sources = w.source.iter().enumerate().map(|(i, s)| source(s, ptr("/source", i), here, &file, ctx)).collect();
+    if let Some(i) = w.source.iter().position(|s| *s == Source::Pinned) {
+        let why = match origin {
+            Origin::Project if !provisioned.contains(&id) => {
+                Some(format!("invalid tool: {id} pins a release no bundled pack pins"))
+            }
+            Origin::Bundled if w.provision.is_none() => Some("pinned needs a provision section".to_owned()),
+            _ => None,
+        };
+        if let Some(why) = why {
+            ctx.issues.error(&file, ptr("/source", i), why);
+        }
+    }
     let packages = w
         .packages
         .iter()
         .flatten()
-        .filter_map(|(eco, pkg)| Some((ctx.resolve::<EcosystemId>(eco, &file, ptr("/packages", eco))?, pkg.clone())))
+        .filter_map(|(eco, pkg)| {
+            Some((ctx.resolve::<EcosystemId>(eco.as_str(), &file, ptr("/packages", eco))?, pkg.clone()))
+        })
         .collect();
     let substitutes = w
         .substitutes
@@ -204,10 +210,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         |from: Option<&Version>, c| config(c, &from.map_or("/config".to_owned(), |v| ptr("/config", v)), &file, ctx);
     let configs = w.config.take().unwrap_or_default().map(config_of);
     let newest = configs.values().next_back().cloned();
-    let provision = match (&w.provision, origin) {
-        (Some(pv), Origin::Bundled) => compile_provision(pv, &id, &file, ctx),
-        _ => bundled_pin,
-    };
+    let provision = if origin == Origin::Bundled { compile_provision(&w, &id, &file, ctx) } else { bundled_pin };
     check_served(&operations, w.serve.as_ref(), &file, ctx);
     if let Some(serve) = &w.serve {
         check_serve(serve, &|name| is_value(name, w.provided.as_ref()), &file, ctx);
@@ -233,7 +236,9 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         label: w.label.clone().unwrap_or_else(|| id.to_string()),
         provenance: f.provenance(),
         description: w.description.clone(),
-        sources,
+        sources: w.source.clone(),
+        path_names: w.path_names.take().unwrap_or_else(|| vec![id.to_string()]),
+        runtime: w.runtime.take(),
         packages,
         substitutes,
         version: w.version.take().unwrap_or_default(),
@@ -292,33 +297,6 @@ pub(super) fn locations(mut all: Vec<Location>, p: &str, file: &FileRef, ctx: &m
         }
     }
     all
-}
-
-/// One `source` entry: `pinned` needs a pin, a bundled provision or the one a project file's tool keeps.
-fn source(
-    s: &wt::SourceEntry,
-    p: String,
-    (id, origin, has_provision, provisioned): (&ToolId, Origin, bool, bool),
-    file: &FileRef,
-    ctx: &mut Ctx<'_>,
-) -> SourceSpec {
-    match s {
-        wt::SourceEntry::Bare(wt::SourceKind::Project) => SourceSpec::Project { declared: false, runtime: None },
-        wt::SourceEntry::Bare(wt::SourceKind::Pinned) => {
-            if origin == Origin::Project && !provisioned {
-                ctx.issues.error(file, p.clone(), format!("invalid tool: {id} pins a release no bundled pack pins"));
-            }
-            if origin == Origin::Bundled && !has_provision {
-                ctx.issues.error(file, p, "pinned needs a provision section");
-            }
-            SourceSpec::Pinned
-        }
-        wt::SourceEntry::Bare(wt::SourceKind::Path) => SourceSpec::Path { names: vec![id.to_string()] },
-        wt::SourceEntry::Project(p) => {
-            SourceSpec::Project { declared: p.project.declared.is_some(), runtime: p.project.runtime.clone() }
-        }
-        wt::SourceEntry::Path(p) => SourceSpec::Path { names: p.path.path_names.clone() },
-    }
 }
 
 fn substitute(s: &wt::Substitute, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Substitute> {
@@ -389,13 +367,14 @@ fn check_provided(provided: Option<&IndexMap<String, Provided>>, file: &FileRef,
     }
 }
 
-fn compile_provision(pv: &ProvisionFile, tool: &ToolId, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Provision> {
-    let Some(source) = pv.source(tool.as_str()) else {
-        ctx.issues.error(file, "/provision", "exactly one of release and package is given");
+/// A tool file's pin, if it has one.
+fn compile_provision(w: &wt::ToolFile, tool: &ToolId, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Provision> {
+    let pv = w.provision.as_ref()?;
+    let Some(source) = pv.source(tool.as_str(), w.packages.as_ref()) else {
+        ctx.issues.error(file, "/provision", "a pin is one release or one package: its own, or the tool's");
         return None;
     };
-    let expose =
-        pv.expose.as_ref().map(|e| ctx.plan(Some(&e.when), file, "/provision/expose/when".into(), Site::Expose));
+    let expose = pv.expose.as_ref().map(|e| ctx.plan(Some(e), file, "/provision/expose".into(), Site::Expose));
     Some(Provision {
         tool: tool.clone(),
         version: pv.version.clone(),

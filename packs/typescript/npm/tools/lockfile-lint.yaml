@@ -7,8 +7,7 @@
 # options: only a missing --path is one).
 
 description: lockfile-lint, Forge's own pinned npm lock file linter
-source:
-  - pinned
+source: [pinned]
 releases:
   covers: 5.1.0
   tested: 5.1.0
@@ -37,6 +36,4 @@ errors: {stream: stderr, lines: '^(Unable to |\w*Error: )'}
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   version: "5.1.0"
-  package:
-    from: npm
-    name: "lockfile-lint"
+  package: {npm: lockfile-lint}

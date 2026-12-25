@@ -78,12 +78,10 @@ fn s06_19_a_project_entry_never_takes_a_machine_copy() {
     assert_note_starts(&run, "missing-tool", "skipped: git is not installed (looked in ");
 }
 
-/// `gg` from the project only where the unit declares its PyPI package `gg` (06.20), then `rest`.
-fn declared_gg(rest: &[forge_tests::Value]) -> forge_tests::Value {
+/// `gg` from the project, its PyPI package `gg`, then from `rest`.
+fn declared_gg(rest: &[&str]) -> forge_tests::Value {
     let mut tool = gg();
-    let mut source = vec![json!({"project": {"declared": true}})];
-    source.extend(rest.iter().cloned());
-    tool["source"] = json!(source);
+    forge_tests::gg::from(&mut tool, &[&["project"], rest].concat());
     tool["packages"] = json!({"pypi": "gg"});
     tool
 }
@@ -106,7 +104,7 @@ fn s06_20_a_a_tool_installed_in_the_units_environment_is_the_projects_declared_o
 
 #[test]
 fn s06_20_b_a_declared_tool_its_environment_lacks_runs_from_the_next_entry_with_a_note() {
-    let p = with_tool(declared_gg(&[json!("path")]));
+    let p = with_tool(declared_gg(&["path"]));
     p.file("pyproject.toml", DECLARES_GG);
     // the project's environment: the project installed in it, its declared gg not
     p.file("setup.py", "from setuptools import setup\n\nsetup(py_modules=[])\n");
@@ -125,7 +123,7 @@ fn s06_20_b_a_declared_tool_its_environment_lacks_runs_from_the_next_entry_with_
 
 #[test]
 fn s06_20_c_a_workspace_member_declares_what_its_project_root_declares() {
-    let p = with_tool(declared_gg(&[json!("path")]));
+    let p = with_tool(declared_gg(&["path"]));
     // the root declares gg, and its environment has it
     venv_with_gg(&p);
     p.file(
@@ -153,7 +151,7 @@ fn s06_20_c_a_workspace_member_declares_what_its_project_root_declares() {
 #[test]
 fn s06_22_a_path_entry_takes_the_first_of_its_path_names() {
     let mut tool = gg();
-    tool["source"] = json!([{"path": {"path_names": ["forge-test-no-such-program", "git"]}}]);
+    tool["path_names"] = json!(["forge-test-no-such-program", "git"]);
     let p = with_tool(tool);
 
     let run = p.check_all();
@@ -164,7 +162,7 @@ fn s06_22_a_path_entry_takes_the_first_of_its_path_names() {
 #[test]
 fn s06_23_the_search_path_is_the_path_forge_started_with() {
     let mut tool = gg();
-    tool["source"] = json!(["path"]);
+    forge_tests::gg::from(&mut tool, &["path"]);
     let p = with_tool(tool);
     on_path(&p, "extra-bin", "gg", &real_git());
 
@@ -256,7 +254,7 @@ fn s06_27_notes_name_the_substitute_that_runs() {
     let mut tool = gg();
     tool["substitutes"] = json!([{"tool": "gg2", "when": {"files": ["use-gg2"]}}]);
     let mut sub = gg2();
-    sub["source"] = json!(["project"]);
+    forge_tests::gg::from(&mut sub, &["project"]);
     p.pack(&Pack::new("t").tool("gg", tool).tool("gg2", sub).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
     p.file("use-gg2", "");
@@ -293,7 +291,7 @@ fn s06_28_an_uncovered_version_with_uncovered_absent_is_not_covered() {
 #[test]
 fn s06_29_a_not_installed_gives_exactly_one_note() {
     let mut tool = gg();
-    tool["source"] = json!([{"path": {"path_names": ["forge-test-no-such-program"]}}]);
+    tool["path_names"] = json!(["forge-test-no-such-program"]);
     let p = with_tool(tool);
 
     let run = p.check_all();

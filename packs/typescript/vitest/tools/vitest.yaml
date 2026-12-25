@@ -19,8 +19,7 @@
 #   `CACError: Unknown option \`--x\`` on stderr, every covered release.
 
 description: Vitest, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: vitest}
 releases:
   covers: 0.8.4

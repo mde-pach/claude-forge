@@ -2,11 +2,8 @@
 # project without its own. Only where Forge's pinned copy comes from.
 
 description: The last TypeScript with tsserver
-source:
-  - project
+source: [project]
 provision:
   version: "6.0.3"
-  package:
-    from: npm
-    name: "typescript"
-    binary: "tsserver"
+  package: {npm: typescript}
+  binary: "tsserver"

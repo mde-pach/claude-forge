@@ -15,8 +15,8 @@
 #   module '<name>'`, exit 1), indistinguishable from a configuration error.
 
 description: Playwright Test
-source:
-  - {project: {runtime: node}}
+source: [project]
+runtime: node
 packages: {npm: '@playwright/test'}
 releases:
   covers: 1.12.0

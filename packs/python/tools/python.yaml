@@ -3,5 +3,4 @@
 # virtualenv, `.venv`), and never a global Python: without an environment it is unavailable.
 
 description: python, the project's interpreter
-source:
-  - project
+source: [project]

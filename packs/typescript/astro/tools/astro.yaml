@@ -17,8 +17,7 @@
 #   result, so `usage` is null.
 
 description: astro, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: astro}
 releases:
   covers: 1.0.0

@@ -24,8 +24,7 @@
 #   false`, verified on 7.0.2). 6.x and earlier serve tsserver, not LSP: tsc runs.
 
 description: tsc, the TypeScript compiler of the project's `typescript` package
-source:
-  - project
+source: [project]
 packages: {npm: typescript}
 releases:
   covers: 4.0.2

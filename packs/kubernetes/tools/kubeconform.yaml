@@ -6,8 +6,7 @@
 # `--version`: `kubeconform -v`.
 
 description: kubeconform, Forge's own pinned Kubernetes schema validator
-source:
-  - pinned
+source: [pinned]
 version: {args: [-v]}
 releases:
   covers: 0.8.0

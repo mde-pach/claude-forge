@@ -37,9 +37,7 @@
 #   `lock --check`, still exit 1 with its `error:` line.
 
 description: uv as the project's package manager, found on PATH
-source:
-  - path
-  - pinned
+source: [path, pinned]
 releases:
   covers: 0.3.0
   tested: 0.13.15
@@ -89,5 +87,4 @@ provision:
   # on the agent's PATH only where the project chose uv: elsewhere a `uv run` would lock and sync
   # the project with a package manager it never chose (03.71 activates its own environment)
   expose:
-    when:
-      facts: {python.pm: [uv]}
+    facts: {python.pm: [uv]}

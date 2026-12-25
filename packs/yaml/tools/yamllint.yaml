@@ -5,8 +5,7 @@
 # 1 an error found, 2 a warning only (not configured here).
 
 description: yamllint, Forge's own pinned YAML checker
-source:
-  - pinned
+source: [pinned]
 packages: {pypi: "yamllint"}
 releases:
   covers: 1.38.0
@@ -30,9 +29,5 @@ errors: {stream: stderr}
 # Forge's pinned copy: where it is downloaded from.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures yamllint
-  expose:
-    when: {files: [.yamllint, .yamllint.yaml, .yamllint.yml]}
+  expose: {files: [.yamllint, .yamllint.yaml, .yamllint.yml]}
   version: "1.38.0"
-  package:
-    from: pypi
-    name: "yamllint"

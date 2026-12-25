@@ -17,8 +17,7 @@
 #   or a usage error: commander's `error: unknown option '--x'`.
 
 description: dependency-cruiser, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: "dependency-cruiser"}
 releases:
   covers: 16.0.0

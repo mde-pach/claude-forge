@@ -41,8 +41,7 @@
 # reports a stale lock as `npm error code EUSAGE` followed by the command's usage text.
 
 description: npm, the project's package manager, found on PATH
-source:
-  - path
+source: [path]
 releases:
   covers: 8.0.0
   tested: 12.2.1

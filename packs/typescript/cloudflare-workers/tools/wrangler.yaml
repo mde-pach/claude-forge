@@ -19,8 +19,7 @@
 #   coloured even when piped (ANSI codes between `ERROR` and the message).
 
 description: wrangler, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: wrangler}
 releases:
   covers: 3.0.0

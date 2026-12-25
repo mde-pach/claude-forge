@@ -19,8 +19,7 @@
 # no argument prints vue-tsc's own, so it is read from the package's manifest (06.15).
 
 description: vue-tsc, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: "vue-tsc"}
 version: {from: manifest}
 releases:

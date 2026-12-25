@@ -7,9 +7,7 @@
 #   stderr, exit 2.
 
 description: flake8, the project's own
-source:
-  - {project: {declared: true}}
-  - pinned
+source: [project, pinned]
 packages: {pypi: flake8}
 preferred:
   tool: ruff
@@ -51,7 +49,4 @@ diagnostics:
     - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'}
 provision:
   version: "7.5.0"
-  package:
-    from: pypi
-    name: "flake8"
   path: [flake8]

@@ -22,8 +22,7 @@
 #   invalid schema prints `Error code: P1012` and `error: Type ...`, never that line.
 
 description: Prisma CLI
-source:
-  - project
+source: [project]
 packages: {npm: "prisma"}
 releases:
   covers: 4.0.0

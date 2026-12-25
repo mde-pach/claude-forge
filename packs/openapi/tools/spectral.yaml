@@ -5,8 +5,7 @@
 # usage error (yargs), 2 a run that could not lint (no such document, an invalid ruleset).
 
 description: Spectral CLI, Forge's own pinned OpenAPI linter
-source:
-  - pinned
+source: [pinned]
 releases:
   covers: 6.17.0
   tested: 6.17.0
@@ -34,9 +33,6 @@ config:
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures Spectral
-  expose:
-    when: {files: [.spectral.yaml, .spectral.yml, .spectral.json, .spectral.js]}
+  expose: {files: [.spectral.yaml, .spectral.yml, .spectral.json, .spectral.js]}
   version: "6.17.0"
-  package:
-    from: npm
-    name: "@stoplight/spectral-cli"
+  package: {npm: "@stoplight/spectral-cli"}

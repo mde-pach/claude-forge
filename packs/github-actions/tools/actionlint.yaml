@@ -5,8 +5,7 @@
 # status".
 
 description: actionlint, Forge's own pinned GitHub Actions workflow checker
-source:
-  - pinned
+source: [pinned]
 releases:
   covers: 1.7.12
   tested: 1.7.12
@@ -35,8 +34,7 @@ errors: {stream: stderr}
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures actionlint
-  expose:
-    when: {files: [.github/actionlint.yaml, .github/actionlint.yml]}
+  expose: {files: [.github/actionlint.yaml, .github/actionlint.yml]}
   version: "1.7.12"
   release:
     url: "https://github.com/rhysd/actionlint/releases/download/v{version}/"

@@ -13,8 +13,7 @@
 # `-r` and the loaders take a module.
 
 description: Node, found on PATH
-source:
-  - path
+source: [path]
 releases:
   covers: 12.2.0
   tested: 24.3.0

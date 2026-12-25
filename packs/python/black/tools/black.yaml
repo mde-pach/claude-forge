@@ -13,9 +13,7 @@
 #   the project's environment's matter, not a flag change.
 
 description: black, the project's own
-source:
-  - {project: {declared: true}}
-  - pinned
+source: [project, pinned]
 packages: {pypi: black}
 preferred:
   tool: ruff
@@ -59,8 +57,5 @@ diagnostics:
     - {pattern: '^error: cannot format (?P<path>.+?): (?P<message>.*)$'}
 provision:
   version: "26.12.0"
-  package:
-    from: pypi
-    name: "black"
   # on the agent's PATH where the project declares black (06.101); Forge's pin stands in when its environment has none
   path: [black]

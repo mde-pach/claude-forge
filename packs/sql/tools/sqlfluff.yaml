@@ -22,8 +22,7 @@
 #   --help' for help.` (`-h` with some click versions).
 
 description: sqlfluff, the project's own
-source:
-  - project
+source: [project]
 packages: {pypi: "sqlfluff"}
 releases:
   covers: 1.3.0

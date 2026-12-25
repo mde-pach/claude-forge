@@ -3,14 +3,11 @@
 # comes from.
 
 description: TypeScript 7, the native compiler, and its language server
-source:
-  - project
+source: [project]
 provision:
   version: "7.0.2"
-  package:
-    from: npm
-    name: "typescript"
-    binary: "tsc"
+  package: {npm: typescript}
+  binary: "tsc"
 
 # The root unit's type service runs it for Serena's `typescript_tsgo` language, started when
 # Serena first asks (06.133): the project's own native compiler (its `@typescript/<platform>`

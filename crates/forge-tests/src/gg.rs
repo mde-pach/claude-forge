@@ -50,7 +50,8 @@ pub const LINT_TODO: &[&str] = &["grep", "--no-index", "-n", "-e", "TODO", "--",
 pub fn gg() -> Value {
     json!({
         "description": "git grep, driven as a linter of TODO lines",
-        "source": [{"path": {"path_names": ["git"]}}],
+        "source": ["path"],
+        "path_names": ["git"],
         "releases": {"covers": "1.0.0", "tested": "99.0.0", "sources": {"1.0.0": "git grep --help"}},
         "operations": {
             "lint": {
@@ -104,8 +105,14 @@ pub fn severity_reader() -> Value {
 /// [`gg`] found nowhere: its one source is the project's, which holds no copy (06.19).
 pub fn unavailable() -> Value {
     let mut tool = gg();
-    tool["source"] = json!(["project"]);
+    from(&mut tool, &["project"]);
     tool
+}
+
+/// Has `tool` found under its own id in `source`.
+pub fn from(tool: &mut Value, source: &[&str]) {
+    tool["source"] = json!(source);
+    tool.as_object_mut().expect("a tool is a map").remove("path_names");
 }
 
 /// A reader of `out` taking `path:line:message` lines (exit 0 is a run that read its output).

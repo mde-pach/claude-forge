@@ -7,9 +7,9 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
-use super::True;
 use super::condition::Condition;
-use crate::model::support::Operation;
+use crate::ids::EcosystemId;
+use crate::model::support::{Operation, Source};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
 use crate::model::tool_diagnostics::Diagnostics;
@@ -27,9 +27,15 @@ pub(crate) struct ToolFile {
     pub(crate) label: Option<String>,
     /// Where the executable comes from, in order.
     #[schemars(length(min = 1))]
-    pub(crate) source: Vec<SourceEntry>,
+    pub(crate) source: Vec<Source>,
+    /// The names of its executable; its id by default.
+    #[schemars(length(min = 1))]
+    pub(crate) path_names: Option<Vec<String>>,
+    /// The runtime it runs on (06.21).
+    pub(crate) runtime: Option<String>,
     /// The tool's package in each ecosystem.
-    pub(crate) packages: Option<IndexMap<String, String>>,
+    #[schemars(with = "Option<BTreeMap<String, String>>")]
+    pub(crate) packages: Option<BTreeMap<EcosystemId, String>>,
     pub(crate) substitutes: Option<Vec<Substitute>>,
     pub(crate) version: Option<VersionRead>,
     pub(crate) releases: Option<Releases>,
@@ -83,49 +89,6 @@ pub(crate) struct Need {
 /// A field given (even as `null`) is `Some`; absent stays `None` through `#[serde(default)]`.
 fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
     Option::<T>::deserialize(d).map(Some)
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum SourceKind {
-    Project,
-    Pinned,
-    Path,
-}
-
-/// A bare kind, or a one-key map with the kind's options.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum SourceEntry {
-    Bare(SourceKind),
-    Project(ProjectEntry),
-    Path(PathEntry),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ProjectEntry {
-    pub(crate) project: ProjectOptions,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ProjectOptions {
-    pub(crate) declared: Option<True>,
-    pub(crate) runtime: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PathEntry {
-    pub(crate) path: PathOptions,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PathOptions {
-    #[schemars(length(min = 1))]
-    pub(crate) path_names: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

@@ -18,13 +18,10 @@
 #   errors 1, `Error: unknown flag: --x` on stderr (cobra).
 
 description: Helm, from PATH, else Forge's pin
-source:
-  - path
-  - pinned
+source: [path, pinned]
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project with charts
-  expose:
-    when: {files: ["**/Chart.yaml"]}
+  expose: {files: ["**/Chart.yaml"]}
   version: 4.3.1
   release:
     url: https://get.helm.sh/

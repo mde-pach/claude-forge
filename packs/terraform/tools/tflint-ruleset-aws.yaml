@@ -3,8 +3,7 @@
 # (GitHub's API). Only where Forge's pinned copy comes from.
 
 description: tflint's AWS ruleset, a plugin the tflint extension enables where the AWS provider is used
-source:
-  - pinned
+source: [pinned]
 provision:
   version: "0.49.0"
   release:

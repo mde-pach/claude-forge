@@ -21,8 +21,7 @@
 #   @mswjs/interceptors needs: `ReferenceError: Request is not defined`; 28.1.3 verified).
 
 description: Jest, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: jest}
 releases:
   covers: 20.0.0

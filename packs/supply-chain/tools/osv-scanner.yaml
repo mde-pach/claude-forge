@@ -8,8 +8,7 @@
 # and a usage error alike); 128 no packages found (a lockfile with no package).
 
 description: osv-scanner, Forge's own pinned vulnerability scanner
-source:
-  - pinned
+source: [pinned]
 releases:
   covers: 2.7.0
   tested: 2.7.0
@@ -46,8 +45,7 @@ errors: {stream: stderr}
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures osv-scanner
-  expose:
-    when: {files: [osv-scanner.toml]}
+  expose: {files: [osv-scanner.toml]}
   version: "2.7.0"
   release:
     url: "https://github.com/google/osv-scanner/releases/download/v{version}/"

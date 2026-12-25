@@ -13,9 +13,7 @@
 # - An unknown option is argparse's usage error: `isort: error: unrecognized arguments: ...` on stderr, exit 2.
 
 description: isort, the project's own
-source:
-  - {project: {declared: true}}
-  - pinned
+source: [project, pinned]
 packages: {pypi: isort}
 preferred:
   tool: ruff
@@ -54,8 +52,5 @@ diagnostics:
     - {pattern: '^ERROR: isort was told to sort imports within code that contains syntax errors: (?P<message>.*)$'}
 provision:
   version: "9.0.2"
-  package:
-    from: pypi
-    name: "isort"
   # on the agent's PATH where the project declares isort (06.101); Forge's pin stands in when its environment has none
   path: [isort]

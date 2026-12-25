@@ -20,8 +20,7 @@
 #   match.
 
 description: pytest, the project's own
-source:
-  - project
+source: [project]
 packages: {pypi: "pytest"}
 releases:
   covers: 7.0.0

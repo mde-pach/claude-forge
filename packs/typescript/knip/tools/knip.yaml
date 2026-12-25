@@ -15,8 +15,7 @@
 #   loading ...`). A usage error exits 1 too, with `Unknown option '--x'` before the help.
 
 description: knip, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: "knip"}
 releases:
   covers: 5.0.0

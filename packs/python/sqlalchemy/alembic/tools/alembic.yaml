@@ -16,8 +16,7 @@
 #   errors (`alembic: error: unrecognized arguments: ...`, `... argument {...}: invalid choice`).
 
 description: Alembic, the project's own
-source:
-  - project
+source: [project]
 packages: {pypi: "alembic"}
 releases:
   covers: 1.5.0

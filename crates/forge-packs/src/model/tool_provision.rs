@@ -1,13 +1,13 @@
 //! Forge's own pin of a tool (spec 06 `provision`, "Pin"): the single release of a tool that Forge supplies. The
-//! file's form ([`ProvisionFile`]) gives a release or a package beside each other, and the executables default to
-//! the tool's id; the loader turns it into the model [`Provision`] once, with its `expose.when` compiled.
+//! file's form ([`ProvisionFile`]) gives a release or a package beside each other, the tool's own by default, and the
+//! executables default to the tool's id; the loader turns it into the model [`Provision`] once, with its `expose`
+//! compiled.
 
 use std::collections::BTreeMap;
 
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{EcosystemId, ReleaseVersion, ToolId};
 use forge_core::template::{Hole, Template, means, one_of};
-use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 use strum::VariantNames as _;
@@ -86,36 +86,6 @@ pub struct Asset {
     pub sha256: Sha256Hex,
 }
 
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "Release")]
-pub(crate) struct ReleaseFile {
-    #[schemars(regex(pattern = r"^https://.*/$"))]
-    url: Template<VersionHole>,
-    files: Option<Vec<String>>,
-    #[schemars(extend("minProperties" = 1))]
-    assets: IndexMap<String, Asset>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "PinPackage")]
-pub(crate) struct PackageFile {
-    #[schemars(with = "String")]
-    from: EcosystemId,
-    name: String,
-    binary: Option<String>,
-    #[serde(default)]
-    sha256: BTreeMap<String, Sha256Hex>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "Expose")]
-pub(crate) struct ExposeFile {
-    pub(crate) when: WhenFile,
-}
-
 /// A manifest written into the tool directory before the installer runs.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -160,10 +130,16 @@ pub(crate) struct ProvisionFile {
     #[serde(deserialize_with = "release_version")]
     #[schemars(with = "String")]
     pub(crate) version: ReleaseVersion,
-    pub(crate) release: Option<ReleaseFile>,
-    pub(crate) package: Option<PackageFile>,
+    release: Option<Release>,
+    /// The package it pins, by its ecosystem; without one or a release, the tool's (`packages`).
+    #[schemars(with = "Option<BTreeMap<String, String>>")]
+    package: Option<BTreeMap<EcosystemId, String>>,
+    /// The executable the package provides.
+    binary: Option<String>,
+    #[serde(default)]
+    sha256: BTreeMap<String, Sha256Hex>,
     pub(crate) path: Option<Vec<String>>,
-    pub(crate) expose: Option<ExposeFile>,
+    pub(crate) expose: Option<WhenFile>,
     pub(crate) installs: Option<Installs>,
 }
 
@@ -172,13 +148,17 @@ fn release_version<'de, D: Deserializer<'de>>(d: D) -> Result<ReleaseVersion, D:
 }
 
 /// A release pin: `https://` assets checked against a sha256 per platform.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Release {
     /// The directory URL, ending in `/` (`{version}` substituted).
+    #[schemars(regex(pattern = r"^https://.*/$"))]
     pub url: Template<VersionHole>,
     /// The executables taken out of the asset; the first is the tool's executable (the tool's id by default).
+    #[serde(default)]
     pub files: Vec<String>,
     /// The assets, by platform key (`Darwin-arm64`, `Linux-x86_64-musl`, …).
+    #[schemars(extend("minProperties" = 1))]
     pub assets: BTreeMap<String, Asset>,
 }
 
@@ -222,23 +202,24 @@ pub struct Provision {
 }
 
 impl ProvisionFile {
-    /// The pin's source, its executables defaulting to `tool`; `None` unless exactly one of `release` and
-    /// `package` is given.
-    pub(crate) fn source(&self, tool: &str) -> Option<PinSource> {
-        match (&self.release, &self.package) {
-            (Some(r), None) => Some(PinSource::Release(Release {
-                url: r.url.clone(),
-                files: r.files.clone().unwrap_or_else(|| vec![tool.to_owned()]),
-                assets: r.assets.iter().map(|(k, a)| (k.clone(), a.clone())).collect(),
-            })),
-            (None, Some(p)) => Some(PinSource::Package(Package {
-                ecosystem: p.from.clone(),
-                name: p.name.clone(),
-                binary: p.binary.clone().unwrap_or_else(|| tool.to_owned()),
-                sha256: p.sha256.clone(),
-            })),
-            _ => None,
+    /// The pin's source, its executables defaulting to `tool` and its package to the tool's one of `packages`; `None`
+    /// when it is not one release or one package.
+    pub(crate) fn source(&self, tool: &str, packages: Option<&BTreeMap<EcosystemId, String>>) -> Option<PinSource> {
+        if let Some(mut release) = self.release.clone() {
+            if release.files.is_empty() {
+                release.files.push(tool.to_owned());
+            }
+            let alone = self.package.is_none() && self.binary.is_none() && self.sha256.is_empty();
+            return alone.then_some(PinSource::Release(release));
         }
+        let packages = self.package.as_ref().or(packages).filter(|p| p.len() == 1)?;
+        let (ecosystem, name) = packages.first_key_value()?;
+        Some(PinSource::Package(Package {
+            ecosystem: ecosystem.clone(),
+            name: name.clone(),
+            binary: self.binary.clone().unwrap_or_else(|| tool.to_owned()),
+            sha256: self.sha256.clone(),
+        }))
     }
 }
 

@@ -15,10 +15,28 @@
     "source": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/SourceEntry"
+        "$ref": "#/$defs/Source"
       },
       "description": "Where the executable comes from, in order.",
       "minItems": 1
+    },
+    "path_names": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of its executable; its id by default.",
+      "minItems": 1
+    },
+    "runtime": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The runtime it runs on (06.21)."
     },
     "packages": {
       "type": [
@@ -235,85 +253,25 @@
   "title": "ToolFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
-    "SourceEntry": {
-      "anyOf": [
+    "Source": {
+      "oneOf": [
         {
-          "$ref": "#/$defs/SourceKind"
+          "type": "string",
+          "const": "project",
+          "description": "The project's environments."
         },
         {
-          "$ref": "#/$defs/ProjectEntry"
+          "type": "string",
+          "const": "pinned",
+          "description": "Forge's pin (`provision`)."
         },
         {
-          "$ref": "#/$defs/PathEntry"
+          "type": "string",
+          "const": "path",
+          "description": "The search path."
         }
       ],
-      "description": "A bare kind, or a one-key map with the kind's options."
-    },
-    "SourceKind": {
-      "type": "string",
-      "enum": [
-        "project",
-        "pinned",
-        "path"
-      ]
-    },
-    "ProjectEntry": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "project": {
-          "$ref": "#/$defs/ProjectOptions"
-        }
-      },
-      "required": [
-        "project"
-      ]
-    },
-    "ProjectOptions": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "declared": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "runtime": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      }
-    },
-    "PathEntry": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "path": {
-          "$ref": "#/$defs/PathOptions"
-        }
-      },
-      "required": [
-        "path"
-      ]
-    },
-    "PathOptions": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "path_names": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "minItems": 1
-        }
-      },
-      "required": [
-        "path_names"
-      ]
+      "description": "Where a tool's executable comes from (spec 06 `source`), tried in order."
     },
     "Substitute": {
       "type": "object",
@@ -2401,14 +2359,28 @@
           ]
         },
         "package": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PinPackage"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The package it pins, by its ecosystem; without one or a release, the tool's (`packages`)."
+        },
+        "binary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The executable the package provides."
+        },
+        "sha256": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
         },
         "path": {
           "type": [
@@ -2422,7 +2394,7 @@
         "expose": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Expose"
+              "$ref": "#/$defs/Condition"
             },
             {
               "type": "null"
@@ -2451,29 +2423,30 @@
       "properties": {
         "url": {
           "type": "string",
+          "description": "The directory URL, ending in `/` (`{version}` substituted).",
           "pattern": "^https://.*/$"
         },
         "files": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The executables taken out of the asset; the first is the tool's executable (the tool's id by default)."
         },
         "assets": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/Asset"
           },
+          "description": "The assets, by platform key (`Darwin-arm64`, `Linux-x86_64-musl`, …).",
           "minProperties": 1
         }
       },
       "required": [
         "url",
         "assets"
-      ]
+      ],
+      "description": "A release pin: `https://` assets checked against a sha256 per platform."
     },
     "Asset": {
       "type": "object",
@@ -2494,47 +2467,6 @@
         "sha256"
       ],
       "description": "One platform's release asset."
-    },
-    "PinPackage": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "from": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "binary": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "sha256": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          }
-        }
-      },
-      "required": [
-        "from",
-        "name"
-      ]
-    },
-    "Expose": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "when": {
-          "$ref": "#/$defs/Condition"
-        }
-      },
-      "required": [
-        "when"
-      ]
     },
     "Installs": {
       "type": "object",

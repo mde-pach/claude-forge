@@ -9,8 +9,7 @@
 # (`pep660-static: error:`). pep660-static 0.2.0 README; `pep660-static --help`.
 
 description: pep660-static, Forge's own pinned reader of editable installs' import hooks
-source:
-  - pinned
+source: [pinned]
 packages: {pypi: "pep660-static"}
 releases:
   covers: 0.1.0
@@ -23,6 +22,3 @@ usage: {exit: [2], pattern: "^pep660-static: error: "}
 errors: {stream: stderr}
 provision:
   version: "0.2.0"
-  package:
-    from: pypi
-    name: "pep660-static"

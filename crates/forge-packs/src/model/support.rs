@@ -82,22 +82,15 @@ pub struct Role {
 pub(crate) const ENVIRONMENT_VALUE: &str = "environment.";
 
 /// Where a tool's executable comes from (spec 06 `source`), tried in order.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SourceSpec {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
     /// The project's environments.
-    Project {
-        /// Whether, where the unit declares the tool's package and finds nothing here, the resolution says so (06.20).
-        declared: bool,
-        /// The runtime that launches it (`node`), if any.
-        runtime: Option<String>,
-    },
+    Project,
     /// Forge's pin (`provision`).
     Pinned,
     /// The search path.
-    Path {
-        /// The executable names looked for.
-        names: Vec<String>,
-    },
+    Path,
 }
 
 /// Values a tool takes from another tool's operation (spec 06 `provided`, 06.151).
@@ -371,7 +364,11 @@ pub struct Tool {
     /// Its label; the id when absent.
     pub label: String,
     /// Its sources, in order, never empty.
-    pub sources: Vec<SourceSpec>,
+    pub sources: Vec<Source>,
+    /// The names of its executable, in the order they are looked for.
+    pub path_names: Vec<String>,
+    /// The runtime it runs on (`node`), if any: no other's environment launches it (06.21).
+    pub runtime: Option<String>,
     /// Its package per ecosystem.
     pub packages: BTreeMap<EcosystemId, String>,
     /// Its substitutes, in order.
@@ -486,7 +483,7 @@ impl Tool {
 
     /// Whether its sources take Forge's pin (a `pinned` entry, 06.24): the one answer to "is it pinned".
     pub fn is_pinned(&self) -> bool {
-        self.provision.is_some() && self.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
+        self.provision.is_some() && self.sources.contains(&Source::Pinned)
     }
 
     /// Whether Forge drives it (it has `releases`), or only finds and reports it.

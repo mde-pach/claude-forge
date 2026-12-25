@@ -22,8 +22,7 @@
 # 12.x); the version is @angular/compiler-cli's package.json `version`.
 
 description: ngc, the Angular compiler of the project's `@angular/compiler-cli`
-source:
-  - project
+source: [project]
 packages: {npm: "@angular/compiler-cli"}
 version: {from: manifest}
 releases:

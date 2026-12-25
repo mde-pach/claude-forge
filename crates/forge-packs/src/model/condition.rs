@@ -398,8 +398,8 @@ pub enum Site {
     /// A setup action's `when`.
     #[strum(to_string = "setup action when")]
     SetupAction,
-    /// A tool's `provision.expose.when`.
-    #[strum(to_string = "provision.expose.when")]
+    /// A tool's `provision.expose`.
+    #[strum(to_string = "provision.expose")]
     Expose,
     /// A rule's `when`.
     #[strum(to_string = "rule when")]

@@ -8,7 +8,7 @@ use forge_core::json_template::Given;
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::{Enforcement, Rule, type_tools};
-use forge_project::packs::model::support::SourceSpec;
+use forge_project::packs::model::support::Source;
 use forge_project::packs::model::tool_serve::{RequirementHole, TestFile, TestFileHole};
 use forge_sdk::ecosystem::TestPackage;
 use serde_json::{Value, json};
@@ -73,9 +73,7 @@ impl RuleCases<'_> {
         declared: &[(EcosystemId, TestPackage)],
     ) -> BTreeSet<EcosystemId> {
         let mut out: BTreeSet<EcosystemId> = typed.into_iter().cloned().collect();
-        let from_project = |id: &ToolId| {
-            self.catalog.tool(id).is_some_and(|t| t.sources.iter().any(|s| matches!(s, SourceSpec::Project { .. })))
-        };
+        let from_project = |id: &ToolId| self.catalog.tool(id).is_some_and(|t| t.sources.contains(&Source::Project));
         if rule.tools_run().any(from_project) {
             out.extend(declared.iter().map(|(e, _)| e.clone()));
         }

@@ -4,14 +4,10 @@
 # code/use-serena; its code files, the role serena-code.
 
 description: Serena, the code-navigation MCP server
-source:
-  - project
-  - pinned
+source: [project, pinned]
 provision:
   version: "2.1.0"
-  package:
-    from: pypi
-    name: "serena-agent"
+  package: {pypi: serena-agent}
 
 serve:
   mcp:

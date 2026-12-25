@@ -3,9 +3,7 @@
 # gitlab`, docs.astral.sh/ty/reference/cli/).
 
 description: "ty, the type checker: the project's when it declares it (06.20), else Forge's pin"
-source:
-  - project: {declared: true}
-  - pinned
+source: [project, pinned]
 packages: {pypi: "ty"}
 # the folders editable installs' import hooks serve (PEP 660), which ty cannot run: pep660-static
 # reads them from the environment's interpreter; kept until a .pth or editable finder changes
@@ -84,12 +82,8 @@ diagnostics:
   unresolved: {pattern: '\[(?:unresolved-import|import-not-found)\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "^\\."}
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
-  expose:
-    when: {any: [{files: [ty.toml]}, {key: {file: pyproject.toml, at: tool.ty}}]}
+  expose: {any: [{files: [ty.toml]}, {key: {file: pyproject.toml, at: tool.ty}}]}
   version: "1.4.0"
-  package:
-    from: pypi
-    name: "ty"
   # on the agent's PATH where the project declares ty (06.101); Forge's pin stands in when its environment has none
   path: [ty]
 serve:

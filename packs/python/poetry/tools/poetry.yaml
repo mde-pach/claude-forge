@@ -26,8 +26,7 @@
 # does not exist.` (1.8.5 `poetry sync`), on stderr. Errors are on stderr with no prefix.
 
 description: Poetry, the project's package manager, found on PATH
-source:
-  - path
+source: [path]
 releases:
   covers: 1.0.0
   tested: 2.5.2

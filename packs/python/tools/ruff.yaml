@@ -20,9 +20,7 @@
 #   name was a stable rule (AIR3xx and RUF035 were preview before their codes moved).
 
 description: ruff, the project's own
-source:
-  - {project: {declared: true}}
-  - pinned
+source: [project, pinned]
 packages: {pypi: "ruff"}
 releases:
   covers: 0.1.4
@@ -141,6 +139,7 @@ audit:
     files: [ruff.toml, .ruff.toml, pyproject.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
     deps: {pypi: ruff}
+# How its output names files: `ruff format --check` lists each file it would change.
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings
   summary:
@@ -162,14 +161,8 @@ diagnostics:
     code: '^ .*?(?P<code>[A-Z]+[0-9]+) \('
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures ruff (a declared ruff counts by its package)
-  expose:
-    when: {any: [{files: [ruff.toml, .ruff.toml]}, {key: {file: pyproject.toml, at: tool.ruff}}]}
+  expose: {any: [{files: [ruff.toml, .ruff.toml]}, {key: {file: pyproject.toml, at: tool.ruff}}]}
   version: "0.17.1"
-  package:
-    from: pypi
-    name: "ruff"
-
-# How its output names files: `ruff format --check` lists each file it would change.
   path: [ruff]
 serve:
   types:

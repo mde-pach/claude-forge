@@ -17,8 +17,7 @@
 #   parse errors `[error] <path>: SyntaxError ...` with exit 2.
 
 description: Prettier, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: prettier}
 releases:
   covers: 2.1.0

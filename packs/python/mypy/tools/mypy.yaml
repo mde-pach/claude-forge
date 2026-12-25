@@ -17,9 +17,7 @@
 #   the project's environment's matter, not a flag change.
 
 description: mypy, the project's own
-source:
-  - {project: {declared: true}}
-  - pinned
+source: [project, pinned]
 packages: {pypi: mypy}
 preferred:
   tool: ty
@@ -79,8 +77,5 @@ diagnostics:
     - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+): error: (?P<message>.*?)(?:  \[(?P<code>[a-z0-9-]+)\])?$'}
 provision:
   version: "2.4.1"
-  package:
-    from: pypi
-    name: "mypy"
   # on the agent's PATH where the project declares mypy (06.101); Forge's pin stands in when its environment has none
   path: [mypy]

@@ -92,7 +92,7 @@ pub mod packs {
 
         /// Roles, tools and sources.
         pub mod support {
-            pub use forge_packs::model::support::{RoleMarker, SourceSpec, Tool};
+            pub use forge_packs::model::support::{RoleMarker, Source, Tool};
         }
 
         /// What a tool's audit runs.

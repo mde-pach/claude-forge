@@ -24,8 +24,7 @@
 #   `Unknown arguments: ...` (or `Unknown argument: d`, `Missing required argument: n` on 0.2).
 
 description: TypeORM's CLI, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: typeorm}
 version: {args: [version]}
 releases:

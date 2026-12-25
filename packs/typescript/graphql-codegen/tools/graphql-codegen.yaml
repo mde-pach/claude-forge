@@ -17,8 +17,7 @@
 #   `--check` does). usage is null.
 
 description: GraphQL Code Generator, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: "@graphql-codegen/cli"}
 releases:
   covers: 2.0.0

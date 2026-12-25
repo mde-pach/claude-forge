@@ -5,8 +5,7 @@
 # file): only the stderr line tells a usage error. No `--version`: `kube-linter version`.
 
 description: kube-linter, Forge's own pinned Kubernetes manifest linter
-source:
-  - pinned
+source: [pinned]
 version: {args: [version]}
 releases:
   covers: 0.8.3
@@ -37,8 +36,7 @@ errors: {stream: stderr, lines: '^Error: '}
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures kube-linter
-  expose:
-    when: {files: [.kube-linter.yaml, .kube-linter.yml]}
+  expose: {files: [.kube-linter.yaml, .kube-linter.yml]}
   version: "0.8.3"
   release:
     url: "https://github.com/stackrox/kube-linter/releases/download/v{version}/"

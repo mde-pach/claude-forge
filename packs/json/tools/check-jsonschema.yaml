@@ -7,8 +7,7 @@
 # does not parse or validate.
 
 description: check-jsonschema, Forge's own pinned JSON Schema checker
-source:
-  - pinned
+source: [pinned]
 packages: {pypi: "check-jsonschema"}
 releases:
   covers: 0.40.0
@@ -48,6 +47,3 @@ errors: {stream: stdout}
 # Forge's pinned copy: where it is downloaded from.
 provision:
   version: "0.40.0"
-  package:
-    from: pypi
-    name: "check-jsonschema"

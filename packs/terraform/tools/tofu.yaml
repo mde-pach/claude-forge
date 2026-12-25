@@ -15,8 +15,7 @@
 #   usage errors 1: `flag provided but not defined: -x`, `invalid value "foo" for flag -check`.
 
 description: OpenTofu, from PATH
-source:
-  - path
+source: [path]
 releases:
   covers: 1.6.0
   tested: 1.13.2

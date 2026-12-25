@@ -19,7 +19,7 @@ use forge_core::world::home::{Home, RepoId};
 use forge_core::world::http::Http;
 use forge_core::world::proc::Proc;
 use forge_packs::model::environment::LaunchHole;
-use forge_packs::model::support::SourceSpec;
+use forge_packs::model::support::Source;
 use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
@@ -492,19 +492,8 @@ impl<'w> ToolTable<'w> {
             .find(|d| real.starts_with(d))
     }
 
-    /// The executable names a source looks for: the `path` entry's names, else the tool id.
-    pub(crate) fn names(spec: &Tool) -> Vec<String> {
-        spec.sources
-            .iter()
-            .find_map(|s| match s {
-                SourceSpec::Path { names } => Some(names.clone()),
-                _ => None,
-            })
-            .unwrap_or_else(|| vec![spec.id.to_string()])
-    }
-
     fn on_path(&self, spec: &Tool) -> Option<PathBuf> {
-        Self::names(spec).iter().find_map(|n| self.search_path().find(n))
+        spec.path_names.iter().find_map(|n| self.search_path().find(n))
     }
 
     /// The launch words with their program at its resolved path when the program is a Forge tool (06.18): that
@@ -529,27 +518,27 @@ impl<'w> ToolTable<'w> {
         Some(argv)
     }
 
-    /// `declared_missing`: set when a `declared: true` entry found nothing in a unit that declares the tool (06.20).
+    /// `declared_missing`: set when the project's entry found nothing in a unit that declares the tool (06.20).
     fn search(&self, unit: &dyn UnitView, spec: &Tool, declared_missing: &mut Option<String>) -> Search {
         let mut looked = Vec::new();
         let mut pin_missing = None;
         for source in &spec.sources {
             let searched = match source {
-                SourceSpec::Project { declared, runtime } => {
+                Source::Project => {
                     looked.push(Provenance::Repo);
-                    let found = self.in_environment(unit, spec, runtime.as_deref());
-                    if found.is_none() && *declared && unit.declares(spec) {
+                    let found = self.in_environment(unit, spec);
+                    if found.is_none() && unit.declares(spec) {
                         *declared_missing = Some(Self::declared_missing(unit, spec));
                     }
                     found.map(Search::Found)
                 }
-                SourceSpec::Pinned => {
+                Source::Pinned => {
                     looked.push(Provenance::Pin);
                     spec.provision.as_ref().and_then(|pin| self.pin_search(spec, pin, &mut pin_missing))
                 }
-                SourceSpec::Path { names } => {
+                Source::Path => {
                     looked.push(Provenance::Machine);
-                    names.iter().find_map(|n| self.search_path().find(n)).map(|exe| {
+                    self.on_path(spec).map(|exe| {
                         let from_forge = exe.starts_with(self.home().path_root());
                         Search::Found(Found::at(
                             exe,
@@ -568,8 +557,8 @@ impl<'w> ToolTable<'w> {
     }
 
     /// The tool in the unit's environment (06.17), or run by its `launch` (06.18).
-    fn in_environment(&self, unit: &dyn UnitView, spec: &Tool, runtime: Option<&str>) -> Option<Found> {
-        let names = Self::names(spec);
+    fn in_environment(&self, unit: &dyn UnitView, spec: &Tool) -> Option<Found> {
+        let (names, runtime) = (&spec.path_names, spec.runtime.as_deref());
         for env in environments_of(unit, spec) {
             let installed = env.bin.as_ref().and_then(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)));
             let same_runtime = env.runtime.is_none() || runtime.is_none() || env.runtime.as_deref() == runtime;
@@ -705,7 +694,7 @@ impl<'w> ToolTable<'w> {
 pub fn executables(spec: &Tool) -> Vec<String> {
     match spec.provision.as_ref().filter(|p| !p.path.is_empty()) {
         Some(p) => p.path.clone(),
-        None => ToolTable::names(spec),
+        None => spec.path_names.clone(),
     }
 }
 

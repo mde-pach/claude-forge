@@ -26,8 +26,7 @@
 #   keeps its values out of the output, it does not skip the file.
 
 description: docker, from PATH
-source:
-  - path
+source: [path]
 version: {args: [compose, version], cached: false}
 releases:
   covers: 2.0.0

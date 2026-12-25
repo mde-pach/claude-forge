@@ -21,8 +21,7 @@
 # (2.29.8). Errors are on stderr as `[<Name>Error]: …`.
 
 description: PDM, the project's package manager, found on PATH
-source:
-  - path
+source: [path]
 releases:
   covers: 2.0.0
   tested: 2.29.8

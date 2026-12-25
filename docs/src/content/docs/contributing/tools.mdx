@@ -32,20 +32,18 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 ## Source and resolution
 
 ```yaml
-source:
-  - {project: {declared: true}}
-  - pinned
-packages: {pypi: "ruff"}
+source: [project, pinned]
+packages: {pypi: ruff}
 ```
 
 Each source entry yields an executable or nothing; the first that yields wins:
 
 - `project`: the project's own install — an executable in the unit's environment (`.venv/bin/ruff`,
   `node_modules/.bin/eslint`), or run through the manager's `launch` where its environment has none (see
-  [Ecosystems](../ecosystems-and-languages/#environments)). `declared: true` yields nothing where the unit does not
-  declare the tool's package; where it does and the environment lacks it, the next entry runs, with a note.
+  [Ecosystems](../ecosystems-and-languages/#environments)). Where the unit declares the tool's
+  package and the environment lacks it, the next entry runs, with a note.
 - `pinned`: Forge's pinned release, from its tool cache.
-- `path`: an executable of the tool's name on the search path.
+- `path`: an executable of the tool's name (or one of its `path_names`) on the search path.
 
 A tool is resolved once per unit per run, with its **provenance** (`repo`, `environment`, `launcher`, `machine`,
 `pin`, `pin-on-path`), or an **unavailable** reason (`not-installed`, `pin-missing`, `not-covered`, …) that becomes one note.
@@ -215,13 +213,11 @@ A summary line is about the whole run and is never a finding.
 ```yaml
 provision:
   version: "0.17.1"
-  package:
-    from: pypi
-    name: "ruff"
   path: [ruff]
 ```
 
-A pin is either a release asset (`release`: an `https://` URL and a sha256 per platform) or a package (`pypi`, `npm`)
+A pin is either a release asset (`release`: an `https://` URL and a sha256 per platform) or a package (`package:
+{npm: "@redocly/cli"}`, by default the tool's own of `packages`)
 installed by Forge's pinned installer for that ecosystem (uv, Bun) on a pinned runtime. Pins are installed once into
 the per-user tool cache, shared by every repository, and nothing is extracted or run before its sha256 matches. Only
 bundled packs can declare `provision`; a project pack's tool cannot add a download.
@@ -232,7 +228,7 @@ Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>` (the layout `wge
 its sha256. Package pins come from the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
 
 `path` lists the tool's executables. Where the project uses a pinned tool itself (a unit declares its package, or the
-pin's `expose.when` holds: the project's package manager, the tool's config file), a session puts Forge's launcher of
+pin's `expose` holds: the project's package manager, the tool's config file), a session puts Forge's launcher of
 each executable on Claude's PATH; a tool only Forge's rules run (Forge's ruff in a project formatted with black) is
 never there, so Claude does not take it for the project's. With a launcher, Claude's own `ty check` runs the copy Forge's rules run in
 that unit (the project's declared one, else the pin), with the words its operation's template fills from the

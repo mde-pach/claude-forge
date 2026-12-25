@@ -23,8 +23,7 @@
 #   as configs of their own (rules without their plugins: a crash), so it ignores `.forge/`.
 
 description: ESLint, the project's own
-source:
-  - project
+source: [project]
 packages: {npm: eslint}
 releases:
   covers: 9.0.0

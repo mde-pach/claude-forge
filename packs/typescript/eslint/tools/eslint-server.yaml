@@ -4,13 +4,10 @@
 # command line prints. Forge's pin, installed when a server runs it.
 
 description: ESLint's language server, which lints with the project's ESLint
-source:
-  - pinned
+source: [pinned]
 provision:
   version: "4.10.0"
-  package:
-    from: npm
-    name: "vscode-langservers-extracted"
-    binary: "vscode-eslint-language-server"
+  package: {npm: vscode-langservers-extracted}
+  binary: "vscode-eslint-language-server"
 # as on the command line (tools/eslint.yaml)
 env: {CLAUDE_FORGE_LAYER: says}

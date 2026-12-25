@@ -8,8 +8,7 @@
 # usage error ("Failed to parse CLI options; …"). Without --force, issues exit 2.
 
 description: tflint, Forge's own pinned Terraform linter
-source:
-  - pinned
+source: [pinned]
 # pinned at 0.66.0: the first tflint that supports Terraform 1.17, Forge's pinned terraform
 # (github.com/terraform-linters/tflint/releases/tag/v0.66.0)
 releases:
@@ -34,8 +33,7 @@ errors: {stream: stderr}
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures tflint
-  expose:
-    when: {files: ["**/.tflint.hcl"]}
+  expose: {files: ["**/.tflint.hcl"]}
   version: "0.66.0"
   release:
     url: "https://github.com/terraform-linters/tflint/releases/download/v{version}/"
