@@ -41,7 +41,6 @@ ecosystems:
         - var: {name: CONDA_PREFIX}
       holds_project: true
       bin: bin
-      bin_executable: true
       # asks the interpreter its prefix, package directories and version
       probe: python-sysconfig
       base: {as: link, prepare: python-paths}

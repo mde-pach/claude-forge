@@ -506,7 +506,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.112** `ephemeral-exec` finds a launcher that would fetch what it runs: one that `downloads: always`, one given a
   `<package>` option, a spec that is neither a name nor, where the operand is a `<program>`, a path, a module its
   `downloads` match, or a command installed nowhere from the command's directory up to the repository root:
-  neither in its ecosystem's environment (in `bin`, able to run where `bin_executable` says so) nor as a package there
+  neither in its ecosystem's environment (a file of `bin` that can be run) nor as a package there
   (`installed.manifest`); a `create` runs the initializer its ecosystem's `create` names; a launcher in an unknown directory
   or a command name expanded at run time holding a launcher is found.
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local

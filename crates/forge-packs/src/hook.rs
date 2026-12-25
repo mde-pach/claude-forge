@@ -91,8 +91,6 @@ struct Programs {
     bin: String,
     /// An installed package's own manifest (`package.json`).
     manifest: Option<String>,
-    /// Whether one of `bin` counts only when it can be run.
-    executable: bool,
 }
 
 /// A place a program is installed in.
@@ -100,7 +98,8 @@ struct Programs {
 pub struct ProgramPlace {
     /// Its path, from a directory of the project.
     pub path: String,
-    /// Installed means an executable file there; otherwise any path.
+    /// Whether the program itself is there, installed when it can be run; otherwise its package's manifest, which is
+    /// only read.
     pub executable: bool,
 }
 
@@ -172,7 +171,7 @@ impl CommandModels {
     pub fn program_places(&self, model: &Command, name: &str) -> Vec<ProgramPlace> {
         let ecosystem = model.ecosystem.as_ref().and_then(|id| self.read.ecosystems.get(id));
         let Some(p) = ecosystem.and_then(|e| e.programs.as_ref()) else { return Vec::new() };
-        let program = ProgramPlace { path: format!("{}/{}/{name}", p.folder, p.bin), executable: p.executable };
+        let program = ProgramPlace { path: format!("{}/{}/{name}", p.folder, p.bin), executable: true };
         let package = |m| ProgramPlace { path: format!("{}/{name}/{m}", p.folder), executable: false };
         std::iter::once(program).chain(p.manifest.as_ref().map(package)).collect()
     }
@@ -324,7 +323,6 @@ impl Catalog {
                 folder: install.into.clone(),
                 bin: env.bin.clone(),
                 manifest: e.installed.as_ref().map(|i| i.manifest.clone()),
-                executable: env.bin_executable,
             }),
         };
         CommandModels::new(ModelsRead {

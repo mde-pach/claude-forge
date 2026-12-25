@@ -297,9 +297,7 @@ Manager:
 | `declare` | string | no | How packages are declared where no command adds them: `{packages}`, each in backquotes, `{names}`, as words of a command. |
 
 Environment: `find` (list of Way: the ecosystem's own lookup, 03.66), `holds_project` (boolean, default false:
-03.67), `bin` (its executables' directory under the root),
-`bin_executable` (boolean, default false: the guard counts a program of `bin` as installed only when it can be run,
-not as soon as the file exists, 04.112), `probe` (a `probe` code name, 03.69), `activate: {var, holds}` (03.71), `base: {as: link | packages, prepare: <prepare code name>}`.
+03.67), `bin` (its executables' directory under the root), `probe` (a `probe` code name, 03.69), `activate: {var, holds}` (03.71), `base: {as: link | packages, prepare: <prepare code name>}`.
 
 Way (one key): `var: {name}`, `dir: {path, holds?: file name}`, `file: {path}`,
 `ask: {run: [string], inputs?: {files?: [path], machine?: [path], vars?: [name]}}` (a `machine` path may start

@@ -517,13 +517,10 @@ fn s04_112_ephemeral_exec_finds_launchers_that_would_fetch(#[case] line: &str, #
 }
 
 #[rstest]
-#[case::a_virtual_environments_program("uvx ruff check", ".venv/bin/ruff", true)]
-#[case::a_linked_program("npx cowsay hi", "node_modules/.bin/cowsay", false)]
-fn s04_112_a_virtual_environments_program_is_installed_when_it_can_be_run(
-    #[case] line: &str,
-    #[case] file: &str,
-    #[case] asks: bool,
-) {
+#[case::of_a_virtual_environment("uvx ruff check", ".venv/bin/ruff", true)]
+#[case::of_node_modules("npx cowsay hi", "node_modules/.bin/cowsay", true)]
+#[case::the_package_itself("npx cowsay hi", "node_modules/cowsay/package.json", false)]
+fn s04_112_a_program_is_installed_when_it_can_be_run(#[case] line: &str, #[case] file: &str, #[case] asks: bool) {
     let loaded = load(&ephemeral());
     on_line(&loaded, &World::with_files(&[file]), line, None);
     let world = World { not_executable: true, ..World::with_files(&[file]) };
