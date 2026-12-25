@@ -1169,7 +1169,7 @@ reads the files it names, but for those an `<output>` names, or with a `writes` 
 | `shell` | The operands are a command line it runs (`pnpm exec -c 'a && b'`). |
 | `<paths-file>` | A file listing paths (`--pathspec-from-file`). |
 | `<output>` | A file the command writes (`git diff --output`). |
-| `<editable>`, `editable` | It installs a local package in place: the one it takes (`pip -e x`), or the one named (`uv add --editable`). |
+| `<editable>`, `editable` | It installs a local package in place: the one it takes (`pip -e x`), or the one named (`uv add --editable`). One given by its address (`-e git+https://…`) is a package like another (04.113). |
 | `<elsewhere>`, `elsewhere` | It aims the command at another environment than the project's (`pip --target`, `npm -g`). |
 | `inline-program` | The program is given inline, not in a file (`python -c`). |
 | `no-op` | The command does nothing (`--dry-run`, `command -v`). |

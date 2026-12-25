@@ -515,8 +515,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (`installed.manifest`); a `create` runs the initializer its ecosystem's `create` names; a launcher in an unknown directory
   or a command name expanded at run time holding a launcher is found.
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
-  paths, requirements files and editable installs name none, `<package>` options do, a `no-op` option installs
-  nothing.
+  paths, requirements files and editable installs name none, unless what is installed in place has an address
+  (`pip install -e git+https://…`); `<package>` options do, a `no-op` option installs nothing.
   A `package-add` entry without `command` also judges an edit (09.50) of a manifest, a file a dependency source
   names, at any depth of its unit (03.24): it finds the packages the file declares once edited that it does not
   declare now, and its detail names

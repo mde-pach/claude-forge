@@ -4,9 +4,9 @@
 //! An install is a command or subcommand that `does: install | add | sync | change | tool-install`, at a command
 //! position. Its packages are its positionals that are not local paths (`.`, `./x`, `/x`, `~/x`, its model's
 //! `local` prefixes) and its `<package>` options' values; `<requirements>` options name files, an `editable` option a
-//! local package, a `no-op` option installs nothing. It is aimed elsewhere with an `elsewhere` option, an
-//! `<interpreter>` outside the repository, an `environment` outside it (its own folder's, the one a variable names), or
-//! when it runs outside the repository.
+//! local package unless its value is an address (`git+https://…`), a `no-op` option installs nothing. It is aimed
+//! elsewhere with an `elsewhere` option, an `<interpreter>` outside the repository, an `environment` outside it (its
+//! own folder's, the one a variable names), or when it runs outside the repository.
 
 use std::borrow::Cow;
 
@@ -118,6 +118,9 @@ fn install_at<'a>(
     for o in &args.options {
         match o.value {
             Some(v) if o.is(opts, OptionKind::Requirements) => requirements.push(v),
+            Some(v) if o.is(opts, OptionKind::Editable) && v.contains("://") && !is_local(v, &call.model.local) => {
+                packages.push(v)
+            }
             _ if o.is(opts, OptionKind::Editable) => local = true,
             Some(v) if o.is(opts, OptionKind::Package) => packages.push(v),
             Some(v) if o.is(opts, OptionKind::Interpreter) && v.contains('/') => {
