@@ -527,6 +527,45 @@ fn s06_72_b_a_file_the_tool_cannot_read_is_said_once_whichever_rules_take_its_co
     assert_eq!((&said[0]["path"], &said[0]["line"]), (&json!("Dockerfile"), &json!(2)), "{run:?}");
 }
 
+/// A rule of the codes that read hadolint's settings, beside one the project ignores.
+fn hadolint_settings() -> Project {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule(
+        "images",
+        json!({
+            "description": "Images come from our registry and say their version.",
+            "scope": {"files": ["@dockerfile"]},
+            "enforce": [{
+                "run": "hadolint/lint", "codes": ["DL3000", "DL3026", "DL3050", "DL3056"], "phase": "lint",
+            }],
+            "tests": {"match": [{"files": {"Dockerfile": "FROM debian:13-slim\nWORKDIR app\n"}}]},
+        }),
+    ));
+    p
+}
+
+const HADOLINT: &str = "# ours\nformat: json\nignored: [DL3000]\ntrustedRegistries:\n  - registry.example.com\nlabel-schema:\n  version: semver\nstrict-labels: true\n";
+const IMAGE: &str = "FROM docker.io/library/debian:13-slim\nLABEL version=\"one\" other=\"x\"\nWORKDIR app\n";
+
+#[rstest::rstest]
+#[case::here(".hadolint.yaml", "Dockerfile")]
+#[case::its_other_name(".hadolint.yml", "Dockerfile")]
+#[case::above_the_unit(".hadolint.yaml", "api/Dockerfile")]
+fn s06_72_f_hadolint_keeps_the_settings_of_the_project_beside_forge_s(#[case] config: &str, #[case] image: &str) {
+    let p = hadolint_settings();
+    p.file("package.json", r#"{"name": "app", "private": true, "workspaces": ["api"]}"#);
+    p.file("api/package.json", r#"{"name": "api", "version": "0.0.0"}"#);
+    p.file(config, HADOLINT).file(image, IMAGE);
+
+    let run = p.check_all();
+
+    let mut said: Vec<String> =
+        run.findings_of("t/images").iter().map(|f| f["message"].as_str().unwrap_or_default().to_owned()).collect();
+    said.sort();
+    let codes: Vec<&str> = said.iter().map(|m| m.split(':').next().unwrap_or_default()).collect();
+    assert_eq!(codes, ["DL3000", "DL3026", "DL3050", "DL3056"], "{run:?}");
+}
+
 /// A file a linter cannot parse has nothing its codes say: a rule of some of them run alone says so.
 #[rstest::rstest]
 #[case::ruff("ruff", "S307")]

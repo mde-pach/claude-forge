@@ -270,3 +270,18 @@ fn s03_74_an_installed_package_is_what_the_units_environment_has_whatever_is_dec
     p.file("node_modules/left/package.json", "{}");
     assert_eq!(found(json!({"installed": "npm:left"})), ["pkgs/a/a.txt"]);
 }
+
+#[test]
+fn s03_74_b_a_package_installed_under_an_alias_is_there_at_its_own_version() {
+    let p = Project::new();
+    p.pack(&Pack::new("six").rule("marker", marker_when(json!({"installed": "npm:left >=6.0.0 <7.0.0"}))));
+    p.pack(&Pack::new("seven").rule("marker", marker_when(json!({"installed": "npm:left >=7.0.0"}))));
+    p.file("package.json", r#"{"name": "app", "dependencies": {"left": "npm:@acme/left6@^6.0.2"}}"#);
+    p.file(".gitignore", "node_modules/\n").file("a.txt", "MARK\n");
+    p.file("node_modules/left/package.json", r#"{"name": "@acme/left6", "version": "6.0.2"}"#);
+
+    let run = p.check();
+
+    run.has_finding_at("six/marker", "a.txt");
+    run.no_finding("seven/marker");
+}

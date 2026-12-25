@@ -15,7 +15,12 @@ releases:
 operations:
   lint:
     args: [--disable-ignore-pragma, --no-fail, --no-color, -f, tty, -c, "{scratch}/hadolint.yaml", "{files}", "{args}"]
-    prepares: {hadolint.yaml: "ignored: []\n"}
+    # not kept: `ignored` (which codes hold is forge.yaml's to say), `override` (no level is read), and how the
+    # project's own runs print and exit (`format: json` prints beside `-f tty`)
+    prepares:
+      hadolint.yaml:
+        from: [.hadolint.yaml, .hadolint.yml]
+        keep: [trustedRegistries, label-schema, strict-labels]
     findings:
       # a file it cannot parse gives one line with a column and no code
       lines:

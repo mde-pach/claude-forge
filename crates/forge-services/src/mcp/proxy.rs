@@ -218,6 +218,9 @@ fn restart(
 /// Runs the MCP server of `config` for this session: each start writes its settings first (06.139), then lines pass
 /// through until Claude Code closes stdin or the server gives up.
 pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> {
+    if world.servers == Switch::Off {
+        return Err(ServiceError::Disabled);
+    }
     for n in &config.notes {
         (world.notes)(n.clone());
     }
@@ -229,9 +232,6 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
     let (clock, policy) = (world.clock, world.supervision);
     // An MCP server has no socket: its configuration is fingerprinted only to mark it ready.
     let fingerprint = crate::server::Fingerprint::of(&json!({"command": config.command}));
-    if world.servers == Switch::Off {
-        sup.step(Life::SwitchedOff, clock.since_epoch(), policy);
-    }
     let driven = sup.drive(Life::StartRequested, clock, policy, &mut proxy);
     if proxy.server.is_none() {
         return Err(ended(config, driven, &sup.state));

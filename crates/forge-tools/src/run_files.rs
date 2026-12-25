@@ -4,18 +4,21 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use forge_core::relpath::ancestors;
 use forge_packs::model::support::Operation;
 use forge_packs::model::tool_findings::{KeptBlocks, Prepared};
 use forge_sdk::SdkError;
 
 /// The text of each file `op` has prepared for a run, by name: a text (a line naming the code, once per one of `codes`),
-/// a data entry's value, or blocks of a file of `unit`, the unit's directory.
-pub fn prepared(op: &Operation, codes: &[String], unit: &Path) -> BTreeMap<String, String> {
+/// a data entry's value, or blocks of the project's file nearest to `unit` (a directory of the repository `root`): there
+/// or above, as a tool's config is found (06.56).
+pub fn prepared(op: &Operation, codes: &[String], (root, unit): (&Path, &str)) -> BTreeMap<String, String> {
     let text = |p: &Prepared| match p {
         Prepared::Text(t) => t.fill_lines(codes, |_, code| code.as_str().into()),
         Prepared::Data(d) => d.text.clone(),
         Prepared::Kept(KeptBlocks { from, keep }) => {
-            let file = from.iter().find_map(|f| std::fs::read_to_string(unit.join(f)).ok());
+            let in_dir = |dir: &str| from.iter().find_map(|f| std::fs::read_to_string(root.join(dir).join(f)).ok());
+            let file = ancestors(unit).find_map(in_dir);
             file.map(|text| kept_blocks(&text, keep)).unwrap_or_default()
         }
     };

@@ -47,6 +47,17 @@ pub struct Starter<'a> {
     waits: &'a Waits,
 }
 
+/// What a starter asks of a server.
+#[derive(Debug, Clone, Copy)]
+pub struct Wanted<'a> {
+    /// How notes name it.
+    pub label: &'a str,
+    /// What it must run with.
+    pub fingerprint: &'a Fingerprint,
+    /// The session it is asked for, when one asks (06.118).
+    pub session: Option<&'a str>,
+}
+
 /// A server that answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Running {
@@ -59,8 +70,8 @@ pub struct Running {
 /// A server as `forge status` shows it (06.118, 06.119): its state and what its supervision said for the person.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServerStatus {
-    /// Its state.
-    pub state: State,
+    /// Its state; `None` while servers are off.
+    pub state: Option<State>,
     /// Its notes: its supervision record's, then those the running server gives in its `ping`, the newest last.
     pub notes: Vec<Note>,
 }
@@ -89,7 +100,7 @@ struct Starting<'s, 'a> {
     name: &'s ServerName,
     place: &'s Place,
     socket: &'s Path,
-    fingerprint: &'s Fingerprint,
+    wanted: Wanted<'s>,
     /// The deadline of all it does under the record's lock: the start wait from when it took the lock.
     until: Instant,
     notes: Vec<Note>,
@@ -106,14 +117,13 @@ impl Starting<'_, '_> {
     fn drive(&mut self, sup: &mut Supervisor) -> Result<(), Refusal> {
         let starter = self.starter;
         let now = || starter.clock.since_epoch();
-        if starter.servers == Switch::Off {
-            sup.step(Event::SwitchedOff, now(), starter.supervision);
-            return Err(Refusal::Disabled);
+        if let Some(session) = self.wanted.session {
+            sup.step(Event::Session(session.to_owned()), now(), starter.supervision);
         }
         let event = match control::ping(self.socket, self.within(starter.waits.ping)) {
             Ok(health) => {
                 sup.step(Event::Answering(health.fingerprint), now(), starter.supervision);
-                Event::Wanted(self.fingerprint.clone())
+                Event::Wanted(self.wanted.fingerprint.clone())
             }
             Err(e) => match sup.state {
                 State::Ready { .. } => Event::Exited(e.to_string()),
@@ -139,7 +149,7 @@ impl Runtime for Starting<'_, '_> {
                 break;
             }
             if let Ok(h) = control::ping(self.socket, starter.waits.ping.min(left))
-                && h.fingerprint == *self.fingerprint
+                && h.fingerprint == *self.wanted.fingerprint
             {
                 return Some(Event::ReadyCheckPassed(h.fingerprint));
             }
@@ -173,19 +183,16 @@ impl<'a> Starter<'a> {
         }
     }
 
-    /// Makes sure `name` answers on its socket with `fingerprint`, starting it (or replacing a stale one) when needed:
+    /// Makes sure `name` answers on its socket with the wanted fingerprint, starting it (or replacing a stale one) when needed:
     /// a server that answers with it is used without the record's lock; only a start takes it (06.115).
-    pub fn ensure(
-        &self,
-        name: &ServerName,
-        place: &Place,
-        label: &str,
-        fingerprint: &Fingerprint,
-    ) -> Result<Running, ServiceError> {
+    pub fn ensure(&self, name: &ServerName, place: &Place, wanted: Wanted<'_>) -> Result<Running, ServiceError> {
+        let label = wanted.label;
+        // this process's own word: the server's record, which other processes read, says nothing of it
+        if self.servers == Switch::Off {
+            return Err(ServiceError::Disabled);
+        }
         let socket = place.socket.clone().ok_or_else(|| ServiceError::Unknown(name.to_string()))?;
-        if self.servers == Switch::On
-            && control::ping(&socket, self.waits.ping).is_ok_and(|h| h.fingerprint == *fingerprint)
-        {
+        if control::ping(&socket, self.waits.ping).is_ok_and(|h| h.fingerprint == *wanted.fingerprint) {
             return Ok(Running { socket, notes: Vec::new() });
         }
         let (sup, result, notes) = record(self.home, place, self.supervision)
@@ -193,7 +200,7 @@ impl<'a> Starter<'a> {
                 let until = Instant::now() + self.supervision.start_wait;
                 let mut sup = rec.take().unwrap_or_else(|| Supervisor::new(label));
                 let mut run =
-                    Starting { starter: self, name, place, socket: &socket, fingerprint, until, notes: Vec::new() };
+                    Starting { starter: self, name, place, socket: &socket, wanted, until, notes: Vec::new() };
                 let result = run.drive(&mut sup);
                 *rec = Some(sup.clone());
                 (sup, result, run.notes)
@@ -207,7 +214,6 @@ impl<'a> Starter<'a> {
             State::Ready { .. } => Ok(Running { socket, notes }),
             State::Failed { why, .. } => Err(ServiceError::Failed { label: label.to_owned(), why: why.clone() }),
             State::GaveUp { why } => Err(ServiceError::GaveUp { label: label.to_owned(), why: why.clone() }),
-            State::Disabled => Err(ServiceError::Disabled),
             State::Absent | State::Starting => Err(ServiceError::NotReady {
                 label: label.to_owned(),
                 secs: self.supervision.start_wait.as_secs(),
@@ -221,10 +227,10 @@ impl<'a> Starter<'a> {
         self.waits
     }
 
-    /// The state `forge status` reports for a server (06.119: `disabled` when servers are off).
+    /// The state `forge status` reports for a server (06.119: none while servers are off).
     pub fn status(&self, place: &Place) -> ServerStatus {
         if self.servers == Switch::Off {
-            return ServerStatus { state: State::Disabled, notes: Vec::new() };
+            return ServerStatus { state: None, notes: Vec::new() };
         }
         let running = place.socket.as_deref().and_then(|s| control::ping(s, self.waits.ping).ok());
         let record = record(self.home, place, self.supervision).read();
@@ -239,6 +245,6 @@ impl<'a> Starter<'a> {
                 Some(other) => other,
             },
         };
-        ServerStatus { state, notes }
+        ServerStatus { state: Some(state), notes }
     }
 }

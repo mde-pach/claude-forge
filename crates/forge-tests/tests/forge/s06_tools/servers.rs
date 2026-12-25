@@ -84,6 +84,19 @@ fn s06_119_servers_off_starts_no_server_and_status_says_disabled() {
 }
 
 #[test]
+fn s06_119_b_a_run_with_servers_off_leaves_the_later_ones_theirs() {
+    let p = typed_project();
+
+    let off = p.forge_cmd().args(["check", "--all", "--json"]).env("FORGE_SERVERS", "off").run();
+    let on = p.check_all();
+    let status = p.forge(["status"]);
+
+    assert_eq!(off.findings_of("t/no-str-upper"), Vec::<serde_json::Value>::new(), "{off:?}");
+    on.has_finding_at("t/no-str-upper", "app.py");
+    status.stdout_lacks("disabled");
+}
+
+#[test]
 fn s06_122_a_server_logs_under_the_state_root_and_writes_nothing_in_the_repository() {
     let p = typed_project();
     let mut serve = p.serve(["types"]);

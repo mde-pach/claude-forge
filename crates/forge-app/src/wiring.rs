@@ -14,13 +14,13 @@ use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::condition::{Condition, Run};
 use forge_project::packs::model::ecosystem::Ecosystem;
-use forge_project::packs::model::environment::{ManifestSays, PackageManifest};
+use forge_project::packs::model::environment::ManifestSays;
 use forge_project::packs::model::items::Enforcement;
 use forge_project::packs::model::package::PackageOf;
 use forge_project::packs::model::support::Tool;
 use forge_project::packs::{Catalog, CodeRef};
 use forge_sdk::files::FileView;
-use forge_tools::unit::{EnvironmentRecord, package_dir};
+use forge_tools::unit::{EnvironmentRecord, installed_version, package_dir};
 use forge_tools::{ToolTable, UnitView};
 
 use crate::environments::Finder;
@@ -54,8 +54,8 @@ pub struct FactsUnit {
     holds: BTreeMap<String, bool>,
     /// The packages its active rules `need` that its environment does not hold (04.27).
     lacking: Vec<PackageOf>,
-    /// The manifest an installed package of each ecosystem carries (06.15).
-    package_manifests: BTreeMap<String, PackageManifest>,
+    /// The ecosystems whose installed packages carry a manifest (06.15).
+    packaged: BTreeMap<EcosystemId, Ecosystem>,
 }
 
 impl UnitView for FactsUnit {
@@ -83,11 +83,17 @@ impl UnitView for FactsUnit {
         self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
     }
 
-    /// 06.15: walking up from the executable's real path, the first directory holding its ecosystem's manifest
-    /// whose name is the tool's package decides: its version, or none when it cannot be read.
+    /// 06.15: an executable of what is installed as the tool's package has that installed version, whatever the
+    /// manifest names (an alias). Else, walking up from its real path, the first directory holding its ecosystem's
+    /// manifest whose name is the tool's package decides: its version, or none when it cannot be read.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
         let package = tool.package.as_ref()?;
-        let manifest = self.package_manifests.get(package.ecosystem.as_str())?;
+        let ecosystem = self.packaged.get(&package.ecosystem)?;
+        let manifest = ecosystem.package_manifest.as_ref()?;
+        let installed = package_dir(self, ecosystem, &package.name).and_then(|dir| dir.canonicalize().ok());
+        if installed.is_some_and(|dir| real_exe.starts_with(dir)) {
+            return installed_version(self, ecosystem, &package.name);
+        }
         for dir in real_exe.ancestors().skip(1) {
             let Ok(text) = std::fs::read_to_string(dir.join(&manifest.file)) else {
                 continue;
@@ -146,10 +152,10 @@ impl FactsUnits {
     ) -> FactsUnits {
         let catalog = facts.catalog();
         let eco = catalog.ecosystems();
-        let manifest_of =
-            |(id, e): (&EcosystemId, &Ecosystem)| Some((id.as_str().to_owned(), e.package_manifest.clone()?));
-        let package_manifests: BTreeMap<String, PackageManifest> =
-            eco.ecosystems.iter().filter_map(manifest_of).collect();
+        let packaged: BTreeMap<EcosystemId, Ecosystem> = (eco.ecosystems.iter())
+            .filter(|(_, e)| e.package_manifest.is_some())
+            .map(|(id, e)| (id.clone(), e.clone()))
+            .collect();
         let units = facts
             .units()
             .all()
@@ -161,7 +167,7 @@ impl FactsUnits {
                 declared: declared(facts, unit.id()),
                 holds: substitutes_hold(facts, judge, unit.id()),
                 lacking: Vec::new(),
-                package_manifests: package_manifests.clone(),
+                packaged: packaged.clone(),
             })
             .collect();
         FactsUnits { units, missing: Vec::new(), read: Default::default() }
@@ -297,7 +303,7 @@ impl Machine for WithEnvironments<'_> {
 
     fn installed(&self, unit: &str, ecosystem: &EcosystemId, name: &str) -> InstalledHere {
         let version = self.ecosystems.get(ecosystem);
-        let version = version.and_then(|eco| forge_tools::unit::installed_version(self.units.at(unit), eco, name));
+        let version = version.and_then(|eco| installed_version(self.units.at(unit), eco, name));
         version.map_or(InstalledHere::Absent, InstalledHere::At)
     }
 }

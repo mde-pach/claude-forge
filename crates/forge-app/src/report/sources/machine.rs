@@ -179,11 +179,18 @@ impl Sources<'_, '_, '_> {
             };
             let state = status.state;
             let why = match &state {
-                forge_services::lifecycle::State::Failed { why, .. }
-                | forge_services::lifecycle::State::GaveUp { why } => Some(why.clone()),
+                Some(
+                    forge_services::lifecycle::State::Failed { why, .. }
+                    | forge_services::lifecycle::State::GaveUp { why },
+                ) => Some(why.clone()),
                 _ => None,
             };
-            out.push(ServerLine { name: name.to_string(), state: (&state).into(), why, notes: status.notes });
+            out.push(ServerLine {
+                name: name.to_string(),
+                state: state.as_ref().map_or("disabled", Into::into),
+                why,
+                notes: status.notes,
+            });
         }
         out
     }

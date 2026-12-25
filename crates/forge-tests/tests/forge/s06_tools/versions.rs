@@ -47,6 +47,28 @@ fn s06_15_a_tool_whose_command_does_not_tell_its_version_has_its_package_s() {
 }
 
 #[test]
+fn s06_15_b_a_tool_installed_under_an_alias_has_the_version_of_the_package_installed() {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("types", run_rule("vue-tsc", "typecheck")));
+    let declares = |vue_tsc: &str| json!({"name": "app", "private": true, "devDependencies": {"vue-tsc": vue_tsc, "typescript": "5.9.2"}});
+    p.file("package.json", &declares("3.1.0").to_string());
+    p.file(".gitignore", "node_modules/\n").file("app.txt", "x\n");
+    p.install_npm_tools();
+    // what `"vue-tsc": "npm:@acme/vue-tsc@3.1.0"` installs: the package's own name in the alias's folder
+    const MANIFEST: &str = "node_modules/vue-tsc/package.json";
+    let manifest = p.read(MANIFEST).replacen("\"name\": \"vue-tsc\"", "\"name\": \"@acme/vue-tsc\"", 1);
+    assert!(manifest.contains("@acme/vue-tsc"), "{manifest}");
+    // its file may be linked to the shared cache: another one takes its place
+    p.remove(MANIFEST).file(MANIFEST, &manifest);
+    p.file("package.json", &declares("npm:@acme/vue-tsc@3.1.0").to_string()).commit("init");
+
+    let tools = &p.status_json()["tools"];
+
+    assert_eq!(tools["versions"], json!([]), "{tools}");
+    assert!(!tools["missing"].to_string().contains("vue-tsc"), "{tools}");
+}
+
+#[test]
 fn s06_34_an_operation_call_takes_the_words_of_the_installed_release() {
     let tool = released("1.0.0", json!({"1.0.0": LINT_TODO, "99.0.0": FIXME}));
     let p = with(tool, run_rule("gg", "lint"));

@@ -154,7 +154,7 @@ asks.
 - `mcp`: an MCP server that each session of the project gets (Serena), a tool file's `mcp`.
 
 **Supervision.** The one lifecycle that every server follows. Its states are `absent`, `starting`, `ready`,
-`failed`, `gave-up` and `disabled`. Each state has one transition function.
+`failed` and `gave-up`. Each state has one transition function.
 
 **Fingerprint.** A stable hash (sha256) of Forge's version and a server's full configuration. A running server with
 another fingerprint is stopped and started again.
@@ -209,7 +209,9 @@ ordered, and the first one there is is used.
   the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
   the ecosystem's `package_manifest` file whose `name` key equals the name of the tool's `package` gives
   the version at its `version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
-  `node_modules/typescript/package.json`), read as 03.25 reads a version (`1.2` is `1.2.0`). It does not run the tool
+  `node_modules/typescript/package.json`), read as 03.25 reads a version (`1.2` is `1.2.0`). An executable inside the
+  unit's installed folder of the package (`node_modules/<name>`, links followed) has the version of the manifest there,
+  whatever its `name`: an alias installs another package under that name. Forge does not run the tool
   to get the version. With no such manifest, or a version it cannot read, the tool resolves to `version-unreadable`
   (06.29); the version a dependency declares never stands in for it.
 - **06.16** A `pinned` resolution's version is the pin. Forge never asks a `pin` executable for its version.
@@ -721,8 +723,8 @@ ordered, and the first one there is is used.
   | `ready` | requested fingerprint differs | stopped → `starting` |
   | `ready` | exits unexpectedly | `starting` (a restart) |
   | any | restarts exceed the restart limit within its window | `gave-up` |
+  | `gave-up` | asked for by a session it did not give up in (06.118) | `absent` |
   | `ready` | idle limit reached, or its repository or socket is gone | `absent` |
-  | any | servers switched off | `disabled` |
 
 - **06.115** Starters of the same server are serialised by the lock of its supervision record
   (`<state>/<repo-id>/.<server>.supervision.json.lock`, chapter 12), held while the starter changes the record and
@@ -743,11 +745,14 @@ ordered, and the first one there is is used.
   | idle stop | 30 min without a request or a client; an MCP server also stops with its session |
 
 - **06.118** Each restart and each `gave-up` gives a note (`machine`). A server that gave up is not started again in that
-  session. A server's notes are part of its state: there is no separate note store, and `forge status` shows them in
+  session. Another session starts it again: its record names the sessions it gave up in, and a session that registers
+  with the type service (06.126) does the same for the language servers it runs. The restarts still count within their
+  window, so a server that keeps crashing gives up there at its next crash. A server's notes are part of its state: there is no separate note store, and `forge status` shows them in
   its `servers` section (chapter 11). They are the notes of its supervision record (the newest ten), then those a
   running server gives in its `ping` status (`notes`).
 - **06.119** `FORGE_SERVERS=off` switches every server off. No type service, MCP server or language server is
-  started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`.
+  started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`. The switch is each process's own: it is never written in a
+  server's supervision record, so a later process without it starts its servers, and a server that runs is left as it is.
   The servers that would have been started are the plan's: the type service, named `types`, where an active pack's
   language has a type-service tool in some unit; each MCP server the
   project has (10.32), named `mcp-<server>`.
@@ -992,7 +997,7 @@ operations:
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each_directory` | `false` | `true`: it runs once in each directory of its files (06.71). |
-| `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{from: [file], keep: [key]}` (these top-level blocks of the first of the unit's files that exists). |
+| `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{from: [file], keep: [key]}` (these top-level blocks of the first of these files there is, in the unit's directory or the nearest above it, as 06.56 finds a config: the project's settings that hold beside Forge's). |
 | `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. |
 | `not_ready` | none | `[{pattern, says}]` (06.74). |
 | `findings` | none | How its output becomes findings (below), or the name of the operation of this tool whose findings they are (06.70). |

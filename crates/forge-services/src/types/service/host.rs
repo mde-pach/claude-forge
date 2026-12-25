@@ -146,6 +146,12 @@ impl<'scope, 'env> Host<'scope, 'env> {
     /// Handles one job; `false` when the service ends.
     fn on_job(&mut self, job: HostJob) -> bool {
         match job {
+            HostJob::Session(session) => {
+                for instance in self.instances.values() {
+                    let _ = instance.jobs.send(Job::Session(session.clone()));
+                }
+                true
+            }
             HostJob::LastSessionLeft => {
                 self.log.line("the last session left");
                 false
