@@ -1,7 +1,6 @@
 //! `squawk-alembic`: Squawk on the SQL each revision's upgrade renders (`alembic upgrade <down>:<rev> --sql`,
-//! offline: alembic's `upgrade-sql` operation, its output passed through), read by squawk's `lint` reader, which
-//! keeps the codes that break the running app during a deploy (the data `squawk`'s `blocking`). Merge revisions are
-//! left out. With `with: {revisions: heads}` (the whole project) the head revisions are linted, else
+//! offline: alembic's `upgrade-sql` operation, its output passed through), of whose findings those that
+//! break the running app during a deploy count (the data `squawk`'s `blocking`). Merge revisions are left out. With `with: {revisions: heads}` (the whole project) the head revisions are linted, else
 //! the run's revision files.
 
 use forge_sdk::action::{ActionResponse, Attribution, Note, NoteKind};
@@ -24,10 +23,6 @@ const SQUAWK: &str = "squawk";
 #[serde(deny_unknown_fields)]
 pub(crate) struct SquawkData {
     /// The Squawk codes that break the running app during a deploy.
-    #[expect(
-        dead_code,
-        reason = "the data's schema: squawk's `lint` reader keeps these codes (`keep: squawk.blocking`)"
-    )]
     blocking: Vec<String>,
 }
 
@@ -56,6 +51,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         Revisions::Heads => heads(call, call.role(MIGRATIONS)?)?,
         Revisions::Run => targets(call)?,
     };
+    let SquawkData { blocking } = call.data(DATA)?;
     let dir = call.req.tmp.join("squawk");
     std::fs::create_dir_all(&dir).map_err(|source| ExtError::Write { path: dir.clone(), source })?;
     let mut found = Vec::new();
@@ -73,10 +69,17 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         }
         let file = dir.join(format!("revision-{n}.sql"));
         std::fs::write(&file, &sql.stdout).map_err(|source| ExtError::Write { path: file.clone(), source })?;
-        // the reader keeps the blocking codes (`keep: squawk.blocking`) and neutralises squawk-ignore comments
         let hits = call.read_tool(
-            &ToolCall::new(SQUAWK, "lint").files([file.display().to_string()]).dir(RunDir::Own(dir.clone())),
+            &ToolCall::new(SQUAWK, "lint")
+                .codes(&blocking)
+                .files([file.display().to_string()])
+                .dir(RunDir::Own(dir.clone())),
         )?;
+        // without a code: squawk could not read the SQL, so nothing else in it was linted
+        let (hits, unread): (Vec<_>, Vec<_>) = hits.into_iter().partition(|h| h.code.is_some());
+        if let Some(h) = unread.first() {
+            notes.push(Note::new(NoteKind::Machine, format!("{f}: {}", h.message)));
+        }
         if hits.is_empty() {
             continue;
         }

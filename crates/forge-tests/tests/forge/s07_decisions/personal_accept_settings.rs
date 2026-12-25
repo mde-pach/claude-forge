@@ -252,7 +252,7 @@ fn s07_31_a_finding_about_no_file_is_never_held_by_a_file_entry() {
     let p = Project::new();
     p.pack(
         &Pack::new("t")
-            .tool("gg", gg_out("printf 'the whole project is wrong\\n'", Some(message_reader())))
+            .tool("gg", gg_out("printf 'the whole project is wrong\\n'", Some(message_findings())))
             .rule("no-todo", run_rule("gg", "out")),
     );
     p.file("app.txt", "x\n");

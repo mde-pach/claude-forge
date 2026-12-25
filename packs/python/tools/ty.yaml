@@ -18,31 +18,19 @@ releases:
   sources:
     0.0.86: "ty 0.0.86 and 1.4.0: ty check --help"
 operations:
-  # ty server answers it with every file's diagnostics, written as `ty check --output-format concise`
-  # prints them (exit 1 on any error or warning, as ty check does)
+  # ty server answers it with every file's diagnostics
   typecheck:
+    # a warning is advice, and an info (a hint of the server) is no finding
     args:
       [check, --output-format, concise, "{environment.interpreter:--python}",
        "{import_folders:--extra-search-path}", "{args}"]
-    # one reader for the command line and the server's answer (written in the same form): a diagnostic's
-    # level is read, so warnings are advice and info (the server's hints) is no finding, as the CLI shows them
-    read:
-      files: none
-      exit: {ok: [0], found: [1]}
-      findings:
-        lines:
-          - pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>error|warning|info)\[(?P<code>[a-z0-9-]+)\] (?P<message>.*)$'
-        levels: {error: error, warning: advice}
-    served:
-      by: ty server
-      ask: workspace/diagnostic
-      line: "{path}:{line}:{column}: {level}[{code}] {message}"
-      levels: {"1": error, "2": warning, "*": info}
-      fails: [error, warning]
-  typecheck-gitlab:
-    args:
-      [check, --output-format, gitlab, "{environment.interpreter:--python}",
-       "{import_folders:--extra-search-path}", "{args}"]
+    served: {by: ty server, ask: workspace/diagnostic}
+    findings:
+      lines:
+        - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>error|warning|info)\[(?P<code>[a-z0-9-]+)\] (?P<message>.*)$'
+      levels: {error: blocks, warning: advises}
+      exits: {ok: [0], found: [1]}
+      uninstalled: "Cannot resolve imported module `(?P<module>[^.`][^`]*)`"
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
@@ -60,11 +48,8 @@ config:
   create: ty.toml
   personal: {arg: "--config-file", env: TY_CONFIG_FILE}
 audit:
-  op: typecheck-gitlab
+  op: typecheck
   example: file
-  findings:
-    json: {items: "*", fields: {code: check_name, level: severity}}
-    levels: {major: error, critical: error, blocker: error, "*": advice}
   effective:
     at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"]}]
     on: ["error"]
@@ -72,16 +57,6 @@ audit:
     files: [pyproject.toml, ty.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
     deps: {pypi: ty}
-# An import ty cannot resolve (`error[import-not-found] Cannot resolve imported module `bs4``):
-# a module of a PyPI dependency the project declares is the environment's to install, a note
-# (06.82); a relative import never is.
-diagnostics:
-  # lines about the whole run, not one finding: dropped from the findings
-  summary:
-    - '^Found [0-9]+ diagnostics?$'
-    - '^All checks passed!$'
-  # unresolved-import until 0.0.96, import-not-found from 0.0.97
-  unresolved: {pattern: '\[(?:unresolved-import|import-not-found)\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "^\\."}
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
   expose: {any: [{files: [ty.toml]}, {key: tool.ty, file: pyproject.toml}]}

@@ -65,7 +65,7 @@ pub(crate) struct Exec<'a> {
     pub(crate) deadline: Instant,
     /// The repository's running servers (the tools' served port): what a rule's `where` asks (04.27).
     pub(crate) servers: Option<&'a dyn forge_tools::served::Servers>,
-    /// The outputs of shared readers' operations, run once per run (06.72).
+    /// The runs several jobs share, each made once per run (06.72).
     pub(crate) shared: &'a SharedRuns,
     /// At a base its server is asked at (06.156): the files read as their base texts. A served operation is then
     /// only answered by its server.
@@ -99,9 +99,9 @@ pub(crate) struct ScratchCheck<'c> {
 /// What the jobs of a run share, each made once.
 #[derive(Debug, Default)]
 pub(crate) struct SharedRuns {
-    /// The operations whose reader is `shared`, by invocation (06.72): every enforcement that reads one gets the same
-    /// output.
-    pub(crate) outcomes: Once<forge_tools::OpOutcome>,
+    /// The operations run for rules that each take their own codes of them, by invocation (06.72); `Err`: the files of
+    /// the run could not be written.
+    pub(crate) outcomes: Once<Result<forge_tools::OpOutcome, String>>,
     /// The tool runs several units share (08.67).
     pub(crate) performed: Once<action::Performed>,
     /// The packages a unit's changed manifests gained (08 Formats, `new_dependencies`).
@@ -127,17 +127,6 @@ impl<T: Clone> Once<T> {
         };
         cell.get_or_init(make).clone()
     }
-}
-
-/// Whether a job is the first, in rule-id order, of a step's jobs that call the same tool operation in its unit:
-/// that one reports its reader's `once` findings (06.72).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum Reads {
-    /// The first (or the only) one.
-    #[default]
-    First,
-    /// A later one: its `once` findings were the first one's.
-    Again,
 }
 
 impl Exec<'_> {
@@ -290,8 +279,6 @@ pub(crate) struct Job<'c> {
     pub(crate) files: Vec<String>,
     /// Which diagnostics of its tool are candidates.
     pub(crate) codes: Codes,
-    /// Whether it reports its reader's `once` findings.
-    pub(crate) reads: Reads,
     /// What its rule's fix reported, when that stands for its own action (04.81): it runs nothing.
     pub(crate) reported: Option<action::Performed>,
     /// The run it shares with the same rule's jobs in other units (08.67): one run from their common directory.
@@ -312,7 +299,7 @@ pub(crate) struct SharedRun {
     pub(crate) leader: UnitData,
     /// The files a tool run is given when units under `dir` run apart: the judged units' own (08.67); empty: none.
     pub(crate) files: Vec<String>,
-    /// The files of every judged unit: the run's own (a reader taking the rule's files reads them), which an
+    /// The files of every judged unit: the run's own (an operation reading the rule's files reads them), which an
     /// extension's run is also given.
     pub(crate) judged: Vec<String>,
 }
@@ -328,18 +315,18 @@ impl SharedRun {
 /// Which diagnostics of a `run` job's tool are candidates (08.26).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Codes {
-    /// Every one its reader reads.
+    /// Every one its operation reports.
     Every,
     /// Only these codes' (a scratch run: the codes scratch rules switch on).
     Only(std::collections::BTreeSet<String>),
 }
 
 impl Codes {
-    /// Whether a diagnostic with `code` is a candidate.
+    /// Whether a diagnostic with `code` is a candidate; one without says that the file could not be checked (06.72).
     pub(crate) fn keeps(&self, code: Option<&str>) -> bool {
         match self {
             Codes::Every => true,
-            Codes::Only(codes) => code.is_some_and(|c| codes.contains(c)),
+            Codes::Only(codes) => code.is_none_or(|c| codes.contains(c)),
         }
     }
 }
@@ -383,7 +370,7 @@ impl Reported {
 #[derive(Debug, Clone)]
 pub(crate) struct Rerun {
     pub(crate) keys: Vec<Option<String>>,
-    pub(crate) no_base: forge_tools::read::NoBase,
+    pub(crate) new_file_advice: bool,
     /// Where the run on the base is made.
     pub(crate) base: forge_sdk::action::BaseRun,
 }

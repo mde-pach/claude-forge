@@ -48,6 +48,7 @@ mod terraform {
     pub(crate) mod tflint;
 }
 mod typescript {
+    pub(crate) mod dependency_cruiser;
     pub(crate) mod env_example;
     pub(crate) mod prisma_drops;
     pub(crate) mod public_api;
@@ -108,6 +109,7 @@ pub fn register(r: &mut Registry) {
         .data::<supply_chain::new_deps::Data>(supply_chain::new_deps::DATA);
     r.add::<kind::Check>("tflint", check!(terraform::tflint::check))
         .data::<terraform::tflint::TflintData>(terraform::tflint::DATA);
+    r.add::<kind::Check>("dependency-cruiser", check!(typescript::dependency_cruiser::check));
     r.add::<kind::Check>("env-example-ts", check_change!(typescript::env_example::check));
     r.add::<kind::Check>("snapshot-stale", check_change!(typescript::snapshot_stale::check));
     r.add::<kind::Check>("public-api-ts", check_change!(typescript::public_api::check));

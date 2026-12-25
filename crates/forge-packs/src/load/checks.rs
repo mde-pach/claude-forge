@@ -173,7 +173,7 @@ fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
                 .and_then(|id| s.tools.get(&id))
                 .and_then(|tool| tool.operations.iter().find(|(n, _)| n.as_str() == t.op));
             // An undeclared operation is reported where it is named.
-            decl.is_none_or(|(_, op)| op.takes_files())
+            decl.is_none_or(|(_, op)| op.reads_files())
         }
     };
     if !receives {

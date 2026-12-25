@@ -56,7 +56,7 @@ fn chart_of<'c>(charts: &[&'c str], file: &str) -> Option<&'c str> {
 fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError> {
     call.req.tool(HELM)?;
     let at = RunDir::Unit(chart.to_owned());
-    // the reader skips a chart whose dependencies are not built, and prefixes each finding with the chart
+    // the operation skips a chart whose dependencies are not built, and prefixes each finding with the chart
     let lines = match call.read_tool(&ToolCall::new(HELM, "lint").args(["."]).dir(at.clone())) {
         Err(ExtError::Sdk(SdkError::ToolUnavailable(n))) => {
             found.notes.push(n);
@@ -82,7 +82,7 @@ fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError>
     std::fs::write(&file, &rendered.stdout).map_err(|source| ExtError::Write { path: file.clone(), source })?;
     match call.req.downloads {
         Downloads::Allowed => {
-            // `validate`: -cache <dir> then the file; its reader reads the documents that are not valid
+            // `validate`: -cache <dir> then the file; its findings are the documents that are not valid
             let validate = ToolCall::new(KUBECONFORM, "validate")
                 .args([cache.display().to_string(), file.display().to_string()])
                 .dir(RunDir::Own(work));

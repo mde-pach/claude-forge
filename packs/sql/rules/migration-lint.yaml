@@ -10,7 +10,7 @@ enforce:
         shell: |
           sql=$(printf '%s\n' {role:sql-migrations} | LC_ALL=C sort | tail -n 1)
           [ -z "$sql" ] || {op:squawk/lint} "$sql"
-      files: {tool: squawk, op: lint}
+      files: {tool: squawk, op: lint, codes: {data: squawk.blocking}}
       when_changed: ["@sql-migrations"]
 tests:
   match:

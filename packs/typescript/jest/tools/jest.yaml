@@ -29,10 +29,14 @@ releases:
   sources:
     20.0.0: jestjs.io/docs/cli (--onlyChanged); verified 20.0.4 to 30.5.2
 operations:
-  test: {args: ["{args}"]}
-  test-changed: {args: [--onlyChanged, "{args}"]}
+  test:
+    args: ["{args}"]
+    findings:
+      lines:
+        - '^\s*FAIL +(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'
+      gnu: true
+  test-changed:
+    args: [--onlyChanged, "{args}"]
+    findings: test
 usage: {exit: [1], pattern: "Unrecognized CLI Parameter"}
 errors: {stream: stderr}
-diagnostics:
-  lines:
-    - {pattern: '^\s*FAIL +(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}

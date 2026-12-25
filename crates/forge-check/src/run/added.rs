@@ -5,7 +5,7 @@ use forge_packs::model::items::{Action, Enforcement};
 
 use super::Check;
 use crate::change::{Change, Lines};
-use crate::exec::{self, Codes, Exec, Job, Reads, UnitData, Work};
+use crate::exec::{self, Codes, Exec, Job, UnitData, Work};
 use crate::outcome::Part;
 use crate::policy::Step;
 
@@ -55,7 +55,6 @@ impl<'c> Check<'_, '_, 'c> {
                         work: Work::Decided,
                         files: vec![path.to_owned()],
                         codes: Codes::Every,
-                        reads: Reads::First,
                         reported: None,
                         shared: None,
                     };

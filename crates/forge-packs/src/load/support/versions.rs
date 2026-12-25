@@ -2,17 +2,18 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 
-use super::tool::reader;
 use crate::ids::OpName;
 use crate::issues::ptr;
 use crate::load::Ctx;
 use crate::model::support::{ENVIRONMENT_VALUE, Operation, Provided};
+use crate::model::tool_findings::{Findings, FindingsOf, Prepared};
 use crate::model::tool_ops::Word;
-use crate::model::tool_reader::{Reader, ReportFile};
 use crate::wire::tool as wt;
+use forge_core::keypath::text;
 
 /// The operation `name` written at `pointer`, when the tool declares it (06.41).
 pub(super) fn declared_op(
@@ -44,8 +45,19 @@ pub(super) fn operations(
             continue;
         };
         let mut operation = op.clone();
-        if let Some(r) = &mut operation.read {
-            reader(r, &ptr(&p, "read"), file, ctx);
+        for (name, prepared) in &mut operation.prepares {
+            if let Prepared::Data(d) = prepared
+                && let Some(entry) = ctx.data_entry(&d.data, file, ptr(&ptr(&ptr(&p, "prepares"), name), "data"))
+            {
+                d.text =
+                    ctx.names.data.get(entry.data()).and_then(|all| all.get(entry.key())).map(text).unwrap_or_default();
+            }
+        }
+        if let Some(FindingsOf::Own(findings)) = &operation.findings_of {
+            for (at, why) in findings.wrong() {
+                ctx.issues.error(file, format!("{p}/findings{at}"), why);
+            }
+            operation.findings = Some(Arc::new((**findings).clone()));
         }
         if operation.formats && !(operation.stdin && operation.takes_a_file()) {
             ctx.issues.error(
@@ -57,6 +69,23 @@ pub(super) fn operations(
             ctx.issues.error(file, ptr(&p, "formats"), "a tool has one operation that formats");
         }
         operations.insert(n, operation);
+    }
+    let own = |name: &str| operations.get(name).and_then(|o: &Operation| o.findings.clone());
+    let shared: Vec<(OpName, String, Option<Arc<Findings>>)> = operations
+        .iter()
+        .filter_map(|(n, o)| match &o.findings_of {
+            Some(FindingsOf::As(name)) => Some((n.clone(), name.clone(), own(name))),
+            _ => None,
+        })
+        .collect();
+    for (n, name, findings) in shared {
+        if findings.is_none() {
+            let why = format!("the operation {name} says no findings of its own (06.75)");
+            ctx.issues.error(file, format!("/operations/{n}/findings"), why);
+        }
+        if let Some(operation) = operations.get_mut(&n) {
+            operation.findings = findings;
+        }
     }
     operations
 }
@@ -76,11 +105,11 @@ pub(super) fn check_releases(w: &wt::ToolFile, file: &crate::issues::FileRef, ct
     }
 }
 
-/// The placeholder names a reader declares for its operation's template (06.38): its `writes`, `{report}` when it
-/// reads a report, and the run's `{scratch}`, `{cache}` and `{dir}`.
-const READER_NAMES: &[&str] = &["scratch", "cache", "dir"];
+/// What every run of an operation has: its scratch directory, a cache in it, the directory it runs from, and the calling
+/// rule's state directory (04.131).
+const OF_THE_RUN: &[&str] = &["scratch", "cache", "dir", "state_dir"];
 
-/// 06.38: every placeholder of an operation's words is a call's, a value of the tool or of its reader; and its words name
+/// 06.38: every placeholder of an operation's words is a call's, the run's or a value of the tool; and its words name
 /// the same things of a call on every release.
 pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
     for (name, op) in w.operations.iter().flatten() {
@@ -89,9 +118,7 @@ pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, c
             let p = ptr(&ptr("/operations", name), "args");
             let p = from.map_or(p.clone(), |v| ptr(&p, v));
             let names: BTreeSet<Cow<'_, str>> = words.iter().flat_map(Word::names).collect();
-            // `state_dir`: the calling rule's state directory (04.131)
-            let of_the_run = |n: &str| n == "state_dir" || of_a_reader(n, op.read.as_ref());
-            let known = |n: &str| of_a_call(n) || is_value(n, w.provided.as_ref()) || of_the_run(n);
+            let known = |n: &str| of_a_call(n) || is_value(n, w.provided.as_ref()) || OF_THE_RUN.contains(&n);
             for n in names.iter().filter(|n| !known(n)) {
                 let why = format!("{{{n}}} is not declared by the operation {name} (06.38)");
                 ctx.issues.error(file, p.clone(), why);
@@ -113,12 +140,4 @@ pub(super) fn is_value(name: &str, provided: Option<&IndexMap<String, Provided>>
 /// Whether the placeholder `n` is what a call gives: its arguments, its files, the base.
 fn of_a_call(n: &str) -> bool {
     matches!(n, "args" | "file" | "files" | "base") || n.parse::<u32>().is_ok_and(|k| k >= 1)
-}
-
-/// Whether the placeholder `n` is declared by the operation's reader.
-fn of_a_reader(n: &str, reader: Option<&Reader>) -> bool {
-    reader.is_some_and(|r| match n {
-        "report" => r.report != ReportFile::Output,
-        n => READER_NAMES.contains(&n) || r.writes_file.contains_key(n),
-    })
 }

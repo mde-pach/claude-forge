@@ -134,7 +134,7 @@ Engine functions and pack extensions follow one contract: a typed action request
 ## Data
 
 `data/<name>.yaml` holds data for the code that names it: a code entry's `data`, a `grep` enforcement's `table` or
-`records`, a `run` enforcement's `files_via`, a tool reader's `keep` or `writes`. A data file is a map; the files of
+`records`, a `run` enforcement's `files_via`, an action's `codes`, a tool operation's `prepares`. A data file is a map; the files of
 every loaded pack with the same name are merged by top-level key, and a key defined twice is refused. Each data name's
 schema comes from its consumer, so a data file that does not fit is a load issue. A data name nothing reads is refused.
 

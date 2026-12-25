@@ -8,11 +8,10 @@ use forge_core::output::{Finding, Location, Position};
 use forge_packs::model::code::{BuiltinRef, CodeRef, kind};
 use forge_sdk::Ports;
 use forge_sdk::action::{
-    ActionRequest, ActionResponse, AsBase, Attribution, Candidate, Change, Coverage as ReqCoverage,
+    ActionRequest, ActionResponse, AsBase, Attribution, BaseRun, Candidate, Change, Coverage as ReqCoverage,
     Location as ReqLocation, NewDependency, Outcome, RuleRef,
 };
 use forge_tools::config::says::LayerSays;
-use forge_tools::read::NoBase;
 use serde_json::{Map, Value};
 
 use super::{Budget, Ended, Keyed, Performed, Reading, Readout, repo_path};
@@ -117,9 +116,13 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
     let notes = r.notes;
     let at = |p: &str| repo_path(exec, job, p);
     let keyed = match r.attribution {
+        Attribution::OnlyNew => {
+            let keys = r.candidates.iter().map(|c| c.same.as_ref().map(|same| same.key.clone())).collect();
+            Some(Keyed { keys, new_file_advice: false, base: BaseRun::OnTree })
+        }
         Attribution::ByKey(base) => {
             let keys = r.candidates.iter().map(|c| base_key(exec, c, &at)).collect();
-            Some(Keyed { keys, no_base: NoBase::Keep, base })
+            Some(Keyed { keys, new_file_advice: false, base })
         }
         Attribution::ByFile | Attribution::SelfAttributed => None,
     };
@@ -159,6 +162,7 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
             read: Reading::Decided,
             keyed,
             layer: LayerSays::default(),
+            notes: Vec::new(),
         }),
     };
     Performed { ended, command: String::new(), notes }

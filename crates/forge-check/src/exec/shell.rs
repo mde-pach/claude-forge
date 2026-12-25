@@ -9,6 +9,7 @@ use forge_core::shell::quote;
 use forge_core::world::proc::{ExitStatus, Invocation};
 use forge_packs::model::shell::{Script, ShellHole};
 use forge_tools::config::says::LayerSays;
+use forge_tools::run_files::{lay, prepared};
 use forge_tools::{OpCall, OpInputs};
 
 use super::action::{Budget, Ended, Performed, Reading, Readout, command_line, repo_path};
@@ -65,6 +66,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budge
             read: Reading::Decided,
             keyed: None,
             layer: LayerSays::default(),
+            notes: Vec::new(),
         }),
         ExitStatus::Exited(SKIP_STATUS) => {
             let why = stdout.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no reason given").to_owned();
@@ -84,10 +86,11 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: &Script, budget: Budge
                 status: FOUND_STATUS,
                 output: both,
                 attribution: forge_sdk::action::Attribution::ByFile,
-                // lines read without a reader are an unread output (08.47)
+                // the lines of a shell command are an unread output (08.47)
                 read: Reading::Plain,
                 keyed: None,
                 layer: LayerSays::default(),
+                notes: Vec::new(),
             })
         }
         ExitStatus::Exited(status) | ExitStatus::Signalled(status) => {
@@ -181,7 +184,11 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, tool: &ToolId, op: &OpName) -> Result
     let bound = exec.tools.bind(&job.unit.dir, &call).map_err(|r| Skip::Unavailable(r.note()))?;
     let state_dir = bound.keeps_state().then(|| state_dir(exec, job)).transpose()?;
     let base = bound.reads_base().then(|| exec.base_copies()).transpose()?;
-    let inputs = OpInputs { state_dir, base: base.map(|b| b.to_string_lossy().into_owned()), ..OpInputs::default() };
+    let scratch = exec.scratch_dir(&format!("{}/{tool}/{op}", job.rule.id), &job.unit.dir);
+    lay(&scratch, &prepared(bound.decl(), &[], &exec.unit_dir(&job.unit.dir)))
+        .map_err(|e| Skip::CouldNotStart(e.to_string()))?;
+    let base = base.map(|b| b.to_string_lossy().into_owned());
+    let inputs = OpInputs { state_dir, base, scratch: Some(scratch), ..OpInputs::default() };
     let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     Ok(forge_core::shell::join(&words))
 }

@@ -2,7 +2,7 @@
 //! (the data `tflint`: a project's `.tflint.hcl` cannot disable rules), plus each pinned provider ruleset whose
 //! provider the directory's `.terraform.lock.hcl` lists. The rulesets are declared tools laid out where tflint
 //! looks for an installed plugin (the config's `plugin_dir`; no `tflint --init`, which asks GitHub's API). The
-//! tool file's `lint` operation runs it and its reader reads it: every issue counts, whatever its severity; a
+//! tool file's `lint` operation runs it and says its findings: every issue counts, whatever its severity; a
 //! file tflint cannot parse is reported at its line.
 
 use std::collections::{BTreeMap, BTreeSet};

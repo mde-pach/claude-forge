@@ -1,4 +1,4 @@
-//! Tools (spec 06): a tool file's sections, its readers and its provision.
+//! Tools (spec 06): a tool file's sections and its provision.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,9 +16,7 @@ use crate::model::ecosystem::EnvEntry;
 use crate::model::support::{Errors, Operation, Provided, Source, Substitute, Tool, Usage};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{Config, DialectKind, Location, Within};
-use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::Provision;
-use crate::model::tool_reader::{Findings, Reader, Written, WrittenFrom};
 use crate::model::tool_release::Codes;
 use crate::model::values::DataFormat;
 use crate::wire::{Kind, OneOrMany, tool as wt};
@@ -187,12 +185,6 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     if let Some(audit) = &w.audit {
         check_audit(audit, &operations, &file, ctx);
     }
-    for (at, name) in w.diagnostics.iter().flat_map(Diagnostics::unknown) {
-        ctx.issues.error(&file, format!("/diagnostics{at}"), format!("{name} is read by nothing here (06.80)"));
-    }
-    if let Some(u) = w.diagnostics.as_ref().and_then(|d| d.unresolved.as_ref()) {
-        ctx.resolve::<EcosystemId>(u.ecosystem.as_str(), &file, "/diagnostics/unresolved/ecosystem".into());
-    }
     let usage = match w.usage.take() {
         None => Usage::Default,
         Some(None) => Usage::None,
@@ -257,7 +249,6 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         config: newest,
         configs,
         audit: w.audit.take(),
-        diagnostics: w.diagnostics.take().unwrap_or_default(),
         provision,
         serve: w.serve.take(),
         type_service,
@@ -310,40 +301,13 @@ fn substitute(s: &wt::Substitute, p: String, file: &FileRef, ctx: &mut Ctx<'_>) 
     Some(Substitute { tool, when })
 }
 
-/// An operation's reader, compiled: its `when`, the data it writes from and keeps resolve, and its texts name fields it
-/// reads.
-pub(super) fn reader(r: &mut Reader, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
-    r.when = ctx.run(r.when_file.as_ref(), file, ptr(p, "when"), Site::Reader);
-    for (k, w) in std::mem::take(&mut r.writes_file) {
-        let from = match (w.text, w.data, w.blocks) {
-            (Some(t), _, _) => WrittenFrom::Text(t),
-            (None, Some(d), _) => match ctx.data_entry(&d, file, format!("{p}/writes/{k}/data")) {
-                Some(entry) => WrittenFrom::Data(entry),
-                None => continue,
-            },
-            (None, None, Some(b)) => WrittenFrom::Blocks { files: b.files, keep: b.keep },
-            (None, None, None) => WrittenFrom::Empty,
-        };
-        r.writes.insert(k, Written { file: w.file, from });
-    }
-    r.keep = r.keep_file.as_ref().and_then(|keep| ctx.data_entry(keep, file, ptr(p, "keep")));
-    check_fields(p, &r.findings, r.named(), file, ctx);
-}
-
-/// The fields the texts of `findings` and beside it name (`named`, each with its pointer under `p`) are among those it
-/// gives.
-fn check_fields(p: &str, findings: &Findings, named: Vec<(String, &str)>, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let fields = findings.fields();
-    let own = findings.named().into_iter().map(|(at, name)| (format!("/findings{at}"), name));
-    for (at, name) in own.chain(named).filter(|(_, name)| !fields.contains(name)) {
-        ctx.issues.error(file, format!("{p}{at}"), format!("{{{name}}} is no field this reader reads (06.75)"));
-    }
-}
-
-/// The `audit` section: its operations are the tool's, its texts name fields it reads and parts of its codes.
+/// The `audit` section: its operations are the tool's, the audited one says its findings, its texts name parts of its
+/// codes.
 fn check_audit(a: &Audit, operations: &BTreeMap<OpName, Operation>, file: &FileRef, ctx: &mut Ctx<'_>) {
-    declared_op(a.op.as_str(), operations, file, "/audit/op".into(), ctx);
-    check_fields("/audit", &a.findings, a.named(), file, ctx);
+    let audited = declared_op(a.op.as_str(), operations, file, "/audit/op".into(), ctx);
+    if audited.and_then(|op| operations.get(&op)).is_some_and(|o| o.findings.is_none()) {
+        ctx.issues.error(file, "/audit/op", format!("{} says no findings, so nothing audits its codes (06.110)", a.op));
+    }
     for eco in a.applies.deps.keys() {
         ctx.resolve::<EcosystemId>(eco.as_str(), file, ptr("/audit/applies/deps", eco));
     }

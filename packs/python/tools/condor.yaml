@@ -24,12 +24,10 @@ releases:
 operations:
   dead-code:
     args: [--format, json, "{args}"]
-    read:
-      exit: {ok: [0], found: [3]}
-      findings:
-        json:
-          items: '*'
-          fields: {path: path, line: line, kind: kind, name: name, message: message}
+    findings:
+      json: "*"
+      fields: {path: path, line: line, kind: kind, name: name, message: message}
+      exits: {ok: [0], found: [3]}
 usage: {exit: [2], pattern: "^condor: error: "}
 errors: {stream: stderr, lines: '^Error: '}
 provision:

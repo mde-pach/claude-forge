@@ -92,7 +92,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.14** Without `severity`, a rule's severity is `error`.
 - **04.15** A rule of severity `advice` gives only advice; one of severity `error` gives errors, and advice where an
-  action's reader classifies a candidate as advice (chapter 06).
+  action's tool gives a candidate as advice (chapter 06).
 - **04.16** A rule of severity `advice-in-turn` gives advice in after-edit and turn-end runs and errors in every other
   run (chapter 08).
 - **04.17** The agent reads an advice finding as `<location> Advice: <message>`; a `description` or message that
@@ -186,7 +186,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   its codes switched on there (every diagnostic when it names none) are the rule's findings. Where no active rule's
   `run` runs the tool in the unit (the tool is not the project's: ruff where the project lints or formats with its own
   tools), an enforcement that names codes runs the same way with the first rule of the catalog whose `run` runs the
-  tool, active or not; only its codes count, so the tool is Forge's engine for its rules, never the project's linter.
+  tool, active or not; only its codes (and a finding without one, 06.72) count, so the tool is Forge's engine for its rules, never the project's linter.
 - **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
   apply writes the code switched on at a blocking level and its value, as given, where the tool file's
   `audit.effective.at` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome
@@ -293,8 +293,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   engine function), `{extension, with}` (a pack extension), `{shell, tools}` (a shell command).
 - **04.69** A `files` action must be able to receive files: an operation whose definition takes files, a function or
   extension (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
-- **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the tool's reader, its
-  diagnostics carrying their location, code and severity.
+- **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the operation's `findings`, each
+  carrying its location, code and severity. The action may take only the findings of some `codes` (06.72), a list or
+  the data entry that lists them, and `only_new` ones (06.83), what is then new about a file the base did not have being an error or, with
+  `new_file: advice`, advice.
 - **04.71** An `extension` must be bound with kind `check` in the `code:` list of the rule's pack or of a pack the
   rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
   binds no code (chapter 02).
@@ -350,7 +352,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.78** A rule's `fix` has an `apply` action, given the run's files in scope; it applies before the rule's `run`
   enforcements in every run that applies fixes.
 - **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
-  (the codes the apply action's reader reported, else `safe fixes`).
+  (the codes the apply action's output names, 06.81, else `safe fixes`).
 - **04.81** `reports: true` (needs a `lint` run enforcement with a `files` action) makes the apply action's result the
   rule's lint result in an after-edit run; the `files` action is run only for a file the fix was not given or that was
   written since.
@@ -370,8 +372,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   ecosystem's `install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
   declared and not installed. A `fails` case `{head?, files, says}` is a fixture where the rule's tool fails: it
-  passes when the rule's run says `says`: its skip note, a note of the run (06.73), or a finding (a failure no reader
-  reads, 08.47).
+  passes when the rule's run says `says`: its skip note, a note of the run (06.73), or a finding (a failure nothing
+  is read in, 08.47).
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
   opened at the case's head, as `forge check` runs one. The case's `forge.yaml` adds the rule's pack and the packs its
   conditions name outside a `not` (`packs.add`), and decides the rule `project`; the project's other rules are active
@@ -741,7 +743,10 @@ value must differ from the base's), and `any: [<set>]` (one of several sets).
 | `files_via` | `{data: <data name>}` \| `tool` (04.129) |
 | `when` | Condition |
 
-Action: `{tool, op, args?}` · `{function, with?}` · `{extension, with?}` · `{shell, tools?}`.
+Action: `{tool, op, args?, codes?, only_new?, new_file?}` · `{function, with?}` · `{extension, with?}` · `{shell, tools?}`.
+
+A tool action's `codes`: the codes it takes (06.72), a list or `{data: <data>.<key>}`; `only_new: true`: the findings the
+base did not have (06.83), and with it `new_file: advice`: one about a file the base did not have is advice.
 
 Shell placeholders: `{files}`, `{file}`, `{base}`, `{tmp}`, `{state_dir}`, `{role:<name>}`, `{fact:<name>}`,
 `{setting.<key>}`, `{op:<tool>/<op>}` (04.73). Exit statuses: 0 pass, 1 findings, 77 skip (04.130).

@@ -24,10 +24,11 @@ releases:
   sources:
     1.12.0: "github.com/microsoft/playwright/releases/tag/v1.12.0: Introducing Playwright Test (`npx playwright test`, #6816)"
 operations:
-  test: {args: [test, --reporter=line, "{args}"]}
+  test:
+    args: [test, --reporter=line, "{args}"]
+    findings:
+      lines:
+        - '^ +[0-9]+\) .* › '
+      gnu: true
 usage: {exit: [1], pattern: "^error: unknown option "}
 errors: {stream: stderr}
-diagnostics:
-  lines:
-    # a failed test (`  1) <file>:<line>:<col> › <title> ───`); its error follows
-    - {pattern: '^ +[0-9]+\) .* › '}

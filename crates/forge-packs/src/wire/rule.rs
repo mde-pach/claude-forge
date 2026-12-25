@@ -210,6 +210,26 @@ pub(crate) struct ToolAction {
     pub(crate) tool: String,
     pub(crate) op: String,
     pub(crate) args: Option<Vec<String>>,
+    /// Only the findings of these codes.
+    pub(crate) codes: Option<FindingCodes>,
+    /// Only the findings the base did not have, wherever they are (06.83).
+    pub(crate) only_new: Option<True>,
+    /// What a new finding about a file the base did not have is.
+    pub(crate) new_file: Option<NewFile>,
+}
+
+/// The codes, or the data entry (`<data>.<key>`) that lists them.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub(crate) enum FindingCodes {
+    These(Vec<String>),
+    Data(FilesViaData),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum NewFile {
+    Advice,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

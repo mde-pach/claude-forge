@@ -27,10 +27,14 @@ releases:
   sources:
     0.8.4: "github.com/vitest-dev/vitest/releases/tag/v0.8.4: run tests depending on changed files (#1078)"
 operations:
-  test: {args: [run, "{args}"]}
-  test-changed: {args: [run, --changed, "{args}"]}
+  test:
+    args: [run, "{args}"]
+    findings:
+      lines:
+        - '^\s*FAIL +(\|[^|]*\| )?(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'
+      gnu: true
+  test-changed:
+    args: [run, --changed, "{args}"]
+    findings: test
 usage: {exit: [1], pattern: "^CACError: Unknown option "}
 errors: {stream: stderr}
-diagnostics:
-  lines:
-    - {pattern: '^\s*FAIL +(\|[^|]*\| )?(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}

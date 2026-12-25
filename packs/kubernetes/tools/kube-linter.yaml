@@ -14,22 +14,13 @@ releases:
     0.8.3: "kube-linter 0.8.3: https://github.com/stackrox/kube-linter/releases/tag/v0.8.3; kube-linter lint --help"
 operations:
   lint:
-    args: [lint, --format, plain, --config, "{config}", "{files}", "{args}"]
-    read:
-      args: codes
-      writes:
-        config:
-          file: kube-linter.yaml
-          text: |
-            checks:
-              doNotAutoAddDefaults: true
-              include:
-                - {code}
-      exit: {ok: [0], found: [1]}
-      findings:
-        lines:
-          - pattern: '^(?P<path>.*?): \(object: (?P<object>[^)]*)\) (?P<message>.*?) \(check: (?P<code>[^,)]*)'
-            says: "{code}: {message} ({object})"
+    args: [lint, --format, plain, --config, "{scratch}/kube-linter.yaml", "{files}", "{args}"]
+    prepares: {kube-linter.yaml: "checks:\n  doNotAutoAddDefaults: true\n  include:\n    - {code}\n"}
+    findings:
+      lines:
+        - '^(?P<path>.*?): \(object: (?P<object>[^)]*)\) (?P<message>.*?) \(check: (?P<code>[^,)]*)'
+      message: "{code}: {message} ({object})"
+      exits: {ok: [0], found: [1]}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument|invalid format)"}
 errors: {stream: stderr, lines: '^Error: '}
 

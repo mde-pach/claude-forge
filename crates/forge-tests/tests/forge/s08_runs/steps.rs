@@ -19,7 +19,7 @@ fn s08_19_a_blocking_pattern_stops_the_commit_check_before_the_phases() {
 #[test]
 fn s08_20_advice_never_ends_a_step() {
     let p = Project::new();
-    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(severity_reader()));
+    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(findings_by_level()));
     p.pack(
         &Pack::new("t")
             .tool("gg", tool)
@@ -221,8 +221,7 @@ fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) {
     let p = Project::new();
     let log = p.sandbox().join("runs.log");
     let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
-    let reader = json!({"exit": {"ok": [1], "found": [0]}, "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]}});
-    let mut tool = gg_out(&script, Some(reader));
+    let mut tool = gg_out(&script, Some(grep_findings()));
     tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
     let mut run = json!({"phase": "lint", "whole": {"tool": "gg", "op": "out"}});
     if files {
@@ -246,6 +245,11 @@ fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) {
     }
     p.commit("init");
     (p, log)
+}
+
+/// The findings of `git grep -n`, which are those of gg's own `lint`.
+fn grep_findings() -> forge_tests::Value {
+    forge_tests::gg::gg()["operations"]["lint"]["findings"].clone()
 }
 
 /// The directories the logged runs went from, repository-relative.
@@ -293,14 +297,9 @@ fn s08_67_b_a_unit_that_runs_apart_is_left_out_of_the_shared_run() {
 
 #[test]
 fn s08_67_e_a_shared_run_reading_the_rules_files_is_given_every_units() {
-    // gg's `out` takes the rule's files (`files: scope`) and greps TODO in the ones it is given
+    // gg's `out` takes the rule's files and greps TODO in the ones it is given
     let p = Project::new();
-    let reader = json!({
-        "files": "scope",
-        "exit": {"ok": [1], "found": [0]},
-        "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]}
-    });
-    let mut tool = gg_out("grep -n TODO /dev/null", Some(reader));
+    let mut tool = gg_out("grep -n TODO /dev/null", Some(grep_findings()));
     tool["operations"]["out"]["args"].as_array_mut().expect("its words").push(json!("{files}"));
     p.pack(&Pack::new("t").tool("gg", tool).rule(
         "no-todo",
@@ -442,8 +441,8 @@ fn s08_29_a_rule_run_of_an_unavailable_tool_is_skipped_not_failed() {
 #[test]
 fn s08_30_a_run_with_only_warnings_passes_with_its_note() {
     let p = Project::new();
-    // No reader: 08.30's only-warnings is an action read without one (a reader maps levels itself, 06.79).
-    let tool = gg_out("printf 'app.txt:1: style\\n'", None);
+    // no `exits`: any status but 0 is its failure (06.80), so what it says at 0 only warns
+    let tool = gg_out("printf 'app.txt:1: style\\n'", Some(json!({"gnu": true})));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
@@ -720,7 +719,7 @@ fn s08_43_diagnostics_only_in_unchanged_files_are_compared_with_a_base_run() {
     let p = Project::new();
     p.pack(
         &Pack::new("t")
-            .tool("gg", gg_out("printf 'old.txt:1:TODO old\\n'", Some(out_reader())))
+            .tool("gg", gg_out("printf 'old.txt:1:TODO old\\n'", Some(out_findings())))
             .rule("no-todo", run_rule("gg", "out")),
     );
     p.file("old.txt", "TODO old\n").file("new.txt", "x\n").commit("init");
@@ -743,7 +742,7 @@ fn s08_43_diagnostics_only_in_unchanged_files_are_compared_with_a_base_run() {
 fn compared_where(at_base: &str, extra: impl FnOnce(Pack) -> Pack, setup: impl FnOnce(&Project)) -> forge_tests::Run {
     let p = Project::new();
     let script = format!("if [ {at_base} ]; then echo old.txt:1:there; else echo old.txt:1:here; fi #");
-    let pack = Pack::new("t").tool("gg", gg_out(&script, Some(out_reader()))).rule("no-todo", run_rule("gg", "out"));
+    let pack = Pack::new("t").tool("gg", gg_out(&script, Some(out_findings()))).rule("no-todo", run_rule("gg", "out"));
     p.pack(&extra(pack));
     setup(&p);
     p.file("old.txt", "old\n").file("new.txt", "x\n").commit("init");
@@ -759,7 +758,7 @@ fn s08_43_b_a_run_at_the_base_stopped_at_its_timeout_is_no_comparison() {
     let script = "if [ ! -e .kitcache/state ]; then exec sleep 30; fi; echo old.txt:1:old #";
     let mut rule = run_rule("gg", "out");
     rule["enforce"][0]["run"]["timeout"] = json!(2);
-    let tool = gg_out(script, Some(out_reader()));
+    let tool = gg_out(script, Some(out_findings()));
     p.pack(&Pack::new("t").role("kit-cache", cache).tool("gg", tool).rule("no-todo", rule));
     p.file(".gitignore", ".kitcache/\n").file(".kitcache/state", "warm\n");
     p.file("old.txt", "old\n").file("new.txt", "x\n").commit("init");
@@ -902,7 +901,7 @@ fn s08_50_a_candidate_out_of_its_rules_scope_is_dropped() {
     let p = Project::new();
     p.pack(
         &Pack::new("t")
-            .tool("gg", gg_out("printf 'app.md:1:out of scope\\napp.txt:1:in scope\\n'", Some(out_reader())))
+            .tool("gg", gg_out("printf 'app.md:1:out of scope\\napp.txt:1:in scope\\n'", Some(out_findings())))
             .rule("no-todo", run_rule("gg", "out")),
     );
     p.file("app.txt", "x\n").file("app.md", "x\n");

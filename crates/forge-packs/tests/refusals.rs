@@ -971,7 +971,6 @@ fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
     tool["audit"] = json!({
         "op": "lint",
         "example": "stdin",
-        "findings": {},
         "applies": {"files": ["gg.toml"]},
     });
     p.pack(
@@ -1143,36 +1142,24 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
     unknown.assert_refused("tools/gg.yaml", "{bogus}");
     without.assert_refused("tools/gg.yaml", "lint does not take from a call what it takes on its other releases");
 }
-/// What a tool file's texts name is known at load: a placeholder of the place it is written in, a field its reader
-/// reads, a data entry, an operation of the tool.
+/// What a tool file's texts name is known at load: a placeholder of the place it is written in, a field its findings
+/// are read with, a data entry, an operation of the tool.
 #[rstest]
 #[case("/operations/lint/args/0", "x{args}", "/operations/lint/args/0", "{args}")]
-#[case("/operations/lint/read/fails", "gg said {whyy}", "/operations/lint/read/fails", "{whyy}")]
-#[case(
-    "/operations/lint/read/findings/lines/0/says",
-    "{what}",
-    "/operations/lint/read/findings/lines/0/says",
-    "{what}"
-)]
-#[case("/operations/lint/read/attribute", json!({"key": "{resource}"}), "/operations/lint/read/attribute/key", "{resource}")]
-#[case("/operations/lint/read/keep", "no-such-data.codes", "/operations/lint/read/keep", "no-such-data")]
+#[case("/operations/lint/not_ready", json!([{"pattern": "^no network", "says": "gg said {whyy}"}]),
+       "/operations/lint/not_ready/0/says", "{whyy}")]
+#[case("/operations/lint/findings/message", "{what}", "/operations/lint/findings", "what")]
+#[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
 #[case("/provided/v", json!({"from": {"tool": "gg", "op": "lint", "args": ["{nope}"]}, "each": "line"}),
        "/provided/v/from/args/0", "{nope}")]
 #[case("/provided/v", json!({"from": {"tool": "gg", "op": "lint"}, "each": "line", "kept_by": ["{nope}/*.pth"]}),
        "/provided/v/kept_by/0", "{nope}")]
-#[case("/audit", json!({"op": "nope", "example": "stdin", "findings": {}, "applies": {}}), "/audit/op", "nope")]
-#[case("/audit", json!({"op": "lint", "example": "stdin", "findings": {}, "applies": {},
+#[case("/audit", json!({"op": "nope", "example": "stdin", "applies": {}}), "/audit/op", "nope")]
+#[case("/audit", json!({"op": "lint", "example": "stdin", "applies": {},
                         "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{name}"]}]}}),
        "/audit/effective/at/0/pointers/0", "{name}")]
-#[case("/diagnostics", json!({"lines": [{"pattern": "^(?<path>.+)$", "says": "{wat}"}]}),
-       "/diagnostics/lines/0/says", "{wat}")]
-#[case("/diagnostics", json!({"lines": [{"pattern": "^(?<file>.+)$"}]}), "/diagnostics/lines/0/pattern", "file")]
-#[case(
-    "/operations/lint/read/findings/lines/0/pattern",
-    "(",
-    "/operations/lint/read/findings/lines/0/pattern",
-    "does not compile"
-)]
+#[case("/operations/lint/findings/lines/0", "^(?<file>.+)$", "/operations/lint/findings", "file")]
+#[case("/operations/lint/findings/lines/0", "(", "/operations/lint/findings/lines/0", "does not compile")]
 fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written(
     #[case] at: &str,
     #[case] value: impl Into<Value>,
@@ -1202,6 +1189,15 @@ fn s06_40_a_call_with_fewer_arguments_than_its_placeholders_is_refused() {
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
 
     p.assert_refused_at("rules/no-todo.yaml", "");
+}
+#[test]
+fn s06_83_new_file_without_only_new_is_refused() {
+    let p = Load::new();
+    let mut rule = run_rule("gg", "lint");
+    rule["enforce"][0]["run"]["whole"]["new_file"] = json!("advice");
+    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
+
+    p.assert_refused("rules/no-todo.yaml", "it goes with only_new");
 }
 #[test]
 fn s06_41_a_call_of_an_undeclared_operation_is_refused() {

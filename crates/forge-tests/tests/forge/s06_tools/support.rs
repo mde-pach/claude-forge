@@ -65,10 +65,10 @@ pub(crate) fn actionlint_project() -> Project {
     p
 }
 
-/// A project whose pack `t` has `gg` with `out` running `script` read by `reader`, and `t/no-todo` calling it.
-pub(crate) fn out_project(script: &str, reader: Option<Value>) -> Project {
+/// A project whose pack `t` has `gg` with `out` running `script`, its output holding `findings`, and `t/no-todo` calling it.
+pub(crate) fn out_project(script: &str, findings: Option<Value>) -> Project {
     let p = Project::new();
-    p.pack(&forge_tests::Pack::new("t").tool("gg", gg_out(script, reader)).rule("no-todo", run_rule("gg", "out")));
+    p.pack(&forge_tests::Pack::new("t").tool("gg", gg_out(script, findings)).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "a\nb\nc\n");
     p.file("other.txt", "a\nb\n");
     p

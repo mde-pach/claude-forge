@@ -1,22 +1,23 @@
-//! One run of a bound tool operation (06 Formats, "Runs"): from the unit's directory, its `each: dir` directory or a
-//! directory of Forge's copies; its output read by the operation's reader, or as plain diagnostics (06.80).
+//! One run of a bound tool operation (06 Formats, "Runs"): from the unit's directory, one of its directories or a
+//! directory of Forge's copies; its output read by the operation's findings.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use forge_core::hash::short;
 use forge_core::output::Finding;
+use forge_packs::model::items::Takes;
 use forge_sdk::action::{Attribution, BaseRun};
 use forge_tools::config::says::LayerSays;
 use forge_tools::ops::Copies;
 use forge_tools::output::ToolOutput;
-use forge_tools::read::diagnostics::read_plain;
-use forge_tools::read::{Each, Hit, Once, ReadContext, ReadOutcome, Reader};
-use forge_tools::run_files::RunFiles;
+use forge_tools::read::{Hit, ReadContext, ReadOutcome};
+use forge_tools::run_files::{lay, prepared};
 use forge_tools::runner::RunFailure;
 use forge_tools::{BoundOp, OpInputs, OpOutcome};
 
-use super::{Ended, Keyed, Reading, Readout, command_line, repo_path};
-use crate::exec::{Exec, Job, Reads};
+use super::{Ended, Keyed, Reading, Readout, command_line};
+use crate::exec::{Exec, Job};
 use crate::outcome::Skip;
 
 /// One run of a bound operation.
@@ -24,14 +25,16 @@ pub(super) struct One<'b> {
     pub(super) exec: &'b Exec<'b>,
     pub(super) job: &'b Job<'b>,
     pub(super) bound: &'b BoundOp,
-    pub(super) reader: Option<&'b Reader>,
-    pub(super) run_files: &'b RunFiles,
+    /// The findings the rule takes.
+    pub(super) takes: &'b Takes,
+    /// The scratch directory of the rule's runs of the operation.
+    pub(super) work: &'b Path,
     pub(super) state_dir: Option<&'b Path>,
     /// The configuration its tool is given in a scratch run (08.26).
     pub(super) config: Option<&'b Path>,
     pub(super) timeout: Duration,
     pub(super) own: Duration,
-    /// The directory it runs from, unit-relative (`""`: the unit's; `each: dir` runs from each directory, its files
+    /// The directory it runs from, unit-relative (`""`: the unit's; `in_each_directory`: each directory, its files
     /// named from there, 06 Formats, "Runs").
     pub(super) sub: &'b str,
 }
@@ -42,20 +45,32 @@ impl One<'_> {
         let (exec, job) = (self.exec, self.job);
         let sub = self.sub;
         let in_sub = |f: String| forge_core::relpath::within(sub, &f).map_or_else(|| f.clone(), str::to_owned);
-        // the run's directory, repository-relative: the unit's, or its `each: dir` directory
+        // the run's directory, repository-relative: the unit's, or the one of its files (`in_each_directory`)
         let run_dir = job.unit.repo_path(sub);
         let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
         let cwd = exec.unit_dir(&run_dir);
-        // the reader's copies, laid out under the run's work directory (06 Formats, "Runs")
-        let mirror = self.reader.and_then(|r| r.copies.as_ref()).map(|c| {
-            let copies = self.run_files.copies();
+        let op = self.bound.decl();
+        let codes = self.takes.codes.as_deref().unwrap_or_default();
+        let laid = prepared(op, codes, &exec.unit_dir(&job.unit.dir));
+        // rules that each take their codes of the same run share it (06.72): it has a directory of its own
+        let shared = self.takes.codes.is_some().then(|| {
+            let asked = (exec.moment(), &run_dir, (&self.bound.resolved().tool, self.bound.op()), &given, &laid);
+            short(format!("{asked:?}{:?}", self.bound.args()).as_bytes())
+        });
+        let scratch = match &shared {
+            Some(run) => exec.scratch_dir(&format!("shared/{run}"), &job.unit.dir),
+            None => self.work.to_path_buf(),
+        };
+        // Forge's copies stand at their paths under it (06 Formats, "Runs")
+        let mirror = op.copies.as_ref().map(|c| {
+            let copies = scratch.join("copies");
             let dir = copies.join(sub);
-            (copies, Copies { texts: c.neutralise.clone(), dir })
+            (copies, Copies { hide: c.hide.clone(), dir })
         });
         let inputs = OpInputs {
             files: given,
             base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),
-            run: Some(self.run_files.clone()),
+            scratch: Some(scratch.clone()),
             state_dir: self.state_dir.map(Path::to_path_buf),
             stdin: None,
             cwd: Some(cwd.clone()),
@@ -67,84 +82,71 @@ impl One<'_> {
         };
         let runner = exec.tools.runner().in_tree(exec.env);
         let command = command_line(&job.unit.dir, &self.bound.invocation(&runner, &inputs).display());
-        let outcome = if self.reader.is_some_and(|r| r.shared) {
-            let key = format!("{}\0{}\0{command}\0{}", exec.moment(), job.unit.dir, inputs.files.join("\0"));
-            exec.shared.outcomes.get(key, || self.bound.run(&runner, &inputs))
-        } else {
-            self.bound.run(&runner, &inputs)
+        let run = || lay(&scratch, &laid).map(|()| self.bound.run(&runner, &inputs)).map_err(|e| e.to_string());
+        let outcome = match shared {
+            Some(key) => exec.shared.outcomes.get(key, run),
+            None => run(),
         };
         let ended = match outcome {
-            OpOutcome::Ran(out) => match self.reader {
-                Some(r) => self.read(r, &out, files, (&run_dir, mirror.map(|(m, _)| m))),
-                None => self.plain(&out),
-            },
-            OpOutcome::Usage(u) => Ended::Skipped(Skip::Unavailable(u.note())),
-            OpOutcome::Failed(f) => self.failed(f),
-            OpOutcome::Unserved(why) => Ended::Skipped(Skip::Unserved(why)),
+            Ok(OpOutcome::Ran(out)) => self.read(&out, files, (&run_dir, &scratch, mirror.map(|(m, _)| m))),
+            Ok(OpOutcome::Usage(u)) => Ended::Skipped(Skip::Unavailable(u.note())),
+            Ok(OpOutcome::Failed(f)) => self.failed(f),
+            Ok(OpOutcome::Unserved(why)) => Ended::Skipped(Skip::Unserved(why)),
+            Err(why) => Ended::Skipped(Skip::CouldNotStart(why)),
         };
         (ended, command)
     }
 
-    /// The reader's reading of the output (`run_dir`: where it ran; `mirror`: the copies'), the hits the rule keeps.
+    /// What the operation's findings read in the output (`run_dir`: where it ran; `mirror`: the copies'), of which the
+    /// rule takes its own; an operation without findings is judged by its status, its output what it says.
     fn read(
         &self,
-        r: &Reader,
         out: &ToolOutput,
         files: &[String],
-        (run_dir, mirror): (&str, Option<PathBuf>),
+        (run_dir, scratch, mirror): (&str, &Path, Option<PathBuf>),
     ) -> Ended {
-        let exec = self.exec;
-        let report = self.run_files.report(r);
+        let (exec, op) = (self.exec, self.bound.decl());
+        let mut readout = Readout {
+            findings: Vec::new(),
+            status: out.code().unwrap_or(-1),
+            output: out.both(),
+            attribution: Attribution::ByFile,
+            read: Reading::Plain,
+            keyed: None,
+            layer: LayerSays::default(),
+            notes: Vec::new(),
+        };
+        let Some(findings) = &op.findings else { return Ended::Read(readout) };
         // the copies stand at their unit-relative paths
         let copies: Vec<PathBuf> = std::iter::once(exec.root.to_path_buf()).chain(mirror).collect();
         let ctx = ReadContext {
             tool: &self.bound.resolved().tool,
             root: exec.repo,
             copies: &copies,
-            scratch: Some(exec.scratch),
+            scratch: Some(scratch),
             dir: Some(run_dir),
-            file: files.first().filter(|_| r.each == Each::File).map(String::as_str),
-            report: report.as_deref(),
-            diagnostics: Some(&self.bound.spec().diagnostics),
+            file: files.first().filter(|_| op.takes_a_file()).map(String::as_str),
             errors: self.bound.spec().errors.as_ref(),
         };
-        let mut hits = match forge_tools::read::read(r, out, &ctx) {
+        let mut hits = match forge_tools::read::read(op, findings, out, &ctx) {
             ReadOutcome::Hits(hits) => hits,
+            ReadOutcome::Unread => return Ended::Read(readout),
             ReadOutcome::Skipped(note) => return Ended::Skipped(Skip::Unavailable(note)),
         };
-        let layer = LayerSays::take(&mut hits);
-        let listed = |h: &&Hit| self.run_files.keeps(h.code.as_deref());
-        let once = |h: &&Hit| h.once == Once::Each || self.job.reads == Reads::First;
-        let hits: Vec<&Hit> = hits.iter().filter(listed).filter(|h| self.keeps(h)).filter(once).collect();
-        let keyed = r.attribute.as_ref().filter(|a| a.rerun).map(|a| Keyed {
-            keys: hits.iter().map(|h| Some(h.key(&a.key))).collect(),
-            no_base: a.no_base,
+        let reported = hits.len();
+        readout.layer = LayerSays::take(&mut hits);
+        hits.retain(|h| self.takes(h));
+        // Findings left out by their codes account for the failure: it is read, not unread (08.47).
+        if findings.exits.is_some() || hits.len() < reported {
+            readout.read = Reading::Decided;
+        }
+        readout.keyed = self.takes.only_new.then(|| Keyed {
+            keys: hits.iter().map(|h| Some(h.key(&findings.same_as))).collect(),
+            new_file_advice: self.takes.new_file_advice,
             base: BaseRun::OnTree,
         });
-        Ended::Read(Readout {
-            // the reader made the paths the repository's (06.77)
-            findings: hits.iter().map(|h| self.finding(h, false)).collect(),
-            status: out.code().unwrap_or(-1),
-            output: out.both(),
-            attribution: Attribution::ByFile,
-            read: Reading::Decided,
-            keyed,
-            layer,
-        })
-    }
-
-    /// The output read as plain diagnostics (06.80).
-    fn plain(&self, out: &ToolOutput) -> Ended {
-        let output = out.both();
-        let mut hits = read_plain(&self.bound.spec().diagnostics, &output);
-        let reported = hits.len();
-        let layer = LayerSays::take(&mut hits);
-        let kept = hits.iter().filter(|h| self.keeps(h));
-        let findings: Vec<Finding> = kept.map(|h| self.finding(h, true)).collect();
-        // Diagnostics left out by their codes account for the failure: it is read, not unread (08.47).
-        let read = if findings.len() < reported { Reading::Decided } else { Reading::Plain };
-        let status = out.code().unwrap_or(-1);
-        Ended::Read(Readout { findings, status, output, attribution: Attribution::ByFile, read, keyed: None, layer })
+        readout.findings = hits.iter().map(|h| self.finding(h)).collect();
+        Ended::Read(readout)
     }
 
     /// A run that gave no output to read: past the run's budget, past its own timeout, not started, or failed.
@@ -160,24 +162,26 @@ impl One<'_> {
         }
     }
 
-    /// Whether the rule and the bound operation keep a hit's code.
-    fn keeps(&self, h: &Hit) -> bool {
-        self.job.codes.keeps(h.code.as_deref()) && self.bound.keeps(h.code.as_deref())
+    /// Whether a hit is the rule's: of the codes it takes, and in a scratch run of those switched on. One without a
+    /// code says that the file could not be checked, which is about every code (06.72).
+    fn takes(&self, h: &Hit) -> bool {
+        let taken = |codes: &Vec<String>| self.code(h).is_none_or(|code| codes.contains(&code));
+        self.job.codes.keeps(h.code.as_deref()) && self.takes.codes.as_ref().is_none_or(taken)
     }
 
-    /// A hit as the rule's finding: its code as the tool's version spells it; with `map`, its path made the
-    /// repository's (a plain diagnostic's, which no reader mapped).
-    fn finding(&self, hit: &Hit, map: bool) -> Finding {
-        let (exec, job, tool) = (self.exec, self.job, &self.bound.resolved().tool);
-        let mut f = hit.finding(job.rule.id.clone());
-        if let Some(loc) = f.location.as_mut().filter(|_| map) {
-            loc.path = repo_path(exec, job, &loc.path);
-        }
-        if let (Some(code), Some(spec)) = (&f.code, exec.tools.spec(tool))
-            && let Ok(Some(version)) = exec.tools.resolve(&job.unit.dir, tool).map(|r| r.version)
-        {
-            f.code = Some(spec.codes.canonical(code, &version).to_owned());
-        }
+    /// A hit's code as the tool file writes it, whatever its release calls it (06.54).
+    fn code(&self, h: &Hit) -> Option<String> {
+        let code = h.code.as_ref()?;
+        let (exec, tool) = (self.exec, &self.bound.resolved().tool);
+        let version = exec.tools.resolve(&self.job.unit.dir, tool).ok().and_then(|r| r.version);
+        let canonical = exec.tools.spec(tool).zip(version).map(|(spec, v)| spec.codes.canonical(code, &v).to_owned());
+        Some(canonical.unwrap_or_else(|| code.clone()))
+    }
+
+    /// A hit as the rule's finding.
+    fn finding(&self, hit: &Hit) -> Finding {
+        let mut f = hit.finding(self.job.rule.id.clone());
+        f.code = self.code(hit);
         f
     }
 }

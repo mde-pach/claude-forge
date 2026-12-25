@@ -3,7 +3,7 @@ scope: {files: ["**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**
 enforce:
   - run:
       phase: lint
-      whole: {tool: osv-scanner, op: scan}
+      whole: {tool: osv-scanner, op: scan, only_new: true, new_file: advice}
 tests:
   fails:
     - files: {"package-lock.json": "{\"name\": \n"}

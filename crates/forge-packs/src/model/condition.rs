@@ -380,9 +380,6 @@ pub enum Site {
     /// A tool substitute's `when`.
     #[strum(to_string = "substitute when")]
     Substitute,
-    /// A tool reader's `when`.
-    #[strum(to_string = "reader when")]
-    Reader,
     /// An ecosystem signal's `when`.
     #[strum(to_string = "signal when")]
     Signal,

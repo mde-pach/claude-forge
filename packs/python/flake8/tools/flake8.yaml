@@ -32,21 +32,16 @@ releases:
     5.0.4: "flake8 5.0.4; verified 5.0.4, 6.1.0, 7.3.0, 7.5.0"
 operations:
   lint:
+    # the rule's .py files, never a walk of the directory: flake8 does not read .gitignore, and its default
+    # excludes leave a venv in; the project's own `exclude` still applies to the files given
     args: ["{files}", "{args}"]
-    read:
-      # the rule's .py files, never a walk of the directory: flake8 does not read .gitignore, and its default
-      # excludes leave a venv in; the project's own `exclude` still applies to the files given
-      files: scope
-      exit: {ok: [0], found: [1]}
-      findings:
-        lines:
-          - pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'
+    findings:
+      lines:
+        - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'
+      exits: {ok: [0], found: [1]}
 usage: {exit: [2], pattern: "^flake8: error: "}
 errors: {stream: stderr, lines: '^flake8: error: '}
 needs: [pypi:python >=3.0.0]
-diagnostics:
-  lines:
-    - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'}
 provision:
   version: "7.5.0"
   path: [flake8]

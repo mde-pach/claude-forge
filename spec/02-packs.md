@@ -22,7 +22,7 @@
 - **Code entry**: one element of `code:`: a code kind and a name, binding a pack extension to the pack.
 - **Code kind**: the closed list of roles pack extensions play (Formats, "Code kinds").
 - **Code reference**: a field of an item that names a code entry by kind and name.
-- **Data name**: the stem of a `data/<name>.yaml` file; its content is read by the code entries, rule enforcements and tool readers that name it.
+- **Data name**: the stem of a `data/<name>.yaml` file; its content is read by the code entries, rule enforcements and tools that name it.
 - **Load issue**: one problem found while loading packs, with its file, a JSON pointer into it, and a message.
 - **Catalog**: the set of every loaded pack and item, after validation.
 
@@ -84,7 +84,7 @@
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; no pack, top-level or child, can be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
-- **02.38** A data name that no condition, code entry, rule enforcement (`table`, `records`, `files_via`) or tool reader (`keep`, `writes.*.data`) names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
+- **02.38** A data name that no condition, code entry, rule enforcement (`table`, `records`, `files_via`) or tool operation (`prepares`) names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
 - **02.39** `ecosystem.yaml` of every loaded pack is read whether the pack is active or not (chapter 03).
 
 ### Code binding
@@ -230,7 +230,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `replaces` | chapter 05 |
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
-| `tools/<tool>.yaml` | `description` (required), `source`, `versions`, `config`, `audit`, `read`, `provision`, `serve` | chapter 06 |
+| `tools/<tool>.yaml` | `description` (required), `source`, `releases`, `operations`, `config`, `audit`, `provision`, `serve` | chapter 06 |
 | `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |
 | `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `environments`, `workspaces`, `languages` | chapter 03 |
 

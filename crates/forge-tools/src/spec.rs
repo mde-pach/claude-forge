@@ -1,5 +1,5 @@
 //! [`ToolSpecs`]: every tool of a Catalog, by id, as a plain value (no global cache). Each tool's sections are
-//! typed once, by forge-packs (its readers, diagnostics, audit, config, pin and serve); this crate borrows them.
+//! typed once, by forge-packs (its operations, audit, config, pin and serve); this crate borrows them.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

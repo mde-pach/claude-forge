@@ -1,6 +1,6 @@
 ---
 title: Tools
-description: Tool files — where a tool comes from, its versions and operations, codes, config and audit, readers, provisioning and servers.
+description: Tool files — where a tool comes from, its versions and operations, codes, config and audit, findings, provisioning and servers.
 ---
 
 A tool is an external program Forge finds or supplies, drives through versioned operations, reads output from, audits
@@ -18,14 +18,13 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `source` | Where the executable comes from, in order. Required. |
 | `packages` | The tool's package in each ecosystem (`{pypi: ruff}`). |
 | `version` | How its version is read (`--version` output, or the installed package's manifest). |
-| `releases`, `operations` | The releases it covers, and the words each operation is run with and how its output is read (`read`). Without them, Forge finds and reports the tool but does not drive it. |
+| `releases`, `operations` | The releases it covers, and the words each operation is run with and how its output becomes findings (`findings`). Without them, Forge finds and reports the tool but does not drive it. |
 | `needs` | The language release it works from: `["pypi:python >=3.0.0"]`. A project whose language is older has everything about the tool set aside. |
 | `usage` | How the tool says its command line is wrong. |
 | `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
 | `codes`, `renamed` | The diagnostic codes each release added, and the ones it renamed. |
 | `config` | Where the project configures it, and how Forge's layer is included. |
 | `audit` | How Forge checks that the config reports a rule's codes as errors. |
-| `diagnostics` | How the output of an operation without a reader becomes findings. |
 | `provision` | Forge's pinned release (bundled packs only). |
 | `serve` | Servers: the type service's language servers, the LSP clients relayed to them, an MCP server (bundled packs only). |
 
@@ -191,20 +190,40 @@ the rule's tests and checks that the codes are reported as errors where the tool
 
 ## Reading output
 
-An operation's reader (`operations.<op>.read`) turns its output into findings: which files the operation gets, how
-often it runs, what its exit statuses mean, and, under `findings`, how each line or JSON item becomes a finding (path,
-line, column, code, level). An audit reads its operation's output with the same `findings` block.
-An operation without a reader is read with the `diagnostics` forms:
+An operation's `findings` says how its output becomes findings. A rule's run, pack code, the audit and a server's answer
+are all read by it:
 
 ```yaml
-diagnostics:
-  summary:
-    - '^Found [0-9]+ errors?( \([0-9]+ fixed, [0-9]+ remaining\))?\.$'
-  lines:
-    - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?:\[\*\] )?(?P<message>.*)$'}
+# packs/python/tools/ruff.yaml (excerpt)
+operations:
+  # ruff server answers it file by file (a whole run: the files `list-files` names)
+  lint:
+    args:
+      0.1.4: [check, --no-fix, --output-format, text, "{files}", "{args}"]
+      0.2.0: [check, --no-fix, --output-format, concise, "{files}", "{args}"]
+    served: {by: ruff server, ask: textDocument/diagnostic, files: list-files}
+    findings:
+      lines:
+        - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+|invalid-syntax):? (?:\[\*\] )?(?P<message>.*)$'
+      gnu: true
 ```
 
-A summary line is about the whole run and is never a finding.
+- `lines` are the forms of a line that is a finding; the named groups are its fields (`path`, `line`, `column`,
+  `code`, `message`, `level`). `gnu: true` also takes `path:line[:column]: message`. A tool that prints JSON has `json`
+  (where each finding is) and `fields` (where each field is in it) instead.
+- `message` writes the finding's text from its fields when the tool's own is not enough.
+- `levels` says which of the tool's levels block and which only advise. Without it every finding blocks.
+- `exits` names the statuses of a run that worked; any other is a note that the tool could not run, never a finding.
+  Without it, any status but 0 fails the check with what was read, or with the output when nothing was.
+- Another operation with the same output names it: `findings: lint`.
+
+What surrounds the run is said beside `findings`: the files it `reads`, `in_each_directory` for a tool that checks one
+directory, the files Forge `prepares` for it, `copies` to keep the project's ignore files out, and the outputs that
+mean the machine is `not_ready`.
+
+A finding without a code says that the tool could not check the file: every rule of the run takes it, and it
+is reported once. A rule takes a part of an operation's findings with `codes`, and only those the base did not have
+with `only_new` (see [Rules](../rules/)).
 
 ## Provisioning
 
@@ -278,9 +297,6 @@ operations:
     served:
       by: ty server                    # one of serve.types.servers, by name
       ask: workspace/diagnostic        # the LSP method: every file's diagnostics
-      line: "{path}:{line}:{column}: {level}[{code}] {message}"
-      levels: {"1": error, "2": warning, "*": info}
-      fails: [error, warning]          # the levels that make the command line exit 1
 ```
 
 The server's settings are data too: a server entry's `configuration` answers its `workspace/configuration`, and its
@@ -321,32 +337,16 @@ A file-by-file ask serves a run given no files when `files` names an operation o
 line: `tsc`'s check asks `tsc --lsp` about exactly the files `tsc --listFilesOnly` names. The files asked stay open in
 the server, as in an editor, and later asks re-send only the ones that changed.
 
-A command line that prints JSON is written with `json` instead of `line`: a template of one file's object, whose
-`"{diagnostics}"` item is its diagnostics, and of one diagnostic's. ESLint's `lint-files`:
-
-```yaml
-# packs/typescript/eslint/tools/eslint.yaml (excerpt)
-served:
-  by: eslint server
-  ask: textDocument/diagnostic
-  json:
-    file: {filePath: "{path}", messages: ["{diagnostics}"]}
-    diagnostic: {ruleId: "{code}", severity: "{level}", message: "{message}", line: "{line}", column: "{column}"}
-  levels: {"1": "2", "2": "1"}       # LSP's error is ESLint's 2
-  fails: ["2"]
-```
-
-Each diagnostic is written as one line of `line`, exactly as the command line prints it, so the operation's reader reads
-the served output unchanged; a severity `levels` gives no word is not printed (`tsc` never prints the server's
-suggestions). The server is asked only when the operation runs from the unit's directory with no arguments, and the
+Each diagnostic the server gives is read by the operation's `findings`, as one of the command line's: its fields are
+`path`, `line`, `column`, `level` (`error`, `warning`, `information`, `hint`), `code` and `message`. A level that `levels`
+does not name is no finding (`tsc` never prints the server's suggestions). The server is asked only when the operation runs from the unit's directory with no arguments, and the
 unit's type service is running; otherwise the command line runs. An operation that keeps state between runs names
 `{state_dir}`, the calling rule's own directory, in its template rather than taking it as an argument. At the base of a change, the server is shown
 the changed files' base texts in memory instead of Forge building a copy of the base tree. When the change adds or
 deletes a file of the server's language, the copy is built after all.
 
 `forge pack test` runs every passing case of a rule that calls a served operation a second time with the command line,
-and the case passes only when both runs find the same. A `line` that does not match the command line's format fails
-there.
+and the case passes only when both runs find the same.
 
 ## Command models
 

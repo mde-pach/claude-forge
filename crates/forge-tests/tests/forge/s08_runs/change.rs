@@ -312,7 +312,7 @@ fn s08_6_f_a_scratch_run_judges_only_scratch_rules() {
 #[test]
 fn s08_6_g_a_pull_request_run_does_not_report_advice() {
     let p = Project::new();
-    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(severity_reader()));
+    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(findings_by_level()));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("README.md", "r\n").commit("init");
     p.branch("feature");
@@ -336,7 +336,7 @@ fn s08_6_h_the_full_report_has_no_cap() {
 #[test]
 fn s08_6_i_advice_in_the_commit_check_is_shown_and_never_blocks() {
     let p = Project::new();
-    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(severity_reader()));
+    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(findings_by_level()));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);

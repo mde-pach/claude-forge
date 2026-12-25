@@ -25,49 +25,29 @@ releases:
     5.46.0: knip 5.46.0 dist/reporters/codeclimate.js (severity major/minor from the issue type's rule); 6.0.0 prefixes descriptions
 operations:
   unused:
+    # knip 6 names the kind of issue in its description (`Unused export: sub`), knip 5 does not (`sub`)
     args:
       5.46.0: [--reporter, codeclimate, --no-progress, "{args}"]
-    read:
-      files: none
-      exit: {ok: [0, 1]}
-      fails: "not checked: knip could not run (exit {status}: {why})"
-      attribute:
-        key: "{check}\t{description}"
-        rerun: true
-      findings:
-        json:
-          items: "*"
-          fields:
-            path: location.path
-            line: [location.positions.begin.line, location.lines.begin]
-            check: check_name
-            description: description
-            level: severity
-        levels: {major: error, critical: error, blocker: error, minor: advice}
-        lines:
-          # knip 6 names the issue in its description (`Unused export: sub`), knip 5 does not (`sub`)
-          - {on: "{description}", pattern: ': ', role: adds, sets: {what: "{description}"}}
-          - {on: "", pattern: '', role: adds, sets: {what: "{check}: {description}"}}
-          - on: "{check}"
-            pattern: '(?i)^unused files?'
-            says: "{what} (knip, as the project configures it): nothing imports it: use it where the request needs it, otherwise delete it. If something uses it in a way knip cannot see, ask the user."
-          - on: "{check}"
-            pattern: '(?i)^unused.*dependenc'
-            says: "{what} (knip, as the project configures it): nothing uses it: remove it from package.json, or use it. If something uses it in a way knip cannot see, ask the user."
-          - on: "{check}"
-            pattern: '(?i)^unlisted'
-            says: "{what} (knip, as the project configures it): add it to package.json. If something uses it in a way knip cannot see, ask the user."
-          - on: "{check}"
-            pattern: '(?i)^unresolved'
-            says: "{what} (knip, as the project configures it): fix the import so it resolves. If something uses it in a way knip cannot see, ask the user."
-          - on: "{check}"
-            pattern: '(?i)^duplicate'
-            says: "{what} (knip, as the project configures it): export it once. If something uses it in a way knip cannot see, ask the user."
-          - on: "{check}"
-            pattern: '(?i)^unused'
-            says: "{what} (knip, as the project configures it): nothing uses it: use it where the request needs it, otherwise remove it (or its export). If something uses it in a way knip cannot see, ask the user."
-          - on: "{check}"
-            pattern: ''
-            says: "{what} (knip, as the project configures it): fix it. If something uses it in a way knip cannot see, ask the user."
+    findings:
+      json: "*"
+      fields:
+        path: location.path
+        line: [location.positions.begin.line, location.lines.begin]
+        check: check_name
+        what: description
+        level: severity
+      message:
+        by: check
+        cases:
+          "Unused file*": "{what} (knip: {check}, as the project configures it): nothing imports it: use it where the request needs it, otherwise delete it. If something uses it in a way knip cannot see, ask the user."
+          "Unused*ependenc*": "{what} (knip: {check}, as the project configures it): nothing uses it: remove it from package.json, or use it. If something uses it in a way knip cannot see, ask the user."
+          "Unlisted*": "{what} (knip: {check}, as the project configures it): add it to package.json. If something uses it in a way knip cannot see, ask the user."
+          "Unresolved*": "{what} (knip: {check}, as the project configures it): fix the import so it resolves. If something uses it in a way knip cannot see, ask the user."
+          "Duplicate*": "{what} (knip: {check}, as the project configures it): export it once. If something uses it in a way knip cannot see, ask the user."
+          "Unused*": "{what} (knip: {check}, as the project configures it): nothing uses it: use it where the request needs it, otherwise remove it (or its export). If something uses it in a way knip cannot see, ask the user."
+          "*": "{what} (knip: {check}, as the project configures it): fix it. If something uses it in a way knip cannot see, ask the user."
+      levels: {major: blocks, critical: blocks, blocker: blocks, minor: advises}
+      exits: {ok: [0, 1]}
+      same_as: [check, what]
 usage: {exit: [1], pattern: "^Unknown option '"}
 errors: {stream: stderr}

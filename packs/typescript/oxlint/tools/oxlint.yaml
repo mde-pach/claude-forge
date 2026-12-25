@@ -26,8 +26,7 @@
 #   `react-hooks(rules-of-hooks)`, `eslint-plugin-next(…)` `next(…)`, and likewise for import,
 #   unicorn, react and node (verified 1.61.0, 1.62.0: the old codes; 1.63.0: the new ones). The
 #   audit matches the code a rule expects, as the current release names it, so it runs from
-#   1.63.0: `lint-json` is null before. The JSON format itself (`diagnostics.*`: `code`,
-#   `severity`, `message`) is the same from 1.11.2 to 1.90.0.
+#   1.63.0: `lint-codes` is on no release before.
 
 description: oxlint, the project's own
 source: [project]
@@ -39,20 +38,21 @@ releases:
     1.11.2: oxc apps/oxlint/CHANGELOG.md 1.11.0 (#12485 `--type-aware`); 1.11.2 (#12984 error when tsgolint cannot spawn)
     1.63.0: "oxc apps/oxlint/CHANGELOG.md 1.63.0: Remove eslint prefixes from plugin names in diagnostics (#21806)"
 operations:
-  lint: {args: [--type-aware, --deny-warnings, --format, unix, "{files}", "{args}"]}
-  lint-json:
+  lint:
+    args: [--type-aware, --deny-warnings, --format, unix, "{files}", "{args}"]
+    findings:
+      lines:
+        - '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*) \[(?:Error|Warning)(?:/(?P<code>[^\]]+))?\]$'
+  # the codes as the rules name them, those of 1.63.0
+  lint-codes:
     args:
-      1.63.0: [--type-aware, --format, json, "{args}"]
+      1.63.0: [--type-aware, --deny-warnings, --format, unix, "{args}"]
+    findings: lint
   settings:
     args:
       1.63.0: [--print-config]
 usage: {exit: [1], pattern: "^Error: "}
 errors: {stream: stderr}
-diagnostics:
-  # `--format unix`: `path:line:column: message [Level/code]`
-  summary: ['^[0-9]+ problems?$']
-  lines:
-    - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*) \[(Error|Warning)/(?P<code>[^\]]+)\]$'
 # the first release whose `oxlint --rules -f json` lists the rule (every release 1.11.2-1.97.0 read); before it
 # oxlint ignores the rule without a word (a config naming it parses, the rule checks nothing), and from 1.58.0
 # refuses the config ("Rule 'refs' not found in plugin 'react'")
@@ -74,13 +74,8 @@ config:
   create: .oxlintrc.json
   personal: {arg: "-c"}
 audit:
-  op: lint-json
+  op: lint-codes
   example: files
-  findings:
-    json: {items: "diagnostics.*", fields: {code: code, level: severity, message: message}}
-    levels: {error: error, warning: error, "*": advice}
-  skips:
-    - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}
   effective:
     op: settings
     at:

@@ -201,7 +201,7 @@
 ### Regular expressions
 
 - **03.61** Every regular expression a pack or `forge.yaml` writes (atoms, signals, grep patterns, ast-grep `regex`,
-  key paths, readers, command matchers) is in the Rust `regex` syntax, with look-around and backreferences
+  key paths, findings, command matchers) is in the Rust `regex` syntax, with look-around and backreferences
   (`fancy-regex`). POSIX bracket classes are not written: `\s` for `[[:space:]]`, `[A-Za-z0-9]` for `[[:alnum:]]`;
   inside a class, `[` and a leading `]` are escaped. A shell enforcement's own `grep`/`sed` text is the shell's, not
   Forge's. `.` does not match a newline unless the expression says `(?s)`. A match that passes the engine's backtracking limit counts as no match.
@@ -246,7 +246,6 @@ A list of one may be written without its brackets.
 | rule `when` | run | — |
 | enforcement `when` (04.76) | run | — |
 | substitute `when` (06.26) | run | — |
-| reader `when` (06.71) | run | — |
 | signal `when` | run | `packs` |
 | environment entry `when` (03.66) | run | `packs` |
 

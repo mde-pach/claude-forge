@@ -143,7 +143,7 @@ enforce:
 
 | Action | Runs |
 |---|---|
-| `{tool, op, args?}` | a tool operation, resolved and read through the tool's file (see [Tools](../tools/)) |
+| `{tool, op, args?, codes?, only_new?, new_file?}` | a tool operation, resolved and read through the tool's file (see [Tools](../tools/)); `codes` takes only the findings of these codes, `only_new: true` only those the base did not have, `new_file: advice` makes the ones about a new file advice |
 | `{function, with?}` | an engine function: `lock-sync`, `lock-updated`, `test-edits` |
 | `{extension, with?}` | a pack extension bound in the pack's `code:` |
 | `{shell, tools?, read?}` | a shell command, with placeholders such as `{files}`, `{tmp}`, `{role:<name>}`, `{fact:<name>}`, `{op:<tool>/<op>}` |

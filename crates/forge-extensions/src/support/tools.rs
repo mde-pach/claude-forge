@@ -6,19 +6,19 @@ use forge_sdk::tools::{Passed, ToolAnswer, ToolCall, ToolFinding};
 use super::{Call, ExtError};
 
 impl Call<'_> {
-    /// Runs `call` and answers what its reader read.
+    /// Runs `call` and answers its findings.
     pub(crate) fn read_tool(&self, call: &ToolCall) -> Result<Vec<ToolFinding>, ExtError> {
         match self.ports.tools.call(call)? {
             ToolAnswer::Read(found) => Ok(found),
-            ToolAnswer::Passed(_) => Err(ExtError::NoReader { tool: call.tool.clone(), op: call.op.clone() }),
+            ToolAnswer::Passed(_) => Err(ExtError::OtherAnswer { tool: call.tool.clone(), op: call.op.clone() }),
         }
     }
 
-    /// Runs `call`, an operation without a reader, and answers its output (06.51).
+    /// Runs `call`, an operation without `findings`, and answers its output (06.51).
     pub(crate) fn pass_tool(&self, call: &ToolCall) -> Result<Passed, ExtError> {
         match self.ports.tools.call(call)? {
             ToolAnswer::Passed(out) => Ok(out),
-            ToolAnswer::Read(_) => Err(ExtError::NoReader { tool: call.tool.clone(), op: call.op.clone() }),
+            ToolAnswer::Read(_) => Err(ExtError::OtherAnswer { tool: call.tool.clone(), op: call.op.clone() }),
         }
     }
 }

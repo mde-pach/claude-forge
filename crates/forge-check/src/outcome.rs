@@ -177,7 +177,7 @@ pub struct RuleRunRecord {
     pub part: Part,
     /// What became of it.
     pub run: RuleRun,
-    /// Notes the action gave (a `forge-failure`, a reader's `machine` note).
+    /// Notes the action gave (a `forge-failure`, a `machine` note).
     pub notes: Vec<Note>,
 }
 

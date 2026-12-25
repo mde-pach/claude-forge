@@ -1,5 +1,5 @@
 //! Running a declared tool from pack code: pack code names an operation of the tool's file and
-//! what it hands it; the tool's file says the command line (06.33–06.42) and how its output is read (its reader,
+//! what it hands it; the tool's file says the command line (06.33–06.42) and how its output is read (its `findings`,
 //! 06.70–06.79). Pack code never builds a tool's argv or parses its diagnostics by hand.
 //!
 //! The port is [`Tools`]; forge-tools implements it over the run's tool table, and the composition root hands it
@@ -33,7 +33,7 @@ pub struct ToolCall {
     pub op: String,
     /// The arguments: the first `params` fill `{1}`…`{N}`, the rest `{args}` (06.39).
     pub args: Vec<String>,
-    /// The codes a reader's written files name (`{code}`, one line per code).
+    /// The only codes the call takes findings of; what the operation prepares names each (`{code}`, a line per code).
     pub codes: Vec<String>,
     /// `{file}` / `{files}`: paths relative to where it runs, or absolute under the request's `tmp`.
     pub files: Vec<String>,
@@ -88,7 +88,7 @@ impl ToolCall {
     }
 }
 
-/// A finding the operation's reader read.
+/// A finding read in the operation's output.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToolFinding {
     /// Its file, unit-relative (relative to the call's own directory for [`RunDir::Own`]); `None`: about no file.
@@ -99,23 +99,23 @@ pub struct ToolFinding {
     pub column: Option<u32>,
     /// The tool's code.
     pub code: Option<String>,
-    /// The message the reader made.
+    /// Its message.
     pub message: String,
-    /// How much it weighs, per the reader's `severity`.
+    /// How much it weighs, per the operation's `levels`.
     pub severity: Severity,
-    /// Every field the reader read (a JSON item's fields, a pattern's groups).
+    /// Every field read (a JSON item's fields, a pattern's groups).
     pub fields: BTreeMap<String, String>,
 }
 
 impl ToolFinding {
-    /// The field `name`, empty when the reader read none.
+    /// The field `name`, empty when none was read.
     pub fn field(&self, name: &str) -> &str {
         self.fields.get(name).map_or("", String::as_str)
     }
 }
 
-/// The output of an operation without a reader, passed through (06.51): what the tool produced is data for the
-/// code (rendered SQL, rendered manifests, a report no reader form reads).
+/// The output of an operation without `findings`, passed through (06.51): what the tool produced is data for the
+/// code (rendered SQL, rendered manifests, a report no form reads).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Passed {
     /// Its exit code; `None` when a signal or the timeout ended it.
@@ -143,9 +143,9 @@ impl Passed {
 /// What a tool call gave.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToolAnswer {
-    /// The operation's reader read its output: the findings (possibly none).
+    /// Its output, read: the findings (possibly none).
     Read(Vec<ToolFinding>),
-    /// The operation has no reader: its output.
+    /// The operation says no findings: its output.
     Passed(Passed),
 }
 
@@ -153,7 +153,7 @@ pub enum ToolAnswer {
 pub trait Tools: fmt::Debug {
     /// Runs `call` for the request the port was given with: the tool must be one it declares, the operation one its
     /// tool file declares. One that did not run, or ran without a result to read (an unavailable tool, a release that
-    /// cannot do the operation, a usage error, a reader's skip or failure), is [`SdkError::ToolUnavailable`].
+    /// cannot do the operation, a usage error, a run not ready or failed), is [`SdkError::ToolUnavailable`].
     fn call(&self, call: &ToolCall) -> Result<ToolAnswer, SdkError>;
 }
 

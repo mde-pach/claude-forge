@@ -2,6 +2,7 @@
 //! it names resolved.
 
 use forge_core::template::Template;
+use serde::Deserialize as _;
 
 use super::Here;
 use crate::ids::{FactName, OpName, RoleName, ToolId};
@@ -9,7 +10,7 @@ use crate::issues::ptr;
 use crate::load::Ctx;
 use crate::model::Owner;
 use crate::model::code::kind;
-use crate::model::items::Action;
+use crate::model::items::{Action, Takes};
 use crate::model::shell::{Script, ShellHole};
 use crate::wire::rule as wr;
 
@@ -20,8 +21,19 @@ pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut
     match a {
         wr::Action::Tool(t) => {
             let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&pointer, "tool"))?;
-            op(&tool, (&t.op, Some(t.args.as_ref().map_or(0, Vec::len))), here, ptr(&pointer, "op"), ctx)
-                .map(|op| Action::Tool { tool, op, args: t.args.clone().unwrap_or_default() })
+            let op = op(&tool, (&t.op, Some(t.args.as_ref().map_or(0, Vec::len))), here, ptr(&pointer, "op"), ctx)?;
+            let takes = takes(t, here, &pointer, ctx);
+            let reads =
+                here.env.tools.get(&tool).and_then(|t| t.operations.get(&op)).is_none_or(|o| o.findings.is_some());
+            if !reads && takes != Takes::default() {
+                let why = format!("{tool} {op} says no findings to choose from (04.67)");
+                ctx.issues.error(file, ptr(&pointer, "op"), why);
+            }
+            if takes.new_file_advice && !takes.only_new {
+                let why = "new_file says what a new finding is: it goes with only_new (06.83)";
+                ctx.issues.error(file, ptr(&pointer, "new_file"), why);
+            }
+            Some(Action::Tool { tool, op, args: t.args.clone().unwrap_or_default(), takes })
         }
         wr::Action::Function(f) => match ctx.builtin(&f.function, true) {
             Some(function) => Some(Action::Function { function, with: f.with.clone().unwrap_or_default() }),
@@ -48,6 +60,25 @@ pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut
             (unknown == 0).then(|| Action::Shell(script))
         }
     }
+}
+
+/// Which findings of its operation the rule takes.
+fn takes(t: &wr::ToolAction, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Takes {
+    let codes = t.codes.as_ref().map(|codes| match codes {
+        wr::FindingCodes::These(codes) => codes.clone(),
+        wr::FindingCodes::Data(d) => {
+            let at = ptr(&ptr(pointer, "codes"), "data");
+            let listed = ctx.data_entry(&d.data, here.file, at.clone()).map(|entry| {
+                let value = ctx.names.data.get(entry.data()).and_then(|all| all.get(entry.key()));
+                value.and_then(|v| Vec::<String>::deserialize(v).ok())
+            });
+            if listed == Some(None) {
+                ctx.issues.error(here.file, at, format!("{} is no list of codes", d.data));
+            }
+            listed.flatten().unwrap_or_default()
+        }
+    });
+    Takes { codes, only_new: t.only_new.is_some(), new_file_advice: t.new_file.is_some() }
 }
 
 /// Whether what a shell command's placeholder names is loaded (04.73): a role, a fact, a key the pack's `settings`

@@ -69,10 +69,6 @@ operations:
       1.1.43: [install, --save-text-lockfile, --frozen-lockfile, --lockfile-only, "{args}"]
 usage: {exit: [1], pattern: "^error: bun [a-z]+ has no .* flag"}
 errors: {stream: stderr, lines: '^error: '}
-diagnostics:
-  summary:
-    - '^error: "[^"]+" exited with code [0-9]+$'
-    - '^error: script "[^"]+" exited with code [0-9]+$'
 provision:
   version: "1.4.3"
   release:

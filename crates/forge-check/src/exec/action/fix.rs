@@ -46,20 +46,12 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     Done { run: RuleRun::Ran(run), notes, rewrote, formatted: Vec::new(), rerun: None, reports }
 }
 
-/// The codes a fix run fixed, as its tool's fix summary says (06.81); `safe fixes` when it says none.
+/// The codes a fix run fixed, as its operation's `fixed` reads them (06.81); `safe fixes` when it says none.
 fn fixed_codes(exec: &Exec<'_>, apply: &Action, output: &str) -> String {
-    let Action::Tool { tool, .. } = apply else {
-        return "safe fixes".to_owned();
+    let op = match apply {
+        Action::Tool { tool, op, .. } => exec.tools.spec(tool).and_then(|s| s.operations.get(op)),
+        _ => None,
     };
-    let mut codes: Vec<String> = exec
-        .tools
-        .spec(tool)
-        .map(|s| s.diagnostics.fixed(output))
-        .unwrap_or_default()
-        .into_iter()
-        .flat_map(|(_, c)| c)
-        .collect();
-    codes.sort();
-    codes.dedup();
+    let codes: Vec<String> = op.map(|op| op.fixed(output)).unwrap_or_default().into_iter().collect();
     if codes.is_empty() { "safe fixes".to_owned() } else { codes.join(", ") }
 }

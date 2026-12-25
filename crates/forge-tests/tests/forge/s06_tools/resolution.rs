@@ -362,7 +362,6 @@ fn s06_18_a_managers_launch_runs_the_project_tool_it_has() {
 fn with_patterns() -> Project {
     let mut lister = gg();
     lister["operations"] = json!({"list": {"args": ["config", "--file", "{1}", "--get-all", "acme.pattern"]}});
-    lister.as_object_mut().expect("a tool is a map").remove("read");
     let mut tool = gg();
     tool["operations"]["lint"]["args"] = json!(["grep", "--no-index", "-n", "{patterns:-e}", "--", "{files}"]);
     tool["provided"] = json!({"patterns": {

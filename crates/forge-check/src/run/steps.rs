@@ -1,7 +1,7 @@
 //! The steps of a run in order (08.19–08.21): each step's jobs, fixes and rewriting actions alone, the rest
 //! concurrently; a step that blocks stops the run where the policy says so.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -14,7 +14,7 @@ use super::base::{BaseTreeCell, mapped_are_the_changes, only_the_runs};
 use super::{Check, Planned, Seat};
 use crate::change::{Change, Coverage};
 use crate::error::CheckError;
-use crate::exec::{self, ActionMode, Done, Exec, Job, Reads, SharedRun, Work};
+use crate::exec::{self, ActionMode, Done, Exec, Job, SharedRun, Work};
 use crate::outcome::{Part, RuleRun};
 use crate::policy::{AfterFailure, RunPolicy, RunStatus, Step, StepTime};
 use crate::settle::{Dispositions, RunCandidates, Settlement};
@@ -108,18 +108,6 @@ impl<'c> Check<'_, '_, 'c> {
                     && matches!(j.work, Work::Run { mode: ActionMode::Files, .. }))
         };
         self.share_runs(exec, planned, indices);
-        // 06.72: of the jobs calling one tool operation in one unit, the first in rule-id order reports `once` findings.
-        let mut callers: BTreeSet<(String, String)> = BTreeSet::new();
-        for &i in indices {
-            let job = &mut planned[i].job;
-            let Work::Run { check, mode, .. } = job.work else {
-                continue;
-            };
-            if let Action::Tool { tool, op, args } = mode.action(check) {
-                let call = format!("{tool} {op} {}", args.join(" "));
-                job.reads = if callers.insert((job.unit.dir.clone(), call)) { Reads::First } else { Reads::Again };
-            }
-        }
         let first: Vec<usize> = indices.iter().copied().filter(|i| alone(&planned[*i].job)).collect();
         for i in first {
             planned[i].done = Some(exec::run(exec, &planned[i].job));
@@ -240,7 +228,7 @@ fn take_reports(exec: &Exec<'_>, planned: &mut [Planned<'_>], indices: &[usize])
         let Work::Run { check, mode: ActionMode::Files, .. } = job.work else { continue };
         let lint = |e: &Enforcement| e.run().is_some_and(|r| r.phase == Phase::Lint && r.files.is_some());
         let first = job.rule.enforce.iter().position(lint).map(Part::Enforcement);
-        if check.phase != Phase::Lint || first != Some(job.part) || job.reads != Reads::First {
+        if check.phase != Phase::Lint || first != Some(job.part) {
             continue;
         }
         let fixed = planned.iter().filter(|p| p.job.part == Part::Fix && p.job.rule.id == job.rule.id);
@@ -261,7 +249,7 @@ fn runs_as(exec: &Exec<'_>, job: &Job<'_>) -> Option<String> {
         Some(format!("{}\0{config:?}", serde_json::to_string(&resolved).ok()?))
     };
     match &check.whole {
-        Action::Tool { tool, op, args } => Some(format!("{op} {args:?}\0{}", tool_there(tool)?)),
+        Action::Tool { tool, op, args, takes } => Some(format!("{op} {args:?} {takes:?}\0{}", tool_there(tool)?)),
         // an extension: each tool its code entry declares, as it would run here
         Action::Extension { code, with, tools, .. } if !tools.is_empty() => {
             let there: Option<Vec<String>> = tools.iter().map(tool_there).collect();

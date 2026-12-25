@@ -14,7 +14,7 @@ use crate::ports::Ports;
 
 pub use forge_packs::OneOrMany;
 pub use forge_packs::model::support::ServedAsk;
-pub use forge_packs::model::tool_diagnostics::Unresolved;
+pub use forge_packs::model::values::Pattern;
 
 /// A type or declaration spec: `{package, module, name}`; an absent part matches any.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -425,8 +425,8 @@ pub struct ServerLaunch {
     pub settings: Value,
     /// Its `initialization`, rendered (06.152): its `initializationOptions`.
     pub initialization: Value,
-    /// The tool's unresolved-import line (06.82): what its diagnostics say of a module it cannot import (06.164).
-    pub unresolved: Option<Unresolved>,
+    /// What the tool's message says of a module that is not installed (its group `module`, 06.82, 06.164).
+    pub uninstalled: Option<Pattern>,
     /// Where it logs.
     pub log: PathBuf,
     /// The unit's files, repository-relative.

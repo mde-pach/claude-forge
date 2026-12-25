@@ -57,6 +57,13 @@ impl Ended {
                     r.status = more.status;
                 }
                 r.layer.extend(more.layer);
+                r.notes.extend(more.notes);
+                Ended::Read(r)
+            }
+            // what was read stands; what one of the runs could not check is said beside it
+            (Ended::Read(mut r), Ended::Skipped(Skip::Unavailable(note)))
+            | (Ended::Skipped(Skip::Unavailable(note)), Ended::Read(mut r)) => {
+                r.notes.push(note);
                 Ended::Read(r)
             }
             (Ended::Read(_), other) => other,
@@ -76,20 +83,23 @@ pub(crate) struct Readout {
     pub(crate) output: String,
     /// Whether its findings are taken as they are.
     pub(crate) attribution: Attribution,
-    /// Whether a reader decided (its `ok` statuses read as a pass).
+    /// Who says whether it failed.
     pub(crate) read: Reading,
     /// Each finding's attribution key, when it is compared with a run on the base (06.83, 08.71).
     pub(crate) keyed: Option<Keyed>,
     /// What Forge's layer of the tool's config said of its codes (06.60).
     pub(crate) layer: LayerSays,
+    /// What some of its runs could not check, while others did.
+    pub(crate) notes: Vec<Note>,
 }
 
-/// The attribution keys of a reader's findings (`attribute.key`, 06.83) or a response's (08.71), in the findings'
+/// The attribution keys of a tool's findings (`only_new`, 06.83) or a response's (08.71), in the findings'
 /// order; `None`: it is not compared, it counts.
 #[derive(Debug, Clone)]
 pub(crate) struct Keyed {
     pub(crate) keys: Vec<Option<String>>,
-    pub(crate) no_base: forge_tools::read::NoBase,
+    /// Whether one about a file the base did not have is advice.
+    pub(crate) new_file_advice: bool,
     /// Where the run on the base is made.
     pub(crate) base: BaseRun,
 }
@@ -97,9 +107,9 @@ pub(crate) struct Keyed {
 /// Who read an action's output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Reading {
-    /// The tool's reader, or the function's response: its findings are the result.
+    /// The findings of a tool that says its `exits`, or the function's response: they are the result.
     Decided,
-    /// The diagnostics forms (06.80): the exit status says whether it failed.
+    /// The exit status says whether it failed (06.80).
     Plain,
 }
 
@@ -128,9 +138,9 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
     }
     let budget = Budget { files, timeout, own };
     match action {
-        Action::Tool { tool, op, args } => {
+        Action::Tool { tool, op, args, takes } => {
             let call = forge_tools::OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
-            tool::tool_op(exec, job, &call, budget)
+            tool::tool_op(exec, job, &call, takes, budget)
         }
         Action::Shell(script) => shell::run(exec, job, script, budget),
         Action::Function { function, with } => code::function(exec, job, function, with, budget),
@@ -150,7 +160,7 @@ fn shared_run(
 ) -> Performed {
     let key = format!("{}\0{}\0{:?}\0{}", exec.moment(), job.rule.id, job.part, shared.dir);
     let all = exec.shared.performed.get(key, || {
-        // the run judges every unit's files: a reader taking the rule's files gets them all (08.67); a tool is given
+        // the run judges every unit's files: an operation reading the rule's files gets them all (08.67); a tool is given
         // them as arguments only where units under it run apart
         let given = if matches!(action, Action::Tool { .. }) { &shared.files } else { &shared.judged };
         let leader = Job { unit: shared.leader.clone(), shared: None, files: shared.judged.clone(), ..job.clone() };

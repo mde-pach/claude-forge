@@ -14,9 +14,9 @@ use forge_core::ids::ToolId;
 use forge_core::json_template::{Given, JsonTemplate};
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_diagnostics::Unresolved;
 use forge_packs::model::tool_ops::ValueHole;
 use forge_packs::model::tool_serve::{ServerRoot, TypesServe, Watch};
+use forge_packs::model::values::Pattern;
 use forge_sdk::types::ServerEntry;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
@@ -37,8 +37,8 @@ pub struct Launched {
     pub settings: Value,
     /// Its `initialization`, rendered (06.152).
     pub initialization: Value,
-    /// The tool's unresolved-import line (06.82), which says a module cannot be imported (06.164).
-    pub unresolved: Option<Unresolved>,
+    /// What the tool's message says of a module that is not installed (06.82, 06.164).
+    pub uninstalled: Option<Pattern>,
 }
 
 /// One language of a unit's type service.
@@ -176,9 +176,9 @@ fn language(
         let env = input.resolution.env(&launchable);
         let settings = rendered(entry.configuration.iter().collect());
         let initialization = rendered(entry.initialization.iter().collect());
-        let unresolved = tool.diagnostics.unresolved.clone();
+        let uninstalled = tool.uninstalled().cloned();
         let (server, repository) = (ServerEntry::of(entry), entry.root == ServerRoot::Repository);
-        Ok((Launched { command, env, server, settings, initialization, unresolved }, (version, layer), repository))
+        Ok((Launched { command, env, server, settings, initialization, uninstalled }, (version, layer), repository))
     })();
     let file = tool.provenance.hash.to_string();
     let repository = launch.as_ref().is_ok_and(|(_, _, r)| *r);

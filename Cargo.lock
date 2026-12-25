@@ -1031,6 +1031,7 @@ dependencies = [
  "forge-core",
  "forge-packs",
  "forge-sdk",
+ "indexmap",
  "serde",
  "serde_json",
  "strum",

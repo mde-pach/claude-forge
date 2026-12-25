@@ -69,8 +69,6 @@ pub enum OpHole {
     File,
     /// The change's base copy.
     Base,
-    /// The reader's report file.
-    Report,
     /// The run's scratch directory.
     Scratch,
     /// The run's cache directory.
@@ -79,7 +77,7 @@ pub enum OpHole {
     Dir,
     /// The calling rule's state directory (04.131).
     StateDir,
-    /// A value of the tool ([`crate::model::support::Tool::is_value`]), else a file its reader writes.
+    /// A value of the tool ([`crate::model::support::Tool::is_value`]).
     Named(String),
 }
 
@@ -89,7 +87,6 @@ impl OpHole {
             OpHole::Param(n) => n.to_string().into(),
             OpHole::File => "file".into(),
             OpHole::Base => "base".into(),
-            OpHole::Report => "report".into(),
             OpHole::Scratch => "scratch".into(),
             OpHole::Cache => "cache".into(),
             OpHole::Dir => "dir".into(),
@@ -105,7 +102,6 @@ impl Hole for OpHole {
             "args" | "files" => return Err("it stands for words, so it is a whole word".to_owned()),
             "file" => OpHole::File,
             "base" => OpHole::Base,
-            "report" => OpHole::Report,
             "scratch" => OpHole::Scratch,
             "cache" => OpHole::Cache,
             "dir" => OpHole::Dir,

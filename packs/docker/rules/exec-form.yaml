@@ -3,7 +3,7 @@ scope: {files: ["@dockerfile"]}
 enforce:
   - run:
       phase: lint
-      whole: {tool: hadolint, op: lint, args: [DL3025]}
+      whole: {tool: hadolint, op: lint, codes: [DL3025]}
       when_changed: ["@dockerfile"]
 tests:
   match:

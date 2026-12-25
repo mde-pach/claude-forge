@@ -55,7 +55,7 @@ impl LayerSays {
         says
     }
 
-    /// One message of the layer; the reader may repeat the finding's code after its text.
+    /// One message of the layer; a tool's `message` may add the finding's code after it.
     fn hear(&mut self, message: &str) {
         match message.split_whitespace().collect::<Vec<_>>().as_slice() {
             ["unstated", code, ..] => {

@@ -4,7 +4,7 @@ use forge_model::{EnforcementHere, Judge, Places as _, ProjectFacts, RuleInUnit}
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{
-    Action, AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, ScopeFiles,
+    AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, ScopeFiles,
 };
 use forge_packs::model::keys::Keys;
 use forge_packs::model::support::RoleMarker;
@@ -12,7 +12,7 @@ use forge_packs::model::values::{Anchor, FilePattern, FilePatterns};
 
 use super::{Check, Planned};
 use crate::change::Coverage;
-use crate::exec::{self, ActionMode, Codes, Done, Job, Reads, UnitData, Voice, Work};
+use crate::exec::{self, ActionMode, Codes, Done, Job, UnitData, Voice, Work};
 use crate::outcome::{Part, RuleRun, Skip};
 use crate::policy::{Fixes, InEdit, PhaseMode, Relative, RunPolicy, Step, traits};
 
@@ -158,7 +158,7 @@ impl<'c> Check<'_, '_, 'c> {
         KindJob { work: Work::AstGrep(a, types), files, done, on_branch: false }
     }
 
-    /// A `run`: skipped where its own `when` (04.76, 11.27) or its reader's (06.71) does not hold; its action, voice
+    /// A `run`: skipped where its own `when` (04.76, 11.27) does not hold; its action, voice
     /// and files by the run policy (08.22–08.24) and its `files` mapping (04.129).
     fn run_job(&self, unit: &UnitJobs<'_, 'c>, r: &'c RunCheck, at: &EnforcementAt<'_, '_, 'c>) -> KindJob<'c> {
         if !at.judge.eval(&r.when, unit.ru.unit).holds() {
@@ -186,12 +186,6 @@ impl<'c> Check<'_, '_, 'c> {
             if matches!(r.files_via, FilesVia::Tool) {
                 files.clear();
             }
-        }
-        if let Action::Tool { tool, op, .. } = mode.action(r)
-            && let Some(reader) = self.catalog().tool(tool).and_then(|t| t.reader(op.as_str()))
-            && !at.judge.eval(&reader.when, unit.ru.unit).holds()
-        {
-            return KindJob::skipped(Skip::Unmet(None));
         }
         KindJob { work: Work::Run { check: r, mode, voice }, files, done, on_branch: false }
     }
@@ -330,7 +324,6 @@ impl<'c> UnitJobs<'_, 'c> {
                 work,
                 files: job.files,
                 codes: self.codes.clone(),
-                reads: Reads::First,
                 reported: None,
                 shared: None,
             },

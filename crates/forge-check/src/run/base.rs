@@ -124,7 +124,7 @@ impl<'c> Check<'_, '_, 'c> {
         })
     }
 
-    /// 06.83, 08.71: a run whose findings are keyed (a reader's `attribute.rerun`, a response `by-key`) runs again on the
+    /// 06.83, 08.71: a run whose findings are keyed (a rule's `only_new`, a response's `by-key`) runs again on the
     /// base in a run whose policy compares with the base, and drops what the base also gave, by key; without that
     /// run (another policy, or no copy) each candidate stays as its producer placed it, with the note when it failed.
     fn compare_keyed(&self, exec: &Exec<'_>, tree: &BaseTreeCell, job: &Job<'c>, done: &mut Done) {

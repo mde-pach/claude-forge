@@ -4,7 +4,7 @@ enforce:
   - run:
       phase: lint
       whole: {tool: eslint, op: lint, args: [.]}
-      files: {tool: eslint, op: lint-files}
+      files: {tool: eslint, op: lint-files, only_new: true}
       fail_on_warnings: true
 tests:
   match:

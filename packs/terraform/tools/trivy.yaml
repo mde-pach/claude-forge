@@ -16,25 +16,21 @@ releases:
     0.75.0: "trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help"
 operations:
   scan:
-    args:
-      [config, --quiet, --misconfig-scanners, terraform, --severity, "HIGH,CRITICAL", --skip-check-update,
-       --format, template, --cache-dir, "{cache}", --ignorefile, "{ignore}", --template, "@{template}", .,
-       "{args}"]
-    read:
-      files: change
-      names: ["*.tf", "*.tofu"]
-      each: dir
-      attribute:
-        key: "{code}\t{resource}"
-        rerun: true
-      fails: "trivy could not scan {dir} ({why})"
-      writes:
-        template: {file: trivy.tpl, text: "{{- range . }}{{- $t := .Target }}{{- range .Misconfigurations }}{{ $t }}\t{{ .ID }}\t{{ .CauseMetadata.Resource }}\t{{ .CauseMetadata.StartLine }}\t{{ .Title }}\n{{ end }}{{ end }}"}
-        ignore: {file: trivyignore, text: ""}
-      findings:
-        lines:
-          - pattern: '^(?P<path>[^\t]*)\t(?P<code>[^\t]*)\t(?P<resource>[^\t]*)\t(?P<start>[^\t]*)\t(?P<title>.*)$'
-            says: "{code} {title} ({resource}, line {start})"
+    args: [config, --quiet, --misconfig-scanners, terraform, --severity, "HIGH,CRITICAL", --skip-check-update, --format, json, --cache-dir, "{cache}", --ignorefile, "{scratch}/trivyignore", ., "{args}"]
+    reads: ["*.tf", "*.tofu"]
+    in_each_directory: true
+    prepares: {trivyignore: ""}
+    findings:
+      json: "Results.*.Misconfigurations.*"
+      fields:
+        path: "^Target"
+        code: ID
+        title: Title
+        resource: CauseMetadata.Resource
+        start: CauseMetadata.StartLine
+      message: "{code} {title} ({resource}, line {start})"
+      exits: {ok: [0]}
+      same_as: [code, resource]
 usage: {exit: [1], pattern: "FATAL\\s+Fatal error\\s+(unknown (shorthand )?flag|unknown command|flag error)"}
 errors: {stream: stderr, lines: '\tFATAL\t'}
 

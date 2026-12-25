@@ -19,14 +19,13 @@ releases:
 operations:
   lint:
     args: [--format, compact, --force, --chdir, "{1}", --config, "{2}", "{args}"]
-    read:
-      files: none
-      exit: {ok: [0], found: [1]}
-      findings:
-        lines:
-          - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>Error|Warning|Notice) - (?P<message>.*)$'
-          - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): error - (?P<message>.*)$'
-            says: "does not parse: {message}"
+    findings:
+      lines:
+        - '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>Error|Warning|Notice|error) - (?P<message>.*)$'
+      message:
+        by: level
+        cases: {error: "does not parse: {message}", "*": "{message}"}
+      exits: {ok: [0], found: [1]}
 usage: {exit: [1], pattern: "^Failed to parse CLI options; "}
 errors: {stream: stderr}
 

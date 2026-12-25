@@ -415,7 +415,6 @@ fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
     tool["audit"] = json!({
         "op": "lint",
         "example": "stdin",
-        "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]},
         "applies": {"files": ["gg.toml"], "sources": {"files": ["**/*.txt"], "without": []}}
     });
     tune(&mut tool);

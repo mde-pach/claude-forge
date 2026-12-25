@@ -73,7 +73,7 @@ pub(super) fn check_data(data: &DataSet, files: &DataFiles, ctx: &mut Ctx<'_>) {
     for name in data.keys() {
         let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
         if !ctx.names.data_read.contains(name) {
-            let m = format!("no code entry, rule enforcement or tool reader reads the data {name} (02.38)");
+            let m = format!("no code entry, rule enforcement or tool reads the data {name} (02.38)");
             list.iter().for_each(|(file, _)| ctx.issues.error(file, "", m.clone()));
             continue;
         }

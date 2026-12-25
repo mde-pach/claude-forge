@@ -43,7 +43,7 @@ pub(crate) fn check(call: &Call<'_>, change: &Change) -> Answer {
             }
             std::fs::write(&path, text).map_err(|source| ExtError::Write { path: path.clone(), source })?;
         }
-        // `diff`: breaking {base}/{file} {file}, ERR-level changes; the reader's findings name no file
+        // `diff`: breaking {base}/{file} {file}, ERR-level changes; its findings name no file
         let diff = ToolCall::new(OASDIFF, "diff").files([doc.clone()]).base(&base_tree);
         found.extend(call.read_tool(&diff)?.into_iter().map(|f| call.at_file(&doc, f.message)));
     }

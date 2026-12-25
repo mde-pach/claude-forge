@@ -89,7 +89,7 @@ fn s06_37_a_version_newer_than_tested_is_driven_as_the_newest_known() {
 #[test]
 fn s06_38_b_a_double_braced_span_is_literal_text() {
     let p = Project::new();
-    let tool = gg_out(r"printf '%s\n' '{{.File}}'", Some(message_reader()));
+    let tool = gg_out(r"printf '%s\n' '{{.File}}'", Some(message_findings()));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
 
     let run = p.check_all();

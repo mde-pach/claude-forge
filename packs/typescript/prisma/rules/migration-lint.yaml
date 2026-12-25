@@ -5,7 +5,7 @@ enforce:
       phase: migration
       whole:
         shell: "{op:squawk/lint} $(git ls-files -co --exclude-standard 'prisma/migrations/*/migration.sql' | sort | tail -n 1)"
-      files: {tool: squawk, op: lint}
+      files: {tool: squawk, op: lint, codes: {data: squawk.blocking}}
       when_changed: ["prisma/migrations/**"]
 tests:
   match:

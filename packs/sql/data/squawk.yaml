@@ -1,4 +1,4 @@
-# What Squawk's reader (packs/sql/tools/squawk.yaml: `blocking`) reads. A
+# The codes the migration rules take of Squawk's findings (`codes: {data: squawk.blocking}`). A
 # project's .forge/data/squawk.yaml replaces a key. Whether a project's migrations target
 # Postgres is the fact sql.dialect (packs/sql/ecosystem.yaml).
 

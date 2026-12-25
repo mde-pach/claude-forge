@@ -1,25 +1,23 @@
 //! The SDK's tool port over this crate: a pack code's [`ToolCall`] bound to the tool it declared,
-//! as the run resolved it, run through the one [`ToolRunner`], and its output read by the operation's reader. What
-//! the reader writes for the run (`writes`), its copies (`copies.neutralise`) and its `keep` are carried out here;
-//! which files, directories and base the operation gets is the pack code's (it names them in the call).
+//! as the run resolved it, run through the one [`ToolRunner`], and its output read by the operation's `findings`. The
+//! files it `prepares` and its copies are carried out here; which files, directories and base the operation gets, and
+//! which codes it asks for, is the pack code's (it names them in the call).
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
 use forge_packs::ids::OpName;
-use forge_packs::model::values::DataEntry;
 use forge_sdk::SdkError;
 use forge_sdk::action::UnitRequest;
 use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
 use crate::ops::{BoundOp, Copies, OpCall, OpInputs, bind_resolved};
-use crate::read::{ArgsFrom, ReadContext, ReadOutcome};
+use crate::read::{ReadContext, ReadOutcome};
 use crate::resolve::ResolvedTool;
-use crate::run_files::RunFiles;
+use crate::run_files::{lay, prepared};
 use crate::runner::ToolRunner;
 use crate::spec::ToolSpecs;
 
@@ -60,14 +58,7 @@ impl Tools for PackTools<'_> {
         let Ok(op) = OpName::parse(&call.op) else {
             return Err(failure(format!("{} has no operation {:?}", call.tool, call.op)));
         };
-        // a reader that takes its arguments as codes (`args: codes`) is given the call's codes (06.39)
-        let codes_reader = self
-            .specs
-            .get(&resolved.tool)
-            .and_then(|s| s.reader(op.as_str()))
-            .is_some_and(|r| r.args == ArgsFrom::Codes);
-        let args = if codes_reader && call.args.is_empty() { call.codes.clone() } else { call.args.clone() };
-        match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args }) {
+        match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args: call.args.clone() }) {
             Ok(bound) => self.run(call, &bound, &op),
             Err(refusal) => Err(SdkError::ToolUnavailable(refusal.note())),
         }
@@ -79,29 +70,22 @@ impl PackTools<'_> {
     fn run(&self, call: &ToolCall, bound: &BoundOp, op: &OpName) -> Result<ToolAnswer, SdkError> {
         let req = self.req;
         let tool = bound.resolved().tool.clone();
-        let reader = bound.decl().read.clone();
+        let decl = bound.decl();
         let work = req.tmp.join(format!("{tool}-{op}"));
-        make_dir(&work)?;
+        lay(&work, &prepared(decl, &call.codes, &req.unit_dir()))?;
         // paths are read relative to the unit (or the call's own tree), so findings come out unit-relative
         let (run_dir, read_root, read_dir) = match &call.dir {
             RunDir::Unit(d) => (req.unit_dir().join(d), req.unit_dir(), Some(d.as_str()).filter(|d| !d.is_empty())),
             RunDir::Own(p) => (p.clone(), p.clone(), None),
         };
-        let data = |entry: &DataEntry| {
-            let all: serde_json::Value = req.data.get(entry.data().as_str())?;
-            Ok(all.get(entry.key()).cloned().unwrap_or(serde_json::Value::Null))
-        };
-        let run = RunFiles::write(&work, reader.as_ref(), &call.codes, &req.unit_dir(), data)?;
-        let copies = run.copies();
-        let mut neutralise = None;
-        if let Some(c) = reader.as_ref().and_then(|r| r.copies.as_ref()).filter(|c| !c.neutralise.is_empty()) {
-            let dir = copies.join(read_dir.unwrap_or_default());
-            neutralise = Some(Copies { texts: c.neutralise.clone(), dir });
-        }
+        let copies = work.join("copies");
+        let hiding = decl.copies.as_ref().filter(|c| !c.hide.is_empty());
+        let dir = copies.join(read_dir.unwrap_or_default());
+        let hiding = hiding.map(|c| Copies { hide: c.hide.clone(), dir });
         let inputs = OpInputs {
             files: call.files.clone(),
             base: call.base.as_ref().map(|b| b.display().to_string()),
-            run: Some(run.clone()),
+            scratch: Some(work.clone()),
             state_dir: None,
             stdin: None,
             cwd: Some(run_dir),
@@ -109,35 +93,35 @@ impl PackTools<'_> {
             timeout: Duration::from_millis(req.timeout_ms).saturating_sub(self.started.elapsed()),
             unit: Some(req.unit.clone()),
             overlay: None,
-            copies: neutralise,
+            copies: hiding,
             config: None,
         };
         let out = bound.run(&self.runner, &inputs).output().map_err(SdkError::ToolUnavailable)?;
-        let Some(reader) = reader else {
-            let reason = bound.spec().failure(&out.stdout, &out.stderr);
+        let reason = || bound.spec().failure(&out.stdout, &out.stderr);
+        let Some(findings) = &decl.findings else {
+            let reason = reason();
             return Ok(ToolAnswer::Passed(Passed { exit: out.code(), stdout: out.stdout, stderr: out.stderr, reason }));
         };
-        let report = run.report(&reader);
         // the base copies the call gives stand at their own paths too (06.77)
         let copy_dirs: Vec<_> = std::iter::once(copies).chain(call.base.clone()).collect();
         let ctx = ReadContext {
             tool: &tool,
             root: &read_root,
             copies: &copy_dirs,
-            scratch: Some(&req.tmp),
+            scratch: Some(&work),
             dir: read_dir,
-            file: None,
-            report: report.as_deref(),
-            diagnostics: Some(&bound.spec().diagnostics),
+            file: call.files.first().filter(|_| decl.takes_a_file()).map(String::as_str),
             errors: bound.spec().errors.as_ref(),
         };
-        let hits = match crate::read::read(&reader, &out, &ctx) {
+        let hits = match crate::read::read(decl, findings, &out, &ctx) {
             ReadOutcome::Hits(h) => h,
+            ReadOutcome::Unread => return Err(failure(format!("not checked: {tool} failed ({})", reason()))),
             ReadOutcome::Skipped(note) => return Err(SdkError::ToolUnavailable(note)),
         };
+        let asked = |code: Option<&String>| call.codes.is_empty() || code.is_none_or(|c| call.codes.contains(c));
         let found = hits
             .into_iter()
-            .filter(|h| run.keeps(h.code.as_deref()) && bound.keeps(h.code.as_deref()))
+            .filter(|h| asked(h.code.as_ref()))
             .map(|h| ToolFinding {
                 file: h.path,
                 line: h.line,
@@ -155,8 +139,4 @@ impl PackTools<'_> {
 /// A call Forge itself cannot make: its `forge-failure` note.
 fn failure(why: String) -> SdkError {
     SdkError::ToolUnavailable(Note::new(NoteKind::ForgeFailure, why))
-}
-
-fn make_dir(dir: &Path) -> Result<(), SdkError> {
-    std::fs::create_dir_all(dir).map_err(|source| SdkError::Io { path: PathBuf::from(dir), source })
 }

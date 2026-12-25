@@ -8,7 +8,7 @@
 //!   invocation's downloads; PATH directories.
 //! - [`ops`]: an operation call bound to the resolved tool ([`ops::bind`]) and run through the one
 //!   [`runner::ToolRunner`].
-//! - [`read`]: readers turning a run's output into findings; diagnostics forms.
+//! - [`read`]: a run's output turned into findings.
 //! - [`config`]: config locations, dialects, and the layers apply writes, rendered as values.
 //! - [`audit`]: judging a tool's audit.
 //! - [`format`]: bytes formatted by the active formatter covering their path (a tool declaring `format`).

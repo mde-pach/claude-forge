@@ -13,21 +13,16 @@ releases:
     1.7.12: "actionlint 1.7.12: https://github.com/rhysd/actionlint/releases/tag/v1.7.12; https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md (Exit status)"
 operations:
   lint:
-    args:
-      [-shellcheck=, -pyflakes=, -no-color, -format,
-       '{{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{"\x20"}}{{.Kind}}:{{"\x20"}}{{.Message}}\n{{end}}',
-       -config-file, "{config}", "{files}", "{args}"]
-    read:
-      files: scope
-      writes:
-        config:
-          file: actionlint.yaml
-          blocks: {files: [.github/actionlint.yaml, .github/actionlint.yml], keep: [self-hosted-runner, config-variables]}
-      exit: {ok: [0], found: [1]}
-      findings:
-        lines:
-          - pattern: '^(?P<path>\S+?):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*)$'
-        unmatched: true
+    args: [-shellcheck=, -pyflakes=, -no-color, -format, "{{json .}}", -config-file, "{scratch}/actionlint.yaml", "{files}", "{args}"]
+    prepares:
+      actionlint.yaml:
+        from: [.github/actionlint.yaml, .github/actionlint.yml]
+        keep: [self-hosted-runner, config-variables]
+    findings:
+      json: "*"
+      fields: {path: filepath, line: line, column: column, kind: kind, message: message}
+      message: "{kind}: {message}"
+      exits: {ok: [0], found: [1]}
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
 errors: {stream: stderr}
 

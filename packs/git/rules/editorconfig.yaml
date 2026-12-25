@@ -3,6 +3,7 @@ scope: {files: ["/**"], unformatted: true}
 enforce:
   - run:
       phase: lint
+      when: {files: [.editorconfig]}
       whole: {tool: editorconfig-checker, op: lint}
 tests:
   match:

@@ -281,7 +281,7 @@ fn verdict(case: &Prepared<'_>, dir: &Path, result: &RunResult) -> (bool, String
     let notes = if notes.is_empty() { "none".to_owned() } else { notes.join("; ") };
     let skip = skipped(result, &case.rule.id);
     if case.expect == Expect::Fails {
-        // a tool without a reader fails as a finding holding its output (08.47)
+        // an operation without findings fails as a finding holding its output (08.47)
         let found = found(case, dir, result).0.join("; ");
         let says = case.rule.tests.failing.get(case.index).map_or("", |(_, s)| s.as_str());
         let said = skip.iter().chain([&notes, &found]).any(|t| t.contains(says));

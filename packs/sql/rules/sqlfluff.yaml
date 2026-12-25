@@ -3,6 +3,13 @@ scope: {files: ["**/*.sql"]}
 enforce:
   - run:
       phase: lint
+      when:
+        any:
+          - files: [.sqlfluff]
+          - files: [pyproject.toml]
+            content: '^\[tool\.sqlfluff(\]|\.)'
+          - files: [setup.cfg, tox.ini]
+            content: '^\[sqlfluff(\]|:)'
       whole: {tool: sqlfluff, op: lint}
       files: {tool: sqlfluff, op: lint}
       when_changed: ["**/*.sql", .sqlfluff, pyproject.toml, setup.cfg, tox.ini]

@@ -255,7 +255,7 @@ chapter that restates a term uses this definition.
   `--pre-commit` (10).
 - **Coverage**: what a run judges: a change against a base, or the whole project (08).
 - **Data name**: the stem of a `data/<name>.yaml`, a map merged by key across loaded packs and read through its
-  consumer's schema by code entries, rule enforcements, tool readers and the engine (02).
+  consumer's schema by code entries, rule enforcements, tools and the engine (02).
 - **Data table**: a data name a `grep` enforcement reads as records: a map of record key → fields (04).
 - **Decidable item**: an item a decision applies to: a rule, policy, capability or setup (07).
 - **Decider**: an engine predicate a command guard names (`decider:`) over the parsed command line, the command
@@ -480,7 +480,7 @@ chapter that restates a term uses this definition.
 - **Server**: a long-lived process that runs a tool for Forge or Claude Code, of a server kind `types`, `lsp` or
   `mcp`, started by `forge serve` (06).
 - **Served operation**: a tool operation a running server answers instead of its command line, its diagnostics
-  written as the command line's output lines (06.155).
+  read as the command line's output is (06.155).
 - **Session**: Forge inside one Claude Code session: hook events, turns, the guard, the reviewer and budgets (09).
 - **Session plan**: the plan the hooks decide with, rebuilt when one of its inputs changes (09).
 - **Session store**: everything Forge keeps about one session, under the state root (09).

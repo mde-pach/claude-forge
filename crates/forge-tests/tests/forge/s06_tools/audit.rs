@@ -112,7 +112,7 @@ fn s06_109_audit_examples_are_removed_afterwards() {
 fn s06_109_b_a_stopped_audit_leaves_no_file() {
     let p = Project::new();
     let sleeper = p.sleeper();
-    let mut slow = gg_out(&sleeper.action, None);
+    let mut slow = gg_out(&sleeper.action, Some(json!({"lines": ["^(?P<code>[A-Z]+)"]})));
     slow["config"] = json!({
         "locations": [{"file": "gg.toml"}],
         "layering": {"include": {"file": "gg.toml", "key": "extend"}},
@@ -121,7 +121,6 @@ fn s06_109_b_a_stopped_audit_leaves_no_file() {
     slow["audit"] = json!({
         "op": "out",
         "example": "file",
-        "findings": {"lines": [{"pattern": "^(?P<code>[A-Z]+)"}]},
         "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{rule}"]}], "on": ["error"]},
         "applies": {"files": ["gg.toml"]},
     });

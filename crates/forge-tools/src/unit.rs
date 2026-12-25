@@ -67,7 +67,7 @@ pub trait UnitView {
     /// Whether the package an enforcement needs (`needs`, 04.27) is not installed in the unit's environment.
     fn lacks(&self, need: &Need) -> bool;
 
-    /// Whether a run-time condition holds in the unit (a substitute's `when`, a reader's `when`).
+    /// Whether a run-time condition holds in the unit (a substitute's `when`).
     fn holds(&self, when: &Condition<Run>) -> bool;
 
     /// The version in the manifest of the installed package that holds `real_exe` (06.15), read with the

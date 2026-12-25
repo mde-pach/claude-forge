@@ -16,29 +16,21 @@ releases:
     2.7.0: "osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)"
 operations:
   scan:
-    args: [scan, source, --format, markdown, --config, "{config}", -L, "{file}", "{args}"]
-    read:
-      files: change
-      each: file
-      cannot:
-        - names: ["*.lockb"]
-          says: "{file} is binary, so osv-scanner cannot read it (bun.lock, the text lock file, can be)"
-      writes:
-        config: {file: osv-scanner.toml, text: ""}
-      exit: {ok: [0, 1, 128]}
-      fails: "osv-scanner could not scan {file} ({why})"
-      fails_on: machine
-      attribute:
-        key: "{package}\t{id}"
-        rerun: true
-        no_base: advice
-      findings:
-        on_file: true
-        lines:
-          - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*--\s*\|'
-            says: "{package}@{version} has a known vulnerability, {id}, and no release fixes it yet; use another package or version"
-          - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*(?P<fixed>[^|]*?)\s*\|'
-            says: "{package}@{version} has a known vulnerability, {id} (fixed in {fixed}); use a fixed version"
+    args: [scan, source, --format, markdown, --config, "{scratch}/osv-scanner.toml", -L, "{file}", "{args}"]
+    prepares: {osv-scanner.toml: ""}
+    not_ready:
+      - {pattern: 'suitable to this file: .*\.lockb"', says: "{file} is binary, so osv-scanner cannot read it (bun.lock, the text lock file, can be)"}
+      - {pattern: "", says: "osv-scanner could not scan {file} ({why})"}
+    findings:
+      lines:
+        - '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*(?P<fixed>[^|]*?)\s*\|'
+      message:
+        by: fixed
+        cases:
+          "--": "{package}@{version} has a known vulnerability, {id}, and no release fixes it yet; use another package or version"
+          "*": "{package}@{version} has a known vulnerability, {id} (fixed in {fixed}); use a fixed version"
+      exits: {ok: [0, 1, 128]}
+      same_as: [package, id]
 usage: {exit: [127], pattern: "^Incorrect Usage: "}
 errors: {stream: stderr}
 

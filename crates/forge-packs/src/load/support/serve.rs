@@ -3,12 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use forge_core::template::Template;
-
 use crate::ids::{EcosystemId, OpName, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
-use crate::model::support::{DiagnosticHole, Operation, ServedAsk};
+use crate::model::support::{Operation, ServedAsk};
 use crate::model::tool_ops::ValueHole;
 use crate::model::tool_serve::{Candidate, McpServe, PackageVersion, Serve, TypesServe, TypesServer};
 
@@ -105,22 +103,11 @@ pub(super) fn check_served(
             let p = format!("/operations/{op}/served/by");
             ctx.issues.error(file, p, format!("{} is not a server of this tool's serve.types", served.by));
         }
-        let formats = served.ask == ServedAsk::Formatting;
-        if (formats && served.json.is_some()) || (!formats && served.line.is_some() == served.json.is_some()) {
-            let p = format!("/operations/{op}/served");
-            let why = if formats {
-                "a formatting operation's output is its text, its files, or a line per file it would reformat"
-            } else {
-                "a served operation's output is written by one of line and json"
-            };
-            ctx.issues.error(file, p, why.to_owned());
-        }
-        let other = |line: &Template<DiagnosticHole>| line.holes().any(|h| *h != DiagnosticHole::Path);
-        if formats && served.line.as_ref().is_some_and(other) {
-            let p = format!("/operations/{op}/served/line");
-            ctx.issues.error(file, p, "the line of a file it would reformat names only its {path}".to_owned());
-        }
         let p = format!("/operations/{op}/served/files");
+        if served.ask != ServedAsk::Formatting && operations[op].findings.is_none() {
+            let why = "a server's diagnostics are read by the operation's findings, and it says none (06.155)";
+            ctx.issues.error(file, format!("/operations/{op}/findings"), why.to_owned());
+        }
         match &served.files {
             Some(_) if !served.ask.per_file() => {
                 ctx.issues.error(file, p, "a whole-project ask lists no files".to_owned());

@@ -130,7 +130,7 @@ fn s04_83_b_a_fails_case_passes_when_the_failure_says_what_it_expects() {
     ]);
     p.pack(
         &Pack::new("acme")
-            .tool("gg", forge_tests::gg::gg_out(script, Some(forge_tests::gg::out_reader())))
+            .tool("gg", forge_tests::gg::gg_out(script, Some(forge_tests::gg::out_findings())))
             .rule("todo", rule),
     );
 
@@ -166,7 +166,7 @@ fn s04_84_a_case_passes_by_its_expectation() {
 #[test]
 fn s04_84_c_a_tool_s_failure_is_no_finding_and_an_advice_rule_s_advice_is_one() {
     let p = Project::new();
-    // a tool without a reader: it reports a line, or fails with an output naming no file
+    // a tool that reports a line, or fails with an output naming no file
     let script = "if [ -f broken.txt ]; then echo 'it broke'; exit 4; fi; echo 'a.txt:1: MARK'; exit 1";
     let case = |path: &str, text: &str| json!({"files": {path: text}});
     let mut tool = forge_tests::gg::run_rule("gg", "out");
@@ -175,7 +175,10 @@ fn s04_84_c_a_tool_s_failure_is_no_finding_and_an_advice_rule_s_advice_is_one() 
     advice["severity"] = json!("advice");
     advice["tests"] = json!({"match": [case("a.txt", "MARK\n")], "no_match": [case("a.txt", "MARK\n")]});
     p.pack(
-        &Pack::new("acme").tool("gg", forge_tests::gg::gg_out(script, None)).rule("tool", tool).rule("advice", advice),
+        &Pack::new("acme")
+            .tool("gg", forge_tests::gg::gg_out(script, Some(json!({"gnu": true}))))
+            .rule("tool", tool)
+            .rule("advice", advice),
     );
 
     let run = p.pack_test(&["acme/tool", "acme/advice"]);

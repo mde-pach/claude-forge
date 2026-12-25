@@ -33,12 +33,22 @@ releases:
     5.9.0: "isort CHANGELOG.md 5.9.1: Fixed #1758, projects with many files and skip_gitignore set can lead to a command-line overload"
     5.9.1: "isort CHANGELOG.md 5.9.1 (#1758, `git check-ignore --stdin`); 5.11.0 (#1895, skip-gitignore keeps what `git ls-files` and `git ls-files --others --exclude-standard` list); verified 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2"
 operations:
-  format-files: {args: [--quiet, "{files}", "{args}"]}
+  format-files:
+    args: [--quiet, "{files}", "{args}"]
+    findings: format-check
   format-check:
     args:
       5.7.0: [--check-only, --quiet, --skip-gitignore, "{args}"]
       5.9.0: [--check-only, --quiet, "{args}"]
       5.9.1: [--check-only, --quiet, --skip-gitignore, "{args}"]
+    findings:
+      lines:
+        - '^ERROR: (?P<path>.+?) Imports are incorrectly sorted and/or formatted\.$'
+        - "^ERROR: isort was told to sort imports within code that contains syntax errors: (?P<message>.*)$"
+      gnu: true
+      message:
+        by: message
+        cases: {"": "This file's imports are not sorted as isort sorts them.", "*": "{message}"}
   format:
     args: [--quiet, --filename, "{file}", "-"]
     stdin: true
@@ -46,10 +56,6 @@ operations:
 usage: {exit: [2], pattern: "^isort: error: "}
 errors: {stream: stderr, lines: '^ERROR: isort was told'}
 needs: [pypi:python >=3.0.0]
-diagnostics:
-  lines:
-    - {pattern: '^ERROR: (?P<path>.+?) Imports are incorrectly sorted and/or formatted\.$', says: "This file's imports are not sorted as isort sorts them."}
-    - {pattern: '^ERROR: isort was told to sort imports within code that contains syntax errors: (?P<message>.*)$'}
 provision:
   version: "9.0.2"
   # on the agent's PATH where the project declares isort (06.101); Forge's pin stands in when its environment has none

@@ -3,7 +3,6 @@
 //! way for every caller, and tool codes mapped across renames.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -17,9 +16,7 @@ use forge_packs::ids::OpName;
 use forge_packs::model::support::Usage;
 
 use crate::output::ToolOutput;
-use crate::read::ArgsFrom;
 use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
-use crate::run_files::RunFiles;
 use crate::runner::{RunFailure, ToolRunner};
 use forge_packs::model::support::{Operation, Tool};
 use forge_packs::model::tool_ops::{OpHole, Word};
@@ -128,12 +125,12 @@ pub const OUTSIDE_RUN_TIMEOUT: Duration = Duration::from_secs(300);
 /// What one invocation of an operation gets, beyond the call's arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpInputs {
-    /// `{file}` (one) or `{files}` (many), repository-relative or absolute, as the reader decided.
+    /// `{file}` (one) or `{files}` (many), repository-relative or absolute.
     pub files: Vec<String>,
     /// `{base}`: the change's base copy.
     pub base: Option<String>,
-    /// The files beside the run: `{scratch}`, `{cache}` in it, `{report}` and the reader's `writes` by name.
-    pub run: Option<RunFiles>,
+    /// `{scratch}`, the run's own directory, holding the files it `prepares`; `{cache}` is in it.
+    pub scratch: Option<PathBuf>,
     /// `{state_dir}`: the calling rule's state directory.
     pub state_dir: Option<PathBuf>,
     /// Standard input, for an operation that reads it.
@@ -149,7 +146,7 @@ pub struct OpInputs {
     /// Files read as other texts (06.156): only a server can be shown them, so with them the command line never
     /// runs.
     pub overlay: Option<Vec<forge_sdk::types::Overlaid>>,
-    /// The reader's copies (`copies.neutralise`): the files given, read with texts replaced.
+    /// Forge's copies of the files given, which the run reads instead (`copies`).
     pub copies: Option<Copies>,
     /// The configuration file this run is given in place of the unit's layer (08.26), by the tool's
     /// `config.personal.arg`: no running server has it, so the command line runs.
@@ -161,7 +158,7 @@ impl Default for OpInputs {
         OpInputs {
             files: Vec::new(),
             base: None,
-            run: None,
+            scratch: None,
             state_dir: None,
             stdin: None,
             cwd: None,
@@ -174,35 +171,41 @@ impl Default for OpInputs {
     }
 }
 
-/// The files of a run read with some texts replaced (a reader's `copies.neutralise`): a server answering the
-/// operation is shown them so (06.155); its command line runs from `dir`, which holds a copy of each at its path.
+/// The files of a run read with some texts hidden (`copies`): a server answering the operation is shown them so
+/// (06.155); its command line runs from `dir`, which holds a copy of each at its path.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Copies {
-    /// Each text and what replaces it.
-    pub texts: BTreeMap<String, String>,
+    /// The texts hidden, each by as many `x`.
+    pub hide: Vec<String>,
     /// Where the copies are written, for the command line.
     pub dir: PathBuf,
 }
 
 impl Copies {
-    /// The text of `file` with the replacements; `None` when it cannot be read.
+    /// Each text hidden, with what stands for it.
+    fn hidden(&self) -> Vec<(&str, String)> {
+        self.hide.iter().map(|text| (text.as_str(), "x".repeat(text.len()))).collect()
+    }
+
+    /// The text of `file` as its copy shows it; `None` when it cannot be read.
     pub(crate) fn text(&self, file: &std::path::Path) -> Option<String> {
         let text = std::fs::read_to_string(file).ok()?;
-        Some(self.texts.iter().fold(text, |t, (from, to)| t.replace(from.as_str(), to)))
+        Some(self.hidden().iter().fold(text, |t, (from, to)| t.replace(from, to)))
     }
 
     /// `inputs` run on copies: each given file written under `dir` (at its path, an absolute one by its name) with
-    /// the replacements, and the run made from `dir` (even when no file is given: the tool starts there).
+    /// its texts hidden, and the run made from `dir` (even when no file is given: the tool starts there).
     fn made(&self, inputs: &OpInputs) -> Result<OpInputs, String> {
         // an earlier run's copies are not this run's
         let _ = std::fs::remove_dir_all(&self.dir);
         std::fs::create_dir_all(&self.dir).map_err(|e| format!("{}: {e}", self.dir.display()))?;
         let from = inputs.cwd.clone().unwrap_or_default();
+        let hidden = self.hidden();
         let mut files = Vec::new();
         for f in &inputs.files {
             let p = std::path::Path::new(f);
             let at = if p.is_absolute() { PathBuf::from(p.file_name().unwrap_or_default()) } else { p.to_path_buf() };
-            let texts = self.texts.iter().map(|(a, b)| (a.as_str(), b.as_str()));
+            let texts = hidden.iter().map(|(a, b)| (*a, b.as_str()));
             forge_core::fs::copy_replacing(&from.join(p), &self.dir.join(&at), texts)
                 .map_err(|(p, e)| format!("{}: {e}", p.display()))?;
             files.push(at.to_string_lossy().into_owned());
@@ -236,7 +239,7 @@ impl UsageError {
 /// How one run of an operation ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OpOutcome {
-    /// The tool ran: its output, for a reader or to pass through (06.51).
+    /// The tool ran: its output, to read or to pass through (06.51).
     Ran(ToolOutput),
     /// The tool rejected its command line.
     Usage(UsageError),
@@ -277,28 +280,9 @@ pub struct BoundOp {
     decl: Operation,
     template: Vec<Word>,
     args: Vec<String>,
-    codes: Codes,
-}
-
-/// The codes an operation call names, when its reader takes its arguments as codes (`read.args: codes`):
-/// those arguments are never the tool's words, and the reader keeps only findings of these codes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Codes {
-    /// The reader keeps every finding.
-    Every,
-    /// The reader keeps only findings of these codes.
-    Only(Vec<String>),
 }
 
 impl BoundOp {
-    /// Whether a finding of `code` is kept: every one, or one of the call's codes when it names codes.
-    pub fn keeps(&self, code: Option<&str>) -> bool {
-        match &self.codes {
-            Codes::Every => true,
-            Codes::Only(codes) => code.is_some_and(|c| codes.iter().any(|k| k == c)),
-        }
-    }
-
     /// The tool's spec (after substitution).
     pub fn spec(&self) -> &Tool {
         &self.spec
@@ -319,7 +303,7 @@ impl BoundOp {
         &self.op
     }
 
-    /// The call's arguments (a reader's codes aside).
+    /// The call's arguments.
     pub fn args(&self) -> &[String] {
         &self.args
     }
@@ -383,18 +367,16 @@ impl BoundOp {
     /// What `hole` names in a run with `inputs`; `None`: this run has none.
     fn value<'v>(&'v self, hole: &'v OpHole, positional: &'v [String], inputs: &'v OpInputs) -> Option<Cow<'v, str>> {
         let path = |p: &'v PathBuf| p.to_string_lossy();
-        let run = inputs.run.as_ref();
+        let scratch = inputs.scratch.as_ref();
         match hole {
             OpHole::Param(n) => positional.get(usize::try_from(*n).ok()?.checked_sub(1)?).map(|a| a.as_str().into()),
             OpHole::File => inputs.files.first().map(|f| f.as_str().into()),
             OpHole::Base => inputs.base.as_deref().map(Cow::from),
-            OpHole::Report => run.map(|r| path(&r.report)),
-            OpHole::Scratch => run.map(|r| path(&r.scratch)),
-            OpHole::Cache => run.map(|r| r.scratch.join("cache").to_string_lossy().into_owned().into()),
+            OpHole::Scratch => scratch.map(path),
+            OpHole::Cache => scratch.map(|s| s.join("cache").to_string_lossy().into_owned().into()),
             OpHole::Dir => inputs.cwd.as_ref().map(path),
             OpHole::StateDir => inputs.state_dir.as_ref().map(path),
-            OpHole::Named(n) if self.spec.is_value(n) => self.items(n).first().map(|i| i.as_str().into()),
-            OpHole::Named(n) => run.and_then(|r| r.written.get(n)).map(path),
+            OpHole::Named(n) => self.items(n).first().map(|i| i.as_str().into()),
         }
     }
 
@@ -513,11 +495,7 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         let need = later.find(|from| **from > version).cloned();
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
-    let (args, codes) = match decl.read.as_ref().map(|r| r.args) {
-        Some(ArgsFrom::Codes) => (Vec::new(), Codes::Only(call.args.clone())),
-        Some(ArgsFrom::Nothing | ArgsFrom::Files) | None => (call.args.clone(), Codes::Every),
-    };
-    Ok(BoundOp { spec, resolved, version, op: call.op.clone(), decl, template, args, codes })
+    Ok(BoundOp { spec, resolved, version, op: call.op.clone(), decl, template, args: call.args.clone() })
 }
 
 /// The name `version` uses for `code` ([`forge_packs::model::tool_release::Codes::name_on`]); refused with

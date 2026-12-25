@@ -25,7 +25,7 @@ use forge_tools::config::{
     says::{LayerSays, unstated_text},
 };
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
-use forge_tools::read::{Hit, ReadContext, read_items};
+use forge_tools::read::{Hit, ReadContext, ReadOutcome};
 use forge_tools::{ToolTable, UnitView};
 use rayon::iter::{IntoParallelIterator as _, IntoParallelRefIterator as _, ParallelIterator as _};
 
@@ -281,7 +281,8 @@ impl<'c> Auditor<'_, 'c> {
                 files,
                 stdin: given.stdin,
                 cwd: Some(cwd.to_path_buf()),
-                unit: Some(dir.to_owned()),
+                // a server is asked of a text it is shown, never of a file written for the audit
+                unit: matches!(audit.example, Example::Stdin).then(|| dir.to_owned()),
                 ..OpInputs::default()
             };
             prepared.push((expect, case, case_bound, inputs));
@@ -295,8 +296,12 @@ impl<'c> Auditor<'_, 'c> {
             .collect();
         let outcomes = outcomes.ok_or_else(|| AuditStatus::Skipped("stopped".to_owned()))?;
         let mut runs = Vec::new();
-        for ((expect, case, ..), outcome) in prepared.into_iter().zip(outcomes) {
-            runs.push(TestRun { text: case_text(case), expect, hits: self.hits(s, codes, dir, outcome)? });
+        for ((expect, case, case_bound, _), outcome) in prepared.into_iter().zip(outcomes) {
+            runs.push(TestRun {
+                text: case_text(case),
+                expect,
+                hits: self.hits(s, case_bound.as_ref().unwrap_or(bound), (codes, dir), outcome)?,
+            });
         }
         Ok(runs)
     }
@@ -323,31 +328,39 @@ impl<'c> Auditor<'_, 'c> {
         }
     }
 
-    /// The hits of one case's run, read as the audit's `findings` says (06.110). `Err`: the audit's status when the run
-    /// failed, its output cannot be read, or a hit says to skip the audit.
-    fn hits(&self, s: &Subject<'_>, codes: &[String], dir: &str, outcome: OpOutcome) -> Result<Vec<Hit>, AuditStatus> {
-        let (t, audit) = (s.t, s.audit);
+    /// The hits of one case's run, read by the audited operation's findings (06.110). `Err`: the audit's status when
+    /// the run failed, its output cannot be read, or the tool reports the test itself: a finding without a code.
+    fn hits(
+        &self,
+        s: &Subject<'_>,
+        bound: &BoundOp,
+        (codes, dir): (&[String], &str),
+        outcome: OpOutcome,
+    ) -> Result<Vec<Hit>, AuditStatus> {
+        let tool = &s.t.tool;
         let out = AuditStatus::of_outcome(outcome)?;
+        let Some(findings) = &bound.decl().findings else { return Err(AuditStatus::unreadable(tool, &out.both())) };
         let ctx = ReadContext {
-            tool: &t.tool,
+            tool,
             root: self.root,
             copies: &[],
             scratch: None,
             dir: (!dir.is_empty()).then_some(dir),
             file: None,
-            report: None,
-            diagnostics: None,
-            errors: None,
+            errors: bound.spec().errors.as_ref(),
         };
-        let status = out.code().unwrap_or(-1);
-        let mut hits = read_items(&audit.findings, &out.stdout, status, &ctx)
-            .map_err(|_| AuditStatus::unreadable(&t.tool, &out.both()))?;
+        let mut hits = match forge_tools::read::read(bound.decl(), findings, &out, &ctx) {
+            ReadOutcome::Hits(hits) => hits,
+            ReadOutcome::Skipped(note) => return Err(AuditStatus::Skipped(note.text)),
+            ReadOutcome::Unread if findings.json.is_some() => return Err(AuditStatus::unreadable(tool, &out.both())),
+            ReadOutcome::Unread => Vec::new(),
+        };
         let layer = LayerSays::take(&mut hits);
         if let Some((lack, codes)) = layer.unstated(|code| codes.iter().any(|c| c == code)).pop_first() {
-            return Err(AuditStatus::Unsatisfied(unstated_text(t.tool.as_str(), lack, &codes)));
+            return Err(AuditStatus::Unsatisfied(unstated_text(tool.as_str(), lack, &codes)));
         }
-        match hits.iter().find_map(|h| audit.skip_for(&h.fields)) {
-            Some(says) => Err(AuditStatus::Skipped(says)),
+        match hits.iter().find(|h| h.code.is_none()) {
+            Some(h) => Err(AuditStatus::Skipped(format!("{tool} could not parse the example: {}", h.message))),
             None => Ok(hits),
         }
     }

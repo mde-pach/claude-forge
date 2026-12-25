@@ -1,4 +1,4 @@
-//! The one runner (06.43): every process run of a tool, whatever asks for it (an enforcement, a reader, an audit,
+//! The one runner (06.43): every process run of a tool, whatever asks for it (an enforcement, pack code, an audit,
 //! a server, a version question, a pack extension), is built and run here, with the same environment (06.44) and
 //! the same reading of how it ended (06.49, 06.50).
 

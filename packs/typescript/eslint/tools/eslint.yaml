@@ -58,33 +58,25 @@ releases:
         - A TypeScript config file needs jiti 2.2+; `no-shadow-restricted-names` reports `globalThis`.
       sources: [https://eslint.org/docs/latest/use/migrate-to-10.0.0, https://eslint.org/version-support/]
 operations:
-  lint: {args: [--max-warnings=0, --ignore-pattern, .forge/, "{args}"]}
-  # ESLint's language server answers it file by file, written as `eslint --format json` prints
-  # it (exit 1 on any error)
+  lint:
+    args: [--format, json, --max-warnings=0, --ignore-pattern, .forge/, "{args}"]
+    findings:
+      json: "*.messages.*"
+      fields: {path: "^filePath", line: line, column: column, code: ruleId, message: message}
+      message:
+        by: code
+        cases: {"": "{message}", "*": "{message} ({code})"}
+  # ESLint's language server answers it file by file
   lint-files:
     args: [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, "{files}", "{args}"]
-    read:
-      exit: {ok: [0], found: [1]}
-      attribute:
-        key: "{code}\t{message}"
-        rerun: true
-      findings:
-        json:
-          items: "*.messages.*"
-          fields: {path: "^filePath", line: line, column: column, code: ruleId, level: severity, message: message}
-        levels: {"2": error, "1": error}
-        lines:
-          - {on: "{code}", pattern: '.', says: "{message} ({code})"}
-          - {on: "", pattern: '', says: "{message}"}
-    served:
-      by: eslint server
-      ask: textDocument/diagnostic
-      json:
-        file: {filePath: "{path}", messages: ["{diagnostics}"]}
-        diagnostic: {ruleId: "{code}", severity: "{level}", message: "{message}", line: "{line}", column: "{column}"}
-      levels: {"1": "2", "2": "1"}
-      fails: ["2"]
-  lint-json: {args: [--format, json, --no-warn-ignored, "{files}", "{args}"]}
+    served: {by: eslint server, ask: textDocument/diagnostic}
+    findings:
+      json: "*.messages.*"
+      fields: {path: "^filePath", line: line, column: column, code: ruleId, message: message}
+      message:
+        by: code
+        cases: {"": "{message}", "*": "{message} ({code})"}
+      exits: {ok: [0], found: [1]}
   settings: {args: [--print-config, "{file}"]}
 usage: {exit: [2], pattern: "^Invalid (option .--|value for option )"}
 errors: {stream: stderr}
@@ -114,13 +106,8 @@ config:
     create: eslint.config.mjs
     personal: {arg: "-c"}
 audit:
-  op: lint-json
+  op: lint-files
   example: files
-  findings:
-    json: {items: "*.messages.*", fields: {code: ruleId, level: severity, fatal: fatal, message: message}}
-    levels: {"2": error, "1": error}
-  skips:
-    - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}
   effective:
     op: settings
     at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"], options: "/rules/{rule}/1"}]
@@ -128,14 +115,6 @@ audit:
   applies:
     files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
     deps: {npm: eslint}
-diagnostics:
-  # lines about the whole run, not one finding: dropped from the findings
-  summary:
-    - '^✖ [0-9]+ problems? \('
-    - '^[0-9]+ errors? and [0-9]+ warnings? potentially fixable'
-  lines:
-    - header: '^(?P<path>/\S*)$'
-      pattern: '^\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\s+(error|warning)\s+(?P<message>.*?)(\s{2,}(?P<code>[@a-z0-9][@a-z0-9/-]*))?$'
 serve:
   types:
     language: typescript

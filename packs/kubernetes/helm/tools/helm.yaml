@@ -39,17 +39,14 @@ releases:
 operations:
   lint:
     args: [lint, --strict, "{args}"]
-    read:
-      exit: {ok: [0], found: [1]}
-      skips:
-        - pattern: chart directory is missing these dependencies
-          says: '{dir}: its dependencies are not built (helm dependency build {dir})'
-      findings:
-        lines:
-          - pattern: ^(?P<message>\[(ERROR|WARNING)\].*)$
-            says: 'helm lint: {message}'
-          - pattern: '^(?P<message>Error(?!: [0-9]+ chart\(s\) linted).*)$'
-            says: 'helm lint: {message}'
+    not_ready:
+      - {pattern: "chart directory is missing these dependencies", says: "{dir}: its dependencies are not built (helm dependency build {dir})"}
+    findings:
+      lines:
+        - '^(?P<message>\[(ERROR|WARNING)\].*)$'
+        - '^(?P<message>Error(?!: [0-9]+ chart\(s\) linted).*)$'
+      message: "helm lint: {message}"
+      exits: {ok: [0], found: [1]}
   template: {args: [template, forge, "{args}"]}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|invalid argument .+ flag|flag needs an argument)"}
 errors: {stream: stderr, lines: '^Error: '}

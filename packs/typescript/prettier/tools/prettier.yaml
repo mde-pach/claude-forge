@@ -35,19 +35,22 @@ releases:
         - `--loglevel` is `--log-level`; the API (`format`, `check`, …) returns promises; Node 14+.
       sources: [https://prettier.io/blog/2023/07/05/3.0.0.html]
 operations:
-  format-files: {args: [--write, --ignore-unknown, "{files}", "{args}"]}
-  format-check: {args: [--check, "{args}"]}
+  format-files:
+    args: [--write, --ignore-unknown, "{files}", "{args}"]
+    findings: format-check
+  format-check:
+    args: [--check, "{args}"]
+    findings:
+      lines:
+        - '^\[warn\] (?P<path>\S+)$'
+        - '^\[error\] (?P<path>\S+): (?P<message>.*)$'
+      gnu: true
+      message:
+        by: message
+        cases: {"": "This file is not formatted as Prettier writes it.", "*": "{message}"}
   format:
     args: [--stdin-filepath, "{file}"]
     stdin: true
     formats: true
 usage: {exit: [1, 2], pattern: "^\\[error\\] Invalid --[a-zA-Z-]+ value"}
 errors: {stream: stderr, lines: '^\[error\]'}
-diagnostics:
-  # lines about the whole run, not one finding: dropped from the findings
-  summary:
-    - '^\[warn\] Code style issues (found|were found) in'
-    - '^Checking formatting\.\.\.$'
-  lines:
-    - {pattern: '^\[warn\] (?P<path>\S+)$', says: "This file is not formatted as Prettier writes it."}
-    - pattern: '^\[error\] (?P<path>\S+): '

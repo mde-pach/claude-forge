@@ -4,9 +4,9 @@ use forge_tests::{Pack, Project, Value, json};
 
 use super::support::*;
 
-/// An `out` reader with these fields over [`out_reader`]'s.
-fn reader(fields: Value) -> Value {
-    forge_tests::merge(out_reader(), fields)
+/// [`out_findings`] with these fields over its own.
+fn findings(fields: Value) -> Value {
+    forge_tests::merge(out_findings(), fields)
 }
 
 #[test]
@@ -21,74 +21,114 @@ fn s06_70_a_read_operation_gives_findings_not_raw_output() {
 }
 
 #[test]
-fn s06_71_a_reader_whose_condition_fails_does_not_run() {
-    let p = out_project("printf 'app.txt:1:found\\n'", Some(reader(json!({"when": {"files": ["never-here/**"]}}))));
-
-    let run = p.check_all();
-
-    run.success().no_finding(RULE);
-}
-
-#[test]
-fn s06_72_a_shared_reader_runs_once_and_a_once_pattern_is_reported_once() {
+fn s06_71_a_an_operation_with_none_of_the_files_it_reads_does_not_run() {
+    let mut tool = gg_out("printf 'app.txt:1:found\\n'", Some(out_findings()));
+    tool["operations"]["out"]["reads"] = json!(["*.lock"]);
+    tool["operations"]["out"]["in_each_directory"] = json!(true);
     let p = Project::new();
-    let tool = gg_out(
-        "printf 'app.txt:1:shared\\n'",
-        Some(json!({
-            "files": "none",
-            "shared": true,
-            "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$", "once": true}]}
-        })),
-    );
-    p.pack(&Pack::new("t").tool("gg", tool).rule("a", run_rule("gg", "out")).rule("b", run_rule("gg", "out")));
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "x\n");
 
     let run = p.check_all();
 
-    let all = run.findings();
-    assert_eq!(all.len(), 1, "{run:?}");
-    assert_eq!(all[0]["rule"], "t/a", "{run:?}");
+    run.success().no_finding(RULE);
 }
 
 #[test]
-fn s06_73_a_a_status_outside_ok_and_found_is_the_fails_note() {
-    let p = out_project("exit 3", Some(reader(json!({"fails": "gg could not check the files"}))));
+fn s06_71_b_an_operation_runs_once_in_each_directory_of_the_files_it_reads() {
+    let mut tool = gg_out("printf '%s\\n' \"in ${GIT_PREFIX%/}\"", Some(message_findings()));
+    tool["operations"]["out"]["in_each_directory"] = json!(true);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
+    p.file("a/one.txt", "x\n").file("a/two.txt", "x\n").file("b/three.txt", "x\n");
+
+    let run = p.check_all();
+
+    // each is about its directory, which it does not name itself
+    let mut messages = run.finding_messages(RULE);
+    messages.sort();
+    assert_eq!(messages, ["a: in a", "b: in b"], "{run:?}");
+}
+
+#[test]
+fn s06_72_rules_taking_their_codes_of_the_same_run_share_it() {
+    // each run says how many there were
+    let script = "printf x >> .git/runs; n=$(wc -c < .git/runs); printf 'app.txt:1:A1:%s\\napp.txt:2:B2:%s\\n' $n $n";
+    let tool = gg_out(
+        script,
+        Some(json!({
+            "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Z0-9]+):\\s*(?P<message>.*)$"],
+            "exits": {"ok": [0]}
+        })),
+    );
+    let taking = |code: &str| {
+        let mut rule = run_rule("gg", "out");
+        rule["enforce"][0]["run"]["whole"]["codes"] = json!([code]);
+        rule
+    };
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("a", taking("A1")).rule("b", taking("B2")));
+    p.file("app.txt", "x\ny\n").commit("init");
+
+    let run = p.check_all();
+
+    assert_eq!(finding_tuples(&run, "t/a"), vec![("app.txt".to_string(), 1, "1".to_string())], "{run:?}");
+    assert_eq!(finding_tuples(&run, "t/b"), vec![("app.txt".to_string(), 2, "1".to_string())], "{run:?}");
+}
+
+#[test]
+fn s06_72_c_a_finding_without_a_code_is_said_once_by_a_rule_it_blocks_for() {
+    let tool = gg_out(
+        "printf 'app.txt:1::cannot read it\\n'",
+        Some(json!({
+            "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Z0-9]*):\\s*(?P<message>.*)$"],
+            "exits": {"ok": [0]}
+        })),
+    );
+    let taking = |code: &str, severity: &str| {
+        let mut rule = run_rule("gg", "out");
+        rule["severity"] = json!(severity);
+        rule["enforce"][0]["run"]["whole"]["codes"] = json!([code]);
+        rule
+    };
+    let p = Project::new();
+    let pack = Pack::new("t").tool("gg", tool);
+    p.pack(&pack.rule("a", taking("A1", "advice")).rule("b", taking("B2", "error")).rule("c", taking("C3", "error")));
+    p.file("app.txt", "x\n").commit("init");
+
+    let run = p.check_all();
+
+    run.exit(1).no_finding("t/a").no_finding("t/c");
+    assert_eq!(finding_tuples(&run, "t/b"), vec![("app.txt".to_string(), 1, "cannot read it".to_string())], "{run:?}");
+}
+
+#[test]
+fn s06_73_a_a_status_outside_ok_and_found_is_a_note_that_the_tool_could_not_run() {
+    let p = out_project("printf 'app.txt:1:half\\n'; exit 3", Some(out_findings()));
 
     let run = p.check_all();
 
     run.success().no_finding(RULE);
-    run.has_note_with("forge-failure", "gg could not check the files");
-}
-
-#[test]
-fn s06_73_b_fails_on_machine_makes_it_a_machine_note() {
-    let p =
-        out_project("exit 3", Some(reader(json!({"fails": "gg could not check the files", "fails_on": "machine"}))));
-
-    let run = p.check_all();
-
-    run.success().no_finding(RULE);
-    run.has_note_with("machine", "gg could not check the files");
+    run.has_note_with("forge-failure", "not checked: gg could not run (exit 3: ");
 }
 
 #[test]
 fn s06_73_c_a_found_status_with_nothing_read_could_not_run() {
-    let p = out_project(
-        "exit 5",
-        Some(reader(json!({"exit": {"ok": [0], "found": [5]}, "fails": "gg could not check the files"}))),
-    );
+    let p = out_project("exit 5", Some(findings(json!({"exits": {"ok": [0], "found": [5]}}))));
 
     let run = p.check_all();
 
     run.success().no_finding(RULE);
-    run.has_note_with("forge-failure", "gg could not check the files");
+    run.has_note_with("forge-failure", "not checked: gg could not run (exit 5: ");
 }
 
 #[test]
 fn s06_73_d_a_failure_says_what_its_error_output_says() {
     // condor's shape on element-web: an empty result on stdout, the reason on stderr
-    let p =
-        out_project("printf '[]\\n'; printf 'reading src\\nno such path: lib\\n' >&2; exit 4", Some(reader(json!({}))));
+    let p = out_project(
+        "printf '[]\\n'; printf 'reading src\\nno such path: lib\\n' >&2; exit 4",
+        Some(findings(json!({}))),
+    );
 
     let run = p.check_all();
 
@@ -98,7 +138,7 @@ fn s06_73_d_a_failure_says_what_its_error_output_says() {
 
 #[test]
 fn s06_73_e_a_tool_declares_the_lines_that_say_why_it_failed() {
-    let mut tool = gg_out("printf 'step 1\\nfatal: bad config\\nstep 2\\n'; exit 4", Some(reader(json!({}))));
+    let mut tool = gg_out("printf 'step 1\\nfatal: bad config\\nstep 2\\n'; exit 4", Some(findings(json!({}))));
     tool["errors"] = json!({"stream": "stdout", "lines": "^fatal: "});
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
@@ -106,12 +146,12 @@ fn s06_73_e_a_tool_declares_the_lines_that_say_why_it_failed() {
 
     let run = p.check_all();
 
-    run.has_note_with("forge-failure", "(fatal: bad config)");
+    run.has_note_with("forge-failure", "(exit 4: fatal: bad config)");
 }
 
 #[test]
 fn s06_73_f_the_debug_log_holds_a_failure_s_whole_output() {
-    let p = out_project("printf 'first\\n' >&2; printf 'second\\n' >&2; exit 4", Some(reader(json!({}))));
+    let p = out_project("printf 'first\\n' >&2; printf 'second\\n' >&2; exit 4", Some(findings(json!({}))));
     let log = p.debug_log();
 
     p.check_all().success();
@@ -134,28 +174,31 @@ fn s06_73_g_a_tool_with_operations_must_say_how_its_failure_reads() {
 }
 
 #[test]
-fn s06_74_output_matching_skips_is_a_machine_note() {
-    let p = out_project(
-        "printf 'no network here\\n'; exit 2",
-        Some(reader(json!({"skips": [{"pattern": "^no network", "says": "gg needs the network"}]}))),
-    );
+fn s06_74_output_that_says_the_machine_is_not_ready_is_a_machine_note() {
+    let mut tool = gg_out("printf 'no network here\\n'; exit 2", Some(out_findings()));
+    tool["operations"]["out"]["not_ready"] =
+        json!([{"pattern": "^no network", "says": "{tool} needs the network ({why})"}]);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
+    p.file("app.txt", "a\n");
 
     let run = p.check_all();
 
     run.success().no_finding(RULE);
-    run.has_note_with("machine", "gg needs the network");
+    run.has_note_with("machine", "gg needs the network (no network here)");
 }
 
 #[test]
-fn s06_75_lines_are_matched_stdout_first_and_the_first_pattern_takes_a_line() {
+fn s06_75_a_lines_are_matched_stdout_first_and_the_first_form_takes_a_line() {
     let p = out_project(
         "printf 'other.txt:2:to stderr\\n' >&2; printf 'app.txt:1:first\\n'",
         Some(json!({
-            "files": "none",
-            "findings": {"lines": [
-                {"pattern": "^(?P<path>app\\.txt):(?P<line>[0-9]+):(?P<message>.*)$"},
-                {"pattern": "^(?P<path>[a-z.]+):(?P<line>[0-9]+):(?P<message>.*)$", "says": "other: {message}"}
-            ]}
+            "lines": [
+                "^(?P<path>app\\.txt):(?P<line>[0-9]+):(?P<message>.*)$",
+                "^(?P<path>(?P<other>[a-z.]+)):(?P<line>[0-9]+):(?P<message>.*)$"
+            ],
+            "message": {"by": "other", "cases": {"": "{message}", "*": "other: {message}"}},
+            "exits": {"ok": [0]}
         })),
     );
 
@@ -172,12 +215,29 @@ fn s06_75_lines_are_matched_stdout_first_and_the_first_pattern_takes_a_line() {
 }
 
 #[test]
+fn s06_75_b_a_form_over_several_lines_takes_them_all() {
+    let p = out_project(
+        "printf 'error: bad value\\n  at app.txt:2\\nerror: alone\\n'",
+        Some(json!({
+            "lines": ["^error: (?P<message>.+)\\n\\s+at (?P<path>.+):(?P<line>[0-9]+)$", "^error: (?P<message>.+)$"],
+            "exits": {"ok": [0]}
+        })),
+    );
+
+    let run = p.check_all();
+
+    let mut messages = run.finding_messages(RULE);
+    messages.sort();
+    assert_eq!(messages, ["alone", "bad value"], "{run:?}");
+    assert!(run.findings_of(RULE).iter().any(|f| f["path"] == "app.txt" && f["line"] == 2), "{run:?}");
+}
+
+#[test]
 fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
     let p = out_project(
         r#"printf 'starting\n[\173"f":"app.txt","l":2,"m":"bad"\175,\173"f":"other.txt","m":"whole"\175]\n'"#,
         Some(json!({
-            "files": "none",
-            "findings": {"json": {"items": "*", "fields": {"path": "f", "line": "l", "message": "m"}}}
+            "json": "*", "fields": {"path": "f", "line": ["at", "l"], "message": "m"}, "exits": {"ok": [0]}
         })),
     );
 
@@ -194,7 +254,7 @@ fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
 
 #[test]
 fn s06_77_paths_are_made_relative_to_the_repository() {
-    let p = out_project(r#"printf '%s/app.txt:1:absolute\n./other.txt:2:dotted\n' "$(pwd -P)""#, Some(out_reader()));
+    let p = out_project(r#"printf '%s/app.txt:1:absolute\n./other.txt:2:dotted\n' "$(pwd -P)""#, Some(out_findings()));
 
     let run = p.check_all();
 
@@ -210,7 +270,7 @@ fn s06_77_b_paths_a_tool_prints_in_a_member_unit_are_made_relative_to_the_reposi
     let p = Project::new();
     // run from the member's directory: a path relative to it, one with `./`, one absolute
     let script = r#"cd "./$GIT_PREFIX" && [ -f gg.toml ] && printf 'app.txt:1:relative\n./other.txt:2:dotted\n%s/third.txt:3:absolute\n' "$(pwd -P)""#;
-    let mut tool = gg_out(script, Some(out_reader()));
+    let mut tool = gg_out(script, Some(out_findings()));
     // its own config makes the member run on its own (08.67)
     tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
@@ -238,7 +298,8 @@ fn s06_77_b_paths_a_tool_prints_in_a_member_unit_are_made_relative_to_the_reposi
 
 #[test]
 fn s06_77_c_a_path_is_one_repository_path_and_one_outside_stays_as_printed() {
-    let p = out_project(r#"printf './docs/../other.txt:2:climbed\n/elsewhere/x.txt:1:outside\n'"#, Some(out_reader()));
+    let p =
+        out_project(r#"printf './docs/../other.txt:2:climbed\n/elsewhere/x.txt:1:outside\n'"#, Some(out_findings()));
 
     let run = p.check_all();
 
@@ -254,48 +315,21 @@ fn s06_77_c_a_path_is_one_repository_path_and_one_outside_stays_as_printed() {
     );
 }
 
-/// gg with `out` running `script` and no reader, its diagnostics forms `diagnostics`, called by a lint rule.
-fn unread_project(script: &str, diagnostics: Value) -> Project {
-    let p = Project::new();
-    let mut tool = gg_out(script, None);
-    if !diagnostics.is_null() {
-        tool["diagnostics"] = diagnostics;
-    }
-    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
-    p.file("app.txt", "a\nb\n");
-    p
-}
-
 #[test]
-fn s06_78_a_a_summary_line_is_never_a_finding() {
-    let p = unread_project(
-        "printf 'app.txt:2: bad\\nFound 1 error.\\n'; exit 1",
-        json!({"summary": ["^Found [0-9]+ errors?\\.$"]}),
-    );
+fn s06_78_a_tool_that_counts_from_0_is_read_from_1() {
+    let p = out_project("printf 'app.txt:0:first\\n'", Some(findings(json!({"counts_from": 0}))));
 
     let run = p.check_all();
 
-    run.exit(1);
-    let messages = run.finding_messages(RULE);
-    assert_eq!(messages.len(), 1, "{run:?}");
-    assert!(!messages[0].contains("Found 1 error."), "{run:?}");
-}
-
-#[test]
-fn s06_78_b_a_run_that_printed_only_summary_lines_keeps_them_as_one_finding() {
-    let p = unread_project("printf 'Found 2 errors.\\n'; exit 1", json!({"summary": ["^Found [0-9]+ errors?\\.$"]}));
-
-    let run = p.check_all();
-
-    run.exit(1);
-    let messages = run.finding_messages(RULE);
-    assert!(messages.len() == 1 && messages[0].contains("Found 2 errors."), "{run:?}");
+    assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 1, "first".to_string())], "{run:?}");
 }
 
 #[test]
 fn s06_79_levels_map_to_error_advice_or_nothing() {
-    let p =
-        out_project("printf 'app.txt:1:warning:w\\napp.txt:2:error:e\\napp.txt:3:note:n\\n'", Some(severity_reader()));
+    let p = out_project(
+        "printf 'app.txt:1:warning:w\\napp.txt:2:error:e\\napp.txt:3:note:n\\n'",
+        Some(findings_by_level()),
+    );
 
     let run = p.check_all();
 
@@ -310,15 +344,31 @@ fn s06_79_levels_map_to_error_advice_or_nothing() {
 }
 
 #[test]
-fn s06_80_an_unread_phase_output_takes_the_location_form() {
-    let p = unread_project("printf 'app.txt:2:5: bad thing\\n'; exit 1", Value::Null);
+fn s06_80_a_without_exits_any_other_status_than_0_fails_the_check() {
+    let located =
+        out_project("printf 'app.txt:2:5: bad thing\\nFound 1 error.\\n'; exit 1", Some(json!({"gnu": true})));
+    let unread = out_project("printf 'Found 2 errors.\\n'; exit 1", Some(json!({"gnu": true})));
+
+    let run = located.check_all();
+    run.exit(1);
+    assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 2, "bad thing".to_string())], "{run:?}");
+
+    // nothing in it is a finding: what it printed is
+    let run = unread.check_all();
+    run.exit(1);
+    let messages = run.finding_messages(RULE);
+    assert!(messages.len() == 1 && messages[0].contains("Found 2 errors."), "{run:?}");
+}
+
+#[test]
+fn s06_80_b_an_operation_without_findings_fails_with_what_it_printed() {
+    let p = out_project("printf 'app.txt:2: bad\\n'; exit 1", None);
 
     let run = p.check_all();
 
     run.exit(1);
-    let f = &run.findings_of(RULE)[0];
-    assert_eq!(f["path"], "app.txt", "{run:?}");
-    assert_eq!(f["line"], 2, "{run:?}");
+    let messages = run.finding_messages(RULE);
+    assert!(messages.len() == 1 && messages[0].contains("app.txt:2: bad"), "{run:?}");
 }
 
 #[test]
@@ -326,9 +376,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
     let p = Project::new();
     let mut tool =
         gg_out("printf 'fixed\\n' >> app.txt; printf 'Fixed 1 error:\\n- app.txt:\\n    1 x X100 (thing)\\n'", None);
-    tool["diagnostics"] = json!({
-        "fixes": {"start": "^Fixed (.* )?error", "file": "^- (?P<path>.*):$", "code": "^ .*?(?P<code>[A-Z]+[0-9]+) \\("}
-    });
+    tool["operations"]["out"]["fixed"] = json!("^ .*?(?P<code>[A-Z]+[0-9]+) \\(");
     p.pack(&Pack::new("t").tool("gg", tool).rule(
         "no-todo",
         json!({
@@ -350,15 +398,100 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
 }
 
 #[test]
-fn s06_83_a_rerun_attribution_drops_what_the_base_also_had_by_key() {
+fn s06_83_only_new_drops_what_the_base_also_had() {
     let p = Project::new();
-    let mut tool = gg();
-    tool["operations"]["lint"]["read"]["attribute"] = json!({"rerun": true, "key": "{message}"});
-    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
+    let mut rule = run_rule("gg", "lint");
+    rule["enforce"][0]["run"]["whole"]["only_new"] = json!(true);
+    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
     p.file("app.txt", "TODO old\n").commit("init");
     p.file("app.txt", "new first line\nTODO old\nTODO new\n").stage(&["app.txt"]);
 
     let run = p.check_changed();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 3, "TODO new".to_string())], "{run:?}");
+}
+
+#[test]
+fn s06_83_b_new_file_advice_makes_a_new_finding_about_a_file_the_base_did_not_have_advice() {
+    let p = Project::new();
+    let mut rule = run_rule("gg", "lint");
+    rule["enforce"][0]["run"]["whole"]["only_new"] = json!(true);
+    rule["enforce"][0]["run"]["whole"]["new_file"] = json!("advice");
+    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
+    p.file("app.txt", "x\n").commit("init");
+    p.file("app.txt", "TODO here\n").file("new.txt", "TODO there\n").stage(&["app.txt", "new.txt"]);
+
+    let run = p.check_changed();
+
+    let severity = |path: &str| {
+        let found = run.findings_of(RULE);
+        found.iter().find(|f| f["path"] == path).map(|f| f["severity"].clone())
+    };
+    assert_eq!(severity("app.txt"), Some(json!("error")), "{run:?}");
+    assert_eq!(severity("new.txt"), Some(json!("advice")), "{run:?}");
+}
+
+/// A Dockerfile whose second line is no instruction, in a project with these rules of the docker pack on.
+fn unparsed_dockerfile(on: &[&str]) -> Project {
+    const RULES: &[&str] =
+        &["copy-not-add", "exec-form", "hadolint-correctness", "image-size", "pin-base-image", "pipefail", "workdir"];
+    let off = |name: &&&str| !on.contains(*name);
+    let off: Vec<String> =
+        RULES.iter().filter(off).map(|name| format!("  docker/{name}: {{off: \"not here\"}}\n")).collect();
+    let p = Project::new();
+    p.forge_yaml(format!("decisions:\n{}", off.concat()));
+    p.file("Dockerfile", "FROM debian:13-slim\nRUNN x\n");
+    p
+}
+
+#[rstest::rstest]
+#[case::one_rule(&["workdir"])]
+#[case::several(&["exec-form", "hadolint-correctness", "workdir"])]
+fn s06_72_b_a_file_the_tool_cannot_read_is_said_once_whichever_rules_take_its_codes(#[case] on: &[&str]) {
+    let p = unparsed_dockerfile(on);
+
+    let run = p.check_all();
+
+    run.exit(1);
+    let said: Vec<_> = run
+        .findings()
+        .into_iter()
+        .filter(|f| f["message"].as_str().is_some_and(|m| m.contains("missing whitespace")))
+        .collect();
+    assert_eq!(said.len(), 1, "{run:?}");
+    assert_eq!((&said[0]["path"], &said[0]["line"]), (&json!("Dockerfile"), &json!(2)), "{run:?}");
+}
+
+#[test]
+fn s06_72_b_a_workflow_zizmor_cannot_read_is_said_beside_the_findings_of_the_others() {
+    let p = Project::new();
+    p.file(".github/workflows/bad.yml", "on: push\njobs: [\n");
+    p.file(
+        ".github/workflows/ok.yml",
+        "on: push\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n",
+    );
+
+    let run = p.check_all();
+
+    let all = run.json().to_string();
+    assert!(all.contains("unpinned-uses"), "{run:?}");
+    assert!(all.contains("not checked: zizmor could not run on .github/workflows/bad.yml"), "{run:?}");
+}
+
+#[test]
+fn s06_72_b_a_migration_squawk_cannot_read_is_said_and_does_not_block() {
+    let p = Project::new();
+    p.file("supabase/config.toml", "project_id = \"shop\"\n").commit("init");
+    p.file(
+        "supabase/migrations/20260102000000_x.sql",
+        "ALTER TABLE orders RENAME COLUMN email TO mail;\nCREAT TABLE x (id bigint PRIMARY KEY);\n",
+    );
+    p.git(["add", "-A"]);
+
+    let run = p.check_changed();
+
+    let said: Vec<_> = run.findings().into_iter().filter(|f| f["rule"] == json!("sql/migration-lint")).collect();
+    assert!(!said.is_empty(), "{run:?}");
+    assert!(said.iter().all(|f| f["severity"] == json!("advice") && f["line"] == json!(2)), "{run:?}");
+    assert!(run.json().to_string().contains("squawk cannot read this file"), "{run:?}");
 }

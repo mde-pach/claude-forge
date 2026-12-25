@@ -17,7 +17,7 @@
 //!   its private names and unused imports count.
 //! - The project's own `[tool.condor]` or `[tool.vulture]` applies; Forge's excludes are added to its `exclude`,
 //!   since condor's `--exclude` replaces it.
-//! - condor runs as its tool file's `dead-code` operation and its reader reads the JSON; a run that could not scan
+//! - condor runs as its tool file's `dead-code` operation, which reads the JSON; a run that could not scan
 //!   (bad options, output that is not its JSON, only files it cannot parse) is a note for the person; the check
 //!   then passes.
 
@@ -189,7 +189,7 @@ fn shadows(call: &Call<'_>) -> Vec<String> {
     files.flat_map(|f| ["--shadow-file".to_owned(), f.file.clone(), f.text.display().to_string()]).collect()
 }
 
-/// condor on the unit with `args`: the tool file's `dead-code` operation, read by its reader (a run that could not
+/// condor on the unit with `args`: the tool file's `dead-code` operation (a run that could not
 /// scan is a skip).
 fn scan(call: &Call<'_>, args: Vec<String>) -> Result<Vec<Hit>, ExtError> {
     let run = ToolCall::new(CONDOR, "dead-code").args(args).dir(RunDir::Unit(String::new()));

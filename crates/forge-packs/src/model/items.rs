@@ -300,6 +300,17 @@ pub enum FilesVia {
     Tool,
 }
 
+/// Which of a tool operation's findings a rule takes, and as what.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Takes {
+    /// Those of these codes; `None`: every one.
+    pub codes: Option<Vec<String>>,
+    /// Those the base did not have (06.83).
+    pub only_new: bool,
+    /// One about a file the base did not have is advice.
+    pub new_file_advice: bool,
+}
+
 /// What a run or a fix executes.
 #[derive(Debug, Clone)]
 pub enum Action {
@@ -311,6 +322,8 @@ pub enum Action {
         op: OpName,
         /// Its arguments, one per declared parameter (or more with `rest`).
         args: Vec<String>,
+        /// Which of its findings the rule takes.
+        takes: Takes,
     },
     /// An engine function (04.72).
     Function {

@@ -80,7 +80,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     if manifests.is_empty() {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
     }
-    // `lint`: its reader writes the config enabling exactly these checks (`{code}`) and keeps the findings in the
+    // `lint`: it is given a config enabling exactly these checks (`{code}`) and keeps the findings in the
     // files it got
     let lint = ToolCall::new(KUBE_LINTER, "lint").codes(with.checks.iter().cloned()).files(manifests);
     let found = call.read_tool(&lint)?.into_iter().map(|f| call.tool_finding(f)).collect();

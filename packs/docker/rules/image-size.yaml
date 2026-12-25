@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - run:
       phase: lint
-      whole: {tool: hadolint, op: lint, args: [DL3009, DL3015, DL3042, DL3059]}
+      whole: {tool: hadolint, op: lint, codes: [DL3009, DL3015, DL3042, DL3059]}
       when_changed: ["@dockerfile"]
 tests:
   match:

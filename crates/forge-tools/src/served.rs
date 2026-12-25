@@ -1,23 +1,21 @@
 //! The served port (06.155): the repository's running servers as every tool run, and every code question of a run,
 //! reaches them. forge-services implements it over the running type service and forge-project hands it to the
 //! Project's tool table; nothing reaches a server another way. Then an operation a server answers: its diagnostics
-//! written as the lines of the command line's output, so the operation's reader reads them as it reads that output,
-//! and the exit the command line would have given.
+//! as findings field by field, which the operation's `findings` read as those of its command line.
 
 use forge_core::relpath::under;
-use std::borrow::Cow;
 use std::path::Path;
 
-use forge_core::json_template::Given;
-use forge_core::world::proc::ExitStatus;
+use forge_core::output::Severity;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::{DiagnosticHole, Served, ServedAsk, ServedFileHole};
+use forge_packs::model::support::ServedAsk;
+use forge_packs::model::tool_findings::Findings;
 use forge_sdk::lsp::diagnostic;
 use forge_sdk::types::{Asked, DiagSeverity, Diagnostic, Match, Overlaid, ServedFile, Verdict};
-use serde_json::Value;
 
 use crate::ops::{BoundOp, OpInputs};
 use crate::output::ToolOutput;
+use crate::read::Fields;
 use crate::runner::ToolRunner;
 
 /// Why the running servers gave no answer to a code question, for the person (`the type service is not running: …`).
@@ -56,7 +54,7 @@ pub trait Servers: Send + Sync + std::fmt::Debug {
 /// the unit `inputs` names. What it is asked of is what the command line would read: the files given and the paths
 /// among its arguments (from the run's directory; a folder: its files), else the whole project. A whole-project
 /// ask is narrowed to them; a file-by-file ask is given them, a folder's files being those its `files` operation
-/// names. A reader's copies are shown to it as their replaced texts. `None`: no server answers it here.
+/// names. Forge's copies are shown to it as their texts. `None`: no server answers it here.
 pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -> Option<ToolOutput> {
     let served = bound.decl().served.as_ref()?;
     let servers = runner.servers()?;
@@ -110,7 +108,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
     let within = inputs.timeout;
     let mut answer = servers.served(unit, (slot, &served.by), asked, within)?;
     if served.ask == ServedAsk::Formatting {
-        return formatting(served, &answer, (root, cwd), stdin.map(|o| o.text));
+        return formatting(bound, &answer, (root, cwd), stdin.map(|o| o.text));
     }
     if !whole && !served.ask.per_file() {
         let kept = |p: &Path| {
@@ -121,52 +119,35 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         };
         answer.retain(|f| kept(&f.path));
     }
-    Some(output(served, &answer, cwd))
+    Some(answered(bound.decl().findings.as_deref()?, diagnostics(&answer, cwd)))
 }
 
 /// What a formatting operation's command line gives, from the server's formatted texts (06.155): the text of the
-/// one file it read on stdin; else with `line`, that line for each file it would reformat (exit 1 when there is one);
-/// else the files written formatted. `None` when a file cannot be written.
+/// one file it read on stdin; else, for an operation that says `findings`, one about each file it would reformat; else
+/// the files written formatted. `None` when a file cannot be written.
 fn formatting(
-    served: &Served,
+    bound: &BoundOp,
     answer: &[ServedFile],
     (root, cwd): (&Path, &Path),
     stdin: Option<String>,
 ) -> Option<ToolOutput> {
-    let done = |stdout: String, fails: bool| ToolOutput {
-        status: ExitStatus::Exited(i32::from(fails)),
-        stdout,
-        stderr: String::new(),
-    };
     if let Some(text) = stdin {
         let formatted = answer.iter().find_map(|f| f.formatted.clone());
-        return Some(done(formatted.unwrap_or(text), false));
+        return Some(ToolOutput::answer(formatted.unwrap_or(text), None, false));
     }
     let changed = answer.iter().filter_map(|f| Some((f.path.as_path(), f.formatted.as_deref()?)));
-    match &served.line {
-        Some(template) => {
-            let mut lines: Vec<String> = changed
-                .filter_map(|(p, _)| p.strip_prefix(cwd).ok())
-                .map(|rel| {
-                    let path = |h: &DiagnosticHole| match h {
-                        DiagnosticHole::Path => rel.to_string_lossy(),
-                        _ => "".into(),
-                    };
-                    template.fill(path) + "\n"
-                })
-                .collect();
-            lines.sort();
-            let fails = !lines.is_empty();
-            Some(done(lines.concat(), fails))
-        }
-        None => {
-            for (path, text) in changed {
-                // a file outside the repository is not the server's
-                forge_core::fs::write_within(root, path, text.as_bytes(), forge_core::fs::Mode::Keep).ok()?;
-            }
-            Some(done(String::new(), false))
-        }
+    if let Some(findings) = &bound.decl().findings {
+        let mut paths: Vec<String> =
+            changed.filter_map(|(p, _)| Some(p.strip_prefix(cwd).ok()?.to_string_lossy().into_owned())).collect();
+        paths.sort();
+        let about = |path| Fields::from([("path".to_owned(), path)]);
+        return Some(answered(findings, paths.into_iter().map(about).collect()));
     }
+    for (path, text) in changed {
+        // a file outside the repository is not the server's
+        forge_core::fs::write_within(root, path, text.as_bytes(), forge_core::fs::Mode::Keep).ok()?;
+    }
+    Some(ToolOutput::answer(String::new(), None, false))
 }
 
 /// The files the tool's operation `op` names, one per line of its output (from the run's directory, or absolute);
@@ -179,81 +160,39 @@ fn listed(bound: &BoundOp, runner: &ToolRunner<'_>, op: &OpName, inputs: &OpInpu
     Some(out.stdout.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect())
 }
 
-/// The output of `served` for `files`, as a run from `run_dir` (absolute) prints it: the diagnostics of the files under
-/// it, one line each in path then position order, or the JSON list of the files; exit 1 when one is at a level of
-/// `fails`, else 0.
-pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutput {
-    let mut fails = false;
-    let mut by_file: Vec<(String, Vec<Values>)> = Vec::new();
+/// The diagnostics of `files`, as a run from `run_dir` (absolute) finds them: those of the files under it, in path then
+/// position order. The word of a diagnostic's level is the protocol's (`error`, `warning`, `information`, `hint`).
+fn diagnostics(files: &[ServedFile], run_dir: &Path) -> Vec<Fields> {
+    let mut found = Vec::new();
     for f in files {
-        let Ok(rel) = f.path.strip_prefix(run_dir) else {
-            continue;
+        let Ok(rel) = f.path.strip_prefix(run_dir) else { continue };
+        let path = rel.to_string_lossy();
+        found.extend(f.items.iter().map(|d| diagnostic(&path, d)));
+    }
+    found.sort_by(|a, b| (&a.path, a.line, a.column).cmp(&(&b.path, b.line, b.column)));
+    let fields = |d: Diagnostic| {
+        let level = match d.severity {
+            DiagSeverity::Error => "error",
+            DiagSeverity::Warning => "warning",
+            DiagSeverity::Info => "information",
+            DiagSeverity::Hint => "hint",
         };
-        let path = rel.to_string_lossy().into_owned();
-        let mut diagnostics = Vec::new();
-        for d in f.items.iter().map(|d| diagnostic(&path, d)) {
-            let Some(level) = level(served, d.severity) else {
-                continue;
-            };
-            fails |= served.fails.contains(&level);
-            diagnostics.push(Values { d, level });
-        }
-        diagnostics.sort_by_key(|v| (v.d.line, v.d.column));
-        by_file.push((path, diagnostics));
-    }
-    by_file.sort_by(|a, b| a.0.cmp(&b.0));
-    let stdout = match (&served.line, &served.json) {
-        (Some(template), _) => {
-            by_file.iter().flat_map(|(_, ds)| ds.iter().map(|v| template.fill(|h| v.text(*h)) + "\n")).collect()
-        }
-        (None, Some(json)) => {
-            let files = by_file.iter().map(|(path, ds)| {
-                let diagnostics: Vec<Value> = ds.iter().filter_map(|v| json.diagnostic.fill(&|h| v.json(*h))).collect();
-                match &json.file {
-                    Some(file) => file
-                        .fill(&|h| match h {
-                            ServedFileHole::Path => Given::Value(Value::from(path.as_str())),
-                            ServedFileHole::Diagnostics => Given::Each(diagnostics.clone()),
-                        })
-                        .into_iter()
-                        .collect(),
-                    None => diagnostics,
-                }
-            });
-            Value::Array(files.flatten().collect()).to_string()
-        }
-        (None, None) => String::new(),
+        let message = d.message.lines().next().unwrap_or_default().to_owned();
+        let read = [
+            ("path", d.path),
+            ("line", d.line.to_string()),
+            ("column", d.column.to_string()),
+            ("level", level.to_owned()),
+            ("code", d.code.unwrap_or_default()),
+            ("message", message),
+        ];
+        read.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()
     };
-    ToolOutput { status: ExitStatus::Exited(i32::from(fails)), stdout, stderr: String::new() }
+    found.into_iter().map(fields).collect()
 }
 
-/// One diagnostic, at its level.
-struct Values {
-    d: Diagnostic,
-    level: String,
-}
-
-impl Values {
-    fn text(&self, hole: DiagnosticHole) -> Cow<'_, str> {
-        match hole {
-            DiagnosticHole::Path => self.d.path.as_str().into(),
-            DiagnosticHole::Line => self.d.line.to_string().into(),
-            DiagnosticHole::Column => self.d.column.to_string().into(),
-            DiagnosticHole::Level => self.level.as_str().into(),
-            DiagnosticHole::Code => self.d.code.as_deref().unwrap_or_default().into(),
-            DiagnosticHole::Message => self.d.message.lines().next().unwrap_or_default().into(),
-        }
-    }
-
-    /// Its value in a JSON report: a whole number is a number.
-    fn json(&self, hole: DiagnosticHole) -> Given {
-        let text = self.text(hole);
-        let number = text.parse::<i64>().ok().filter(|n| n.to_string() == text);
-        Given::Value(number.map_or_else(|| Value::from(text.as_ref()), Value::from))
-    }
-}
-
-/// A diagnostic's level word: its severity's, else `*`'s; `None`: the command line does not print it.
-fn level(served: &Served, severity: DiagSeverity) -> Option<String> {
-    served.levels.get(&severity.lsp().to_string()).or_else(|| served.levels.get("*")).cloned()
+/// A server's answer of these findings: its status is a failure's when one blocks (06.79).
+fn answered(findings: &Findings, found: Vec<Fields>) -> ToolOutput {
+    let failed = found.iter().any(|fields| findings.severity(fields, 0) == Some(Severity::Error));
+    ToolOutput::answer(String::new(), Some(found), failed)
 }

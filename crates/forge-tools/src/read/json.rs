@@ -1,24 +1,16 @@
-//! A JSON report read as items (06.76): the output's first JSON document that has the shape of `json.items`, its
-//! items, and each item's fields as the reader names them. Paths are key paths (`forge_core::keypath`): `*` takes
+//! A JSON report read as items (06.76): the output's first JSON document that has the shape of `findings.json`, its
+//! items, and each item's fields. Paths are key paths (`forge_core::keypath`): `*` takes
 //! each element of a list or each value of an object.
 
-use std::collections::BTreeMap;
-
 use forge_core::keypath::{KeyPath, scalar};
-pub use forge_packs::model::tool_reader::{FieldPath, FieldSpec, JsonRead, Lookup, Source};
+use forge_packs::model::tool_findings::FieldPath;
+use indexmap::IndexMap;
 use serde_json::Value;
 
-/// One item's fields: each a text; a list field's values also kept apart.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Item {
-    /// The fields.
-    pub fields: BTreeMap<String, String>,
-    /// The values of the fields that had several.
-    pub lists: BTreeMap<String, Vec<String>>,
-}
+use super::Fields;
 
 /// The values `path` gives from `v`.
-pub fn values(v: &Value, path: &KeyPath) -> Vec<Value> {
+fn values(v: &Value, path: &KeyPath) -> Vec<Value> {
     path.matches(v).into_iter().map(|m| m.value).collect()
 }
 
@@ -48,9 +40,12 @@ pub fn first_object(output: &str) -> Option<Value> {
     first(output, Value::is_object, String::new).ok()
 }
 
-/// The first JSON document of `output` that has the shape of `items`.
-pub fn document(output: &str, items: &KeyPath) -> Result<Value, String> {
-    first(output, |v| holds(v, items), || format!("it holds no {items}"))
+/// The first JSON document of `output` that has the shape of `items`; an object without their key, when it holds no
+/// other, has none of them.
+pub(super) fn document(output: &str, items: &KeyPath) -> Result<Value, String> {
+    let held = first(output, |v| holds(v, items), || format!("it holds no {items}"));
+    let keyed = items.split_at(1).is_some_and(|(first, _)| first.to_string() != "*");
+    held.or_else(|why| first_object(output).filter(|_| keyed).ok_or(why))
 }
 
 /// The first JSON document of `output` that is `wanted`, else why there is none (`other`: only others): tried at the
@@ -82,75 +77,23 @@ fn first(output: &str, wanted: impl Fn(&Value) -> bool, other: impl Fn() -> Stri
     Err(first_error.unwrap_or_else(|| "it holds no JSON".to_owned()))
 }
 
-/// The items of `doc`, each value cleaned by `clean`; `line_of(path, needle)` is the line of a repository file
-/// that first holds `needle` in quotes.
-pub fn items(
-    doc: &Value,
-    spec: &JsonRead,
-    clean: &dyn Fn(&str) -> String,
-    line_of: &dyn Fn(&str, &str) -> Option<u32>,
-) -> Vec<Item> {
-    let ctx = Reading { doc, clean, line_of };
-    let mut out = Vec::new();
+/// The items of `doc` at `at`, each with the fields it has: the first path of `fields` that gives a value, several values
+/// joined with `, `.
+pub(super) fn items(doc: &Value, at: &KeyPath, fields: &IndexMap<String, Vec<FieldPath>>) -> Vec<Fields> {
     // each item with the value holding it (its path's last segment taken from there): `^<path>` fields read it
-    let (outer_path, last) = split_holder(doc, &spec.items);
+    let (outer_path, last) = split_holder(doc, at);
+    let mut out = Vec::new();
     for outer in &values(doc, &outer_path) {
-        for v in &values(outer, &last) {
-            let mut item = Item::default();
-            for (name, f) in &spec.fields {
-                ctx.field((v, outer), name, f, &mut item);
-            }
-            out.push(item);
+        for item in &values(outer, &last) {
+            let read = |p: &FieldPath| -> Vec<String> {
+                values(if p.in_holder { outer } else { item }, &p.path).iter().filter_map(scalar).collect()
+            };
+            let field = |(name, paths): (&String, &Vec<FieldPath>)| {
+                let found = paths.iter().map(read).find(|found| !found.is_empty())?;
+                Some((name.clone(), found.join(", ")))
+            };
+            out.push(fields.iter().filter_map(field).collect());
         }
     }
     out
-}
-
-/// What reading a field may consult beyond its item.
-struct Reading<'a> {
-    doc: &'a Value,
-    clean: &'a dyn Fn(&str) -> String,
-    line_of: &'a dyn Fn(&str, &str) -> Option<u32>,
-}
-
-impl Reading<'_> {
-    fn field(&self, at: (&Value, &Value), name: &str, s: &FieldSpec, item: &mut Item) {
-        let mut vals = self.source(at, s, item);
-        // one value equal to the `except` field's is none
-        if s.except.as_ref().is_some_and(|other| vals.len() == 1 && item.fields.get(other) == Some(&vals[0])) {
-            vals.clear();
-        }
-        if vals.is_empty() {
-            return;
-        }
-        let joined = vals.join(s.join.as_deref().unwrap_or(", "));
-        if vals.len() > 1 || s.join.is_some() {
-            item.lists.insert(name.to_owned(), vals);
-        }
-        item.fields.insert(name.to_owned(), joined);
-    }
-
-    /// The values a field's source gives for an item `v` (held by `outer`).
-    fn source(&self, (v, outer): (&Value, &Value), s: &FieldSpec, item: &Item) -> Vec<String> {
-        match &s.source {
-            Source::Quoted(q) => {
-                let needle = item.fields.get(q).filter(|n| !n.is_empty());
-                let line = item.fields.get("path").zip(needle).and_then(|(p, n)| (self.line_of)(p, n));
-                line.map(|n| n.to_string()).into_iter().collect()
-            }
-            Source::Lookup(l) => {
-                let want = item.fields.get(&l.is).cloned().unwrap_or_default();
-                let mut entries = values(self.doc, &l.list).into_iter();
-                let entry = entries.find(|e| e.get(&l.by).and_then(scalar).as_deref() == Some(want.as_str()));
-                entry.and_then(|e| e.get(&l.take).and_then(scalar)).into_iter().collect()
-            }
-            Source::At(paths) => {
-                let at = |p: &FieldPath| -> Vec<String> {
-                    let from = if p.in_holder { outer } else { v };
-                    values(from, &p.path).iter().filter_map(scalar).map(|t| (self.clean)(&t)).collect()
-                };
-                paths.iter().map(at).find(|vals| !vals.is_empty()).unwrap_or_default()
-            }
-        }
-    }
 }

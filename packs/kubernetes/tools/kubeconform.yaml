@@ -19,12 +19,10 @@ operations:
       [-strict, -output, json, -schema-location, default, -schema-location,
        "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json",
        -cache, "{args}"]
-    read:
-      exit: {ok: [0], found: [1]}
-      findings:
-        json:
-          items: resources.*
-          fields: {kind: kind, name: name, version: version, result: status, message: msg}
+    findings:
+      json: "resources.*"
+      fields: {kind: kind, name: name, version: version, result: status, message: msg}
+      exits: {ok: [0], found: [1]}
 usage: {exit: [1], pattern: "^(flag provided but not defined: |invalid (boolean )?value |.outputFormat. must be )"}
 errors: {stream: stdout, lines: ' - failed validation: '}
 provision:

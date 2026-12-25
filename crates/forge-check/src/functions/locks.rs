@@ -42,7 +42,7 @@ fn failure(answer: &ToolAnswer) -> String {
     }
 }
 
-/// Whether an operation's answer says it succeeded (a pass, or a reader that read nothing).
+/// Whether an operation's answer says it succeeded (a pass, or no findings).
 fn succeeded(answer: &ToolAnswer) -> bool {
     match answer {
         ToolAnswer::Passed(p) => p.exited_with(&[0]),

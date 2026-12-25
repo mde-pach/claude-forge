@@ -380,7 +380,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
         server: serde_json::from_value(server).expect("a server"),
         settings: Value::Null,
         initialization: Value::Null,
-        unresolved: None,
+        uninstalled: None,
         log: root.join("log"),
         files: Vec::new(),
     };

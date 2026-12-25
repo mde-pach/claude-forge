@@ -56,10 +56,9 @@ pub fn gg() -> Value {
         "operations": {
             "lint": {
                 "args": LINT_TODO,
-                "read": {
-                    "files": "scope",
-                    "exit": {"ok": [1], "found": [0]},
-                    "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]}
+                "findings": {
+                    "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"],
+                    "exits": {"ok": [1], "found": [0]}
                 }
             }
         },
@@ -82,23 +81,21 @@ pub fn released(covers: &str, args: Value) -> Value {
 /// `gg` with one more operation `out`, which runs `script` through git's shell alias (`git -c alias.out=!<script>
 /// out`). `script` must hold no `{` or `}` (an operation's words read them as placeholders): write them as the
 /// octal escapes `\173` and `\175` in a `printf` format.
-pub fn gg_out(script: &str, reader: Option<Value>) -> Value {
+pub fn gg_out(script: &str, findings: Option<Value>) -> Value {
     let mut tool = gg();
     tool["operations"]["out"] = json!({"args": ["-c", format!("alias.out=!{script}"), "out"]});
-    if let Some(reader) = reader {
-        tool["operations"]["out"]["read"] = reader;
+    if let Some(findings) = findings {
+        tool["operations"]["out"]["findings"] = findings;
     }
     tool
 }
 
-/// A reader of `out` taking `path:line:level:message` lines, `error` an error and `warning` advice (06.79).
-pub fn severity_reader() -> Value {
+/// Findings of `out` in `path:line:level:message` lines: an `error` blocks, a `warning` is advice (06.79).
+pub fn findings_by_level() -> Value {
     json!({
-        "files": "none",
-        "findings": {
-            "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
-            "levels": {"error": "error", "warning": "advice"}
-        }
+        "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"],
+        "levels": {"error": "blocks", "warning": "advises"},
+        "exits": {"ok": [0]}
     })
 }
 
@@ -115,17 +112,17 @@ pub fn from(tool: &mut Value, source: &[&str]) {
     tool.as_object_mut().expect("a tool is a map").remove("path_names");
 }
 
-/// A reader of `out` taking `path:line:message` lines (exit 0 is a run that read its output).
-pub fn out_reader() -> Value {
+/// Findings of `out` in `path:line:message` lines (exit 0 is a run that worked).
+pub fn out_findings() -> Value {
     json!({
-        "files": "none",
-        "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]}
+        "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"],
+        "exits": {"ok": [0]}
     })
 }
 
-/// A reader of `out` that takes each whole line as a finding about no file.
-pub fn message_reader() -> Value {
-    json!({"files": "none", "findings": {"lines": [{"pattern": "^(?P<message>.+)$"}]}})
+/// Findings of `out`: each whole line, about no file.
+pub fn message_findings() -> Value {
+    json!({"lines": ["^(?P<message>.+)$"], "exits": {"ok": [0]}})
 }
 
 /// A rule whose one enforcement is a `lint` run of `tool`'s `op` over the text files. Its match case (a `TODO` line

@@ -1,100 +1,148 @@
-//! Readers (06.70–06.83): how one operation's output becomes findings. A [`Reader`] is forge-packs' typed
-//! `read` of an operation; [`read`] reads one run's output into [`Hit`]s (or a typed skip with its note), and a hit
-//! becomes a core [`Finding`] of the rule that ran it.
-//!
-//! What a reader decides about the run around it (which files it gets, `each`, `writes`, copies, the base,
-//! `shared`, attribution) is carried out by the run (forge-check, chapter 08).
+//! How one operation's output becomes findings (06.70–06.83): [`read`] reads one run with the operation's `findings`,
+//! the one reader of a rule's run, of pack code's, of an audit's and of a server's answer; a [`Hit`] becomes a core
+//! [`Finding`] of the rule that ran it. What surrounds the run (its files, its directory, the base) is the caller's.
 
-pub mod diagnostics;
 pub mod json;
-mod lines;
-
-pub use lines::read_items;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
-use forge_core::template::Template;
-use forge_packs::model::support::Errors;
-pub use forge_packs::model::tool_diagnostics::Diagnostics;
-pub use forge_packs::model::tool_reader::{
-    ArgsFrom, Attribute, CannotHole, Each, FailsOn, FilesFrom, Findings, LinePattern, LineRole, NoBase, Reader,
-    ReportFile, Written, WrittenFrom,
-};
-use forge_packs::model::tool_reader::{FailsHole, FieldHole, SkipHole};
+use forge_core::pattern::{self, Fixed, Pattern};
+use forge_packs::model::support::{Errors, Operation};
+use forge_packs::model::tool_findings::{Findings, NotReadyHole};
 
 use crate::output::ToolOutput;
 
-/// Whether a finding is reported by every enforcement or by the first that reads it (`once`, 06.72).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Once {
-    /// Every enforcement.
-    Each,
-    /// The first.
-    First,
-}
+/// The fields one finding is read with.
+pub type Fields = BTreeMap<String, String>;
 
-/// Reads one run's output (06.73–06.79): the exit status classified, skips, then the lines or the JSON report.
-pub fn read(reader: &Reader, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOutcome {
-    let both = out.both();
+/// The GNU form of a finding's line (`gnu: true`): `path:line[:column][:] message`.
+static GNU: Fixed =
+    pattern::fixed(r"^(?P<path>[^\s:]+\.[^\s:]+):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$");
+
+/// Reads one run of `op`, which says its `findings` (06.73–06.79): what its exit status means, then the findings of its
+/// report, its output or its server's answer.
+pub fn read(op: &Operation, findings: &Findings, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOutcome {
     let status = out.code().unwrap_or(-1);
-    let ok = reader.exit.ok.contains(&status);
-    let found = reader.exit.found.contains(&status);
-    if !ok && let Some(s) = reader.skips.iter().find(|s| s.pattern.is_match(&both)) {
-        return ReadOutcome::Skipped(ctx.note(
-            NoteKind::Machine,
-            s.says.fill(|h| match h {
-                SkipHole::Tool => ctx.tool.as_str().into(),
-                SkipHole::File => ctx.file.unwrap_or_default().into(),
-                SkipHole::Dir => ctx.dir.unwrap_or_default().into(),
-            }),
-        ));
+    let read = Reading { findings, status, ctx, prefixes: ctx.prefixes() };
+    if let Some(answered) = &out.answered {
+        return ReadOutcome::Hits(answered.iter().filter_map(|fields| read.hit(fields.clone(), "")).collect());
     }
-    let could_not = || {
-        let why = Errors::failure(ctx.errors, &out.stdout, &out.stderr);
-        let kind = match reader.fails_on {
-            FailsOn::Forge => NoteKind::ForgeFailure,
-            FailsOn::Machine => NoteKind::Machine,
-        };
-        let says = reader.fails.as_ref().map(|t| {
-            t.fill(|h| match h {
-                FailsHole::Tool => ctx.tool.as_str().into(),
-                FailsHole::File => ctx.file.unwrap_or_default().into(),
-                FailsHole::Dir => ctx.dir.unwrap_or_default().into(),
-                FailsHole::Why => why.as_str().into(),
-                FailsHole::Status => status.to_string().into(),
-            })
+    let ok = findings.exits.as_ref().map_or(status == 0, |e| e.ok.contains(&status));
+    let could_not = |kind: NoteKind, text: String| ReadOutcome::Skipped(Note::new(kind, text).about(ctx.tool));
+    let both = out.both();
+    let why = || Errors::failure(ctx.errors, &out.stdout, &out.stderr);
+    if !ok && let Some(n) = op.not_ready.iter().find(|n| n.pattern.is_match(&both)) {
+        let says = n.says.fill(|h| match h {
+            NotReadyHole::Tool => ctx.tool.as_str().into(),
+            NotReadyHole::File => ctx.file.unwrap_or_default().into(),
+            NotReadyHole::Dir => ctx.dir.unwrap_or_default().into(),
+            NotReadyHole::Why => why().into(),
         });
-        ReadOutcome::Skipped(ctx.note(kind, says.unwrap_or_else(|| format!("{} could not run ({why})", ctx.tool))))
-    };
-    if !ok && !found {
-        return could_not();
+        return could_not(NoteKind::Machine, says);
     }
-    let text = match (&reader.report, ctx.report) {
-        (ReportFile::Output, _) => both.clone(),
-        (_, Some(r)) => crate::output::strip_ansi(r),
-        (_, None) => String::new(),
+    let text = match &findings.report {
+        Some(name) => {
+            let report = ctx.scratch.and_then(|dir| std::fs::read_to_string(dir.join(name)).ok());
+            crate::output::strip_ansi(&report.unwrap_or_default())
+        }
+        None => both,
     };
-    let hits =
-        match read_items(&reader.findings, &text, status, ctx) {
-            Ok(h) => h,
-            Err(why) => {
-                return ReadOutcome::Skipped(ctx.note(
-                    NoteKind::ForgeFailure,
-                    format!("not checked: {}'s report could not be read: {why}", ctx.tool),
-                ));
+    let listed = findings.exits.as_ref().is_none_or(|e| e.found.contains(&status));
+    if ok || listed {
+        match read.all(&text) {
+            Ok(hits) if ok || !hits.is_empty() => return ReadOutcome::Hits(hits),
+            Err(why) if ok => {
+                let text = format!("not checked: {}'s report could not be read: {why}", ctx.tool);
+                return could_not(NoteKind::ForgeFailure, text);
             }
-        };
-    if found && hits.is_empty() {
-        return could_not();
+            _ if findings.exits.is_none() => return ReadOutcome::Unread,
+            _ => {}
+        }
     }
-    ReadOutcome::Hits(hits)
+    let at = match (ctx.file, ctx.dir.filter(|d| !d.is_empty())) {
+        (Some(file), _) => format!(" on {file}"),
+        (None, Some(dir)) => format!(" in {dir}"),
+        (None, None) => String::new(),
+    };
+    could_not(NoteKind::ForgeFailure, format!("not checked: {} could not run{at} (exit {status}: {})", ctx.tool, why()))
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Reading
+/// One read of a run.
+struct Reading<'a> {
+    findings: &'a Findings,
+    status: i32,
+    ctx: &'a ReadContext<'a>,
+    prefixes: Vec<(String, bool)>,
+}
+
+impl Reading<'_> {
+    /// Every finding of `text`; `Err`: it holds no JSON document to read.
+    fn all(&self, text: &str) -> Result<Vec<Hit>, String> {
+        let Some(at) = &self.findings.json else { return Ok(self.lines(text)) };
+        let doc = json::document(text, at)?;
+        let items = json::items(&doc, at, &self.findings.fields);
+        Ok(items.into_iter().filter_map(|fields| self.hit(fields, "")).collect())
+    }
+
+    /// The findings of the output's lines: each line's by the first form that matches it, one with `\n` taking the
+    /// lines after it, else by the GNU form.
+    fn lines(&self, text: &str) -> Vec<Hit> {
+        let lines: Vec<&str> = text.lines().collect();
+        let mut hits = Vec::new();
+        let mut at = 0;
+        while at < lines.len() {
+            let form = |p: &Pattern| {
+                let more = p.as_str().matches(r"\n").count();
+                let shown = lines.get(at..=at + more)?.join("\n");
+                let groups = p.fields(&shown)?.into_iter().map(|(k, v)| (k.to_owned(), v.to_owned()));
+                Some((groups.collect::<Fields>(), more))
+            };
+            let gnu = || {
+                let c = GNU.captures(lines[at]).filter(|_| self.findings.gnu)?;
+                let groups = ["path", "line", "column", "message"].into_iter();
+                Some((groups.filter_map(|k| Some((k.to_owned(), c.name(k)?.as_str().to_owned()))).collect(), 0))
+            };
+            if let Some((fields, more)) = self.findings.lines.iter().find_map(form).or_else(gnu) {
+                hits.extend(self.hit(fields, lines[at]));
+                at += more;
+            }
+            at += 1;
+        }
+        hits
+    }
+
+    /// The finding these `fields` make, read on the line `raw`; `None` when its level is none (06.79).
+    fn hit(&self, mut fields: Fields, raw: &str) -> Option<Hit> {
+        let severity = self.findings.severity(&fields, self.status)?;
+        for (name, value) in &mut fields {
+            *value = match name.as_str() {
+                "path" => self.ctx.repo_path(&self.prefixes, value),
+                _ => self.ctx.clean(&self.prefixes, value),
+            };
+        }
+        let number = |fields: &Fields, k: &str| fields.get(k).and_then(|v| v.parse::<u32>().ok());
+        if self.findings.counts_from == 0 {
+            for k in ["line", "column"] {
+                if let Some(n) = number(&fields, k) {
+                    fields.insert(k.to_owned(), (n + 1).to_string());
+                }
+            }
+        }
+        let path = fields.get("path").filter(|p| !p.is_empty()).cloned().or_else(|| self.ctx.file.map(str::to_owned));
+        let line = path.as_ref().and_then(|_| number(&fields, "line")).filter(|line| *line != 0);
+        let column = line.and_then(|_| number(&fields, "column"));
+        let message = self.findings.text(&fields, raw);
+        let message = match self.ctx.dir.filter(|d| !d.is_empty()) {
+            Some(d) if path.is_none() => format!("{d}: {message}"),
+            _ => message,
+        };
+        let code = fields.get("code").filter(|c| !c.is_empty()).cloned();
+        Some(Hit { path, line, column, code, message, severity, fields })
+    }
+}
 
 /// A finding read from a tool, before it is a rule's.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -111,54 +159,19 @@ pub struct Hit {
     pub message: String,
     /// Whether it blocks.
     pub severity: Severity,
-    /// Every field read (for attribution keys).
-    pub fields: BTreeMap<String, String>,
-    /// The values of list fields.
-    pub lists: BTreeMap<String, Vec<String>>,
-    /// Whether only the first enforcement reports it.
-    pub once: Once,
+    /// Every field read.
+    pub fields: Fields,
 }
 
 impl Hit {
-    /// A located error.
-    pub fn located(path: String, line: Option<u32>, column: Option<u32>, code: Option<String>, message: String) -> Hit {
-        Hit {
-            path: Some(path),
-            line,
-            column,
-            code,
-            message,
-            severity: Severity::Error,
-            fields: BTreeMap::new(),
-            lists: BTreeMap::new(),
-            once: Once::Each,
-        }
-    }
-
-    /// An error about no file.
-    pub fn whole(message: String) -> Hit {
-        Hit {
-            path: None,
-            line: None,
-            column: None,
-            code: None,
-            message,
-            severity: Severity::Error,
-            fields: BTreeMap::new(),
-            lists: BTreeMap::new(),
-            once: Once::Each,
-        }
-    }
-
-    /// The key its attribution compares (06.83): `key` over the fields read, else its own.
-    pub fn key(&self, key: &Template<FieldHole>) -> String {
-        key.fill(|h| match (h.as_str(), self.fields.get(h.as_str())) {
-            (_, Some(read)) => read.as_str().into(),
-            ("path" | "file", None) => self.path.as_deref().unwrap_or_default().into(),
-            ("code", None) => self.code.as_deref().unwrap_or_default().into(),
-            ("message", None) => self.message.as_str().into(),
-            (_, None) => "".into(),
-        })
+    /// What a comparison with the base finds it by (06.83): the fields `same_as` names.
+    pub fn key(&self, same_as: &[String]) -> String {
+        let field = |name: &String| match self.fields.get(name) {
+            Some(read) => read.as_str(),
+            None if name == "message" => self.message.as_str(),
+            None => "",
+        };
+        same_as.iter().map(field).collect::<Vec<_>>().join("\t")
     }
 
     /// The finding of `rule` it is.
@@ -179,12 +192,14 @@ impl Hit {
     }
 }
 
-/// What a reader gave.
+/// What reading a run gave.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ReadOutcome {
     /// Findings (possibly none).
     Hits(Vec<Hit>),
-    /// A typed skip: the reader's note, never a finding.
+    /// Its status fails the check, and nothing in its output was read as a finding: the output is what it says.
+    Unread,
+    /// It could not check: the note, never a finding.
     Skipped(Note),
 }
 
@@ -197,41 +212,17 @@ pub struct ReadContext<'a> {
     pub root: &'a Path,
     /// Forge's copy and base directories (paths under them are the repository's).
     pub copies: &'a [PathBuf],
-    /// The run's scratch directory (paths under it are Forge's own).
+    /// The run's scratch directory (paths under it are Forge's own), where a tool leaves its `report`.
     pub scratch: Option<&'a Path>,
-    /// The run's working directory, when it is a unit or `each: dir` directory, repository-relative.
+    /// The run's working directory, when it is a unit or one of its directories, repository-relative.
     pub dir: Option<&'a str>,
-    /// The file of an `each: file` run, repository-relative.
+    /// The file of a run on one file, repository-relative: what a finding that names none is about.
     pub file: Option<&'a str>,
-    /// The report file's text, for a reader with `report`.
-    pub report: Option<&'a str>,
-    /// The diagnostics forms whose summary lines are dropped (06.78).
-    pub diagnostics: Option<&'a Diagnostics>,
     /// How the tool's failure reads (`errors`, 06.73).
     pub errors: Option<&'a Errors>,
 }
 
 impl ReadContext<'_> {
-    fn note(&self, kind: NoteKind, text: String) -> Note {
-        Note::new(kind, text).about(self.tool)
-    }
-
-    /// A template over the fields read: `{tool}` is the tool that ran; `{file}` and `{dir}`, unless read, the run's.
-    fn fill(&self, template: &Template<FieldHole>, fields: &BTreeMap<String, String>) -> String {
-        template.fill(|h| match (h.as_str(), fields.get(h.as_str())) {
-            ("tool", _) => self.tool.as_str().into(),
-            (_, Some(read)) => read.as_str().into(),
-            ("file", None) => self.file.unwrap_or_default().into(),
-            ("dir", None) => self.dir.unwrap_or_default().into(),
-            (_, None) => "".into(),
-        })
-    }
-
-    /// A finding's text: the template's, or without one the message read.
-    fn text(&self, template: Option<&Template<FieldHole>>, fields: &BTreeMap<String, String>) -> String {
-        template.map_or_else(|| fields.get("message").cloned().unwrap_or_default(), |t| self.fill(t, fields))
-    }
-
     /// The prefixes a tool prints before paths, longest first, each with whether it is the repository's.
     fn prefixes(&self) -> Vec<(String, bool)> {
         let mut out: Vec<(String, bool)> = Vec::new();

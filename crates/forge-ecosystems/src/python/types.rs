@@ -14,7 +14,7 @@ use forge_sdk::Ports;
 use forge_sdk::lsp::{Lsp, list};
 use forge_sdk::position::Pos;
 use forge_sdk::types::{
-    Decl, Findings, LanguageClients, ServerError, ServerLaunch, TypeServer, TypeServiceCode, Unresolved,
+    Decl, Findings, LanguageClients, Pattern, ServerError, ServerLaunch, TypeServer, TypeServiceCode,
 };
 use serde_json::{Value, json};
 
@@ -40,9 +40,9 @@ fn start(
     let mut roots = vec![launch.folder.clone(), launch.folder.join("src"), launch.root.clone()];
     roots.extend(env["extra-paths"].as_array().into_iter().flatten().filter_map(Value::as_str).map(at));
     let python = env["python"].as_str().filter(|p| !p.is_empty()).map(at);
-    // what its diagnostics say of a module it cannot import (the tool file's unresolved line, 06.82)
-    let unresolved = launch.unresolved.clone();
-    let lang = Python { reach: Reach::new(python.as_deref(), roots), unresolved, imports: HashMap::new() };
+    // what its diagnostics say of a module it cannot import (the tool file's `uninstalled`, 06.82)
+    let uninstalled = launch.uninstalled.clone();
+    let lang = Python { reach: Reach::new(python.as_deref(), roots), uninstalled, imports: HashMap::new() };
     Ok(Box::new(TypeService::new(&launch.root, Box::new(lsp), lang, Vec::new())))
 }
 
@@ -50,7 +50,7 @@ fn start(
 /// (06.164), for the question being answered.
 struct Python {
     reach: Reach,
-    unresolved: Option<Unresolved>,
+    uninstalled: Option<Pattern>,
     imports: HashMap<Vec<String>, Option<String>>,
 }
 
@@ -92,12 +92,12 @@ impl Language for Python {
     }
 
     /// A module that imports each of `packages` (dotted names), shown in memory: the server says on each line it
-    /// cannot import what the tool's unresolved line reads.
+    /// cannot import what the tool's `uninstalled` reads.
     fn unimportable(s: &mut TypeService<Python>, packages: &[String]) -> Result<Option<String>, ServerError> {
         if let Some(answer) = s.lang.imports.get(packages) {
             return Ok(answer.clone());
         }
-        let Some(line) = s.lang.unresolved.clone() else {
+        let Some(line) = s.lang.uninstalled.clone() else {
             return Ok(None);
         };
         let probe = s.root.join(IMPORT_PROBE);
@@ -106,7 +106,7 @@ impl Language for Python {
         let diagnostics = s.server.diagnostics(&probe, IMPORT_PROBE)?;
         let unresolved = |(at, package): (u32, &String)| {
             let mut there = diagnostics.iter().filter(|d| d.line == at);
-            there.any(|d| line.module(d.code.as_deref(), &d.message).as_ref() == Some(package))
+            there.any(|d| line.named(&d.message, "module") == Some(package.as_str()))
         };
         let none = (1..).zip(packages).all(unresolved);
         let answer = none.then(|| {

@@ -30,33 +30,19 @@ operations:
     args:
       3.0.0: [--reporters, json, --silent, --gitignore, --output, "{scratch}", "{args}"]
       5.0.4: [--reporters, json, --silent, --output, "{scratch}", "{args}"]
-    read:
-      files: none
+    findings:
+      json: "duplicates.*"
+      fields:
+        path: firstFile.name
+        line: [firstFile.start, firstFile.startLoc.line]
+        end: [firstFile.end, firstFile.endLoc.line]
+        other: secondFile.name
+        other_line: [secondFile.start, secondFile.startLoc.line]
+        other_end: [secondFile.end, secondFile.endLoc.line]
+        lines: lines
       report: jscpd-report.json
-      exit: {ok: [0], found: [1]}
-      fails: "not checked: jscpd could not run (exit {status}: {why})"
-      attribute:
-        key: "{other} {lines}"
-      findings:
-        json:
-          items: "duplicates.*"
-          fields:
-            path: firstFile.name
-            line: [firstFile.start, firstFile.startLoc.line]
-            end: [firstFile.end, firstFile.endLoc.line]
-            other: {at: [secondFile.name], except: path}
-            other_line: [secondFile.start, secondFile.startLoc.line]
-            other_end: [secondFile.end, secondFile.endLoc.line]
-            lines: lines
-        levels: {"1": error, "0": advice}
-        lines:
-          - on: "{other}"
-            pattern: '^$'
-            says: "lines {line}-{end} repeat lines {other_line}-{other_end} of this file ({lines} lines, jscpd as the project configures it): put the shared code in one function or module and use it from both places."
-            sets: {level: "{status}"}
-          - on: "{other}"
-            pattern: ''
-            says: "lines {line}-{end} repeat {other}:{other_line}-{other_end} ({lines} lines, jscpd as the project configures it): put the shared code in one function or module and use it from both places."
-            sets: {level: "{status}"}
+      message: "lines {line}-{end} repeat {other}:{other_line}-{other_end} ({lines} lines, jscpd as the project configures it): put the shared code in one function or module and use it from both places."
+      levels: {"1": blocks, "0": advises}
+      exits: {ok: [0], found: [1]}
 usage: {exit: [1, 2], pattern: "^error: (unknown option|unexpected argument) "}
 errors: {stream: stderr}

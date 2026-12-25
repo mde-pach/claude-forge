@@ -14,18 +14,23 @@ releases:
     2.70.0: "squawk 2.70.0: https://github.com/sbdchd/squawk/releases/tag/v2.70.0; squawk --help"
 operations:
   lint:
-    args: [--reporter, gcc, -c, "{config}", "{files}", "{args}"]
-    read:
-      copies: {neutralise: {squawk-ignore: squawk-IGNORE}}
-      writes:
-        config: {file: squawk.toml, text: ""}
-      exit: {ok: [0], found: [1]}
-      keep: squawk.blocking
-      findings:
-        zero_based: true
-        lines:
-          - pattern: '^(?P<path>.*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>warning|error): (?P<code>\S+) (?P<message>.*)$'
-            says: "{code}: {message} (column {column})"
+    args: [--reporter, gcc, -c, "{scratch}/squawk.toml", "{files}", "{args}"]
+    prepares: {squawk.toml: ""}
+    copies: {hide: [squawk-ignore]}
+    findings:
+      # a file it cannot parse gives syntax errors alone: nothing else in it is linted
+      lines:
+        - '^(?P<path>.*):(?P<line>[0-9]+):(?P<column>[0-9]+): error: (?P<level>syntax-error) (?P<message>.*)$'
+        - '^(?P<path>.*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>warning|error): (?P<code>\S+) (?P<message>.*)$'
+      message:
+        by: code
+        cases:
+          "": "squawk cannot read this file, so nothing in it was checked: {message} (column {column})"
+          "*": "{code}: {message} (column {column})"
+      # its parser knows less than Postgres (a client's own commands), so this does not block
+      levels: {syntax-error: advises, "*": blocks}
+      exits: {ok: [0], found: [1]}
+      counts_from: 0
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 

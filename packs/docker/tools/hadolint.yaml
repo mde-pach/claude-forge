@@ -15,20 +15,17 @@ releases:
     2.15.1: "hadolint 2.15.1: https://github.com/hadolint/hadolint/releases/tag/v2.15.1; hadolint --help"
 operations:
   lint:
-    args: [--disable-ignore-pragma, --no-fail, --no-color, -f, tty, -c, "{config}", "{files}", "{args}"]
-    read:
-      args: codes
-      files: scope
-      writes:
-        config: {file: hadolint.yaml, text: "ignored: []\n"}
-      shared: true
-      findings:
-        lines:
-          - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<message>.*)$'
-            says: "this Dockerfile does not parse (column {column}: {message}); fix its syntax"
-            once: true
-          - pattern: '^(?P<path>\S+):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
-            says: "{code}: {message}"
+    args: [--disable-ignore-pragma, --no-fail, --no-color, -f, tty, -c, "{scratch}/hadolint.yaml", "{files}", "{args}"]
+    prepares: {hadolint.yaml: "ignored: []\n"}
+    findings:
+      # a file it cannot parse gives one line with a column and no code
+      lines:
+        - '^(?P<path>.+?):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
+        - '^(?P<path>.+?):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<message>.*)$'
+      message:
+        by: code
+        cases: {"": "hadolint cannot read this file, so nothing in it was checked: {message}", "*": "{code}: {message}"}
+      exits: {ok: [0]}
 usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
 errors: {stream: stderr}
 

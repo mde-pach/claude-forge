@@ -49,10 +49,16 @@ operations:
     args:
       1.1.0: [ci, --colors=off, --max-diagnostics=200, "{args}"]
       1.9.0: [ci, --colors=off, --max-diagnostics=none, "{args}"]
+    findings:
+      lines:
+        - '^(?P<path>[^\s:(]+) format( |:|$)'
+        - '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z0-9]+/[A-Za-z0-9]+)'
+      gnu: true
   fix:
     args:
       1.1.0: [check, --colors=off, --apply, --no-errors-on-unmatched, "{files}", "{args}"]
       1.8.0: [check, --colors=off, --write, --no-errors-on-unmatched, "{files}", "{args}"]
+    findings: ci
   format:
     args: [format, --stdin-file-path, "{file}"]
     stdin: true
@@ -64,6 +70,10 @@ operations:
   lint-json:
     args:
       1.7.0: [lint, --reporter=json, --max-diagnostics=50, "{args}"]
+    findings:
+      json: "diagnostics.*"
+      fields: {code: category, level: severity}
+      levels: {error: blocks, "*": advises}
   settings:
     args:
       2.6.2: [inspect, config, "--path={file}"]
@@ -174,9 +184,6 @@ config:
 audit:
   op: lint-json
   example: files
-  findings:
-    json: {items: "diagnostics.*", fields: {code: category, level: severity}}
-    levels: {error: error, "*": advice}
   effective:
     op: settings
     at:
@@ -189,18 +196,3 @@ audit:
   applies:
     files: [biome.json, biome.jsonc]
     deps: {npm: "@biomejs/biome"}
-diagnostics:
-  # lines about the whole run, not one finding: dropped from the findings
-  summary:
-    - '^(ci|check|lint|format)( ━+)?$'
-    - '^(ci|check|lint|format) ━+'
-    - '^Some errors were emitted while'
-    - '^(ci|check|lint|format): Some errors were emitted'
-    - '^Checked [0-9]+ files? in '
-    - '^Found [0-9]+ (errors?|warnings?|infos?)\.$'
-    - '^Skipped [0-9]+ suggested fixes'
-    - '^The number of diagnostics exceeds'
-  lines:
-    - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
-    # a diagnostic's first line: its location and its rule (`lint/<group>/<rule>`), the message on the next lines
-    - pattern: '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z0-9]+/[A-Za-z0-9]+)'

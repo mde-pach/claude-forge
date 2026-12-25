@@ -529,7 +529,7 @@ pub struct Candidate {
     pub code: Option<String>,
     /// How much it weighs.
     pub severity: Severity,
-    /// What it is compared with the base by, for [`Attribution::ByKey`].
+    /// What it is compared with the base by, for [`Attribution::ByKey`] and [`Attribution::OnlyNew`].
     pub same: Option<SameAs>,
 }
 
@@ -552,6 +552,9 @@ pub enum Attribution {
     /// One in or about a file the change touched counts; of the others, those the same code run at the base does not
     /// give, by file and [`SameAs::key`] (08.71).
     ByKey(BaseRun),
+    /// Only those the same code run on the base tree does not give, by [`SameAs::key`] alone, whatever file they are in
+    /// (a tool's `only_new`, 06.83).
+    OnlyNew,
 }
 
 /// Where the code of a by-key action runs again to say what the base had (08.71).

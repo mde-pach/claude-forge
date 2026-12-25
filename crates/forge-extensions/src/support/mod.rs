@@ -37,9 +37,9 @@ pub(crate) enum ExtError {
     /// The SDK refused (an undeclared role, data or tool; data of the wrong shape; a file it cannot read).
     #[error(transparent)]
     Sdk(#[from] SdkError),
-    /// The code expected an operation with a reader (or without) and the tool file says otherwise.
+    /// The code expected an operation with `findings` (or without) and the tool file says otherwise.
     #[error("{tool}'s operation {op} is not read the way its code expects (a tool file and its code disagree)")]
-    NoReader {
+    OtherAnswer {
         /// The tool.
         tool: String,
         /// The operation.

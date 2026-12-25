@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - run:
       phase: lint
-      whole: {tool: zizmor, op: lint, args: [adhoc-packages, unpinned-tools, superfluous-actions]}
+      whole: {tool: zizmor, op: lint, codes: [adhoc-packages, unpinned-tools, superfluous-actions]}
       when_changed: [".github/workflows/**", ".github/actions/**", "action.yml", "action.yaml"]
 tests:
   match:

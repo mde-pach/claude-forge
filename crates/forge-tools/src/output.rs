@@ -3,6 +3,8 @@
 use forge_core::pattern::{self, Fixed};
 use forge_core::world::proc::{ExitStatus, ProcOutput};
 
+use crate::read::Fields;
+
 /// Removes terminal escape sequences: CSI (colours, cursor moves) and OSC (hyperlinks, titles), 06.46.
 pub fn strip_ansi(text: &str) -> String {
     static ESCAPE: Fixed = pattern::fixed(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]");
@@ -18,6 +20,8 @@ pub struct ToolOutput {
     pub stdout: String,
     /// Its standard error, without escape sequences.
     pub stderr: String,
+    /// The findings a running server answered with, field by field, in place of a run of its command line (06.155).
+    pub answered: Option<Vec<Fields>>,
 }
 
 impl ToolOutput {
@@ -27,7 +31,14 @@ impl ToolOutput {
             status: out.status,
             stdout: strip_ansi(&out.stdout_text()),
             stderr: strip_ansi(&out.stderr_text()),
+            answered: None,
         }
+    }
+
+    /// What a server's answer gives in place of a run that printed `stdout`: the findings it `answered` with, and the
+    /// status of a run that `failed`.
+    pub(crate) fn answer(stdout: String, answered: Option<Vec<Fields>>, failed: bool) -> ToolOutput {
+        ToolOutput { status: ExitStatus::Exited(i32::from(failed)), stdout, stderr: String::new(), answered }
     }
 
     /// Standard output then standard error, as lines are matched (06.75).

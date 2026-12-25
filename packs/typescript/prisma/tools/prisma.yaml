@@ -39,10 +39,11 @@ operations:
       7.0.0:
         [migrate, diff, --from-migrations, prisma/migrations, --to-schema, prisma/schema.prisma, --exit-code,
          "{args}"]
-  validate: {args: [validate, "{args}"]}
+  validate:
+    args: [validate, "{args}"]
+    findings:
+      lines:
+        - "^Error code: P1012$"
+      gnu: true
 usage: {exit: [1], pattern: "^(! )?unknown or unexpected option: "}
 errors: {stream: stderr}
-diagnostics:
-  lines:
-    # an invalid schema; its errors follow
-    - {pattern: '^Error code: P1012$'}

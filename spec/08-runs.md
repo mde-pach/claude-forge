@@ -177,7 +177,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   on the tree as it was at the base included) are that one call's. A `whole` shell action, which says something of
   its own unit, runs in each.
 - **08.26** In an after-edit scratch run, a `lint` run enforcement runs only when its tool has codes in a scratch
-  rule's `tool` enforcement, and only those codes' diagnostics are candidates; it runs with Forge's configuration
+  rule's `tool` enforcement, and only those codes' diagnostics, and one without a code (06.72), are candidates; it runs with Forge's configuration
   built from the scratch rules alone (chapter 06), whatever the project configures: a file outside the project is
   not held to the project's configuration.
 
@@ -201,8 +201,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   a unit the service has not loaded when it is asked is such a reason), each question within the time the budget has
   left; a match the service answers `unchecked` is dropped with the `not-enforced` note `not checked:
   <why>`.
-- **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `failed` (Forge failed, 08.33: passes); `only-warnings` (an action read without a
-  reader exited 0 and printed diagnostics: passes, with the `not-applicable` note `ok: only warnings` about the rule);
+- **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `failed` (Forge failed, 08.33: passes); `only-warnings` (an action that takes any status but 0 as a
+  failure, 06.80, exited 0 with findings: passes, with the `not-applicable` note `ok: only warnings` about the rule);
   `only-forge-files` (every candidate is in a file 03.52 leaves out: passes, with no note and no
   finding); `timed-out` (stopped by its timeout, with 08.31's finding as its candidate); `found` (candidates). A run
   whose every candidate is the machine's state (08.45) is `clean`, with that note.
@@ -216,7 +216,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   are never counted as checked.
 - **08.33** A failure of Forge itself is a note of kind `forge-failure` about the rule and never fails a run: a shell
   action that exits other than 0, 1 or 77, or is killed by a signal (`the shell command exited <n> (<why>)`, about the rule so its text does not name it again,
-  `<n>` the status or the signal, `<why>` its output's last lines as 06.73 reads them without `errors`), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
+  `<n>` the status or the signal, `<why>` its output's last lines as 06.73 reads them without `errors`), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's note), a type service that did not
   start, a check that broke (`Forge broke while it ran this check`), whatever its phase. The rule run is then `failed`: it counts as checked (08.32), and the run's status and exit are what its other
   rule runs make them.
 
@@ -255,8 +255,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   the run there is stopped by its timeout, the
   note `could not be compared with <base>: <why>; all of it counts` (typecheck: `… only those in the changed files
   count`) and the stated candidates count.
-- **08.45** A `typecheck` diagnostic the tool's reader marks unresolved-import (chapter 06) for a module a declared
-  dependency of that ecosystem provides is the machine's state, not the change's: it is dropped, and the note
+- **08.45** A `typecheck` diagnostic about a module that is not installed (06.82) for a module a declared
+  dependency of the tool's ecosystem provides is the machine's state, not the change's: it is dropped, and the note
   `dependencies are not installed in the environment Forge type-checks with: <dist> (<module>), …; their imports are
   not checked until they are` (kind `machine`) is given; a module of an undeclared package, or of a declared one
   installed in the unit's environment (03.66), stays.
@@ -266,7 +266,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   a file; for other phases, one per location when the excerpt starts with one; else one candidate holding the phase's
   header and an excerpt of at most the phase's excerpt lines; an empty output reads `(it printed nothing)`.
 - **08.48** An action response marked `self-attributed`, and the findings of `keys`, `pair`, `immutable` and `related`
-  enforcements, are taken as they are (`self-attributed`); a reader that attributes itself (chapter 06) likewise.
+  enforcements, are taken as they are (`self-attributed`); the findings of an action that takes `only_new` ones (06.83) likewise.
 - **08.49** In the full report every candidate is `whole-project`.
 
 ### Disposition
@@ -276,7 +276,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   entry holds (07.30–07.31) is `accepted` and dropped (07.32); (4) severity by policy (08.6): errors block, or become advice (outside), advice is shown,
   listed, or `not-reported`; (5) once: advice the ledger already holds is `already-said`; (6) cap: past the cap,
   `beyond-cap`. A candidate about a file, settled as an equal one of an earlier rule run of the same run (two units one
-  config is for), is said once. One about no file, from a unit that is not the root, says which unit it is about: its
+  config is for), is said once. So is a finding saying that a file could not be checked, which every rule taking codes of
+  one run is given (06.72): by the first rule it blocks for, else by the first that shows it. One about no file, from a unit that is not the root, says which unit it is about: its
   message starts with `<unit>: ` unless it names the unit's directory.
 - **08.51** A rule run past its cap reports its first findings, the last ending `... and <n> more`; a finding about no
   file is never the one that carries the count.
@@ -305,7 +306,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.58** An action response's candidates keep their severity, location (a whole-file location stays a whole-file one) and
   code through every disposition; their rule is the rule that ran the action.
 - **08.59** An action response with `attribution: self` is taken as it is (08.48); with `attribution: by-file`, its candidates
-  go through 08.41–08.47; with `attribution: by-key`, they go through 08.71.
+  go through 08.41–08.47; with `attribution: by-key`, they go through 08.71; with `attribution: only-new`,
+  only those the same action at the base did not give count, matched by `key` alone, in whatever file they are.
 - **08.71** A `by-key` candidate counts when it is in, or `about`, a file the change touched. The others are compared,
   where the run policy compares with the base (08.43), with the same action run at the base: each candidate of
   that run removes at most one with its file and `key`, and what is left is the change's (`caused-elsewhere`). A candidate in a
@@ -326,9 +328,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   action request.
 - **08.64** A pack extension runs a declared tool only by naming one of its operations (06.33), with the arguments,
   codes, files, base tree and directory it hands it; the tool's file gives the command line (06.39) and, where the
-  operation has a reader, reads its output (06.70–06.79, its `writes`, `copies` and `keep` included), so the
-  extension gets findings with the fields the reader read; an operation without a reader gives its output unchanged
-  (06.51). A refusal (06.35, 06.36), usage error (06.47) or reader skip reaches the extension as that one note.
+  operation says its `findings`, reads its output (06.70–06.79, what it `prepares`, its `copies` and the call's codes included), so the
+  extension gets findings with the fields read; an operation without `findings` gives its output unchanged
+  (06.51). A refusal (06.35, 06.36), usage error (06.47) or a run that could not check reaches the extension as that one note.
 - **08.65** An action request carries the unit's file listing (its project files, excluded ones and symbolic links not), its declared
   dependencies as the project's facts read them, and the
   extension's pack's section of `forge.yaml`'s `settings` (07.35); an extension lists files by a declared role or by
@@ -388,5 +390,5 @@ A pack extension of kind `setup-action` (chapter 05) is called with the same uni
 |---|---|---|
 | `outcome` | `ran` \| `{skipped: <why>}` \| `{unavailable: <note>}` \| `{failed: <note>}` | 08.60 |
 | `candidates` | `[{location, message, code?, severity, same?}]` | `location`: `{file, line?}` \| `{files: [..]}` \| `nowhere`; `same`: `{key, about: [path]}`, what tells it in two runs, never a line, and the other files it is about (08.71) |
-| `attribution` | `self` \| `by-file` \| `by-key` (`on-tree` \| `in-place`: where it runs at the base, 08.71) | 08.59 |
+| `attribution` | `self` \| `by-file` \| `only-new` \| `by-key` (`on-tree` \| `in-place`: where it runs at the base, 08.71) | 08.59 |
 | `notes` | `[<note>]` | chapter 11 Formats' `<note>`: `kind`, `about` (`null`: the rule), `text`, `next` |

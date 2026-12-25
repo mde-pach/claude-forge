@@ -34,8 +34,10 @@ operations:
     args:
       0.1.4: [check, --fix, --fixable, "I,UP", --show-fixes, --output-format, text, "{files}", "{args}"]
       0.2.0: [check, --fix, --fixable, "I,UP", --show-fixes, --output-format, concise, "{files}", "{args}"]
+    findings: lint
+    fixed: '^ .*?(?P<code>[A-Z]+[0-9]+) \('
   # ruff server formats each file (textDocument/formatting): format-files writes the files, format
-  # gives the text it read on stdin, format-check prints a line for each file it would reformat
+  # gives the text it read on stdin, format-check finds each file it would reformat
   format-files:
     args: [format, "{files}", "{args}"]
     served: {by: ruff server, ask: textDocument/formatting, files: list-files}
@@ -43,37 +45,38 @@ operations:
     args:
       0.1.4: [format, --check, "{args}"]
       0.16.0: [format, --check, --output-format, concise, "{args}"]
-    served: {by: ruff server, ask: textDocument/formatting, files: list-files, line: "Would reformat: {path}"}
+    served: {by: ruff server, ask: textDocument/formatting, files: list-files}
+    findings:
+      lines:
+        - '^Would reformat: (?P<path>\S+)'
+        - '^(?P<path>[^\s:][^:]*):[0-9]+:[0-9]+: unformatted: '
+      gnu: true
+      message:
+        by: message
+        cases: {"": "This file is not formatted as ruff formats it.", "*": "{message}"}
   format:
     args: [format, --stdin-filename, "{file}", "-"]
     stdin: true
     formats: true
     served: {by: ruff server, ask: textDocument/formatting}
-  # ruff server answers it file by file (a whole run: the files `list-files` names), written as
-  # `ruff check --output-format concise` prints them (exit 1 on any)
+  # ruff server answers it file by file (a whole run: the files `list-files` names)
   lint:
     args:
       0.1.4: [check, --no-fix, --output-format, text, "{files}", "{args}"]
       0.2.0: [check, --no-fix, --output-format, concise, "{files}", "{args}"]
-    served:
-      by: ruff server
-      ask: textDocument/diagnostic
-      files: list-files
-      line: "{path}:{line}:{column}: {code} {message}"
-      levels: {"*": error}
-      fails: [error]
-  # an audit's question (06.107): ruff server answers it for the text read on stdin, written as
-  # `ruff check --output-format json` prints its diagnostics (exit 1 on any)
-  lint-json-stdin:
+    served: {by: ruff server, ask: textDocument/diagnostic, files: list-files}
+    findings:
+      lines:
+        - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+|invalid-syntax):? (?:\[\*\] )?(?P<message>.*)$'
+      gnu: true
+  # an audit's question (06.107): ruff server answers it for the text read on stdin
+  lint-stdin:
     args: [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, "{file}", "-"]
     stdin: true
-    served:
-      by: ruff server
-      ask: textDocument/diagnostic
-      json:
-        diagnostic: {code: "{code}", message: "{message}", filename: "{path}", location: {row: "{line}", column: "{column}"}}
-      levels: {"*": error}
-      fails: [error]
+    served: {by: ruff server, ask: textDocument/diagnostic}
+    findings:
+      json: "*"
+      fields: {code: code, message: message}
   # the files `ruff check` reads, one absolute path per line
   list-files: {args: [check, --show-files]}
   settings: {args: [check, --show-settings, "{file}"]}
@@ -125,10 +128,8 @@ config:
   replaces: {lint.select: lint.extend-select}
   personal: {arg: "--config"}
 audit:
-  op: lint-json-stdin
+  op: lint-stdin
   example: stdin
-  findings:
-    json: {items: "*", fields: {code: code}}
   effective:
     op: settings
     text: {after: "linter.rules.enabled = [", until: "]", code: '\((?P<code>[A-Z]+[0-9]+)\),?$'}
@@ -139,25 +140,6 @@ audit:
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
     deps: {pypi: ruff}
 # How its output names files: `ruff format --check` lists each file it would change.
-diagnostics:
-  # lines about the whole run, not one finding: dropped from the findings
-  summary:
-    - '^Found [0-9]+ errors?( \([0-9]+ fixed, [0-9]+ remaining\))?\.$'
-    - '^\[\*\] [0-9]+ fixable with'
-    - '^No fixes available \('
-    - '^[0-9]+ files? (would be reformatted|already formatted|reformatted|left unchanged)'
-    - '^All checks passed!$'
-  lines:
-    - {pattern: '^Would reformat: (?P<path>\S+)', says: "This file is not formatted as ruff formats it."}
-    # the same, as 0.16 and later print it with `--output-format concise`: the file, not where in it
-    - {pattern: '^(?P<path>[^\s:][^:]*):[0-9]+:[0-9]+: unformatted: ', says: "This file is not formatted as ruff formats it."}
-    - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?:\[\*\] )?(?P<message>.*)$'}
-  # what `--show-fixes` says the fix run fixed: "Fixed 2 errors:", "- a.py:",
-  # "    1 × I001 (unsorted-imports)"
-  fixes:
-    start: '^Fixed (.* )?error'
-    file: '^- (?P<path>.*):$'
-    code: '^ .*?(?P<code>[A-Z]+[0-9]+) \('
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures ruff (a declared ruff counts by its package)
   expose: {any: [{files: [ruff.toml, .ruff.toml]}, {key: tool.ruff, file: pyproject.toml}]}

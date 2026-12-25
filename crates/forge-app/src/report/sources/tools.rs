@@ -48,7 +48,7 @@ impl Sources<'_, '_, '_> {
         let mut by_line: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for r in self.plan.rules().filter(|r| r.is_active()) {
             let calls = r.rule.enforce.iter().flat_map(|e| e.actions()).filter_map(|a| match a {
-                Action::Tool { tool, op, args } => {
+                Action::Tool { tool, op, args, .. } => {
                     Some(OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() })
                 }
                 _ => None,

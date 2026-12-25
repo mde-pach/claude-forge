@@ -112,9 +112,11 @@ impl Judge<'_> {
         match attribution {
             // one with a key to compare is placed after (`read`)
             Attribution::SelfAttributed | Attribution::ByKey(_) => exec.self_origin(),
-            Attribution::ByFile if exec.whole() => Origin::WholeProject,
-            Attribution::ByFile if by_file => exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())),
-            Attribution::ByFile => Origin::Unlocated,
+            Attribution::ByFile | Attribution::OnlyNew if exec.whole() => Origin::WholeProject,
+            Attribution::ByFile | Attribution::OnlyNew if by_file => {
+                exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str()))
+            }
+            Attribution::ByFile | Attribution::OnlyNew => Origin::Unlocated,
         }
     }
 
@@ -129,7 +131,7 @@ impl Judge<'_> {
         if let Some(k) = r.keyed.filter(|_| !unread_failure && !self.exec.whole()) {
             let mut keys: Vec<Option<String>> = vec![None; candidates.len()];
             keys.extend(k.keys);
-            done.rerun = Some(Rerun { keys, no_base: k.no_base, base: k.base });
+            done.rerun = Some(Rerun { keys, new_file_advice: k.new_file_advice, base: k.base });
         }
         if !unread_failure {
             candidates.extend(crate::exec::candidates(r.findings, |f| self.origin(r.attribution, f)));
@@ -167,8 +169,8 @@ impl Judge<'_> {
 }
 
 /// 06.83: the candidates of a keyed run lose those whose key the same run on the base also gave (each base finding
-/// removes one, never by line); a candidate about a file the base did not have becomes advice when the reader says
-/// `no_base: advice`. `before` is the base run's result, `None` when it gave nothing.
+/// removes one, never by line); a candidate about a file the base did not have becomes advice when the rule says
+/// `new_file: advice`. `before` is the base run's result, `None` when it gave nothing.
 pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &crate::change::Change) {
     let Some(rerun) = done.rerun.take() else {
         return;
@@ -184,7 +186,7 @@ pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &
         |_| keys.next().flatten(),
         |c, key| {
             let no_base = c.finding.location.as_ref().is_some_and(|l| !change.in_base.contains(&l.path));
-            if key.is_some() && no_base && rerun.no_base == forge_tools::read::NoBase::Advice {
+            if key.is_some() && no_base && rerun.new_file_advice {
                 c.finding.severity = Severity::Advice;
             }
             // the base run did not give it: the change caused it, in whatever file it is (06.83, 08.43)

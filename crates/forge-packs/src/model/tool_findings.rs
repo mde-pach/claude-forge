@@ -1,0 +1,396 @@
+//! How an operation's output becomes findings (spec 06 `operations.<op>.findings`, 06.70–06.83), and what Forge puts
+//! beside its run (`prepares`, `copies`, `not_ready`). The same types are the file's schema and the model: read once,
+//! their patterns compiled.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use forge_core::keypath::KeyPath;
+use forge_core::output::Severity;
+use forge_core::template::Template;
+use indexmap::IndexMap;
+use schemars::JsonSchema;
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
+
+use crate::fields::{OneOrMany, True, marker, part};
+use crate::model::holes::{holes, names};
+use crate::model::values::Pattern;
+
+holes! {
+    /// What the note of a run that is not ready names (`not_ready[].says`).
+    NotReadyHole {
+        /// The tool that ran.
+        Tool,
+        /// The file of a run on one file.
+        File,
+        /// The run's directory, repository-relative.
+        Dir,
+        /// Why it failed (06.73).
+        Why,
+    }
+    /// What a file written for the run names (`prepares.<file>`): a line holding it is written once per code.
+    CodeHole in program {
+        /// A code the call names.
+        Code,
+    }
+}
+
+names! {
+    /// A field a finding is read with ([`Findings::fields`]).
+    FieldHole,
+}
+
+/// A file Forge writes in the run's scratch directory before it (`prepares.<file>`).
+#[derive(Debug, Clone, JsonSchema)]
+#[schemars(untagged)]
+pub enum Prepared {
+    /// This text.
+    #[schemars(with = "String")]
+    Text(Template<CodeHole>),
+    /// The value of a data entry.
+    Data(PreparedData),
+    /// Blocks kept from a file of the project.
+    Kept(KeptBlocks),
+}
+
+// a text is the one, a mapping the other, each read with its own error
+impl<'de> Deserialize<'de> for Prepared {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Prepared, D::Error> {
+        let read = match Value::deserialize(d)? {
+            text @ Value::String(_) => part(&text, "").map(Prepared::Text),
+            data if data.get("data").is_some() => part(&data, "").map(Prepared::Data),
+            kept => part(&kept, "").map(Prepared::Kept),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+/// `{data: <data>.<key>}`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PreparedData {
+    /// The entry (`<data>.<key>`).
+    pub(crate) data: String,
+    /// Its value, once loaded.
+    #[serde(skip)]
+    pub text: String,
+}
+
+/// The top-level blocks of the project's own file that the run reads.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct KeptBlocks {
+    /// The files, the first that exists.
+    pub from: Vec<String>,
+    /// The keys kept.
+    pub keep: Vec<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "Hidden")]
+struct Hidden {
+    hide: Vec<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(untagged)]
+#[schemars(rename = "Copies")]
+enum CopiesWord {
+    Plain(True),
+    Hiding(Hidden),
+}
+
+/// The run is made from a directory holding only Forge's copies of its files (`copies`), so the project's own files
+/// there (an ignore file, a config) are not read.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(from = "CopiesWord")]
+#[schemars(with = "CopiesWord")]
+pub struct Copies {
+    /// Texts the copies do not show: each is replaced by as many `x`.
+    pub hide: Vec<String>,
+}
+
+impl From<CopiesWord> for Copies {
+    fn from(word: CopiesWord) -> Copies {
+        match word {
+            CopiesWord::Plain(_) => Copies::default(),
+            CopiesWord::Hiding(h) => Copies { hide: h.hide },
+        }
+    }
+}
+
+/// Output that says the machine or the project is not ready for the tool (`not_ready[]`): on a status that is not ok, a
+/// `machine` note.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NotReady {
+    /// What its output holds.
+    pub pattern: Pattern,
+    /// The note's text.
+    pub says: Template<NotReadyHole>,
+}
+
+/// The exit statuses of a run that worked (`exits`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Exits {
+    /// It checked, whatever it found.
+    pub ok: Vec<i32>,
+    /// It found something.
+    #[serde(default)]
+    pub found: Vec<i32>,
+}
+
+/// A field's path: a key path in the item, or with `^` in the value that holds the item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FieldPath {
+    /// Read in the value that holds the item (`^<path>`).
+    pub in_holder: bool,
+    /// The key path.
+    pub path: KeyPath,
+}
+
+impl<'de> Deserialize<'de> for FieldPath {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<FieldPath, D::Error> {
+        let text = String::deserialize(d)?;
+        let (in_holder, path) = text.strip_prefix('^').map_or((false, text.as_str()), |p| (true, p));
+        Ok(FieldPath { in_holder, path: KeyPath::parse(path).map_err(serde::de::Error::custom)? })
+    }
+}
+
+/// Something said for each value of a field: the value itself, or a glob whose `*` stands for any text. The closest
+/// entry holds: the value itself, else the glob with the most text of its own.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(transparent)]
+#[schemars(inline)]
+pub struct ByValue<T>(BTreeMap<String, T>);
+
+impl<T> Default for ByValue<T> {
+    fn default() -> ByValue<T> {
+        ByValue(BTreeMap::new())
+    }
+}
+
+impl<T> ByValue<T> {
+    /// What is said for `value`.
+    pub fn get(&self, value: &str) -> Option<&T> {
+        let globbed = || {
+            let matching = self.0.iter().filter(|(glob, _)| stands_for(glob, value));
+            matching.max_by_key(|(glob, _)| glob.chars().filter(|c| *c != '*').count()).map(|(_, said)| said)
+        };
+        self.0.get(value).or_else(globbed)
+    }
+}
+
+/// Whether `glob`, where `*` is any text, is `value`.
+fn stands_for(glob: &str, value: &str) -> bool {
+    match glob.split_once('*') {
+        None => glob == value,
+        Some((start, rest)) => value.strip_prefix(start).is_some_and(|after| {
+            let ends = after.char_indices().map(|(i, _)| i).chain([after.len()]);
+            ends.into_iter().any(|i| stands_for(rest, &after[i..]))
+        }),
+    }
+}
+
+/// One text for each value of a field.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MessageBy {
+    /// The field; one that was not read is empty.
+    pub(crate) by: String,
+    /// The texts.
+    #[schemars(with = "BTreeMap<String, String>")]
+    pub(crate) cases: ByValue<Template<FieldHole>>,
+}
+
+/// A finding's text over the fields read (`message`).
+#[derive(Debug, Clone, JsonSchema)]
+#[schemars(untagged)]
+pub enum Message {
+    /// One text.
+    #[schemars(with = "String")]
+    Text(Template<FieldHole>),
+    /// One for each value of a field.
+    By(MessageBy),
+}
+
+// a text is the one, a mapping the other, each read with its own error
+impl<'de> Deserialize<'de> for Message {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Message, D::Error> {
+        let read = match Value::deserialize(d)? {
+            text @ Value::String(_) => part(&text, "").map(Message::Text),
+            by => part(&by, "").map(Message::By),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+impl Message {
+    /// The text for a finding with these `fields`; `None`: it says none for them.
+    fn of(&self, fields: &BTreeMap<String, String>) -> Option<&Template<FieldHole>> {
+        match self {
+            Message::Text(text) => Some(text),
+            Message::By(m) => m.cases.get(fields.get(&m.by).map_or("", String::as_str)),
+        }
+    }
+
+    fn texts(&self) -> Vec<&Template<FieldHole>> {
+        match self {
+            Message::Text(text) => vec![text],
+            Message::By(m) => m.cases.0.values().collect(),
+        }
+    }
+}
+
+/// What a finding at a level does (`levels`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::fields::words)]
+pub(crate) enum Weight {
+    /// It blocks.
+    Blocks,
+    /// It is advice.
+    Advises,
+}
+
+/// How an operation's output becomes findings (`findings`, 06.75–06.83).
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Findings {
+    /// Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\n`
+    /// is a finding over that many lines more.
+    #[serde(default)]
+    pub lines: Vec<Pattern>,
+    /// Whether a line `path:line[:column]: message` no form matches is a finding too.
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
+    pub gnu: bool,
+    /// The findings in the output's JSON document, instead of its lines.
+    #[schemars(with = "Option<String>")]
+    pub json: Option<KeyPath>,
+    /// Where each field is in such a finding: the first path that gives a value; `^` starts at what holds the finding.
+    #[serde(default, deserialize_with = "paths")]
+    #[schemars(with = "Option<IndexMap<String, OneOrMany<String>>>")]
+    pub fields: IndexMap<String, Vec<FieldPath>>,
+    /// Its text (the field `message`, else the line).
+    pub message: Option<Message>,
+    /// What each value of the field `level` does, or of the exit status when no level is read; one it does not name is
+    /// no finding. Without it, every finding blocks.
+    #[serde(default)]
+    #[schemars(with = "BTreeMap<String, Weight>")]
+    pub(crate) levels: ByValue<Weight>,
+    /// The statuses of a run that worked. Without it, any but 0 fails the check, whatever is read.
+    pub exits: Option<Exits>,
+    /// The fields that say two findings are one (`code` and `message`), when they are compared with the base's.
+    #[serde(default = "same_as")]
+    pub same_as: Vec<String>,
+    /// `0` when the tool counts lines and columns from 0.
+    #[serde(default = "one")]
+    #[schemars(range(min = 0, max = 0))]
+    pub counts_from: u32,
+    /// The file of the run's scratch directory the tool writes its report in, read instead of its output.
+    pub report: Option<String>,
+    /// A message about a module (its group `module`) that is not installed: one a declared dependency provides is the
+    /// machine's state, not a finding (08.45).
+    pub uninstalled: Option<Pattern>,
+}
+
+fn one() -> u32 {
+    1
+}
+
+fn same_as() -> Vec<String> {
+    vec!["code".to_owned(), "message".to_owned()]
+}
+
+fn paths<'de, D: Deserializer<'de>>(d: D) -> Result<IndexMap<String, Vec<FieldPath>>, D::Error> {
+    let read = IndexMap::<String, OneOrMany<FieldPath>>::deserialize(d)?;
+    Ok(read.into_iter().map(|(name, paths)| (name, paths.into_vec())).collect())
+}
+
+/// The fields a finding is made of.
+const FIELDS: &[&str] = &["path", "line", "column", "code", "message", "level"];
+
+impl Findings {
+    /// What a finding read with these `fields` weighs, on a run that ended with `status`; `None`: it is none (06.79).
+    pub fn severity(&self, fields: &BTreeMap<String, String>, status: i32) -> Option<Severity> {
+        if self.levels.0.is_empty() {
+            return Some(Severity::Error);
+        }
+        let weight = match fields.get("level") {
+            Some(level) => self.levels.get(level),
+            None => self.levels.get(&status.to_string()),
+        };
+        weight.map(|w| match w {
+            Weight::Blocks => Severity::Error,
+            Weight::Advises => Severity::Advice,
+        })
+    }
+
+    /// The text of a finding read with these `fields`, from the line `raw`.
+    pub fn text(&self, fields: &BTreeMap<String, String>, raw: &str) -> String {
+        let field = |name: &str| fields.get(name).map(String::as_str);
+        match self.message.as_ref().and_then(|m| m.of(fields)) {
+            Some(text) => text.fill(|h| field(h.as_str()).unwrap_or_default().into()),
+            None => field("message").unwrap_or(raw).trim().to_owned(),
+        }
+    }
+
+    /// What is wrong in it, each with where it is written.
+    pub(crate) fn wrong(&self) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        if self.json.is_some() == self.fields.is_empty() {
+            out.push(("/fields".to_owned(), "`json` says where the findings are, `fields` what they hold".to_owned()));
+        }
+        if [self.json.is_some(), self.gnu || !self.lines.is_empty()].iter().filter(|form| **form).count() != 1 {
+            out.push((String::new(), "findings are read from `lines` (or `gnu`), or from `json`".to_owned()));
+        }
+        let groups = self.lines.iter().flat_map(Pattern::groups);
+        let known: BTreeSet<&str> =
+            FIELDS.iter().copied().chain(groups).chain(self.fields.keys().map(String::as_str)).collect();
+        let texts = self.message.iter().flat_map(Message::texts).flat_map(Template::holes).map(FieldHole::as_str);
+        let by = self.message.iter().filter_map(|m| match m {
+            Message::By(m) => Some(m.by.as_str()),
+            Message::Text(_) => None,
+        });
+        let named: Vec<(&str, &str)> = (texts.chain(by).map(|n| ("/message", n)))
+            .chain(self.same_as.iter().map(|n| ("/same_as", n.as_str())))
+            .collect();
+        for (at, name) in named.iter().filter(|(_, name)| !known.contains(name)) {
+            out.push(((*at).to_owned(), format!("{{{name}}} is no field these findings are read with (06.75)")));
+        }
+        for (i, line) in self.lines.iter().enumerate() {
+            for group in line.groups().filter(|g| !FIELDS.contains(g) && !named.iter().any(|(_, n)| n == g)) {
+                out.push((format!("/lines/{i}"), format!("the group {group} is read by nothing here (06.75)")));
+            }
+        }
+        if self.uninstalled.as_ref().is_some_and(|p| !p.groups().any(|g| g == "module")) {
+            out.push(("/uninstalled".to_owned(), "it names the module: a group `module` (06.82)".to_owned()));
+        }
+        out
+    }
+}
+
+/// An operation's `findings`: its own, or those of another operation of its tool, by name.
+#[derive(Debug, Clone, JsonSchema)]
+#[schemars(untagged)]
+#[schemars(rename = "FindingsOf")]
+pub(crate) enum FindingsOf {
+    /// As this operation of the tool reads them.
+    As(String),
+    /// Its own.
+    Own(Box<Findings>),
+}
+
+// a text is the one, a mapping the other, each read with its own error
+impl<'de> Deserialize<'de> for FindingsOf {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<FindingsOf, D::Error> {
+        let read = match Value::deserialize(d)? {
+            Value::String(op) => Ok(FindingsOf::As(op)),
+            own => part(&own, "").map(FindingsOf::Own),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}

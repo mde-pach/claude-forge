@@ -16,13 +16,10 @@ releases:
 operations:
   diff:
     args: [breaking, "{base}/{file}", "{file}", --fail-on, ERR, --format, singleline, "{args}"]
-    read:
-      each: file
-      exit: {ok: [0], found: [1]}
-      fails: "oasdiff could not compare {file} ({why})"
-      findings:
-        lines:
-          - pattern: '^(?P<message>error at .*)$'
+    findings:
+      lines:
+        - "^(?P<message>error at .*)$"
+      exits: {ok: [0], found: [1]}
 usage: {exit: [100], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument)"}
 errors: {stream: stderr, lines: '^Error: '}
 

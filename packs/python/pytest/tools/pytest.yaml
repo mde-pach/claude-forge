@@ -28,7 +28,12 @@ releases:
   sources:
     7.0.0: "docs.pytest.org/en/stable/changelog.html pytest 7.0.0 (#8246: --version writes to stdout)"
 operations:
-  test: {args: [-q, "{args}"]}
+  test:
+    args: [-q, "{args}"]
+    findings:
+      lines:
+        - '^(FAILED|ERROR) (?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'
+      gnu: true
   test-changed: {args: [-q, --testmon, "{args}"]}
   test-files: {args: [-q, "{args}"]}
 usage: {exit: [4], pattern: "^(ERROR|UsageError): usage: "}
@@ -43,6 +48,3 @@ config:
 
 # How its output names failures: `-q` ends with a `FAILED <file>::<test> - <error>` (or
 # `ERROR`) line per failure and `=== 1 failed, 2 passed in 0.1s ===`.
-diagnostics:
-  lines:
-    - {pattern: '^(FAILED|ERROR) (?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}

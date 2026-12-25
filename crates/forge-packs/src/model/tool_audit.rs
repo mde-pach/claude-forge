@@ -12,7 +12,6 @@ use serde_json::Value;
 
 use crate::ids::{EcosystemId, OpName};
 use crate::model::holes::{holes, names};
-use crate::model::tool_reader::{FieldHole, Findings};
 use crate::model::values::Pattern;
 
 holes! {
@@ -95,18 +94,6 @@ impl From<ExampleFile> for Example {
             ExampleFile::Config(c) => Example::Config { file: c.config.file, text: c.config.text },
         }
     }
-}
-
-/// A skip (`skips[]`): a diagnostic matching `pattern` on the `on` template makes the audit `skipped`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct AuditSkip {
-    /// The template over the diagnostic's fields.
-    pub(crate) on: Template<FieldHole>,
-    /// The pattern.
-    pub(crate) pattern: Pattern,
-    /// The skip's text, over the diagnostic's fields.
-    pub(crate) says: Template<FieldHole>,
 }
 
 /// A JSON pointer into a tool's config, its segments templates of a code and its parts.
@@ -282,33 +269,13 @@ impl Applies {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Audit {
-    /// The operation run on each test.
+    /// The operation run on each test; its `findings` say what it reports (06.110).
     #[schemars(with = "String")]
     pub op: OpName,
     /// How a test is handed over.
     pub example: Example,
-    /// What its output says is found (06.110).
-    pub findings: Findings,
-    /// Skips.
-    #[serde(default)]
-    pub(crate) skips: Vec<AuditSkip>,
     /// The config reading.
     pub effective: Option<Effective>,
     /// Where it applies.
     pub applies: Applies,
-}
-
-impl Audit {
-    /// What the skip a diagnostic with these fields matches says, if one does.
-    pub fn skip_for(&self, fields: &BTreeMap<String, String>) -> Option<String> {
-        let fill = |t: &Template<FieldHole>| t.fill(|h| fields.get(h.as_str()).map_or("", String::as_str).into());
-        self.skips.iter().find(|s| s.pattern.is_match(&fill(&s.on))).map(|s| fill(&s.says))
-    }
-
-    /// The fields its skips' texts name, each with where it is written.
-    pub(crate) fn named(&self) -> Vec<(String, &str)> {
-        let skips = self.skips.iter().enumerate();
-        let texts = skips.flat_map(|(i, s)| [("on", &s.on), ("says", &s.says)].map(|(key, t)| (i, key, t)));
-        texts.flat_map(|(i, key, t)| t.holes().map(move |h| (format!("/skips/{i}/{key}"), h.as_str()))).collect()
-    }
 }

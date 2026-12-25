@@ -2485,11 +2485,72 @@
           "items": {
             "type": "string"
           }
+        },
+        "codes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FindingCodes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only the findings of these codes."
+        },
+        "only_new": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Only the findings the base did not have, wherever they are (06.83)."
+        },
+        "new_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NewFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a new finding about a file the base did not have is."
         }
       },
       "required": [
         "tool",
         "op"
+      ]
+    },
+    "FindingCodes": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FilesViaData"
+        }
+      ],
+      "description": "The codes, or the data entry (`<data>.<key>`) that lists them."
+    },
+    "FilesViaData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "NewFile": {
+      "type": "string",
+      "enum": [
+        "advice"
       ]
     },
     "FunctionAction": {
@@ -2562,18 +2623,6 @@
         }
       ],
       "description": "`{data: <key>}` or `tool` (the tool selects its own files)."
-    },
-    "FilesViaData": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "data": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "data"
-      ]
     },
     "FilesViaTool": {
       "type": "string",

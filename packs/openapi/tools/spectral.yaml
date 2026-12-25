@@ -14,13 +14,12 @@ releases:
 operations:
   lint:
     args: [lint, --format, text, --fail-severity, error, --ruleset, "{1}", "{files}", "{args}"]
-    read:
-      exit: {ok: [0], found: [1]}
-      findings:
-        levels: {error: error}
-        lines:
-          - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<level>error|warning|information|hint) (?P<code>\S+) "?(?P<message>.*?)"?\s*$'
-            says: "{code}: {message}"
+    findings:
+      lines:
+        - '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<level>error|warning|information|hint) (?P<code>\S+) "?(?P<message>.*?)"?\s*$'
+      message: "{code}: {message}"
+      levels: {error: blocks}
+      exits: {ok: [0], found: [1]}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 errors: {stream: stderr}
 config:

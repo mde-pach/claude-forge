@@ -7,7 +7,7 @@ use super::support::*;
 #[test]
 fn s06_44_an_invocation_gets_no_color_and_the_tools_env() {
     let p = Project::new();
-    let mut tool = gg_out(r#"printf '%s|%s\n' "$NO_COLOR" "$GG_SET""#, Some(message_reader()));
+    let mut tool = gg_out(r#"printf '%s|%s\n' "$NO_COLOR" "$GG_SET""#, Some(message_findings()));
     tool["env"] = json!({"GG_SET": "yes"});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
 
@@ -19,13 +19,8 @@ fn s06_44_an_invocation_gets_no_color_and_the_tools_env() {
 #[test]
 fn s06_45_an_invocation_passes_the_personal_layer_argument() {
     let p = Project::new();
-    let mut tool = gg_out(
-        r"printf 'arg:%s\n'",
-        Some(json!({
-            "files": "none",
-            "findings": {"lines": [{"pattern": "^arg:(?P<message>.*)$"}]}
-        })),
-    );
+    let mut tool =
+        gg_out(r"printf 'arg:%s\n'", Some(json!({"lines": ["^arg:(?P<message>.*)$"], "exits": {"ok": [0]}})));
     tool["config"] = json!({
         "locations": [{"file": "gg.toml"}],
         "personal": {"arg": "--gg-config"}
@@ -45,14 +40,9 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
 #[test]
 fn s06_38_b_dir_is_the_absolute_directory_an_operation_runs_in() {
     let p = Project::new();
-    let mut reader = message_reader();
-    reader["files"] = json!("scope");
-    reader["each"] = json!("dir");
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", gg_out(r"cd / && test -f '{dir}/app.txt' && echo found", Some(reader)))
-            .rule("no-todo", run_rule("gg", "out")),
-    );
+    let mut tool = gg_out(r"cd / && test -f '{dir}/app.txt' && echo found", Some(message_findings()));
+    tool["operations"]["out"]["in_each_directory"] = json!(true);
+    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("svc/app.txt", "x\n");
 
     let run = p.check_all();
@@ -64,7 +54,7 @@ fn s06_38_b_dir_is_the_absolute_directory_an_operation_runs_in() {
 fn s06_46_terminal_escapes_are_removed_from_tool_output() {
     let p = out_project(
         r"printf '\033[31mapp.txt\033[0m:1:\033]8;;https://x.invalid\007red\033]8;;\007 \033[2Kword\n'",
-        Some(out_reader()),
+        Some(out_findings()),
     );
 
     let run = p.check_all();
@@ -98,13 +88,12 @@ fn s06_48_a_stdin_operation_is_never_a_usage_error() {
     let mut tool = gg();
     tool["operations"]["lint"]["args"] = json!(["grep", "--bogus-flag", "{file}"]);
     tool["operations"]["lint"]["stdin"] = json!(true);
-    tool["operations"]["lint"]["read"]["each"] = json!("file");
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
 
     let run = p.check_all();
 
-    // it failed all the same: the note is the reader's, not a usage error's
+    // it failed all the same: the note is any failure's, not a usage error's
     run.no_finding(RULE).has_note_with("forge-failure", "gg");
     let notes = run.notes();
     assert!(!notes.iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("rejected the command"))), "{run:?}");
@@ -112,7 +101,7 @@ fn s06_48_a_stdin_operation_is_never_a_usage_error() {
 
 #[test]
 fn s06_50_a_tool_killed_by_a_signal_is_a_forge_failure_note() {
-    let p = out_project("kill -9 $PPID", Some(out_reader()));
+    let p = out_project("kill -9 $PPID", Some(out_findings()));
 
     let run = p.check_all();
 
@@ -122,7 +111,7 @@ fn s06_50_a_tool_killed_by_a_signal_is_a_forge_failure_note() {
 }
 
 #[test]
-fn s06_51_an_operation_without_a_reader_passes_its_output_through_unchanged() {
+fn s06_51_an_operation_without_findings_passes_its_output_through_unchanged() {
     let p = Project::new();
     p.pack(
         &Pack::new("t")

@@ -4,8 +4,9 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::glob::GlobTemplate;
-use forge_core::json_template::JsonTemplate;
+use std::sync::Arc;
+
+use forge_core::glob::{Glob, GlobTemplate};
 use forge_core::keypath::Segments;
 use forge_core::template::Template;
 use forge_core::version::{Version, VersionRange};
@@ -16,13 +17,11 @@ use crate::hook::Saved;
 use crate::ids::{CommandId, EcosystemId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
 use crate::model::condition::{Condition, Run};
-use crate::model::holes::holes;
 use crate::model::tool_audit::{Audit, CodePointer};
 use crate::model::tool_config::Config;
-use crate::model::tool_diagnostics::Diagnostics;
+use crate::model::tool_findings::{Copies, Findings, FindingsOf, NotReady, Prepared};
 use crate::model::tool_ops::{ValueHole, Word};
 use crate::model::tool_provision::Provision;
-use crate::model::tool_reader::Reader;
 use crate::model::tool_release::{ByRelease, Codes, Guide, Releases};
 use crate::model::tool_serve::TypesServe;
 use crate::model::tool_version::VersionRead;
@@ -141,6 +140,7 @@ pub struct Substitute {
 /// A declared operation (spec 06 `operations`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[expect(clippy::struct_excessive_bools, reason = "one field per marker of the file (06 Formats)")]
 pub struct Operation {
     /// Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`).
     pub args: ByRelease<Vec<Word>>,
@@ -151,10 +151,33 @@ pub struct Operation {
     #[serde(default, deserialize_with = "crate::wire::marker")]
     #[schemars(with = "Option<crate::wire::True>")]
     pub formats: bool,
-    /// How its output is read (06.70); without it, by the tool's `diagnostics` (06.80).
-    pub read: Option<Reader>,
     /// How a running server answers it instead of its command line (06.155).
     pub served: Option<Served>,
+    /// The names of the files it reads, of those it is given; without it, every one (06.71).
+    #[serde(default)]
+    #[schemars(with = "Vec<String>")]
+    pub reads: Vec<Glob>,
+    /// Whether it runs in each directory of its files, once.
+    #[serde(default, deserialize_with = "crate::wire::marker")]
+    #[schemars(with = "Option<crate::wire::True>")]
+    pub in_each_directory: bool,
+    /// The files Forge writes for the run, by their name in `{scratch}`.
+    #[serde(default)]
+    pub prepares: BTreeMap<String, Prepared>,
+    /// It runs on Forge's copies of its files (`true`), and what they hide.
+    pub copies: Option<Copies>,
+    /// Output that says the machine or the project is not ready for it.
+    #[serde(default)]
+    pub not_ready: Vec<NotReady>,
+    /// How its output becomes findings (06.75); without it, its exit status alone says whether it passed, or pack code
+    /// is given its output (06.51).
+    #[serde(skip)]
+    pub findings: Option<Arc<Findings>>,
+    /// The same, as the file writes it.
+    #[serde(rename = "findings")]
+    pub(crate) findings_of: Option<FindingsOf>,
+    /// The form of a line naming a code it fixed (its group `code`, 06.81).
+    pub(crate) fixed: Option<Pattern>,
 }
 
 impl Operation {
@@ -174,8 +197,19 @@ impl Operation {
     }
 
     /// Whether it takes one file (`{file}`).
-    pub(crate) fn takes_a_file(&self) -> bool {
+    pub fn takes_a_file(&self) -> bool {
         self.names().any(|n| n == "file")
+    }
+
+    /// Whether it reads files: those it is given, else the rule's (06.71).
+    pub fn reads_files(&self) -> bool {
+        self.takes_files() || self.copies.is_some() || self.in_each_directory
+    }
+
+    /// The codes `output` says it fixed (06.81), each once.
+    pub fn fixed(&self, output: &str) -> BTreeSet<String> {
+        let codes = output.lines().filter_map(|line| self.fixed.as_ref()?.named(line, "code"));
+        codes.map(str::to_owned).collect()
     }
 
     /// Whether it takes files (`{file}`, `{files}`).
@@ -184,33 +218,8 @@ impl Operation {
     }
 }
 
-holes! {
-    /// What the line, or the JSON object, of a diagnostic a server gives names.
-    DiagnosticHole {
-        /// Its file, from the run's directory.
-        Path,
-        /// Its line, from 1.
-        Line,
-        /// Its column, from 1.
-        Column,
-        /// Its level (`levels`).
-        Level,
-        /// Its code.
-        Code,
-        /// Its message's first line.
-        Message,
-    }
-    /// What the JSON object of a file a server was asked about names.
-    ServedFileHole {
-        /// The file, from the run's directory.
-        Path,
-        /// Its diagnostics.
-        Diagnostics,
-    }
-}
-
-/// How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line
-/// of the command line's output, which the operation's reader reads as it reads that output.
+/// How a server of the tool answers an operation (06.155): what it is asked; each diagnostic it gives is read by the
+/// operation's `findings`, as one of its command line's.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Served {
@@ -223,32 +232,6 @@ pub struct Served {
     /// is served.
     #[schemars(with = "Option<String>")]
     pub files: Option<OpName>,
-    /// A diagnostic's line; for `textDocument/formatting`, the line of a file the server would reformat, which names
-    /// only its `{path}`. Absent: `json` writes the output, or a formatting operation gives the text (one reading stdin) or
-    /// writes the files.
-    pub line: Option<Template<DiagnosticHole>>,
-    /// For a command line that prints JSON: the output is a list of one `file` per file asked.
-    #[serde(default)]
-    pub json: Option<ServedJson>,
-    /// The `{level}` of each LSP severity (`"1"` error to `"4"` hint; `"*"`: any other).
-    #[serde(default)]
-    pub levels: BTreeMap<String, String>,
-    /// The levels a diagnostic of which makes the run exit 1, as the command line does; else it exits 0.
-    #[serde(default)]
-    pub fails: Vec<String>,
-}
-
-/// The JSON a served operation's output is (06.155): a list of one `file` per file, each the template of the file
-/// (`{path}`), where a list item `"{diagnostics}"` is its diagnostics, each the template `diagnostic` (`line`'s
-/// placeholders). A string that is only one placeholder whose value is a whole number is that number.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ServedJson {
-    /// One file's object; absent, the output is the list of every file's diagnostics.
-    #[serde(default)]
-    pub file: Option<JsonTemplate<ServedFileHole>>,
-    /// One diagnostic's object.
-    pub diagnostic: JsonTemplate<DiagnosticHole>,
 }
 
 /// What a server is asked for an operation (06.155): an LSP method, whose answer the protocol defines.
@@ -392,8 +375,6 @@ pub struct Tool {
     pub(crate) configs: ByRelease<Config>,
     /// Its audit; `None`: not auditable.
     pub audit: Option<Audit>,
-    /// How its plain output names files and summaries.
-    pub diagnostics: Diagnostics,
     /// Forge's pin, if any (bundled tools only).
     pub provision: Option<Provision>,
     /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
@@ -431,9 +412,9 @@ impl Tool {
         name.starts_with(ENVIRONMENT_VALUE) || self.provided.contains_key(name)
     }
 
-    /// The reader of its operation `op` (06.70).
-    pub fn reader(&self, op: &str) -> Option<&Reader> {
-        self.operations.get(op)?.read.as_ref()
+    /// What its message says of a module that is not installed (06.82).
+    pub fn uninstalled(&self) -> Option<&Pattern> {
+        self.operations.values().find_map(|o| o.findings.as_ref()?.uninstalled.as_ref())
     }
 
     /// Whether its file covers `release`.
