@@ -113,8 +113,8 @@ releases:
   covers: 9.0.0
   sources: {0.0.0: "eslint.org/docs/v8.x/use/configure/configuration-files", ...}
 config:
-  0.0.0: {locations: [{file: .eslintrc.js}, {file: .eslintrc.json}, {file: package.json, table: eslintConfig}]}
-  9.0.0: {locations: [{file: eslint.config.js}, ...], ...}
+  0.0.0: {files: [.eslintrc.js, .eslintrc.json, {file: package.json, key: eslintConfig}]}
+  9.0.0: {files: [eslint.config.js, ...], ...}
 ```
 
 Found, they are the project's config: Forge creates no config next to them and writes nothing into them, and
@@ -167,30 +167,40 @@ each. `renamed` gives what a release renamed, so Forge writes the name the insta
 
 ```yaml
 config:
-  locations:
-    - {file: .ruff.toml}
-    - {file: ruff.toml}
-    - {file: pyproject.toml, table: tool.ruff}
-  layering:
-    include: {file: ruff.toml, key: extend}
-  base: "[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]\n"
+  files: [.ruff.toml, ruff.toml, {file: pyproject.toml, key: tool.ruff}]
   create: ruff.toml
-  personal: {arg: "--config"}
+  extends: {key: extend}
+  starts_with: {lint: {select: [E4, E7, E9, F]}}
+  codes: {on_at: lint.extend-select+, hidden_by: lint.select}
+  flag: --config
 ```
 
-- `locations` are where the project configures the tool, searched from a directory up to the repository root.
+- `files` are where the project configures the tool, searched from a directory up to the repository root: a file of the
+  tool's own, or a `key` of a shared one. With `always: true`, the shared file counts even without its key.
+- `create` is the file Forge creates in a project that uses the tool and has none. Without it, Forge creates none.
 - The files' extension says their **dialect** (TOML, JSON, YAML, or an ESLint flat config for a module): Forge reads
   and edits the config structurally with it, never by searching text.
-- **Layering**: Forge writes `.forge/tools/<file>` (its layer: `base`, then the settings of the rules the project
-  enforces), and the project's config includes it with the tool's own mechanism (`include`: ruff `extend`, Biome
-  `extends`, tsconfig `extends`, an ESLint import). A tool with no include mechanism gets `owned_keys` written into the
-  project's config instead. The include line is proposed as a [setup](../setups-and-extensions/#the-include-setup).
-- `personal` says how a person's own layer (`.forge/personal/tools/`) is passed: an argument or a variable.
+- `extends` says that a config of the tool can extend another file, and the key that names it (`true` for a module, which
+  imports it). Forge then writes the settings the project's rules need in its **layer**,
+  `.forge/tools/<tool>.settings.<extension>`, which starts with `starts_with`, and the project's config extends it. That
+  include line is proposed as a [setup](../setups-and-extensions/#the-include-setup). Without `extends`, the codes are
+  switched on in the project's config itself (ty).
+- `codes` says where a code is switched on: a key path that holds `{code}` or a named group of the entry's `code` pattern
+  (`rules.{code}`), written with the first level of `on_when`; or a list, with `+` at its end, that the code is added to.
+  `options_at` is the place of a code's options, `hidden_by` a key that replaces the list when the project sets it.
+- `flag` and `variable` are how the tool is given a config file: Forge's layer, or a person's own
+  (`.forge/personal/tools/`).
 
-The **audit** first reads whether each rule's codes are on, at a level that blocks, in the config the tool runs with:
-`audit.effective.op` prints it for the rule's own test, or Forge reads the project's config and what it includes;
-`effective.off` names the settings that switch every code off. It then runs an operation on
-the rule's tests and checks that the codes are reported as errors where the tool applies.
+```yaml
+audit: lint-files
+```
+
+The **audit** first reads whether each rule's codes are on, at a level of `on_when`, in the config the tool runs with: the
+operation `shown_by` prints it for the rule's own test, or Forge reads the project's config and what it includes.
+`as_the_tool_does` are the levels that say nothing, `all_off` the settings that switch every code off. It then runs the
+operation `audit` names on the rule's tests and checks that the codes are reported as errors. A rule is audited in a unit
+that has one of the tool's config files or its package; `audit: {op, also_when}` adds the units where a condition holds,
+and `example_config` writes a config that names the test, for a tool that takes its files from one (tsc).
 `forge status` lists each audit as `satisfied`, `unsatisfied`, `skipped` or `unavailable`.
 
 ## Reading output
@@ -211,12 +221,16 @@ operations:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+|invalid-syntax):? (?:\[\*\] )?(?P<message>.*)$'
       gnu: true
+      unreadable: {code: [invalid-syntax, E999, ""]}
 ```
 
 - `lines` are the forms of a line that is a finding; the named groups are its fields (`path`, `line`, `column`,
   `code`, `message`, `level`). `gnu: true` also takes `path:line[:column]: message`. A tool that prints JSON has `json`
-  (where each finding is) and `fields` (where each field is in it) instead.
+  (where each finding is) and `fields` (where each field is in it) instead; `lines` are then the lines it prints beside
+  the document.
 - `message` writes the finding's text from its fields when the tool's own is not enough.
+- `unreadable` says which findings mean that the tool could not read the file, by the values of their fields (a glob, a
+  list, `""` for a field that was not read). Without it, those without a code.
 - `levels` says which of the tool's levels block and which only advise. Without it every finding blocks.
 - `exits` names the statuses of a run that worked; any other is a note that the tool could not run, never a finding.
   Without it, any status but 0 fails the check with what was read, or with the output when nothing was.
@@ -226,8 +240,7 @@ What surrounds the run is said beside `findings`: the files it `reads`, `in_each
 directory, the files Forge `prepares` for it, `copies` to keep the project's ignore files out, and the outputs that
 mean the machine is `not_ready`.
 
-A finding without a code says that the tool could not check the file: every rule of the run takes it, and it
-is reported once. A rule takes a part of an operation's findings with `codes`, and only those the base did not have
+A finding that says the tool could not read the file is taken by every rule of the run, and is reported once. A rule takes a part of an operation's findings with `codes`, and only those the base did not have
 with `only_new` (see [Rules](../rules/)).
 
 ## Provisioning

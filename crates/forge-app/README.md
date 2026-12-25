@@ -49,7 +49,7 @@ Ports (`port`):
   (06.126, `ensure_types`), and the MCP servers apply writes to `.mcp.json` (10.32).
 - `audit`: the audits of `forge status` and `forge explain` (06.104–06.113): tests written in the unit where their rule names them, and removed,
   the audit operation run and read with `audit.findings`; the config the tool runs with, printed once per unit and place
-  (`effective.op`) or read through the dialect; `forge_tools::audit::judge`.
+  (`config.shown_by`) or read through the dialect; `forge_tools::audit::judge`.
 - `analysis::analyse`: one pass over a level, made ready by `check::checking`. It resolves the plan's tools through the Project's tool table, the active
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.
 - `report`: the one report model (11.17). A report is an ordered `Vec<Section>`; a section's JSON key is its variant

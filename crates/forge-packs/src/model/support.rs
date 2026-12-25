@@ -18,8 +18,8 @@ use crate::ids::{CommandId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
 use crate::model::condition::{Condition, Run};
 use crate::model::package::PackageOf;
-use crate::model::tool_audit::{Audit, CodePointer};
-use crate::model::tool_config::Config;
+use crate::model::tool_audit::Audit;
+use crate::model::tool_config::{CodeAt, Config, Location};
 use crate::model::tool_findings::{Copies, Findings, FindingsOf, NotReady, Prepared};
 use crate::model::tool_ops::{ValueHole, Word};
 use crate::model::tool_pin::Pin;
@@ -267,27 +267,21 @@ pub(crate) struct Preferred {
 /// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct CodePlaces {
-    /// Whether it declares where codes are switched on: `audit.effective.at`; else a rule cannot write them.
+    /// Whether it declares where codes are switched on (`config.codes`); else a rule cannot write them.
     pub(crate) codes: bool,
-    /// Whether it declares where a code's options go (an `audit.effective.at` entry's `options`); else a rule
-    /// cannot write them.
+    /// Whether it declares where a code's options go (`config.codes[].options_at`); else a rule cannot write them.
     pub(crate) options: bool,
 }
 
-/// A tool's usage error signature.
-#[derive(Debug, Clone)]
-pub enum Usage {
-    /// Not declared: Forge's default reading applies.
-    Default,
-    /// `usage: null`: the tool has none.
-    None,
-    /// Exit codes and a pattern.
-    Signature {
-        /// Exit codes.
-        exit: Vec<i32>,
-        /// The output pattern.
-        pattern: Pattern,
-    },
+/// How the tool says that its command line is wrong (06.47).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Usage {
+    /// The exit statuses it ends with.
+    #[schemars(length(min = 1))]
+    pub exit: Vec<i32>,
+    /// The line it says then.
+    pub pattern: Pattern,
 }
 
 /// One of a process's output streams.
@@ -348,8 +342,8 @@ pub struct Tool {
     pub releases: Option<Releases>,
     /// Its operations.
     pub operations: BTreeMap<OpName, Operation>,
-    /// Its usage error signature.
-    pub usage: Usage,
+    /// How it says that its command line is wrong; `None`: no output of it says so.
+    pub usage: Option<Usage>,
     /// How its failure reads (`errors`, 06.73); `None` only for a tool without operations.
     pub errors: Option<Errors>,
     /// The variables every invocation is launched with (`env`, 06.44).
@@ -435,8 +429,8 @@ impl Tool {
     }
 
     /// The config files of the releases before those its file covers (06.159).
-    pub fn before(&self) -> impl Iterator<Item = &crate::model::tool_config::Location> {
-        self.older_configs().filter(|(covered, _)| !covered).flat_map(|(_, c)| &c.locations)
+    pub fn before(&self) -> impl Iterator<Item = &Location> {
+        self.older_configs().filter(|(covered, _)| !covered).flat_map(|(_, c)| &c.files)
     }
 
     /// The oldest release its file covers.
@@ -471,37 +465,31 @@ impl Tool {
     }
 
     /// Its include setup (spec 05 "Include setup"): `<pack id of the tool>/tools/<tool>`, for a pack's tool whose
-    /// tool file declares Forge's layer (`config.layering`).
+    /// tool file says how Forge writes in its config (06.61).
     pub fn include_setup(&self) -> Option<crate::ids::SetupId> {
         let pack = self.provenance.owner.pack()?;
-        self.config.as_ref()?.layering.as_ref()?;
+        self.config.as_ref().filter(|c| c.is_written())?;
         crate::ids::SetupId::parse(&format!("{pack}/tools/{}", self.id)).ok()
     }
 
-    /// Where a rule's codes and their options go in its config: both read from `audit.effective.at`.
+    /// Where a rule's codes and their options go in its config: both read from `config.codes`.
     pub(crate) fn code_places(&self) -> CodePlaces {
         let at = self.code_at();
-        CodePlaces { codes: !at.is_empty(), options: at.iter().any(|c| c.options.is_some()) }
+        CodePlaces { codes: !at.is_empty(), options: at.iter().any(|c| c.options_at.is_some()) }
     }
 
-    /// The key paths, relative to the tool's table, where codes are switched on or given options (the pointers and
-    /// `options` of `audit.effective.at`, both sides of `config.replaces`), each cut before its first placeholder or
-    /// `-`: `settings` never writes under one (04.46).
+    /// The key paths, relative to the tool's settings, where codes are switched on or given options, or that replace
+    /// those (`config.codes`), each cut before its first placeholder: `settings` never writes under one (04.46).
     pub(crate) fn code_keys(&self) -> Vec<Segments> {
-        let at = self.code_at().iter().flat_map(|c| c.pointers.iter().chain(&c.options));
-        let mut out: Vec<Segments> = at.map(CodePointer::fixed).collect();
-        if let Some(c) = &self.config {
-            out.extend(c.replaces.iter().flat_map(|(k, v)| [k.clone(), v.clone()]));
-        }
-        out.retain(|k| !k.is_empty());
+        let mut out: Vec<Segments> = self.code_at().iter().flat_map(CodeAt::keys).collect();
         out.sort();
         out.dedup();
         out
     }
 
-    /// `audit.effective.at`: where its codes sit in its config.
-    fn code_at(&self) -> &[crate::model::tool_audit::CodeAt] {
-        self.audit.as_ref().and_then(|a| a.effective.as_ref()).map(|e| e.at.as_slice()).unwrap_or_default()
+    /// `config.codes`: where its codes sit in its config.
+    fn code_at(&self) -> &[CodeAt] {
+        self.config.as_ref().map(|c| c.codes.as_slice()).unwrap_or_default()
     }
 }
 

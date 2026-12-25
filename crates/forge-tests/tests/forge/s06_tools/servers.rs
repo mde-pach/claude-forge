@@ -529,7 +529,10 @@ fn s06_155_g_a_file_s_formatting_is_its_text_as_the_server_formats_it() {
 #[test]
 fn s06_152_a_a_server_is_given_the_personal_layer_its_command_line_is() {
     let p = ruff_project(&[]);
-    p.file(".forge/personal/tools/ruff.toml", "extend = \"../../../ruff.toml\"\n[lint]\nextend-select = [\"N801\"]\n");
+    p.file(
+        ".forge/personal/tools/ruff.settings.toml",
+        "extend = \"../../../ruff.toml\"\n[lint]\nextend-select = [\"N801\"]\n",
+    );
     p.file("b.py", "class bad:\n    pass\n").stage(&["b.py"]);
 
     let run = p.check_changed();

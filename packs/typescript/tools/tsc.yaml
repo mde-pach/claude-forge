@@ -53,29 +53,15 @@ operations:
 usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
 errors: {stream: stdout, lines: 'error TS[0-9]+'}
 config:
-  # one path in `extends`: Forge's layer goes in only where the project extends nothing
-  4.0.2:
-    locations:
-      - {file: tsconfig.json}
-    layering:
-      include: {file: tsconfig.json, key: extends, dot: true}
-    create: tsconfig.json
-  5.0.0:
-    locations:
-      - {file: tsconfig.json}
-    layering:
-      include: {file: tsconfig.json, key: extends, list: true, dot: true}
-    create: tsconfig.json
+  # one path in `extends`: Forge's file goes in only where the project extends nothing
+  4.0.2: {files: [tsconfig.json], create: tsconfig.json, extends: {key: extends}}
+  5.0.0: {files: [tsconfig.json], create: tsconfig.json, extends: {key: extends, list: true}}
 audit:
   op: typecheck
-  example:
-    config:
-      file: "tsconfig.{stem}.json"
-      text: '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
-  # `error TS<code>` in its output, each an error
-  applies:
-    files: [tsconfig.json]
-    deps: {npm: typescript}
+  # tsc takes no file beside a project's config: one of the audit's own names the test
+  example_config:
+    file: "tsconfig.{unique}.json"
+    text: '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
 language_server:
   language: typescript
   label: TypeScript

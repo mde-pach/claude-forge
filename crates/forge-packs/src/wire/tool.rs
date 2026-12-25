@@ -9,9 +9,11 @@ use serde::{Deserialize, Deserializer};
 
 use super::OneOrMany;
 use super::condition::Condition;
+use crate::fields::part;
+use crate::ids::OpName;
 use crate::model::package::Package;
-use crate::model::support::{Operation, Source};
-use crate::model::tool_audit::Audit;
+use crate::model::support::{Operation, Source, Usage};
+use crate::model::tool_audit::ExampleConfig;
 use crate::model::tool_config::Config;
 use crate::model::tool_pin::{Installer, PinFile};
 use crate::model::tool_release::{ByRelease, Releases};
@@ -39,9 +41,7 @@ pub(crate) struct ToolFile {
     pub(crate) version: Option<VersionRead>,
     pub(crate) releases: Option<Releases>,
     pub(crate) operations: Option<IndexMap<String, Operation>>,
-    /// The usage error signature; `null`: the tool has none.
-    #[serde(default, deserialize_with = "present")]
-    pub(crate) usage: Option<Option<Usage>>,
+    pub(crate) usage: Option<Usage>,
     /// The lines of its output that say why it failed (06.73).
     pub(crate) errors: Option<Errors>,
     pub(crate) env: Option<IndexMap<String, String>>,
@@ -69,6 +69,43 @@ pub(crate) struct ToolFile {
     pub(crate) preferred: Option<Preferred>,
 }
 
+/// How a rule's tests are tried on the project's tool: the operation run on each, by its name alone or with more about
+/// it. One that reads standard input gets a test there; another gets its files, written in the project while the audit
+/// runs.
+#[derive(Debug, Clone, JsonSchema)]
+#[schemars(untagged)]
+pub(crate) enum Audit {
+    /// The operation.
+    #[schemars(with = "String")]
+    Op(OpName),
+    /// The operation, and more.
+    With(Box<AuditWith>),
+}
+
+// a name is the one, a mapping the other, each read with its own error
+impl<'de> Deserialize<'de> for Audit {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Audit, D::Error> {
+        let read = match serde_json::Value::deserialize(d)? {
+            op @ serde_json::Value::String(_) => part(&op, "").map(Audit::Op),
+            with => part(&with, "").map(|w| Audit::With(Box::new(w))),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AuditWith {
+    /// The operation run on each test; its `findings` say what it reports.
+    #[schemars(with = "String")]
+    pub(crate) op: OpName,
+    /// Rules are audited in a unit that has one of the tool's config files or depends on its package, and in one where
+    /// this holds.
+    pub(crate) also_when: Option<Condition>,
+    /// The config file that names a test, for a tool whose command line does not.
+    pub(crate) example_config: Option<ExampleConfig>,
+}
+
 /// The tool Forge prefers, and the move to it.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -78,11 +115,6 @@ pub(crate) struct Preferred {
     pub(crate) guide: String,
     #[schemars(length(min = 1))]
     pub(crate) sources: Vec<String>,
-}
-
-/// A field given (even as `null`) is `Some`; absent stays `None` through `#[serde(default)]`.
-fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
-    Option::<T>::deserialize(d).map(Some)
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -98,12 +130,4 @@ pub(crate) struct Substitute {
 pub(crate) struct Errors {
     pub(crate) stream: crate::model::support::Stream,
     pub(crate) lines: Option<crate::model::values::Pattern>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Usage {
-    #[schemars(length(min = 1))]
-    pub(crate) exit: Vec<i32>,
-    pub(crate) pattern: crate::model::values::Pattern,
 }

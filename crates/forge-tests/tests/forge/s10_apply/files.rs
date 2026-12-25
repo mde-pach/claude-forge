@@ -160,7 +160,7 @@ fn toml_problems(before: &str, after: &str) -> Vec<String> {
         (Ok(b), Ok(mut a)) => {
             let ruff = a["tool"]["ruff"].as_table_mut().expect("[tool.ruff]");
             if ruff.remove("extend").and_then(|i| i.as_str().map(str::to_owned)).as_deref()
-                != Some(".forge/tools/ruff.toml")
+                != Some("./.forge/tools/ruff.settings.toml")
             {
                 out.push("no extend".to_owned());
             }

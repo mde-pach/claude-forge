@@ -265,7 +265,7 @@ pub struct ResolvedTool {
     pub version: Option<String>,
 }
 
-/// A place a tool reads its settings from: one of its tool file's `config.locations` (06.56).
+/// A place a tool reads its settings from: one of its tool file's `config.files` (06.56).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConfigPlace {
     /// The file name, relative to the directory searched.
@@ -334,7 +334,7 @@ pub struct UnitRequest {
     pub data: DataSet,
     /// The declared tools.
     pub tools: BTreeMap<String, ToolSlot>,
-    /// Every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56).
+    /// Every declared tool's config places, in its search order (its tool file's `config.files`, 06.56).
     pub config: BTreeMap<String, Vec<ConfigPlace>>,
     /// The ids of the rules active for the unit, sorted.
     pub active_rules: Vec<RuleId>,
@@ -529,6 +529,8 @@ pub struct Candidate {
     pub code: Option<String>,
     /// How much it weighs.
     pub severity: Severity,
+    /// Whether it says that a tool could not read the file, which is said once whichever rules find it.
+    pub unread: bool,
     /// What it is compared with the base by, for [`Attribution::ByKey`] and [`Attribution::OnlyNew`].
     pub same: Option<SameAs>,
 }

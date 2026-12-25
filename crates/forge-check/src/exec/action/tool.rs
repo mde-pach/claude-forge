@@ -116,7 +116,7 @@ fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &std::path::Path) -> R
         LayerEntry::of(c.check, LayerFiles::default(), c.codes.iter().map(String::as_str), &rename)
     };
     let entries: Vec<LayerEntry> = checks.iter().filter_map(entry).collect();
-    let text = config::render_own_layer(spec, &entries).map_err(|e| e.to_string())?;
+    let text = config::render_layer(spec, &entries).map_err(|e| e.to_string())?;
     let layer = config::own_layer(spec).unwrap_or_default();
     std::fs::create_dir_all(work).map_err(|e| format!("{}: {e}", work.display()))?;
     let path = work.join(layer.rsplit('/').next().unwrap_or(&layer));

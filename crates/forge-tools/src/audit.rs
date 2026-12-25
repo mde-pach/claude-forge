@@ -1,11 +1,11 @@
 //! Audits (06.104–06.113): whether the project's tool, as configured, reports what a rule expects. This module
-//! types the `audit` section and judges a run's results into an [`AuditStatus`]; writing the tests into the
+//! judges a run's results into an [`AuditStatus`]; writing the tests into the
 //! rule's scope and removing them is the caller's (forge-apply / forge-app), as it is a project write.
 
 use forge_core::ids::ToolId;
 use forge_core::output::Severity;
-use forge_packs::model::tool_audit::CodePointer;
-pub use forge_packs::model::tool_audit::{Applies, Audit, CodeAt, Effective, EffectiveText, Example, Sources};
+pub use forge_packs::model::tool_audit::Audit;
+use forge_packs::model::tool_config::{Config, ShownBy, ShownCodes};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -159,38 +159,38 @@ pub fn judge(expected: &Expected<'_>, effective: Option<AuditStatus>, runs: &[Te
 /// The config a tool runs with, as the audit reads codes in it (06.108).
 #[derive(Debug, Clone, PartialEq)]
 pub enum RunsWith {
-    /// The codes on, named in the text `effective.op` printed.
+    /// The codes on, listed in the text `config.shown_by` printed.
     Codes(Vec<String>),
-    /// The settings `effective.op` printed.
+    /// The settings `config.shown_by` printed.
     Printed(Value),
     /// The settings its config files state, read through the dialect: never the tool's own defaults.
     Stated(Value),
 }
 
 impl RunsWith {
-    /// What `effective.op` printed; `None` when it holds no config.
-    pub fn printed(eff: &Effective, out: &ToolOutput) -> Option<RunsWith> {
-        match &eff.text {
-            Some(text) => Some(RunsWith::Codes(codes_in_text(text, &out.both()))),
-            None => crate::read::json::first_object(&out.stdout).map(RunsWith::Printed),
+    /// What the operation of `shown_by` printed; `None` when it holds no config.
+    pub fn printed(shown_by: &ShownBy, out: &ToolOutput) -> Option<RunsWith> {
+        match shown_by {
+            ShownBy::Codes(shown) => Some(RunsWith::Codes(codes_shown(shown, &out.both()))),
+            ShownBy::Config(_) => crate::read::json::first_object(&out.stdout).map(RunsWith::Printed),
         }
     }
 
     /// Whether every one of `codes`, as the installed release names them, is on at a level that blocks; `None`: the
     /// config does not say it of one, and says of none that it is not.
-    pub fn judge(&self, eff: &Effective, codes: &[String], tool: &ToolId) -> Option<AuditStatus> {
+    pub fn judge(&self, cfg: &Config, codes: &[String], tool: &ToolId) -> Option<AuditStatus> {
         if codes.is_empty() {
             return None;
         }
         if let RunsWith::Printed(settings) | RunsWith::Stated(settings) = self
-            && eff.off.iter().any(|off| off.holds(settings))
+            && cfg.all_off.iter().any(|(key, value)| key.get(settings) == Some(value))
         {
             return Some(not_on(&codes[0], tool));
         }
         let says = match self {
             RunsWith::Codes(_) => LayerSays::default(),
             RunsWith::Printed(settings) | RunsWith::Stated(settings) => {
-                LayerSays::printed(|code| at_code(eff, settings, code).next())
+                LayerSays::printed(|code| at_code(cfg, settings, code).next())
             }
         };
         if let Some((lack, codes)) = says.unstated(|c| codes.iter().any(|k| k == c)).pop_first() {
@@ -198,7 +198,7 @@ impl RunsWith {
         }
         let on = |code: &String| {
             let names = std::iter::once(code.as_str()).chain(says.names(code));
-            names.map(|name| self.has(eff, name)).max().flatten()
+            names.map(|name| self.has(cfg, name)).max().flatten()
         };
         let on: Vec<Option<bool>> = codes.iter().map(on).collect();
         match on.iter().position(|on| *on == Some(false)) {
@@ -208,50 +208,49 @@ impl RunsWith {
     }
 
     /// Whether the code of this name is on; `None`: the config leaves it to the tool, or does not say.
-    fn has(&self, eff: &Effective, code: &str) -> Option<bool> {
+    fn has(&self, cfg: &Config, code: &str) -> Option<bool> {
         let (settings, every) = match self {
             RunsWith::Codes(on) => return Some(on.iter().any(|c| c == code)),
-            RunsWith::Printed(settings) => (settings, !eff.own.contains(&Value::Null)),
+            RunsWith::Printed(settings) => (settings, !cfg.as_the_tool_does.contains(&Value::Null)),
             RunsWith::Stated(settings) => (settings, false),
         };
         // a list of codes says what it adds, not what another key takes away
-        let lists = |at: &CodeAt| at.pointers.iter().any(CodePointer::appends);
-        if eff.at.iter().any(lists) {
+        if cfg.codes.iter().flat_map(|at| &at.on_at).any(|on| on.adds) {
             return None;
         }
-        let level = at_code(eff, settings, code).find_map(|stated| match stated {
+        let level = at_code(cfg, settings, code).find_map(|stated| match stated {
             Value::Array(items) => items.first(),
             Value::Object(_) | Value::Null => None,
             level => Some(level),
         });
         match level {
-            Some(level) if eff.own.contains(level) => None,
-            Some(level) => Some(eff.on.contains(level)),
+            Some(level) if cfg.as_the_tool_does.contains(level) => None,
+            Some(level) => Some(cfg.on_when.contains(level)),
             None => every.then_some(false),
         }
     }
 }
 
-/// What `settings` holds at each pointer of the first `at` entry `code` matches, in their order.
-fn at_code<'v>(eff: &Effective, settings: &'v Value, code: &str) -> impl Iterator<Item = &'v Value> {
-    let placed = eff.at.iter().find_map(|at| Some((at, at.code.fields(code)?)));
-    let pointers = placed.map(|(at, parts)| at.pointers.iter().map(|p| p.of(code, &parts)).collect::<Vec<_>>());
-    pointers.into_iter().flatten().filter_map(|p| p.get(settings))
+/// What `settings` holds at each place of the first `config.codes` entry about `code`, in their order.
+fn at_code<'v>(cfg: &Config, settings: &'v Value, code: &str) -> impl Iterator<Item = &'v Value> {
+    let placed = cfg.codes.iter().find_map(|at| Some((at, at.parts(code)?)));
+    let paths = placed.map(|(at, parts)| at.on_at.iter().map(|p| p.of(code, &parts)).collect::<Vec<_>>());
+    paths.into_iter().flatten().filter_map(|p| p.get(settings))
 }
 
-/// The codes on, read from an `effective.op` output with `effective.text`.
-fn codes_in_text(text: &EffectiveText, output: &str) -> Vec<String> {
+/// The codes on that an operation's output lists, as `shown` says.
+fn codes_shown(shown: &ShownCodes, output: &str) -> Vec<String> {
     let mut on = false;
     let mut out = Vec::new();
     for l in output.lines() {
         if !on {
-            on = l.trim() == text.after.trim();
+            on = l.trim() == shown.after.trim();
             continue;
         }
-        if l.trim() == text.until.trim() {
+        if l.trim() == shown.until.trim() {
             break;
         }
-        for c in text.code.captures_iter(l) {
+        for c in shown.code.captures_iter(l) {
             let code = c.name("code").or_else(|| c.get(0)).map_or("", |m| m.as_str()).to_owned();
             if !out.contains(&code) {
                 out.push(code);

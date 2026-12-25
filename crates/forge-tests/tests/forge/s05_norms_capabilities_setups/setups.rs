@@ -127,7 +127,7 @@ fn gg_units() -> Project {
     let p = Project::new();
     p.pack(&units_pack());
     let mut gg = forge_tests::gg::gg();
-    gg["config"] = json!({"locations": [{"file": "gg.toml"}]});
+    gg["config"] = json!({"files": ["gg.toml"]});
     p.pack(
         &Pack::new("acme")
             .tool("gg", gg)
@@ -669,7 +669,7 @@ fn s05_88_an_include_the_config_leaves_no_place_for_is_reported_with_the_change_
     let run = p.forge(["apply", "--yes"]);
 
     assert!(!open.contains(RUFF_INCLUDE), "{open}");
-    run.stderr_has("forge: ruff.toml: add ruff's include by hand: extend = \"base.toml\" (Forge's settings need extend = \".forge/tools/ruff.toml\"");
+    run.stderr_has("forge: ruff.toml: add ruff's include by hand: extend = \"base.toml\" (Forge's settings need extend = \"./.forge/tools/ruff.settings.toml\"");
     p.assert_file_eq("ruff.toml", own);
 }
 

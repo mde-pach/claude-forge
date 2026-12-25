@@ -29,6 +29,7 @@ operations:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>error|warning|info)\[(?P<code>[a-z0-9-]+)\] (?P<message>.*)$'
       levels: {error: blocks, warning: advises}
+      unreadable: {code: invalid-syntax}
       exits: {ok: [0], found: [1]}
       uninstalled: "Cannot resolve imported module `(?P<module>[^.`][^`]*)`"
 usage: {exit: [2], pattern: "^For more information, try .--help."}
@@ -40,23 +41,16 @@ requires: [pypi:python >=3.0.0]
 renamed:
   1.4.0: {unused-awaitable: unused-coroutine}
 config:
-  locations:
-    - {file: ty.toml}
-    - {file: pyproject.toml, table: tool.ty, ends_search: true}
-  layering:
-    owned_keys: {table: rules, level: "error"}
+  files: [ty.toml, {file: pyproject.toml, key: tool.ty}]
   create: ty.toml
-  personal: {arg: "--config-file", env: TY_CONFIG_FILE}
+  codes: {on_at: "rules.{code}"}
+  on_when: error
+  flag: --config-file
+  variable: TY_CONFIG_FILE
 audit:
   op: typecheck
-  example: file
-  effective:
-    at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"]}]
-    on: ["error"]
-  applies:
-    files: [pyproject.toml, ty.toml]
-    sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
-    deps: {pypi: ty}
+  # Python files with no manifest; a project packaged another way uses ty when it says so
+  also_when: {files: "**/*.py", not: {files: [setup.py, setup.cfg, Pipfile]}}
 # on the agent's PATH where the project declares ty (06.101); Forge's pin stands in when its environment has none
 pin: {version: 1.4.0, linked: [ty]}
 # on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)

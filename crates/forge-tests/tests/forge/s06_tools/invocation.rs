@@ -21,20 +21,17 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
     let p = Project::new();
     let mut tool =
         gg_out(r"printf 'arg:%s\n'", Some(json!({"lines": ["^arg:(?P<message>.*)$"], "exits": {"ok": [0]}})));
-    tool["config"] = json!({
-        "locations": [{"file": "gg.toml"}],
-        "personal": {"arg": "--gg-config"}
-    });
+    tool["config"] = json!({"files": ["gg.toml"], "flag": "--gg-config"});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("gg.toml", "# gg\n");
-    p.file(".forge/personal/tools/gg.toml", "# mine\n");
+    p.file(".forge/personal/tools/gg.settings.toml", "# mine\n");
 
     let run = p.check_all();
 
     let messages = run.finding_messages(RULE);
     assert_eq!(messages.len(), 2, "{run:?}");
     assert_eq!(messages[0], "--gg-config", "{run:?}");
-    assert!(messages[1].ends_with(".forge/personal/tools/gg.toml"), "{run:?}");
+    assert!(messages[1].ends_with(".forge/personal/tools/gg.settings.toml"), "{run:?}");
 }
 
 #[test]
@@ -164,14 +161,15 @@ fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() 
 
     p.apply();
 
-    p.assert_file_has(".forge/tools/ruff.toml", "\"S999\"").assert_file_lacks(".forge/tools/ruff.toml", "\"S307\"");
+    p.assert_file_has(".forge/tools/ruff.settings.toml", "\"S999\"")
+        .assert_file_lacks(".forge/tools/ruff.settings.toml", "\"S307\"");
 }
 
 #[test]
 fn s06_54_b_a_renamed_codes_options_go_with_it() {
     let mut ruff = bundled_for_a_project(RUFF);
     ruff["renamed"]["99.0.0"] = json!({"C999": "C901"});
-    ruff["audit"]["effective"]["at"][0]["options"] = json!("/lint/mccabe");
+    ruff["config"]["codes"]["options_at"] = json!("lint.mccabe");
     let p = ruff_project(ruff, &["F401"]);
     p.pack(
         &Pack::new("limits").rule("simple", ruff_rule(&["C901"], json!({"options": {"C901": {"max-complexity": 7}}}))),
@@ -179,8 +177,8 @@ fn s06_54_b_a_renamed_codes_options_go_with_it() {
 
     p.apply();
 
-    p.assert_file_has(".forge/tools/ruff.toml", "\"C999\"")
-        .assert_file_has(".forge/tools/ruff.toml", "max-complexity = 7");
+    p.assert_file_has(".forge/tools/ruff.settings.toml", "\"C999\"")
+        .assert_file_has(".forge/tools/ruff.settings.toml", "max-complexity = 7");
 }
 
 #[test]
@@ -190,7 +188,7 @@ fn s06_55_a_code_the_tool_does_not_list_is_available_everywhere() {
 
     p.apply();
 
-    p.assert_file_has(".forge/tools/ruff.toml", "\"F401\"");
+    p.assert_file_has(".forge/tools/ruff.settings.toml", "\"F401\"");
 }
 
 #[test]
@@ -202,7 +200,8 @@ fn s06_52_b_a_code_newer_than_the_installed_release_is_left_out_of_forges_layer(
         "ruff {pin}: 1 of Forge's codes need a newer ruff, left out of its config: S307 ≥ 99.0.0"
     ));
 
-    p.assert_file_has(".forge/tools/ruff.toml", "\"F401\"").assert_file_lacks(".forge/tools/ruff.toml", "S307");
+    p.assert_file_has(".forge/tools/ruff.settings.toml", "\"F401\"")
+        .assert_file_lacks(".forge/tools/ruff.settings.toml", "S307");
 }
 
 #[test]
@@ -254,7 +253,7 @@ fn s06_52_d_the_config_forge_writes_for_each_bundled_ruff_code_is_one_older_ruff
             !run.stderr.contains("error") && !run.stderr.contains("warning:") && matches!(run.code, 0 | 1),
             "ruff {version} does not take Forge's config as it is:\n{}\n{}",
             run.stderr,
-            p.read(".forge/tools/ruff.toml"),
+            p.read(".forge/tools/ruff.settings.toml"),
         );
     }
 }

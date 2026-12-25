@@ -100,9 +100,9 @@ under one question.
 a file created from a template, a tool operation run, a file deleted, or a pack extension of kind
 `setup-action`.
 
-**Include setup.** The setup Forge derives from each tool whose tool file declares Forge's layer
+**Include setup.** The setup Forge derives from each tool whose config Forge writes in
 (chapter 06): the include line, the one line or key in the project's config of the tool that includes
-`.forge/tools/<file>`. Id `<pack id of the tool>/tools/<tool>`. Once accepted, Forge owns the include
+Forge's layer. Id `<pack id of the tool>/tools/<tool>`. Once accepted, Forge owns the include
 line (unlike every other setup change) and `forge remove` takes it out.
 
 **Open setup.** A setup that is proposed (its pack is active, its decision is not `off`, its `when`
@@ -402,7 +402,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   terms.
 - **05.86** `operation` runs a tool operation (chapter 06); with `creates:`, it has nothing to do when
   that file exists.
-- **05.87** An include setup is open in a unit where Forge writes `.forge/tools/<file>` for a tool and
+- **05.87** An include setup is open in a unit where Forge writes Forge's layer for a tool and
   the project's config of that tool there does not include it; accepted, it adds the tool's include
   with the tool's config dialect, or creates the tool's config holding only the include where the unit
   has none.

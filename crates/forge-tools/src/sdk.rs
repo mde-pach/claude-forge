@@ -15,7 +15,7 @@ use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
 use crate::ops::{BoundOp, Copies, OpCall, OpInputs, bind_resolved};
-use crate::read::{ReadContext, ReadOutcome};
+use crate::read::{Hit, ReadContext, ReadOutcome};
 use crate::resolve::ResolvedTool;
 use crate::run_files::{lay, prepared};
 use crate::runner::ToolRunner;
@@ -118,16 +118,20 @@ impl PackTools<'_> {
             ReadOutcome::Unread => return Err(failure(format!("not checked: {tool} failed ({})", reason()))),
             ReadOutcome::Skipped(note) => return Err(SdkError::ToolUnavailable(note)),
         };
-        let asked = |code: Option<&String>| call.codes.is_empty() || code.is_none_or(|c| call.codes.contains(c));
+        let asked = |h: &Hit| {
+            let named = |c: &String| call.codes.contains(c);
+            call.codes.is_empty() || h.unread || h.code.as_ref().is_some_and(named)
+        };
         let found = hits
             .into_iter()
-            .filter(|h| asked(h.code.as_ref()))
+            .filter(asked)
             .map(|h| ToolFinding {
                 file: h.path,
                 line: h.line,
                 column: h.column,
                 code: h.code,
                 message: h.message,
+                unread: h.unread,
                 severity: h.severity,
                 fields: h.fields,
             })

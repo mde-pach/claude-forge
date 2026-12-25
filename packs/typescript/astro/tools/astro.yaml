@@ -14,7 +14,7 @@
 # - No usage-error signature: astro's argument parser ignores unknown options (`astro check
 #   --definitely-not-an-option` checks as usual, exit 0/1) and an unknown command prints the
 #   help with exit 0, on every release run. A wrong command line can never be told from a
-#   result, so `usage` is null.
+#   result, so no `usage`.
 
 description: astro, the project's own
 source: [project]
@@ -28,5 +28,4 @@ operations:
   check:
     args: [check, "{args}"]
     findings: {gnu: true}
-usage:
 errors: {stream: stdout}

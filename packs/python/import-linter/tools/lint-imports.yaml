@@ -31,9 +31,9 @@ operations:
 usage: {exit: [2], pattern: "^Try .[^ ]+ (-h|--help). for help"}
 errors: {stream: stderr}
 config:
-  locations:
-    - {file: .importlinter, always: true}
-    - {file: setup.cfg, table: importlinter}
-    - {file: pyproject.toml, table: tool.importlinter}
+  files:
+    - .importlinter
+    - {file: setup.cfg, key: importlinter}
+    - {file: pyproject.toml, key: tool.importlinter}
 env:
   COLUMNS: '10000'

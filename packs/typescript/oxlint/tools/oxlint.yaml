@@ -67,23 +67,24 @@ codes:
   1.66.0: [react(no-unstable-nested-components), react(no-object-type-as-default-prop)]
   1.79.0: [react(set-state-in-effect), react(refs), react(purity), react(immutability)]
 config:
-  locations:
-    - {file: .oxlintrc.json}
-  layering:
-    include: {file: oxlintrc.json, key: extends, list: true, dot: true}
+  files: [.oxlintrc.json]
   create: .oxlintrc.json
-  personal: {arg: "-c"}
+  extends: {key: extends, list: true}
+  codes:
+    - code: '^next\((?P<name>[^)]+)\)$'
+      on_at: ['rules."nextjs/{name}"', "rules.{name}"]
+      options_at: rules."nextjs/{name}".1
+    # its plugin is written `react-hooks` or `react`, and printed `react`
+    - code: '^react-hooks\((?P<name>[^)]+)\)$'
+      on_at: ['rules."react-hooks/{name}"', 'rules."react/{name}"']
+      options_at: rules."react-hooks/{name}".1
+    - code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$'
+      on_at: ['rules."{plugin}/{name}"', "rules.{name}"]
+      options_at: rules."{plugin}/{name}".1
+  on_when: [deny, error, warn]
+  shown_by: settings
+  flag: -c
 audit:
   op: lint-codes
-  example: files
-  effective:
-    op: settings
-    at:
-      - {code: '^next\((?P<name>[^)]+)\)$', pointers: ['/rules/nextjs~1{name}', '/rules/{name}'], options: '/rules/nextjs~1{name}/1'}
-      # its plugin is written `react-hooks` or `react`, and printed `react`
-      - {code: '^react-hooks\((?P<name>[^)]+)\)$', pointers: ['/rules/react-hooks~1{name}', '/rules/react~1{name}'], options: '/rules/react-hooks~1{name}/1'}
-      - {code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$', pointers: ['/rules/{plugin}~1{name}', '/rules/{name}'], options: '/rules/{plugin}~1{name}/1'}
-    on: ["deny", "error", "warn"]
-  applies:
-    files: [.oxlintrc.json, oxlint.config.ts]
-    deps: {npm: oxlint}
+  # its config as a module, which Forge does not write in
+  also_when: {files: [oxlint.config.ts]}
