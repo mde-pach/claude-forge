@@ -5,6 +5,7 @@
 //!
 //! [`Catalog::data`]: crate::Catalog::data
 
+use forge_core::relpath::name_of;
 use std::collections::BTreeMap;
 
 use forge_core::template::Template;
@@ -182,7 +183,7 @@ fn entries<T: for<'de> Deserialize<'de>>(
 impl EngineData {
     /// The format of the file at `path`: the `config-formats` entry of its name, else of `*.<extension>` (03.59).
     pub fn format_of(&self, path: &str) -> Option<DataFormat> {
-        let name = path.rsplit('/').next().unwrap_or(path);
+        let name = name_of(path);
         let by_extension = || self.config_formats.get(&format!("*.{}", name.rsplit_once('.')?.1));
         self.config_formats.get(name).or_else(by_extension).copied()
     }

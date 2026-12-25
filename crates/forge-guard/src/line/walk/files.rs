@@ -2,10 +2,10 @@
 
 use super::Walker;
 use crate::line::args::{self, Arg};
-use crate::line::{Dir, Dirs, Redirect, Word, basename, call, is_option};
+use crate::line::{Dir, Dirs, Redirect, Word, call, is_option};
 use crate::model::{OptionKind, Options};
 use crate::touch::{File, Named, Touch, end_of};
-use forge_core::relpath::{named, normalize_lexically, resolve};
+use forge_core::relpath::{name_of, named, normalize_lexically, resolve};
 use forge_core::shell::expand_braces;
 
 impl Walker<'_> {
@@ -57,7 +57,7 @@ impl Walker<'_> {
             if call.operands().output() == Some("") {
                 for arg in &read {
                     if let Arg::Positional(i) = arg {
-                        let put = format!("{}/{}", path.trim_end_matches('/'), basename(&words[*i].text));
+                        let put = format!("{}/{}", path.trim_end_matches('/'), name_of(&words[*i].text));
                         self.word_names(word, &put, Touch::Changes, &dirs);
                     }
                 }

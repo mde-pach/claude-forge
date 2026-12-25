@@ -12,12 +12,7 @@ use serde_json::Value;
 
 use super::Tree;
 
-pub(super) use forge_core::relpath::{dir_of, join};
-
-/// The file name of a path.
-pub(super) fn name_of(p: &str) -> &str {
-    p.rsplit_once('/').map_or(p, |(_, n)| n)
-}
+pub(super) use forge_core::relpath::{dir_of, join, name_of};
 
 /// The unit-relative path a filled template names: an empty value is no segment (`{dir}/x` at the unit's top is `x`);
 /// `None` when it names no path in the repository.

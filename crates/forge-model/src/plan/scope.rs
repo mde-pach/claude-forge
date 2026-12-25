@@ -1,7 +1,7 @@
 //! A rule's scope in one unit (04.5–04.9), compiled: its patterns relative to the unit, its roles' files there.
 
 use forge_core::glob::{Glob, Polarity, list_matches};
-use forge_core::relpath::join;
+use forge_core::relpath::{join, name_of};
 use forge_packs::Catalog;
 use forge_packs::ids::RoleName;
 use forge_packs::model::ecosystem::Language;
@@ -10,7 +10,7 @@ use forge_packs::model::values::{FilePattern, FilePatterns};
 use serde::{Deserialize, Serialize};
 
 use crate::facts::ProjectFacts;
-use crate::patterns::{By, PathPattern, Places, name_of};
+use crate::patterns::{By, PathPattern, Places};
 use crate::units::UnitId;
 
 /// A path a scope is asked about.

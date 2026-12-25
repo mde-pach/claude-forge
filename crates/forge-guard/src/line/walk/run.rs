@@ -4,10 +4,9 @@ use super::flow::After;
 use super::{Raw, Scope, Walker};
 use crate::line::args::{self, Arg};
 use crate::line::call::Given;
-use crate::line::{
-    Call, Dir, Dirs, SimpleCommand, Stage, Word, basename, builtins, call, chdir, is_assignment, is_option,
-};
+use crate::line::{Call, Dir, Dirs, SimpleCommand, Stage, Word, builtins, call, chdir, is_assignment, is_option};
 use crate::model::{OptionKind, Options, Stdin};
+use forge_core::relpath::name_of;
 
 impl Walker<'_> {
     /// Reads a command's wrappers and runners, records it and the files it names, and walks the command lines it runs:
@@ -44,7 +43,7 @@ impl Walker<'_> {
             }
             _ => Vec::new(),
         };
-        let leaves = effective.is_some_and(|e| builtins::LEAVE.contains(&basename(&words[e].text)));
+        let leaves = effective.is_some_and(|e| builtins::LEAVE.contains(&name_of(&words[e].text)));
         self.touches(&words, &positions, &dirs);
         self.redirects(&redirects);
         self.out.commands.push(SimpleCommand {
@@ -80,7 +79,7 @@ impl Walker<'_> {
     /// end of the words when it is given none, `None` when the word is no wrapper or runs no command (`command -v x` only
     /// looks a name up; `env -S '…'` runs a command line). A `<dir>` option moves `dirs`.
     fn wrapped(&self, words: &[Word], k: usize, dirs: &mut Dirs) -> Option<usize> {
-        let model = self.models.get(basename(&words[k].text)).filter(|m| m.subcommands.is_empty())?;
+        let model = self.models.get(name_of(&words[k].text)).filter(|m| m.subcommands.is_empty())?;
         let (options, operands) = (&model.options, &model.operands);
         if !operands.command() {
             return None;
@@ -112,7 +111,7 @@ impl Walker<'_> {
 
     /// Where the command at `e` moves the shell when it is `cd`, `pushd` or `popd`.
     fn moves_to(&self, words: &[Word], e: usize, dirs: &Dirs) -> Option<Dirs> {
-        let b = basename(&words[e].text);
+        let b = name_of(&words[e].text);
         // `pushd` alone, or given a place in the stack, goes back to a directory it kept
         let from_stack = || words.get(e + 1).is_none_or(|w| w.text.starts_with(['+', '-']));
         match b {

@@ -2,6 +2,7 @@
 //! directory at user level), and Claude Code's configuration directory for the few machine files a project-level
 //! apply puts there (the reviewer definition).
 
+use forge_core::relpath::name_of;
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -80,7 +81,7 @@ impl ArtifactPath {
 
     /// The file name.
     pub fn name(&self) -> &str {
-        self.rel.rsplit('/').next().unwrap_or(&self.rel)
+        name_of(&self.rel)
     }
 
     /// The form a record writes (10.71): relative to the base, or `~/.claude/<rel>`.

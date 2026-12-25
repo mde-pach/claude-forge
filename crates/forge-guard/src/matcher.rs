@@ -1,11 +1,12 @@
 //! A command a policy tells (spec 04.110, Formats "Commands") held against a parsed line: it holds when everything it
 //! gives holds at one command position.
 
+use forge_core::relpath::name_of;
 use forge_packs::model::command_pattern::{CommandMatcher, OptionPattern, PipesTo, WordPattern};
 use forge_packs::model::values::Pattern;
 
 use crate::line::args::{self, Arg, Opt, Vocabulary};
-use crate::line::{Call, Line, SimpleCommand, basename, builtins, call};
+use crate::line::{Call, Line, SimpleCommand, builtins, call};
 use crate::model::{Command, CommandModels, Options};
 
 /// Whether `m` holds for `cmd`, a command of `line`.
@@ -92,7 +93,7 @@ fn holds_at(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: u
 }
 
 fn args_hold(m: &CommandMatcher, words: &[WordPattern], cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
-    let model = models.get(basename(&cmd.words[p].text));
+    let model = models.get(name_of(&cmd.words[p].text));
     let called = Call::at(models, &cmd.words, p);
     let sub = called.as_ref().and_then(Call::subcommand);
     let split = called.as_ref().filter(|_| sub.is_some()).map_or(cmd.words.len(), |c| c.rest);

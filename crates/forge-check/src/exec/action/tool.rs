@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Note, NoteKind};
-use forge_core::relpath::dir_of;
+use forge_core::relpath::{dir_of, name_of};
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::items::Takes;
 use forge_packs::model::support::Operation;
@@ -119,7 +119,7 @@ fn scratch_config(exec: &Exec<'_>, bound: &BoundOp, work: &std::path::Path) -> R
     let text = config::render_layer(spec, &entries).map_err(|e| e.to_string())?;
     let layer = config::own_layer(spec).unwrap_or_default();
     std::fs::create_dir_all(work).map_err(|e| format!("{}: {e}", work.display()))?;
-    let path = work.join(layer.rsplit('/').next().unwrap_or(&layer));
+    let path = work.join(name_of(&layer));
     std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(Some(path))
 }
@@ -135,7 +135,7 @@ fn groups(job: &Job<'_>, call: &OpCall, op: &Operation, given: &[String]) -> Opt
     } else {
         &job.files
     };
-    let name = |f: &str| f.rsplit('/').next().unwrap_or(f).to_owned();
+    let name = |f: &str| name_of(f).to_owned();
     let read = |f: &&String| op.reads.is_empty() || op.reads.iter().any(|g| g.is_match(&name(f)));
     let files: Vec<String> = pool.iter().filter(read).cloned().collect();
     if files.is_empty() {

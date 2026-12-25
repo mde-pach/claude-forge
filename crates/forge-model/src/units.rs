@@ -8,7 +8,7 @@ use forge_core::glob::{Dialect, GlobEntry, Globs};
 use forge_packs::model::ecosystem::{EcosystemIndex, Members};
 
 use crate::error::FactsError;
-use forge_core::relpath::{ancestors, dir_of, join, under, within};
+use forge_core::relpath::{ancestors, dir_of, join, name_of, under, within};
 
 use crate::files::RepoFiles;
 use crate::patterns::{By, PathPattern};
@@ -208,7 +208,7 @@ fn candidates<'f>(eco: &EcosystemIndex, files: &'f RepoFiles) -> (BTreeSet<&'f s
     let skipped = |dir: &str| {
         !is_safe(dir)
             || ancestors(dir).filter(|d| !d.is_empty()).any(|d| {
-                let seg = d.rsplit('/').next().unwrap_or(d);
+                let seg = name_of(d);
                 eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.vendored().holds(d)
             })
     };

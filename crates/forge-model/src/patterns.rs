@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use forge_core::glob::{Dialect, Glob, GlobEntry, Globs, Polarity, list_matches};
-use forge_core::relpath::{deepest, under, within};
+use forge_core::relpath::{deepest, name_of, under, within};
 use forge_packs::ids::RoleName;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::{Anchor, FilePattern};
@@ -129,11 +129,6 @@ impl Vendored {
             !self.0.contains(dir) || under(dir, base) || glob.as_str().split('/').any(|g| g == seg)
         })
     }
-}
-
-/// The last segment of a path.
-pub(crate) fn name_of(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
 }
 
 /// What decides where a path belongs: its unit, and whether a role holds it.

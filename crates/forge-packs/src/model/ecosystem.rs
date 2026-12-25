@@ -1,6 +1,7 @@
 //! The merged `ecosystem.yaml`s of every loaded pack (spec 03): ecosystems, facts and their ranked signals,
 //! dependency sources, managers with their locks and environments, workspaces and languages.
 
+use forge_core::relpath::name_of;
 use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
@@ -347,7 +348,7 @@ pub(crate) fn most_specific<'l, L>(
     of: impl Fn(&'l L) -> (&'l Globs, &'l [String]),
     path: &str,
 ) -> Vec<&'l L> {
-    let name = path.rsplit('/').next().unwrap_or(path);
+    let name = name_of(path);
     let ext = name.rsplit_once('.').map(|(_, e)| e);
     let mut found: Vec<&L> = languages.filter(|l| of(l).0.is_match(name)).collect();
     found.sort_by_key(|l| {

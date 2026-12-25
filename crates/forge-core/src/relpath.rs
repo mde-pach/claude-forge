@@ -76,6 +76,11 @@ pub fn dir_of(path: &str) -> &str {
     path.trim_end_matches('/').rsplit_once('/').map_or("", |(d, _)| d)
 }
 
+/// The last part of a `/`-separated path: a file's name, a command's without its directory.
+pub fn name_of(path: &str) -> &str {
+    path.rsplit_once('/').map_or(path, |(_, name)| name)
+}
+
 /// `dir` and each directory above it, the top (`""`) last: where "the nearest X at or above" looks.
 pub fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
     let mut next = Some(dir);

@@ -14,7 +14,7 @@ use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, C
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use serde::Deserialize;
 
-use forge_core::relpath::dir_of;
+use forge_core::relpath::{dir_of, name_of};
 
 use super::{Engine, Moments, at_file, nowhere};
 use crate::manifest::DepKey;
@@ -164,7 +164,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
     let mut candidates = Vec::new();
     let mut commands: BTreeSet<String> = BTreeSet::new();
     for f in change.existing.iter().filter(|f| locked_here(f)) {
-        let name = f.rsplit('/').next().unwrap_or(f);
+        let name = name_of(f);
         let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
             continue;
         };

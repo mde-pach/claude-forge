@@ -11,7 +11,7 @@ use forge_packs::model::ecosystem::{DepRead, DepSource, EcosystemIndex, Lock};
 use serde_json::Value;
 
 use crate::error::FactsError;
-use forge_core::relpath::join;
+use forge_core::relpath::{join, name_of};
 
 use crate::files::RepoFiles;
 use crate::patterns::{self, By, PathPattern};
@@ -164,7 +164,7 @@ impl DepReader<'_> {
 
     /// Whether the manifest at `path` is of those that make a directory a package (`workspaces.packages`, 03.28).
     fn makes_a_package(&self, path: &str) -> bool {
-        let name = path.rsplit('/').next().unwrap_or(path);
+        let name = name_of(path);
         self.eco.workspace_packages.iter().filter_map(|p| PathPattern::named(p)).any(|p| p.glob.is_match(name))
     }
 
@@ -275,7 +275,7 @@ pub struct Declaration {
 /// file name's, at any depth. A manifest below the unit's root (an example's, a package no workspace names) declares
 /// none of the unit's dependencies ([`DepReader`]), and what a change adds to it is judged all the same (04.72, 04.113).
 pub fn reads_file(source: &DepSource, path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
+    let name = name_of(path);
     source
         .files
         .iter()

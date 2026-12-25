@@ -1,6 +1,7 @@
 //! A `files` enforcement (spec 04.56–04.66): its one form and the file sets it reads, every pattern, glob and text
 //! compiled at load.
 
+use forge_core::relpath::name_of;
 use std::borrow::Cow;
 
 use forge_core::glob::{Dialect, Filling, GlobTemplate, Polarity, has_wildcard};
@@ -218,7 +219,7 @@ pub struct Matching(Globs);
 impl Matching {
     /// Whether `path` or its file name matches one of the globs.
     pub fn is_match(&self, path: &str) -> bool {
-        let name = path.rsplit_once('/').map_or(path, |(_, n)| n);
+        let name = name_of(path);
         self.0.is_match(path) || self.0.is_match(name)
     }
 }

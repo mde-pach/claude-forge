@@ -1,10 +1,11 @@
 //! A command at a command position, read through its model (spec 04.102–04.107): its options before the
 //! subcommand (some move the directory it runs in), its subcommand, and what that does.
 
+use forge_core::relpath::name_of;
 use std::path::Path;
 
 use super::args::{self, Arg, Opt, Vocabulary};
-use super::{Dir, Word, basename, chdir, is_option};
+use super::{Dir, Word, chdir, is_option};
 use crate::model::{Command, CommandModels, Does, Downloads, Operands, OptionKind, Options, Stdin, Subcommand};
 use crate::touch::Touch;
 
@@ -32,7 +33,7 @@ pub struct Call<'a> {
 impl<'a> Call<'a> {
     /// The command at `at` of `words`, run from `dir`, when it has a model.
     pub fn at(models: &'a CommandModels, words: &'a [Word], at: usize) -> Option<Call<'a>> {
-        let name = basename(&words.get(at)?.text).to_owned();
+        let name = name_of(&words.get(at)?.text).to_owned();
         let model = models.get(&name)?;
         let mut call =
             Call { model, typed: name.clone(), name, at, sub: None, rest: at + 1, pre: Vec::new(), alone: false };
