@@ -82,7 +82,7 @@ fn s09_29_b_a_start_slower_than_the_callers_wait_is_not_failed_and_is_used_once_
             std::thread::sleep(Duration::from_millis(100));
         }
         let status = starter.status(&place);
-        assert!(!matches!(status.state, State::Failed { .. } | State::GaveUp { .. }), "{status:?}");
+        assert!(!matches!(status.state, Some(State::Failed { .. } | State::GaveUp { .. })), "{status:?}");
 
         let started = start.join().expect("the starter").expect("the start went on and the server answered");
         assert_eq!(started.socket, socket);
@@ -91,6 +91,6 @@ fn s09_29_b_a_start_slower_than_the_callers_wait_is_not_failed_and_is_used_once_
     // a second start right after is not refused, and uses the server that answers
     let again = starter.ensure(&ServerName::Types, &place, "the type service", &wanted).expect("not refused");
     assert_eq!(again.socket, socket);
-    assert!(matches!(starter.status(&place).state, State::Ready { .. }));
+    assert!(matches!(starter.status(&place).state, Some(State::Ready { .. })));
     control::stop(&socket, Duration::from_secs(2), Duration::from_secs(2), Duration::from_millis(50)).expect("stopped");
 }

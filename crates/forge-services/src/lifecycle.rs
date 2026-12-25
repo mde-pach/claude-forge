@@ -39,8 +39,6 @@ pub enum State {
         /// Why it stopped the last time.
         why: String,
     },
-    /// Servers are switched off (`FORGE_SERVERS=off`, 06.119).
-    Disabled,
 }
 
 /// What happened to a server.
@@ -62,8 +60,6 @@ pub enum Event {
     Idle,
     /// It was stopped on request (a `stop`, the last session leaving, its client closing).
     Stopped,
-    /// Servers are switched off.
-    SwitchedOff,
 }
 
 /// What the runtime does after a step.
@@ -82,8 +78,6 @@ pub enum Effect {
 /// Why a start is refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
-    /// Servers are switched off.
-    Disabled,
     /// The server gave up.
     GaveUp(String),
     /// The server failed recently; it is tried again later.
@@ -130,10 +124,6 @@ impl Supervisor {
         let now_ms = millis(now);
         let state = std::mem::replace(&mut self.state, State::Absent);
         let (next, effects) = match (state, event) {
-            (State::Ready { .. } | State::Starting, Event::SwitchedOff) => (State::Disabled, vec![Effect::Stop]),
-            (_, Event::SwitchedOff) => (State::Disabled, Vec::new()),
-            (State::Disabled, Event::StartRequested) => (State::Disabled, vec![Effect::Refuse(Refusal::Disabled)]),
-            (State::Disabled, _) => (State::Disabled, Vec::new()),
             (_, Event::Answering(fingerprint)) => (State::Ready { fingerprint }, Vec::new()),
             (State::GaveUp { why }, Event::StartRequested) => {
                 let refusal = Effect::Refuse(Refusal::GaveUp(why.clone()));

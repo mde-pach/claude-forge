@@ -154,7 +154,7 @@ asks.
 - `mcp`: an MCP server that each session of the project gets (Serena), a tool file's `mcp`.
 
 **Supervision.** The one lifecycle that every server follows. Its states are `absent`, `starting`, `ready`,
-`failed`, `gave-up` and `disabled`. Each state has one transition function.
+`failed` and `gave-up`. Each state has one transition function.
 
 **Fingerprint.** A stable hash (sha256) of Forge's version and a server's full configuration. A running server with
 another fingerprint is stopped and started again.
@@ -724,7 +724,6 @@ ordered, and the first one there is is used.
   | `ready` | exits unexpectedly | `starting` (a restart) |
   | any | restarts exceed the restart limit within its window | `gave-up` |
   | `ready` | idle limit reached, or its repository or socket is gone | `absent` |
-  | any | servers switched off | `disabled` |
 
 - **06.115** Starters of the same server are serialised by the lock of its supervision record
   (`<state>/<repo-id>/.<server>.supervision.json.lock`, chapter 12), held while the starter changes the record and
@@ -749,7 +748,8 @@ ordered, and the first one there is is used.
   its `servers` section (chapter 11). They are the notes of its supervision record (the newest ten), then those a
   running server gives in its `ping` status (`notes`).
 - **06.119** `FORGE_SERVERS=off` switches every server off. No type service, MCP server or language server is
-  started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`.
+  started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`. The switch is each process's own: it is never written in a
+  server's supervision record, so a later process without it starts its servers, and a server that runs is left as it is.
   The servers that would have been started are the plan's: the type service, named `types`, where an active pack's
   language has a type-service tool in some unit; each MCP server the
   project has (10.32), named `mcp-<server>`.

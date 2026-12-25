@@ -83,7 +83,6 @@ impl ServiceError {
     /// The error a lifecycle refusal is, for the server named `label`.
     pub fn refused(refusal: Refusal, label: &str) -> ServiceError {
         match refusal {
-            Refusal::Disabled => ServiceError::Disabled,
             Refusal::GaveUp(why) => ServiceError::GaveUp { label: label.to_owned(), why },
             Refusal::Failed(why) => ServiceError::Failed { label: label.to_owned(), why },
         }

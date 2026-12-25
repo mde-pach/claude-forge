@@ -59,8 +59,8 @@ pub struct Running {
 /// A server as `forge status` shows it (06.118, 06.119): its state and what its supervision said for the person.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServerStatus {
-    /// Its state.
-    pub state: State,
+    /// Its state; `None` while servers are off.
+    pub state: Option<State>,
     /// Its notes: its supervision record's, then those the running server gives in its `ping`, the newest last.
     pub notes: Vec<Note>,
 }
@@ -106,10 +106,6 @@ impl Starting<'_, '_> {
     fn drive(&mut self, sup: &mut Supervisor) -> Result<(), Refusal> {
         let starter = self.starter;
         let now = || starter.clock.since_epoch();
-        if starter.servers == Switch::Off {
-            sup.step(Event::SwitchedOff, now(), starter.supervision);
-            return Err(Refusal::Disabled);
-        }
         let event = match control::ping(self.socket, self.within(starter.waits.ping)) {
             Ok(health) => {
                 sup.step(Event::Answering(health.fingerprint), now(), starter.supervision);
@@ -182,10 +178,12 @@ impl<'a> Starter<'a> {
         label: &str,
         fingerprint: &Fingerprint,
     ) -> Result<Running, ServiceError> {
+        // this process's own word: the server's record, which other processes read, says nothing of it
+        if self.servers == Switch::Off {
+            return Err(ServiceError::Disabled);
+        }
         let socket = place.socket.clone().ok_or_else(|| ServiceError::Unknown(name.to_string()))?;
-        if self.servers == Switch::On
-            && control::ping(&socket, self.waits.ping).is_ok_and(|h| h.fingerprint == *fingerprint)
-        {
+        if control::ping(&socket, self.waits.ping).is_ok_and(|h| h.fingerprint == *fingerprint) {
             return Ok(Running { socket, notes: Vec::new() });
         }
         let (sup, result, notes) = record(self.home, place, self.supervision)
@@ -207,7 +205,6 @@ impl<'a> Starter<'a> {
             State::Ready { .. } => Ok(Running { socket, notes }),
             State::Failed { why, .. } => Err(ServiceError::Failed { label: label.to_owned(), why: why.clone() }),
             State::GaveUp { why } => Err(ServiceError::GaveUp { label: label.to_owned(), why: why.clone() }),
-            State::Disabled => Err(ServiceError::Disabled),
             State::Absent | State::Starting => Err(ServiceError::NotReady {
                 label: label.to_owned(),
                 secs: self.supervision.start_wait.as_secs(),
@@ -221,10 +218,10 @@ impl<'a> Starter<'a> {
         self.waits
     }
 
-    /// The state `forge status` reports for a server (06.119: `disabled` when servers are off).
+    /// The state `forge status` reports for a server (06.119: none while servers are off).
     pub fn status(&self, place: &Place) -> ServerStatus {
         if self.servers == Switch::Off {
-            return ServerStatus { state: State::Disabled, notes: Vec::new() };
+            return ServerStatus { state: None, notes: Vec::new() };
         }
         let running = place.socket.as_deref().and_then(|s| control::ping(s, self.waits.ping).ok());
         let record = record(self.home, place, self.supervision).read();
@@ -239,6 +236,6 @@ impl<'a> Starter<'a> {
                 Some(other) => other,
             },
         };
-        ServerStatus { state, notes }
+        ServerStatus { state: Some(state), notes }
     }
 }
