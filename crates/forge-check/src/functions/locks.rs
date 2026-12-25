@@ -1,5 +1,5 @@
-//! `lock-sync` and `lock-updated` (04.72): a unit's lock agrees with its manifest, both named by the ecosystem's
-//! `locks`, the command told to the agent by the `locks` engine data (03.57). `lock-sync` asks the package manager (its
+//! `lock-sync` and `lock-updated` (04.72): a unit's lock agrees with its manifest, both named by the `locks` of the
+//! ecosystem's managers, the command told to the agent by the `locks` engine data (03.57). `lock-sync` asks the package manager (its
 //! tool's `lock-check` operation) and, where the run policy keeps rewrites, relocks with its `lock` operation;
 //! `lock-updated` asks a changed manifest's lock for a changed line naming each changed dependency. Both judge the one
 //! lock of a project root (03.23), in that unit's run, and none where the project's git ignores it (03.14).
@@ -132,7 +132,7 @@ struct UpdatedWith {
 }
 
 /// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with its lock, whose changed lines name
-/// each changed dependency. The lock is the one its project root holds (03.23), the first by rank: each project root's
+/// each changed dependency. The lock is the one its project root holds (03.23), the first in their order (03.55): each project root's
 /// run judges its own lock, for its manifest and its members'. Where git ignores the lock, it is not judged. A lock whose `kept_by` rule is active there is left to
 /// that rule, which judges it in the same run.
 pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change: &Change) -> ActionResponse {

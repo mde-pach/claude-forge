@@ -46,9 +46,9 @@ ecosystems:
       # Pipenv) is activated in the agent's shell the way `source bin/activate` does; a conda
       # prefix never is
       activate: {var: $VIRTUAL_ENV, holds: pyvenv.cfg}
-    # an example project's install, with Forge's uv and the Python uv manages at the runtime's
-    # version above: never a system one older than the case's packages need, nor one newer than
-    # their wheels
+    # an example project's install, with Forge's uv and a Python that uv manages, the
+    # version of uv's own `installer`: never a system one older than the case's packages need, nor
+    # one newer than their wheels
     test_install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
 # each fact with its value when no signal holds
 facts:
@@ -61,6 +61,8 @@ facts:
   # whether the place type-checks with ty: ty declared, or configured (ty.toml, [tool.ty]), here or at
   # the project's root
   python.ty: "no"
+  # whether the place uses ruff itself: configured (ruff.toml, [tool.ruff]), declared, or its pre-commit hook
+  python.ruff: "no"
 signals:
   python.ty:
     - rank: 10
@@ -74,6 +76,17 @@ signals:
           - key: tool.ty
             file: pyproject.toml
             in: [unit, project]
+  python.ruff:
+    - rank: 10
+      value: "yes"
+      when:
+        any:
+          - files: [ruff.toml, .ruff.toml]
+          - key: tool.ruff
+            file: pyproject.toml
+          - dep: pypi:ruff
+          - files: [.pre-commit-config.yaml]
+            content: 'repo:\s*https://github\.com/astral-sh/ruff-pre-commit(\.git)?\s*$'
   python.published:
     # CI is the repository's, whatever package of it is asked about
     - rank: 10

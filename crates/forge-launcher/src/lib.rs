@@ -254,7 +254,7 @@ pub fn decide(s: Situation) -> Decision {
     }
 }
 
-/// `apply-upgrade` with another release pinned: it runs here, unless the pin is newer than this release.
+/// `apply --upgrade` with another release pinned: it runs here, unless the pin is newer than this release.
 fn upgrade(pin: ReleaseVersion, running: &'static ReleaseVersion) -> Decision {
     if is_newer(&pin, running) {
         Decision::Refuse(Refusal::PinNewerThanInstalled { pinned: pin, installed: running })

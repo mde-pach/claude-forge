@@ -1,5 +1,5 @@
-# zizmor, Forge's own pinned GitHub Actions auditor: one range, the pin
-# (its `pin`), proven on 1.30.1 through uvx. The github-actions rules call `zizmor
+# zizmor, Forge's own pinned GitHub Actions auditor,
+# proven on 1.30.1 through uvx. The github-actions rules call `zizmor
 # lint <audit>...`: `--offline --no-progress --no-ignores --format github <file>`. Exit: 0 clean,
 # 11-14 findings (the highest severity: 11 informational … 14 high), 1 an error (unreadable input,
 # bad config), 2 a usage error (clap), 3 no inputs collected (an unparsable workflow alone).

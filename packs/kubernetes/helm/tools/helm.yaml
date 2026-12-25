@@ -10,7 +10,7 @@
 #   output of the Helm CLI") changed neither invocation: `lint --strict` and `template forge`
 #   print and exit the same on 3.6.0, 3.22.1, 4.0.0, 4.3.1 (Helm 4 logs a missing `required`
 #   value during lint as `level=WARN msg="missing required value"` where Helm 3 printed
-#   `[INFO] Missing required value`; neither fails the lint). One range.
+#   `[INFO] Missing required value`; neither fails the lint).
 # - Helm has no `--version` (cobra: `Error: unknown flag: --version`): `helm version --short`
 #   prints `v4.3.1+gc0d08d0`.
 # - Exit statuses: lint 0 / 1 (`[ERROR] ...` / `[WARNING] ...` lines, `Error: 1 chart(s)

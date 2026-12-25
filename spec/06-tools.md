@@ -55,8 +55,8 @@ set of resolutions of a run is the run's **tool table**.
 note (chapter 11) in one way only.
 
 **Version.** The first `x.y` or `x.y.z` that a tool reports, read as 03.25 reads a version a project writes (a
-missing number is 0, a pre-release kept). Versions in pack data (`covers`, `until`, `tested`, a release that keys a value, a
-`version-at-least`'s `version`) are exact semver, `MAJOR.MINOR.PATCH[-pre]`; anything else is a load issue
+missing number is 0, a pre-release kept). Versions in pack data (`covers`, `until`, `tested`, a release that keys a value) are
+exact semver, `MAJOR.MINOR.PATCH[-pre]`; anything else is a load issue
 (02.55, 06.144). Versions order as semver orders them: a pre-release sorts below its release.
 
 **Covered releases.** The releases a tool file describes: from `releases.covers` on, up to `releases.until` where it
@@ -347,8 +347,8 @@ ordered, and the first one there is is used.
   Every rule that runs the tool or names it (`tools`), its fix with it, every norm that names it (`tools`), and
   every setup that adds or runs it (`add`, `run`), is inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
   Forge covers <from> and later` (`… <from> to before <to>`). A tool's `requires` widen it: where a unit's version of a
-  dependency it requires (its project root's where a member does not declare it) is below its `from`, the tool is outside its span, with the reason `the project's <name> is
-  <version>; Forge's <tool> needs <from> and later`. Python's floor is the dependency `python` (pypi), read from
+  dependency it requires (its project root's where a member does not declare it) is in none of the versions `requires` gives, the tool is outside its span, with the reason `the project's <name> is
+  <version>; Forge's <tool> needs <name> <versions>` (`needs python >=3.0.0`). Python's floor is the dependency `python` (pypi), read from
   `requires-python`, `python_requires` and the Python classifiers. An item of the pack holding a tool file, or of a
   pack below it, that talks about the tool (its id as a word in a rule's `description` or a norm's text) without
   running it names it in `tools`; the loader refuses it otherwise. Only tools with a `package`, `releases` and a `project` entry count:

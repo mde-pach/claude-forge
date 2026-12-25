@@ -1,5 +1,5 @@
-# Spectral CLI, Forge's own pinned OpenAPI linter: one range, the pin
-# (its `pin`), proven on @stoplight/spectral-cli 6.17.0 through bunx. The openapi/lint rule
+# Spectral CLI, Forge's own pinned OpenAPI linter,
+# proven on @stoplight/spectral-cli 6.17.0 through bunx. The openapi/lint rule
 # calls `spectral lint <ruleset> <documents>`: `lint --format text --fail-severity error
 # --ruleset <file> <documents>`. Exit: 0 no result at or above error, 1 such results and also a
 # usage error (yargs), 2 a run that could not lint (no such document, an invalid ruleset).

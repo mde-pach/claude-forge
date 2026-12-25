@@ -1,5 +1,5 @@
-# oasdiff, Forge's own pinned OpenAPI diff: one range,
-# the pin (its `pin`), proven on 1.33.0. The openapi/no-breaking rule calls `diff`:
+# oasdiff, Forge's own pinned OpenAPI diff,
+# proven on 1.33.0. The openapi/no-breaking rule calls `diff`:
 # `breaking <base> <revision> --fail-on ERR --format singleline`, per
 # document. Exit (internal/errors.go): 0 no ERR-level change (warnings print, exit 0), 1 an
 # ERR-level breaking change (--fail-on ERR), 100 a usage error (cobra: unknown flag or command,

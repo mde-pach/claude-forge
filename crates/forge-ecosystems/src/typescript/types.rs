@@ -1,7 +1,7 @@
 //! The typescript pack's `type-service` code `typescript` (spec 06, "The type service"): what it
 //! asks the project's own TypeScript, started through the SDK's language clients as the tool's `language_server` entry
-//! says (7 and later: the native compiler's language server, `protocol: lsp`; 5 and 6: tsserver,
-//! `protocol: tsserver`). Its own: the two servers behind one [`TsProtocol`] (tsserver in [`super::tsserver`]),
+//! says (7 and later: the native compiler's language server, `code: typescript`; 5 and 6:
+//! `code: tsserver`). Its own: the two servers behind one [`TsProtocol`] (tsserver in [`super::tsserver`]),
 //! the declaration scanner ([`super::tsscan`]) for names, heritage and bindings, a declaration's package
 //! and module from its file (`node_modules`, `@types`, TypeScript's lib files), and the deprecated diagnostics.
 

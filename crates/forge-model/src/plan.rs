@@ -145,7 +145,7 @@ pub enum NotInEffect<'c> {
 /// (06.158).
 #[derive(Debug, Clone)]
 pub struct SpanMiss<'c> {
-    /// The tool, or the dependency a tool needs (`needed_by`).
+    /// The tool, or the dependency a tool needs (`requires`).
     pub tool: &'c str,
     /// The unit's version of it, as its lock or declaration gives it (`5.0.0`, `<5.7.0`).
     pub version: String,

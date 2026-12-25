@@ -179,7 +179,7 @@
   instead (06.18).
 - **03.70** An environment found is the one every reader of the project's environment uses in that run: tool
   resolution (06.17), the type service's settings (06.121), installed versions (08.45), base copies (08.44), tool
-  templates (`{environment.<value>}`, 06.39) and providers (06.150). `forge status` names, per unit and ecosystem,
+  templates (`{environment.<value>}`, 06.150) and `values` (06.151). `forge status` names, per unit and ecosystem,
   where it is and the way that found it, or `no environment found`.
 - **03.71** An ecosystem's `environment` with `activate: {var, holds}` can be activated in the agent's shell (09.114): an
   environment found whose root holds the file `holds` (`pyvenv.cfg`), with its `bin` directory. Activating it puts

@@ -327,7 +327,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   `<tool>-to-<preferred>`, `<tool>-before-<the major of covers>` and `<tool>-<the release it is from, dots as dashes>`. Forge
   never makes the move: the project's tool stays the one Forge runs until the project declares the other. A move's
   norm and capability are not set aside by the tool's span (06.158): the move is for the releases outside it. A tool with
-  a migration and no `packages`, or two moves of one name, are refused at load.
+  a migration and no `package`, or two moves of one name, are refused at load.
 - **05.109** A text of a pack, one beside a `setup.yaml` among them, that gives the command `claude-forge use <name>` names an item that exists, by its whole id,
   which `use` takes whatever else is active (05.57); anything else is refused at load.
 
@@ -382,7 +382,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   to do again.
 - **05.80** An accepted setup that changes the project facts (a dependency added, a lock created) makes
   apply plan again, write what the new plan adds and propose the setups it opens, at most three rounds
-  in one apply. Each round installs the tools its own plan needs (06.98) before planning again, so what one apply
+  in one apply. Each round installs the tools its own plan needs (06.99) before planning again, so what one apply
   installed is said whichever round installed it; what a round leaves to the person (an include to add by hand) is
   said once, however many rounds find it. A setup accepted in an earlier round and found open again just as it was
   changed nothing: it is not run again.

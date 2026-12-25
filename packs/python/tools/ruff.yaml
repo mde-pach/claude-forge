@@ -13,8 +13,8 @@
 # - Rule codes come and go, and are renamed: TCH to TC in 0.8.0 (changelogs/0.8.x.md:
 #   "`flake8-type-checking`: `TCH` to `TC`"), flake8-trio merged into flake8-async in 0.5.0
 #   (TRIO100 is ASYNC100, the old ASYNC100 is ASYNC210). Their history is ruff's own rule
-#   tables: `ruff rule --all --output-format json` of every release from 0.1.4. A code's `since`
-#   is the first release from which it is a stable rule (a preview rule selected without
+#   tables: `ruff rule --all --output-format json` of every release from 0.1.4. A code stands in
+#   `codes` under the first release from which it is a stable rule (a preview rule selected without
 #   `preview` checks nothing), under the name a rename gives it before then; some are later,
 #   from when the behaviour a project rule needs arrived. A rename is listed only where the old
 #   name was a stable rule (AIR3xx and RUF035 were preview before their codes moved).
@@ -128,7 +128,6 @@ audit:
   op: lint-stdin
   # Python files with no manifest; a project packaged another way uses ruff when it says so
   also_when: {files: "**/*.py", not: {files: [setup.py, setup.cfg, Pipfile]}}
-# How its output names files: `ruff format --check` lists each file it would change.
 pin: {version: 0.17.1, linked: [ruff]}
 # on the agent's PATH only where the project uses it itself (06.101): a project that configures ruff (a declared ruff counts by its package)
 on_path_when: {any: [{files: [ruff.toml, .ruff.toml]}, {key: tool.ruff, file: pyproject.toml}]}

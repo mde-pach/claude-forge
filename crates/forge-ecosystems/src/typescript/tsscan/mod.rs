@@ -1,4 +1,4 @@
-//! Reading TypeScript declarations as text (the port of `types_typescript.mjs`'s scanners): the
+//! Reading TypeScript declarations as text: the
 //! name declared at a position, the names a type is made of at its top level, heritage clauses.
 //! Offsets are bytes; identifiers are ASCII (`[A-Za-z_$][\w$]*`).
 

@@ -32,7 +32,7 @@ enforce:
       constraints:
         M: {regex: "^(debug|info|warning|warn|error|exception|critical|log)$"}
     # a logging Logger or LoggerAdapter by its type; the root logger's logging.info(…) is
-    # python/no-root-logger's
+    # python/ruff's (LOG015)
       where:
         L: {type: {module: logging, name: [Logger, LoggerAdapter]}}
 tests:

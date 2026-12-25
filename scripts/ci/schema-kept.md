@@ -4,7 +4,6 @@ Each line: `<Type.field>: <why a project pack needs it> (<spec number>)`. `scrip
 out of its "schema fields used by no bundled pack" count. A field is listed only when a project's own packs need it
 and the spec defines it as such; "might be useful" is not a reason.
 
-- rule.replaces: a project rule takes the place of a pack's rule in its units, the override mechanism (02.20)
 - policy.replaces: a project policy takes the place of a pack's policy, the override mechanism (02.20)
 - capability.replaces: a project capability takes the place of a pack's capability, the override mechanism (02.20)
 - catalogue.replaces: a project catalogue takes the place of a pack's catalogue, the override mechanism (02.20)

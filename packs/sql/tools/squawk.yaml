@@ -1,5 +1,5 @@
-# Squawk, Forge's own pinned Postgres migration linter: one range, the pin
-# (its `pin`), proven on squawk-cli 2.70.0 through bunx and uvx. The migration-lint rules call
+# Squawk, Forge's own pinned Postgres migration linter,
+# proven on squawk-cli 2.70.0 through bunx and uvx. The migration-lint rules call
 # `squawk lint <files>`: `--reporter gcc -c <toml> <files>`. Exit: 0 clean, 1 any
 # diagnostic (warnings included) and also a run that could not lint (no such file, bad config: no
 # gcc line then), 2 a usage error (clap).

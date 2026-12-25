@@ -338,7 +338,7 @@ impl<'a, 'c> Judge<'a, 'c> {
         }
     }
 
-    /// A fact's value from its signals, the first by rank whose `when` holds, else its `otherwise` (03.30).
+    /// A fact's value from its signals, the first by rank whose `when` holds, else the one `facts` gives it (03.30).
     pub(crate) fn compute_fact(&self, fact: &FactName, unit: UnitId, origin: FactOrigin) -> FactValue {
         let catalog: &'c forge_packs::Catalog = self.facts.catalog();
         let Some(decl) = catalog.ecosystems().facts.get(fact) else {

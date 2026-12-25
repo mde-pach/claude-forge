@@ -151,10 +151,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   record of the same stage whose key is one of these and whose body `pattern` matches; a finding is at the line the
   match starts; `{key}` in `says` is the record's key.
 - **04.40** With `records`, `installs: {which, says}` reads each record body's commands as the guard parses
-  them (04.98) and reports installs: `which: any`, the record's first install of the project's dependencies;
+  them (04.98) and reports installs: `which: any`, the record's first install of the project's dependencies (kinds
+  `requirements`, from a requirements file, and `sync`);
   `which: unlocked`, each install that does not take the lock as it is (kinds `packages`, `option`, `instead`, from
-  the command models' `locked` options and `sync` subcommands). `says` gives each kind's message; `{command}`,
-  `{options}`, `{instead}`.
+  the command models' `locked` options and `sync` subcommands). `says` gives each kind's message, and a kind without one
+  is not reported; `{command}`, `{options}`, `{instead}`.
 - **04.41** A rule has at most one `grep` enforcement; a grep with both `pattern` and `patterns`, or with none of
   `pattern`, `patterns`, `table` and `records`, is refused.
 - **04.42** `stand_in: true` (an `ast-grep` enforcement) makes it apply only in units where none of the rule's
@@ -163,7 +164,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Tool enforcements: `tool`
 
 - **04.43** A `tool` enforcement names a tool (chapter 06) and the `codes` it switches on in that tool's
-  configuration, its `settings`, or both; a tool without an `audit` facet (chapter 06) is refused at load, and so are
+  configuration, its `settings`, or both; a tool without an `audit` section (chapter 06) is refused at load, and so are
   codes for a tool that declares no place for them (06.145).
 - **04.44** A rule has at most one `tool` enforcement per tool. The grain is one rule per tool configuration: a
   tool's codes are grouped in one rule, or in a rule per group of codes switched on together
@@ -506,7 +507,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
   command without a model is read by the shell grammar alone.
 - **04.103** The longest of a subcommand's `names` that matches selects it; an alias ending in `{version}` also matches
-  its name followed by a version (`python3.12`, `pip3`).
+  its name followed by a version (`python3.12`, `pip3`), and a policy's entry on the command holds for them too: `pip install`
+  holds for `pip3.12 install`.
 - **04.104** An option of a kind written in `<>` (`<value>`, `<dir>`: 06 Formats, "Kinds of option") takes the next word;
   `--x=v` (or `-x=v`) is read as `--x` with the value `v` whatever its kind. An option of any other kind
   (`editable`, `no-op`) takes no word, unless it is also listed in a kind that takes one. An option no kind lists
@@ -620,7 +622,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | Field | Type | Meaning |
 |---|---|---|
 | `description` | string, one line | required |
-| `scope` | `{language?, files?, scratch?}` | 04.5–04.10 |
+| `scope` | `{language?, files?, scratch?, unformatted?}` | 04.5–04.10, 04.132 |
 | `when` | Condition | chapter 03 |
 | `unmet` | string, one line | 04.12 |
 | `severity` | `error` \| `advice` \| `advice-in-turn` | default `error` |
@@ -630,7 +632,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `review` | string, one line | 04.20 |
 | `replaces` | list of rule or policy ids | 02.20 |
 | `tools` | list of tool ids | the tools it is about without running them (a `grep` for a tool's config file): bounded by their span as the tools it runs (06.158). A rule about a tool names it. |
-| `tests` | `{match, no_match, deps}` | 04.82 |
+| `tests` | `{match, no_match, fails, deps}` | 04.82, 04.83 |
 
 ### Pattern entries
 

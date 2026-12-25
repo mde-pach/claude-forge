@@ -1,5 +1,5 @@
-# hadolint, Forge's own pinned Dockerfile linter: one range, the pin
-# (its own release), proven on 2.15.1. The docker rules call `hadolint lint
+# hadolint, Forge's own pinned Dockerfile linter,
+# proven on 2.15.1. The docker rules call `hadolint lint
 # <code>...`: `--disable-ignore-pragma --no-fail --no-color -f tty -c <yaml> <files>`. With
 # --no-fail the exit is 0 whatever it finds; 1 is a usage error or an unreadable file; a config it
 # cannot parse is printed and ignored (exit 0).

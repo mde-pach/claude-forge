@@ -6,14 +6,7 @@ when:
   all:
     - not:
         packs: [python/flake8]
-    - any:
-        # the project uses ruff itself
-        - files: [ruff.toml, .ruff.toml]
-        - key: tool.ruff
-          file: pyproject.toml
-        - dep: pypi:ruff
-        - files: [.pre-commit-config.yaml]
-          content: 'repo:\s*https://github\.com/astral-sh/ruff-pre-commit(\.git)?\s*$'
+    - facts: {python.ruff: "yes"}
 scope: {files: ["**/pyproject.toml", ".pre-commit-config.yaml"]}
 enforce:
   - grep:

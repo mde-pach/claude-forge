@@ -23,11 +23,11 @@
 #   install (lifecycle scripts run). The 8.6.12 fix above is about `--lockfile-only` with it.
 # - The oldest covered release is 8.0.0 (pnpm 7 and older are end of life and behave as 8.0.0
 #   here). pnpm 8.0.0–8.3.0 cannot reach the registry on Node.js 20+ (ERR_INVALID_THIS, fixed
-#   in 8.3.1, #6424); irrelevant since that range cannot lock-check anyway.
+#   in 8.3.1, #6424); irrelevant since those releases cannot lock-check anyway.
 # - Usage errors: 8.x–10.x print ` ERROR  Unknown option: 'x'` (thin spaces around ERROR),
 #   11.x `[ERROR] Unknown option: 'x'`, both exit 1; pnpm 12 (a native binary,
 #   @pnpm/exe.<platform>) uses clap: exit 2, `For more information, try '--help'.`. One exit
-#   status cannot cover 12 (`usage` has one for every range).
+#   status cannot cover 12 (`usage` is one for every release).
 
 description: pnpm, the project's package manager, from PATH, else Forge's pin
 source: [path, pinned]

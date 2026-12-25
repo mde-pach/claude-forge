@@ -86,7 +86,7 @@ pub struct Probed {
     pub values: std::collections::BTreeMap<String, Vec<String>>,
 }
 
-/// A `probe`'s code (an environment's `probe`): the environment at a path, `None` when the path is none.
+/// How an ecosystem's `code` reads an environment: the environment at a path, `None` when the path is none.
 pub type ProbeFn = fn(&ProbeInput<'_>, &Ports<'_>) -> Option<Probed>;
 
 /// A package a rule test's project declares (a `tests.deps` entry of this ecosystem, 04.83).

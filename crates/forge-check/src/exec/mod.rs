@@ -192,7 +192,7 @@ pub(crate) struct UnitData {
     /// The roles the rule's actions name whose patterns name nothing (no config here): they hold nothing (04.58).
     pub(crate) unnamed: BTreeSet<String>,
     /// The directories of the units of its project: its project root and the root's workspace members,
-    /// repository-relative (an `in-set` set read from the workspace's packages).
+    /// repository-relative (a `listed_in` with `every_package`).
     pub(crate) project: Vec<String>,
 }
 

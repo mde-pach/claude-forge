@@ -1,5 +1,5 @@
-# actionlint, Forge's own pinned GitHub Actions workflow checker: one range, the pin (its
-# `pin`), proven on 1.7.12. github-actions/actionlint calls `lint`: `-shellcheck= -pyflakes= -no-color
+# actionlint, Forge's own pinned GitHub Actions workflow checker,
+# proven on 1.7.12. github-actions/actionlint calls `lint`: `-shellcheck= -pyflakes= -no-color
 # -format '<template>' -config-file <yaml> <files>`. Exit: 0 clean, 1 findings, 2 a
 # usage error (Go flag), 3 a fatal error (config, template, unreadable file): docs/usage.md, "Exit
 # status".

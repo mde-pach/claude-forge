@@ -1,6 +1,5 @@
-# ty, Forge's own pinned type checker: its version is the pin, so one range,
-# proven by the spec tests on that release (ty's CLI: `ty check --output-format concise |
-# gitlab`, docs.astral.sh/ty/reference/cli/).
+# ty's CLI (`ty check --output-format concise | gitlab`, docs.astral.sh/ty/reference/cli/), proven by
+# the spec tests on Forge's pin.
 
 description: "ty, the type checker: the project's when it declares it (06.20), else Forge's pin"
 source: [project, pinned]

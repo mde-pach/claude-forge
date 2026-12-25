@@ -62,7 +62,7 @@ pub struct ResolvedTool {
     pub argv: Vec<String>,
     /// Where it came from.
     pub provenance: Provenance,
-    /// Its version: read only for a tool Forge drives (a tool file with `versions`); one it only finds has none.
+    /// Its version: read only for a tool Forge drives (a tool file with `releases`); one it only finds has none.
     pub version: Option<Version>,
     /// The config file its runs are given: the person's personal layer for the unit when one applies (06.45,
     /// 06.66), else Forge's layer where the project has no config for the tool (06.61).

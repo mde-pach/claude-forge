@@ -109,7 +109,7 @@
 - **02.54** A reference to an unknown pack, rule, policy, role, fact, fact value, ecosystem, language, tool, command model, code entry or data name is rejected.
 - **02.55** A regular expression that does not compile, a version range or a key path (chapter 04 Formats) that does
   not parse, or a JSON pointer that is not one (RFC 6901), is rejected.
-- **02.68** A marker field (a field whose only value is `true`, such as `prose`, `stand_in`, `on_file`) is
+- **02.68** A marker field (a field whose only value is `true`, such as `prose`, `stand_in`, `only_new`) is
   written `true` or left out; absent means not marked, and `false` is rejected.
 - **02.56** A pack's `settings` is one Shape: it validates the pack's section of `forge.yaml`'s `settings`, keyed by the pack's id (07.35); a Shape outside the subset of Formats is rejected.
 - **02.57** The bundled packs load with no load issue and no warning.
@@ -220,18 +220,18 @@ code says (03.27).
 
 ### Item files (shape)
 
-Each item file's fields are defined in its chapter; the fields below are common.
+Each kind's file has these fields; the chapter named defines them, with those of its sections.
 
-| Kind | Common fields | Defined in |
+| Kind | Fields | Defined in |
 |---|---|---|
-| `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tests` (`match`, `no_match`, `deps`), `replaces` | chapter 04 |
+| `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tools`, `tests`, `replaces` | chapter 04 |
 | `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `deny`, `ask`, `sandbox`, `review`, `let`, `note`, `tests`, `replaces` | chapter 04 |
 | `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `yields_to`, `replaces` | chapter 05 |
 | `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
-| `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `adds_to`, `replaces` | chapter 05 |
-| `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
-| `tools/<tool>.yaml` | `description` (required), `source`, `releases`, `operations`, `config`, `audit`, `pin`, `language_server`, `mcp` | chapter 06 |
-| `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |
+| `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (run time, at apply), `why`, `actions` (required), `adds_to`, `replaces` | chapter 05 |
+| `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of`, `marks` | chapter 03 |
+| `tools/<tool>.yaml` | `description` (required), `source` (required), `label`, `programs`, `runtime`, `package`, `requires`, `preferred`, `substitutes`, `version`, `releases`, `operations`, `values`, `usage`, `errors`, `env`, `codes`, `renamed`, `config`, `audit`, `pin`, `installer`, `on_path_when`, `language_server`, `mcp` | chapter 06 |
+| `commands/<cmd>.yaml` | `aliases`, `ecosystem`, `environment`, `local`, `does`, `downloads`, `options`, `options_combine`, `operands`, `stdin`, `subcommands`: the command's model for the guard | chapter 06 |
 | `ecosystem.yaml` | `ecosystems`, `managers`, `facts`, `signals`, `dependencies`, `workspaces`, `languages` | chapter 03 |
 
 `replaces`: list of ids of items of the same kind, each of a pack the item's pack composes (02.20–02.22).

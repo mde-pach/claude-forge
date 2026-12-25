@@ -85,7 +85,7 @@ code_kinds! {
     Prepare,
     /// Turns a path found into an environment's root and values (an ecosystem's `code`).
     Probe,
-    /// Answers type questions through a language server (a tool's `serve`).
+    /// Answers type questions through a language server (a tool's `language_server`).
     TypeService,
     /// Performs a setup step (a setup action's `run: forge/<name>`).
     SetupAction,
