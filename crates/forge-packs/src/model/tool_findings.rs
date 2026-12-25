@@ -81,7 +81,7 @@ pub struct PreparedData {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct KeptBlocks {
-    /// The files, the first that exists.
+    /// The files, the first there is in the unit's directory or the nearest above it.
     pub from: Vec<String>,
     /// The keys kept.
     pub keep: Vec<String>,

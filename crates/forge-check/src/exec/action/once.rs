@@ -51,7 +51,7 @@ impl One<'_> {
         let cwd = exec.unit_dir(&run_dir);
         let op = self.bound.decl();
         let codes = self.takes.codes.as_deref().unwrap_or_default();
-        let laid = prepared(op, codes, &exec.unit_dir(&job.unit.dir));
+        let laid = prepared(op, codes, (exec.root, &job.unit.dir));
         // rules that each take their codes of the same run share it (06.72): it has a directory of its own
         let shared = self.takes.codes.is_some().then(|| {
             let asked = (exec.moment(), &run_dir, (&self.bound.resolved().tool, self.bound.op()), &given, &laid);

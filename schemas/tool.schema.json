@@ -966,7 +966,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The files, the first that exists."
+          "description": "The files, the first there is in the unit's directory or the nearest above it."
         },
         "keep": {
           "type": "array",

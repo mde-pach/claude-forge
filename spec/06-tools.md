@@ -992,7 +992,7 @@ operations:
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
 | `reads` | every file | Names (globs) of the files it reads, of those it is given (06.71). |
 | `in_each_directory` | `false` | `true`: it runs once in each directory of its files (06.71). |
-| `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{from: [file], keep: [key]}` (these top-level blocks of the first of the unit's files that exists). |
+| `prepares` | none | map name → the file of that name in `{scratch}`, written before the run: a text (a line naming `{code}` is written once per code, 06.72), `{data: <data>.<key>}` (an entry of `data/<data>.yaml`, which must exist) or `{from: [file], keep: [key]}` (these top-level blocks of the first of these files there is, in the unit's directory or the nearest above it, as 06.56 finds a config: the project's settings that hold beside Forge's). |
 | `copies` | none | `true`: it runs from a directory that holds only Forge's copies of its files, so no ignore file or config beside them is read; `{hide: [text]}`: each such text is replaced by as many `x` in the copies. |
 | `not_ready` | none | `[{pattern, says}]` (06.74). |
 | `findings` | none | How its output becomes findings (below), or the name of the operation of this tool whose findings they are (06.70). |
