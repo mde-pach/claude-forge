@@ -15,6 +15,11 @@ KINDS = {"rules": "rule", "policies": "policy", "capabilities": "capability", "c
          "roles": "role", "commands": "command"}
 
 
+def branches(s):
+    """The schemas a value of `s` may be read with instead (`then` and `else`: a value by release or one alone)."""
+    return [x for k in COMBINATORS for x in s.get(k, [])] + [s[k] for k in ("then", "else") if k in s]
+
+
 def first(alternatives, test):
     """The first (schema, owner) alternative whose schema passes `test`, or None."""
     return next(((a, o) for a, o in alternatives if test(a)), None)
@@ -49,7 +54,7 @@ class Schema:
                 out.add(f"{owner}.{k}")
             out |= self.declared(v, f"{owner}.{k}", depth + 1, seen)
         subs = [s[k] for k in ("items", "additionalProperties") if isinstance(s.get(k), dict)]
-        subs += [x for k in COMBINATORS for x in s.get(k, [])]
+        subs += branches(s)
         for x in subs:
             out |= self.declared(x, owner, depth + 1, seen)
         return out
@@ -61,7 +66,7 @@ class Schema:
             a, o = todo.pop(0)
             if isinstance(a, dict) and len(alts) < 64:
                 alts.append((a, o))
-                todo += [self.resolve(x, o) for k in COMBINATORS for x in a.get(k, [])]
+                todo += [self.resolve(x, o) for x in branches(a)]
         return alts
 
     def used(self, v, s, owner, depth=0):

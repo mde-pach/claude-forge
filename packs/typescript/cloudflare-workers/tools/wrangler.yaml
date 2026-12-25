@@ -22,19 +22,15 @@ description: wrangler, the project's own
 source:
   - project
 packages: {npm: wrangler}
-versions:
-  verified: "4.155.0"
-  ranges:
-    - from: "3.0.0"
-      to: "4.59.0"
-      source: "packages/wrangler/CHANGELOG.md 4.59.0 (#11852): `--check` added to `wrangler types`"
-      ops:
-        "codegen-check":
-    - from: "4.59.0"
-      source: "packages/wrangler/CHANGELOG.md 4.59.0 (#11852): Add `--check` flag to `wrangler types` command"
-      ops:
-        "codegen-check": [types, '{args}', --check]
+releases:
+  covers: 3.0.0
+  tested: 4.155.0
+  sources:
+    3.0.0: "packages/wrangler/CHANGELOG.md 4.59.0 (#11852): `--check` added to `wrangler types`"
+    4.59.0: "packages/wrangler/CHANGELOG.md 4.59.0 (#11852): Add `--check` flag to `wrangler types` command"
 operations:
-  "codegen-check": {rest: true}
+  codegen-check:
+    args:
+      4.59.0: [types, "{args}", --check]
 usage: {exit: [1], pattern: "ERROR.*Unknown arguments?: "}
 errors: {stream: stderr}

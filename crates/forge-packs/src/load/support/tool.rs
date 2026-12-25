@@ -2,22 +2,24 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::version::Version;
 use indexmap::IndexMap;
 
 use super::serve::{check_serve, check_served};
-use super::versions::{check_templates, declared_op, is_value, operations, version, versions};
+use super::versions::{check_releases, check_templates, declared_op, is_value, operations};
 use crate::ids::{EcosystemId, OpName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
-use crate::model::support::{Codes, Errors, Operation, Provided, Rename, SourceSpec, Substitute, Tool, Usage};
+use crate::model::support::{Errors, Operation, Provided, SourceSpec, Substitute, Tool, Usage};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{Config, DialectKind, Location, Within};
 use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::{LineRead, Reader, Written, WrittenFrom};
+use crate::model::tool_release::Codes;
 use crate::wire::{Kind, tool as wt};
 
 /// A tool file read, before its sections are compiled.
@@ -172,7 +174,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         .filter_map(|(i, s)| substitute(s, ptr("/substitutes", i), &file, ctx))
         .collect();
     let operations = operations(&w, &file, ctx);
-    let versions = w.versions.as_ref().and_then(|v| versions(v, &operations, &file, ctx));
+    check_releases(&w, &file, ctx);
     check_templates(&w, &file, ctx);
     check_provided(w.provided.as_ref(), &file, ctx);
     if let Some(audit) = &w.audit {
@@ -198,7 +200,10 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
             "a tool with operations declares `errors: {stream, lines?}`: where and how its failure reads (06.73)",
         );
     }
-    let codes = w.codes.as_ref().map(|c| codes(c, &file, ctx)).unwrap_or_default();
+    let config_of =
+        |from: Option<&Version>, c| config(c, &from.map_or("/config".to_owned(), |v| ptr("/config", v)), &file, ctx);
+    let configs = w.config.take().unwrap_or_default().map(config_of);
+    let newest = configs.values().next_back().cloned();
     let readers =
         w.read.take().into_iter().flatten().filter_map(|(name, r)| reader(&name, r, &operations, &file, ctx)).collect();
     let provision = match (&w.provision, origin) {
@@ -212,13 +217,12 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     let needs = (w.needs.iter().flatten().enumerate())
         .filter_map(|(i, n)| {
             let ecosystem = ctx.resolve(&n.ecosystem, &file, format!("/needs/{i}/ecosystem"))?;
-            let from = version(&n.from, &file, format!("/needs/{i}/from"), ctx)?;
-            Some(crate::model::support::Need { ecosystem, name: n.name.clone(), from })
+            Some(crate::model::support::Need { ecosystem, name: n.name.clone(), from: n.from.clone() })
         })
         .collect();
     let preferred = w.preferred.as_ref().and_then(|p| {
         let tool = ctx.resolve::<ToolId>(&p.tool, &file, "/preferred/tool".into())?;
-        let guide = crate::model::support::Guide { guide: p.guide.clone(), sources: p.sources.clone() };
+        let guide = crate::model::tool_release::Guide { guide: p.guide.clone(), sources: p.sources.clone() };
         Some(crate::model::support::Preferred { tool, guide })
     });
     let type_service = w
@@ -235,13 +239,14 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         packages,
         substitutes,
         version: w.version.take().unwrap_or_default(),
-        versions,
+        releases: w.releases.take(),
         operations,
         usage,
         errors,
         env: w.env.take().into_iter().flatten().collect(),
-        codes,
-        config: w.config.take().map(|c| config(c, "/config", &file, ctx)),
+        codes: Codes { added: std::mem::take(&mut w.codes), renamed: std::mem::take(&mut w.renamed) },
+        config: newest,
+        configs,
         audit: w.audit.take(),
         readers,
         diagnostics: w.diagnostics.take().unwrap_or_default(),
@@ -323,26 +328,6 @@ fn substitute(s: &wt::Substitute, p: String, file: &FileRef, ctx: &mut Ctx<'_>) 
     let tool = ctx.resolve::<ToolId>(&s.tool, file, ptr(&p, "tool"))?;
     let when = ctx.run(Some(&s.when), file, ptr(&p, "when"), Site::Substitute);
     Some(Substitute { tool, when })
-}
-
-/// `codes`: each code's first version, and the renames.
-fn codes(c: &wt::Codes, file: &FileRef, ctx: &mut Ctx<'_>) -> Codes {
-    let since = c
-        .since
-        .iter()
-        .filter_map(|(code, s)| Some((code.clone(), version(&s.since, file, format!("/codes/{code}/since"), ctx)?)))
-        .collect();
-    let renames = c
-        .renames
-        .iter()
-        .flatten()
-        .enumerate()
-        .filter_map(|(i, r)| {
-            let since = version(&r.since, file, format!("/codes/renames/{i}/since"), ctx)?;
-            Some(Rename { code: r.code.clone(), since, earlier: r.earlier.clone() })
-        })
-        .collect();
-    Codes { since, renames }
 }
 
 /// One reader: of a declared operation; its `when`, the data it writes from and keeps resolve, and its texts name fields

@@ -33,26 +33,20 @@ description: oxlint, the project's own
 source:
   - project
 packages: {npm: oxlint}
-versions:
-  verified: "1.90.0"
-  ranges:
-    - from: "1.11.2"
-      to: "1.63.0"
-      source: "oxc apps/oxlint/CHANGELOG.md 1.11.0 (#12485 `--type-aware`); 1.11.2 (#12984 error when tsgolint cannot spawn)"
-      ops:
-        "lint": [--type-aware, --deny-warnings, --format, unix, '{files}']
-        "lint-json":
-        "settings":
-    - from: "1.63.0"
-      source: "oxc apps/oxlint/CHANGELOG.md 1.63.0: Remove eslint prefixes from plugin names in diagnostics (#21806)"
-      ops:
-        "lint": [--type-aware, --deny-warnings, --format, unix, '{files}']
-        "lint-json": [--type-aware, --format, json]
-        "settings": [--print-config]
+releases:
+  covers: 1.11.2
+  tested: 1.90.0
+  sources:
+    1.11.2: oxc apps/oxlint/CHANGELOG.md 1.11.0 (#12485 `--type-aware`); 1.11.2 (#12984 error when tsgolint cannot spawn)
+    1.63.0: "oxc apps/oxlint/CHANGELOG.md 1.63.0: Remove eslint prefixes from plugin names in diagnostics (#21806)"
 operations:
-  "lint": {rest: true, files: many}
-  "lint-json": {rest: true}
-  "settings": {}
+  lint: {args: [--type-aware, --deny-warnings, --format, unix, "{files}", "{args}"]}
+  lint-json:
+    args:
+      1.63.0: [--type-aware, --format, json, "{args}"]
+  settings:
+    args:
+      1.63.0: [--print-config]
 usage: {exit: [1], pattern: "^Error: "}
 errors: {stream: stderr}
 diagnostics:
@@ -60,24 +54,19 @@ diagnostics:
   summary: ['^[0-9]+ problems?$']
   lines:
     - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*) \[(Error|Warning)/(?P<code>[^\]]+)\]$'
+# the first release whose `oxlint --rules -f json` lists the rule (every release 1.11.2-1.97.0 read); before it
+# oxlint ignores the rule without a word (a config naming it parses, the rule checks nothing), and from 1.58.0
+# refuses the config ("Rule 'refs' not found in plugin 'react'")
 codes:
-  # the first release whose `oxlint --rules -f json` lists the rule (every release 1.11.2-1.97.0 read); before it
-  # oxlint ignores the rule without a word (a config naming it parses, the rule checks nothing), and from 1.58.0
-  # refuses the config ("Rule 'refs' not found in plugin 'react'")
-  eslint(no-shadow): {since: 1.48.0}
-  eslint(preserve-caught-error): {since: 1.16.0}
-  node(no-process-env): {since: 1.23.0}
-  typescript(await-thenable): {since: 1.12.0}
-  typescript(consistent-type-exports): {since: 1.49.0}
-  typescript(only-throw-error): {since: 1.12.0}
-  typescript(require-array-sort-compare): {since: 1.12.0}
-  typescript(switch-exhaustiveness-check): {since: 1.12.0}
-  react(no-unstable-nested-components): {since: 1.66.0}
-  react(no-object-type-as-default-prop): {since: 1.66.0}
-  react(set-state-in-effect): {since: 1.79.0}
-  react(refs): {since: 1.79.0}
-  react(purity): {since: 1.79.0}
-  react(immutability): {since: 1.79.0}
+  1.12.0:
+    [typescript(await-thenable), typescript(only-throw-error), typescript(require-array-sort-compare),
+     typescript(switch-exhaustiveness-check)]
+  1.16.0: [eslint(preserve-caught-error)]
+  1.23.0: [node(no-process-env)]
+  1.48.0: [eslint(no-shadow)]
+  1.49.0: [typescript(consistent-type-exports)]
+  1.66.0: [react(no-unstable-nested-components), react(no-object-type-as-default-prop)]
+  1.79.0: [react(set-state-in-effect), react(refs), react(purity), react(immutability)]
 config:
   locations:
     - {file: .oxlintrc.json}

@@ -18,11 +18,11 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `source` | Where the executable comes from, in order. Required. |
 | `packages` | The tool's package in each ecosystem (`{pypi: ruff}`). |
 | `version` | How its version is read (`--version` output, or the installed package's manifest). |
-| `versions`, `operations` | What each release range runs for each operation. Without them, Forge finds and reports the tool but does not drive it. |
+| `releases`, `operations` | The releases it covers, and the words each operation is run with. Without them, Forge finds and reports the tool but does not drive it. |
 | `needs` | The language release it works from: `[{ecosystem: pypi, name: python, from: "3.0.0"}]`. A project whose language is older has everything about the tool set aside. |
 | `usage` | How the tool says its command line is wrong. |
 | `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
-| `codes` | Which release has each diagnostic code, and renames. |
+| `codes`, `renamed` | The diagnostic codes each release added, and the ones it renamed. |
 | `config` | Where the project configures it, the dialect, and how Forge's layer is included. |
 | `audit` | How Forge checks that the config reports a rule's codes as errors. |
 | `read`, `diagnostics` | How an operation's output becomes findings. |
@@ -65,53 +65,54 @@ provided:
     kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
 ```
 
-## Versions and operations
+## Releases and operations
 
 ```yaml
-versions:
-  verified: "0.17.3"
-  ranges:
-    - from: "0.2.0"
-      to: "0.16.0"
-      source: "changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)"
-      ops:
-        "lint": [check, --output-format, concise, '{files}']
-        "format": [format, --stdin-filename, '{file}', '-']
-    - from: "0.16.0"
-      source: "ruff format --check on 0.15.0 and 0.16.0"
-      ops:
-        "lint": [check, --output-format, concise, '{files}']
-        "format": [format, --stdin-filename, '{file}', '-']
+releases:
+  covers: 0.1.4
+  tested: 0.17.3
+  sources:
+    0.1.4: "changelogs/0.1.x.md 0.1.4 (#8203)"
+    0.2.0: "changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)"
 operations:
-  "lint": {rest: true, files: many}
-  "format": {files: one, stdin: true, formats: true}
+  lint:
+    args:
+      0.1.4: [check, --no-fix, --output-format, text, "{files}", "{args}"]
+      0.2.0: [check, --no-fix, --output-format, concise, "{files}", "{args}"]
+  format: {args: [format, --stdin-filename, "{file}", "-"], stdin: true, formats: true}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 ```
 
-A range `[from, to)` gives each operation's argument words for the releases it covers; `null` means that range cannot
-do it, and a call is refused with the first release that can. `source` says where the difference was read (a
-changelog entry). `verified` is the newest release the file has been proven on. Releases older than the first range
-are not covered.
+What changes between releases is written `{<release>: value}`: each value holds from its release to the next one
+written, `null` ends it, and a value alone holds for every release. An operation is refused on a release it has no words
+for, with the first release that can. `sources` says where each change was read (a changelog entry): a release that
+changes something and is not there is refused. `tested` is the newest release the file has been proven on. Releases
+older than `covers` are not covered.
 
-The ranges also make the tool's **span**: from the first range's `from` to the last's `to`. In a unit whose dependency
+The words say what a call gives: `{1}`, `{2}` its first arguments, `{args}` the others, `{file}` or `{files}` its files,
+`{base}` the change's base copy.
+
+The covered releases are the tool's **span**. In a unit whose dependency
 on the tool's package resolves to a release outside it (its lock, else the lowest its declaration allows), every rule
 that runs or names the tool, its fix, and every pack norm that names it (`tools:`) is inactive, with the reason
 `the project's <tool> is <version>; Forge covers <from> and later`. A rule or norm that talks about a tool without
 running it (a `grep` for its config file) names it in `tools:` for that reason. The same goes for `needs`: below the
-language release it names, the tool is set aside the same way. An operation declared with `formats: true` (it reads stdin and takes one file) makes the tool a **formatter**, which Forge also uses to
+language release it names, the tool is set aside the same way. An operation declared with `formats: true` (it reads stdin and names `{file}`) makes the tool a **formatter**, which Forge also uses to
 format the files it writes in the project.
 
 Output that matches `usage` means the tool file does not fit the installed release; it is a note, never a finding.
 
-A range can carry its own `config` when the tool's config changed with that release (TypeScript before 5.0 takes one
-path in `extends`); apply uses the one of the release the project's tool resolves to. Config files of releases older
-than the first range go in `versions.before`:
+`config` is written by release too when it changed with one (TypeScript before 5.0 takes one path in `extends`); apply
+uses the one of the release the project's tool resolves to. An entry older than `covers` gives the config files of the
+releases Forge does not drive:
 
 ```yaml
-versions:
-  before:
-    source: "eslint.org/docs/v8.x/use/configure/configuration-files"
-    locations: [{file: .eslintrc.js}, {file: .eslintrc.json}, {file: package.json, table: eslintConfig}]
+releases:
+  covers: 9.0.0
+  sources: {0.0.0: "eslint.org/docs/v8.x/use/configure/configuration-files", ...}
+config:
+  0.0.0: {locations: [{file: .eslintrc.js}, {file: .eslintrc.json}, {file: package.json, table: eslintConfig}]}
+  9.0.0: {locations: [{file: eslint.config.js}, ...], ...}
 ```
 
 Found, they are the project's config: Forge creates no config next to them and writes nothing into them, and
@@ -132,14 +133,12 @@ preferred:
     [tool.black] line-length → [tool.ruff] line-length; skip-string-normalization → [tool.ruff.format] quote-style = "preserve".
   sources: [https://docs.astral.sh/ruff/formatter/#black-compatibility]
 
-versions:
-  before:                      # the releases before the first range
-    locations: [...]
-    migration: {guide: ..., sources: [...]}
-  ranges:
-    - from: "4.0.2"
-      to: "5.0.0"
-      migration: {guide: ..., sources: [...]}   # from this range to the last one
+releases:
+  covers: 4.0.2
+  migration:
+    0.0.0: {guide: ..., sources: [...]}   # from the releases before `covers`
+    4.0.2: {guide: ..., sources: [...]}   # from there up to the next one written
+    5.0.0: null                           # nothing to move from there
 ```
 
 Where the project depends on the old tool (or an older release) and not on the preferred one, the pack gets a norm
@@ -153,15 +152,14 @@ release, a package manager) go in the pack's `migrations` with an explicit `when
 
 ```yaml
 codes:
-  list: "rules"
-  S307: {since: 0.1.4}
-  RUF063: {since: 0.16.0}
-  renames:
-    - {code: TC004, since: 0.8.0, earlier: ["TCH004"]}
+  0.1.4: [S307, TC004]
+  0.16.0: [RUF063]
+renamed:
+  0.8.0: {TCH004: TC004}
 ```
 
-A rule's `tool` enforcement names codes; `since` says which releases have each. `renames` gives a code's earlier
-names, so a rule names the current code and Forge writes the name the installed release knows.
+A rule's `tool` enforcement names codes under their name of today; `codes` lists them under the first release that has
+each. `renamed` gives what a release renamed, so Forge writes the name the installed release knows.
 
 ## Config, layers and the audit
 
@@ -280,8 +278,8 @@ the project in memory, so a check over the whole project costs a question, not a
 ```yaml
 # packs/python/tools/ty.yaml (excerpt)
 operations:
-  "typecheck":
-    rest: true
+  typecheck:
+    args: [check, "{args}"]
     served:
       by: ty server                    # one of serve.types.servers, by name
       ask: workspace/diagnostic        # the LSP method: every file's diagnostics

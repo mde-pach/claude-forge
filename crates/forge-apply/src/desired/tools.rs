@@ -238,7 +238,7 @@ pub(crate) fn artifacts<'s>(
             Some(v) => match forge_tools::ops::code_on_release(spec, code, v) {
                 Ok(name) => Some(name),
                 Err(_) => {
-                    let since = spec.codes.since.get(code).map(ToString::to_string).unwrap_or_default();
+                    let since = spec.codes.since(code).map(ToString::to_string).unwrap_or_default();
                     too_new.borrow_mut().insert(code.to_owned(), since);
                     None
                 }
@@ -257,7 +257,7 @@ pub(crate) fn artifacts<'s>(
                 ),
             );
         }
-        // 06.159: the config of releases before the tool's first range is the project's; Forge writes nothing to it
+        // 06.159: the config of releases before those the tool's file covers is the project's; Forge writes nothing to it
         let mut before = |dirs: &mut BTreeSet<String>| {
             dirs.retain(|dir| match config::location(spec, root.as_path(), dir) {
                 Some(found) if found.before => {

@@ -10,17 +10,15 @@
 description: tflint, Forge's own pinned Terraform linter
 source:
   - pinned
-versions:
-  verified: "0.66.0"
-  ranges:
-    - from: "0.64.0"
-      # pinned at 0.66.0: the first tflint that supports Terraform 1.17, Forge's pinned terraform
-      # (github.com/terraform-linters/tflint/releases/tag/v0.66.0)
-      source: "tflint 0.64.0: https://github.com/terraform-linters/tflint/releases/tag/v0.64.0; tflint --help (--force: return zero exit status even if issues found)"
-      ops:
-        "lint": [--format, compact, --force, --chdir, '{1}', --config, '{2}']
+# pinned at 0.66.0: the first tflint that supports Terraform 1.17, Forge's pinned terraform
+# (github.com/terraform-linters/tflint/releases/tag/v0.66.0)
+releases:
+  covers: 0.64.0
+  tested: 0.66.0
+  sources:
+    0.64.0: "tflint 0.64.0: https://github.com/terraform-linters/tflint/releases/tag/v0.64.0; tflint --help (--force: return zero exit status even if issues found)"
 operations:
-  "lint": {params: 2, rest: true}
+  lint: {args: [--format, compact, --force, --chdir, "{1}", --config, "{2}", "{args}"]}
 usage: {exit: [1], pattern: "^Failed to parse CLI options; "}
 errors: {stream: stderr}
 read:

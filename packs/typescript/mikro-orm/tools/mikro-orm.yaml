@@ -20,22 +20,16 @@ description: MikroORM's CLI, the project's own
 source:
   - project
 packages: {npm: '@mikro-orm/cli'}
-versions:
-  verified: "7.2.5"
-  ranges:
-    - from: "5.0.0"
-      to: "5.7.11"
-      source: "CHANGELOG.md 5.7.11: cli: expose missing `migration:check` command (#4388)"
-      ops:
-        "migrate": [migration:up]
-        "migrations-check":
-    - from: "5.7.11"
-      source: "CHANGELOG.md 5.7.11: cli: expose missing `migration:check` command (#4388)"
-      ops:
-        "migrate": [migration:up]
-        "migrations-check": [migration:check]
+releases:
+  covers: 5.0.0
+  tested: 7.2.5
+  sources:
+    5.0.0: "CHANGELOG.md 5.7.11: cli: expose missing `migration:check` command (#4388)"
+    5.7.11: "CHANGELOG.md 5.7.11: cli: expose missing `migration:check` command (#4388)"
 operations:
-  "migrate": {rest: true}
-  "migrations-check": {rest: true}
+  migrate: {args: [migration:up, "{args}"]}
+  migrations-check:
+    args:
+      5.7.11: [migration:check, "{args}"]
 usage: {exit: [1], pattern: "^Unknown arguments?: "}
 errors: {stream: stderr}

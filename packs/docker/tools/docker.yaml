@@ -29,24 +29,17 @@ description: docker, from PATH
 source:
   - path
 version: {args: [compose, version], cached: false}
-versions:
-  verified: "5.6.1"
-  ranges:
-    - from: "2.0.0"
-      to: "2.24.7"
-      source: "github.com/docker/compose/releases/tag/v2.24.7: restore support for config --no-interpolate (#11556)"
-      ops:
-        "validate":
-    - from: "2.24.7"
-      to: "2.35.0"
-      source: "github.com/docker/compose/releases/tag/v2.24.7 (#11556); v2.35.0 (#12665: --no-env-resolution)"
-      ops:
-        "validate": [compose, config, --quiet, --no-interpolate]
-    - from: "2.35.0"
-      source: "github.com/docker/compose/releases/tag/v2.35.0: Introduce config --no-env-resolution (#12665)"
-      ops:
-        "validate": [compose, config, --quiet, --no-interpolate, --no-env-resolution]
+releases:
+  covers: 2.0.0
+  tested: 5.6.1
+  sources:
+    2.0.0: "github.com/docker/compose/releases/tag/v2.24.7: restore support for config --no-interpolate (#11556)"
+    2.24.7: "github.com/docker/compose/releases/tag/v2.24.7 (#11556); v2.35.0 (#12665: --no-env-resolution)"
+    2.35.0: "github.com/docker/compose/releases/tag/v2.35.0: Introduce config --no-env-resolution (#12665)"
 operations:
-  "validate": {rest: true}
+  validate:
+    args:
+      2.24.7: [compose, config, --quiet, --no-interpolate, "{args}"]
+      2.35.0: [compose, config, --quiet, --no-interpolate, --no-env-resolution, "{args}"]
 usage: {exit: [1, 16], pattern: "^unknown (shorthand )?flag: |^invalid argument .+ flag|^flag needs an argument"}
 errors: {stream: stderr}

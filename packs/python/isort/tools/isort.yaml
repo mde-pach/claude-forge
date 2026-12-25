@@ -27,33 +27,24 @@ preferred:
     - Swap isort for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.isort].
   sources:
     - "https://docs.astral.sh/ruff/faq/"
-versions:
-  verified: "9.0.2"
-  ranges:
-    - from: "5.7.0"
-      to: "5.9.0"
-      source: "isort 5.7.0 (`--filename` for stdin); CHANGELOG.md 5.2.0: `--skip-gitignore` (#960)"
-      ops:
-        "format-files": [--quiet, '{files}']
-        "format-check": [--check-only, --quiet, --skip-gitignore]
-        "format": [--quiet, --filename, '{file}', '-']
-    - from: "5.9.0"
-      to: "5.9.1"
-      source: "isort CHANGELOG.md 5.9.1: Fixed #1758, projects with many files and skip_gitignore set can lead to a command-line overload"
-      ops:
-        "format-files": [--quiet, '{files}']
-        "format-check": [--check-only, --quiet]
-        "format": [--quiet, --filename, '{file}', '-']
-    - from: "5.9.1"
-      source: "isort CHANGELOG.md 5.9.1 (#1758, `git check-ignore --stdin`); 5.11.0 (#1895, skip-gitignore keeps what `git ls-files` and `git ls-files --others --exclude-standard` list); verified 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2"
-      ops:
-        "format-files": [--quiet, '{files}']
-        "format-check": [--check-only, --quiet, --skip-gitignore]
-        "format": [--quiet, --filename, '{file}', '-']
+releases:
+  covers: 5.7.0
+  tested: 9.0.2
+  sources:
+    5.7.0: "isort 5.7.0 (`--filename` for stdin); CHANGELOG.md 5.2.0: `--skip-gitignore` (#960)"
+    5.9.0: "isort CHANGELOG.md 5.9.1: Fixed #1758, projects with many files and skip_gitignore set can lead to a command-line overload"
+    5.9.1: "isort CHANGELOG.md 5.9.1 (#1758, `git check-ignore --stdin`); 5.11.0 (#1895, skip-gitignore keeps what `git ls-files` and `git ls-files --others --exclude-standard` list); verified 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2"
 operations:
-  "format-files": {rest: true, files: many}
-  "format-check": {rest: true}
-  "format": {files: one, stdin: true, formats: true}
+  format-files: {args: [--quiet, "{files}", "{args}"]}
+  format-check:
+    args:
+      5.7.0: [--check-only, --quiet, --skip-gitignore, "{args}"]
+      5.9.0: [--check-only, --quiet, "{args}"]
+      5.9.1: [--check-only, --quiet, --skip-gitignore, "{args}"]
+  format:
+    args: [--quiet, --filename, "{file}", "-"]
+    stdin: true
+    formats: true
 usage: {exit: [2], pattern: "^isort: error: "}
 errors: {stream: stderr, lines: '^ERROR: isort was told'}
 needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]

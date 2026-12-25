@@ -119,7 +119,7 @@ pub struct Migration {
     /// The tools its norm is about; a move is not gated by a span (it is for the releases outside it too).
     pub(crate) tools: Vec<ToolId>,
     /// The move.
-    pub(crate) guide: crate::model::support::Guide,
+    pub(crate) guide: crate::model::tool_release::Guide,
 }
 
 // ---------------------------------------------------------------------------------------------------------------

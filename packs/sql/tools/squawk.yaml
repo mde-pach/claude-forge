@@ -8,15 +8,13 @@ description: Squawk, Forge's own pinned Postgres migration linter
 source:
   - pinned
 packages: {pypi: "squawk-cli"}
-versions:
-  verified: "2.70.0"
-  ranges:
-    - from: "2.70.0"
-      source: "squawk 2.70.0: https://github.com/sbdchd/squawk/releases/tag/v2.70.0; squawk --help"
-      ops:
-        "lint": [--reporter, gcc, -c, '{config}', '{files}']
+releases:
+  covers: 2.70.0
+  tested: 2.70.0
+  sources:
+    2.70.0: "squawk 2.70.0: https://github.com/sbdchd/squawk/releases/tag/v2.70.0; squawk --help"
 operations:
-  "lint": {rest: true, files: many}
+  lint: {args: [--reporter, gcc, -c, "{config}", "{files}", "{args}"]}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 read:

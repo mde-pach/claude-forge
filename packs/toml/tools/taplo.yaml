@@ -8,15 +8,13 @@ description: taplo, Forge's own pinned TOML checker
 source:
   - pinned
 packages: {pypi: "taplo"}
-versions:
-  verified: "0.9.3"
-  ranges:
-    - from: "0.9.3"
-      source: "taplo 0.9.3: https://pypi.org/project/taplo/0.9.3/; https://taplo.tamasfe.dev/cli/usage/validation.html; taplo lint --help"
-      ops:
-        "check": [check, --no-schema, --colors, never, '{files}']
+releases:
+  covers: 0.9.3
+  tested: 0.9.3
+  sources:
+    0.9.3: "taplo 0.9.3: https://pypi.org/project/taplo/0.9.3/; https://taplo.tamasfe.dev/cli/usage/validation.html; taplo lint --help"
 operations:
-  "check": {rest: true, files: many}
+  check: {args: [check, --no-schema, --colors, never, "{files}", "{args}"]}
 usage: {exit: [2], pattern: "^error: (Found argument|unexpected argument)"}
 errors: {stream: stderr}
 read:

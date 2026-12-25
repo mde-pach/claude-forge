@@ -874,15 +874,15 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     if needed.is_some() {
         return needed;
     }
-    let spans = &spec.versions.as_ref()?.spans;
-    let (first, last) = (spans.first()?, spans.last()?);
-    let span = VersionRange::span(Some(&first.from), last.to.as_ref());
+    let releases = spec.releases.as_ref()?;
+    let (from, to) = (&releases.covers, releases.until.as_ref());
+    let span = VersionRange::span(Some(from), to);
     let dep = facts.tool_dependency(unit, &spec.packages)?;
     (!dep.may_be(&span)).then(|| SpanMiss {
         tool: tool.as_str(),
         version: dep.shown(),
-        from: &first.from,
-        to: last.to.as_ref(),
+        from,
+        to,
         needed_by: None,
         codes: Vec::new(),
     })
@@ -910,7 +910,7 @@ fn within_codes<'c>(
                 .codes
                 .iter()
                 .map(|c| {
-                    let since = spec.codes.since.get(c)?;
+                    let since = spec.codes.since(c)?;
                     (!dep.may_be(&VersionRange::span(Some(since), None))).then_some((c.as_str(), since))
                 })
                 .collect::<Option<_>>()?;

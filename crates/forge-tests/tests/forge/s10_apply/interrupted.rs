@@ -112,11 +112,8 @@ fn slow_setup() -> Project {
     let at = p.sandbox().display().to_string();
     let script = format!("printf half > lock.bin; touch {at}/started; until test -e {at}/stop; do sleep 0.1; done");
     let mut tool = forge_tests::gg::gg_out(&script, None);
-    tool["operations"]["fail"] = tool["operations"]["out"].take();
-    tool["operations"].as_object_mut().expect("operations").remove("out");
-    let ops = &mut tool["versions"]["ranges"][0]["ops"];
-    ops["fail"] = ops["out"].take();
-    ops.as_object_mut().expect("ops").remove("out");
+    let out = tool["operations"].as_object_mut().expect("operations").remove("out");
+    tool["operations"]["fail"] = json!(out);
     let locks = json!({"locks": [{"rank": 90, "ecosystem": "npm", "manager": "npm", "lock": "lock.bin", "manifest": "package.json", "reader": "npm-lock"}]});
     p.pack(&Pack::new("acme").tool("gg", tool).ecosystem(locks).setup(
         "slow",

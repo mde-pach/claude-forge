@@ -262,11 +262,8 @@ fn s05_72_b_a_setup_whose_action_is_always_skipped_is_said_once() {
     let p = Project::new();
     // the operation always fails: the setup stays open after each round
     let mut tool = forge_tests::gg::gg_out("false", None);
-    tool["operations"]["nothing"] = tool["operations"]["out"].take();
-    tool["operations"].as_object_mut().expect("operations").remove("out");
-    let ops = &mut tool["versions"]["ranges"][0]["ops"];
-    ops["nothing"] = ops["out"].take();
-    ops.as_object_mut().expect("ops").remove("out");
+    let out = tool["operations"].as_object_mut().expect("operations").remove("out");
+    tool["operations"]["nothing"] = json!(out);
     p.pack(&Pack::new("acme").tool("gg", tool).setup(
         "never",
         json!({"title": "Acme", "actions": [{"operation": {"tool": "gg", "op": "nothing", "creates": "made.txt"}, "what": "make made.txt", "failed": "make it by hand"}]}),
@@ -368,11 +365,8 @@ fn s05_75_b_the_failure_says_what_the_action_that_failed_says() {
         {"operation": {"tool": "gg", "op": "fail"}, "what": "run gg", "failed": "run gg by hand"},
     ]});
     let mut tool = forge_tests::gg::gg_out("printf 'half' > lock.bin; exit 3", None);
-    tool["operations"]["fail"] = tool["operations"]["out"].take();
-    tool["operations"].as_object_mut().expect("operations").remove("out");
-    let ops = &mut tool["versions"]["ranges"][0]["ops"];
-    ops["fail"] = ops["out"].take();
-    ops.as_object_mut().expect("ops").remove("out");
+    let out = tool["operations"].as_object_mut().expect("operations").remove("out");
+    tool["operations"]["fail"] = json!(out);
     let locks = json!({"locks": [{"rank": 90, "ecosystem": "npm", "manager": "npm", "lock": "lock.bin", "manifest": "package.json", "reader": "npm-lock"}]});
     p.pack(
         &Pack::new("acme")
@@ -589,7 +583,7 @@ fn s05_82_a_setup_waits_for_the_packages_the_project_does_not_declare_and_forge_
 fn s05_83_a_add_a_tool_needs_its_package_at_the_oldest_driven_release() {
     let p = add_ruff_project(PYPROJECT);
     let tool = bundled_tool("ruff");
-    let oldest = tool["versions"]["ranges"][0]["from"].as_str().unwrap_or("?");
+    let oldest = tool["releases"]["covers"].as_str().unwrap_or("?");
 
     let status = p.status_text();
     assert!(status.contains(&format!("waiting for development dependencies: ruff>={oldest}")), "{status}");

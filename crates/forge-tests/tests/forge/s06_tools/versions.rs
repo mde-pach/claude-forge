@@ -27,11 +27,8 @@ fn gg_lint_at(version: &str) -> String {
 const FIXME: &[&str] = &["grep", "--no-index", "-n", "-e", "FIXME", "--", "{files}"];
 
 #[test]
-fn s06_34_an_operation_call_takes_the_range_covering_the_version() {
-    let tool = ranged(json!([
-        {"from": "1.0.0", "to": "99.0.0", "source": "a", "ops": {"lint": LINT_TODO}},
-        {"from": "99.0.0", "source": "b", "ops": {"lint": FIXME}}
-    ]));
+fn s06_34_an_operation_call_takes_the_words_of_the_installed_release() {
+    let tool = released("1.0.0", json!({"1.0.0": LINT_TODO, "99.0.0": FIXME}));
     let p = with(tool, run_rule("gg", "lint"));
 
     let run = p.check_all();
@@ -40,11 +37,8 @@ fn s06_34_an_operation_call_takes_the_range_covering_the_version() {
 }
 
 #[test]
-fn s06_35_a_null_template_is_refused_with_cannot() {
-    let tool = ranged(json!([
-        {"from": "1.0.0", "to": "99.0.0", "source": "a", "ops": {"lint": null}},
-        {"from": "99.0.0", "source": "b", "ops": {"lint": LINT_TODO}}
-    ]));
+fn s06_35_a_release_before_an_operation_s_first_words_is_refused_with_cannot() {
+    let tool = released("1.0.0", json!({"99.0.0": LINT_TODO}));
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
@@ -61,7 +55,7 @@ fn s06_35_a_null_template_is_refused_with_cannot() {
 
 #[test]
 fn s06_36_a_call_on_an_uncovered_version_is_refused() {
-    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": LINT_TODO}}]));
+    let tool = released("99.0.0", json!(LINT_TODO));
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
@@ -77,9 +71,9 @@ fn s06_36_a_call_on_an_uncovered_version_is_refused() {
 }
 
 #[test]
-fn s06_37_a_version_newer_than_verified_is_driven_by_the_newest_range() {
+fn s06_37_a_version_newer_than_tested_is_driven_as_the_newest_known() {
     let mut tool = gg();
-    tool["versions"]["verified"] = json!("1.0.0");
+    tool["releases"]["tested"] = json!("1.0.0");
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
@@ -106,9 +100,7 @@ fn s06_38_b_a_double_braced_span_is_literal_text() {
 #[test]
 fn s06_39_a_arguments_fill_the_positional_placeholders_then_args() {
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] =
-        json!(["grep", "--no-index", "-n", "-e", "{1}", "{args}", "--", "{files}"]);
-    tool["operations"]["lint"] = json!({"params": 1, "rest": true, "files": "many"});
+    tool["operations"]["lint"]["args"] = json!(["grep", "--no-index", "-n", "-e", "{1}", "{args}", "--", "{files}"]);
     let rule = json!({
         "description": "No FIXME is left.",
         "scope": {"files": ["**/*.txt"]},
@@ -130,24 +122,6 @@ fn s06_39_a_arguments_fill_the_positional_placeholders_then_args() {
 }
 
 #[test]
-fn s06_39_b_without_args_in_the_template_the_rest_is_appended() {
-    let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--no-index", "-n", "-e", "{1}"]);
-    tool["operations"]["lint"] = json!({"params": 1, "rest": true});
-    tool["read"]["lint"]["files"] = json!("none");
-    let rule = json!({
-        "description": "No FIXME is left.",
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "gg", "op": "lint", "args": ["FIXME", "--", "app.txt"]}}}],
-        "tests": {"match": [file_case("app.txt", "FIXME\n")], "no_match": [file_case("app.txt", "fine\n")]}
-    });
-    let p = with(tool, rule);
-
-    let run = p.check_all();
-
-    assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 4, "FIXME now".to_string())], "{run:?}");
-}
-
-#[test]
 fn s06_42_a_status_says_a_version_could_not_be_read() {
     let mut tool = gg();
     tool["version"] = json!({"args": ["rev-parse", "--is-inside-work-tree"]});
@@ -160,7 +134,7 @@ fn s06_42_a_status_says_a_version_could_not_be_read() {
 
 #[test]
 fn s06_42_b_status_names_the_rules_an_uncovered_version_leaves_unenforced() {
-    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": LINT_TODO}}]));
+    let tool = released("99.0.0", json!(LINT_TODO));
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
@@ -173,10 +147,7 @@ fn s06_42_b_status_names_the_rules_an_uncovered_version_leaves_unenforced() {
 
 #[test]
 fn s06_42_c_status_names_the_rules_a_release_that_cannot_leaves_unenforced() {
-    let tool = ranged(json!([
-        {"from": "1.0.0", "to": "99.0.0", "source": "a", "ops": {"lint": null}},
-        {"from": "99.0.0", "source": "b", "ops": {"lint": LINT_TODO}}
-    ]));
+    let tool = released("1.0.0", json!({"99.0.0": LINT_TODO}));
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
@@ -187,7 +158,7 @@ fn s06_42_c_status_names_the_rules_a_release_that_cannot_leaves_unenforced() {
 
 #[test]
 fn s06_42_d_the_hooks_say_nothing_about_versions() {
-    let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": LINT_TODO}}]));
+    let tool = released("99.0.0", json!(LINT_TODO));
     let p = with(tool, run_rule("gg", "lint"));
     p.apply();
     let s = p.session();
@@ -201,13 +172,13 @@ fn s06_42_d_the_hooks_say_nothing_about_versions() {
 #[case::two_parts("2.16")]
 #[case::v_prefix("v2.16.0")]
 fn s06_144_a_tool_file_version_that_is_not_exact_semver_is_a_load_issue(#[case] version: &str) {
-    let tool = ranged(json!([{"from": version, "source": "a", "ops": {"lint": LINT_TODO}}]));
+    let tool = released(version, json!(LINT_TODO));
     let p = with(tool, run_rule("gg", "lint"));
 
     let run = p.forge(["pack", "validate"]);
 
     run.exit(1);
-    assert!(run.output().contains(&format!("the version {version:?} does not parse")), "{run:?}");
+    assert!(run.output().contains(&format!("not a version: {version:?}")), "{run:?}");
 }
 
 #[test]

@@ -111,7 +111,7 @@ pub enum Unavailable {
         /// The tool.
         tool: ToolId,
     },
-    /// No range covers the version, and the tool file says such a version is absent (06.28).
+    /// The tool file does not cover the version, and says such a version is absent (06.28).
     NotCovered {
         /// The tool.
         tool: ToolId,
@@ -189,7 +189,7 @@ impl Unavailable {
     }
 }
 
-/// What a version no range covers leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`, then
+/// What a version the tool file does not cover leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`, then
 /// ` (Forge drives <tool> <oldest> and later)` when the tool file covers some release.
 fn uncovered(tool: &ToolId, version: &Version, oldest: Option<&Version>) -> String {
     match oldest {
@@ -459,8 +459,8 @@ impl<'w> ToolTable<'w> {
                 .version_of(unit, spec, &found)
                 .ok_or_else(|| Unavailable::VersionUnreadable { tool: id.clone() })?,
         };
-        // A copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
-        if spec.span(&version).is_none()
+        // A copy found before the pin whose version the tool file does not cover gives way to the pin, when the tool has one.
+        if !spec.covers(&version)
             && found.provenance != Provenance::Pin
             && spec.is_pinned()
             && let Some(pin) = spec.provision.as_ref()
@@ -469,7 +469,7 @@ impl<'w> ToolTable<'w> {
             found = Self::pinned(pin, exe, Provenance::Pin);
             version = pin.version.version().clone();
         }
-        if spec.span(&version).is_none() && spec.version.uncovered == Uncovered::Absent {
+        if !spec.covers(&version) && spec.version.uncovered == Uncovered::Absent {
             return Err(Unavailable::NotCovered { tool: id.clone(), version, oldest: spec.oldest().cloned() });
         }
         Ok(resolved(found, Some(version)))
@@ -759,11 +759,11 @@ impl<'t> Resolutions<'t> {
                     let Some(spec) = specs.get(&t.tool) else {
                         continue;
                     };
-                    if let (Some(verified), Some(version)) = (spec.verified(), &t.version)
-                        && (version.major(), version.minor()) > (verified.major(), verified.minor())
+                    if let (Some(tested), Some(version)) = (spec.tested(), &t.version)
+                        && (version.major(), version.minor()) > (tested.major(), tested.minor())
                     {
                         out.push(format!(
-                            "{} {version} is newer than the releases Forge's tool file was proven on (up to {verified}): driven as {verified}",
+                            "{} {version} is newer than the releases Forge's tool file was proven on (up to {tested}): driven as {tested}",
                             t.tool
                         ));
                     }

@@ -315,15 +315,16 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 ### Migrations
 
 - **05.107** A move to what Forge prefers is declared where the old thing is described: a tool's `preferred`
-  (another tool for the same job), a range's `migration` (from that range to the tool's last range; consecutive ranges with the same `migration`, split where their flags change, are one range to move from), the
-  `migration` of a tool's `versions.before` (from the releases before its first range to its last range), and a
+  (another tool for the same job), a tool's `releases.migration` (from the release
+  it is written at, up to the next one, to the newest release of `releases.sources`; one written before
+  `releases.covers` is from the releases before those), and a
   pack's `migrations` (a library's releases, a package manager: `name`, `from`, `to`, `when`). Each gives a `guide`,
   written from the official migration documentation its `sources` name. Where the project is on the old thing (a
   tool's: the unit depends on its package, in the range, and not on the preferred tool's package; a pack's: its
   `when`), the pack holding it has the norm `This project uses <from>; Forge prefers <to>. Keep to <from> in this
   task; before a change that moves to <to>, read \`claude-forge use <pack>/migrate-<name>\`.`, and the on-demand capability
   `<pack>/migrate-<name>` holds `<from> → <to>`, the guide, and its sources. A tool's moves are named
-  `<tool>-to-<preferred>`, `<tool>-before-<first range's major>` and `<tool>-<range's from, dots as dashes>`. Forge
+  `<tool>-to-<preferred>`, `<tool>-before-<the major of covers>` and `<tool>-<the release it is from, dots as dashes>`. Forge
   never makes the move: the project's tool stays the one Forge runs until the project declares the other. A move's
   norm and capability are not set aside by the tool's span (06.158): the move is for the releases outside it. A tool with
   a migration and no `packages`, or two moves of one name, are refused at load.

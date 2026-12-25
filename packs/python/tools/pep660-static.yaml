@@ -12,15 +12,13 @@ description: pep660-static, Forge's own pinned reader of editable installs' impo
 source:
   - pinned
 packages: {pypi: "pep660-static"}
-versions:
-  verified: "0.2.0"
-  ranges:
-    - from: "0.1.0"
-      source: "pep660-static 0.1.0: pep660-static path [--python X]; README"
-      ops:
-        "folders": [path, --python, '{1}']
+releases:
+  covers: 0.1.0
+  tested: 0.2.0
+  sources:
+    0.1.0: "pep660-static 0.1.0: pep660-static path [--python X]; README"
 operations:
-  "folders": {params: 1}
+  folders: {args: [path, --python, "{1}"]}
 usage: {exit: [2], pattern: "^pep660-static: error: "}
 errors: {stream: stderr}
 provision:

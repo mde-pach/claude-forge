@@ -10,15 +10,17 @@
 description: Trivy, Forge's own pinned misconfiguration scanner
 source:
   - pinned
-versions:
-  verified: "0.75.0"
-  ranges:
-    - from: "0.75.0"
-      source: "trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help"
-      ops:
-        "scan": [config, --quiet, --misconfig-scanners, terraform, --severity, 'HIGH,CRITICAL', --skip-check-update, --format, template, --cache-dir, '{cache}', --ignorefile, '{ignore}', --template, '@{template}', .]
+releases:
+  covers: 0.75.0
+  tested: 0.75.0
+  sources:
+    0.75.0: "trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help"
 operations:
-  "scan": {rest: true}
+  scan:
+    args:
+      [config, --quiet, --misconfig-scanners, terraform, --severity, "HIGH,CRITICAL", --skip-check-update,
+       --format, template, --cache-dir, "{cache}", --ignorefile, "{ignore}", --template, "@{template}", .,
+       "{args}"]
 usage: {exit: [1], pattern: "FATAL\\s+Fatal error\\s+(unknown (shorthand )?flag|unknown command|flag error)"}
 errors: {stream: stderr, lines: '\tFATAL\t'}
 read:

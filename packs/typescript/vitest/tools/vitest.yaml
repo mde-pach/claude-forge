@@ -22,17 +22,14 @@ description: Vitest, the project's own
 source:
   - project
 packages: {npm: vitest}
-versions:
-  verified: "5.0.5"
-  ranges:
-    - from: "0.8.4"
-      source: "github.com/vitest-dev/vitest/releases/tag/v0.8.4: run tests depending on changed files (#1078)"
-      ops:
-        "test": [run]
-        "test-changed": [run, --changed]
+releases:
+  covers: 0.8.4
+  tested: 5.0.5
+  sources:
+    0.8.4: "github.com/vitest-dev/vitest/releases/tag/v0.8.4: run tests depending on changed files (#1078)"
 operations:
-  "test": {rest: true}
-  "test-changed": {rest: true}
+  test: {args: [run, "{args}"]}
+  test-changed: {args: [run, --changed, "{args}"]}
 usage: {exit: [1], pattern: "^CACError: Unknown option "}
 errors: {stream: stderr}
 diagnostics:

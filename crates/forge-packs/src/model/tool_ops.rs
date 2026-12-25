@@ -1,4 +1,4 @@
-//! The words of a tool's operations (spec 06 `versions.ranges[].ops`, 06.38), and what they and the tool's other
+//! The words of a tool's operations (spec 06 `operations.<op>.args`, 06.38), and what they and the tool's other
 //! templates name: the values the tool has in a unit (06.150).
 
 use std::borrow::Cow;

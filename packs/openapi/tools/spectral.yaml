@@ -7,15 +7,13 @@
 description: Spectral CLI, Forge's own pinned OpenAPI linter
 source:
   - pinned
-versions:
-  verified: "6.17.0"
-  ranges:
-    - from: "6.17.0"
-      source: "@stoplight/spectral-cli 6.17.0: https://github.com/stoplightio/spectral/releases/tag/%40stoplight%2Fspectral-cli%406.17.0; spectral lint --help"
-      ops:
-        "lint": [lint, --format, text, --fail-severity, error, --ruleset, '{1}', '{files}']
+releases:
+  covers: 6.17.0
+  tested: 6.17.0
+  sources:
+    6.17.0: "@stoplight/spectral-cli 6.17.0: https://github.com/stoplightio/spectral/releases/tag/%40stoplight%2Fspectral-cli%406.17.0; spectral lint --help"
 operations:
-  "lint": {params: 1, rest: true, files: many}
+  lint: {args: [lint, --format, text, --fail-severity, error, --ruleset, "{1}", "{files}", "{args}"]}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 errors: {stream: stderr}
 read:

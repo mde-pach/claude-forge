@@ -1,5 +1,8 @@
 //! `tools/<tool>.yaml` (spec 06 Formats).
 
+use std::collections::BTreeMap;
+
+use forge_core::version::Version;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
@@ -12,6 +15,7 @@ use crate::model::tool_config::Config;
 use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::ProvisionFile;
 use crate::model::tool_reader::Reader;
+use crate::model::tool_release::{ByRelease, Releases};
 use crate::model::tool_serve::Serve;
 use crate::model::tool_version::VersionRead;
 
@@ -29,7 +33,7 @@ pub(crate) struct ToolFile {
     pub(crate) packages: Option<IndexMap<String, String>>,
     pub(crate) substitutes: Option<Vec<Substitute>>,
     pub(crate) version: Option<VersionRead>,
-    pub(crate) versions: Option<Versions>,
+    pub(crate) releases: Option<Releases>,
     pub(crate) operations: Option<IndexMap<String, Operation>>,
     /// The usage error signature; `null`: the tool has none.
     #[serde(default, deserialize_with = "present")]
@@ -37,8 +41,15 @@ pub(crate) struct ToolFile {
     /// The lines of its output that say why it failed (06.73).
     pub(crate) errors: Option<Errors>,
     pub(crate) env: Option<IndexMap<String, String>>,
-    pub(crate) codes: Option<Codes>,
-    pub(crate) config: Option<Config>,
+    /// The codes each release added, under their name of today.
+    #[serde(default)]
+    #[schemars(with = "Option<BTreeMap<String, Vec<String>>>")]
+    pub(crate) codes: BTreeMap<Version, Vec<String>>,
+    /// The codes each release renamed, from the old name to the new.
+    #[serde(default)]
+    #[schemars(with = "Option<BTreeMap<String, BTreeMap<String, String>>>")]
+    pub(crate) renamed: BTreeMap<Version, BTreeMap<String, String>>,
+    pub(crate) config: Option<ByRelease<Config>>,
     pub(crate) audit: Option<Audit>,
     pub(crate) read: Option<IndexMap<String, Reader>>,
     pub(crate) diagnostics: Option<Diagnostics>,
@@ -67,7 +78,8 @@ pub(crate) struct Preferred {
 pub(crate) struct Need {
     pub(crate) ecosystem: String,
     pub(crate) name: String,
-    pub(crate) from: String,
+    #[schemars(with = "String")]
+    pub(crate) from: Version,
 }
 
 /// A field given (even as `null`) is `Some`; absent stays `None` through `#[serde(default)]`.
@@ -125,33 +137,6 @@ pub(crate) struct Substitute {
     pub(crate) when: Condition,
 }
 
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Versions {
-    pub(crate) verified: String,
-    /// The config files of the releases before the first range: the project's config, which Forge does not attach
-    /// to (06.159).
-    pub(crate) before: Option<crate::model::support::Before>,
-    #[schemars(length(min = 1))]
-    pub(crate) ranges: Vec<Range>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Range {
-    pub(crate) from: String,
-    pub(crate) to: Option<String>,
-    /// The changelog or release notes for this boundary.
-    #[schemars(length(min = 1))]
-    pub(crate) source: String,
-    /// Each declared operation's template on this range: words, or `null` when the range cannot do it.
-    pub(crate) ops: IndexMap<String, Option<Vec<crate::model::tool_ops::Word>>>,
-    /// The tool's `config` on this range, when it differs from the top-level one (06.159).
-    pub(crate) config: Option<crate::model::tool_config::Config>,
-    /// The move from this range to the last one (05.107).
-    pub(crate) migration: Option<crate::model::support::Guide>,
-}
-
 /// How a failure reads: the pattern of the lines that say why.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -166,27 +151,4 @@ pub(crate) struct Usage {
     #[schemars(length(min = 1))]
     pub(crate) exit: Vec<i32>,
     pub(crate) pattern: crate::model::values::Pattern,
-}
-
-/// `renames`, and one `{since}` per code.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-pub(crate) struct Codes {
-    pub(crate) renames: Option<Vec<Rename>>,
-    #[serde(flatten, deserialize_with = "crate::fields::flat")]
-    pub(crate) since: IndexMap<String, CodeSince>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct CodeSince {
-    pub(crate) since: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Rename {
-    pub(crate) code: String,
-    pub(crate) since: String,
-    #[schemars(length(min = 1))]
-    pub(crate) earlier: Vec<String>,
 }

@@ -26,15 +26,13 @@ source:
   - project
 packages: {npm: "@angular/compiler-cli"}
 version: {from: manifest}
-versions:
-  verified: "22.2.3"
-  ranges:
-    - from: "9.0.0"
-      source: "angular CHANGELOG_ARCHIVE.md 9.0.0: Angular now compiles with Ivy by default (#32219)"
-      ops:
-        "typecheck": [--noEmit, -p, '{args}']
+releases:
+  covers: 9.0.0
+  tested: 22.2.3
+  sources:
+    9.0.0: "angular CHANGELOG_ARCHIVE.md 9.0.0: Angular now compiles with Ivy by default (#32219)"
 operations:
-  "typecheck": {rest: true}
+  typecheck: {args: [--noEmit, -p, "{args}"]}
 usage: {exit: [1], pattern: "error.* TS(5023|5025): .*Unknown compiler option .--|error.* TS6044: "}
 errors: {stream: stderr}
 diagnostics:

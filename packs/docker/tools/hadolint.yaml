@@ -9,15 +9,14 @@ description: hadolint, Forge's own pinned Dockerfile linter
 source:
   - pinned
 packages: {pypi: "hadolint-bin"}
-versions:
-  verified: "2.15.1"
-  ranges:
-    - from: "2.15.1"
-      source: "hadolint 2.15.1: https://github.com/hadolint/hadolint/releases/tag/v2.15.1; hadolint --help"
-      ops:
-        "lint": [--disable-ignore-pragma, --no-fail, --no-color, -f, tty, -c, '{config}', '{files}']
+releases:
+  covers: 2.15.1
+  tested: 2.15.1
+  sources:
+    2.15.1: "hadolint 2.15.1: https://github.com/hadolint/hadolint/releases/tag/v2.15.1; hadolint --help"
 operations:
-  "lint": {rest: true, files: many}
+  lint:
+    args: [--disable-ignore-pragma, --no-fail, --no-color, -f, tty, -c, "{config}", "{files}", "{args}"]
 usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
 errors: {stream: stderr}
 read:

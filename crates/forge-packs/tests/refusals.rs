@@ -1092,48 +1092,43 @@ fn s06_148_a_formatting_operation_not_reading_stdin_is_refused() {
 
     p.assert_refused(
         "tools/gg.yaml",
-        "an operation that formats reads standard input and takes one file (`stdin: true`, `files: one`)",
+        "an operation that formats reads standard input and takes one file (`stdin: true`, `{file}`)",
     );
 }
 
 // ----- 06: versions -----
 
 #[test]
-fn s06_33_ranges_with_a_gap_or_a_missing_template_are_refused() {
-    let gap = Load::new();
-    gap.pack(&Pack::new("t").tool(
-        "gg",
-        ranged(json!([
-            {"from": "1.0.0", "to": "2.0.0", "source": "a", "ops": {"lint": LINT_TODO}},
-            {"from": "3.0.0", "source": "b", "ops": {"lint": LINT_TODO}}
-        ])),
-    ));
+fn s06_33_a_change_without_its_changelog_or_an_operation_without_words_is_refused() {
+    let unsaid = Load::new();
+    let mut tool = released("1.0.0", json!({"1.0.0": LINT_TODO, "2.0.0": LINT_TODO}));
+    tool["releases"]["sources"] = json!({"1.0.0": "a"});
+    unsaid.pack(&Pack::new("t").tool("gg", tool));
     let missing = Load::new();
     let mut tool = gg();
     tool["operations"]["other"] = json!({});
     missing.pack(&Pack::new("t").tool("gg", tool));
 
-    assert!(!gap.load_errors().is_empty());
-    missing.assert_refused_at("tools/gg.yaml", "");
+    unsaid.assert_refused_at("tools/gg.yaml", "/operations/lint/args/2.0.0");
+    missing.assert_refused_at("tools/gg.yaml", "/operations/other");
 }
 #[test]
-fn s06_38_a_a_template_with_an_undeclared_placeholder_or_without_its_files_is_refused() {
+fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another_release_are_refused() {
     let unknown = Load::new();
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "{bogus}", "{files}"]);
+    tool["operations"]["lint"]["args"] = json!(["grep", "{bogus}", "{files}"]);
     unknown.pack(&Pack::new("t").tool("gg", tool));
     let without = Load::new();
-    let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "-e", "TODO"]);
+    let tool = released("1.0.0", json!({"1.0.0": LINT_TODO, "2.0.0": ["grep", "-e", "TODO"]}));
     without.pack(&Pack::new("t").tool("gg", tool));
 
     unknown.assert_refused("tools/gg.yaml", "{bogus}");
-    without.assert_refused("tools/gg.yaml", "{files}");
+    without.assert_refused("tools/gg.yaml", "lint does not take from a call what it takes on its other releases");
 }
 /// What a tool file's texts name is known at load: a placeholder of the place it is written in, a field its reader
 /// reads, a data entry, an operation of the tool.
 #[rstest]
-#[case("/versions/ranges/0/ops/lint/0", "x{args}", "/versions/ranges/0/ops/lint", "{args}")]
+#[case("/operations/lint/args/0", "x{args}", "/operations/lint/args/0", "{args}")]
 #[case("/read/lint/fails", "gg said {whyy}", "/read/lint/fails", "{whyy}")]
 #[case("/read/lint/lines/0/says", "{what}", "/read/lint/lines/0/says", "{what}")]
 #[case("/read/lint/attribute", json!({"key": "{resource}"}), "/read/lint/attribute/key", "{resource}")]
@@ -1172,11 +1167,10 @@ fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{issue}");
 }
 #[test]
-fn s06_40_a_call_with_fewer_arguments_than_params_is_refused() {
+fn s06_40_a_call_with_fewer_arguments_than_its_placeholders_is_refused() {
     let p = Load::new();
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--no-index", "-n", "-e", "{1}", "--", "{files}"]);
-    tool["operations"]["lint"] = json!({"params": 1, "files": "many"});
+    tool["operations"]["lint"]["args"] = json!(["grep", "--no-index", "-n", "-e", "{1}", "--", "{files}"]);
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
 
     p.assert_refused_at("rules/no-todo.yaml", "");

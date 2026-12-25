@@ -24,68 +24,39 @@ source:
   - {project: {declared: true}}
   - pinned
 packages: {pypi: "ruff"}
-versions:
-  verified: "0.17.3"
-  ranges:
-    - from: "0.1.4"
-      to: "0.2.0"
-      source: "changelogs/0.1.x.md 0.1.4 (#8203); changelogs/0.2.x.md 0.2.0 Deprecations"
-      ops:
-        "fix": [check, --fix, --fixable, 'I,UP', --show-fixes, --output-format, text, '{files}']
-        "format-files": [format, '{files}']
-        "format-check": [format, --check]
-        "format": [format, --stdin-filename, '{file}', '-']
-        "lint": [check, --no-fix, --output-format, text, '{files}']
-        "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
-        "list-files": [check, --show-files]
-        "settings": [check, --show-settings, '{file}']
-        "settings-warnings":
-    - from: "0.2.0"
-      to: "0.16.0"
-      source: "changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)"
-      ops:
-        "fix": [check, --fix, --fixable, 'I,UP', --show-fixes, --output-format, concise, '{files}']
-        "format-files": [format, '{files}']
-        "format-check": [format, --check]
-        "format": [format, --stdin-filename, '{file}', '-']
-        "lint": [check, --no-fix, --output-format, concise, '{files}']
-        "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
-        "list-files": [check, --show-files]
-        "settings": [check, --show-settings, '{file}']
-        "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
-    - from: "0.16.0"
-      source: "ruff format --check on 0.15.0 and 0.16.0 (the formatter's diagnostics output)"
-      ops:
-        "fix": [check, --fix, --fixable, 'I,UP', --show-fixes, --output-format, concise, '{files}']
-        "format-files": [format, '{files}']
-        "format-check": [format, --check, --output-format, concise]
-        "format": [format, --stdin-filename, '{file}', '-']
-        "lint": [check, --no-fix, --output-format, concise, '{files}']
-        "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
-        "list-files": [check, --show-files]
-        "settings": [check, --show-settings, '{file}']
-        "settings-warnings": [check, --no-fix, --exit-zero, --no-cache]
+releases:
+  covers: 0.1.4
+  tested: 0.17.3
+  sources:
+    0.1.4: changelogs/0.1.x.md 0.1.4 (#8203); changelogs/0.2.x.md 0.2.0 Deprecations
+    0.2.0: changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)
+    0.16.0: ruff format --check on 0.15.0 and 0.16.0 (the formatter's diagnostics output)
 operations:
-  "fix": {rest: true, files: many}
+  fix:
+    args:
+      0.1.4: [check, --fix, --fixable, "I,UP", --show-fixes, --output-format, text, "{files}", "{args}"]
+      0.2.0: [check, --fix, --fixable, "I,UP", --show-fixes, --output-format, concise, "{files}", "{args}"]
   # ruff server formats each file (textDocument/formatting): format-files writes the files, format
   # gives the text it read on stdin, format-check prints a line for each file it would reformat
-  "format-files":
-    rest: true
-    files: many
+  format-files:
+    args: [format, "{files}", "{args}"]
     served: {by: ruff server, ask: textDocument/formatting, files: list-files}
-  "format-check":
-    rest: true
+  format-check:
+    args:
+      0.1.4: [format, --check, "{args}"]
+      0.16.0: [format, --check, --output-format, concise, "{args}"]
     served: {by: ruff server, ask: textDocument/formatting, files: list-files, line: "Would reformat: {path}"}
-  "format":
-    files: one
+  format:
+    args: [format, --stdin-filename, "{file}", "-"]
     stdin: true
     formats: true
     served: {by: ruff server, ask: textDocument/formatting}
   # ruff server answers it file by file (a whole run: the files `list-files` names), written as
   # `ruff check --output-format concise` prints them (exit 1 on any)
-  "lint":
-    rest: true
-    files: many
+  lint:
+    args:
+      0.1.4: [check, --no-fix, --output-format, text, "{files}", "{args}"]
+      0.2.0: [check, --no-fix, --output-format, concise, "{files}", "{args}"]
     served:
       by: ruff server
       ask: textDocument/diagnostic
@@ -95,8 +66,8 @@ operations:
       fails: [error]
   # an audit's question (06.107): ruff server answers it for the text read on stdin, written as
   # `ruff check --output-format json` prints its diagnostics (exit 1 on any)
-  "lint-json-stdin":
-    files: one
+  lint-json-stdin:
+    args: [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, "{file}", "-"]
     stdin: true
     served:
       by: ruff server
@@ -106,137 +77,39 @@ operations:
       levels: {"*": error}
       fails: [error]
   # the files `ruff check` reads, one absolute path per line
-  "list-files": {}
-  "settings": {files: one}
-  "settings-warnings": {rest: true}
+  list-files: {args: [check, --show-files]}
+  settings: {args: [check, --show-settings, "{file}"]}
+  settings-warnings:
+    args:
+      0.2.0: [check, --no-fix, --exit-zero, --no-cache, "{args}"]
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
 needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
 codes:
-  AIR002: {since: 0.13.0}
-  AIR301: {since: 0.13.0}
-  AIR302: {since: 0.13.0}
-  AIR303: {since: 0.16.0}
-  AIR311: {since: 0.14.14}
-  AIR312: {since: 0.13.0}
-  ANN001: {since: 0.1.4}
-  ANN002: {since: 0.1.4}
-  ANN003: {since: 0.1.4}
-  ANN201: {since: 0.1.4}
-  ANN202: {since: 0.1.4}
-  ANN204: {since: 0.1.4}
-  ANN205: {since: 0.1.4}
-  ANN206: {since: 0.1.4}
-  ANN401: {since: 0.1.4}
-  ARG001: {since: 0.1.4}
-  ARG002: {since: 0.1.4}
-  ASYNC100: {since: 0.2.0}
-  ASYNC105: {since: 0.2.0}
-  ASYNC110: {since: 0.6.0}
-  ASYNC210: {since: 0.1.4}
-  ASYNC212: {since: 0.15.0}
-  ASYNC220: {since: 0.5.0}
-  ASYNC221: {since: 0.5.0}
-  ASYNC222: {since: 0.5.0}
-  ASYNC230: {since: 0.5.0}
-  ASYNC240: {since: 0.15.0}
-  ASYNC250: {since: 0.15.0}
-  ASYNC251: {since: 0.5.0}
-  B003: {since: 0.1.4}
-  B006: {since: 0.1.4}
-  B012: {since: 0.1.4}
-  B017: {since: 0.1.4}
-  B019: {since: 0.1.4}
-  B023: {since: 0.1.4}
-  B039: {since: 0.8.0}
-  B904: {since: 0.1.4}
-  B905: {since: 0.1.4}
-  BLE001: {since: 0.1.4}
-  DJ001: {since: 0.1.4}
-  DJ003: {since: 0.1.4}
-  DJ006: {since: 0.1.4}
-  DJ007: {since: 0.1.4}
-  DJ013: {since: 0.1.4}
-  DTZ001: {since: 0.1.4}
-  DTZ002: {since: 0.1.4}
-  DTZ005: {since: 0.1.4}
-  DTZ006: {since: 0.1.4}
-  DTZ011: {since: 0.1.4}
-  DTZ012: {since: 0.1.4}
-  DTZ901: {since: 0.10.0}
-  E722: {since: 0.1.4}
-  ERA001: {since: 0.1.4}
-  FAST002: {since: 0.8.0}
-  FAST003: {since: 0.10.0}
-  LOG001: {since: 0.2.0}
-  LOG002: {since: 0.2.0}
-  LOG015: {since: 0.10.0}
-  NPY002: {since: 0.1.4}
-  NPY201: {since: 0.2.0}
-  PGH003: {since: 0.1.4}
-  PGH004: {since: 0.1.4}
-  PLE0704: {since: 0.5.0}
-  PLE2502: {since: 0.1.4}
-  PLE2515: {since: 0.1.4}
-  PLW0603: {since: 0.1.4}
-  PLW1507: {since: 0.10.0}
-  PLW1508: {since: 0.1.4}
-  PLW1509: {since: 0.1.4}
-  PLW1510: {since: 0.1.4}
-  PLW2101: {since: 0.5.0}
-  PTH210: {since: 0.10.0}
-  PYI019: {since: 0.1.4}
-  PYI034: {since: 0.14.14}
-  RUF006: {since: 0.1.4}
-  RUF008: {since: 0.1.4}
-  RUF009: {since: 0.1.4}
-  RUF032: {since: 0.9.0}
-  RUF033: {since: 0.9.0}
-  RUF063: {since: 0.16.0}
-  RUF071: {since: 0.17.0}
-  RUF100: {since: 0.1.4}
-  RUF200: {since: 0.1.4}
-  S102: {since: 0.1.4}
-  S105: {since: 0.1.4}
-  S106: {since: 0.1.4}
-  S110: {since: 0.1.4}
-  S112: {since: 0.1.4}
-  S113: {since: 0.5.7}
-  S201: {since: 0.2.0}
-  S301: {since: 0.1.4}
-  S302: {since: 0.1.4}
-  S304: {since: 0.1.4}
-  S305: {since: 0.1.4}
-  S307: {since: 0.1.4}
-  S308: {since: 0.1.4}
-  S323: {since: 0.1.4}
-  S324: {since: 0.1.4}
-  S501: {since: 0.1.4}
-  S502: {since: 0.2.0}
-  S505: {since: 0.2.0}
-  S506: {since: 0.1.4}
-  S602: {since: 0.1.4}
-  S605: {since: 0.1.4}
-  S608: {since: 0.1.4}
-  S610: {since: 0.5.0}
-  S611: {since: 0.2.0}
-  S704: {since: 0.10.0}
-  S701: {since: 0.1.4}
-  SIM115: {since: 0.1.4}
-  T100: {since: 0.1.4}
-  T201: {since: 0.1.4}
-  TC004: {since: 0.1.4}
-  TID251: {since: 0.1.4}
-  TRY002: {since: 0.1.4}
-  TRY201: {since: 0.1.4}
-  renames:
-    - {code: ASYNC100, since: 0.5.0, earlier: ["TRIO100"]}
-    - {code: ASYNC105, since: 0.5.0, earlier: ["TRIO105"]}
-    - {code: ASYNC110, since: 0.5.0, earlier: ["TRIO110"]}
-    - {code: ASYNC210, since: 0.5.0, earlier: ["ASYNC100"]}
-    - {code: TC004, since: 0.8.0, earlier: ["TCH004"]}
-    - {code: TRY203, since: 0.7.0, earlier: ["TRY302"]}
+  0.1.4:
+    [ANN001, ANN002, ANN003, ANN201, ANN202, ANN204, ANN205, ANN206, ANN401, ARG001, ARG002, ASYNC210, B003,
+     B006, B012, B017, B019, B023, B904, B905, BLE001, DJ001, DJ003, DJ006, DJ007, DJ013, DTZ001, DTZ002,
+     DTZ005, DTZ006, DTZ011, DTZ012, E722, ERA001, NPY002, PGH003, PGH004, PLE2502, PLE2515, PLW0603, PLW1508,
+     PLW1509, PLW1510, PYI019, RUF006, RUF008, RUF009, RUF100, RUF200, S102, S105, S106, S110, S112, S301,
+     S302, S304, S305, S307, S308, S323, S324, S501, S506, S602, S605, S608, S701, SIM115, T100, T201, TC004,
+     TID251, TRY002, TRY201]
+  0.2.0: [ASYNC100, ASYNC105, LOG001, LOG002, NPY201, S201, S502, S505, S611]
+  0.5.0: [ASYNC220, ASYNC221, ASYNC222, ASYNC230, ASYNC251, PLE0704, PLW2101, S610]
+  0.5.7: [S113]
+  0.6.0: [ASYNC110]
+  0.8.0: [B039, FAST002]
+  0.9.0: [RUF032, RUF033]
+  0.10.0: [DTZ901, FAST003, LOG015, PLW1507, PTH210, S704]
+  0.13.0: [AIR002, AIR301, AIR302, AIR312]
+  0.14.14: [AIR311, PYI034]
+  0.15.0: [ASYNC212, ASYNC240, ASYNC250]
+  0.16.0: [AIR303, RUF063]
+  0.17.0: [RUF071]
+renamed:
+  0.5.0: {TRIO100: ASYNC100, TRIO105: ASYNC105, TRIO110: ASYNC110, ASYNC100: ASYNC210}
+  0.7.0: {TRY302: TRY203}
+  0.8.0: {TCH004: TC004}
 config:
   locations:
     - {file: .ruff.toml}

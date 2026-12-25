@@ -20,20 +20,17 @@ description: jscpd, the project's own
 source:
   - project
 packages: {npm: "jscpd"}
-versions:
-  verified: "5.4.3"
-  ranges:
-    - from: "3.0.0"
-      to: "5.0.4"
-      source: "jscpd 3.0.0, 3.5.10, 4.0.0, 4.3.0: the same json report (--reporters json --output); src/cli.ts 3.0.0 to apps/jscpd/src/init/cli.ts 4.3.0: `-g, --gitignore`"
-      ops:
-        "duplicates-json": [--reporters, json, --silent, --gitignore, --output, '{scratch}']
-    - from: "5.0.4"
-      source: "jscpd 5.0.4, 5.4.3 (the Rust rewrite): the same json report; rust/crates/cpd/src/cli.rs: .gitignore respected unless `--no-gitignore`, no `--gitignore` flag"
-      ops:
-        "duplicates-json": [--reporters, json, --silent, --output, '{scratch}']
+releases:
+  covers: 3.0.0
+  tested: 5.4.3
+  sources:
+    3.0.0: "jscpd 3.0.0, 3.5.10, 4.0.0, 4.3.0: the same json report (--reporters json --output); src/cli.ts 3.0.0 to apps/jscpd/src/init/cli.ts 4.3.0: `-g, --gitignore`"
+    5.0.4: "jscpd 5.0.4, 5.4.3 (the Rust rewrite): the same json report; rust/crates/cpd/src/cli.rs: .gitignore respected unless `--no-gitignore`, no `--gitignore` flag"
 operations:
-  "duplicates-json": {rest: true}
+  duplicates-json:
+    args:
+      3.0.0: [--reporters, json, --silent, --gitignore, --output, "{scratch}", "{args}"]
+      5.0.4: [--reporters, json, --silent, --output, "{scratch}", "{args}"]
 usage: {exit: [1, 2], pattern: "^error: (unknown option|unexpected argument) "}
 errors: {stream: stderr}
 read:

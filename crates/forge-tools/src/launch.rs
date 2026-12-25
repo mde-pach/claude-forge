@@ -56,12 +56,12 @@ pub struct LaunchOp {
 }
 
 impl Launch {
-    /// The launch of `resolved` (of the tool `spec`) in `unit`: its operations on the resolved version's range.
+    /// The launch of `resolved` (of the tool `spec`) in `unit`: its operations on the resolved version.
     pub fn of(spec: &Tool, resolved: &ResolvedTool, unit: &dyn UnitView) -> Launch {
-        let span = resolved.version.as_ref().and_then(|v| spec.span(v));
-        let ops = span
+        let release = resolved.version.as_ref().filter(|v| spec.covers(v));
+        let ops = release
             .into_iter()
-            .flat_map(|s| s.ops.values().flatten())
+            .flat_map(|v| spec.operations.values().filter_map(|op| op.args.at(v)))
             .map(|template| LaunchOp {
                 lead: template.iter().map_while(|w| w.literal().filter(|w| !w.starts_with('-'))).collect(),
                 values: template.iter().filter_map(|w| flagged(resolved, w)).collect(),

@@ -28,24 +28,18 @@
 description: Poetry, the project's package manager, found on PATH
 source:
   - path
-versions:
-  verified: "2.5.2"
-  ranges:
-    - from: "1.0.0"
-      to: "1.2.0"
-      source: "python-poetry CHANGELOG.md 1.0.0 (env info command); 1.2.0a2 (#4336: install --sync is new)"
-      ops:
-        "sync": [install]
-    - from: "1.2.0"
-      to: "2.0.0"
-      source: "python-poetry CHANGELOG.md 1.2.0a2 (#4336: install --sync); 2.0.0 (#9801: poetry sync replaces install --sync)"
-      ops:
-        "sync": [install, --sync]
-    - from: "2.0.0"
-      source: "python-poetry CHANGELOG.md 2.0.0 (#9801: Add a poetry sync command as replacement of poetry install --sync)"
-      ops:
-        "sync": [sync]
+releases:
+  covers: 1.0.0
+  tested: 2.5.2
+  sources:
+    1.0.0: "python-poetry CHANGELOG.md 1.0.0 (env info command); 1.2.0a2 (#4336: install --sync is new)"
+    1.2.0: "python-poetry CHANGELOG.md 1.2.0a2 (#4336: install --sync); 2.0.0 (#9801: poetry sync replaces install --sync)"
+    2.0.0: "python-poetry CHANGELOG.md 2.0.0 (#9801: Add a poetry sync command as replacement of poetry install --sync)"
 operations:
-  "sync": {rest: true}
+  sync:
+    args:
+      1.0.0: [install, "{args}"]
+      1.2.0: [install, --sync, "{args}"]
+      2.0.0: [sync, "{args}"]
 usage: {exit: [1], pattern: '^The (option|command) "[^"]+" does not exist'}
 errors: {stream: stderr}

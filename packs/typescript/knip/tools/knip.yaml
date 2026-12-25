@@ -18,20 +18,16 @@ description: knip, the project's own
 source:
   - project
 packages: {npm: "knip"}
-versions:
-  verified: "6.45.1"
-  ranges:
-    - from: "5.0.0"
-      to: "5.46.0"
-      source: "knip 5.46.0 dist/reporters/codeclimate.js (the codeclimate reporter is new; 5.45.0 cannot load it)"
-      ops:
-        "unused":
-    - from: "5.46.0"
-      source: "knip 5.46.0 dist/reporters/codeclimate.js (severity major/minor from the issue type's rule); 6.0.0 prefixes descriptions"
-      ops:
-        "unused": [--reporter, codeclimate, --no-progress]
+releases:
+  covers: 5.0.0
+  tested: 6.45.1
+  sources:
+    5.0.0: knip 5.46.0 dist/reporters/codeclimate.js (the codeclimate reporter is new; 5.45.0 cannot load it)
+    5.46.0: knip 5.46.0 dist/reporters/codeclimate.js (severity major/minor from the issue type's rule); 6.0.0 prefixes descriptions
 operations:
-  "unused": {rest: true}
+  unused:
+    args:
+      5.46.0: [--reporter, codeclimate, --no-progress, "{args}"]
 usage: {exit: [1], pattern: "^Unknown option '"}
 errors: {stream: stderr}
 read:

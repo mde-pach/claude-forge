@@ -23,14 +23,12 @@
 description: PDM, the project's package manager, found on PATH
 source:
   - path
-versions:
-  verified: "2.29.8"
-  ranges:
-    - from: "2.0.0"
-      source: "pdm CHANGELOG.md v2.0.0b1 (#1162: PEP 582 opt-in, virtualenv by default); pdm sync unchanged since"
-      ops:
-        "sync": [sync]
+releases:
+  covers: 2.0.0
+  tested: 2.29.8
+  sources:
+    2.0.0: "pdm CHANGELOG.md v2.0.0b1 (#1162: PEP 582 opt-in, virtualenv by default); pdm sync unchanged since"
 operations:
-  "sync": {rest: true}
+  sync: {args: [sync, "{args}"]}
 usage: {exit: [2], pattern: '^pdm [a-z-]+: error: '}
 errors: {stream: stderr, lines: '^\[[A-Za-z]+\]: '}

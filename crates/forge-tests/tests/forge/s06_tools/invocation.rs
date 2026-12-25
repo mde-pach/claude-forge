@@ -77,7 +77,7 @@ fn s06_46_terminal_escapes_are_removed_from_tool_output() {
 fn s06_47_a_usage_error_is_a_note_and_no_finding() {
     let p = Project::new();
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--bogus-flag", "{files}"]);
+    tool["operations"]["lint"]["args"] = json!(["grep", "--bogus-flag", "{files}"]);
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
     let v = git_version();
@@ -97,9 +97,7 @@ fn s06_47_a_usage_error_is_a_note_and_no_finding() {
 fn s06_48_a_stdin_operation_is_never_a_usage_error() {
     let p = Project::new();
     let mut tool = gg();
-    // `files: one` declares `{file}`, which the template must use (06.38).
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--bogus-flag", "{file}"]);
-    tool["operations"]["lint"] = json!({"stdin": true, "files": "one"});
+    tool["operations"]["lint"] = json!({"args": ["grep", "--bogus-flag", "{file}"], "stdin": true});
     tool["read"]["lint"]["files"] = json!("scope");
     tool["read"]["lint"]["each"] = json!("file");
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
@@ -173,8 +171,7 @@ fn s06_53_an_audit_refused_as_code_too_new_prints_no_snippet() {
 #[test]
 fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() {
     let mut ruff = bundled_without_provision(RUFF);
-    let renames = ruff["codes"]["renames"].as_array_mut().expect("ruff lists renames");
-    renames.insert(0, json!({"code": "S307", "since": "99.0.0", "earlier": ["S999"]}));
+    ruff["renamed"]["99.0.0"] = json!({"S999": "S307"});
     let p = ruff_project(ruff, &["S307"]);
 
     p.apply();
@@ -185,8 +182,7 @@ fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() 
 #[test]
 fn s06_54_b_a_renamed_codes_options_go_with_it() {
     let mut ruff = bundled_without_provision(RUFF);
-    let renames = ruff["codes"]["renames"].as_array_mut().expect("ruff lists renames");
-    renames.insert(0, json!({"code": "C901", "since": "99.0.0", "earlier": ["C999"]}));
+    ruff["renamed"]["99.0.0"] = json!({"C999": "C901"});
     ruff["audit"]["effective"]["at"][0]["options"] = json!("/lint/mccabe");
     let p = ruff_project(ruff, &["F401"]);
     p.pack(
@@ -314,17 +310,14 @@ fn s06_52_g_the_config_forge_writes_for_each_bundled_ty_code_is_one_older_ty_rel
     }
 }
 
-/// Every code the bundled tool `id` dates (`codes.<code>.since`, `codes.renames`).
+/// Every code the bundled tool `id` dates (`codes`, `renamed`), under its name of today.
 fn bundled_dated_codes(id: &str) -> Vec<String> {
-    let codes = bundled_tool(id)["codes"].clone();
-    let mut out: Vec<String> = codes
-        .as_object()
-        .into_iter()
-        .flat_map(|m| m.keys())
-        .filter(|k| !matches!(k.as_str(), "list" | "renames"))
-        .cloned()
-        .collect();
-    out.extend(codes["renames"].as_array().into_iter().flatten().filter_map(|r| r["code"].as_str()).map(str::to_owned));
+    let tool = bundled_tool(id);
+    let releases = |section: &str| tool[section].as_object().into_iter().flat_map(|m| m.values()).cloned();
+    let added = releases("codes").flat_map(|codes| codes.as_array().cloned().unwrap_or_default());
+    let renamed = releases("renamed")
+        .flat_map(|names| names.as_object().into_iter().flat_map(|m| m.values()).cloned().collect::<Vec<_>>());
+    let mut out: Vec<String> = added.chain(renamed).filter_map(|c| c.as_str().map(str::to_owned)).collect();
     out.sort();
     out.dedup();
     out

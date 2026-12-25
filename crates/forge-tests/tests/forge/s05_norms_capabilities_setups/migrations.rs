@@ -50,19 +50,15 @@ fn s05_107_a_a_tool_s_preferred_tool_is_named_where_the_project_uses_the_old_one
 }
 
 #[test]
-fn s05_107_b_a_release_before_the_last_range_is_pointed_to_the_last_one() {
+fn s05_107_b_a_release_before_the_newest_change_is_pointed_to_it() {
     let project = |version: &str| {
         let p = Project::new();
         let mut gg = tool("gg-lint");
-        let ranges = gg["versions"]["ranges"].as_array_mut().expect("gg has ranges");
-        let mut newer = ranges[0].clone();
-        ranges[0]["to"] = json!("2.0.0");
-        ranges[0]["migration"] = json!({
+        gg["releases"]["sources"]["2.0.0"] = json!("gg 2.0's release notes");
+        gg["releases"]["migration"] = json!({"1.0.0": {
             "guide": "gg 2 reads gg.toml instead of .ggrc.",
             "sources": ["https://example.org/gg/2.0/upgrading"]
-        });
-        newer["from"] = json!("2.0.0");
-        ranges.push(newer);
+        }});
         p.pack(&Pack::new("t").tool("gg", gg).norm("t holds."));
         p.file("package.json", &package_json(&[("gg-lint", version)]));
         p

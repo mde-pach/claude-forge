@@ -7,15 +7,13 @@
 description: Redocly CLI, Forge's own pinned OpenAPI linter
 source:
   - pinned
-versions:
-  verified: "2.62.1"
-  ranges:
-    - from: "2.62.1"
-      source: "@redocly/cli 2.62.1: https://github.com/Redocly/redocly-cli/releases/tag/%40redocly%2Fcli%402.62.1; redocly lint --help"
-      ops:
-        "lint": [lint, --format=github-actions, '{files}']
+releases:
+  covers: 2.62.1
+  tested: 2.62.1
+  sources:
+    2.62.1: "@redocly/cli 2.62.1: https://github.com/Redocly/redocly-cli/releases/tag/%40redocly%2Fcli%402.62.1; redocly lint --help"
 operations:
-  "lint": {rest: true, files: many}
+  lint: {args: [lint, --format=github-actions, "{files}", "{args}"]}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 errors: {stream: stderr}
 read:

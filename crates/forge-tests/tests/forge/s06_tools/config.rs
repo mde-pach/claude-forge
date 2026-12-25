@@ -431,7 +431,8 @@ fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
 #[test]
 fn s06_159_a_the_config_of_an_older_release_is_the_projects_and_forge_writes_nothing_to_it() {
     let before = |t: &mut forge_tests::Value| {
-        t["versions"]["before"] = json!({"source": "gg 0.x reads .ggrc", "locations": [{"file": ".ggrc"}]});
+        t["releases"]["sources"]["0.0.0"] = json!("gg 0.x reads .ggrc");
+        t["config"] = json!({"0.0.0": {"locations": [{"file": ".ggrc"}]}, "1.0.0": t["config"]});
     };
     let p = configured_gg(before);
     p.file(".ggrc", "x = 0\n");
@@ -447,17 +448,14 @@ fn s06_159_a_the_config_of_an_older_release_is_the_projects_and_forge_writes_not
 }
 
 #[test]
-fn s06_159_b_the_config_of_the_range_covering_the_installed_release_is_the_one_written() {
+fn s06_159_b_the_config_of_the_installed_release_is_the_one_written() {
     let p = configured_gg(|t| {
         let mut newer = t["config"].clone();
         newer["create"] = json!("gg2.toml");
         newer["locations"] = json!([{"file": "gg2.toml"}]);
         newer["layering"]["include"]["file"] = json!("gg2.toml");
-        let ops = t["versions"]["ranges"][0]["ops"].clone();
-        t["versions"]["ranges"] = json!([
-            {"from": "1.0.0", "to": "2.0.0", "source": "git 1", "ops": ops},
-            {"from": "2.0.0", "source": "git 2", "ops": ops, "config": newer}
-        ]);
+        t["releases"]["sources"]["2.0.0"] = json!("git 2");
+        t["config"] = json!({"1.0.0": t["config"], "2.0.0": newer});
     });
 
     p.apply();

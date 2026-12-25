@@ -7,15 +7,17 @@
 description: actionlint, Forge's own pinned GitHub Actions workflow checker
 source:
   - pinned
-versions:
-  verified: "1.7.12"
-  ranges:
-    - from: "1.7.12"
-      source: "actionlint 1.7.12: https://github.com/rhysd/actionlint/releases/tag/v1.7.12; https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md (Exit status)"
-      ops:
-        "lint": [-shellcheck=, -pyflakes=, -no-color, -format, '{{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{"\x20"}}{{.Kind}}:{{"\x20"}}{{.Message}}\n{{end}}', -config-file, '{config}', '{files}']
+releases:
+  covers: 1.7.12
+  tested: 1.7.12
+  sources:
+    1.7.12: "actionlint 1.7.12: https://github.com/rhysd/actionlint/releases/tag/v1.7.12; https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md (Exit status)"
 operations:
-  "lint": {rest: true, files: many}
+  lint:
+    args:
+      [-shellcheck=, -pyflakes=, -no-color, -format,
+       '{{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{"\x20"}}{{.Kind}}:{{"\x20"}}{{.Message}}\n{{end}}',
+       -config-file, "{config}", "{files}", "{args}"]
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
 errors: {stream: stderr}
 read:

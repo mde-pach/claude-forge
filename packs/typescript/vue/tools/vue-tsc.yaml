@@ -23,17 +23,14 @@ source:
   - project
 packages: {npm: "vue-tsc"}
 version: {from: manifest}
-versions:
-  verified: "3.3.13"
-  ranges:
-    - from: "1.0.0"
-      source: "vuejs/language-tools changelogs/CHANGELOG-v1.md 1.0.0 (first stable); CHANGELOG.md 3.0.0: unchanged tsc command line"
-      ops:
-        "typecheck": [--noEmit]
-        "typecheck-build": [--build]
+releases:
+  covers: 1.0.0
+  tested: 3.3.13
+  sources:
+    1.0.0: "vuejs/language-tools changelogs/CHANGELOG-v1.md 1.0.0 (first stable); CHANGELOG.md 3.0.0: unchanged tsc command line"
 operations:
-  "typecheck": {rest: true}
-  "typecheck-build": {rest: true}
+  typecheck: {args: [--noEmit, "{args}"]}
+  typecheck-build: {args: [--build, "{args}"]}
 usage: {exit: [1], pattern: "^error TS(5023|5025|5072|5073|6044|6046): "}
 errors: {stream: stdout, lines: 'error TS[0-9]+'}
 diagnostics:

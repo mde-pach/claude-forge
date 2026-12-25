@@ -50,7 +50,7 @@ pub(crate) fn refused_at(at: &str, why: impl Display) -> String {
 }
 
 /// `value`, a part of what serde reads at once, at `at` in it.
-fn part<T: DeserializeOwned>(value: &Value, at: &str) -> Result<T, String> {
+pub(crate) fn part<T: DeserializeOwned>(value: &Value, at: &str) -> Result<T, String> {
     T::deserialize(value).map_err(|e| {
         let (inner, why) = refusal::<T>(value).unwrap_or_else(|| (String::new(), e.to_string()));
         refused_at(&format!("{at}{inner}"), why)

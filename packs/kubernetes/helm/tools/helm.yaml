@@ -34,17 +34,14 @@ provision:
       Darwin-arm64: {file: 'helm-v{version}-darwin-arm64.tar.gz', sha256: 6b4e61c8cd27d99e5a801e63ff25dd5c70b36875c2cd659d3e9ce6b76fc23198}
       Darwin-x86_64: {file: 'helm-v{version}-darwin-amd64.tar.gz', sha256: 34bec4eba761ba5c16d1965ee6b8f5b0abe5993974a802274e2a4f0418893d89}
 version: {args: [version, --short]}
-versions:
-  verified: "4.3.1"
-  ranges:
-    - from: "3.0.0"
-      source: "github.com/helm/helm/releases/tag/v3.0.0 (template NAME CHART; -n is --namespace); v4.0.0 release notes (no change to lint/template invocations, verified)"
-      ops:
-        "lint": [lint, --strict]
-        "template": [template, forge]
+releases:
+  covers: 3.0.0
+  tested: 4.3.1
+  sources:
+    3.0.0: "github.com/helm/helm/releases/tag/v3.0.0 (template NAME CHART; -n is --namespace); v4.0.0 release notes (no change to lint/template invocations, verified)"
 operations:
-  "lint": {rest: true}
-  "template": {rest: true}
+  lint: {args: [lint, --strict, "{args}"]}
+  template: {args: [template, forge, "{args}"]}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|invalid argument .+ flag|flag needs an argument)"}
 errors: {stream: stderr, lines: '^Error: '}
 read:

@@ -9,17 +9,14 @@ description: ast-grep, Forge's own pinned structural matcher
 source:
   - pinned
 packages: {pypi: "ast-grep-cli"}
-versions:
-  verified: "0.45.3"
-  ranges:
-    - from: "0.45.3"
-      source: "ast-grep 0.45.3: https://github.com/ast-grep/ast-grep/releases/tag/0.45.3; ast-grep scan --help"
-      ops:
-        "scan": [scan, --json=stream, -c]
-        "scan-meta": [scan, --json=stream, --include-metadata, -c]
+releases:
+  covers: 0.45.3
+  tested: 0.45.3
+  sources:
+    0.45.3: "ast-grep 0.45.3: https://github.com/ast-grep/ast-grep/releases/tag/0.45.3; ast-grep scan --help"
 operations:
-  "scan": {rest: true}
-  "scan-meta": {rest: true}
+  scan: {args: [scan, --json=stream, -c, "{args}"]}
+  scan-meta: {args: [scan, --json=stream, --include-metadata, -c, "{args}"]}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr, lines: '^(error|Error)'}
 provision:

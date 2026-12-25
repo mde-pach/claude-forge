@@ -26,14 +26,12 @@
 description: Pipenv, the project's package manager, found on PATH
 source:
   - path
-versions:
-  verified: "2026.12.6"
-  ranges:
-    - from: "11.10.2"
-      source: "pipenv HISTORY.txt 10.0.0 (Introduce pipenv sync command); 11.10.2 (Fix regression with pipenv sync which caused it to lock if out of sync)"
-      ops:
-        "sync": [sync, --dev]
+releases:
+  covers: 11.10.2
+  tested: 2026.12.6
+  sources:
+    11.10.2: pipenv HISTORY.txt 10.0.0 (Introduce pipenv sync command); 11.10.2 (Fix regression with pipenv sync which caused it to lock if out of sync)
 operations:
-  "sync": {rest: true}
+  sync: {args: [sync, --dev, "{args}"]}
 usage: {exit: [2], pattern: '^(pipenv: error: unrecognized arguments: |Error: [Nn]o such option: )'}
 errors: {stream: stderr}

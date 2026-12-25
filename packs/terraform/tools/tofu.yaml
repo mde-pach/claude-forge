@@ -17,19 +17,15 @@
 description: OpenTofu, from PATH
 source:
   - path
-versions:
-  verified: "1.13.2"
-  ranges:
-    - from: "1.6.0"
-      source: "github.com/opentofu/opentofu/releases/tag/v1.6.0 (first stable release); v1.6/CHANGELOG.md"
-      ops:
-        "format-files": [fmt, '{files}']
-        "format-check": [fmt, -check, -recursive]
-        "validate": [validate, -no-color]
+releases:
+  covers: 1.6.0
+  tested: 1.13.2
+  sources:
+    1.6.0: github.com/opentofu/opentofu/releases/tag/v1.6.0 (first stable release); v1.6/CHANGELOG.md
 operations:
-  "format-files": {rest: true, files: many}
-  "format-check": {rest: true}
-  "validate": {rest: true}
+  format-files: {args: [fmt, "{files}", "{args}"]}
+  format-check: {args: [fmt, -check, -recursive, "{args}"]}
+  validate: {args: [validate, -no-color, "{args}"]}
 usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
 errors: {stream: stderr, lines: '^(Error|│ Error): '}
 read:

@@ -9,15 +9,17 @@ description: kubeconform, Forge's own pinned Kubernetes schema validator
 source:
   - pinned
 version: {args: [-v]}
-versions:
-  verified: "0.8.0"
-  ranges:
-    - from: "0.8.0"
-      source: "kubeconform 0.8.0: https://github.com/yannh/kubeconform/releases/tag/v0.8.0; kubeconform -h"
-      ops:
-        "validate": [-strict, -output, json, -schema-location, default, -schema-location, 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json', -cache]
+releases:
+  covers: 0.8.0
+  tested: 0.8.0
+  sources:
+    0.8.0: "kubeconform 0.8.0: https://github.com/yannh/kubeconform/releases/tag/v0.8.0; kubeconform -h"
 operations:
-  "validate": {rest: true}
+  validate:
+    args:
+      [-strict, -output, json, -schema-location, default, -schema-location,
+       "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json",
+       -cache, "{args}"]
 usage: {exit: [1], pattern: "^(flag provided but not defined: |invalid (boolean )?value |.outputFormat. must be )"}
 errors: {stream: stdout, lines: ' - failed validation: '}
 provision:

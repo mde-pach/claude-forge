@@ -49,10 +49,10 @@
         }
       ]
     },
-    "versions": {
+    "releases": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Versions"
+          "$ref": "#/$defs/Releases"
         },
         {
           "type": "null"
@@ -100,19 +100,56 @@
       }
     },
     "codes": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Codes"
-        },
-        {
-          "type": "null"
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
         }
-      ]
+      },
+      "description": "The codes each release added, under their name of today."
+    },
+    "renamed": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "description": "The codes each release renamed, from the old name to the new."
     },
     "config": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Config"
+          "if": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "pattern": "^[0-9]"
+            }
+          },
+          "then": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Config"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "else": {
+            "$ref": "#/$defs/Config"
+          }
         },
         {
           "type": "null"
@@ -858,108 +895,65 @@
       ],
       "description": "What an uncovered version resolves to (06.28)."
     },
-    "Versions": {
+    "Releases": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "verified": {
-          "type": "string"
-        },
-        "before": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Before"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The config files of the releases before the first range: the project's config, which Forge does not attach\nto (06.159)."
-        },
-        "ranges": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Range"
-          },
-          "minItems": 1
-        }
-      },
-      "required": [
-        "verified",
-        "ranges"
-      ]
-    },
-    "Before": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "source": {
+        "covers": {
           "type": "string",
-          "description": "Where the change of config files was read (a migration guide).",
-          "minLength": 1
+          "description": "The oldest release Forge drives."
         },
-        "locations": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Location"
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The first release past them, which Forge does not drive; absent: every later one is covered."
+        },
+        "tested": {
+          "type": "string",
+          "description": "The newest release the file was proven on."
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
           },
-          "description": "The config files, in the old releases' search order.",
-          "minItems": 1
+          "description": "The changelog or release notes for each release something changes at.",
+          "minProperties": 1
         },
         "migration": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Guide"
-            },
-            {
-              "type": "null"
+          "if": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "pattern": "^[0-9]"
             }
-          ],
-          "description": "The move from these releases to the first range (05.107)."
+          },
+          "then": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Guide"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "else": {
+            "$ref": "#/$defs/Guide"
+          },
+          "description": "The move from a release to the newest of `sources`, which Forge prefers (05.107)."
         }
       },
       "required": [
-        "source",
-        "locations"
+        "covers",
+        "tested",
+        "sources"
       ],
-      "description": "The config files of the releases before a tool's first range (06.159): found, they are the project's config,\nwhich Forge does not attach to."
-    },
-    "Location": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string"
-        },
-        "table": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "section": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "always": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "ends_search": {
-          "enum": [
-            true,
-            null
-          ]
-        }
-      },
-      "required": [
-        "file"
-      ],
-      "description": "A place where the project configures the tool."
+      "description": "The releases a tool file covers (`releases`)."
     },
     "Guide": {
       "type": "object",
@@ -985,268 +979,40 @@
       ],
       "description": "What the agent needs to move a project to what Forge prefers (05.107): written from the official migration\ndocumentation, which `sources` names."
     },
-    "Range": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "from": {
-          "type": "string"
-        },
-        "to": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "source": {
-          "type": "string",
-          "description": "The changelog or release notes for this boundary.",
-          "minLength": 1
-        },
-        "ops": {
-          "type": "object",
-          "additionalProperties": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            }
-          },
-          "description": "Each declared operation's template on this range: words, or `null` when the range cannot do it."
-        },
-        "config": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Config"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The tool's `config` on this range, when it differs from the top-level one (06.159)."
-        },
-        "migration": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Guide"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The move from this range to the last one (05.107)."
-        }
-      },
-      "required": [
-        "from",
-        "source",
-        "ops"
-      ]
-    },
-    "Config": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "locations": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Location"
-          },
-          "description": "The locations, in the tool's search order."
-        },
-        "dialect": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Dialect"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The format."
-        },
-        "layering": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Layering"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How Forge's settings reach the tool."
-        },
-        "base": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The text Forge's layer starts with."
-        },
-        "create": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The file created where the tool is called and not configured."
-        },
-        "replaces": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65)."
-        },
-        "personal": {
-          "$ref": "#/$defs/Personal",
-          "description": "The personal layer."
-        }
-      },
-      "description": "The `config` section."
-    },
-    "Dialect": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "yaml",
-        "eslint-flat"
-      ],
-      "description": "How Forge reads and edits one config format (spec 06 \"Dialect\")."
-    },
-    "Layering": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "include": {
-              "$ref": "#/$defs/Include"
-            }
-          },
-          "required": [
-            "include"
-          ],
-          "additionalProperties": false,
-          "description": "`include`."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "owned_keys": {
-              "$ref": "#/$defs/OwnedKeys"
-            }
-          },
-          "required": [
-            "owned_keys"
-          ],
-          "additionalProperties": false,
-          "description": "`owned_keys`."
-        }
-      ],
-      "description": "How Forge's settings reach the tool (spec 06 \"Layering\")."
-    },
-    "Include": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "Forge's layer's file name under `.forge/tools/`."
-        },
-        "key": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`)."
-        },
-        "list": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether the key holds a list of paths (else one path)."
-        },
-        "dot": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether the path is written `./.forge/tools/x` at the root."
-        }
-      },
-      "required": [
-        "file"
-      ],
-      "description": "The project's config includes Forge's layer with the tool's own mechanism."
-    },
-    "OwnedKeys": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "table": {
-          "type": "string",
-          "description": "The key path of the table holding the codes, relative to the tool's table."
-        },
-        "level": {
-          "description": "The level each code gets."
-        }
-      },
-      "required": [
-        "table",
-        "level"
-      ],
-      "description": "Forge writes owned keys into the project's config (the tool includes nothing)."
-    },
-    "Personal": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "arg": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The option naming a config file, appended with the layer's path."
-        },
-        "env": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The variable set to the root personal layer's path in the agent's session."
-        }
-      },
-      "description": "How a person's personal layer reaches the tool (06.45, 06.69)."
-    },
     "Operation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "params": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0,
-          "description": "Its declared parameter count.",
-          "default": 0
-        },
-        "rest": {
-          "type": "boolean",
-          "description": "Whether more arguments may follow."
-        },
-        "files": {
-          "$ref": "#/$defs/OpFiles",
-          "description": "The files it takes."
+        "args": {
+          "if": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "pattern": "^[0-9]"
+            }
+          },
+          "then": {
+            "additionalProperties": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`)."
         },
         "stdin": {
           "type": "boolean",
           "description": "Whether it reads standard input (`stdin: true`); never read as a usage error (06.48)."
-        },
-        "base": {
-          "type": "boolean",
-          "description": "Whether its template takes the base (`{base}`)."
         },
         "formats": {
           "enum": [
@@ -1267,16 +1033,10 @@
           "description": "How a running server answers it instead of its command line (06.155)."
         }
       },
-      "description": "A declared operation (spec 06 `operations`)."
-    },
-    "OpFiles": {
-      "type": "string",
-      "enum": [
-        "none",
-        "one",
-        "many"
+      "required": [
+        "args"
       ],
-      "description": "The files an operation takes."
+      "description": "A declared operation (spec 06 `operations`)."
     },
     "Served": {
       "type": "object",
@@ -1416,59 +1176,218 @@
       ],
       "description": "One of a process's output streams."
     },
-    "Codes": {
-      "type": "object",
-      "properties": {
-        "renames": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Rename"
-          }
-        }
-      },
-      "additionalProperties": {
-        "$ref": "#/$defs/CodeSince"
-      },
-      "description": "`renames`, and one `{since}` per code."
-    },
-    "Rename": {
+    "Config": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "code": {
-          "type": "string"
-        },
-        "since": {
-          "type": "string"
-        },
-        "earlier": {
+        "locations": {
           "type": "array",
           "items": {
+            "$ref": "#/$defs/Location"
+          },
+          "description": "The locations, in the tool's search order."
+        },
+        "dialect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dialect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The format."
+        },
+        "layering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Layering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How Forge's settings reach the tool."
+        },
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The text Forge's layer starts with."
+        },
+        "create": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file created where the tool is called and not configured."
+        },
+        "replaces": {
+          "type": "object",
+          "additionalProperties": {
             "type": "string"
           },
-          "minItems": 1
+          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65)."
+        },
+        "personal": {
+          "$ref": "#/$defs/Personal",
+          "description": "The personal layer."
         }
       },
-      "required": [
-        "code",
-        "since",
-        "earlier"
-      ]
+      "description": "The `config` section."
     },
-    "CodeSince": {
+    "Location": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "since": {
+        "file": {
           "type": "string"
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "always": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "ends_search": {
+          "enum": [
+            true,
+            null
+          ]
         }
       },
       "required": [
-        "since"
-      ]
+        "file"
+      ],
+      "description": "A place where the project configures the tool."
+    },
+    "Dialect": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "yaml",
+        "eslint-flat"
+      ],
+      "description": "How Forge reads and edits one config format (spec 06 \"Dialect\")."
+    },
+    "Layering": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "include": {
+              "$ref": "#/$defs/Include"
+            }
+          },
+          "required": [
+            "include"
+          ],
+          "additionalProperties": false,
+          "description": "`include`."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "owned_keys": {
+              "$ref": "#/$defs/OwnedKeys"
+            }
+          },
+          "required": [
+            "owned_keys"
+          ],
+          "additionalProperties": false,
+          "description": "`owned_keys`."
+        }
+      ],
+      "description": "How Forge's settings reach the tool (spec 06 \"Layering\")."
+    },
+    "Include": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Forge's layer's file name under `.forge/tools/`."
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`)."
+        },
+        "list": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether the key holds a list of paths (else one path)."
+        },
+        "dot": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether the path is written `./.forge/tools/x` at the root."
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "The project's config includes Forge's layer with the tool's own mechanism."
+    },
+    "OwnedKeys": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "type": "string",
+          "description": "The key path of the table holding the codes, relative to the tool's table."
+        },
+        "level": {
+          "description": "The level each code gets."
+        }
+      },
+      "required": [
+        "table",
+        "level"
+      ],
+      "description": "Forge writes owned keys into the project's config (the tool includes nothing)."
+    },
+    "Personal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "arg": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The option naming a config file, appended with the layer's path."
+        },
+        "env": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The variable set to the root personal layer's path in the agent's session."
+        }
+      },
+      "description": "How a person's personal layer reaches the tool (06.45, 06.69)."
     },
     "Audit": {
       "type": "object",

@@ -364,8 +364,7 @@ fn s06_108_d_a_config_no_operation_prints_is_read_with_the_files_it_includes() {
 
     // a Biome that prints no config: the project's, over the layer it extends
     let mut biome = bundled_without_provision("biome");
-    let spans = biome["versions"]["ranges"].as_array_mut().expect("Biome's ranges");
-    spans.iter_mut().for_each(|s| s["ops"]["settings"] = Value::Null);
+    biome["operations"]["settings"]["args"] = json!({"1.1.0": null});
     let rule = |name: &str| scoped("biome", &format!("lint/suspicious/{name}"), "a.js", "export const a = 1;\n");
     let pack = Pack::new("t")
         .rule("debugger", rule("noDebugger"))
@@ -418,8 +417,7 @@ fn s06_108_e_the_config_read_is_the_one_of_the_place_the_test_is_written_at() {
 fn s06_108_f_a_linter_switched_off_reports_no_code() {
     let rule = stated_rule("biome", &["lint/suspicious/noDebugger"], json!(["**/*.js"]), json!({"a.js": "x();\n"}));
     let mut unprinted = bundled_without_provision("biome");
-    let spans = unprinted["versions"]["ranges"].as_array_mut().expect("Biome's ranges");
-    spans.iter_mut().for_each(|s| s["ops"]["settings"] = Value::Null);
+    unprinted["operations"]["settings"]["args"] = json!({"1.1.0": null});
     let pack = || Pack::new("t").rule("debugger", rule.clone());
     for pack in [pack(), pack().tool("biome", unprinted)] {
         let p = npm_project(json!({"@biomejs/biome": "2.6.3"}), &pack);

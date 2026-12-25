@@ -36,166 +36,134 @@ packages: {npm: '@biomejs/biome'}
 # Not served: Biome's daemon (`biome start`, then `--use-server`) is slower than its command
 # line, which is native (verified 2.6.3, `ci` on 4,000 files: 0.87 s through the daemon,
 # 0.42 s cold; on 300: 0.10 s and 0.07 s), and its LSP server only pushes diagnostics.
-versions:
-  verified: "2.6.3"
-  ranges:
-    - from: "1.1.0"
-      to: "1.7.0"
-      source: "CHANGELOG_v1.md 1.1.0 (`// biome-ignore`); 1.7.0 (`--reporter=json`)"
-      ops:
-        "ci": [ci, --colors=off, --max-diagnostics=200]
-        "fix": [check, --colors=off, --apply, --no-errors-on-unmatched, '{files}']
-        "format": [format, --stdin-file-path, '{file}']
-        "lint": [lint, --colors=off, --max-diagnostics=200]
-        "lint-json":
-        "settings":
-    - from: "1.7.0"
-      to: "1.8.0"
-      source: "CHANGELOG_v1.md 1.7.0: `--reporter=json` and `--reporter=json-pretty`"
-      ops:
-        "ci": [ci, --colors=off, --max-diagnostics=200]
-        "fix": [check, --colors=off, --apply, --no-errors-on-unmatched, '{files}']
-        "format": [format, --stdin-file-path, '{file}']
-        "lint": [lint, --colors=off, --max-diagnostics=200]
-        "lint-json": [lint, --reporter=json, --max-diagnostics=50]
-        "settings":
-    - from: "1.8.0"
-      to: "1.9.0"
-      source: "CHANGELOG_v1.md 1.8.0: new options `--write`, `--fix` and `--unsafe` (`--apply` deprecated, removed in 2.0.0)"
-      ops:
-        "ci": [ci, --colors=off, --max-diagnostics=200]
-        "fix": [check, --colors=off, --write, --no-errors-on-unmatched, '{files}']
-        "format": [format, --stdin-file-path, '{file}']
-        "lint": [lint, --colors=off, --max-diagnostics=200]
-        "lint-json": [lint, --reporter=json, --max-diagnostics=50]
-        "settings":
-    - from: "1.9.0"
-      to: "2.6.2"
-      source: "CHANGELOG_v1.md v1.9.0: `--max-diagnostics` accepts `none`"
-      ops:
-        "ci": [ci, --colors=off, --max-diagnostics=none]
-        "fix": [check, --colors=off, --write, --no-errors-on-unmatched, '{files}']
-        "format": [format, --stdin-file-path, '{file}']
-        "lint": [lint, --colors=off, --max-diagnostics=none]
-        "lint-json": [lint, --reporter=json, --max-diagnostics=50]
-        "settings":
-    - from: "2.6.2"
-      source: "packages/@biomejs/biome/CHANGELOG.md 2.6.2: `biome inspect config` (#11432)"
-      ops:
-        "ci": [ci, --colors=off, --max-diagnostics=none]
-        "fix": [check, --colors=off, --write, --no-errors-on-unmatched, '{files}']
-        "format": [format, --stdin-file-path, '{file}']
-        "lint": [lint, --colors=off, --max-diagnostics=none]
-        "lint-json": [lint, --reporter=json, --max-diagnostics=50]
-        "settings": [inspect, config, '--path={file}']
+releases:
+  covers: 1.1.0
+  tested: 2.6.3
+  sources:
+    1.1.0: CHANGELOG_v1.md 1.1.0 (`// biome-ignore`); 1.7.0 (`--reporter=json`)
+    1.7.0: "CHANGELOG_v1.md 1.7.0: `--reporter=json` and `--reporter=json-pretty`"
+    1.8.0: "CHANGELOG_v1.md 1.8.0: new options `--write`, `--fix` and `--unsafe` (`--apply` deprecated, removed in 2.0.0)"
+    1.9.0: "CHANGELOG_v1.md v1.9.0: `--max-diagnostics` accepts `none`"
+    2.6.2: "packages/@biomejs/biome/CHANGELOG.md 2.6.2: `biome inspect config` (#11432)"
 operations:
-  "ci": {rest: true}
-  "fix": {rest: true, files: many}
-  "format": {files: one, stdin: true, formats: true}
-  "lint": {rest: true}
-  "lint-json": {rest: true}
-  "settings": {files: one}
+  ci:
+    args:
+      1.1.0: [ci, --colors=off, --max-diagnostics=200, "{args}"]
+      1.9.0: [ci, --colors=off, --max-diagnostics=none, "{args}"]
+  fix:
+    args:
+      1.1.0: [check, --colors=off, --apply, --no-errors-on-unmatched, "{files}", "{args}"]
+      1.8.0: [check, --colors=off, --write, --no-errors-on-unmatched, "{files}", "{args}"]
+  format:
+    args: [format, --stdin-file-path, "{file}"]
+    stdin: true
+    formats: true
+  lint:
+    args:
+      1.1.0: [lint, --colors=off, --max-diagnostics=200, "{args}"]
+      1.9.0: [lint, --colors=off, --max-diagnostics=none, "{args}"]
+  lint-json:
+    args:
+      1.7.0: [lint, --reporter=json, --max-diagnostics=50, "{args}"]
+  settings:
+    args:
+      2.6.2: [inspect, config, "--path={file}"]
 usage: {exit: [1], pattern: "^(flags/invalid|Error: )"}
 errors: {stream: stderr}
+# From each release's configuration_schema.json (every release 1.1.0-2.6.11 read): a code stands at the first release
+# with the rule in any group, a rename at the release it reached its group (most start in nursery). A biome.json
+# naming a rule its release does not have is refused ("Found an unknown key").
 codes:
-  # From each release's configuration_schema.json (every release 1.1.0-2.6.11 read): `since` is the first release
-  # with the rule in any group, a rename the release it reached its group (most start in nursery). A biome.json
-  # naming a rule its release does not have is refused ("Found an unknown key").
-  lint/correctness/noComponentHookFactories: {since: 2.4.12}
-  lint/correctness/noNestedComponentDefinitions: {since: 2.0.0}
-  lint/correctness/noNextAsyncClientComponent: {since: 2.2.0}
-  lint/correctness/noReactPropAssignments: {since: 2.2.0}
-  lint/correctness/noSolidDestructuredProps: {since: 2.2.0}
-  lint/correctness/noUndeclaredDependencies: {since: 1.6.0}
-  lint/correctness/noUnusedFunctionParameters: {since: 1.8.0}
-  lint/correctness/noUnusedImports: {since: 1.3.0}
-  lint/correctness/noVueRefAsOperand: {since: 2.4.5}
-  lint/correctness/noVueSetupPropsReactivityLoss: {since: 2.3.9}
-  lint/correctness/noVueVIfWithVFor: {since: 2.3.6}
-  lint/correctness/useVueVForKey: {since: 2.3.11}
-  lint/correctness/useVueValidTemplateRoot: {since: 2.3.11}
-  lint/correctness/useVueValidVBind: {since: 2.3.6}
-  lint/correctness/useVueValidVElse: {since: 2.3.6}
-  lint/correctness/useVueValidVElseIf: {since: 2.3.6}
-  lint/correctness/useVueValidVFor: {since: 2.4.15}
-  lint/correctness/useVueValidVHtml: {since: 2.3.6}
-  lint/correctness/useVueValidVIf: {since: 2.3.6}
-  lint/correctness/useVueValidVOn: {since: 2.3.6}
-  lint/correctness/useVueValidVText: {since: 2.3.7}
-  lint/nursery/noFloatingPromises: {since: 2.0.0}
-  lint/nursery/noMisusedPromises: {since: 2.1.0}
-  lint/nursery/noReactObjectTypeAsDefaultProp: {since: 2.5.15}
-  lint/nursery/noSvelteAtDebugTags: {since: 2.5.14}
-  lint/nursery/noUnsafeIframeSandbox: {since: 2.5.13}
-  lint/nursery/useAwaitThenable: {since: 2.3.9}
-  lint/nursery/useExhaustiveSwitchCases: {since: 2.0.0}
-  lint/nursery/useReactCompiler: {since: 2.5.8}
-  lint/nursery/useSvelteRequireEachKey: {since: 2.5.0}
-  lint/performance/noImgElement: {since: 1.9.4}
-  lint/performance/noSyncScripts: {since: 2.3.6}
-  lint/performance/useSolidForComponent: {since: 2.2.0}
-  lint/security/noGlobalEval: {since: 1.5.0}
-  lint/security/noSecrets: {since: 1.9.0}
-  lint/style/noProcessEnv: {since: 1.9.1}
-  lint/style/useErrorCause: {since: 2.3.12}
-  lint/style/useExportType: {since: 1.5.0}
-  lint/style/useImportType: {since: 1.5.0}
-  lint/style/useThrowOnlyError: {since: 1.8.0}
-  lint/suspicious/noConsole: {since: 1.6.0}
-  lint/suspicious/noEmptyBlockStatements: {since: 1.3.0}
-  lint/suspicious/noFocusedTests: {since: 1.6.0}
-  lint/suspicious/noImportCycles: {since: 2.0.0}
-  lint/suspicious/noProto: {since: 2.3.8}
-  lint/suspicious/noReactForwardRef: {since: 2.2.5}
-  lint/suspicious/noShadow: {since: 2.0.0}
-  lint/suspicious/noTsIgnore: {since: 2.0.0}
-  lint/suspicious/noUndeclaredEnvVars: {since: 2.3.10}
-  lint/suspicious/useArraySortCompare: {since: 2.3.5}
-  lint/suspicious/useErrorMessage: {since: 1.8.0}
-  renames:
-    - {code: lint/complexity/noBannedTypes, since: 1.2.0, earlier: [lint/nursery/noBannedTypes]}
-    - {code: lint/correctness/noComponentHookFactories, since: 2.6.0, earlier: [lint/nursery/noComponentHookFactories]}
-    - {code: lint/correctness/noNestedComponentDefinitions, since: 2.2.0, earlier: [lint/nursery/noNestedComponentDefinitions]}
-    - {code: lint/correctness/noNextAsyncClientComponent, since: 2.4.0, earlier: [lint/nursery/noNextAsyncClientComponent]}
-    - {code: lint/correctness/noUndeclaredDependencies, since: 1.9.0, earlier: [lint/nursery/noUndeclaredDependencies]}
-    - {code: lint/correctness/noUnusedFunctionParameters, since: 1.9.0, earlier: [lint/nursery/noUnusedFunctionParameters]}
-    - {code: lint/correctness/noUnusedImports, since: 1.6.0, earlier: [lint/nursery/noUnusedImports]}
-    - {code: lint/correctness/noVueRefAsOperand, since: 2.6.0, earlier: [lint/nursery/noVueRefAsOperand]}
-    - {code: lint/correctness/noVueSetupPropsReactivityLoss, since: 2.4.0, earlier: [lint/nursery/noVueSetupPropsReactivityLoss]}
-    - {code: lint/correctness/noVueVIfWithVFor, since: 2.5.0, earlier: [lint/nursery/noVueVIfWithVFor]}
-    - {code: lint/correctness/useExhaustiveDependencies, since: 1.3.0, earlier: [lint/nursery/useExhaustiveDependencies]}
-    - {code: lint/correctness/useHookAtTopLevel, since: 1.3.0, earlier: [lint/nursery/useHookAtTopLevel]}
-    - {code: lint/correctness/useVueVForKey, since: 2.5.0, earlier: [lint/nursery/useVueVForKey]}
-    - {code: lint/correctness/useVueValidTemplateRoot, since: 2.5.0, earlier: [lint/nursery/useVueValidTemplateRoot]}
-    - {code: lint/correctness/useVueValidVBind, since: 2.5.0, earlier: [lint/nursery/useVueValidVBind]}
-    - {code: lint/correctness/useVueValidVElse, since: 2.5.0, earlier: [lint/nursery/useVueValidVElse]}
-    - {code: lint/correctness/useVueValidVElseIf, since: 2.5.0, earlier: [lint/nursery/useVueValidVElseIf]}
-    - {code: lint/correctness/useVueValidVFor, since: 2.6.0, earlier: [lint/nursery/useVueValidVFor]}
-    - {code: lint/correctness/useVueValidVHtml, since: 2.5.0, earlier: [lint/nursery/useVueValidVHtml]}
-    - {code: lint/correctness/useVueValidVIf, since: 2.5.0, earlier: [lint/nursery/useVueValidVIf]}
-    - {code: lint/correctness/useVueValidVOn, since: 2.5.0, earlier: [lint/nursery/useVueValidVOn]}
-    - {code: lint/correctness/useVueValidVText, since: 2.5.0, earlier: [lint/nursery/useVueValidVText]}
-    - {code: lint/performance/noAccumulatingSpread, since: 1.3.0, earlier: [lint/nursery/noAccumulatingSpread]}
-    - {code: lint/performance/noImgElement, since: 2.0.0, earlier: [lint/nursery/noImgElement]}
-    - {code: lint/performance/noSyncScripts, since: 2.5.0, earlier: [lint/nursery/noSyncScripts]}
-    - {code: lint/security/noGlobalEval, since: 1.6.0, earlier: [lint/nursery/noGlobalEval]}
-    - {code: lint/security/noSecrets, since: 2.3.0, earlier: [lint/nursery/noSecrets]}
-    - {code: lint/style/noProcessEnv, since: 2.0.0, earlier: [lint/nursery/noProcessEnv]}
-    - {code: lint/style/useErrorCause, since: 2.5.0, earlier: [lint/nursery/useErrorCause]}
-    - {code: lint/style/useExportType, since: 1.6.0, earlier: [lint/nursery/useExportType]}
-    - {code: lint/style/useImportType, since: 1.6.0, earlier: [lint/nursery/useImportType]}
-    - {code: lint/style/useThrowOnlyError, since: 1.9.0, earlier: [lint/nursery/useThrowOnlyError]}
-    - {code: lint/suspicious/noConsole, since: 1.9.0, earlier: [lint/nursery/noConsole]}
-    - {code: lint/suspicious/noEmptyBlockStatements, since: 1.6.0, earlier: [lint/nursery/noEmptyBlockStatements]}
-    - {code: lint/suspicious/noFocusedTests, since: 1.7.0, earlier: [lint/nursery/noFocusedTests]}
-    - {code: lint/suspicious/noImportCycles, since: 2.4.0, earlier: [lint/nursery/noImportCycles]}
-    - {code: lint/suspicious/noProto, since: 2.5.0, earlier: [lint/nursery/noProto]}
-    - {code: lint/suspicious/noReactForwardRef, since: 2.4.0, earlier: [lint/nursery/noReactForwardRef]}
-    - {code: lint/suspicious/noShadow, since: 2.5.0, earlier: [lint/nursery/noShadow]}
-    - {code: lint/suspicious/noTsIgnore, since: 2.2.0, earlier: [lint/nursery/noTsIgnore]}
-    - {code: lint/suspicious/noUndeclaredEnvVars, since: 2.5.0, earlier: [lint/nursery/noUndeclaredEnvVars]}
-    - {code: lint/suspicious/useArraySortCompare, since: 2.5.0, earlier: [lint/nursery/useArraySortCompare]}
-    - {code: lint/suspicious/useErrorMessage, since: 1.9.0, earlier: [lint/nursery/useErrorMessage]}
+  1.3.0: [lint/correctness/noUnusedImports, lint/suspicious/noEmptyBlockStatements]
+  1.5.0: [lint/security/noGlobalEval, lint/style/useExportType, lint/style/useImportType]
+  1.6.0:
+    [lint/correctness/noUndeclaredDependencies, lint/suspicious/noConsole, lint/suspicious/noFocusedTests]
+  1.8.0:
+    [lint/correctness/noUnusedFunctionParameters, lint/style/useThrowOnlyError,
+     lint/suspicious/useErrorMessage]
+  1.9.0: [lint/security/noSecrets]
+  1.9.1: [lint/style/noProcessEnv]
+  1.9.4: [lint/performance/noImgElement]
+  2.0.0:
+    [lint/correctness/noNestedComponentDefinitions, lint/nursery/noFloatingPromises,
+     lint/nursery/useExhaustiveSwitchCases, lint/suspicious/noImportCycles, lint/suspicious/noShadow,
+     lint/suspicious/noTsIgnore]
+  2.1.0: [lint/nursery/noMisusedPromises]
+  2.2.0:
+    [lint/correctness/noNextAsyncClientComponent, lint/correctness/noReactPropAssignments,
+     lint/correctness/noSolidDestructuredProps, lint/performance/useSolidForComponent]
+  2.2.5: [lint/suspicious/noReactForwardRef]
+  2.3.5: [lint/suspicious/useArraySortCompare]
+  2.3.6:
+    [lint/correctness/noVueVIfWithVFor, lint/correctness/useVueValidVBind, lint/correctness/useVueValidVElse,
+     lint/correctness/useVueValidVElseIf, lint/correctness/useVueValidVHtml, lint/correctness/useVueValidVIf,
+     lint/correctness/useVueValidVOn, lint/performance/noSyncScripts]
+  2.3.7: [lint/correctness/useVueValidVText]
+  2.3.8: [lint/suspicious/noProto]
+  2.3.9: [lint/correctness/noVueSetupPropsReactivityLoss, lint/nursery/useAwaitThenable]
+  2.3.10: [lint/suspicious/noUndeclaredEnvVars]
+  2.3.11: [lint/correctness/useVueVForKey, lint/correctness/useVueValidTemplateRoot]
+  2.3.12: [lint/style/useErrorCause]
+  2.4.5: [lint/correctness/noVueRefAsOperand]
+  2.4.12: [lint/correctness/noComponentHookFactories]
+  2.4.15: [lint/correctness/useVueValidVFor]
+  2.5.0: [lint/nursery/useSvelteRequireEachKey]
+  2.5.8: [lint/nursery/useReactCompiler]
+  2.5.13: [lint/nursery/noUnsafeIframeSandbox]
+  2.5.14: [lint/nursery/noSvelteAtDebugTags]
+  2.5.15: [lint/nursery/noReactObjectTypeAsDefaultProp]
+renamed:
+  1.2.0: {lint/nursery/noBannedTypes: lint/complexity/noBannedTypes}
+  1.3.0:
+    lint/nursery/useExhaustiveDependencies: lint/correctness/useExhaustiveDependencies
+    lint/nursery/useHookAtTopLevel: lint/correctness/useHookAtTopLevel
+    lint/nursery/noAccumulatingSpread: lint/performance/noAccumulatingSpread
+  1.6.0:
+    lint/nursery/noUnusedImports: lint/correctness/noUnusedImports
+    lint/nursery/noGlobalEval: lint/security/noGlobalEval
+    lint/nursery/useExportType: lint/style/useExportType
+    lint/nursery/useImportType: lint/style/useImportType
+    lint/nursery/noEmptyBlockStatements: lint/suspicious/noEmptyBlockStatements
+  1.7.0: {lint/nursery/noFocusedTests: lint/suspicious/noFocusedTests}
+  1.9.0:
+    lint/nursery/noUndeclaredDependencies: lint/correctness/noUndeclaredDependencies
+    lint/nursery/noUnusedFunctionParameters: lint/correctness/noUnusedFunctionParameters
+    lint/nursery/useThrowOnlyError: lint/style/useThrowOnlyError
+    lint/nursery/noConsole: lint/suspicious/noConsole
+    lint/nursery/useErrorMessage: lint/suspicious/useErrorMessage
+  2.0.0:
+    lint/nursery/noImgElement: lint/performance/noImgElement
+    lint/nursery/noProcessEnv: lint/style/noProcessEnv
+  2.2.0:
+    lint/nursery/noNestedComponentDefinitions: lint/correctness/noNestedComponentDefinitions
+    lint/nursery/noTsIgnore: lint/suspicious/noTsIgnore
+  2.3.0: {lint/nursery/noSecrets: lint/security/noSecrets}
+  2.4.0:
+    lint/nursery/noNextAsyncClientComponent: lint/correctness/noNextAsyncClientComponent
+    lint/nursery/noVueSetupPropsReactivityLoss: lint/correctness/noVueSetupPropsReactivityLoss
+    lint/nursery/noImportCycles: lint/suspicious/noImportCycles
+    lint/nursery/noReactForwardRef: lint/suspicious/noReactForwardRef
+  2.5.0:
+    lint/nursery/noVueVIfWithVFor: lint/correctness/noVueVIfWithVFor
+    lint/nursery/useVueVForKey: lint/correctness/useVueVForKey
+    lint/nursery/useVueValidTemplateRoot: lint/correctness/useVueValidTemplateRoot
+    lint/nursery/useVueValidVBind: lint/correctness/useVueValidVBind
+    lint/nursery/useVueValidVElse: lint/correctness/useVueValidVElse
+    lint/nursery/useVueValidVElseIf: lint/correctness/useVueValidVElseIf
+    lint/nursery/useVueValidVHtml: lint/correctness/useVueValidVHtml
+    lint/nursery/useVueValidVIf: lint/correctness/useVueValidVIf
+    lint/nursery/useVueValidVOn: lint/correctness/useVueValidVOn
+    lint/nursery/useVueValidVText: lint/correctness/useVueValidVText
+    lint/nursery/noSyncScripts: lint/performance/noSyncScripts
+    lint/nursery/useErrorCause: lint/style/useErrorCause
+    lint/nursery/noProto: lint/suspicious/noProto
+    lint/nursery/noShadow: lint/suspicious/noShadow
+    lint/nursery/noUndeclaredEnvVars: lint/suspicious/noUndeclaredEnvVars
+    lint/nursery/useArraySortCompare: lint/suspicious/useArraySortCompare
+  2.6.0:
+    lint/nursery/noComponentHookFactories: lint/correctness/noComponentHookFactories
+    lint/nursery/noVueRefAsOperand: lint/correctness/noVueRefAsOperand
+    lint/nursery/useVueValidVFor: lint/correctness/useVueValidVFor
 config:
   locations:
     - {file: biome.json}

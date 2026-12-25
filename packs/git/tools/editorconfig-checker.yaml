@@ -6,15 +6,13 @@
 description: editorconfig-checker, Forge's own pinned EditorConfig checker
 source:
   - pinned
-versions:
-  verified: "4.0.2"
-  ranges:
-    - from: "4.0.2"
-      source: "editorconfig-checker 4.0.2: https://github.com/editorconfig-checker/editorconfig-checker/releases/tag/v4.0.2; editorconfig-checker -help"
-      ops:
-        "lint": [-no-color, -format, gcc, -config, '{config}', '{files}']
+releases:
+  covers: 4.0.2
+  tested: 4.0.2
+  sources:
+    4.0.2: "editorconfig-checker 4.0.2: https://github.com/editorconfig-checker/editorconfig-checker/releases/tag/v4.0.2; editorconfig-checker -help"
 operations:
-  "lint": {rest: true, files: many}
+  lint: {args: [-no-color, -format, gcc, -config, "{config}", "{files}", "{args}"]}
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
 errors: {stream: stdout}
 read:

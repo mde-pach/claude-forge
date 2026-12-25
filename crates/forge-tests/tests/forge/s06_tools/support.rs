@@ -28,7 +28,10 @@ pub(crate) fn bundled_without_provision(id: &str) -> Value {
 /// ruff's replacement whose code S307 is listed since 99.0.0, a release newer than any installed.
 pub(crate) fn ruff_s307_too_new() -> Value {
     let mut ruff = bundled_without_provision(RUFF);
-    ruff["codes"]["S307"]["since"] = json!("99.0.0");
+    for codes in ruff["codes"].as_object_mut().expect("ruff's codes by release").values_mut() {
+        codes.as_array_mut().expect("a list of codes").retain(|c| c != "S307");
+    }
+    ruff["codes"]["99.0.0"] = json!(["S307"]);
     ruff
 }
 

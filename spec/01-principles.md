@@ -430,8 +430,7 @@ chapter that restates a term uses this definition.
 - **Refusal**: the typed reason an operation call cannot run: `unavailable`, `cannot`, `code-too-new` (06).
 - **Release**: one published Forge version: archives, `install.sh`, `SHA256SUMS`, wheels, npm packages (12).
 - **Relevant**: said of a capability one of whose statements the selector holds at or above its threshold (05).
-- **Rename**: an entry of a tool's `codes.renames`: a code, the release since which it has that name, its earlier
-  names (06).
+- **Rename**: an entry of a tool's `renamed`: the release that gave a code another name, its old name and its new one (06).
 - **Replacement**: an item's `replaces:` list, making each named item of its kind inactive where the replacing item's
   pack is active (02).
 - **Repo fact**: a fact none of whose signals uses a run atom or names a machine fact (03).

@@ -40,41 +40,24 @@ description: uv as the project's package manager, found on PATH
 source:
   - path
   - pinned
-versions:
-  verified: "0.13.15"
-  ranges:
-    - from: "0.3.0"
-      to: "0.4.5"
-      source: "uv changelogs/0.3.x.md 0.3.0 (projects stable); changelogs/0.4.x.md 0.4.5 (uv build, #6895)"
-      ops:
-        "build-wheel":
-        "lock": [lock, --quiet]
-        "lock-check": [lock, --locked]
-        "run-python": [run, --no-project, --quiet, python, -I, -c]
-        "sync": [sync, --frozen]
-    - from: "0.4.5"
-      to: "0.5.8"
-      source: "uv changelogs/0.4.x.md 0.4.5 (Implement uv build, #6895; uv run reflects the exit code)"
-      ops:
-        "build-wheel": [build, --wheel, --quiet, -o]
-        "lock": [lock, --quiet]
-        "lock-check": [lock, --locked]
-        "run-python": [run, --no-project, --quiet, python, -I, -c]
-        "sync": [sync, --frozen]
-    - from: "0.5.8"
-      source: "uv changelogs/0.5.x.md 0.5.8 (--locked/--frozen reframed as --check for uv lock); changelogs/0.8.x.md 0.8.0 (#14167: stale lock exits 1)"
-      ops:
-        "build-wheel": [build, --wheel, --quiet, -o]
-        "lock": [lock, --quiet]
-        "lock-check": [lock, --check]
-        "run-python": [run, --no-project, --quiet, python, -I, -c]
-        "sync": [sync, --frozen]
+releases:
+  covers: 0.3.0
+  tested: 0.13.15
+  sources:
+    0.3.0: "uv changelogs/0.3.x.md 0.3.0 (projects stable); changelogs/0.4.x.md 0.4.5 (uv build, #6895)"
+    0.4.5: "uv changelogs/0.4.x.md 0.4.5 (Implement uv build, #6895; uv run reflects the exit code)"
+    0.5.8: "uv changelogs/0.5.x.md 0.5.8 (--locked/--frozen reframed as --check for uv lock); changelogs/0.8.x.md 0.8.0 (#14167: stale lock exits 1)"
 operations:
-  "build-wheel": {rest: true}
-  "lock": {rest: true}
-  "lock-check": {rest: true}
-  "run-python": {rest: true}
-  "sync": {rest: true}
+  build-wheel:
+    args:
+      0.4.5: [build, --wheel, --quiet, -o, "{args}"]
+  lock: {args: [lock, --quiet, "{args}"]}
+  lock-check:
+    args:
+      0.3.0: [lock, --locked, "{args}"]
+      0.5.8: [lock, --check, "{args}"]
+  run-python: {args: [run, --no-project, --quiet, python, -I, -c, "{args}"]}
+  sync: {args: [sync, --frozen, "{args}"]}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr, lines: '^error: '}
 provision:

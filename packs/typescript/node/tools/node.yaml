@@ -15,13 +15,11 @@
 description: Node, found on PATH
 source:
   - path
-versions:
-  verified: "24.3.0"
-  ranges:
-    - from: "12.2.0"
-      source: "Node CHANGELOG v12.2.0: module.createRequire (#27405)"
-      ops:
-        "eval": [-e]
+releases:
+  covers: 12.2.0
+  tested: 24.3.0
+  sources:
+    12.2.0: "Node CHANGELOG v12.2.0: module.createRequire (#27405)"
 operations:
-  "eval": {rest: true}
+  eval: {args: [-e, "{args}"]}
 errors: {stream: stderr}

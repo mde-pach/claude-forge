@@ -17,15 +17,13 @@ description: condor, Forge's own pinned dead-code finder for Python
 source:
   - pinned
 packages: {pypi: "cndr"}
-versions:
-  verified: "0.5.0"
-  ranges:
-    - from: "0.4.0"
-      source: "condor 0.4.0 (same JSON, kinds and exit codes as 0.2.0; --shadow-file), verified 0.5.0: condor --help; https://mde-pach.github.io/condor/ (exit codes); CHANGELOG.md"
-      ops:
-        "dead-code": [--format, json]
+releases:
+  covers: 0.4.0
+  tested: 0.5.0
+  sources:
+    0.4.0: "condor 0.4.0 (same JSON, kinds and exit codes as 0.2.0; --shadow-file), verified 0.5.0: condor --help; https://mde-pach.github.io/condor/ (exit codes); CHANGELOG.md"
 operations:
-  "dead-code": {rest: true}
+  dead-code: {args: [--format, json, "{args}"]}
 usage: {exit: [2], pattern: "^condor: error: "}
 errors: {stream: stderr, lines: '^Error: '}
 provision:

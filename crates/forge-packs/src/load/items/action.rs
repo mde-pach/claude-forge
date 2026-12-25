@@ -107,8 +107,8 @@ pub(super) fn op(
         ctx.issues.error(file, pointer, format!("invalid rule: {tool} has no operation {n}"));
         return None;
     };
-    let params = usize::try_from(decl.params).unwrap_or(usize::MAX);
-    if let Some(args) = args.filter(|n| *n < params || (*n > params && !decl.rest)) {
+    let params = decl.params();
+    if let Some(args) = args.filter(|n| *n < params || (*n > params && !decl.takes_more())) {
         ctx.issues.error(file, pointer, format!("{tool} {n} takes {params} argument(s), {args} given"));
     }
     Some(n)

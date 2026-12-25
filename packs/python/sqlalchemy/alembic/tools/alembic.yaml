@@ -19,25 +19,17 @@ description: Alembic, the project's own
 source:
   - project
 packages: {pypi: "alembic"}
-versions:
-  verified: "1.20.1"
-  ranges:
-    - from: "1.5.0"
-      to: "1.9.0"
-      source: "alembic 1.5.0 sdist alembic/config.py (--version option; not in the changelog); changelog.rst 1.9.0 #724 (alembic check)"
-      ops:
-        "heads": [heads]
-        "migrations-check":
-        "upgrade-sql": [upgrade, '{args}', --sql]
-    - from: "1.9.0"
-      source: "alembic.sqlalchemy.org/en/latest/changelog.html 1.9.0, feature commands #724: Added new Alembic command alembic check"
-      ops:
-        "heads": [heads]
-        "migrations-check": [check]
-        "upgrade-sql": [upgrade, '{args}', --sql]
+releases:
+  covers: 1.5.0
+  tested: 1.20.1
+  sources:
+    1.5.0: "alembic 1.5.0 sdist alembic/config.py (--version option; not in the changelog); changelog.rst 1.9.0 #724 (alembic check)"
+    1.9.0: "alembic.sqlalchemy.org/en/latest/changelog.html 1.9.0, feature commands #724: Added new Alembic command alembic check"
 operations:
-  "heads": {rest: true}
-  "migrations-check": {rest: true}
-  "upgrade-sql": {rest: true}
+  heads: {args: [heads, "{args}"]}
+  migrations-check:
+    args:
+      1.9.0: [check, "{args}"]
+  upgrade-sql: {args: [upgrade, "{args}", --sql]}
 usage: {exit: [2], pattern: "^[^ ]+: error: (unrecognized arguments|argument |the following arguments are required)"}
 errors: {stream: stderr, lines: '^(FAILED|ERROR)'}

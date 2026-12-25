@@ -4,9 +4,9 @@
 
 **Tool.** An external program Forge finds or supplies, drives through versioned operations, reads output from,
 audits the configuration of, and may run as a server. A tool is one file, `tools/<tool>.yaml`, in the pack of that
-tool (chapter 02). Its **tool id** is the file stem. A tool file is made of **sections**: `source`, `versions`, `operations`,
+tool (chapter 02). Its **tool id** is the file stem. A tool file is made of **sections**: `source`, `releases`, `operations`,
 `codes`, `config`, `audit`, `read`, `diagnostics`, `provision`, `serve`. Each section is optional, but `source` is
-required. A file that has no `versions` describes a tool that Forge finds and reports but does not drive.
+required. A file that has no `releases` describes a tool that Forge finds and reports but does not drive.
 
 **Command model.** What the guard knows about a command line beyond the shell: its options, its subcommands, and what
 each one does. A command model is one file, `commands/<cmd>.yaml`. Its **command name** is the file stem. A command
@@ -55,22 +55,24 @@ set of resolutions of a run is the run's **tool table**.
 note (chapter 11) in one way only.
 
 **Version.** The first `x.y` or `x.y.z` that a tool reports, read as 03.25 reads a version a project writes (a
-missing number is 0, a pre-release kept). Versions in pack data (`from`, `to`, `verified`, `since`, a
+missing number is 0, a pre-release kept). Versions in pack data (`covers`, `until`, `tested`, a release that keys a value, a
 `version-at-least`'s `version`) are exact semver, `MAJOR.MINOR.PATCH[-pre]`; anything else is a load issue
 (02.55, 06.144). Versions order as semver orders them: a pre-release sorts below its release.
 
-**Version range.** A span of releases `[from, to)` that are driven the same way. The last range is open. The
-**covered** releases are those from the oldest `from` onwards. **Verified** is the newest release the tool file has
-been proven on.
+**Covered releases.** The releases a tool file describes: from `releases.covers` on, up to `releases.until` where it
+gives one. **Tested** is the newest release the tool file has been proven on.
 
-**Operation.** A named thing a tool can do (`lint`, `format-check`, `typecheck`). An **operation declaration** gives
-its parameters once, for every range. An operation declared with `formats: true` reads bytes on stdin and prints
-them formatted, `{file}` naming the path they are written at; a tool that declares one is a **formatter** (06.148). A **template** is the list of argument words that one range gives for an
-operation, or `null` when that range cannot do it. An **operation call** is a reference from an enforcement (chapter 04) to
+**By release.** A part of a tool file that changes between releases is written `{<release>: value}`: each value holds
+from its release to the next one written; `null`, and the releases before the first one written, have none. A value
+written alone holds for every release. The words of an operation, the `config` and the `migration` are written so.
+
+**Operation.** A named thing a tool can do (`lint`, `format-check`, `typecheck`). An operation declared with `formats: true` reads bytes on stdin and prints
+them formatted, `{file}` naming the path they are written at; a tool that declares one is a **formatter** (06.148). Its **template** is the list of argument words
+it is run with, by release; a release without one cannot do it. An **operation call** is a reference from an enforcement (chapter 04) to
 a tool's operation together with its arguments: `{tool, op, args}`.
 
 **Refusal.** The typed reason an operation call cannot run: `unavailable` (with its reason), `cannot` (the installed
-release has a `null` template; the refusal gives the first release that can), or `code-too-new` (an expected code
+release has no template for it; the refusal gives the first release that can), or `code-too-new` (an expected code
 that the installed release does not have).
 
 **Invocation.** One process run of a resolved tool. It has an executable, arguments, a working directory, stdin, a
@@ -80,8 +82,8 @@ constructed environment and a timeout.
 the tool's `usage`. A usage error means that the tool file does not fit the installed release. It is never a
 finding.
 
-**Code.** A diagnostic identifier that a tool reports (`S307`, `lint/suspicious/noDoubleEquals`). A **rename** is an
-entry of `codes.renames`: a code, the release `since` which it has that name, and the `earlier` names it had before.
+**Code.** A diagnostic identifier that a tool reports (`S307`, `lint/suspicious/noDoubleEquals`). A **rename** is
+an entry of `renamed`: the release that gave a code another name, its old name and its new one.
 
 **Config location.** A place where the project configures a tool: a file of the tool's own, or a section or table of
 a shared file. Locations are searched from a directory up to the repository root, in the tool's own order.
@@ -246,8 +248,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   replaces the tool in that unit. When no substitute applies, the tool itself is used.
 - **06.27** A resolved tool carries the id that actually runs after substitution (`tofu`). Notes and findings name that
   id. Rules keep naming the tool (`terraform`).
-- **06.28** A tool whose `version.uncovered` is `absent` resolves to `not-covered` when no range covers its version. For
-  any other tool, a version that no range covers still resolves, and every operation call on it is refused (06.36).
+- **06.28** A tool whose `version.uncovered` is `absent` resolves to `not-covered` when its file does not cover its version. For
+  any other tool, a version its file does not cover still resolves, and every operation call on it is refused (06.36).
 - **06.29** Each unavailable reason gives exactly one note:
 
   | Reason | Note kind (chapter 11) | Text |
@@ -270,31 +272,29 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 ### Versions and operations
 
-- **06.33** Ranges are consecutive and oldest first, with no gaps and no overlaps, and only the last one is open. Every
-  range gives a template for every declared operation (words, or `null`). Any other layout is refused when the file
-  loads.
-- **06.34** An operation call takes the range that covers the resolved version and fills that range's template.
-- **06.35** An operation call whose range template is `null` is refused with `cannot`, which gives the note
-  `not enforced: <tool> <version> cannot <op> (it needs <tool> <first release that can> or later)`.
-- **06.36** An operation call on a version that no range covers is refused, with the `not-covered` note
+- **06.33** Every release at which a tool file changes something (an operation's words, the `config`, a `migration`) is
+  a key of `releases.sources`, which cites its changelog or release notes. A change at another release is refused when
+  the file loads, at the change. The order the releases are written in has no meaning.
+- **06.34** An operation call takes the operation's template on the resolved version.
+- **06.35** An operation call on a covered version its operation has no template for is refused with `cannot`, which
+  gives the note `not enforced: <tool> <version> cannot <op> (it needs <tool> <first release that can> or later)`.
+- **06.36** An operation call on a version the tool file does not cover is refused, with the `not-covered` note
   of 06.29.
-- **06.37** A version newer than `verified` is driven by the newest range. `forge apply` and `forge status` report it
-  (06.42).
-- **06.38** An operation declares its parameters once:
-  - `params: N` is the number of positional placeholders `{1}`…`{N}`.
-  - `rest` says whether `{args}` takes the caller's remaining arguments.
-  - `stdin` says whether the operation reads its input on stdin.
-  - `base` says whether the operation takes the change's base copy (`{base}`).
-  - `files` (`none`, `one`, `many`) says whether it takes `{file}` or `{files}`.
+- **06.37** A version newer than `releases.tested` is driven as the newest release the file knows. `forge apply` and
+  `forge status` report it (06.42).
+- **06.38** An operation's words say what a call gives it, by the placeholders they name: `{1}`…`{N}` (its **parameters**,
+  the call's first arguments), `{args}` (the arguments after them), `{file}` or `{files}` (one file, or many) and
+  `{base}` (the change's base copy). They name the same ones on every release. `stdin` says whether the operation
+  reads its input on stdin.
 
   The operation's reader (`read.<op>`) declares the template's other placeholders: the names in its `writes`,
   `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}` (the absolute path of the directory the
   operation runs in). `{args}`, `{files}` and
   `{<name>:<flag>}` (06.150) stand for words, so each is a whole word. A `{{`…`}}` span is literal text (a
-  Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
-  that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder; so is
-  a placeholder, a pattern, a glob, an operation or a data entry that any other text of a tool file, a role, an
-  environment or an ecosystem names and that its place does not have.
+  Go template's action), never a placeholder. A template that uses any other placeholder, or that does not take from
+  a call what the operation's other templates take, is refused when the file loads, naming the placeholder or the
+  operation; so is a placeholder, a pattern, a glob, an operation or a data entry that any other text of a tool file,
+  a role, an environment or an ecosystem names and that its place does not have.
 - **06.160** An operation's template fixes the form of what it prints: a machine format, or the flags that override
   every presentation setting the project's config can make (mypy's `--no-pretty`, `--hide-column-numbers`, …), so
   its reader reads the same output whatever the project configures. An operation that reads (not a `fix` or
@@ -306,12 +306,11 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   flag that makes it (mypy's `--exclude-gitignore`, isort's `--skip-gitignore`), or its reader takes the rule's files
   (`files: scope`: flake8, sqlfluff); an operation whose reader takes the rule's files and has none is not run.
   Forge keeps no list of directories to leave out.
-- **06.148** An operation declared with `formats: true` also declares `stdin: true` and `files: one`, and a tool
+- **06.148** An operation declared with `formats: true` also declares `stdin: true` and names `{file}`, and a tool
   declares at most one; otherwise the tool file is refused when it loads. Run with bytes on stdin and the path they
   are written at as `{file}`, from the directory of the unit it was resolved in, it prints the bytes as the tool formats them. Exit 0 with output is the formatted bytes; any
   other outcome leaves the bytes as they were (10.13).
-- **06.39** The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`. When the operation has `rest` and
-  the template has no `{args}`, the rest are appended after the template's words.
+- **06.39** The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`.
 - **06.150** Every template may also use `{environment.<value>}`, a value the probe of the unit's environment gave
   (03.69), and `{<name>}`, a value the tool's `provided` section names. A whole word `{<name>:<flag>}` becomes, for
   each of the value's items, the flag followed by the item, and nothing when there is none
@@ -333,10 +332,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   unit gets (06.45): a string becomes its text with each value's items, and in a list an item that is only `{<name>}`
   becomes one item per value item. A string naming a value that has none is left out with its key. The rendered
   values, and the personal layer's text, are part of the server's fingerprint (06.121).
-- **06.40** An operation call with fewer arguments than its `params` is refused when its enforcement loads (chapter 04).
+- **06.40** An operation call with fewer arguments than the operation's parameters is refused when its enforcement loads (chapter 04).
 - **06.41** An operation call that names an operation the tool does not declare is refused when its enforcement loads:
   `invalid rule: <tool> has no operation <op>`.
-- **06.158** A tool's **span** is what its ranges cover, from the first range's `from` to the last's `to` (open: every
+- **06.158** A tool's **span** is the releases its file covers, from `covers` to `until` (absent: every
   later version). A unit's version of a tool, at plan time, is the version its dependency on the tool's package
   (`packages`) resolves to (03.25); a workspace member that does not declare the package has its project root's, as in
   06.20. A unit with neither, or whose version cannot be read, is inside.
@@ -350,13 +349,13 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   <version>; Forge's <tool> needs <from> and later`. Python's floor is the dependency `python` (pypi), read from
   `requires-python`, `python_requires` and the Python classifiers. An item of the pack holding a tool file, or of a
   pack below it, that talks about the tool (its id as a word in a rule's `description` or a norm's text) without
-  running it names it in `tools`; the loader refuses it otherwise. Only tools with `packages` and `versions` count:
+  running it names it in `tools`; the loader refuses it otherwise. Only tools with `packages` and `releases` count:
   no other span can set an item aside. What names those rules (a setup's or norm's `rules`
   condition, the tool's config layer, 06.59) follows them.
-- **06.159** A tool's config is described per release. A range's `config` replaces the tool's own `config` for the
-  releases it covers; apply writes with the `config` of the release the tool resolves to here, the tool's own when no
-  range gives one or the release is not known. `versions.before.locations` are the config files of the releases
-  before the first range: a location search (06.56) looks for them after the tool's own in each directory, and one
+- **06.159** A tool's config is described per release. Where it changes between releases, `config` is
+  written by release; apply writes with the `config` of the release the tool resolves to here, the newest one when the
+  file does not cover that release or it is not known. The `locations` of a `config` whose release is before
+  `releases.covers` are the config files of the releases Forge does not drive: a location search (06.56) looks for them after the tool's own in each directory, and one
   found is the project's config (the tool counts as configured, 06.58, and nothing is created, 06.61), which Forge
   does not attach to: apply writes neither Forge's layer nor an include for that directory, and warns
   `<tool>: <file> is the config of <tool> before <from>, which Forge does not attach its settings to; nothing is
@@ -369,7 +368,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   - `<tool>: its version could not be read`
   - `no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later): <rule ids> not enforced`
     (06.36's note text, without `not enforced: `)
-  - `<tool> <version> is newer than the releases Forge's tool file was proven on (up to <verified>): driven as <verified>`
+  - `<tool> <version> is newer than the releases Forge's tool file was proven on (up to <tested>): driven as <tested>`
     (compared by major and minor version)
   - `<tool> <version> cannot <op> (it needs <tool> <release> or later): <rule ids> not enforced` (the refusal's note
     text, without `not enforced: `)
@@ -410,7 +409,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 ### Codes
 
-- **06.52** `codes.<code>.since` is the oldest release that has the code. An audit or an operation call that expects a
+- **06.52** `codes` lists the codes each release added, under their name of today: that release is the code's `since`. An audit or an operation call that expects a
   code on an older release is refused with `code-too-new`:
   `<code> needs <tool> ≥ <since>; this project has <version>`. The tool's other codes are still enforced. Forge's
   layer (06.59) leaves out a code the installed release does not have, with its options, since that release refuses
@@ -422,9 +421,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.53** An audit that is refused with `code-too-new` is `unavailable` with the `code-too-new` text alone: neither
   `forge apply` nor `forge status` shows a configuration snippet for it (no text of the tool's settings, such as the
   key `audit.effective.at` names, to add to the config).
-- **06.54** A code listed in `codes.renames` is written and read under its `code` on releases from `since`, and on older
-  releases under the last of its `earlier` names, any of which it reports counting as that code; its options go with it. Forge's layer, audit
-  examples and findings use the name the installed release uses, and the finding is reported under `code`.
+- **06.54** `renamed` gives, for each release that renamed codes, their old names and the new ones. A code is written and read
+  under the name the installed release uses, the renames of later releases undone; its options go with it. Forge's layer, audit
+  examples and findings use the name the installed release uses, and the finding is
+  reported under the code's name of today.
 - **06.55** A rule that expects a code which the tool's `codes` does not list loads. Such a code is treated as available
   on every covered release.
 
@@ -891,7 +891,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   text; `replace`, the text found (`find`), what replaces it (`with`), the input that replaces every occurrence (`all`),
   and the inputs a call must have for `find` to be the text itself (`literal`). An edit without one, or not `literal`, is
   judged once made (09.50). An `edits` entry for a tool outside `tools.edit` is refused at load.
-- **06.144** A tool version a tool file writes (`verified`, a range's `from`/`to`, a rename's `since`) is exact semver
+- **06.144** A tool version a tool file writes (`covers`, `until`, `tested`, a release that keys a value) is exact semver
   (`2.16.0`); `2.16` or `v2.16.0` is a load issue (02.55).
 
 ## Formats
@@ -905,15 +905,16 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `source` | list of source entries | Where the executable comes from, in order (06.17–06.24). Required. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
 | `version` | map | How the version is read. |
-| `versions` | map | `verified`, `ranges` (each may give its own `config`, 06.159, and a `migration` `{guide, sources}` to the last range, 05.107) and `before` (the config files of older releases, 06.159, and their `migration`). Without it, the tool is found and reported but not driven. |
-| `operations` | map op → declaration | Required with `versions`. |
+| `releases` | map | The releases it covers, what was read about them, and the moves between them. Without it, the tool is found and reported but not driven. |
+| `operations` | map op → declaration | Required with `releases`. |
 | `needs` | list | `{ecosystem, name, from}`: a dependency (the project's language) it works from `from` on; below it, the tool is outside its span (06.158). |
 | `preferred` | map | `{tool, guide, sources}`: the tool Forge prefers to this one for the same job, and the move to it (05.107). |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
 | `errors` | map | `{stream: stdout \| stderr, lines?: <regex>}`: the stream its errors are on, and the lines that say why it failed (06.73). Required with `operations`. |
 | `env` | map | Variables set for every invocation (06.44). |
-| `codes` | map | Code availability and renames. |
-| `config` | map | Locations, dialect, layering, personal layer. |
+| `codes` | map release → list of codes | The codes each release added, under their name of today (06.52). |
+| `renamed` | map release → {old name: new name} | The codes each release renamed (06.54). |
+| `config` | map, by release | Locations, dialect, layering, personal layer (06.159). |
 | `audit` | map | How a rule's tool enforcement is audited. |
 | `read` | map op → reader | Findings readers. |
 | `diagnostics` | map | Diagnostics forms. |
@@ -951,18 +952,35 @@ packages: {pypi: ruff}
 | `cached` | `true` | `false`: asked once per run (06.13). |
 | `uncovered` | `note` | `absent`: an uncovered version resolves to `not-covered` (06.28). |
 
-**`versions`.** `verified` (version, required) and `ranges`: a list of `{from, to?, source, ops: {<op>: [words] | null}}`.
-`source` cites the changelog or release notes for that boundary.
+**`releases`.**
+
+| Field | Meaning |
+|---|---|
+| `covers` | The oldest release Forge drives. Required. |
+| `until` | The first later release it does not drive. Absent: it drives every later one. |
+| `tested` | The newest release the file was proven on (06.37). Required. |
+| `sources` | map release → text: the changelog or release notes read for each release something changes at (06.33). Required. |
+| `migration` | `{guide, sources}`, by release: the move from there to the newest release of `sources` (05.107). |
+
+```yaml
+# packs/typescript/tools/eslint.yaml (excerpt)
+releases:
+  covers: 9.0.0
+  tested: 10.13.0
+  sources:
+    0.0.0: "eslint.org/docs/v8.x/use/configure/configuration-files: ..."
+    9.0.0: "eslint CHANGELOG.md v9.0.0: flat config is default (#17748)"
+    10.0.0: "eslint CHANGELOG.md v10.0.0: remove eslintrc support (#20037); ..."
+operations:
+  lint: {args: [--max-warnings=0, --ignore-pattern, .forge/, "{args}"]}
+```
 
 **Operation declaration.**
 
 | Field | Default | Meaning |
 |---|---|---|
-| `params` | `0` | Number of `{1}`…`{N}` placeholders. |
-| `rest` | `false` | Takes `{args}` or trailing arguments. |
-| `files` | `none` | `one` (`{file}`) or `many` (`{files}`). |
+| `args` | | Its words, by release (06.38). Required. |
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
-| `base` | `false` | Takes `{base}`. |
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
 | `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/formatting`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `json?` (`file?`, `diagnostic`: templates of a JSON output, in place of `line`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`; for formatting, of `{path}`, and optional), `levels?` (LSP severity `1`–`4` or `*` → level word), `fails?` (levels that make the run exit 1): a server answers it (06.155). |
 
@@ -971,13 +989,6 @@ declared by the operation's reader and validated against it (06.38). `{state_dir
 directory (04.131), for any operation.
 
 **`usage`.** `{exit: [int], pattern: <regex>}` (03.61).
-
-**`codes`.**
-
-| Field | Meaning |
-|---|---|
-| `<code>.since` | Oldest release that has the code. |
-| `renames` | `[{code, since, earlier: [names]}]`: a code's name from `since`, and the names older releases used (06.54). |
 
 **`config`.**
 
@@ -1064,10 +1075,10 @@ is refused at load (06.38).
 
 | Where | Placeholder | Filled with |
 |---|---|---|
-| operation template (`versions.ranges[].ops`) | `{1}`…`{N}` | the call's first `N` arguments (`params`) |
-| | `{args}` | the call's remaining arguments (`rest`) |
-| | `{file}`, `{files}` | the change's file or files (`files: one`, `many`) |
-| | `{base}` | the change's base copy (`base`) |
+| operation template (`operations.<op>.args`) | `{1}`…`{N}` | the call's first `N` arguments |
+| | `{args}` | the call's remaining arguments |
+| | `{file}`, `{files}` | the change's file or files |
+| | `{base}` | the change's base copy |
 | | the names of `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}` | the reader's files, its report, the run's scratch and cache directories, the directory the operation runs in (absolute) (06.38) |
 | | `{state_dir}` | the calling rule's state directory (04.131) |
 | | `{environment.<value>}`, `{<provided>}`, and as a whole word `{<name>:<flag>}` | the tool's values in the unit (06.150) |

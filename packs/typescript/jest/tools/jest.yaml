@@ -24,17 +24,14 @@ description: Jest, the project's own
 source:
   - project
 packages: {npm: jest}
-versions:
-  verified: "30.5.2"
-  ranges:
-    - from: "20.0.0"
-      source: "jestjs.io/docs/cli (--onlyChanged); verified 20.0.4 to 30.5.2"
-      ops:
-        "test": []
-        "test-changed": [--onlyChanged]
+releases:
+  covers: 20.0.0
+  tested: 30.5.2
+  sources:
+    20.0.0: jestjs.io/docs/cli (--onlyChanged); verified 20.0.4 to 30.5.2
 operations:
-  "test": {rest: true}
-  "test-changed": {rest: true}
+  test: {args: ["{args}"]}
+  test-changed: {args: [--onlyChanged, "{args}"]}
 usage: {exit: [1], pattern: "Unrecognized CLI Parameter"}
 errors: {stream: stderr}
 diagnostics:

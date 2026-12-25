@@ -43,25 +43,18 @@
 description: npm, the project's package manager, found on PATH
 source:
   - path
-versions:
-  verified: "12.2.1"
-  ranges:
-    - from: "8.0.0"
-      to: "10.5.1"
-      source: "npm CHANGELOG v8.4.1 (fix(ci): lock file validation, #4363); release/v10 CHANGELOG v10.5.1 (added check for dry-run, #7274): before 10.5.1 ci --dry-run deletes node_modules"
-      ops:
-        "lock": [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund]
-        "lock-check": [ls, --package-lock-only, --all]
-        "sync": [ci]
-    - from: "10.5.1"
-      source: "release/v10 CHANGELOG v10.5.1 (added check for dry-run, #7274); CHANGELOG 12.0.0-pre.1 (#9276: unknown flags are errors)"
-      ops:
-        "lock": [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund]
-        "lock-check": [ci, --dry-run, --ignore-scripts, --no-audit, --no-fund]
-        "sync": [ci]
+releases:
+  covers: 8.0.0
+  tested: 12.2.1
+  sources:
+    8.0.0: "npm CHANGELOG v8.4.1 (fix(ci): lock file validation, #4363); release/v10 CHANGELOG v10.5.1 (added check for dry-run, #7274): before 10.5.1 ci --dry-run deletes node_modules"
+    10.5.1: "release/v10 CHANGELOG v10.5.1 (added check for dry-run, #7274); CHANGELOG 12.0.0-pre.1 (#9276: unknown flags are errors)"
 operations:
-  "lock": {rest: true}
-  "lock-check": {rest: true}
-  "sync": {rest: true}
+  lock: {args: [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund, "{args}"]}
+  lock-check:
+    args:
+      8.0.0: [ls, --package-lock-only, --all, "{args}"]
+      10.5.1: [ci, --dry-run, --ignore-scripts, --no-audit, --no-fund, "{args}"]
+  sync: {args: [ci, "{args}"]}
 usage: {exit: [1], pattern: "^(npm (error|ERR!) code EUNKNOWNCONFIG|Unknown command: )"}
 errors: {stream: stderr, lines: '^npm (error|ERR!)'}

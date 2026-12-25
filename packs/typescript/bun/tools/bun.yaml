@@ -47,41 +47,27 @@
 description: Bun as the project's package manager and test runner, found on PATH
 source:
   - path
-versions:
-  verified: "1.4.4"
-  ranges:
-    - from: "1.0.0"
-      to: "1.0.16"
-      source: "bun 1.0.0–1.0.15 binaries: bun test ./file runs 0 files, exit 0 (release notes silent; fixed in 1.0.16, bun.sh/blog/bun-v1.0.16)"
-      ops:
-        "lock":
-        "lock-check":
-        "sync": [install, --frozen-lockfile]
-        "test-files":
-        "text-lock":
-    - from: "1.0.16"
-      to: "1.1.43"
-      source: "bun 1.0.16 binary (bun test ./file runs it); bun.com/blog/bun-v1.1.43 (--lockfile-only is new: before, bun install installs)"
-      ops:
-        "lock":
-        "lock-check":
-        "sync": [install, --frozen-lockfile]
-        "test-files": [test]
-        "text-lock":
-    - from: "1.1.43"
-      source: "bun.com/blog/bun-v1.1.43 (bun install --lockfile-only, #16143); bun.com/blog/bun-v1.4.4 (unknown flags are errors in package-manager commands)"
-      ops:
-        "lock": [install, --lockfile-only, --ignore-scripts]
-        "lock-check": [install, --frozen-lockfile, --lockfile-only]
-        "sync": [install, --frozen-lockfile]
-        "test-files": [test]
-        "text-lock": [install, --save-text-lockfile, --frozen-lockfile, --lockfile-only]
+releases:
+  covers: 1.0.0
+  tested: 1.4.4
+  sources:
+    1.0.0: "bun 1.0.0–1.0.15 binaries: bun test ./file runs 0 files, exit 0 (release notes silent; fixed in 1.0.16, bun.sh/blog/bun-v1.0.16)"
+    1.0.16: "bun 1.0.16 binary (bun test ./file runs it); bun.com/blog/bun-v1.1.43 (--lockfile-only is new: before, bun install installs)"
+    1.1.43: "bun.com/blog/bun-v1.1.43 (bun install --lockfile-only, #16143); bun.com/blog/bun-v1.4.4 (unknown flags are errors in package-manager commands)"
 operations:
-  "lock": {rest: true}
-  "lock-check": {rest: true}
-  "sync": {rest: true}
-  "test-files": {rest: true}
-  "text-lock": {rest: true}
+  lock:
+    args:
+      1.1.43: [install, --lockfile-only, --ignore-scripts, "{args}"]
+  lock-check:
+    args:
+      1.1.43: [install, --frozen-lockfile, --lockfile-only, "{args}"]
+  sync: {args: [install, --frozen-lockfile, "{args}"]}
+  test-files:
+    args:
+      1.0.16: [test, "{args}"]
+  text-lock:
+    args:
+      1.1.43: [install, --save-text-lockfile, --frozen-lockfile, --lockfile-only, "{args}"]
 usage: {exit: [1], pattern: "^error: bun [a-z]+ has no .* flag"}
 errors: {stream: stderr, lines: '^error: '}
 diagnostics:

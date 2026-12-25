@@ -27,15 +27,13 @@ preferred:
   sources:
     - "https://docs.astral.sh/ruff/faq/"
     - "https://docs.astral.sh/ruff/linter/"
-versions:
-  verified: "7.5.0"
-  ranges:
-    - from: "5.0.4"
-      source: "flake8 5.0.4; verified 5.0.4, 6.1.0, 7.3.0, 7.5.0"
-      ops:
-        "lint": ['{files}']
+releases:
+  covers: 5.0.4
+  tested: 7.5.0
+  sources:
+    5.0.4: "flake8 5.0.4; verified 5.0.4, 6.1.0, 7.3.0, 7.5.0"
 operations:
-  "lint": {rest: true, files: many}
+  lint: {args: ["{files}", "{args}"]}
 usage: {exit: [2], pattern: "^flake8: error: "}
 errors: {stream: stderr, lines: '^flake8: error: '}
 needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]

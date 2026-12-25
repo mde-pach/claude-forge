@@ -27,6 +27,7 @@ pub mod tool_diagnostics;
 pub mod tool_ops;
 pub mod tool_provision;
 pub mod tool_reader;
+pub mod tool_release;
 pub mod tool_serve;
 pub mod tool_version;
 pub mod values;

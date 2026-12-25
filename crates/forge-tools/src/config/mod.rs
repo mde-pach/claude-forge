@@ -38,7 +38,7 @@ pub struct FoundConfig {
     pub format: Option<DataFormat>,
     /// The part of it.
     pub within: Within,
-    /// Whether it is the config of releases before the tool's first range, which Forge does not attach to (06.159).
+    /// Whether it is the config of releases before those the tool's file covers, which Forge does not attach to (06.159).
     pub before: bool,
 }
 
@@ -72,9 +72,9 @@ impl ProjectFiles for Path {
 /// in `dir` or the nearest directory above it, up to the root. The one answer every consumer gets (06.57).
 pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> Option<FoundConfig> {
     let cfg = spec.config.as_ref()?;
-    // 06.159: the files of releases before the first range are the project's config too, after the tool's own
+    // 06.159: the config files of the releases before the covered ones are the project's config too, after the tool's own
     let current = cfg.locations.iter().map(|l| (l, false));
-    let all: Vec<(&Location, bool)> = current.chain(spec.before().iter().map(|l| (l, true))).collect();
+    let all: Vec<(&Location, bool)> = current.chain(spec.before().map(|l| (l, true))).collect();
     let mut d = Some(dir);
     while let Some(at) = d {
         for &(l, before) in &all {

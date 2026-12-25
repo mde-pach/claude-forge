@@ -1,5 +1,5 @@
-//! Operations (06.33–06.42, 06.47–06.55): an operation call `{tool, op, args}` bound to a resolved tool's range
-//! template, its placeholders filled into words, refusals typed and rendered once, usage errors read the same
+//! Operations (06.33–06.42, 06.47–06.55): an operation call `{tool, op, args}` bound to a resolved tool's words
+//! on its release, their placeholders filled into words, refusals typed and rendered once, usage errors read the same
 //! way for every caller, and tool codes mapped across renames.
 
 use std::borrow::Cow;
@@ -266,7 +266,7 @@ pub fn unserved_note(why: &str) -> Note {
     Note::new(NoteKind::ForgeFailure, format!("not checked at the base: {why}"))
 }
 
-/// An operation call bound to the resolved tool and the template of its range: ready to run.
+/// An operation call bound to the resolved tool and its template on that release: ready to run.
 #[derive(Debug, Clone)]
 pub struct BoundOp {
     spec: Arc<Tool>,
@@ -346,16 +346,11 @@ impl BoundOp {
     /// The tool's words for this call: the template filled with the call's arguments and `inputs` (06.39), the
     /// personal layer argument appended when a layer applies (06.45).
     pub fn words(&self, inputs: &OpInputs) -> Vec<String> {
-        let params = usize::try_from(self.decl.params).unwrap_or(usize::MAX);
-        let (positional, rest) = self.args.split_at(params.min(self.args.len()));
+        let (positional, rest) = self.args.split_at(self.decl.params().min(self.args.len()));
         let mut out = Vec::new();
-        let mut took_rest = false;
         for w in &self.template {
             match w {
-                Word::Args => {
-                    out.extend(rest.iter().cloned());
-                    took_rest = true;
-                }
+                Word::Args => out.extend(rest.iter().cloned()),
                 Word::Files => out.extend(inputs.files.iter().cloned()),
                 Word::Flagged { name, flag } => {
                     out.extend(self.items(name).iter().flat_map(|i| [flag.clone(), i.clone()]));
@@ -369,9 +364,6 @@ impl BoundOp {
                     None => out.push(t.fill(|h| self.value(h, positional, inputs).unwrap_or_default())),
                 },
             }
-        }
-        if self.decl.rest && !took_rest {
-            out.extend(rest.iter().cloned());
         }
         if let (Some(layer), Some(arg)) = (
             inputs.config.as_ref().or(self.resolved.personal_layer.as_ref()),
@@ -476,14 +468,14 @@ impl BoundOp {
     }
 }
 
-/// Binds `call` in `unit`: the resolution (made once, in `table`), the range covering its version and the
-/// range's template (06.34–06.36, 06.41).
+/// Binds `call` in `unit`: the resolution (made once, in `table`), its template on the
+/// resolved version (06.34–06.36, 06.41).
 pub fn bind(table: &ToolTable<'_>, unit: &dyn UnitView, call: &OpCall) -> Result<BoundOp, Refusal> {
     let resolved = table.resolve(unit, &call.tool).map_err(Refusal::Unavailable)?;
     bind_resolved(table.specs(), resolved, call)
 }
 
-/// Binds `call` to a tool already resolved: the range covering its version and the range's template (06.34–06.36,
+/// Binds `call` to a tool already resolved: its template on that version (06.34–06.36,
 /// 06.41).
 pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -> Result<BoundOp, Refusal> {
     let spec = specs
@@ -511,18 +503,14 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         .version
         .clone()
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
-    let Some(span) = spec.span(&version) else {
-        // No range covers the version (06.36).
+    if !spec.covers(&version) {
+        // 06.36
         let oldest = spec.oldest().cloned();
         return Err(Refusal::Unavailable(Unavailable::NotCovered { tool: resolved.tool.clone(), version, oldest }));
-    };
-    let Some(template) = span.ops.get(&call.op).cloned().flatten() else {
-        let need = spec
-            .versions
-            .iter()
-            .flat_map(|v| &v.spans)
-            .find(|s| s.from > version && s.ops.get(&call.op).is_some_and(Option::is_some))
-            .map(|s| s.from.clone());
+    }
+    let Some(template) = decl.args.at(&version).cloned() else {
+        let mut later = decl.args.changes().filter(|(_, words)| words.is_some()).filter_map(|(from, _)| from);
+        let need = later.find(|from| **from > version).cloned();
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
     let (args, codes) = match spec.readers.get(&call.op).map(|r| r.args) {
@@ -532,31 +520,16 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
     Ok(BoundOp { spec, resolved, version, op: call.op.clone(), decl, template, args, codes })
 }
 
-/// The name `version` uses for `code`: the code itself from its rename's `since`, the last earlier name before;
-/// refused with `code-too-new` before `codes.<code>.since` (06.52, 06.54, 06.55).
+/// The name `version` uses for `code` ([`forge_packs::model::tool_release::Codes::name_on`]); refused with
+/// `code-too-new` before the release that added it (06.52, 06.54, 06.55).
 pub fn code_on_release(spec: &Tool, code: &str, version: &Version) -> Result<String, Refusal> {
-    if let Some(since) = spec.codes.since.get(code)
-        && version < since
-    {
-        return Err(Refusal::CodeTooNew {
+    match spec.codes.since(code).filter(|since| version < since) {
+        Some(since) => Err(Refusal::CodeTooNew {
             tool: spec.id.clone(),
             code: code.to_owned(),
             since: since.clone(),
             version: version.clone(),
-        });
+        }),
+        None => Ok(spec.codes.name_on(code, version).to_owned()),
     }
-    let renamed = spec.codes.renames.iter().find(|r| r.code == code && *version < r.since);
-    Ok(match renamed.and_then(|r| r.earlier.last()) {
-        Some(earlier) => earlier.clone(),
-        None => code.to_owned(),
-    })
-}
-
-/// The code a diagnostic counts as (06.54): a name an older release reported, mapped to the current `code`.
-pub fn canonical_code(spec: &Tool, reported: &str, version: &Version) -> String {
-    spec.codes
-        .renames
-        .iter()
-        .find(|r| *version < r.since && r.earlier.iter().any(|e| e == reported))
-        .map_or_else(|| reported.to_owned(), |r| r.code.clone())
 }

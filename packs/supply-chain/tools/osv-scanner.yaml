@@ -10,15 +10,13 @@
 description: osv-scanner, Forge's own pinned vulnerability scanner
 source:
   - pinned
-versions:
-  verified: "2.7.0"
-  ranges:
-    - from: "2.7.0"
-      source: "osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)"
-      ops:
-        "scan": [scan, source, --format, markdown, --config, '{config}', -L, '{file}']
+releases:
+  covers: 2.7.0
+  tested: 2.7.0
+  sources:
+    2.7.0: "osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)"
 operations:
-  "scan": {rest: true, files: one}
+  scan: {args: [scan, source, --format, markdown, --config, "{config}", -L, "{file}", "{args}"]}
 usage: {exit: [127], pattern: "^Incorrect Usage: "}
 errors: {stream: stderr}
 read:

@@ -20,14 +20,12 @@ description: astro, the project's own
 source:
   - project
 packages: {npm: astro}
-versions:
-  verified: "7.4.2"
-  ranges:
-    - from: "1.0.0"
-      source: "withastro/astro packages/astro/CHANGELOG-v1.md 1.0.0; CHANGELOG-v3.md 3.0.0 (#8188: astro check needs @astrojs/check and typescript)"
-      ops:
-        "check": [check]
+releases:
+  covers: 1.0.0
+  tested: 7.4.2
+  sources:
+    1.0.0: "withastro/astro packages/astro/CHANGELOG-v1.md 1.0.0; CHANGELOG-v3.md 3.0.0 (#8188: astro check needs @astrojs/check and typescript)"
 operations:
-  "check": {rest: true}
+  check: {args: [check, "{args}"]}
 usage:
 errors: {stream: stdout}

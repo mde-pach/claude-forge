@@ -176,7 +176,7 @@ impl One<'_> {
         if let (Some(code), Some(spec)) = (&f.code, exec.tools.spec(tool))
             && let Ok(Some(version)) = exec.tools.resolve(&job.unit.dir, tool).map(|r| r.version)
         {
-            f.code = Some(forge_tools::ops::canonical_code(spec, code, &version));
+            f.code = Some(spec.codes.canonical(code, &version).to_owned());
         }
         f
     }

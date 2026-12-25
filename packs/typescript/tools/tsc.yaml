@@ -27,35 +27,20 @@ description: tsc, the TypeScript compiler of the project's `typescript` package
 source:
   - project
 packages: {npm: typescript}
-versions:
-  verified: "7.0.2"
-  ranges:
-    - from: "4.0.2"
-      to: "5.0.0"
-      source: "TypeScript 4.0 release notes: `--incremental` with `--noEmit` (typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html)"
-      ops:
-        "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
-        "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
-        "list-files": [-p, tsconfig.json, --listFilesOnly]
-      # one path in `extends`: Forge's layer goes in only where the project extends nothing
-      config:
-        locations:
-          - {file: tsconfig.json}
-        dialect: json
-        layering:
-          include: {file: tsconfig.json, key: extends, dot: true}
-        create: tsconfig.json
-    - from: "5.0.0"
-      source: "TypeScript 5.0 release notes: `extends` takes several configuration files (typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)"
-      ops:
-        "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
-        "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
-        "list-files": [-p, tsconfig.json, --listFilesOnly]
+releases:
+  covers: 4.0.2
+  tested: 7.0.2
+  sources:
+    4.0.2: "TypeScript 4.0 release notes: `--incremental` with `--noEmit` (typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html)"
+    5.0.0: "TypeScript 5.0 release notes: `extends` takes several configuration files (typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)"
 operations:
-  "typecheck": {rest: true}
+  typecheck: {args: [--noEmit, -p, "{args}", --pretty, "false"]}
   # the native compiler's language server answers it file by file, the files those tsc checks (06.155): its
   # suggestions (severity 4) are not tsc's diagnostics
-  "typecheck-incremental":
+  typecheck-incremental:
+    args:
+      [--noEmit, -p, tsconfig.json, --pretty, "false", --incremental, --tsBuildInfoFile,
+       "{state_dir}/tsc.tsbuildinfo"]
     served:
       by: tsc --lsp
       ask: textDocument/diagnostic
@@ -64,16 +49,25 @@ operations:
       levels: {"1": error, "2": warning, "3": message}
       fails: [error]
   # the files a run checks, one absolute path per line
-  "list-files": {}
+  list-files: {args: [-p, tsconfig.json, --listFilesOnly]}
 usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
 errors: {stream: stdout, lines: 'error TS[0-9]+'}
 config:
-  locations:
-    - {file: tsconfig.json}
-  dialect: json
-  layering:
-    include: {file: tsconfig.json, key: extends, list: true, dot: true}
-  create: tsconfig.json
+  # one path in `extends`: Forge's layer goes in only where the project extends nothing
+  4.0.2:
+    locations:
+      - {file: tsconfig.json}
+    dialect: json
+    layering:
+      include: {file: tsconfig.json, key: extends, dot: true}
+    create: tsconfig.json
+  5.0.0:
+    locations:
+      - {file: tsconfig.json}
+    dialect: json
+    layering:
+      include: {file: tsconfig.json, key: extends, list: true, dot: true}
+    create: tsconfig.json
 audit:
   op: typecheck
   example:

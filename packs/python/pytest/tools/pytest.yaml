@@ -23,19 +23,15 @@ description: pytest, the project's own
 source:
   - project
 packages: {pypi: "pytest"}
-versions:
-  verified: "9.2.0"
-  ranges:
-    - from: "7.0.0"
-      source: "docs.pytest.org/en/stable/changelog.html pytest 7.0.0 (#8246: --version writes to stdout)"
-      ops:
-        "test": [-q]
-        "test-changed": [-q, --testmon]
-        "test-files": [-q]
+releases:
+  covers: 7.0.0
+  tested: 9.2.0
+  sources:
+    7.0.0: "docs.pytest.org/en/stable/changelog.html pytest 7.0.0 (#8246: --version writes to stdout)"
 operations:
-  "test": {rest: true}
-  "test-changed": {rest: true}
-  "test-files": {rest: true}
+  test: {args: [-q, "{args}"]}
+  test-changed: {args: [-q, --testmon, "{args}"]}
+  test-files: {args: [-q, "{args}"]}
 usage: {exit: [4], pattern: "^(ERROR|UsageError): usage: "}
 errors: {stream: stdout, lines: '^(ERROR|INTERNALERROR>|E   )'}
 config:

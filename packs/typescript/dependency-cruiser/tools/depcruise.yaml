@@ -20,15 +20,13 @@ description: dependency-cruiser, the project's own
 source:
   - project
 packages: {npm: "dependency-cruiser"}
-versions:
-  verified: "18.7.2"
-  ranges:
-    - from: "16.0.0"
-      source: "dependency-cruiser 16.0.0, 16.10.4, 17.0.0, 17.3.10, 18.7.2 (same JSON violations); 16.10 runs on Node.js 24"
-      ops:
-        "cruise-json": [--output-type, json, '{files}', --config]
+releases:
+  covers: 16.0.0
+  tested: 18.7.2
+  sources:
+    16.0.0: "dependency-cruiser 16.0.0, 16.10.4, 17.0.0, 17.3.10, 18.7.2 (same JSON violations); 16.10 runs on Node.js 24"
 operations:
-  "cruise-json": {rest: true, files: many}
+  cruise-json: {args: [--output-type, json, "{files}", --config, "{args}"]}
 usage: {exit: [1], pattern: "^error: (unknown option|too many arguments|option .* argument missing|missing required argument)"}
 errors: {stream: stderr}
 read:

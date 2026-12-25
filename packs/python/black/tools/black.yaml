@@ -32,19 +32,18 @@ preferred:
   sources:
     - "https://docs.astral.sh/ruff/formatter/"
     - "https://docs.astral.sh/ruff/formatter/black/"
-versions:
-  verified: "26.12.0"
-  ranges:
-    - from: "22.1.0"
-      source: "black CHANGES.md 22.1.0 (first stable release); `--stdin-filename` from 21.5b1"
-      ops:
-        "format-files": [--quiet, '{files}']
-        "format-check": [--check]
-        "format": [--quiet, --stdin-filename, '{file}', '-']
+releases:
+  covers: 22.1.0
+  tested: 26.12.0
+  sources:
+    22.1.0: black CHANGES.md 22.1.0 (first stable release); `--stdin-filename` from 21.5b1
 operations:
-  "format-files": {rest: true, files: many}
-  "format-check": {rest: true}
-  "format": {files: one, stdin: true, formats: true}
+  format-files: {args: [--quiet, "{files}", "{args}"]}
+  format-check: {args: [--check, "{args}"]}
+  format:
+    args: [--quiet, --stdin-filename, "{file}", "-"]
+    stdin: true
+    formats: true
 usage: {exit: [2], pattern: "^Error: (No such option|Invalid value|Got unexpected extra argument)"}
 errors: {stream: stderr, lines: '^error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)

@@ -9,15 +9,13 @@
 description: oasdiff, Forge's own pinned OpenAPI diff
 source:
   - pinned
-versions:
-  verified: "1.33.0"
-  ranges:
-    - from: "1.33.0"
-      source: "oasdiff 1.33.0: https://github.com/oasdiff/oasdiff/releases/tag/v1.33.0; internal/errors.go (exit codes 100-107)"
-      ops:
-        "diff": [breaking, '{base}/{file}', '{file}', --fail-on, ERR, --format, singleline]
+releases:
+  covers: 1.33.0
+  tested: 1.33.0
+  sources:
+    1.33.0: "oasdiff 1.33.0: https://github.com/oasdiff/oasdiff/releases/tag/v1.33.0; internal/errors.go (exit codes 100-107)"
 operations:
-  "diff": {rest: true, files: one, base: true}
+  diff: {args: [breaking, "{base}/{file}", "{file}", --fail-on, ERR, --format, singleline, "{args}"]}
 usage: {exit: [100], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument)"}
 errors: {stream: stderr, lines: '^Error: '}
 read:

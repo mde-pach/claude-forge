@@ -18,15 +18,13 @@ description: Playwright Test
 source:
   - {project: {runtime: node}}
 packages: {npm: '@playwright/test'}
-versions:
-  verified: "1.64.1"
-  ranges:
-    - from: "1.12.0"
-      source: "github.com/microsoft/playwright/releases/tag/v1.12.0: Introducing Playwright Test (`npx playwright test`, #6816)"
-      ops:
-        "test": [test, --reporter=line]
+releases:
+  covers: 1.12.0
+  tested: 1.64.1
+  sources:
+    1.12.0: "github.com/microsoft/playwright/releases/tag/v1.12.0: Introducing Playwright Test (`npx playwright test`, #6816)"
 operations:
-  "test": {rest: true}
+  test: {args: [test, --reporter=line, "{args}"]}
 usage: {exit: [1], pattern: "^error: unknown option "}
 errors: {stream: stderr}
 diagnostics:

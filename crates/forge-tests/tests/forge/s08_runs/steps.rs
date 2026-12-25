@@ -301,10 +301,7 @@ fn s08_67_e_a_shared_run_reading_the_rules_files_is_given_every_units() {
         "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]
     });
     let mut tool = gg_out("grep -n TODO /dev/null", Some(reader));
-    if let Some(out) = tool["versions"]["ranges"][0]["ops"]["out"].as_array_mut() {
-        out.push(json!("{files}"));
-    }
-    tool["operations"]["out"] = json!({"files": "many"});
+    tool["operations"]["out"]["args"].as_array_mut().expect("its words").push(json!("{files}"));
     p.pack(&Pack::new("t").tool("gg", tool).rule(
         "no-todo",
         json!({

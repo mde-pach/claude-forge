@@ -46,20 +46,13 @@ pub fn git_version() -> String {
 pub const LINT_TODO: &[&str] = &["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}"];
 
 /// The tool file of `gg`: git, from the search path, whose `lint` is `git grep -n -e TODO` over the files it gets.
-/// One range covers every git from 1.0.0; `verified` is far ahead so no "newer than verified" line appears.
+/// It covers every git from 1.0.0; `tested` is far ahead so no "newer than" line appears.
 pub fn gg() -> Value {
     json!({
         "description": "git grep, driven as a linter of TODO lines",
         "source": [{"path": {"path_names": ["git"]}}],
-        "versions": {
-            "verified": "99.0.0",
-            "ranges": [{
-                "from": "1.0.0",
-                "source": "git grep --help",
-                "ops": {"lint": LINT_TODO}
-            }]
-        },
-        "operations": {"lint": {"files": "many"}},
+        "releases": {"covers": "1.0.0", "tested": "99.0.0", "sources": {"1.0.0": "git grep --help"}},
+        "operations": {"lint": {"args": LINT_TODO}},
         "usage": {"exit": [129], "pattern": "^error: unknown (option|switch)"},
         "errors": {"stream": "stderr"},
         "read": {
@@ -72,20 +65,23 @@ pub fn gg() -> Value {
     })
 }
 
-/// `gg` with these ranges.
-pub fn ranged(ranges: Value) -> Value {
+/// `gg` covering the releases from `covers`, the words of its `lint` by release.
+pub fn released(covers: &str, args: Value) -> Value {
     let mut tool = gg();
-    tool["versions"]["ranges"] = ranges;
+    let changes = args.as_object().into_iter().flat_map(|m| m.keys()).map(String::as_str);
+    let sources: serde_json::Map<String, Value> =
+        std::iter::once(covers).chain(changes).map(|v| (v.to_owned(), json!("git's release notes"))).collect();
+    tool["releases"] = json!({"covers": covers, "tested": "99.0.0", "sources": sources});
+    tool["operations"]["lint"]["args"] = args;
     tool
 }
 
 /// `gg` with one more operation `out`, which runs `script` through git's shell alias (`git -c alias.out=!<script>
-/// out`). `script` must hold no `{` or `}` (an operation template reads them as placeholders): write them as the
+/// out`). `script` must hold no `{` or `}` (an operation's words read them as placeholders): write them as the
 /// octal escapes `\173` and `\175` in a `printf` format.
 pub fn gg_out(script: &str, reader: Option<Value>) -> Value {
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["out"] = json!(["-c", format!("alias.out=!{script}"), "out"]);
-    tool["operations"]["out"] = json!({});
+    tool["operations"]["out"] = json!({"args": ["-c", format!("alias.out=!{script}"), "out"]});
     if let Some(reader) = reader {
         tool["read"]["out"] = reader;
     }

@@ -232,7 +232,7 @@ fn s06_25_a_copy_of_another_version_on_the_path_is_pin_missing() {
 /// `gg2`: git again, whose lint looks for FIXME instead of TODO.
 fn gg2() -> forge_tests::Value {
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--no-index", "-n", "-e", "FIXME", "--", "{files}"]);
+    tool["operations"]["lint"]["args"] = json!(["grep", "--no-index", "-n", "-e", "FIXME", "--", "{files}"]);
     tool
 }
 
@@ -271,11 +271,10 @@ fn s06_27_notes_name_the_substitute_that_runs() {
 #[test]
 fn s06_28_an_uncovered_version_with_uncovered_absent_is_not_covered() {
     let project = |uncovered: Option<&str>| {
-        let mut tool = gg();
+        let mut tool = released("99.0.0", json!(LINT_TODO));
         if let Some(uncovered) = uncovered {
             tool["version"] = json!({"uncovered": uncovered});
         }
-        tool["versions"]["ranges"][0]["from"] = json!("99.0.0");
         with_tool(tool)
     };
     let says = format!("no Forge tool file covers gg {} (Forge drives gg 99.0.0 and later)", git_version());
@@ -364,12 +363,10 @@ fn s06_18_a_managers_launch_runs_the_project_tool_it_has() {
 /// `patterns.cfg`'s `acme.pattern` keys, one per line.
 fn with_patterns() -> Project {
     let mut lister = gg();
-    lister["versions"]["ranges"][0]["ops"] = json!({"list": ["config", "--file", "{1}", "--get-all", "acme.pattern"]});
-    lister["operations"] = json!({"list": {"params": 1}});
+    lister["operations"] = json!({"list": {"args": ["config", "--file", "{1}", "--get-all", "acme.pattern"]}});
     lister.as_object_mut().expect("a tool is a map").remove("read");
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"] =
-        json!({"lint": ["grep", "--no-index", "-n", "{patterns:-e}", "--", "{files}"]});
+    tool["operations"]["lint"]["args"] = json!(["grep", "--no-index", "-n", "{patterns:-e}", "--", "{files}"]);
     tool["provided"] = json!({"patterns": {
         "from": {"tool": "lister", "op": "list", "args": ["patterns.cfg"]},
         "each": "line",

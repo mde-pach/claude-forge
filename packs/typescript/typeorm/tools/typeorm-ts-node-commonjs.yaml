@@ -28,16 +28,13 @@ source:
   - project
 packages: {npm: typeorm}
 version: {args: [version]}
-versions:
-  verified: "1.1.2"
-  ranges:
-    - from: "0.3.2"
-      source: "npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)"
-      ops:
-        "migrate": [migration:run]
-        "migrations-check": [migration:generate]
+releases:
+  covers: 0.3.2
+  tested: 1.1.2
+  sources:
+    0.3.2: npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)
 operations:
-  "migrate": {rest: true}
-  "migrations-check": {rest: true}
+  migrate: {args: [migration:run, "{args}"]}
+  migrations-check: {args: [migration:generate, "{args}"]}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
 errors: {stream: stderr}

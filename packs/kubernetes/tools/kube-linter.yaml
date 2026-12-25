@@ -8,15 +8,13 @@ description: kube-linter, Forge's own pinned Kubernetes manifest linter
 source:
   - pinned
 version: {args: [version]}
-versions:
-  verified: "0.8.3"
-  ranges:
-    - from: "0.8.3"
-      source: "kube-linter 0.8.3: https://github.com/stackrox/kube-linter/releases/tag/v0.8.3; kube-linter lint --help"
-      ops:
-        "lint": [lint, --format, plain, --config, '{config}', '{files}']
+releases:
+  covers: 0.8.3
+  tested: 0.8.3
+  sources:
+    0.8.3: "kube-linter 0.8.3: https://github.com/stackrox/kube-linter/releases/tag/v0.8.3; kube-linter lint --help"
 operations:
-  "lint": {rest: true, files: many}
+  lint: {args: [lint, --format, plain, --config, "{config}", "{files}", "{args}"]}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument|invalid format)"}
 errors: {stream: stderr, lines: '^Error: '}
 read:

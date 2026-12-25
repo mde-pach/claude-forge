@@ -35,47 +35,36 @@ preferred:
     - Some mypy settings have no ty rule (for example `implicit_reexport = false`): say so in the change.
     - Swap mypy for ty in the dev dependencies, pre-commit and CI together, then remove the mypy settings.
   sources: ["https://docs.astral.sh/ty/coming-from-mypy-or-pyright/"]
-versions:
-  verified: "2.4.1"
-  ranges:
-    - from: "1.0.0"
-      to: "1.16.0"
-      source: "mypy 1.0.0 (error codes shown by default since 0.990); verified 1.0.0, 1.5.1"
-      ops:
-        "typecheck": [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes, --hide-absolute-path, --no-color-output, '{environment.interpreter:--python-executable}', '.']
-      migration:
-        guide: |
-          mypy 2.0 changes defaults; expect new errors on the first run.
-          - `--local-partial-types` is on: a partial type is no longer inferred from assignments in another scope.
-          - `--strict-bytes` is on (PEP 688): `bytearray` and `memoryview` are no longer accepted as `bytes`.
-          - `--allow-redefinition` now behaves like 1.x's `--allow-redefinition-new`; `--allow-redefinition-old`
-            keeps the old behaviour.
-          - `--python-version 3.9` is no longer supported: target 3.10 or newer.
-          - `--ignore-missing-imports` now applies to every package.
-          - Assigning `None` to a non-Optional class variable declared with a type comment is an error.
-        sources: ["https://mypy-lang.blogspot.com/2026/05/mypy-20-relased.html"]
-    - from: "1.16.0"
-      to: "2.0.0"
-      source: "mypy 1.16 release notes, Option to Exclude Everything in .gitignore: `--exclude-gitignore` (PR 18696): https://mypy.readthedocs.io/en/stable/changelog.html"
-      ops:
-        "typecheck": [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes, --hide-absolute-path, --no-color-output, --exclude-gitignore, '{environment.interpreter:--python-executable}', '.']
-      migration:
-        guide: |
-          mypy 2.0 changes defaults; expect new errors on the first run.
-          - `--local-partial-types` is on: a partial type is no longer inferred from assignments in another scope.
-          - `--strict-bytes` is on (PEP 688): `bytearray` and `memoryview` are no longer accepted as `bytes`.
-          - `--allow-redefinition` now behaves like 1.x's `--allow-redefinition-new`; `--allow-redefinition-old`
-            keeps the old behaviour.
-          - `--python-version 3.9` is no longer supported: target 3.10 or newer.
-          - `--ignore-missing-imports` now applies to every package.
-          - Assigning `None` to a non-Optional class variable declared with a type comment is an error.
-        sources: ["https://mypy-lang.blogspot.com/2026/05/mypy-20-relased.html"]
-    - from: "2.0.0"
-      source: "mypy 2.0.0 (defaults changed, output format unchanged; `--exclude-gitignore` also reads .git/info/exclude, PR 21286); verified 2.4.1"
-      ops:
-        "typecheck": [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes, --hide-absolute-path, --no-color-output, --exclude-gitignore, '{environment.interpreter:--python-executable}', '.']
+releases:
+  covers: 1.0.0
+  tested: 2.4.1
+  sources:
+    1.0.0: "mypy 1.0.0 (error codes shown by default since 0.990); verified 1.0.0, 1.5.1"
+    1.16.0: "mypy 1.16 release notes, Option to Exclude Everything in .gitignore: `--exclude-gitignore` (PR 18696): https://mypy.readthedocs.io/en/stable/changelog.html"
+    2.0.0: "mypy 2.0.0 (defaults changed, output format unchanged; `--exclude-gitignore` also reads .git/info/exclude, PR 21286); verified 2.4.1"
+  migration:
+    1.0.0:
+      guide: |
+        mypy 2.0 changes defaults; expect new errors on the first run.
+        - `--local-partial-types` is on: a partial type is no longer inferred from assignments in another scope.
+        - `--strict-bytes` is on (PEP 688): `bytearray` and `memoryview` are no longer accepted as `bytes`.
+        - `--allow-redefinition` now behaves like 1.x's `--allow-redefinition-new`; `--allow-redefinition-old`
+          keeps the old behaviour.
+        - `--python-version 3.9` is no longer supported: target 3.10 or newer.
+        - `--ignore-missing-imports` now applies to every package.
+        - Assigning `None` to a non-Optional class variable declared with a type comment is an error.
+      sources: [https://mypy-lang.blogspot.com/2026/05/mypy-20-relased.html]
 operations:
-  "typecheck": {rest: true}
+  typecheck:
+    args:
+      1.0.0:
+        [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes,
+         --hide-absolute-path, --no-color-output, "{environment.interpreter:--python-executable}", .,
+         "{args}"]
+      1.16.0:
+        [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes,
+         --hide-absolute-path, --no-color-output, --exclude-gitignore,
+         "{environment.interpreter:--python-executable}", ., "{args}"]
 usage: {exit: [2], pattern: "^mypy: error: "}
 errors: {stream: stderr, lines: '^mypy: error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)

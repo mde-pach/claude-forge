@@ -78,7 +78,7 @@ fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pa
             to: m.to.clone(),
             when: ctx.plan(Some(&m.when), file, ptr(&ptr("/migrations", i), "when"), Site::Norm),
             tools: Vec::new(),
-            guide: crate::model::support::Guide { guide: m.guide.clone(), sources: m.sources.clone() },
+            guide: crate::model::tool_release::Guide { guide: m.guide.clone(), sources: m.sources.clone() },
         })
         .collect();
     let provenance = Provenance {

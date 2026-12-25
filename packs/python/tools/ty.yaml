@@ -14,26 +14,28 @@ provided:
     from: {tool: pep660-static, op: folders, args: ['{environment.interpreter}']}
     each: line
     kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
-versions:
-  verified: "1.4.0"
-  ranges:
-    - from: "0.0.86"
-      source: "ty 0.0.86 and 1.4.0: ty check --help"
-      ops:
-        "typecheck": [check, --output-format, concise, '{environment.interpreter:--python}', '{import_folders:--extra-search-path}']
-        "typecheck-gitlab": [check, --output-format, gitlab, '{environment.interpreter:--python}', '{import_folders:--extra-search-path}']
+releases:
+  covers: 0.0.86
+  tested: 1.4.0
+  sources:
+    0.0.86: "ty 0.0.86 and 1.4.0: ty check --help"
 operations:
   # ty server answers it with every file's diagnostics, written as `ty check --output-format concise`
   # prints them (exit 1 on any error or warning, as ty check does)
-  "typecheck":
-    rest: true
+  typecheck:
+    args:
+      [check, --output-format, concise, "{environment.interpreter:--python}",
+       "{import_folders:--extra-search-path}", "{args}"]
     served:
       by: ty server
       ask: workspace/diagnostic
       line: "{path}:{line}:{column}: {level}[{code}] {message}"
       levels: {"1": error, "2": warning, "*": info}
       fails: [error, warning]
-  "typecheck-gitlab": {rest: true}
+  typecheck-gitlab:
+    args:
+      [check, --output-format, gitlab, "{environment.interpreter:--python}",
+       "{import_folders:--extra-search-path}", "{args}"]
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 # one reader for the command line and the server's answer (written in the same form): a diagnostic's
 # level is read, so warnings are advice and info (the server's hints) is no finding, as the CLI shows them
@@ -49,9 +51,8 @@ errors: {stream: stderr}
 needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
 # The rules Forge writes, as each release names them: read from `ty explain rule` ("Stable (since …)")
 # of every release 0.0.86 to 1.4.0; every other code Forge writes is stable on all of them.
-codes:
-  renames:
-    - {code: unused-coroutine, since: 1.4.0, earlier: ["unused-awaitable"]}
+renamed:
+  1.4.0: {unused-awaitable: unused-coroutine}
 config:
   locations:
     - {file: ty.toml}

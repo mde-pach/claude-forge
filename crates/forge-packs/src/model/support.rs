@@ -1,6 +1,7 @@
 //! What items stand on: file roles (spec 03), tools (spec 06), command models (spec 06, read by the guard), and
 //! pack data (spec 02).
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::glob::GlobTemplate;
@@ -22,6 +23,7 @@ use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_ops::{ValueHole, Word};
 use crate::model::tool_provision::Provision;
 use crate::model::tool_reader::Reader;
+use crate::model::tool_release::{ByRelease, Codes, Guide, Releases};
 use crate::model::tool_serve::TypesServe;
 use crate::model::tool_version::VersionRead;
 use crate::model::values::{Globs, Pattern};
@@ -145,37 +147,17 @@ pub struct Substitute {
     pub when: Condition<Run>,
 }
 
-/// The files an operation takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
-pub(crate) enum OpFiles {
-    /// None.
-    #[default]
-    None,
-    /// One.
-    One,
-    /// Many.
-    Many,
-}
-
 /// A declared operation (spec 06 `operations`).
-#[expect(clippy::struct_excessive_bools, reason = "one field per flag of the tool file (06 Formats)")]
-#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields, default)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Operation {
-    /// Its declared parameter count.
-    pub params: u32,
-    /// Whether more arguments may follow.
-    pub rest: bool,
-    /// The files it takes.
-    pub(crate) files: OpFiles,
+    /// Its words, by release; what they name is what a caller gives it (`{1}`…, `{file}`, `{files}`, `{args}`).
+    pub args: ByRelease<Vec<Word>>,
     /// Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).
+    #[serde(default)]
     pub stdin: bool,
-    /// Whether its template takes the base (`{base}`).
-    pub(crate) base: bool,
     /// It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).
-    #[serde(deserialize_with = "crate::wire::marker")]
+    #[serde(default, deserialize_with = "crate::wire::marker")]
     #[schemars(with = "Option<crate::wire::True>")]
     pub formats: bool,
     /// How a running server answers it instead of its command line (06.155).
@@ -183,9 +165,29 @@ pub struct Operation {
 }
 
 impl Operation {
+    /// What its words name.
+    fn names(&self) -> impl Iterator<Item = Cow<'_, str>> {
+        self.args.values().flatten().flat_map(Word::names)
+    }
+
+    /// How many arguments a call fills `{1}`…`{N}` with.
+    pub fn params(&self) -> usize {
+        self.names().filter_map(|n| n.parse().ok()).max().unwrap_or(0)
+    }
+
+    /// Whether a call may have more arguments (`{args}`).
+    pub(crate) fn takes_more(&self) -> bool {
+        self.names().any(|n| n == "args")
+    }
+
+    /// Whether it takes one file (`{file}`).
+    pub(crate) fn takes_a_file(&self) -> bool {
+        self.names().any(|n| n == "file")
+    }
+
     /// Whether it takes files (`{file}`, `{files}`).
     pub fn takes_files(&self) -> bool {
-        self.files != OpFiles::None
+        self.names().any(|n| n == "file" || n == "files")
     }
 }
 
@@ -278,36 +280,6 @@ impl ServedAsk {
     }
 }
 
-/// A version range of a tool, with its operations' templates.
-#[derive(Debug, Clone)]
-pub struct VersionSpan {
-    /// The first version.
-    pub from: Version,
-    /// The first version past it; `None`: open.
-    pub to: Option<Version>,
-    /// The changelog it was taken from.
-    pub source: String,
-    /// Each operation's words on this span; `None`: it cannot do it.
-    pub ops: BTreeMap<OpName, Option<Vec<Word>>>,
-    /// Its `config`, when it differs from the tool's (06.159).
-    pub(crate) config: Option<crate::model::tool_config::Config>,
-    /// The move from this span to the last one, which Forge prefers (05.107).
-    pub(crate) migration: Option<Guide>,
-}
-
-/// What the agent needs to move a project to what Forge prefers (05.107): written from the official migration
-/// documentation, which `sources` names.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Guide {
-    /// The move, step by step: what changes, how the old settings map to the new, what has no equivalent.
-    #[schemars(length(min = 1))]
-    pub(crate) guide: String,
-    /// The official documentation it is written from (URLs).
-    #[schemars(length(min = 1))]
-    pub(crate) sources: Vec<String>,
-}
-
 /// The tool Forge prefers to this one for the same job, and the move to it (05.107).
 #[derive(Debug, Clone)]
 pub(crate) struct Preferred {
@@ -315,21 +287,6 @@ pub(crate) struct Preferred {
     pub(crate) tool: ToolId,
     /// The move.
     pub(crate) guide: Guide,
-}
-
-/// The config files of the releases before a tool's first range (06.159): found, they are the project's config,
-/// which Forge does not attach to.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Before {
-    /// Where the change of config files was read (a migration guide).
-    #[schemars(length(min = 1))]
-    pub source: String,
-    /// The config files, in the old releases' search order.
-    #[schemars(length(min = 1))]
-    pub(crate) locations: Vec<crate::model::tool_config::Location>,
-    /// The move from these releases to the first range (05.107).
-    pub(crate) migration: Option<Guide>,
 }
 
 /// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
@@ -340,17 +297,6 @@ pub(crate) struct CodePlaces {
     /// Whether it declares where a code's options go (an `audit.effective.at` entry's `options`); else a rule
     /// cannot write them.
     pub(crate) options: bool,
-}
-
-/// A tool's verified versions.
-#[derive(Debug, Clone)]
-pub struct Versions {
-    /// The version the pack was verified against.
-    pub(crate) verified: Version,
-    /// The spans, in order.
-    pub spans: Vec<VersionSpan>,
-    /// The config files of the releases before the first span.
-    pub(crate) before: Option<Before>,
 }
 
 /// A tool's usage error signature.
@@ -367,26 +313,6 @@ pub enum Usage {
         /// The output pattern.
         pattern: Pattern,
     },
-}
-
-/// A diagnostic renamed across versions.
-#[derive(Debug, Clone)]
-pub struct Rename {
-    /// The current code.
-    pub code: String,
-    /// Since when.
-    pub since: Version,
-    /// Its earlier names.
-    pub earlier: Vec<String>,
-}
-
-/// A tool's diagnostic codes.
-#[derive(Debug, Clone, Default)]
-pub struct Codes {
-    /// The version each code appeared in.
-    pub since: BTreeMap<String, Version>,
-    /// Renames.
-    pub renames: Vec<Rename>,
 }
 
 /// A dependency a tool needs from a version (`needs`, 06.158): the project's language, as its ecosystem declares it.
@@ -450,8 +376,8 @@ pub struct Tool {
     pub substitutes: Vec<Substitute>,
     /// How its version is read.
     pub version: VersionRead,
-    /// Its verified versions; `None`: unversioned.
-    pub versions: Option<Versions>,
+    /// The releases its file covers; `None`: Forge does not drive it.
+    pub releases: Option<Releases>,
     /// Its operations.
     pub operations: BTreeMap<OpName, Operation>,
     /// Its usage error signature.
@@ -463,8 +389,10 @@ pub struct Tool {
     /// Its diagnostic codes.
     pub codes: Codes,
     /// Where the project configures it and how Forge's settings reach it; `None`: configured wherever it runs
-    /// (06.58).
+    /// (06.58). The newest release's, where it changes between releases.
     pub config: Option<Config>,
+    /// Its config, by release (06.159).
+    pub(crate) configs: ByRelease<Config>,
     /// Its audit; `None`: not auditable.
     pub audit: Option<Audit>,
     /// Its readers, by operation.
@@ -508,43 +436,47 @@ impl Tool {
         name.starts_with(ENVIRONMENT_VALUE) || self.provided.contains_key(name)
     }
 
-    /// The span covering `version`, if any.
-    pub fn span(&self, version: &Version) -> Option<&VersionSpan> {
-        let v = self.versions.as_ref()?;
-        v.spans.iter().find(|s| *version >= s.from && s.to.as_ref().is_none_or(|t| version < t))
+    /// Whether its file covers `release`.
+    pub fn covers(&self, release: &Version) -> bool {
+        self.releases.as_ref().is_some_and(|r| r.cover(release))
     }
 
-    /// The tool as `release` sees it (06.159): the `config` of the span covering it, when that span gives one; the
-    /// tool's own for any other release, or when the release is not known.
-    pub fn at_release(&self, release: Option<&Version>) -> std::borrow::Cow<'_, Tool> {
-        match release.and_then(|r| self.span(r)).and_then(|s| s.config.as_ref()) {
-            Some(config) => std::borrow::Cow::Owned(Tool { config: Some(config.clone()), ..self.clone() }),
-            None => std::borrow::Cow::Borrowed(self),
+    /// Its configs of older releases (06.159), each with whether the file covers those releases.
+    fn older_configs(&self) -> impl Iterator<Item = (bool, &Config)> {
+        let covers = self.releases.as_ref().map(|r| &r.covers);
+        self.configs.changes().rev().skip(1).filter_map(move |(from, config)| Some((from >= covers, config?)))
+    }
+
+    /// The tool as `release` sees it (06.159): with that release's `config`; with its own for one the file does not
+    /// cover, or when the release is not known.
+    pub fn at_release(&self, release: Option<&Version>) -> Cow<'_, Tool> {
+        let config = release.filter(|r| self.covers(r)).and_then(|r| self.configs.at(r));
+        match config.filter(|c| self.config.as_ref() != Some(c)) {
+            Some(config) => Cow::Owned(Tool { config: Some(config.clone()), ..self.clone() }),
+            None => Cow::Borrowed(self),
         }
     }
 
-    /// The tool as each release it describes sees it (06.159): as its own `config`, then as each range giving one.
-    pub fn at_each_release(&self) -> impl Iterator<Item = std::borrow::Cow<'_, Tool>> {
-        let spans = self.versions.iter().flat_map(|v| v.spans.iter());
-        std::iter::once(std::borrow::Cow::Borrowed(self)).chain(spans.filter_map(|s| {
-            let config = s.config.as_ref()?;
-            Some(std::borrow::Cow::Owned(Tool { config: Some(config.clone()), ..self.clone() }))
-        }))
+    /// The tool as each release its file covers sees it (06.159), the newest first.
+    pub fn at_each_release(&self) -> impl Iterator<Item = Cow<'_, Tool>> {
+        let older = self.older_configs().filter(|(covered, _)| *covered);
+        let older = older.map(|(_, c)| Cow::Owned(Tool { config: Some(c.clone()), ..self.clone() }));
+        std::iter::once(Cow::Borrowed(self)).chain(older)
     }
 
-    /// The config files of the releases before its first range (06.159).
-    pub fn before(&self) -> &[crate::model::tool_config::Location] {
-        self.versions.as_ref().and_then(|v| v.before.as_ref()).map_or(&[], |b| b.locations.as_slice())
+    /// The config files of the releases before those its file covers (06.159).
+    pub fn before(&self) -> impl Iterator<Item = &crate::model::tool_config::Location> {
+        self.older_configs().filter(|(covered, _)| !covered).flat_map(|(_, c)| &c.locations)
     }
 
-    /// The oldest release a range covers.
+    /// The oldest release its file covers.
     pub fn oldest(&self) -> Option<&Version> {
-        self.versions.as_ref().and_then(|v| v.spans.first()).map(|s| &s.from)
+        self.releases.as_ref().map(|r| &r.covers)
     }
 
     /// The newest release the tool file has been proven on.
-    pub fn verified(&self) -> Option<&Version> {
-        self.versions.as_ref().map(|v| &v.verified)
+    pub fn tested(&self) -> Option<&Version> {
+        self.releases.as_ref().map(|r| &r.tested)
     }
 
     /// Whether its sources take Forge's pin (a `pinned` entry, 06.24): the one answer to "is it pinned".
@@ -552,9 +484,9 @@ impl Tool {
         self.provision.is_some() && self.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
     }
 
-    /// Whether Forge drives it (it has `versions`), or only finds and reports it.
+    /// Whether Forge drives it (it has `releases`), or only finds and reports it.
     pub fn is_driven(&self) -> bool {
-        self.versions.is_some()
+        self.releases.is_some()
     }
 
     /// Its include setup (spec 05 "Include setup"): `<pack id of the tool>/tools/<tool>`, for a pack's tool whose

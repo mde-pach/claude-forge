@@ -14,7 +14,7 @@ use crate::model::code::Builtin;
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::items::{BaseRef, PatternMode, Phase};
 use crate::model::shell::ShellHole;
-use crate::model::support::{OpFiles, Tool};
+use crate::model::support::Tool;
 use crate::source::TreeFile;
 use crate::wire::Reader;
 use crate::wire::files as wf;
@@ -173,7 +173,7 @@ fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
                 .and_then(|id| s.tools.get(&id))
                 .and_then(|tool| tool.operations.iter().find(|(n, _)| n.as_str() == t.op));
             // An undeclared operation is reported where it is named.
-            decl.is_none_or(|(_, op)| op.files != OpFiles::None)
+            decl.is_none_or(|(_, op)| op.takes_files())
         }
     };
     if !receives {
@@ -268,7 +268,7 @@ fn tests(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
 
 /// 06.158: an item that talks about a tool of its pack without running it names it. The tools whose id `text` holds
 /// as a word (any case) that `named` lacks, of those held by `pack` or a pack above it whose release a project's
-/// dependencies give (`packages` and `versions`: the tools whose span can set an item aside).
+/// dependencies give (`packages` and `releases`: the tools whose span can set an item aside).
 pub(crate) fn unnamed_tools<'t>(
     text: &str,
     named: &[&ToolId],
@@ -286,7 +286,7 @@ pub(crate) fn unnamed_tools<'t>(
     };
     tools
         .values()
-        .filter(|t| !t.packages.is_empty() && t.versions.is_some() && of_pack(t))
+        .filter(|t| !t.packages.is_empty() && t.releases.is_some() && of_pack(t))
         .filter(|t| !named.contains(&&t.id) && word(t.id.as_str()))
         .map(|t| &t.id)
         .collect()
