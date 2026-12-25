@@ -91,7 +91,7 @@ struct Required {
 impl Required {
     fn of(m: &Match) -> Required {
         let value = text(&m.value);
-        let major = VersionRange::lowest_of(&value).map(|v| v.major());
+        let major = oldest(&value, None).map(|v| v.major());
         Required { name: m.keys.last().cloned().unwrap_or_default(), value, major }
     }
 

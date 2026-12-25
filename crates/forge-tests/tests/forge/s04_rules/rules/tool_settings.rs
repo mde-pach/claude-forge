@@ -646,3 +646,26 @@ fn s04_49_d_a_check_is_asked_where_its_when_holds() {
         .file("none.json", "{}");
     assert_eq!(p.check().sorted_messages("acme/named"), ["list.json", "table.json", "text.json"]);
 }
+
+/// A requirement's lowest version is read one way: as Python writes it first, then as npm does.
+#[test]
+fn s04_53_majors_are_of_the_lowest_version_a_requirement_allows() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "together",
+        settings_rule(
+            "The parts share a major.",
+            json!({"settings": ["app.json"], "check": [{
+                "key": "core", "must": {"same_major_as": ["plugin"]}, "missing": "allowed",
+                "says": "core {value} is {major}, plugin {with_value} is {with_major}",
+            }]}),
+        ),
+    ));
+    let messages = |core: &str, plugin: &str| {
+        p.file("app.json", &json!({"core": core, "plugin": plugin}).to_string());
+        p.check().finding_messages("acme/together")
+    };
+    assert_eq!(messages("~=5.1", ">=5,<6"), [""; 0]);
+    assert_eq!(messages("~=5.1", "==6.*"), ["core ~=5.1 is 5, plugin ==6.* is 6"]);
+    assert_eq!(messages("^5.1", "~=6.0"), ["core ^5.1 is 5, plugin ~=6.0 is 6"]);
+}
