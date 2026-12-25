@@ -46,9 +46,9 @@ ecosystems:
       # Pipenv) is activated in the agent's shell the way `source bin/activate` does; a conda
       # prefix never is
       activate: {var: $VIRTUAL_ENV, holds: pyvenv.cfg}
-    # an example project's install, with Forge's uv and the Python uv manages at the runtime's
-    # version above: never a system one older than the case's packages need, nor one newer than
-    # their wheels
+    # an example project's install, with Forge's uv and a Python that uv manages, the
+    # version of uv's own `installer`: never a system one older than the case's packages need, nor
+    # one newer than their wheels
     test_install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
 # each fact with its value when no signal holds
 facts:

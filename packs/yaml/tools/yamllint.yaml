@@ -1,5 +1,5 @@
-# yamllint, Forge's own pinned YAML checker: one range, the pin (its
-# `pin`), proven on 1.38.0 through uvx. The yaml/valid rule calls `yamllint lint`:
+# yamllint, Forge's own pinned YAML checker,
+# proven on 1.38.0 through uvx. The yaml/valid rule calls `yamllint lint`:
 # `-f parsable -c <config> <files>`, the config switching on only key-duplicates (a config without
 # `extends` enables only the rules it lists; syntax errors are always reported). Exit: 0 clean,
 # 1 an error found, 2 a warning only (not configured here).

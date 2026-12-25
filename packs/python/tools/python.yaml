@@ -1,5 +1,5 @@
-# python, the project's interpreter: Forge drives no operation of it, so it has no
-# ranges. A check that runs `python` runs the project's own, its environment's (the active
+# python, the project's interpreter: Forge drives no operation of it, so its file
+# names no releases. A check that runs `python` runs the project's own, its environment's (the active
 # virtualenv, `.venv`), and never a global Python: without an environment it is unavailable.
 
 description: python, the project's interpreter

@@ -10,7 +10,7 @@ enforce:
         # a function or class defined in the handler logs on its own
           stopBy: {any: [kind: function_definition, kind: lambda, kind: class_definition]}
     # the receiver is a logging Logger by its type, whatever it is called; the root
-    # logger's logging.error(…) is python/no-root-logger's
+    # logger's logging.error(…) is python/ruff's (LOG015)
       where:
         L: {type: {module: logging, name: [Logger, LoggerAdapter]}}
 tests:

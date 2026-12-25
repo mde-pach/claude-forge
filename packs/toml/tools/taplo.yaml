@@ -1,5 +1,5 @@
-# taplo, Forge's own pinned TOML toolkit: one range, the pin (its
-# `pin`, the taplo wheel on PyPI), proven on 0.9.3 through uvx. The toml/valid rule calls
+# taplo, Forge's own pinned TOML toolkit (the taplo wheel on PyPI),
+# proven on 0.9.3 through uvx. The toml/valid rule calls
 # `taplo check`: `check --no-schema --colors never <files>` (`check` is `lint`'s alias;
 # without schemas it checks syntax and conflicting keys, offline). Each problem is two lines on
 # stderr: `error: <message>`, then ` ┌─ <path>:<line>:<column>`. Exit: 0 clean, 1 an invalid file.

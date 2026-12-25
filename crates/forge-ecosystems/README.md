@@ -14,7 +14,7 @@ skeleton, the private `type_server` module (`TypeService<L: Language>`: the file
 kind, diagnostics with and without the change, a name's declaration, the cache of what dependencies declare); a
 `Language` adds its own (`check`, `decl`, `in_import`, `deprecated`). Its server is a `Protocol`: `lsp::Lsp` (the
 `initialize` handshake, documents with versions, pull diagnostics) for both, and tsserver's (its wire and its
-`open`/`updateOpen` document sync) in `typescript`, chosen once by the entry's `protocol`. The TypeScript service
+`open`/`updateOpen` document sync) in `typescript`, chosen once by the entry's `code`. The TypeScript service
 preloads one source of each tsconfig project among the unit's files (`ServerLaunch::files`). Not here: every `check` and `setup-action`
 (forge-extensions).
 

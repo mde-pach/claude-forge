@@ -1,5 +1,5 @@
-# Trivy, Forge's own pinned misconfiguration scanner: one
-# range, the pin (its `pin`), proven on 0.75.0 with its bundled checks
+# Trivy, Forge's own pinned misconfiguration scanner,
+# proven on 0.75.0 with its bundled checks
 # (--skip-check-update). terraform/misconfig runs `scan` in each directory of a changed .tf /
 # .tofu file, now and as it was at the base: `config --misconfig-scanners terraform
 # --severity HIGH,CRITICAL --skip-check-update --skip-version-check --format json --cache-dir <dir>

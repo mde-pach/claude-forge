@@ -1,4 +1,4 @@
-# What forge_condor reads (python/no-dead-code, §6.4). A project's .forge/builtins/condor.yaml
+# What forge_condor reads (python/no-dead-code). A project's .forge/data/condor.yaml
 # replaces a key.
 
 # condor's kinds (0.2.0, 0.3.0) that are code; `whitelist_entry` (a whitelist line naming

@@ -5,7 +5,7 @@ names: everything about a tool comes from its pack's tool file, through the Cata
 
 | Module | Owns |
 |---|---|
-| `spec` | `ToolSpecs`: the Catalog's tools by id. Every section is typed once, in forge-packs `model` (`tool_reader`, `tool_diagnostics`, `tool_audit`, `tool_config`, `tool_provision`, `tool_version`, `tool_serve`), and checked when the tool file loads; forge-tools borrows those types and adds the behaviour. |
+| `spec` | `ToolSpecs`: the Catalog's tools by id. Every section is typed once, in forge-packs `model` (`tool_audit`, `tool_config`, `tool_findings`, `tool_ops`, `tool_pin`, `tool_release`, `tool_serve`, `tool_version`), and checked when the tool file loads; forge-tools borrows those types and adds the behaviour. |
 | `resolve` | `ToolTable`: the one tool table of a Project (built by forge-project alone, `ToolTable::new(TableParts)`): its specs, search path, version cache, provisioner (under the invocation's `Downloads`) and servers. `ToolTable::resolve(unit, tool)` answers "which executable, which version" (substitutes, then project, then pinned cache, then path) once per (tool, unit) per process; `configured` / `project_configures` answer the plan. `Resolutions` is a view over the table's resolutions a report lists (the pairs asked, read from the one memo). |
 | `provision` | `Provisioner` (the table's): pins, release downloads checked against their sha256 under a per-tool lock, installer packages, remembered failures, PATH directories (`link_path_dirs`, `path_dirs`). |
 | `runner` | `ToolRunner`: the one place that builds an `Invocation` (search PATH, tool env) and runs it through core's `Proc`. |
@@ -18,7 +18,7 @@ names: everything about a tool comes from its pack's tool file, through the Cata
 | `unit` | `UnitView`: what resolution needs from a unit. A port: forge-app answers it from the plan (`FactsUnits`). |
 | `format` | `Formatters`: bytes as the active formatter covering their path leaves them (10.13). |
 | `launch` | `Launch`: a tool as the agent's own calls run it, kept with the identities of what it was made from (06.102, 06.150). |
-| `provided` | Provided values: another tool's operation run once per unit and run, kept across runs (06.151). |
+| `values` | A tool's `values`: another tool's operation run once per unit and run, kept across runs (06.151). |
 | `versions` | `VersionCache`: what each executable identity answers, across runs (06.12). |
 | `run_files`, `output` | What Forge writes and reads beside one run; what a tool printed, escape sequences removed (06.46). |
 | `sdk` | `PackTools`: the SDK's tool port, a pack code's `ToolCall` run and read here. |

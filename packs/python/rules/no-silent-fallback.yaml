@@ -2,8 +2,8 @@ description: "An except clause for an I/O, network or database failure (OSError,
 scope: {language: python}
 severity: advice
 enforce:
-  # Exception and BaseException are python/no-blind-except's (BLE001), pass and continue
-  # python/no-silent-except's (S110/S112); a narrow lookup error (KeyError, ValueError,
+  # Exception and BaseException are python/ruff's (BLE001), pass and continue too
+  # (S110, S112); a narrow lookup error (KeyError, ValueError,
   # FileNotFoundError) turned into None is ordinary code
   - ast-grep:
       rule:

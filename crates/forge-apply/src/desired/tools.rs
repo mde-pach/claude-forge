@@ -94,7 +94,7 @@ fn push_new<T: PartialEq>(list: &mut Vec<T>, item: T) {
     }
 }
 
-/// What one tool's config facet makes apply write.
+/// What one tool's `config` section makes apply write.
 #[derive(Default)]
 pub(crate) struct ToolArtifacts {
     pub(crate) files: Vec<OwnedFile>,
@@ -187,7 +187,7 @@ impl ToolAt<'_> {
     }
 }
 
-/// The artifacts of every tool with a config facet the plan's rules use (those `rules` keeps).
+/// The artifacts of every tool with a `config` section the plan's rules use (those `rules` keeps).
 pub(crate) fn artifacts<'s>(
     plan: &Plan<'_, '_>,
     rules: &dyn Fn(&RuleId) -> bool,

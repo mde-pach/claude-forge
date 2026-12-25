@@ -10,7 +10,7 @@
 #   check as Forge writes it is a usage error (6.19.3: `unknown or unexpected option:
 #   --to-schema`), and the shadow database is a flag or a schema field Forge's rule does not
 #   read: `migrations-check` cannot. (4.16.2-6.19.3 do run `--to-schema-datamodel` on SQLite,
-#   verified; a range could use it if the rule learnt the pre-7 shadow URL.)
+#   verified; the check could use it there if the rule learnt the pre-7 shadow URL.)
 # - `--exit-code` exists from 3.11.0 (release 3.11.0: "a new `--exit-code` flag to the
 #   `migrate diff` command"): 0 no difference, 2 difference, 1 error (verified 4.16.2-7.10.1).
 #   NOTE for the rule: today it fails on any non-zero exit, so an error (1, e.g. P3006 a

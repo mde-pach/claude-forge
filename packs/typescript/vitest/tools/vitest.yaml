@@ -6,7 +6,7 @@
 #   Verified: 0.8.3 rejects it (`CACError: Unknown option \`--changed\``, exit 1), 0.8.4 runs
 #   the tests related to the uncommitted change. 0.8.4 is the oldest covered release: older
 #   ones cannot do one of Forge's two invocations, and they are early-2022 0.x releases, not
-#   worth a range of their own.
+#   worth covering.
 # - Nothing Forge invokes changed since: `run`, `run --changed` behave the same
 #   on 0.8.4, 1.6.1, 3.2.7, 4.1.12, 5.0.5 (later `--changed` entries are fixes: v4.0.0 #8270
 #   `--changed` for `vitest list`, v5.0.4 #11432 project files and mocks, v5.0.5 #11583 quoted

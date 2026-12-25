@@ -319,7 +319,7 @@ pub enum Action {
         tool: ToolId,
         /// The operation.
         op: OpName,
-        /// Its arguments, one per declared parameter (or more with `rest`).
+        /// Its arguments (06.39).
         args: Vec<String>,
         /// Which of its findings the rule takes.
         takes: Takes,

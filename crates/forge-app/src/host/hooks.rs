@@ -1,6 +1,6 @@
 //! The hook entries Forge registers (spec 09 Formats, "Hook entries") and the hook wrapper each runs (spec 10
 //! Formats). Claude Code's tools join the matchers by kind; the tools of every server the packs know join theirs from
-//! its `serve` facet, whoever set the server up (09.2, 09.3).
+//! its `mcp` section, whoever set the server up (09.2, 09.3).
 
 use std::time::Duration;
 

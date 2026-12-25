@@ -1,5 +1,5 @@
-# editorconfig-checker, Forge's own pinned .editorconfig checker: one range, the pin (its
-# `pin`), proven on 4.0.2. git/editorconfig calls `lint`: `-no-color -format gcc -config
+# editorconfig-checker, Forge's own pinned .editorconfig checker,
+# proven on 4.0.2. git/editorconfig calls `lint`: `-no-color -format gcc -config
 # <json> <files>`. Exit: 0 clean, 1 violations (and a file it cannot stat: no gcc line then), 2 a
 # usage error or an unparsable config.
 

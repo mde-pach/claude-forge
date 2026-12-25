@@ -107,7 +107,7 @@ Claude Code tool.
    built from has the same answer, 09.20) answers most calls without them. It also carries the
    `config` notes of `forge.yaml` (07.13), every pack's holding norms (for the norm updates of 05.11–05.13, told once
    per session from `norms.json`, retractions first) and the exposed tools (06.101: the pinned tools an active rule
-   calls, or whose `expose.when` holds). Runs go
+   calls, or whose `on_path_when` holds). Runs go
    through forge-check (`checks.rs`) with the turn's approved test edits; a turn-end run may download tools, an
    after-edit run never does. Capabilities go through forge-capabilities, and only when a trigger reads the event.
    The type service (`types.rs`) is started and registered with at SessionStart by the one starter, launched detached

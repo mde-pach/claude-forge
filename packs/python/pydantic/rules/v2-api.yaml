@@ -21,7 +21,7 @@ enforce:
           - kind: call
             pattern: "$F($$$)"
             has: {field: arguments, has: {kind: keyword_argument, regex: "^(env|regex|const|min_items|max_items|unique_items|allow_mutation|example)\\b"}}
-    # .dict(), .json(), parse_obj, @validator: ty reports them as deprecated (python/no-deprecated)
+    # .dict(), .json(), parse_obj, @validator: ty reports them as deprecated (python/ty)
       where:
         B: {type: {package: pydantic, name: BaseModel}}
         C: {declared: [{package: pydantic, name: ConfigDict}, {package: pydantic_settings, name: SettingsConfigDict}]}

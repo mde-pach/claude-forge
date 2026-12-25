@@ -1,6 +1,6 @@
 //! Building a level's desired state from its plan, its decisions and this machine's facts (spec 10 "Desired
 //! state"). What needs another layer's knowledge comes in as values or ports ([`Inputs`]): the tool specs
-//! (forge-tools), the servers' rendered facets (forge-services), the capability triggers' events, this machine's
+//! (forge-tools), the servers' rendered entries (forge-services), the capability triggers' events, this machine's
 //! sandbox values, the person's enabled plugins and the git hooks directory.
 
 pub mod commit;

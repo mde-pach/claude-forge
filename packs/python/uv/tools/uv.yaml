@@ -1,6 +1,5 @@
 # uv as the project's package manager, found on PATH, else Forge's pin, which sessions also get where `on_path_when` holds. Forge also launches its own pinned
-# tools through `uvx` (ty, zizmor, squawk): that stays direct, and `direct` matches
-# `uv` as a command only (never `uvx`, never `uv add` inside a message).
+# tools through `uvx` (ty, zizmor, squawk).
 #
 # What Forge asks of it: `lock-check` (python/uv/lock-sync: `uv lock --check`), `build-wheel`
 # (python/library/py-typed: `uv build --wheel --quiet -o <dir>`) and `run-python`
@@ -15,7 +14,7 @@
 #   and `--no-project` in lieu of `--isolated`").
 # - `uv sync --frozen` predates 0.3.0 (changelogs/0.2.x.md 0.2.24: "Perform lock in `uv sync` by
 #   default", #4839, which gave `uv sync` `--locked` and `--frozen`: "`uv sync --frozen` will
-#   skip locking and just use `uv.lock`"), so every covered range has it. `uv sync` removes what
+#   skip locking and just use `uv.lock`"), so every covered release has it. `uv sync` removes what
 #   the lock does not list by default since 0.2.12 ("Remove extraneous installations in `uv sync`
 #   by default").
 # - 0.4.5 added `uv build` ("Implement `uv build`", #6895): before, `unrecognized subcommand
@@ -25,7 +24,7 @@
 #   0.4.17 ("Respect `--quiet` flag in `uv build`"): it prints `Building wheel...`, which the
 #   rule sends to a log anyway.
 # - 0.5.8 added `uv lock --check` ("Reframe `--locked` and `--frozen` as `--check` operations
-#   for `uv lock`"): before, `--check` is `unexpected argument`, so the older range uses
+#   for `uv lock`"): before, `--check` is `unexpected argument`, so older releases use
 #   `--locked` (same meaning; still accepted by 0.13.6).
 # - 0.8.0: a stale lock exits 1 instead of 2 ("Update `--check` to return an exit code of 1",
 #   #14167). Before 0.8.0 it is 2 like a usage error, told apart by the line: a stale lock says

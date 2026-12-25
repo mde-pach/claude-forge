@@ -13,7 +13,7 @@ enforce:
       whole: {tool: sqlfluff, op: lint}
       files: {tool: sqlfluff, op: lint}
       when_changed: ["**/*.sql", .sqlfluff, pyproject.toml, setup.cfg, tox.ini]
-# any declared sqlfluff: the tool file's ranges say which releases it runs (1.3.0 on)
+# any declared sqlfluff: the tool file says which releases it covers (1.3.0 on)
 when:
   dep: pypi:sqlfluff
 tests:

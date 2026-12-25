@@ -301,7 +301,7 @@ fn s09_48_an_entry_on_files_refuses_with_the_policys_reason() {
 }
 
 #[test]
-fn s09_49_a_refused_server_tool_is_denied_with_the_facets_reason() {
+fn s09_49_a_refused_server_tool_is_denied_with_its_tool_files_reason() {
     let p = ready(&[todo_pack()]);
     let s = p.session();
     s.pre_tool(&s.call("mcp__serena__execute_shell_command", json!({"command": "ls"})))

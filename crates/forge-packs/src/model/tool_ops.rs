@@ -123,6 +123,6 @@ impl Hole for OpHole {
 }
 
 crate::model::holes::names! {
-    /// A value a tool has in a unit (06.150): `environment.<value>`, or one of its `provided`.
+    /// A value a tool has in a unit (06.150): `environment.<value>`, or one of its `values`.
     ValueHole,
 }

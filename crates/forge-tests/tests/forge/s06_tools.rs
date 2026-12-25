@@ -17,7 +17,7 @@
 //!   machine's store trusts. The proxy is tested under 06.93, the refusal of plain HTTP under 12.54.
 //! - 06.165: its times, 20 s to 15 minutes, are Forge's own; no pack sets one.
 //! - Need a package manager's installed project, which no small real tool gives: 06.14 (`launcher` provenance),
-//!   06.82 (`diagnostics.unresolved`, exercised by 08.45).
+//!   06.82 (`findings.uninstalled`, exercised by 08.45).
 //! - 06.49 (a tool that cannot be started): its version is asked first, so it is `version-unreadable` (06.29).
 //! - 06.149 is seen in 10.61 and 10.62 (remove gives the config back), 06.150 in the runs of the bundled Python tools,
 //!   06.157 in the type service's and the linters' servers running side by side (`servers`).
