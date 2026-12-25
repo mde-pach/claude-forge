@@ -160,7 +160,7 @@ impl ToolAt<'_> {
         Ok(())
     }
 
-    /// Forge's own layer of an owned-keys tool (06.61): the settings of the project's rules, for its runs where
+    /// Forge's own layer of a tool whose config extends no file (06.61): the settings of the project's rules, for its runs where
     /// the project has no config for the tool.
     fn owned_layer(&self, entries: &[LayerEntry], out: &mut ToolArtifacts) -> Result<(), ToolConfigError> {
         let Some(layer) = config::own_layer(self.spec) else { return Ok(()) };
