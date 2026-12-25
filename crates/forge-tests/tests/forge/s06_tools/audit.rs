@@ -107,18 +107,15 @@ fn s06_109_audit_examples_are_removed_afterwards() {
     assert_eq!(p.git(["status", "--porcelain", "--ignored"]), before);
 }
 
-/// A `status` stopped while an audit's tool runs leaves none of the audit's files.
-#[test]
-fn s06_109_b_a_stopped_audit_leaves_no_file() {
-    let p = Project::new();
-    let sleeper = p.sleeper();
-    let mut slow = gg_out(&sleeper.action, Some(json!({"lines": ["^(?P<code>[A-Z]+)"]})));
-    slow["config"] = json!({
+/// The pack `t` with `gg` as `tool` says, configured in `gg.toml` and audited by its operation `out`, and a rule
+/// `t/no-todo` of its code `TODO` tried on two files.
+fn audited_gg(mut tool: Value) -> Pack {
+    tool["config"] = json!({
         "locations": [{"file": "gg.toml"}],
         "layering": {"include": {"file": "gg.toml", "key": "extend"}},
         "create": "gg.toml",
     });
-    slow["audit"] = json!({
+    tool["audit"] = json!({
         "op": "out",
         "example": "file",
         "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{rule}"]}], "on": ["error"]},
@@ -130,7 +127,16 @@ fn s06_109_b_a_stopped_audit_leaves_no_file() {
         "enforce": [{"tool": {"tool": "gg", "codes": ["TODO"]}}],
         "tests": {"match": [{"files": {"notes/a.txt": "TODO\n", "notes/b.txt": "x\n"}}]},
     });
-    p.pack(&Pack::new("t").tool("gg", slow).rule("no-todo", rule)).file("gg.toml", "").file("app.txt", "x\n");
+    Pack::new("t").tool("gg", tool).rule("no-todo", rule)
+}
+
+/// A `status` stopped while an audit's tool runs leaves none of the audit's files.
+#[test]
+fn s06_109_b_a_stopped_audit_leaves_no_file() {
+    let p = Project::new();
+    let sleeper = p.sleeper();
+    let slow = gg_out(&sleeper.action, Some(json!({"lines": ["^(?P<code>[A-Z]+)"]})));
+    p.pack(&audited_gg(slow)).file("gg.toml", "").file("app.txt", "x\n");
     p.commit("init");
     let before = p.git(["status", "--porcelain", "--ignored"]);
 
@@ -452,4 +458,179 @@ fn s06_111_d_a_rule_of_settings_alone_expects_any_error_of_its_tool() {
     let (status, why) = audit_of(&p.status_json(), "indexed");
     assert_eq!(status, "unsatisfied", "{why}");
     assert!(why.starts_with("an error not reported for: export const first"), "{why}");
+}
+
+/// A rule of one `code` of `tool` for the files of `src/`, tried on these tests.
+fn tried_rule(tool: &str, code: &str, tests: Value) -> Value {
+    json!({
+        "description": "Checked by the project's tool.",
+        "scope": {"files": ["src/**/*.js"]},
+        "enforce": [{"tool": {"tool": tool, "codes": [code]}}],
+        "tests": tests,
+    })
+}
+
+/// The one file `src/a.js` of a test.
+fn in_src(text: &str) -> Value {
+    json!([{"files": {"src/a.js": text}}])
+}
+
+/// The npm packages of oxlint and what its type-aware rules run.
+fn oxlint_packages() -> Value {
+    json!({"oxlint": "1.90.0", "oxlint-tsgolint": "7.0.2009"})
+}
+
+#[track_caller]
+fn assert_not_parsed(status: &Value, name: &str, tool: &str) {
+    let (word, why) = audit_of(status, name);
+    assert_eq!(word, "skipped", "{why}");
+    assert!(why.starts_with(&format!("{tool} could not parse the example")), "{why}");
+}
+
+/// A test the tool cannot parse says nothing of the project's config.
+#[test]
+fn s06_110_c_a_test_eslint_or_oxlint_cannot_parse_is_skipped() {
+    let broken = || json!({"match": in_src("export const = eval('1');\n")});
+    let pack = Pack::new("t").rule("es", tried_rule("eslint", "no-eval", broken()));
+    let p = npm_project(json!({"eslint": "10.13.0"}), &pack);
+    p.apply();
+    assert_not_parsed(&p.status_json(), "es", "eslint");
+
+    let pack = Pack::new("t").rule("ox", tried_rule("oxlint", "eslint(no-eval)", broken()));
+    let p = npm_project(oxlint_packages(), &pack);
+    p.apply();
+    assert_not_parsed(&p.status_json(), "ox", "oxlint");
+}
+
+#[test]
+fn s06_110_d_a_test_biome_cannot_parse_is_skipped() {
+    let broken = json!({"match": in_src("export const = eval('1');\n")});
+    let pack = Pack::new("t").rule("biome", tried_rule("biome", "lint/security/noGlobalEval", broken));
+    let p = npm_project(json!({"@biomejs/biome": "2.6.3"}), &pack);
+    p.apply();
+    assert_not_parsed(&p.status_json(), "biome", "biome");
+}
+
+/// ESLint says without a code that a comment switches nothing off: the test it is in is read all the same.
+#[test]
+fn s06_110_e_a_comment_eslint_finds_useless_does_not_skip_the_test() {
+    let tests = json!({
+        "match": in_src("eval('1');\n"),
+        "no_match": in_src("// eslint-disable-next-line no-var\nexport const a = 1;\n"),
+    });
+    let pack = Pack::new("t").rule("es", tried_rule("eslint", "no-eval", tests));
+    let p = npm_project(json!({"eslint": "10.13.0"}), &pack);
+    p.apply();
+    assert_on(&p.status_json(), "es");
+}
+
+/// Forge's run of oxlint blocks on a warning too (06.108): a code the project makes one is reported.
+#[test]
+fn s06_111_e_a_code_oxlint_reports_as_a_warning_is_reported() {
+    let pack =
+        Pack::new("t").rule("ox", tried_rule("oxlint", "eslint(no-eval)", json!({"match": in_src("eval('1');\n")})));
+    let p = npm_project(oxlint_packages(), &pack);
+    p.apply();
+    p.file(".oxlintrc.json", &p.read(".oxlintrc.json").replacen('{', "{\"rules\": {\"no-eval\": \"warn\"},", 1));
+
+    assert_on(&p.status_json(), "ox");
+}
+
+/// A tool whose audit runs an operation only a later release has says so.
+#[test]
+fn s06_107_b_an_audit_whose_operation_the_release_does_not_have_is_unavailable() {
+    let mut tool = gg_out("true", Some(message_findings()));
+    tool["operations"]["out"]["args"] = json!({"90.0.0": tool["operations"]["out"]["args"]});
+    tool["releases"]["sources"]["90.0.0"] = json!("the release notes");
+    let p = Project::new();
+    p.pack(&audited_gg(tool)).file("gg.toml", "").file("app.txt", "x\n");
+    p.apply();
+
+    assert_eq!(audit_of(&p.status_json(), "no-todo").0, "unavailable");
+}
+
+/// Oxlint's config as a module is none Forge writes in, and says that the unit uses oxlint.
+#[test]
+fn s06_105_b_a_unit_with_oxlints_config_as_a_module_is_audited() {
+    let audits = |module: bool| {
+        let p = Project::new();
+        p.pack(
+            &Pack::new("t")
+                .rule("ox", tried_rule("oxlint", "eslint(no-eval)", json!({"match": in_src("eval('1');\n")}))),
+        );
+        p.file("package.json", r#"{"name": "a", "type": "module"}"#).file("src/a.js", "export const a = 1;\n");
+        if module {
+            p.file("oxlint.config.ts", "export default {};\n");
+        }
+        p.apply();
+        p.status_json()["audits"].to_string()
+    };
+
+    assert!(audits(true).contains("\"t/ox\""), "{}", audits(true));
+    assert!(!audits(false).contains("\"t/ox\""), "{}", audits(false));
+}
+
+/// Python files with no manifest are a unit ruff applies in; a project packaged another way, which names no ruff, is not.
+#[test]
+fn s06_105_c_python_files_alone_are_audited_and_a_packaged_project_without_ruff_is_not() {
+    let audits = |manifest: Option<&str>| {
+        let p = Project::new();
+        p.pack(&Pack::new("t").rule("eval", eval_rule(matching())));
+        p.file("app.py", "x = 1\n");
+        if let Some(name) = manifest {
+            p.file(name, "\n");
+        }
+        p.apply();
+        // what apply adds to a project that has no linter
+        std::fs::remove_file(p.path("ruff.toml")).expect("the ruff.toml apply created");
+        p.status_json()["audits"].to_string()
+    };
+
+    assert!(audits(None).contains("\"t/eval\""), "{}", audits(None));
+    for manifest in ["setup.py", "setup.cfg", "Pipfile"] {
+        let audits = audits(Some(manifest));
+        assert!(!audits.contains("\"t/eval\""), "{manifest}: {audits}");
+    }
+}
+
+/// Two audits of tsc run at once, their tests' files of one name: each compiles its own.
+#[test]
+fn s06_109_c_audits_of_one_tool_at_once_read_their_own_tests() {
+    let rule = |option: &str, bad: &str, good: &str| {
+        json!({
+            "description": "The compiler is strict.",
+            "scope": {"language": "typescript"},
+            "enforce": [{"tool": {"tool": "tsc", "settings": {"compilerOptions": {option: true}}}}],
+            "tests": {"match": [{"files": {"src/a.ts": bad}}], "no_match": [{"files": {"src/a.ts": good}}]},
+        })
+    };
+    let pack = Pack::new("t")
+        .rule(
+            "indexed",
+            rule(
+                "noUncheckedIndexedAccess",
+                "export const first = (xs: number[]): number => xs[0];\n",
+                "export const first = (xs: number[]): number => xs[0] ?? 0;\n",
+            ),
+        )
+        .rule(
+            "returns",
+            rule(
+                "noImplicitReturns",
+                "export function f(a: boolean) {\n  if (a) {\n    return 1;\n  }\n}\n",
+                "export function f(a: boolean) {\n  return a ? 1 : 0;\n}\n",
+            ),
+        );
+    let p = npm_project(json!({"typescript": "5.9.3"}), &pack);
+    p.file("tsconfig.json", "{\"compilerOptions\": {\"strict\": true}, \"include\": [\"src\"]}\n");
+    p.file("src/a.ts", "export const a = 1;\n");
+    p.commit("init");
+    p.apply();
+    p.commit("applied");
+
+    let status = p.status_json();
+
+    assert_on(&status, "indexed");
+    assert_on(&status, "returns");
+    assert_eq!(p.git(["status", "--porcelain"]), "", "the audits left files");
 }

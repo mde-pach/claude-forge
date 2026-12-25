@@ -13,7 +13,7 @@ fn python_with(pack: Pack) -> Project {
 }
 
 /// A project whose pack `t` switches on ty's `unresolved-reference`: Forge writes it into ty's config location
-/// (`ty.toml`, else `pyproject.toml`'s `[tool.ty]`, which ends the search), or creates `ty.toml` where none is found.
+/// (`ty.toml`, else `pyproject.toml`'s `[tool.ty]`), or creates `ty.toml` where none is found.
 fn ty_rule_project() -> Project {
     let p = Project::new();
     p.pack(&Pack::new("t").rule(
@@ -27,8 +27,9 @@ fn ty_rule_project() -> Project {
 }
 
 const OWNED: &str = "unresolved-reference = \"error\"";
+
 #[test]
-fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
+fn s06_56_a_config_location_is_a_file_or_a_key_of_a_shared_one_here_or_above() {
     let table = ty_rule_project();
     table.file("pyproject.toml", &format!("{PYPROJECT}\n[tool.ty]\n"));
     table.file("app.py", "x = 1\n");
@@ -36,20 +37,20 @@ fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
     file.file("pyproject.toml", PYPROJECT);
     file.file("ty.toml", "");
     file.file("app.py", "x = 1\n");
-    // the root's ty.toml is not reached from sub: sub's pyproject.toml ends the search
-    let ended = ty_rule_project();
-    ended.file("ty.toml", "");
-    // sub uses ty itself (06.61): its config is created there
-    ended.file("sub/pyproject.toml", &format!("{PYPROJECT}\n[project.optional-dependencies]\ndev = [\"ty\"]\n"));
-    ended.file("sub/app.py", "x = 1\n");
+    // sub's pyproject.toml says nothing of ty: ty itself reads the root's ty.toml there
+    let above = ty_rule_project();
+    above.file("ty.toml", "");
+    // sub uses ty itself (06.61): with no config above, its own would be created there
+    above.file("sub/pyproject.toml", &format!("{PYPROJECT}\n[project.optional-dependencies]\ndev = [\"ty\"]\n"));
+    above.file("sub/app.py", "x = 1\n");
 
     table.apply();
     file.apply();
-    ended.apply();
+    above.apply();
 
     table.assert_file_has("pyproject.toml", OWNED).assert_absent("ty.toml");
     file.assert_file_has("ty.toml", OWNED);
-    ended.assert_file_has("sub/ty.toml", OWNED);
+    above.assert_file_has("ty.toml", OWNED).assert_absent("sub/ty.toml");
 }
 
 #[test]
@@ -126,6 +127,27 @@ fn s06_61_b_a_unit_without_config_gets_the_created_file_with_only_the_include() 
     let lines: Vec<&str> =
         created.lines().filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#')).collect();
     assert_eq!(lines, vec!["extend = \".forge/tools/ruff.toml\""], "{created}");
+}
+
+/// The file created for a tool of the project's that has no config holds the include alone.
+#[test]
+fn s06_61_g_oxlints_and_typescripts_configs_are_created_where_the_project_has_none() {
+    let created = |tool: &str, package: &str, check: Value, file: &str| {
+        let p = Project::new();
+        let check = forge_tests::merge(json!({"tool": tool}), check);
+        let rule = json!({"description": "Checked by the project's tool.", "enforce": [{"tool": check}], "tests": {"match": [{"files": {"a.ts": "eval('1');\n"}}]}});
+        p.pack(&Pack::new("t").rule("codes", rule));
+        p.file("package.json", &json!({"name": "a", "devDependencies": {package: "*"}}).to_string());
+        p.file("a.ts", "export const a = 1;\n");
+        p.apply();
+        let written: Value = serde_json::from_str(&p.read(file)).expect("a JSON document");
+        let extends = written["extends"].as_array().unwrap_or_else(|| panic!("{file}: {written}"));
+        assert_eq!((written.as_object().map(serde_json::Map::len), extends.len()), (Some(1), 1), "{file}: {written}");
+        assert!(extends[0].as_str().is_some_and(|e| e.starts_with("./.forge/tools/")), "{file}: {written}");
+    };
+
+    created("oxlint", "oxlint", json!({"codes": ["eslint(no-eval)"]}), ".oxlintrc.json");
+    created("tsc", "typescript", json!({"settings": {"compilerOptions": {"strict": true}}}), "tsconfig.json");
 }
 
 #[test]
@@ -401,6 +423,24 @@ fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
         env.lines().any(|l| l.starts_with("export TY_CONFIG_FILE=") && l.ends_with(".forge/personal/tools/ty.toml")),
         "{env}"
     );
+}
+
+#[test]
+fn s06_69_c_biomes_variable_is_exported_to_the_session() {
+    let p = Project::new();
+    let check = json!({"tool": "biome", "codes": ["lint/suspicious/noDebugger"]});
+    p.pack(&Pack::new("t").rule("biome", json!({"description": "No debugger.", "enforce": [{"tool": check}]})));
+    p.file("package.json", r#"{"name": "a", "devDependencies": {"@biomejs/biome": "2.6.3"}}"#);
+    p.file("biome.json", "{}\n").file("a.js", "export const a = 1;\n");
+    p.forge_yaml("decisions:\n  t/biome: personal\n");
+    p.personal_yaml("decisions:\n  t/biome: personal\n");
+    p.apply();
+
+    p.session().session_start("startup");
+
+    let env = std::fs::read_to_string(p.env_file()).unwrap_or_default();
+    let layer = ".forge/personal/tools/biome.settings.json";
+    assert!(env.lines().any(|l| l.starts_with("export BIOME_CONFIG_PATH=") && l.ends_with(layer)), "{env}");
 }
 
 /// `gg` configured in `gg.toml` (created where none is found), Forge's layer reaching it through `extend`, and a

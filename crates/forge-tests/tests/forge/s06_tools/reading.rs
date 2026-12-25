@@ -462,6 +462,24 @@ fn s06_72_b_a_file_the_tool_cannot_read_is_said_once_whichever_rules_take_its_co
     assert_eq!((&said[0]["path"], &said[0]["line"]), (&json!("Dockerfile"), &json!(2)), "{run:?}");
 }
 
+/// A file a linter cannot parse has nothing its codes say: a rule of some of them run alone says so.
+#[rstest::rstest]
+#[case::ruff("ruff", "S307")]
+#[case::ty("ty", "unresolved-reference")]
+fn s06_72_d_a_rule_of_codes_run_alone_says_the_file_its_tool_cannot_parse(#[case] tool: &str, #[case] code: &str) {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("codes", ruff_rule(&[code], json!({"tool": tool}))));
+    p.file(&format!("{tool}.toml"), "").file("app.py", "x = (1\n").file("ok.py", "y = 1\n");
+    p.apply();
+
+    let run = p.forge(["check", "--all", "--json", "--rules", "t/codes"]);
+
+    run.exit(1);
+    let said = run.findings_of("t/codes");
+    assert!(!said.is_empty() && said.iter().all(|f| f["path"] == json!("app.py")), "{run:?}");
+    assert!(said.iter().all(|f| f["code"].is_null()), "its code says no rule of the tool: {run:?}");
+}
+
 #[test]
 fn s06_72_b_a_workflow_zizmor_cannot_read_is_said_beside_the_findings_of_the_others() {
     let p = Project::new();

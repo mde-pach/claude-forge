@@ -110,6 +110,30 @@ fn s04_49_a_keys_assert_values_by_format() {
     assert!(run.finding_messages("acme/named").iter().all(|m| m == "name is missing"));
 }
 
+/// pytest reads `pytest.ini` even without its section: the file is one place, whatever it holds.
+#[test]
+fn s04_50_f_a_config_that_counts_without_its_section_is_judged_once() {
+    let rule = |config: &str| {
+        json!({
+            "description": "pytest's options are written.",
+            "enforce": [{"keys": {
+                "config": "pytest",
+                "assert": [{"key": "addopts", "present": "required", "says": "{key} is missing"}],
+            }}],
+            "tests": {"match": [{"files": {"pytest.ini": config}}]},
+        })
+    };
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule("options", rule("[pytest]\n")));
+    for config in ["", "[pytest]\n", "[other]\nx = 1\n"] {
+        p.file("pytest.ini", config);
+
+        let run = p.check_all();
+
+        assert_eq!(run.finding_paths("acme/options"), ["pytest.ini"], "{config:?}: {run:?}");
+    }
+}
+
 #[test]
 fn s04_49_b_a_quoted_segment_names_one_key_holding_a_dot() {
     let p = Project::new();
