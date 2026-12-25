@@ -1,7 +1,7 @@
 //! A rule's `files` enforcement (spec 04.56–04.66): its form, its file sets and its texts, each compiled over the
 //! placeholders of its place.
 
-use forge_core::glob::has_wildcard;
+use forge_core::glob::{Polarity, has_wildcard};
 use forge_core::template::{Hole, Template};
 
 use super::compile::Compile;
@@ -71,7 +71,7 @@ impl Compile<'_, '_> {
 
     /// A list with no entry that adds files matches none (04.7).
     fn takes_some(&mut self, list: &[String], pointer: &str) -> Option<()> {
-        if list.iter().any(|entry| !entry.starts_with('!')) {
+        if list.iter().any(|entry| Polarity::read(entry).0 == Polarity::Include) {
             return Some(());
         }
         self.refused(pointer, "no entry adds files, so the list matches none (04.7)")

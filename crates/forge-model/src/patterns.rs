@@ -69,8 +69,7 @@ impl PathPattern {
 
     /// The pattern its text says; `None` when it is not one.
     pub(crate) fn read(text: &str) -> Option<PathPattern> {
-        let (polarity, rest) =
-            text.strip_prefix('!').map_or((Polarity::Include, text), |rest| (Polarity::Exclude, rest));
+        let (polarity, rest) = Polarity::read(text);
         let (by, glob) = rest.split_once(':')?;
         let (by, dialect) = match by {
             "u" => (By::Unit, Dialect::FILES),

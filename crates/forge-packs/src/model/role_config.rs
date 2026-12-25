@@ -51,8 +51,7 @@ impl<'de> Deserialize<'de> for RoleGlob {
     #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<RoleGlob, D::Error> {
         let text = String::deserialize(d)?;
-        let (polarity, glob) =
-            text.strip_prefix('!').map_or((Polarity::Include, text.as_str()), |rest| (Polarity::Exclude, rest));
+        let (polarity, glob) = Polarity::read(&text);
         let glob = GlobTemplate::parse(glob, Dialect::FILES).map_err(serde::de::Error::custom)?;
         Ok(RoleGlob { polarity, glob })
     }

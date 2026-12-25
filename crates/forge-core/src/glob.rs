@@ -405,6 +405,13 @@ pub enum Polarity {
     Exclude,
 }
 
+impl Polarity {
+    /// What the leading `!` of a written entry says, and the entry without it.
+    pub fn read(entry: &str) -> (Polarity, &str) {
+        entry.strip_prefix('!').map_or((Polarity::Include, entry), |rest| (Polarity::Exclude, rest))
+    }
+}
+
 /// One glob of a list.
 #[derive(Debug, Clone)]
 pub struct GlobEntry {
@@ -417,10 +424,8 @@ pub struct GlobEntry {
 impl GlobEntry {
     /// One written entry of a list: `!glob` excludes, any other includes.
     pub fn parse(text: &str, dialect: Dialect) -> Result<GlobEntry, GlobError> {
-        Ok(match text.strip_prefix('!') {
-            Some(x) => GlobEntry { polarity: Polarity::Exclude, glob: Glob::new(x, dialect)? },
-            None => GlobEntry { polarity: Polarity::Include, glob: Glob::new(text, dialect)? },
-        })
+        let (polarity, glob) = Polarity::read(text);
+        Ok(GlobEntry { polarity, glob: Glob::new(glob, dialect)? })
     }
 }
 
