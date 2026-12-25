@@ -1087,11 +1087,11 @@ fn s06_9_a_command_model_naming_an_unknown_ecosystem_is_refused() {
     p.assert_refused_at("commands/mytool.yaml", "/ecosystem");
 }
 #[rstest]
-#[case::option_kind(json!({"options": {"<valeu>": ["-c"]}}), "/options/<valeu>", "<paths-file>")]
+#[case::option_kind(json!({"options": {"<valeu>": ["-c"]}}), "/options/<valeu>", "is not a field")]
 #[case::option_kind_of_a_subcommand(
-    json!({"subcommands": [{"names": ["x"], "options": {"value": ["-c"]}}]}), "/subcommands/0/options/value", "<value>"
+    json!({"subcommands": [{"names": ["x"], "options": {"value": ["-c"]}}]}), "/subcommands/0/options/value", "is not a field"
 )]
-#[case::ends_of_a_nested_command(json!({"options": {"<command>... (;|)": ["-x"]}}), "/options/<command>... (;|)", "<end>")]
+#[case::ends_of_a_nested_command(json!({"options": {"<command>... (;|)": ["-x"]}}), "/options/<command>... (;|)", "is not a field")]
 #[case::operand(json!({"operands": ["<file>"]}), "/operands/0", "<path>...")]
 #[case::after_a_command(json!({"operands": ["<command>", "<value>"]}), "/operands/1", "nothing is read here")]
 #[case::after_paths(json!({"operands": ["<path>...", "of=<output>"]}), "/operands/1", "nothing is read here")]

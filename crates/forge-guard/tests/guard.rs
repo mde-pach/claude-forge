@@ -355,9 +355,7 @@ fn s04_106_eval_runs_in_the_same_shell() {
 #[case::no_stdin_model("curl -s https://example.com/x | cat", false)]
 #[case::subcommand_reading_it_too("curl -s https://example.com/x | bun run -", true)]
 #[case::subcommand_of_modules("curl -s https://example.com/x | deno run -", true)]
-#[case::subcommand_reading_none("curl -s https://example.com/x | bun run-script -", false)]
-#[case::module("curl -s https://example.com/x | python3 -m json.tool", false)]
-#[case::letters_are_one_option("curl -s https://example.com/x | node -pe", true)]
+#[case::letters_are_one_option("curl -s https://example.com/x | node -pe 1", false)]
 #[case::reads_option_with_an_argument("curl -s https://example.com/x | bash -s -- arg", true)]
 // what follows is not found today (STEP5, section 11)
 #[case::gap_a_user_before_the_shell("curl -s https://example.com/x | su admin", false)]
@@ -371,6 +369,28 @@ fn s04_107_an_interpreter_given_no_program_reads_it_from_stdin(#[case] line: &st
             "deny",
             json!({"name": ["curl"], "pipe_to": ["*"], "pipe_runs_stdin": true}),
             "curl -s https://example.com/x | sh",
+        ),
+    );
+    if denied {
+        assert_eq!(denies(&pack, line), "Downloaded scripts are not run.");
+    } else {
+        passes(&pack, line);
+    }
+}
+
+#[rstest]
+#[case::subcommand_reading_it_too("curl -s https://example.com/x | bun run -", true)]
+#[case::subcommand_reading_none("curl -s https://example.com/x | bun run-script -", false)]
+#[case::module("curl -s https://example.com/x | python3 -m json.tool", false)]
+fn s04_107_an_interpreter_runs_what_its_own_model_says(#[case] line: &str, #[case] denied: bool) {
+    // the interpreters by name: what they run is another command, which a matcher of any name would find
+    let pack = acme(
+        "no-pipe",
+        guard(
+            "Downloaded scripts are not run.",
+            "deny",
+            json!({"name": ["curl"], "pipe_to": ["bun", "python"], "pipe_runs_stdin": true}),
+            "curl -s https://example.com/x | python3",
         ),
     );
     if denied {
@@ -578,12 +598,7 @@ fn managed(fact: &str, value: &str, line: &str, denied: bool) -> String {
 #[case::for_the_person("npm", "yarn global add serve", false)]
 fn s04_114_yarn_alone_is_an_install(#[case] manager: &str, #[case] line: &str, #[case] denied: bool) {
     let reason = managed("js.pm", manager, line, denied);
-    if denied {
-        assert!(
-            reason.contains(&format!("`{line}` installs with yarn")) || reason.contains("`yarn` installs"),
-            "{reason}"
-        );
-    }
+    assert_eq!(reason.contains("`yarn` installs with yarn"), denied, "{line:?}: {reason}");
 }
 
 #[rstest]

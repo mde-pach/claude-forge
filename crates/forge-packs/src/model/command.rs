@@ -190,11 +190,7 @@ impl TryFrom<IndexMap<String, Vec<String>>> for Options {
                 continue;
             }
             let Some(notation) = KINDS.iter().find(|n| n.written == kind) else {
-                let all: Vec<&str> = KINDS.iter().map(|n| n.written).collect();
-                return Err(refused_at(
-                    &ptr("", &kind),
-                    format!("no kind of option: one of {}, <command>... (<end>|<end>)", all.join(", ")),
-                ));
+                return Err(refused_at(&ptr("", &kind), format!("{kind} is no kind of option")));
             };
             if notation.takes {
                 options.valued.extend(names.iter().cloned());
