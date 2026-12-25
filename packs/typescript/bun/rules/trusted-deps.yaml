@@ -1,16 +1,17 @@
 description: "No new trustedDependencies entries in package.json: each one lets that package run its install scripts. The user trusts packages, not Claude."
 enforce:
-  - keys:
-      files: [file: "**/package.json"]
-      absent: empty
-      assert:
-        - key: trustedDependencies
-          op: no-new-entries
-          says: "trustedDependencies adds {entry} (its install scripts would run); remove it: only the user approves install scripts"
+  - settings: ["**/package.json"]
+    missing_file: empty
+    check:
+      - key: trustedDependencies
+        never: add
+        says: "trustedDependencies adds {entry} (its install scripts would run); remove it: only the user approves install scripts"
 tests:
   match:
     - head: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}
       files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\", \"sharp\"]}\n"}
+    # a package.json created with one
+    - files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}
   no_match:
     - head: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\", \"sharp\"]}\n"}
       files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}

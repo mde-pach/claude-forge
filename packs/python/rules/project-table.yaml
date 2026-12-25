@@ -9,12 +9,11 @@ when:
       - not: {key: project, file: pyproject.toml}
 scope: {files: [pyproject.toml]}
 enforce:
-  - keys:
-      files: [file: pyproject.toml]
-      assert:
-        - key: project.requires-python
-          present: required
-          says: "no [project] requires-python; declare the project in a PEP 621 [project] table (name, version, requires-python, dependencies)"
+  - settings: [pyproject.toml]
+    check:
+      - key: project.requires-python
+        must: be_set
+        says: no [project] requires-python; declare the project in a PEP 621 [project] table (name, version, requires-python, dependencies)
 tests:
   match:
     - files: {pyproject.toml: "[tool.poetry]\nname = \"app\"\nversion = \"0.1.0\"\n\n[tool.poetry.dependencies]\npython = \"^3.12\"\n"}

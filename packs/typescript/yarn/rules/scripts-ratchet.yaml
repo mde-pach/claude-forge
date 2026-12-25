@@ -3,22 +3,28 @@ hint: Restore it, or ask the user to accept this change.
 when:
   facts: {js.yarn: berry}
 enforce:
-  - keys:
-      files: [file: .yarnrc.yml]
-      absent: empty
-      assert:
-        - {key: enableScripts, op: stays-off, value: true, says: "enableScripts: true runs every dependency's install scripts; the user approves it, not Claude"}
-  - keys:
-      files: [file: "**/package.json"]
-      absent: empty
-      assert:
-        - {key: "dependenciesMeta.*.built", op: stays-off, value: true, says: "dependenciesMeta lets {1} build (built: true runs its install scripts); the user approves it, not Claude"}
+  - settings: [.yarnrc.yml]
+    missing_file: empty
+    check:
+      - key: enableScripts
+        never: {become: true}
+        says: "enableScripts: true runs every dependency's install scripts; the user approves it, not Claude"
+  - settings: ["**/package.json"]
+    missing_file: empty
+    check:
+      - key: dependenciesMeta.*.built
+        never: {become: true}
+        says: "dependenciesMeta lets {1} build (built: true runs its install scripts); the user approves it, not Claude"
 tests:
   match:
     - head: {.yarnrc.yml: "nodeLinker: node-modules\n"}
       files: {.yarnrc.yml: "nodeLinker: node-modules\nenableScripts: true\n"}
     - head: {.yarnrc.yml: "nodeLinker: node-modules\n", package.json: "{\n  \"name\": \"shop\"\n}\n"}
       files: {package.json: "{\n  \"name\": \"shop\",\n  \"dependenciesMeta\": {\n    \"sharp\": {\"built\": true}\n  }\n}\n"}
+    # files created with an approval
+    - files: {.yarnrc.yml: "enableScripts: true\n"}
+    - head: {.yarnrc.yml: "nodeLinker: node-modules\n"}
+      files: {package.json: "{\"name\": \"shop\", \"dependenciesMeta\": {\"sharp\": {\"built\": true}}}\n"}
   no_match:
     - head: {.yarnrc.yml: "enableScripts: true\n"}
       files: {.yarnrc.yml: "enableScripts: false\n"}

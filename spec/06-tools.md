@@ -1054,8 +1054,8 @@ operations:
 | `variable` | The environment variable that gives it one (06.69). |
 
 A place in `codes` is a key path (chapter 04 Formats) of plain names, from the tool's own settings. A name may hold
-`{code}`, the code, or `{<group>}`, a named group of `code`; one that holds `/` or `.` is quoted
-(`rules."{plugin}/{name}"`).
+`{code}`, the code, or `{<group>}`, a named group of `code`; one that holds `.` is quoted
+(`rules."{plugin}.{name}"`).
 
 ```yaml
 # packs/python/tools/ruff.yaml (excerpt)

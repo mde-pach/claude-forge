@@ -6,7 +6,7 @@ use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{
     AstGrep, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, ScopeFiles,
 };
-use forge_packs::model::keys::Keys;
+use forge_packs::model::settings::Settings;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::{Anchor, FilePattern, FilePatterns};
 
@@ -122,7 +122,7 @@ impl<'c> Check<'_, '_, 'c> {
             Enforcement::Grep(g) => self.grep_job(unit, g),
             Enforcement::AstGrep(a) => self.ast_grep_job(unit, a),
             Enforcement::Run(r) => self.run_job(unit, r, at),
-            Enforcement::Keys(k) => self.keys_job(unit, k, at.coverage),
+            Enforcement::Settings(s) => self.settings_job(unit, s, at.coverage),
             Enforcement::Files(f) => self.files_job(unit, f, at),
             Enforcement::Tool(_) => return None, // its own job, above
         };
@@ -190,11 +190,12 @@ impl<'c> Check<'_, '_, 'c> {
         KindJob { work: Work::Run { check: r, mode, voice }, files, done, on_branch: false }
     }
 
-    /// A `keys` check: the files in scope; due too when the change touches the config the unit reads (04.50).
-    fn keys_job(&self, unit: &UnitJobs<'_, 'c>, k: &'c Keys, coverage: &Coverage) -> KindJob<'c> {
-        let config = || exec::keys::config_changed(k, self.tools, self.git.root(), coverage, &unit.data.dir);
-        let touched = !unit.files.is_empty() || config();
-        KindJob { work: Work::Keys(k), files: unit.files.clone(), done: due(coverage, touched), on_branch: false }
+    /// A `settings` check: the files in scope; due when one changed or was deleted, or when the change touches the config
+    /// the unit reads (04.50).
+    fn settings_job(&self, unit: &UnitJobs<'_, 'c>, s: &'c Settings, coverage: &Coverage) -> KindJob<'c> {
+        let config = || exec::settings::config_changed(s, self.tools, self.git.root(), coverage, &unit.data.dir);
+        let touched = !unit.files.is_empty() || !unit.deleted.is_empty() || config();
+        KindJob { work: Work::Settings(s), files: unit.files.clone(), done: due(coverage, touched), on_branch: false }
     }
 
     /// A `files` check: the files in scope and the deleted ones; with `base: branch` in a run comparing with
@@ -268,7 +269,7 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
-/// Whether what judges a place (a `whole` action, a `keys` or `files` check) is due (08.22), as the job it is decided
+/// Whether what judges a place (a `whole` action, a `settings` or `files` check) is due (08.22), as the job it is decided
 /// to be when it is not: always in the full report; in a change, when the change touched what it judges or watches.
 fn due(coverage: &Coverage, touched: bool) -> Option<Done> {
     (coverage.change().is_some() && !touched).then(|| Done::of(RuleRun::NotDue))
@@ -366,7 +367,7 @@ fn work_of(e: &Enforcement, mode: ActionMode, voice: Voice) -> Work<'_> {
         Enforcement::Grep(g) => Work::Grep(g),
         Enforcement::AstGrep(_) | Enforcement::Tool(_) => Work::Decided,
         Enforcement::Run(r) => Work::Run { check: r, mode, voice },
-        Enforcement::Keys(k) => Work::Keys(k),
+        Enforcement::Settings(s) => Work::Settings(s),
         Enforcement::Files(f) => Work::Files(f),
     }
 }

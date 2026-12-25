@@ -1086,38 +1086,41 @@ fn s04_46_codes_are_never_switched_on_through_settings() {
     p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0/tool/settings");
 }
 #[test]
-fn s04_50_b_an_assertions_file_is_one_path() {
+fn s04_50_b_the_other_file_of_a_check_is_one_path() {
     let rule = |file: &str| {
         json!({
-            "description": "Named.",
-            "enforce": [{"keys": {
-                "files": [{"file": "package.json"}],
-                "assert": [{"key": "name", "present": "required", "says": "unnamed", "file": file}]
-            }}],
-            "tests": {"match": [{"files": {"package.json": "{}\n"}}]},
+            "description": "The versions agree.",
+            "enforce": [{
+                "settings": ["app.json"],
+                "check": [{
+                    "key": "node", "must": {"be_in_range_of": {"file": file, "key": "engines.node"}}, "missing": "allowed",
+                    "says": "{value} is not in {range}",
+                }],
+            }],
+            "tests": {"match": [{"files": {"app.json": "{}\n"}}]},
         })
     };
-    Load::new().pack(&Pack::new("acme").rule("named", rule("pkg/package.json"))).assert_loads();
+    Load::new().pack(&Pack::new("acme").rule("agree", rule("pkg/package.json"))).assert_loads();
     let p = Load::new();
-    p.pack(&Pack::new("acme").rule("named", rule("pkg/*.json")));
+    p.pack(&Pack::new("acme").rule("agree", rule("pkg/*.json")));
     p.assert_refused_saying("no path of one file");
 }
 #[test]
-fn s04_50_c_an_ini_files_table_is_one_section() {
-    let rule = |table: &str| {
+fn s04_50_c_an_ini_files_key_is_one_section() {
+    let rule = |key: &str| {
         json!({
             "description": "Strict.",
-            "enforce": [{"keys": {
-                "files": [{"file": "setup.cfg", "format": "ini", "table": table}],
-                "assert": [{"key": "strict", "present": "required", "says": "not strict"}]
-            }}],
-            "tests": {"match": [{"files": {"setup.cfg": "[mypy]\n"}}]},
+            "enforce": [{
+                "settings": [{"file": "setup.ini", "key": key}],
+                "check": [{"key": "strict", "must": "be_set", "says": "not strict"}],
+            }],
+            "tests": {"match": [{"files": {"setup.ini": "[mypy]\n"}}]},
         })
     };
     Load::new().pack(&Pack::new("acme").rule("strict", rule("mypy"))).assert_loads();
     let p = Load::new();
     p.pack(&Pack::new("acme").rule("strict", rule("tool.mypy")));
-    p.assert_refused_at("acme/rules/strict.yaml", "/enforce/0/keys/files/0/table");
+    p.assert_refused_at("acme/rules/strict.yaml", "/enforce/0/settings/0/key");
 }
 #[test]
 fn s04_127_options_go_with_codes_of_tools_that_place_them() {
@@ -1183,7 +1186,7 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
 #[case::hidden_by_beside_a_level(json!({"extends": {"key": "extend"}, "on_when": "error",
                                         "codes": [{"on_at": "rules.{code}", "hidden_by": "select"}]}),
                                  "/config/codes/0/hidden_by")]
-#[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a/{code}"}]}),
+#[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a*{code}"}]}),
                  "/config/codes/0/on_at")]
 fn s06_145_c_a_place_for_codes_forge_cannot_write_at_is_refused(#[case] config: Value, #[case] pointer: &str) {
     let p = Load::new();
@@ -1546,26 +1549,71 @@ fn s04_76_when_changed_excludes_nothing() {
 }
 
 #[rstest]
-#[case::unknown(json!({"key": "a", "present": "required", "says": "{valeu}"}), "says", "{valeu}")]
-#[case::other_operation(json!({"key": "a", "present": "required", "says": "{range}"}), "says", "{range}")]
-#[case::at_least(json!({"key": "a", "op": "at-least", "at_least": "3 moons", "says": "x"}), "at_least", "3 moons")]
-#[case::under_a_second(json!({"key": "a", "op": "at-least", "at_least": "500ms", "says": "x"}), "at_least", "500ms")]
-#[case::no_values(json!({"key": "a", "op": "contains-any", "says": "x"}), "", "values")]
-#[case::no_version(json!({"key": "a", "op": "version-at-least", "says": "x"}), "", "version")]
-#[case::level(json!({"key": "a", "op": "no-loosen", "levels": ["off", "on"], "unset": "maybe", "says": "x"}), "unset", "maybe")]
-fn s04_49_a_keys_assertion(#[case] assert: Value, #[case] field: &str, #[case] says: &str) {
-    let keys = json!({"files": [{"file": "a.toml"}], "assert": [assert]});
-    refused(json!({"keys": keys}), format!("keys/assert/0/{field}").trim_end_matches('/'), says);
+#[case::never_and_must(json!({"never": "add", "must": "be_set"}), "", "one of them")]
+#[case::neither(json!({}), "", "one of them")]
+#[case::unknown_word(json!({"must": "be_set", "says": "{valeu}"}), "says", "{valeu}")]
+#[case::word_of_another_test(json!({"must": "be_set", "says": "{range}"}), "says", "{range}")]
+#[case::entry_of_a_value(json!({"never": "change", "says": "{entry.name}"}), "says", "{entry.name}")]
+#[case::more_wildcards(json!({"key": "a.*", "never": "change", "says": "{2}"}), "says", "{2}")]
+#[case::no_duration(json!({"must": {"at_least": "3 moons"}, "missing": "allowed"}), "must/at_least", "3 moons")]
+#[case::under_a_second(json!({"must": {"at_least": "500ms"}, "unit": "days", "missing": "allowed"}), "must/at_least", "500ms")]
+#[case::no_unit(json!({"must": {"at_least": "3d"}, "missing": "allowed"}), "unit", "days, minutes or seconds")]
+#[case::two_units(json!({"must": {"at_least": "3d"}, "unit": ["days", "minutes"], "missing": "allowed"}), "unit", "days, minutes or seconds")]
+#[case::unit_of_a_version(json!({"must": {"at_least": "0.9.17"}, "unit": "days", "missing": "allowed"}), "unit", "unit says nothing")]
+#[case::missing_unsaid(json!({"must": {"matches": "x"}}), "", "missing says whether")]
+#[case::missing_of_be_set(json!({"must": "be_set", "missing": "reported"}), "missing", "missing says nothing")]
+#[case::missing_of_a_never(json!({"never": "add", "missing": "allowed"}), "missing", "missing says nothing")]
+#[case::missing_of_a_comparison(json!({"must": {"same_major_as": ["b"]}, "missing": "reported"}), "missing", "missing: allowed")]
+#[case::no_levels(json!({"never": "lower"}), "", "needs levels")]
+#[case::levels_of_another(json!({"never": "change", "levels": ["a", "b"]}), "levels", "levels says nothing")]
+#[case::level_twice(json!({"never": "lower", "levels": ["off", ["on", "off"]]}), "levels", "off twice")]
+#[case::entries_of_a_value(json!({"never": "change", "entries": "words"}), "entries", "entries says nothing")]
+#[case::only_of_a_value(json!({"never": "change", "only": "x"}), "only", "only says nothing")]
+#[case::except_of_a_value(json!({"never": "change", "except": "x"}), "except", "except says nothing")]
+#[case::value_at_of_a_must(json!({"must": "be_set", "value_at": "x"}), "value_at", "value_at says nothing")]
+#[case::matches_without_only(json!({"never": "add", "entries": "matches"}), "entries", "matches stands alone")]
+#[case::matches_with_a_cut(json!({"never": "add", "entries": ["words", "matches"], "only": "x"}), "entries", "matches stands alone")]
+#[case::no_selection(json!({"never": "add", "only_if": "was_selected"}), "only_if", "selection")]
+#[case::listed_in_of_another(json!({"must": "be_set", "listed_in": {"file": "b.toml", "key": "b"}}), "listed_in", "listed_in says nothing")]
+#[case::listed_in_without_a_name(json!({"must": {"matches": "x"}, "missing": "allowed", "listed_in": {"file": "b.toml", "key": "b"}}), "listed_in", "wildcard")]
+#[case::other_format(json!({"must": {"be_in_range_of": {"file": "b.zzz", "key": "b"}}, "missing": "allowed"}), "must/be_in_range_of/file", "b.zzz")]
+fn s04_49_a_check_of_settings(#[case] check: Value, #[case] field: &str, #[case] says: &str) {
+    let mut whole = json!({"key": "a", "says": "x"});
+    for (field, value) in check.as_object().into_iter().flatten() {
+        whole[field] = value.clone();
+    }
+    let at = format!("check/0/{field}");
+    refused(json!({"settings": ["a.toml"], "check": [whole]}), at.trim_end_matches('/'), says);
 }
 
 #[rstest]
-#[case::neither("keys", json!({}), "one of them")]
-#[case::both("keys", json!({"files": [{"file": "a.toml"}], "config": "ruff"}), "one of them")]
-#[case::no_file("keys/files", json!({"files": []}), "no file")]
-#[case::first_of_a_pattern("keys/files/1/file", json!({"files": [{"file": "a.toml"}, {"file": "*.toml"}], "pick": "first"}), "*.toml")]
-fn s04_50_a_keys_places(#[case] at: &str, #[case] mut keys: Value, #[case] says: &str) {
-    keys["assert"] = json!([{"key": "a", "present": "required", "says": "x"}]);
-    refused(json!({"keys": keys}), at, says);
+#[case::no_file("settings", json!({"settings": []}), "no file")]
+#[case::first_of_a_pattern("settings/first_existing/1", json!({"settings": {"first_existing": ["a.toml", "*.toml"]}}), "*.toml")]
+#[case::unknown_tool("settings", json!({"settings": "nope"}), "nope")]
+#[case::no_format("settings/0", json!({"settings": ["a.zzz"]}), "config-formats")]
+#[case::missing_file_of_a_must("missing_file", json!({"settings": ["a.toml"], "missing_file": "empty"}), "goes with never")]
+#[case::selection_unused("selection", json!({"settings": ["a.toml"], "selection": {"prefixes_in": "a"}}), "goes with only_if")]
+#[case::no_setup_action("new_file_gets", json!({"settings": ["a.toml"], "new_file_gets": "acme/cfg"}), "<setup id>#<action id>")]
+fn s04_50_a_settings_files(#[case] at: &str, #[case] mut settings: Value, #[case] says: &str) {
+    settings["check"] = json!([{"key": "a", "must": "be_set", "says": "x"}]);
+    refused(settings, at, says);
+}
+
+#[rstest]
+#[case::add("add", "no_longer_selected", "was_selected")]
+#[case::remove("remove", "was_selected", "no_longer_selected")]
+fn s04_52_only_if_asks_of_the_side_that_counts(#[case] never: &str, #[case] only_if: &str, #[case] takes: &str) {
+    let check = json!([{"key": "a", "never": never, "only_if": only_if, "says": "x"}]);
+    let settings = json!({"settings": ["a.toml"], "selection": {"prefixes_in": "select"}, "check": check});
+    refused(settings, "check/0/only_if", takes);
+}
+
+/// `/x/` is no regular expression of a key path: it is a name, and `"re:x"` the expression.
+#[test]
+fn s04_49_b_a_regex_of_a_key_is_written_in_quotes() {
+    let check = |key: &str| json!({"settings": ["a.toml"], "check": [{"key": key, "never": "change", "says": "{1}"}]});
+    refused(check("a.re:x"), "check/0/key", "re:");
+    refused(check("a./x/"), "check/0/says", "{1}");
 }
 
 #[test]
@@ -1653,21 +1701,21 @@ fn s05_84_a_setup_adds_to_the_dependencies_of_one_ecosystem() {
 }
 
 #[test]
-fn s04_54_a_keys_rule_names_a_setup_action_that_sets_values() {
+fn s04_54_a_settings_rule_names_a_setup_action_that_sets_values() {
     let p = Load::new();
     let setup = json!({"title": "Acme", "actions": [{"id": "lock", "run": "uv/lock", "what": "lock"}]});
-    let keys = json!({
-        "files": [{"file": "a.toml"}],
-        "setup": {"setup": "acme/lock", "action": "lock"},
-        "assert": [{"key": "a", "present": "required", "says": "set a = {setup}"}],
+    let enforcement = json!({
+        "settings": ["a.toml"],
+        "new_file_gets": "acme/lock#lock",
+        "check": [{"key": "a", "must": "be_set", "says": "set a"}],
     });
     let rule = json!({
         "description": "a is set.",
-        "enforce": [{"keys": keys}],
+        "enforce": [enforcement],
         "tests": {"match": [{"files": {"a.toml": "b = 1\n"}}]},
     });
     p.pack(&Pack::new("acme").setup("lock", setup).rule("set", rule));
-    p.assert_refused_at(".forge/packs/acme/rules/set.yaml", "/enforce/0/keys/setup/action");
+    p.assert_refused_at(".forge/packs/acme/rules/set.yaml", "/enforce/0/new_file_gets");
 }
 
 #[test]

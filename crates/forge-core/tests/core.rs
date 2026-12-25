@@ -176,7 +176,8 @@ fn doc() -> Value {
 #[case::filter_eq("items[name=y].v", Some(json!(2)))]
 #[case::star_is_a_list("deps.*", Some(json!(["8", "2"])))]
 #[case::set_names_its_keys("deps.{requests}", Some(json!("2")))]
-#[case::regex("deps./^py/", Some(json!(["8"])))]
+#[case::regex(r#"deps."re:^py""#, Some(json!(["8"])))]
+#[case::regex_keeps_its_escapes(r#"deps."re:^p\w+t$""#, Some(json!(["8"])))]
 fn keypath_value(#[case] path: &str, #[case] want: Option<Value>) {
     let path = KeyPath::parse(path).expect("a key path");
     let mut got = path.value(&doc());
@@ -202,7 +203,7 @@ fn keypath_matches_carry_captures_and_keys() {
 
 #[rstest]
 #[case::wild_star("a.*", (true, true))]
-#[case::wild_regex("a./x/", (true, true))]
+#[case::wild_regex(r#"a."re:x""#, (true, true))]
 #[case::wild_inside("*.a", (true, false))]
 #[case::named("a.b", (false, false))]
 #[case::set_not_wild("a.{b,c}", (false, false))]
@@ -246,7 +247,9 @@ fn keypath_inherited_takes_a_text_met_on_the_way() {
 #[case::whole(".", Some(&[][..]))]
 #[case::empty_segment("a..b", None)]
 #[case::star("a.*", None)]
-#[case::regex("a./x/", None)]
+#[case::regex(r#"a."re:x""#, None)]
+#[case::a_name_that_starts_like_a_regex(r#"a."re\:x""#, Some(&["a", "re:x"][..]))]
+#[case::a_slash("a.@b/c", Some(&["a", "@b/c"][..]))]
 #[case::set("a.{b,c}", None)]
 #[case::filter("a[k=v]", None)]
 #[case::alternative("a|b", None)]
@@ -262,7 +265,7 @@ proptest! {
     /// A literal key path printed reads back as itself (spec 04 Formats "Key path"), whatever its names hold, and
     /// the key path built from it reaches the same key.
     #[test]
-    fn segments_display_reads_back(segs in prop::collection::vec(r#"[ a-z.|*"/\\\[\]{},=~@-]{0,6}"#, 1..4)) {
+    fn segments_display_reads_back(segs in prop::collection::vec(r#"(re:)?[ a-z.|*"/:\\\[\]{},=~@-]{0,6}"#, 1..4)) {
         let k = Segments::new(segs.clone());
         let text = k.to_string();
         prop_assert_eq!(Segments::parse(&text), Ok(k.clone()), "{}", text);
@@ -290,7 +293,8 @@ fn segments_from_pointer(#[case] pointer: &str, #[case] want: Option<&[&str]>) {
 #[case::plain("rules.{code}", Some(&["rules", "{code}"][..]))]
 #[case::quoted("rules.\"{plugin}/{name}\".1", Some(&["rules", "{plugin}/{name}", "1"][..]))]
 #[case::dot_in_quotes("a.\"b.c\"", Some(&["a", "b.c"][..]))]
-#[case::unquoted_slash("rules.{plugin}/{name}", None)]
+#[case::unquoted_slash("rules.{plugin}/{name}", Some(&["rules", "{plugin}/{name}"][..]))]
+#[case::regex(r#"rules."re:x""#, None)]
 #[case::wildcard("rules.*", None)]
 #[case::empty_name("rules..a", None)]
 #[case::unclosed("rules.\"a", None)]
@@ -585,6 +589,21 @@ fn range_holds(range: &str, version: &str) -> bool {
 fn version_range_lowest(#[case] range: &str, #[case] want: &str) {
     let lowest = VersionRange::parse(range).expect("a range").lowest();
     assert_eq!(lowest.map(|v| v.to_string()), Some(want.to_owned()));
+}
+
+/// npm's range syntax is not Python's: what a PEP 440 specifier writes its own way is no range, and beside a comma and a
+/// space only the clause npm knows is read. A reader of both notations tells them apart first (forge-sdk's `version`).
+#[rstest]
+#[case::exact("=0.9.17", Some("0.9.17"))]
+#[case::above_a_line(">0.9", Some("0.10.0"))]
+#[case::python_equals("==0.9.17", None)]
+#[case::python_equals_a_line("==0.10.*", None)]
+#[case::python_compatible("~=0.9.17", None)]
+#[case::python_comma(">=0.9.17,<1", None)]
+#[case::python_comma_and_space(">=0.9.17, <1", Some("0.0.0"))]
+#[case::a_word("latest", None)]
+fn version_range_lowest_of_reads_npms_syntax_only(#[case] text: &str, #[case] want: Option<&str>) {
+    assert_eq!(VersionRange::lowest_of(text).map(|v| v.to_string()).as_deref(), want);
 }
 
 #[test]

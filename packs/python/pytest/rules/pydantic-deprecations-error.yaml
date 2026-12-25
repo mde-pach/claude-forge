@@ -1,15 +1,12 @@
 description: "When pydantic is a dependency, pytest's filterwarnings turns PydanticDeprecationWarning (the v1-style APIs Pydantic 3 removes) into errors with \"error::pydantic.warnings.PydanticDeprecationWarning\" (or a bare \"error\"): as a warning it lets the tests pass on code the next release breaks."
 enforce:
-  - keys:
-      config: pytest
-      pick: first
-      assert:
-        - key: "ini_options.filterwarnings|filterwarnings"
-          op: contains-any
-          split: lines
-          ignore_space: true
-          values: ["error::pydantic.warnings.PydanticDeprecationWarning", error]
-          says: "pytest filterwarnings has no \"error::pydantic.warnings.PydanticDeprecationWarning\": pydantic deprecations only warn, so tests pass on code the next pydantic release breaks; add it"
+  - settings: pytest
+    check:
+      - key: ini_options.filterwarnings|filterwarnings
+        entries: lines
+        must: {have_one_of: ["error::pydantic.warnings.PydanticDeprecationWarning", error]}
+        missing: reported
+        says: 'pytest filterwarnings has no "error::pydantic.warnings.PydanticDeprecationWarning": pydantic deprecations only warn, so tests pass on code the next pydantic release breaks; add it'
 when:
   dep: pypi:pydantic >=2.0.0
 tests:

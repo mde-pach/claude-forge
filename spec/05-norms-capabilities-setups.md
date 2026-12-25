@@ -570,7 +570,7 @@ Each action does one thing, one of the action keys below, and has these fields:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `id` | string | no | Named by a later action's `after`, and by a `keys` rule's `setup` (04.54). |
+| `id` | string | no | Named by a later action's `after`, and by a `settings` rule's `new_file_gets` (04.54). |
 | `when` | Condition | no | The action has something to do only when it holds. |
 | `after` | list of action ids | no | Only when those actions made a change. |
 | `what` | string | yes | What it does, for the person (`{files}`: the files it changes). A placeholder a text of a setup does not have is refused at load. |

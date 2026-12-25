@@ -412,7 +412,7 @@
             "string",
             "null"
           ],
-          "description": "The name later actions (`after`) and `keys` rules (`setup`) know it by.",
+          "description": "The name later actions (`after`) and `settings` rules (`new_file_gets`) know it by.",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "when": {

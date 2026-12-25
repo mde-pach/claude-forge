@@ -59,7 +59,7 @@ std::process::exit(result.exit_code());
 | `run`, shell | `exec/shell.rs` | placeholders quoted, tool launchers on PATH, exit 0/1/77 |
 | `run`, function / extension | `exec/action/code.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
 | fix | `exec/action/fix.rs` | applied or not applied |
-| `keys` | `exec/keys.rs`, `exec/keys/` | key paths, every op and `present`, formats, `config: <tool>` places; of 04.54's setup edit, the value alone: the session writes it before the run |
+| `settings` | `exec/settings.rs`, `exec/settings/` | the files of `settings`, every `never` (`never.rs`) and `must` (`must.rs`, `versions.rs`), entries, formats; the setup edit of `new_file_gets` is the session's, written before the run |
 | `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |
 | `format_stdin` | `exec/filter.rs` | a tool's formatting operation (`formats: true`) through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13), formatted in each run (08.14) |
 

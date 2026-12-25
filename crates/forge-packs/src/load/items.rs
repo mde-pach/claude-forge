@@ -1,5 +1,5 @@
 //! Rules and policies (spec 04), capabilities and setups (spec 05): compiled, then checked against each other
-//! (replaces 02.20–02.22, `keys` setup references) and linted (warnings, 02.60).
+//! (replaces 02.20–02.22, `new_file_gets` setup references) and linted (warnings, 02.60).
 
 mod action;
 mod catalogue;
@@ -7,9 +7,9 @@ mod compile;
 mod enforce;
 mod files;
 mod grep;
-mod keys;
 mod policy;
 mod rule;
+mod settings;
 mod setup;
 
 use std::collections::BTreeMap;
@@ -70,7 +70,7 @@ struct Env<'a> {
     settings: BTreeMap<PackId, Shape>,
 }
 
-/// A `keys` enforcement's setup reference, checked once setups are compiled.
+/// The setup action a `settings` enforcement names (`new_file_gets`), checked once setups are compiled.
 struct SetupRef {
     file: FileRef,
     pointer: String,
@@ -173,21 +173,21 @@ fn read<W: ItemFile, I: std::str::FromStr>(
     out
 }
 
-/// The setups and actions `keys` enforcements name exist (02.54), and the action sets values (04.54).
+/// The setup actions that `settings` enforcements name exist (02.54) and set values (04.54).
 fn check_setup_refs(refs: Vec<SetupRef>, setups: &BTreeMap<SetupId, Setup>, ctx: &mut Ctx<'_>) {
     for r in refs {
-        let Some(setup) = setups.get(&r.setup) else {
-            ctx.issues.error(&r.file, ptr(&r.pointer, "setup"), format!("no setup {} is loaded (02.54)", r.setup));
-            continue;
-        };
-        let why = match setup.action(&r.action) {
-            None => format!("the setup {} has no action {}", r.setup, r.action),
-            Some(a) if a.step.set().is_none() => {
-                format!("the action {} of {} sets no value: only a `set` gives {{setup}} (04.54)", r.action, r.setup)
+        let why = match setups.get(&r.setup).map(|s| s.action(&r.action)) {
+            None => format!("no setup {} is loaded (02.54)", r.setup),
+            Some(None) => format!("the setup {} has no action {}", r.setup, r.action),
+            Some(Some(a)) if a.step.set().is_none() => {
+                format!(
+                    "the action {} of {} sets no value: a new file gets those of a `set` (04.54)",
+                    r.action, r.setup
+                )
             }
-            Some(_) => continue,
+            Some(Some(_)) => continue,
         };
-        ctx.issues.error(&r.file, ptr(&r.pointer, "action"), why);
+        ctx.issues.error(&r.file, r.pointer, why);
     }
 }
 

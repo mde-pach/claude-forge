@@ -97,7 +97,7 @@ impl RunCandidates {
         for f in about_no_file.filter(|f| !dir.is_empty() && !names(&f.message, dir)) {
             f.message = format!("{dir}: {}", f.message);
         }
-        let of_unit_config = matches!(job.work, Work::Keys(k) if k.unit_config().is_some());
+        let of_unit_config = matches!(job.work, Work::Settings(s) if s.unit_config().is_some());
         RunCandidates { severity: job.rule.severity, of_unit_config, candidates }
     }
 }

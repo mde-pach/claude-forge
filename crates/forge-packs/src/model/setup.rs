@@ -1,10 +1,9 @@
 //! What setup actions write in the project's files (spec 05 Formats, `actions`): values in a config file (`set`),
 //! lines in a text file (`lines`).
 
-use std::collections::BTreeMap;
 use std::fmt;
 
-use forge_core::keypath::{KeyPath, Segments, scalar, text as shown};
+use forge_core::keypath::{KeyPath, Segments, scalar};
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::toml_doc;
 use schemars::JsonSchema;
@@ -24,28 +23,6 @@ pub struct SetValues {
     pub format: DataFormat,
     /// Each value and where it goes, as written.
     pub values: Vec<(ValuePath, Value)>,
-}
-
-impl SetValues {
-    /// Each key it writes, by its whole path, with its value as text (`{setup}`, 04.54): a table, and each key it
-    /// holds.
-    pub fn texts(&self) -> BTreeMap<Segments, String> {
-        fn add(out: &mut BTreeMap<Segments, String>, key: Segments, value: &Value) {
-            for (k, v) in value.as_object().into_iter().flatten() {
-                add(out, key.child(k), v);
-            }
-            out.insert(key, shown(value));
-        }
-        let mut out = BTreeMap::new();
-        for (at, value) in &self.values {
-            let path = match at {
-                ValuePath::Key(key) => key.clone(),
-                ValuePath::Each { list, key } => Segments::new([list.as_str(), "*", key]),
-            };
-            add(&mut out, path, value);
-        }
-        out
-    }
 }
 
 /// Where `set` puts a value (05.110).

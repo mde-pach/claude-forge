@@ -224,8 +224,8 @@ impl<'de> Deserialize<'de> for CodePath {
     }
 }
 
-/// Where the tool's config switches a code on, its settings being the root. A path names one key, a name holding `/`
-/// or `.` in quotes; `{code}` is the code, `{<group>}` a named group of the pattern `code`.
+/// Where the tool's config switches a code on, its settings being the root. A path names one key, a name holding
+/// `.` in quotes; `{code}` is the code, `{<group>}` a named group of the pattern `code`.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "CodePlace")]

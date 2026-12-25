@@ -66,7 +66,7 @@ run by themselves.
 | Concept | What it is |
 |---|---|
 | **Pack** | A bundle of knowledge about one technology, active in a unit (the repository root or a workspace package) when its condition holds. A child pack (`packs/python/django/`) is active only where its parent is. |
-| **Rule** | A convention the project holds, decided only by deterministic facts: its enforcements check it (`ast-grep`, `grep`, `tool`, `keys`, `files`, `run`), its tests prove it, and it may carry a fix. |
+| **Rule** | A convention the project holds, decided only by deterministic facts: its enforcements check it (`ast-grep`, `grep`, `tool`, `settings`, `files`, `run`), its tests prove it, and it may carry a fix. |
 | **Policy** | What the agent is refused or asks about (commands, files, tools, repeated calls), and sandbox entries. To you it is a rule like the others. |
 | **Norm** | Text every session reads while its pack is active: what is true here. Never checked. |
 | **Capability** | A procedure the agent gets only when the task needs it, chosen by the capability selector. It never enforces anything. |

@@ -72,15 +72,15 @@ config:
   extends: {key: extends, list: true}
   codes:
     - code: '^next\((?P<name>[^)]+)\)$'
-      on_at: ['rules."nextjs/{name}"', "rules.{name}"]
-      options_at: rules."nextjs/{name}".1
+      on_at: ["rules.nextjs/{name}", "rules.{name}"]
+      options_at: "rules.nextjs/{name}.1"
     # its plugin is written `react-hooks` or `react`, and printed `react`
     - code: '^react-hooks\((?P<name>[^)]+)\)$'
-      on_at: ['rules."react-hooks/{name}"', 'rules."react/{name}"']
-      options_at: rules."react-hooks/{name}".1
+      on_at: ["rules.react-hooks/{name}", "rules.react/{name}"]
+      options_at: "rules.react-hooks/{name}.1"
     - code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$'
-      on_at: ['rules."{plugin}/{name}"', "rules.{name}"]
-      options_at: rules."{plugin}/{name}".1
+      on_at: ["rules.{plugin}/{name}", "rules.{name}"]
+      options_at: "rules.{plugin}/{name}.1"
   on_when: [deny, error, warn]
   shown_by: settings
   flag: -c

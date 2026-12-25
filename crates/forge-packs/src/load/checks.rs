@@ -47,8 +47,8 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
                     }
                 }
             }
-            // compiled whole, with their checks (`items::{grep, files, keys}`)
-            wr::Enforcement::Grep(_) | wr::Enforcement::Files(_) | wr::Enforcement::Keys(_) => {}
+            // compiled whole, with their checks (`items::{grep, files, settings}`)
+            wr::Enforcement::Grep(_) | wr::Enforcement::Files(_) | wr::Enforcement::Settings(_) => {}
         }
     }
     if let Some(fix) = &w.fix {

@@ -3,7 +3,7 @@
 use super::action::action;
 use super::enforce::{ast_grep, run_check, tool_check};
 use super::grep::grep;
-use super::keys::keys;
+use super::settings::settings;
 use super::{Env, Here, SetupRef, patterns};
 use crate::ids::{EcosystemId, RuleId, ToolId};
 use crate::issues::{FileRef, ptr};
@@ -89,7 +89,7 @@ fn enforcement(
         wr::Enforcement::AstGrep(a) => ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx).map(Enforcement::AstGrep),
         wr::Enforcement::Grep(g) => Some(Enforcement::Grep(Box::new(grep(g, ptr(&p, "grep"), here.file, ctx)))),
         wr::Enforcement::Tool(t) => tool_check(t, ptr(&p, "tool"), here, ctx).map(Enforcement::Tool),
-        wr::Enforcement::Keys(k) => keys(k, &ptr(&p, "keys"), here.file, setup_refs, ctx).map(Enforcement::Keys),
+        wr::Enforcement::Settings(s) => settings(s, &p, here.file, setup_refs, ctx).map(Enforcement::Settings),
         wr::Enforcement::Files(f) => {
             super::files::files(f, &ptr(&p, "files"), here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
         }

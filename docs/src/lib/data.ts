@@ -107,8 +107,10 @@ export function leaf(id: string): string {
 /** The first sentence of a description, for one-line lists. */
 export const firstSentence = (s: string) => s.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? s;
 
-/** The kind of each enforcement entry (its one key, 04.4). */
-export const enforcementKinds = (r: Rule): string[] => [...new Set(r.enforce.flatMap((e) => Object.keys(e)))];
+/** The kind of each enforcement entry: its one key, or `settings` with its fields beside it (04.4). */
+export const enforcementKinds = (r: Rule): string[] => [
+  ...new Set(r.enforce.flatMap((e) => ("settings" in e ? ["settings"] : Object.keys(e)))),
+];
 
 /** The entries of a policy's `deny` or `ask`. */
 export const entries = (e: PolicyEntry | PolicyEntry[] | undefined): PolicyEntry[] => (e === undefined ? [] : [e].flat());

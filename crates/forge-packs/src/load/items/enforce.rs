@@ -1,4 +1,4 @@
-//! A rule's enforcements by kind (spec 04): `ast-grep`, `grep`, `tool`, `keys` and `run`.
+//! A rule's enforcements by kind (spec 04): `ast-grep`, `grep`, `tool` and `run`.
 
 use std::time::Duration;
 

@@ -11,9 +11,8 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use super::command_pattern::{CommandFields, CommandMatcher};
-use super::keys::duration;
 use super::permission::{Decision, FileTool, PermissionRule, RuleTool};
-use super::values::FilePatterns;
+use super::values::{FilePatterns, duration};
 use crate::fields::{OneOrMany, part, refused_at};
 use crate::ids::FactName;
 use crate::issues::ptr;

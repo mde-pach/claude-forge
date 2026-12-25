@@ -9,7 +9,7 @@ mod file_scope;
 mod files_run;
 mod fix_tests;
 mod patterns;
-mod tool_keys;
+mod tool_settings;
 
 use forge_tests::{Value, json};
 

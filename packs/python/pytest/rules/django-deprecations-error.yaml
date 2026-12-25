@@ -1,15 +1,12 @@
 description: "When django is a dependency, pytest's filterwarnings turns Django's RemovedInNextVersionWarning (what the next Django release removes) into errors with \"error::django.utils.deprecation.RemovedInNextVersionWarning\" (or a bare \"error\"): as a warning it lets the tests pass on code the next release breaks."
 enforce:
-  - keys:
-      config: pytest
-      pick: first
-      assert:
-        - key: "ini_options.filterwarnings|filterwarnings"
-          op: contains-any
-          split: lines
-          ignore_space: true
-          values: ["error::django.utils.deprecation.RemovedInNextVersionWarning", error]
-          says: "pytest filterwarnings has no \"error::django.utils.deprecation.RemovedInNextVersionWarning\": django deprecations only warn, so tests pass on code the next django release breaks; add it"
+  - settings: pytest
+    check:
+      - key: ini_options.filterwarnings|filterwarnings
+        entries: lines
+        must: {have_one_of: ["error::django.utils.deprecation.RemovedInNextVersionWarning", error]}
+        missing: reported
+        says: 'pytest filterwarnings has no "error::django.utils.deprecation.RemovedInNextVersionWarning": django deprecations only warn, so tests pass on code the next django release breaks; add it'
 when:
   dep: "pypi:django *"
 tests:

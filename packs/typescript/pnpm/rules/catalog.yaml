@@ -3,21 +3,17 @@ scope: {files: ["**/package.json"]}
 severity: advice
 enforce:
   # a dependency whose name pnpm-workspace.yaml's catalog has, added or changed without catalog:
-  - keys:
-      files: [file: "**/package.json"]
-      assert:
-        - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
-          op: in-set
-          set:
-            file: pnpm-workspace.yaml
+  - settings: ["**/package.json"]
+    check:
+      - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
+        listed_in:
+          file: pnpm-workspace.yaml
+          key: [catalog.*, catalogs.*.*]
           # pnpm enforces the catalog itself
-            unless: {key: catalogMode, any: [strict]}
-            keys:
-              - {key: "catalog.*", as: "catalog:"}
-              - {key: "catalogs.default.*", as: "catalog:"}
-              - {key: "catalogs.*.*", as: "catalog:{1}"}
-          allowed: '^(catalog|workspace):'
-          says: "{2} is in the pnpm catalog: use \"{set}\" instead of \"{value}\" so every package gets the same version"
+          unless: {key: catalogMode, have_one_of: [strict]}
+        must: {matches: "^(catalog|workspace):"}
+        missing: allowed
+        says: '{2} is in the pnpm catalog ({listed_at}): use "catalog:" ("catalog:<name>" for a named catalog) instead of "{value}" so every package gets the same version'
 tests:
   match:
     - head: {pnpm-workspace.yaml: "packages:\n  - packages/*\ncatalog:\n  react: ^19.2.0\n"}

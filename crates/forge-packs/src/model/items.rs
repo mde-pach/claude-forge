@@ -20,11 +20,11 @@ use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
 use crate::model::guard::Judges;
-use crate::model::keys::Keys;
 use crate::model::package::PackageOf;
+use crate::model::settings::Settings;
 use crate::model::setup::{ActionHole, AddLines, SetValues, WhyHole};
 use crate::model::shell::Script;
-use crate::model::values::FilePatterns;
+use crate::model::values::{FilePatterns, duration};
 
 // ---------------------------------------------------------------------------------------------------------------
 // Packs
@@ -430,8 +430,8 @@ pub enum Enforcement {
     Grep(Box<Grep>),
     /// `tool`.
     Tool(ToolCheck),
-    /// `keys`.
-    Keys(Keys),
+    /// `settings`.
+    Settings(Settings),
     /// `files`.
     Files(Box<FilesCheck>),
     /// `run`.
@@ -460,26 +460,26 @@ pub fn type_tools<'e>(
 
 impl Enforcement {
     /// Whether it compares the change with its base, so that it does not apply where there is no base (04
-    /// Definitions, 08.28): a ratchet pattern (`no-increase`, `no-decrease`), a `keys` comparison, a `files` pair or
-    /// immutable, a `run` whose function reads only the change.
+    /// Definitions, 08.28): a ratchet pattern (`no-increase`, `no-decrease`), `settings` whose every check is a `never`,
+    /// a `files` pair or immutable, a `run` whose function reads only the change.
     pub fn compares_with_base(&self) -> bool {
         match self {
             Enforcement::Grep(g) => g.mode != PatternMode::Forbid,
             Enforcement::AstGrep(a) => a.mode != PatternMode::Forbid,
-            Enforcement::Keys(k) => k.compares_with_base(),
+            Enforcement::Settings(s) => s.compares_with_base(),
             Enforcement::Files(f) => f.form.compares_with_base(),
             Enforcement::Run(r) => r.whole.reads_a_change(),
             Enforcement::Tool(_) => false,
         }
     }
 
-    /// Its name as written (`ast-grep`, `grep`, `tool`, `keys`, `files`, `run`).
+    /// Its name as written (`ast-grep`, `grep`, `tool`, `settings`, `files`, `run`).
     pub fn kind(&self) -> &'static str {
         match self {
             Enforcement::AstGrep(_) => "ast-grep",
             Enforcement::Grep(_) => "grep",
             Enforcement::Tool(_) => "tool",
-            Enforcement::Keys(_) => "keys",
+            Enforcement::Settings(_) => "settings",
             Enforcement::Files(_) => "files",
             Enforcement::Run(_) => "run",
         }
@@ -497,7 +497,7 @@ impl Enforcement {
             Enforcement::AstGrep(a) => Some(pattern(a.mode)),
             Enforcement::Run(r) => Some(Step::Phase(r.phase)),
             Enforcement::Files(f) => Some(Step::Phase(f.phase)),
-            Enforcement::Keys(_) => Some(Step::Ratchets),
+            Enforcement::Settings(_) => Some(Step::Ratchets),
             Enforcement::Tool(_) => None,
         }
     }
@@ -526,10 +526,10 @@ impl Enforcement {
         }
     }
 
-    /// A `keys` enforcement.
-    pub fn keys(&self) -> Option<&Keys> {
+    /// A `settings` enforcement.
+    pub fn settings(&self) -> Option<&Settings> {
         match self {
-            Enforcement::Keys(k) => Some(k),
+            Enforcement::Settings(s) => Some(s),
             _ => None,
         }
     }
@@ -571,7 +571,7 @@ impl Enforcement {
         match self {
             Enforcement::AstGrep(a) => !a.where_.is_empty(),
             Enforcement::Run(r) => served && r.phase == Phase::Typecheck,
-            Enforcement::Grep(_) | Enforcement::Tool(_) | Enforcement::Keys(_) | Enforcement::Files(_) => false,
+            Enforcement::Grep(_) | Enforcement::Tool(_) | Enforcement::Settings(_) | Enforcement::Files(_) => false,
         }
     }
 
@@ -593,12 +593,12 @@ impl Enforcement {
         }
     }
 
-    /// Whether it reads every role of its unit (`keys`, `files`).
+    /// Whether it reads every role of its unit (`settings`, `files`).
     pub fn reads_roles(&self) -> bool {
-        matches!(self, Enforcement::Keys(_) | Enforcement::Files(_))
+        matches!(self, Enforcement::Settings(_) | Enforcement::Files(_))
     }
 
-    /// Whether it reads its unit's data: `keys`, `files`, or a run whose `files` action maps through data.
+    /// Whether it reads its unit's data: `settings`, `files`, or a run whose `files` action maps through data.
     pub fn reads_unit_data(&self) -> bool {
         self.reads_roles() || self.run().is_some_and(|r| matches!(r.files_via, FilesVia::Data(..)))
     }
@@ -841,7 +841,7 @@ pub enum CallsStep {
 impl From<String> for CallsStep {
     fn from(text: String) -> CallsStep {
         #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a time is positive")]
-        let seconds = crate::model::keys::duration(&text).map(|s| s as u64);
+        let seconds = duration(&text).map(|s| s as u64);
         seconds.map_or(CallsStep::Call(text), CallsStep::Pause)
     }
 }
@@ -1061,7 +1061,7 @@ impl SetupStep {
 /// One action of a setup.
 #[derive(Debug, Clone)]
 pub struct SetupAction {
-    /// Its id, if later actions or `keys` enforcements name it.
+    /// Its id, if later actions or `settings` enforcements name it.
     pub id: Option<ActionId>,
     /// Where it applies (may name rules; its run atoms are judged on this machine when it is proposed).
     pub when: Condition<Run>,

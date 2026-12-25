@@ -2,17 +2,20 @@ description: "Yarn installs only versions published at least 3 days ago (.yarnrc
 when:
   facts: {js.yarn: berry}
 enforce:
-  - keys:
-      files: [file: .yarnrc.yml]
-      assert:
-      # a duration such as 7d from Yarn 4.11
-        - {key: npmMinimalAgeGate, op: at-least, at_least: 3d, unit: minutes, durations: true, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in npmPreapprovedPackages."}
-        - file: package.json
-          key: ["devEngines.packageManager[name=yarn].version", packageManager]
-          op: version-at-least
-          version: "4.10.0"
-          pattern: '^(?:yarn@)?([^a-z+][^+]*)'
-          says: "yarn is required as {pins}; require yarn >= 4.10 (packageManager \"yarn@4.10.0\" or later): older Yarn does not read npmMinimalAgeGate."
+  - settings: [.yarnrc.yml]
+    check:
+      - key: npmMinimalAgeGate
+        must: {at_least: 3d}
+        # a duration such as 7d from Yarn 4.11
+        unit: [minutes, text]
+        missing: reported
+        says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in npmPreapprovedPackages."
+  - settings: [package.json]
+    check:
+      - key: ["devEngines.packageManager[name=yarn].version", packageManager]
+        must: {at_least: yarn@4.10.0}
+        missing: allowed
+        says: 'yarn is required as {value}; require yarn >= 4.10 (packageManager "yarn@4.10.0" or later): older Yarn does not read npmMinimalAgeGate.'
 tests:
   match:
     - files: {.yarnrc.yml: "nodeLinker: node-modules\n"}
@@ -26,3 +29,6 @@ tests:
     # already missing before the change: the project's setup, not the change's
     - head: {.yarnrc.yml: "nodeLinker: node-modules\n"}
       files: {.yarnrc.yml: "nodeLinker: node-modules\nenableTelemetry: false\n"}
+    # no Yarn is required: nothing says it is an old one
+    - head: {.yarnrc.yml: "npmMinimalAgeGate: 7d\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"yarn@4.12.0\"}\n"}
+      files: {package.json: "{\"name\": \"shop\"}\n"}
