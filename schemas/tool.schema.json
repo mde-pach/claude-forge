@@ -91,8 +91,7 @@
         {
           "type": "null"
         }
-      ],
-      "description": "The usage error signature; `null`: the tool has none."
+      ]
     },
     "errors": {
       "anyOf": [
@@ -1220,16 +1219,19 @@
             "type": "integer",
             "format": "int32"
           },
+          "description": "The exit statuses it ends with.",
           "minItems": 1
         },
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The line it says then."
         }
       },
       "required": [
         "exit",
         "pattern"
-      ]
+      ],
+      "description": "How the tool says that its command line is wrong (06.47)."
     },
     "Errors": {
       "type": "object",

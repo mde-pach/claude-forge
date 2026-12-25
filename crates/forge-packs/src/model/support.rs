@@ -273,20 +273,15 @@ pub(crate) struct CodePlaces {
     pub(crate) options: bool,
 }
 
-/// A tool's usage error signature.
-#[derive(Debug, Clone)]
-pub enum Usage {
-    /// Not declared: Forge's default reading applies.
-    Default,
-    /// `usage: null`: the tool has none.
-    None,
-    /// Exit codes and a pattern.
-    Signature {
-        /// Exit codes.
-        exit: Vec<i32>,
-        /// The output pattern.
-        pattern: Pattern,
-    },
+/// How the tool says that its command line is wrong (06.47).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Usage {
+    /// The exit statuses it ends with.
+    #[schemars(length(min = 1))]
+    pub exit: Vec<i32>,
+    /// The line it says then.
+    pub pattern: Pattern,
 }
 
 /// One of a process's output streams.
@@ -347,8 +342,8 @@ pub struct Tool {
     pub releases: Option<Releases>,
     /// Its operations.
     pub operations: BTreeMap<OpName, Operation>,
-    /// Its usage error signature.
-    pub usage: Usage,
+    /// How it says that its command line is wrong; `None`: no output of it says so.
+    pub usage: Option<Usage>,
     /// How its failure reads (`errors`, 06.73); `None` only for a tool without operations.
     pub errors: Option<Errors>,
     /// The variables every invocation is launched with (`env`, 06.44).

@@ -923,7 +923,7 @@ ordered, and the first one there is is used.
 | `operations` | map op → declaration | Required with `releases`. |
 | `requires` | list of package | What it works with, each with its versions (chapter 02, Package): `pypi:python >=3.0.0`. A project declaring another version of one puts the tool outside its span (06.158). |
 | `preferred` | map | `{tool, guide, sources}`: the tool Forge prefers to this one for the same job, and the move to it (05.107). |
-| `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
+| `usage` | map | How it says that its command line is wrong (06.47). Absent: nothing it prints says so. |
 | `errors` | map | `{stream: stdout \| stderr, lines?: <regex>}`: the stream its errors are on, and the lines that say why it failed (06.73). Required with `operations`. |
 | `env` | map | Variables set for every invocation (06.44). |
 | `codes` | map release → list of codes | The codes each release added, under their name of today (06.52). |

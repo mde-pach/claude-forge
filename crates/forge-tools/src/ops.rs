@@ -13,12 +13,11 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::Usage;
 
 use crate::output::ToolOutput;
 use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
 use crate::runner::{RunFailure, ToolRunner};
-use forge_packs::model::support::{Operation, Tool};
+use forge_packs::model::support::{Operation, Tool, Usage};
 use forge_packs::model::tool_ops::{OpHole, Word};
 
 use crate::spec::ToolSpecs;
@@ -432,9 +431,7 @@ impl BoundOp {
         if self.decl.stdin {
             return None;
         }
-        let Usage::Signature { exit, pattern } = &self.spec.usage else {
-            return None;
-        };
+        let Usage { exit, pattern } = self.spec.usage.as_ref()?;
         let code = out.code()?;
         if !exit.contains(&code) {
             return None;

@@ -12,7 +12,7 @@ use super::condition::Condition;
 use crate::fields::part;
 use crate::ids::OpName;
 use crate::model::package::Package;
-use crate::model::support::{Operation, Source};
+use crate::model::support::{Operation, Source, Usage};
 use crate::model::tool_audit::ExampleConfig;
 use crate::model::tool_config::Config;
 use crate::model::tool_pin::{Installer, PinFile};
@@ -41,9 +41,7 @@ pub(crate) struct ToolFile {
     pub(crate) version: Option<VersionRead>,
     pub(crate) releases: Option<Releases>,
     pub(crate) operations: Option<IndexMap<String, Operation>>,
-    /// The usage error signature; `null`: the tool has none.
-    #[serde(default, deserialize_with = "present")]
-    pub(crate) usage: Option<Option<Usage>>,
+    pub(crate) usage: Option<Usage>,
     /// The lines of its output that say why it failed (06.73).
     pub(crate) errors: Option<Errors>,
     pub(crate) env: Option<IndexMap<String, String>>,
@@ -119,11 +117,6 @@ pub(crate) struct Preferred {
     pub(crate) sources: Vec<String>,
 }
 
-/// A field given (even as `null`) is `Some`; absent stays `None` through `#[serde(default)]`.
-fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<Option<T>>, D::Error> {
-    Option::<T>::deserialize(d).map(Some)
-}
-
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Substitute {
@@ -137,12 +130,4 @@ pub(crate) struct Substitute {
 pub(crate) struct Errors {
     pub(crate) stream: crate::model::support::Stream,
     pub(crate) lines: Option<crate::model::values::Pattern>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Usage {
-    #[schemars(length(min = 1))]
-    pub(crate) exit: Vec<i32>,
-    pub(crate) pattern: crate::model::values::Pattern,
 }

@@ -13,7 +13,7 @@ use crate::load::{Ctx, Found};
 use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
 use crate::model::package::{Package, PackageOf};
-use crate::model::support::{Errors, FromTool, Operation, Source, Substitute, Tool, Usage};
+use crate::model::support::{Errors, FromTool, Operation, Source, Substitute, Tool};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{Config, Within};
 use crate::model::tool_pin::Pin;
@@ -220,11 +220,6 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
     check_templates(&w, &file, ctx);
     check_values(w.values.as_ref(), &file, ctx);
     let audit = w.audit.take().map(|a| audit(a, &operations, &file, ctx));
-    let usage = match w.usage.take() {
-        None => Usage::Default,
-        Some(None) => Usage::None,
-        Some(Some(u)) => Usage::Signature { exit: u.exit, pattern: u.pattern },
-    };
     // 06.73: a tool that runs says how its failure reads
     let errors = w.errors.take().map(|e| Errors { stream: e.stream, lines: e.lines });
     if errors.is_none() && !operations.is_empty() {
@@ -272,7 +267,7 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
         version: w.version.take().unwrap_or_default(),
         releases: w.releases.take(),
         operations,
-        usage,
+        usage: w.usage.take(),
         errors,
         env: w.env.take().into_iter().flatten().collect(),
         codes: Codes { added: std::mem::take(&mut w.codes), renamed: std::mem::take(&mut w.renamed) },
