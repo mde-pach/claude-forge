@@ -1,1 +1,2 @@
+# this list was not checked against rye's documentation
 subcommands: [{names: [run], does: run, options: {<value>: [-n, --name, -p, --prefix, -e, --environment]}}]
