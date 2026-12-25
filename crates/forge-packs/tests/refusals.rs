@@ -463,14 +463,12 @@ fn s03_55_forms_and_readers_are_code_of_their_kind() {
     }}})));
     q.assert_refused_at("acmedeps/ecosystem.yaml", "/managers/acmepm/locks/0/read_by");
 }
-#[rstest]
-#[case::locks_alone(json!({"locks": [{"file": "deps.lock"}]}), "/managers/acmepm/locks")]
-#[case::a_manifest_alone(json!({"manifest": "deps.toml"}), "/managers/acmepm/manifest")]
-fn s03_55_b_a_managers_manifest_and_locks_are_written_together(#[case] fields: Value, #[case] at: &str) {
+#[test]
+fn s03_55_b_a_managers_locks_name_the_manifest_they_derive_from() {
     let p = Load::new();
-    let manager = merge(json!({"ecosystem": "acmedeps", "says": "Use acmepm."}), fields);
+    let manager = json!({"ecosystem": "acmedeps", "says": "Use acmepm.", "locks": [{"file": "deps.lock"}]});
     p.pack(&deps_ecosystem(json!({"managers": {"acmepm": manager}})));
-    p.assert_refused_at("acmedeps/ecosystem.yaml", at);
+    p.assert_refused_at("acmedeps/ecosystem.yaml", "/managers/acmepm/locks");
 }
 #[rstest]
 #[case::a_name_of_no_format(json!("deps.acme"), json!([{"key": "deps", "read_by": "requirements"}]), "/files")]
@@ -511,19 +509,6 @@ fn s03_36_b_a_signal_says_in_only_of_its_source() {
     })));
     p.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/signals/acme.kind/0/in");
 }
-#[test]
-fn s04_83_a_test_install_names_the_folder_it_fills() {
-    let ecosystem = |environment: Value| {
-        let p = Load::new();
-        p.pack(&Pack::new("acme").ecosystem(json!({
-            "ecosystems": {"acmeeco": {"environment": environment, "test_install": ["uv", "sync"]}},
-        })));
-        p
-    };
-    ecosystem(json!({"bin": "bin"}))
-        .assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/test_install");
-    ecosystem(json!({"bin": "bin", "folder": "acme-env"})).assert_loads();
-}
 /// The ecosystem `acmeeco` found by `find`, and its manager `none` with `environment`.
 fn found_by(find: &Value, environment: &Value) -> Load {
     let p = Load::new();
@@ -535,14 +520,11 @@ fn found_by(find: &Value, environment: &Value) -> Load {
     p
 }
 #[test]
-fn s03_66_h_default_is_the_last_way_of_a_manager() {
-    let file = ".forge/packs/t/ecosystem.yaml";
+fn s03_66_h_default_is_a_way_of_a_manager_only() {
     let own = json!([{"dir": "acme-env"}]);
     found_by(&json!([{"dir": "acme-env"}, "default"]), &json!({}))
-        .assert_refused_at(file, "/ecosystems/acmeeco/environment/find/1");
-    found_by(&own, &json!({"find": ["default", {"dir": "other-env"}]}))
-        .assert_refused_at(file, "/managers/none/environment/find/0");
-    found_by(&own, &json!({"find": [{"dir": "other-env"}, "default"]})).assert_loads();
+        .assert_refused_at(".forge/packs/t/ecosystem.yaml", "/ecosystems/acmeeco/environment/find/1");
+    found_by(&own, &json!({"find": ["default", {"dir": "other-env"}]})).assert_loads();
 }
 #[test]
 fn s03_67_g_a_way_that_is_no_variable_and_no_mapping_is_refused() {

@@ -95,7 +95,7 @@ pub(crate) struct Lock {
 pub(crate) struct ManagerEnvironment {
     /// Where the rest applies, judged in the unit and the units above it; the ecosystem's own lookup elsewhere.
     pub(crate) when: Option<Condition>,
-    /// The ways to find it, in order; `default`, last, is the ecosystem's own lookup, and so is no `find`.
+    /// The ways to find it, in order; `default` is the ecosystem's own lookup, and so is no `find`.
     #[serde(default)]
     pub(crate) find: Vec<Way>,
     /// How a tool of the project runs where its environment has no executable of it (`{program}`).

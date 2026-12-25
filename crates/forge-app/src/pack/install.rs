@@ -96,7 +96,9 @@ impl RuleCases<'_> {
         let folder = eco.environment.as_ref().and_then(|env| env.folder.as_deref());
         let command = eco.test_install.as_ref().and_then(|words| Some((words, words.split_first()?)));
         let (Some(env_dir), Some((words, (tool, args)))) = (folder, command) else {
-            return Err(format!("the ecosystem {id} gives no test_install: the case's tests.deps cannot be installed"));
+            return Err(format!(
+                "the ecosystem {id} gives no test_install, or no environment.folder it fills: the case's tests.deps cannot be installed"
+            ));
         };
         let mut key = format!("{id}\0{}\0", words.join(" "));
         for m in manifests {

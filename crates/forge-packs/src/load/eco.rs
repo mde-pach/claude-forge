@@ -3,12 +3,14 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::glob::Glob;
+
 use crate::ids::{CodeName, EcosystemId, FactName, IdError, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::load::cond::{FactInfo, no_format};
 use crate::load::{Ctx, find_cycle, globs};
 use crate::model::Owner;
-use crate::model::code::{CodeKind, CodeRef, FormShape, kind};
+use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
     DepRead, DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Lock, Manager, Members, Signal,
@@ -245,7 +247,7 @@ fn per_ecosystem<T>(list: Vec<Ranked<T>>, eco: impl Fn(&T) -> EcosystemId, what:
 pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex {
     let mut index = EcosystemIndex::default();
     let mut signals: BTreeMap<FactName, Vec<Ranked<Signal>>> = BTreeMap::new();
-    let mut deps = Vec::new();
+    let (mut deps, mut locks) = (Vec::new(), Vec::new());
     for f in &files {
         let wire = &f.wire;
         let ecosystems = valid(wire.ecosystems.as_ref(), EcosystemId::parse)
@@ -280,7 +282,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
     }
     for (name, m) in managers(&files, ctx) {
         check_manager(&index, &name, &m, ctx);
-        index.locks.extend(m.locks);
+        locks.extend(m.locks);
         index.environments.extend(m.environment);
         index.managers.insert(name, m.manager);
     }
@@ -288,7 +290,6 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         d.entry.names = index.ecosystems.get(&d.entry.ecosystem).and_then(|e| e.names.clone());
     }
     index.dependencies = per_ecosystem(deps, |d: &DepSource| d.ecosystem.clone(), "dependency sources", ctx);
-    let mut locks = std::mem::take(&mut index.locks);
     // stable: a manager's locks stay as its file orders them
     locks.sort_by_cached_key(|l| (l.ecosystem.clone(), detected(&index, l), l.manager.clone()));
     index.locks = locks;
@@ -317,42 +318,26 @@ fn each<T, U>(list: Option<&Vec<T>>, section: &str, mut one: impl FnMut(&T, Stri
     list.into_iter().flatten().enumerate().filter_map(|(i, x)| one(x, ptr(section, i))).collect()
 }
 
-/// The kinds of an ecosystem's code (03.53).
-const ECOSYSTEM_CODE: [CodeKind; 5] =
-    [CodeKind::Names, CodeKind::Modules, CodeKind::Probe, CodeKind::Prepare, CodeKind::WriteDeps];
-
-/// Whether the code `name` has the kind `kind`.
-fn has_kind(name: &str, kind: CodeKind, ctx: &Ctx<'_>) -> bool {
-    CodeName::parse(name).is_ok_and(|n| ctx.code.contains_key(&(kind, n)))
-}
-
-/// The kind `K` of an ecosystem's code, when it has it.
+/// The kind `K` of an ecosystem's code (03.53), when it has it.
 fn part<K: kind::Kind>(e: &w::Ecosystem, f: &EcoFile, p: &str, ctx: &mut Ctx<'_>) -> Option<CodeRef<K>> {
-    let name = e.code.as_deref().filter(|n| has_kind(n, K::KIND, ctx))?;
-    ctx.code_ref::<K>(name, &Owner::Pack(f.pack.clone()), &f.file, ptr(p, "code"))
+    let name = e.code.as_deref()?;
+    let entry = (K::KIND, CodeName::parse(name).ok()?);
+    ctx.code.contains_key(&entry).then(|| ctx.code_ref(name, &Owner::Pack(f.pack.clone()), &f.file, ptr(p, "code")))?
 }
 
 /// One ecosystem: its code, its manager fact and its installed manifest's format resolve; its lookup is its own.
 fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Ecosystem {
     let file = &f.file;
-    if let Some(name) = e.code.as_deref().filter(|n| !ECOSYSTEM_CODE.iter().any(|k| has_kind(n, *k, ctx))) {
-        let kinds = ECOSYSTEM_CODE.map(|k| k.to_string()).join(", ");
-        ctx.issues.error(file, ptr(&p, "code"), format!("no code entry {name} is declared of a kind {kinds} (02.43)"));
-    }
     let environment = e.environment.as_ref();
-    for (i, _) in environment.iter().flat_map(|env| &env.find).enumerate().filter(|(_, w)| **w == Way::Default) {
-        let why = "this is the ecosystem's own lookup: only a manager's find ends with default (03.66)";
+    if let Some(i) = environment.and_then(|env| env.find.iter().position(|w| *w == Way::Default)) {
+        let why = "this is the ecosystem's own lookup: only a manager's find names it (03.66)";
         ctx.issues.error(file, format!("{p}/environment/find/{i}"), why);
-    }
-    if e.test_install.is_some() && environment.is_none_or(|env| env.folder.is_none()) {
-        let why = "it fills environment.folder: name that folder (04.83)";
-        ctx.issues.error(file, ptr(&p, "test_install"), why);
     }
     let package_manifest = environment.and_then(|env| env.package_manifest.as_ref()).and_then(|name| {
         let format = format_of(name, file, format!("{p}/environment/package_manifest"), ctx)?;
         Some(PackageManifest { file: name.clone(), format })
     });
-    Ecosystem {
+    let read = Ecosystem {
         id,
         names: part::<kind::Names>(e, f, &p, ctx),
         modules: part::<kind::Modules>(e, f, &p, ctx),
@@ -365,7 +350,16 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         package_manifest,
         environment: e.environment.clone(),
         test_install: e.test_install.clone(),
+    };
+    let coded = read.names.is_some()
+        || read.modules.is_some()
+        || read.probe.is_some()
+        || read.prepare.is_some()
+        || read.write_deps.is_some();
+    if let Some(name) = e.code.as_deref().filter(|_| !coded) {
+        ctx.issues.error(file, ptr(&p, "code"), format!("no code entry {name} is declared for an ecosystem (02.43)"));
     }
+    read
 }
 
 /// The format of the file `name` (03.59); a name `config-formats` does not hold is an error at `pointer`.
@@ -416,17 +410,14 @@ fn source_format(d: &w::DepSource, file: &FileRef, p: &str, ctx: &mut Ctx<'_>) -
         ctx.issues.error(file, ptr(p, "read"), why);
         return None;
     }
-    let mut found = Vec::new();
-    for name in d.files.as_slice() {
-        found.push((name.as_str(), format_of(name.as_str(), file, ptr(p, "files"), ctx)?));
-    }
-    let (first, format) = *found.first()?;
-    if let Some((other, _)) = found.iter().find(|(_, f)| *f != format) {
-        let why = format!("{first} and {other} are of two formats: write one source for each");
-        ctx.issues.error(file, ptr(p, "files"), why);
+    let of = |name: &Glob| format_of(name.as_str(), file, ptr(p, "files"), ctx);
+    let mut formats = d.files.as_slice().iter().map(of).collect::<Option<Vec<_>>>()?;
+    formats.dedup();
+    if formats.len() > 1 {
+        ctx.issues.error(file, ptr(p, "files"), "these files are of two formats: write one source for each (03.59)");
         return None;
     }
-    Some(format)
+    formats.pop()
 }
 
 /// One dependency source: its read forms are code of the file's pack.
@@ -497,8 +488,20 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
         ctx.issues.error(&f.file, ptr(at, "declare"), says);
     }
     let locks = locks(name, &ecosystem, m, f, at, ctx);
-    let environment = m.environment.as_ref();
-    let environment = environment.map(|e| environment_of(name, &ecosystem, e, f, &ptr(at, "environment"), ctx));
+    let environment = m.environment.as_ref().map(|e| {
+        let at = ptr(at, "environment");
+        if e.runtime.is_some() && e.launch.is_none() {
+            ctx.issues.error(&f.file, ptr(&at, "runtime"), "it is the runtime of launch, and there is none (06.21)");
+        }
+        EnvEntry {
+            ecosystem: ecosystem.clone(),
+            manager: name.to_owned(),
+            when: ctx.run(e.when.as_ref(), &f.file, ptr(&at, "when"), Site::Environment),
+            find: e.find.clone(),
+            launch: e.launch.clone(),
+            runtime: e.runtime.clone(),
+        }
+    });
     let manager = Manager {
         ecosystem,
         says: m.says.clone(),
@@ -520,18 +523,14 @@ fn locks(
     at: &str,
     ctx: &mut Ctx<'_>,
 ) -> Vec<Lock> {
-    let (manifest, locks) = match (&m.manifest, &m.locks) {
-        (Some(manifest), Some(locks)) => (manifest, locks),
-        (None, None) => return Vec::new(),
-        (one, _) => {
-            let field = if one.is_some() { "manifest" } else { "locks" };
-            let why = "a manager's locks derive from its manifest: write both, or neither (03.55)";
-            ctx.issues.error(&f.file, ptr(at, field), why);
-            return Vec::new();
+    let Some(manifest) = &m.manifest else {
+        if m.locks.is_some() {
+            ctx.issues.error(&f.file, ptr(at, "locks"), "a lock derives from a manifest: name it, `manifest` (03.55)");
         }
+        return Vec::new();
     };
     let owner = Owner::Pack(f.pack.clone());
-    each(Some(locks), &ptr(at, "locks"), |l, p| {
+    each(m.locks.as_ref(), &ptr(at, "locks"), |l, p| {
         let reader = match &l.read_by {
             Some(r) => Some(ctx.code_ref::<kind::LockReader>(r, &owner, &f.file, ptr(&p, "read_by"))?),
             None => None,
@@ -545,33 +544,6 @@ fn locks(
             reader,
         })
     })
-}
-
-/// A manager's environment (03.66): `default` only ends its ways; a runtime is its launch's.
-fn environment_of(
-    manager: &str,
-    ecosystem: &EcosystemId,
-    e: &w::ManagerEnvironment,
-    f: &EcoFile,
-    p: &str,
-    ctx: &mut Ctx<'_>,
-) -> EnvEntry {
-    let last = e.find.len().saturating_sub(1);
-    if let Some(at) = e.find.iter().position(|w| *w == Way::Default).filter(|at| *at < last) {
-        let why = "default is the last way: nothing after it is tried (03.66)";
-        ctx.issues.error(&f.file, format!("{p}/find/{at}"), why);
-    }
-    if e.runtime.is_some() && e.launch.is_none() {
-        ctx.issues.error(&f.file, ptr(p, "runtime"), "it is the runtime of launch, and there is none (06.21)");
-    }
-    EnvEntry {
-        ecosystem: ecosystem.clone(),
-        manager: manager.to_owned(),
-        when: ctx.run(e.when.as_ref(), &f.file, ptr(p, "when"), Site::Environment),
-        find: e.find.clone(),
-        launch: e.launch.clone(),
-        runtime: e.runtime.clone(),
-    }
 }
 
 /// 03.8: a manager's name is a value of its ecosystem's manager fact.

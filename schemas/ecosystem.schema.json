@@ -3,37 +3,36 @@
   "additionalProperties": false,
   "properties": {
     "ecosystems": {
-      "description": "Package worlds, by id (`pypi`, `npm`).",
       "type": [
         "object",
         "null"
       ],
       "additionalProperties": {
         "$ref": "#/$defs/Ecosystem"
-      }
+      },
+      "description": "Package worlds, by id (`pypi`, `npm`)."
     },
     "managers": {
-      "description": "Package managers, by the value of their ecosystem's manager fact.",
       "type": [
         "object",
         "null"
       ],
       "additionalProperties": {
         "$ref": "#/$defs/Manager"
-      }
+      },
+      "description": "Package managers, by the value of their ecosystem's manager fact."
     },
     "facts": {
-      "description": "Facts, each with its value when no signal holds.",
       "type": [
         "object",
         "null"
       ],
       "additionalProperties": {
         "type": "string"
-      }
+      },
+      "description": "Facts, each with its value when no signal holds."
     },
     "signals": {
-      "description": "What gives a fact its value, by fact: the first that holds, by rank.",
       "type": [
         "object",
         "null"
@@ -43,20 +42,20 @@
         "items": {
           "$ref": "#/$defs/Signal"
         }
-      }
+      },
+      "description": "What gives a fact its value, by fact: the first that holds, by rank."
     },
     "dependencies": {
-      "description": "The manifests declaring packages.",
       "type": [
         "array",
         "null"
       ],
       "items": {
         "$ref": "#/$defs/DepSource"
-      }
+      },
+      "description": "The manifests declaring packages."
     },
     "workspaces": {
-      "description": "How the units of a repository are found.",
       "anyOf": [
         {
           "$ref": "#/$defs/Workspaces"
@@ -64,17 +63,18 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "How the units of a repository are found."
     },
     "languages": {
-      "description": "Languages, by name.",
       "type": [
         "object",
         "null"
       ],
       "additionalProperties": {
         "$ref": "#/$defs/Language"
-      }
+      },
+      "description": "Languages, by name."
     }
   },
   "description": "What a pack knows of a package world and of a project: ecosystems, package managers, facts and their signals,\ndependency sources, workspaces and languages. Every pack's is read, whether the pack is active or not.",
@@ -86,21 +86,20 @@
       "additionalProperties": false,
       "properties": {
         "code": {
-          "description": "The ecosystem code of the pack's `code:` (03.53), one name for every kind it has: `names`, `modules`, `probe`,\n`prepare`, `write-deps`.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The ecosystem code of the pack's `code:` (03.53), one name for every kind it has: `names`, `modules`, `probe`,\n`prepare`, `write-deps`."
         },
         "manager": {
-          "description": "The fact naming a unit's package manager.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The fact naming a unit's package manager."
         },
         "environment": {
-          "description": "The project's installed environment.",
           "anyOf": [
             {
               "$ref": "#/$defs/Environment"
@@ -108,10 +107,10 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The project's installed environment."
         },
         "test_install": {
-          "description": "The command installing the packages of a rule test's project into `environment.folder` (04.83); its first word is\na tool, run as Forge pins it.",
           "type": [
             "array",
             "null"
@@ -119,10 +118,10 @@
           "items": {
             "type": "string"
           },
+          "description": "The command installing the packages of a rule test's project into `environment.folder` (04.83); its first word is\na tool, run as Forge pins it.",
           "minItems": 1
         },
         "create": {
-          "description": "The package a project initializer is.",
           "anyOf": [
             {
               "$ref": "#/$defs/Create"
@@ -130,10 +129,10 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The package a project initializer is."
         },
         "import_names": {
-          "description": "The modules a package is imported by, where they differ from its name.",
           "type": [
             "object",
             "null"
@@ -143,7 +142,8 @@
             "items": {
               "type": "string"
             }
-          }
+          },
+          "description": "The modules a package is imported by, where they differ from its name."
         }
       }
     },
@@ -152,32 +152,31 @@
       "additionalProperties": false,
       "properties": {
         "find": {
-          "description": "The ecosystem's own lookup, tried in order: where the unit's manager has no `environment` that applies, or\nsays `default`. Where the ecosystem's code lists what an environment holds, a path counts only when the unit's\nproject, or a package it declares, is installed in it (03.67).",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/WrittenWay"
-          }
+            "$ref": "#/$defs/Way"
+          },
+          "description": "The ecosystem's own lookup, tried in order: where the unit's manager has no `environment` that applies, or\nsays `default`. Where the ecosystem's code lists what an environment holds, a path counts only when the unit's\nproject, or a package it declares, is installed in it (03.67)."
         },
         "folder": {
-          "description": "The folder of a project that installing its packages fills (`.venv`, `node_modules`).",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The folder of a project that installing its packages fills (`.venv`, `node_modules`)."
         },
         "bin": {
-          "description": "Its executables' directory, under its root (`.bin`, `bin`).",
-          "type": "string"
+          "type": "string",
+          "description": "Its executables' directory, under its root (`.bin`, `bin`)."
         },
         "package_manifest": {
-          "description": "The manifest each installed package carries in its directory, a file with the keys `name` and `version`\n(`package.json`): what gives an installed package's version (06.15).",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The manifest each installed package carries in its directory, a file with the keys `name` and `version`\n(`package.json`): what gives an installed package's version (06.15)."
         },
         "activate": {
-          "description": "How it is activated in the agent's shell (03.71); never, without.",
           "anyOf": [
             {
               "$ref": "#/$defs/Activate"
@@ -185,7 +184,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "How it is activated in the agent's shell (03.71); never, without."
         }
       },
       "required": [
@@ -193,8 +193,7 @@
       ],
       "description": "The project's installed environment of an ecosystem (`environment`, spec 03.66–03.71)."
     },
-    "WrittenWay": {
-      "description": "One way of finding an environment (spec 03.67): `$NAME`, the directory a variable names; `default`, last of a\nmanager's, the ecosystem's own lookup; or one of these.",
+    "Way": {
       "anyOf": [
         {
           "type": "string"
@@ -208,22 +207,23 @@
         {
           "$ref": "#/$defs/AskWay"
         }
-      ]
+      ],
+      "description": "One way of finding an environment (spec 03.67): `$NAME`, the directory a variable names; `default`, in a manager's,\nthe ecosystem's own lookup; or one of these."
     },
     "DirWay": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "dir": {
-          "description": "Its path, relative to the unit; a pattern takes any directory it matches.",
-          "type": "string"
+          "type": "string",
+          "description": "Its path, relative to the unit; a pattern takes any directory it matches."
         },
         "holds": {
-          "description": "A file or folder it must hold; a pattern, any entry it matches (hidden ones only written with their `.`).",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A file or folder it must hold; a pattern, any entry it matches (hidden ones only written with their `.`)."
         }
       },
       "required": [
@@ -236,8 +236,8 @@
       "additionalProperties": false,
       "properties": {
         "path_in": {
-          "description": "The file, relative to the unit.",
-          "type": "string"
+          "type": "string",
+          "description": "The file, relative to the unit."
         }
       },
       "required": [
@@ -250,19 +250,19 @@
       "additionalProperties": false,
       "properties": {
         "ask": {
-          "description": "The command.",
           "type": "array",
           "items": {
             "type": "string"
           },
+          "description": "The command.",
           "minItems": 1
         },
         "kept_by": {
-          "description": "What the answer depends on, kept until one of them changes: a file of the unit or of a unit above it\n(`poetry.toml`), a file of the machine (`~/…`, `{config_dir}/…`), a variable (`$VIRTUAL_ENV`), or every variable\nwith a prefix (`$POETRY_*`).",
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "What the answer depends on, kept until one of them changes: a file of the unit or of a unit above it\n(`poetry.toml`), a file of the machine (`~/…`, `{config_dir}/…`), a variable (`$VIRTUAL_ENV`), or every variable\nwith a prefix (`$POETRY_*`)."
         }
       },
       "required": [
@@ -275,12 +275,12 @@
       "additionalProperties": false,
       "properties": {
         "var": {
-          "description": "The variable naming the activated root (`$VIRTUAL_ENV`).",
-          "type": "string"
+          "type": "string",
+          "description": "The variable naming the activated root (`$VIRTUAL_ENV`)."
         },
         "holds": {
-          "description": "The file a root holds when it can be activated (`pyvenv.cfg`).",
-          "type": "string"
+          "type": "string",
+          "description": "The file a root holds when it can be activated (`pyvenv.cfg`)."
         }
       },
       "required": [
@@ -318,51 +318,50 @@
       "additionalProperties": false,
       "properties": {
         "ecosystem": {
-          "description": "The ecosystem whose packages it installs.",
-          "type": "string"
+          "type": "string",
+          "description": "The ecosystem whose packages it installs."
         },
         "says": {
-          "description": "Why another way of installing is refused; `{other}` is the command that is not this manager.",
           "type": "string",
+          "description": "Why another way of installing is refused; `{other}` is the command that is not this manager.",
           "pattern": "^[^\\n\\t]+$"
         },
         "add": {
-          "description": "The command that adds packages.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The command that adds packages."
         },
         "requirements": {
-          "description": "The option of `add` that takes a requirements file.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The option of `add` that takes a requirements file."
         },
         "sync": {
-          "description": "The command that installs the project.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The command that installs the project."
         },
         "declare": {
-          "description": "Where no command adds packages: how they are declared by hand (`{packages}`, `{names}`).",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Where no command adds packages: how they are declared by hand (`{packages}`, `{names}`)."
         },
         "manifest": {
-          "description": "The manifest its locks derive from, a file name.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The manifest its locks derive from, a file name."
         },
         "locks": {
-          "description": "Its lock files, the one read first at the top.",
           "type": [
             "array",
             "null"
@@ -370,10 +369,10 @@
           "items": {
             "$ref": "#/$defs/Lock"
           },
+          "description": "Its lock files, the one read first at the top.",
           "minItems": 1
         },
         "environment": {
-          "description": "Where it puts a project's environment and how it runs the tools there; without one, the ecosystem's own lookup.",
           "anyOf": [
             {
               "$ref": "#/$defs/ManagerEnvironment"
@@ -381,7 +380,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Where it puts a project's environment and how it runs the tools there; without one, the ecosystem's own lookup."
         }
       },
       "required": [
@@ -394,22 +394,22 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "description": "Its file name.",
-          "type": "string"
+          "type": "string",
+          "description": "Its file name."
         },
         "creates": {
-          "description": "The one the manager writes where a project has none.",
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "The one the manager writes where a project has none."
         },
         "read_by": {
-          "description": "The `lock-reader` code reading its versions; without one, none is read from it.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The `lock-reader` code reading its versions; without one, none is read from it."
         }
       },
       "required": [
@@ -421,7 +421,6 @@
       "additionalProperties": false,
       "properties": {
         "when": {
-          "description": "Where the rest applies, judged in the unit and the units above it; the ecosystem's own lookup elsewhere.",
           "anyOf": [
             {
               "$ref": "#/$defs/Condition"
@@ -429,17 +428,17 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Where the rest applies, judged in the unit and the units above it; the ecosystem's own lookup elsewhere."
         },
         "find": {
-          "description": "The ways to find it, in order; `default`, last, is the ecosystem's own lookup, and so is no `find`.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/WrittenWay"
-          }
+            "$ref": "#/$defs/Way"
+          },
+          "description": "The ways to find it, in order; `default` is the ecosystem's own lookup, and so is no `find`."
         },
         "launch": {
-          "description": "How a tool of the project runs where its environment has no executable of it (`{program}`).",
           "type": [
             "array",
             "null"
@@ -447,14 +446,15 @@
           "items": {
             "type": "string"
           },
+          "description": "How a tool of the project runs where its environment has no executable of it (`{program}`).",
           "minItems": 1
         },
         "runtime": {
-          "description": "The runtime `launch` runs a tool on: never one whose own `runtime` is another.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The runtime `launch` runs a tool on: never one whose own `runtime` is another."
         }
       }
     },
@@ -496,7 +496,7 @@
         "files": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -560,7 +560,7 @@
         "dep": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany3"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
@@ -571,7 +571,7 @@
         "installed": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany4"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
@@ -582,7 +582,7 @@
         "in": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany4"
             },
             {
               "type": "null"
@@ -596,14 +596,14 @@
             "null"
           ],
           "additionalProperties": {
-            "$ref": "#/$defs/OneOrMany2"
+            "$ref": "#/$defs/OneOrMany"
           },
           "description": "Each fact has one of its values in the unit."
         },
         "packs": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -614,7 +614,7 @@
         "rules": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -625,7 +625,7 @@
         "configured": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany2"
+              "$ref": "#/$defs/OneOrMany"
             },
             {
               "type": "null"
@@ -666,29 +666,6 @@
       "minProperties": 1
     },
     "OneOrMany": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Place"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Place"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "Place": {
-      "type": "string",
-      "enum": [
-        "unit",
-        "project",
-        "repository"
-      ],
-      "description": "Where an atom is looked for (spec 03: `in`)."
-    },
-    "OneOrMany2": {
       "anyOf": [
         {
           "type": "string"
@@ -738,6 +715,20 @@
       ],
       "description": "The kind of a value a `key` atom tests (`is`)."
     },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
     "OneOrMany3": {
       "anyOf": [
         {
@@ -755,16 +746,25 @@
     "OneOrMany4": {
       "anyOf": [
         {
-          "type": "string"
+          "$ref": "#/$defs/Place"
         },
         {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/Place"
           }
         }
       ],
       "description": "One value or a list of them."
+    },
+    "Place": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "project",
+        "repository"
+      ],
+      "description": "Where an atom is looked for (spec 03: `in`)."
     },
     "OneOrMany5": {
       "anyOf": [
@@ -794,38 +794,37 @@
       "additionalProperties": false,
       "properties": {
         "rank": {
-          "description": "Its place among the fact's signals, the lowest first.",
           "type": "integer",
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Its place among the fact's signals, the lowest first."
         },
         "value": {
-          "description": "The value it gives.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The value it gives."
         },
         "source": {
-          "description": "The dependency source whose first package that is one of the fact's values it gives.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The dependency source whose first package that is one of the fact's values it gives."
         },
         "in": {
-          "description": "Whose manifests `source` is read in; the unit's by default.",
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/OneOrMany4"
             },
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Whose manifests `source` is read in; the unit's by default."
         },
         "when": {
-          "description": "Where it holds.",
           "anyOf": [
             {
               "$ref": "#/$defs/Condition"
@@ -833,7 +832,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Where it holds."
         }
       },
       "required": [
@@ -845,32 +845,32 @@
       "additionalProperties": false,
       "properties": {
         "rank": {
-          "description": "Its place among the ecosystem's sources: the lowest declaring a package gives its version.",
           "type": "integer",
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Its place among the ecosystem's sources: the lowest declaring a package gives its version."
         },
         "name": {
-          "description": "Its name, for conditions that read it alone (`dep: poetry:*`).",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Its name, for conditions that read it alone (`dep: poetry:*`)."
         },
         "ecosystem": {
-          "description": "The ecosystem of its packages.",
-          "type": "string"
+          "type": "string",
+          "description": "The ecosystem of its packages."
         },
         "files": {
-          "description": "The files, each parsed in the format of its name (03.59).",
-          "$ref": "#/$defs/OneOrMany2"
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The files, each parsed in the format of its name (03.59)."
         },
         "read": {
-          "description": "What is read in them.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/DepRead"
           },
+          "description": "What is read in them.",
           "minItems": 1
         }
       },
@@ -886,25 +886,25 @@
       "additionalProperties": false,
       "properties": {
         "key": {
-          "description": "The key holding packages; without one, the file's whole text.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The key holding packages; without one, the file's whole text."
         },
         "read_by": {
-          "description": "The `form` code reading it.",
-          "type": "string"
+          "type": "string",
+          "description": "The `form` code reading it."
         },
         "skip": {
-          "description": "Names it declares that are no packages here.",
           "type": [
             "array",
             "null"
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Names it declares that are no packages here."
         }
       },
       "required": [
@@ -916,34 +916,34 @@
       "additionalProperties": false,
       "properties": {
         "packages": {
-          "description": "The manifests that make a directory a package.",
           "type": [
             "array",
             "null"
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The manifests that make a directory a package."
         },
         "skip": {
-          "description": "Directories never searched for packages.",
           "type": [
             "array",
             "null"
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Directories never searched for packages."
         },
         "members": {
-          "description": "Where a project root lists its packages.",
           "type": [
             "array",
             "null"
           ],
           "items": {
             "$ref": "#/$defs/Members"
-          }
+          },
+          "description": "Where a project root lists its packages."
         }
       }
     },
@@ -952,29 +952,29 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "description": "The file, relative to the project root, parsed in the format of its name (03.59).",
-          "type": "string"
+          "type": "string",
+          "description": "The file, relative to the project root, parsed in the format of its name (03.59)."
         },
         "key": {
-          "description": "The key path of the list.",
-          "type": "string"
+          "type": "string",
+          "description": "The key path of the list."
         },
         "exclude": {
-          "description": "Its globs remove packages instead of adding them.",
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Its globs remove packages instead of adding them."
         },
         "default": {
-          "description": "The globs when the file is there and the key is not.",
           "type": [
             "array",
             "null"
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The globs when the file is there and the key is not."
         }
       },
       "required": [
@@ -988,15 +988,14 @@
       "additionalProperties": false,
       "properties": {
         "files": {
-          "description": "Its files, by name.",
           "type": "array",
           "items": {
             "type": "string"
           },
+          "description": "Its files, by name.",
           "minItems": 1
         },
         "comments": {
-          "description": "What starts a line that is only a comment.",
           "type": [
             "array",
             "null"
@@ -1004,38 +1003,39 @@
           "items": {
             "type": "string"
           },
+          "description": "What starts a line that is only a comment.",
           "minItems": 1
         },
         "grammar": {
-          "description": "The grammar parsing it.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The grammar parsing it."
         },
         "parses": {
-          "description": "The extensions the grammar parses; the first is the one a rule's example takes when its test names no file.",
           "type": [
             "array",
             "null"
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The extensions the grammar parses; the first is the one a rule's example takes when its test names no file."
         },
         "ecosystem": {
-          "description": "The ecosystem its imports are of.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The ecosystem its imports are of."
         },
         "types": {
-          "description": "The tool serving its types.",
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The tool serving its types."
         }
       },
       "required": [

@@ -150,8 +150,8 @@
 - **03.66** A unit's environment of an ecosystem is found once per run, by the `environment` of its manager (the
   `managers` entry named by the ecosystem's manager fact in the unit) where its `when` holds in the unit or a unit
   above it. The ways of its `find` are tried in order; the first that finds a path gives the environment, and none
-  does when none finds one. `default` is the ecosystem's own lookup (`ecosystems.<id>.environment.find`), written
-  last in a manager's `find` or not at all: anywhere else it is rejected. The own lookup is also what a manager
+  does when none finds one. `default` is the ecosystem's own lookup (`ecosystems.<id>.environment.find`), one
+  more way of a manager; in an ecosystem's own `find` it is rejected. The own lookup is also what a manager
   without a `find`, a `when` that does not hold and a unit without a manager get.
 - **03.67** `$NAME` finds the directory that variable names, in the environment Forge read at startup; a relative
   value is taken against the unit's directory, then each unit's above it, the first existing one. `dir` finds that
@@ -193,8 +193,8 @@
   code entry of the right kind, whether or not the project pack composes the pack that declares it (02.44). A `code`
   no entry of these kinds has is rejected.
 - **03.55** A dependency source's `read_by` is a `form` code entry; a lock's `read_by` is a `lock-reader` code entry. Both
-  resolve like every code reference (02.44). A manager's `locks` derive from its `manifest`: one is rejected without
-  the other. The locks of an ecosystem are read manager by manager, in the order the signals of its manager fact give
+  resolve like every code reference (02.44). A manager's `locks` derive from its `manifest`, and are rejected
+  without it. The locks of an ecosystem are read manager by manager, in the order the signals of its manager fact give
   the managers (the ones no signal gives last, by name), and within a manager in the order they are written; so are
   they looked in for a manifest's lock (`lock-updated`, 04.72).
 
@@ -298,7 +298,7 @@ Ecosystem:
 | `code` | code name | no | The ecosystem's own code, of every kind it has (03.54): `names` (how package names compare), `modules` (what an environment's package directories hold, 03.67), `probe` (what an environment says of itself, 03.69), `prepare` (readies an environment linked into a copy of the project, 08.44) and `write-deps` (writes the manifest declaring a rule test's `tests.deps`, 04.83). |
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |
-| `test_install` | [string] | no | The command that installs a rule test's project into `environment.folder` (04.83), its first word a tool Forge pins; rejected without that folder. |
+| `test_install` | [string] | no | The command that installs a rule test's project into `environment.folder` (04.83), its first word a tool Forge pins; it needs that folder. |
 | `create` | map form → package | no | The package a project initializer is, by the form of the name given: `{name}`, `@{scope}` and `@{scope}/{name}`, all three (`npm create vite` runs `create-vite`: 04.112). |
 | `import_names` | map distribution → [module] | no | The modules of a distribution whose module is not its name (08.45). |
 
@@ -313,7 +313,7 @@ Environment:
 | `activate` | `{var: $NAME, holds: file name}` | no | How it is activated in the agent's shell (03.71); absent: never. |
 
 Way (03.67), one of: `$NAME`; `{dir: path, holds?: path}`; `{path_in: file}`; `{ask: [string], kept_by?: [string]}`
-(what `kept_by` names: 03.68); `default`, a manager's last way (03.66).
+(what `kept_by` names: 03.68); `default`, in a manager's `find` (03.66).
 
 Manager:
 
@@ -326,7 +326,7 @@ Manager:
 | `sync` | string | no | The command that installs the project (`uv sync`). |
 | `declare` | string | no | How packages are declared where no command adds them: `{packages}`, each in backquotes, `{names}`, as words of a command. |
 | `manifest` | file name | with `locks` | The manifest its locks derive from. |
-| `locks` | list of `{file, creates?: true, read_by?}` | with `manifest` | Its lock files, at the project root, the one read first at the top (03.55): `creates` on the one it creates where there is none; `read_by`, the `lock-reader` code that reads its versions (03.25), absent: none is read from it (`bun.lockb`). |
+| `locks` | list of `{file, creates?: true, read_by?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `creates` on the one it creates where there is none; `read_by`, the `lock-reader` code that reads its versions (03.25), absent: none is read from it (`bun.lockb`). |
 | `environment` | `{when?, find?, launch?, runtime?}` | no | Where it puts a project's environment and how it runs the tools there (03.66): `when`, a Condition; `find`, a list of Way; `launch`, a list of string with `{program}`, how the unit's project tools run (06.18); `runtime`, the runtime `launch` runs them on (a tool whose `project` source names another is never launched with it, 06.21), rejected without `launch`. |
 
 Signal:
