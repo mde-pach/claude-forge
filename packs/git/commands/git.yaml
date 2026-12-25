@@ -17,10 +17,10 @@ subcommands:
        worktree]
   - names: [checkout]
     options:
-      <value>: [-s, --source, --conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
+      <value>: [--conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
       <paths-file>: [--pathspec-from-file]
     operands: [<value>, <path>...]
   - names: [restore]
     options:
-      <value>: [-s, --source, --conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
+      <value>: [-s, --source, --conflict, --unified, -U, --inter-hunk-context]
       <paths-file>: [--pathspec-from-file]

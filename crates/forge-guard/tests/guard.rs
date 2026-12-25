@@ -814,6 +814,9 @@ fn s04_110_a_runner_is_no_wrapper() {
     ("git commit -n", true), ("git commit -m x --no-verify", true), ("git commit -m --no-verify", false),
     ("git commit '-mfix -n'", false), ("git commit -mnow", false), ("git commit -F -n", false), ("git commit -anm x", true),
 ])]
+#[case::of_another_subcommand(json!("git checkout ** ."), &[
+    ("git checkout -b . x", false), ("git checkout -s . x", true), ("git checkout --source . x", true),
+])]
 #[case::before_the_subcommand(json!("pnpm config set strict-ssl false"), &[
     ("pnpm config set strict-ssl false", true), ("pnpm --dir web config set strict-ssl false", true),
     ("pnpm config --dir web set strict-ssl false", true),
