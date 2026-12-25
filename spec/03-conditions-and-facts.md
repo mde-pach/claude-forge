@@ -30,8 +30,8 @@
 - **Role marker**: a field of a role file (`prose: true`, `excluded: true`, …) that the engine reads; the engine never reads a role's name (03.51).
 - **Hidden directory**: a directory whose name starts with `.`.
 - **Vendored directory**: a directory a path inside which matches the effective patterns of a role marked `vendored`.
-- **Engine data**: the data names (chapter 02) the engine itself reads: `locks`, `config-formats`,
-  `hook-managers` and `test-blocks`; packs give their entries, the engine names no entry.
+- **Engine data**: the data names (chapter 02) the engine itself reads: `config-formats`, `hook-managers` and
+  `test-blocks`; packs give their entries, the engine names no entry.
 
 ## Behaviours
 
@@ -61,7 +61,8 @@
 - **03.15** A glob wildcard (`*`, `**`, `?`, `[…]`, `{a,b}`) never matches into a hidden directory, a vendored directory, or a hidden file name.
 - **03.16** A glob reaches a hidden or vendored path only by naming its segment literally (`.github/workflows/*.yml` reaches `.github/`; `**/compose*.yaml` does not reach `.forge/rules/compose.yaml`).
 - **03.17** `build/`, `dist/` and `env/` are reachable by wildcards unless a role marked `vendored` matches them.
-- **03.18** These glob rules hold at every site that matches repository files: atoms, roles, scopes, setups and runs.
+- **03.18** These glob rules hold at every site that matches repository files: atoms, roles, scopes, file sets
+  (04.57), setups and runs (`when_changed`, `config_files`).
 
 ### Units
 
@@ -103,7 +104,7 @@
 - **03.37** `in` says where a condition's `files`, `key`, `dep`, `installed` and `facts` are looked for, in order: `unit` (the unit,
   the default), `project` (its project root) and `repository` (the root unit). A fact looked for in the repository is
   the root unit's value: whether the repository publishes what it holds is said once, for every unit.
-- **03.38** `content` and `git_ignored` stand beside `files`; `file`, `is`, `equals` and `matches` beside `key`; `in`
+- **03.38** `content` and `on_disk` stand beside `files`; `file`, `is`, `equals` and `matches` beside `key`; `in`
   beside exactly one of `files`, `key`, `dep`, `installed` and `facts`. One written without what it speaks of is refused at load, and
   so is a condition's `files` entry starting with `/`: `in: repository` says it. `key` with `is`, `equals` and
   `matches` is a *key test*; a rule's enforcement writes one, without `file`, about a file it already names (04.49,
@@ -143,7 +144,7 @@
 - **03.65** What Forge observed of a repository file (its text's hash, and the first line each pattern matches) is kept between commands under the file's identity: its size, modification and change times, inode and mode. A file whose identity changed is read again, and its answers stand when its bytes did not change; a file modified within two seconds of when the memory was written is checked by its bytes. Every answer is the one reading the file now would give.
 - **03.49** A role is defined whether its pack is active or not; an item may name any loaded role.
 - **03.50** `forge status` lists each role an active item names, with each pattern's source (`default`, the config file, `forge.yaml`) and `matches no file here` for a role with no file.
-- **03.51** The engine names no role; it reads only these role markers, listed in the `marks` of any number of role files: `vendored` (vendored directories, 03.15), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128) and `packaging` (a change rebuilds the session plan, 09.20). A mark outside this closed list is rejected.
+- **03.51** The engine names no role; it reads only these role markers, listed in the `marks` of any number of role files: `vendored` (vendored directories, 03.15), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128), `packaging` (a change rebuilds the session plan, 09.20) and `locks` (every manager's `locks`, 03.55, are files of the role too, at any depth, beside those it lists). A mark outside this closed list is rejected.
 - **03.52** Files under a `.forge/`, `.git/` or `.claude/` directory, at any depth, are never project sources and are
   not roles.
 
@@ -157,26 +158,30 @@
   without a `find`, a `when` that does not hold and a unit without a manager get.
 - **03.67** `$NAME` finds the directory that variable names, in the environment Forge read at startup; a relative
   value is taken against the unit's directory, then each unit's above it, the first existing one. `dir` finds that
-  directory in the unit, else in the nearest unit above it, holding `holds` when it is written: that file or folder,
-  or for a pattern an entry it matches (a hidden one only where the pattern writes its `.`); a `dir` with `*`, `?`,
-  `[` or `{` is a pattern of folder names (hidden ones too), each match tried in name order. `path_in` finds the path
-  written on the first line of that file of the unit or a unit above it (relative to the file's directory). `ask`
-  runs its command in the unit's directory and finds the path on the first line it prints; a failure, an empty
-  output, a missing program or a path that does not exist finds nothing. Where the ecosystem's code says what an
-  environment holds (`modules`, 03.54), a path its own lookup gives is taken only where the unit's project, or a
-  package the unit declares, is installed in it (in the package directories the probe gives: a distribution installed
-  from the unit's directory or one above it, or one of the unit's declared dependencies); otherwise the next path is
-  tried. What a manager's own ways find is its environment, whatever it holds.
+  directory in the unit, else in the nearest unit above it; one with `*`, `?`, `[` or `{` is a pattern of folder names
+  (hidden ones too), each match tried in name order. `path_in` finds the path written on the first line of that file
+  of the unit or a unit above it (relative to the file's directory). `ask` runs its command in the unit's directory
+  and finds the path it prints; a failure, an empty output, several lines (they do not say which is the environment),
+  a missing program or a path that does not exist finds nothing. Whatever way finds a path, a manager's own included,
+  it is an environment only where its root (03.69) holds what the ecosystem's `holds` says one does: one of these
+  files or folders, or for a pattern an entry it matches (a hidden one only where the pattern writes its `.`);
+  otherwise the next path is tried. A global Python holds neither `pyvenv.cfg` nor `conda-meta`, so it is never a
+  project's environment. Where the ecosystem's code says what an environment holds (`modules`, 03.54), a path its own
+  lookup gives is taken only where the unit's project, or a package the unit declares, is installed in it (in the
+  package directories the probe gives: a distribution installed from the unit's directory or one above it, or one of
+  the unit's declared dependencies); otherwise the next path is tried. What a manager's own ways find needs no package
+  installed in it.
 - **03.68** An `ask` answer is kept across runs in `<state>/facts/` until something it is `kept_by` changes: a file
   (`poetry.toml`: of the unit and of each unit above it), a file of the machine (starting with `~`, `/` or
   `{config_dir}`, its per-user configuration directory), a variable (`$VIRTUAL_ENV`) or every variable starting with a
-  prefix (`$POETRY_*`). Forge never runs a manager's install, sync or lock command to find an environment.
-- **03.69** The ecosystem's `probe` code (03.54) turns the path found into the environment's root and its
-  values (the python pack's: the interpreter, its package directories and its `major.minor` version, asked of the
-  interpreter itself and kept by the interpreter's identity, as 06.12); without a probe, or where it answers nothing,
-  a directory found is the root, with no values, and a file found is no environment. The
-  environment's tools are in `<root>/<bin>`; a manager's `launch` (with `{program}`) runs the unit's project tools
-  instead (06.18).
+  prefix (`$POETRY_*`). Forge never runs a manager's install, sync or lock command to find an environment, nor asks a
+  question the manager answers by making one (`pdm info --python`): looking for an environment leaves the project as
+  it was.
+- **03.69** The ecosystem's `probe` code (03.54) turns the path found into the environment's root and its values (the
+  python pack's: the interpreter, its package directories and its `major.minor` version, asked of the interpreter
+  itself and kept by the interpreter's identity, as 06.12); without a probe, or where it answers nothing, a directory
+  found is the root, with no values, and a file found is no environment: the next path is tried. The environment's
+  tools are in `<root>/<bin>`; a manager's `launch` (with `{program}`) runs the unit's project tools instead (06.18).
 - **03.70** An environment found is the one every reader of the project's environment uses in that run: tool
   resolution (06.17), the type service's settings (06.121), installed versions (08.45), base copies (08.44), tool
   templates (`{environment.<value>}`, 06.150) and `values` (06.151). `forge status` names, per unit and ecosystem,
@@ -202,23 +207,21 @@
 
 ### Data the engine reads
 
-- **03.56** The engine reads four data names, the engine data: `locks`, `config-formats`,
-  `hook-managers` and `test-blocks` (Formats); any pack may give their keys, each key once (02.37), and
-  `.forge/data/` overrides a key (02.31). The engine reads no other data name of its own accord; every other data
-  name is read only by the item that names it.
-- **03.57** `locks` holds, per package manager (its key is a value of an ecosystem's `manager` fact), the
-  command that creates and updates its lock, said to the agent, how it runs a package's command and the rule that
-  keeps its lock in sync; its lock files, their order and their manifest are the manager's own (`managers`). The engine
-  functions `lock-sync` and `lock-updated` (04.72) read both, and texts name the data's entries as
-  `{locks[<fact>].<key>}` (04.64).
+- **03.56** The engine reads three data names, the engine data: `config-formats`, `hook-managers` and `test-blocks`
+  (Formats); any pack may give their keys, each key once (02.37), and `.forge/data/` overrides a key (02.31). The
+  engine reads no other data name of its own accord; every other data name is read only by the item that names it.
+- **03.57** A manager's `made_by`, on one of its `locks`, is the command that creates and updates that lock, the one it
+  writes where a project has none; `exec` is how it runs a package's command. Both are said to the agent: by the engine
+  functions `lock-sync` and `lock-updated` (04.72), and by a text as `{managers[<fact>].<key>}` (04.64).
 - **03.58** A language's `comments` are the prefixes that start a line that is only a comment; a file takes those of
   its first language (03.39) that has some. `compare: {comments: true}` (04.57) and `related`'s
   `comments: true` (04.63) read it; a file of no such language has no comment lines.
 - **03.59** `config-formats` maps a file name, or `*.<extension>`, to its format; a file whose settings a rule checks
-  or reads (04.50), a condition's `key`, a dependency source's `files`, a workspace declaration's `file` and an
-  environment's `package_manifest` take their file name's format, else its extension's, else they are refused at load.
-  The files of one dependency source have one format; a source whose `read` names no key reads their whole text,
-  whatever they are named, and one that reads both a key and the whole text is rejected.
+  or reads (04.50), a condition's `key`, a dependency source's `files`, a workspace declaration's `file`, a file whose
+  keys a role reads (Formats, Source) and an environment's `package_manifest` take their file name's format, else its
+  extension's, else they are refused at load. The files of one dependency source have one format; a source whose
+  `read` names no key reads their whole text, whatever they are named, and one that reads both a key and the whole
+  text is rejected.
 - **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`) and the form of Forge's
   block in its file; apply's commit check uses the first manager found by rank (10.40).
 - **03.63** `test-blocks` holds, per language (its key is a language of chapter 03's `languages`), the ast-grep rules
@@ -244,7 +247,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 |---|---|---|---|
 | `files` | list of glob and `@role` | plan | A file of the unit matches the list, `!` taking out: `["**/*.py", "!@non-sources"]`; a glob ending in `/` matches a directory holding a file. |
 | + `content` | regex, or `{data: <data>.<key>}` | plan | … and a line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines), written here or held by the data entry. |
-| + `git_ignored` | `true` | run | … on this machine, whether git ignores the file or not; `files` are then paths without wildcards. |
+| + `on_disk` | `true` | run | … on this machine, whether git ignores the file or not; `files` are then paths without wildcards. |
 | `key` + `file` | key path, file name | plan | `file` parses, as `config-formats` says of its name (03.59), and holds the key path (chapter 04 Formats; `""`: the file parses). |
 | + `is`, `equals`, `matches` | kind, value, regex | plan | … of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals` (a number by its value, whichever format writes it: `1.0` is `1`), or whose text, an item of its list or a key of its table matches `matches`. |
 | `dep` | package (chapter 02), or a list | plan | One of the packages is a dependency of the unit, in its own range; `*`: any package. After a dependency source's name: one that source declares, at its declared version. |
@@ -310,12 +313,13 @@ Environment:
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `find` | list of Way | no | The ecosystem's own lookup (03.66). |
+| `holds` | list of path | no | What makes a folder an environment: it holds one of them (03.67); absent: any folder is one. |
 | `folder` | directory name | no | The folder installing a project's packages fills, in the project (`.venv`, `node_modules`): where a unit's packages are looked for in the directories above it too (a hoisted install, 08.45), where `test_install` installs (04.83), and where the guard looks for an installed program (04.112). |
 | `bin` | directory | yes | Its executables' directory, under its root. |
 | `package_manifest` | file name | no | The file an installed package carries in its directory, whose keys `name` and `version` are the package's (06.15). |
 | `activate` | `{var: $NAME, holds: file name}` | no | How it is activated in the agent's shell (03.71); absent: never. |
 
-Way (03.67), one of: `$NAME`; `{dir: path, holds?: path}`; `{path_in: file}`; `{ask: [string], kept_by?: [string]}`
+Way (03.67), one of: `$NAME`; `{dir: path}`; `{path_in: file}`; `{ask: [string], kept_by?: [string]}`
 (what `kept_by` names: 03.68); `default`, in a manager's `find` (03.66).
 
 Manager:
@@ -327,9 +331,10 @@ Manager:
 | `add` | string | no | The command that adds packages (`uv add`). |
 | `requirements` | string | no | The option of `add` that takes a requirements file (`-r`). |
 | `sync` | string | no | The command that installs the project (`uv sync`). |
+| `exec` | string | no | How it runs a package's command (`npx`), said to the agent (03.57). |
 | `declare` | string | no | How packages are declared where no command adds them: `{packages}`, each in backquotes, `{names}`, as words of a command. |
 | `manifest` | file name | with `locks` | The manifest its locks derive from. |
-| `locks` | list of `{file, creates?: true, read_by?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `creates` on the one it creates where there is none; `read_by`, the `lock-reader` code that reads its versions (03.25), absent: none is read from it (`bun.lockb`). |
+| `locks` | list of `{file, made_by?, read_by?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `made_by`, the command that creates and updates it, on the one it creates where there is none (03.57); `read_by`, the `lock-reader` code that reads its versions (03.25), absent: none is read from it (`bun.lockb`). |
 | `environment` | `{when?, find?, launch?, runtime?}` | no | Where it puts a project's environment and how it runs the tools there (03.66): `when`, a Condition; `find`, a list of Way; `launch`, a list of string with `{program}`, how the unit's project tools run (06.18); `runtime`, the runtime `launch` runs them on (a tool whose `project` source names another is never launched with it, 06.21), rejected without `launch`. |
 
 Signal:
@@ -379,21 +384,21 @@ Language:
 | `files` | list of glob | no | Default patterns (`!glob` excludes); absent: none. |
 | `config` | list of Part | no | Patterns read from a tool's configuration. |
 | `part_of` | list of role | no | Umbrella roles whose patterns include this role's. |
-| `marks` | list of `vendored`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging` | no | The role markers (03.51). |
+| `marks` | list of `vendored`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging`, `locks` | no | The role markers (03.51). |
 
 Part:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `from` | list of Source | The first source found is read; absent (with no `nearest`): the part always applies, source `default`. |
+| `from` | Source \| `{first_existing: [Source]}` | The source read, or the first of several that is found; absent (with no `nearest`): the part always applies, source `default`. |
 | `values` | map name → Value | Values read, used as `{name}` in `patterns`. |
 | `patterns` | list of template | `{name}` replaced by the value, a name `values`, `each.values` or `nearest` (`{dir}`) of the part gives, checked at load; a list value gives one pattern per item; an empty segment collapses. |
 | `needs` | list of value name | Applies only when one of these values was read non-empty. |
 | `otherwise` | list of glob | Patterns (source `default`) when the part does not apply. |
 | `each` | `{files, matches?, values, needs?, patterns}` | Reads each matching file in turn as the source. |
-| `nearest` | `{file, skip, format, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
+| `nearest` | `{file, skip, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
 
-Source: `{file, format?, key?: key | [key], is?, even_empty?, steps?}` (the file as its `format`, absent: text, at its `key`, absent: the whole document; several keys: the tables found, merged; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), `{exists: path}`.
+Source: `<file>`, `{file, key?, is?, even_empty?, steps?}` (`key`, a key path, `a|b` the first present; `is`, the kind its value must be; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), or `{exists: path}`, found where the path is there. A file is read as `config-formats` says of its name (03.59) where the source has a `key` or a value takes a `key` from it, and as its text otherwise, whatever its name: `drizzle.config.json` read through `steps` is a text.
 
 Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `from` (its own Source), `steps`, `path: repo | file`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order. A value's items are a list's strings, else the value itself; an empty one is not read.
 
@@ -403,15 +408,7 @@ Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]`
 
 Repository paths: a path relative to a directory is joined to it with its `./` and empty segments dropped and `..` taken, never ending in `/`; an absolute path, or one leaving the repository, is no repository path. A directory holds every path at or below it (the repository root holds every path), and a path equal to a unit's directory is of that unit: a path's unit is the deepest unit at or above it.
 
-### Engine data (`data/locks.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
-
-`locks.<manager>`:
-
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `install` | string | yes | The command that creates and updates the lock, said to the agent. |
-| `exec` | string | no | How it runs a package's command (`{locks[js.pm].exec}`). |
-| `kept_by` | rule id | no | The rule that keeps its lock in sync, so `lock-updated` leaves it to that rule. |
+### Engine data (`data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
 
 `test-blocks.<language>`: a list of ast-grep rule objects (`id` one of `forge-test`, `forge-test-scope`,
 `forge-test-support`; `rule`, with `constraints` and `utils`), compiled for the language's grammar (04.22).

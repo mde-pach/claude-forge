@@ -3,9 +3,10 @@ managers:
   yarn:
     ecosystem: npm
     says: "This project's packages are managed with yarn: `yarn install` (`yarn add <pkg>` to add one); installing with {other} would write another lock file."
+    exec: yarn
     manifest: package.json
     locks:
-      - {file: yarn.lock, creates: true, read_by: yarn-lock}
+      - {file: yarn.lock, made_by: yarn install, read_by: yarn-lock}
     environment:
       # Yarn 2 and later link with Plug'n'Play unless .yarnrc.yml says otherwise: no node_modules/.bin
       # ("the PnP installs don't generate [it] at all", yarnpkg.com/migration/pnp); the project's
@@ -19,9 +20,9 @@ managers:
 signals:
   js.pm:
     - {rank: 22, value: yarn, when: {files: [yarn.lock]}}
-    - {rank: 32, value: yarn, when: {files: [yarn.lock], in: [project]}}
+    - {rank: 32, value: yarn, when: {files: [yarn.lock], in: project}}
     - {rank: 41, value: yarn, when: {files: [.yarnrc.yml]}}
-    - {rank: 51, value: yarn, when: {files: [.yarnrc.yml], in: [project]}}
+    - {rank: 51, value: yarn, when: {files: [.yarnrc.yml], in: project}}
   js.yarn:
     - rank: 10
       value: berry

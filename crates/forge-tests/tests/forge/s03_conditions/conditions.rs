@@ -225,7 +225,7 @@ fn s03_13_a_deferred_condition_is_shown_as_judged_when_it_runs() {
 #[test]
 fn s03_10_b_a_file_git_ignores_is_read_when_the_rule_runs() {
     let p = Project::new();
-    let when = json!({"files": [".env.local", ".env"], "git_ignored": true, "content": "^MODE=on"});
+    let when = json!({"files": [".env.local", ".env"], "on_disk": true, "content": "^MODE=on"});
     p.pack(&Pack::new("acme").rule("marker", marker_when(when)));
     p.file(".gitignore", ".env\n").file("a.txt", "MARK\n").file(".env", "MODE=off\n");
 

@@ -10,13 +10,14 @@ use crate::hook::Saved;
 use crate::ids::{CommandId, EcosystemId, RoleName};
 use crate::issues::{Origin, ptr};
 use crate::load::{Ctx, Found, find_cycle, globs};
-use crate::model::support::{CommandModel, Role};
+use crate::model::ecosystem::Lock;
+use crate::model::support::{CommandModel, Role, RoleMarker};
 use crate::wire::{Kind, role as wr};
 
 pub(crate) use tool::compile_tools;
 
 /// Roles: one pack each (02.4), a project-layer file overriding (02.29).
-pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<RoleName, Role> {
+pub(crate) fn compile_roles(found: Vec<Found>, locks: &[Lock], ctx: &mut Ctx<'_>) -> BTreeMap<RoleName, Role> {
     let mut out = BTreeMap::new();
     let mut edges: BTreeMap<RoleName, Vec<RoleName>> = BTreeMap::new();
     for f in found {
@@ -24,11 +25,16 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         let Ok(name) = RoleName::parse(&f.id) else {
             continue;
         };
-        let Some(w) = ctx.reader.read::<wr::RoleFile>(Kind::Role, &file, f.file.content.as_bytes(), &mut ctx.issues)
+        let Some(mut w) =
+            ctx.reader.read::<wr::RoleFile>(Kind::Role, &file, f.file.content.as_bytes(), &mut ctx.issues)
         else {
             continue;
         };
-        let files = match globs::role_files(w.files.as_deref().unwrap_or_default()) {
+        let mut written = w.files.take().unwrap_or_default();
+        if w.marks.contains(&RoleMarker::Locks) {
+            written.extend(locks.iter().map(|l| format!("**/{}", l.file)));
+        }
+        let files = match globs::role_files(&written) {
             Ok(g) => g,
             Err(e) => {
                 ctx.issues.error(&file, ptr("/files", e.index), e.why);
@@ -39,7 +45,10 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         for (i, p) in w.part_of.iter().flatten().enumerate() {
             part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
         }
-        for (i, part) in w.config.iter().flatten().enumerate() {
+        for (i, part) in w.config.iter_mut().flatten().enumerate() {
+            for (at, why) in part.read_formats(|f| ctx.names.engine.format_of(f)) {
+                ctx.issues.error(&file, format!("/config/{i}{at}"), why);
+            }
             for (at, unknown) in part.unknown() {
                 let why = format!("{{{unknown}}} is no value this part reads (03.44)");
                 ctx.issues.error(&file, format!("/config/{i}{at}"), why);

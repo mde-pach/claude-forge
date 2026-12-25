@@ -119,12 +119,13 @@ impl Finder<'_, '_> {
     ) -> Option<EnvironmentRecord> {
         let entry = manager.and_then(|m| self.entry(unit, eco, m));
         let ways = entry.map(|e| e.find.as_slice()).filter(|f| !f.is_empty()).unwrap_or(OWN_LOOKUP);
-        // a manager's answer is its environment; the ecosystem's own lookup finds only one the unit's project or a
-        // package it declares is installed in, where the ecosystem's code says what an environment holds
-        let checked = |p: &Path| eco.modules.is_none() || self.holds_project(unit, eco, p);
+        // what any way finds is an environment of the ecosystem; the ecosystem's own lookup finds only one the unit's
+        // project or a package it declares is installed in, where the ecosystem's code says what one holds
+        let is_one = |p: &Path| self.is_environment(eco, env, p);
+        let checked = |p: &Path| is_one(p) && (eco.modules.is_none() || self.holds_project(unit, eco, p));
         let found = ways.iter().find_map(|way| match way {
-            Way::Default => self.first(unit, &env.find, checked),
-            way => self.first(unit, std::slice::from_ref(way), |_| true),
+            Way::Default => self.first(unit, env, &env.find, checked),
+            way => self.first(unit, env, std::slice::from_ref(way), is_one),
         });
         let (found, by) = found.map_or((None, None), |(path, by)| (Some(path), Some(by)));
         let launch = entry.and_then(|e| e.launch.clone());
@@ -132,10 +133,7 @@ impl Finder<'_, '_> {
             return None;
         }
         let probed = found.as_deref().and_then(|p| self.probe(eco, p));
-        // a directory no probe answers for is still the root, without values; a file is not (03.69)
-        if probed.is_none() && found.as_deref().is_some_and(|p| !p.is_dir()) {
-            return None;
-        }
+        // a directory no probe answers for is still the root, without values (03.69)
         let root = probed.as_ref().map(|p| p.root.clone()).or(found);
         let bin = root.as_ref().map(|r| r.join(&env.bin)).filter(|b| b.is_dir());
         Some(EnvironmentRecord {
@@ -172,8 +170,23 @@ impl Finder<'_, '_> {
     }
 
     /// The first path a way finds that `takes`, with how it was found (03.67).
-    fn first(&self, unit: UnitId, ways: &[Way], takes: impl Fn(&Path) -> bool) -> Option<(PathBuf, String)> {
-        ways.iter().flat_map(|w| self.way(unit, w)).find(|(p, _)| takes(p))
+    fn first(
+        &self,
+        unit: UnitId,
+        env: &Environment,
+        ways: &[Way],
+        takes: impl Fn(&Path) -> bool,
+    ) -> Option<(PathBuf, String)> {
+        ways.iter().flat_map(|w| self.way(unit, env, w)).find(|(p, _)| takes(p))
+    }
+
+    /// Whether `path` is an environment of the ecosystem (03.67): the folder itself, or the root an interpreter there
+    /// says it is of (03.69), is marked as one.
+    fn is_environment(&self, eco: &Ecosystem, env: &Environment, path: &Path) -> bool {
+        if path.is_dir() {
+            return marked(env, path);
+        }
+        self.probe(eco, path).is_some_and(|p| marked(env, &p.root))
     }
 
     /// Whether the unit's project, or a package it declares, is installed in the environment at `path`: one of
@@ -199,8 +212,8 @@ impl Finder<'_, '_> {
     }
 
     /// The paths a way finds, in order, with how each was found.
-    fn way(&self, unit: UnitId, way: &Way) -> Vec<(PathBuf, String)> {
-        let found = self.way_read(unit, way);
+    fn way(&self, unit: UnitId, env: &Environment, way: &Way) -> Vec<(PathBuf, String)> {
+        let found = self.way_read(unit, env, way);
         let mut read = self.read.borrow_mut();
         match way {
             Way::Var(var) => {
@@ -212,12 +225,11 @@ impl Finder<'_, '_> {
         found
     }
 
-    fn way_read(&self, unit: UnitId, way: &Way) -> Vec<(PathBuf, String)> {
-        let holding =
-            |p: &Path, holds: &Option<Box<Glob>>| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h));
+    fn way_read(&self, unit: UnitId, env: &Environment, way: &Way) -> Vec<(PathBuf, String)> {
         match way {
-            Way::Dir(DirWay { dir, holds }) if !dir.is_literal() => {
-                // a folder is known by what it holds, whatever its name: hidden ones (`.venv`) too
+            Way::Dir(DirWay { dir }) if !dir.is_literal() => {
+                // a folder is known by what it holds, whatever its name: hidden ones (`.venv`) too; the others are not
+                // looked at again
                 let named = |p: PathBuf| {
                     let name = p.file_name()?.to_string_lossy().into_owned();
                     Some((p, name))
@@ -225,14 +237,14 @@ impl Finder<'_, '_> {
                 self.up(unit)
                     .into_iter()
                     .flat_map(|d| expand(&d, dir.as_str()).into_iter().filter_map(named))
-                    .filter(|(p, _)| holding(p, holds))
+                    .filter(|(p, _)| p.is_dir() && marked(env, p))
                     .collect()
             }
-            _ => self.one(unit, way).into_iter().collect(),
+            _ => self.one(unit, env, way).into_iter().collect(),
         }
     }
 
-    fn one(&self, unit: UnitId, way: &Way) -> Option<(PathBuf, String)> {
+    fn one(&self, unit: UnitId, of: &Environment, way: &Way) -> Option<(PathBuf, String)> {
         let env = &self.world.env;
         match way {
             Way::Default => None,
@@ -246,11 +258,12 @@ impl Finder<'_, '_> {
                 };
                 found.map(|p| (p, var.name().to_owned()))
             }
-            Way::Dir(DirWay { dir, holds }) => self
+            // the nearest that is an environment: another folder of that name does not hide one above it
+            Way::Dir(DirWay { dir }) => self
                 .up(unit)
                 .into_iter()
                 .map(|d| d.join(dir.as_str()))
-                .find(|p| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h)))
+                .find(|p| p.is_dir() && marked(of, p))
                 .map(|p| (p, dir.to_string())),
             Way::PathIn(PathInWay { path_in }) => self.up(unit).into_iter().find_map(|d| {
                 let text = std::fs::read_to_string(d.join(path_in)).ok()?;
@@ -283,8 +296,10 @@ impl Finder<'_, '_> {
             None => runner.plain(run),
         };
         let out = runner.run(&tool, &inv.cwd(&dir).timeout(ASK_LIMIT)).ok().filter(|o| o.status.success())?;
-        let line = out.stdout.lines().map(str::trim).find(|l| !l.is_empty())?.to_owned();
-        let path = dir.join(&line);
+        // several lines are no answer: they do not say which is the environment
+        let mut lines = out.stdout.lines().map(str::trim).filter(|l| !l.is_empty());
+        let (Some(line), None) = (lines.next(), lines.next()) else { return None };
+        let path = dir.join(line);
         if !path.exists() {
             return None;
         }
@@ -344,6 +359,11 @@ impl Finder<'_, '_> {
         }
         Some(probed)
     }
+}
+
+/// Whether the folder `dir` holds what makes one an environment (03.67).
+fn marked(env: &Environment, dir: &Path) -> bool {
+    env.holds.is_empty() || env.holds.iter().any(|h| holds_entry(dir, h))
 }
 
 /// Whether `dir` holds the entry `holds` names (03.67): that file or folder, or for a pattern any entry it matches,

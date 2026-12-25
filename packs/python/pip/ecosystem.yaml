@@ -16,7 +16,7 @@ signals:
   python.pm:
     # requirements files, with no pyproject.toml declaring the project (that one is rank 70)
     - {rank: 80, value: pip, when: {files: ["requirements*.txt", "requirements/*.txt"]}}
-    - {rank: 90, value: pip, when: {any: [files: [setup.py], files: [setup.cfg]]}}
+    - {rank: 90, value: pip, when: {files: [setup.py, setup.cfg]}}
   python.requirements:
     # an entry that is a bare name or a range (not `name==1.2.3`, a URL, an option or a comment)
     - rank: 10

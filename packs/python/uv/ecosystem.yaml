@@ -8,7 +8,7 @@ managers:
     sync: uv sync
     manifest: pyproject.toml
     locks:
-      - {file: uv.lock, creates: true, read_by: toml-packages}
+      - {file: uv.lock, made_by: uv lock, read_by: toml-packages}
     environment:
       # uv's project environment (docs.astral.sh/uv/concepts/projects/config): UV_PROJECT_ENVIRONMENT
       # (relative: to the project), else .venv beside the project or its workspace root, which its
@@ -16,7 +16,7 @@ managers:
       # a project not synced yet has no environment, never the system Python.
       find:
         - $UV_PROJECT_ENVIRONMENT
-        - {dir: .venv, holds: pyvenv.cfg}
+        - {dir: .venv}
 # uv's marks: its lock, or its settings (uv.toml, [tool.uv]), here or at the root (a uv
 # workspace has one lock).
 signals:

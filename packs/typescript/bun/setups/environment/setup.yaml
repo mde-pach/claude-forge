@@ -1,7 +1,4 @@
-# The project's environment, made from its lock by bun's sync (which never changes the lock) where this
-# machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
-# own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
-# says no environment was found and which rules do not run.
+# The type checks and the project's own tools run only in its environment; sync never changes the lock.
 title: bun environment
 order: 5
 when:

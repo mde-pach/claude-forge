@@ -60,10 +60,7 @@ pub(crate) enum Written<'a> {
 
 impl Written<'_> {
     pub(crate) fn of(text: &str) -> Written<'_> {
-        let (polarity, text) = match text.strip_prefix('!') {
-            Some(rest) => (Polarity::Exclude, rest),
-            None => (Polarity::Include, text),
-        };
+        let (polarity, text) = Polarity::read(text);
         if let Some(name) = text.strip_prefix('@') {
             return Written::Role { polarity, name };
         }

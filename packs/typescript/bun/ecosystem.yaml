@@ -3,9 +3,10 @@ managers:
   bun:
     ecosystem: npm
     says: "This project's packages are managed with bun: `bun install` (`bun add <pkg>` to add one); installing with {other} would write another lock file."
+    exec: bunx
     manifest: package.json
     locks:
-      - {file: bun.lock, creates: true, read_by: bun-lock}
+      - {file: bun.lock, made_by: bun install, read_by: bun-lock}
       # the binary lock of Bun before 1.2: no version is read from it (typescript/bun/text-lockfile)
       - {file: bun.lockb}
     environment:

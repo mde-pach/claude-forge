@@ -7,10 +7,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use forge_core::glob::{Dialect, Glob, GlobEntry, Globs, Polarity, list_matches};
-use forge_core::relpath::{deepest, under, within};
+use forge_core::relpath::{deepest, name_of, under, within};
 use forge_packs::ids::RoleName;
 use forge_packs::model::support::RoleMarker;
+use forge_packs::model::values::{Anchor, FilePattern};
 use serde::{Deserialize, Serialize};
+
+use crate::plan::ScopePath;
 
 /// What a pattern's glob is matched against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,8 +69,7 @@ impl PathPattern {
 
     /// The pattern its text says; `None` when it is not one.
     pub(crate) fn read(text: &str) -> Option<PathPattern> {
-        let (polarity, rest) =
-            text.strip_prefix('!').map_or((Polarity::Include, text), |rest| (Polarity::Exclude, rest));
+        let (polarity, rest) = Polarity::read(text);
         let (by, glob) = rest.split_once(':')?;
         let (by, dialect) = match by {
             "u" => (By::Unit, Dialect::FILES),
@@ -129,11 +131,6 @@ impl Vendored {
     }
 }
 
-/// The last segment of a path.
-pub(crate) fn name_of(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
-}
-
 /// What decides where a path belongs: its unit, and whether a role holds it.
 pub trait Places {
     /// The directory of the unit holding `path`: the deepest at or above it.
@@ -144,6 +141,23 @@ pub trait Places {
     fn is_marked(&self, marker: RoleMarker, path: &str) -> bool;
     /// The vendored directories.
     fn vendored(&self) -> &Vendored;
+
+    /// Whether the entry `e` of a list judged in the unit at `unit` takes `path`: the one answer every site gives
+    /// (03.18, 04.7). A unit glob is matched within the unit, one starting with `/` against the repository path, a role
+    /// by its files; outside the repository only a unit glob takes a path, the absolute one (04.8).
+    fn takes(&self, e: &FilePattern, unit: &str, path: ScopePath<'_>) -> bool {
+        match (path, e) {
+            (ScopePath::Repository(p), FilePattern::Glob { anchor, glob, .. }) => {
+                let by = if *anchor == Anchor::Unit { By::Unit } else { By::Repository };
+                self.vendored().hits(by, glob, unit, p)
+            }
+            (ScopePath::Repository(p), FilePattern::Role { role, .. }) => self.has_role(p, role),
+            (ScopePath::Outside(p), FilePattern::Glob { anchor: Anchor::Unit, glob, .. }) => {
+                glob.is_match(p.trim_start_matches('/'))
+            }
+            (ScopePath::Outside(_), _) => false,
+        }
+    }
 
     /// The directories of the inner repositories: the submodules, and the repositories nested in this one (08.5).
     fn inner(&self) -> &[String];

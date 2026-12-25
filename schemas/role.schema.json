@@ -57,11 +57,15 @@
       "additionalProperties": false,
       "properties": {
         "from": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Source"
-          },
-          "description": "The sources, the first found read; empty (with no `nearest`): the part always applies."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sources"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it reads: a source, or the first of several that is found (`first_existing`); absent (with no `nearest`): the\npart always applies."
         },
         "values": {
           "type": "object",
@@ -116,7 +120,32 @@
       },
       "description": "One part of a role's `config`."
     },
-    "Source": {
+    "Sources": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RoleSource",
+          "description": "One source."
+        },
+        {
+          "$ref": "#/$defs/FirstSource",
+          "description": "The first of these that is found: a file that is there, holding its `key` when it has one."
+        }
+      ]
+    },
+    "RoleSource": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A file."
+        },
+        {
+          "$ref": "#/$defs/RoleSourcePart",
+          "description": "A part of a file, or a path that is there."
+        }
+      ],
+      "description": "Where a part or a value reads: a file, or a path whose presence is what is read."
+    },
+    "RoleSourcePart": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -125,7 +154,7 @@
             "string",
             "null"
           ],
-          "description": "The file."
+          "description": "The file, relative to the repository: read by its keys in the format of its name (03.59) where the source or a\nvalue of it has a `key`, else as its text."
         },
         "exists": {
           "type": [
@@ -134,20 +163,12 @@
           ],
           "description": "A path whose presence (a file, or a directory holding one) is the source."
         },
-        "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/DataFormat"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How the file parses; absent: its text."
-        },
         "key": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The key path; several: the tables found, merged in order; absent: the whole document."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The key path (`a|b` the first present); absent: the whole document."
         },
         "steps": {
           "type": "array",
@@ -175,34 +196,7 @@
           "description": "The kind the value must be."
         }
       },
-      "description": "Where a part or a value reads: `{exists: path}`, or `{file}` read as its `format` (absent: text) at its `key`,\nthen through its `steps`."
-    },
-    "DataFormat": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "jsonc",
-        "yaml",
-        "ini",
-        "kv-lines",
-        "text"
-      ],
-      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `settings`)."
-    },
-    "OneOrMany": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
+      "description": "A source written as a mapping."
     },
     "Step": {
       "oneOf": [
@@ -270,6 +264,23 @@
       ],
       "description": "The kind of a value a `key` atom tests (`is`)."
     },
+    "FirstSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first_existing": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoleSource"
+          },
+          "description": "The sources, the first found read.",
+          "minItems": 2
+        }
+      },
+      "required": [
+        "first_existing"
+      ]
+    },
     "RoleValue": {
       "type": "object",
       "additionalProperties": false,
@@ -284,7 +295,7 @@
         "from": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Source"
+              "$ref": "#/$defs/RoleSource"
             },
             {
               "type": "null"
@@ -349,6 +360,20 @@
         }
       ],
       "description": "What a path read is relative to."
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
     },
     "Invalid": {
       "oneOf": [
@@ -427,10 +452,6 @@
           },
           "description": "Directory names whose manifests are not read."
         },
-        "format": {
-          "$ref": "#/$defs/DataFormat",
-          "description": "How it parses."
-        },
         "key": {
           "type": "string",
           "description": "The key path."
@@ -442,7 +463,6 @@
       },
       "required": [
         "file",
-        "format",
         "key",
         "equals"
       ],
@@ -457,7 +477,8 @@
         "prose",
         "tool_cache",
         "type_environment",
-        "packaging"
+        "packaging",
+        "locks"
       ],
       "description": "What a role's files are, for the engine (spec 03 `roles/<name>.yaml`, 03.51)."
     }

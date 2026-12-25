@@ -1,3 +1,0 @@
-# read by lock-sync and lock-updated (04.72); a project's .forge/data/locks.yaml replaces a key (03.57)
-uv:
-  install: uv lock

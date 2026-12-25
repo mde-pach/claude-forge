@@ -1,7 +1,7 @@
 //! A config part's sources and values (spec 03 Formats, `roles/<name>.yaml`: Source, Value): the file a part reads,
 //! and the items each of its values takes from it.
 
-use forge_core::keypath::{KeyPath, scalar};
+use forge_core::keypath::scalar;
 use forge_packs::model::role_config::{Invalid, NoteHole, PathBase, RoleValue, Source, Step};
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
@@ -24,7 +24,7 @@ pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
     }
     let file = s.file.as_ref()?;
     let parsed = files.document(file, s.format.unwrap_or(DataFormat::Text))?.ok()?;
-    let value = match at_keys(parsed, &s.key) {
+    let value = match s.key.as_ref().map_or_else(|| Some(parsed.clone()), |k| k.value(&parsed)) {
         Some(v) => v,
         None if s.even_empty => Value::Object(serde_json::Map::new()),
         None => return None,
@@ -38,19 +38,6 @@ pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
     let items: Vec<Value> =
         items(&value).into_iter().flat_map(|i| Step::run(&s.steps, i)).flatten().map(Value::String).collect();
     (!items.is_empty()).then(|| Doc { file: file.clone(), value: Value::Array(items) })
-}
-
-/// The value at a source's key: the whole document without one, the tables found merged in order with several.
-fn at_keys(parsed: Value, keys: &[KeyPath]) -> Option<Value> {
-    match keys {
-        [] => Some(parsed),
-        [k] => k.value(&parsed),
-        keys => {
-            let tables: Vec<serde_json::Map<String, Value>> =
-                keys.iter().filter_map(|k| k.value(&parsed)).filter_map(|v| v.as_object().cloned()).collect();
-            (!tables.is_empty()).then(|| Value::Object(tables.into_iter().flatten().collect()))
-        }
-    }
 }
 
 /// A value's items: a list's strings, else the value itself.

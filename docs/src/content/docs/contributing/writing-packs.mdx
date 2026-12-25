@@ -94,7 +94,7 @@ Every `when:` in Forge is one condition language: `all`, `any`, `not` over **ato
 |---|---|
 | `files: ["**/*.py", "!@non-sources"]` | a file of the unit matches: globs and `@role`s, `!` taking out |
 | … and `content: <regex>` | a line of one of these files matches |
-| … and `git_ignored: true` | (run time only) the file is on this machine, git-ignored or not |
+| … and `on_disk: true` | (run time only) the file is on this machine, git-ignored or not |
 | `key: tool.ruff` and `file: pyproject.toml` | the config file holds the key; beside them `is` (its kind), `equals` (its value) or `matches` |
 | `dep: npm:next >=15` | the unit depends on the package, in the range; a list is any of them, each with its own (a dependency source's name, such as `package-manager`, stands for the ecosystem where only what it declares counts) |
 | `facts: {python.pm: uv}` | each fact has one of the values |

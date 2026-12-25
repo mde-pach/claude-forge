@@ -12,6 +12,7 @@ mod shared;
 use forge_core::fs::ReadError;
 use forge_core::hash::Sha256Hex;
 use forge_core::json_edit::JsonEditError;
+use forge_core::relpath::name_of;
 use forge_packs::model::items::Level;
 use forge_tools::format::Format;
 
@@ -47,7 +48,7 @@ fn runs(text: &str, subcommand: &str) -> bool {
     let between = |c: char| c.is_whitespace() || "\"'`,;&|()[]{}".contains(c);
     text.lines().filter(|l| !l.trim_start().starts_with('#')).any(|l| {
         let words: Vec<&str> = l.split(between).filter(|w| !w.is_empty()).collect();
-        let name = |word: &str| word.rsplit('/').next().is_some_and(forge_core::is_forge);
+        let name = |word: &str| forge_core::is_forge(name_of(word));
         words.windows(2).any(|w| name(w[0]) && w[1] == subcommand)
     })
 }

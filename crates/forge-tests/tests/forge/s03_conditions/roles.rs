@@ -160,7 +160,7 @@ fn s03_62_role_globs_are_relative_to_the_unit() {
 fn configured_role(invalid: &str) -> Value {
     role(json!({
         "config": [{
-            "from": [{"file": "acme.toml", "format": "toml", "key": "acme"}],
+            "from": {"file": "acme.toml", "key": "acme"},
             "values": {"dirs": {"key": "dirs", "invalid": invalid, "note": "{value} is not in the repository"}},
             "patterns": ["{dirs}/**"],
             "needs": ["dirs"],
@@ -348,4 +348,22 @@ fn s03_52_forge_git_and_claude_are_never_sources() {
     p.file(".forge/a.txt", "MARK\n").file(".claude/a.txt", "MARK\n").file("a.txt", "MARK\n");
 
     assert_eq!(p.check().finding_paths("acme/marker"), ["a.txt"]);
+}
+
+/// 03.51: the role marked `locks` holds the managers' lock files, a project pack's manager's too, and those its file
+/// lists, at any depth.
+#[test]
+fn s03_51_b_no_lock_file_is_a_large_file() {
+    let p = Project::new();
+    p.pack(&deps_ecosystem(json!({}))).commit("init");
+    let big = "x\n".repeat(600_000);
+    let locks = ["poetry.lock", "crates/Cargo.lock", "infra/.terraform.lock.hcl", "app/go.sum", "lib/deps.lock"];
+    for file in locks.iter().chain(&["notes.txt"]) {
+        p.file(file, &big);
+    }
+    p.stage(&["."]);
+
+    let run = p.check_changed();
+
+    assert_eq!(run.finding_paths("git/large-files"), ["notes.txt"]);
 }

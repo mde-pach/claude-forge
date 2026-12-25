@@ -27,7 +27,7 @@ pub(crate) struct Condition {
     /// Beside `files`: a line of a matching file matches.
     pub(crate) content: Option<Lines>,
     /// Beside `files`: the file is on this machine, git-ignored or not (run time).
-    pub(crate) git_ignored: Option<True>,
+    pub(crate) on_disk: Option<True>,
     /// A file parses and holds this key (dotted; `""`: the file parses).
     pub(crate) key: Option<String>,
     /// Beside `key`: the file, read as its name says.
@@ -83,7 +83,7 @@ impl Condition {
 
     /// Whether it reads the machine itself, not the conditions inside it.
     pub(crate) fn reads_machine(&self) -> bool {
-        self.env.is_some() || self.environment.is_some() || self.installed.is_some() || self.git_ignored.is_some()
+        self.env.is_some() || self.environment.is_some() || self.installed.is_some() || self.on_disk.is_some()
     }
 
     /// The packs it names; `positive`: only outside any `not` (the packs an item's pack composes, 02.21).

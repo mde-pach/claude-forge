@@ -8,13 +8,14 @@
 //! of modules is found on a module its `downloads` match. A command name expanded at run time is found when its
 //! variable holds a launcher, or when its value is unknown and the line names one. Every command position is judged.
 
+use forge_core::relpath::name_of;
 use std::path::Path;
 
 use forge_packs::ProgramPlace;
 
 use super::Inputs;
 use crate::line::args::{self, Arg};
-use crate::line::{Call, Dir, SimpleCommand, Word, basename, names_path};
+use crate::line::{Call, Dir, SimpleCommand, Word, names_path};
 use crate::model::{Command, Does, Downloads, OptionKind};
 
 enum Seen<'a> {
@@ -78,7 +79,7 @@ fn names_launcher(inputs: &Inputs<'_>) -> bool {
         .flat_map(str::split_whitespace)
         .collect();
     words.iter().enumerate().any(|(i, w)| {
-        let Some(m) = inputs.models.get(basename(w)) else {
+        let Some(m) = inputs.models.get(name_of(w)) else {
             return false;
         };
         if m.does.is_some_and(Does::launches) {
@@ -102,7 +103,7 @@ fn dynamic_name(cmd: &SimpleCommand, e: usize, inputs: &Inputs<'_>) -> Option<St
     let found = match value {
         Some(v) => {
             let first = v.split_whitespace().next().unwrap_or("");
-            inputs.models.get(basename(first)).is_some_and(|m| m.launches())
+            inputs.models.get(name_of(first)).is_some_and(|m| m.launches())
         }
         None => names_launcher(inputs),
     };

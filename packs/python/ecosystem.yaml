@@ -28,17 +28,17 @@ ecosystems:
       pymupdf: [fitz, pymupdf]
       pycryptodome: [Crypto]
     environment:
-      # where no package manager says otherwise (03.66): the active virtual environment, any
-      # virtual environment in the project (a folder holding pyvenv.cfg, PEP 405, whatever its
-      # name), then an activated conda environment. Each counts only where the project, or a
-      # package it declares, is installed in it (`code: python` says what it holds): an unrelated
-      # activated environment or a stale venv beside the current one is passed over. A global
-      # Python (the system's, pyenv's, a container image's) is never the project's environment,
-      # even with its packages installed:
-      # a project runs in its own environment.
+      # an environment is a virtual one (PEP 405, whatever made it) or a conda one, whoever finds
+      # it, a manager too: a global Python (the system's, pyenv's, a container image's) is never the
+      # project's, even with its packages installed. A project runs in its own environment.
+      holds: [pyvenv.cfg, conda-meta]
+      # where no package manager says otherwise (03.66): the active virtual environment, any in the
+      # project, whatever its name, then an activated conda environment. Each counts only where the
+      # project, or a package it declares, is installed in it (`code: python` says what it holds): an
+      # unrelated activated environment or a stale venv beside the current one is passed over.
       find:
         - $VIRTUAL_ENV
-        - {dir: "*", holds: pyvenv.cfg}
+        - {dir: "*"}
         - $CONDA_PREFIX
       folder: .venv
       bin: bin

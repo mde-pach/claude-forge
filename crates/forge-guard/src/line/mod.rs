@@ -18,6 +18,7 @@ mod lex;
 mod quote;
 mod walk;
 
+use forge_core::relpath::name_of;
 use std::path::{Path, PathBuf};
 
 use crate::model::CommandModels;
@@ -209,7 +210,7 @@ impl SimpleCommand {
 
     /// The basename of the word at `i` (`/usr/bin/git` → `git`).
     pub fn name_at(&self, i: usize) -> &str {
-        self.words.get(i).map_or("", |w| basename(&w.text))
+        self.words.get(i).map_or("", |w| name_of(&w.text))
     }
 
     /// The words from `i` on, as a command line.
@@ -293,11 +294,6 @@ pub(crate) fn is_assignment(s: &str) -> bool {
     let mut cs = name.chars();
     matches!(cs.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
         && cs.all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
-
-/// The last path component of a command name (`/usr/bin/git` → `git`).
-pub fn basename(s: &str) -> &str {
-    s.rsplit('/').next().unwrap_or(s)
 }
 
 /// Whether `w` is written as an option (`-x`, `--x`; not `-` alone).

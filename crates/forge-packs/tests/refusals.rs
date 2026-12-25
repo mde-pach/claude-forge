@@ -187,10 +187,10 @@ fn s02_38_data_is_read_by_a_consumer_in_its_schema() {
     unread.pack(&Pack::new("acme").data("orphan", json!({"a": {"b": 1}})));
     unread.assert_refused_at(".forge/packs/acme/data/orphan.yaml", "");
 
-    // `locks` is engine data (03.57): its entries need `files`, `default`, `manifest` and `command`
+    // `config-formats` is engine data (03.56): its entries are formats
     let malformed = Load::new();
-    malformed.pack(&Pack::new("acme").data("locks", json!({"thing": {"install": ["not", "text"]}})));
-    malformed.assert_refused_at(".forge/packs/acme/data/locks.yaml", "/thing");
+    malformed.pack(&Pack::new("acme").data("config-formats", json!({"thing": "no-format"})));
+    malformed.assert_refused_at(".forge/packs/acme/data/config-formats.yaml", "/thing");
 }
 #[test]
 fn s02_42_a_project_pack_declares_no_code() {
@@ -391,7 +391,7 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
 
 #[rstest]
 #[case::content(json!({"content": "x"}), "/when/content", "content is written beside files")]
-#[case::git_ignored(json!({"key": "a", "file": "a.json", "git_ignored": true}), "/when/git_ignored", "beside files")]
+#[case::on_disk(json!({"key": "a", "file": "a.json", "on_disk": true}), "/when/on_disk", "beside files")]
 #[case::equals(json!({"files": ["a"], "equals": 1}), "/when/equals", "equals is written beside key")]
 #[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, key, dep, installed and facts")]
 #[case::two_to_look_for(json!({"files": ["a"], "dep": "npm:x", "in": "project"}), "/when/in", "one of files")]
@@ -577,6 +577,23 @@ fn s03_45_part_of_names_a_known_role_without_cycles() {
     );
     cycle.assert_refused_at(".forge/packs/acme/roles/", "/part_of");
 }
+/// A source is a file or a path that exists, read by its keys only in a format its name has (03.59).
+#[rstest]
+#[case::no_format(json!({"file": "acme.conf", "key": "dirs"}), "/config/0/from", "acme.conf has no format")]
+#[case::a_later_one(json!({"first_existing": ["a.json", {"file": "acme.conf", "key": "dirs"}]}), "/config/0/from/first_existing/1", "acme.conf has no format")]
+#[case::a_file_and_a_path(json!({"file": "a.json", "exists": "b"}), "/config/0/from", "one of `file` and `exists`")]
+#[case::neither(json!({"key": "dirs"}), "/config/0/from", "one of `file` and `exists`")]
+#[case::a_format(json!({"file": "a.json", "format": "json"}), "/config/0/from/format", "format is not a field")]
+#[case::a_list(json!(["a.json", "b.json"]), "/config/0/from", "")]
+fn s03_46_what_a_role_reads(#[case] from: Value, #[case] at: &str, #[case] says: &str) {
+    let p = Load::new();
+    p.pack(
+        &Pack::new("acme")
+            .role("notes", role(json!({"files": ["a/**"], "config": [{"from": from, "patterns": ["b/**"]}]}))),
+    );
+    let said = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", at);
+    assert!(said["message"].as_str().is_some_and(|m| m.contains(says)), "{said}");
+}
 /// A role's patterns name the values its part reads, and an environment's launch the tool (03.44, 03.66).
 #[test]
 fn s03_44_b_a_placeholder_no_value_gives_is_refused() {
@@ -585,7 +602,7 @@ fn s03_44_b_a_placeholder_no_value_gives_is_refused() {
         p.pack(&Pack::new("acme").role("notes", role(json!({"files": ["a/**"], "config": [part]}))));
         p
     };
-    let from = json!([{"file": "a.json", "format": "json"}]);
+    let from = json!("a.json");
     let values = json!({"dir": {"key": "dir"}});
     let file = ".forge/packs/acme/roles/notes.yaml";
     let pattern = config(json!({"from": from, "values": values, "patterns": ["{folder}/**"]}));
@@ -1573,9 +1590,10 @@ fn s04_73_a_shells_braces_are_text() {
 #[case::pair(json!({"pair": {"needs": [{"files": ["b"]}]}, "says": "{files}"}), "{files}")]
 #[case::immutable(json!({"immutable": {"files": ["b"]}, "says": "{was}"}), "{was}")]
 #[case::forbidden(json!({"forbidden": {"files": ["b"]}, "says": "{original}"}), "{original}")]
-#[case::fact(json!({"forbidden": {"files": ["b"]}, "says": "{locks[no.such-fact].exec}"}), "no.such-fact")]
+#[case::fact(json!({"forbidden": {"files": ["b"]}, "says": "{managers[no.such-fact].exec}"}), "no.such-fact")]
+#[case::no_manager_fact(json!({"forbidden": {"files": ["b"]}, "says": "{managers[js.library].exec}"}), "js.library is not the manager fact")]
 #[case::data(json!({"forbidden": {"files": ["b"]}, "says": "{no-data[js.pm].exec}"}), "no-data")]
-#[case::data_key(json!({"forbidden": {"files": ["b"]}, "says": "{locks[js.pm].no-key}"}), "no-key")]
+#[case::manager_key(json!({"forbidden": {"files": ["b"]}, "says": "{managers[js.pm].no-key}"}), "no-key")]
 #[case::related(json!({"related": {"names": {"first": [{"pattern": "(a)"}]}, "related": {"templates": ["{modul}"]}}, "says": "x"}), "{modul}")]
 #[case::group_dir(json!({"pair": {"needs": [{"files": ["{dir}/b"]}]}, "says": "x"}), "{dir}")]
 #[case::matching(json!({"immutable": {"matching": ["!b"]}, "says": "x"}), "!b")]

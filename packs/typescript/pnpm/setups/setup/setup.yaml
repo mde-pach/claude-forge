@@ -15,7 +15,7 @@ actions:
       files: [package.json]
       not:
         files: [pnpm-lock.yaml]
-        git_ignored: true
+        on_disk: true
     run: pnpm/lock
     what: create pnpm-lock.yaml with `pnpm install --lockfile-only --ignore-scripts`
     failed: run it yourself once package.json resolves

@@ -786,7 +786,7 @@ fn s08_44_b_a_repository_environment_is_linked_or_rebuilt_from_its_packages() {
     let env = |p: &Project| {
         p.file(".gitignore", "kit/\n").file("kit/tool/lib.txt", "a package\n").file("kit.lock", "");
     };
-    // its manager finds `kit` whatever it holds: python's code would not take it for a virtualenv of its own
+    // the ecosystem asks no mark of an environment, so its manager finds `kit`; python's code would not take it for a virtualenv
     let ecosystem = |code: Option<&str>| {
         let mut kiteco = json!({"manager": "kit.pm", "environment": {"bin": "bin"}});
         if let Some(code) = code {

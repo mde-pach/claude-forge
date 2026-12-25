@@ -65,7 +65,7 @@ pub fn deps_ecosystem(extra: Value) -> Pack {
             "says": "This project uses acmepm.",
             "manifest": "deps.toml",
             "locks": [
-                {"file": "deps.lock", "creates": true, "read_by": "toml-packages"},
+                {"file": "deps.lock", "made_by": "acmepm lock", "read_by": "toml-packages"},
                 {"file": "other.lock", "read_by": "toml-packages"},
             ],
         }},

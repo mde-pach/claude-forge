@@ -7,9 +7,7 @@ migrations:
     from: LangChain 0.x
     to: LangChain 1
     when:
-      any:
-        - dep: pypi:langchain <1.0.0
-        - dep: pypi:langchain-core <1.0.0
+      dep: [pypi:langchain <1.0.0, pypi:langchain-core <1.0.0]
     guide: |
       langchain 1.0 and langchain-core 1.0 need Python 3.10 (3.11 from langchain 1.5 / langchain-core 1.8).
       - The `langchain` namespace keeps only agents, messages, tools, chat models and embeddings. Legacy chains

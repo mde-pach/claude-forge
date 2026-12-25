@@ -585,14 +585,10 @@ impl Enforcement {
         }
     }
 
-    /// Whether it reads every role of its unit (`settings`, `files`).
-    pub fn reads_roles(&self) -> bool {
-        matches!(self, Enforcement::Settings(_) | Enforcement::Files(_))
-    }
-
     /// Whether it reads its unit's data: `settings`, `files`, or a run whose `files_via` maps through data.
     pub fn reads_unit_data(&self) -> bool {
-        self.reads_roles() || self.run().is_some_and(|r| matches!(r.files_via, FilesVia::Data(..)))
+        matches!(self, Enforcement::Settings(_) | Enforcement::Files(_))
+            || self.run().is_some_and(|r| matches!(r.files_via, FilesVia::Data(..)))
     }
 }
 

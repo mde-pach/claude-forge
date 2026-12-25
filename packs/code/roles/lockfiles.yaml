@@ -1,2 +1,14 @@
 description: "dependency lock files"
-files: ["uv.lock", "bun.lock", "bun.lockb", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]
+# every package manager's locks (`managers`), and those of tools no ecosystem.yaml names
+marks: [locks]
+files:
+  - "**/Cargo.lock"
+  - "**/deno.lock"
+  - "**/pixi.lock"
+  - "**/.terraform.lock.hcl"
+  - "**/flake.lock"
+  - "**/mise.lock"
+  - "**/go.sum"
+  - "**/Gemfile.lock"
+  - "**/composer.lock"
+  - "**/packages.lock.json"

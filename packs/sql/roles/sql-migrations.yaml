@@ -3,10 +3,11 @@ files: ["db/migration/**/*.sql", "supabase/migrations/*.sql", "db/migrations/*.s
 config:
   # Flyway's filesystem: locations replace its default
   - from:
-      # flyway.locations' comma-separated locations, trimmed (blank ones left out)
-      - {file: flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
-      - {file: conf/flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
-      - {file: flyway.toml, format: toml, key: flyway.locations}
+      first_existing:
+        # flyway.locations' comma-separated locations, trimmed (blank ones left out)
+        - {file: flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
+        - {file: conf/flyway.conf, steps: [{capture: '(?m)^\s*flyway\.locations\s*=\s*(.+)$'}, {capture: '[^,\s](?:[^,]*[^,\s])?'}]}
+        - {file: flyway.toml, key: flyway.locations}
     values:
       dirs:
         # a filesystem: location
@@ -19,12 +20,12 @@ config:
   # Supabase, dbmate
   - patterns: ["supabase/migrations/*.sql", "db/migrations/*.sql"]
   # Sqitch: deploy scripts under core.top_dir
-  - from: [exists: sqitch.plan]
+  - from: {exists: sqitch.plan}
     values:
-      top: {from: {file: sqitch.conf, format: ini, key: core}, key: top_dir, path: repo, default: ""}
+      top: {from: {file: sqitch.conf, key: core}, key: top_dir, path: repo, default: ""}
     patterns: ["{top}/deploy/**/*.sql"]
   # Atlas: each migration dir
-  - from: [{file: atlas.hcl, format: text}]
+  - from: atlas.hcl
     values:
       dirs: {steps: [{capture: '\bdir\s*=\s*"file://([^"?]+)'}], path: repo, default: [migrations]}
     patterns: ["{dirs}/*.sql"]

@@ -1,23 +1,27 @@
-//! `lock-sync` and `lock-updated` (04.72): a unit's lock agrees with its manifest, both named by the `locks` of the
-//! ecosystem's managers, the command told to the agent by the `locks` engine data (03.57). `lock-sync` asks the package manager (its
-//! tool's `lock-check` operation) and, where the run policy keeps rewrites, relocks with its `lock` operation;
-//! `lock-updated` asks a changed manifest's lock for a changed line naming each changed dependency. Both judge the one
-//! lock of a project root (03.23), in that unit's run, and none where the project's git ignores it (03.14).
+//! `lock-sync` and `lock-updated` (04.72): a unit's lock agrees with its manifest, both named by its package manager,
+//! as is the command told to the agent (03.55, 03.57). `lock-sync` asks the package manager (its tool's `lock-check`
+//! operation) and, where the run policy keeps rewrites, relocks with its `lock` operation; `lock-updated` asks a changed
+//! manifest's lock for a changed line naming each changed dependency. Both judge the one lock of a project root (03.23),
+//! in that unit's run, and none where the project's git ignores it (03.14).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_model::RootLock;
 use forge_packs::model::ecosystem::Lock;
+use forge_packs::model::items::{Action, Enforcement};
 use forge_sdk::SdkError;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Change, Severity};
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use serde::Deserialize;
 
-use forge_core::relpath::dir_of;
+use forge_core::relpath::{dir_of, name_of};
 
 use super::{Engine, Moments, at_file, nowhere};
 use crate::manifest::DepKey;
 use crate::policy::{Rewrites, TriggerPolicy};
+
+/// The function that keeps a lock in sync.
+pub(super) const LOCK_SYNC: &str = "lock-sync";
 
 /// The operations `lock-sync` asks of the tool its `with: {tool}` names: one that fails on a stale lock and writes
 /// nothing, and one that writes the lock.
@@ -64,11 +68,11 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     };
     let mut locks = engine.facts.root_locks(&request.unit);
     locks.retain(|l| l.lock.manager == with.tool);
-    let created = locks.iter().find(|l| l.lock.creates).map(|l| l.lock);
-    let (Some(created), Some(data)) = (created, engine.catalog.engine().locks.get(&with.tool)) else {
+    let created = locks.iter().find_map(|l| Some((l.lock, l.lock.made_by.as_deref()?)));
+    let Some((created, install)) = created else {
         return ActionResponse::failure(&format!("lock-sync: no lock that {} creates is declared", with.tool));
     };
-    let (manifest, install) = (&created.manifest, &data.install);
+    let manifest = &created.manifest;
     // A stale lock is relocked where the run policy keeps rewrites, reported where it restores them, and not judged
     // where they do not run (08.6).
     let stale = request.trigger.policy().rewrites;
@@ -80,7 +84,7 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     let ran = |cs: Vec<Candidate>| ActionResponse::ran(cs, Attribution::SelfAttributed);
     let there = |l: &&RootLock<'_, '_>| m.exists(&l.lock.file);
     let Some(path) = locks.iter().filter(there).find(|l| !l.is_ignored()).map(|l| &l.lock.file) else {
-        if let Some(l) = locks.iter().find(|l| (there(l) || l.lock.creates) && l.is_ignored()) {
+        if let Some(l) = locks.iter().find(|l| (there(l) || l.lock.made_by.is_some()) && l.is_ignored()) {
             return ignored(l.lock);
         }
         let had = locks.iter().any(|l| m.existed(&l.lock.file));
@@ -133,8 +137,8 @@ struct UpdatedWith {
 
 /// `lock-updated` (04.72): a changed manifest whose dependencies changed comes with its lock, whose changed lines name
 /// each changed dependency. The lock is the one its project root holds (03.23), the first in their order (03.55): each project root's
-/// run judges its own lock, for its manifest and its members'. Where git ignores the lock, it is not judged. A lock whose `kept_by` rule is active there is left to
-/// that rule, which judges it in the same run.
+/// run judges its own lock, for its manifest and its members'. Where git ignores the lock, it is not judged. A lock a
+/// `lock-sync` rule active there keeps is left to that rule, which judges it in the same run.
 pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change: &Change) -> ActionResponse {
     let m = Moments::of(request);
     let with: UpdatedWith = match request.with() {
@@ -143,12 +147,11 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
     };
     let mut locks = engine.facts.root_locks(&request.unit);
     locks.retain(|l| l.lock.ecosystem.as_str() == with.ecosystem);
-    let data = |l: &Lock| engine.catalog.engine().locks.get(&l.manager);
     let manifests = engine.manifests();
     let severity = severity(request);
-    let kept_elsewhere = |l: &Lock| {
-        data(l).and_then(|d| d.kept_by.as_deref()).is_some_and(|k| request.active_rules.iter().any(|r| r.as_str() == k))
-    };
+    let active = request.active_rules.iter().filter_map(|r| engine.catalog.rule(r));
+    let kept: BTreeSet<&str> =
+        active.flat_map(|r| &r.enforce).flat_map(Enforcement::actions).filter_map(kept_by).collect();
     let units = engine.facts.units();
     let here = units.of_dir(&request.unit);
     // the manifest of a unit whose project root is this one: a directory no declaration names is in no lock
@@ -161,7 +164,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
     let mut candidates = Vec::new();
     let mut commands: BTreeSet<String> = BTreeSet::new();
     for f in change.existing.iter().filter(|f| locked_here(f)) {
-        let name = f.rsplit('/').next().unwrap_or(f);
+        let name = name_of(f);
         let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
             continue;
         };
@@ -174,7 +177,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
         let Some(entry) = judged.or_else(|| of_manifest.iter().find(|l| l.is_ignored())).map(|l| l.lock) else {
             continue;
         };
-        if kept_elsewhere(entry) {
+        if kept.contains(entry.manager.as_str()) {
             continue;
         }
         if judged.is_none() {
@@ -193,21 +196,31 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
         }
         let what = missing.iter().take(5).cloned().collect::<Vec<_>>().join("; ");
         candidates.push(at_file(f, format!("{what}, but {lock_path} has no changed line for it"), severity));
-        commands.extend(data(entry).map(|d| d.install.clone()));
+        let of_manager = engine.catalog.ecosystems().locks.iter().filter(|l| l.manager == entry.manager);
+        commands.extend(of_manager.filter_map(|l| l.made_by.clone()));
     }
     if let Some(lock) = unjudged.filter(|_| candidates.is_empty()) {
         return ignored(lock);
     }
     if !candidates.is_empty() {
-        let commands = commands.into_iter().collect::<Vec<_>>().join("` or `");
-        candidates.push(nowhere(
-            format!(
-                "Run `{commands}` to update the lock file; it is not edited by hand. If it cannot run here, tell the user."
-            ),
-            severity,
-        ));
+        let how = if commands.is_empty() {
+            "Update the lock file with its package manager".to_owned()
+        } else {
+            let commands = commands.into_iter().collect::<Vec<_>>().join("` or `");
+            format!("Run `{commands}` to update the lock file")
+        };
+        let message = format!("{how}; it is not edited by hand. If it cannot run here, tell the user.");
+        candidates.push(nowhere(message, severity));
     }
     ActionResponse::ran(candidates, Attribution::SelfAttributed)
+}
+
+/// The manager whose lock `action` keeps in sync: that of a `lock-sync`.
+fn kept_by(action: &Action) -> Option<&str> {
+    match action {
+        Action::Function { function, with } if function.as_str() == LOCK_SYNC => with.get("tool")?.as_str(),
+        _ => None,
+    }
 }
 
 /// Each dependency added, changed or removed between `then` and `now` that no changed line of the lock names,

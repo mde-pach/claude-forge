@@ -262,7 +262,7 @@ pub enum Atom {
         /// Where they are looked for.
         places: Places,
     },
-    /// One of these files is on this machine, git-ignored or not (`git_ignored`, run time).
+    /// One of these files is on this machine, git-ignored or not (`on_disk`, run time).
     LocalFiles {
         /// The files.
         files: Vec<LiteralPath>,
@@ -337,7 +337,7 @@ impl Atom {
             Atom::Rules(_) => AtomKind::Rules,
             Atom::Configured(_) => AtomKind::Configured,
             Atom::Env { .. } => AtomKind::Env,
-            Atom::LocalFiles { .. } => AtomKind::GitIgnored,
+            Atom::LocalFiles { .. } => AtomKind::OnDisk,
             Atom::Environment(_) => AtomKind::Environment,
             Atom::Installed { .. } => AtomKind::Installed,
             Atom::Unit(_) => AtomKind::Unit,
@@ -365,8 +365,8 @@ pub enum AtomKind {
     Configured,
     /// `env` (run).
     Env,
-    /// `git_ignored` (run).
-    GitIgnored,
+    /// `on_disk` (run).
+    OnDisk,
     /// `environment` (run).
     Environment,
     /// `installed` (run).
@@ -384,7 +384,7 @@ impl AtomKind {
     /// When an atom of this kind is judged; a fact, when its own signals are.
     pub(crate) fn time(self) -> EvalTime {
         match self {
-            AtomKind::Env | AtomKind::GitIgnored | AtomKind::Environment | AtomKind::Installed => EvalTime::Run,
+            AtomKind::Env | AtomKind::OnDisk | AtomKind::Environment | AtomKind::Installed => EvalTime::Run,
             _ => EvalTime::Plan,
         }
     }

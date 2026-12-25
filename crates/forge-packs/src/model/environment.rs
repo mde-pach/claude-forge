@@ -58,6 +58,12 @@ pub struct Environment {
     /// project, or a package it declares, is installed in it (03.67).
     #[serde(default)]
     pub find: Vec<Way>,
+    /// What makes a folder an environment of the ecosystem, whatever way finds it: it holds one of these files or
+    /// folders (`pyvenv.cfg`); a pattern, any entry it matches (hidden ones only written with their `.`). Without it, any
+    /// folder is one.
+    #[serde(default)]
+    #[schemars(with = "Vec<String>")]
+    pub holds: Vec<Glob>,
     /// The folder of a project that installing its packages fills (`.venv`, `node_modules`).
     pub folder: Option<String>,
     /// Its executables' directory, under its root (`.bin`, `bin`).
@@ -180,9 +186,6 @@ pub struct DirWay {
     /// Its path, relative to the unit; a pattern takes any directory it matches.
     #[schemars(with = "String")]
     pub dir: Glob,
-    /// A file or folder it must hold; a pattern, any entry it matches (hidden ones only written with their `.`).
-    #[schemars(with = "Option<String>")]
-    pub holds: Option<Box<Glob>>,
 }
 
 /// The path written on the first line of a file.

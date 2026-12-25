@@ -209,7 +209,7 @@
           ],
           "description": "Beside `files`: a line of a matching file matches."
         },
-        "git_ignored": {
+        "on_disk": {
           "enum": [
             true,
             null

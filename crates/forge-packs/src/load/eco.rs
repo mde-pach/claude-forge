@@ -132,6 +132,9 @@ fn again<I: Ord + Clone, T>(
 pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
     let mut declared = Declared::default();
     for f in files {
+        let managers =
+            f.wire.ecosystems.iter().flatten().filter_map(|(_, e)| FactName::parse(e.manager.as_deref()?).ok());
+        ctx.names.managers.extend(managers);
         declared.file(f, &mut ctx.issues);
         let sources = f.wire.dependencies.iter().flatten().filter_map(|d| SourceName::parse(d.name.as_deref()?).ok());
         ctx.names.sources.extend(sources);
@@ -492,7 +495,7 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
             ecosystem: ecosystem.clone(),
             manager: name.to_owned(),
             file: l.file.clone(),
-            creates: l.creates.is_some(),
+            made_by: l.made_by.clone(),
             manifest: m.manifest.clone()?,
             reader,
         })
@@ -517,6 +520,7 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
         add: m.add.clone(),
         requirements: m.requirements.clone(),
         sync: m.sync.clone(),
+        exec: m.exec.clone(),
         declare: m.declare.clone(),
     };
     Some(ReadManager { origin: f.origin, file: f.file.clone(), manager, locks, environment })

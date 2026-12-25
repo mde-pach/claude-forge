@@ -11,10 +11,11 @@ ecosystems:
     create: {"{name}": "create-{name}", "@{scope}": "@{scope}/create", "@{scope}/{name}": "@{scope}/create-{name}"}
     environment:
       # node_modules in the unit, else the nearest above it (a hoisted install); the project's
-      # tools are its .bin files, run on Node as their own lines say, whatever installed them. A
-      # node_modules holding no package is no install: only tools' caches (Vite's .vite), above a hoisted one
+      # tools are its .bin files, run on Node as their own lines say, whatever installed them
       find:
-        - {dir: node_modules, holds: "*"}
+        - {dir: node_modules}
+      # one holding no package is no install: only tools' caches (Vite's .vite), above a hoisted one
+      holds: ["*"]
       folder: node_modules
       bin: .bin
       # an installed package (node_modules/<name>/package.json) names itself and its version

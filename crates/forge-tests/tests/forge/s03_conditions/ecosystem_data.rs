@@ -10,32 +10,34 @@ use forge_tests::fixtures::*;
 fn s03_56_packs_give_engine_data_keys_and_the_project_overrides_them() {
     // engine data needs no consumer of its own (02.38); the project's key replaces the pack's
     let p = Project::new();
+    let on = json!({"key": "on", "file": "app.acfg", "is": "number"});
     p.pack(
         &Pack::new("acme")
-            .ecosystem(acme_pm())
-            .data("locks", json!({"acmepm": {"install": "acmepm lock"}}))
-            .rule("no-stray", no_stray()),
+            .data("config-formats", json!({"*.acfg": "kv-lines"}))
+            .rule("no-stray", forge_tests::merge(no_stray("stray"), json!({"when": on}))),
     );
-    p.data("locks", json!({"acmepm": {"install": "acmepm lock --here"}}));
-    p.file("acme.lock", "").file("a.stray", "x\n");
+    p.file("app.acfg", "on = 1\n").file("a.stray", "x\n");
+    p.check().no_finding("acme/no-stray");
 
-    assert_eq!(p.check().finding_messages("acme/no-stray"), ["a.stray is stray; run acmepm lock --here"]);
+    p.data("config-formats", json!({"*.acfg": "toml"}));
+    p.check().has_finding_at("acme/no-stray", "a.stray");
 }
 
-/// An ecosystem whose manager is `acmepm` where `acme.lock` is.
-fn acme_pm() -> forge_tests::Value {
+/// The manager `acmepm`, used where `acme.lock` is, whose commands run by `exec`.
+fn acme_pm(exec: &str) -> forge_tests::Value {
     json!({
         "ecosystems": {"acmeeco": {"manager": "acme.pm"}},
         "facts": {"acme.pm": "none"},
         "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
+        "managers": {"acmepm": {"ecosystem": "acmeeco", "says": "Use acmepm.", "exec": exec}},
     })
 }
 
-/// A rule whose message names the install of the manager's `locks` entry.
-fn no_stray() -> forge_tests::Value {
+/// A rule: no `.stray` file, whose message is `says`.
+fn no_stray(says: &str) -> forge_tests::Value {
     json!({
         "description": "No stray files.",
-        "enforce": [{"files": {"says": "{file} is stray; run {locks[acme.pm].install}", "forbidden": {"files": ["**/*.stray"]}}}],
+        "enforce": [{"files": {"says": says, "forbidden": {"files": ["**/*.stray"]}}}],
         "tests": {"match": [{"files": {"a.stray": "x\n"}}]},
     })
 }
@@ -55,19 +57,17 @@ fn frozen_rule() -> forge_tests::Value {
 }
 
 #[test]
-fn s03_57_lock_entries_are_named_by_the_managers_fact() {
+fn s03_57_a_message_says_how_the_units_manager_runs_a_command() {
     let p = Project::new();
     p.pack(
-        &Pack::new("acme")
-            .ecosystem(acme_pm())
-            .data("locks", json!({"acmepm": {"install": "acmepm lock"}}))
-            .rule("no-stray", no_stray()),
+        &Pack::new("acme").ecosystem(acme_pm("acmex")).rule("no-stray", no_stray("run {managers[acme.pm].exec} tidy")),
     );
-    p.file("acme.lock", "").file("a.stray", "x\n");
+    p.file("a.stray", "x\n");
+    // no manager named none: the fact's value
+    assert_eq!(p.check().finding_messages("acme/no-stray"), ["run none tidy"]);
 
-    let run = p.check();
-
-    assert_eq!(run.finding_messages("acme/no-stray"), ["a.stray is stray; run acmepm lock"]);
+    p.file("acme.lock", "");
+    assert_eq!(p.check().finding_messages("acme/no-stray"), ["run acmex tidy"]);
 }
 
 #[test]

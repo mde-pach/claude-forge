@@ -1,15 +1,15 @@
 //! A rule's `files` enforcement (spec 04.56–04.66): its form, its file sets and its texts, each compiled over the
 //! placeholders of its place.
 
-use forge_core::glob::has_wildcard;
+use forge_core::glob::{Polarity, has_wildcard};
 use forge_core::template::{Hole, Template};
 
 use super::compile::Compile;
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, globs};
 use crate::model::files::{
-    Attribute, Companion, CompanionPath, FactEntry, FilesCheck, FilesForm, Forbade, Forbidden, Group, GroupFiles,
-    Immutable, Need, OwnPath, Pair, PairSays, Related, RelatedAsks, RelatedFiles, Report, Said, Says, Selection,
+    Attribute, Companion, CompanionPath, FilesCheck, FilesForm, Forbade, Forbidden, Group, GroupFiles, Immutable, Need,
+    OwnPath, Pair, PairSays, Related, RelatedAsks, RelatedFiles, Report, Said, Says, Selection,
 };
 use crate::model::items::Phase;
 use crate::model::values::FilePatterns;
@@ -44,27 +44,15 @@ impl Compile<'_, '_> {
         all.into_iter().collect()
     }
 
-    /// A message: its placeholders are its form's, or entries of loaded data by loaded facts (04.64).
+    /// A message: its placeholders are its form's, or commands of the manager a loaded fact names (04.64).
     fn says<H: Hole>(&mut self, text: &str, pointer: String) -> Option<Says<H>> {
         let says: Says<H> = self.template(text, pointer.clone())?;
-        let entries: Vec<&FactEntry> = says
-            .holes()
-            .filter_map(|h| match h {
-                Said::Entry(e) => Some(e),
-                Said::Form(_) => None,
-            })
-            .collect();
-        for e in entries {
-            let data = self.ctx.data_name(e.data.as_str(), self.file, pointer.clone())?;
-            self.ctx.resolve::<crate::ids::FactName>(e.fact.as_str(), self.file, pointer.clone())?;
-            let given =
-                self.ctx.names.data[&data].values().any(|record| record.get(&e.key).is_some_and(|v| v.is_string()));
-            if !given {
-                let FactEntry { data, fact, key } = e;
-                return self.refused(
-                    pointer,
-                    format!("{{{data}[{fact}].{key}}}: no entry of {data} gives a text at {key} (04.64)"),
-                );
+        for hole in says.holes() {
+            let Said::Manager(m) = hole else { continue };
+            self.ctx.resolve::<crate::ids::FactName>(m.fact.as_str(), self.file, pointer.clone())?;
+            if !self.ctx.names.managers.contains(&m.fact) {
+                let why = format!("{} is not the manager fact of an ecosystem (04.64)", m.fact);
+                return self.refused(pointer, why);
             }
         }
         Some(says)
@@ -83,7 +71,7 @@ impl Compile<'_, '_> {
 
     /// A list with no entry that adds files matches none (04.7).
     fn takes_some(&mut self, list: &[String], pointer: &str) -> Option<()> {
-        if list.iter().any(|entry| !entry.starts_with('!')) {
+        if list.iter().any(|entry| Polarity::read(entry).0 == Polarity::Include) {
             return Some(());
         }
         self.refused(pointer, "no entry adds files, so the list matches none (04.7)")

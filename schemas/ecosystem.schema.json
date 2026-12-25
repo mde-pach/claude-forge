@@ -158,6 +158,13 @@
           },
           "description": "The ecosystem's own lookup, tried in order: where the unit's manager has no `environment` that applies, or\nsays `default`. Where the ecosystem's code lists what an environment holds, a path counts only when the unit's\nproject, or a package it declares, is installed in it (03.67)."
         },
+        "holds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What makes a folder an environment of the ecosystem, whatever way finds it: it holds one of these files or\nfolders (`pyvenv.cfg`); a pattern, any entry it matches (hidden ones only written with their `.`). Without it, any\nfolder is one."
+        },
         "folder": {
           "type": [
             "string",
@@ -217,13 +224,6 @@
         "dir": {
           "type": "string",
           "description": "Its path, relative to the unit; a pattern takes any directory it matches."
-        },
-        "holds": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A file or folder it must hold; a pattern, any entry it matches (hidden ones only written with their `.`)."
         }
       },
       "required": [
@@ -347,6 +347,13 @@
           ],
           "description": "The command that installs the project."
         },
+        "exec": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How it runs a package's command, said to the agent (`npx`)."
+        },
         "declare": {
           "type": [
             "string",
@@ -397,12 +404,12 @@
           "type": "string",
           "description": "Its file name."
         },
-        "creates": {
-          "enum": [
-            true,
-            null
+        "made_by": {
+          "type": [
+            "string",
+            "null"
           ],
-          "description": "The one the manager writes where a project has none."
+          "description": "The command that creates and updates it, said to the agent: on the one the manager writes where a project has none."
         },
         "read_by": {
           "type": [
@@ -515,7 +522,7 @@
           ],
           "description": "Beside `files`: a line of a matching file matches."
         },
-        "git_ignored": {
+        "on_disk": {
           "enum": [
             true,
             null

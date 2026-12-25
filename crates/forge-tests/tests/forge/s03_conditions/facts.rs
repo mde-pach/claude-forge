@@ -262,7 +262,7 @@ fn s03_72_b_any_file_a_fact_is_read_from_that_does_not_parse_is_a_note_of_status
         "acme-src",
         json!({
             "description": "The sources acme names.",
-            "config": [{"from": [{"file": "acme.json", "format": "json", "key": "src"}], "values": {"src": {}}, "patterns": ["{src}/**"]}]
+            "config": [{"from": {"file": "acme.json", "key": "src"}, "values": {"src": {}}, "patterns": ["{src}/**"]}]
         }),
     ));
     p.file("package.json", "{\"name\": \"app\"}\n").file("pnpm-workspace.yaml", "packages: [\n");
