@@ -1564,6 +1564,7 @@ fn s04_56_a_files_text(#[case] files: Value, #[case] says: &str) {
 #[case::no_related("related/related/templates", json!({"related": {"names": {"first": [{"pattern": "(a)"}]}, "related": {"templates": []}}}), "empty")]
 #[case::no_companion("pair/companion/first", json!({"pair": {"changed": {"files": ["a"]}, "companion": {"first": [], "line": "x", "unmatched": "x"}}}), "empty")]
 #[case::marker("forbidden/at/marker/1", json!({"forbidden": {"files": ["b"], "at": {"marker": ["ok", "*.toml"]}}}), "*.toml")]
+#[case::unless_of_no_format("pair/group/nearest", json!({"pair": {"group": {"nearest": "a.zzz", "unless": {"key": "a"}}, "needs": [{"files": ["b"]}]}}), "a.zzz has no format")]
 #[case::nearest("pair/group/nearest", json!({"pair": {"group": {"nearest": "*.toml"}, "needs": [{"files": ["b"]}]}}), "*.toml")]
 #[case::copy_group("forbidden/copy_of/original", json!({"forbidden": {"files": ["b"], "copy_of": {"pattern": "(a)", "original": "$2"}}}), "2")]
 fn s04_57_files_that_match_nothing(#[case] at: &str, #[case] mut files: Value, #[case] says: &str) {

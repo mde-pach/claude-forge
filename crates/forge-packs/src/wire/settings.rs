@@ -10,7 +10,8 @@ use serde_json::Value;
 
 use super::{OneOrMany, True, marker, one_or_many};
 use crate::fields::part;
-use crate::model::settings::{Cut, Selection, SettingValue, When};
+use crate::model::condition::KeyTest;
+use crate::model::settings::{Cut, Selection, SettingValue};
 use crate::model::values::{LiteralPath, Pattern};
 
 /// Checks of the values in the project's configuration files.
@@ -133,7 +134,7 @@ pub(crate) struct Check {
     #[schemars(with = "OneOrMany<String>")]
     pub(crate) key: Vec<KeyPath>,
     /// Checked only where another setting holds one of these entries.
-    pub(crate) when: Option<When>,
+    pub(crate) when: Option<KeyTest>,
     pub(crate) never: Option<Never>,
     pub(crate) must: Option<Must>,
     /// With `must`: whether a setting that is not there is reported.
@@ -349,5 +350,5 @@ pub(crate) struct ListedIn {
     #[schemars(with = "Option<True>")]
     pub(crate) every_package: bool,
     /// A file where this holds lists nothing.
-    pub(crate) unless: Option<When>,
+    pub(crate) unless: Option<KeyTest>,
 }

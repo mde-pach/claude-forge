@@ -613,7 +613,7 @@ fn s04_128_listed_in_asks_only_of_the_names_another_file_lists() {
                 "key": "deps.*",
                 "must": {"matches": "^shared$"},
                 "missing": "allowed",
-                "listed_in": {"file": "shared.json", "key": ["pinned.*", "names"], "unless": {"key": "mode", "have_one_of": "free"}},
+                "listed_in": {"file": "shared.json", "key": ["pinned.*", "names"], "unless": {"key": "mode", "equals": "free"}},
                 "says": "{1} is {value}, listed at {listed_at}",
             }]}),
         ),
@@ -624,4 +624,25 @@ fn s04_128_listed_in_asks_only_of_the_names_another_file_lists() {
 
     p.file("shared.json", r#"{"mode": "free", "names": ["b", "c"]}"#);
     p.check().no_finding("acme/shared");
+}
+
+/// `when` is a key test of the same file: a text, a list and a table are asked alike.
+#[test]
+fn s04_49_d_a_check_is_asked_where_its_when_holds() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "named",
+        settings_rule(
+            "What runs on push has a name.",
+            json!({"settings": ["*.json"], "check": [{
+                "key": "name", "when": {"key": "on", "matches": "^(push|merge)$"}, "must": "be_set", "says": "{file}",
+            }]}),
+        ),
+    ));
+    p.file("text.json", r#"{"on": "push"}"#)
+        .file("list.json", r#"{"on": ["tag", "merge"]}"#)
+        .file("table.json", r#"{"on": {"push": null}}"#)
+        .file("other.json", r#"{"on": "pushed"}"#)
+        .file("none.json", "{}");
+    assert_eq!(p.check().sorted_messages("acme/named"), ["list.json", "table.json", "text.json"]);
 }

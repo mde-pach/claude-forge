@@ -393,14 +393,12 @@ fn key_atom(
         return None;
     };
     let format = engine.format_of(file).map_err(|e| at.refuse(e, issues)).ok()?;
-    let is = c.is.map(KeyTest::Is);
-    let equals = c.equals.clone().map(KeyTest::Equals);
     let matches = match &c.matches {
-        Some(m) => Some(KeyTest::ItemMatches(pattern(m, at, issues)?)),
+        Some(m) => Some(pattern(m, at, issues)?),
         None => None,
     };
     let key = KeyPath::parse(key).map_err(|e| at.refuse(e, issues)).ok()?;
     LiteralPath::try_from(file.clone()).map_err(|e| at.refuse(e, issues)).ok()?;
-    let tests = [is, equals, matches].into_iter().flatten().collect();
-    Some(KeyAtom { file: file.clone(), format, at: key, tests, places: places.clone() })
+    let test = KeyTest { key, is: c.is, equals: c.equals.clone(), matches };
+    Some(KeyAtom { file: file.clone(), format, test, places: places.clone() })
 }

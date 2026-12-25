@@ -30,3 +30,4 @@ and the spec defines it as such; "might be useful" is not a reason.
 - Fix.shell: an action says the same things wherever it stands (04.68)
 - Fix.tools: an action says the same things wherever it stands (04.68)
 - Fix.with: an action says the same things wherever it stands (04.68)
+- KeyTest.is: a key test has a condition's words wherever one is written (03.38)

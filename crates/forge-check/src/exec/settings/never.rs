@@ -5,7 +5,7 @@ use forge_packs::model::settings::{Check, Never, Place, Places, Selection, Setti
 use serde_json::{Map, Value};
 
 use super::entries::{Way, gained, value_at};
-use super::hit::{Hit, all_matches, holds, number, show, texts};
+use super::hit::{Hit, all_matches, number, show, texts};
 use super::tree::Loaded;
 use super::{Eval, Side};
 
@@ -71,11 +71,11 @@ impl Eval<'_> {
     fn removed(&mut self, c: &Check, compared: &[Compared]) {
         let entry = |h: &Hit| h.entry.as_ref().map(|(shown, _)| shown.clone()).unwrap_or_default();
         let mut added: Vec<(usize, String)> = Vec::new();
-        for (i, f) in compared.iter().enumerate().filter(|(_, f)| holds(c.when.as_ref(), &f.after)) {
+        for (i, f) in compared.iter().enumerate().filter(|(_, f)| c.asked_of(&f.after)) {
             let hits = gained(c, (&f.before, &f.after), &f.now, Way::Added, |_| true);
             added.extend(hits.iter().map(|h| (i, entry(h))));
         }
-        for (i, f) in compared.iter().enumerate().filter(|(_, f)| holds(c.when.as_ref(), &f.before)) {
+        for (i, f) in compared.iter().enumerate().filter(|(_, f)| c.asked_of(&f.before)) {
             for h in gained(c, (&f.after, &f.before), &f.base, Way::Removed, |_| true) {
                 match added.iter().position(|(j, e)| *j != i && *e == entry(&h)) {
                     Some(moved) => {
@@ -100,7 +100,7 @@ impl Eval<'_> {
     /// gain is on: the file now for what is added or becomes, its base for the others.
     fn refused(&self, c: &Check, never: &Never, f: &Compared) -> Vec<Hit> {
         let gains = matches!(never, Never::Add { .. } | Never::AddOrChange | Never::Become(_) | Never::BecomeOther(_));
-        if !holds(c.when.as_ref(), if gains { &f.after } else { &f.before }) {
+        if !c.asked_of(if gains { &f.after } else { &f.before }) {
             return Vec::new();
         }
         let selection = self.settings.selection.as_ref();

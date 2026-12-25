@@ -8,8 +8,8 @@ use super::compile::Compile;
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, globs};
 use crate::model::files::{
-    Attribute, Companion, CompanionPath, FactEntry, FilesCheck, FilesForm, Forbade, Forbidden, GroupFiles, Immutable,
-    Need, OwnPath, Pair, PairSays, Related, RelatedAsks, RelatedFiles, Report, Said, Says, Selection,
+    Attribute, Companion, CompanionPath, FactEntry, FilesCheck, FilesForm, Forbade, Forbidden, Group, GroupFiles,
+    Immutable, Need, OwnPath, Pair, PairSays, Related, RelatedAsks, RelatedFiles, Report, Said, Says, Selection,
 };
 use crate::model::items::Phase;
 use crate::model::values::FilePatterns;
@@ -117,6 +117,10 @@ impl Compile<'_, '_> {
         }
         let ifs = w.if_.iter().flatten().enumerate();
         let if_: Vec<Option<Selection>> = ifs.map(|(i, s)| self.plain_set(s, &ptr(&ptr(&at, "if"), i))).collect();
+        let group = match &w.group {
+            Some(g) => Some(self.group(g, &ptr(&at, "group"))?),
+            None => None,
+        };
         let pointer = ptr(p, "says");
         let says = match (w.report.unwrap_or_default(), &w.group) {
             (Report::Each, None) => self.says(says, pointer).map(PairSays::File),
@@ -126,11 +130,20 @@ impl Compile<'_, '_> {
         Some(Pair {
             changed: changed?,
             deleted: side.deleted.is_some(),
-            group: w.group.clone(),
+            group,
             needs: needs.into_iter().collect::<Option<_>>()?,
             if_: if_.into_iter().collect::<Option<_>>()?,
             says: says?,
         })
+    }
+
+    /// A pair's groups: `unless` reads the file `nearest` names.
+    fn group(&mut self, w: &wf::Group, p: &str) -> Option<Group> {
+        let unless = match &w.unless {
+            Some(test) => Some((self.ctx.format(w.nearest.as_str(), self.file, ptr(p, "nearest"))?, test.clone())),
+            None => None,
+        };
+        Some(Group { nearest: w.nearest.clone(), unless })
     }
 
     /// A need, whose files may name the directory of the pair's group when it is `grouped`.

@@ -105,7 +105,9 @@
   the root unit's value: whether the repository publishes what it holds is said once, for every unit.
 - **03.38** `content` and `git_ignored` stand beside `files`; `file`, `is`, `equals` and `matches` beside `key`; `in`
   beside exactly one of `files`, `key`, `dep`, `installed` and `facts`. One written without what it speaks of is refused at load, and
-  so is a condition's `files` entry starting with `/`: `in: repository` says it.
+  so is a condition's `files` entry starting with `/`: `in: repository` says it. `key` with `is`, `equals` and
+  `matches` is a *key test*; a rule's enforcement writes one, without `file`, about a file it already names (04.49,
+  04.58, 04.128).
 - **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
   a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
   declares counts, at its declared version. One that does not parse, or names no loaded ecosystem or source, is refused.
@@ -244,7 +246,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | + `content` | regex, or `{data: <data>.<key>}` | plan | … and a line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines), written here or held by the data entry. |
 | + `git_ignored` | `true` | run | … on this machine, whether git ignores the file or not; `files` are then paths without wildcards. |
 | `key` + `file` | key path, file name | plan | `file` parses, as `config-formats` says of its name (03.59), and holds the key path (chapter 04 Formats; `""`: the file parses). |
-| + `is`, `equals`, `matches` | kind, value, regex | plan | … of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals` (a number by its value, whichever format writes it: `1.0` is `1`), or with an item matching `matches`. |
+| + `is`, `equals`, `matches` | kind, value, regex | plan | … of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals` (a number by its value, whichever format writes it: `1.0` is `1`), or whose text, an item of its list or a key of its table matches `matches`. |
 | `dep` | package (chapter 02), or a list | plan | One of the packages is a dependency of the unit, in its own range; `*`: any package. After a dependency source's name: one that source declares, at its declared version. |
 | `facts` | map fact → value \| [value] | the facts' | Each fact has one of its values in the unit. |
 | `packs` | pack ids | plan | One of the packs is active in the unit. |

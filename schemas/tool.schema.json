@@ -405,7 +405,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: an item of its list matches."
+          "description": "Beside `key`: its text, an item of its list or a key of its table matches."
         },
         "dep": {
           "anyOf": [

@@ -36,7 +36,7 @@ pub(crate) struct Condition {
     pub(crate) is: Option<ValueKind>,
     /// Beside `key`: its value.
     pub(crate) equals: Option<Value>,
-    /// Beside `key`: an item of its list matches.
+    /// Beside `key`: its text, an item of its list or a key of its table matches.
     pub(crate) matches: Option<String>,
     /// One of the packages is a dependency of the unit, in its range: `npm:next >=15`. A dependency source's name
     /// stands for the ecosystem where only what that source declares counts, and `*` for any package.

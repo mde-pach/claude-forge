@@ -10,7 +10,7 @@ enforce:
           file: pnpm-workspace.yaml
           key: [catalog.*, catalogs.*.*]
           # pnpm enforces the catalog itself
-          unless: {key: catalogMode, have_one_of: [strict]}
+          unless: {key: catalogMode, equals: strict}
         must: {matches: "^(catalog|workspace):"}
         missing: allowed
         says: '{2} is in the pnpm catalog ({listed_at}): use "catalog:" ("catalog:<name>" for a named catalog) instead of "{value}" so every package gets the same version'

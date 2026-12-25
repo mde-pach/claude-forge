@@ -94,7 +94,7 @@ fn need(tree: &Tree<'_>, n: &Need, dir: &str) -> (bool, Option<String>) {
     }
 }
 
-/// The nearest directory, from the file's own up, holding `nearest` (`unless` its text matches).
+/// The nearest directory, from the file's own up, holding `nearest` (`unless` a key of it says otherwise).
 fn group_of(tree: &Tree<'_>, g: &Group, file: &str) -> Option<String> {
     let mut d = dir_of(file).to_owned();
     let found = loop {
@@ -106,12 +106,11 @@ fn group_of(tree: &Tree<'_>, g: &Group, file: &str) -> Option<String> {
         }
         d = dir_of(&d).to_owned();
     };
-    if let Some(u) = &g.unless
-        && join(&found, g.nearest.as_str()).and_then(|f| tree.now(&f)).is_some_and(|t| u.is_match(&t))
-    {
-        return None;
-    }
-    Some(found)
+    let left_out = g.unless.as_ref().is_some_and(|(format, test)| {
+        let text = join(&found, g.nearest.as_str()).and_then(|f| tree.now(&f));
+        text.and_then(|t| format.parse(&t).ok()).is_some_and(|doc| test.holds(&doc))
+    });
+    (!left_out).then_some(found)
 }
 
 /// The preconditions (`if`): each must hold in the project (`None` when one does not); the first one's group is

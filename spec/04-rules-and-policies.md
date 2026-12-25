@@ -199,8 +199,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   checked together), says what the change may never do to it (`never`, 04.51) or what it must be (`must`, 04.53), exactly
   one of them, and what the agent reads (`says`). A `never` compares the change with its base; a `must` is a requirement.
   The engine knows formats, key paths and tests; which files, keys and values matter is the rule's. A parameter that the
-  check's test does not take, and a placeholder of `says` that nothing fills (Formats), are refused at load. With `when:
-  {key, have_one_of}` a check is asked only where that other setting of the file has one of these entries: in the file
+  check's test does not take, and a placeholder of `says` that nothing fills (Formats), are refused at load. With
+  `when`, a key test (03.38: `key` with `is`, `equals` or `matches`), a check is asked only where it holds: in the file
   now for what is added, set or required now, at the base for what is lost and for what the base already failed.
 - **04.50** `settings` is a list of files (each a path or a glob from the unit's directory, or `{file, key}`: only the
   table at `key` of that file; an INI file's section is its one name), `{first_existing: [files]}`, or a tool's id: its
@@ -244,7 +244,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.128** With `listed_in: {file, key}`, a `{matches}` is asked only of the settings whose name (what the last
   wildcard of the check's `key` matched) another file lists: the names that a wildcard at the end of its `key` matches,
   else the entries of its value. The file is the nearest one, from the unit's directory up; with `every_package: true`,
-  that of each package of the unit's workspace. `unless: {key, have_one_of}`: a file where this holds lists nothing. A
+  that of each package of the unit's workspace. `unless`, a key test (03.38): a file where it holds lists nothing. A
   check whose `key` has no wildcard is refused.
 
 #### File enforcements: `files`
@@ -261,7 +261,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `listed_in`.
 - **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
   file in each `needs` set (a `/` glob is asked of the whole repository's change; `added: true`: created; `key`: that key's value differs from the base's; `any`: one of
-  several sets); with `group: {nearest, unless}` the need is per directory holding `nearest`, `{dir}` in texts; `if`
+  several sets); with `group: {nearest, unless}` the need is per directory holding `nearest`, `{dir}` in texts, a directory where the key test `unless` (03.38) holds of that file left out; `if`
   sets must exist in the project for the pair to assert. A need whose roles hold no files here makes the pair assert
   nothing.
 - **04.59** `pair` with `companion: {first, line, unmatched}`: each file of `changed` has the first existing
@@ -700,7 +700,7 @@ A check:
 | `key` | all | a key path, or a list of them |
 | `never` \| `must` | | the test, one of them |
 | `says` | all | the message |
-| `when` | all | `{key, have_one_of}`: asked only where this setting has one of these entries |
+| `when` | all | key test: `key`, + `is`, `equals`, `matches` (03.38), of the same file: asked only where it holds |
 | `entries` | `add`, `remove`, `have_one_of` | how a text is cut: `words`, `lines` (a line's spaces do not count), `commas` (`--name=a,b` is `--name=a` and `--name=b`), a list of cuts made one after the other; or `matches`, the pieces that `only` finds. Left out: a text is one entry |
 | `only` | `add`, `remove` | a regular expression, or a list: only the entries one of them matches |
 | `except` | `add`, `remove` | an entry, or a list: not these |

@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::fields::{OneOrMany, one_or_many};
 use crate::ids::{ActionId, SetupId, ToolId};
+use crate::model::condition::KeyTest;
 use crate::model::values::{DataFormat, LiteralPath, Pattern};
 
 /// A `settings` enforcement.
@@ -82,19 +83,6 @@ pub struct Selection {
     /// What was selected before the change when those keys held nothing.
     #[serde(default)]
     pub default_before: Vec<String>,
-}
-
-/// A setting that holds one of these entries (`when`, `unless`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct When {
-    /// The key path.
-    #[schemars(with = "String")]
-    pub key: KeyPath,
-    /// The entries, one of which it has.
-    #[serde(deserialize_with = "one_or_many")]
-    #[schemars(with = "OneOrMany<String>")]
-    pub have_one_of: Vec<String>,
 }
 
 /// How a text is cut into entries.
@@ -228,7 +216,7 @@ pub struct ListedIn {
     /// It is read in every package of the unit's workspace.
     pub every_package: bool,
     /// A file where this holds lists nothing.
-    pub unless: Option<When>,
+    pub unless: Option<KeyTest>,
 }
 
 /// What a value must be (04.53, 04.128).
@@ -293,7 +281,7 @@ pub struct Check {
     /// The key paths of the setting, the first alternative of each that exists read.
     pub keys: Vec<KeyPath>,
     /// Checked only where this holds.
-    pub when: Option<When>,
+    pub when: Option<KeyTest>,
     /// What it tests.
     pub test: Test,
     /// The finding's message.
@@ -302,6 +290,13 @@ pub struct Check {
     pub entries: Entries,
     /// The key that holds the value where the setting is a map.
     pub value_at: Option<String>,
+}
+
+impl Check {
+    /// Whether the check is asked of a file read as `doc` (its `when`).
+    pub fn asked_of(&self, doc: &Value) -> bool {
+        self.when.as_ref().is_none_or(|test| test.holds(doc))
+    }
 }
 
 /// A word a check's message can hold in braces.

@@ -249,7 +249,7 @@
             "string",
             "null"
           ],
-          "description": "Beside `key`: an item of its list matches."
+          "description": "Beside `key`: its text, an item of its list or a key of its table matches."
         },
         "dep": {
           "anyOf": [
@@ -689,7 +689,7 @@
         "when": {
           "anyOf": [
             {
-              "$ref": "#/$defs/When"
+              "$ref": "#/$defs/KeyTest"
             },
             {
               "type": "null"
@@ -823,24 +823,40 @@
       ],
       "description": "One check of the settings: a change that is refused (`never`) or what a value must be (`must`)."
     },
-    "When": {
+    "KeyTest": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "key": {
           "type": "string",
-          "description": "The key path."
+          "description": "The key path; empty: the whole file."
         },
-        "have_one_of": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "The entries, one of which it has."
+        "is": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of its value."
+        },
+        "equals": {
+          "description": "Its value."
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Its text, an item of its list or a key of its table matches."
         }
       },
       "required": [
-        "key",
-        "have_one_of"
+        "key"
       ],
-      "description": "A setting that holds one of these entries (`when`, `unless`)."
+      "description": "A test of a key: it is there, and its value passes each test given (03.38)."
     },
     "Never": {
       "oneOf": [
@@ -1164,7 +1180,7 @@
         "unless": {
           "anyOf": [
             {
-              "$ref": "#/$defs/When"
+              "$ref": "#/$defs/KeyTest"
             },
             {
               "type": "null"
@@ -2446,17 +2462,21 @@
           "description": "The file whose nearest directory is the group."
         },
         "unless": {
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeyTest"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "A pattern of that file's text that leaves the group out."
+          "description": "A key of that file that leaves the group out."
         }
       },
       "required": [
         "nearest"
       ],
-      "description": "A pair's groups."
+      "description": "What a pair's changes are grouped by."
     },
     "Companion": {
       "type": "object",

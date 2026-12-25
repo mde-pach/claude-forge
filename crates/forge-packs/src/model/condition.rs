@@ -170,15 +170,53 @@ pub enum ValueKind {
     Null,
 }
 
-/// One test a `key` atom asks of the value at its key; every test given must hold.
-#[derive(Debug, Clone)]
-pub enum KeyTest {
-    /// The value is of this kind (`is`).
-    Is(ValueKind),
-    /// The value equals this one (`equals`).
-    Equals(Value),
-    /// The value is a list with an item matching (`matches`).
-    ItemMatches(Pattern),
+impl ValueKind {
+    /// Whether `value` is of this kind.
+    pub fn is(self, value: &Value) -> bool {
+        match self {
+            ValueKind::String => value.is_string(),
+            ValueKind::List => value.is_array(),
+            ValueKind::Table => value.is_object(),
+            ValueKind::Bool => value.is_boolean(),
+            ValueKind::Number => value.is_number(),
+            ValueKind::Null => value.is_null(),
+        }
+    }
+}
+
+/// A test of a key: it is there, and its value passes each test given (03.38).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct KeyTest {
+    /// The key path; empty: the whole file.
+    #[schemars(with = "String")]
+    pub key: KeyPath,
+    /// The kind of its value.
+    pub is: Option<ValueKind>,
+    /// Its value.
+    pub equals: Option<Value>,
+    /// Its text, an item of its list or a key of its table matches.
+    pub matches: Option<Pattern>,
+}
+
+impl KeyTest {
+    /// Whether `value`, a value the key holds, passes every test.
+    pub fn passes(&self, value: &Value) -> bool {
+        let matched = |p: &Pattern| match value {
+            Value::String(s) => p.is_match(s),
+            Value::Array(items) => items.iter().filter_map(Value::as_str).any(|s| p.is_match(s)),
+            Value::Object(table) => table.keys().any(|k| p.is_match(k)),
+            _ => false,
+        };
+        self.is.is_none_or(|kind| kind.is(value))
+            && self.equals.as_ref().is_none_or(|e| e == value)
+            && self.matches.as_ref().is_none_or(matched)
+    }
+
+    /// Whether `doc` holds the key with a value that passes.
+    pub fn holds(&self, doc: &Value) -> bool {
+        self.key.matches(doc).iter().any(|m| self.passes(&m.value))
+    }
 }
 
 /// A `key` atom (spec 03): a file parses and holds a key.
@@ -188,10 +226,8 @@ pub struct KeyAtom {
     pub file: String,
     /// How it parses, from its extension.
     pub format: DataFormat,
-    /// The key path; empty: the file parses.
-    pub at: KeyPath,
-    /// The tests of its value.
-    pub tests: Vec<KeyTest>,
+    /// The key and the tests of its value.
+    pub test: KeyTest,
     /// Where the file is looked for.
     pub places: Places,
 }

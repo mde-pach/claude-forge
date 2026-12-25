@@ -79,6 +79,25 @@ fn s04_60_each_unit_has_its_finding_about_no_file() {
 }
 
 #[test]
+fn s04_58_a_group_its_file_leaves_out_needs_nothing() {
+    let p = Project::new();
+    let bump = json!({"says": "{dir}: bump the version", "pair": {
+        "group": {"nearest": "package.json", "unless": {"key": "private", "equals": true}},
+        "changed": {"files": ["**/*.txt"]},
+        "needs": [{"files": ["{dir}/VERSION"]}],
+    }});
+    p.pack(&Pack::new("acme").rule("bump", files_rule("A change bumps its package.", bump)));
+    // a nested key and a text are not the key's `true`
+    p.file("a/package.json", r#"{"private": true}"#).file("a/x.txt", "1\n");
+    p.file("b/package.json", r#"{"private": false, "config": {"private": true}}"#).file("b/x.txt", "1\n");
+    p.file("c/package.json", r#"{"private": "true"}"#).file("c/x.txt", "1\n");
+    p.commit("base");
+    p.file("a/x.txt", "2\n").file("b/x.txt", "2\n").file("c/x.txt", "2\n").stage_all();
+
+    assert_eq!(p.check_changed().sorted_messages("acme/bump"), ["b: bump the version", "c: bump the version"]);
+}
+
+#[test]
 fn s04_59_a_companion_is_the_first_existing_one_holding_the_line() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(

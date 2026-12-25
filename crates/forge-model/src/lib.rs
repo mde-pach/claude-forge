@@ -22,7 +22,6 @@
 mod activation;
 mod decisions;
 mod deps;
-mod doc;
 mod error;
 mod eval;
 mod facts;

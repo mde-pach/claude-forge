@@ -6,7 +6,6 @@ use forge_packs::model::role_config::{Invalid, NoteHole, PathBase, RoleValue, So
 use forge_packs::model::values::DataFormat;
 use serde_json::Value;
 
-use crate::doc;
 use forge_core::relpath::dir_of;
 
 use crate::files::RepoFiles;
@@ -30,7 +29,7 @@ pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
         None if s.even_empty => Value::Object(serde_json::Map::new()),
         None => return None,
     };
-    if s.is.is_some_and(|k| !doc::is_kind(&value, k)) {
+    if s.is.is_some_and(|k| !k.is(&value)) {
         return None;
     }
     if s.steps.is_empty() {

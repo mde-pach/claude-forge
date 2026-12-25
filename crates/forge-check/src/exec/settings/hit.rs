@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::keypath::{KeyPath, Match, Segments, text};
-use forge_packs::model::settings::{SettingWord, When};
+use forge_packs::model::settings::SettingWord;
 use serde_json::Value;
 
 use super::tree::Loaded;
@@ -49,12 +49,6 @@ impl Hit {
 /// Every match of `keys` in `doc`, with its path's index.
 pub(super) fn all_matches(keys: &[KeyPath], doc: &Value) -> Vec<(usize, Match)> {
     keys.iter().enumerate().flat_map(|(i, p)| p.matches(doc).into_iter().map(move |m| (i, m))).collect()
-}
-
-/// Whether `when` holds on a document: its setting has one of the entries.
-pub(super) fn holds(when: Option<&When>, doc: &Value) -> bool {
-    let has = |w: &When| w.key.matches(doc).iter().any(|m| texts(&m.value).iter().any(|t| w.have_one_of.contains(t)));
-    when.is_none_or(has)
 }
 
 /// The texts a value holds: a list's items, a map's keys, a scalar.

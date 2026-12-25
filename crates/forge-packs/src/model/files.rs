@@ -12,6 +12,7 @@ use serde::{Deserialize, Deserializer};
 use crate::fields::refused_at;
 use crate::ids::{DataName, FactName};
 use crate::issues::RefusedEntry;
+use crate::model::condition::KeyTest;
 use crate::model::holes::holes;
 use crate::model::items::{BaseRef, Phase};
 use crate::model::values::{
@@ -588,13 +589,12 @@ pub enum PairSays {
 }
 
 /// A pair's groups.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct Group {
     /// The file whose nearest directory is the group.
     pub nearest: LiteralPath,
-    /// A pattern of that file's text that leaves the group out.
-    pub unless: Option<Pattern>,
+    /// A key of that file that leaves the group out, with the format it is read in.
+    pub unless: Option<(DataFormat, KeyTest)>,
 }
 
 /// `pair` with `companion` (04.59).

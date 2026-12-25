@@ -10,7 +10,7 @@ use forge_packs::model::values::{DAY, HOUR, duration};
 use serde_json::Value;
 
 use super::entries::{cut, entries};
-use super::hit::{Hit, all_matches, holds, number, show, texts};
+use super::hit::{Hit, all_matches, number, show, texts};
 use super::tree::Loaded;
 use super::{Eval, Side, versions};
 
@@ -74,7 +74,7 @@ impl Eval<'_> {
             }
             // an absent file has none of its settings
             let doc = l.doc.clone().unwrap_or(Value::Null);
-            if !holds(c.when.as_ref(), &doc) {
+            if !c.asked_of(&doc) {
                 continue;
             }
             for f in self.failing((c, must, missing_fails), side, &doc, &l) {
@@ -210,7 +210,7 @@ fn lasts(value: &Value, unit: Option<u64>, text: bool) -> Option<u64> {
 /// The names `listed` lists in `docs`, each with the key path that lists it, the first in order.
 fn names(listed: &ListedIn, docs: &[Value]) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    for doc in docs.iter().filter(|doc| !listed.unless.as_ref().is_some_and(|w| holds(Some(w), doc))) {
+    for doc in docs.iter().filter(|doc| !listed.unless.as_ref().is_some_and(|w| w.holds(doc))) {
         for key in &listed.keys {
             for m in key.matches(doc) {
                 for name in listed_names(key, &m) {

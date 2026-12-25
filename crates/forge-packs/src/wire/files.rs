@@ -4,7 +4,8 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::model::files::{Compare, Content, CopyOf, Group, Matching, Names, Placement, Report};
+use crate::model::condition::KeyTest;
+use crate::model::files::{Compare, Content, CopyOf, Matching, Names, Placement, Report};
 use crate::model::items::{BaseRef, Phase};
 use crate::model::values::{LiteralPath, Pattern, True};
 
@@ -55,6 +56,16 @@ pub(crate) struct FileSet {
     pub(crate) key: Option<forge_core::keypath::KeyPath>,
     /// Any of these sets.
     pub(crate) any: Option<Vec<FileSet>>,
+}
+
+/// What a pair's changes are grouped by.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Group {
+    /// The file whose nearest directory is the group.
+    pub(crate) nearest: LiteralPath,
+    /// A key of that file that leaves the group out.
+    pub(crate) unless: Option<KeyTest>,
 }
 
 /// `pair` (04.58–04.60).

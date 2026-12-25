@@ -106,7 +106,7 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
             format!("{}{}", list(files.iter().map(LiteralPath::as_str)), lines(content.as_ref()))
         }
         Atom::Key(k) => {
-            let at = k.at.to_string();
+            let at = k.test.key.to_string();
             if at.is_empty() { k.file.clone() } else { format!("{} {at}", k.file) }
         }
         Atom::Dep { packages, .. } => packages.iter().map(|on| on.package.to_string()).collect::<Vec<_>>().join(" | "),

@@ -7,7 +7,7 @@ enforce:
     missing_file: empty
     check:
       - key: jobs.*
-        when: {key: "on", have_one_of: [push, pull_request]}
+        when: {key: "on", matches: ^(push|pull_request)$}
         never: remove
         says: job {entry} was removed from a workflow that runs on push or pull_request
 tests:

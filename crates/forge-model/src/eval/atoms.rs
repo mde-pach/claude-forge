@@ -4,15 +4,13 @@
 use std::cell::RefCell;
 
 use forge_packs::ids::FactName;
-use forge_packs::model::condition::{Atom, DepOf, DepOn, EvalTime, KeyAtom, KeyTest};
+use forge_packs::model::condition::{Atom, DepOf, DepOn, EvalTime, KeyAtom};
 use forge_packs::model::package::PackageOf;
 use forge_packs::model::values::{FilePattern, FilePatterns, LiteralPath, Pattern, Places, Polarity, UnitIs};
-use serde_json::Value;
 
 use super::{EnvSeen, Judge, KeyFound, Moment, Seen, Truth};
 use crate::LineAnswer;
 use crate::deps::Dependency;
-use crate::doc;
 use crate::facts::FactValue;
 use crate::files::first_line_of;
 use crate::patterns::By;
@@ -219,10 +217,10 @@ impl<'a, 'c> Judge<'a, 'c> {
             let Some(parsed) = self.facts.files().document(&path, key.format) else { continue };
             let found = match parsed {
                 Err(e) => KeyFound::Unparsable(e),
-                Ok(v) => key.at.value(&v).map_or(KeyFound::Missing, KeyFound::Value),
+                Ok(v) => key.test.key.value(&v).map_or(KeyFound::Missing, KeyFound::Value),
             };
             let holds = match &found {
-                KeyFound::Value(v) => key.tests.iter().all(|t| key_test(t, v)),
+                KeyFound::Value(v) => key.test.passes(v),
                 KeyFound::Missing | KeyFound::Unparsable(_) => false,
             };
             let seen = Seen::Key { path, found };
@@ -232,16 +230,6 @@ impl<'a, 'c> Judge<'a, 'c> {
             first.get_or_insert(seen);
         }
         (Truth::False, first.unwrap_or(Seen::NoFile))
-    }
-}
-
-fn key_test(test: &KeyTest, v: &Value) -> bool {
-    match test {
-        KeyTest::Is(kind) => doc::is_kind(v, *kind),
-        KeyTest::Equals(e) => e == v,
-        KeyTest::ItemMatches(p) => {
-            v.as_array().is_some_and(|a| a.iter().filter_map(Value::as_str).any(|s| p.is_match(s)))
-        }
     }
 }
 
