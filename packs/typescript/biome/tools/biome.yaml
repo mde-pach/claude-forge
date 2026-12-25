@@ -51,7 +51,7 @@ operations:
       1.9.0: [ci, --colors=off, --max-diagnostics=none, "{args}"]
     findings:
       lines:
-        - '^(?P<path>[^\s:(]+) format( |:|$)'
+        - '^(?P<path>[^\s:(]+) (?P<code>format)( |:|$)'
         - '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z0-9]+/[A-Za-z0-9]+)'
       gnu: true
   fix:
