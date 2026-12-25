@@ -20,6 +20,7 @@ use forge_core::ids::ToolId;
 use forge_core::keypath::Segments;
 use forge_core::output::{self, Finding, Note, Severity};
 use forge_packs::model::keys::{KeyAssert, KeyCheck, KeyHole, KeyPlaces, KeyWord, Keys, KeysFile, Pick};
+use forge_packs::model::setup::SetValues;
 use forge_packs::model::values::DataFormat;
 use forge_tools::config::{self, Location};
 use serde_json::Value;
@@ -53,7 +54,8 @@ struct Eval<'t> {
     tree: &'t Tree<'t>,
     keys: &'t Keys,
     severity: Severity,
-    /// The setup action's value of each key it writes (`{setup}`, a `version-at-least` without `version`).
+    /// The setup action's value of each key it sets, by the key's whole path (`{setup}`, a `version-at-least` without
+    /// `version`).
     setup: BTreeMap<Segments, String>,
     out: Out,
 }
@@ -135,15 +137,32 @@ fn config_places(exec: &Exec<'_>, tool: &ToolId) -> Vec<KeysFile> {
     locations.iter().map(place).collect()
 }
 
-/// The setup action's value of each key its edit writes (04.54), as written in the setup.
+/// The setup action's value of each key it sets (04.54), by the key's whole path.
 fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<Segments, String> {
     let Some((setup, action)) = &keys.setup else {
         return BTreeMap::new();
     };
-    exec.catalog.setup(setup).and_then(|s| s.action(action)).map(|a| a.step.values()).unwrap_or_default()
+    exec.catalog
+        .setup(setup)
+        .and_then(|s| s.action(action))
+        .and_then(|a| a.step.set())
+        .map(SetValues::texts)
+        .unwrap_or_default()
 }
 
 impl Eval<'_> {
+    /// The value the setup action sets at the key `a` asserts: the one whose path is the key's, or ends with it (the
+    /// assert names it under its file's table); none when several that differ do (04.54).
+    fn setup_value(&self, a: &KeyAssert) -> Option<&str> {
+        let key = a.keys.first()?.first().literal()?;
+        if let Some(value) = self.setup.get(&key) {
+            return Some(value.as_str());
+        }
+        let mut ends = self.setup.iter().filter(|(path, _)| path.segments().ends_with(key.segments()));
+        let (_, value) = ends.next()?;
+        ends.all(|(_, other)| other == value).then_some(value.as_str())
+    }
+
     /// The files the enforcement reads: with `pick: first`, those of its `files` (each side picks its own); else every
     /// literal place, and the judged files a glob place matches.
     fn files(&self, places: &[KeysFile]) -> Vec<(String, KeysFile)> {
@@ -216,10 +235,7 @@ impl Eval<'_> {
             match word {
                 KeyWord::File => l.path.as_str().into(),
                 KeyWord::Table => l.shown_table().into(),
-                KeyWord::Setup => {
-                    let key = a.keys.first().and_then(|k| k.first().literal());
-                    key.and_then(|k| self.setup.get(&k)).map_or("", String::as_str).into()
-                }
+                KeyWord::Setup => self.setup_value(a).unwrap_or_default().into(),
                 KeyWord::Entry => h.entry.as_ref().map_or("", |(shown, _)| shown).into(),
                 word => h.vars.get(word).map_or("", String::as_str).into(),
             }

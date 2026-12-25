@@ -16,7 +16,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 | **Norm** | Text every session reads while its pack is active: what is true here, never what is checked. |
 | **Capability** | A procedure or tool the agent may use, selected at a trigger only when the task needs it; it never enforces. |
 | **Catalogue** | What the project already holds of one kind, read from its files, listed for the agent so it reuses rather than re-creates; it never enforces. |
-| **Setup** | A change Forge proposes to the project's own files (setup actions, setup templates, the tool-config include line); once accepted the files are the project's, except the include line, which Forge owns and `forge remove` takes out. |
+| **Setup** | A change Forge proposes to the project's own files (setup actions, the tool-config include line); once accepted the files are the project's, except the include line, which Forge owns and `forge remove` takes out. |
 | **Tool** | An external program Forge finds or supplies, drives through versioned operations, reads output from, audits the configuration of, and may run as a server. |
 | **Project facts** | What Forge reads from the repository, and, marked as such, from the machine, to decide what applies where. |
 | **Decision** | Who a rule, capability or setup binds: `project`, `personal` or `off` with a reason; `accept` sets one finding aside. |
@@ -164,7 +164,7 @@ What a pack provides (its **kinds**) and where each is specified:
 | Policy (commands, files, tools, repeated calls, sandbox) | `policies/<name>.yaml` | 04 |
 | Capability | `capabilities/<name>.yaml` | 05 |
 | Catalogue | `catalogues/<name>.yaml` | 05 |
-| Setup | `setups/<name>/setup.yaml` and templates | 05 |
+| Setup | `setups/<name>/setup.yaml` and the texts beside it | 05 |
 | File role | `roles/<name>.yaml` | 03 |
 | Tool | `tools/<tool>.yaml` | 06 |
 | Command model | `commands/<cmd>.yaml` | 06 (format), 04 (reading and matching) |
@@ -484,10 +484,9 @@ chapter that restates a term uses this definition.
 - **Settings entry**: one value Forge adds to a Claude Code settings file and records (10).
 - **Setup**: a directory `setups/<name>/` of a pack: a change Forge proposes to the project's own files; once
   accepted the files are the project's, except the include line (05).
-- **Setup action**: one step of a setup: a structural edit, a development dependency added, a file from a template,
-  a tool operation, a file deleted, or a pack extension's action (05).
+- **Setup action**: one step of a setup: values set in a config file, lines added to a text file, a dependency the
+  project adds, a file created, a tool operation or a pack extension run, a file deleted (05).
 - **Setup stage**: the part of `forge apply`, at project level, where open setups are proposed (05).
-- **Setup template**: a file beside `setup.yaml` that a setup action creates where no file exists (05).
 - **Severity**: of a finding, `error` (blocks) or `advice`; of a rule, also `advice-in-turn` (04, 08).
 - **Shape**: the JSON Schema subset in which a pack declares its settings (02).
 - **Signal**: a ranked way to set a fact to a value in a unit when its condition holds (03).

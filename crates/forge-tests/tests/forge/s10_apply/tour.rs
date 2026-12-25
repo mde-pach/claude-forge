@@ -225,7 +225,7 @@ fn two_configs() -> Project {
     p.pack(&Pack::new("acme").rule("no-todo", TODO_RULE).setup(
         "level",
         json!({"title": "Acme", "actions": [
-            {"toml": {"file": "ruff.toml", "table": "acme", "keys": {"level": "high"}}, "what": "add acme.level"},
+            {"set": {"ruff.toml": {"acme.level": "high"}}, "what": "add acme.level"},
         ]}),
     ));
     p.commit("init");

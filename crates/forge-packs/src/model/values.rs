@@ -8,7 +8,7 @@ use std::borrow::Cow;
 use forge_core::glob::{Dialect, Glob, has_wildcard};
 use forge_core::keypath::Segments;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
 use crate::fields::OneOrMany;
 pub use crate::fields::True;
@@ -17,11 +17,6 @@ use crate::issues::RefusedEntry;
 
 pub use forge_core::glob::{GlobEntry, Globs, Polarity};
 pub use forge_core::pattern::Pattern;
-
-/// A JSON pointer (RFC 6901), read as the key path it names.
-pub(crate) fn pointer<'de, D: Deserializer<'de>>(d: D) -> Result<Segments, D::Error> {
-    Segments::from_pointer(&String::deserialize(d)?).map_err(serde::de::Error::custom)
-}
 
 /// Where a scope glob is anchored (spec 04.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

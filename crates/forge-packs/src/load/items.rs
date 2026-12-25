@@ -173,22 +173,21 @@ fn read<W: ItemFile, I: std::str::FromStr>(
     out
 }
 
-/// The setups and actions `keys` enforcements name exist (02.54).
+/// The setups and actions `keys` enforcements name exist (02.54), and the action sets values (04.54).
 fn check_setup_refs(refs: Vec<SetupRef>, setups: &BTreeMap<SetupId, Setup>, ctx: &mut Ctx<'_>) {
     for r in refs {
-        match setups.get(&r.setup) {
-            None => {
-                ctx.issues.error(&r.file, ptr(&r.pointer, "setup"), format!("no setup {} is loaded (02.54)", r.setup))
+        let Some(setup) = setups.get(&r.setup) else {
+            ctx.issues.error(&r.file, ptr(&r.pointer, "setup"), format!("no setup {} is loaded (02.54)", r.setup));
+            continue;
+        };
+        let why = match setup.action(&r.action) {
+            None => format!("the setup {} has no action {}", r.setup, r.action),
+            Some(a) if a.step.set().is_none() => {
+                format!("the action {} of {} sets no value: only a `set` gives {{setup}} (04.54)", r.action, r.setup)
             }
-            Some(s) if !s.actions.iter().any(|a| a.id.as_ref() == Some(&r.action)) => {
-                ctx.issues.error(
-                    &r.file,
-                    ptr(&r.pointer, "action"),
-                    format!("the setup {} has no action {}", r.setup, r.action),
-                );
-            }
-            Some(_) => {}
-        }
+            Some(_) => continue,
+        };
+        ctx.issues.error(&r.file, ptr(&r.pointer, "action"), why);
     }
 }
 

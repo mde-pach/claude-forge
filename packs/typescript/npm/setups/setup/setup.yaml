@@ -8,7 +8,8 @@ order: 20
 actions:
   - when:
       rules: [typescript/npm/release-age]
-    ini: {file: .npmrc, section: '', keys: {min-release-age: '7'}}
+    set:
+      .npmrc: {min-release-age: 7}
     what: add npm's cooldown to {files}
     why: npm then installs only versions published at least 7 days ago
   - id: engine
@@ -18,14 +19,11 @@ actions:
         - not:
             key: packageManager
             file: package.json
-    json:
-      file: package.json
-      pointer: /devEngines
-      value:
-        packageManager:
-          name: npm
-          version: '>=11.10.0'
-          onFail: warn
+    # one value: where package.json has a devEngines, whatever it says, it stays the project's
+    set:
+      package.json:
+        devEngines:
+          packageManager: {name: npm, version: ">=11.10.0", onFail: warn}
     what: require npm 11.10 or later in {files} (devEngines)
     why: an older npm ignores the cooldown
   - when:
@@ -37,13 +35,13 @@ actions:
             git_ignored: true
           - files: [package-lock.json]
             git_ignored: true
-    operation: {tool: npm, op: lock}
+    run: npm/lock
     what: create package-lock.json with `npm install --package-lock-only --ignore-scripts`
     failed: run it yourself once package.json resolves
   - when:
       rules: [typescript/npm/lock-sync]
       files: [npm-shrinkwrap.json, package-lock.json]
     after: [engine]
-    operation: {tool: npm, op: lock}
+    run: npm/lock
     what: run npm's lock
     failed: run it yourself once package.json resolves

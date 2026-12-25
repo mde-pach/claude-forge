@@ -1478,15 +1478,78 @@ fn s02_38_a_data_file(#[case] name: &str, #[case] data: Value, #[case] pointer: 
 #[rstest]
 #[case::what("what", json!("in {file}"), "/actions/0/what", "{file}")]
 #[case::failed("failed", json!("{why}"), "/actions/0/failed", "{why}")]
-#[case::ignore("ignore", json!({"file": ["{dir}.gitignore"], "header": "# acme", "patterns": ["x"]}), "/actions/0/ignore/file/0", "`per`")]
+#[case::lines("lines", json!({"file": "{dir}.gitignore", "add": "x"}), "/actions/0/lines/file", "`each`")]
 fn s05_67_a_setups_text(#[case] field: &str, #[case] value: Value, #[case] pointer: &str, #[case] says: &str) {
-    let mut action =
-        json!({"ignore": {"file": [".gitignore"], "header": "# acme", "patterns": ["x"]}, "what": "ignore x"});
+    let mut action = json!({"lines": {"file": ".gitignore", "add": "x"}, "what": "ignore x"});
     action[field] = value;
     let p = Load::new();
     p.items(Pack::new("").setup("acme", json!({"title": "Acme", "actions": [action]})));
     let issue = p.assert_refused_at("setups/acme/setup.yaml", pointer);
     assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+}
+
+/// One action of a setup, its `what` given.
+#[rstest]
+#[case::nothing(json!({}), "", "none of the accepted forms")]
+#[case::two_things(json!({"delete": "a.txt", "run": "uv/lock"}), "", "more than one")]
+#[case::two_files(json!({"set": {"a.toml": {"a": 1}, "b.toml": {"a": 1}}}), "/set", "more than 1 property")]
+#[case::no_value(json!({"set": {"a.toml": {}}}), "/set/a.toml", "no value")]
+#[case::no_format(json!({"set": {"a.acme": {"a": 1}}}), "/set/a.acme", "a.acme has no format")]
+#[case::each_elsewhere(json!({"set": {"a.toml": {"a.*.b": 1}}}), "/set/a.toml/a.*.b", "a list at the top of a YAML file")]
+#[case::each_deeper(json!({"set": {"a.yaml": {"a.b.*.c": 1}}}), "/set/a.yaml/a.b.*.c", "a list at the top of a YAML file")]
+#[case::several_keys(json!({"set": {"a.yaml": {"a.{b,c}": 1}}}), "/set/a.yaml/a.{b,c}", "names more than one key")]
+#[case::whole_file(json!({"set": {"a.yaml": {".": 1}}}), "/set/a.yaml/.", "names no key")]
+#[case::ini_no_section(json!({"set": {"a.ini": {"a": 1}}}), "/set/a.ini/a", "`<section>.<key>`")]
+#[case::line_in_a_section(json!({"set": {".npmrc": {"a.b": 1}}}), "/set/.npmrc/a.b", "one key")]
+#[case::toml_null(json!({"set": {"a.toml": {"a": null}}}), "/set/a.toml/a", "TOML has no null")]
+#[case::ini_list(json!({"set": {"a.ini": {"a.b": [1]}}}), "/set/a.ini/a.b", "not lists or maps")]
+#[case::lines_nothing(json!({"lines": {"file": "a", "add": []}}), "/lines/add", "is empty")]
+#[case::lines_no_role(json!({"lines": {"file": "a", "add": "x", "each": "@no-such-role"}}), "/lines/each", "no role no-such-role")]
+#[case::lines_role_unmarked(json!({"lines": {"file": "a", "add": "x", "each": "dockerfile"}}), "/lines/each", "does not match")]
+#[case::add_no_tool(json!({"add": "no-such-tool"}), "/add", "no-such-tool")]
+#[case::add_elsewhere(json!({"add": "npm:left-pad"}), "/add", "no package of pypi")]
+#[case::add_no_versions(json!({"add": "pypi:attrs newest"}), "/add", "does not parse")]
+#[case::create_no_text(json!({"create": "a.txt"}), "/create", "no a.txt beside setup.yaml")]
+#[case::create_no_from(json!({"create": "a.txt", "from": "b.txt"}), "/from", "no b.txt beside setup.yaml")]
+#[case::run_no_operation(json!({"run": "uv/no-such-op"}), "/run", "uv has no operation no-such-op")]
+#[case::run_no_code(json!({"run": "forge/no-such-code"}), "/run", "no setup-action code entry no-such-code")]
+#[case::with_a_tool(json!({"run": "uv/lock", "with": 1}), "/with", "`forge/<name>`")]
+#[case::creates_alone(json!({"delete": "a.txt", "creates": "b.txt"}), "", "\"run\" is a required property")]
+#[case::from_alone(json!({"delete": "a.txt", "from": "b.txt"}), "", "\"create\" is a required property")]
+fn s05_110_a_setup_action_that_cannot_be_read(#[case] mut action: Value, #[case] at: &str, #[case] says: &str) {
+    action["what"] = json!("do it");
+    let p = Load::new();
+    let setup = json!({"title": "Acme", "adds_to": {"pypi": "dev"}, "actions": [action]});
+    p.items(Pack::new("").setup("acme", setup));
+    let issue = p.assert_refused_at("setups/acme/setup.yaml", &format!("/actions/0{at}"));
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{says:?} is not said: {issue:#}");
+}
+
+#[test]
+fn s05_84_a_setup_adds_to_the_dependencies_of_one_ecosystem() {
+    let p = Load::new();
+    let action = json!({"add": "ruff", "what": "add ruff"});
+    let setup = json!({"title": "Acme", "adds_to": {"pypi": "dev", "npm": "dev"}, "actions": [action]});
+    p.items(Pack::new("").setup("acme", setup));
+    p.assert_refused_at("setups/acme/setup.yaml", "/adds_to");
+}
+
+#[test]
+fn s04_54_a_keys_rule_names_a_setup_action_that_sets_values() {
+    let p = Load::new();
+    let setup = json!({"title": "Acme", "actions": [{"id": "lock", "run": "uv/lock", "what": "lock"}]});
+    let keys = json!({
+        "files": [{"file": "a.toml"}],
+        "setup": {"setup": "acme/lock", "action": "lock"},
+        "assert": [{"key": "a", "present": "required", "says": "set a = {setup}"}],
+    });
+    let rule = json!({
+        "description": "a is set.",
+        "enforce": [{"keys": keys}],
+        "tests": {"match": [{"files": {"a.toml": "b = 1\n"}}]},
+    });
+    p.pack(&Pack::new("acme").setup("lock", setup).rule("set", rule));
+    p.assert_refused_at(".forge/packs/acme/rules/set.yaml", "/enforce/0/keys/setup/action");
 }
 
 #[test]

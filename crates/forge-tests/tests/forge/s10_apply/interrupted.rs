@@ -118,8 +118,8 @@ fn slow_setup() -> Project {
     p.pack(&Pack::new("acme").tool("gg", tool).ecosystem(locks).setup(
         "slow",
         json!({"title": "Acme", "actions": [
-            {"toml": {"file": "conf.toml", "table": "acme", "keys": {"level": "high"}}, "what": "add acme.level"},
-            {"operation": {"tool": "gg", "op": "fail"}, "what": "run gg"},
+            {"set": {"conf.toml": {"acme.level": "high"}}, "what": "add acme.level"},
+            {"run": "gg/fail", "what": "run gg"},
         ]}),
     ));
     p.file("conf.toml", CONF);

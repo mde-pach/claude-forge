@@ -503,14 +503,14 @@ fn s05_107_n_a_move_s_norm_names_its_guide_by_the_id_that_works_beside_any_other
     p.agent_use(".", &[named]).success().stdout_has("Replace old with gg.");
 }
 
-/// A template is a pack's text too: apply writes it in the project.
+/// A text beside setup.yaml is a pack's text too: apply writes it in the project.
 #[test]
-fn s05_109_b_a_setup_template_names_a_capability_by_its_whole_id() {
+fn s05_109_b_a_text_beside_a_setup_names_a_capability_by_its_whole_id() {
     let validated = |name: &str| {
         let p = Project::new();
         let setup = json!({
             "title": "notes",
-            "actions": [{"template": {"file": "notes.md", "template": "notes.md"}, "what": "create notes.md"}],
+            "actions": [{"create": "notes.md", "what": "create notes.md"}],
         });
         let template = format!("# Notes\n\n`claude-forge use {name}` has the steps.\n");
         let pack = Pack::new("t").setup("notes", setup).file("setups/notes/notes.md", template.as_str());

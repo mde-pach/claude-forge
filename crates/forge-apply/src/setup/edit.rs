@@ -1,77 +1,115 @@
-//! What a file-editing setup step (`toml`, `json`, `yaml`, `ini`) adds to a file: only what it lacks (05.81).
+//! What `set` adds to a config file: only what it lacks (05.81).
 
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{Segments, text as shown};
 use forge_core::{ini, toml_doc, yaml, yaml_edit};
-use forge_packs::model::items::SetupStep;
-use forge_packs::model::setup::{IniEdit, JsonEdit, TomlEdit, YamlEdit};
-use serde_json::Value;
+use forge_packs::model::setup::{SetValues, ValuePath};
+use forge_packs::model::values::DataFormat;
+use serde_json::{Map, Value};
 use toml_edit::DocumentMut;
 
-/// A file with a step's edit made.
+/// A file with a step's values set.
 pub(super) struct Edited {
     /// Its text.
     pub text: String,
-    /// Each key added, by its path under the step's table, section or list, and its value as text.
+    /// Each path set, as the setup writes it, and its value as text.
     pub added: Vec<(String, String)>,
 }
 
-/// A file-editing step's edit of `before` (absent: an empty file); `None` when the file has everything the step adds,
-/// or the step edits no file.
-pub(super) fn file_edit(step: &SetupStep, before: Option<&str>) -> Result<Option<Edited>, String> {
-    let edited = match step {
-        SetupStep::Toml(e) => toml(before.unwrap_or_default(), e)?,
-        SetupStep::Json(e) => json(before, e)?,
-        SetupStep::Yaml(e) => yaml(before.unwrap_or_default(), e)?,
-        SetupStep::Ini(e) => ini(before.unwrap_or_default(), e)?,
-        _ => return Ok(None),
-    };
-    Ok(Some(edited).filter(|e| !e.added.is_empty()))
-}
-
-fn toml(before: &str, e: &TomlEdit) -> Result<Edited, String> {
-    let mut doc = before.parse::<DocumentMut>().map_err(|e| format!("it is not TOML: {}", e.message()))?;
-    let table =
-        toml_doc::table_mut(doc.as_table_mut(), &e.table).ok_or_else(|| format!("{} is not a table", e.table))?;
-    let added = toml_doc::add_missing(table, &e.keys);
-    let added = added.into_iter().map(|(k, v)| (k.to_string(), shown(&v))).collect();
-    Ok(Edited { text: toml_doc::rendered(&doc, before), added })
-}
-
-fn json(before: Option<&str>, e: &JsonEdit) -> Result<Edited, String> {
-    let mut doc = JsonDoc::parse(before).map_err(|e| e.to_string())?;
+/// `before` (absent: an empty file) with the values of `set` it lacks; `None` when it has something at each path.
+pub(super) fn with_values(set: &SetValues, before: Option<&str>) -> Result<Option<Edited>, String> {
+    let mut text = before.map(str::to_owned);
     let mut added = Vec::new();
-    if doc.get(&e.pointer).is_none() {
-        doc.set_absent(&e.pointer, &e.value).map_err(|e| e.to_string())?;
-        added.push((e.pointer.to_string(), shown(&e.value)));
-    }
-    Ok(Edited { text: doc.text().to_owned(), added })
-}
-
-/// `key: value` at the top level, or in each item of the top-level `list` (05.92).
-fn yaml(before: &str, e: &YamlEdit) -> Result<Edited, String> {
-    let not = |e: &dyn std::fmt::Display| format!("it is not YAML: {e}");
-    let doc = if before.trim().is_empty() { Value::Null } else { yaml::parse_strict(before).map_err(|e| not(&e))? };
-    let has = match &e.list {
-        None => doc.get(&e.key).is_some(),
-        Some(list) => {
-            (doc.get(list).and_then(Value::as_array)).is_some_and(|items| items.iter().all(|i| i.get(&e.key).is_some()))
+    for (at, value) in &set.values {
+        if let Some(with) = with_value(set.format, text.as_deref(), at, value)? {
+            text = Some(with);
+            added.push((at.to_string(), shown(value)));
         }
-    };
-    if has {
-        return Ok(Edited { text: before.to_owned(), added: Vec::new() });
     }
-    let line = format!("{}: {}", e.key, e.value);
-    let text = match &e.list {
-        None => yaml_edit::append(before, &[], &[&line]).ok_or_else(|| format!("it has no place for {line}")),
-        Some(list) => yaml_edit::add_to_items(before, list, &e.key, &line)
-            .ok_or_else(|| format!("it has no list {list} to add {line} to")),
-    }?;
-    Ok(Edited { text, added: vec![(Segments::new([&e.key]).to_string(), shown(&e.value))] })
+    Ok(text.filter(|_| !added.is_empty()).map(|text| Edited { text, added }))
 }
 
-/// The keys a section lacks (`""`: the keys before the first header), at its end (05 `ini`).
-fn ini(before: &str, e: &IniEdit) -> Result<Edited, String> {
-    let (text, added) = ini::add_missing(before, &e.section, &e.keys).map_err(|e| format!("it is not INI: {e}"))?;
-    Ok(Edited { text, added })
+/// `before` with `value` at the path `at`; `None` when something is there.
+fn with_value(
+    format: DataFormat,
+    before: Option<&str>,
+    at: &ValuePath,
+    value: &Value,
+) -> Result<Option<String>, String> {
+    let text = before.unwrap_or_default();
+    let key = match at {
+        ValuePath::Key(key) => key,
+        // read only for a YAML file (05.92)
+        ValuePath::Each { list, key } => return yaml_items(text, (list.as_str(), key.as_str()), value),
+    };
+    let (last, table) = key.split_last().ok_or("the path names no key")?;
+    match format {
+        DataFormat::Toml => toml(text, (&table, last), value),
+        DataFormat::Json | DataFormat::Jsonc => json(before, key, value),
+        DataFormat::Yaml => yaml(text, key, (&table, last), value),
+        DataFormat::Ini => ini(text, table.segments().first().map_or("", String::as_str), last, value),
+        DataFormat::KvLines => ini(text, "", last, value),
+        DataFormat::Text => Err("a text file has no keys".to_owned()),
+    }
+}
+
+fn toml(before: &str, (table, last): (&Segments, &str), value: &Value) -> Result<Option<String>, String> {
+    let mut doc = before.parse::<DocumentMut>().map_err(|e| format!("it is not TOML: {}", e.message()))?;
+    let at = toml_doc::table_mut(doc.as_table_mut(), table).ok_or_else(|| format!("{table} is not a table"))?;
+    if at.contains_key(last) {
+        return Ok(None);
+    }
+    toml_doc::add_missing(at, &Map::from_iter([(last.to_owned(), value.clone())]));
+    Ok(Some(toml_doc::rendered(&doc, before)))
+}
+
+fn json(before: Option<&str>, key: &Segments, value: &Value) -> Result<Option<String>, String> {
+    let mut doc = JsonDoc::parse(before).map_err(|e| e.to_string())?;
+    if doc.get(key).is_some() {
+        return Ok(None);
+    }
+    doc.set_absent(key, value).map_err(|e| e.to_string())?;
+    Ok(Some(doc.text().to_owned()))
+}
+
+/// The document a YAML text holds; an empty one's is null.
+fn yaml_doc(text: &str) -> Result<Value, String> {
+    if text.trim().is_empty() {
+        return Ok(Value::Null);
+    }
+    yaml::parse_strict(text).map_err(|e| format!("it is not YAML: {e}"))
+}
+
+fn yaml(
+    before: &str,
+    key: &Segments,
+    (table, last): (&Segments, &str),
+    value: &Value,
+) -> Result<Option<String>, String> {
+    if key.get(&yaml_doc(before)?).is_some() {
+        return Ok(None);
+    }
+    let line = format!("{last}: {value}");
+    let with = yaml_edit::append(before, table.segments(), &[&line]);
+    with.map(Some).ok_or_else(|| format!("it has no place for {key}: {value}"))
+}
+
+/// `key: value` in each item of the top-level `list` that lacks the key (05.92).
+fn yaml_items(before: &str, (list, key): (&str, &str), value: &Value) -> Result<Option<String>, String> {
+    let doc = yaml_doc(before)?;
+    let items = doc.get(list).and_then(Value::as_array);
+    if items.is_some_and(|items| items.iter().all(|i| i.get(key).is_some())) {
+        return Ok(None);
+    }
+    let line = format!("{key}: {value}");
+    let with = yaml_edit::add_to_items(before, list, key, &line);
+    with.map(Some).ok_or_else(|| format!("it has no list {list} to add {line} to"))
+}
+
+/// `key` in a section of an INI file, or among its `key=value` lines (`""`), at the end.
+fn ini(before: &str, section: &str, key: &str, value: &Value) -> Result<Option<String>, String> {
+    let keys = [(key.to_owned(), shown(value))];
+    let keys = keys.iter().map(|(k, v)| (k, v));
+    let (text, added) = ini::add_missing(before, section, keys).map_err(|e| format!("it is not INI: {e}"))?;
+    Ok((!added.is_empty()).then_some(text))
 }

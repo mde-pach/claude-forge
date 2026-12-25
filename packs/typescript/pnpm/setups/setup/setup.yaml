@@ -6,7 +6,8 @@ order: 20
 actions:
   - when:
       rules: [typescript/pnpm/release-age]
-    yaml: {file: pnpm-workspace.yaml, key: minimumReleaseAge, value: 10080}
+    set:
+      pnpm-workspace.yaml: {minimumReleaseAge: 10080}
     what: add pnpm's cooldown to {files}
     why: pnpm then installs only versions published at least 7 days ago
   - when:
@@ -15,6 +16,6 @@ actions:
       not:
         files: [pnpm-lock.yaml]
         git_ignored: true
-    operation: {tool: pnpm, op: lock}
+    run: pnpm/lock
     what: create pnpm-lock.yaml with `pnpm install --lockfile-only --ignore-scripts`
     failed: run it yourself once package.json resolves

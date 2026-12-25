@@ -21,7 +21,8 @@ use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
 use crate::model::guard::Judges;
 use crate::model::keys::Keys;
-use crate::model::setup::{ActionHole, IgnoreEdit, IniEdit, JsonEdit, TomlEdit, WhyHole, YamlEdit};
+use crate::model::package::PackageOf;
+use crate::model::setup::{ActionHole, AddLines, SetValues, WhyHole};
 use crate::model::shell::Script;
 use crate::model::values::FilePatterns;
 
@@ -1012,33 +1013,22 @@ pub struct Catalogue {
 /// What one setup action does (spec 05): exactly one kind.
 #[derive(Debug, Clone)]
 pub enum SetupStep {
-    /// Sets keys of a TOML table.
-    Toml(TomlEdit),
-    /// Sets a JSON value at a pointer.
-    Json(JsonEdit),
-    /// Adds a YAML key.
-    Yaml(YamlEdit),
-    /// Sets INI keys.
-    Ini(IniEdit),
-    /// Adds ignore patterns.
-    Ignore(IgnoreEdit),
-    /// Adds a tool as a project dependency.
+    /// `set`: values a config file lacks.
+    Set(SetValues),
+    /// `lines`: lines a text file lacks.
+    Lines(AddLines),
+    /// `add: <tool>`: its package, a dependency the project adds (05.83).
     AddTool(ToolId),
-    /// Adds a package as a project dependency (05.83).
-    AddPackage {
-        /// The package.
-        name: String,
-        /// Its version requirement in the ecosystem's syntax; empty: any.
-        version: String,
-    },
-    /// Writes a template of the setup.
-    Template {
-        /// The file written.
+    /// `add: <ecosystem>:<name>`: a dependency the project adds (05.83).
+    AddPackage(PackageOf),
+    /// `create`: a file with a text that is beside `setup.yaml` (05.85).
+    Create {
+        /// The file.
         file: String,
-        /// The template's path in the setup's directory.
-        template: String,
+        /// The text's path in the setup's directory.
+        from: String,
     },
-    /// Runs a tool operation.
+    /// `run: <tool>/<operation>`.
     Operation {
         /// The tool.
         tool: ToolId,
@@ -1047,46 +1037,24 @@ pub enum SetupStep {
         /// The file it creates, if any.
         creates: Option<String>,
     },
-    /// Deletes a file.
+    /// `delete`: deletes a file.
     Delete(String),
-    /// Runs a `setup-action` extension.
+    /// `run: forge/<name>`: a `setup-action` extension.
     Extension {
         /// The extension.
         code: CodeRef<kind::SetupAction>,
-        /// Its argument.
+        /// What it is given (`with`).
         value: Value,
     },
 }
 
 impl SetupStep {
-    /// The one file it edits, relative to the unit (`toml`, `json`, `yaml`, `ini`).
-    pub fn file(&self) -> Option<&str> {
+    /// The values it sets in a file, when that is what it does.
+    pub fn set(&self) -> Option<&SetValues> {
         match self {
-            SetupStep::Toml(e) => Some(&e.file),
-            SetupStep::Json(e) => Some(&e.file),
-            SetupStep::Yaml(e) => Some(&e.file),
-            SetupStep::Ini(e) => Some(&e.file),
+            SetupStep::Set(set) => Some(set),
             _ => None,
         }
-    }
-
-    /// Each key its file edit writes, with its value as text (`{setup}`, 04.54): a table, and each key it holds.
-    pub fn values(&self) -> BTreeMap<Segments, String> {
-        fn add(out: &mut BTreeMap<Segments, String>, key: Segments, value: &Value) {
-            for (k, v) in value.as_object().into_iter().flatten() {
-                add(out, key.child(k), v);
-            }
-            out.insert(key, forge_core::keypath::text(value));
-        }
-        let mut out = BTreeMap::new();
-        match self {
-            SetupStep::Toml(e) => e.keys.iter().for_each(|(k, v)| add(&mut out, Segments::new([k]), v)),
-            SetupStep::Json(e) => add(&mut out, e.pointer.clone(), &e.value),
-            SetupStep::Yaml(e) => add(&mut out, Segments::new([&e.key]), &e.value),
-            SetupStep::Ini(e) => out.extend(e.keys.iter().map(|(k, v)| (Segments::new([k]), v.clone()))),
-            _ => {}
-        }
-        out
     }
 }
 
@@ -1126,12 +1094,12 @@ pub struct Setup {
     pub why: Option<Template<WhyHole>>,
     /// Its actions, never empty.
     pub actions: Vec<SetupAction>,
-    /// Its templates' texts, by path relative to its directory.
+    /// The texts beside its `setup.yaml`, by path relative to its directory.
     pub templates: BTreeMap<String, String>,
     /// Items it replaces.
     pub replaces: Vec<SetupId>,
-    /// The kind of dependencies the packages it needs are (05.82).
-    pub needs: Option<Needs>,
+    /// The dependencies its packages are added to (05.82).
+    pub adds_to: Option<AddsTo>,
 }
 
 impl Setup {
@@ -1140,7 +1108,7 @@ impl Setup {
         self.actions.iter().find(|a| a.id.as_ref() == Some(id))
     }
 
-    /// The tools its actions add or run (`add`, `operation`): their spans bound it (06.158).
+    /// The tools its actions add or run (`add`, `run`): their spans bound it (06.158).
     pub fn tools(&self) -> Vec<&ToolId> {
         self.actions
             .iter()
@@ -1152,32 +1120,32 @@ impl Setup {
     }
 }
 
-/// The dependencies a setup needs (05.82): the project adds them its own way and installs them; the setup waits
-/// until it declares them.
+/// The dependencies a setup's packages are added to (05.82), `{pypi: test}`: the project adds them its own way and
+/// installs them; the setup waits until it declares them.
 #[derive(Debug, Clone)]
-pub struct Needs {
-    /// Their ecosystem: where `add: {tool}` takes the tool's package from.
-    pub ecosystem: crate::ids::EcosystemId,
+pub struct AddsTo {
+    /// Their ecosystem: where `add: <tool>` takes the tool's package from.
+    pub ecosystem: EcosystemId,
     /// What they are to the project.
-    pub role: NeedRole,
+    pub role: DependencyRole,
 }
 
 /// What a setup's packages are to the project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum NeedRole {
+pub enum DependencyRole {
     /// Test dependencies.
     Test,
     /// Development dependencies.
     Dev,
 }
 
-impl NeedRole {
+impl DependencyRole {
     /// How the waiting note names them: `test dependencies`.
     pub fn words(self) -> &'static str {
         match self {
-            NeedRole::Test => "test dependencies",
-            NeedRole::Dev => "development dependencies",
+            DependencyRole::Test => "test dependencies",
+            DependencyRole::Dev => "development dependencies",
         }
     }
 }

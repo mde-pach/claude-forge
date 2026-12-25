@@ -107,7 +107,7 @@ impl Eval<'_> {
         if let Some(v) = &p.version {
             return Some(v.clone());
         }
-        let raw = self.setup.get(&a.keys.first()?.first().literal()?)?;
+        let raw = self.setup_value(a)?;
         let value = raw.trim().strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(raw.trim());
         match &p.pattern {
             Some(re) => re.first_or_whole(value).and_then(Version::read),

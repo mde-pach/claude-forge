@@ -472,7 +472,7 @@ fn s10_74_c_what_to_commit_is_named_as_git_knows_it() {
 fn s10_74_d_what_was_written_is_said_when_a_later_round_fails() {
     let p = fresh();
     let broken = forge_tests::json!({"title": "Acme", "actions": [
-        {"template": {"file": ".forge/data/hook-managers.yaml", "template": "bad"}, "what": "create a data file"},
+        {"create": ".forge/data/hook-managers.yaml", "from": "bad", "what": "create a data file"},
     ]});
     p.pack(&normed().setup("broken", broken).file("setups/broken/bad", "pre-commit: 3\n")).commit("a setup");
     let run = p.forge(["apply", "--yes"]);

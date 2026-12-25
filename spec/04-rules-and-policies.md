@@ -212,14 +212,13 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.53** Requirement operations (`at-least`, `version-at-least`, `contains-any`, `satisfies`, `same-major`,
   `in-set`) are asked of the file now and at its base: what fails now and did not at the base, or fails in a file the
   change created, is the change's; what the base lacked already is not.
-- **04.54** With `setup: {setup, action}` (an action's `id`, chapter 05), in an after-edit or turn-end run a file of
+- **04.54** With `setup: {setup, action}` (the `id` of a `set` action, chapter 05; another is refused at load), in an after-edit or turn-end run a file of
   that action's edit that the change created gets that edit before it is asserted, and the agent reads the advice
-  `<file>: added <key> = <value>.`, one `<key> = <value>` per key the edit added, joined by `, `, in the action's
-  order (`<key>`: a `toml` action's key path under its `table`, down to the highest level the file lacked; an `ini`
-  action's key as its `keys` names it, a `json` action's pointer as a key path (`~1`
-  read as `/`, `~0` as `~`, a segment quoted as Formats says), a `yaml` action's `key`; `<value>`: a string as it is,
-  any other value as JSON); the action's value of the asserted key is `{setup}` in `says`, and a `version-at-least`
-  without `version` takes it from there.
+  `<file>: added <path> = <value>.`, one `<path> = <value>` per value the edit added, joined by `, `, in the action's
+  order (`<path>`: as the action's `set` writes it; `<value>`: a string as it is, any other value as JSON). The
+  action's value of the asserted key is `{setup}` in `says`, and a `version-at-least` without `version` takes it from
+  there: the value whose path is the asserted key, else the one whose path ends with it (`required-version` is
+  `tool.uv.required-version`, the assert reading the table `tool.uv`); none where two that differ do.
 - **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line (a value the change
   unset: the line of the nearest table left around it), `<file> <says>` when the file lacks it; a changed file that
   no longer parses is the finding `<file> cannot be parsed (<why>)`.

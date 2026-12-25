@@ -8,5 +8,5 @@ when:
         files:
           - tsconfig.json
 actions:
-  - template: {file: tsconfig.json, template: tsconfig.json}
+  - create: tsconfig.json
     what: create tsconfig.json with Forge's starting settings

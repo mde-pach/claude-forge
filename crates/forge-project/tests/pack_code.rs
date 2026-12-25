@@ -317,7 +317,7 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
         "locks": [{"rank": 1, "ecosystem": "x", "manager": "x", "lock": "x.lock", "manifest": "deps.json", "reader": "breaks-lock"}],
     });
     let mut files = pack(json!(code), Some(ecosystem), &[("breaks", json!({"extension": "breaks-check"}))]);
-    let extension = json!({"extension": {"name": "breaks-setup", "value": 1}, "what": "break"});
+    let extension = json!({"run": "forge/breaks-setup", "with": 1, "what": "break"});
     let setup = json!({"title": "Breaks", "order": 1, "when": {"files": ["a.txt"]}, "actions": [extension]});
     files.push(("setups/breaks/setup.yaml".to_owned(), setup));
     let policy = json!({"description": "Breaks.", "sandbox": [{"key": "network.allowUnixSockets", "value": "{breaks-sandbox}"}]});

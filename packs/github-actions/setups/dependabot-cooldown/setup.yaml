@@ -7,11 +7,8 @@ when:
   rules: [github-actions/zizmor]
   files: [.github/dependabot.yml]
 actions:
-  - yaml:
-      file: .github/dependabot.yml
-      list: updates
-      key: cooldown
-      value:
-        default-days: 7
+  - set:
+      .github/dependabot.yml:
+        updates.*.cooldown: {default-days: 7}
     what: add a 7-day cooldown to each update in .github/dependabot.yml
     why: Dependabot then proposes only versions published at least 7 days ago

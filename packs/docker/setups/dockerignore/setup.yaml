@@ -10,19 +10,19 @@ order: 70
 when:
   rules: [docker/dockerignore]
 actions:
-  - ignore:
-      per: dockerfile
+  - lines:
+      each: "@dockerfile"
       file: ["{path}.dockerignore", "{dir}.dockerignore", .dockerignore]
       header: "# Secrets stay out of the build context"
-      patterns: ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist"]
+      add: ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist"]
       unless: ['(?m)^[ \t]*/*\*\*?[ \t]*$', '(?m)^[ \t]*(?:[^#\s][^\n]*)?\.env']
     what: exclude in {files} .env files (not the templates)
     why: a build that copies the context then never puts them in an image
-  - ignore:
-      per: dockerfile
+  - lines:
+      each: "@dockerfile"
       file: ["{path}.dockerignore", "{dir}.dockerignore", .dockerignore]
       header: "# Secrets stay out of the build context"
-      patterns: ["**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore", "**/*.key", "**/id_rsa", "**/id_ecdsa", "**/id_ed25519", "**/.pypirc", "**/.netrc", "**/.git-credentials"]
-      unless: ['(?m)^[ \t]*/*\*\*?[ \t]*$']
+      add: ["**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore", "**/*.key", "**/id_rsa", "**/id_ecdsa", "**/id_ed25519", "**/.pypirc", "**/.netrc", "**/.git-credentials"]
+      unless: '(?m)^[ \t]*/*\*\*?[ \t]*$'
     what: exclude in {files} private keys, keystores and credential files
     why: a build that copies the context then never puts them in an image

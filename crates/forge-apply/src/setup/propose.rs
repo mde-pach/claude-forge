@@ -7,12 +7,12 @@ use forge_core::ids::SetupId;
 use forge_core::template::Template;
 use forge_model::{Judge, Plan, ProjectFacts, UnitId};
 use forge_packs::ids::ActionId;
-use forge_packs::model::items::{NeedRole, Setup, SetupAction, SetupStep};
-use forge_packs::model::setup::{ActionHole, IgnoreEdit, IgnoreHole, WhyHole};
+use forge_packs::model::items::{DependencyRole, Setup, SetupAction, SetupStep};
+use forge_packs::model::setup::{ActionHole, AddLines, LinesHole, WhyHole};
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::format::Format;
 
-use super::edit::file_edit;
+use super::edit::with_values;
 use forge_core::relpath::{dir_of, join};
 
 use super::{Command, FileChange, SetupProposal, SetupRunner, setup_written};
@@ -76,21 +76,21 @@ impl Overlay<'_> {
     }
 }
 
-/// `text` with the `missing` patterns added at its end, under `header` when it lacks it.
-fn with_patterns(text: &str, header: &str, missing: &[&String]) -> String {
+/// `text` with the `missing` lines added at its end, under `header` when it lacks it.
+fn with_lines(text: &str, header: Option<&str>, missing: &[&String]) -> String {
     let mut new = text.to_owned();
     if !new.is_empty() && !new.ends_with('\n') {
         new.push('\n');
     }
-    if !header.is_empty() && !text.lines().any(|l| l.trim() == header) {
+    if let Some(header) = header.filter(|h| !text.lines().any(|l| l.trim() == *h)) {
         if !new.is_empty() {
             new.push('\n');
         }
         new.push_str(header);
         new.push('\n');
     }
-    for p in missing {
-        new.push_str(p);
+    for line in missing {
+        new.push_str(line);
         new.push('\n');
     }
     new
@@ -125,11 +125,11 @@ impl Doing<'_, '_> {
         self.waiting.extend(self.runner.missing_packages(self.unit, packages));
     }
 
-    /// The ignore file of each file of the role, else the unit's one: the first of the names that exists, else
-    /// the last (05.93).
-    fn ignore_files(&self, e: &IgnoreEdit) -> Vec<String> {
+    /// The file `lines` adds to, for each file of its role, else the unit's one: the first of the names that exists,
+    /// else the last (05.93).
+    fn lines_files(&self, e: &AddLines) -> Vec<String> {
         let first = |names: Vec<String>| names.iter().find(|n| self.overlay.exists(n)).or(names.last()).cloned();
-        let Some(role) = &e.per else {
+        let Some(role) = &e.each else {
             return first(e.file.iter().filter_map(|f| join(self.unit, f.as_str())).collect()).into_iter().collect();
         };
         let name = |path: &String| {
@@ -137,10 +137,10 @@ impl Doing<'_, '_> {
                 "" => String::new(),
                 d => format!("{d}/"),
             };
-            let filled = |t: &Template<IgnoreHole>| {
+            let filled = |t: &Template<LinesHole>| {
                 t.fill(|hole| match hole {
-                    IgnoreHole::Path => path.as_str().into(),
-                    IgnoreHole::Dir => dir.as_str().into(),
+                    LinesHole::Path => path.as_str().into(),
+                    LinesHole::Dir => dir.as_str().into(),
                 })
             };
             first(e.file.iter().map(filled).collect())
@@ -148,14 +148,14 @@ impl Doing<'_, '_> {
         (self.unit_files)(role).iter().filter_map(name).collect()
     }
 
-    /// The patterns each ignore file lacks, added (unless a pattern of `unless` matches it).
-    fn ignore(&mut self, e: &IgnoreEdit) -> Result<(), String> {
-        for file in self.ignore_files(e) {
+    /// The lines each file lacks, added (unless a regex of `unless` matches its text).
+    fn lines(&mut self, e: &AddLines) -> Result<(), String> {
+        for file in self.lines_files(e) {
             let text = self.overlay.get(&file)?.unwrap_or_default();
             let have: BTreeSet<&str> = text.lines().map(str::trim).collect();
-            let missing: Vec<&String> = e.patterns.iter().filter(|p| !have.contains(p.as_str())).collect();
+            let missing: Vec<&String> = e.add.iter().filter(|l| !have.contains(l.as_str())).collect();
             if !missing.is_empty() && !e.unless.iter().any(|u| u.is_match(&text)) {
-                self.put(file, Some(with_patterns(&text, &e.header, &missing)))?;
+                self.put(file, Some(with_lines(&text, e.header.as_deref(), &missing)))?;
             }
         }
         Ok(())
@@ -165,25 +165,26 @@ impl Doing<'_, '_> {
         let unit = self.unit;
         let at = |rel: &str| join(unit, rel).ok_or_else(|| format!("{rel} is not a path in the repository"));
         match step {
-            SetupStep::Toml(_) | SetupStep::Json(_) | SetupStep::Yaml(_) | SetupStep::Ini(_) => {
-                let file = at(step.file().unwrap_or_default())?;
+            SetupStep::Set(set) => {
+                let file = at(&set.file)?;
                 let before = self.overlay.get(&file)?;
-                if let Some(edit) = file_edit(step, before.as_deref()).map_err(|e| format!("{file}: {e}"))? {
+                if let Some(edit) = with_values(set, before.as_deref()).map_err(|e| format!("{file}: {e}"))? {
                     self.put(file, Some(edit.text))?;
                 }
             }
-            SetupStep::Ignore(e) => self.ignore(e)?,
+            SetupStep::Lines(e) => self.lines(e)?,
             SetupStep::AddTool(tool) => {
-                let package = setup.needs.as_ref().and_then(|n| self.runner.tool_package(&n.ecosystem, tool));
+                let package = setup.adds_to.as_ref().and_then(|to| self.runner.tool_package(&to.ecosystem, tool));
                 self.need(&package.into_iter().collect::<Vec<_>>());
             }
-            SetupStep::AddPackage { name, version } => {
-                self.need(&[DevPackage { name: name.clone(), version: version.clone() }]);
+            SetupStep::AddPackage(package) => {
+                let version = package.range.as_ref().map(|r| r.as_str().to_owned()).unwrap_or_default();
+                self.need(&[DevPackage { name: package.name.clone(), version }]);
             }
-            SetupStep::Template { file, template } => {
+            SetupStep::Create { file, from } => {
                 let file = at(file)?;
                 if !self.overlay.exists(&file) {
-                    let text = setup.templates.get(template).ok_or(format!("no template {template}"))?;
+                    let text = setup.templates.get(from).ok_or_else(|| format!("no {from} beside setup.yaml"))?;
                     self.put(file, Some(text.clone()))?;
                 }
             }
@@ -231,7 +232,7 @@ fn rendered_why(template: Option<&Template<WhyHole>>, whys: &[String]) -> Option
 /// What to say when `action` fails (05.75): its `failed` text, else what it does; the files it changes are not known
 /// then, but for the one it names.
 fn failed_text(action: &SetupAction) -> String {
-    let file = action.step.file().unwrap_or("the files it changes");
+    let file = action.step.set().map_or("the files it changes", |set| set.file.as_str());
     action.failed.as_ref().unwrap_or(&action.what).fill(|ActionHole::Files| file.into())
 }
 
@@ -307,7 +308,7 @@ impl Proposing<'_> {
 
 /// A waiting setup's note (05.82): `<setup>: waiting for test dependencies: a>=1, b; add them …`.
 fn waiting(setup: &Setup, packages: &[DevPackage]) -> String {
-    let kind = setup.needs.as_ref().map_or(NeedRole::Dev, |n| n.role).words();
+    let kind = setup.adds_to.as_ref().map_or(DependencyRole::Dev, |to| to.role).words();
     let list: Vec<String> = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
     format!(
         "{}: waiting for {kind}: {}; add them where this project keeps its {kind}, install them, then run {} apply",

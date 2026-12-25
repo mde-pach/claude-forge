@@ -8,10 +8,10 @@ order: 90
 when:
   unit: root
 actions:
-  - ignore:
-      file: [.gitattributes]
+  - lines:
+      file: .gitattributes
       header: "# Written by forge apply"
-      patterns: ["/forge.lock linguist-generated", "/.forge/tools/** linguist-generated"]
-      unless: ['(?m)^\s*/?forge\.lock\s.*linguist-generated']
+      add: ["/forge.lock linguist-generated", "/.forge/tools/** linguist-generated"]
+      unless: '(?m)^\s*/?forge\.lock\s.*linguist-generated'
     what: mark forge.lock and .forge/tools/ generated in {files}
     why: forge apply writes them; a pull request's diff collapses them, and an edit by hand is flagged

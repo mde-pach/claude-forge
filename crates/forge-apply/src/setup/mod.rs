@@ -28,7 +28,7 @@ use crate::change::{After, Change, Edit};
 use crate::journal::{Journal, JournalError, Turn, written_hash};
 use crate::place::{ArtifactPath, Bases};
 use crate::write::{Snapshot, Stale, holds, perform_all};
-use edit::{Edited, file_edit};
+use edit::{Edited, with_values};
 pub use propose::{Proposer, propose, propose_again};
 
 /// What the caller runs for setups: tool operations and pack extensions, through forge-tools and forge-sdk with the
@@ -36,7 +36,7 @@ pub use propose::{Proposer, propose, propose_again};
 pub trait SetupRunner {
     /// The packages of `packages` the unit does not declare yet (05.82).
     fn missing_packages(&self, unit: &str, packages: &[DevPackage]) -> Vec<DevPackage>;
-    /// The package `add: {tool}` needs: the tool's package of `ecosystem` at the oldest release its tool file drives
+    /// The package `add: <tool>` needs: the tool's package of `ecosystem` at the oldest release its tool file drives
     /// (05.83).
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage>;
     /// Runs a setup's tool operation in its unit.
@@ -194,11 +194,10 @@ pub fn accept(
     Ok(Accepted::Changed(changed))
 }
 
-/// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;
-/// `None` for an action that edits no single file, an unknown action, or a file its unit's path would put above the
-/// repository's root.
+/// The file a setup action sets values in (`set`) in a unit, repository-relative; `None` for an action that does
+/// something else, an unknown action, or a file its unit's path would put above the repository's root.
 pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<String> {
-    setup.action(action)?.step.file().and_then(|f| forge_core::relpath::join(unit, f))
+    setup.action(action)?.step.set().and_then(|set| forge_core::relpath::join(unit, &set.file))
 }
 
 /// One setup action's edit, written.
@@ -206,8 +205,8 @@ pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<Strin
 pub struct ActionWritten {
     /// The file it changed, repository-relative.
     pub file: String,
-    /// Each key it added with the action's value, in the action's order (04.54): its dotted path, under the action's
-    /// table, section or list; a string value as it is, any other as JSON.
+    /// Each path it set and its value, in the action's order (04.54): the path as the setup writes it; a string value
+    /// as it is, any other as JSON.
     pub added: Vec<(String, String)>,
 }
 
@@ -219,10 +218,10 @@ impl ActionWritten {
     }
 }
 
-/// Performs one setup action's file edit now (04.54: a file the change created gets the edit of the action a
+/// Sets one setup action's values now (04.54: a file the change created gets the edit of the action a
 /// `keys` enforcement names before it is asserted): one [`Ownership::SetupWritten`] change written by the one
 /// writer and, like an accepted setup's, never recorded (05.78). `Ok(None)`: the file already has what the action
-/// adds, or the action edits no single file. `unit` is the unit's directory.
+/// adds, or the action sets no values. `unit` is the unit's directory.
 pub fn write_action(
     setup: &Setup,
     action: &ActionId,
@@ -232,13 +231,13 @@ pub fn write_action(
     let Some(found) = setup.action(action) else {
         return Err(format!("{}: no action {action}", setup.id));
     };
-    let Some(file) = action_file(setup, action, unit) else {
+    let (Some(set), Some(file)) = (found.step.set(), action_file(setup, action, unit)) else {
         return Ok(None);
     };
     let path = ArtifactPath::base(&file).map_err(|e| e.to_string())?;
     let actual = Actual::new(bases.clone());
     let before = actual.text(&path).map_err(|e| e.to_string())?;
-    let Some(Edited { text, added }) = file_edit(&found.step, before.as_deref())? else { return Ok(None) };
+    let Some(Edited { text, added }) = with_values(set, before.as_deref())? else { return Ok(None) };
     let change = setup_written(path, before, Some(text));
     if let (_, Some(e)) = perform_all(std::iter::once(&change), bases) {
         return Err(e.to_string());
