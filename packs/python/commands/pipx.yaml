@@ -1,14 +1,14 @@
 local: ['file:']
+# what each takes with a value: `pipx <subcommand> --help` of 1.4.3
 subcommands:
   - names: [install]
     does: tool-install
     options:
-      <value>:
-        [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --directory,
-         --project, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args,
-         --index-url]
-      <interpreter>: [--python, -p]
-      <requirements>: [-r, --requirements]
+      <value>: [--suffix, --python, -i, --index-url, --pip-args]
+      <package>: [--preinstall]
       editable: [-e, --editable]
-      no-op: [--dry-run]
-  - {names: [run], does: exec, options: {<value>: [--spec, --python]}, downloads: always}
+  - names: [run]
+    does: exec
+    options:
+      <value>: [--spec, --python, -i, --index-url, --pip-args]
+    downloads: always

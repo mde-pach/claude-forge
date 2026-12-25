@@ -1,6 +1,6 @@
 aliases: ['python{version}', pypy, 'pypy{version}']
 environment: [its-folder]
 does: run
-options: {<value>: [-W, -X, --check-hash-based-pycs], <command>: [-m], inline-program: [-c, --eval, --print, --command]}
+options: {<value>: [-W, -X, --check-hash-based-pycs], <command>: [-m], inline-program: [-c]}
 operands: [<program>]
 stdin: program

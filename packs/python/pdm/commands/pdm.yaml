@@ -1,17 +1,27 @@
 ecosystem: pypi
 environment: [$VIRTUAL_ENV]
 local: ['file:']
+# before a subcommand, and what each takes with a value: `pdm <subcommand> --help` of 2.29.8
+options:
+  <value>: [-c, --config]
 subcommands:
   - names: [add]
     does: add
     options:
-      <value>:
-        [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --directory,
-         --project, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args,
-         --index-url]
-      <interpreter>: [--python, -p]
-      <requirements>: [-r, --requirements]
-      editable: [-e, --editable]
+      <value>: [-L, --lockfile, --override, -k, --skip, -G, --group, -C, --config-setting]
+      <dir>: [-p, --project]
+      <editable>: [-e, --editable]
+      elsewhere: [-g, --global]
       no-op: [--dry-run]
-  - {names: [install], does: sync}
-  - {names: [run], does: run, options: {<value>: [-n, --name, -p, --prefix, -e, --environment]}}
+  - names: [install]
+    does: sync
+    options:
+      <value>: [-L, --lockfile, --override, -k, --skip, -G, --group, -C, --config-setting, --with, --without]
+      <dir>: [-p, --project]
+      elsewhere: [-g, --global]
+      no-op: [--dry-run]
+  - names: [run]
+    does: run
+    options:
+      <value>: [-k, --skip, --env, --env-file]
+      <dir>: [-p, --project, --working-dir]

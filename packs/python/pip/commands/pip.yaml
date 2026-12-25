@@ -2,21 +2,24 @@ aliases: ['pip{version}']
 ecosystem: pypi
 environment: [its-folder, $VIRTUAL_ENV]
 local: ['file:']
+# before a subcommand, and what each takes with a value: `pip <subcommand> --help` of 24.0
+options:
+  <value>:
+    [--log, --keyring-provider, --proxy, --retries, --timeout, --exists-action, --trusted-host, --cert,
+     --client-cert, --cache-dir, --use-feature, --use-deprecated]
+  <interpreter>: [--python]
 subcommands:
   - names: [install]
     does: install
     options:
       <requirements>: [-r, --requirement]
       <value>:
-        [-c, --constraint, -i, --index-url, --extra-index-url, -f, --find-links, --src, --upgrade-strategy,
-         --platform, --python-version, --implementation, --abi, --only-binary, --no-binary, --progress-bar,
-         --log, --cache-dir, --trusted-host, --proxy, --retries, --timeout, --exists-action, --cert,
-         --client-cert, --global-option, --config-settings, -C, --report, --index-strategy,
-         --keyring-provider, --resolution, --prerelease, --exclude-newer, --link-mode, --override,
-         --overrides, --constraints, --build-constraints, --extra, --group, --default-index, --index,
-         --python-platform, --torch-backend, --directory, --project]
+        [-c, --constraint, --platform, --python-version, --implementation, --abi, --src, --upgrade-strategy, -C,
+         --config-settings, --global-option, --no-binary, --only-binary, --progress-bar, --root-user-action,
+         --report, -i, --index-url, --extra-index-url, -f, --find-links, --log, --keyring-provider, --proxy,
+         --retries, --timeout, --exists-action, --trusted-host, --cert, --client-cert, --cache-dir,
+         --use-feature, --use-deprecated]
       <editable>: [-e, --editable]
       <elsewhere>: [-t, --target, --prefix, --root]
-      <interpreter>: [--python, -p]
-      elsewhere: [--system]
+      <interpreter>: [--python]
       no-op: [--dry-run]

@@ -1,16 +1,14 @@
 ecosystem: pypi
 environment: [$VIRTUAL_ENV]
 local: ['file:']
+# before a subcommand, and what each takes with a value: `pipenv <subcommand> --help` of 2026.6.2
+options:
+  <value>: [--pypi-mirror, --python]
 subcommands:
   - names: [install]
     does: add
     options:
-      <value>:
-        [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --directory,
-         --project, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args,
-         --index-url]
-      <interpreter>: [--python, -p]
+      <value>: [--pypi-mirror, --python, --extra-pip-args, --categories, --extras, -i, --index]
       <requirements>: [-r, --requirements]
-      editable: [-e, --editable]
-      no-op: [--dry-run]
-  - {names: [run], does: run, options: {<value>: [-n, --name, -p, --prefix, -e, --environment]}}
+      <editable>: [-e, --editable]
+  - {names: [run], does: run}

@@ -2,6 +2,17 @@ aliases: [mamba, micromamba]
 ecosystem: pypi
 environment: [$CONDA_PREFIX]
 local: ['file:']
+# what each takes with a value: `conda <subcommand> --help` of 26.9.4
 subcommands:
-  - {names: [install], does: install, options: {<value>: [-c, --channel, -n, --name, -p, --prefix, --file]}}
-  - {names: [run], does: run, options: {<value>: [-n, --name, -p, --prefix, -e, --environment]}}
+  - names: [install]
+    does: install
+    options:
+      <value>:
+        [-n, --name, -p, --prefix, -c, --channel, -f, --file, --format, --environment-specifier, --env-spec,
+         --revision, --repodata-fn, --experimental, --exclude-newer, --solver, --console, --shortcuts-only]
+      no-op: [-d, --dry-run]
+  - names: [run]
+    does: run
+    options:
+      <value>: [-n, --name, -p, --prefix]
+      <dir>: [--cwd]

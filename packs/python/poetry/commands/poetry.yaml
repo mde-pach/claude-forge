@@ -1,17 +1,24 @@
 ecosystem: pypi
 environment: [$VIRTUAL_ENV]
 local: ['file:']
+# before a subcommand, and what each takes with a value: `poetry <subcommand> --help` of 2.5.3
+options:
+  <dir>: [-C, --directory, -P, --project]
 subcommands:
   - names: [add]
     does: add
     options:
-      <value>:
-        [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --directory,
-         --project, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args,
-         --index-url]
-      <interpreter>: [--python, -p]
-      <requirements>: [-r, --requirements]
+      <value>: [-G, --group, -E, --extras, --optional, --python, --platform, --markers, --source]
+      <dir>: [-C, --directory, -P, --project]
       editable: [-e, --editable]
       no-op: [--dry-run]
-  - {names: [install], does: sync}
-  - {names: [run], does: run, options: {<value>: [-n, --name, -p, --prefix, -e, --environment]}}
+  - names: [install]
+    does: sync
+    options:
+      <value>: [--without, --with, --only, -E, --extras]
+      <dir>: [-C, --directory, -P, --project]
+      no-op: [--dry-run]
+  - names: [run]
+    does: run
+    options:
+      <dir>: [-C, --directory, -P, --project]
