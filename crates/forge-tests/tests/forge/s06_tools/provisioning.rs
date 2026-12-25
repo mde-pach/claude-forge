@@ -45,7 +45,7 @@ fn hadolint_project() -> Project {
         json!({
             "description": "Dockerfiles follow hadolint.",
             "scope": {"files": ["**/Dockerfile"]},
-            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "hadolint", "op": "lint"}}}],
+            "enforce": [{"run": "hadolint/lint", "phase": "lint"}],
             "tests": {
                 "match": [file_case("Dockerfile", "FROM debian:12\nRUN sudo echo hi\n")],
                 "no_match": [file_case("Dockerfile", "FROM debian:12\nRUN echo hi\n")]
@@ -205,7 +205,7 @@ fn lockfile_lint_project() -> Project {
         json!({
             "description": "The lock file is sound.",
             "scope": {"files": ["package-lock.json"]},
-            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "lockfile-lint", "op": "lint"}}}],
+            "enforce": [{"run": "lockfile-lint/lint", "phase": "lint"}],
             "tests": {"match": [file_case("package-lock.json", "{}\n")]}
         }),
     ));
@@ -474,8 +474,8 @@ fn s06_99_apply_installs_the_pins_active_rules_and_mcp_servers_run_on() {
         p.cold(["apply", "--yes"]).run()
     };
     for run in [
-        no_mark(json!({"grep": {"pattern": "MARK"}}), json!({"apply": {"tool": "actionlint", "op": "lint"}})),
-        no_mark(json!({"run": {"phase": "lint", "whole": {"shell": "{op:actionlint/lint}"}}}), json!(null)),
+        no_mark(json!({"grep": {"pattern": "MARK"}}), json!({"run": "actionlint/lint"})),
+        no_mark(json!({"shell": "{op:actionlint/lint}", "phase": "lint"}), json!(null)),
     ] {
         run.success();
         assert!(installed(&run, ACTIONLINT), "{run:?}");

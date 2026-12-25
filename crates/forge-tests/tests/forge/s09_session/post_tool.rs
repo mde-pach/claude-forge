@@ -11,7 +11,7 @@ description: No TODO left in code.
 enforce:
   - grep: {pattern: "TODO"}
 fix:
-  apply: {shell: "perl -pi -e 's/TODO/DONE/' {files}"}
+  shell: "perl -pi -e 's/TODO/DONE/' {files}"
 tests:
   match: [{files: {app.py: "TODO\n"}}]
 "#;
@@ -22,7 +22,7 @@ scope: {scratch: true}
 enforce:
   - grep: {pattern: "FIXME"}
 fix:
-  apply: {shell: "perl -pi -e 's/FIXME/FIXED/' {files}"}
+  shell: "perl -pi -e 's/FIXME/FIXED/' {files}"
 tests:
   match: [{files: {app.py: "FIXME\n"}}]
 "#;
@@ -101,10 +101,9 @@ fn s09_57_forge_claude_git_and_excluded_files_are_never_collected() {
 const JUDGED: &str = r#"
 description: The files of every run are written down.
 enforce:
-  - run:
-      phase: lint
-      whole: {shell: "true"}
-      files: {shell: "echo {files} | tr ' ' '\\n' >> {state_dir}/judged"}
+  - shell: "true"
+    phase: lint
+    on_files: {shell: "echo {files} | tr ' ' '\\n' >> {state_dir}/judged"}
 tests:
   match: [{files: {a.txt: "x\n"}}]
 "#;
@@ -141,10 +140,9 @@ fn s09_59_an_after_edit_run_judges_against_the_base_and_writes_fixes() {
 const SPACE_EQUALS: &str = r#"
 description: Assignments have spaces around their equals sign.
 enforce:
-  - run:
-      phase: format
-      whole: {shell: "! grep -l 'x=1' {files}"}
-      files: {shell: "perl -pi -e 's/x=1/x = 1/' {files}"}
+  - shell: "! grep -l 'x=1' {files}"
+    phase: format
+    on_files: {shell: "perl -pi -e 's/x=1/x = 1/' {files}"}
 tests:
   match: [{files: {app.py: "x=1\n"}}]
 "#;
@@ -230,9 +228,8 @@ const BREAKS_RULE: &str = r#"
 description: Text files are checked.
 scope: {files: ["**/*.txt"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {shell: "if [ -f broken ]; then echo 'config unreadable' >&2; exit 3; fi"}
+  - shell: "if [ -f broken ]; then echo 'config unreadable' >&2; exit 3; fi"
+    phase: lint
 tests:
   match: [{files: {a.txt: "x\n"}}]
 "#;
@@ -402,9 +399,8 @@ fn breaks_on(files: &str) -> String {
 description: Text files are checked.
 scope: {{files: {files}}}
 enforce:
-  - run:
-      phase: lint
-      whole: {{shell: "if [ -f broken ]; then echo 'config unreadable' >&2; exit 3; fi"}}
+  - shell: "if [ -f broken ]; then echo 'config unreadable' >&2; exit 3; fi"
+    phase: lint
 tests:
   match: [{{files: {{c.txt: "x\n"}}}}]
 "#

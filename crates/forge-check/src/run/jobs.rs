@@ -256,7 +256,7 @@ impl<'c> Check<'_, '_, 'c> {
         let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
         let voice =
             if in_edit && traits(r.phase).in_edit == InEdit::Silently { Voice::Silent } else { Voice::Reported };
-        match &r.files {
+        match &r.on_files {
             Some(_) if configs.is_empty() || in_edit => {
                 let mut fs = files.to_vec();
                 fs.extend(configs);

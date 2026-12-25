@@ -5,7 +5,10 @@ when:
 enforce:
   # Forge keeps the lock in sync (lock-sync relocks a stale one), after the lint phase's
   # new-dependency checks
-  - run: {phase: codegen, whole: {function: lock-sync, with: {tool: uv}}, when_changed: ["**/pyproject.toml", uv.lock]}
+  - run: forge/lock-sync
+    with: {tool: uv}
+    phase: codegen
+    when_changed: ["**/pyproject.toml", uv.lock]
 tests:
   match:
     - head:

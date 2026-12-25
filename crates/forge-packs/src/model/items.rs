@@ -288,7 +288,7 @@ pub enum BaseRef {
     Branch,
 }
 
-/// Which files a run's `files` action gets (04.129).
+/// Which files a run's `on_files` action gets (04.129).
 #[derive(Debug, Clone)]
 pub enum FilesVia {
     /// The run's files themselves.
@@ -392,7 +392,7 @@ pub struct RunCheck {
     /// What runs on the whole project.
     pub whole: Action,
     /// What runs on the changed files, if it can.
-    pub files: Option<Action>,
+    pub on_files: Option<Action>,
     /// What runs to format from stdin.
     pub format_stdin: Option<Action>,
     /// Files whose change triggers it; empty: any change in scope.
@@ -403,21 +403,21 @@ pub struct RunCheck {
     pub timeout: Option<Duration>,
     /// Where it runs, at run time.
     pub when: Condition<Run>,
-    /// Which files its `files` action gets.
+    /// Which files its `on_files` action gets.
     pub files_via: FilesVia,
     /// Warnings fail it too (`fail_on_warnings: true`).
     pub fail_on_warnings: bool,
 }
 
 impl RunCheck {
-    /// The action run on the changed files: its `files` action, else its `whole` one.
+    /// The action run on the changed files: its `on_files` one, else its `whole` one.
     pub fn files_action(&self) -> &Action {
-        self.files.as_ref().unwrap_or(&self.whole)
+        self.on_files.as_ref().unwrap_or(&self.whole)
     }
 
-    /// Its actions: `whole`, then `files` and `format_stdin` where given.
+    /// Its actions: `whole`, then `on_files` and `format_stdin` where given.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
-        std::iter::once(&self.whole).chain(&self.files).chain(&self.format_stdin)
+        std::iter::once(&self.whole).chain(&self.on_files).chain(&self.format_stdin)
     }
 }
 
@@ -539,7 +539,7 @@ impl Enforcement {
         self.run().is_some_and(|r| r.phase == phase)
     }
 
-    /// The actions it runs: a `run`'s (`whole`, `files`, `format_stdin`); none for the others.
+    /// The actions it runs: a `run`'s (`whole`, `on_files`, `format_stdin`); none for the others.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
         self.run().into_iter().flat_map(RunCheck::actions)
     }
@@ -598,7 +598,7 @@ impl Enforcement {
         matches!(self, Enforcement::Settings(_) | Enforcement::Files(_))
     }
 
-    /// Whether it reads its unit's data: `settings`, `files`, or a run whose `files` action maps through data.
+    /// Whether it reads its unit's data: `settings`, `files`, or a run whose `files_via` maps through data.
     pub fn reads_unit_data(&self) -> bool {
         self.reads_roles() || self.run().is_some_and(|r| matches!(r.files_via, FilesVia::Data(..)))
     }

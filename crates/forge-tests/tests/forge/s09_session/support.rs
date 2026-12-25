@@ -52,9 +52,8 @@ pub(crate) const DEPLOY_REASON: &str = "Deploying to production needs a yes.";
 pub(crate) const MARKER: &str = r#"
 description: Every run leaves a mark.
 enforce:
-  - run:
-      phase: lint
-      whole: {shell: "date >> {state_dir}/runs"}
+  - shell: "date >> {state_dir}/runs"
+    phase: lint
 tests:
   match: [{files: {a.txt: "x\n"}}]
 "#;

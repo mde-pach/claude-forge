@@ -271,11 +271,13 @@ fn s04_67_a_run_enforcement_has_a_phase_and_a_whole_action() {
     assert_eq!(finding["message"], "bad line");
 
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "lint",
-        rule_with("No whole.", json!({"run": {"phase": "lint", "files": {"shell": "true {files}"}}}), "x\n"),
-    ));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run");
+    p.pack(
+        &Pack::new("acme").rule(
+            "lint",
+            rule_with("No whole.", json!({"phase": "lint", "on_files": {"shell": "true {files}"}}), "x\n"),
+        ),
+    );
+    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0");
 }
 
 #[test]
@@ -286,7 +288,7 @@ fn s04_70_a_tool_operation_is_read_by_the_tools_reader() {
         json!({
             "description": "ruff passes.",
             "scope": {"files": ["**/*.py"]},
-            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint"}}}],
+            "enforce": [{"run": "ruff/lint", "phase": "lint"}],
             "tests": {"match": [{"files": {"a.py": "import os\n"}}]},
         }),
     ));
@@ -316,11 +318,7 @@ fn s04_72_b_a_lock_git_ignores_is_not_judged() {
         "locked",
         json!({
             "description": "A changed manifest comes with its lock.",
-            "enforce": [{"run": {
-                "phase": "lint",
-                "whole": {"function": "lock-updated", "with": {"ecosystem": "acmedeps"}},
-                "when_changed": ["deps.toml"],
-            }}],
+            "enforce": [{"run": "forge/lock-updated", "with": {"ecosystem": "acmedeps"}, "phase": "lint", "when_changed": ["deps.toml"]}],
             "tests": {"match": [{"head": {"deps.lock": ""}, "files": {"deps.toml": "deps = [\"left-pad\"]\n"}}]},
         }),
     ));
@@ -363,8 +361,7 @@ fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
         json!({
             "description": "Sees its files.",
             "scope": {"files": ["**/*.txt"]},
-            "enforce": [{"run": {"phase": "lint", "whole": {"shell": "true"}, "files": {"shell":
-                "for f in {files}; do printf '%s:1 %s\\n' \"$f\" {setting.greeting}; done; exit 1"}}}],
+            "enforce": [{"shell": "true", "phase": "lint", "on_files": {"shell": "for f in {files}; do printf '%s:1 %s\\n' \"$f\" {setting.greeting}; done; exit 1"}}],
             "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
         }),
     ));
@@ -469,7 +466,7 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
     let p = Project::new();
     let mut rule = rule_with(
         "Runs when the trigger changes.",
-        json!({"run": {"phase": "lint", "whole": {"shell": "printf 'src/a.txt:1 due\\n'; exit 1"}, "when_changed": ["trigger.cfg"]}}),
+        json!({"shell": "printf 'src/a.txt:1 due\\n'; exit 1", "phase": "lint", "when_changed": ["trigger.cfg"]}),
         "x\n",
     );
     rule["scope"] = json!({"files": ["src/**"]});
@@ -485,15 +482,11 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
 
     for timeout in [0, 601] {
         let p = Project::new();
-        p.pack(&Pack::new("acme").rule(
-            "slow",
-            rule_with(
-                "Slow.",
-                json!({"run": {"phase": "lint", "whole": {"shell": "true"}, "timeout": timeout}}),
-                "x\n",
-            ),
-        ));
-        p.assert_refused_at("acme/rules/slow.yaml", "/enforce/0/run/timeout");
+        p.pack(
+            &Pack::new("acme")
+                .rule("slow", rule_with("Slow.", json!({"shell": "true", "phase": "lint", "timeout": timeout}), "x\n")),
+        );
+        p.assert_refused_at("acme/rules/slow.yaml", "/enforce/0/timeout");
     }
 }
 
@@ -504,7 +497,7 @@ fn s04_77_base_branch_refuses_fixes() {
         "Branch check.",
         json!({"says": "{file} was {what}", "base": "branch", "immutable": {"files": ["frozen/*"]}}),
     );
-    rule["fix"] = json!({"apply": {"shell": "true {files}"}});
+    rule["fix"] = json!({"shell": "true {files}"});
     p.pack(&Pack::new("acme").rule("branch", rule));
     p.assert_refused_at("acme/rules/branch.yaml", "/fix");
 }
@@ -519,8 +512,7 @@ fn s04_129_files_via_maps_files_through_related_data() {
                 "tests",
                 json!({
                     "description": "Runs the related tests.",
-                    "enforce": [{"run": {"phase": "lint", "whole": {"shell": "true"}, "files_via": {"data": "acme-tests"},
-                        "files": {"shell": "for f in {files}; do printf '%s:1 got\\n' \"$f\"; done; exit 1"}}}],
+                    "enforce": [{"shell": "true", "phase": "lint", "files_via": {"data": "acme-tests"}, "on_files": {"shell": "for f in {files}; do printf '%s:1 got\\n' \"$f\"; done; exit 1"}}],
                     "tests": {"match": [{"files": {"src/a.txt": "x\n"}}]},
                 }),
             ),
@@ -540,11 +532,11 @@ fn s04_129_files_via_maps_files_through_related_data() {
         "tests",
         rule_with(
             "Unknown mapping.",
-            json!({"run": {"phase": "lint", "whole": {"shell": "true"}, "files_via": {"data": "acme-none"}, "files": {"shell": "true {files}"}}}),
+            json!({"shell": "true", "phase": "lint", "files_via": {"data": "acme-none"}, "on_files": {"shell": "true {files}"}}),
             "x\n",
         ),
     ));
-    p.assert_refused_at("acme/rules/tests.yaml", "/enforce/0/run/files_via");
+    p.assert_refused_at("acme/rules/tests.yaml", "/enforce/0/files_via");
 }
 
 #[test]

@@ -5,10 +5,10 @@ when:
 enforce:
   # Forge keeps the lock in sync (lock-sync relocks a stale one, 04.72), after the lint
   # stage's new-dependency checks
-  - run:
-      phase: codegen
-      whole: {function: lock-sync, with: {tool: bun}}
-      when_changed: ["**/package.json", "bun.lock", "bun.lockb", "bunfig.toml"]
+  - run: forge/lock-sync
+    with: {tool: bun}
+    phase: codegen
+    when_changed: ["**/package.json", "bun.lock", "bun.lockb", "bunfig.toml"]
 tests:
   no_match:
     # a lock the project never had is setup (forge apply), not the change's

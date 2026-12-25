@@ -1,11 +1,11 @@
 description: New revisions do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL Alembic renders offline.
 scope: {language: python, files: ["@alembic-migrations"]}
 enforce:
-  - run:
-      phase: migration
-      whole: {extension: squawk-alembic, with: {revisions: heads}}
-      files: {extension: squawk-alembic}
-      when_changed: ["@alembic-migrations"]
+  - run: forge/squawk-alembic
+    with: {revisions: heads}
+    phase: migration
+    on_files: {run: forge/squawk-alembic}
+    when_changed: ["@alembic-migrations"]
 tests:
   match:
     - head:

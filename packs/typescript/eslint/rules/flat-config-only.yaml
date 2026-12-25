@@ -2,11 +2,9 @@ description: No .eslintrc* or .eslintignore files; ESLint 9 reads only eslint.co
 # about ESLint 9 and later: set aside where the project's ESLint is older (06.158)
 tools: [eslint]
 enforce:
-  - run:
-      phase: lint
-      whole:
-        shell: "_el=$(git ls-files -co --exclude-standard -- '.eslintrc' '.eslintrc.*' '*/.eslintrc' '*/.eslintrc.*' '.eslintignore' '*/.eslintignore')\n[ -z \"$_el\" ] || { printf '%s: legacy ESLint config; ESLint 9 reads only eslint.config.* (ignores go in its ignores): move what it sets there and delete it\\n' $_el; false; }"
-      when_changed: [".eslintrc", ".eslintrc.*", "**/.eslintrc", "**/.eslintrc.*", ".eslintignore", "**/.eslintignore"]
+  - shell: "_el=$(git ls-files -co --exclude-standard -- '.eslintrc' '.eslintrc.*' '*/.eslintrc' '*/.eslintrc.*' '.eslintignore' '*/.eslintignore')\n[ -z \"$_el\" ] || { printf '%s: legacy ESLint config; ESLint 9 reads only eslint.config.* (ignores go in its ignores): move what it sets there and delete it\\n' $_el; false; }"
+    phase: lint
+    when_changed: [".eslintrc", ".eslintrc.*", "**/.eslintrc", "**/.eslintrc.*", ".eslintignore", "**/.eslintignore"]
 tests:
   match:
     - files: {.eslintrc.json: "{\"extends\": [\"eslint:recommended\"]}\n"}

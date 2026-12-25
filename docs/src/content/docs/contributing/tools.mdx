@@ -5,7 +5,7 @@ description: Tool files — where a tool comes from, its versions and operations
 
 A tool is an external program Forge finds or supplies, drives through versioned operations, reads output from, audits
 the configuration of, and may run as a server. Each tool is one file, `tools/<tool>.yaml`; its id is the file stem.
-Rules never run a tool by name in a shell string: they call its operations (`{tool: ruff, op: lint}`), so the tool
+Rules never run a tool by name in a shell string: they call its operations (`run: ruff/lint`), so the tool
 file decides how each release is driven.
 
 The full format is in [chapter 06](../../reference/spec/06-tools/) and the [`tool` schema](../../reference/schemas/#tool).

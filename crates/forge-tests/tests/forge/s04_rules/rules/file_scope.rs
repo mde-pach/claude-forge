@@ -150,7 +150,7 @@ fn s04_132_an_unformatted_scope_leaves_out_the_files_a_formatter_judges() {
     let formatter = json!({
         "description": "Code files are formatted.",
         "scope": {"files": ["**/*.code"]},
-        "enforce": [{"run": {"phase": "format", "whole": {"shell": "! grep -l 'x=1' {files}"}}}],
+        "enforce": [{"shell": "! grep -l 'x=1' {files}", "phase": "format"}],
         "tests": {"match": [{"files": {"a.code": "x=1\n"}}]}
     });
     p.pack(&Pack::new("acme").rule("everything", everything).rule("formatter", formatter));

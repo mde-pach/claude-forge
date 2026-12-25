@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use indexmap::IndexMap;
 use serde_json::Value;
 
-use super::action::op;
+use super::action::{beside, op};
 use super::{Env, Here};
 use crate::ids::{ActionId, CapabilityId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
@@ -15,6 +15,7 @@ use crate::model::condition::Site;
 use crate::model::items::{AddsTo, Capability, DependencyRole, Offer, Setup, SetupAction, SetupStep};
 use crate::model::package::PackageOf;
 use crate::model::setup::{AddLines, SetValues, ValuePath};
+use crate::wire::call::Call;
 use crate::wire::{capability as wc, setup as ws};
 
 pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx: &mut Ctx<'_>) -> Option<Capability> {
@@ -150,7 +151,7 @@ fn setup_step(a: &ws::Action, p: &str, (here, f): (&Here<'_>, &Found), ctx: &mut
         a.lines.as_ref().map(|l| lines(l, &ptr(p, "lines"), file, ctx)),
         a.add.as_ref().map(|x| add(x, ptr(p, "add"), file, ctx)),
         a.create.as_ref().map(|c| create((c.as_str(), a.from.as_deref()), p, f, ctx)),
-        a.run.as_ref().map(|r| run((r.as_str(), a), p, here, ctx)),
+        a.run.as_ref().map(|r| run((r, a), p, here, ctx)),
         a.delete.clone().map(|d| Some(SetupStep::Delete(d))),
     ];
     steps.iter_mut().find_map(Option::take)?
@@ -227,23 +228,18 @@ fn create((path, from): (&str, Option<&str>), p: &str, f: &Found, ctx: &mut Ctx<
 }
 
 /// `run`: a tool's operation, or the pack's own code (05.111).
-fn run((written, a): (&str, &ws::Action), p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<SetupStep> {
-    let (file, at) = (here.file, ptr(p, "run"));
-    let Some((of, name)) = written.split_once('/') else {
-        ctx.issues.error(file, at, format!("{written:?} is no `<tool>/<operation>` and no `forge/<name>` (05.111)"));
-        return None;
-    };
-    if of == "forge" {
-        if a.creates.is_some() {
-            ctx.issues.error(file, ptr(p, "creates"), "`creates` is of a tool's operation (05.111)");
+fn run((call, a): (&Call, &ws::Action), p: &str, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<SetupStep> {
+    let at = ptr(p, "run");
+    beside(call, &[("creates", a.creates.is_some())], a.with.is_some(), (here.file, p), ctx);
+    match call {
+        Call::Forge(name) => {
+            let code = ctx.code_ref::<kind::SetupAction>(name, here.owner, here.file, at)?;
+            Some(SetupStep::Extension { code, value: a.with.clone().unwrap_or_default() })
         }
-        let code = ctx.code_ref::<kind::SetupAction>(name, here.owner, file, at)?;
-        return Some(SetupStep::Extension { code, value: a.with.clone().unwrap_or_default() });
+        Call::Operation { tool, op: name } => {
+            let tool = ctx.resolve::<ToolId>(tool, here.file, at.clone())?;
+            let op = op(&tool, (name, Some(0)), here, at, ctx)?;
+            Some(SetupStep::Operation { tool, op, creates: a.creates.clone() })
+        }
     }
-    if a.with.is_some() {
-        ctx.issues.error(file, ptr(p, "with"), "`with` is what `forge/<name>` is given (05.111)");
-    }
-    let tool = ctx.resolve::<ToolId>(of, file, at.clone())?;
-    let op = op(&tool, (name, Some(0)), here, at, ctx)?;
-    Some(SetupStep::Operation { tool, op, creates: a.creates.clone() })
 }

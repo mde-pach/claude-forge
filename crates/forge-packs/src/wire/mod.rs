@@ -5,6 +5,7 @@
 //! The JSON Schemas of [`crate::schemas`] are generated from these types, and the loader validates each file
 //! against the same schema before deserialising it, so a schema and the loader never disagree (02.50).
 
+pub(crate) mod call;
 pub(crate) mod capability;
 pub(crate) mod catalogue;
 pub(crate) mod condition;
@@ -60,7 +61,7 @@ impl Kind {
 /// - An undefined field is one error per field, at the field itself (02.49): jsonschema reports it at the object
 ///   holding it.
 /// - A failed choice (`anyOf`/`oneOf`: an untagged or tagged enum) says nothing of why each branch failed: it is
-///   replaced by the deepest errors of its branches, which name the field actually wrong.
+///   replaced by the deepest errors of its branches, which name the field actually wrong, or by the only one.
 /// - An optional field's schema allows `null` too: "is not of type null" beside another error at the same place
 ///   says nothing, and is dropped.
 pub(crate) fn schema_errors(validator: &jsonschema::Validator, value: &Value) -> Vec<(String, String)> {
@@ -76,7 +77,7 @@ pub(crate) fn schema_errors(validator: &jsonschema::Validator, value: &Value) ->
         inside.retain(|e| !e.null);
         let depth = |p: &str| p.matches('/').count();
         let deepest = inside.iter().map(|e| depth(&e.at)).max().unwrap_or(0);
-        if deepest <= depth(at) {
+        if deepest <= depth(at) && inside.len() != 1 {
             out.push(Leaf { at: at.to_owned(), message: "matches none of the accepted forms".into(), null: false });
         } else {
             out.extend(inside.into_iter().filter(|e| depth(&e.at) == deepest));
@@ -98,7 +99,8 @@ struct Leaf {
 fn leaves(e: &ValidationError<'_>, out: &mut Vec<Leaf>) {
     let at = e.instance_path().as_str();
     match e.kind() {
-        ValidationErrorKind::AdditionalProperties { unexpected } => out.extend(unexpected.iter().map(|key| Leaf {
+        ValidationErrorKind::AdditionalProperties { unexpected }
+        | ValidationErrorKind::UnevaluatedProperties { unexpected } => out.extend(unexpected.iter().map(|key| Leaf {
             at: crate::issues::ptr(at, key),
             message: undefined_field(key),
             null: false,

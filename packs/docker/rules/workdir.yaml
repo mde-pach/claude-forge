@@ -1,10 +1,10 @@
 description: "COPY to a relative destination only after WORKDIR (hadolint DL3045)."
 scope: {files: ["@dockerfile"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: hadolint, op: lint, codes: [DL3045]}
-      when_changed: ["@dockerfile"]
+  - run: hadolint/lint
+    codes: [DL3045]
+    phase: lint
+    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM python:3.13-slim\nCOPY . app\nUSER app\n", .dockerignore: ".env*\n.git\n"}

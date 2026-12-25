@@ -1,11 +1,11 @@
 description: oxlint passes on the added lines with its type-aware rules and no warning (oxlint --type-aware --deny-warnings); without oxlint-tsgolint installed the type-aware run fails, so those rules are never skipped silently.
 scope: {language: typescript}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: oxlint, op: lint, args: ["."]}
-      files: {tool: oxlint, op: lint}
-      fail_on_warnings: true
+  - run: oxlint/lint
+    args: ["."]
+    phase: lint
+    on_files: {run: oxlint/lint}
+    fail_on_warnings: true
 tests:
   fails:
     - head: {".oxlintrc.json": "{\"rules\": \n"}

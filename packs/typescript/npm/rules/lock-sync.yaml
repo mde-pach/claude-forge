@@ -5,10 +5,10 @@ when:
 enforce:
   # Forge keeps the lock in sync (lock-sync relocks a stale one, 04.72), after the lint
   # stage's new-dependency checks
-  - run:
-      phase: codegen
-      whole: {function: lock-sync, with: {tool: npm}}
-      when_changed: ["**/package.json", "package-lock.json", "npm-shrinkwrap.json"]
+  - run: forge/lock-sync
+    with: {tool: npm}
+    phase: codegen
+    when_changed: ["**/package.json", "package-lock.json", "npm-shrinkwrap.json"]
 tests:
   no_match:
     - head:

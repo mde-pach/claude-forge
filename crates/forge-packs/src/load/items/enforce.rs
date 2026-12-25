@@ -100,12 +100,12 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ct
     })
 }
 
-/// A `run` enforcement: its actions, file lists, `when`, and which files its `files` action gets (04.129).
+/// A `run` enforcement: its actions, file lists, `when`, and which files its `on_files` action gets (04.129).
 pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
     let file = here.file;
-    let whole = action(&r.whole, here, ptr(&p, "whole"), ctx);
-    let files = r.files.as_ref().and_then(|a| action(a, here, ptr(&p, "files"), ctx));
-    let format_stdin = r.format_stdin.as_ref().and_then(|a| action(a, here, ptr(&p, "format_stdin"), ctx));
+    let whole = action(&r.whole, here, &p, ctx);
+    let on_files = r.on_files.as_ref().and_then(|a| action(a, here, &ptr(&p, "on_files"), ctx));
+    let format_stdin = r.format_stdin.as_ref().and_then(|a| action(a, here, &ptr(&p, "format_stdin"), ctx));
     let when_changed = patterns(r.when_changed.as_ref(), file, ptr(&p, "when_changed"), ctx);
     if let Some(e) = when_changed.entries().iter().find(|e| e.polarity() == Polarity::Exclude) {
         let written = e.written();
@@ -113,11 +113,11 @@ pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'
     }
     let config_files = patterns(r.config_files.as_ref(), file, ptr(&p, "config_files"), ctx);
     let when = ctx.run(r.when.as_ref(), file, ptr(&p, "when"), Site::Enforcement);
-    let files_via = files_via(r.files_via.as_ref(), whole.as_ref(), ptr(&p, "files_via"), file, ctx);
+    let files_via = files_via(r.files_via.as_ref(), on_files.as_ref(), ptr(&p, "files_via"), file, ctx);
     Some(RunCheck {
         phase: r.phase,
         whole: whole?,
-        files,
+        on_files,
         format_stdin,
         when_changed,
         config_files,
@@ -129,10 +129,10 @@ pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'
 }
 
 /// A run's `files_via` (04.129): the data whose related-file rules map the changes (a file whose rules do not read is
-/// reported with the data), or its tool operation, which needs one.
+/// reported with the data), or the tool itself, whose operation `on_files` then is.
 fn files_via(
     via: Option<&wr::FilesVia>,
-    whole: Option<&Action>,
+    on_files: Option<&Action>,
     p: String,
     file: &FileRef,
     ctx: &mut Ctx<'_>,
@@ -155,8 +155,8 @@ fn files_via(
             FilesVia::Data(name, rules)
         }
         Some(wr::FilesVia::Tool(_)) => {
-            if !matches!(whole, Some(Action::Tool { .. })) {
-                ctx.issues.error(file, p, "files_via: tool needs a tool operation");
+            if !matches!(on_files, Some(Action::Tool { .. })) {
+                ctx.issues.error(file, p, "files_via: tool needs a tool's operation as on_files (04.129)");
             }
             FilesVia::Tool
         }

@@ -2,10 +2,10 @@ description: "zizmor's adhoc-packages (packages installed in run: steps outside 
 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**/action.yml", ".github/actions/**/action.yaml", "action.yml", "action.yaml"]}
 severity: advice
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: zizmor, op: lint, codes: [adhoc-packages, unpinned-tools, superfluous-actions]}
-      when_changed: [".github/workflows/**", ".github/actions/**", "action.yml", "action.yaml"]
+  - run: zizmor/lint
+    codes: [adhoc-packages, unpinned-tools, superfluous-actions]
+    phase: lint
+    when_changed: [".github/workflows/**", ".github/actions/**", "action.yml", "action.yaml"]
 tests:
   match:
     - files: {.github/workflows/lint.yml: "name: lint\non: push\npermissions: {}\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    permissions: {}\n    steps:\n      - run: npm install -g prettier\n"}

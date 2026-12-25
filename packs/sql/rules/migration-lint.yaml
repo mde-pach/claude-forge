@@ -4,14 +4,12 @@ scope: {files: ["@sql-migrations"]}
 when:
   facts: {sql.dialect: postgresql}
 enforce:
-  - run:
-      phase: migration
-      whole:
-        shell: |
-          sql=$(printf '%s\n' {role:sql-migrations} | LC_ALL=C sort | tail -n 1)
-          [ -z "$sql" ] || {op:squawk/lint} "$sql"
-      files: {tool: squawk, op: lint, codes: {data: squawk.blocking}}
-      when_changed: ["@sql-migrations"]
+  - shell: |
+      sql=$(printf '%s\n' {role:sql-migrations} | LC_ALL=C sort | tail -n 1)
+      [ -z "$sql" ] || {op:squawk/lint} "$sql"
+    phase: migration
+    on_files: {run: squawk/lint, codes: {data: squawk.blocking}}
+    when_changed: ["@sql-migrations"]
 tests:
   match:
     - head: {supabase/config.toml: "project_id = \"shop\"\n", supabase/migrations/20260101000000_init.sql: "CREATE TABLE orders (id bigint PRIMARY KEY, email text);\n"}

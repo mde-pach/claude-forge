@@ -10,7 +10,7 @@ fn fixable(fix: Value) -> Value {
     json!({
         "description": "No MARK in text files.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "true"}, "files": {"shell": grep_files_shell("MARK")}}}],
+        "enforce": [{"shell": "true", "phase": "lint", "on_files": {"shell": grep_files_shell("MARK")}}],
         "fix": fix,
         "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
     })
@@ -19,7 +19,7 @@ fn fixable(fix: Value) -> Value {
 #[test]
 fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}}))));
+    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"shell": SED_FIX}))));
     p.file("README.md", "x\n").commit("init");
     p.apply();
 
@@ -31,7 +31,7 @@ fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
 #[test]
 fn s04_80_applied_advice() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}}))));
+    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"shell": SED_FIX}))));
     p.file("README.md", "x\n").commit("init");
     p.apply();
     let cycle = p.session().write_through("a.txt", "MARK\n");
@@ -44,12 +44,12 @@ fn s04_81_a_fix_that_reports_is_the_lint_of_an_edit() {
     let runs = p.sandbox().join("lint.log");
     let lint = format!("echo ran >> {}; {}", runs.display(), grep_files_shell("BAD"));
     let rule = |reports: bool| {
-        let mut fix = json!({"apply": {"shell": format!("{SED_FIX}; {}", grep_files_shell("BAD"))}});
+        let mut fix = json!({"shell": format!("{SED_FIX}; {}", grep_files_shell("BAD"))});
         if reports {
             fix["reports"] = json!(true);
         }
         let mut rule = fixable(fix);
-        rule["enforce"][0]["run"]["files"]["shell"] = json!(lint);
+        rule["enforce"][0]["on_files"]["shell"] = json!(lint);
         rule
     };
     p.pack(&Pack::new("acme").rule("marks", rule(true)));
@@ -73,12 +73,13 @@ fn s04_81_b_the_lint_runs_where_the_fix_that_reports_did_not_have_the_last_word(
     let p = Project::new();
     let runs = p.sandbox().join("lint.log");
     let report = grep_files_shell("BAD");
-    let mut marks = fixable(json!({"apply": {"shell": format!("{SED_FIX}; {report}")}, "reports": true}));
-    marks["enforce"][0]["run"]["files"]["shell"] = json!(format!("echo {{files}} >> {}; {report}", runs.display()));
-    marks["enforce"][0]["run"]["config_files"] = json!(["lint.cfg"]);
+    let mut marks = fixable(json!({"shell": format!("{SED_FIX}; {report}"), "reports": true}));
+    marks["enforce"][0]["on_files"]["shell"] = json!(format!("echo {{files}} >> {}; {report}", runs.display()));
+    marks["enforce"][0]["config_files"] = json!(["lint.cfg"]);
     // a second rule's fix gives each file a title, once
-    let mut title = fixable(json!({"apply": {"shell":
-        "for f in {files}; do grep -q '^#' \"$f\" || { { echo '# title'; cat \"$f\"; } > \"$f.tmp\"; mv \"$f.tmp\" \"$f\"; }; done"}}));
+    let mut title = fixable(
+        json!({"shell": "for f in {files}; do grep -q '^#' \"$f\" || { { echo '# title'; cat \"$f\"; } > \"$f.tmp\"; mv \"$f.tmp\" \"$f\"; }; done"}),
+    );
     title["scope"]["files"] = json!(["titled/*.txt"]);
     title["tests"]["match"] = json!([{"files": {"titled/a.txt": "MARK\n"}}]);
     p.pack(&Pack::new("acme").rule("marks", marks).rule("title", title));

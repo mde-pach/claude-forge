@@ -124,7 +124,7 @@ fn s06_39_a_arguments_fill_the_positional_placeholders_then_args() {
     let rule = json!({
         "description": "No FIXME is left.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "gg", "op": "lint", "args": ["FIXME", "-i"]}}}],
+        "enforce": [{"run": "gg/lint", "args": ["FIXME", "-i"], "phase": "lint"}],
         "tests": {"match": [file_case("a.txt", "fixme\n")], "no_match": [file_case("a.txt", "fine\n")]}
     });
     let p = with(tool, rule);

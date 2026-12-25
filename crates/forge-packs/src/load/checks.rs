@@ -17,6 +17,7 @@ use crate::model::shell::ShellHole;
 use crate::model::support::Tool;
 use crate::source::TreeFile;
 use crate::wire::Reader;
+use crate::wire::call::Call;
 use crate::wire::files as wf;
 use crate::wire::rule as wr;
 
@@ -37,11 +38,9 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
             wr::Enforcement::AstGrep(a) => ast_grep(a, &ptr(&p, "ast-grep"), s.file, ctx),
             wr::Enforcement::Tool(t) => tool_settings(t, &ptr(&p, "tool"), s, ctx),
             wr::Enforcement::Run(r) => {
-                let p = ptr(&p, "run");
                 files_action(r, &p, s, ctx);
-                let actions =
-                    [("whole", Some(&r.whole)), ("files", r.files.as_ref()), ("format_stdin", r.format_stdin.as_ref())];
-                for (field, action) in actions {
+                served_ops(&r.whole, &p, s, ctx);
+                for (field, action) in [("on_files", &r.on_files), ("format_stdin", &r.format_stdin)] {
                     if let Some(a) = action {
                         served_ops(a, &ptr(&p, field), s, ctx);
                     }
@@ -52,7 +51,7 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
         }
     }
     if let Some(fix) = &w.fix {
-        served_ops(&fix.apply, "/fix/apply", s, ctx);
+        served_ops(&fix.action, "/fix", s, ctx);
     }
     branch_and_fix(w, s.file, ctx);
     reports(w, s.file, ctx);
@@ -154,24 +153,24 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
     }
 }
 
-/// 04.69: a `files` action can receive files.
+/// 04.69: an `on_files` action can receive files.
 #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
-    let Some(action) = &r.files else { return };
+    let Some(action) = &r.on_files else { return };
     // `files_via: tool`: the tool selects the files itself.
     if matches!(r.files_via, Some(wr::FilesVia::Tool(_))) {
         return;
     }
-    let receives = match action {
-        wr::Action::Function(_) | wr::Action::Extension(_) => true,
-        wr::Action::Shell(sh) => {
-            Template::<ShellHole>::parse(&sh.shell).is_ok_and(|t| t.holes().any(|h| *h == ShellHole::Files))
-        }
-        wr::Action::Tool(t) => {
-            let decl = ToolId::parse(&t.tool)
+    let receives = match &action.run {
+        Some(Call::Forge(_)) => true,
+        None => action.shell.as_ref().is_some_and(|text| {
+            Template::<ShellHole>::parse(text).is_ok_and(|t| t.holes().any(|h| *h == ShellHole::Files))
+        }),
+        Some(Call::Operation { tool, op }) => {
+            let decl = ToolId::parse(tool)
                 .ok()
                 .and_then(|id| s.tools.get(&id))
-                .and_then(|tool| tool.operations.iter().find(|(n, _)| n.as_str() == t.op));
+                .and_then(|tool| tool.operations.iter().find(|(n, _)| n.as_str() == op));
             // An undeclared operation is reported where it is named.
             decl.is_none_or(|(_, op)| op.reads_files())
         }
@@ -179,24 +178,24 @@ fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     if !receives {
         ctx.issues.error(
             s.file,
-            ptr(p, "files"),
-            "a files action receives files: an operation taking files, a function or extension, or a shell holding {files} (04.69)",
+            ptr(p, "on_files"),
+            "on_files receives files: an operation taking files, forge/<name>, or a shell holding {files} (04.69)",
         );
     }
 }
 
 /// 06.155: an operation a server answers is given no option, which no server request carries (a path selects files).
 fn served_ops(action: &wr::Action, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
-    let wr::Action::Tool(t) = action else { return };
-    let tool = ToolId::parse(&t.tool).ok().and_then(|id| s.tools.get(&id));
-    if !tool.is_some_and(|tool| tool.is_served(&t.op)) {
+    let Some(Call::Operation { tool, op }) = &action.run else { return };
+    let of = ToolId::parse(tool).ok().and_then(|id| s.tools.get(&id));
+    if !of.is_some_and(|t| t.is_served(op)) {
         return;
     }
-    for (i, arg) in t.args.iter().flatten().enumerate().filter(|(_, a)| a.starts_with('-')) {
+    for (i, arg) in action.args.iter().flatten().enumerate().filter(|(_, a)| a.starts_with('-')) {
         ctx.issues.error(
             s.file,
             ptr(&ptr(p, "args"), i),
-            format!("{} {} is answered by its server, which takes no option ({arg}): a setting is the tool's configuration (06.155)", t.tool, t.op),
+            format!("{tool} {op} is answered by its server, which takes no option ({arg}): a setting is the tool's configuration (06.155)"),
         );
     }
 }
@@ -209,7 +208,7 @@ fn branch_and_fix(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     }
 }
 
-/// 04.81: `reports: true` needs a `lint` run enforcement with a `files` action.
+/// 04.81: `reports: true` needs a `lint` run enforcement with `on_files`.
 fn reports(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     if w.fix.as_ref().is_none_or(|f| f.reports.is_none()) {
         return;
@@ -217,33 +216,29 @@ fn reports(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     let lint_files = w
         .enforce
         .iter()
-        .any(|e| matches!(e, wr::Enforcement::Run(r) if matches!(r.phase, Phase::Lint) && r.files.is_some()));
+        .any(|e| matches!(e, wr::Enforcement::Run(r) if matches!(r.phase, Phase::Lint) && r.on_files.is_some()));
     if !lint_files {
-        ctx.issues.error(file, "/fix/reports", "reports needs a lint run enforcement with a files action (04.81)");
+        ctx.issues.error(file, "/fix/reports", "reports needs a lint run enforcement with on_files (04.81)");
     }
 }
 
-/// 04.20: a rule's `review` needs a `run` action that is an engine function a review rests on (`test-edits`).
+/// 04.20: a rule's `review` needs a run of the engine function a review rests on (`forge/test-edits`).
 fn review(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     if w.review.is_none() {
         return;
     }
-    let reviews = |a: Option<&wr::Action>| match a {
-        Some(wr::Action::Function(f)) => ctx
-            .builtin(&f.function, true)
-            .is_some_and(|b| matches!(b.builtin(), Builtin::Function { review: true, .. })),
+    let reviews = |a: &wr::Action| match &a.run {
+        Some(Call::Forge(name)) => {
+            ctx.builtin(name, true).is_some_and(|b| matches!(b.builtin(), Builtin::Function { review: true, .. }))
+        }
         _ => false,
     };
     let found = w
         .enforce
         .iter()
-        .any(|e| matches!(e, wr::Enforcement::Run(r) if reviews(Some(&r.whole)) || reviews(r.files.as_ref())));
+        .any(|e| matches!(e, wr::Enforcement::Run(r) if reviews(&r.whole) || r.on_files.as_ref().is_some_and(reviews)));
     if !found {
-        ctx.issues.error(
-            file,
-            "/review",
-            "review is accepted on a rule only with a run action that is the function test-edits (04.20)",
-        );
+        ctx.issues.error(file, "/review", "review is accepted on a rule only with run: forge/test-edits (04.20)");
     }
 }
 

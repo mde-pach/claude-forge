@@ -1,10 +1,10 @@
 description: "CMD and ENTRYPOINT use the JSON (exec) form, so signals reach the process (hadolint DL3025)."
 scope: {files: ["@dockerfile"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: hadolint, op: lint, codes: [DL3025]}
-      when_changed: ["@dockerfile"]
+  - run: hadolint/lint
+    codes: [DL3025]
+    phase: lint
+    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM python:3.13-slim\nUSER app\nCMD python -m app\n", .dockerignore: ".env*\n.git\n"}

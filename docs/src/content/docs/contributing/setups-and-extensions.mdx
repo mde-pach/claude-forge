@@ -125,7 +125,7 @@ nothing and the code is not called. Items reference code structurally, by kind a
 
 | Kind | Referenced by |
 |---|---|
-| `check` | a rule's `run` action, `{extension: condor}` |
+| `check` | a rule's `run`, `forge/condor` |
 | `form` | a dependency source's `read[].read_by` |
 | `lock-reader` | a lock's `read_by` |
 | `names`, `modules`, `probe`, `prepare`, `write-deps` | an ecosystem's `code`, one name for them all |
@@ -139,8 +139,8 @@ written against the `forge-sdk` contract; see [Internals](../internals/).
 
 ## Engine functions
 
-An **engine function** is an action Forge itself provides, generic over pack data, called as `{function: <name>,
-with: …}`: `lock-sync` (a unit's lock matches its manifest), `lock-updated` (a changed manifest's lock changed for each
+An **engine function** is an action Forge itself provides, generic over pack data, called as `run: forge/<name>`,
+as a pack extension is: `lock-sync` (a unit's lock matches its manifest), `lock-updated` (a changed manifest's lock changed for each
 changed dependency) and `test-edits` (tests that existed at the turn's start, changed or removed without approval).
 Neither lock function judges a lock git ignores. A function or an extension that reads only what a change does says so
 in its code, so a rule that calls it is not applicable to `forge check --all`: the pack marks nothing.

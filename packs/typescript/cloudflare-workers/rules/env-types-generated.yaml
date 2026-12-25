@@ -1,14 +1,12 @@
 description: "The wrangler types output (file role @wrangler-types) was generated from the current wrangler config: wrangler types <file> --check (wrangler 4.153.0 and later), which compares the config hash the file records. Regenerate with wrangler types after changing a binding."
 enforce:
-  - run:
-      phase: codegen
-      when: {files: ["@wrangler-types"]}
-      whole:
-        shell: |
-          rc=0
-          for f in $(printf '%s\n' {role:wrangler-types}); do {op:wrangler/codegen-check} "$f" || rc=1; done
-          exit $rc
-      when_changed: ["@wrangler-config", "@wrangler-types"]
+  - shell: |
+      rc=0
+      for f in $(printf '%s\n' {role:wrangler-types}); do {op:wrangler/codegen-check} "$f" || rc=1; done
+      exit $rc
+    phase: codegen
+    when: {files: ["@wrangler-types"]}
+    when_changed: ["@wrangler-config", "@wrangler-types"]
 when:
   dep: npm:wrangler >=4.153.0
 tests:

@@ -63,7 +63,7 @@ fn s06_72_rules_taking_their_codes_of_the_same_run_share_it() {
     );
     let taking = |code: &str| {
         let mut rule = run_rule("gg", "out");
-        rule["enforce"][0]["run"]["whole"]["codes"] = json!([code]);
+        rule["enforce"][0]["codes"] = json!([code]);
         rule
     };
     let p = Project::new();
@@ -88,7 +88,7 @@ fn s06_72_c_a_finding_without_a_code_is_said_once_by_a_rule_it_blocks_for() {
     let taking = |code: &str, severity: &str| {
         let mut rule = run_rule("gg", "out");
         rule["severity"] = json!(severity);
-        rule["enforce"][0]["run"]["whole"]["codes"] = json!([code]);
+        rule["enforce"][0]["codes"] = json!([code]);
         rule
     };
     let p = Project::new();
@@ -115,7 +115,7 @@ fn s06_72_e_the_findings_that_say_a_file_could_not_be_read_are_those_the_tool_fi
         })),
     );
     let mut rule = run_rule("gg", "out");
-    rule["enforce"][0]["run"]["whole"]["codes"] = json!(["A1"]);
+    rule["enforce"][0]["codes"] = json!(["A1"]);
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", tool).rule("a", rule));
     p.file("bad.txt", "x\n").file("ok.txt", "x\n").commit("init");
@@ -138,7 +138,7 @@ fn s06_76_b_the_lines_beside_a_json_document_are_read_too() {
         })),
     );
     let mut rule = run_rule("gg", "out");
-    rule["enforce"][0]["run"]["whole"]["codes"] = json!(["B2"]);
+    rule["enforce"][0]["codes"] = json!(["B2"]);
     let p = Project::new();
     p.pack(&Pack::new("t").tool("gg", tool).rule("all", run_rule("gg", "out")).rule("b", rule));
     p.file("bad.txt", "x\ny\n").file("ok.txt", "x\n").commit("init");
@@ -433,7 +433,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
             "description": "No TODO is left.",
             "scope": {"files": ["**/*.txt"]},
             "enforce": [{"grep": {"pattern": "TODO"}}],
-            "fix": {"apply": {"tool": "gg", "op": "out"}},
+            "fix": {"run": "gg/out"},
             "tests": {"match": [file_case("a.txt", "TODO\n")], "no_match": [file_case("a.txt", "fine\n")]}
         }),
     ));
@@ -451,7 +451,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
 fn s06_83_only_new_drops_what_the_base_also_had() {
     let p = Project::new();
     let mut rule = run_rule("gg", "lint");
-    rule["enforce"][0]["run"]["whole"]["only_new"] = json!(true);
+    rule["enforce"][0]["only_new"] = json!(true);
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
     p.file("app.txt", "TODO old\n").commit("init");
     p.file("app.txt", "new first line\nTODO old\nTODO new\n").stage(&["app.txt"]);
@@ -465,8 +465,8 @@ fn s06_83_only_new_drops_what_the_base_also_had() {
 fn s06_83_b_new_file_advice_makes_a_new_finding_about_a_file_the_base_did_not_have_advice() {
     let p = Project::new();
     let mut rule = run_rule("gg", "lint");
-    rule["enforce"][0]["run"]["whole"]["only_new"] = json!(true);
-    rule["enforce"][0]["run"]["whole"]["new_file"] = json!("advice");
+    rule["enforce"][0]["only_new"] = json!(true);
+    rule["enforce"][0]["new_file"] = json!("advice");
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "TODO here\n").file("new.txt", "TODO there\n").stage(&["app.txt", "new.txt"]);

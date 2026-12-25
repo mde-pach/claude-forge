@@ -4,9 +4,7 @@ when:
   facts: {db.host: local}
 unmet: no local database
 enforce:
-  - run:
-      phase: migration
-      whole:
-        shell: '{op:mikro-orm/migrate} && {op:mikro-orm/migrations-check}'
-      timeout: 180
+  - shell: '{op:mikro-orm/migrate} && {op:mikro-orm/migrations-check}'
+    phase: migration
+    timeout: 180
 tools: [mikro-orm]

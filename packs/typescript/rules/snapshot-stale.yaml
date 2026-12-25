@@ -6,9 +6,8 @@ scope:
   files: ['**', '!@ts-tests', '!@e2e-tests', '!**/*.d.ts']
 severity: advice
 enforce:
-  - run:
-      phase: lint
-      whole: {extension: snapshot-stale}
+  - run: forge/snapshot-stale
+    phase: lint
 tests:
   match:
     - head:

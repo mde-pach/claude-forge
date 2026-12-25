@@ -59,7 +59,7 @@ fn s08_22_a_run_is_due_for_a_changed_file_in_scope_or_when_changed() {
     plain.file("app.txt", "x\n").file("README.md", "r\n").commit("init");
     plain.file("README.md", "r2\n").stage(&["README.md"]);
     let mut watched = shell_rule("lint", CLEAN_SHELL);
-    watched["enforce"][0]["run"]["when_changed"] = json!(["README.md"]);
+    watched["enforce"][0]["when_changed"] = json!(["README.md"]);
     let with = grep_project(&[("lint", watched)]);
     with.file("app.txt", "x\n").file("README.md", "r\n").commit("init");
     with.file("README.md", "r2\n").stage(&["README.md"]);
@@ -76,11 +76,7 @@ fn s08_22_a_run_is_due_for_a_changed_file_in_scope_or_when_changed() {
 fn legacy_config_rule() -> Value {
     json!({
         "description": "No legacy.cfg.",
-        "enforce": [{"run": {
-            "phase": "lint",
-            "whole": {"shell": "[ ! -f legacy.cfg ] || { printf 'legacy.cfg: legacy config, move what it sets\\n'; false; }"},
-            "when_changed": ["legacy.cfg"],
-        }}],
+        "enforce": [{"shell": "[ ! -f legacy.cfg ] || { printf 'legacy.cfg: legacy config, move what it sets\\n'; false; }", "phase": "lint", "when_changed": ["legacy.cfg"]}],
         "tests": {"match": [file_case("legacy.cfg", "x\n")]},
     })
 }
@@ -115,7 +111,7 @@ fn s08_22_f_a_whole_file_finding_about_an_untouched_file_is_dropped_after_an_edi
     // due on any text file (its scope), it reports a file the edit did not touch, as `path: message` (04.74)
     let mut rule = legacy_config_rule();
     rule["scope"] = json!({"files": ["**/*.txt", "legacy.cfg"]});
-    rule["enforce"][0]["run"].as_object_mut().map(|r| r.remove("when_changed"));
+    rule["enforce"][0].as_object_mut().map(|r| r.remove("when_changed"));
     let p = grep_project(&[("legacy", rule)]);
     p.file("app.txt", "x\n").file("legacy.cfg", "x\n").commit("init");
     p.apply();
@@ -201,7 +197,7 @@ fn s08_24_b_a_failing_codegen_phase_has_its_header() {
 fn s08_25_a_rule_runs_in_each_unit_and_its_paths_are_repository_relative() {
     let p = one_rule(json!({
         "description": "Each unit has its note.",
-        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "echo \"note.txt:1 found\"; exit 1"}}}],
+        "enforce": [{"shell": "echo \"note.txt:1 found\"; exit 1", "phase": "lint"}],
         "tests": {"match": [file_case("note.txt", "x\n")]}
     }));
     p.file("pyproject.toml", PYPROJECT);
@@ -223,16 +219,16 @@ fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) {
     let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
     let mut tool = gg_out(&script, Some(grep_findings()));
     tool["config"] = json!({"files": ["gg.toml"]});
-    let mut run = json!({"phase": "lint", "whole": {"tool": "gg", "op": "out"}});
+    let mut run = json!({"run": "gg/out", "phase": "lint"});
     if files {
-        run["files"] = json!({"tool": "gg", "op": "lint"});
+        run["on_files"] = json!({"run": "gg/lint"});
     }
     p.pack(&Pack::new("t").tool("gg", tool).rule(
         "no-todo",
         json!({
             "description": SAYS,
             "scope": {"files": ["**/*.txt"]},
-            "enforce": [{"run": run}],
+            "enforce": [run],
             "tests": {"match": [file_case("a.txt", "TODO\n")]}
         }),
     ));
@@ -306,7 +302,7 @@ fn s08_67_e_a_shared_run_reading_the_rules_files_is_given_every_units() {
         json!({
             "description": SAYS,
             "scope": {"files": ["**/*.txt"]},
-            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "gg", "op": "out"}}}],
+            "enforce": [{"run": "gg/out", "phase": "lint"}],
             "tests": {"match": [file_case("a.txt", "TODO\n")]}
         }),
     ));
@@ -392,7 +388,6 @@ fn s08_28_the_full_report_says_a_base_relative_rule_is_not_applicable() {
 fn s08_28_b_a_check_of_the_change_alone_is_not_applicable_to_the_whole_project() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({})));
-    let run = |whole: Value| json!([{"run": {"phase": "lint", "whole": whole}}]);
     let rule = |enforce: Value| {
         json!({
             "description": "What the change adds.",
@@ -401,10 +396,10 @@ fn s08_28_b_a_check_of_the_change_alone_is_not_applicable_to_the_whole_project()
             "tests": {"match": [{"head": {"deps.lock": ""}, "files": {"deps.toml": "deps = [\"left-pad\"]\n"}}]},
         })
     };
-    p.pack(
-        &Pack::new("t")
-            .rule("locked", rule(run(json!({"function": "lock-updated", "with": {"ecosystem": "acmedeps"}})))),
-    );
+    p.pack(&Pack::new("t").rule(
+        "locked",
+        rule(json!([{"run": "forge/lock-updated", "with": {"ecosystem": "acmedeps"}, "phase": "lint"}])),
+    ));
     p.file("deps.toml", "deps = []\n").file("deps.lock", "").file("package.json", "{\"name\": \"a\"}\n");
     p.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\ndependencies = []\n");
     p.file("README.md", "x\n").file("tsconfig.json", "{}\n");
@@ -457,7 +452,7 @@ fn s08_30_a_run_with_only_warnings_passes_with_its_note() {
 #[test]
 fn s08_31_a_run_past_its_timeout_is_stopped_and_is_a_finding() {
     let mut rule = shell_rule("lint", "echo started; sleep 30");
-    rule["enforce"][0]["run"]["timeout"] = json!(1);
+    rule["enforce"][0]["timeout"] = json!(1);
     let p = one_rule(rule);
     p.file("app.txt", "x\n");
 
@@ -480,7 +475,7 @@ fn s08_55_what_a_stopped_action_started_is_stopped_with_it() {
     // the action's own child, in the background: only stopping the whole group reaches it
     let mut rule =
         shell_rule("lint", &format!("({}) & sleep 300", sleeper.action.replace("$$", "$(exec sh -c 'echo $PPID')")));
-    rule["enforce"][0]["run"]["timeout"] = json!(3);
+    rule["enforce"][0]["timeout"] = json!(3);
     p.pack(&Pack::new("t").rule("no-todo", rule));
     p.file("app.txt", "x\n");
 
@@ -678,7 +673,7 @@ fn s08_68_a_forge_killed_outright_still_stops_the_process_groups_it_started() {
 fn s08_39_after_an_edit_a_fix_applies_before_the_lint_step() {
     let p = Project::new();
     let mut rule = run_rule("gg", "lint");
-    rule["fix"] = json!({"apply": {"shell": r#"for f in {files}; do printf 'clean\n' > "$f"; done"#}});
+    rule["fix"] = json!({"shell": r#"for f in {files}; do printf 'clean\n' > "$f"; done"#});
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
     p.file("app.txt", "x\n").commit("init");
     let s = turn(&p);
@@ -757,7 +752,7 @@ fn s08_43_b_a_run_at_the_base_stopped_at_its_timeout_is_no_comparison() {
     let cache = json!({"description": "The kit's cache.", "files": [".kitcache"], "marks": ["tool_cache"]});
     let script = "if [ ! -e .kitcache/state ]; then exec sleep 30; fi; echo old.txt:1:old #";
     let mut rule = run_rule("gg", "out");
-    rule["enforce"][0]["run"]["timeout"] = json!(2);
+    rule["enforce"][0]["timeout"] = json!(2);
     let tool = gg_out(script, Some(out_findings()));
     p.pack(&Pack::new("t").role("kit-cache", cache).tool("gg", tool).rule("no-todo", rule));
     p.file(".gitignore", ".kitcache/\n").file(".kitcache/state", "warm\n");

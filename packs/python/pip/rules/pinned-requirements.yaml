@@ -2,9 +2,8 @@ description: "A requirements file that pins each package to an exact version (na
 scope: {files: ["**/requirements*.txt", "**/requirements/*.txt"]}
 enforce:
   # the file's own convention: its base copy pins every entry, or the change creates it
-  - run:
-      phase: lint
-      whole: {extension: pinned-requirements}
+  - run: forge/pinned-requirements
+    phase: lint
 tests:
   match:
     - files: {requirements.txt: "requests\n"}

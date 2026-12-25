@@ -1,10 +1,10 @@
 description: "A RUN with a pipe sets SHELL with -o pipefail first, so a failing left side fails the build (hadolint DL4006)."
 scope: {files: ["@dockerfile"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: hadolint, op: lint, codes: [DL4006]}
-      when_changed: ["@dockerfile"]
+  - run: hadolint/lint
+    codes: [DL4006]
+    phase: lint
+    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM debian:13-slim\nRUN curl -fsSL https://example.com/key | gpg --dearmor -o /usr/share/keyrings/x.gpg\nUSER app\n", .dockerignore: ".env*\n.git\n"}

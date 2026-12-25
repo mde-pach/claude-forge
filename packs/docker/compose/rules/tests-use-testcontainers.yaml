@@ -2,9 +2,8 @@ description: "Tests start the third-party services they need (a compose service 
 scope: {files: ["@python-tests", "@ts-tests"]}
 severity: advice
 enforce:
-  - run:
-      phase: lint
-      whole: {extension: testcontainers-advice}
+  - run: forge/testcontainers-advice
+    phase: lint
 tests:
   match:
     - head:

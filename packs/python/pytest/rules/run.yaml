@@ -1,14 +1,13 @@
 description: Tests pass.
 scope: {language: python}
 enforce:
-  - run:
-      phase: test
-      whole: {tool: pytest, op: test}
-      files:
-        shell: |
-          if grep -qi pytest-testmon pyproject.toml uv.lock 2>/dev/null; then {op:pytest/test-changed}; else {op:pytest/test-files} {files}; fi
-      files_via: {data: pytest}
-      timeout: 300
+  - run: pytest/test
+    phase: test
+    on_files:
+      shell: |
+        if grep -qi pytest-testmon pyproject.toml uv.lock 2>/dev/null; then {op:pytest/test-changed}; else {op:pytest/test-files} {files}; fi
+    files_via: {data: pytest}
+    timeout: 300
 tests:
   fails:
     - head: {"tests/conftest.py": "import not_a_module_here\n"}

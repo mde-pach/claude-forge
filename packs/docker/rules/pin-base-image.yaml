@@ -1,10 +1,10 @@
 description: "Base images name a version tag (or a digest), never latest or nothing (hadolint DL3006, DL3007)."
 scope: {files: ["@dockerfile"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: hadolint, op: lint, codes: [DL3006, DL3007]}
-      when_changed: ["@dockerfile"]
+  - run: hadolint/lint
+    codes: [DL3006, DL3007]
+    phase: lint
+    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM python:latest\nUSER app\n", .dockerignore: ".env*\n.git\n"}

@@ -6,10 +6,10 @@ when:
 enforce:
   # Forge keeps the lock in sync (lock-sync relocks a stale one, 04.72), after the lint
   # stage's new-dependency checks
-  - run:
-      phase: codegen
-      whole: {function: lock-sync, with: {tool: yarn}}
-      when_changed: ["**/package.json", "yarn.lock", ".yarnrc.yml"]
+  - run: forge/lock-sync
+    with: {tool: yarn}
+    phase: codegen
+    when_changed: ["**/package.json", "yarn.lock", ".yarnrc.yml"]
 tests:
   no_match:
     - head:

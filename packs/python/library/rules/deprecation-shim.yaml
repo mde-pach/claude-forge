@@ -1,10 +1,9 @@
 description: "A name that a module's __all__ listed in the base and no longer lists (removed or renamed), or a deleted module that had __all__, keeps working with a deprecation, read from the syntax tree: a def or class of that name decorated with @deprecated (typing_extensions, warnings) or calling warnings.warn with DeprecationWarning, FutureWarning, PendingDeprecationWarning or a subclass (directly or through a project function that does), an alias wrapped in deprecated(...)(...), or a module __getattr__ that names it and warns that way. The word \"deprecated\" in a docstring or comment does not count. A major version bump does not allow a removal by itself: removing a name is the user's decision: ask them."
 scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/conftest.py"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {extension: public-api-py}
-      when_changed: ["**/*.py", "pyproject.toml"]
+  - run: forge/public-api-py
+    phase: lint
+    when_changed: ["**/*.py", "pyproject.toml"]
 tests:
   match:
     - head: {src/acme/client.py: "__all__ = [\"connect\", \"Client\"]\n\n\nclass Client:\n    pass\n\n\ndef connect() -> Client:\n    return Client()\n"}

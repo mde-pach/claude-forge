@@ -5,10 +5,10 @@ when:
 enforce:
   # Forge keeps the lock in sync (lock-sync relocks a stale one, 04.72), after the lint
   # stage's new-dependency checks
-  - run:
-      phase: codegen
-      whole: {function: lock-sync, with: {tool: pnpm}}
-      when_changed: ["**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
+  - run: forge/lock-sync
+    with: {tool: pnpm}
+    phase: codegen
+    when_changed: ["**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
 tests:
   no_match:
     # nothing the lock depends on changed: not run

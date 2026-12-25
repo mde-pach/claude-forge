@@ -493,7 +493,7 @@
       "description": "How bad a rule's finding is (spec 04)."
     },
     "Enforcement": {
-      "description": "One enforcement: checks of `settings`, or a map with exactly one kind key.",
+      "description": "One enforcement: checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
       "if": {
         "required": [
           "settings"
@@ -503,7 +503,26 @@
         "$ref": "#/$defs/Settings"
       },
       "else": {
-        "$ref": "#/$defs/EnforcementKind"
+        "if": {
+          "anyOf": [
+            {
+              "required": [
+                "run"
+              ]
+            },
+            {
+              "required": [
+                "shell"
+              ]
+            }
+          ]
+        },
+        "then": {
+          "$ref": "#/$defs/Run"
+        },
+        "else": {
+          "$ref": "#/$defs/EnforcementKind"
+        }
       }
     },
     "Settings": {
@@ -1160,6 +1179,375 @@
       ],
       "description": "The names another file lists: those a wildcard of `key` matches, else the entries of its value."
     },
+    "Run": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "dependentRequired": {
+        "args": [
+          "run"
+        ],
+        "codes": [
+          "run"
+        ],
+        "only_new": [
+          "run"
+        ],
+        "new_file": [
+          "only_new"
+        ],
+        "with": [
+          "run"
+        ],
+        "tools": [
+          "shell"
+        ]
+      },
+      "properties": {
+        "run": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
+          "description": "A tool's operation (`ruff/lint`), or Forge's own code (`forge/lock-sync`)."
+        },
+        "args": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Beside a tool's operation: its arguments."
+        },
+        "codes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FindingCodes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside a tool's operation: only the findings of these codes."
+        },
+        "only_new": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Beside a tool's operation: only the findings the base did not have, wherever they are (06.83)."
+        },
+        "new_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NewFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside `only_new`: what a new finding about a file the base did not have is."
+        },
+        "with": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Beside `run: forge/<name>`: what the code is given."
+        },
+        "shell": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A shell command.",
+          "minLength": 1
+        },
+        "tools": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Beside `shell`: the tools on its PATH."
+        },
+        "phase": {
+          "$ref": "#/$defs/Phase"
+        },
+        "on_files": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Action"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What runs instead on the changed files alone."
+        },
+        "format_stdin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Action"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The formatter as a filter: a file's text on its standard input, formatted on its output."
+        },
+        "when_changed": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "It is due when one of these files changed."
+        },
+        "config_files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The tool's configuration files it lints with the changed files."
+        },
+        "fail_on_warnings": {
+          "enum": [
+            true,
+            null
+          ]
+        },
+        "timeout": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "files_via": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilesVia"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which files `on_files` is given."
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "What a phase runs: the action, on the whole project, and what is said of it.",
+      "oneOf": [
+        {
+          "required": [
+            "run"
+          ]
+        },
+        {
+          "required": [
+            "shell"
+          ]
+        }
+      ],
+      "required": [
+        "phase"
+      ]
+    },
+    "FindingCodes": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FilesViaData"
+        }
+      ],
+      "description": "The codes, or the data entry (`<data>.<key>`) that lists them."
+    },
+    "FilesViaData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    "NewFile": {
+      "type": "string",
+      "enum": [
+        "advice"
+      ]
+    },
+    "Phase": {
+      "type": "string",
+      "enum": [
+        "format",
+        "lint",
+        "codegen",
+        "typecheck",
+        "migration",
+        "test"
+      ],
+      "description": "The phase a run or a file check belongs to (spec 04, 08)."
+    },
+    "Action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
+          "description": "A tool's operation (`ruff/lint`), or Forge's own code (`forge/lock-sync`)."
+        },
+        "args": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Beside a tool's operation: its arguments."
+        },
+        "codes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FindingCodes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside a tool's operation: only the findings of these codes."
+        },
+        "only_new": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Beside a tool's operation: only the findings the base did not have, wherever they are (06.83)."
+        },
+        "new_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NewFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside `only_new`: what a new finding about a file the base did not have is."
+        },
+        "with": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Beside `run: forge/<name>`: what the code is given."
+        },
+        "shell": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A shell command.",
+          "minLength": 1
+        },
+        "tools": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Beside `shell`: the tools on its PATH."
+        }
+      },
+      "description": "What a run or a fix does: `run` or `shell`, and what says more of it.",
+      "oneOf": [
+        {
+          "required": [
+            "run"
+          ]
+        },
+        {
+          "required": [
+            "shell"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "args": [
+          "run"
+        ],
+        "codes": [
+          "run"
+        ],
+        "only_new": [
+          "run"
+        ],
+        "new_file": [
+          "only_new"
+        ],
+        "with": [
+          "run"
+        ],
+        "tools": [
+          "shell"
+        ]
+      }
+    },
+    "FilesVia": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FilesViaData"
+        },
+        {
+          "$ref": "#/$defs/FilesViaTool"
+        }
+      ],
+      "description": "`{data: <key>}` or `tool` (the tool selects its own files)."
+    },
+    "FilesViaTool": {
+      "type": "string",
+      "enum": [
+        "tool"
+      ]
+    },
     "EnforcementKind": {
       "oneOf": [
         {
@@ -1207,18 +1595,6 @@
           },
           "required": [
             "files"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "run": {
-              "$ref": "#/$defs/Run"
-            }
-          },
-          "required": [
-            "run"
           ],
           "additionalProperties": false
         }
@@ -1814,18 +2190,6 @@
           ]
         }
       ]
-    },
-    "Phase": {
-      "type": "string",
-      "enum": [
-        "format",
-        "lint",
-        "codegen",
-        "typecheck",
-        "migration",
-        "test"
-      ],
-      "description": "The phase a run or a file check belongs to (spec 04, 08)."
     },
     "BaseRef": {
       "type": "string",
@@ -2505,121 +2869,37 @@
       },
       "description": "The related files of a file: path templates, or the set's files sharing a template's value."
     },
-    "Run": {
+    "Fix": {
       "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "phase": {
-          "$ref": "#/$defs/Phase"
-        },
-        "whole": {
-          "$ref": "#/$defs/Action"
-        },
-        "files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Action"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "when_changed": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "config_files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "fail_on_warnings": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "timeout": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 1,
-          "maximum": 600
-        },
-        "format_stdin": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Action"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "files_via": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FilesVia"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Condition"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
+      "unevaluatedProperties": false,
+      "dependentRequired": {
+        "args": [
+          "run"
+        ],
+        "codes": [
+          "run"
+        ],
+        "only_new": [
+          "run"
+        ],
+        "new_file": [
+          "only_new"
+        ],
+        "with": [
+          "run"
+        ],
+        "tools": [
+          "shell"
+        ]
       },
-      "required": [
-        "phase",
-        "whole"
-      ]
-    },
-    "Action": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/ToolAction"
-        },
-        {
-          "$ref": "#/$defs/FunctionAction"
-        },
-        {
-          "$ref": "#/$defs/ExtensionAction"
-        },
-        {
-          "$ref": "#/$defs/ShellAction"
-        }
-      ],
-      "description": "What a run or a fix executes: exactly one of a tool operation, an engine function, a pack extension, a shell\ncommand."
-    },
-    "ToolAction": {
-      "type": "object",
-      "additionalProperties": false,
       "properties": {
-        "tool": {
-          "type": "string"
-        },
-        "op": {
-          "type": "string"
+        "run": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
+          "description": "A tool's operation (`ruff/lint`), or Forge's own code (`forge/lock-sync`)."
         },
         "args": {
           "type": [
@@ -2628,7 +2908,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Beside a tool's operation: its arguments."
         },
         "codes": {
           "anyOf": [
@@ -2639,14 +2920,14 @@
               "type": "null"
             }
           ],
-          "description": "Only the findings of these codes."
+          "description": "Beside a tool's operation: only the findings of these codes."
         },
         "only_new": {
           "enum": [
             true,
             null
           ],
-          "description": "Only the findings the base did not have, wherever they are (06.83)."
+          "description": "Beside a tool's operation: only the findings the base did not have, wherever they are (06.83)."
         },
         "new_file": {
           "anyOf": [
@@ -2657,90 +2938,22 @@
               "type": "null"
             }
           ],
-          "description": "What a new finding about a file the base did not have is."
-        }
-      },
-      "required": [
-        "tool",
-        "op"
-      ]
-    },
-    "FindingCodes": {
-      "anyOf": [
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        {
-          "$ref": "#/$defs/FilesViaData"
-        }
-      ],
-      "description": "The codes, or the data entry (`<data>.<key>`) that lists them."
-    },
-    "FilesViaData": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "data": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "data"
-      ]
-    },
-    "NewFile": {
-      "type": "string",
-      "enum": [
-        "advice"
-      ]
-    },
-    "FunctionAction": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "function": {
-          "type": "string"
+          "description": "Beside `only_new`: what a new finding about a file the base did not have is."
         },
         "with": {
           "type": [
             "object",
             "null"
           ],
-          "additionalProperties": true
-        }
-      },
-      "required": [
-        "function"
-      ]
-    },
-    "ExtensionAction": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "extension": {
-          "type": "string"
+          "additionalProperties": true,
+          "description": "Beside `run: forge/<name>`: what the code is given."
         },
-        "with": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": true
-        }
-      },
-      "required": [
-        "extension"
-      ]
-    },
-    "ShellAction": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
         "shell": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A shell command.",
           "minLength": 1
         },
         "tools": {
@@ -2750,46 +2963,29 @@
           ],
           "items": {
             "type": "string"
-          }
-        }
-      },
-      "required": [
-        "shell"
-      ]
-    },
-    "FilesVia": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/FilesViaData"
-        },
-        {
-          "$ref": "#/$defs/FilesViaTool"
-        }
-      ],
-      "description": "`{data: <key>}` or `tool` (the tool selects its own files)."
-    },
-    "FilesViaTool": {
-      "type": "string",
-      "enum": [
-        "tool"
-      ]
-    },
-    "Fix": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "apply": {
-          "$ref": "#/$defs/Action"
+          },
+          "description": "Beside `shell`: the tools on its PATH."
         },
         "reports": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "What it finds is the rule's lint result after an edit."
         }
       },
-      "required": [
-        "apply"
+      "description": "The action that repairs what the rule finds.",
+      "oneOf": [
+        {
+          "required": [
+            "run"
+          ]
+        },
+        {
+          "required": [
+            "shell"
+          ]
+        }
       ]
     },
     "RuleTests": {

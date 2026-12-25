@@ -22,11 +22,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   a `files` `pair` or `immutable`.
 - **Severity** (of a rule): `error` (its findings block), `advice` (its findings never block), `advice-in-turn`
   (advice in the agent's turn, an error in commit, pull-request and full-report runs).
-- **Action**: what a `run` enforcement or a fix executes: a **tool operation** (chapter 06), an **engine function**,
-  a **pack extension**, or a **shell command**.
-- **Engine function**: an action Forge itself provides, generic over pack data, named in this chapter.
-- **Pack extension** (chapter 02): as an action, one bound in its pack's `code:` list with kind `check`. Engine
-  functions and pack extensions follow one contract (chapter 08).
+- **Action**: what a `run` enforcement or a fix does: a **tool operation** (chapter 06), Forge's own code, or a **shell
+  command**. A run's **whole action** is the one written beside its `phase`; its **files action** is its `on_files`.
+- **Forge's own code**: `forge/<name>`, an **engine function** (generic over pack data, named in this chapter) or a
+  **pack extension** (chapter 02) bound in a pack's `code:` list with kind `check`. Both follow one contract (chapter 08).
 - **Fix**: an action that repairs what a rule reports; runs apply it as their policy allows (chapter 08).
 - **Stand-in**: an `ast-grep` enforcement marked `stand_in`, used only where the rule's `tool` enforcement is not in
   effect.
@@ -58,8 +57,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.2** `description` is one line (no newline, no tab); it is the text the agent reads with each finding of the
   rule that has no message of its own.
 - **04.3** A rule has at least one enforcement; a rule file with an empty or missing `enforce` is refused.
-- **04.4** An enforcement entry is a map with exactly one kind key (`ast-grep`, `grep`, `tool`, `settings`,
-  `files`, `run`), its other fields beside it for `settings` and under it for the others; an entry with none or two is refused, and an unknown field anywhere in a rule is refused.
+- **04.4** An enforcement entry is a map with exactly one kind key: `ast-grep`, `grep`, `tool` or `files`, its fields
+  under it; `settings`, or `run` or `shell` (a run enforcement), its other fields beside it. An entry with none or two
+  is refused, and an unknown field anywhere in a rule is refused.
 
 #### Scope
 
@@ -97,7 +97,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.18** `hint` is one line the agent reads once, after the rule's findings, in a run where the rule has a
   finding.
 - **04.20** `review` (one line) is the question a reviewer answers for an ask nobody can answer (chapter 09); on a
-  rule it is accepted only when one of its `run` actions is the engine function `test-edits`.
+  rule it is accepted only when one of its runs is `forge/test-edits`.
 
 #### Pattern enforcements: `ast-grep`
 
@@ -177,13 +177,13 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes
   are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
   the audit (chapter 06).
-- **04.48** A `tool` enforcement produces no finding of its own in a run that takes a rule whose `run` runs the tool
+- **04.48** A `tool` enforcement produces no finding of its own in a run that takes a rule that runs the tool
   in the unit; its codes' diagnostics are findings of that rule (chapter 08), and on scratch files only codes of
   scratch rules count. A run that takes the rule without one (the rule alone: `forge check --rules`, its tests, 04.84)
-  runs the `whole` action of the first rule whose `run` runs the tool there (not a `format` run); the diagnostics of
-  its codes switched on there (every diagnostic when it names none) are the rule's findings. Where no active rule's
-  `run` runs the tool in the unit (the tool is not the project's: ruff where the project lints or formats with its own
-  tools), an enforcement that names codes runs the same way with the first rule of the catalog whose `run` runs the
+  runs the whole action of the first rule that runs the tool there (not a `format` run); the diagnostics of
+  its codes switched on there (every diagnostic when it names none) are the rule's findings. Where no active rule
+  runs the tool in the unit (the tool is not the project's: ruff where the project lints or formats with its own
+  tools), an enforcement that names codes runs the same way with the first rule of the catalog that runs the
   tool, active or not; only its codes (and a file it could not read, 06.72) count, so the tool is Forge's engine for its rules, never the project's linter.
 - **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
   apply writes the code switched on at a blocking level and its value, as given, where the tool file's
@@ -302,21 +302,23 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (chapter 08, origin `self-attributed`); a `forbidden` finding is attributed by the file it names, a path placed once
   per rule, a file under a directory with a finding being that directory's.
 
-#### Run enforcements: `run`
+#### Run enforcements: `run`, `shell`
 
-- **04.67** A `run` enforcement has a `phase` (`format`, `lint`, `codegen`, `typecheck`, `migration`, `test`) and a
-  `whole` action, optionally a `files` action; runs choose between them (chapter 08).
-- **04.68** An action is exactly one of: `{tool, op, args}` (a tool operation, chapter 06), `{function, with}` (an
-  engine function), `{extension, with}` (a pack extension), `{shell, tools}` (a shell command).
-- **04.69** A `files` action must be able to receive files: an operation whose definition takes files, a function or
-  extension (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
+- **04.67** A run enforcement is an action with a `phase` (`format`, `lint`, `codegen`, `typecheck`, `migration`,
+  `test`), run on the whole project; `on_files` is the action run on the changed files instead (chapter 08 chooses).
+- **04.68** An action is exactly one of `run: <tool>/<operation>` (a tool operation, chapter 06), `run: forge/<name>`
+  (Forge's own code) and `shell` (a shell command), what it takes beside it: `args`, `codes`, `only_new` and
+  `new_file` are of a tool's operation, `with` of Forge's own code, `tools` of a shell command; one beside another is
+  refused at load.
+- **04.69** An `on_files` action must be able to receive files: an operation whose definition takes files, Forge's own
+  code (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
 - **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the operation's `findings`, each
   carrying its location, code and severity. The action may take only the findings of some `codes` (06.72), a list or
   the data entry that lists them, and `only_new` ones (06.83), what is then new about a file the base did not have being an error or, with
   `new_file: advice`, advice.
-- **04.71** An `extension` must be bound with kind `check` in the `code:` list of the rule's pack or of a pack the
-  rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
-  binds no code (chapter 02).
+- **04.71** `forge/<name>` is an engine function (04.72), else a pack extension, bound with kind `check` in the
+  `code:` list of the rule's pack or of a pack the rule's pack composes (its parent chain, the pack its condition
+  names); otherwise refused at load. A project pack binds no code (chapter 02).
 - **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from its manager's `locks` and the `locks` data, 03.57;
   `with: {tool}`, whose operations `lock-check` and `lock` it runs; a lock the project never had is missing in the full
   report only, since a library may have none on purpose, and one a change removed is missing in that change's run too),
@@ -325,7 +327,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   the one at the manifest's project root, 03.23, and one its `kept_by` rule keeps is left to that rule); neither judges a lock git ignores (03.14), there or missing,
   and both say so in a note (`git ignores <lock>: each clone has its own, so it is not judged`); `test-edits`
   (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without
-  approval, the tests found by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
+  approval, the tests found by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50).
 - **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
   tool table) on its PATH; it receives Forge's values only through placeholders, expanded and shell-quoted:
   `{files}`, `{file}` (format_stdin), `{base}` (a directory holding each changed file's base copy), `{tmp}` (the
@@ -346,7 +348,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.76** `when_changed` (globs, `@role`) makes the run due when a changed file matches, even with no changed
   file in scope; in a rule with no scope, only then (08.22); `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
   `fail_on_warnings: true` counts warnings as errors; `timeout` is 1–600 seconds (absent: 300, 08.6); `format_stdin` (format and lint
-  only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the `files` action
+  only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the files action
   gets (04.129); `when` is a Condition on this enforcement alone.
 - **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); a rule with one and a `fix` is
   refused.
@@ -354,8 +356,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `<name>` (`data/<name>.yaml`, Formats); a data name that is not loaded, or whose data has no `related` entry or a
   malformed one, is rejected at load. A file takes the first rule of the entry whose `named` matches its name, and is replaced by the files its
   `related` templates name that exist (a template with a wildcard: the project's files it matches); a file no rule
-  names is dropped. `files_via: tool` gives the `files` action no file: the tool finds the change's files itself; it
-  is accepted only when the `files` action is a tool operation. A run whose mapping leaves no file runs nothing.
+  names is dropped. `files_via: tool` gives the files action no file: the tool finds the change's files itself; it
+  is accepted only when the files action is a tool operation. A run whose mapping leaves no file runs nothing.
 - **04.130** A shell command's exit status: 0 is a pass (04.74), 1 reports its findings (04.74; none read: its output
   is one finding), 77 skips the enforcement for this run with the note `skipped: <the first non-empty line of its
   stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `the shell
@@ -366,12 +368,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 #### Fix
 
-- **04.78** A rule's `fix` has an `apply` action, given the run's files in scope; it applies before the rule's `run`
+- **04.78** A rule's `fix` is an action, given the run's files in scope; it applies before the rule's run
   enforcements in every run that applies fixes.
 - **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
-  (the codes the apply action's output names, 06.81, else `safe fixes`).
-- **04.81** `reports: true` (needs a `lint` run enforcement with a `files` action) makes the apply action's result the
-  rule's lint result in an after-edit run; the `files` action is run only for a file the fix was not given or that was
+  (the codes the fix's output names, 06.81, else `safe fixes`).
+- **04.81** `reports: true` (needs a `lint` run enforcement with `on_files`) makes the fix's result the
+  rule's lint result in an after-edit run; the files action is run only for a file the fix was not given or that was
   written since.
 
 #### Tests
@@ -798,13 +800,26 @@ value must differ from the base's), and `any: [<set>]` (one of several sets).
 `compare`: `skip: [regex]`, `comments: true`, `blocks: [<block>]`, `indent: true`, `only` (regex). A block:
 `{from, through | until | balance}`: regexes, `balance` an opening and a closing character (`"()"`).
 
-### `run`
+### Actions
 
 | Field | Meaning |
 |---|---|
+| `run` | `<tool>/<operation>`, or `forge/<name>`: an engine function or a `check` code entry (04.71) |
+| `args` | with an operation: its arguments |
+| `codes` | with an operation: the codes it takes (04.70), a list or `{data: <data>.<key>}` |
+| `only_new` | with an operation: `true`: the findings the base did not have (06.83) |
+| `new_file` | with `only_new`: `advice`: one about a file the base did not have is advice |
+| `with` | with `forge/<name>`: what the code is given |
+| `shell` | instead of `run`: a shell command (04.73) |
+| `tools` | with `shell`: the tools on its PATH |
+
+### `run`, `shell` as an enforcement
+
+| Field | Meaning |
+|---|---|
+| the action | its fields (Actions), beside the others: the whole action, required |
 | `phase` | required |
-| `whole` | action, required |
-| `files` | action given the run's files |
+| `on_files` | action given the run's files |
 | `when_changed` | globs, `@role` |
 | `config_files` | globs, `@role` (`lint` only) |
 | `fail_on_warnings` | `true` |
@@ -812,11 +827,6 @@ value must differ from the base's), and `any: [<set>]` (one of several sets).
 | `format_stdin` | action taking `{file}` (`format`, `lint` only) |
 | `files_via` | `{data: <data name>}` \| `tool` (04.129) |
 | `when` | Condition |
-
-Action: `{tool, op, args?, codes?, only_new?, new_file?}` · `{function, with?}` · `{extension, with?}` · `{shell, tools?}`.
-
-A tool action's `codes`: the codes it takes (06.72), a list or `{data: <data>.<key>}`; `only_new: true`: the findings the
-base did not have (06.83), and with it `new_file: advice`: one about a file the base did not have is advice.
 
 Shell placeholders: `{files}`, `{file}`, `{base}`, `{tmp}`, `{state_dir}`, `{role:<name>}`, `{fact:<name>}`,
 `{setting.<key>}`, `{op:<tool>/<op>}` (04.73). Exit statuses: 0 pass, 1 findings, 77 skip (04.130).
@@ -828,7 +838,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 
 | Field | Meaning |
 |---|---|
-| `apply` | action, required |
+| the action | its fields (Actions), required |
 | `reports` | `true` |
 
 ### `tests`
@@ -912,7 +922,10 @@ deny:
 # packs/python/uv/rules/lock-sync.yaml  →  rule python/uv/lock-sync
 description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.
 enforce:
-  - run: {phase: codegen, whole: {function: lock-sync, with: {tool: uv}}, when_changed: [pyproject.toml, uv.lock]}
+  - run: forge/lock-sync
+    with: {tool: uv}
+    phase: codegen
+    when_changed: ["**/pyproject.toml", uv.lock]
 tests:
   match:
     - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n", uv.lock: "<a lock of that project>"}

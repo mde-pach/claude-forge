@@ -90,7 +90,7 @@
 ### Code binding
 
 - **02.40** A code entry names a kind and a name; the pair must be a pack extension compiled into Forge for that pack, else it is rejected.
-- **02.41** Code names are unique per kind across all packs; a second entry of one kind and name is rejected.
+- **02.41** Code names are unique per kind across all packs; a second entry of one kind and name is rejected, and a `check` named like an engine function (04.72), since a rule names both `forge/<name>`.
 - **02.42** A project pack's `code:` list is rejected: project packs reference bundled code and declare none.
 - **02.43** An item's code reference (a rule's check, a lock's reader, a setup action, a sandbox value) resolves to a declared code entry of the expected kind, else it is rejected.
 - **02.44** An item of a bundled pack may reference only code declared by its own pack or a pack its pack composes; another reference is rejected. An item of a project pack may reference any bundled code entry, whether or not its pack composes the declaring pack (03.54).

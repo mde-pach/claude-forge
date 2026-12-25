@@ -1,10 +1,10 @@
 description: "A package.json whose dependencies, devDependencies, optionalDependencies or peerDependencies (the sections the ecosystem data reads) changed comes with its project's lock file (pnpm-lock.yaml, package-lock.json, yarn.lock or bun.lock at the root of the workspace that names the package, or beside a package no workspace names; when there is one) whose changed lines name each changed dependency: run the project's package manager to update it. A lock change that names none of them (a blank line) does not count. A lock that its package manager's lock-sync rule keeps in sync (typescript/<pm>/lock-sync, when active) is left to that rule. At Stop it blocks once per turn, then accepts."
 severity: advice
 enforce:
-  - run:
-      phase: lint
-      whole: {function: lock-updated, with: {ecosystem: npm}}
-      when_changed: ["**/package.json"]
+  - run: forge/lock-updated
+    with: {ecosystem: npm}
+    phase: lint
+    when_changed: ["**/package.json"]
 tests:
   match:
     # projects without the lock-sync rule of their package manager, which keeps the lock otherwise

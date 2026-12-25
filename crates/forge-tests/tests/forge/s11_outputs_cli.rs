@@ -17,9 +17,8 @@ use forge_tests::selector::{BREAD_TEXT, bread, bread_selector};
 const SKIP_RULE: &str = r#"
 description: Checks what only runs on release machines.
 enforce:
-  - run:
-      phase: lint
-      whole: {shell: "echo 'not here'; exit 77"}
+  - shell: "echo 'not here'; exit 77"
+    phase: lint
 tests:
   match: [{files: {a.txt: "x\n"}}]
 "#;
@@ -38,9 +37,8 @@ tests:
 const BROKEN_BUILD: &str = r#"
 description: The build passes.
 enforce:
-  - run:
-      phase: lint
-      whole: {shell: "if [ -f broken ]; then echo 'the build is broken'; exit 1; fi"}
+  - shell: "if [ -f broken ]; then echo 'the build is broken'; exit 1; fi"
+    phase: lint
 tests:
   match:
     - {files: {broken: "x\n"}}
@@ -49,10 +47,9 @@ tests:
 const OFF_HERE: &str = r#"
 description: Only where a release file exists.
 enforce:
-  - run:
-      phase: lint
-      whole: {shell: "exit 0"}
-      when: {files: [release.cfg]}
+  - shell: "exit 0"
+    phase: lint
+    when: {files: [release.cfg]}
 tests:
   match: [{files: {a.txt: "x\n"}}]
 "#;

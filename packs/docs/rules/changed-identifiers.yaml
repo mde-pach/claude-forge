@@ -2,9 +2,8 @@ description: When a turn removes, renames or changes the existing definition of 
 scope: {files: ["**/*.{py,pyi,ts,tsx,mts,cts,js,jsx,mjs,cjs}", "!@python-tests", "!**/tests/**", "!@ts-tests", "!@e2e-tests"]}
 severity: advice
 enforce:
-  - run:
-      phase: lint
-      whole: {extension: docs-mentions}
+  - run: forge/docs-mentions
+    phase: lint
 tests:
   match:
     - head:

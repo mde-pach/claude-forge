@@ -156,7 +156,7 @@ impl<'c> Check<'_, '_, 'c> {
                 let Work::Run { check, .. } = planned[jobs[a]].job.work else { continue };
                 let files_only = !apart.is_empty()
                     && matches!(check.whole, Action::Tool { .. })
-                    && check.files.is_some()
+                    && check.on_files.is_some()
                     && !crate::policy::traits(check.phase).alone;
                 if group.len() == 1 && apart.is_empty() {
                     continue;
@@ -226,7 +226,7 @@ fn take_reports(exec: &Exec<'_>, planned: &mut [Planned<'_>], indices: &[usize])
     for &i in indices {
         let job = &planned[i].job;
         let Work::Run { check, mode: ActionMode::Files, .. } = job.work else { continue };
-        let lint = |e: &Enforcement| e.run().is_some_and(|r| r.phase == Phase::Lint && r.files.is_some());
+        let lint = |e: &Enforcement| e.run().is_some_and(|r| r.phase == Phase::Lint && r.on_files.is_some());
         let first = job.rule.enforce.iter().position(lint).map(Part::Enforcement);
         if check.phase != Phase::Lint || first != Some(job.part) {
             continue;

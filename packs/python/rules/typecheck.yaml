@@ -7,9 +7,8 @@ when:
   environment: pypi
   facts: {python.ty: "yes"}
 enforce:
-  - run:
-      phase: typecheck
-      whole: {tool: ty, op: typecheck}
+  - run: ty/typecheck
+    phase: typecheck
 tests:
   match: [files: {example.py: "x: int = \"one\"\n"}]
   no_match: [files: {example.py: "x: int = 1\n"}]

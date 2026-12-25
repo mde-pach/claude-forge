@@ -1,10 +1,10 @@
 description: Files are formatted with the project's Prettier (prettier --check; a changed file is written with prettier --write).
 enforce:
-  - run:
-      phase: format
-      whole: {tool: prettier, op: format-check, args: [.]}
-      files: {tool: prettier, op: format-files}
-      format_stdin: {tool: prettier, op: format}
+  - run: prettier/format-check
+    args: [.]
+    phase: format
+    on_files: {run: prettier/format-files}
+    format_stdin: {run: prettier/format}
 tests:
   match:
     - files: {src/cart.ts: "export const total = (items: {price:number}[]) => items.reduce((s, i) => s + i.price, 0)\n"}

@@ -57,7 +57,7 @@ std::process::exit(result.exit_code());
 | `ast-grep` | `exec/astgrep.rs` | linked library, forbid and ratchets; `where` asks the unit's type service through the served port |
 | `run`, tool op | `exec/action/tool.rs`, `exec/action/once.rs` | reader `writes`/`files`/`names`/`cannot`/`each`/`keep`/report, plain diagnostics, restore on commit |
 | `run`, shell | `exec/shell.rs` | placeholders quoted, tool launchers on PATH, exit 0/1/77 |
-| `run`, function / extension | `exec/action/code.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
+| `run: forge/<name>` | `exec/action/code.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
 | fix | `exec/action/fix.rs` | applied or not applied |
 | `settings` | `exec/settings.rs`, `exec/settings/` | the files of `settings`, every `never` (`never.rs`) and `must` (`must.rs`, `versions.rs`), entries, formats; the setup edit of `new_file_gets` is the session's, written before the run |
 | `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |

@@ -1,22 +1,20 @@
 description: "Better Auth's own schema check passes (better-auth check schema --config <the file of role @better-auth-config>: the CLI of the auth package; its adapter drives it from 1.7.6, the first release with the command, and reports an older one not enforced): every table and field the config's plugins write exists in the Prisma client, the Drizzle schema or, with another adapter, the local database. A check that cannot run is reported, never passed."
 scope: {files: ["@ts-sources", "**/*.prisma"]}
 enforce:
-  - run:
-      phase: migration
-      whole:
-        shell: |
-          cfg=$(printf '%s\n' {role:better-auth-config} | grep . | head -n 1)
-          if [ -z "$cfg" ]; then echo 'no Better Auth config (file role better-auth-config names no file; set it in forge.yaml: roles: {better-auth-config: {set: [src/lib/auth.ts]}})'; exit 77; fi
-          if ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$cfg" && [ {fact:db.host} != local ]; then
-            printf 'no local database (the Better Auth adapter of %s checks the live database)\n' "$cfg"; exit 77
-          fi
-          {op:better-auth/schema-check} "$cfg" > {tmp}/better-auth.out 2>&1
-          case $? in
-            0) ;;
-            1) sed -n '/^[A-Za-z]* schema mismatch/,$p' {tmp}/better-auth.out | grep . || cat {tmp}/better-auth.out; printf 'Add the tables and fields above (generate them with the auth CLI or your ORM, then migrate).\n'; exit 1 ;;
-            *) printf 'the schema check could not run: %s\n' "$(grep . {tmp}/better-auth.out | tail -n 1)"; exit 77 ;;
-          esac
-      timeout: 180
+  - shell: |
+      cfg=$(printf '%s\n' {role:better-auth-config} | grep . | head -n 1)
+      if [ -z "$cfg" ]; then echo 'no Better Auth config (file role better-auth-config names no file; set it in forge.yaml: roles: {better-auth-config: {set: [src/lib/auth.ts]}})'; exit 77; fi
+      if ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$cfg" && [ {fact:db.host} != local ]; then
+        printf 'no local database (the Better Auth adapter of %s checks the live database)\n' "$cfg"; exit 77
+      fi
+      {op:better-auth/schema-check} "$cfg" > {tmp}/better-auth.out 2>&1
+      case $? in
+        0) ;;
+        1) sed -n '/^[A-Za-z]* schema mismatch/,$p' {tmp}/better-auth.out | grep . || cat {tmp}/better-auth.out; printf 'Add the tables and fields above (generate them with the auth CLI or your ORM, then migrate).\n'; exit 1 ;;
+        *) printf 'the schema check could not run: %s\n' "$(grep . {tmp}/better-auth.out | tail -n 1)"; exit 77 ;;
+      esac
+    phase: migration
+    timeout: 180
 tests:
   match:
     - files:

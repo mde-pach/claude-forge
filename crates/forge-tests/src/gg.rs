@@ -132,7 +132,7 @@ pub fn run_rule(tool: &str, op: &str) -> Value {
     json!({
         "description": "No TODO is left in the text files.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": tool, "op": op}}}],
+        "enforce": [{"run": format!("{tool}/{op}"), "phase": "lint"}],
         "tests": {"match": [file_case("app.txt", "TODO\n")]}
     })
 }
@@ -148,7 +148,7 @@ pub fn shell_rule(phase: &str, shell: &str) -> Value {
     json!({
         "description": "The shell check passes.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": phase, "whole": {"shell": shell}}}],
+        "enforce": [{"shell": shell, "phase": phase}],
         "tests": {"match": [file_case("a.txt", "BROKEN\n")]}
     })
 }

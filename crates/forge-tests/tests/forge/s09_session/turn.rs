@@ -166,7 +166,7 @@ fn s09_35_d_a_submodule_is_no_part_of_the_change_with_a_turn_or_without() {
     // its run is due when the library is in the change, and leaves a mark
     let rule = json!({
         "description": "The library stays.",
-        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "date >> {state_dir}/runs"}, "when_changed": ["lib"]}}],
+        "enforce": [{"shell": "date >> {state_dir}/runs", "phase": "lint", "when_changed": ["lib"]}],
         "scope": {"files": ["a.txt"]},
         "tests": {"match": [{"files": {"a.txt": "x\n"}}]}
     });
@@ -207,9 +207,8 @@ fn s09_36_a_snapshot_that_cannot_be_taken_leaves_no_turn_and_a_note() {
 const WAITS: &str = r#"
 description: The run waits.
 enforce:
-  - run:
-      phase: lint
-      whole: {shell: "touch {state_dir}/began; while [ ! -f {state_dir}/go ]; do sleep 0.02; done; ! grep -n TODO first.txt /dev/null"}
+  - shell: "touch {state_dir}/began; while [ ! -f {state_dir}/go ]; do sleep 0.02; done; ! grep -n TODO first.txt /dev/null"
+    phase: lint
 tests:
   match: [{files: {first.txt: "TODO\n"}}]
 "#;

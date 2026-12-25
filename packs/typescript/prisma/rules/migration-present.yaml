@@ -7,20 +7,18 @@ when:
   facts: {db.host: local}
 unmet: no local database
 enforce:
-  - run:
-      phase: migration
-      when:
-        all:
-          - files: [prisma.config.ts]
-            content: shadowDatabaseUrl
-          - not:
-              all:
-                - not: {files: ["prisma/migrations/**"]}
-                - files: [package.json]
-                  content: 'prisma\s+db\s+push'
-      whole:
-        shell: |
-          {op:prisma/migrations-check}
-          case $? in 0) exit 0 ;; 2) exit 1 ;; *) echo 'prisma migrate diff could not compare the migrations with the schema'; exit 77 ;; esac
-      when_changed: [prisma/schema.prisma]
+  - shell: |
+      {op:prisma/migrations-check}
+      case $? in 0) exit 0 ;; 2) exit 1 ;; *) echo 'prisma migrate diff could not compare the migrations with the schema'; exit 77 ;; esac
+    phase: migration
+    when:
+      all:
+        - files: [prisma.config.ts]
+          content: shadowDatabaseUrl
+        - not:
+            all:
+              - not: {files: ["prisma/migrations/**"]}
+              - files: [package.json]
+                content: 'prisma\s+db\s+push'
+    when_changed: [prisma/schema.prisma]
 tools: [prisma]

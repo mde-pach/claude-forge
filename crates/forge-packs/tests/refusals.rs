@@ -205,14 +205,14 @@ fn s02_42_a_project_pack_declares_no_code() {
 fn s02_43_a_code_reference_resolves_to_a_declared_entry_of_its_kind() {
     let p = Load::new();
     let mut rule = nonroot_rule();
-    rule["enforce"][0]["run"]["whole"]["extension"] = json!("no-such-check");
+    rule["enforce"][0]["run"] = json!("forge/no-such-check");
     p.pack(&Pack::new("acme").when(json!({"packs": ["docker"]})).rule("checked", rule));
     p.assert_refused_at(".forge/packs/acme/rules/checked.yaml", "/enforce/0");
 
     // `toml-packages` is a lock reader, not a check
     let q = Load::new();
     let mut rule = nonroot_rule();
-    rule["enforce"][0]["run"]["whole"]["extension"] = json!("toml-packages");
+    rule["enforce"][0]["run"] = json!("forge/toml-packages");
     q.pack(&Pack::new("acme").when(json!({"packs": ["python"]})).rule("checked", rule));
     q.assert_refused_at(".forge/packs/acme/rules/checked.yaml", "/enforce/0");
 }
@@ -240,7 +240,7 @@ fn s02_54_a_reference_to_something_unknown_is_refused() {
         "tooled",
         json!({
             "description": "Runs a tool nobody defines.",
-            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "no-such-tool", "op": "lint"}}}],
+            "enforce": [{"run": "no-such-tool/lint", "phase": "lint"}],
             "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
         }),
     ));
@@ -826,7 +826,7 @@ fn s04_20_review_is_accepted_only_with_test_edits() {
         json!({
             "description": "Existing tests are kept.",
             "review": "Did the task ask to change these tests?",
-            "enforce": [{"run": {"phase": "test", "whole": {"function": "test-edits"}}}],
+            "enforce": [{"run": "forge/test-edits", "phase": "test"}],
             "tests": {"match": [{"head": {"tests/a.txt": "one\n"}, "files": {"tests/a.txt": "two\n"}}]},
         }),
     ));
@@ -866,13 +866,23 @@ fn s04_68_an_action_is_exactly_one_kind() {
     let p = Load::new();
     p.pack(&Pack::new("acme").rule(
         "lint",
-        rule_with(
-            "Two actions in one.",
-            json!({"run": {"phase": "lint", "whole": {"shell": "true", "function": "lock-sync"}}}),
-            "x\n",
-        ),
+        rule_with("Two actions in one.", json!({"shell": "true", "run": "forge/lock-sync", "phase": "lint"}), "x\n"),
     ));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/whole");
+    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0");
+}
+
+/// What stands beside `run` is of a tool's operation or of Forge's own code, and `tools` of a shell command.
+#[rstest]
+#[case::with_of_an_operation(json!({"run": "ruff/lint", "args": ["."], "with": {"a": 1}}), "with", "forge/<name>")]
+#[case::args_of_code(json!({"run": "forge/lock-sync", "args": ["."]}), "args", "a tool's operation")]
+#[case::codes_of_code(json!({"run": "forge/lock-sync", "codes": ["E1"]}), "codes", "a tool's operation")]
+#[case::tools_of_an_operation(json!({"shell": "true", "on_files": {"run": "ruff/lint", "tools": ["uv"]}}), "on_files", "shell")]
+#[case::a_field_of_none(json!({"run": "ruff/lint", "args": ["."], "colour": "red"}), "colour", "not a field")]
+#[case::no_name(json!({"run": "ruff"}), "run", "does not match")]
+#[case::the_fields_under_the_key(json!({"run": {"phase": "lint", "whole": {"shell": "true"}}}), "run", "string")]
+fn s04_68_b_an_action(#[case] mut action: Value, #[case] at: &str, #[case] says: &str) {
+    action["phase"] = json!("lint");
+    refused(action, at, says);
 }
 #[test]
 fn s04_69_a_files_action_must_receive_files() {
@@ -881,30 +891,26 @@ fn s04_69_a_files_action_must_receive_files() {
         "lint",
         rule_with(
             "No files placeholder.",
-            json!({"run": {"phase": "lint", "whole": {"shell": "true"}, "files": {"shell": "true"}}}),
+            json!({"shell": "true", "phase": "lint", "on_files": {"shell": "true"}}),
             "x\n",
         ),
     ));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/files");
+    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/on_files");
 }
 #[test]
 fn s04_71_an_extension_must_be_a_check_bound_in_a_composed_pack() {
     let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
-        "ext",
-        rule_with(
-            "Unknown extension.",
-            json!({"run": {"phase": "lint", "whole": {"extension": "no-such-check"}}}),
-            "x\n",
+    p.pack(
+        &Pack::new("acme").rule(
+            "ext",
+            rule_with("Unknown extension.", json!({"run": "forge/no-such-check", "phase": "lint"}), "x\n"),
         ),
-    ));
-    p.assert_refused_at("acme/rules/ext.yaml", "/enforce/0/run/whole");
+    );
+    p.assert_refused_at("acme/rules/ext.yaml", "/enforce/0/run");
 }
 #[test]
 fn s04_73_b_a_setting_placeholder_names_a_key_the_packs_settings_declare() {
-    let shell = |script: &str| {
-        rule_with("Reads a setting.", json!({"run": {"phase": "lint", "whole": {"shell": script}}}), "x\n")
-    };
+    let shell = |script: &str| rule_with("Reads a setting.", json!({"shell": script, "phase": "lint"}), "x\n");
     let pack = || {
         Pack::new("acme")
             .field("settings", json!({"properties": {"lint": {"properties": {"level": {"type": "string"}}}}}))
@@ -913,20 +919,20 @@ fn s04_73_b_a_setting_placeholder_names_a_key_the_packs_settings_declare() {
 
     let p = Load::new();
     p.pack(&pack().rule("lint", shell("echo {setting.lint.other}")));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/whole/shell");
+    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/shell");
 
     let p = Load::new();
     p.pack(&Pack::new("acme").rule("lint", shell("echo {setting.level}")));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/whole/shell");
+    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/shell");
 }
 #[test]
 fn s04_72_a_function_names_an_engine_function() {
     let p = Load::new();
-    p.pack(&Pack::new("acme").rule(
-        "fn",
-        rule_with("Unknown function.", json!({"run": {"phase": "lint", "whole": {"function": "make-coffee"}}}), "x\n"),
-    ));
-    p.assert_refused_at("acme/rules/fn.yaml", "/enforce/0/run/whole");
+    p.pack(
+        &Pack::new("acme")
+            .rule("fn", rule_with("Unknown function.", json!({"run": "forge/make-coffee", "phase": "lint"}), "x\n")),
+    );
+    p.assert_refused_at("acme/rules/fn.yaml", "/enforce/0/run");
 }
 
 // ----- 04: fixes and tests -----
@@ -938,8 +944,8 @@ fn s04_81_reports_needs_a_lint_files_action() {
         "marks",
         json!({
             "description": "No MARK.",
-            "enforce": [{"run": {"phase": "test", "whole": {"shell": "true"}}}],
-            "fix": {"apply": {"shell": SED_FIX}, "reports": true},
+            "enforce": [{"shell": "true", "phase": "test"}],
+            "fix": {"shell": SED_FIX, "reports": true},
             "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
         }),
     ));
@@ -1423,10 +1429,10 @@ fn s06_40_a_call_with_fewer_arguments_than_its_placeholders_is_refused() {
 fn s06_83_new_file_without_only_new_is_refused() {
     let p = Load::new();
     let mut rule = run_rule("gg", "lint");
-    rule["enforce"][0]["run"]["whole"]["new_file"] = json!("advice");
+    rule["enforce"][0]["new_file"] = json!("advice");
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
 
-    p.assert_refused("rules/no-todo.yaml", "it goes with only_new");
+    p.assert_refused("rules/no-todo.yaml", "only_new");
 }
 #[test]
 fn s06_41_a_call_of_an_undeclared_operation_is_refused() {
@@ -1484,7 +1490,7 @@ fn s04_40_an_installs_message() {
 #[case::no_operation("{op:ruff}", "{op:ruff}")]
 #[case::operation("{op:ruff/no-such-op}", "no-such-op")]
 fn s04_73_a_shell_command(#[case] shell: &str, #[case] says: &str) {
-    refused(json!({"run": {"phase": "lint", "whole": {"shell": shell}}}), "run/whole/shell", says);
+    refused(json!({"shell": shell, "phase": "lint"}), "shell", says);
 }
 
 /// The braces of a shell and of the programs it runs are its own.
@@ -1505,7 +1511,7 @@ fn s04_73_a_shells_braces_are_text() {
             "texts",
             json!({
                 "description": "Texts.",
-                "enforce": [{"run": {"phase": "lint", "whole": {"shell": shell}}}],
+                "enforce": [{"shell": shell, "phase": "lint"}],
                 "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
             }),
         ));
@@ -1544,8 +1550,8 @@ fn s04_57_files_that_match_nothing(#[case] at: &str, #[case] mut files: Value, #
 
 #[test]
 fn s04_76_when_changed_excludes_nothing() {
-    let run = json!({"phase": "lint", "whole": {"shell": "true"}, "when_changed": ["*.lock", "!b.lock"]});
-    refused(json!({"run": run}), "run/when_changed", "!b.lock");
+    let run = json!({"shell": "true", "phase": "lint", "when_changed": ["*.lock", "!b.lock"]});
+    refused(run, "when_changed", "!b.lock");
 }
 
 #[rstest]

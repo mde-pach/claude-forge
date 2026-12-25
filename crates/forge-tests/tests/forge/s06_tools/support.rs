@@ -54,7 +54,7 @@ pub(crate) fn actionlint_rule() -> Value {
     json!({
         "description": "Workflows are valid.",
         "scope": {"files": [".github/workflows/*.yml"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "actionlint", "op": "lint"}}}],
+        "enforce": [{"run": "actionlint/lint", "phase": "lint"}],
         "tests": {
             "match": [file_case(".github/workflows/ci.yml", BAD_WORKFLOW)],
             "no_match": [file_case(".github/workflows/ci.yml", "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hello\n")]

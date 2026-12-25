@@ -2,9 +2,8 @@ description: "YAML files read as YAML: no syntax error and no key twice in a map
 # templated YAML (Helm charts' templates/) is not YAML until it is rendered
 scope: {files: ["**/*.yaml", "**/*.yml", "!**/templates/**"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: yamllint, op: lint}
+  - run: yamllint/lint
+    phase: lint
 tests:
   match:
     - files: {config.yaml: "name: app\nname: other\n"}

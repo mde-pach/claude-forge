@@ -75,7 +75,7 @@ fn files_rule(phase: &str, files_shell: &str) -> Value {
     json!({
         "description": "The files check passes.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": phase, "whole": {"shell": CLEAN_SHELL}, "files": {"shell": files_shell}}}],
+        "enforce": [{"shell": CLEAN_SHELL, "phase": phase, "on_files": {"shell": files_shell}}],
         "tests": {"match": [file_case("a.txt", "BROKEN\n")]}
     })
 }

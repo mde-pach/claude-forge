@@ -8,6 +8,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
 
 use super::True;
+use super::call::Call;
 use super::condition::Condition;
 use super::settings::Settings;
 use crate::fields::part;
@@ -55,7 +56,7 @@ pub(crate) struct Scope {
     pub(crate) unformatted: Option<True>,
 }
 
-/// One enforcement: checks of `settings`, or a map with exactly one kind key.
+/// One enforcement: checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.
 #[derive(Debug, Clone)]
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum Enforcement {
@@ -64,7 +65,7 @@ pub(crate) enum Enforcement {
     Tool(ToolEnforcement),
     Settings(Settings),
     Files(Box<super::files::Files>),
-    Run(Run),
+    Run(Box<Run>),
 }
 
 /// An enforcement written under the key of its kind.
@@ -77,7 +78,6 @@ enum Kind {
     Grep(Grep),
     Tool(ToolEnforcement),
     Files(Box<super::files::Files>),
-    Run(Run),
 }
 
 impl JsonSchema for Enforcement {
@@ -87,10 +87,14 @@ impl JsonSchema for Enforcement {
 
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         json_schema!({
-            "description": "One enforcement: checks of `settings`, or a map with exactly one kind key.",
+            "description": "One enforcement: checks of `settings`, what a phase runs (`run`, `shell`), or a map with exactly one kind key.",
             "if": {"required": ["settings"]},
             "then": generator.subschema_for::<Settings>(),
-            "else": generator.subschema_for::<Kind>(),
+            "else": {
+                "if": {"anyOf": [{"required": ["run"]}, {"required": ["shell"]}]},
+                "then": generator.subschema_for::<Run>(),
+                "else": generator.subschema_for::<Kind>(),
+            },
         })
     }
 }
@@ -101,13 +105,14 @@ impl<'de> Deserialize<'de> for Enforcement {
         let written = Value::deserialize(d)?;
         let read = if written.get("settings").is_some() {
             part(&written, "").map(Enforcement::Settings)
+        } else if ["run", "shell"].iter().any(|key| written.get(key).is_some()) {
+            part(&written, "").map(|run| Enforcement::Run(Box::new(run)))
         } else {
             part(&written, "").map(|kind| match kind {
                 Kind::AstGrep(a) => Enforcement::AstGrep(a),
                 Kind::Grep(g) => Enforcement::Grep(g),
                 Kind::Tool(t) => Enforcement::Tool(t),
                 Kind::Files(f) => Enforcement::Files(f),
-                Kind::Run(r) => Enforcement::Run(r),
             })
         };
         read.map_err(serde::de::Error::custom)
@@ -206,18 +211,26 @@ pub(crate) struct ToolEnforcement {
     pub(crate) options: Option<Map<String, Value>>,
 }
 
+/// What a phase runs: the action, on the whole project, and what is said of it.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[schemars(deny_unknown_fields)]
 pub(crate) struct Run {
-    pub(crate) phase: Phase,
+    /// What runs on the whole project.
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
     pub(crate) whole: Action,
-    pub(crate) files: Option<Action>,
+    pub(crate) phase: Phase,
+    /// What runs instead on the changed files alone.
+    pub(crate) on_files: Option<Action>,
+    /// The formatter as a filter: a file's text on its standard input, formatted on its output.
+    pub(crate) format_stdin: Option<Action>,
+    /// It is due when one of these files changed.
     pub(crate) when_changed: Option<Vec<String>>,
+    /// The tool's configuration files it lints with the changed files.
     pub(crate) config_files: Option<Vec<String>>,
     pub(crate) fail_on_warnings: Option<True>,
     #[schemars(range(min = 1, max = 600))]
     pub(crate) timeout: Option<u32>,
-    pub(crate) format_stdin: Option<Action>,
+    /// Which files `on_files` is given.
     pub(crate) files_via: Option<FilesVia>,
     pub(crate) when: Option<Condition>,
 }
@@ -242,29 +255,34 @@ pub(crate) enum FilesViaTool {
     Tool,
 }
 
-/// What a run or a fix executes: exactly one of a tool operation, an engine function, a pack extension, a shell
-/// command.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum Action {
-    Tool(ToolAction),
-    Function(FunctionAction),
-    Extension(ExtensionAction),
-    Shell(ShellAction),
-}
-
+/// What a run or a fix does: `run` or `shell`, and what says more of it.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ToolAction {
-    pub(crate) tool: String,
-    pub(crate) op: String,
+#[schemars(extend(
+    "oneOf" = [{"required": ["run"]}, {"required": ["shell"]}],
+    "dependentRequired" = {
+        "args": ["run"], "codes": ["run"], "only_new": ["run"], "new_file": ["only_new"], "with": ["run"],
+        "tools": ["shell"]
+    }
+))]
+pub(crate) struct Action {
+    /// A tool's operation (`ruff/lint`), or Forge's own code (`forge/lock-sync`).
+    pub(crate) run: Option<Call>,
+    /// Beside a tool's operation: its arguments.
     pub(crate) args: Option<Vec<String>>,
-    /// Only the findings of these codes.
+    /// Beside a tool's operation: only the findings of these codes.
     pub(crate) codes: Option<FindingCodes>,
-    /// Only the findings the base did not have, wherever they are (06.83).
+    /// Beside a tool's operation: only the findings the base did not have, wherever they are (06.83).
     pub(crate) only_new: Option<True>,
-    /// What a new finding about a file the base did not have is.
+    /// Beside `only_new`: what a new finding about a file the base did not have is.
     pub(crate) new_file: Option<NewFile>,
+    /// Beside `run: forge/<name>`: what the code is given.
+    pub(crate) with: Option<Map<String, Value>>,
+    /// A shell command.
+    #[schemars(length(min = 1))]
+    pub(crate) shell: Option<String>,
+    /// Beside `shell`: the tools on its PATH.
+    pub(crate) tools: Option<Vec<String>>,
 }
 
 /// The codes, or the data entry (`<data>.<key>`) that lists them.
@@ -281,32 +299,13 @@ pub(crate) enum NewFile {
     Advice,
 }
 
+/// The action that repairs what the rule finds.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct FunctionAction {
-    pub(crate) function: String,
-    pub(crate) with: Option<Map<String, Value>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ExtensionAction {
-    pub(crate) extension: String,
-    pub(crate) with: Option<Map<String, Value>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct ShellAction {
-    #[schemars(length(min = 1))]
-    pub(crate) shell: String,
-    pub(crate) tools: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[schemars(deny_unknown_fields)]
 pub(crate) struct Fix {
-    pub(crate) apply: Action,
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    pub(crate) action: Action,
+    /// What it finds is the rule's lint result after an edit.
     pub(crate) reports: Option<True>,
 }
 

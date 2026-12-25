@@ -1,11 +1,9 @@
 description: "In a static Astro site, a page or endpoint that reads the request (Astro.cookies, Astro.request headers, method or body, a POST/PUT/PATCH/DELETE handler) exports const prerender = false: a prerendered page reads it once at build time, with no real request."
 scope: {files: ["src/pages/**"]}
 enforce:
-  - run:
-      phase: lint
-      whole:
-        shell: "if grep -qE \"output[[:space:]]*:[[:space:]]*['\\\"]server['\\\"]\" /dev/null $(git ls-files -co --exclude-standard 'astro.config.*'); then exit 0; fi\n_bad=0\nfor _f in $(git ls-files -co --exclude-standard 'src/pages/*.astro' 'src/pages/*.ts' 'src/pages/*.js'); do\n  grep -qE 'Astro\\.(cookies|request\\.(headers|method|formData|json|text))|export[[:space:]]+(const|async[[:space:]]+function|function)[[:space:]]+(POST|PUT|PATCH|DELETE)[^A-Za-z0-9_]' \"$_f\" || continue\n  grep -qE 'export[[:space:]]+const[[:space:]]+prerender[[:space:]]*=[[:space:]]*false' \"$_f\" && continue\n  echo \"$_f:1 reads the request but is prerendered: add export const prerender = false\"\n  _bad=1\ndone\n[ \"$_bad\" = 0 ]"
-      when_changed: ["src/pages/**", "astro.config.*"]
+  - shell: "if grep -qE \"output[[:space:]]*:[[:space:]]*['\\\"]server['\\\"]\" /dev/null $(git ls-files -co --exclude-standard 'astro.config.*'); then exit 0; fi\n_bad=0\nfor _f in $(git ls-files -co --exclude-standard 'src/pages/*.astro' 'src/pages/*.ts' 'src/pages/*.js'); do\n  grep -qE 'Astro\\.(cookies|request\\.(headers|method|formData|json|text))|export[[:space:]]+(const|async[[:space:]]+function|function)[[:space:]]+(POST|PUT|PATCH|DELETE)[^A-Za-z0-9_]' \"$_f\" || continue\n  grep -qE 'export[[:space:]]+const[[:space:]]+prerender[[:space:]]*=[[:space:]]*false' \"$_f\" && continue\n  echo \"$_f:1 reads the request but is prerendered: add export const prerender = false\"\n  _bad=1\ndone\n[ \"$_bad\" = 0 ]"
+    phase: lint
+    when_changed: ["src/pages/**", "astro.config.*"]
 tests:
   match:
     - files: {src/pages/account.astro: "---\nconst session = Astro.cookies.get(\"session\");\n---\n<p>{session?.value}</p>\n"}

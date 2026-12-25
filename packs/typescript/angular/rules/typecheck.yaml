@@ -1,15 +1,13 @@
 description: "The Angular compiler type-checks the templates: ngc -p <tsconfig> --noEmit for each tsconfig of file role @angular-tsconfig (each angular.json project's build tsConfig, else tsconfig.app.json); tsc does not read templates."
 scope: {files: ["**/*.ts", "**/*.html"]}
 enforce:
-  - run:
-      phase: typecheck
-      whole:
-        shell: |
-          fs=$(printf '%s\n' {role:angular-tsconfig} | grep .)
-          if [ -z "$fs" ]; then echo 'file role angular-tsconfig names no file; set the application tsconfig in forge.yaml (roles: {angular-tsconfig: {set: [tsconfig.app.json]}})'; exit 77; fi
-          rc=0
-          for f in $fs; do {op:ngc/typecheck} "$f" || rc=1; done
-          exit $rc
+  - shell: |
+      fs=$(printf '%s\n' {role:angular-tsconfig} | grep .)
+      if [ -z "$fs" ]; then echo 'file role angular-tsconfig names no file; set the application tsconfig in forge.yaml (roles: {angular-tsconfig: {set: [tsconfig.app.json]}})'; exit 77; fi
+      rc=0
+      for f in $fs; do {op:ngc/typecheck} "$f" || rc=1; done
+      exit $rc
+    phase: typecheck
 tests:
   match:
     - head:

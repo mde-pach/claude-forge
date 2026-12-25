@@ -6,6 +6,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::call::Call;
 use super::condition::Condition;
 use crate::model::items::DependencyRole;
 use crate::model::setup::{ActionHole, AddLines, WhyHole};
@@ -74,8 +75,7 @@ pub(crate) struct Action {
     /// on the pack).
     pub(crate) from: Option<String>,
     /// A tool's operation (`uv/lock`), or the pack's own code (`forge/<name>`).
-    #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"))]
-    pub(crate) run: Option<String>,
+    pub(crate) run: Option<Call>,
     /// Beside a tool's operation: the file it makes; with it there, it does not run.
     pub(crate) creates: Option<String>,
     /// Beside `run: forge/<name>`: what it is given.

@@ -516,11 +516,7 @@ fn formatted_requirements(filter: &str, head: &str) -> Project {
     let format = json!({
         "description": "The requirements are formatted.",
         "scope": {"files": ["requirements.txt"]},
-        "enforce": [{"run": {
-            "phase": "format",
-            "whole": {"shell": "! grep -qs BROKEN requirements.txt"},
-            "format_stdin": {"shell": format!(": {{file}}; {filter}")}
-        }}],
+        "enforce": [{"shell": "! grep -qs BROKEN requirements.txt", "phase": "format", "format_stdin": {"shell": format!(": {{file}}; {filter}")}}],
         "tests": {"match": [file_case("requirements.txt", "BROKEN==1\n")]}
     });
     let p = Project::new();

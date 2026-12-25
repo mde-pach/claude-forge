@@ -1,10 +1,9 @@
 description: "Workflows pass actionlint: expression type errors, unknown with: inputs of known actions, deprecated set-output / save-state / set-env commands, invalid cron, needs cycles, unknown runner labels (self-hosted labels come from .github/actionlint.yaml)."
 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: actionlint, op: lint}
-      when_changed: [".github/workflows/**", ".github/actionlint.yaml", ".github/actionlint.yml"]
+  - run: actionlint/lint
+    phase: lint
+    when_changed: [".github/workflows/**", ".github/actionlint.yaml", ".github/actionlint.yml"]
 tests:
   fails:
     - head: {".github/actionlint.yaml": "self-hosted-runner: [\n"}

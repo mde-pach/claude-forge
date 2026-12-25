@@ -4,7 +4,6 @@ when:
   facts: {db.host: local}
 unmet: no local database
 enforce:
-  - run:
-      phase: migration
-      whole: {tool: alembic, op: migrations-check}
-      when_changed: ["**/models/**", "**/models.py", "@alembic-migrations"]
+  - run: alembic/migrations-check
+    phase: migration
+    when_changed: ["**/models/**", "**/models.py", "@alembic-migrations"]

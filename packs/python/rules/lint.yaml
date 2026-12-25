@@ -22,14 +22,12 @@ when:
             - dep: [pypi:isort, pypi:pylint]
 scope: {language: python}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: ruff, op: lint, args: [.]}
-      files: {tool: ruff, op: lint}
-      config_files: ["**/pyproject.toml"]
-fix:
-  apply: {tool: ruff, op: fix}
-  reports: true
+  - run: ruff/lint
+    args: [.]
+    phase: lint
+    on_files: {run: ruff/lint}
+    config_files: ["**/pyproject.toml"]
+fix: {run: ruff/fix, reports: true}
 tests:
   match:
     - files: {example.py: "import os\n"}

@@ -3,11 +3,9 @@ description: "When code imports sqlalchemy.ext.asyncio, the project declares sql
 when:
   dep: pypi:sqlalchemy >=1.4.0
 enforce:
-  - run:
-      phase: lint
-      whole:
-        shell: "git grep -q --untracked -E '^[[:space:]]*(from[[:space:]]+sqlalchemy\\.ext\\.asyncio[[:space:]]|import[[:space:]]+sqlalchemy\\.ext\\.asyncio|from[[:space:]]+sqlalchemy\\.ext[[:space:]]+import[[:space:]].*asyncio)' -- '*.py' || exit 0\ngit ls-files -z --cached --others --exclude-standard -- pyproject.toml '*/pyproject.toml' 'requirements*.txt' '*/requirements*.txt' | xargs -0 grep -qiE 'sqlalchemy[[:space:]]*\\[[^]]*asyncio|(^|[\"'\"'\"'[:space:]])greenlet([^A-Za-z0-9_.-]|$)' /dev/null && exit 0\necho 'sqlalchemy.ext.asyncio is imported but no pyproject.toml or requirements*.txt declares sqlalchemy[asyncio] (or greenlet): uv add \"sqlalchemy[asyncio]\"'\nexit 1"
-      when_changed: [pyproject.toml, "**/pyproject.toml", "requirements*.txt", "**/requirements*.txt", "**/*.py"]
+  - shell: "git grep -q --untracked -E '^[[:space:]]*(from[[:space:]]+sqlalchemy\\.ext\\.asyncio[[:space:]]|import[[:space:]]+sqlalchemy\\.ext\\.asyncio|from[[:space:]]+sqlalchemy\\.ext[[:space:]]+import[[:space:]].*asyncio)' -- '*.py' || exit 0\ngit ls-files -z --cached --others --exclude-standard -- pyproject.toml '*/pyproject.toml' 'requirements*.txt' '*/requirements*.txt' | xargs -0 grep -qiE 'sqlalchemy[[:space:]]*\\[[^]]*asyncio|(^|[\"'\"'\"'[:space:]])greenlet([^A-Za-z0-9_.-]|$)' /dev/null && exit 0\necho 'sqlalchemy.ext.asyncio is imported but no pyproject.toml or requirements*.txt declares sqlalchemy[asyncio] (or greenlet): uv add \"sqlalchemy[asyncio]\"'\nexit 1"
+    phase: lint
+    when_changed: [pyproject.toml, "**/pyproject.toml", "requirements*.txt", "**/requirements*.txt", "**/*.py"]
 tests:
   match:
     - files:

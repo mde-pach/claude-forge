@@ -11,11 +11,10 @@ description: "A new Prisma migration does not drop a column or table (a SQLite t
 scope: {files: ["@prisma-migrations"]}
 hint: Drop a column or table only after a deploy in which no code reads it (expand and contract), or ask the user to accept this drop.
 enforce:
-  - run:
-      phase: migration
-      whole: {extension: prisma-drops}
-      files: {extension: prisma-drops}
-      when_changed: ["@prisma-migrations"]
+  - run: forge/prisma-drops
+    phase: migration
+    on_files: {run: forge/prisma-drops}
+    when_changed: ["@prisma-migrations"]
 tests:
   match:
     - files: {prisma/migrations/20261020000000_drop_legacy/migration.sql: "/*\n  Warnings:\n\n  - You are about to drop the column `legacyId` on the `User` table. All the data in the column will be lost.\n\n*/\n-- AlterTable\nALTER TABLE \"User\" DROP COLUMN \"legacyId\";\n"}

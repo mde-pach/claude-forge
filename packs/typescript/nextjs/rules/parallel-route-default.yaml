@@ -4,10 +4,8 @@ when:
   dep: npm:next >=16.0.0
 scope: {files: ["app/**", "src/app/**"]}
 enforce:
-  - run:
-      phase: lint
-      whole:
-        shell: "missing=$(find app src/app -type d -name '@*' 2>/dev/null | while IFS= read -r d; do\n  [ -e \"$d/default.tsx\" ] || [ -e \"$d/default.ts\" ] || [ -e \"$d/default.jsx\" ] || [ -e \"$d/default.js\" ] || printf '%s\\n' \"$d\"\ndone)\n[ -z \"$missing\" ] || { printf '%s\\n' \"$missing\" | sed 's/$/: parallel route slot without a default.tsx (next build fails)/'; false; }"
+  - shell: "missing=$(find app src/app -type d -name '@*' 2>/dev/null | while IFS= read -r d; do\n  [ -e \"$d/default.tsx\" ] || [ -e \"$d/default.ts\" ] || [ -e \"$d/default.jsx\" ] || [ -e \"$d/default.js\" ] || printf '%s\\n' \"$d\"\ndone)\n[ -z \"$missing\" ] || { printf '%s\\n' \"$missing\" | sed 's/$/: parallel route slot without a default.tsx (next build fails)/'; false; }"
+    phase: lint
 tests:
   match:
     - files: {app/layout.tsx: "export default function Layout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {\n  return <>{children}{modal}</>;\n}\n", app/@modal/page.tsx: "export default function Modal() {\n  return null;\n}\n"}

@@ -94,14 +94,14 @@ fn run(repo: &Repo, request: &Request) -> (RunResult, Vec<Note>) {
 }
 
 /// A pack with the `code` entries, an ecosystem reading `deps.json`, and `rules` over `*.txt`.
-fn pack(code: Value, ecosystem: Option<Value>, rules: &[(&str, Value)]) -> Vec<(String, Value)> {
+fn pack(code: Value, ecosystem: Option<Value>, rules: &[(&str, &str)]) -> Vec<(String, Value)> {
     let mut files = vec![("pack.yaml".to_owned(), json!({"description": "The pack under test.", "code": code}))];
     files.extend(ecosystem.map(|e| ("ecosystem.yaml".to_owned(), e)));
-    files.extend(rules.iter().map(|(name, action)| {
+    files.extend(rules.iter().map(|(name, code)| {
         let rule = json!({
             "description": "The rule under test.",
             "scope": {"files": ["*.txt"]},
-            "enforce": [{"run": {"phase": "lint", "whole": action}}],
+            "enforce": [{"run": code, "phase": "lint"}],
             "tests": {"match": [{"files": {"a.txt": "a"}}], "no_match": [{"files": {"a.md": "a"}}]},
         });
         (format!("rules/{name}.yaml"), rule)
@@ -170,7 +170,7 @@ fn s08_57_an_extension_is_given_what_its_entry_declares() {
             "ecosystems": {"x": {}},
             "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": [{"key": "deps", "read_by": "names"}]}],
         })),
-        &[("says", json!({"extension": "says"}))],
+        &[("says", "forge/says")],
     );
     let role = |f: &str| json!({"description": "Files.", "files": [f]});
     files[0].1["settings"] = json!({"type": "object", "properties": {"word": {"type": "string"}}});
@@ -245,11 +245,7 @@ fn s08_59_a_response_is_attributed_as_it_says() {
     );
     let code =
         ["own", "by-file", "both"].map(|n| json!({"kind": "check", "name": n, "description": "An error in b.txt."}));
-    let rules = [
-        ("own", json!({"extension": "own"})),
-        ("by-file", json!({"extension": "by-file"})),
-        ("both", json!({"extension": "both"})),
-    ];
+    let rules = [("own", "forge/own"), ("by-file", "forge/by-file"), ("both", "forge/both")];
     let result = changed(&repo(&pack(json!(code), None, &rules), registry));
     let rules: Vec<&str> = result.output.findings.iter().map(|f| f.rule.as_str()).collect();
     assert_eq!(rules, ["packs/own"], "{:?}", result.output);
@@ -269,7 +265,7 @@ fn s08_71_a_run_at_the_base_that_breaks_is_not_an_empty_one() {
         }),
     );
     let code = json!([{"kind": "check", "name": "breaks-at-base", "description": "An error in b.txt."}]);
-    let result = changed(&repo(&pack(code, None, &[("old", json!({"extension": "breaks-at-base"}))]), registry));
+    let result = changed(&repo(&pack(code, None, &[("old", "forge/breaks-at-base")]), registry));
     assert!(result.output.findings.is_empty(), "{:?}", result.output);
     let notes: Vec<&str> = result.output.notes.iter().map(|n| n.text.as_str()).collect();
     assert!(
@@ -323,7 +319,7 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
             "locks": [{"file": "x.lock", "read_by": "breaks-lock"}],
         }},
     });
-    let mut files = pack(json!(code), Some(ecosystem), &[("breaks", json!({"extension": "breaks-check"}))]);
+    let mut files = pack(json!(code), Some(ecosystem), &[("breaks", "forge/breaks-check")]);
     let extension = json!({"run": "forge/breaks-setup", "with": 1, "what": "break"});
     let setup = json!({"title": "Breaks", "order": 1, "when": {"files": ["a.txt"]}, "actions": [extension]});
     files.push(("setups/breaks/setup.yaml".to_owned(), setup));

@@ -1,10 +1,10 @@
 description: "COPY, not ADD, for files and folders (hadolint DL3020)."
 scope: {files: ["@dockerfile"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: hadolint, op: lint, codes: [DL3020]}
-      when_changed: ["@dockerfile"]
+  - run: hadolint/lint
+    codes: [DL3020]
+    phase: lint
+    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM python:3.13-slim\nWORKDIR /app\nADD app /app\nUSER app\n", .dockerignore: ".env*\n.git\n"}

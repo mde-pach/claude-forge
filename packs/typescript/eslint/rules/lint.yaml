@@ -1,11 +1,11 @@
 description: ESLint passes on the added lines with no error and no warning (eslint --max-warnings=0 on the changed files; the whole project in CI).
 scope: {language: typescript}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: eslint, op: lint, args: [.]}
-      files: {tool: eslint, op: lint-files, only_new: true}
-      fail_on_warnings: true
+  - run: eslint/lint
+    args: [.]
+    phase: lint
+    on_files: {run: eslint/lint-files, only_new: true}
+    fail_on_warnings: true
 tests:
   match:
     - head: {eslint.config.mjs: "export default [{ rules: { \"no-unused-vars\": \"error\", \"no-console\": \"warn\" } }];\n"}

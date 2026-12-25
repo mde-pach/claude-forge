@@ -1,70 +1,107 @@
-//! An action (spec 04 `run`, `fix`): a tool operation, an engine function, an extension or a shell command, everything
-//! it names resolved.
+//! An action (spec 04 `run`, `fix`): a tool's operation, Forge's own code or a shell command, everything it names
+//! resolved.
 
 use forge_core::template::Template;
 use serde::Deserialize as _;
+use serde_json::{Map, Value};
 
 use super::Here;
 use crate::ids::{FactName, OpName, RoleName, ToolId};
-use crate::issues::ptr;
+use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::Owner;
 use crate::model::code::kind;
 use crate::model::items::{Action, Takes};
 use crate::model::shell::{Script, ShellHole};
+use crate::wire::call::Call;
 use crate::wire::rule as wr;
 
 /// The action written at `pointer`; `None` when something it names does not resolve.
-#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -> Option<Action> {
-    let (owner, file) = (here.owner, here.file);
-    match a {
-        wr::Action::Tool(t) => {
-            let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&pointer, "tool"))?;
-            let op = op(&tool, (&t.op, Some(t.args.as_ref().map_or(0, Vec::len))), here, ptr(&pointer, "op"), ctx)?;
-            let takes = takes(t, here, &pointer, ctx);
-            let reads =
-                here.env.tools.get(&tool).and_then(|t| t.operations.get(&op)).is_none_or(|o| o.findings.is_some());
-            if !reads && takes != Takes::default() {
-                let why = format!("{tool} {op} says no findings to choose from (04.67)");
-                ctx.issues.error(file, ptr(&pointer, "op"), why);
-            }
-            if takes.new_file_advice && !takes.only_new {
-                let why = "new_file says what a new finding is: it goes with only_new (06.83)";
-                ctx.issues.error(file, ptr(&pointer, "new_file"), why);
-            }
-            Some(Action::Tool { tool, op, args: t.args.clone().unwrap_or_default(), takes })
-        }
-        wr::Action::Function(f) => match ctx.builtin(&f.function, true) {
-            Some(function) => Some(Action::Function { function, with: f.with.clone().unwrap_or_default() }),
-            None => {
-                ctx.issues.error(file, ptr(&pointer, "function"), format!("no engine function {}", f.function));
-                None
-            }
-        },
-        wr::Action::Extension(x) => {
-            let code = ctx.code_ref::<kind::Check>(&x.extension, owner, file, ptr(&pointer, "extension"))?;
-            let tools = ctx.code_entry(&code).map(|c| c.tools.clone()).unwrap_or_default();
-            let reads = ctx.inventory.check_reads(code.name())?;
-            Some(Action::Extension { code, reads, with: x.with.clone().unwrap_or_default(), tools })
-        }
-        wr::Action::Shell(s) => {
-            let mut path = Vec::new();
-            for (i, t) in s.tools.iter().flatten().enumerate() {
-                path.push(ctx.resolve::<ToolId>(t, file, ptr(&ptr(&pointer, "tools"), i))?);
-            }
-            let pointer = ptr(&pointer, "shell");
-            let text = Template::parse(&s.shell).map_err(|e| ctx.issues.error(file, pointer.clone(), e.to_string()));
-            let script = Script { text: text.ok()?, path };
-            let unknown = script.text.holes().filter(|hole| !names_loaded(hole, here, &pointer, ctx)).count();
-            (unknown == 0).then(|| Action::Shell(script))
-        }
+pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Action> {
+    // the schema has `run` or `shell`, each with what goes beside it
+    let Some(call) = &a.run else { return shell(a.shell.as_ref()?, a.tools.as_deref(), here, pointer, ctx) };
+    let of_operation = [
+        ("args", a.args.is_some()),
+        ("codes", a.codes.is_some()),
+        ("only_new", a.only_new.is_some()),
+        ("new_file", a.new_file.is_some()),
+    ];
+    beside(call, &of_operation, a.with.is_some(), (here.file, pointer), ctx);
+    match call {
+        Call::Operation { tool, op } => operation(a, (tool, op), here, pointer, ctx),
+        Call::Forge(name) => forge(name, a.with.clone().unwrap_or_default(), here, ptr(pointer, "run"), ctx),
     }
 }
 
+/// What stands beside `run` is of what it names: `of_operation`, each a key and whether it is given, of a tool's
+/// operation; `with` of Forge's own code.
+pub(super) fn beside(
+    call: &Call,
+    of_operation: &[(&str, bool)],
+    with: bool,
+    (file, p): (&FileRef, &str),
+    ctx: &mut Ctx<'_>,
+) {
+    match call {
+        Call::Forge(_) => {
+            for (key, _) in of_operation.iter().filter(|(_, given)| *given) {
+                ctx.issues.error(file, ptr(p, key), format!("`{key}` is of a tool's operation (04.68, 05.111)"));
+            }
+        }
+        Call::Operation { .. } if with => {
+            ctx.issues.error(file, ptr(p, "with"), "`with` is what `forge/<name>` is given (04.68, 05.111)");
+        }
+        Call::Operation { .. } => {}
+    }
+}
+
+/// A tool's operation, with its arguments and which of its findings the rule takes.
+fn operation(
+    a: &wr::Action,
+    (tool, name): (&str, &str),
+    here: &Here<'_>,
+    pointer: &str,
+    ctx: &mut Ctx<'_>,
+) -> Option<Action> {
+    let at = ptr(pointer, "run");
+    let tool = ctx.resolve::<ToolId>(tool, here.file, at.clone())?;
+    let op = op(&tool, (name, Some(a.args.as_ref().map_or(0, Vec::len))), here, at.clone(), ctx)?;
+    let takes = takes(a, here, pointer, ctx);
+    let reads = here.env.tools.get(&tool).and_then(|t| t.operations.get(&op)).is_none_or(|o| o.findings.is_some());
+    if !reads && takes != Takes::default() {
+        ctx.issues.error(here.file, at, format!("{tool} {op} says no findings to choose from (04.70)"));
+    }
+    Some(Action::Tool { tool, op, args: a.args.clone().unwrap_or_default(), takes })
+}
+
+/// Forge's own code: one of the engine's functions (04.72), else a `check` of a pack (04.71).
+fn forge(name: &str, with: Map<String, Value>, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -> Option<Action> {
+    if let Some(function) = ctx.builtin(name, true) {
+        return Some(Action::Function { function, with });
+    }
+    let code = ctx.code_ref::<kind::Check>(name, here.owner, here.file, pointer)?;
+    let tools = ctx.code_entry(&code).map(|c| c.tools.clone()).unwrap_or_default();
+    let reads = ctx.inventory.check_reads(code.name())?;
+    Some(Action::Extension { code, reads, with, tools })
+}
+
+/// A shell command, with the `tools` on its PATH.
+#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
+fn shell(written: &str, tools: Option<&[String]>, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Action> {
+    let mut path = Vec::new();
+    for (i, t) in tools.iter().flat_map(|tools| tools.iter()).enumerate() {
+        path.push(ctx.resolve::<ToolId>(t, here.file, ptr(&ptr(pointer, "tools"), i))?);
+    }
+    let pointer = ptr(pointer, "shell");
+    let text = Template::parse(written).map_err(|e| ctx.issues.error(here.file, pointer.clone(), e.to_string()));
+    let script = Script { text: text.ok()?, path };
+    let unknown = script.text.holes().filter(|hole| !names_loaded(hole, here, &pointer, ctx)).count();
+    (unknown == 0).then(|| Action::Shell(script))
+}
+
 /// Which findings of its operation the rule takes.
-fn takes(t: &wr::ToolAction, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Takes {
-    let codes = t.codes.as_ref().map(|codes| match codes {
+fn takes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Takes {
+    let codes = a.codes.as_ref().map(|codes| match codes {
         wr::FindingCodes::These(codes) => codes.clone(),
         wr::FindingCodes::Data(d) => {
             let at = ptr(&ptr(pointer, "codes"), "data");
@@ -78,7 +115,7 @@ fn takes(t: &wr::ToolAction, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) 
             listed.flatten().unwrap_or_default()
         }
     });
-    Takes { codes, only_new: t.only_new.is_some(), new_file_advice: t.new_file.is_some() }
+    Takes { codes, only_new: a.only_new.is_some(), new_file_advice: a.new_file.is_some() }
 }
 
 /// Whether what a shell command's placeholder names is loaded (04.73): a role, a fact, a key the pack's `settings`
@@ -101,7 +138,7 @@ fn names_loaded(hole: &ShellHole, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<
                 return true;
             }
             format!(
-                "{{op:{tool}/{name}}} is answered by its server, which a shell command cannot ask: run it as a tool action (06.51)"
+                "{{op:{tool}/{name}}} is answered by its server, which a shell command cannot ask: run it as `run: {tool}/{name}` (06.51)"
             )
         }
         ShellHole::Setting(key) => {

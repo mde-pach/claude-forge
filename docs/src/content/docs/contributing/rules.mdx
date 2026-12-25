@@ -75,7 +75,7 @@ enforce:
             scripts/**: [T201]
 ```
 
-A `tool` enforcement finds nothing by itself: the codes' diagnostics are findings of the rule whose `run` runs the tool
+A `tool` enforcement finds nothing by itself: the codes' diagnostics are findings of the rule that runs the tool
 (`python/lint` runs ruff). Run alone (`forge check --rules`, its tests), the rule runs the tool as that rule runs it,
 and the diagnostics of its own codes are its findings. It is in effect only where the tool is configured in the unit. One rule holds one tool
 configuration: codes go in one rule only when they are switched on together. `options` gives a code its options
@@ -153,30 +153,28 @@ enforce:
       says: "has no .dockerignore (next to it or at the root); add one that excludes .env files"
 ```
 
-### `run`: a command
+### `run`, `shell`: a command
 
-`run` executes an action in a **phase** — `format`, `lint`, `codegen`, `typecheck`, `migration` or `test` — with a
-`whole` action (the project) and optionally a `files` action (given the run's files). An action is one of:
+`run` (or `shell`) says what runs on the project, in a **phase**: `format`, `lint`, `codegen`, `typecheck`, `migration`
+or `test`. `on_files` says what runs instead on the changed files. An action is one of these, what it takes beside it:
 
 | Action | Runs |
 |---|---|
-| `{tool, op, args?, codes?, only_new?, new_file?}` | a tool operation, resolved and read through the tool's file (see [Tools](../tools/)); `codes` takes only the findings of these codes, `only_new: true` only those the base did not have, `new_file: advice` makes the ones about a new file advice |
-| `{function, with?}` | an engine function: `lock-sync`, `lock-updated`, `test-edits` |
-| `{extension, with?}` | a pack extension bound in the pack's `code:` |
-| `{shell, tools?, read?}` | a shell command, with placeholders such as `{files}`, `{tmp}`, `{role:<name>}`, `{fact:<name>}`, `{op:<tool>/<op>}` |
+| `run: <tool>/<operation>` | a tool operation, resolved and read through the tool's file (see [Tools](../tools/)); `args` are its arguments, `codes` takes only the findings of these codes, `only_new: true` only those the base did not have, `new_file: advice` makes the ones about a new file advice |
+| `run: forge/<name>` | Forge's own code: an engine function (`lock-sync`, `lock-updated`, `test-edits`) or a pack extension bound in the pack's `code:`; `with` is what it is given |
+| `shell: <command>` | a shell command, the tools it runs in `tools`, with placeholders such as `{files}`, `{tmp}`, `{role:<name>}`, `{fact:<name>}`, `{op:<tool>/<op>}` |
 
 ```yaml
 # packs/python/django/rules/makemigrations.yaml (excerpt)
 enforce:
-  - run:
-      phase: migration
-      whole:
-        shell: |
-          …
-          python "$m" makemigrations --check --dry-run --no-input > {tmp}/makemigrations 2>&1 && exit 0
-          …
-      when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
-      timeout: 120
+  - shell: |
+      …
+      python "$m" makemigrations --check --dry-run --no-input > {tmp}/makemigrations 2>&1 && exit 0
+      …
+    tools: [python]
+    phase: migration
+    when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
+    timeout: 120
 ```
 
 A shell command's exit status 0 passes, 1 reports findings (lines `path:line[:col] message`), 77 skips the enforcement
@@ -193,14 +191,12 @@ what changed; the commit, pull-request and full-report runs do not apply it, so 
 description: Python files pass ruff check.
 scope: {language: python}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: ruff, op: lint, args: [.]}
-      files: {tool: ruff, op: lint}
-      config_files: ["**/pyproject.toml"]
-fix:
-  apply: {tool: ruff, op: fix}
-  reports: true
+  - run: ruff/lint
+    args: [.]
+    phase: lint
+    on_files: {run: ruff/lint}
+    config_files: ["**/pyproject.toml"]
+fix: {run: ruff/fix, reports: true}
 ```
 
 `reports: true` makes the fix's result the rule's lint result after an edit, so the lint action does not run twice.

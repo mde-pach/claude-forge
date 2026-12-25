@@ -149,16 +149,16 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   makes it due. A `settings` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
   deleted file lost its settings); a pattern when it holds one there, a ratchet's deleted ones too. In the full report,
   every enforcement is due, a `run`, `settings` or `files` one even where its scope holds no file. What reads only the
-  files it is given (a pattern, a fix, a `files` action) does not run without one, in the full report too: it passed
+  files it is given (a pattern, a fix, a files action) does not run without one, in the full report too: it passed
   nothing (08.32).
-- **08.23** In a change, a due `run` enforcement with a `files` action runs it on its changed files in scope (plus
-  changed `config_files`), mapped through `files_via` when given; otherwise it runs `whole`.
+- **08.23** In a change, a due `run` enforcement with `on_files` runs it on its changed files in scope (plus
+  changed `config_files`), mapped through `files_via` when given; otherwise it runs its whole action.
 - **08.24** Phase traits:
 
 | Phase | Failure header | Diagnostics attributed by file | Findings only elsewhere | In after-edit runs | In scratch runs | Excerpt lines |
 |---|---|---|---|---|---|---|
-| `format` | `The formatting check failed:` | when `whole` ran | base run, lines compared | `files` action, silently, in place (the files it rewrote are in the result); its actions run alone | no | 15 |
-| `lint` | `The lint check failed:` | yes | base run, lines compared | fixes, then `files` action | yes | 15 |
+| `format` | `The formatting check failed:` | when the whole action ran | base run, lines compared | files action, silently, in place (the files it rewrote are in the result); its actions run alone | no | 15 |
+| `lint` | `The lint check failed:` | yes | base run, lines compared | fixes, then files action | yes | 15 |
 | `codegen` | `The generated code is not up to date:` | no | — | not run | no | 15 |
 | `typecheck` | `The type check failed:` | yes | base run, diagnostics compared | asynchronous (chapter 09) | no | 15 |
 | `migration` | `The migration check failed:` | no | — | not run | no | 15 |
@@ -166,16 +166,16 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 - **08.25** A rule active in several units runs in each, from the unit's directory with its files relative to it; the
   paths of its candidates are made repository-relative.
-- **08.67** A rule's `whole` tool operation in a unit and in units under it is one run when it would run the same there:
+- **08.67** A rule's whole action that is a tool operation in a unit and in units under it is one run when it would run the same there:
   the same resolved tool and environment (06.150) and the same config location (06.56). The run goes from the top
   unit's directory, given the scope's files of every unit in it; each unit takes the findings in its own files (the deepest unit holding the file), and a finding
   naming no file is the top unit's. A unit under it that runs apart (another tool, environment or config, or the rule
-  not active there) is left out of the run: when the enforcement has a `files` action and its phase does not rewrite
-  (08.24), the run is given the files of its units instead of running `whole`; otherwise it runs `whole`, and the
-  findings in the unit apart are dropped (04.74). A `whole` extension that declares tools is shared the same way
+  not active there) is left out of the run: when the enforcement has `on_files` and its phase does not rewrite
+  (08.24), the run is given the files of its units instead of running the whole action; otherwise it runs it, and the
+  findings in the unit apart are dropped (04.74). A whole action that is a pack extension declaring tools is shared the same way
   when the same `with` would run its declared tools the same in each unit: it is called once, as the top unit, given
   the files of every unit it judges and seeing their listings and roles as the top unit's, and its tool runs (a run
-  on the tree as it was at the base included) are that one call's. A `whole` shell action, which says something of
+  on the tree as it was at the base included) are that one call's. A shell command as whole action, which says something of
   its own unit, runs in each.
 - **08.26** In an after-edit scratch run, a `lint` run enforcement runs only when its tool has codes in a scratch
   rule's `tool` enforcement, and only those codes' diagnostics, and one without a code (06.72), are candidates; it runs with Forge's configuration

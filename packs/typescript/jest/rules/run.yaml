@@ -1,12 +1,11 @@
 description: Tests pass.
 scope: {language: typescript}
 enforce:
-  - run:
-      phase: test
-      whole: {tool: jest, op: test}
-      files: {tool: jest, op: test-changed}
-      timeout: 300
-      files_via: tool
+  - run: jest/test
+    phase: test
+    on_files: {run: jest/test-changed}
+    timeout: 300
+    files_via: tool
 tests:
   match:
     - head:

@@ -93,7 +93,7 @@ fn enforcement(
         wr::Enforcement::Files(f) => {
             super::files::files(f, &ptr(&p, "files"), here.file, ctx).map(|f| Enforcement::Files(Box::new(f)))
         }
-        wr::Enforcement::Run(r) => run_check(r, ptr(&p, "run"), here, ctx).map(|r| Enforcement::Run(Box::new(r))),
+        wr::Enforcement::Run(r) => run_check(r, p, here, ctx).map(|r| Enforcement::Run(Box::new(r))),
     }
 }
 
@@ -111,9 +111,9 @@ fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx
     }
 }
 
-/// A rule's `fix` (04.78): none when its `apply` does not resolve.
+/// A rule's `fix` (04.78): none when its action does not resolve.
 fn fix(fx: &wr::Fix, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
-    let apply = action(&fx.apply, here, "/fix/apply".into(), ctx)?;
+    let apply = action(&fx.action, here, "/fix", ctx)?;
     Some(Fix { apply, reports: fx.reports.is_some() })
 }
 

@@ -9,10 +9,7 @@ fn shell_marker_rule(cases: Value) -> Value {
     json!({
         "description": "No MARK in text files, by a shell command.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {
-            "phase": "lint",
-            "whole": {"shell": "if grep -rn --include='*.txt' MARK . | sed 's|^[.]/||; s|^\\([^:]*:[0-9]*\\):.*|\\1 MARK found|' | grep .; then exit 1; fi"},
-        }}],
+        "enforce": [{"shell": "if grep -rn --include='*.txt' MARK . | sed 's|^[.]/||; s|^\\([^:]*:[0-9]*\\):.*|\\1 MARK found|' | grep .; then exit 1; fi", "phase": "lint"}],
         "tests": cases,
     })
 }
@@ -244,11 +241,7 @@ fn s02_65_a_case_whose_tool_is_unavailable_fails() {
         json!({
             "description": "Python files pass ruff check.",
             "scope": {"language": "python"},
-            "enforce": [{"run": {
-                "phase": "lint",
-                "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
-                "files": {"tool": "ruff", "op": "lint"},
-            }}],
+            "enforce": [{"run": "ruff/lint", "args": ["."], "phase": "lint", "on_files": {"run": "ruff/lint"}}],
             "tests": {"match": [{"files": {"app.py": "import os\n"}}]},
         }),
     ));

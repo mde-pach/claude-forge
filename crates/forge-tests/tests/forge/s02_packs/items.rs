@@ -253,7 +253,7 @@ fn s02_46_a_shell_string_naming_code_is_no_reference() {
         "echo",
         json!({
             "description": "Says the name of a check.",
-            "enforce": [{"run": {"phase": "lint", "whole": {"shell": "echo docker-nonroot >/dev/null"}}}],
+            "enforce": [{"shell": "echo docker-nonroot >/dev/null", "phase": "lint"}],
             "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
         }),
     ));

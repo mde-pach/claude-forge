@@ -1,9 +1,9 @@
 description: "A change introduces no new HIGH or CRITICAL Terraform misconfiguration found by trivy (public buckets, ingress open to the world, unencrypted storage); a finding is fixed, not added to .trivyignore."
 scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {tool: trivy, op: scan, only_new: true}
+  - run: trivy/scan
+    only_new: true
+    phase: lint
 tests:
   match:
     - head: {infra/network.tf: "resource \"aws_security_group\" \"web\" {\n  name        = \"web\"\n  description = \"Web servers\"\n}\n"}

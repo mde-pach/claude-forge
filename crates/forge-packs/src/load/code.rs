@@ -44,7 +44,7 @@ pub(super) fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack:
     check_compiled(ctx);
 }
 
-/// One code entry of `pack`, at `pointer`: well shaped (02.42) and declared once (02.41).
+/// One code entry of `pack`, at `pointer`: well shaped (02.42), its name its own (02.41).
 fn declare(pack: &PackId, file: &FileRef, pointer: String, e: &wire::pack::CodeEntry, ctx: &mut Ctx<'_>) {
     if let Some(m) = shape_error(e) {
         return ctx.issues.error(file, pointer, m);
@@ -53,6 +53,10 @@ fn declare(pack: &PackId, file: &FileRef, pointer: String, e: &wire::pack::CodeE
     let key = (e.kind, name.clone());
     if let Some(prev) = ctx.code.get(&key) {
         let m = format!("the {} code {name} is already declared by {} (02.41)", key.0, prev.pack);
+        return ctx.issues.error(file, ptr(&pointer, "name"), m);
+    }
+    if e.kind == CodeKind::Check && ctx.builtin(&e.name, true).is_some() {
+        let m = format!("forge/{name} is a function of the engine: a check takes another name (02.41)");
         return ctx.issues.error(file, ptr(&pointer, "name"), m);
     }
     let (data, roles, tools) = (e.data.clone(), e.roles.clone(), e.tools.clone());

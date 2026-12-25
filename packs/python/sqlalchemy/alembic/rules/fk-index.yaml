@@ -5,9 +5,8 @@ when:
   facts: {db.url: [none, postgresql, sqlite, other]}
 severity: advice
 enforce:
-  - run:
-      phase: lint
-      whole: {extension: alembic-fk-index}
+  - run: forge/alembic-fk-index
+    phase: lint
 tests:
   match:
     - files: {alembic/versions/0002_posts.py: "revision = \"0002\"\ndown_revision = \"0001\"\n\n\ndef upgrade() -> None:\n    op.create_table(\n        \"posts\",\n        sa.Column(\"id\", sa.Integer(), nullable=False),\n        sa.Column(\"author_id\", sa.Integer(), nullable=False),\n        sa.ForeignKeyConstraint([\"author_id\"], [\"users.id\"]),\n        sa.PrimaryKeyConstraint(\"id\"),\n    )\n"}

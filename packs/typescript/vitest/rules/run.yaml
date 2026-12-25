@@ -1,12 +1,11 @@
 description: Tests pass.
 scope: {language: typescript}
 enforce:
-  - run:
-      phase: test
-      whole: {tool: vitest, op: test}
-      files: {tool: vitest, op: test-changed}
-      timeout: 300
-      files_via: tool
+  - run: vitest/test
+    phase: test
+    on_files: {run: vitest/test-changed}
+    timeout: 300
+    files_via: tool
 tests:
   fails:
     - head: {"vitest.config.ts": "export default {\n"}

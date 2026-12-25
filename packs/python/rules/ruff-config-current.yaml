@@ -1,11 +1,9 @@
 description: "Ruff settings use their current names (linter options under [tool.ruff.lint] / [lint], no deprecated option): ruff prints no deprecation warning for the project's config."
 scope: {files: ["**/pyproject.toml", "**/ruff.toml", "**/.ruff.toml"]}
 enforce:
-  - run:
-      phase: lint
-      whole:
-        shell: "! {op:ruff/settings-warnings} . 2>&1 >/dev/null | grep -iE -A5 '^warning: .*deprecat'"
-      when_changed: ["**/pyproject.toml", "**/ruff.toml", "**/.ruff.toml"]
+  - shell: "! {op:ruff/settings-warnings} . 2>&1 >/dev/null | grep -iE -A5 '^warning: .*deprecat'"
+    phase: lint
+    when_changed: ["**/pyproject.toml", "**/ruff.toml", "**/.ruff.toml"]
 tests:
   match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\n\n[tool.ruff]\nselect = [\"E\"]\n"}

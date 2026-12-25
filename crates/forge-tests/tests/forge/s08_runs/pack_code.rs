@@ -44,7 +44,7 @@ fn s08_65_b_an_extension_reads_the_settings_of_its_own_pack_whatever_rule_calls_
         json!({
             "description": "The tests start their services.",
             "scope": {"files": ["tests/**/*.py"]},
-            "enforce": [{"run": {"phase": "lint", "whole": {"extension": "testcontainers-advice"}}}],
+            "enforce": [{"run": "forge/testcontainers-advice", "phase": "lint"}],
             "tests": {"match": [file_case("tests/test_a.py", "x = 1\n")]},
         }),
     );
@@ -117,7 +117,7 @@ fn s08_60_a_function_whose_tool_is_not_here_is_skipped_with_what_to_do() {
 #[test]
 fn s08_60_b_a_function_or_an_extension_that_fails_is_a_note_and_never_fails_the_run() {
     let p = Project::new();
-    let function = json!({"run": {"phase": "lint", "whole": {"function": "lock-sync", "with": {"tool": "nopm"}}}});
+    let function = json!({"run": "forge/lock-sync", "with": {"tool": "nopm"}, "phase": "lint"});
     p.pack(
         &Pack::new("t")
             .rule("no-todo", grep_rule("TODO"))

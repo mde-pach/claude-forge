@@ -294,7 +294,7 @@ pub fn nonroot_rule() -> Value {
     json!({
         "description": "Images run as a non-root user.",
         "scope": {"files": ["**/Dockerfile"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"extension": "docker-nonroot"}}}],
+        "enforce": [{"run": "forge/docker-nonroot", "phase": "lint"}],
         "tests": {"match": [{"files": {"Dockerfile": "FROM alpine:3.20\n"}}]},
     })
 }
@@ -421,7 +421,7 @@ pub fn ty_rule() -> Value {
     json!({
         "description": "The code type-checks.",
         "scope": {"files": ["**/*.py"]},
-        "enforce": [{"run": {"phase": "typecheck", "whole": {"tool": "ty", "op": "typecheck"}}}],
+        "enforce": [{"run": "ty/typecheck", "phase": "typecheck"}],
         "tests": {
             "match": [{"files": {"app.py": "x: int = \"a\"\n"}}],
             "no_match": [{"files": {"app.py": "x: int = 1\n"}}]
@@ -477,11 +477,7 @@ pub fn ruff_lint_rule() -> Value {
     json!({
         "description": "The files pass ruff.",
         "scope": {"files": ["**/*.py"]},
-        "enforce": [{"run": {
-            "phase": "lint",
-            "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
-            "files": {"tool": "ruff", "op": "lint"}
-        }}],
+        "enforce": [{"run": "ruff/lint", "args": ["."], "phase": "lint", "on_files": {"run": "ruff/lint"}}],
         "tests": {"match": [{"files": {"x.py": "import os\n"}}]}
     })
 }

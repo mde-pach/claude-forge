@@ -71,7 +71,7 @@ macro_rules! code_kinds {
 }
 
 code_kinds! {
-    /// Judges a change and returns findings (a rule's `extension` action).
+    /// Judges a change and returns findings (a rule's `run: forge/<name>`).
     Check,
     /// Reads one manifest entry into dependencies (a dependency source's `read[].read_by`).
     Form,
@@ -87,7 +87,7 @@ code_kinds! {
     Probe,
     /// Answers type questions through a language server (a tool's `serve`).
     TypeService,
-    /// Performs a setup step (a setup action's `extension`).
+    /// Performs a setup step (a setup action's `run: forge/<name>`).
     SetupAction,
     /// Finds a machine value a sandbox setting needs (a sandbox entry's `{name}` value).
     SandboxValue,

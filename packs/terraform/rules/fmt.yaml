@@ -1,10 +1,9 @@
 description: Terraform and OpenTofu files are formatted (terraform fmt; tofu fmt in an OpenTofu project).
 scope: {files: ["**/*.tf", "**/*.tfvars", "**/*.tofu"]}
 enforce:
-  - run:
-      phase: format
-      whole: {tool: terraform, op: format-check}
-      files: {tool: terraform, op: format-files}
+  - run: terraform/format-check
+    phase: format
+    on_files: {run: terraform/format-files}
 tests:
   match:
     - files: {infra/main.tf: "resource \"terraform_data\" \"build\" {\ninput=\"v1\"\n}\n"}

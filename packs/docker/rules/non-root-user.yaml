@@ -1,10 +1,9 @@
 description: "The final stage runs as a non-root USER, set in it or inherited from the named stage it builds on (images that run non-root by default, cgr.dev/, dhi.io/ or *nonroot*, are exempt)."
 scope: {files: ["@dockerfile"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {extension: docker-nonroot}
-      when_changed: ["@dockerfile"]
+  - run: forge/docker-nonroot
+    phase: lint
+    when_changed: ["@dockerfile"]
 tests:
   match:
     - files: {Dockerfile: "FROM python:3.13-slim\nCMD [\"python\"]\n", .dockerignore: ".env*\n.git\n"}

@@ -39,23 +39,12 @@ const TEMPLATES: &str = "helm-templates";
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct With {
-    /// The operation: kube-linter's `lint`.
-    op: Op,
     /// The kube-linter checks to run.
     checks: Vec<String>,
 }
 
-/// The operations of kube-linter this code runs.
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum Op {
-    /// The tool file's `lint`.
-    Lint,
-}
-
 pub(crate) fn check(call: &Call<'_>) -> Answer {
     let with: With = call.with()?;
-    let Op::Lint = with.op;
     let data: Data = call.data(DATA)?;
     let says = [data.kind, data.api_version];
     let charts: Vec<&str> = call.role(CHARTS)?.iter().map(|c| dir_of(c)).collect();

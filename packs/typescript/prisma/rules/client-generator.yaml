@@ -1,10 +1,8 @@
 description: The Prisma schema uses the prisma-client generator (Prisma 7), not prisma-client-js.
 enforce:
-  - run:
-      phase: lint
-      whole:
-        shell: "! grep -nE 'provider[[:space:]]*=[[:space:]]*\"prisma-client-js\"' /dev/null $(git ls-files -co --exclude-standard '*.prisma')"
-      when_changed: ["**/*.prisma"]
+  - shell: "! grep -nE 'provider[[:space:]]*=[[:space:]]*\"prisma-client-js\"' /dev/null $(git ls-files -co --exclude-standard '*.prisma')"
+    phase: lint
+    when_changed: ["**/*.prisma"]
 when:
   dep: npm:prisma >=7.0.0 <8.0.0-0
 tests:

@@ -438,12 +438,12 @@ fn s06_155_e_an_option_given_to_an_operation_its_server_answers_is_refused_at_lo
     let lint = json!({
         "description": "The files pass ruff.",
         "scope": {"files": ["**/*.py"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint", "args": [".", "--select", "F"]}}}],
+        "enforce": [{"run": "ruff/lint", "args": [".", "--select", "F"], "phase": "lint"}],
         "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
     });
     p.pack(&Pack::new("t").rule("lint", lint));
 
-    let issue = p.assert_refused_at("t/rules/lint.yaml", "/enforce/0/run/whole/args/1");
+    let issue = p.assert_refused_at("t/rules/lint.yaml", "/enforce/0/args/1");
 
     assert!(issue["message"].as_str().is_some_and(|m| m.contains("takes no option (--select)")), "{issue:?}");
 }
@@ -454,12 +454,12 @@ fn s06_51_a_a_shell_command_naming_an_operation_its_server_answers_is_refused_at
     let lint = json!({
         "description": "The files pass ruff.",
         "scope": {"files": ["**/*.py"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "{op:ruff/lint} .", "tools": ["ruff"]}}}],
+        "enforce": [{"shell": "{op:ruff/lint} .", "tools": ["ruff"], "phase": "lint"}],
         "tests": {"match": [{"files": {"x.py": "import os\n"}}]},
     });
     p.pack(&Pack::new("t").rule("lint", lint));
 
-    let issue = p.assert_refused_at("t/rules/lint.yaml", "/enforce/0/run/whole/shell");
+    let issue = p.assert_refused_at("t/rules/lint.yaml", "/enforce/0/shell");
 
     assert!(issue["message"].as_str().is_some_and(|m| m.contains("{op:ruff/lint}")), "{issue:?}");
 }

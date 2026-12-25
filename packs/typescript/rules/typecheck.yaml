@@ -5,9 +5,8 @@ scope: {language: typescript}
 when: {environment: npm}
 enforce:
   # the running language server answers it when it serves the operation (06.155); otherwise tsc: plain diagnostics (--pretty false); incremental, with the build info in the rule's state directory, never next to the project's tsconfig or its composite build info
-  - run:
-      phase: typecheck
-      whole: {tool: tsc, op: typecheck-incremental}
+  - run: tsc/typecheck-incremental
+    phase: typecheck
 tests:
   match:
     - files:

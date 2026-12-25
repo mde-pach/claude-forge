@@ -1,9 +1,8 @@
 description: "A pydantic-settings field of a BaseSettings class in a changed file is listed in the .env template next to it (.env.example, .env.template, .env.sample, .env.dist, .env.<name>.example): always when it has no default, and also with a default when the template already lists at least half of the class's variables. Checked at Stop and pre-commit."
 scope: {language: python}
 enforce:
-  - run:
-      phase: lint
-      whole: {extension: env-example-py}
+  - run: forge/env-example-py
+    phase: lint
 tests:
   match:
     - head:

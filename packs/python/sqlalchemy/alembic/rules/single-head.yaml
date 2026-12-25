@@ -1,11 +1,9 @@
 description: Alembic has a single head.
 scope: {language: python}
 enforce:
-  - run:
-      phase: migration
-      whole:
-        shell: test "$({op:alembic/heads} | wc -l)" -le 1
-      when_changed: ["@alembic-migrations"]
+  - shell: test "$({op:alembic/heads} | wc -l)" -le 1
+    phase: migration
+    when_changed: ["@alembic-migrations"]
 tests:
   match:
     - head:

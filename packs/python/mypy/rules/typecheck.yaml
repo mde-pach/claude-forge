@@ -5,9 +5,8 @@ replaces: [python/typecheck, python/ty]
 # proposes the manager's sync from its lock)
 when: {environment: pypi}
 enforce:
-  - run:
-      phase: typecheck
-      whole: {tool: mypy, op: typecheck}
+  - run: mypy/typecheck
+    phase: typecheck
 tests:
   match:
     - files: {example.py: "x: int = \"one\"\n"}

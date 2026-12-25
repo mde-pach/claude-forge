@@ -467,7 +467,7 @@ fn s06_21_playwright_runs_from_the_projects_bin_under_buns_runtime() {
     let script = |tool: &str| {
         json!({
             "description": format!("{tool} passes."),
-            "enforce": [{"run": {"phase": "lint", "whole": {"tool": tool, "op": if tool == "gg" { "lint" } else { "test" }}}}],
+            "enforce": [{"run": if tool == "gg" { "gg/lint".to_owned() } else { format!("{tool}/test") }, "phase": "lint"}],
             "tests": {"match": [file_case("a.txt", "x\n")]}
         })
     };

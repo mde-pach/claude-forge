@@ -1,10 +1,10 @@
 description: "Each dependency a pyproject.toml gains ([project] dependencies and optional-dependencies, [dependency-groups], [tool.uv] dev-dependencies, [tool.poetry.*dependencies]) exists on PyPI, has a release that is not yanked, and was first uploaded at least 3 days ago; names an explicit private index serves (uv sources, Poetry explicit sources) and path, git or URL sources are their own."
 scope: {files: ["**/pyproject.toml"]}
 enforce:
-  - run:
-      phase: lint
-      whole: {extension: new-deps, with: {ecosystem: pypi, cooldown_seconds: 259200}}
-      when_changed: ["**/pyproject.toml"]
+  - run: forge/new-deps
+    with: {ecosystem: pypi, cooldown_seconds: 259200}
+    phase: lint
+    when_changed: ["**/pyproject.toml"]
 tests:
   match:
     - head: {pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\ndependencies = [\n    \"httpx>=0.28\",\n]\n"}
