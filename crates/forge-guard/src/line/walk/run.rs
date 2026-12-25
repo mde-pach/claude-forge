@@ -3,8 +3,10 @@
 use super::flow::After;
 use super::{Raw, Scope, Walker};
 use crate::line::args::{self, Arg};
-use crate::line::{Dir, Dirs, SimpleCommand, Stage, Word, basename, builtins, call, chdir, is_assignment, is_option};
-use crate::model::{OptionClass, Options, Runs};
+use crate::line::{
+    Call, Dir, Dirs, SimpleCommand, Stage, Word, basename, builtins, call, chdir, is_assignment, is_option,
+};
+use crate::model::{OptionKind, Options, Stdin};
 
 impl Walker<'_> {
     /// Reads a command's wrappers and runners, records it and the files it names, and walks the command lines it runs:
@@ -19,10 +21,9 @@ impl Walker<'_> {
         // wrappers: a command that runs the one after its options
         while k < n {
             positions.push(k);
-            let Some((next, operand)) = self.wrapped(&words, k, &mut dirs) else { break };
+            let Some((next, before)) = self.wrapped(&words, k, &mut dirs) else { break };
             // env NAME=value cmd
-            k = assignments(&words, next, true, &mut assigns);
-            k += usize::from(operand && k < n);
+            k = n.min(assignments(&words, next, true, &mut assigns) + before);
         }
         let effective = positions.last().copied();
         // runners: npx X, uv run X, python -m X …
@@ -73,28 +74,28 @@ impl Walker<'_> {
         after
     }
 
-    /// Where the command run by a wrapper at `k` starts, after the wrapper's options, and whether an operand comes
-    /// first; `None` when the word is no wrapper or runs no command (`command -v x` only looks a name up;
-    /// `env -S '…'` runs a command line, its `runs`). A `dir` option moves `dirs`.
-    fn wrapped(&self, words: &[Word], k: usize, dirs: &mut Dirs) -> Option<(usize, bool)> {
-        let model = self.models.get(basename(&words[k].text))?;
-        let (options, operand) = (&model.options, model.wrapper?.operand);
+    /// Where the command run by a wrapper at `k` starts, after the wrapper's options, and how many words come before
+    /// it; `None` when the word is no wrapper or runs no command (`command -v x` only looks a name up; `env -S '…'`
+    /// runs a command line). A `<dir>` option moves `dirs`.
+    fn wrapped(&self, words: &[Word], k: usize, dirs: &mut Dirs) -> Option<(usize, usize)> {
+        let model = self.models.get(basename(&words[k].text)).filter(|m| m.subcommands.is_empty())?;
+        let (options, before) = (&model.options, model.operands.before_command()?);
         let mut next = k + 1;
-        for arg in args::tokens(words, k + 1, options) {
+        for arg in args::tokens(words, k + 1, model) {
             match arg {
-                Arg::Opt(o) if o.is(options, OptionClass::Lookup) || o.is(options, OptionClass::Split) => return None,
+                Arg::Opt(o) if o.is(options, OptionKind::NoOp) || o.is(options, OptionKind::Shell) => return None,
                 Arg::Opt(o) => {
-                    if o.is(options, OptionClass::Dir) {
+                    if o.is(options, OptionKind::Dir) {
                         let home = self.start.home.as_deref();
                         *dirs = dirs.map(|dir| o.value.map_or(Dir::Unknown, |v| chdir(dir, Some(v), home)));
                     }
                     next = o.next;
                 }
-                Arg::End(i) => return Some((i + 1, operand)),
-                Arg::Positional(i) => return Some((i, operand)),
+                Arg::End(i) => return Some((i + 1, before)),
+                Arg::Positional(i) => return Some((i, before)),
             }
         }
-        Some((next, operand))
+        Some((next, before))
     }
 
     /// Where the command at `e` moves the shell when it is `cd`, `pushd` or `popd`.
@@ -115,40 +116,30 @@ impl Walker<'_> {
         }))
     }
 
-    /// The command lines the command at `e` runs besides its positions, as its model's `runs` say (04.99, 04.106).
+    /// The command lines the command at `e` runs besides its positions (04.99, 04.106): a `<shell>` option's, the text
+    /// on its input when it is a shell given no script, its `<shell>...` operands, the words nested in its arguments.
     fn runs(&self, words: &[Word], e: usize, input: Option<&str>, stage: Option<Stage>) -> Vec<(Nested, Scope)> {
-        let Some(model) = self.models.get(basename(&words[e].text)) else {
+        let Some(call) = Call::at(self.models, words, e) else {
             return Vec::new();
         };
+        let rest = &words[call.rest.min(words.len())..];
         let mut out = Vec::new();
-        let mut reads_input = true;
-        for runs in &model.runs {
-            match runs {
-                Runs::Script { files, applets } => {
-                    let from = match words.get(e + 1) {
-                        _ if applets.is_empty() => e + 1,
-                        Some(w) if applets.contains(&w.text) => e + 2,
-                        _ => return Vec::new(),
-                    };
-                    match given(words, from, &model.options) {
-                        Given::Text(text) => {
-                            out.push((Nested::Text(text), Scope::Own));
-                            reads_input = false;
-                        }
-                        Given::File => reads_input &= !*files,
-                        Given::Nothing => {}
-                    }
-                }
-                Runs::Input if reads_input => {
-                    let text = input.map(str::to_owned).or_else(|| self.piped_into(stage?));
-                    out.extend(text.map(|t| (Nested::Text(t), Scope::Own)));
-                }
-                Runs::Input => {}
-                Runs::Arguments => out.push((Nested::Text(join_texts(&words[e + 1..])), Scope::Same)),
-                Runs::Between { after, until } => out
-                    .extend(between(&words[e + 1..], after, until).map(|ws| (Nested::Words(ws.to_vec()), Scope::Own))),
+        let reads_input = match given(rest, &call) {
+            Given::Text(text) => {
+                out.push((Nested::Text(text), Scope::Own));
+                false
             }
+            Given::Word => !call.operands().program(),
+            Given::Nothing => true,
+        };
+        if call.stdin() == Some(Stdin::Shell) && reads_input {
+            let piped = || self.piped_into(stage?);
+            out.extend(input.map(str::to_owned).or_else(piped).map(|t| (Nested::Text(t), Scope::Own)));
         }
+        if call.operands().shell() {
+            out.push((Nested::Text(join_texts(rest)), Scope::Same));
+        }
+        out.extend(nested(rest, call.options()).map(|ws| (Nested::Words(ws.to_vec()), Scope::Own)));
         out
     }
 
@@ -168,31 +159,28 @@ enum Nested {
     Words(Vec<Word>),
 }
 
-/// What a command that runs scripts is given: a script option's command line, a script file, or neither.
+/// What a command that may run a command line is given: that line, another word first, or neither.
 enum Given {
     Text(String),
-    File,
+    Word,
     Nothing,
 }
 
-/// What the words from `from` give a command: the value of its first `script` option (a `split` option's with the
-/// words after it), or a positional word (a script file).
-fn given(words: &[Word], from: usize, options: &Options) -> Given {
-    for arg in args::tokens(words, from, options) {
+/// What `words`, those after the command `call`, give it: the value of its first `<shell>` option, with the words after
+/// it where its operands are a command (`env -S`), or an operand.
+fn given(words: &[Word], call: &Call<'_>) -> Given {
+    for arg in args::tokens(words, 0, call.vocabulary()) {
         match arg {
-            Arg::Opt(o) if o.is(options, OptionClass::Split) => {
-                let mut text = o.value.unwrap_or_default().to_owned();
-                for w in &words[o.next.min(words.len())..] {
-                    text.push(' ');
-                    text.push_str(&w.text);
-                }
-                return Given::Text(text);
-            }
-            Arg::Opt(o) if o.is(options, OptionClass::Script) => {
-                return o.value.map_or(Given::Nothing, |v| Given::Text(v.to_owned()));
+            Arg::Opt(o) if o.is(call.options(), OptionKind::Shell) => {
+                let after = match call.operands().before_command() {
+                    Some(_) => &words[o.next.min(words.len())..],
+                    None => &[],
+                };
+                let texts: Vec<&str> = o.value.into_iter().chain(after.iter().map(|w| w.text.as_str())).collect();
+                return if texts.is_empty() { Given::Nothing } else { Given::Text(texts.join(" ")) };
             }
             Arg::Opt(_) | Arg::End(_) => {}
-            Arg::Positional(_) => return Given::File,
+            Arg::Positional(_) => return Given::Word,
         }
     }
     Given::Nothing
@@ -236,12 +224,14 @@ fn assignments(words: &[Word], from: usize, quoted: bool, assigns: &mut Vec<(Str
     from + assigns.len() - before
 }
 
-/// The words between one of `after` and the next of `until` (`find . -exec rm {} ;`), the empty runs left out.
-fn between<'a>(words: &'a [Word], after: &'a [String], until: &'a [String]) -> impl Iterator<Item = &'a [Word]> {
+/// The commands nested in `words` (`find . -exec rm {} ;`): those between a nesting option and the next word that ends
+/// it, the empty ones left out.
+fn nested<'a>(words: &'a [Word], options: &'a Options) -> impl Iterator<Item = &'a [Word]> {
+    let after = options.of(OptionKind::Nested);
     let mut rest = words;
     std::iter::from_fn(move || {
         let start = rest.iter().position(|w| after.contains(&w.text))? + 1;
-        let end = start + rest[start..].iter().position(|w| until.contains(&w.text))?;
+        let end = start + rest[start..].iter().position(|w| options.nested_ends().contains(&w.text))?;
         let found = &rest[start..end];
         rest = &rest[end + 1..];
         Some(found)

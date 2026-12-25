@@ -11,6 +11,15 @@
         "$ref": "#/$defs/Ecosystem"
       }
     },
+    "managers": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/Manager"
+      }
+    },
     "facts": {
       "type": [
         "object",
@@ -79,7 +88,7 @@
       }
     }
   },
-  "description": "Ecosystems, facts, signals, dependency sources, locks, environments, workspaces, libraries, publishing evidence\nand languages a pack declares.",
+  "description": "Ecosystems, managers, facts, signals, dependency sources, locks, environments, workspaces, libraries, publishing\nevidence and languages a pack declares.",
   "title": "EcosystemFile",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
@@ -127,6 +136,16 @@
             "null"
           ]
         },
+        "create": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Create"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "installed": {
           "anyOf": [
             {
@@ -167,6 +186,30 @@
       "required": [
         "description"
       ]
+    },
+    "Create": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "{name}": {
+          "type": "string",
+          "description": "For a bare name."
+        },
+        "@{scope}": {
+          "type": "string",
+          "description": "For `@scope`."
+        },
+        "@{scope}/{name}": {
+          "type": "string",
+          "description": "For `@scope/name`."
+        }
+      },
+      "required": [
+        "{name}",
+        "@{scope}",
+        "@{scope}/{name}"
+      ],
+      "description": "The package that initializes a project (`npm create vite` runs `create-vite`), by the form of the name given."
     },
     "Installed": {
       "type": "object",
@@ -228,6 +271,10 @@
         "bin": {
           "type": "string",
           "description": "Its executables' directory, under its root (`.bin`, `bin`)."
+        },
+        "bin_executable": {
+          "type": "boolean",
+          "description": "The guard counts a program of `bin` as installed only when it can be run, not as soon as the file exists\n(04.112)."
         },
         "probe": {
           "type": [
@@ -475,6 +522,47 @@
         "into"
       ],
       "description": "What installs a rule test project's packages (04.83)."
+    },
+    "Manager": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string"
+        },
+        "says": {
+          "type": "string",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "add": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requirements": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sync": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "declare": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "ecosystem",
+        "says"
+      ]
     },
     "Fact": {
       "type": "object",

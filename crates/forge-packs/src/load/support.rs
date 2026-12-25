@@ -7,7 +7,7 @@ mod versions;
 use std::collections::BTreeMap;
 
 use crate::hook::Saved;
-use crate::ids::{CommandId, FactName, RoleName};
+use crate::ids::{CommandId, EcosystemId, RoleName};
 use crate::issues::{Origin, ptr};
 use crate::load::{Ctx, Found, find_cycle, globs};
 use crate::model::support::{CommandModel, Role};
@@ -77,7 +77,7 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
 }
 
 /// Command models: one pack each, a project pack's or the project layer's replacing a bundled one (06.8, 02.29);
-/// their facts exist, and no two answer to one alias (06.9).
+/// their ecosystems exist, and no two answer to one alias (06.9).
 pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<CommandId, CommandModel> {
     let mut out = BTreeMap::new();
     for f in found {
@@ -93,14 +93,8 @@ pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap
         ) else {
             continue;
         };
-        if let Some(m) = &model.managed_by {
-            ctx.resolve::<FactName>(m.as_str(), &file, "/managed_by".into());
-        }
-        if let Some(m) = &model.manager {
-            ctx.resolve::<FactName>(m.fact.as_str(), &file, "/manager/fact".into());
-        }
-        for (i, d) in model.declared.iter().enumerate() {
-            ctx.resolve::<FactName>(d.fact.as_str(), &file, format!("/declared/{i}/fact"));
+        if let Some(e) = &model.ecosystem {
+            ctx.resolve::<EcosystemId>(e.as_str(), &file, "/ecosystem".into());
         }
         out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model: Saved::new(written, model) });
     }

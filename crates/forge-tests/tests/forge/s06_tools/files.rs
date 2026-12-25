@@ -73,7 +73,7 @@ fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
 #[test]
 fn s06_8_b_a_project_command_model_adds_a_command() {
     let p = Project::new();
-    p.pack(&Pack::new("t").policy("no-rm", no_rm_policy()).command("myeval", json!({"interprets": "argument"})));
+    p.pack(&Pack::new("t").policy("no-rm", no_rm_policy()).command("myeval", json!({"operands": ["<shell>..."]})));
     p.apply();
     let s = p.session();
 

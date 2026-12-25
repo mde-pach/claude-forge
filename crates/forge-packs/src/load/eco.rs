@@ -11,7 +11,7 @@ use crate::model::Owner;
 use crate::model::code::{FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
-    DepRead, DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Lock, Signal, SignalValue,
+    DepRead, DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Lock, Manager, Signal, SignalValue,
 };
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
@@ -276,9 +276,12 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             fact.signals = ordered;
         }
     }
-    let of_locks = locks.iter().map(|l| (&l.entry.ecosystem, &l.entry.manager, &l.file, &l.pointer));
-    let of_runs = runs.iter().map(|(e, file, at)| (&e.ecosystem, &e.manager, file, at));
-    check_managers(&index, of_locks.chain(of_runs), ctx);
+    let managers = managers(&files, ctx);
+    let of_locks = locks.iter().map(|l| (&l.entry.ecosystem, &l.entry.manager, &l.file, ptr(&l.pointer, "manager")));
+    let of_runs = runs.iter().map(|(e, file, at)| (&e.ecosystem, &e.manager, file, ptr(at, "manager")));
+    let of_managers = managers.iter().map(|(name, (_, m, file))| (&m.ecosystem, name, file, ptr("/managers", name)));
+    check_managers(&index, of_locks.chain(of_runs).chain(of_managers), ctx);
+    index.managers = managers.into_iter().map(|(name, (_, m, _))| (name, m)).collect();
     for d in &mut deps {
         d.entry.names = index.ecosystems.get(&d.entry.ecosystem).and_then(|e| e.names.clone());
     }
@@ -331,6 +334,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         modules,
         import_names: e.import_names.clone().unwrap_or_default().into_iter().collect(),
         manager,
+        create: e.create.clone(),
         installed: e.installed.clone(),
         environment: e.environment.clone(),
         install: e.install.clone(),
@@ -423,14 +427,47 @@ fn env_entry(r: &w::EnvEntry, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Opti
     Some((entry, f.file.clone(), p))
 }
 
-/// 03.8: an environment's or a lock's `manager` is a value of its ecosystem's manager fact.
+/// The managers the files declare, by name: a project pack's replaces a bundled one, two of one origin are refused.
+fn managers(files: &[EcoFile], ctx: &mut Ctx<'_>) -> BTreeMap<String, (Origin, Manager, FileRef)> {
+    let mut out: BTreeMap<String, (Origin, Manager, FileRef)> = BTreeMap::new();
+    for (f, (name, m)) in files.iter().flat_map(|f| f.wire.managers.iter().flatten().map(move |m| (f, m))) {
+        let at = ptr("/managers", name);
+        let Some(ecosystem) = ctx.resolve::<EcosystemId>(&m.ecosystem, &f.file, ptr(&at, "ecosystem")) else {
+            continue;
+        };
+        let command = [&m.add, &m.requirements, &m.sync].iter().any(|c| c.is_some());
+        if m.declare.is_some() && command {
+            let says = "packages are declared by hand only where no command adds them (03.74)";
+            ctx.issues.error(&f.file, ptr(&at, "declare"), says);
+        }
+        match out.get(name) {
+            Some((origin, _, first)) if *origin == f.origin => {
+                ctx.issues.error(&f.file, at, format!("the manager {name} is already declared in {first} (03.74)"));
+            }
+            Some((Origin::Project, ..)) => {}
+            _ => {
+                let manager = Manager {
+                    ecosystem,
+                    says: m.says.clone(),
+                    add: m.add.clone(),
+                    requirements: m.requirements.clone(),
+                    sync: m.sync.clone(),
+                    declare: m.declare.clone(),
+                };
+                out.insert(name.clone(), (f.origin, manager, f.file.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// 03.8: a manager's name, and an environment's or a lock's `manager`, is a value of its ecosystem's manager fact.
 fn check_managers<'e>(
     index: &EcosystemIndex,
-    entries: impl Iterator<Item = (&'e EcosystemId, &'e String, &'e FileRef, &'e String)>,
+    entries: impl Iterator<Item = (&'e EcosystemId, &'e String, &'e FileRef, String)>,
     ctx: &mut Ctx<'_>,
 ) {
-    for (eco, value, file, at) in entries {
-        let pointer = ptr(at, "manager");
+    for (eco, value, file, pointer) in entries {
         let fact = index.ecosystems.get(eco).and_then(|e| e.manager.clone());
         match fact.and_then(|f| index.facts.get(&f)) {
             Some(f) if f.values().contains(&value.as_str()) => {}

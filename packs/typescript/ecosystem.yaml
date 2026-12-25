@@ -4,6 +4,8 @@ ecosystems:
   npm:
     description: "JavaScript packages (the npm registry)"
     manager: js.pm
+    # what `npm create <name>`, `npm init <name>` and the like run (docs.npmjs.com/cli/v11/commands/npm-init)
+    create: {"{name}": "create-{name}", "@{scope}": "@{scope}/create", "@{scope}/{name}": "@{scope}/create-{name}"}
     # an installed package (node_modules/<name>/package.json) names itself and its version
     installed: {manifest: package.json, format: json, name: name, version: version}
     environment:

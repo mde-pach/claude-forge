@@ -1,2 +1,7 @@
 aliases: [nodejs]
-stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command]}
+options:
+  <value>: [-r, --require, --import, --loader, --env-file, --cwd, --preload]
+  inline-program: [-e, -p, --eval, --print, --command]
+operands: [<program>]
+stdin: program
+options_combine: false

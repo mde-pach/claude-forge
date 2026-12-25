@@ -1,3 +1,10 @@
+# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+managers:
+  poetry:
+    ecosystem: pypi
+    says: "This project uses Poetry: `poetry add <pkg>` (`--group dev` for tooling), and `poetry install` for its environment."
+    add: poetry add
+    sync: poetry install
 signals:
   python.pm:
     - {rank: 20, value: poetry, when: {files: [poetry.lock], in: [unit, project]}}

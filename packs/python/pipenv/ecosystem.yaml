@@ -1,3 +1,11 @@
+# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+managers:
+  pipenv:
+    ecosystem: pypi
+    says: "This project uses Pipenv: `pipenv install <pkg>` (`--dev` for tooling), and `pipenv install` for its environment."
+    add: pipenv install
+    requirements: -r
+    sync: pipenv install
 signals:
   python.pm:
     - {rank: 40, value: pipenv, when: {any: [files: [Pipfile.lock], files: [Pipfile]]}}

@@ -1,2 +1,1 @@
-options:
-  value: [--schema]
+options: {<value>: [--schema]}

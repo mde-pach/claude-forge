@@ -5,12 +5,14 @@ use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
 use forge_core::template::Template;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
 use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::environment::{Environment, Installed, LaunchHole, Otherwise, Way};
+use crate::model::holes::holes;
 use crate::model::values::Globs;
 use crate::model::workspace::Members;
 
@@ -29,6 +31,8 @@ pub struct Ecosystem {
     pub import_names: BTreeMap<String, Vec<String>>,
     /// The fact naming its package manager.
     pub manager: Option<FactName>,
+    /// The package a project initializer is.
+    pub create: Option<Create>,
     /// How an installed package's manifest is read.
     pub installed: Option<Installed>,
     /// The project's installed environment.
@@ -41,6 +45,84 @@ pub struct Ecosystem {
     pub probe: Option<CodeRef<kind::Probe>>,
     /// The code writing the manifest that declares a rule test project's packages (`tests.deps`, 04.83).
     pub write_deps: Option<CodeRef<kind::WriteDeps>>,
+}
+
+holes! {
+    /// What the initializer package of a bare name names.
+    NameHole {
+        /// The name.
+        Name,
+    }
+    /// What the initializer package of `@scope` names.
+    ScopeHole {
+        /// The scope, without its `@`.
+        Scope,
+    }
+    /// What the initializer package of `@scope/name` names.
+    ScopedHole {
+        /// The scope, without its `@`.
+        Scope,
+        /// The name.
+        Name,
+    }
+    /// What the reason of a manager's refusal names.
+    OtherHole {
+        /// The command that is not the manager.
+        Other,
+    }
+    /// What the way to declare packages by hand names.
+    DeclareHole {
+        /// The packages as the command names them, each in backquotes.
+        Packages,
+        /// The packages, as words of a command.
+        Names,
+    }
+}
+
+/// The package that initializes a project (`npm create vite` runs `create-vite`), by the form of the name given.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Create {
+    /// For a bare name.
+    #[serde(rename = "{name}")]
+    pub(crate) name: Template<NameHole>,
+    /// For `@scope`.
+    #[serde(rename = "@{scope}")]
+    pub(crate) scope: Template<ScopeHole>,
+    /// For `@scope/name`.
+    #[serde(rename = "@{scope}/{name}")]
+    pub(crate) scoped: Template<ScopedHole>,
+}
+
+impl Create {
+    /// The package `create x` runs.
+    pub fn package(&self, x: &str) -> String {
+        match x.strip_prefix('@').map(|scope| scope.split_once('/').ok_or(scope)) {
+            None => self.name.fill(|NameHole::Name| x.into()),
+            Some(Err(scope)) => self.scope.fill(|ScopeHole::Scope| scope.into()),
+            Some(Ok((scope, name))) => self.scoped.fill(|hole| match hole {
+                ScopedHole::Scope => scope.into(),
+                ScopedHole::Name => name.into(),
+            }),
+        }
+    }
+}
+
+/// How packages are put into a project, for one value of its ecosystem's manager fact (spec 03 `managers`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Manager {
+    /// The ecosystem.
+    pub ecosystem: EcosystemId,
+    /// Why another way is refused (`{other}`, the command that is not the manager).
+    pub says: Template<OtherHole>,
+    /// The command that adds packages.
+    pub add: Option<String>,
+    /// The option of `add` that takes a requirements file (`-r`).
+    pub requirements: Option<String>,
+    /// The command that installs the project.
+    pub sync: Option<String>,
+    /// Where no command adds packages: how they are declared by hand.
+    pub declare: Option<Template<DeclareHole>>,
 }
 
 /// A fact (spec 03): a name with a value per unit, from ranked signals.
@@ -191,6 +273,8 @@ pub struct EcosystemIndex {
     pub dependencies: Vec<DepSource>,
     /// Locks, by rank.
     pub locks: Vec<Lock>,
+    /// How packages are put into a project, by the value of its ecosystem's manager fact.
+    pub managers: BTreeMap<String, Manager>,
     /// Environment entries, in load order.
     pub environments: Vec<EnvEntry>,
     /// Manifest names marking a workspace package.

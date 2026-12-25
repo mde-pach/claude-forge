@@ -1,1 +1,2 @@
-wrapper: {value: [-n, --adjustment]}
+options: {<value>: [-n, --adjustment]}
+operands: [<command>]

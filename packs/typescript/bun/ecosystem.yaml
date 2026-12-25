@@ -1,3 +1,8 @@
+# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+managers:
+  bun:
+    ecosystem: npm
+    says: "This project's packages are managed with bun: `bun install` (`bun add <pkg>` to add one); installing with {other} would write another lock file."
 signals:
   js.pm:
     - {rank: 20, value: bun, when: {files: [bun.lock, bun.lockb]}}

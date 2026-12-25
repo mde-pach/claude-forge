@@ -1,5 +1,1 @@
-subcommands:
-  - sub: [run]
-    does: run
-    options:
-      value: [-n, --name, -p, --prefix, -e, --environment]
+subcommands: [{names: [run], does: run, options: {<value>: [-n, --name, -p, --prefix, -e, --environment]}}]

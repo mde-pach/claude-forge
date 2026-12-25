@@ -1,3 +1,13 @@
+# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+managers:
+  pyproject:
+    ecosystem: pypi
+    says: "This project declares its dependencies in pyproject.toml: add the package to `[project] dependencies` there (tooling: `[dependency-groups]`), then install the project."
+    declare: "add {packages} to [project] dependencies in pyproject.toml"
+  none:
+    ecosystem: pypi
+    says: "This project declares no dependencies yet; declare the package first: add `<pkg>==<version>` to requirements.txt, then `pip install -r requirements.txt`; or create the project with `uv init --bare`, then `uv add <pkg>`."
+    declare: "add {packages} to requirements.txt with its version (`name==1.2`), then `pip install -r requirements.txt`; or `uv init --bare && uv add {names}`"
 facts:
   python.requirements:
     description: "How the place's requirements files write their package entries: unpinned (a bare name or a range), pinned (only exact versions), none (no entry)."

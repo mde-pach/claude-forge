@@ -1,8 +1,10 @@
+# what it finds is changed by `-delete`, and by the command it runs: `find . -exec rm {} ;`, the
+# words after -exec up to ; or + (04.99)
 does: read
-# what it finds is changed by `-delete`, and by the command it runs
 options:
-  value: [-name, -iname, -path, -ipath, -regex, -iregex, -type, -newer, -maxdepth, -mindepth, -mtime, -mmin, -size, -perm, -user, -group]
-  output: [-fprint, -fprint0, -fls]
-  writes: [-delete, -exec, -execdir, -ok, -okdir]
-# `find . -exec rm {} ;`: the words after -exec up to ; or + run (04.99)
-nested: {after: [-exec, -execdir, -ok, -okdir], until: [;, +]}
+  <value>:
+    [-name, -iname, -path, -ipath, -regex, -iregex, -type, -newer, -maxdepth, -mindepth, -mtime, -mmin, -size,
+     -perm, -user, -group]
+  <output>: [-fprint, -fprint0, -fls]
+  writes: [-delete]
+  <command>... (;|+): [-exec, -execdir, -ok, -okdir]

@@ -46,7 +46,7 @@ fn s02_4_roles_tools_and_command_models_are_defined_once_per_kind() {
         &Pack::new("acme")
             .role("thing", json!({"description": "Thing files.", "files": ["thing/**"]}))
             .tool("thing", json!({"description": "The thing tool.", "source": ["path"]}))
-            .command("thing", json!({"options": {"value": ["-c"]}})),
+            .command("thing", json!({"options": {"<value>": ["-c"]}})),
     );
     q.assert_loads();
 }
@@ -156,13 +156,13 @@ fn s02_33_a_tool_and_a_command_model_may_share_an_id_but_not_two_models() {
     p.pack(
         &Pack::new("acme")
             .tool("thing", json!({"description": "The thing tool.", "source": ["path"]}))
-            .command("thing", json!({"options": {"value": ["-c"]}})),
+            .command("thing", json!({"options": {"<value>": ["-c"]}})),
     );
     p.assert_loads();
 
     let q = Load::new();
-    q.pack(&Pack::new("one").command("thing", json!({"options": {"value": ["-c"]}})));
-    q.pack(&Pack::new("two").command("thing", json!({"options": {"value": ["-c"]}})));
+    q.pack(&Pack::new("one").command("thing", json!({"options": {"<value>": ["-c"]}})));
+    q.pack(&Pack::new("two").command("thing", json!({"options": {"<value>": ["-c"]}})));
     q.assert_refused_at("commands/thing.yaml", "");
 }
 #[test]
@@ -519,6 +519,42 @@ fn s03_44_b_a_placeholder_no_value_gives_is_refused() {
         "environments": [{"ecosystem": "acmeeco", "manager": "none", "launch": ["pm", "run", "{name}"]}],
     })));
     p.assert_refused_at(".forge/packs/t/ecosystem.yaml", "/environments/0/launch/2");
+}
+/// The ecosystem `acmeeco`, its manager fact `acme.pm` taking `none`, and `managers`.
+fn managed(managers: &Value) -> Value {
+    json!({
+        "ecosystems": {"acmeeco": {"description": "Test packages.", "manager": "acme.pm"}},
+        "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+        "managers": managers,
+    })
+}
+#[rstest]
+#[case::a_value_the_fact_cannot_take(json!({"pm": {"ecosystem": "acmeeco", "says": "Use pm."}}), "/managers/pm")]
+#[case::an_unknown_ecosystem(json!({"none": {"ecosystem": "nowhere", "says": "x"}}), "/managers/none/ecosystem")]
+#[case::a_placeholder_of_no_value(
+    json!({"none": {"ecosystem": "acmeeco", "says": "x", "declare": "add {pinned}"}}), "/managers/none/declare"
+)]
+#[case::added_by_hand_and_by_a_command(
+    json!({"none": {"ecosystem": "acmeeco", "says": "x", "add": "pm add", "declare": "add {packages}"}}),
+    "/managers/none/declare"
+)]
+fn s03_8_a_manager_is_a_value_of_its_ecosystems_manager_fact(#[case] managers: Value, #[case] at: &str) {
+    let p = Load::new();
+    p.pack(&Pack::new("t").ecosystem(managed(&managers)));
+    p.assert_refused_at(".forge/packs/t/ecosystem.yaml", at);
+}
+#[test]
+fn s03_74_a_manager_is_declared_once_and_a_projects_replaces_the_bundled_one() {
+    let own = json!({"none": {"ecosystem": "acmeeco", "says": "Ask before adding a package."}});
+    let twice = Load::new();
+    twice.pack(&Pack::new("one").ecosystem(managed(&own)));
+    twice.pack(&Pack::new("two").ecosystem(json!({"managers": own})));
+    twice.assert_refused_at(".forge/packs/two/ecosystem.yaml", "/managers/none");
+
+    let replaced = Load::new();
+    let uv = json!({"managers": {"uv": {"ecosystem": "pypi", "says": "Use uv.", "add": "uv add"}}});
+    replaced.pack(&Pack::new("t").ecosystem(uv));
+    replaced.assert_loads();
 }
 #[test]
 fn s03_51_role_markers_are_a_closed_list() {
@@ -1044,11 +1080,31 @@ fn s06_5_a_project_pin_no_bundled_tool_pins_is_refused() {
     p.assert_refused("tools/gg.yaml", "invalid tool: gg pins a release no bundled pack pins");
 }
 #[test]
-fn s06_9_a_command_model_naming_an_unknown_fact_is_refused() {
+fn s06_9_a_command_model_naming_an_unknown_ecosystem_is_refused() {
     let p = Load::new();
-    p.pack(&Pack::new("t").command("mytool", json!({"managed_by": "no.such-fact"})));
+    p.pack(&Pack::new("t").command("mytool", json!({"ecosystem": "nowhere"})));
 
-    p.assert_refused_at("commands/mytool.yaml", "/managed_by");
+    p.assert_refused_at("commands/mytool.yaml", "/ecosystem");
+}
+#[rstest]
+#[case::option_kind(json!({"options": {"<valeu>": ["-c"]}}), "/options/<valeu>", "<paths-file>")]
+#[case::option_kind_of_a_subcommand(
+    json!({"subcommands": [{"names": ["x"], "options": {"value": ["-c"]}}]}), "/subcommands/0/options/value", "<value>"
+)]
+#[case::ends_of_a_nested_command(json!({"options": {"<command>... (;|)": ["-x"]}}), "/options/<command>... (;|)", "<end>")]
+#[case::operand(json!({"operands": ["<file>"]}), "/operands/0", "<path>...")]
+#[case::after_a_command(json!({"operands": ["<command>", "<value>"]}), "/operands/1", "nothing is read here")]
+#[case::after_paths(json!({"operands": ["<path>...", "of=<output>"]}), "/operands/1", "nothing is read here")]
+#[case::alias(json!({"aliases": ["thing", "{version}thing"]}), "/aliases/1", "{version}")]
+#[case::environment(json!({"environment": ["VIRTUAL_ENV"]}), "/environment/0", "its-folder")]
+#[case::downloads(json!({"downloads": "sometimes"}), "/downloads", "")]
+fn s06_166_a_command_model_in_no_notation_is_refused(#[case] model: Value, #[case] at: &str, #[case] says: &str) {
+    let p = Load::new();
+    p.pack(&Pack::new("t").command("mytool", model));
+
+    let issue = p.assert_refused_at("commands/mytool.yaml", at);
+
+    assert!(issue["message"].as_str().unwrap_or_default().contains(says), "{issue:#}");
 }
 #[test]
 fn s06_9_b_two_command_models_answering_to_one_alias_are_refused() {

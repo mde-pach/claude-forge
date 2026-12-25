@@ -156,7 +156,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.40** With `records`, `installs: {which, says}` reads each record body's commands as the command guard parses
   them (04.98) and reports installs: `which: any`, the record's first install of the project's dependencies;
   `which: unlocked`, each install that does not take the lock as it is (kinds `packages`, `option`, `instead`, from
-  the command models' `locked` class and `sync` subcommands). `says` gives each kind's message; `{command}`,
+  the command models' `locked` options and `sync` subcommands). `says` gives each kind's message; `{command}`,
   `{options}`, `{instead}`.
 - **04.41** A rule has at most one `grep` enforcement; a grep with both `pattern` and `patterns`, or with none of
   `pattern`, `patterns`, `table` and `records`, is refused.
@@ -455,14 +455,14 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   argument, or a heredoc or here-string fed to a command that is not a shell, is one word of that command.
 - **04.99** The guard follows what runs: lists, pipelines, subshells, `$(…)`, backticks, `<(…)`, the bodies of `if`,
   `while`, `for`, `case` and functions, and what the command models say runs: wrappers (`xargs`, `env -S`), the
-  commands nested in arguments (`nested`: `find -exec … ;`), and the text a command interprets (`shell` script
-  options, `interprets: stdin` — heredocs, here-strings and text piped in —, `interprets: argument` — `eval`), 8
+  commands nested in arguments (`<command>... (;|+)` options: `find -exec … ;`), and the text a command interprets
+  (`<shell>` options, `stdin: shell` — heredocs, here-strings and text piped in —, `<shell>...` operands — `eval`), 8
   levels deep. No command name is known to the guard but the shell's own `cd`, `pushd`, `popd`, `echo` and
   declarations (`export`, `declare`, `typeset`, `readonly`, `local`).
-- **04.100** Command positions follow the command models' `wrapper`, `run`, `exec` and `bins` (chapter 06, Formats): `sudo -u
-  bob nice -n 5 npx prisma migrate reset` has positions at `sudo`, `nice`, `npx`, `prisma`; `command -v x` runs
-  nothing.
-- **04.101** `cd` and `pushd` move the directory of later commands, a model's `chdir` or `dir` option the command's own,
+- **04.100** Command positions follow the command models' `<command>` operands and options, `does: run` and
+  `does: exec` (chapter 06, Formats): `sudo -u bob nice -n 5 npx prisma migrate reset` has positions at `sudo`,
+  `nice`, `npx`, `prisma`; `command -v x` (a `no-op` option) runs nothing.
+- **04.101** `cd` and `pushd` move the directory of later commands, a model's `<dir>` option the command's own,
   never its redirections', which the shell opens where it is. The directory is the set of those a command may run in,
   as a `cd` may fail or not run: after `cd x &&` and in the body of `if cd x`, where it leads; after `cd x ||`, where
   the shell was; after `cd x` ended by `;` or a newline, or in a branch, a loop or a `case`, both. A background job
@@ -475,24 +475,24 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (`cd sub; git checkout -- a.txt` judged on the root's `a.txt` too).
 - **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
   command without a model is read by the shell grammar alone.
-- **04.103** The longest `sub` that matches selects a subcommand; a `versioned` command also matches its name
-  followed by a version (`python3.12`, `pip3`).
-- **04.104** An option of a class that takes a word (`value`, `dir`, `requirements`, `with`, `interpreter`,
-  `package`, `module`, `files_from`, `output`: 06 Formats, "Option classes") takes the next word; `--x=v` (or `-x=v`) is read as `--x`
-  with the value `v` whatever its class. An option of the other classes (`editable`, `elsewhere`, `dry_run`,
-  `program`, `writes`, `locked`) takes no word, unless it is also listed in a class that takes one. An option no
-  class lists takes no word. The options a model's `wrapper`, `shell` and `stdin` list are read the same way, as
-  the command's own. A single-dash word that is not listed is a two-letter option with its value attached (`-Cdir`)
-  when that option takes a word; else its letters are one-letter options (`-rf`), unless the model has `stdin`
-  without `clusters`, the first that takes a word taking the rest of the word or the next word (`sh -lc 'cmd'`).
+- **04.103** The longest of a subcommand's `names` that matches selects it; an alias ending in `{version}` also matches
+  its name followed by a version (`python3.12`, `pip3`).
+- **04.104** An option of a kind written in `<>` (`<value>`, `<dir>`: 06 Formats, "Kinds of option") takes the next word;
+  `--x=v` (or `-x=v`) is read as `--x` with the value `v` whatever its kind. An option of any other kind
+  (`editable`, `no-op`) takes no word, unless it is also listed in a kind that takes one. An option no kind lists
+  takes no word. A single-dash word that is not listed is a two-letter option with its value attached (`-Cdir`)
+  when that option takes a word; else its letters are one-letter options (`-rf`), unless the model says
+  `options_combine: false`, the first that takes a word taking the rest of the word or the next word (`sh -lc 'cmd'`).
 - **04.105** A subcommand or command whose `does` is `run` makes the word after its options a command position; one
-  whose `does` is `exec` runs a package's binary, and fetches it unless it is installed in one of `exec.installed`.
-- **04.106** A command with `shell` parses the value of its `script` option as a nested command line; one that
-  `interprets: stdin` parses the input it reads when it has neither a script option nor a script file (a heredoc, a
-  here-string, the text `echo` or a fed command pipes into it); one that `interprets: argument` parses its arguments,
-  joined, as a command line run in the same shell (a `cd` inside moves later commands).
-- **04.107** A command with `stdin` reads its program from stdin when it is given none, as its `stdin` options say; a
-  command without `stdin` and without a model is taken to read its program from stdin.
+  whose `does` is `exec` runs a package's binary, and fetches it unless it is installed
+  (04.112).
+- **04.106** The value of a `<shell>` option is parsed as a nested command line; a command with `stdin: shell` parses the
+  input it reads when it has neither such an option nor a script file (a heredoc, a
+  here-string, the text `echo` or a fed command pipes into it); one whose operands are `<shell>...` parses its
+  arguments, joined, as a command line run in the same shell (a `cd` inside moves later commands).
+- **04.107** A command with `stdin` that runs a `<program>` reads its program from stdin when it is given none: no file,
+  no `<shell>`, `<command>` or `inline-program` option; or when it is told to (`-`, a `stdin` option). A command
+  without a model is taken to read its program from stdin.
 - **04.108** A line with a syntax error is split by a plain tokenizer and judged the same way; no input makes the
   guard fail.
 - **04.109** A guard entry has `command` (one matcher or a list, any matching), `decider`, or both; with both, the
@@ -503,22 +503,25 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   newline: one read over the lines of a script argument says `(?s)`.
 - **04.111** Each decider has its decision: `ephemeral-exec` and `package-add` ask, `package-manager` and
   `pre-turn-changes` deny; an entry giving the other decision is refused at load.
-- **04.112** `ephemeral-exec` finds a launcher that would fetch what it runs: one that `always` fetches, one given a
-  package option, a spec that is not a bare name, or a command installed in none of its `installed` places from the
-  command's directory up to the repository root; a `create` runs its initializer; a launcher in an unknown directory
+- **04.112** `ephemeral-exec` finds a launcher that would fetch what it runs: one that `downloads: always`, one given a
+  `<package>` option, a spec that is neither a name nor, where the operand is a `<program>`, a path, a module its
+  `downloads` match, or a command installed nowhere from the command's directory up to the repository root:
+  neither in its ecosystem's environment (in `bin`, able to run where `bin_executable` says so) nor as a package there
+  (`installed.manifest`); a `create` runs the initializer its ecosystem's `create` names; a launcher in an unknown directory
   or a command name expanded at run time holding a launcher is found.
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
-  paths, requirements files and editable installs name none, `with` options do, `dry_run` installs nothing.
+  paths, requirements files and editable installs name none, `<package>` options do, a `no-op` option installs
+  nothing.
   A `package-add` entry without `command` also judges an edit (09.50) of a manifest, a file a dependency source
   names, at any depth of its unit (03.24): it finds the packages the file declares once edited that it does not
   declare now, and its detail names
   them (`it adds <names>`). An edit whose text afterwards cannot be told before it runs finds none; a shell command
   that edits a manifest is judged by what it runs, not by the file it writes.
 - **04.114** `package-manager` (needs `fact`) finds packages put into the project around the way the fact names:
-  where it names a manager, every command `managed_by` the fact but that manager's `add`, `sync` and `change`, and an
-  environment made in the repository; where it names declared files, an install naming a package. An install aimed
-  elsewhere (an `elsewhere` option, an interpreter, environment or directory outside the repository) passes. The
-  reason is the manager's, with its detail. `fact` on another decider, or missing here, is refused.
+  where a command adds packages, every command of the fact's ecosystem but that manager's `add`, `sync` and `change`,
+  and an environment made in the repository; where they are declared by hand (`declare`), an install naming a package.
+  An install aimed elsewhere (an `elsewhere` option, an interpreter, environment or directory outside the repository) passes. The
+  reason is what the manager `says` (03.74), with how it adds them. `fact` on another decider, or missing here, is refused.
 - **04.115** `pre-turn-changes` (needs `command`) finds a `git checkout`/`git restore` whose pathspecs reach a path
   with uncommitted changes at the turn's start (the turn snapshot, untracked paths aside), detail naming it; with no
   turn snapshot or unknowable paths it finds the command with no detail; otherwise it finds nothing.

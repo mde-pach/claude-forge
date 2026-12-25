@@ -3,7 +3,7 @@
 use super::Walker;
 use crate::line::args::{self, Arg};
 use crate::line::{Dir, Dirs, Redirect, Word, basename, call, is_option};
-use crate::model::{OptionClass, Options, Output};
+use crate::model::{OptionKind, Options};
 use crate::touch::{File, Named, Touch, end_of};
 use forge_core::relpath::{named, normalize_lexically, resolve};
 
@@ -27,10 +27,10 @@ impl Walker<'_> {
         }
         let home = self.start.home.as_deref();
         let dirs = dirs.map(|dir| call.runs_in(dir, home));
-        let given = args::tokens(words, call.rest, call.options());
+        let given = args::tokens(words, call.rest, call.vocabulary());
         let touch = call.touch(&given);
         let (output, given): (Vec<Arg<'_>>, Vec<Arg<'_>>) =
-            given.into_iter().partition(|arg| matches!(arg, Arg::Opt(o) if o.is(call.options(), OptionClass::Output)));
+            given.into_iter().partition(|arg| matches!(arg, Arg::Opt(o) if o.is(call.options(), OptionKind::Output)));
         let last = given.iter().rev().find_map(|arg| if let Arg::Positional(i) = arg { Some(*i) } else { None });
         let mut written: Vec<(&Word, &str)> = output
             .iter()
@@ -38,22 +38,22 @@ impl Walker<'_> {
             .collect();
         let operands = given.iter().filter(|arg| matches!(arg, Arg::Positional(_))).count();
         let mut read = given;
-        match &call.model.output {
-            Some(Output::Last) if written.is_empty() && operands > 1 => {
+        match call.operands().output() {
+            Some("") if written.is_empty() && operands > 1 => {
                 read.retain(|arg| !matches!((arg, last), (Arg::Positional(i), Some(last)) if *i == last));
                 written.extend(last.map(|i| (&words[i], words[i].text.as_str())));
             }
-            Some(Output::Prefix(prefix)) => {
-                let after = |i: usize| Some((&words[i], words[i].text.strip_prefix(prefix.as_str())?));
+            Some("") | None => {}
+            Some(before) => {
+                let after = |i: usize| Some((&words[i], words[i].text.strip_prefix(before)?));
                 written
                     .extend(read.iter().filter_map(|arg| if let Arg::Positional(i) = arg { after(*i) } else { None }));
             }
-            Some(Output::Last) | None => {}
         }
         for (word, path) in written {
             self.word_names(word, path, Touch::Changes, &dirs);
             // into a directory, each file takes its own name
-            if matches!(call.model.output, Some(Output::Last)) {
+            if call.operands().output() == Some("") {
                 for arg in &read {
                     if let Arg::Positional(i) = arg {
                         let put = format!("{}/{}", path.trim_end_matches('/'), basename(&words[*i].text));

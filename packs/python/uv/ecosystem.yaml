@@ -1,3 +1,11 @@
+# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+managers:
+  uv:
+    ecosystem: pypi
+    says: "This project uses uv: `uv add <pkg>` (`--dev` for tooling)."
+    add: uv add
+    requirements: -r
+    sync: uv sync
 # uv's marks: its lock, or its settings (uv.toml, [tool.uv]), here or at the root (a uv
 # workspace has one lock).
 signals:

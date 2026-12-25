@@ -61,6 +61,10 @@ pub struct Environment {
     pub holds_project: bool,
     /// Its executables' directory, under its root (`.bin`, `bin`).
     pub bin: String,
+    /// The guard counts a program of `bin` as installed only when it can be run, not as soon as the file exists
+    /// (04.112).
+    #[serde(default)]
+    pub bin_executable: bool,
     /// The `probe` code that turns the path a way found into the root and its values (resolved on the ecosystem).
     pub(crate) probe: Option<String>,
     /// How a base tree copy takes it (08.44).

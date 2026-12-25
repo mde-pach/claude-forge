@@ -1,2 +1,1 @@
-shell: {script: -c, applets: [sh, ash]}
-interprets: stdin
+subcommands: [{names: [sh, ash], options: {<shell>: [-c]}, operands: [<program>], stdin: shell}]

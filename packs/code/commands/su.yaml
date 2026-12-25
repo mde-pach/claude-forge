@@ -1,2 +1,3 @@
-shell: {script: -c, files: false}
-interprets: stdin
+options: {<shell>: [-c]}
+operands: [<value>]
+stdin: shell

@@ -1,3 +1,8 @@
+# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+managers:
+  pnpm:
+    ecosystem: npm
+    says: "This project's packages are managed with pnpm: `pnpm install` (`pnpm add <pkg>` to add one); installing with {other} would write another lock file."
 signals:
   js.pm:
     - {rank: 21, value: pnpm, when: {files: [pnpm-lock.yaml]}}

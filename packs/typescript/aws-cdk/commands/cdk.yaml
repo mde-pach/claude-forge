@@ -1,2 +1,1 @@
-options:
-  value: [--profile, -c, --context, -a, --app, -o, --output]
+options: {<value>: [--profile, -c, --context, -a, --app, -o, --output]}

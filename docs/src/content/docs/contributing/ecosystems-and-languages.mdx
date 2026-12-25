@@ -54,7 +54,27 @@ ecosystems:
 `names`, `modules` and `write_deps` name pack extensions (code kinds `names`, `modules`, `write-deps`) bound in the
 pack's `code:`. `manager` is the fact that names a unit's package manager. `environment` is where the project's
 installed tools are (`<venv>/bin`), which a tool's `project` source looks in. `install` installs a rule test case's
-packages, and `into` is the folder it makes the environment in.
+packages, and `into` is the folder it makes the environment in. `create` names the package a project initializer is
+(`npm create vite` runs `create-vite`).
+
+### Package managers
+
+`managers` says how packages are put into a project, by the value of the ecosystem's manager fact. The
+`package-manager` decider answers with it when a command installs another way:
+
+```yaml
+# packs/python/uv/ecosystem.yaml (excerpt)
+managers:
+  uv:
+    ecosystem: pypi
+    says: "This project uses uv: `uv add <pkg>` (`--dev` for tooling)."
+    add: uv add
+    requirements: -r
+    sync: uv sync
+```
+
+Where no command adds packages, `declare` says how they are declared by hand, and only an install naming a package is
+refused. A project pack's entry replaces the bundled one of its name.
 
 ## Dependencies and locks
 

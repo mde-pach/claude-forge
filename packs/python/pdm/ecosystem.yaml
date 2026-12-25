@@ -1,3 +1,10 @@
+# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+managers:
+  pdm:
+    ecosystem: pypi
+    says: "This project uses PDM: `pdm add <pkg>` (`-dG dev` for tooling), and `pdm install` for its environment."
+    add: pdm add
+    sync: pdm install
 signals:
   python.pm:
     - {rank: 30, value: pdm, when: {files: [pdm.lock], in: [unit, project]}}

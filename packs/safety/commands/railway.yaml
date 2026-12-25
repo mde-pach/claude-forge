@@ -1,2 +1,1 @@
-options:
-  value: [-s, --service, -e, --environment]
+options: {<value>: [-s, --service, -e, --environment]}

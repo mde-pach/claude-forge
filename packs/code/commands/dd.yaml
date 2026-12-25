@@ -1,2 +1,2 @@
 does: read
-output: {prefix: "of="}
+operands: [of=<output>]

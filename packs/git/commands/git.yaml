@@ -1,23 +1,19 @@
-options:
-  value: [-c, --git-dir, --work-tree, --namespace, --exec-path, --config-env]
-  dir: [-C]
+options: {<value>: [-c, --git-dir, --work-tree, --namespace, --exec-path, --config-env], <dir>: [-C]}
 subcommands:
-  - sub: [diff, show, log]
-    does: read
-    options: {output: [--output]}
-  - sub: [blame, status, grep, ls-files]
-    does: read
+  - {names: [diff, show, log], does: read, options: {<output>: [--output]}}
+  - {names: [blame, status, grep, ls-files], does: read}
   # they read the files they name into the index or a commit
-  - sub: [add, commit]
-    does: read
+  - {names: [add, commit], does: read}
   # what the capability selector is told a call was (05.30)
-  - sub: [branch, clone, config, fetch, init, merge, pull, push, rebase, remote, reset, revert, stash, switch, tag, worktree]
-  - sub: [checkout]
-    leading: 1
+  - names:
+      [branch, clone, config, fetch, init, merge, pull, push, rebase, remote, reset, revert, stash, switch, tag,
+       worktree]
+  - names: [checkout]
     options:
-      value: [-s, --source, --conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
-      files_from: [--pathspec-from-file]
-  - sub: [restore]
+      <value>: [-s, --source, --conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
+      <paths-file>: [--pathspec-from-file]
+    operands: [<value>, <path>...]
+  - names: [restore]
     options:
-      value: [-s, --source, --conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
-      files_from: [--pathspec-from-file]
+      <value>: [-s, --source, --conflict, -b, -B, --orphan, --unified, -U, --inter-hunk-context]
+      <paths-file>: [--pathspec-from-file]

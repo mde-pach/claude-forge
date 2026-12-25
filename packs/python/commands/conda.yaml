@@ -1,13 +1,7 @@
 aliases: [mamba, micromamba]
-local: ["file:"]
-environment_var: CONDA_PREFIX
-managed_by: python.pm
+ecosystem: pypi
+environment: [$CONDA_PREFIX]
+local: ['file:']
 subcommands:
-  - sub: [install]
-    does: install
-    options:
-      value: [-c, --channel, -n, --name, -p, --prefix, --file]
-  - sub: [run]
-    does: run
-    options:
-      value: [-n, --name, -p, --prefix, -e, --environment]
+  - {names: [install], does: install, options: {<value>: [-c, --channel, -n, --name, -p, --prefix, --file]}}
+  - {names: [run], does: run, options: {<value>: [-n, --name, -p, --prefix, -e, --environment]}}

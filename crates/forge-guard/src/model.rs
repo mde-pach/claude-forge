@@ -2,6 +2,5 @@
 
 pub use forge_packs::CommandModels;
 pub use forge_packs::model::command::{
-    Alone, Command, Declared, Does, Exec, Initializer, Installed, Manager, OptionClass, Options, Output, Runs, Stdin,
-    Subcommand, Wrapper,
+    Command, Does, Downloads, EnvironmentPlace, Operands, OptionKind, Options, Stdin, Subcommand,
 };

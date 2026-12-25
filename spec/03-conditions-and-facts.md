@@ -44,7 +44,8 @@
 - **03.5** A run atom judged at plan time is `unknown` and reads nothing from the machine.
 - **03.6** A condition at a plan-time site containing a run atom, or a fact atom naming a machine fact, is rejected at load with the site and the atom named.
 - **03.7** An atom a site does not allow is rejected at load with the site named.
-- **03.8** A fact atom naming a value the fact cannot take (neither its `otherwise` nor a signal's value) is rejected.
+- **03.8** A fact atom naming a value the fact cannot take (neither its `otherwise` nor a signal's value) is rejected; so
+  is a manager (`managers`, a lock's or an environment's `manager`) that is no value of its ecosystem's manager fact.
 - **03.9** A rule's `when` judged at plan time to `false` in a unit makes the rule inactive there; `unknown` keeps it active there with its run atoms left to judge.
 - **03.10** A run evaluates a rule's remaining run atoms; a `false` result skips the rule for that run (04.12).
 - **03.11** `forge status` shows, for each inactive pack and each inactive item, the failing branch of its reason tree in one line (`needs next >=15 (services/web has 14.2)`).
@@ -103,6 +104,9 @@
 - **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
   a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
   declares counts, at its declared version. One that does not parse, or names no loaded ecosystem or source, is refused.
+- **03.74** `managers` says how packages are put into a project, by the value of its ecosystem's manager fact (03.8). A
+  project pack's entry replaces the bundled one of its name whole; two of one origin are refused. `declare` stands
+  without `add`, `requirements` and `sync`: packages are declared by hand only where no command adds them.
 
 ### Languages
 
@@ -256,6 +260,7 @@ A list of one may be written without its brackets.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `ecosystems` | map id → Ecosystem | no | The ecosystems this pack declares. |
+| `managers` | map manager → Manager | no | How packages are put into a project, by the value of its ecosystem's manager fact (03.74). |
 | `facts` | map name → `{description, otherwise}` | no | Facts this pack declares; `otherwise` is the value when no signal holds. |
 | `signals` | map fact → list of Signal | no | Ways to set facts (any pack's facts). |
 | `dependencies` | list of Dependency source | no | Manifest keys that declare dependencies. |
@@ -275,12 +280,26 @@ Ecosystem:
 | `write_deps` | `write-deps` code name | no | Writes a rule test project's manifest declaring its `tests.deps` (04.83). |
 | `import_names` | map distribution → [module] | no | The modules of a distribution whose module is not its name (08.45). |
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
+| `create` | map form → package | no | The package a project initializer is, by the form of the name given: `{name}`, `@{scope}` and `@{scope}/{name}`, all three (`npm create vite` runs `create-vite`: 04.112). |
 | `installed` | `{manifest, format, name, version}` | no | How an installed package names itself and its version. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |
-| `install` | `{run: [string], into: path}` | no | What installs a test project's dependencies (`run`, its first word a tool Forge pins) and the directory it makes the environment in (04.83). |
+| `install` | `{run: [string], into: path}` | no | What installs a test project's dependencies (`run`, its first word a tool Forge pins) and the directory it makes the environment in (04.83), where the guard looks for an installed program too (04.112). |
+
+Manager:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `ecosystem` | ecosystem id | yes | The ecosystem whose packages it manages. |
+| `says` | string | yes | Why another way is refused (04.114); `{other}` is the command that was called. |
+| `add` | string | no | The command that adds packages (`uv add`). |
+| `requirements` | string | no | The option of `add` that takes a requirements file (`-r`). |
+| `sync` | string | no | The command that installs the project (`uv sync`). |
+| `declare` | string | no | How packages are declared where no command adds them: `{packages}`, each in backquotes, `{names}`, as words of a command. |
 
 Environment: `find` (list of Way: the ecosystem's own lookup, 03.66), `holds_project` (boolean, default false:
-03.67), `bin` (its executables' directory under the root), `probe` (a `probe` code name, 03.69), `activate: {var, holds}` (03.71), `base: {as: link | packages, prepare: <prepare code name>}`.
+03.67), `bin` (its executables' directory under the root),
+`bin_executable` (boolean, default false: the guard counts a program of `bin` as installed only when it can be run,
+not as soon as the file exists, 04.112), `probe` (a `probe` code name, 03.69), `activate: {var, holds}` (03.71), `base: {as: link | packages, prepare: <prepare code name>}`.
 
 Way (one key): `var: {name}`, `dir: {path, holds?: file name}`, `file: {path}`,
 `ask: {run: [string], inputs?: {files?: [path], machine?: [path], vars?: [name]}}` (a `machine` path may start

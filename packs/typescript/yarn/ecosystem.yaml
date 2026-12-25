@@ -1,3 +1,8 @@
+# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+managers:
+  yarn:
+    ecosystem: npm
+    says: "This project's packages are managed with yarn: `yarn install` (`yarn add <pkg>` to add one); installing with {other} would write another lock file."
 signals:
   js.pm:
     - {rank: 22, value: yarn, when: {files: [yarn.lock]}}

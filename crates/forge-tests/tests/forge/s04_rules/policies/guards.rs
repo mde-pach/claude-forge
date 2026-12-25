@@ -114,7 +114,7 @@ fn s04_102_each_simple_command_is_read_through_its_model_else_the_shell_grammar(
 fn s04_103_the_longest_sub_selects_and_versioned_names_match() {
     let p = deploy_project(Pack::new("acme").command(
         "shipit",
-        json!({"subcommands": [{"sub": ["exec"], "does": "read"}, {"sub": ["exec run"], "does": "run"}]}),
+        json!({"subcommands": [{"names": ["exec"], "does": "read"}, {"names": ["exec run"], "does": "run"}]}),
     ));
     let s = p.session();
     s.pre_tool(&s.bash("shipit exec run deploy prod")).denies(DENIED);
@@ -123,7 +123,7 @@ fn s04_103_the_longest_sub_selects_and_versioned_names_match() {
 #[test]
 fn s04_104_value_options_take_the_next_word() {
     let p = ready(&[Pack::new("acme")
-        .command("shipit", json!({"options": {"value": ["--target", "-t"], "dry_run": ["--dry-run", "-n"]}}))
+        .command("shipit", json!({"options": {"<value>": ["--target", "-t"], "no-op": ["--dry-run", "-n"]}}))
         .policy(
             "no-launch",
             guard(

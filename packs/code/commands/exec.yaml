@@ -1,1 +1,2 @@
-wrapper: {value: [-a]}
+options: {<value>: [-a]}
+operands: [<command>]

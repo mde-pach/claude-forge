@@ -1,5 +1,7 @@
 aliases: [virtualenv]
-managed_by: python.pm
+ecosystem: pypi
 does: venv
 options:
-  value: [-p, --python, --prompt, --app-data, --discovery, --try-first-with, --creator, --seeder, --activators, --extra-search-dir, --pip, --setuptools, --wheel]
+  <value>:
+    [-p, --python, --prompt, --app-data, --discovery, --try-first-with, --creator, --seeder, --activators,
+     --extra-search-dir, --pip, --setuptools, --wheel]
