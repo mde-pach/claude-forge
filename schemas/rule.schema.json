@@ -902,12 +902,12 @@
       "description": "Values a setting may not get."
     },
     "SettingValue": {
+      "description": "A text, a number, true or false, compared as text without case; `re:…` is a regular expression.",
       "type": [
         "string",
         "number",
         "boolean"
-      ],
-      "description": "A text, a number, true or false, compared as text without case; `re:…` is a regular expression."
+      ]
     },
     "BecomeNot": {
       "type": "object",
@@ -1031,6 +1031,7 @@
       "description": "A setting of another file."
     },
     "SameMajor": {
+      "description": "`each_other`: the key's matches are compared; a list of key paths: the key is compared with each.",
       "anyOf": [
         {
           "const": "each_other"
@@ -1042,8 +1043,7 @@
           },
           "minItems": 1
         }
-      ],
-      "description": "`each_other`: the key's matches are compared; a list of key paths: the key is compared with each."
+      ]
     },
     "Missing": {
       "type": "string",

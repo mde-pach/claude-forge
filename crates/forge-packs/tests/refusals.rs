@@ -1132,7 +1132,7 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
 #[case::hidden_by_beside_a_level(json!({"extends": {"key": "extend"}, "on_when": "error",
                                         "codes": [{"on_at": "rules.{code}", "hidden_by": "select"}]}),
                                  "/config/codes/0/hidden_by")]
-#[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a/{code}"}]}),
+#[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a*{code}"}]}),
                  "/config/codes/0/on_at")]
 fn s06_145_c_a_place_for_codes_forge_cannot_write_at_is_refused(#[case] config: Value, #[case] pointer: &str) {
     let p = Load::new();
@@ -1525,7 +1525,9 @@ fn s04_76_when_changed_excludes_nothing() {
 #[case::other_format(json!({"must": {"be_in_range_of": {"file": "b.zzz", "key": "b"}}, "missing": "allowed"}), "must/be_in_range_of/file", "b.zzz")]
 fn s04_49_a_check_of_settings(#[case] check: Value, #[case] field: &str, #[case] says: &str) {
     let mut whole = json!({"key": "a", "says": "x"});
-    whole.as_object_mut().unwrap().extend(check.as_object().unwrap().clone());
+    for (field, value) in check.as_object().into_iter().flatten() {
+        whole[field] = value.clone();
+    }
     let at = format!("check/0/{field}");
     refused(json!({"settings": ["a.toml"], "check": [whole]}), at.trim_end_matches('/'), says);
 }

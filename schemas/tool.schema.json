@@ -1495,7 +1495,7 @@
       "required": [
         "on_at"
       ],
-      "description": "Where the tool's config switches a code on, its settings being the root. A path names one key, a name holding `/`\nor `.` in quotes; `{code}` is the code, `{<group>}` a named group of the pattern `code`."
+      "description": "Where the tool's config switches a code on, its settings being the root. A path names one key, a name holding\n`.` in quotes; `{code}` is the code, `{<group>}` a named group of the pattern `code`."
     },
     "OneOrMany7": {
       "anyOf": [
