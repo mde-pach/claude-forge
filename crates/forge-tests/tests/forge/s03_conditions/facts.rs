@@ -392,6 +392,73 @@ fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
     assert!(active_at_root(&p, "on-pnpm"));
 }
 
+#[test]
+fn s03_37_b_a_python_package_of_a_monorepo_is_a_library_where_the_repositorys_ci_publishes() {
+    let p = Project::new();
+    p.pack(&marked_when("library", json!({"facts": {"python.library": "yes"}})));
+    let package = |name: &str, more: &str| {
+        format!(
+            "[project]\nname = \"{name}\"\nversion = \"1.0.0\"\n{more}\n[build-system]\nrequires = [\"hatchling\"]\n\
+             build-backend = \"hatchling.build\"\n"
+        )
+    };
+    p.file("pyproject.toml", "[tool.uv.workspace]\nmembers = [\"packages/*\"]\n");
+    p.file("packages/lib/pyproject.toml", &package("acme-lib", ""));
+    p.file("packages/tool/pyproject.toml", &package("acme-tool", "scripts = {acme = \"acme:main\"}\n"));
+    for dir in ["packages/lib", "packages/tool"] {
+        p.file(&format!("{dir}/a.txt"), "MARK\n");
+    }
+    // CI only reads the workflows of the repository's root: this one never runs
+    p.file("packages/lib/.github/workflows/release.yml", "steps:\n  - run: uv publish\n");
+    p.file(".github/workflows/ci.yml", "steps:\n  - run: uv build\n");
+    p.check().no_finding("library/marker");
+
+    p.file(".github/workflows/release.yml", "steps:\n  - run: uv publish\n");
+
+    assert_eq!(p.check().finding_paths("library/marker"), ["packages/lib/a.txt"]);
+}
+
+#[test]
+fn s03_37_c_an_npm_package_of_a_monorepo_is_a_library_where_the_repository_publishes() {
+    for (published, text) in [
+        (".github/workflows/release.yml", "steps:\n  - run: npm publish --workspaces\n"),
+        (".changeset/config.json", "{\"access\": \"public\"}\n"),
+    ] {
+        let p = Project::new();
+        p.pack(&marked_when("library", json!({"facts": {"js.library": "yes"}})));
+        p.file("package.json", r#"{"name": "root", "private": true, "workspaces": ["packages/*"]}"#);
+        p.file("packages/lib/package.json", r#"{"name": "@acme/lib", "exports": "./index.js"}"#);
+        p.file("packages/app/package.json", r#"{"name": "@acme/app", "exports": "./index.js", "private": true}"#);
+        for dir in ["packages/lib", "packages/app"] {
+            p.file(&format!("{dir}/a.txt"), "MARK\n");
+        }
+        p.check().no_finding("library/marker");
+
+        p.file(published, text);
+
+        assert_eq!(p.check().finding_paths("library/marker"), ["packages/lib/a.txt"], "{published}");
+    }
+}
+
+#[test]
+fn s03_30_b_an_npm_library_has_an_api_and_is_published() {
+    let library = |manifest: &str| {
+        let p = Project::new();
+        p.pack(&marked_when("library", json!({"facts": {"js.library": "yes"}})));
+        p.file("package.json", manifest).file("a.txt", "MARK\n");
+        active_at_root(&p, "library")
+    };
+
+    assert!(library(r#"{"name": "a", "main": "a.js", "types": "a.d.ts", "publishConfig": {"access": "public"}}"#));
+    assert!(library(r#"{"name": "a", "module": "a.mjs", "files": ["dist"], "publishConfig": {}}"#));
+    // an entry point alone is an application's too
+    assert!(!library(r#"{"name": "a", "main": "a.js", "publishConfig": {}}"#));
+    assert!(!library(r#"{"name": "a", "exports": "./a.js", "publishConfig": {}, "private": true}"#));
+    assert!(!library(r#"{"exports": "./a.js", "publishConfig": {}}"#), "it has no name to publish");
+    assert!(!library(r#"{"name": "a", "exports": "./a.js"}"#), "nothing publishes it");
+    assert!(!library(r#"{"name": "a", "exports": "./a.js", "publishConfig": null}"#), "null configures nothing");
+}
+
 // ----- Where a condition looks -----
 
 #[test]

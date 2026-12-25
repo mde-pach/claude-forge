@@ -133,6 +133,34 @@ fn s03_20_an_undeclared_directory_is_no_unit() {
 }
 
 #[test]
+fn s03_20_b_the_bundled_ecosystems_read_each_tools_own_declaration() {
+    let named = |files: &[(&str, &str)], manifest: &str| {
+        let p = Project::new();
+        p.pack(&unit_probe());
+        for (path, text) in files {
+            p.file(path, text);
+        }
+        for dir in ["packages/one", "packages/old", "tools"] {
+            p.file(
+                &format!("{dir}/{manifest}"),
+                if manifest == "package.json" { r#"{"name": "a"}"# } else { PYPROJECT },
+            );
+            probe(&p, dir);
+        }
+        p.check().finding_paths("probe/marker")
+    };
+
+    // uv: `exclude` takes a member out
+    let uv = "[tool.uv.workspace]\nmembers = [\"packages/*\"]\nexclude = [\"packages/old\"]\n";
+    assert_eq!(named(&[("pyproject.toml", uv)], "pyproject.toml"), ["packages/one/a.txt"]);
+    // Lerna: packages/* where lerna.json names none
+    assert_eq!(
+        named(&[("package.json", r#"{"name": "root"}"#), ("lerna.json", r#"{"version": "1.0.0"}"#)], "package.json"),
+        ["packages/old/a.txt", "packages/one/a.txt"]
+    );
+}
+
+#[test]
 fn s03_21_skipped_hidden_vendored_or_oddly_named_directories_are_no_units() {
     let p = Project::new();
     p.pack(&workspace_pack()).pack(&unit_probe());

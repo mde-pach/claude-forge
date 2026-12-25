@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use forge_tests::Project;
+use forge_tests::{Pack, Project, json};
 
 use super::support::*;
 
@@ -245,6 +245,40 @@ fn s09_114_b_without_an_environment_the_agent_asks_before_making_one() {
         ),
         "{context}"
     );
+}
+
+#[test]
+fn s09_114_c_an_environment_without_the_file_that_activation_asks_for_is_never_activated() {
+    let shell = |marked: bool| {
+        let p = Project::new();
+        p.pack(&Pack::new("t").ecosystem(json!({
+            "ecosystems": {"acmeeco": {
+                "manager": "acme.pm",
+                "environment": {
+                    "find": [{"dir": "acme-env"}],
+                    "bin": "bin",
+                    "activate": {"var": "$ACME_ENV", "holds": "acme.cfg"},
+                },
+            }},
+            "facts": {"acme.pm": "none"},
+            "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
+            "managers": {"acmepm": {"ecosystem": "acmeeco", "says": "This project uses acmepm."}},
+        })));
+        p.file("acme.lock", "").file("acme-env/bin/acme", "");
+        if marked {
+            p.file("acme-env/acme.cfg", "");
+        }
+        p.commit("init");
+        p.apply();
+        let context = p.session().session_start("startup").context().unwrap_or_default();
+        let set = printed(&p, "echo \"$ACME_ENV\"") == p.path("acme-env").display().to_string();
+        assert_eq!(context.contains("`acme-env` is activated in the shell (PATH and ACME_ENV)"), marked, "{context}");
+        assert!(!context.contains("No environment"), "one is there: {context}");
+        set
+    };
+
+    assert!(shell(true));
+    assert!(!shell(false));
 }
 
 #[test]
