@@ -506,6 +506,9 @@ fn s04_110_an_empty_matcher_holds_for_any_simple_command(#[case] line: &str) {
 #[case::scoped_initializer("npm create @acme", true)]
 #[case::scoped_initializer_installed("npm create @acme/app", false)]
 #[case::initializer_always_fetched("pnpm create vite", true)]
+#[case::p_names_a_package_for_npx("npx -p left-pad cowsay", true)]
+#[case::p_is_a_flag_for_npm_exec("npm exec -p cowsay", false)]
+#[case::c_is_a_flag_for_bunx("bunx -c cowsay", false)]
 fn s04_112_ephemeral_exec_finds_launchers_that_would_fetch(#[case] line: &str, #[case] asks: bool) {
     let world = World::with_files(&[
         "node_modules/.bin/cowsay",
@@ -542,6 +545,11 @@ fn s04_112_a_program_is_installed_when_it_can_be_run(#[case] line: &str, #[case]
 #[case::file_is_local("npm install file:../x", false)]
 #[case::for_the_person("yarn global add serve", true)]
 #[case::a_package_beside("uv tool install ruff --with rich", true)]
+#[case::w_takes_a_value_for_npm("npm install -w web", false)]
+#[case::w_is_a_flag_for_pnpm("pnpm add -w zod", true)]
+#[case::a_value_of_npm("npm install --cpu x64", false)]
+#[case::an_option_of_another_manager("npm install --filter web", true)]
+#[case::another_directory("npm -C web install left-pad", true)]
 fn s04_113_package_add_finds_installs_naming_a_package(#[case] line: &str, #[case] asks: bool) {
     let pack =
         acme("adds", decider_policy("Adding a package needs a yes.", "ask", "package-add", "npm install left-pad"));

@@ -2,52 +2,77 @@ ecosystem: npm
 local: ['file:', 'link:']
 options: {<value>: [-F, --filter, --reporter, --loglevel, --workspace-concurrency], <dir>: [-C, --dir]}
 operands: [<command>]
+# what each takes with a value: its page of pnpm.io/cli, pnpm.io/filtering, and what pnpm 8.15.1 accepts
+# (-w is --workspace-root, -c is --shell-mode: they take none)
 subcommands:
   - names: [add]
     does: add
     options:
       <value>:
-        [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age,
-         --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts,
-         --install-strategy]
+        [--save-prefix, --save-catalog-name, --allow-build, --minimum-release-age,
+         --minimum-release-age-exclude, --cpu, --os, --libc, --lockfile-dir, --global-dir, --store-dir,
+         --virtual-store-dir, --modules-dir, --node-linker, --package-import-method, --hoist-pattern,
+         --public-hoist-pattern, --registry, --network-concurrency, --child-concurrency, --fetch-timeout, -C,
+         --dir, --prefix, --reporter, --loglevel, -F, --filter, --filter-prod, --test-pattern,
+         --changed-files-ignore-pattern]
       elsewhere: [-g, --global]
   - names: [install, i]
     does: sync
     options:
       <value>:
-        [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age,
-         --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts,
-         --install-strategy]
+        [--allow-build, --minimum-release-age, --minimum-release-age-exclude, --cpu, --os, --libc,
+         --lockfile-dir, --merge-git-branch-lockfiles-branch-pattern, --fetch-warn-timeout-ms,
+         --fetch-min-speed-ki-bps, --user-agent, --pnpr-server, --global-dir, --store-dir, --virtual-store-dir,
+         --modules-dir, --node-linker, --package-import-method, --hoist-pattern, --public-hoist-pattern,
+         --registry, --network-concurrency, --child-concurrency, --fetch-timeout, -C, --dir, --prefix,
+         --reporter, --loglevel, -F, --filter, --filter-prod, --test-pattern, --changed-files-ignore-pattern]
       elsewhere: [-g, --global]
       locked: [--frozen-lockfile]
-  - names: [update, up, remove, rm]
+  - names: [update, up]
     does: change
     options:
       <value>:
-        [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age,
-         --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts,
-         --install-strategy]
+        [--depth, --tag, --pnpr-server, --minimum-release-age, --minimum-release-age-exclude, --cpu, --os,
+         --libc, --lockfile-dir, --global-dir, --store-dir, --package-import-method, --registry,
+         --network-concurrency, --fetch-timeout, -C, --dir, --prefix, --reporter, --loglevel, -F, --filter,
+         --filter-prod, --test-pattern, --changed-files-ignore-pattern]
+      elsewhere: [-g, --global]
+  - names: [remove, rm]
+    does: change
+    options:
+      <value>:
+        [--lockfile-dir, --global-dir, --store-dir, --virtual-store-dir, --node-linker, --package-import-method,
+         -C, --dir, --prefix, --reporter, --loglevel, -F, --filter, --filter-prod, --test-pattern,
+         --changed-files-ignore-pattern]
       elsewhere: [-g, --global]
   - names: [global add]
     does: tool-install
     options:
       <value>:
-        [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age,
-         --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts,
-         --install-strategy]
+        [--save-prefix, --save-catalog-name, --allow-build, --minimum-release-age,
+         --minimum-release-age-exclude, --cpu, --os, --libc, --lockfile-dir, --global-dir, --store-dir,
+         --virtual-store-dir, --modules-dir, --node-linker, --package-import-method, --hoist-pattern,
+         --public-hoist-pattern, --registry, --network-concurrency, --child-concurrency, --fetch-timeout, -C,
+         --dir, --prefix, --reporter, --loglevel, -F, --filter, --filter-prod, --test-pattern,
+         --changed-files-ignore-pattern]
       elsewhere: [-g, --global]
   - names: [exec]
     does: run
     options:
-      <value>: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-      <package>: [-p, --package, -c, --call]
+      <value>:
+        [--resume-from, -C, --dir, --prefix, --reporter, --loglevel, -F, --filter, --filter-prod,
+         --test-pattern, --changed-files-ignore-pattern]
   - names: [dlx]
     does: exec
     options:
-      <value>: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-      <package>: [-p, --package, -c, --call]
+      <value>: [--allow-build, --minimum-release-age, --minimum-release-age-exclude, --cpu, --os, --libc]
+      <package>: [--package]
     downloads: always
-  - {names: [create], does: create, options: {<value>: [-w, --workspace, --scope, --init-module]}, downloads: always}
+  - names: [create]
+    does: create
+    options:
+      <value>: [--allow-build, --cpu, --os, --libc]
+    downloads: always
   - {names: [run, run-script], does: run}
   - names:
       [uninstall, un, upgrade, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link,

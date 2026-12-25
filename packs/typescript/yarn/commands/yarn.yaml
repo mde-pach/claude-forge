@@ -4,52 +4,75 @@ local: ['file:', 'link:']
 does: sync
 options: {<dir>: [--cwd], locked: [--immutable, --frozen-lockfile]}
 operands: [<command>]
+# what each takes with a value: yarnpkg.com/cli/<subcommand> for Yarn 2 and later (--mode; -C is --caret),
+# `yarn help <subcommand>` of Yarn 1.22 for the others
 subcommands:
   - names: [add]
     does: add
     options:
       <value>:
-        [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age,
-         --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts,
-         --install-strategy]
+        [--mode, --cwd, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
       elsewhere: [-g, --global]
   - names: [install, i]
     does: sync
     options:
       <value>:
-        [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age,
-         --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts,
-         --install-strategy]
+        [--mode, --cwd, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
       elsewhere: [-g, --global]
       locked: [--immutable, --frozen-lockfile]
-  - names: [up, upgrade, remove]
+  - names: [up]
+    does: change
+    options:
+      <value>: [--mode]
+      elsewhere: [-g, --global]
+  - names: [upgrade]
     does: change
     options:
       <value>:
-        [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age,
-         --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts,
-         --install-strategy]
+        [-S, --scope, -P, --pattern, --cwd, --registry, --cache-folder, --preferred-cache-folder,
+         --global-folder, --link-folder, --modules-folder, --use-yarnrc, --mutex, --network-concurrency,
+         --network-timeout, --proxy, --https-proxy, --otp]
+      elsewhere: [-g, --global]
+  - names: [remove]
+    does: change
+    options:
+      <value>:
+        [--mode, --cwd, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
       elsewhere: [-g, --global]
   - names: [global add]
     does: tool-install
     options:
       <value>:
-        [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age,
-         --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts,
-         --install-strategy]
+        [--prefix, --cwd, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
       elsewhere: [-g, --global]
   - names: [exec]
     does: run
     options:
-      <value>: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-      <package>: [-p, --package, -c, --call]
+      <value>:
+        [--cwd, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
   - names: [dlx]
     does: exec
     options:
-      <value>: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-      <package>: [-p, --package, -c, --call]
+      <package>: [-p, --package]
     downloads: always
-  - {names: [create], does: create, options: {<value>: [-w, --workspace, --scope, --init-module]}, downloads: always}
+  - names: [create]
+    does: create
+    options:
+      <value>:
+        [--cwd, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
+    downloads: always
   - {names: [run, run-script], does: run}
   - names:
       [rm, uninstall, un, update, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link,

@@ -1,5 +1,6 @@
 does: exec
+# pnpm.io/cli/pnx (-c is --shell-mode: it takes none)
 options:
-  <value>: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-  <package>: [-p, --package, -c, --call]
+  <value>: [--allow-build, --minimum-release-age, --minimum-release-age-exclude, --cpu, --os, --libc]
+  <package>: [--package]
 downloads: always
