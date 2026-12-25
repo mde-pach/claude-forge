@@ -146,10 +146,11 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.22** In a change, a `run` enforcement is due when its scope holds a changed file, there or deleted (a deleted
   file can break the files that used it), or with `when_changed` when a changed file matches it (even with none in
   scope); a rule with no scope and a `when_changed` judges only the files `when_changed` names, so only their change
-  makes it due. A pattern, `keys` or `files` enforcement is due when its scope holds a changed file. In the full
-  report, every enforcement is due, a `run`, `keys` or `files` one even where its scope holds no file. What reads only
-  the files it is given (a pattern, a fix, a `files` action) does not run without one, in the full report too: it
-  passed nothing (08.32).
+  makes it due. A `keys` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
+  deleted file lost its settings); a pattern when it holds one there, a ratchet's deleted ones too. In the full report,
+  every enforcement is due, a `run`, `keys` or `files` one even where its scope holds no file. What reads only the
+  files it is given (a pattern, a fix, a `files` action) does not run without one, in the full report too: it passed
+  nothing (08.32).
 - **08.23** In a change, a due `run` enforcement with a `files` action runs it on its changed files in scope (plus
   changed `config_files`), mapped through `files_via` when given; otherwise it runs `whole`.
 - **08.24** Phase traits:

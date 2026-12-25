@@ -190,10 +190,11 @@ impl<'c> Check<'_, '_, 'c> {
         KindJob { work: Work::Run { check: r, mode, voice }, files, done, on_branch: false }
     }
 
-    /// A `keys` check: the files in scope; due too when the change touches the config the unit reads (04.50).
+    /// A `keys` check: the files in scope; due when one changed or was deleted, or when the change touches the config
+    /// the unit reads (04.50).
     fn keys_job(&self, unit: &UnitJobs<'_, 'c>, k: &'c Keys, coverage: &Coverage) -> KindJob<'c> {
         let config = || exec::keys::config_changed(k, self.tools, self.git.root(), coverage, &unit.data.dir);
-        let touched = !unit.files.is_empty() || config();
+        let touched = !unit.files.is_empty() || !unit.deleted.is_empty() || config();
         KindJob { work: Work::Keys(k), files: unit.files.clone(), done: due(coverage, touched), on_branch: false }
     }
 

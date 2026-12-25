@@ -270,6 +270,20 @@ fn s04_51_comparisons_pair_each_file_with_its_base_copy() {
     assert_eq!(run.finding_paths("acme/empty"), ["conf/a.json", "conf/b.json"]);
 }
 
+/// 08.22: the change only deletes, and what the deleted file held is compared all the same.
+#[test]
+fn s04_51_b_the_jobs_of_a_deleted_workflow_are_removed_jobs() {
+    let p = Project::new();
+    let workflow = |job: &str| format!("on: [push]\njobs:\n  {job}:\n    runs-on: ubuntu-latest\n    steps: []\n");
+    p.file(".github/workflows/build.yml", &workflow("build")).file(".github/workflows/test.yml", &workflow("test"));
+    p.commit("base");
+    p.remove(".github/workflows/test.yml").stage_all();
+
+    let run = p.check_changed();
+    let paths = run.finding_paths("github-actions/no-removed-jobs");
+    assert_eq!(paths, [".github/workflows/test.yml"], "{run:?}");
+}
+
 #[test]
 fn s04_52_a_config_ratchet_refuses_loosening_only() {
     let p = Project::new();
