@@ -14,7 +14,7 @@
 #   7.1.1 the binary cannot say its version.
 # - No usage-error signature: the CLI's yargs is not strict, an unknown option is ignored
 #   (`--definitely-not-an-option` alone exits 0 and generates; with `--check` it exits as
-#   `--check` does). usage is null.
+#   `--check` does), so no `usage`.
 
 description: GraphQL Code Generator, the project's own
 source: [project]
@@ -29,5 +29,4 @@ operations:
   codegen-check:
     args:
       2.11.0: [--check, "{args}"]
-usage:
 errors: {stream: stderr}

@@ -1,31 +1,30 @@
-# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+# the manager: how packages are put into the project (04.114), its locks and its environment
 managers:
   pnpm:
     ecosystem: npm
     says: "This project's packages are managed with pnpm: `pnpm install` (`pnpm add <pkg>` to add one); installing with {other} would write another lock file."
+    manifest: package.json
+    locks:
+      - {file: pnpm-lock.yaml, creates: true, read_by: pnpm-lock}
+    environment:
+      # pnpm's Plug'n'Play linker makes no node_modules (pnpm.io/settings/node-modules): the project's
+      # tools run through pnpm. The setting is in pnpm-workspace.yaml (current docs) or .npmrc (10.x
+      # and older).
+      when:
+        any:
+          - key: nodeLinker
+            file: pnpm-workspace.yaml
+            equals: pnp
+          - key: node-linker
+            file: .npmrc
+            equals: pnp
+      launch: [pnpm, exec, "{program}"]
 signals:
   js.pm:
     - {rank: 21, value: pnpm, when: {files: [pnpm-lock.yaml]}}
     - {rank: 31, value: pnpm, when: {files: [pnpm-lock.yaml], in: [project]}}
     - {rank: 40, value: pnpm, when: {files: [pnpm-workspace.yaml]}}
     - {rank: 50, value: pnpm, when: {files: [pnpm-workspace.yaml], in: [project]}}
-locks:
-  - {rank: 20, ecosystem: npm, manager: pnpm, lock: pnpm-lock.yaml, creates: true, manifest: package.json, reader: pnpm-lock}
 workspaces:
   members:
-    - {file: pnpm-workspace.yaml, format: yaml, key: packages}
-environments:
-  # pnpm's Plug'n'Play linker makes no node_modules (pnpm.io/settings/node-modules): the project's
-  # tools run through pnpm. The setting is in pnpm-workspace.yaml (current docs) or .npmrc (10.x
-  # and older).
-  - ecosystem: npm
-    manager: pnpm
-    when:
-      any:
-        - key: nodeLinker
-          file: pnpm-workspace.yaml
-          equals: pnp
-        - key: node-linker
-          file: .npmrc
-          equals: pnp
-    launch: [pnpm, exec, "{tool}"]
+    - {file: pnpm-workspace.yaml, key: packages}

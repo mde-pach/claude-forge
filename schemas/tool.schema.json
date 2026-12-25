@@ -91,8 +91,7 @@
         {
           "type": "null"
         }
-      ],
-      "description": "The usage error signature; `null`: the tool has none."
+      ]
     },
     "errors": {
       "anyOf": [
@@ -1050,7 +1049,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\\n`\nis a finding over that many lines more."
+          "description": "Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\\n`\nis a finding over that many lines more. With `json`, the lines printed beside the document."
         },
         "gnu": {
           "enum": [
@@ -1064,7 +1063,7 @@
             "string",
             "null"
           ],
-          "description": "The findings in the output's JSON document, instead of its lines."
+          "description": "The findings in the output's JSON document."
         },
         "fields": {
           "type": [
@@ -1086,6 +1085,16 @@
             }
           ],
           "description": "Its text (the field `message`, else the line)."
+        },
+        "unreadable": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrMany"
+          },
+          "description": "The findings that say the tool could not read the file, whatever codes a rule takes: the values of their fields\n(or globs; `\"\"`: the field was not read). Without it, those that have no code, where the others have one."
         },
         "levels": {
           "type": "object",
@@ -1220,16 +1229,19 @@
             "type": "integer",
             "format": "int32"
           },
+          "description": "The exit statuses it ends with.",
           "minItems": 1
         },
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The line it says then."
         }
       },
       "required": [
         "exit",
         "pattern"
-      ]
+      ],
+      "description": "How the tool says that its command line is wrong (06.47)."
     },
     "Errors": {
       "type": "object",
@@ -1269,253 +1281,320 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "locations": {
+        "files": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Location"
           },
-          "description": "The locations, in the tool's search order."
-        },
-        "layering": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Layering"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How Forge's settings reach the tool."
-        },
-        "base": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The text Forge's layer starts with."
+          "description": "The project's config is the first of these files a directory has, else the first the nearest directory above\nit has."
         },
         "create": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The file created where the tool is called and not configured."
+          "description": "The file Forge creates in a project that uses the tool and has no config of it; without it, none is."
         },
-        "replaces": {
+        "extends": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extends"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tool's config can extend another file: the settings the rules need are in a file of Forge's,\n`.forge/tools/<tool>.settings.<extension>`, which the project's config extends. Without it, they are written in\nthe project's config itself."
+        },
+        "starts_with": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "The settings Forge's file starts with."
+        },
+        "codes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany6"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where a code is switched on; of several entries, the first whose `code` matches."
+        },
+        "on_when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany7"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The levels at which a code blocks in Forge's runs. Forge switches a code on at the first."
+        },
+        "as_the_tool_does": {
+          "type": "array",
+          "items": true,
+          "description": "The levels that leave a code as the tool has it, which its config does not tell; `null`: so does a code that\n`shown_by` prints no level for."
+        },
+        "all_off": {
           "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65)."
+          "additionalProperties": true,
+          "description": "The settings that switch every code off, whatever its level: `{linter.enabled: false}`."
         },
-        "personal": {
-          "$ref": "#/$defs/Personal",
-          "description": "The personal layer."
-        }
-      },
-      "description": "The `config` section."
-    },
-    "Location": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string"
+        "shown_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShownBy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The operation that prints the config the tool runs with for `{file}`: as JSON, its name alone. Without it, the\nconfig files are read."
         },
-        "table": {
+        "flag": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The option of the tool's command line that gives it a config file."
         },
-        "always": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "ends_search": {
-          "enum": [
-            true,
-            null
-          ]
+        "variable": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The environment variable that gives it one."
         }
       },
       "required": [
-        "file"
+        "files"
+      ],
+      "description": "Where the project configures the tool, and how the settings its rules need are written there. Forge writes in the\nproject's config only for a tool with `extends` or `codes`."
+    },
+    "Location": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A file of the tool's own."
+        },
+        {
+          "$ref": "#/$defs/SharedConfigFile",
+          "description": "A part of a file other tools share."
+        }
       ],
       "description": "A place where the project configures the tool."
     },
-    "Layering": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "include": {
-              "$ref": "#/$defs/Include"
-            }
-          },
-          "required": [
-            "include"
-          ],
-          "additionalProperties": false,
-          "description": "`include`."
-        },
-        {
-          "type": "object",
-          "properties": {
-            "owned_keys": {
-              "$ref": "#/$defs/OwnedKeys"
-            }
-          },
-          "required": [
-            "owned_keys"
-          ],
-          "additionalProperties": false,
-          "description": "`owned_keys`."
-        }
-      ],
-      "description": "How Forge's settings reach the tool (spec 06 \"Layering\")."
-    },
-    "Include": {
+    "SharedConfigFile": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
           "type": "string",
-          "description": "Forge's layer's file name under `.forge/tools/`."
+          "description": "The file's name."
         },
         "key": {
-          "type": [
-            "string",
-            "null"
+          "type": "string",
+          "description": "The table or section holding the tool's settings: `tool.ruff`."
+        },
+        "always": {
+          "enum": [
+            true,
+            null
           ],
-          "description": "The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`)."
+          "description": "The file is the tool's config even when it does not have the `key`."
+        }
+      },
+      "required": [
+        "file",
+        "key"
+      ]
+    },
+    "Extends": {
+      "anyOf": [
+        {
+          "const": true,
+          "description": "The config is a program: it imports the file."
+        },
+        {
+          "$ref": "#/$defs/ExtendsKey",
+          "description": "A key names it."
+        }
+      ],
+      "description": "How one config of the tool extends another file (06.61)."
+    },
+    "ExtendsKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The key of the tool's settings that names the files they extend."
         },
         "list": {
           "enum": [
             true,
             null
           ],
-          "description": "Whether the key holds a list of paths (else one path)."
-        },
-        "dot": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether the path is written `./.forge/tools/x` at the root."
+          "description": "The key holds a list of files, not one."
         }
       },
       "required": [
-        "file"
-      ],
-      "description": "The project's config includes Forge's layer with the tool's own mechanism."
+        "key"
+      ]
     },
-    "OwnedKeys": {
+    "OneOrMany6": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CodePlace"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CodePlace"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "CodePlace": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "table": {
+        "code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The codes it is about; without it, every code no entry before takes."
+        },
+        "on_at": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The key holding the code's level, or a list the code is in, written with `+` at its end\n(`lint.extend-select+`). Of several, where the config may say it: Forge writes at the first."
+        },
+        "options_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The key holding the code's options."
+        },
+        "hidden_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A key which, set in the project's config, replaces the list Forge adds the codes to: apply says to use that\nlist instead."
+        }
+      },
+      "required": [
+        "on_at"
+      ],
+      "description": "Where the tool's config switches a code on, its settings being the root. A path names one key, a name holding `/`\nor `.` in quotes; `{code}` is the code, `{<group>}` a named group of the pattern `code`."
+    },
+    "OneOrMany7": {
+      "anyOf": [
+        true,
+        {
+          "type": "array",
+          "items": true
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "ShownBy": {
+      "anyOf": [
+        {
           "type": "string",
-          "description": "The key path of the table holding the codes, relative to the tool's table."
+          "description": "As a JSON document, read like a config of the tool."
         },
-        "level": {
-          "description": "The level each code gets."
+        {
+          "$ref": "#/$defs/ShownCodes",
+          "description": "As a text that lists the codes that are on."
         }
-      },
-      "required": [
-        "table",
-        "level"
       ],
-      "description": "Forge writes owned keys into the project's config (the tool includes nothing)."
+      "description": "The operation that prints the config the tool runs with for `{file}` (06.108)."
     },
-    "Personal": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "arg": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The option naming a config file, appended with the layer's path."
-        },
-        "env": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The variable set to the root personal layer's path in the agent's session."
-        }
-      },
-      "description": "How a person's personal layer reaches the tool (06.45, 06.69)."
-    },
-    "Audit": {
+    "ShownCodes": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "op": {
           "type": "string",
-          "description": "The operation run on each test; its `findings` say what it reports (06.110)."
+          "description": "The operation."
         },
-        "example": {
-          "$ref": "#/$defs/Example",
-          "description": "How a test is handed over."
+        "after": {
+          "type": "string",
+          "description": "The line before the list."
         },
-        "effective": {
+        "until": {
+          "type": "string",
+          "description": "The line after the list."
+        },
+        "code": {
+          "type": "string",
+          "description": "A code in a line between: its group `code`, else the whole match."
+        }
+      },
+      "required": [
+        "op",
+        "after",
+        "until",
+        "code"
+      ],
+      "description": "An operation whose text lists the codes that are on."
+    },
+    "Audit": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "The operation."
+        },
+        {
+          "$ref": "#/$defs/AuditWith",
+          "description": "The operation, and more."
+        }
+      ],
+      "description": "How a rule's tests are tried on the project's tool: the operation run on each, by its name alone or with more about\nit. One that reads standard input gets a test there; another gets its files, written in the project while the audit\nruns."
+    },
+    "AuditWith": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": "string",
+          "description": "The operation run on each test; its `findings` say what it reports."
+        },
+        "also_when": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Effective"
+              "$ref": "#/$defs/Condition"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The config reading."
+          "description": "Rules are audited in a unit that has one of the tool's config files or depends on its package, and in one where\nthis holds."
         },
-        "applies": {
-          "$ref": "#/$defs/Applies",
-          "description": "Where it applies."
+        "example_config": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExampleConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The config file that names a test, for a tool whose command line does not."
         }
       },
       "required": [
-        "op",
-        "example",
-        "applies"
-      ],
-      "description": "The `audit` section."
-    },
-    "Example": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/ExampleGiven"
-        },
-        {
-          "$ref": "#/$defs/ExampleConfigEntry"
-        }
-      ],
-      "description": "How a test is handed to the tool (`audit.example`, 06.109)."
-    },
-    "ExampleGiven": {
-      "type": "string",
-      "enum": [
-        "stdin",
-        "file",
-        "files"
-      ],
-      "description": "How a test is handed to the tool, as a word (`stdin`, `file`, `files`)."
-    },
-    "ExampleConfigEntry": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "config": {
-          "$ref": "#/$defs/ExampleConfig"
-        }
-      },
-      "required": [
-        "config"
+        "op"
       ]
     },
     "ExampleConfig": {
@@ -1523,193 +1602,19 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "Its name, at the top of the unit: `{unique}` is a text no other file's name has."
         },
         "text": {
-          "type": "string"
+          "type": "string",
+          "description": "Its text: `{file}` is the test's file, its first when it has several."
         }
       },
       "required": [
         "file",
         "text"
-      ]
-    },
-    "Effective": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "op": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "An operation printing the config the tool runs with, for `{file}`: the rule's test, where it is written."
-        },
-        "text": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/EffectiveText"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How that operation's text names the codes on."
-        },
-        "at": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/CodeAt"
-          },
-          "description": "Where codes sit in the config."
-        },
-        "on": {
-          "type": "array",
-          "items": true,
-          "description": "The levels that count as on (the first is the one Forge writes)."
-        },
-        "own": {
-          "type": "array",
-          "items": true,
-          "description": "The levels that leave a code at the tool's own, which the config does not say; `null`: what `op` prints does\nnot state every code that is on, and this one is not stated."
-        },
-        "off": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/SwitchedOff"
-          },
-          "description": "The settings that switch every code off, whatever its level."
-        }
-      },
-      "description": "How the audit reads whether a code is on in the config the tool runs with (06.108)."
-    },
-    "EffectiveText": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "after": {
-          "type": "string",
-          "description": "The line that starts the list."
-        },
-        "until": {
-          "type": "string",
-          "description": "The line that ends it."
-        },
-        "code": {
-          "type": "string",
-          "description": "A code (its `code` group, else the whole match)."
-        }
-      },
-      "required": [
-        "after",
-        "until",
-        "code"
       ],
-      "description": "Codes on, read from an operation's text: the lines after the line `after`, until the line `until` (both\ntexts, compared with the trimmed line), each code matching `code`."
-    },
-    "CodeAt": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "code": {
-          "type": "string",
-          "description": "The code pattern."
-        },
-        "pointers": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The pointers, tried in order."
-        },
-        "options": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups."
-        }
-      },
-      "required": [
-        "code",
-        "pointers"
-      ],
-      "description": "Where a code sits in the tool's config: codes matching `code` sit at `pointers` (JSON pointers whose segments'\n`{group}` placeholders are the pattern's named groups)."
-    },
-    "SwitchedOff": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "pointer": {
-          "type": "string",
-          "description": "The setting's JSON pointer."
-        },
-        "value": {
-          "description": "What it holds then."
-        }
-      },
-      "required": [
-        "pointer",
-        "value"
-      ],
-      "description": "A setting that switches a tool's every code off: the config holds `value` at `pointer`."
-    },
-    "Applies": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The unit configures the tool through one of these files."
-        },
-        "sources": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/AppliesSources"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A plain-sources unit."
-        },
-        "deps": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "The unit depends on the tool's package, by ecosystem."
-        }
-      },
-      "description": "Where the tool applies (06.105)."
-    },
-    "AppliesSources": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Globs of the sources."
-        },
-        "without": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Top-level files that rule it out."
-        }
-      },
-      "required": [
-        "files",
-        "without"
-      ],
-      "description": "A plain-sources unit: it has one of `files` and none of `without` (06.105)."
+      "description": "A config file written for each of a rule's tests, for a tool that takes its files from its config: the operation is\ngiven it instead of the test's files."
     },
     "Pin": {
       "type": "object",

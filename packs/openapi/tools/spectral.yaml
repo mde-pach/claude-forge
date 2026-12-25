@@ -23,12 +23,7 @@ operations:
       exits: {ok: [0], found: [1]}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 errors: {stream: stderr}
-config:
-  locations:
-    - {file: .spectral.yaml}
-    - {file: .spectral.yml}
-    - {file: .spectral.json}
-    - {file: .spectral.js}
+config: {files: [.spectral.yaml, .spectral.yml, .spectral.json, .spectral.js]}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin: {version: 6.17.0}

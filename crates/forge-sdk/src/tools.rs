@@ -101,6 +101,8 @@ pub struct ToolFinding {
     pub code: Option<String>,
     /// Its message.
     pub message: String,
+    /// Whether it says that the tool could not read the file, whatever codes the call asks for.
+    pub unread: bool,
     /// How much it weighs, per the operation's `levels`.
     pub severity: Severity,
     /// Every field read (a JSON item's fields, a pattern's groups).

@@ -221,10 +221,10 @@ fn runs_test_edits(e: &Enforcement) -> bool {
 /// Where each tool that takes a personal layer has its root one.
 fn personal_layers(catalog: &Catalog, root: &Path) -> Vec<PersonalLayer> {
     let of = |t: &Tool| {
-        let personal = &t.config.as_ref()?.personal;
-        let given = match (&personal.env, &personal.arg) {
+        let config = t.config.as_ref()?;
+        let given = match (&config.variable, &config.flag) {
             (Some(variable), _) => LayerGiven::Variable(variable.clone()),
-            (None, Some(option)) => LayerGiven::Option(option.clone()),
+            (None, Some(flag)) => LayerGiven::Option(flag.clone()),
             (None, None) => return None,
         };
         Some(PersonalLayer { tool: t.id.clone(), given, file: forge_tools::config::personal_layer_path(t, root, "")? })

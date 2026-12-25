@@ -7,7 +7,7 @@ use std::collections::{BTreeSet, HashSet};
 use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Severity};
 use forge_model::Accepts;
-use forge_packs::model::items::{Action, Severity as RuleSeverity};
+use forge_packs::model::items::Severity as RuleSeverity;
 use serde::{Deserialize, Serialize};
 
 use crate::exec::{Job, Work};
@@ -83,9 +83,6 @@ pub struct RunCandidates {
     /// Whether they are about the config the unit reads, which is the unit's wherever it is (04.50): its rule's scope,
     /// the files of the unit, drops none.
     pub of_unit_config: bool,
-    /// Whether its action takes some codes of a run other rules share (06.72): each is given what the tool says of a
-    /// file it could not check.
-    pub takes_codes: bool,
     /// Its candidates, in the order they were found.
     pub candidates: Vec<Candidate>,
 }
@@ -101,14 +98,7 @@ impl RunCandidates {
             f.message = format!("{dir}: {}", f.message);
         }
         let of_unit_config = matches!(job.work, Work::Keys(k) if k.unit_config().is_some());
-        let takes_codes = |a: &Action| matches!(a, Action::Tool { takes, .. } if takes.codes.is_some());
-        let takes_codes = matches!(job.work, Work::Run { check, .. } if check.actions().any(takes_codes));
-        RunCandidates { severity: job.rule.severity, of_unit_config, takes_codes, candidates }
-    }
-
-    /// Whether a finding of it says that a file could not be checked, as the other rules of the run are told too.
-    fn unread(&self, finding: &Finding) -> bool {
-        self.takes_codes && finding.code.is_none() && finding.location.is_some()
+        RunCandidates { severity: job.rule.severity, of_unit_config, candidates }
     }
 }
 
@@ -186,7 +176,7 @@ impl Dispositions<'_> {
         let mut said: HashSet<Settled> = HashSet::new();
         let place = |f: &Finding| (f.location.clone(), f.message.clone());
         let blocking = |run: &RunCandidates| -> Vec<_> {
-            let unread = run.candidates.iter().filter(|c| run.unread(&c.finding));
+            let unread = run.candidates.iter().filter(|c| c.finding.unread);
             let settled = unread.map(|c| self.one((run.severity, run.of_unit_config), c.clone(), &out.shown_advice));
             settled.filter(|(_, d)| *d == Disposition::Blocks).map(|(f, _)| place(&f)).collect()
         };
@@ -197,7 +187,7 @@ impl Dispositions<'_> {
             let mut capped: Vec<Settled> = Vec::new();
             for c in &run.candidates {
                 let (finding, disposition) = self.one((run.severity, run.of_unit_config), c.clone(), &out.shown_advice);
-                if disposition.shown() && run.unread(&finding) {
+                if disposition.shown() && finding.unread {
                     let blocks_elsewhere = disposition == Disposition::Advice && blocked.contains(&place(&finding));
                     if blocks_elsewhere || !unread_said.insert(place(&finding)) {
                         continue;

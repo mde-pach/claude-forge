@@ -6,14 +6,12 @@ pub mod dialect;
 pub mod says;
 
 use forge_core::relpath::join;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::ToolId;
 use forge_core::keypath::Segments;
-pub use forge_packs::model::tool_config::{
-    Config, DialectKind, Include, Layering, Location, OwnedKeys, Personal, Within,
-};
+pub use forge_packs::model::tool_config::{Config, DialectKind, Extends, Location, Within};
 use serde_json::{Map, Value};
 
 pub use dialect::{Dialect, DialectError, HasDialect, IncludeAt, IncludeEdit, ListForm, Removal};
@@ -73,7 +71,7 @@ impl ProjectFiles for Path {
 pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> Option<FoundConfig> {
     let cfg = spec.config.as_ref()?;
     // 06.159: the config files of the releases before the covered ones are the project's config too, after the tool's own
-    let current = cfg.locations.iter().map(|l| (l, false));
+    let current = cfg.files.iter().map(|l| (l, false));
     let all: Vec<(&Location, bool)> = current.chain(spec.before().map(|l| (l, true))).collect();
     let mut d = Some(dir);
     while let Some(at) = d {
@@ -89,9 +87,6 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
                 let (dir, within) = (at.to_owned(), l.within.clone());
                 return Some(FoundConfig { file: rel, dir, format: l.format, within, before });
             }
-            if l.ends_search {
-                return None;
-            }
         }
         d = parent(at);
     }
@@ -100,7 +95,7 @@ pub fn location<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> 
 
 /// The tool's config places as pack code reads them (an action or setup request's `config`), in its search order.
 pub fn places(spec: &Tool) -> Vec<ConfigPlace> {
-    spec.config.iter().flat_map(|c| &c.locations).map(ConfigPlace::of).collect()
+    spec.config.iter().flat_map(|c| &c.files).map(ConfigPlace::of).collect()
 }
 
 /// Whether the tool counts as configured for `dir`: the tool has no `config` (06.58), a location is found, or
@@ -109,7 +104,7 @@ pub fn places(spec: &Tool) -> Vec<ConfigPlace> {
 pub fn configured<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir: &str) -> bool {
     // 06.159: asked before the release is resolved, the config of any release counts
     spec.at_each_release().any(|spec| {
-        spec.config.as_ref().is_none_or(|c| c.locations.is_empty())
+        spec.config.as_ref().is_none_or(|c| c.files.is_empty())
             || location(&spec, files, dir).is_some()
             || (forge_runs_layer(&spec) && own_layer(&spec).is_some_and(|l| files.is_file(&l)))
     })
@@ -124,12 +119,12 @@ pub fn project_configures<F: ProjectFiles + ?Sized>(spec: &Tool, files: &F, dir:
 /// Whether Forge can give its own runs its layer where the project has no config for the tool (06.61): the tool
 /// takes a config file option and Forge writes a layer of it.
 pub fn forge_runs_layer(spec: &Tool) -> bool {
-    spec.config.as_ref().is_some_and(|c| c.personal.arg.is_some() && c.layering.is_some() && layer_file(c).is_some())
+    spec.config.as_ref().is_some_and(|c| c.flag.is_some() && c.is_written())
 }
 
-/// Forge's own layer file of the tool, repository-relative (`.forge/tools/<file>`), whatever its layering.
+/// Forge's layer of the tool, repository-relative: `.forge/tools/<tool>.settings.<extension>` (06.59).
 pub fn own_layer(spec: &Tool) -> Option<String> {
-    join(FORGE_LAYERS, layer_file(spec.config.as_ref()?)?)
+    join(FORGE_LAYERS, &spec.config.as_ref()?.layer_file(spec.id.as_str())?)
 }
 
 /// The config file an invocation in `dir` is given (06.45, 06.61): the personal layer when one applies, else
@@ -153,17 +148,13 @@ pub fn stated(spec: &Tool, root: &Path, dir: &str) -> Option<Value> {
         Some(layer) => (layer.strip_prefix(root).ok()?.to_str()?.to_owned(), Segments::default()),
         None => location(spec, root, dir).map(|found| (found.file, found.within.table()))?,
     };
-    let include = match &cfg.layering {
-        Some(Layering::Include(i)) => Some(i),
-        _ => None,
-    };
-    over_included(dialect, include, root, (&file, &table), &mut Vec::new())
+    over_included(dialect, cfg.extends.as_ref(), root, (&file, &table), &mut Vec::new())
 }
 
 /// The settings of `file` at `table`, over those of the files it includes, a later one over an earlier.
 fn over_included(
     dialect: &dyn Dialect,
-    include: Option<&Include>,
+    extends: Option<&Extends>,
     root: &Path,
     (file, table): (&str, &Segments),
     reading: &mut Vec<String>,
@@ -174,13 +165,13 @@ fn over_included(
     let text = std::fs::read_to_string(root.join(file)).ok()?;
     let doc = dialect.read(&text).ok()?;
     let mut settings = Value::Object(Map::new());
-    if let Some(inc) = include {
-        let at = IncludeAt { table, key: inc.key.as_deref(), list: ListForm::of(inc.list) };
+    if let Some(extends) = extends {
+        let at = include_at(extends, table);
         reading.push(file.to_owned());
         for path in dialect.included(&text, &at).ok()? {
             let included = join(forge_core::relpath::dir_of(file), &path)?;
             let own = Segments::default();
-            override_with(&mut settings, over_included(dialect, include, root, (&included, &own), reading)?);
+            override_with(&mut settings, over_included(dialect, Some(extends), root, (&included, &own), reading)?);
         }
         reading.pop();
     }
@@ -201,29 +192,17 @@ fn override_with(settings: &mut Value, over: Value) {
     }
 }
 
-/// The file name of the tool's layers: the include's file, else the file Forge creates, else the first location.
-fn layer_file(cfg: &Config) -> Option<&str> {
-    match &cfg.layering {
-        Some(Layering::Include(i)) => Some(i.file.as_str()),
-        _ => cfg.create.as_deref().or_else(|| cfg.locations.first().map(|l| l.file.as_str())),
-    }
-}
-
-/// Forge's layer, repository-relative (`.forge/tools/<file>`), for a tool layered by `include`.
-pub fn forge_layer(spec: &Tool) -> Option<String> {
-    match &spec.config.as_ref()?.layering {
-        Some(Layering::Include(i)) => join(FORGE_LAYERS, &i.file),
-        _ => None,
-    }
+/// Where a config of the tool names the file it extends, its settings being at `table`.
+fn include_at<'a>(extends: &'a Extends, table: &'a Segments) -> IncludeAt<'a> {
+    IncludeAt { table, key: extends.key.as_deref(), list: ListForm::of(extends.list) }
 }
 
 /// The personal layer for `dir`, repository-relative (06.66): `.forge/personal/tools/<dir>/<file>` of `dir`'s
 /// nearest config location directory, `.forge/personal/tools/<file>` at the root.
 pub fn personal_layer_path(spec: &Tool, root: &Path, dir: &str) -> Option<String> {
-    let cfg = spec.config.as_ref()?;
-    let file = layer_file(cfg)?;
+    let file = spec.config.as_ref()?.layer_file(spec.id.as_str())?;
     let at = location(spec, root, dir).map(|f| f.dir).unwrap_or_default();
-    join(&join(PERSONAL_LAYERS, &at)?, file)
+    join(&join(PERSONAL_LAYERS, &at)?, &file)
 }
 
 /// The personal layer that applies to an invocation in `dir`, when the file exists (06.45).
@@ -234,13 +213,11 @@ pub fn personal_layer(spec: &Tool, root: &Path, dir: &str) -> Option<PathBuf> {
 }
 
 /// `target` (repository-relative) as the config file `from` (repository-relative) names it: relative to its
-/// directory, `./` before it at the root under `dot` (06.63 matches either).
-pub fn relative(from: &str, target: &str, dot: bool) -> String {
-    let depth = from.matches('/').count();
-    if depth == 0 {
-        if dot { format!("./{target}") } else { target.to_owned() }
-    } else {
-        format!("{}{target}", "../".repeat(depth))
+/// directory, `./` before it at the root (06.63 matches a path written without it too).
+fn relative(from: &str, target: &str) -> String {
+    match from.matches('/').count() {
+        0 => format!("./{target}"),
+        depth => format!("{}{target}", "../".repeat(depth)),
     }
 }
 
@@ -338,7 +315,7 @@ pub enum RenderError {
     /// The tool has no `config` (or no dialect).
     #[error("{0} has no config dialect")]
     NoDialect(ToolId),
-    /// The tool's file says no place for a code (no `audit.effective.at` pattern matches it, 06.145).
+    /// The tool's file says no place for a code (no entry of `config.codes` is about it, 06.145).
     #[error("{tool}: the tool file says no place to switch {code} on")]
     NoCodePlace {
         /// The tool.
@@ -346,7 +323,7 @@ pub enum RenderError {
         /// The code.
         code: String,
     },
-    /// A code has options, and the tool file says no place for them (no `options` on the `audit.effective.at` entry placing it, 06.146).
+    /// A code has options, and the tool file says no place for them (no `options_at` in the `config.codes` entry placing it, 06.146).
     #[error("{tool}: the tool file says no place for {code}'s options")]
     NoOptionsPlace {
         /// The tool.
@@ -355,12 +332,12 @@ pub enum RenderError {
         code: String,
     },
     /// A place goes through a value that is neither a map nor a list (06.145).
-    #[error("{tool}: {pointer} goes through a value that holds no keys")]
+    #[error("{tool}: {path} goes through a value that holds no keys")]
     Unplaceable {
         /// The tool.
         tool: ToolId,
-        /// The pointer.
-        pointer: String,
+        /// The place.
+        path: Segments,
     },
     /// The dialect failed.
     #[error(transparent)]
@@ -391,25 +368,12 @@ pub fn merge(a: &mut Value, b: &Value) {
     }
 }
 
-/// What a pointer does at its end (06.145).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Put {
-    /// The value replaces what is there.
-    Set,
-    /// The value is appended to the list there, once (a pointer ending in `/-`).
-    Append,
-}
-
-/// Puts `value` at a JSON pointer's key path, creating maps on the way (lists for index segments). An index under
-/// a scalar makes it a list with the scalar first (a level becomes `[<level>, …]`). `None` when the pointer goes
-/// through a value that holds no keys.
-fn put(doc: &mut Value, pointer: &Segments, value: Value) -> Option<()> {
-    let (parts, how) = match pointer.split_last() {
-        Some(("-", list)) => (list, Put::Append),
-        _ => (pointer.clone(), Put::Set),
-    };
+/// Puts what `place` holds in `doc`: a value at its key path, or the code added once to the list there. Maps are created
+/// on the way, lists for index names; an index under a scalar makes it a list with the scalar first (a level becomes
+/// `[<level>, …]`). `None` when the path goes through a value that holds no keys.
+fn put(doc: &mut Value, path: &Segments, value: Value, adds: bool) -> Option<()> {
     let mut at = doc;
-    for p in parts.segments() {
+    for p in path.segments() {
         match p.parse::<usize>() {
             Ok(i) => {
                 if !at.is_array() {
@@ -431,43 +395,42 @@ fn put(doc: &mut Value, pointer: &Segments, value: Value) -> Option<()> {
             }
         }
     }
-    match how {
-        Put::Set => *at = value,
-        Put::Append => {
-            if !at.is_array() {
-                *at = Value::Array(Vec::new());
-            }
-            let Value::Array(a) = at else { return None };
-            if !a.contains(&value) {
-                a.push(value);
-            }
-        }
+    if !adds {
+        *at = value;
+        return Some(());
+    }
+    if !at.is_array() {
+        *at = Value::Array(Vec::new());
+    }
+    let Value::Array(a) = at else { return None };
+    if !a.contains(&value) {
+        a.push(value);
     }
     Some(())
 }
 
-/// Where a code goes in a config (06.145).
+/// Where a code goes in a config (06.145), its key paths relative to the tool's settings.
 struct CodePlace {
-    /// The pointer, filled.
-    pointer: Segments,
-    /// What is written there: the first level of `effective.on`, or the code itself for a list.
+    /// Its key, or the list it is added to (`adds`).
+    path: Segments,
+    adds: bool,
+    /// What is written there: the first level of `config.on_when`, or the code itself in a list.
     value: Value,
-    /// Where its options go, filled (06.146).
+    /// Where its options go (06.146).
     options: Option<Segments>,
 }
 
-/// Where `code` goes (06.145): the first pointer of the first `audit.effective.at` pattern matching it.
-fn code_place(spec: &Tool, code: &str) -> Option<CodePlace> {
-    let eff = spec.audit.as_ref()?.effective.as_ref()?;
-    for at in &eff.at {
-        let Some(parts) = at.code.fields(code) else { continue };
-        let pointer = at.pointers.first()?.of(code, &parts);
-        let appends = pointer.segments().last().is_some_and(|s| s == "-");
-        let value = if appends { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
-        let options = at.options.as_ref().map(|o| o.of(code, &parts));
-        return Some(CodePlace { pointer, value, options });
-    }
-    None
+/// Where `code` goes (06.145): the first place of the first entry of `config.codes` that is about it.
+fn code_place(spec: &Tool, code: &str) -> Result<CodePlace, RenderError> {
+    let place = || {
+        let cfg = spec.config.as_ref()?;
+        let (at, parts) = cfg.codes.iter().find_map(|at| Some((at, at.parts(code)?)))?;
+        let on = at.on_at.first()?;
+        let value = if on.adds { Value::String(code.to_owned()) } else { cfg.on_when.first()?.clone() };
+        let options = at.options_at.as_ref().map(|o| o.of(code, &parts));
+        Some(CodePlace { path: on.of(code, &parts), adds: on.adds, value, options })
+    };
+    place().ok_or_else(|| RenderError::NoCodePlace { tool: spec.id.clone(), code: code.to_owned() })
 }
 
 /// The tool's `config` and its dialect; a tool without either renders nothing.
@@ -499,31 +462,15 @@ fn targets(cfg: &Config, spec: &Tool, root: &Path, dirs: &[String]) -> Vec<(Stri
     out
 }
 
-/// The content of Forge's own layer of the tool ([`own_layer`]), which its runs can be given alone: Forge's layer
-/// (06.59), or for an owned-keys tool the entries' codes at their level under its table (06.61).
-pub fn render_own_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, RenderError> {
-    let (cfg, dialect) = dialect_of(spec)?;
-    let Some(Layering::OwnedKeys(owned)) = &cfg.layering else {
-        return render_forge_layer(spec, entries);
-    };
-    let codes: BTreeSet<&String> = entries.iter().flat_map(|e| &e.codes).collect();
-    let keys: Vec<(String, Value)> = codes.into_iter().map(|c| (c.clone(), owned.level.clone())).collect();
-    Ok(dialect.set("", &owned.table, &keys)?)
-}
-
-/// The content of Forge's layer `.forge/tools/<file>` (06.59): the tool's `base`, then each entry's codes
+/// The content of Forge's layer of the tool ([`own_layer`], 06.59): what its file `starts_with`, then each entry's codes
 /// switched on at a blocking level, then its settings merged in; in a format whose settings can hold for some files,
-/// each for the files of its rule's scope. Settings are relative to the tool's table; a shared-file table
-/// (`tool.ruff`) is not repeated in Forge's own file.
-fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, RenderError> {
+/// each for the files of its rule's scope. Everything is relative to the tool's settings: the key of a shared file
+/// (`tool.ruff`) is not repeated in Forge's own.
+pub fn render_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, RenderError> {
     let (cfg, dialect) = dialect_of(spec)?;
-    let base = match &cfg.base {
-        Some(b) => dialect.read(b)?,
-        None => Value::Object(Map::new()),
-    };
+    let base = Value::Object(cfg.starts_with.clone());
     let mut parts: Vec<(LayerFiles, Value)> = Vec::new();
-    let unplaceable =
-        |pointer: &Segments| RenderError::Unplaceable { tool: spec.id.clone(), pointer: pointer.pointer() };
+    let unplaceable = |path: &Segments| RenderError::Unplaceable { tool: spec.id.clone(), path: path.clone() };
     for e in entries {
         let files = if dialect.by_files() { e.files.clone() } else { LayerFiles::default() };
         let at = parts.iter().position(|(f, _)| *f == files).unwrap_or_else(|| {
@@ -532,14 +479,13 @@ fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, Ren
         });
         let doc = &mut parts[at].1;
         for code in &e.codes {
-            let CodePlace { pointer, value, options: options_at } = code_place(spec, code)
-                .ok_or_else(|| RenderError::NoCodePlace { tool: spec.id.clone(), code: code.clone() })?;
-            put(doc, &pointer, value).ok_or_else(|| unplaceable(&pointer))?;
+            let CodePlace { path, adds, value, options: options_at } = code_place(spec, code)?;
+            put(doc, &path, value, adds).ok_or_else(|| unplaceable(&path))?;
             if let Some((_, options)) = e.options.iter().find(|(c, _)| c == code) {
-                let pointer = options_at
+                let path = options_at
                     .as_ref()
                     .ok_or_else(|| RenderError::NoOptionsPlace { tool: spec.id.clone(), code: code.clone() })?;
-                put(doc, pointer, options.clone()).ok_or_else(|| unplaceable(pointer))?;
+                put(doc, path, options.clone(), false).ok_or_else(|| unplaceable(path))?;
             }
         }
         merge(doc, &e.settings);
@@ -555,62 +501,73 @@ fn render_forge_layer(spec: &Tool, entries: &[LayerEntry]) -> Result<String, Ren
 /// a repository-relative file (the caller's view of the project, so nothing is read twice).
 pub fn include_edits(
     spec: &Tool,
+    extends: &Extends,
     root: &Path,
     dirs: &[String],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Vec<ConfigWrite>, RenderError> {
     let (cfg, dialect) = dialect_of(spec)?;
-    let Some(Layering::Include(inc)) = &cfg.layering else {
-        return Ok(Vec::new());
-    };
-    let Some(layer) = forge_layer(spec) else { return Ok(Vec::new()) };
+    let Some(layer) = own_layer(spec) else { return Ok(Vec::new()) };
     let writes = targets(cfg, spec, root, dirs).into_iter().map(|(file, within)| {
-        let path = relative(&file, &layer, inc.dot);
+        let path = relative(&file, &layer);
         let table = within.table();
-        let at = IncludeAt { table: &table, key: inc.key.as_deref(), list: ListForm::of(inc.list) };
+        let at = include_at(extends, &table);
         let edit = match read(&file) {
             Some(t) => dialect.include(&t, &at, &path),
             None => IncludeEdit::Created(dialect.create(&at, &path)),
         };
-        let key = table.join(&Segments::new(inc.key.clone()));
+        let key = table.join(&Segments::new(extends.key.clone()));
         ConfigWrite { file, keys: vec![(key, Value::String(path))], edit }
     });
     Ok(writes.collect())
 }
 
-/// Owned keys (06.64): each code at `level` under `table` in the project's config location for each directory.
+/// Each of `codes` as a key of a config whose settings are at `table`, with its level (06.145).
+fn code_keys(spec: &Tool, table: &Segments, codes: &BTreeSet<&str>) -> Result<Vec<(Segments, Value)>, RenderError> {
+    let key = |code: &&str| code_place(spec, code).map(|place| (table.join(&place.path), place.value));
+    codes.iter().map(key).collect()
+}
+
+/// `text` with each of `keys` set.
+fn with_keys(dialect: &dyn Dialect, text: &str, keys: &[(Segments, Value)]) -> Result<String, DialectError> {
+    let mut tables: BTreeMap<Segments, Vec<(String, Value)>> = BTreeMap::new();
+    for (path, value) in keys {
+        if let Some((name, table)) = path.split_last() {
+            tables.entry(table).or_default().push((name.to_owned(), value.clone()));
+        }
+    }
+    tables.iter().try_fold(text.to_owned(), |text, (table, keys)| dialect.set(&text, table, keys))
+}
+
+/// Owned keys (06.64), for a tool whose config extends no file: each code at its place in the project's config location
+/// for each directory.
 pub fn owned_key_edits(
     spec: &Tool,
     root: &Path,
     dirs: &[String],
-    codes: &[String],
+    codes: &BTreeSet<&str>,
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Vec<ConfigWrite>, RenderError> {
     let (cfg, dialect) = dialect_of(spec)?;
-    let Some(Layering::OwnedKeys(owned)) = &cfg.layering else {
-        return Ok(Vec::new());
-    };
-    let keys: Vec<(String, Value)> = codes.iter().map(|c| (c.clone(), owned.level.clone())).collect();
     let mut out = Vec::new();
     for (file, within) in targets(cfg, spec, root, dirs) {
-        let table = within.table().join(&owned.table);
+        let keys = code_keys(spec, &within.table(), codes)?;
         let edit = match read(&file) {
-            Some(text) => match dialect.set(&text, &table, &keys) {
+            Some(text) => match with_keys(dialect, &text, &keys) {
                 Ok(t) if t == text => IncludeEdit::AlreadyIncluded,
                 Ok(t) => IncludeEdit::Edited(t),
                 Err(e) => IncludeEdit::Manual(e.to_string()),
             },
-            None => IncludeEdit::Created(dialect.set("", &table, &keys)?),
+            None => IncludeEdit::Created(with_keys(dialect, "", &keys)?),
         };
-        let keys = keys.iter().map(|(code, level)| (table.child(code), level.clone())).collect();
         out.push(ConfigWrite { file, keys, edit });
     }
     Ok(out)
 }
 
-/// The personal layer's content (06.67): with `include`, the project's config at that location included (a path
-/// relative to the layer) and the person's entries; with `owned-keys`, a copy of the project's config with the
-/// person's levels added.
+/// The personal layer's path and content (06.67): the person's entries over the project's config at that location, which
+/// it extends (a path relative to the layer), or a copy of it with the person's codes switched on for a tool whose
+/// config extends no file. Without a project location, Forge's layer stands for the project's config (06.61).
 pub fn render_personal_layer(
     spec: &Tool,
     root: &Path,
@@ -619,50 +576,30 @@ pub fn render_personal_layer(
     read: &dyn Fn(&str) -> Option<String>,
 ) -> Result<(String, String), RenderError> {
     let (cfg, dialect) = dialect_of(spec)?;
-    let layer = personal_layer_path(spec, root, dir).ok_or_else(|| RenderError::NoDialect(spec.id.clone()))?;
-    let found = location(spec, root, dir);
-    match &cfg.layering {
-        Some(Layering::OwnedKeys(owned)) => {
-            // Without a project location, the person's levels go on Forge's layer (06.61, 06.67).
-            let own = || own_layer(spec).and_then(|l| read(&l));
-            let text = found.as_ref().map_or_else(own, |f| read(&f.file)).unwrap_or_default();
-            let table = found.as_ref().map(|f| f.within.table()).unwrap_or_default().join(&owned.table);
-            let keys: Vec<(String, Value)> =
-                entries.iter().flat_map(|e| e.codes.iter().map(|c| (c.clone(), owned.level.clone()))).collect();
-            Ok((layer, dialect.set(&text, &table, &keys)?))
-        }
-        _ => {
-            let body = render_forge_layer(spec, entries)?;
-            let inc = match &cfg.layering {
-                Some(Layering::Include(i)) => i,
-                _ => return Ok((layer, body)),
-            };
-            // Without a project location, the personal layer includes Forge's layer (06.61, 06.67).
-            let included = match found {
-                Some(f) => f.file,
-                None => match own_layer(spec) {
-                    Some(l) => l,
-                    None => return Ok((layer, body)),
-                },
-            };
-            let path = relative(&layer, &included, inc.dot);
-            let at = IncludeAt { table: &Segments::default(), key: inc.key.as_deref(), list: ListForm::of(inc.list) };
-            let text = match dialect.over(&body, &at, &path) {
-                IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t,
-                IncludeEdit::AlreadyIncluded => body,
-                IncludeEdit::Manual(why) => {
-                    return Err(RenderError::Dialect(DialectError::Manual(why)));
-                }
-            };
-            Ok((layer, text))
-        }
+    let no_dialect = || RenderError::NoDialect(spec.id.clone());
+    let layer = personal_layer_path(spec, root, dir).ok_or_else(no_dialect)?;
+    let (under, table) = match location(spec, root, dir) {
+        Some(found) => (found.file, found.within.table()),
+        None => (own_layer(spec).ok_or_else(no_dialect)?, Segments::default()),
+    };
+    let Some(extends) = &cfg.extends else {
+        let codes = entries.iter().flat_map(|e| &e.codes).map(String::as_str).collect();
+        let copied = read(&under).unwrap_or_default();
+        return Ok((layer, with_keys(dialect, &copied, &code_keys(spec, &table, &codes)?)?));
+    };
+    let body = render_layer(spec, entries)?;
+    let path = relative(&layer, &under);
+    match dialect.over(&body, &include_at(extends, &Segments::default()), &path) {
+        IncludeEdit::Edited(text) | IncludeEdit::Created(text) => Ok((layer, text)),
+        IncludeEdit::AlreadyIncluded => Ok((layer, body)),
+        IncludeEdit::Manual(why) => Err(RenderError::Dialect(DialectError::Manual(why))),
     }
 }
 
 /// The keys of the project's config that replace what Forge's layer sets (06.65), each with the apply line
-/// `<file>: <key> replaces the settings of .forge/tools/<file>, which it includes, …`.
+/// `<file>: <key> replaces the settings of <Forge's layer>, which it includes, …`.
 pub fn replaced_keys(spec: &Tool, found: &FoundConfig, text: &str) -> Vec<String> {
-    let (Ok((cfg, dialect)), Some(layer)) = (dialect_of(spec), forge_layer(spec)) else {
+    let (Ok((cfg, dialect)), Some(layer)) = (dialect_of(spec), own_layer(spec)) else {
         return Vec::new();
     };
     let Ok(doc) = dialect.read(text) else {
@@ -672,15 +609,15 @@ pub fn replaced_keys(spec: &Tool, found: &FoundConfig, text: &str) -> Vec<String
     let Some(settings) = table.get(&doc) else {
         return Vec::new();
     };
-    cfg.replaces
-        .iter()
+    let hiding = cfg.codes.iter().filter_map(|at| Some((at.hidden_by.as_ref()?, at.on_at.first()?.fixed())));
+    hiding
         .filter(|(key, _)| key.get(settings).is_some())
         .map(|(key, instead)| {
             format!(
                 "{}: {} replaces the settings of {layer}, which it includes, so the project's rules are not enforced: make it {}",
                 found.file,
                 table.join(key),
-                table.join(instead)
+                table.join(&instead)
             )
         })
         .collect()

@@ -175,21 +175,22 @@ pub fn gg_project() -> Project {
     p
 }
 
-/// A project of the test ecosystem `acmeeco` (manager `acmepm`, by its `acme.lock`), whose ecosystem finds its environment with `find`, and whose manager's
-/// `environments` are `entries`; the rule `t/no-todo` runs gg from the project's environment on `app.txt`'s TODO.
-pub fn acmeeco_project(find: Value, entries: Value) -> Project {
+/// A project of the test ecosystem `acmeeco` (manager `acmepm`, by its `acme.lock`), whose ecosystem finds its
+/// environment with `find`, and whose manager's `environment` is `environment` (`null`: it has none); the rule
+/// `t/no-todo` runs gg from the project's environment on `app.txt`'s TODO.
+pub fn acmeeco_project(find: Value, environment: Value) -> Project {
+    let mut manager = json!({"ecosystem": "acmeeco", "says": "This project uses acmepm."});
+    if !environment.is_null() {
+        manager["environment"] = environment;
+    }
     let p = Project::new();
     p.pack(
         &Pack::new("t")
             .ecosystem(json!({
-                "ecosystems": {"acmeeco": {
-                    "description": "Test packages.",
-                    "manager": "acme.pm",
-                    "environment": {"find": find, "bin": "bin", "base": {"as": "link"}}
-                }},
-                "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+                "ecosystems": {"acmeeco": {"manager": "acme.pm", "environment": {"find": find, "bin": "bin"}}},
+                "facts": {"acme.pm": "none"},
                 "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
-                "environments": entries,
+                "managers": {"acmepm": manager},
             }))
             .tool("gg", unavailable())
             .rule("no-todo", run_rule("gg", "lint")),

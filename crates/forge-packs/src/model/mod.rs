@@ -32,7 +32,6 @@ pub mod tool_release;
 pub mod tool_serve;
 pub mod tool_version;
 pub mod values;
-pub mod workspace;
 
 use std::fmt;
 

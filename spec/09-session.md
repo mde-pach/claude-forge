@@ -161,7 +161,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `export PATH=<launcher dir>:$PATH` line is appended to `CLAUDE_ENV_FILE`.
 - **09.27** For each personal layer (chapter 06) of a tool that reads its config path from a variable, one
   `export <variable>=<path>` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
-  agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.toml`).
+  agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.settings.toml`).
 - **09.28** Without `CLAUDE_ENV_FILE`, the variables of 09.26, 09.27 and 09.114 are given in the context instead.
 - **09.29** A rule needs the type service in a unit when, in that unit, an enforcement of it in effect asks a code
   question (an `ast-grep` `where`, chapter 04) or is a `typecheck` run of a language a type-service tool serves
@@ -189,8 +189,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   shell (PATH and <var>).`` (`<place>` relative to the repository root when inside it). The agent runs the
   project's commands (`pytest`, `python manage.py`) as a developer does in an activated environment. When the root
   unit uses the ecosystem and none of its environments is found (03.70), the context says `No environment with this
-  project's <label> packages installed was found: ask the user before creating one or installing into one. Once one
-  holds the project, the shell activates it before the next command.` (`<label>` the ecosystem's label; the last
+  project's <ecosystem> packages installed was found: ask the user before creating one or installing into one. Once one
+  holds the project, the shell activates it before the next command.` (`<ecosystem>` its id, `pypi`; the last
   sentence only with `CLAUDE_ENV_FILE`). An environment found that cannot be activated (a manager's `launch`, a
   conda prefix) gives no line. Without `CLAUDE_ENV_FILE`, the lines are `export PATH=<root>/<bin>:$PATH` and
   `export <var>='<root>'` (09.28).

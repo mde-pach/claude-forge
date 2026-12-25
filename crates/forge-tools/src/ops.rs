@@ -13,12 +13,11 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::Usage;
 
 use crate::output::ToolOutput;
 use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
 use crate::runner::{RunFailure, ToolRunner};
-use forge_packs::model::support::{Operation, Tool};
+use forge_packs::model::support::{Operation, Tool, Usage};
 use forge_packs::model::tool_ops::{OpHole, Word};
 
 use crate::spec::ToolSpecs;
@@ -149,7 +148,7 @@ pub struct OpInputs {
     /// Forge's copies of the files given, which the run reads instead (`copies`).
     pub copies: Option<Copies>,
     /// The configuration file this run is given in place of the unit's layer (08.26), by the tool's
-    /// `config.personal.arg`: no running server has it, so the command line runs.
+    /// `config.flag`: no running server has it, so the command line runs.
     pub config: Option<PathBuf>,
 }
 
@@ -349,11 +348,11 @@ impl BoundOp {
                 },
             }
         }
-        if let (Some(layer), Some(arg)) = (
+        if let (Some(layer), Some(flag)) = (
             inputs.config.as_ref().or(self.resolved.personal_layer.as_ref()),
-            self.spec.config.as_ref().and_then(|c| c.personal.arg.as_ref()),
+            self.spec.config.as_ref().and_then(|c| c.flag.as_ref()),
         ) {
-            out.push(arg.clone());
+            out.push(flag.clone());
             out.push(layer.to_string_lossy().into_owned());
         }
         out
@@ -432,9 +431,7 @@ impl BoundOp {
         if self.decl.stdin {
             return None;
         }
-        let Usage::Signature { exit, pattern } = &self.spec.usage else {
-            return None;
-        };
+        let Usage { exit, pattern } = self.spec.usage.as_ref()?;
         let code = out.code()?;
         if !exit.contains(&code) {
             return None;

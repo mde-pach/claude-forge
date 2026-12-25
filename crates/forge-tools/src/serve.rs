@@ -220,7 +220,7 @@ impl Places<'_, '_> {
         let PackageOf { ecosystem, name, range } = &c.package;
         let absent = || NotFound::NoPackage {
             package: name.clone(),
-            place: self.ecosystems.get(ecosystem).and_then(default_dir).map(str::to_owned),
+            place: self.ecosystems.get(ecosystem).and_then(folder).map(str::to_owned),
         };
         let eco = self.ecosystems.get(ecosystem).ok_or_else(absent)?;
         let dir = package_dir(self.unit, eco, name).ok_or_else(absent)?;
@@ -237,7 +237,7 @@ impl Places<'_, '_> {
         // its pin is a package's (checked at load)
         let PinSource::Package(package) = &pin.source else { return Err(none()) };
         let install = self.table.pin_dir(pin).map_err(NotFound::Unavailable)?;
-        let packages = self.ecosystems.get(&package.ecosystem).and_then(default_dir).unwrap_or_default();
+        let packages = self.ecosystems.get(&package.ecosystem).and_then(folder).unwrap_or_default();
         let dir = install.join(packages).join(&package.name);
         self.in_package(&package.name, pin.version.version().clone(), &dir, (c.file.as_str(), &c.runs_on))
     }
@@ -279,7 +279,7 @@ impl Places<'_, '_> {
     }
 }
 
-/// Where an ecosystem's packages are by default (`node_modules`).
-fn default_dir(ecosystem: &Ecosystem) -> Option<&str> {
-    ecosystem.environment.as_ref()?.default_dir()
+/// The folder an ecosystem's packages are installed in (`node_modules`).
+fn folder(ecosystem: &Ecosystem) -> Option<&str> {
+    ecosystem.environment.as_ref()?.folder.as_deref()
 }

@@ -25,8 +25,8 @@ fn s03_56_packs_give_engine_data_keys_and_the_project_overrides_them() {
 /// An ecosystem whose manager is `acmepm` where `acme.lock` is.
 fn acme_pm() -> forge_tests::Value {
     json!({
-        "ecosystems": {"acmeeco": {"description": "Test packages.", "manager": "acme.pm"}},
-        "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
+        "ecosystems": {"acmeeco": {"manager": "acme.pm"}},
+        "facts": {"acme.pm": "none"},
         "signals": {"acme.pm": [{"rank": 10, "value": "acmepm", "when": {"files": ["acme.lock"]}}]},
     })
 }
@@ -42,7 +42,7 @@ fn no_stray() -> forge_tests::Value {
 
 /// A language whose comment lines start with `#`.
 fn acme_language() -> forge_tests::Value {
-    json!({"languages": {"acmecfg": {"description": "Acme configs", "files": ["*.acfg"], "comments": ["#"]}}})
+    json!({"languages": {"acmecfg": {"files": ["*.acfg"], "comments": ["#"]}}})
 }
 
 /// A rule: `.acfg` files the base had stay as they were, comment lines aside (03.58).

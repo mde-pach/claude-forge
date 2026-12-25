@@ -1,4 +1,4 @@
-//! Probe `python-sysconfig` (spec 03.69): the environment at a path a way found (a virtual environment's directory,
+//! Probe `python` (spec 03.69): the environment at a path a way found (a virtual environment's directory,
 //! a prefix, or an interpreter), as the interpreter itself says: its prefix, its package directories and its
 //! `major.minor` version. The interpreter runs isolated and without `site` (`-I -S`), so none of the environment's
 //! start-up code (`.pth` files) runs. Without `site`, `sys.prefix` and `sysconfig`'s paths are the base

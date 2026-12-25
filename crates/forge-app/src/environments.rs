@@ -1,7 +1,7 @@
 //! Each unit's environment of each ecosystem, found the way its package manager finds it (spec 03.66–03.70): the
-//! unit's manager entry (or the ecosystem's own lookup) tries its ways in order; the path found goes through the
-//! ecosystem's probe. Found once per command for every unit, then read by every consumer through [`FactsUnits`]
-//! (tool resolution, servers, base copies, installed versions, `forge status`).
+//! `environment` of the unit's manager (or the ecosystem's own lookup) tries its ways in order; the path found goes
+//! through the ecosystem's probe. Found once per command for every unit, then read by every consumer through
+//! [`FactsUnits`] (tool resolution, servers, base copies, installed versions, `forge status`).
 //!
 //! [`FactsUnits`]: crate::wiring::FactsUnits
 
@@ -19,7 +19,7 @@ use forge_project::PackHost;
 use forge_project::model::{FactValue, Judge, ProjectFacts, Truth, UnitId};
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::{Ecosystem, EnvEntry};
-use forge_project::packs::model::environment::{AskInputs, MachineHole, Otherwise, Way};
+use forge_project::packs::model::environment::{AskWay, DirWay, Environment, KeptBy, MachineHole, PathInWay, Way};
 use forge_sdk::ecosystem::Probed;
 use forge_sdk::files::FileView;
 use forge_tools::ToolTable;
@@ -28,6 +28,9 @@ use forge_tools::versions::Identity;
 
 /// How long a manager may take to say where its environment is (06.165).
 const ASK_LIMIT: Duration = Duration::from_secs(20);
+
+/// The ways of a manager that gives none, or of a unit without one: the ecosystem's own lookup.
+const OWN_LOOKUP: &[Way] = &[Way::Default];
 
 /// Each unit's environments.
 pub(crate) type Found = BTreeMap<UnitId, Vec<EnvironmentRecord>>;
@@ -111,21 +114,19 @@ impl Finder<'_, '_> {
         &self,
         unit: UnitId,
         eco: &Ecosystem,
-        env: &forge_project::packs::model::environment::Environment,
+        env: &Environment,
         manager: Option<&str>,
     ) -> Option<EnvironmentRecord> {
         let entry = manager.and_then(|m| self.entry(unit, eco, m));
-        let own = entry.map(|e| &e.find).filter(|f| !f.is_empty());
-        // a manager's answer is its environment; the ecosystem's own lookup, where it says so, only one the unit's
-        // project or a package it declares is installed in
-        let checked = |p: &Path| !env.holds_project || self.holds_project(unit, eco, p);
-        let (mut found, mut by) = match own {
-            Some(ways) => self.first(unit, ways, |_| true),
-            None => self.first(unit, &env.find, checked),
-        };
-        if found.is_none() && own.is_some() && entry.is_some_and(|e| e.otherwise == Otherwise::Default) {
-            (found, by) = self.first(unit, &env.find, checked);
-        }
+        let ways = entry.map(|e| e.find.as_slice()).filter(|f| !f.is_empty()).unwrap_or(OWN_LOOKUP);
+        // a manager's answer is its environment; the ecosystem's own lookup finds only one the unit's project or a
+        // package it declares is installed in, where the ecosystem's code says what an environment holds
+        let checked = |p: &Path| eco.modules.is_none() || self.holds_project(unit, eco, p);
+        let found = ways.iter().find_map(|way| match way {
+            Way::Default => self.first(unit, &env.find, checked),
+            way => self.first(unit, std::slice::from_ref(way), |_| true),
+        });
+        let (found, by) = found.map_or((None, None), |(path, by)| (Some(path), Some(by)));
         let launch = entry.and_then(|e| e.launch.clone());
         if found.is_none() && launch.is_none() {
             return None;
@@ -145,7 +146,7 @@ impl Finder<'_, '_> {
             launch,
             runtime: entry.and_then(|e| e.runtime.clone()),
             values: probed.map(|p| p.values).unwrap_or_default(),
-            found_by: if by.is_empty() { "its manager's launch".to_owned() } else { by },
+            found_by: by.unwrap_or_else(|| "its manager's launch".to_owned()),
         })
     }
 
@@ -159,7 +160,7 @@ impl Finder<'_, '_> {
         }
     }
 
-    /// The first entry of the manager whose `when` holds in the unit or a unit above it.
+    /// The manager's `environment`, where its `when` holds in the unit or a unit above it.
     fn entry(&self, unit: UnitId, eco: &Ecosystem, manager: &str) -> Option<&EnvEntry> {
         let units = self.facts.units();
         self.facts.catalog().ecosystems().environments.iter().find(|e| {
@@ -171,16 +172,13 @@ impl Finder<'_, '_> {
     }
 
     /// The first path a way finds that `takes`, with how it was found (03.67).
-    fn first(&self, unit: UnitId, ways: &[Way], takes: impl Fn(&Path) -> bool) -> (Option<PathBuf>, String) {
-        ways.iter()
-            .flat_map(|w| self.way(unit, w))
-            .find(|(p, _)| takes(p))
-            .map_or((None, String::new()), |(p, by)| (Some(p), by))
+    fn first(&self, unit: UnitId, ways: &[Way], takes: impl Fn(&Path) -> bool) -> Option<(PathBuf, String)> {
+        ways.iter().flat_map(|w| self.way(unit, w)).find(|(p, _)| takes(p))
     }
 
     /// Whether the unit's project, or a package it declares, is installed in the environment at `path`: one of
     /// its package directories' distributions was installed from the unit's directory or one above it, or is one
-    /// the unit declares (03.67 `holds_project`).
+    /// the unit declares (03.67).
     fn holds_project(&self, unit: UnitId, eco: &Ecosystem, path: &Path) -> bool {
         let Some(code) = eco.modules.as_ref() else {
             return false;
@@ -205,8 +203,8 @@ impl Finder<'_, '_> {
         let found = self.way_read(unit, way);
         let mut read = self.read.borrow_mut();
         match way {
-            Way::Var { name } => {
-                read.vars.insert(name.clone());
+            Way::Var(var) => {
+                read.vars.insert(var.name().to_owned());
             }
             _ => read.paths.extend(self.up(unit)),
         }
@@ -218,7 +216,7 @@ impl Finder<'_, '_> {
         let holding =
             |p: &Path, holds: &Option<Box<Glob>>| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h));
         match way {
-            Way::Dir { path, holds } if !path.is_literal() => {
+            Way::Dir(DirWay { dir, holds }) if !dir.is_literal() => {
                 // a folder is known by what it holds, whatever its name: hidden ones (`.venv`) too
                 let named = |p: PathBuf| {
                     let name = p.file_name()?.to_string_lossy().into_owned();
@@ -226,7 +224,7 @@ impl Finder<'_, '_> {
                 };
                 self.up(unit)
                     .into_iter()
-                    .flat_map(|d| expand(&d, path.as_str()).into_iter().filter_map(named))
+                    .flat_map(|d| expand(&d, dir.as_str()).into_iter().filter_map(named))
                     .filter(|(p, _)| holding(p, holds))
                     .collect()
             }
@@ -237,29 +235,30 @@ impl Finder<'_, '_> {
     fn one(&self, unit: UnitId, way: &Way) -> Option<(PathBuf, String)> {
         let env = &self.world.env;
         match way {
-            Way::Var { name } => {
-                let value = env.get(name).filter(|v| !v.is_empty())?;
+            Way::Default => None,
+            Way::Var(var) => {
+                let value = env.get(var.name()).filter(|v| !v.is_empty())?;
                 let path = Path::new(value);
                 let found = if path.is_absolute() {
                     Some(path.to_path_buf()).filter(|p| p.is_dir())
                 } else {
                     self.up(unit).into_iter().map(|d| d.join(path)).find(|p| p.is_dir())
                 };
-                found.map(|p| (p, name.clone()))
+                found.map(|p| (p, var.name().to_owned()))
             }
-            Way::Dir { path, holds } => self
+            Way::Dir(DirWay { dir, holds }) => self
                 .up(unit)
                 .into_iter()
-                .map(|d| d.join(path.as_str()))
+                .map(|d| d.join(dir.as_str()))
                 .find(|p| p.is_dir() && holds.as_ref().is_none_or(|h| holds_entry(p, h)))
-                .map(|p| (p, path.to_string())),
-            Way::File { path } => self.up(unit).into_iter().find_map(|d| {
-                let text = std::fs::read_to_string(d.join(path)).ok()?;
+                .map(|p| (p, dir.to_string())),
+            Way::PathIn(PathInWay { path_in }) => self.up(unit).into_iter().find_map(|d| {
+                let text = std::fs::read_to_string(d.join(path_in)).ok()?;
                 let line = text.lines().next()?.trim();
                 let found = d.join(line);
-                found.exists().then(|| (found, path.clone()))
+                found.exists().then(|| (found, path_in.clone()))
             }),
-            Way::Ask { run, inputs } => self.ask(unit, run, inputs).map(|p| (p, run.join(" "))),
+            Way::Ask(way) => self.ask(unit, way).map(|p| (p, way.ask.join(" "))),
         }
     }
 
@@ -269,11 +268,11 @@ impl Finder<'_, '_> {
         dir.ancestors().take_while(|d| d.starts_with(self.root)).map(Path::to_path_buf).collect()
     }
 
-    /// A manager's answer: kept while its inputs are unchanged and the path it gave exists (03.68); a failure is
-    /// never kept, so a manager that has not made its environment yet is asked again.
-    fn ask(&self, unit: UnitId, run: &[String], inputs: &AskInputs) -> Option<PathBuf> {
+    /// A manager's answer: kept while what it is `kept_by` is unchanged and the path it gave exists (03.68); a
+    /// failure is never kept, so a manager that has not made its environment yet is asked again.
+    fn ask(&self, unit: UnitId, AskWay { ask: run, kept_by }: &AskWay) -> Option<PathBuf> {
         let dir = self.root.join(self.facts.units().get(unit).dir());
-        let key = format!("ask|{}|{}|{}", dir.display(), run.join(" "), self.inputs(unit, inputs));
+        let key = format!("ask|{}|{}|{}", dir.display(), run.join(" "), self.identities(unit, kept_by));
         if let Some(kept) = self.tools.versions().answer(&key).map(PathBuf::from).filter(|p| p.exists()) {
             return Some(kept);
         }
@@ -293,35 +292,33 @@ impl Finder<'_, '_> {
         Some(path)
     }
 
-    /// The identities of an `ask`'s inputs, as one key part.
-    fn inputs(&self, unit: UnitId, inputs: &AskInputs) -> String {
+    /// The identities of what an answer is kept by, as one key part.
+    fn identities(&self, unit: UnitId, kept_by: &[KeptBy]) -> String {
         let mut parts = Vec::new();
-        for f in &inputs.files {
-            parts.extend(self.up(unit).iter().map(|d| Identity::part(&d.join(f))));
-        }
-        parts.extend(inputs.machine.iter().filter_map(|m| self.machine_path(m)).map(|p| Identity::part(&p)));
         let env = &self.world.env;
-        for v in &inputs.vars {
-            match v.strip_suffix('*') {
-                Some(prefix) => {
+        for kept in kept_by {
+            match kept {
+                KeptBy::File(f) => parts.extend(self.up(unit).iter().map(|d| Identity::part(&d.join(f)))),
+                KeptBy::Machine(m) => parts.extend(self.machine_path(m).map(|p| Identity::part(&p))),
+                KeptBy::Var(v) => parts.push(format!("{}={}", v.name(), env.get(v.name()).unwrap_or(""))),
+                KeptBy::Vars(prefix) => {
                     let mut set: Vec<String> = env
                         .vars()
                         .filter_map(|(k, val)| {
                             let k = k.to_str()?;
-                            k.starts_with(prefix).then(|| format!("{k}={}", val.to_string_lossy()))
+                            k.starts_with(prefix.name()).then(|| format!("{k}={}", val.to_string_lossy()))
                         })
                         .collect();
                     set.sort();
                     parts.extend(set);
                 }
-                None => parts.push(format!("{v}={}", env.get(v).unwrap_or(""))),
             }
         }
         parts.join(",")
     }
 
-    /// A `machine` input's path: `~` the home directory, `{config_dir}` the per-user configuration directory; `None`
-    /// where this machine has none.
+    /// The path of a file of the machine: `~` the home directory, `{config_dir}` the per-user configuration
+    /// directory; `None` where this machine has none.
     fn machine_path(&self, written: &Template<MachineHole>) -> Option<PathBuf> {
         let env = &self.world.env;
         let config = env.user_config_dir();

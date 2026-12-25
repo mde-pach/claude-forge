@@ -92,9 +92,9 @@ is in [chapter 05](../../reference/spec/05-norms-capabilities-setups/) and the
 
 ### The include setup
 
-Forge derives one setup per tool whose file declares an include mechanism (see
+Forge derives one setup per tool whose config can extend another file (see
 [Tools](../tools/#config-layers-and-the-audit)): the **include line** that makes the project's config of the tool
-include `.forge/tools/<file>`. Its id is `<pack id of the tool>/tools/<tool>`. It is the one setup change Forge owns:
+include Forge's layer, `.forge/tools/<tool>.settings.<extension>`. Its id is `<pack id of the tool>/tools/<tool>`. It is the one setup change Forge owns:
 recorded as `included`, reported as drift when it is removed, and taken out by `forge remove`. Where it is declined,
 the tool's audit is unsatisfied for the rules that need the include, and `forge status` says so.
 
@@ -126,10 +126,9 @@ nothing and the code is not called. Items reference code structurally, by kind a
 | Kind | Referenced by |
 |---|---|
 | `check` | a rule's `run` action, `{extension: condor}` |
-| `form` | a dependency source's `read[].form` |
-| `lock-reader` | a lock's `reader` |
-| `names`, `modules`, `write-deps` | an ecosystem's `names`, `modules`, `write_deps` |
-| `prepare` | an environment's `base.prepare` |
+| `form` | a dependency source's `read[].read_by` |
+| `lock-reader` | a lock's `read_by` |
+| `names`, `modules`, `probe`, `prepare`, `write-deps` | an ecosystem's `code`, one name for them all |
 | `type-service` | the `code` of a tool's language server |
 | `setup-action` | a setup action's `run`, `forge/<name>` |
 | `sandbox-value` | a sandbox policy value `"{<name>}"` |

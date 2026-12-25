@@ -3,15 +3,15 @@
 # environment and .env, which differ between machines. Signals of other packs: alembic.ini
 # (python/sqlalchemy/alembic), drizzle.config (typescript/drizzle).
 facts:
-  db.url:
-    description: "The kind of database the project's database URL names: DATABASE_URL from the environment when set, else from .env, else a tool's config (alembic.ini's sqlalchemy.url)."
-    otherwise: none
-  db.host:
-    description: "Whether that database URL's host is on this machine (localhost, 127.0.0.1, ::1, no host, a Unix socket): local, else remote."
-    otherwise: none
-  sql.dialect:
-    description: "The SQL dialect the project's migrations target: a migration tool's config says (Supabase, Flyway, Sqitch, Atlas, Drizzle), else db.url."
-    otherwise: none
+  # the kind of database the project's database URL names: DATABASE_URL from the environment when set,
+  # else from .env, else a tool's config (alembic.ini's sqlalchemy.url)
+  db.url: none
+  # whether that database URL's host is on this machine (localhost, 127.0.0.1, ::1, no host, a Unix
+  # socket): local, else remote
+  db.host: none
+  # the SQL dialect the project's migrations target: a migration tool's config says (Supabase, Flyway,
+  # Sqitch, Atlas, Drizzle), else db.url
+  sql.dialect: none
 signals:
   db.url:
     # DATABASE_URL in the environment

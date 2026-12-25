@@ -172,7 +172,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (chapter 06, chapter 10): its codes switched on at a blocking level, each with its `options` (04.127), and
   `settings` merged in (maps deeply, lists joined, each item once).
 - **04.46** `settings` is a map in the tool's configuration schema, relative to the tool's own table; codes are never
-  switched on, nor given options, through `settings`.
+  switched on, nor given options, through `settings`. A tool whose config extends no file (06.64) takes no `settings`:
+  Forge has no file of its own to write them in.
 - **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes
   are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
   the audit (chapter 06).
@@ -183,10 +184,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   its codes switched on there (every diagnostic when it names none) are the rule's findings. Where no active rule's
   `run` runs the tool in the unit (the tool is not the project's: ruff where the project lints or formats with its own
   tools), an enforcement that names codes runs the same way with the first rule of the catalog whose `run` runs the
-  tool, active or not; only its codes (and a finding without one, 06.72) count, so the tool is Forge's engine for its rules, never the project's linter.
+  tool, active or not; only its codes (and a file it could not read, 06.72) count, so the tool is Forge's engine for its rules, never the project's linter.
 - **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
   apply writes the code switched on at a blocking level and its value, as given, where the tool file's
-  `audit.effective.at` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome
+  `config.codes` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome
   `{level, options: <value>}`). A code in `options` that is not in `codes`, or options for a tool that places no
   options, are refused at load;
   a code's options never go in `settings`.
@@ -296,7 +297,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.71** An `extension` must be bound with kind `check` in the `code:` list of the rule's pack or of a pack the
   rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
   binds no code (chapter 02).
-- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the ecosystem's `locks` and the `locks` data, 03.57;
+- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from its manager's `locks` and the `locks` data, 03.57;
   `with: {tool}`, whose operations `lock-check` and `lock` it runs; a lock the project never had is missing in the full
   report only, since a library may have none on purpose, and one a change removed is missing in that change's run too),
   `lock-updated` (a
@@ -365,7 +366,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   declares, every package its rule's and packs' conditions need: the ecosystem's `write-deps` code (02 Code kinds)
   declares them in the case's manifest (never the engine). `forge pack test` installs only those its tools or type
   service read (every declared ecosystem when a tool the project's environment can give runs, a `project` source, since it is looked for in every environment; and the type service's), with the
-  ecosystem's `install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
+  ecosystem's `test_install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
   declared and not installed. A `fails` case `{head?, files, says}` is a fixture where the rule's tool fails: it
   passes when the rule's run says `says`: its skip note, a note of the run (06.73), or a finding (a failure nothing
@@ -521,7 +522,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `<package>` option, a spec that is neither a name nor, where the operand is a `<program>`, a path, a module its
   `downloads` match, or a command installed nowhere from the command's directory up to the repository root:
   neither in its ecosystem's environment (a file of `bin` that can be run) nor as a package there
-  (`installed.manifest`); a `create` runs the initializer its ecosystem's `create` names; a launcher in an unknown directory
+  (its `package_manifest`); a `create` runs the initializer its ecosystem's `create` names; a launcher in an unknown directory
   or a command name expanded at run time holding a launcher is found.
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
   paths, requirements files and editable installs name none, unless what is installed in place has an address

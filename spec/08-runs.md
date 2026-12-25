@@ -249,8 +249,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   nothing new: it passes with the note `ok for this change: what it reports was already there at <base>`.
 - **08.44** The base tree copy holds the files git sees with the change undone; the files of roles marked
   `tool_cache` are left out, and each
-  unit's environment (03.66) whose root is inside the repository is linked or rebuilt as its ecosystem's data says
-  (chapter 03); one outside it is used where it is; every command run there, an extension's tools included, has the
+  unit's environment (03.66) whose root is inside the repository is linked whole and readied by its ecosystem's
+  `prepare` code (03.54), or, of an ecosystem without one, rebuilt from links to its packages; one outside it is used where it is; every command run there, an extension's tools included, has the
   variables that preparation gives; when it cannot be made or run, or
   the run there is stopped by its timeout, the
   note `could not be compared with <base>: <why>; all of it counts` (typecheck: `… only those in the changed files
@@ -276,8 +276,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   entry holds (07.30–07.31) is `accepted` and dropped (07.32); (4) severity by policy (08.6): errors block, or become advice (outside), advice is shown,
   listed, or `not-reported`; (5) once: advice the ledger already holds is `already-said`; (6) cap: past the cap,
   `beyond-cap`. A candidate about a file, settled as an equal one of an earlier rule run of the same run (two units one
-  config is for), is said once. So is a finding saying that a file could not be checked, which every rule taking codes of
-  one run is given (06.72): by the first rule it blocks for, else by the first that shows it. One about no file, from a unit that is not the root, says which unit it is about: its
+  config is for), is said once. So is a finding saying that a tool could not read a file (06.72), which several rules may be
+  given: by the first rule it blocks for, else by the first that shows it. One about no file, from a unit that is not the root, says which unit it is about: its
   message starts with `<unit>: ` unless it names the unit's directory.
 - **08.51** A rule run past its cap reports its first findings, the last ending `... and <n> more`; a finding about no
   file is never the one that carries the count.
@@ -367,7 +367,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `facts` | name → value | the unit's known facts |
 | `data` | name → parsed value | the declared data, in its consumer's schema |
 | `tools` | id → resolved invocation or unavailable note | the declared tools (chapter 06); the note is 06.29's |
-| `config` | id → list of `{file, format, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56) |
+| `config` | id → list of `{file, format, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.files`, 06.56) |
 | `active_rules` | list of rule ids, sorted | the rules active in the unit whose `when` holds on this machine, whatever the run selects (the engine passes the list; an extension's own data says what it does with it) |
 | `active_packs` | list of pack ids, sorted | the packs active in the unit: which packs are active together (a service pack of a language beside the packs reading a service) |
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |

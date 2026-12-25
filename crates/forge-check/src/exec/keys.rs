@@ -125,16 +125,16 @@ fn earlier_places(exec: &Exec<'_>, job: &Job<'_>) -> Vec<KeysFile> {
         .collect()
 }
 
-/// The places of a tool's configuration locations (`config: <tool>`, 04.50, chapter 06), in any directory of the unit.
+/// The places of a tool's configuration files (`config: <tool>`, 04.50, chapter 06), in any directory of the unit.
 fn config_places(exec: &Exec<'_>, tool: &ToolId) -> Vec<KeysFile> {
-    let locations = exec.tools.spec(tool).and_then(|s| s.config.as_ref()).map_or(&[][..], |c| &c.locations);
+    let files = exec.tools.spec(tool).and_then(|s| s.config.as_ref()).map_or(&[][..], |c| &c.files);
     let place = |l: &Location| KeysFile {
         file: l.anywhere.clone(),
         format: l.format.unwrap_or(DataFormat::Text),
         table: l.within.settings(),
         always: l.always,
     };
-    locations.iter().map(place).collect()
+    files.iter().map(place).collect()
 }
 
 /// The setup action's value of each key it sets (04.54), by the key's whole path.

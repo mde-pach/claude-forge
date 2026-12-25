@@ -32,8 +32,8 @@ pub fn marked_when(id: &str, condition: Value) -> Pack {
 pub fn facts_pack() -> Pack {
     Pack::new("facts").ecosystem(json!({
         "facts": {
-            "acme.mode": {"description": "Whether ACME_MODE is set on this machine.", "otherwise": "off"},
-            "acme.kind": {"description": "Which flag file the unit holds.", "otherwise": "none"},
+            "acme.mode": "off",
+            "acme.kind": "none",
         },
         "signals": {
             "acme.mode": [{"rank": 10, "value": "on", "when": {"env": {"ACME_MODE": "."}}}],
@@ -46,24 +46,29 @@ pub fn facts_pack() -> Pack {
 }
 
 /// A never-active pack whose `ecosystem.yaml` (read anyway, 02.39) declares the ecosystem `acmedeps`: dependencies
-/// in `deps.toml` (`deps = [...]`, rank 10, strict) and `extra.toml` (rank 20), locks `deps.lock` (rank 10) and
-/// `other.lock` (rank 20) of `[[package]]` tables, and a unit per directory holding `deps.toml`; its code is
-/// python's (`requirements`, `pep503`, `toml-packages`), which a project pack may name (02.44). `extra` is merged
-/// over the ecosystem file (`signals`, `managers`, ...).
+/// in `deps.toml` (`deps = [...]`, rank 10) and `extra.toml` (rank 20), its manager `acmepm`'s locks `deps.lock` and
+/// `other.lock` of `[[package]]` tables, and a unit per directory holding `deps.toml`; its code is python's
+/// (`python`, `requirements`, `toml-packages`), which a project pack may name (02.44). `extra` is merged over the
+/// ecosystem file (`signals`, `managers`, ...).
 pub fn deps_ecosystem(extra: Value) -> Pack {
     let eco = json!({
-        "ecosystems": {"acmedeps": {"description": "Test packages.", "names": "pep503", "manager": "acmedeps.pm"}},
-        "facts": {"acmedeps.pm": {"description": "The manager of the test packages.", "otherwise": "acmepm"}},
+        "ecosystems": {"acmedeps": {"code": "python", "manager": "acmedeps.pm"}},
+        "facts": {"acmedeps.pm": "acmepm"},
         "dependencies": [
-            {"rank": 10, "name": "acme-deps", "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml",
-             "strict": true, "read": [{"key": "deps", "form": "requirements"}]},
-            {"rank": 20, "name": "acme-extra", "ecosystem": "acmedeps", "files": "extra.toml", "format": "toml",
-             "read": [{"key": "deps", "form": "requirements"}]},
+            {"rank": 10, "name": "acme-deps", "ecosystem": "acmedeps", "files": "deps.toml",
+             "read": [{"key": "deps", "read_by": "requirements"}]},
+            {"rank": 20, "name": "acme-extra", "ecosystem": "acmedeps", "files": "extra.toml",
+             "read": [{"key": "deps", "read_by": "requirements"}]},
         ],
-        "locks": [
-            {"rank": 10, "ecosystem": "acmedeps", "manager": "acmepm", "lock": "deps.lock", "creates": true, "manifest": "deps.toml", "reader": "toml-packages"},
-            {"rank": 20, "ecosystem": "acmedeps", "manager": "acmepm", "lock": "other.lock", "manifest": "deps.toml", "reader": "toml-packages"},
-        ],
+        "managers": {"acmepm": {
+            "ecosystem": "acmedeps",
+            "says": "This project uses acmepm.",
+            "manifest": "deps.toml",
+            "locks": [
+                {"file": "deps.lock", "creates": true, "read_by": "toml-packages"},
+                {"file": "other.lock", "read_by": "toml-packages"},
+            ],
+        }},
         "workspaces": {"packages": ["deps.toml"]},
     });
     Pack::new("acmedeps").when(json!({"files": ["never.flag"]})).ecosystem(crate::merge(eco, extra))

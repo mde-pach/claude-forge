@@ -7,9 +7,8 @@ use std::path::Path;
 
 use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Effect, EnforcementHere, NotInEffect, Plan, UnitId};
-use forge_packs::ids::EcosystemId;
 use forge_packs::model::support::Tool;
-use forge_tools::config::{self, ConfigWrite, LayerEntry, LayerFiles, Layering, RenderError};
+use forge_tools::config::{self, ConfigWrite, Extends, LayerEntry, LayerFiles, RenderError};
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Include, OwnedFile};
@@ -127,20 +126,21 @@ impl ToolAt<'_> {
     /// Forge's layer of the project's rules, and the include line in the config of each of `dirs`.
     fn include_layer(
         &self,
+        extends: &Extends,
         entries: &[LayerEntry],
         dirs: &[String],
         out: &mut ToolArtifacts,
     ) -> Result<(), ToolConfigError> {
         let (spec, root) = (self.spec, self.root);
-        let Some(layer) = config::forge_layer(spec) else { return Ok(()) };
+        let Some(layer) = config::own_layer(spec) else { return Ok(()) };
         for found in dirs.iter().filter_map(|dir| config::location(spec, root, dir)) {
             let text = (self.read)(&found.file);
             for line in text.iter().flat_map(|text| config::replaced_keys(spec, &found, text)) {
                 push_new(&mut out.warnings, line);
             }
         }
-        out.files.push(plain(&layer, config::render_own_layer(spec, entries)?, Audience::Shared)?);
-        for write in config::include_edits(spec, root, dirs, self.read)? {
+        out.files.push(plain(&layer, config::render_layer(spec, entries)?, Audience::Shared)?);
+        for write in config::include_edits(spec, extends, root, dirs, self.read)? {
             out.includes.push(self.include(write)?);
         }
         Ok(())
@@ -153,19 +153,18 @@ impl ToolAt<'_> {
         dirs: &[String],
         out: &mut ToolArtifacts,
     ) -> Result<(), ToolConfigError> {
-        let codes: BTreeSet<&String> = entries.iter().flat_map(|e| &e.codes).collect();
-        let codes: Vec<String> = codes.into_iter().cloned().collect();
+        let codes: BTreeSet<&str> = entries.iter().flat_map(|e| &e.codes).map(String::as_str).collect();
         for write in config::owned_key_edits(self.spec, self.root, dirs, &codes, self.read)? {
             out.includes.push(self.include(write)?);
         }
         Ok(())
     }
 
-    /// Forge's own layer of an owned-keys tool (06.61): the project's rules' codes at their level, for its runs where
+    /// Forge's own layer of a tool whose config extends no file (06.61): the settings of the project's rules, for its runs where
     /// the project has no config for the tool.
     fn owned_layer(&self, entries: &[LayerEntry], out: &mut ToolArtifacts) -> Result<(), ToolConfigError> {
         let Some(layer) = config::own_layer(self.spec) else { return Ok(()) };
-        out.files.push(plain(&layer, config::render_own_layer(self.spec, entries)?, Audience::Shared)?);
+        out.files.push(plain(&layer, config::render_layer(self.spec, entries)?, Audience::Shared)?);
         Ok(())
     }
 
@@ -205,23 +204,17 @@ pub(crate) fn artifacts<'s>(
         let at_release = spec.at_release(versions.get(&spec.id));
         let spec: &Tool = &at_release;
         let Some(cfg) = &spec.config else { continue };
-        let Some(layering) = &cfg.layering else { continue };
+        if !cfg.is_written() {
+            continue;
+        }
         // 06.61: a tool whose runs Forge can give its layer is created only in a unit that uses it itself (it
         // depends on the tool's package); elsewhere it is Forge's, its runs given its layer. Any other tool is
         // created where it applies (06.105).
         let forges = config::forge_runs_layer(spec);
         let creates = |unit: UnitId| {
-            let u = facts.units().get(unit);
-            let depends = |eco: &EcosystemId, pkg: &str| facts.depends_on(unit, eco, pkg);
             cfg.create.is_some()
-                && config::location(spec, root.as_path(), u.dir()).is_none()
-                && spec.audit.as_ref().is_some_and(|a| {
-                    if forges {
-                        a.applies.deps.iter().any(|(eco, pkg)| depends(eco, pkg))
-                    } else {
-                        a.applies.applies(u.files(), depends)
-                    }
-                })
+                && config::location(spec, root.as_path(), facts.units().get(unit).dir()).is_none()
+                && if forges { plan.uses(spec, unit) } else { plan.applies(spec, unit) }
         };
         // What Forge's layer carries: the units that get the project's config, and those where the tool is Forge's.
         let counts = |unit: UnitId| {
@@ -286,10 +279,10 @@ pub(crate) fn artifacts<'s>(
         // The include or owned keys go only where the project has (or gets) its own config (06.61); Forge's layer
         // carries the codes everywhere else.
         let (dirs, forge_only): (Vec<String>, Vec<String>) = u.project_dirs.iter().cloned().partition(project_config);
-        match layering {
+        match &cfg.extends {
             _ if u.project.is_empty() => {}
-            Layering::Include(_) => tool.include_layer(&u.project, &dirs, &mut out)?,
-            Layering::OwnedKeys(_) => {
+            Some(extends) => tool.include_layer(extends, &u.project, &dirs, &mut out)?,
+            None => {
                 tool.owned_keys(&u.project, &dirs, &mut out)?;
                 if !forge_only.is_empty() {
                     tool.owned_layer(&u.project, &mut out)?;
@@ -297,7 +290,7 @@ pub(crate) fn artifacts<'s>(
             }
         }
         // Personal layers (06.66–06.68): written while a rule this person takes needs one.
-        if !u.personal.is_empty() && (cfg.personal.arg.is_some() || cfg.personal.env.is_some()) {
+        if !u.personal.is_empty() && (cfg.flag.is_some() || cfg.variable.is_some()) {
             tool.personal_layers(&u.personal, &u.personal_dirs, &mut out)?;
         }
     }

@@ -3,7 +3,7 @@
 //! declares them (spec 05.82). Each edit only adds: a value the project set is
 //! never changed, and a file whose shape these edits do not understand is left alone.
 //!
-//! The tool's config places are the request's (its tool file's `config.locations`). The request does not say which
+//! The tool's config places are the request's (its tool file's `config.files`). The request does not say which
 //! Compose services the tests connect to: only the `local` dependencies make the local options.
 
 use std::collections::BTreeMap;

@@ -322,11 +322,11 @@ pub(crate) enum Codes {
 }
 
 impl Codes {
-    /// Whether a diagnostic with `code` is a candidate; one without says that the file could not be checked (06.72).
+    /// Whether a diagnostic with `code` is a candidate.
     pub(crate) fn keeps(&self, code: Option<&str>) -> bool {
         match self {
             Codes::Every => true,
-            Codes::Only(codes) => code.is_none_or(|c| codes.contains(c)),
+            Codes::Only(codes) => code.is_some_and(|c| codes.contains(c)),
         }
     }
 }

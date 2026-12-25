@@ -134,10 +134,24 @@ impl<'r> Moments<'r> {
 
 /// A candidate about `file` (unit-relative) as a whole.
 fn at_file(file: &str, message: String, severity: Severity) -> Candidate {
-    Candidate { location: Location::File { file: file.to_owned() }, message, code: None, severity, same: None }
+    Candidate {
+        location: Location::File { file: file.to_owned() },
+        message,
+        code: None,
+        severity,
+        unread: false,
+        same: None,
+    }
 }
 
 /// A candidate about no file.
 fn nowhere(message: String, severity: Severity) -> Candidate {
-    Candidate { location: Location::Nowhere(Nowhere::Nowhere), message, code: None, severity, same: None }
+    Candidate {
+        location: Location::Nowhere(Nowhere::Nowhere),
+        message,
+        code: None,
+        severity,
+        unread: false,
+        same: None,
+    }
 }

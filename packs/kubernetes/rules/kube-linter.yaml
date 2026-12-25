@@ -9,7 +9,9 @@ tests:
     - files: {deploy/web.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  selector:\n    matchLabels: {app: web}\n  template:\n    metadata:\n      labels: {app: web}\n    spec:\n      containers:\n        - name: web\n          image: ghcr.io/acme/web:latest\n          securityContext:\n            privileged: true\n"}
     - head: {.kube-linter.yaml: "checks:\n  exclude: [run-as-non-root, no-read-only-root-fs, unset-memory-requirements]\n", deploy/svc.yaml: "apiVersion: v1\nkind: Service\nmetadata:\n  name: api\nspec:\n  selector: {app: api}\n  ports: [{port: 80, targetPort: 8080}]\n"}
       files: {deploy/svc.yaml: "apiVersion: v1\nkind: Service\nmetadata:\n  name: api\nspec:\n  selector: {app: apii}\n  ports: [{port: 80, targetPort: 8080}]\n"}
+    - files: {deploy/web.yaml: "apiVersion: v1\nkind: Pod\n  metadata: {name: web}\n"}
   no_match:
+    - files: {deploy/values.yaml: "web:\n  kind: Deployment\n  replicas: 2\n"}
     - files: {deploy/web.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  selector:\n    matchLabels: {app: web}\n  template:\n    metadata:\n      labels: {app: web}\n    spec:\n      containers:\n        - name: web\n          image: ghcr.io/acme/web:2.3.1\n          resources: {limits: {memory: 512Mi}}\n          securityContext: {runAsNonRoot: true, runAsUser: 1000, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [NET_RAW]}}\n"}
     - files: {.github/workflows/ci.yml: "name: ci\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"}
     - head: {deploy/legacy.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: legacy\nspec:\n  selector:\n    matchLabels: {app: legacy}\n  template:\n    metadata:\n      labels: {app: legacy}\n    spec:\n      containers:\n        - name: legacy\n          image: nginx:latest\n"}

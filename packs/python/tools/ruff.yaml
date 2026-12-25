@@ -69,6 +69,8 @@ operations:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+|invalid-syntax):? (?:\[\*\] )?(?P<message>.*)$'
       gnu: true
+      # a syntax error: E999 up to 0.4, then without a code, then invalid-syntax
+      unreadable: {code: [invalid-syntax, E999, ""]}
   # an audit's question (06.107): ruff server answers it for the text read on stdin
   lint-stdin:
     args: [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, "{file}", "-"]
@@ -77,6 +79,7 @@ operations:
     findings:
       json: "*"
       fields: {code: code, message: message}
+      unreadable: {code: [invalid-syntax, E999, ""]}
   # the files `ruff check` reads, one absolute path per line
   list-files: {args: [check, --show-files]}
   settings: {args: [check, --show-settings, "{file}"]}
@@ -112,33 +115,19 @@ renamed:
   0.7.0: {TRY302: TRY203}
   0.8.0: {TCH004: TC004}
 config:
-  locations:
-    - {file: .ruff.toml}
-    - {file: ruff.toml}
-    - {file: pyproject.toml, table: tool.ruff}
-# How the project rules' settings reach ruff: Forge's `.forge/tools/ruff.toml`, which the
-# project's config extends (`extend`); it starts from ruff's classic rule set (the rules ruff
-# selected by default before 0.17.0, named so a release's own defaults do not change what is
-# checked). A project `select` or `ignore` that drops a code a project rule needs is a conflict
-# the audit reports.
-  layering:
-    include: {file: ruff.toml, key: extend}
-  base: "[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]\n"
+  files: [.ruff.toml, ruff.toml, {file: pyproject.toml, key: tool.ruff}]
   create: ruff.toml
-  replaces: {lint.select: lint.extend-select}
-  personal: {arg: "--config"}
+  # a project `select` or `ignore` that drops a code a rule needs is a conflict the audit reports
+  extends: {key: extend}
+  # the rules ruff selected by default before 0.17.0, named so that a release's own defaults change nothing
+  starts_with: {lint: {select: [E4, E7, E9, F]}}
+  codes: {on_at: lint.extend-select+, hidden_by: lint.select}
+  shown_by: {op: settings, after: "linter.rules.enabled = [", until: "]", code: '\((?P<code>[A-Z]+[0-9]+)\),?$'}
+  flag: --config
 audit:
   op: lint-stdin
-  example: stdin
-  effective:
-    op: settings
-    text: {after: "linter.rules.enabled = [", until: "]", code: '\((?P<code>[A-Z]+[0-9]+)\),?$'}
-    at:
-      - {code: ^.+$, pointers: [/lint/extend-select/-]}
-  applies:
-    files: [ruff.toml, .ruff.toml, pyproject.toml]
-    sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
-    deps: {pypi: ruff}
+  # Python files with no manifest; a project packaged another way uses ruff when it says so
+  also_when: {files: "**/*.py", not: {files: [setup.py, setup.cfg, Pipfile]}}
 # How its output names files: `ruff format --check` lists each file it would change.
 pin: {version: 0.17.1, linked: [ruff]}
 # on the agent's PATH only where the project uses it itself (06.101): a project that configures ruff (a declared ruff counts by its package)

@@ -79,12 +79,12 @@ struct Reading<'a> {
 }
 
 impl Reading<'_> {
-    /// Every finding of `text`; `Err`: it holds no JSON document to read.
+    /// Every finding of `text`: of its JSON document, then of the lines beside it; `Err`: it holds no document to read.
     fn all(&self, text: &str) -> Result<Vec<Hit>, String> {
         let Some(at) = &self.findings.json else { return Ok(self.lines(text)) };
         let doc = json::document(text, at)?;
-        let items = json::items(&doc, at, &self.findings.fields);
-        Ok(items.into_iter().filter_map(|fields| self.hit(fields, "")).collect())
+        let items = json::items(&doc, at, &self.findings.fields).into_iter().filter_map(|fields| self.hit(fields, ""));
+        Ok(items.chain(self.lines(text)).collect())
     }
 
     /// The findings of the output's lines: each line's by the first form that matches it, one with `\n` taking the
@@ -140,7 +140,8 @@ impl Reading<'_> {
             _ => message,
         };
         let code = fields.get("code").filter(|c| !c.is_empty()).cloned();
-        Some(Hit { path, line, column, code, message, severity, fields })
+        let unread = self.findings.unread(&fields);
+        Some(Hit { path, line, column, code, message, unread, severity, fields })
     }
 }
 
@@ -157,6 +158,8 @@ pub struct Hit {
     pub code: Option<String>,
     /// Its message.
     pub message: String,
+    /// Whether it says that the tool could not read the file (06.72).
+    pub unread: bool,
     /// Whether it blocks.
     pub severity: Severity,
     /// Every field read.
@@ -164,8 +167,12 @@ pub struct Hit {
 }
 
 impl Hit {
-    /// What a comparison with the base finds it by (06.83): the fields `same_as` names.
+    /// What a comparison with the base finds it by (06.83): the fields `same_as` names, or its file and its message when
+    /// the tool could not read it.
     pub fn key(&self, same_as: &[String]) -> String {
+        if self.unread {
+            return format!("{}\t{}", self.path.as_deref().unwrap_or_default(), self.message);
+        }
         let field = |name: &String| match self.fields.get(name) {
             Some(read) => read.as_str(),
             None if name == "message" => self.message.as_str(),
@@ -180,7 +187,8 @@ impl Hit {
             path: p.clone(),
             position: self.line.map(|line| Position { line, column: self.column }),
         });
-        let finding = Finding::new(rule, self.severity, self.message.clone());
+        let mut finding = Finding::new(rule, self.severity, self.message.clone());
+        finding.unread = self.unread;
         let finding = match location {
             Some(l) => finding.at(l),
             None => finding,

@@ -73,17 +73,17 @@ macro_rules! code_kinds {
 code_kinds! {
     /// Judges a change and returns findings (a rule's `extension` action).
     Check,
-    /// Reads one manifest entry into dependencies (a dependency source's `read[].form`).
+    /// Reads one manifest entry into dependencies (a dependency source's `read[].read_by`).
     Form,
-    /// Reads resolved versions from a lock file (a lock's `reader`).
+    /// Reads resolved versions from a lock file (a lock's `read_by`).
     LockReader,
-    /// Normalises package names (an ecosystem's `names`).
+    /// Normalises package names (an ecosystem's `code`).
     Names,
-    /// Lists the distributions an environment holds (an ecosystem's `modules`).
+    /// Lists the distributions an environment holds (an ecosystem's `code`).
     Modules,
-    /// Prepares a copy of the project's environment (an environment's `base.prepare`).
+    /// Prepares a copy of the project's environment (an ecosystem's `code`).
     Prepare,
-    /// Turns a path found into an environment's root and values (an environment's `probe`).
+    /// Turns a path found into an environment's root and values (an ecosystem's `code`).
     Probe,
     /// Answers type questions through a language server (a tool's `serve`).
     TypeService,
@@ -91,7 +91,7 @@ code_kinds! {
     SetupAction,
     /// Finds a machine value a sandbox setting needs (a sandbox entry's `{name}` value).
     SandboxValue,
-    /// Writes the manifest declaring a rule test project's packages (an ecosystem's `write_deps`).
+    /// Writes the manifest declaring a rule test project's packages (an ecosystem's `code`).
     WriteDeps,
 }
 

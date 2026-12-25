@@ -162,11 +162,11 @@ impl One<'_> {
         }
     }
 
-    /// Whether a hit is the rule's: of the codes it takes, and in a scratch run of those switched on. One without a
-    /// code says that the file could not be checked, which is about every code (06.72).
+    /// Whether a hit is the rule's: of the codes it takes, and in a scratch run of those switched on. One that says the
+    /// tool could not read the file is about every code (06.72).
     fn takes(&self, h: &Hit) -> bool {
-        let taken = |codes: &Vec<String>| self.code(h).is_none_or(|code| codes.contains(&code));
-        self.job.codes.keeps(h.code.as_deref()) && self.takes.codes.as_ref().is_none_or(taken)
+        let taken = |codes: &Vec<String>| self.code(h).is_some_and(|code| codes.contains(&code));
+        h.unread || (self.job.codes.keeps(h.code.as_deref()) && self.takes.codes.as_ref().is_none_or(taken))
     }
 
     /// A hit's code as the tool file writes it, whatever its release calls it (06.54).

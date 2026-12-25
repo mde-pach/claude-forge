@@ -1,26 +1,27 @@
-# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+# the manager: how packages are put into the project (04.114), its locks and its environment
 managers:
   pdm:
     ecosystem: pypi
     says: "This project uses PDM: `pdm add <pkg>` (`-dG dev` for tooling), and `pdm install` for its environment."
     add: pdm add
     sync: pdm install
+    manifest: pyproject.toml
+    locks:
+      - {file: pdm.lock, creates: true, read_by: toml-packages}
+    environment:
+      # PDM's saved interpreter first, then what PDM says (pdm-project.org/latest/usage/venv); where
+      # PDM is not on this machine, the ecosystem's own lookup.
+      find:
+        - {path_in: .pdm-python}
+        - ask: [pdm, info, --python]
+          kept_by:
+            - pyproject.toml
+            - pdm.toml
+            - .pdm-python
+            - "{config_dir}/pdm/config.toml"
+            - $VIRTUAL_ENV
+            - $PDM_*
+        - default
 signals:
   python.pm:
     - {rank: 30, value: pdm, when: {files: [pdm.lock], in: [unit, project]}}
-locks:
-  - {rank: 30, ecosystem: pypi, manager: pdm, lock: pdm.lock, creates: true, manifest: pyproject.toml, reader: toml-packages}
-environments:
-  # PDM's saved interpreter first, then what PDM says (pdm-project.org/latest/usage/venv); where
-  # PDM is not on this machine, the ecosystem's own lookup.
-  - ecosystem: pypi
-    manager: pdm
-    find:
-      - file: {path: .pdm-python}
-      - ask:
-          run: [pdm, info, --python]
-          inputs:
-            files: [pyproject.toml, pdm.toml, .pdm-python]
-            machine: ["{config_dir}/pdm/config.toml"]
-            vars: [VIRTUAL_ENV, "PDM_*"]
-    otherwise: default

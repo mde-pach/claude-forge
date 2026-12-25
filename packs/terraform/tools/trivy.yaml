@@ -1,11 +1,10 @@
 # Trivy, Forge's own pinned misconfiguration scanner: one
 # range, the pin (its `pin`), proven on 0.75.0 with its bundled checks
 # (--skip-check-update). terraform/misconfig runs `scan` in each directory of a changed .tf /
-# .tofu file, now and as it was at the base: `config --quiet --misconfig-scanners terraform
-# --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir <dir> --ignorefile
-# <file> --template @<tpl> .`. Without --exit-code findings exit 0; 1 is a fatal error (usage, missing target or
-# template), logged as "<time> FATAL Fatal error <why>" (tab-separated). An unparsable .tf is not an
-# error: no finding, exit 0.
+# .tofu file, now and as it was at the base: `config --misconfig-scanners terraform
+# --severity HIGH,CRITICAL --skip-check-update --skip-version-check --format json --cache-dir <dir>
+# --ignorefile <file> .`. Without --exit-code findings exit 0; 1 is a fatal error (usage, missing target), logged as "<time> FATAL Fatal error <why>" (tab-separated). An unparsable .tf is not an
+# error: exit 0, and a log line on stderr names it (`--quiet` hides it).
 
 description: Trivy, Forge's own pinned misconfiguration scanner
 source: [pinned]
@@ -16,19 +15,23 @@ releases:
     0.75.0: "trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help"
 operations:
   scan:
-    args: [config, --quiet, --misconfig-scanners, terraform, --severity, "HIGH,CRITICAL", --skip-check-update, --format, json, --cache-dir, "{cache}", --ignorefile, "{scratch}/trivyignore", ., "{args}"]
+    args: [config, --misconfig-scanners, terraform, --severity, "HIGH,CRITICAL", --skip-check-update, --skip-version-check, --format, json, --cache-dir, "{cache}", --ignorefile, "{scratch}/trivyignore", ., "{args}"]
     reads: ["*.tf", "*.tofu"]
     in_each_directory: true
     prepares: {trivyignore: ""}
     findings:
       json: "Results.*.Misconfigurations.*"
+      lines:
+        - '^\S+\tERROR\t\[terraform parser\] Error parsing file\t.*file_path="(?P<path>[^"]+)".* err="[^"]*?:(?P<line>[0-9]+),(?P<column>[0-9]+)-[^ ]*: (?P<message>[^;"]+)'
       fields:
         path: "^Target"
         code: ID
         title: Title
         resource: CauseMetadata.Resource
         start: CauseMetadata.StartLine
-      message: "{code} {title} ({resource}, line {start})"
+      message:
+        by: code
+        cases: {"": "trivy cannot read this file: {message}", "*": "{code} {title} ({resource}, line {start})"}
       exits: {ok: [0]}
       same_as: [code, resource]
 usage: {exit: [1], pattern: "FATAL\\s+Fatal error\\s+(unknown (shorthand )?flag|unknown command|flag error)"}

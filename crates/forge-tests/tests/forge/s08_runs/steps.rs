@@ -222,7 +222,7 @@ fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) {
     let log = p.sandbox().join("runs.log");
     let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
     let mut tool = gg_out(&script, Some(grep_findings()));
-    tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
+    tool["config"] = json!({"files": ["gg.toml"]});
     let mut run = json!({"phase": "lint", "whole": {"tool": "gg", "op": "out"}});
     if files {
         run["files"] = json!({"tool": "gg", "op": "lint"});
@@ -790,20 +790,27 @@ fn s08_44_b_a_repository_environment_is_linked_or_rebuilt_from_its_packages() {
     let env = |p: &Project| {
         p.file(".gitignore", "kit/\n").file("kit/tool/lib.txt", "a package\n").file("kit.lock", "");
     };
-    let ecosystem = |base: &str| {
+    // its manager finds `kit` whatever it holds: python's code would not take it for a virtualenv of its own
+    let ecosystem = |code: Option<&str>| {
+        let mut kiteco = json!({"manager": "kit.pm", "environment": {"bin": "bin"}});
+        if let Some(code) = code {
+            kiteco["code"] = json!(code);
+        }
         json!({
-            "ecosystems": {"kiteco": {
-                "description": "Test packages.",
-                "manager": "kit.pm",
-                "environment": {"find": [{"dir": {"path": "kit"}}], "bin": "bin", "base": {"as": base}}
-            }},
-            "facts": {"kit.pm": {"description": "The package manager.", "otherwise": "none"}},
+            "ecosystems": {"kiteco": kiteco},
+            "facts": {"kit.pm": "none"},
             "signals": {"kit.pm": [{"rank": 10, "value": "kitpm", "when": {"files": ["kit.lock"]}}]},
+            "managers": {"kitpm": {
+                "ecosystem": "kiteco",
+                "says": "This project uses kitpm.",
+                "environment": {"find": [{"dir": "kit"}]},
+            }},
         })
     };
 
-    let linked = compared_where("-L kit", |t| t.ecosystem(ecosystem("link")), env);
-    let rebuilt = compared_where("-L kit/tool -a ! -L kit", |t| t.ecosystem(ecosystem("packages")), env);
+    // python's code readies a linked environment, so it is linked whole; without such code it is rebuilt
+    let linked = compared_where("-L kit", |t| t.ecosystem(ecosystem(Some("python"))), env);
+    let rebuilt = compared_where("-L kit/tool -a ! -L kit", |t| t.ecosystem(ecosystem(None)), env);
     let no_environment = compared_where("-L kit -o -L kit/tool", |t| t, env);
 
     linked.exit(1).has_finding(RULE);

@@ -68,7 +68,7 @@ pub mod packs {
         /// Environments.
         pub mod environment {
             pub use forge_packs::model::environment::{
-                AskInputs, Environment, Installed, MachineHole, ManifestSays, Otherwise, Way,
+                AskWay, DirWay, Environment, KeptBy, MachineHole, ManifestSays, PackageManifest, PathInWay, Way,
             };
         }
 
@@ -97,7 +97,7 @@ pub mod packs {
 
         /// What a tool's audit runs.
         pub mod tool_audit {
-            pub use forge_packs::model::tool_audit::{ExampleFileHole, ExampleTextHole};
+            pub use forge_packs::model::tool_audit::{ExampleConfig, ExampleFileHole, ExampleTextHole};
         }
 
         /// What a tool serves.

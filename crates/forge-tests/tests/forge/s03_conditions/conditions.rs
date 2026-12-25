@@ -86,7 +86,7 @@ fn s03_3_b_a_condition_naming_the_unit_kind_applies_only_in_the_units_it_holds_i
     let ws = Project::new();
     ws.pack(&Pack::new("ws").ecosystem(json!({"workspaces": {
         "packages": ["unit.toml"],
-        "members": [{"file": "ws.json", "format": "jsonc", "key": "members"}],
+        "members": [{"file": "ws.json", "key": "members"}],
     }})));
     ws.pack(&rules());
     ws.file("ws.json", r#"{"members": ["libs/*"]}"#).file("libs/one/unit.toml", "");

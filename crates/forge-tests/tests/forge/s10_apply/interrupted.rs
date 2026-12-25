@@ -114,7 +114,7 @@ fn slow_setup() -> Project {
     let mut tool = forge_tests::gg::gg_out(&script, None);
     let out = tool["operations"].as_object_mut().expect("operations").remove("out");
     tool["operations"]["fail"] = json!(out);
-    let locks = json!({"locks": [{"rank": 90, "ecosystem": "npm", "manager": "npm", "lock": "lock.bin", "manifest": "package.json", "reader": "npm-lock"}]});
+    let locks = json!({"managers": {"npm": {"ecosystem": "npm", "says": "Use npm.", "manifest": "package.json", "locks": [{"file": "lock.bin", "read_by": "npm-lock"}]}}});
     p.pack(&Pack::new("acme").tool("gg", tool).ecosystem(locks).setup(
         "slow",
         json!({"title": "Acme", "actions": [

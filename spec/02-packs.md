@@ -137,7 +137,7 @@
 ```
 packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child>…]/   (project)
   pack.yaml                 required
-  ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, environments, workspaces, languages (chapter 03)
+  ecosystem.yaml            ecosystems, package managers, facts, signals, dependency sources, workspaces, languages (chapter 03)
   rules/<name>.yaml         one rule (chapter 04)
   policies/<name>.yaml      one policy (chapter 04)
   capabilities/<name>.yaml  one capability (chapter 05)
@@ -200,23 +200,23 @@ Tool off:
 
 A package is one string, `<ecosystem>:<name>`, then a space and a version range (chapter 06, Versions and ranges) where
 only some versions are meant: `npm:typescript <7`, `pypi:django >=5.0`. The name is compared as the ecosystem's `names`
-says.
+code says (03.27).
 
 ### Code kinds
 
 | Kind | Referenced by | Does |
 |---|---|---|
 | `check` | a rule enforcement (chapter 04) | Judges a change and returns findings. |
-| `form` | a dependency source's `read[].form` (chapter 03) | Reads one manifest entry into dependencies. |
-| `lock-reader` | a lock's `reader` (chapter 03) | Reads resolved versions from a lock file. |
-| `names` | an ecosystem's `names` (chapter 03) | Normalises package names for comparison. |
-| `modules` | an ecosystem's `modules` (chapter 03) | Says what an environment's package directories hold: distributions, and the local folders they were installed from (03.67). |
-| `prepare` | an environment's `base.prepare` (chapter 03) | Prepares a copy of the project's environment. |
-| `probe` | an environment's `probe` (chapter 03) | Turns the path a way found into an environment's root and values (03.69). |
+| `form` | a dependency source's `read[].read_by` (chapter 03) | Reads one manifest entry into dependencies. |
+| `lock-reader` | a lock's `read_by` (chapter 03) | Reads resolved versions from a lock file. |
+| `names` | an ecosystem's `code` (03.54) | Normalises package names for comparison. |
+| `modules` | an ecosystem's `code` (03.54) | Says what an environment's package directories hold: distributions, and the local folders they were installed from (03.67). |
+| `prepare` | an ecosystem's `code` (03.54) | Readies a copy of the project in which its environment is linked (08.44). |
+| `probe` | an ecosystem's `code` (03.54) | Turns the path a way found into an environment's root and values (03.69). |
 | `type-service` | the `code` of a tool's language server (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
-| `write-deps` | an ecosystem's `write_deps` (chapter 03) | Writes the manifest of a rule test's project declaring its `tests.deps` (04.83). |
+| `write-deps` | an ecosystem's `code` (03.54) | Writes the manifest of a rule test's project declaring its `tests.deps` (04.83). |
 
 ### Item files (shape)
 
@@ -232,7 +232,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
 | `tools/<tool>.yaml` | `description` (required), `source`, `releases`, `operations`, `config`, `audit`, `pin`, `language_server`, `mcp` | chapter 06 |
 | `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |
-| `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `environments`, `workspaces`, `languages` | chapter 03 |
+| `ecosystem.yaml` | `ecosystems`, `managers`, `facts`, `signals`, `dependencies`, `workspaces`, `languages` | chapter 03 |
 
 `replaces`: list of ids of items of the same kind, each of a pack the item's pack composes (02.20–02.22).
 

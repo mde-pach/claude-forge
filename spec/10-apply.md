@@ -142,10 +142,10 @@ chapter 06.
 ### Tool configs
 
 - **10.30** For each tool an active enforcement runs whose tool has a config facet (chapter 06), apply writes the
-  owned, shared file `.forge/tools/<file>`: the facet's base, then the settings of the rules the project
+  owned, shared file `.forge/tools/<tool>.settings.<extension>`: the settings it starts with, then the settings of the rules the project
   enforces, merged.
 - **10.31** The project's config of that tool, in each unit where the tool applies, gets the tool's include line (the
-  facet's include key, or, for a tool whose config includes no other file, the table Forge owns), proposed as an
+  facet's include key, or, for a tool whose config includes no other file, the keys Forge owns), proposed as an
   include setup (chapter 05) needing consent; once accepted it is recorded as `included`, and where the tool is used
   and configured nowhere, the include is a new config holding only the include, recorded as created (`edited`). A config
   whose edit is refused (10.87) is said with the line to add by hand.
@@ -213,7 +213,7 @@ chapter 06.
 - **10.49** A recorded block whose lines no longer hash to the record, or whose markers are gone, is
   block-modified drift.
 - **10.50** A recorded include gone from, or changed in, the project's config is include-missing drift; apply
-  proposes it again, needing consent. Where Forge owns only some keys of a file (`owned-keys`, 06.64), each owned
+  proposes it again, needing consent. Where Forge owns only some keys of a file (06.64), each owned
   key is one `includes` entry of the record (`path` the key path, `value` its value), and drift is reported per
   key: the file, the owned key, its recorded value and its actual value (`absent` when gone); the project's other
   keys in the file are never drift.
@@ -377,13 +377,13 @@ chapter 06.
 
 | Ownership | Paths | Audience | Recorded | Consent | Apply | Remove |
 |---|---|---|---|---|---|---|
-| owned | `.claude/rules/forge-*.md`, `.forge/tools/<file>`, a server's project files | shared | file, hash | no | writes the whole file | deletes it |
+| owned | `.claude/rules/forge-*.md`, `.forge/tools/*`, a server's project files | shared | file, hash | no | writes the whole file | deletes it |
 | owned | `.forge/personal/tools/**`, `.forge/personal/.gitignore`, git's pre-commit hook it created, `~/.claude/agents/quality-reviewer.md` | machine | file, hash | no | writes the whole file | deletes it |
 | entry | `.claude/settings.json`, `.mcp.json` | shared | file, path, value; `edited` | yes | adds the entry | removes it |
 | entry | `.claude/settings.local.json` (sandbox, plugins, `--settings-local`, personal rules) | machine | file, path, value; `edited` | no | adds the entry | removes it |
 | entry | `~/.claude/settings.json` | machine (user record) | file, path, value; `edited` | yes | adds the entry | removes it |
 | block | a hook manager's file | shared | file, manager, hash; `edited` | yes (terminal or `--pre-commit`) | adds the marked block | removes it, and the file when created and left empty |
-| included | the project's config of a tool (its include key, or the table Forge owns) | shared | file, tool, path, value; `edited` | yes | adds the include, or creates the config | removes it, or the config when created and left as created |
+| included | the project's config of a tool (its include key, or the keys Forge owns) | shared | file, tool, path, value; `edited` | yes | adds the include, or creates the config | removes it, or the config when created and left as created |
 | runtime | the directories a server names as its `state` | machine | path | no | nothing | deletes them |
 | setup-written | what an accepted setup changed (edits, created templates, dependencies, locks) | shared | no | yes | the setup writes it | nothing |
 | input | `forge.yaml`, `.forge/` packs, rules and decisions, `.forge/personal/` decisions | — | no | — | reads | nothing |
@@ -431,7 +431,7 @@ hash = "<sha256>"                   # of the block's lines, indentation removed
 file = "ruff.toml"
 tool = "ruff"
 path = ["extend"]
-value = ".forge/tools/ruff.toml"    # a string; any other JSON value as json = "<JSON text>"
+value = "./.forge/tools/ruff.settings.toml"    # a string; any other JSON value as json = "<JSON text>"
 
 [[edited]]                          # each file holding an entry, a block or an include above
 file = "ruff.toml"

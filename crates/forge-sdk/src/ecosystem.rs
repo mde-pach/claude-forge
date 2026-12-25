@@ -1,7 +1,9 @@
 //! The contracts of an ecosystem's code (spec 03, `ecosystem.yaml`): `form` (one manifest entry → dependencies),
 //! `lock-reader` (a lock → resolved versions), `names` (how package names compare), `modules` (what an environment
-//! holds) and `prepare` (a base-tree copy's environment). Project facts call them on their hot
-//! paths, in process; which files, which keys and in which order are the ecosystem's data, never this code's.
+//! holds), `probe` (what an environment says of itself), `prepare` (a base-tree copy's environment) and `write-deps` (a
+//! rule test's manifest). An ecosystem's `code` names the last five, one name for every kind it has. Project facts call
+//! them on their hot paths, in process; which files, which keys and in which order are the ecosystem's data, never this
+//! code's.
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -28,10 +30,10 @@ pub type LockReaderFn = fn(&str) -> Result<Vec<Locked>, Unreadable>;
 /// A `names`' code: a package's name as its ecosystem compares it (spec 03.27).
 pub type NamesFn = fn(&str) -> String;
 
-/// A `modules`' code (spec 03, an ecosystem's `modules`): what an environment's package directories hold.
+/// A `modules`' code (spec 03.54): what an environment's package directories hold.
 pub type ModulesFn = fn(&[FileView]) -> Holding;
 
-/// What an environment's package directories hold (03.67 `holds_project`).
+/// What an environment's package directories hold (03.67).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Holding {
     /// The distributions installed, by their names as written.
@@ -65,7 +67,7 @@ pub struct EnvVar {
 #[error("{0}")]
 pub struct NotIsolated(pub String);
 
-/// A `prepare`'s code (an environment's `base.prepare`): the variables runs in the copy set.
+/// A `prepare`'s code (spec 08.44): the variables runs in the copy set.
 pub type PrepareFn = fn(&PrepareInput<'_>, &Ports<'_>) -> Result<Vec<EnvVar>, NotIsolated>;
 
 /// What a probe is given: the path an environment way found (a directory, or an executable), absolute.
@@ -121,6 +123,6 @@ pub struct WrittenFile {
 #[error("cannot declare the test's packages: {0}")]
 pub struct Unwritable(pub String);
 
-/// A `write-deps`'s code (an ecosystem's `write_deps`): the manifest declaring a rule test's
+/// A `write-deps`'s code (spec 04.83): the manifest declaring a rule test's
 /// packages. The engine writes the files it returns; it never writes a manifest of its own.
 pub type WriteDepsFn = fn(&WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable>;
