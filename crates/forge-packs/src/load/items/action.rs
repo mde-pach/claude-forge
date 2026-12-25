@@ -13,19 +13,54 @@ use crate::model::Owner;
 use crate::model::code::kind;
 use crate::model::items::{Action, Takes};
 use crate::model::shell::{Script, ShellHole};
+use crate::model::support::Operation;
 use crate::wire::call::Call;
 use crate::wire::rule as wr;
+
+/// An action whose findings are judged, which may take only the new ones.
+pub(super) fn judging(a: &wr::Judging, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Action> {
+    if let Some(call @ Call::Forge(_)) = &a.action.run {
+        let of_operation = [("only_new", a.only_new.is_some()), ("new_file", a.new_file.is_some())];
+        beside(call, &of_operation, false, (here.file, pointer), ctx);
+    }
+    let mut action = action(&a.action, here, pointer, ctx)?;
+    if let Action::Tool { tool, op, takes, .. } = &mut action
+        && a.only_new.is_some()
+    {
+        says_findings((tool, op), here, &ptr(pointer, "run"), ctx);
+        takes.only_new = true;
+        takes.new_file_advice = a.new_file.is_some();
+    }
+    Some(action)
+}
+
+/// A `format_stdin` (04.76): the tool's operation that `formats`, which takes nothing beside it, or a shell command.
+pub(super) fn filter(w: &wr::Filter, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Action> {
+    let Some(call) = &w.run else { return shell(w.shell.as_ref()?, w.tools.as_deref(), here, pointer, ctx) };
+    let at = ptr(pointer, "run");
+    let refused = match call {
+        Call::Forge(name) => format!("forge/{name}"),
+        Call::Operation { tool, op: name } => {
+            let tool = ctx.resolve::<ToolId>(tool, here.file, at.clone())?;
+            let op = op(&tool, (name, None), here, at.clone(), ctx)?;
+            if declared(&tool, &op, here).is_none_or(|o| o.formats) {
+                return Some(Action::Tool { tool, op, args: Vec::new(), takes: Takes::default() });
+            }
+            format!("{tool}/{op}")
+        }
+    };
+    let why = format!(
+        "{refused} formats no text: format_stdin runs a tool's operation with `formats`, or a shell command (04.76)"
+    );
+    ctx.issues.error(here.file, at, why);
+    None
+}
 
 /// The action written at `pointer`; `None` when something it names does not resolve.
 pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Action> {
     // the schema has `run` or `shell`, each with what goes beside it
     let Some(call) = &a.run else { return shell(a.shell.as_ref()?, a.tools.as_deref(), here, pointer, ctx) };
-    let of_operation = [
-        ("args", a.args.is_some()),
-        ("codes", a.codes.is_some()),
-        ("only_new", a.only_new.is_some()),
-        ("new_file", a.new_file.is_some()),
-    ];
+    let of_operation = [("args", a.args.is_some()), ("codes", a.codes.is_some())];
     beside(call, &of_operation, a.with.is_some(), (here.file, pointer), ctx);
     match call {
         Call::Operation { tool, op } => operation(a, (tool, op), here, pointer, ctx),
@@ -66,12 +101,24 @@ fn operation(
     let at = ptr(pointer, "run");
     let tool = ctx.resolve::<ToolId>(tool, here.file, at.clone())?;
     let op = op(&tool, (name, Some(a.args.as_ref().map_or(0, Vec::len))), here, at.clone(), ctx)?;
-    let takes = takes(a, here, pointer, ctx);
-    let reads = here.env.tools.get(&tool).and_then(|t| t.operations.get(&op)).is_none_or(|o| o.findings.is_some());
-    if !reads && takes != Takes::default() {
+    let codes = codes(a, here, pointer, ctx);
+    if codes.is_some() {
+        says_findings((&tool, &op), here, &at, ctx);
+    }
+    let takes = Takes { codes, ..Takes::default() };
+    Some(Action::Tool { tool, op, args: a.args.clone().unwrap_or_default(), takes })
+}
+
+/// What the file of `tool` says of its operation; `None` for a tool whose own file has issues, reported there.
+pub(super) fn declared<'h>(tool: &ToolId, op: &OpName, here: &Here<'h>) -> Option<&'h Operation> {
+    here.env.tools.get(tool)?.operations.get(op)
+}
+
+/// An operation of which only some findings are taken says findings (04.70).
+fn says_findings((tool, op): (&ToolId, &OpName), here: &Here<'_>, at: &str, ctx: &mut Ctx<'_>) {
+    if declared(tool, op, here).is_some_and(|o| o.findings.is_none()) {
         ctx.issues.error(here.file, at, format!("{tool} {op} says no findings to choose from (04.70)"));
     }
-    Some(Action::Tool { tool, op, args: a.args.clone().unwrap_or_default(), takes })
 }
 
 /// Forge's own code: one of the engine's functions (04.72), else a `check` of a pack (04.71).
@@ -99,9 +146,9 @@ fn shell(written: &str, tools: Option<&[String]>, here: &Here<'_>, pointer: &str
     (unknown == 0).then(|| Action::Shell(script))
 }
 
-/// Which findings of its operation the rule takes.
-fn takes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Takes {
-    let codes = a.codes.as_ref().map(|codes| match codes {
+/// The codes of its operation's findings that the rule takes.
+fn codes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> Option<Vec<String>> {
+    a.codes.as_ref().map(|codes| match codes {
         wr::FindingCodes::These(codes) => codes.clone(),
         wr::FindingCodes::Data(d) => {
             let at = ptr(&ptr(pointer, "codes"), "data");
@@ -114,8 +161,7 @@ fn takes(a: &wr::Action, here: &Here<'_>, pointer: &str, ctx: &mut Ctx<'_>) -> T
             }
             listed.flatten().unwrap_or_default()
         }
-    });
-    Takes { codes, only_new: a.only_new.is_some(), new_file_advice: a.new_file.is_some() }
+    })
 }
 
 /// Whether what a shell command's placeholder names is loaded (04.73): a role, a fact, a key the pack's `settings`

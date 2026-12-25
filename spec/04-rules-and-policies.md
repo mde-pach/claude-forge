@@ -309,7 +309,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.68** An action is exactly one of `run: <tool>/<operation>` (a tool operation, chapter 06), `run: forge/<name>`
   (Forge's own code) and `shell` (a shell command), what it takes beside it: `args`, `codes`, `only_new` and
   `new_file` are of a tool's operation, `with` of Forge's own code, `tools` of a shell command; one beside another is
-  refused at load.
+  refused at load, and so is one that does nothing where the action stands: a `fix` has no `only_new` nor `new_file`,
+  and `codes` only where its operation is told them (`prepares`, 06.72) or it `reports`; `format_stdin` is a tool's operation that `formats`
+  (06.148), with nothing beside it, or a shell command.
 - **04.69** An `on_files` action must be able to receive files: an operation whose definition takes files, Forge's own
   code (files are in its request), or a shell command holding `{files}`; otherwise refused at load.
 - **04.70** A tool operation runs through the tool table (chapter 06); its output is read by the operation's `findings`, each
@@ -373,7 +375,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
   (the codes the fix's output names, 06.81, else `safe fixes`).
 - **04.81** `reports: true` (needs a `lint` run enforcement with `on_files`) makes the fix's result the
-  rule's lint result in an after-edit run; the files action is run only for a file the fix was not given or that was
+  rule's lint result in an after-edit run, what is new taken as that `on_files` takes it (`only_new`, `new_file`); the files action is run only for a file the fix was not given or that was
   written since.
 
 #### Tests
@@ -806,8 +808,8 @@ value must differ from the base's), and `any: [<set>]` (one of several sets).
 |---|---|
 | `run` | `<tool>/<operation>`, or `forge/<name>`: an engine function or a `check` code entry (04.71) |
 | `args` | with an operation: its arguments |
-| `codes` | with an operation: the codes it takes (04.70), a list or `{data: <data>.<key>}` |
-| `only_new` | with an operation: `true`: the findings the base did not have (06.83) |
+| `codes` | with an operation: the codes it takes (04.70), a list or `{data: <data>.<key>}`; of a `fix`: 04.68 |
+| `only_new` | with an operation, but of a `fix`: `true`: the findings the base did not have (06.83) |
 | `new_file` | with `only_new`: `advice`: one about a file the base did not have is advice |
 | `with` | with `forge/<name>`: what the code is given |
 | `shell` | instead of `run`: a shell command (04.73) |
@@ -824,7 +826,7 @@ value must differ from the base's), and `any: [<set>]` (one of several sets).
 | `config_files` | globs, `@role` (`lint` only) |
 | `fail_on_warnings` | `true` |
 | `timeout` | duration (`settings` above), `1s` to `10m`; absent: `5m` (chapter 08's run policy) |
-| `format_stdin` | action taking `{file}` (`format`, `lint` only) |
+| `format_stdin` | `run`, a tool's operation that `formats`, or `shell` holding `{file}`, with `tools` (`format`, `lint` only) (04.68) |
 | `files_via` | `{data: <data name>}` \| `tool` (04.129) |
 | `when` | Condition |
 

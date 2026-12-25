@@ -212,18 +212,17 @@ pub(crate) struct ToolEnforcement {
 pub(crate) struct Run {
     /// What runs on the whole project.
     #[serde(flatten, deserialize_with = "crate::fields::flat")]
-    pub(crate) whole: Action,
+    pub(crate) whole: Judging,
     pub(crate) phase: Phase,
     /// What runs instead on the changed files alone.
-    pub(crate) on_files: Option<Action>,
+    pub(crate) on_files: Option<Judging>,
     /// The formatter as a filter: a file's text on its standard input, formatted on its output.
-    pub(crate) format_stdin: Option<Action>,
+    pub(crate) format_stdin: Option<Filter>,
     /// It is due when one of these files changed.
     pub(crate) when_changed: Option<Vec<String>>,
     /// The tool's configuration files it lints with the changed files.
     pub(crate) config_files: Option<Vec<String>>,
     pub(crate) fail_on_warnings: Option<True>,
-    #[schemars(range(min = 1, max = 600))]
     /// How long it may run, a duration: `90s`, `5m`.
     pub(crate) timeout: Option<String>,
     /// Which files `on_files` is given.
@@ -251,14 +250,44 @@ pub(crate) enum FilesViaTool {
     Tool,
 }
 
+/// An action whose findings are judged.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields, extend(
+    "dependentSchemas" = {"only_new": {"required": ["run"]}, "new_file": {"required": ["only_new"]}}
+))]
+pub(crate) struct Judging {
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    pub(crate) action: Action,
+    /// Beside a tool's operation: only the findings the base did not have, wherever they are (06.83).
+    pub(crate) only_new: Option<True>,
+    /// Beside `only_new`: what a new finding about a file the base did not have is.
+    pub(crate) new_file: Option<NewFile>,
+}
+
+/// A formatter reading a file's text on its standard input: a tool's operation that `formats`, or a shell command.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(extend(
+    "oneOf" = [{"required": ["run"]}, {"required": ["shell"]}],
+    "dependentRequired" = {"tools": ["shell"]}
+))]
+pub(crate) struct Filter {
+    /// The tool's operation that formats (`ruff/format`).
+    pub(crate) run: Option<Call>,
+    /// A shell command.
+    #[schemars(length(min = 1))]
+    pub(crate) shell: Option<String>,
+    /// Beside `shell`: the tools on its PATH.
+    pub(crate) tools: Option<Vec<String>>,
+}
+
 /// What a run or a fix does: `run` or `shell`, and what says more of it.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(extend(
     "oneOf" = [{"required": ["run"]}, {"required": ["shell"]}],
     "dependentRequired" = {
-        "args": ["run"], "codes": ["run"], "only_new": ["run"], "new_file": ["only_new"], "with": ["run"],
-        "tools": ["shell"]
+        "args": ["run"], "codes": ["run"], "with": ["run"], "tools": ["shell"]
     }
 ))]
 pub(crate) struct Action {
@@ -268,10 +297,6 @@ pub(crate) struct Action {
     pub(crate) args: Option<Vec<String>>,
     /// Beside a tool's operation: only the findings of these codes.
     pub(crate) codes: Option<FindingCodes>,
-    /// Beside a tool's operation: only the findings the base did not have, wherever they are (06.83).
-    pub(crate) only_new: Option<True>,
-    /// Beside `only_new`: what a new finding about a file the base did not have is.
-    pub(crate) new_file: Option<NewFile>,
     /// Beside `run: forge/<name>`: what the code is given.
     pub(crate) with: Option<Map<String, Value>>,
     /// A shell command.

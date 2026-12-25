@@ -1198,18 +1198,24 @@
     "Run": {
       "type": "object",
       "unevaluatedProperties": false,
+      "dependentSchemas": {
+        "only_new": {
+          "required": [
+            "run"
+          ]
+        },
+        "new_file": {
+          "required": [
+            "only_new"
+          ]
+        }
+      },
       "dependentRequired": {
         "args": [
           "run"
         ],
         "codes": [
           "run"
-        ],
-        "only_new": [
-          "run"
-        ],
-        "new_file": [
-          "only_new"
         ],
         "with": [
           "run"
@@ -1248,24 +1254,6 @@
           ],
           "description": "Beside a tool's operation: only the findings of these codes."
         },
-        "only_new": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Beside a tool's operation: only the findings the base did not have, wherever they are (06.83)."
-        },
-        "new_file": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/NewFile"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `only_new`: what a new finding about a file the base did not have is."
-        },
         "with": {
           "type": [
             "object",
@@ -1292,13 +1280,31 @@
           },
           "description": "Beside `shell`: the tools on its PATH."
         },
+        "only_new": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Beside a tool's operation: only the findings the base did not have, wherever they are (06.83)."
+        },
+        "new_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NewFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside `only_new`: what a new finding about a file the base did not have is."
+        },
         "phase": {
           "$ref": "#/$defs/Phase"
         },
         "on_files": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Action"
+              "$ref": "#/$defs/Judging"
             },
             {
               "type": "null"
@@ -1309,7 +1315,7 @@
         "format_stdin": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Action"
+              "$ref": "#/$defs/Filter"
             },
             {
               "type": "null"
@@ -1433,9 +1439,23 @@
       ],
       "description": "The phase a run or a file check belongs to (spec 04, 08)."
     },
-    "Action": {
+    "Judging": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
+      "dependentRequired": {
+        "args": [
+          "run"
+        ],
+        "codes": [
+          "run"
+        ],
+        "with": [
+          "run"
+        ],
+        "tools": [
+          "shell"
+        ]
+      },
       "properties": {
         "run": {
           "type": [
@@ -1466,24 +1486,6 @@
           ],
           "description": "Beside a tool's operation: only the findings of these codes."
         },
-        "only_new": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Beside a tool's operation: only the findings the base did not have, wherever they are (06.83)."
-        },
-        "new_file": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/NewFile"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `only_new`: what a new finding about a file the base did not have is."
-        },
         "with": {
           "type": [
             "object",
@@ -1509,9 +1511,84 @@
             "type": "string"
           },
           "description": "Beside `shell`: the tools on its PATH."
+        },
+        "only_new": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Beside a tool's operation: only the findings the base did not have, wherever they are (06.83)."
+        },
+        "new_file": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NewFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside `only_new`: what a new finding about a file the base did not have is."
         }
       },
-      "description": "What a run or a fix does: `run` or `shell`, and what says more of it.",
+      "description": "An action whose findings are judged.",
+      "oneOf": [
+        {
+          "required": [
+            "run"
+          ]
+        },
+        {
+          "required": [
+            "shell"
+          ]
+        }
+      ],
+      "dependentSchemas": {
+        "only_new": {
+          "required": [
+            "run"
+          ]
+        },
+        "new_file": {
+          "required": [
+            "only_new"
+          ]
+        }
+      }
+    },
+    "Filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$",
+          "description": "The tool's operation that formats (`ruff/format`)."
+        },
+        "shell": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A shell command.",
+          "minLength": 1
+        },
+        "tools": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Beside `shell`: the tools on its PATH."
+        }
+      },
+      "description": "A formatter reading a file's text on its standard input: a tool's operation that `formats`, or a shell command.",
       "oneOf": [
         {
           "required": [
@@ -1525,21 +1602,6 @@
         }
       ],
       "dependentRequired": {
-        "args": [
-          "run"
-        ],
-        "codes": [
-          "run"
-        ],
-        "only_new": [
-          "run"
-        ],
-        "new_file": [
-          "only_new"
-        ],
-        "with": [
-          "run"
-        ],
         "tools": [
           "shell"
         ]
@@ -2882,12 +2944,6 @@
         "codes": [
           "run"
         ],
-        "only_new": [
-          "run"
-        ],
-        "new_file": [
-          "only_new"
-        ],
         "with": [
           "run"
         ],
@@ -2924,24 +2980,6 @@
             }
           ],
           "description": "Beside a tool's operation: only the findings of these codes."
-        },
-        "only_new": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Beside a tool's operation: only the findings the base did not have, wherever they are (06.83)."
-        },
-        "new_file": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/NewFile"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Beside `only_new`: what a new finding about a file the base did not have is."
         },
         "with": {
           "type": [

@@ -146,6 +146,17 @@ fn says(request: &ActionRequest, _: &Ports<'_>) -> ActionResponse {
     ActionResponse::ran(vec![candidate], Attribution::SelfAttributed)
 }
 
+/// 02.41: a rule names both `forge/<name>`, so a check does not take an engine function's name.
+#[test]
+#[should_panic(expected = "forge/lock-sync is a function of the engine")]
+fn s02_41_a_check_does_not_take_the_name_of_an_engine_function() {
+    let mut registry = Registry::new();
+    forge_check::register(&mut registry);
+    registry.add::<kind::Check>("lock-sync", CheckFn::Tree(says));
+    let code = json!([{"kind": "check", "name": "lock-sync", "description": "Says what it is given."}]);
+    repo(&pack(code, None, &[]), registry);
+}
+
 /// 08.57: the declared roles and data, and an error for another; 08.65: the listing without the excluded files, the
 /// dependencies the facts read, and the pack's settings.
 #[test]

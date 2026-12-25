@@ -1,6 +1,6 @@
 //! A rule file (spec 04): its scope, actions, enforcements, fix and tests.
 
-use super::action::action;
+use super::action::{action, declared};
 use super::enforce::{ast_grep, run_check, tool_check};
 use super::grep::grep;
 use super::settings::settings;
@@ -9,7 +9,11 @@ use crate::ids::{RuleId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::condition::Site;
-use crate::model::items::{Enforcement, Fix, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch};
+use crate::model::items::{
+    Action, Enforcement, Fix, Phase, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, Takes,
+};
+use crate::model::support::Operation;
+use crate::model::tool_findings::Prepared;
 use crate::model::values::{FilePattern, Polarity};
 use crate::wire::rule as wr;
 
@@ -32,9 +36,9 @@ pub(super) fn rule(
         .iter()
         .enumerate()
         .filter_map(|(i, e)| enforcement(e, ptr("/enforce", i), (&here, &scope), setup_refs, ctx))
-        .collect();
+        .collect::<Vec<_>>();
     stand_ins_stand_in(&w.enforce, file, ctx);
-    let fix = w.fix.as_ref().and_then(|fx| fix(fx, &here, ctx));
+    let fix = w.fix.as_ref().and_then(|fx| fix(fx, &enforce, &here, ctx));
     let replaces = w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect();
     let tests = w.tests.as_ref().map(|t| rule_tests(t, &scope, file, ctx)).unwrap_or_default();
     let tools = (w.tools.iter().flatten().enumerate())
@@ -112,9 +116,26 @@ fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx
 }
 
 /// A rule's `fix` (04.78): none when its action does not resolve.
-fn fix(fx: &wr::Fix, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
-    let apply = action(&fx.action, here, "/fix", ctx)?;
-    Some(Fix { apply, reports: fx.reports.is_some() })
+fn fix(fx: &wr::Fix, enforce: &[Enforcement], here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
+    let mut apply = action(&fx.action, here, "/fix", ctx)?;
+    let reports = fx.reports.is_some();
+    if let Action::Tool { tool, op, takes, .. } = &mut apply {
+        let untold = |o: &Operation| !o.prepares.values().any(Prepared::names_a_code);
+        if takes.codes.is_some() && !reports && declared(tool, op, here).is_some_and(untold) {
+            let why = format!(
+                "{tool}/{op} is not told the codes it fixes, and only a fix with `reports: true` has findings to choose from (04.78)"
+            );
+            ctx.issues.error(here.file, "/fix/codes", why);
+        }
+        // its result is the lint's: new ones are taken as there (04.81)
+        let lint = enforce.iter().filter_map(Enforcement::run).filter(|r| r.phase == Phase::Lint);
+        if let Some(Action::Tool { takes: lint, .. }) = lint.filter_map(|r| r.on_files.as_ref()).next()
+            && reports
+        {
+            *takes = Takes { codes: takes.codes.take(), ..lint.clone() };
+        }
+    }
+    Some(Fix { apply, reports })
 }
 
 /// The one path a rule's scope names, when its files are a single literal path (no wildcard, brace set or

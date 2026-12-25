@@ -481,6 +481,21 @@ fn s06_83_b_new_file_advice_makes_a_new_finding_about_a_file_the_base_did_not_ha
     assert_eq!(severity("new.txt"), Some(json!("advice")), "{run:?}");
 }
 
+#[test]
+fn s06_83_c_a_fix_that_reports_says_what_is_new_as_the_lint_does() {
+    let p = Project::new();
+    let mut rule = run_rule("gg", "lint");
+    rule["enforce"][0]["on_files"] = json!({"run": "gg/lint", "only_new": true, "new_file": "advice"});
+    rule["fix"] = json!({"run": "gg/lint", "reports": true});
+    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
+    p.file("app.txt", "x\n").commit("init");
+    p.apply();
+    let s = p.session();
+    s.prompt("write the notes");
+
+    s.write_through("new.txt", "TODO there\n").batch.has_context("new.txt:1 Advice: TODO there");
+}
+
 /// A Dockerfile whose second line is no instruction, in a project with these rules of the docker pack on.
 fn unparsed_dockerfile(on: &[&str]) -> Project {
     const RULES: &[&str] =

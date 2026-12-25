@@ -39,11 +39,9 @@ pub(crate) fn rule(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
             wr::Enforcement::Tool(t) => tool_settings(t, &ptr(&p, "tool"), s, ctx),
             wr::Enforcement::Run(r) => {
                 files_action(r, &p, s, ctx);
-                served_ops(&r.whole, &p, s, ctx);
-                for (field, action) in [("on_files", &r.on_files), ("format_stdin", &r.format_stdin)] {
-                    if let Some(a) = action {
-                        served_ops(a, &ptr(&p, field), s, ctx);
-                    }
+                served_ops(&r.whole.action, &p, s, ctx);
+                if let Some(on_files) = &r.on_files {
+                    served_ops(&on_files.action, &ptr(&p, "on_files"), s, ctx);
                 }
             }
             // compiled whole, with their checks (`items::{grep, files, settings}`)
@@ -156,7 +154,7 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
 /// 04.69: an `on_files` action can receive files.
 #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
 fn files_action(r: &wr::Run, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
-    let Some(action) = &r.on_files else { return };
+    let Some(wr::Judging { action, .. }) = &r.on_files else { return };
     // `files_via: tool`: the tool selects the files itself.
     if matches!(r.files_via, Some(wr::FilesVia::Tool(_))) {
         return;
@@ -227,7 +225,7 @@ fn review(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
     if w.review.is_none() {
         return;
     }
-    let reviews = |a: &wr::Action| match &a.run {
+    let reviews = |a: &wr::Judging| match &a.action.run {
         Some(Call::Forge(name)) => {
             ctx.builtin(name, true).is_some_and(|b| matches!(b.builtin(), Builtin::Function { review: true, .. }))
         }

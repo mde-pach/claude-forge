@@ -5,7 +5,7 @@ use std::time::Duration;
 use forge_core::duration;
 use serde_json::Map;
 
-use super::action::action;
+use super::action::{filter, judging};
 use super::{Here, RELATED_KEY, patterns};
 use crate::ids::{EcosystemId, ToolId};
 use crate::issues::{FileRef, ptr};
@@ -103,9 +103,9 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ct
 /// A `run` enforcement: its actions, file lists, `when`, and which files its `on_files` action gets (04.129).
 pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
     let file = here.file;
-    let whole = action(&r.whole, here, &p, ctx);
-    let on_files = r.on_files.as_ref().and_then(|a| action(a, here, &ptr(&p, "on_files"), ctx));
-    let format_stdin = r.format_stdin.as_ref().and_then(|a| action(a, here, &ptr(&p, "format_stdin"), ctx));
+    let whole = judging(&r.whole, here, &p, ctx);
+    let on_files = r.on_files.as_ref().and_then(|a| judging(a, here, &ptr(&p, "on_files"), ctx));
+    let format_stdin = r.format_stdin.as_ref().and_then(|a| filter(a, here, &ptr(&p, "format_stdin"), ctx));
     let when_changed = patterns(r.when_changed.as_ref(), file, ptr(&p, "when_changed"), ctx);
     if let Some(e) = when_changed.entries().iter().find(|e| e.polarity() == Polarity::Exclude) {
         let written = e.written();

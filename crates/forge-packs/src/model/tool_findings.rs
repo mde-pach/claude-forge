@@ -54,6 +54,13 @@ pub enum Prepared {
     Kept(KeptBlocks),
 }
 
+impl Prepared {
+    /// Whether it says the codes its call takes (06.72).
+    pub(crate) fn names_a_code(&self) -> bool {
+        matches!(self, Prepared::Text(text) if text.holes().next().is_some())
+    }
+}
+
 // a text is the one, a mapping the other, each read with its own error
 impl<'de> Deserialize<'de> for Prepared {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Prepared, D::Error> {

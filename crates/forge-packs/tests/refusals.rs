@@ -884,6 +884,29 @@ fn s04_68_b_an_action(#[case] mut action: Value, #[case] at: &str, #[case] says:
     action["phase"] = json!("lint");
     refused(action, at, says);
 }
+
+/// What an action does not act on where it stands is refused there: a fix's findings are not judged, a filter gives a text.
+#[rstest]
+#[case::new_ones_of_a_fix(json!({"fix": {"run": "ruff/fix", "only_new": true}}), "/fix/only_new", "not a field")]
+#[case::new_files_of_a_fix(json!({"fix": {"run": "ruff/fix", "new_file": "advice"}}), "/fix/new_file", "not a field")]
+#[case::codes_of_a_fix(json!({"fix": {"run": "ruff/fix", "codes": ["E1"]}}), "/fix/codes", "not told the codes")]
+#[case::args_of_a_filter(json!({"format_stdin": {"run": "ruff/format", "args": ["x"]}}), "/enforce/0/format_stdin/args", "not a field")]
+#[case::code_as_a_filter(json!({"format_stdin": {"run": "forge/lock-sync"}}), "/enforce/0/format_stdin/run", "formats no text")]
+#[case::another_operation(json!({"format_stdin": {"run": "ruff/lint"}}), "/enforce/0/format_stdin/run", "formats no text")]
+#[case::new_ones_of_a_shell_command(json!({"on_files": {"shell": "true {files}", "only_new": true}}), "/enforce/0/on_files", "run")]
+#[case::new_files_alone(json!({"on_files": {"run": "ruff/lint", "new_file": "advice"}}), "/enforce/0/on_files", "only_new")]
+fn s04_68_c_what_does_nothing_in_a_place(#[case] given: Value, #[case] at: &str, #[case] says: &str) {
+    let p = Load::new();
+    let mut rule = rule_with("Lints.", json!({"shell": "true", "phase": "lint"}), "x\n");
+    for (field, value) in given.as_object().into_iter().flatten() {
+        let holder = if field == "fix" { &mut rule } else { &mut rule["enforce"][0] };
+        holder[field] = value.clone();
+    }
+    p.pack(&Pack::new("acme").rule("lint", rule));
+    let issue = p.assert_refused_at("acme/rules/lint.yaml", at);
+    assert!(issue.to_string().contains(says), "{says:?} is not said: {issue}");
+}
+
 #[test]
 fn s04_69_a_files_action_must_receive_files() {
     let p = Load::new();
