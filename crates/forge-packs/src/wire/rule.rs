@@ -1,13 +1,16 @@
 //! `rules/<name>.yaml` (spec 04 Formats).
 
+use std::borrow::Cow;
+
 use indexmap::IndexMap;
-use schemars::JsonSchema;
-use serde::Deserialize;
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
 
 use super::True;
 use super::condition::Condition;
-use super::keys::Keys;
+use super::settings::Settings;
+use crate::fields::part;
 use crate::model::grep::{Installs, RecordAfter};
 use crate::model::items::{PatternMode, Phase, Severity, TypeTest};
 
@@ -52,17 +55,63 @@ pub(crate) struct Scope {
     pub(crate) unformatted: Option<True>,
 }
 
-/// One enforcement: a map with exactly one kind key.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
+/// One enforcement: checks of `settings`, or a map with exactly one kind key.
+#[derive(Debug, Clone)]
 #[allow(clippy::large_enum_variant)]
 pub(crate) enum Enforcement {
     AstGrep(AstGrep),
     Grep(Grep),
     Tool(ToolEnforcement),
-    Keys(Keys),
+    Settings(Settings),
     Files(Box<super::files::Files>),
     Run(Run),
+}
+
+/// An enforcement written under the key of its kind.
+#[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(rename = "EnforcementKind")]
+#[allow(clippy::large_enum_variant)]
+enum Kind {
+    AstGrep(AstGrep),
+    Grep(Grep),
+    Tool(ToolEnforcement),
+    Files(Box<super::files::Files>),
+    Run(Run),
+}
+
+impl JsonSchema for Enforcement {
+    fn schema_name() -> Cow<'static, str> {
+        "Enforcement".into()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "description": "One enforcement: checks of `settings`, or a map with exactly one kind key.",
+            "if": {"required": ["settings"]},
+            "then": generator.subschema_for::<Settings>(),
+            "else": generator.subschema_for::<Kind>(),
+        })
+    }
+}
+
+// each form read with its own error
+impl<'de> Deserialize<'de> for Enforcement {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Enforcement, D::Error> {
+        let written = Value::deserialize(d)?;
+        let read = if written.get("settings").is_some() {
+            part(&written, "").map(Enforcement::Settings)
+        } else {
+            part(&written, "").map(|kind| match kind {
+                Kind::AstGrep(a) => Enforcement::AstGrep(a),
+                Kind::Grep(g) => Enforcement::Grep(g),
+                Kind::Tool(t) => Enforcement::Tool(t),
+                Kind::Files(f) => Enforcement::Files(f),
+                Kind::Run(r) => Enforcement::Run(r),
+            })
+        };
+        read.map_err(serde::de::Error::custom)
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

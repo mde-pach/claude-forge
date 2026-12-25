@@ -1,13 +1,12 @@
 description: "No new react-scripts (Create React App) dependency: CRA is deprecated and unmaintained. Start a React app with a framework (Next.js, React Router) or Vite."
 scope: {files: ["**/package.json"]}
 enforce:
-  - keys:
-      files: [file: "**/package.json"]
-      absent: empty
-      assert:
-        - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}."react-scripts"'
-          op: no-new-entries
-          says: "{1} adds react-scripts (Create React App)"
+  - settings: ["**/package.json"]
+    missing_file: empty
+    check:
+      - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}."react-scripts"'
+        never: add
+        says: "{1} adds react-scripts (Create React App)"
 tests:
   match:
     - files: {package.json: "{\"name\": \"web\", \"dependencies\": {\"react\": \"^19.2.0\", \"react-dom\": \"^19.2.0\", \"react-scripts\": \"5.0.1\"}}\n"}

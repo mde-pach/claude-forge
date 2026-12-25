@@ -116,7 +116,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   and now, for whether it changed, its copies, its added lines and the patterns read in it. An edit made through a link
   is one of the file the link leads to, in the repository or outside it. Whether a path is a link is read in the tree the
   run judges: the index for a commit. A program is given no link among its files:
-  what the link leads to is judged at its own path. A `keys` check reads a configuration as its tool does, through the
+  what the link leads to is judged at its own path. A `settings` check reads a configuration as its tool does, through the
   link.
 - **08.12** Added lines are those `git diff --no-index -U0` reports against the base copy (Myers, git's slider
   heuristics, in process); a file absent from the base is added whole; an edited or moved line counts as added.
@@ -146,9 +146,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.22** In a change, a `run` enforcement is due when its scope holds a changed file, there or deleted (a deleted
   file can break the files that used it), or with `when_changed` when a changed file matches it (even with none in
   scope); a rule with no scope and a `when_changed` judges only the files `when_changed` names, so only their change
-  makes it due. A `keys` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
+  makes it due. A `settings` or `files` enforcement is due when its scope holds a changed file, there or deleted (a
   deleted file lost its settings); a pattern when it holds one there, a ratchet's deleted ones too. In the full report,
-  every enforcement is due, a `run`, `keys` or `files` one even where its scope holds no file. What reads only the
+  every enforcement is due, a `run`, `settings` or `files` one even where its scope holds no file. What reads only the
   files it is given (a pattern, a fix, a `files` action) does not run without one, in the full report too: it passed
   nothing (08.32).
 - **08.23** In a change, a due `run` enforcement with a `files` action runs it on its changed files in scope (plus
@@ -266,7 +266,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.47** An unattributed failure's output becomes candidates: for `format`, `lint`, `typecheck`, one per line naming
   a file; for other phases, one per location when the excerpt starts with one; else one candidate holding the phase's
   header and an excerpt of at most the phase's excerpt lines; an empty output reads `(it printed nothing)`.
-- **08.48** An action response marked `self-attributed`, and the findings of `keys`, `pair`, `immutable` and `related`
+- **08.48** An action response marked `self-attributed`, and the findings of `settings`, `pair`, `immutable` and `related`
   enforcements, are taken as they are (`self-attributed`); the findings of an action that takes `only_new` ones (06.83) likewise.
 - **08.49** In the full report every candidate is `whole-project`.
 

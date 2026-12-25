@@ -1,14 +1,13 @@
 description: "No dependency added (or changed) with a git, GitHub, GitLab, Bitbucket or tarball URL spec (git+…, github:…, user/repo, https://…): they bypass the registry, its release-age checks and --ignore-scripts. Publish to a registry or vendor the code."
 scope: {files: ["**/package.json"]}
 enforce:
-  - keys:
-      files: [file: "**/package.json"]
-      absent: empty
-      assert:
-        - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}.*'
-          op: no-new-entries
-          values_matching: '^(git\+|git:|github:|gitlab:|bitbucket:|https?://|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(#.*)?$)'
-          says: "{1} {entry} is {after}, not a registry version"
+  - settings: ["**/package.json"]
+    missing_file: empty
+    check:
+      - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
+        never:
+          become: re:^(git\+|git:|github:|gitlab:|bitbucket:|https?://|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(#.*)?$)
+        says: "{1} {2} is {after}, not a registry version"
 tests:
   match:
     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.12\"}}\n"}

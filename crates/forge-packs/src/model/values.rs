@@ -305,7 +305,7 @@ impl Default for Places {
     }
 }
 
-/// A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`).
+/// A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `settings`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 #[schemars(transform = crate::fields::words)]

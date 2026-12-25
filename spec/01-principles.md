@@ -211,8 +211,8 @@ chapter that restates a term uses this definition.
 - **Base copy**: a changed file's content in the base (08).
 - **Base tree copy**: a copy of the repository with the change undone, on which a run reruns an action to see what was
   already there (08).
-- **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `keys` comparison,
-  a `files` `pair` or `immutable` (04).
+- **Base-relative enforcement**: one whose findings exist only against a base: a ratchet mode, a `never` of
+  `settings`, a `files` `pair` or `immutable` (04).
 - **Behaviour policy**: a policy that counts the session's tool calls per agent and decides a call when a count is
   reached, then stays quiet for a time (04).
 - **Budget**: a limit on time, count or size that a run (08.6) or a session (chapter 09, Budgets) keeps to; past it,
@@ -285,7 +285,7 @@ chapter that restates a term uses this definition.
 - **Ecosystem**: a package world (`pypi`, `npm`) with its naming, manifests, locks and environment, declared in an
   `ecosystem.yaml` (03).
 - **Effective patterns**: a file role's patterns after its tool-config parts, its part roles and `forge.yaml` (03).
-- **Enforcement**: one way a rule is checked (`ast-grep`, `grep`, `tool`, `keys`, `files`, `run`); a rule lists its
+- **Enforcement**: one way a rule is checked (`ast-grep`, `grep`, `tool`, `settings`, `files`, `run`); a rule lists its
   enforcements under `enforce:` (04).
 - **Engine**: Forge's code, as opposed to the packs it reads.
 - **Engine data**: the data names the engine reads itself: `locks`, `config-formats`, `hook-managers`
@@ -409,8 +409,6 @@ chapter that restates a term uses this definition.
 - **Policy**: a file `policies/<name>.yaml`: permissions, command guards, sandbox entries or a behaviour; a rule to
   the person (04).
 - **Policy decision**: `deny` or `ask`, what a policy entry decides about a call; deny wins over ask over allow (04).
-- **Presence check**: a `keys` assert with `present: required` or `present: forbidden` in place of an operation
-  (04).
 - **Project**: the decision that an item binds everyone on the repository (07).
 - **Project facts**: what Forge reads from the repository, and, marked as such, from the machine, to decide what
   applies where (03).
@@ -423,7 +421,7 @@ chapter that restates a term uses this definition.
 - **Provenance**: where a resolved tool's executable came from: `repo`, `environment`, `launcher`, `machine`, `pin`,
   `pin-on-path` (06).
 - **Provisioning**: Forge downloading and installing a pin into its tool cache (06).
-- **Ratchet**: a pattern mode, or a `keys` comparison, that judges the change's count or value against its base's (04).
+- **Ratchet**: a pattern mode, or a `never` of `settings`, that judges the change's count or value against its base's (04).
 - **Reader**: a tool's declaration that turns an operation's output into candidates (06).
 - **Reason tree**: the record of a condition's evaluation: each node's truth and what each atom observed (03).
 - **Record**: what the last apply put in place: the shared record (the lock) and the machine record (10).

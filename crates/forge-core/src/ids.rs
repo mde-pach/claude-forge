@@ -441,7 +441,7 @@ id_type!(
 );
 
 id_type!(
-    /// A setup action's `id`, named by a later action's `after` and by a `keys` enforcement's `setup`.
+    /// A setup action's `id`, named by a later action's `after` and by a `settings` enforcement's `new_file_gets`.
     ActionId,
     IdKind::Action,
     |s| check_segment(IdKind::Action, s)

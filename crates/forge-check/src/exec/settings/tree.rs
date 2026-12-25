@@ -1,15 +1,14 @@
-//! The files a `keys` enforcement reads: its places, and the tree now and at the change's base.
+//! The files a `settings` enforcement reads, now and at the change's base.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use forge_core::keypath::Segments;
-use forge_packs::model::keys::{KeySet, KeysFile, OtherFile};
+use forge_packs::model::settings::{ListedIn, OtherFile};
 use forge_packs::model::values::DataFormat;
 use forge_tools::config::ProjectFiles;
 use serde_json::Value;
 
-use super::ops::Loaded;
 use super::{Exec, Job};
 use crate::change::Coverage;
 
@@ -20,7 +19,33 @@ pub(super) enum Side {
     Base,
 }
 
-/// The files the assertions read: the tree now and at the change's base.
+/// A file read on one side.
+#[derive(Debug, Clone)]
+pub(super) struct Loaded {
+    /// Repository-relative.
+    pub(super) path: String,
+    pub(super) format: DataFormat,
+    /// The table holding the settings.
+    pub(super) table: Option<Segments>,
+    pub(super) text: Option<String>,
+    /// The settings (its table; `Null` when the table is absent); `None`: the file is absent or does not parse.
+    pub(super) doc: Option<Value>,
+    pub(super) error: Option<String>,
+}
+
+impl Loaded {
+    /// What `{table}` says: `tool.ruff.`, an INI file's `[pytest] ` (its section, the table's one key: 04.50 refuses
+    /// more at load), or nothing.
+    pub(super) fn shown_table(&self) -> String {
+        match (&self.table, self.format) {
+            (None, _) => String::new(),
+            (Some(t), DataFormat::Ini) => format!("[{}] ", t.segments().first().map_or("", String::as_str)),
+            (Some(t), _) => format!("{t}."),
+        }
+    }
+}
+
+/// The files the checks read: the tree now and at the change's base.
 pub(super) struct Tree<'e> {
     pub(super) exec: &'e Exec<'e>,
     pub(super) job: &'e Job<'e>,
@@ -79,24 +104,21 @@ impl Tree<'_> {
         format.parse(&self.read(side, path)?).ok()
     }
 
-    /// The documents an `in-set` set reads on `side`: its file in each package of the unit's workspace (its project
-    /// root and the root's members, spec 03), or the nearest one.
-    pub(super) fn set_documents(&self, side: Side, set: &KeySet) -> Vec<Value> {
-        if !set.workspaces {
-            return self.enclosing_document(side, &set.file).into_iter().collect();
+    /// The documents that list the names of `listed` on `side`: its file in each package of the unit's workspace (its
+    /// project root and the root's members, spec 03), or the nearest one.
+    pub(super) fn listing(&self, side: Side, listed: &ListedIn) -> Vec<Value> {
+        if !listed.every_package {
+            return self.enclosing_document(side, &listed.file).into_iter().collect();
         }
-        let in_package = |d: &String| forge_core::relpath::join(d, set.file.path.as_str());
-        self.job
-            .unit
-            .project
-            .iter()
-            .filter_map(in_package)
-            .filter_map(|f| self.document(side, &f, set.file.format))
+        let packages = self.job.unit.project.iter();
+        packages
+            .filter_map(|d: &String| forge_core::relpath::join(d, listed.file.path.as_str()))
+            .filter_map(|f| self.document(side, &f, listed.file.format))
             .collect()
     }
 
     /// A file (its path unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
-    /// directory above it up to the repository root (an `in-set` set read in a workspace member, from its project).
+    /// directory above it up to the repository root (in a workspace member, its project's).
     fn enclosing_document(&self, side: Side, file: &OtherFile) -> Option<Value> {
         forge_core::relpath::ancestors(&self.job.unit.dir).find_map(|dir| {
             let path = forge_core::relpath::join(dir, file.path.as_str())?;
@@ -126,9 +148,4 @@ impl ProjectFiles for SideFiles<'_> {
             Side::Base => self.coverage.text_at_base(self.root, path),
         }
     }
-}
-
-/// Whether a file holds a place for `pick: first`: it is there, and has its table or `always`.
-pub(super) fn holds(l: &Loaded, place: &KeysFile) -> bool {
-    l.text.is_some() && (place.always || place.table.is_none() || l.doc.as_ref().is_some_and(|d| !d.is_null()))
 }

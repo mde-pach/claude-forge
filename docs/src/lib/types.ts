@@ -35,7 +35,7 @@ export interface Manifest {
   code?: { kind: string; name: string; description?: string }[];
 }
 
-/** An enforcement entry: a map with exactly one kind key (04.4). */
+/** An enforcement entry: a map with exactly one kind key; `settings` has its other fields beside it (04.4). */
 export type Enforcement = Record<string, unknown>;
 
 /** A rule test case: a fixture, or a string where the scope is one literal path (04.83). */

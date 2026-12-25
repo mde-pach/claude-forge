@@ -98,23 +98,40 @@ Both take a `mode`:
 
 On `ast-grep`, `stand_in: true` marks a pattern used only where the rule's `tool` enforcement is not in effect.
 
-### `keys`: configuration values
+### `settings`: configuration values
 
-`keys` reads configuration files by format (or a tool's config files) and asserts values at key paths, usually
-against the change's base, so a config is not loosened:
+`settings` checks the values in the project's configuration files. A check names a setting by its key path and says what
+a change may `never` do to it, so a config is not loosened:
 
 ```yaml
 # packs/python/rules/config-ratchet.yaml (excerpt)
 hint: Restore it, or ask the user to accept this change.
 enforce:
-  - keys:
-      config: ruff
-      assert:
-        - {key: "{exclude,extend-exclude}", op: no-new-entries, says: "{table}{1} adds {entry}"}
+  - settings: ruff
+    check:
+      - {key: "{exclude,extend-exclude}", never: add, says: "{table}{1} adds {entry}"}
 ```
 
-Operations include `no-new-entries`, `no-removed-entries`, `coverage-by-prefix`, `stays-on`, `stays-off`, `unchanged`,
-`no-loosen`, `at-least`, `version-at-least`, `contains-any`, `satisfies`, `same-major` and `in-set`.
+or what it `must` be:
+
+```yaml
+# packs/typescript/npm/rules/release-age.yaml (excerpt)
+enforce:
+  - settings: [.npmrc]
+    check:
+      - key: min-release-age
+        must: {at_least: 3d}
+        unit: days
+        missing: reported
+        says: "{key} is {value}; set {key}={want} (days) or more"
+```
+
+`settings` is a list of files, `{first_existing: [files]}`, or a tool's id for that tool's configuration files. A
+`never` is `add`, `remove`, `change`, `add_or_change`, `lower`, `lower_or_remove`, `raise_or_remove_limit`,
+`turn_off_or_remove` or `{become: <value>}`. A `must` is `be_set`, `{at_least: …}`, `{have_one_of: …}`, `{matches: …}`,
+`{be_in_range_of: …}` or `{same_major_as: …}`, and says whether a `missing` setting is `reported` or `allowed`. Only what
+the change made wrong is reported: a setting that already failed at the base is not. The
+[specification](../../reference/spec/04-rules-and-policies/) lists every parameter.
 
 ### `files`: which files change together
 

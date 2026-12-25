@@ -1,4 +1,4 @@
-//! The executors: one per enforcement kind (patterns, runs and their actions, keys, files) and the fix. Each takes
+//! The executors: one per enforcement kind (patterns, runs and their actions, settings, files) and the fix. Each takes
 //! a prepared [`Job`] and gives what became of it as a value ([`Done`]); none decides by the kind of run (the run
 //! policy is read through its fields) and none touches the plan, so jobs run on any thread.
 
@@ -6,9 +6,9 @@ pub(crate) mod action;
 pub(crate) mod astgrep;
 pub(crate) mod files;
 pub(crate) mod filter;
-pub(crate) mod keys;
 pub(crate) mod pattern;
 pub(crate) mod records;
+pub(crate) mod settings;
 pub(crate) mod shell;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,7 +26,7 @@ use forge_packs::ids::PackId;
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{Action, AstGrep, Fix, Rule, RunCheck, ToolCheck};
-use forge_packs::model::keys::Keys;
+use forge_packs::model::settings::Settings;
 use serde_json::Value;
 
 use crate::change::Coverage;
@@ -256,8 +256,8 @@ pub(crate) enum Work<'c> {
         /// How its output is taken.
         voice: Voice,
     },
-    /// A `keys` enforcement.
-    Keys(&'c Keys),
+    /// A `settings` enforcement.
+    Settings(&'c Settings),
     /// A `files` enforcement.
     Files(&'c FilesCheck),
     /// The rule's fix.
@@ -434,7 +434,7 @@ fn perform(exec: &Exec<'_>, job: &Job<'_>) -> Done {
         Work::Grep(g) => pattern::grep(exec, job, g),
         Work::AstGrep(a, types) => astgrep::run(exec, job, a, types),
         Work::Run { check, mode, voice } => action::run_check(exec, job, check, mode, voice),
-        Work::Keys(k) => keys::run(exec, job, k),
+        Work::Settings(s) => settings::run(exec, job, s),
         Work::Files(f) => files::run(exec, job, f),
         Work::Fix(f) => action::fix(exec, job, f),
         Work::Decided => Done::of(RuleRun::NotDue),

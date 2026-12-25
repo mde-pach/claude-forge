@@ -10,12 +10,12 @@ pub(crate) mod catalogue;
 pub(crate) mod condition;
 pub(crate) mod ecosystem;
 pub(crate) mod files;
-pub(crate) mod keys;
 pub(crate) mod pack;
 pub(crate) mod policy;
 pub(crate) mod project;
 pub(crate) mod role;
 pub(crate) mod rule;
+pub(crate) mod settings;
 pub(crate) mod setup;
 pub(crate) mod tool;
 

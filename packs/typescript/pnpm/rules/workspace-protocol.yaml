@@ -3,19 +3,13 @@ scope: {files: ["**/package.json"]}
 enforce:
   # a dependency named like a workspace package's package.json, given without a protocol
   # ("workspace:", "link:", …): "*" becomes "workspace:*", a range "workspace:^"
-  - keys:
-      files: [file: "**/package.json"]
-      assert:
-        - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
-          op: in-set
-          set: {file: package.json, workspaces: true, keys: [{key: name, as: "workspace:*"}]}
-          allowed: '^(?:[^*]|\*.)|:|^$'
-          says: "{2} is a package of this workspace: depend on it as \"{set}\" so pnpm links it instead of installing a registry copy"
-        - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
-          op: in-set
-          set: {file: package.json, workspaces: true, keys: [{key: name, as: "workspace:^"}]}
-          allowed: ':|^\*$'
-          says: "{2} is a package of this workspace: depend on it as \"{set}\" so pnpm links it instead of installing a registry copy"
+  - settings: ["**/package.json"]
+    check:
+      - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
+        listed_in: {file: package.json, key: name, every_package: true}
+        must: {matches: ":"}
+        missing: allowed
+        says: '{2} is a package of this workspace: depend on it as "workspace:*" (or "workspace:^" for a range) so pnpm links it instead of installing a registry copy'
 tests:
   match:
     - head: {pnpm-workspace.yaml: "packages:\n  - packages/*\n  - apps/*\n", packages/ui/package.json: "{\n  \"name\": \"@acme/ui\",\n  \"version\": \"1.2.0\"\n}\n"}

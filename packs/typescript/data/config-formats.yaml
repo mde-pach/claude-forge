@@ -1,0 +1,3 @@
+# The files that name a Node version: one line of plain text.
+.nvmrc: text
+.node-version: text

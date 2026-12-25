@@ -18,6 +18,9 @@ pub type Captures<'t> = fancy_regex::Captures<'t, str>;
 /// One matched span of a text.
 pub type Match<'t> = fancy_regex::Match<'t>;
 
+/// What a text starts with that is a regular expression where a plain text could stand.
+pub const RE: &str = "re:";
+
 /// A text that is not a regular expression.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("the regular expression {pattern:?} does not compile: {reason}")]
@@ -59,6 +62,12 @@ impl Pattern {
     #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
     pub fn ignoring_case(source: &str) -> Result<Pattern, PatternError> {
         Pattern::new(&format!("(?i){source}"))
+    }
+
+    /// The expression of a text that says it is one (`re:^warn_`); `None` for any other text.
+    #[expect(clippy::disallowed_methods, reason = "the one place an expression compiles")]
+    pub fn after_re(text: &str) -> Option<Result<Pattern, PatternError>> {
+        text.strip_prefix(RE).map(Pattern::new)
     }
 
     /// The expression as written.

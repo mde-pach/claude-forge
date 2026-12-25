@@ -2,14 +2,16 @@ description: "A changed package.json version or pyproject.toml [project] version
 scope: {files: ["**/package.json", "**/pyproject.toml"]}
 severity: advice
 enforce:
-  - keys:
-      files: [file: "**/package.json"]
-      assert:
-        - {key: version, op: unchanged, says: "the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself"}
-  - keys:
-      files: [file: "**/pyproject.toml"]
-      assert:
-        - {key: project.version, op: unchanged, says: "the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself"}
+  - settings: ["**/package.json"]
+    check:
+      - key: version
+        never: change
+        says: the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself
+  - settings: ["**/pyproject.toml"]
+    check:
+      - key: project.version
+        never: change
+        says: the version changed ({before} -> {after}); the release tooling sets versions, so revert it unless this change is the release itself
 tests:
   match:
     - head: {.changeset/config.json: "{\"baseBranch\": \"main\"}\n", package.json: "{\n  \"name\": \"@acme/sdk\",\n  \"version\": \"1.4.0\"\n}\n"}

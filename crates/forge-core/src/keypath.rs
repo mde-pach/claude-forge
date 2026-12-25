@@ -1,14 +1,14 @@
 //! The one key-path language over a document read as a value (spec 04 Formats "Key path"): dot-separated segments,
-//! each a name, `"a quoted.name"`, `*`, `/regex/` or `{a,b}`, with an optional `[k=v]` or `[k=*]`; `a.b|c.d` is the
-//! first of these paths that is there; `.` (or the empty path) the whole value. A name met on a list reads each
-//! item's, `*` on a list each item. Conditions, roles, workspaces, dependency sources, `keys` enforcements and tool
+//! each a name, `"a quoted.name"`, `*`, `"re:<regex>"` or `{a,b}`, with an optional `[k=v]` or `[k=*]`; `a.b|c.d` is
+//! the first of these paths that is there; `.` (or the empty path) the whole value. A name met on a list reads each
+//! item's, `*` on a list each item. Conditions, roles, workspaces, dependency sources, `settings` enforcements and tool
 //! readers all walk documents with it.
 //!
 //! [`Segments`] is its literal counterpart (spec 10 Formats): a key path that names one key, as the list of its
 //! segments, never a dotted string. It is what Forge writes at (tables, settings entries, setup steps) and the
 //! JSON pointer of a key (RFC 6901) is its other written form.
 
-use crate::pattern::Pattern;
+use crate::pattern::{Pattern, RE};
 use std::fmt;
 use std::hash::{Hash, Hasher};
 
@@ -325,14 +325,18 @@ impl Segments {
 
 impl fmt::Display for Segments {
     /// As a key path, read back by [`Segments::parse`]: joined by `.`, a segment the key-path language would not
-    /// read as a plain name quoted, its `"` and `\` escaped.
+    /// read as a plain name quoted, its `"` and `\` escaped, and the `:` of one that starts with `re:`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (i, s) in self.0.iter().enumerate() {
             if i > 0 {
                 f.write_str(".")?;
             }
             if needs_quotes(s) {
-                write!(f, "\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))?;
+                let escaped = s.replace('\\', "\\\\").replace('"', "\\\"");
+                match escaped.strip_prefix(RE) {
+                    Some(rest) => write!(f, "\"re\\:{rest}\"")?,
+                    None => write!(f, "\"{escaped}\"")?,
+                }
             } else {
                 f.write_str(s)?;
             }
@@ -341,12 +345,13 @@ impl fmt::Display for Segments {
     }
 }
 
-/// Whether a name must be quoted to be read as itself: it is empty, has space at an end (segments are trimmed), or
-/// holds a character the language gives a meaning (spec 04 Formats "Key path").
+/// Whether a name must be quoted to be read as itself: it is empty, has space at an end (segments are trimmed), starts
+/// with `re:`, or holds a character the language gives a meaning (spec 04 Formats "Key path").
 fn needs_quotes(name: &str) -> bool {
     name.is_empty()
         || name.trim() != name
-        || name.chars().any(|c| matches!(c, '.' | '|' | '*' | '"' | '/' | '[' | ']' | '{' | '}' | ',' | '=' | '\\'))
+        || name.starts_with(RE)
+        || name.chars().any(|c| matches!(c, '.' | '|' | '*' | '"' | '[' | ']' | '{' | '}' | ',' | '=' | '\\'))
 }
 
 /// The names of a key path that names one key, for a text whose names are templates: `rules."{plugin}/{name}"` is
@@ -355,7 +360,10 @@ pub fn names_of(path: &str) -> Result<Vec<String>, String> {
     let name = |part: &str| {
         let part = part.trim();
         if part.starts_with('"') {
-            return unquote(part).ok_or_else(|| format!("key {path}: {part} is not one quoted name"));
+            return match quoted(part).map_err(|e| format!("key {path}: {e}"))? {
+                Sel::Name(name) => Ok(name),
+                _ => Err(format!("key {path}: {part} is not a name")),
+            };
         }
         if needs_quotes(&part.replace(['{', '}'], "")) {
             return Err(format!("key {path}: write the name {part:?} in quotes"));
@@ -400,42 +408,33 @@ fn unescape(segment: &str) -> Option<String> {
     Some(out)
 }
 
-/// `s` split on `sep` outside quotes (where `\` escapes the next character), braces, brackets and regexes.
+/// `s` split on `sep` outside quotes (where `\` escapes the next character), braces and brackets.
 fn split_top(s: &str, sep: char) -> Vec<&str> {
     let mut out = Vec::new();
     let (mut start, mut depth) = (0, 0i32);
-    let (mut quote, mut slash, mut escaped) = (false, false, false);
-    let mut prev = ' ';
+    let (mut quote, mut escaped) = (false, false);
     for (i, c) in s.char_indices() {
         match c {
             _ if escaped => escaped = false,
             '\\' if quote => escaped = true,
-            '"' if !slash => quote = !quote,
-            '/' if !quote && prev != '\\' && (slash || at_segment_start(s, i)) => slash = !slash,
-            '{' | '[' if !quote && !slash => depth += 1,
-            '}' | ']' if !quote && !slash => depth -= 1,
-            c if c == sep && !quote && !slash && depth == 0 => {
+            '"' => quote = !quote,
+            '{' | '[' if !quote => depth += 1,
+            '}' | ']' if !quote => depth -= 1,
+            c if c == sep && !quote && depth == 0 => {
                 out.push(&s[start..i]);
                 start = i + c.len_utf8();
             }
             _ => {}
         }
-        prev = c;
     }
     out.push(&s[start..]);
     out
 }
 
-/// Whether a `/` at `i` opens a regex: it starts a segment.
-fn at_segment_start(s: &str, i: usize) -> bool {
-    i == 0 || matches!(s[..i].chars().next_back(), Some('.' | '|'))
-}
-
-#[expect(clippy::disallowed_methods, reason = "a key path's own expressions compile with it")]
 fn seg(part: &str) -> Result<Seg, String> {
     let part = part.trim();
     let (body, filter) = match part.strip_suffix(']').and_then(|p| p.rsplit_once('[')) {
-        Some((b, f)) if !b.ends_with('/') || b.len() == 1 => {
+        Some((b, f)) => {
             let (k, v) = f.split_once('=').ok_or_else(|| format!("filter [{f}] is [key=value] or [key=*]"))?;
             let filter = if v == "*" {
                 Filter::Index(k.to_owned())
@@ -444,27 +443,36 @@ fn seg(part: &str) -> Result<Seg, String> {
             };
             (b, Some(filter))
         }
-        _ => (part, None),
+        None => (part, None),
     };
-    let enclosed = |open: char, close: char| body.strip_prefix(open).and_then(|b| b.strip_suffix(close));
     let sel = if body == "*" {
         Sel::Any
-    } else if let Some(re) = enclosed('/', '/') {
-        Sel::Re(Pattern::new(re).map_err(|e| format!("/{re}/: {}", e.reason))?)
-    } else if let Some(inner) = enclosed('{', '}') {
+    } else if let Some(inner) = body.strip_prefix('{').and_then(|b| b.strip_suffix('}')) {
         Sel::Set(inner.split(',').map(|n| n.trim().trim_matches('"').to_owned()).collect())
     } else if body.starts_with('"') {
-        Sel::Name(unquote(body).ok_or_else(|| format!("{body} is not one quoted name"))?)
+        quoted(body)?
     } else if body.is_empty() {
         return Err("an empty segment".into());
+    } else if body.starts_with(RE) {
+        return Err(format!("write the regular expression {body} in quotes"));
     } else {
         Sel::Name(body.to_owned())
     };
     Ok(Seg { sel, filter })
 }
 
-/// A quoted name's text: `"…"` whole, `\"` and `\\` read as `"` and `\`; `None` when `quoted` is not one quoted
-/// name.
+/// What a segment in quotes selects: the keys a regular expression matches (`"re:<regex>"`, its own escapes kept),
+/// else the one it names.
+fn quoted(body: &str) -> Result<Sel, String> {
+    let inner = body.strip_prefix('"').and_then(|b| b.strip_suffix('"'));
+    match inner.and_then(Pattern::after_re) {
+        Some(re) => re.map(Sel::Re).map_err(|e| e.to_string()),
+        None => unquote(body).map(Sel::Name).ok_or_else(|| format!("{body} is not one quoted name")),
+    }
+}
+
+/// A quoted name's text: `"…"` whole, `\"`, `\\` and `\:` read as `"`, `\` and `:`; `None` when `quoted` is not one
+/// quoted name.
 fn unquote(quoted: &str) -> Option<String> {
     let mut chars = quoted.strip_prefix('"')?.chars();
     let mut out = String::new();
@@ -472,7 +480,7 @@ fn unquote(quoted: &str) -> Option<String> {
         match chars.next()? {
             '"' => return chars.next().is_none().then_some(out),
             '\\' => match chars.next()? {
-                c @ ('"' | '\\') => out.push(c),
+                c @ ('"' | '\\' | ':') => out.push(c),
                 _ => return None,
             },
             c => out.push(c),
@@ -577,7 +585,8 @@ impl Filter {
         }
     }
 }
-/// The value at `keys` in `doc`, a text met on the way holding for every key below it (`inherit`).
+/// The value at `keys` in `doc`, a text met on the way holding for every key below it (a group's level holds for its
+/// rules).
 pub fn inherited(doc: &Value, keys: &[String]) -> Option<Value> {
     let mut v = doc;
     for k in keys {

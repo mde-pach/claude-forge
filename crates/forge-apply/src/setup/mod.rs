@@ -220,7 +220,7 @@ impl ActionWritten {
 }
 
 /// Performs one setup action's file edit now (04.54: a file the change created gets the edit of the action a
-/// `keys` enforcement names before it is asserted): one [`Ownership::SetupWritten`] change written by the one
+/// `settings` enforcement names before it is asserted): one [`Ownership::SetupWritten`] change written by the one
 /// writer and, like an accepted setup's, never recorded (05.78). `Ok(None)`: the file already has what the action
 /// adds, or the action edits no single file. `unit` is the unit's directory.
 pub fn write_action(

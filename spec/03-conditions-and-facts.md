@@ -191,9 +191,9 @@
 - **03.58** A language's `comments` are the prefixes that start a line that is only a comment; a file takes those of
   its first language (03.39) that has some. `compare: {comments: true}` (04.57) and `related`'s
   `comments: true` (04.63) read it; a file of no such language has no comment lines.
-- **03.59** `config-formats` maps a file name, or `*.<extension>`, to a `keys` format (04.49); a `keys` place without
-  `format` and a condition's `key` take their file name's format, else its extension's, else they are refused at
-  load.
+- **03.59** `config-formats` maps a file name, or `*.<extension>`, to its format; a file whose settings a rule
+  checks or reads (04.50) and a condition's `key` take their file name's format, else its extension's, else they are
+  refused at load.
 - **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`) and the form of Forge's
   block in its file; apply's commit check uses the first manager found by rank (10.40).
 - **03.63** `test-blocks` holds, per language (its key is a language of chapter 03's `languages`), the ast-grep rules

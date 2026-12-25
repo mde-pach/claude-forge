@@ -75,7 +75,7 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
-/// Whether the rule's actions, `keys` or `files` enforcements read the unit's roles, facts and listing.
+/// Whether the rule's actions, `settings` or `files` enforcements read the unit's roles, facts and listing.
 fn needs_unit_data(rule: &Rule) -> bool {
     rule.actions().any(|a| !matches!(a, Action::Tool { .. })) || rule.enforce.iter().any(Enforcement::reads_unit_data)
 }

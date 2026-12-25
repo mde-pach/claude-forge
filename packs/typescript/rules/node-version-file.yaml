@@ -1,14 +1,13 @@
 description: "The root .nvmrc / .node-version is a Node version (not an alias like lts/*) that satisfies package.json engines.node and devEngines.runtime (name node); a partial version (22) stands for its release line, as nvm reads it."
 scope: {files: [.nvmrc, .node-version, package.json]}
 enforce:
-  - keys:
-      files: [{file: .nvmrc, format: text}, {file: .node-version, format: text}]
-      pick: first
-      assert:
-        - key: "."
-          op: satisfies
-          of: {file: package.json, key: [engines.node, "devEngines.runtime[name=node].version"]}
-          says: "{file} ({value}) does not satisfy package.json {range_key} \"{range}\"; change one so they agree"
+  - settings: {first_existing: [.nvmrc, .node-version]}
+    check:
+      - key: .
+        must:
+          be_in_range_of: {file: package.json, key: [engines.node, "devEngines.runtime[name=node].version"]}
+        missing: allowed
+        says: '{file} ({value}) does not satisfy package.json {range_key} "{range}"; change one so they agree'
 tests:
   match:
     - head: {package.json: "{\"name\": \"shop\", \"engines\": {\"node\": \">=22.12\"}}\n"}
