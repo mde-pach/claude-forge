@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use forge_model::ports::CodeFailure;
-use forge_model::{EcosystemCode, Moment, PlanState, ProjectFacts, ReadFile, RepoFiles, Truth, UnitId};
+use forge_model::{EcosystemCode, Moment, PlanState, ProjectFacts, ReadFile, RepoFiles, Truth};
 use forge_packs::ids::PackId;
 use forge_packs::model::code::{Declared, Locked, kind};
 use forge_packs::{CodeRef, ProjectConfig};
@@ -41,11 +41,16 @@ impl ReadFile for Files {
 }
 
 /// The truth of `when` (a pack's condition) in the root unit of a repository holding `files`.
+fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
+    truth_in("", when, files)
+}
+
+/// [`truth`] in the unit at `dir`.
 #[expect(
     clippy::disallowed_methods,
     reason = "a test of the model alone builds the facts of a repository held in memory"
 )]
-fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
+fn truth_in(dir: &str, when: Value, files: &[(&str, &str)]) -> Truth {
     let load = Load::new();
     let sources = json!({"description": "The sources.", "files": ["src/**"]});
     load.pack(&Pack::new("c").when(when).role("acme-sources", sources));
@@ -55,8 +60,9 @@ fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
     let facts = ProjectFacts::gather(&catalog, &ProjectConfig::default(), &NoCode, repo).expect("the facts read");
     let pack = catalog.pack(&PackId::parse("c").expect("a pack id")).expect("the pack");
     let condition = &pack.when;
+    let unit = facts.units().of_dir(dir).unwrap_or_else(|| panic!("{dir:?} is a unit"));
     let state = PlanState::default();
-    facts.judge(Moment::Plan, &state).eval(condition, UnitId::ROOT).truth
+    facts.judge(Moment::Plan, &state).eval(condition, unit).truth
 }
 
 const REPO: &[(&str, &str)] = &[
@@ -101,4 +107,44 @@ fn condition_at_plan_time(#[case] when: Value, #[case] want: Truth) {
 fn an_empty_repository_holds_no_files_atom() {
     assert_eq!(truth(json!({"files": ["**"]}), &[]), Truth::False);
     assert_eq!(truth(json!({"not": {"files": ["**"]}}), &[]), Truth::True);
+}
+
+/// A Python package and an npm package of one repository.
+const MEMBERS: &[(&str, &str)] = &[
+    ("pyproject.toml", "[tool.uv.workspace]\nmembers = [\"packages/py\"]\n"),
+    ("package.json", "{\"name\": \"root\", \"private\": true, \"workspaces\": [\"packages/js\"]}\n"),
+    (
+        "packages/py/pyproject.toml",
+        "[project]\nname = \"acme\"\n\n[build-system]\nbuild-backend = \"hatchling.build\"\n",
+    ),
+    ("packages/js/package.json", "{\"name\": \"@acme/lib\", \"exports\": \"./index.js\"}\n"),
+];
+
+/// 03.37: a package of a monorepo is a library where the repository's own CI publishes it; a workflow in the package's
+/// directory runs nowhere.
+#[rstest]
+#[case::python("packages/py", "python.library", ".github/workflows/release.yml", "run: uv publish\n")]
+#[case::npm("packages/js", "js.library", ".github/workflows/release.yml", "run: npm publish --workspaces\n")]
+#[case::changesets("packages/js", "js.library", ".changeset/config.json", "{}\n")]
+fn publishing_is_looked_for_from_the_repository(
+    #[case] dir: &str,
+    #[case] fact: &str,
+    #[case] file: &str,
+    #[case] text: &str,
+) {
+    let library = |more: &[(&str, &str)]| truth_in(dir, json!({"facts": {fact: "yes"}}), &[MEMBERS, more].concat());
+    assert_eq!(library(&[]), Truth::False);
+    assert_eq!(library(&[(&format!("{dir}/{file}"), text)]), Truth::False);
+    assert_eq!(library(&[(file, text)]), Truth::True);
+}
+
+/// 03.37: what `in: repository` is for: without it a condition looks in the unit's own files.
+#[test]
+fn a_member_sees_the_repositorys_files_only_with_in() {
+    let files = [MEMBERS, &[(".github/workflows/release.yml", "run: uv publish\n")]].concat();
+    let ci = json!({"files": [".github/workflows/*.yml"], "content": "uv publish"});
+    let mut from_root = ci.clone();
+    from_root["in"] = json!("repository");
+    assert_eq!(truth_in("packages/py", ci, &files), Truth::False);
+    assert_eq!(truth_in("packages/py", from_root, &files), Truth::True);
 }
