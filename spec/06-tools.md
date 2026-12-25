@@ -209,7 +209,9 @@ ordered, and the first one there is is used.
   the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
   the ecosystem's `package_manifest` file whose `name` key equals the name of the tool's `package` gives
   the version at its `version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
-  `node_modules/typescript/package.json`), read as 03.25 reads a version (`1.2` is `1.2.0`). It does not run the tool
+  `node_modules/typescript/package.json`), read as 03.25 reads a version (`1.2` is `1.2.0`). An executable inside the
+  unit's installed folder of the package (`node_modules/<name>`, links followed) has the version of the manifest there,
+  whatever its `name`: an alias installs another package under that name. Forge does not run the tool
   to get the version. With no such manifest, or a version it cannot read, the tool resolves to `version-unreadable`
   (06.29); the version a dependency declares never stands in for it.
 - **06.16** A `pinned` resolution's version is the pin. Forge never asks a `pin` executable for its version.

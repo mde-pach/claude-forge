@@ -9,7 +9,7 @@ use forge_core::template::Template;
 use forge_core::version::Version;
 use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::environment::{LaunchHole, ManifestSays};
+use forge_packs::model::environment::LaunchHole;
 use serde::{Deserialize, Serialize};
 
 use forge_packs::model::items::Need;
@@ -99,13 +99,10 @@ pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Op
     own.into_iter().chain(above.into_iter().flatten()).map(|d| d.join(name)).find(|p| p.join(&manifest.file).is_file())
 }
 
-/// The installed version of a package: its installed manifest's (06.15); `None` when it is not installed or its
-/// version cannot be read.
+/// The installed version of a package: that of the manifest in its folder (06.15), which has another name where an
+/// alias installed another package there; `None` when it is not installed or its version cannot be read.
 pub fn installed_version(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Option<Version> {
     let manifest = ecosystem.package_manifest.as_ref()?;
     let text = std::fs::read_to_string(package_dir(unit, ecosystem, name)?.join(&manifest.file)).ok()?;
-    match manifest.read(&text, name) {
-        ManifestSays::Version(v) => Some(v),
-        ManifestSays::Other | ManifestSays::Unreadable => None,
-    }
+    manifest.version(&text)
 }

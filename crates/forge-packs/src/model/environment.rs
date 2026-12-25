@@ -32,6 +32,11 @@ pub enum ManifestSays {
 }
 
 impl PackageManifest {
+    /// The version an installed manifest's text gives; `None` when it cannot be read.
+    pub fn version(&self, text: &str) -> Option<Version> {
+        self.format.parse(text).ok()?.get("version").and_then(serde_json::Value::as_str).and_then(Version::read)
+    }
+
     /// What an installed manifest's text says of the package `name` (06.15): another package's, or the package's
     /// with its version (`1.2` → `1.2.0`) or with one that cannot be read.
     pub fn read(&self, text: &str, name: &str) -> ManifestSays {
@@ -40,7 +45,7 @@ impl PackageManifest {
         if at("name") != Some(name) {
             return ManifestSays::Other;
         }
-        at("version").and_then(Version::read).map_or(ManifestSays::Unreadable, ManifestSays::Version)
+        self.version(text).map_or(ManifestSays::Unreadable, ManifestSays::Version)
     }
 }
 

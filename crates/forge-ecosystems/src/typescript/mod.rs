@@ -9,7 +9,7 @@ use forge_core::pattern::{Fixed, fixed};
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{Declared, Locked, Unreadable, Unwritable, WriteDepsInput, WrittenFile};
 use forge_sdk::kind;
-use forge_sdk::version::{DepVersion, VersionRange, npm_lowest};
+use forge_sdk::version::{DepVersion, npm_lowest, npm_range};
 use serde_json::Value;
 
 /// Registers the typescript pack's code.
@@ -35,7 +35,7 @@ fn ranges(input: &Value) -> Vec<Declared> {
             spec.as_str().map(|range| Declared {
                 name: name.clone(),
                 version: npm_lowest(range),
-                range: VersionRange::parse(range).ok(),
+                range: npm_range(range),
             })
         })
         .collect()
@@ -110,6 +110,14 @@ fn npm_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
     Ok(out)
 }
 
+/// The version a pnpm lock resolves a dependency to: written alone (`1.2.3(peer@x)`, `1.2.3_peer@x`), or, for an alias, after the
+/// package it names (`other@1.2.3`; `/other@1.2.3` in lock format 6, `/other/1.2.3_peer@x` in format 5). `None` for
+/// what is no version (`link:../a`, a URL).
+fn pnpm_version(resolved: &str) -> Option<&str> {
+    static RESOLVED: Fixed = fixed(r"^(?:/?(?:@[^/:]+/)?[^/@:]+[@/])??(\d+\.\d+\.\d+[^(_]*)");
+    Some(RESOLVED.captures(resolved)?.get(1)?.as_str())
+}
+
 /// Lock reader `pnpm-lock`: pnpm-lock.yaml, each importer's dependencies (`{specifier, version: "1.2.3(peer@x)"}`,
 /// or a plain version in lock format 5), the root importer first.
 fn pnpm_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
@@ -130,10 +138,7 @@ fn pnpm_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
                     Value::String(s) => s.as_str(),
                     _ => d.get("version").and_then(Value::as_str).unwrap_or(""),
                 };
-                let ver = ver.split('(').next().unwrap_or("");
-                if ver.starts_with(|c: char| c.is_ascii_digit()) {
-                    out.push(locked(name, ver));
-                }
+                out.extend(pnpm_version(ver).map(|ver| locked(name, ver)));
             }
         }
     }

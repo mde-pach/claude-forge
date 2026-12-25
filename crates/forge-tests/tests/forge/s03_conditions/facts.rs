@@ -172,6 +172,44 @@ fn s03_25_b_a_locked_prerelease_sorts_below_its_release() {
     assert!(active_at_root(&p, "beta"), "2.0.0-rc.1 is after 1.9.0");
 }
 
+/// `left` is installed from the package `@acme/left6`: `"left": "npm:@acme/left6@^6.0.2"`.
+#[rstest::rstest]
+#[case::declared_alone(None)]
+#[case::npm(Some(("package-lock.json", r#"{"lockfileVersion": 3, "packages": {"node_modules/left": {"name": "@acme/left6", "version": "6.0.2"}}}"#)))]
+#[case::pnpm(Some(("pnpm-lock.yaml", "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      left:\n        specifier: npm:@acme/left6@^6.0.2\n        version: '@acme/left6@6.0.2(peer@7.0.0)'\n")))]
+#[case::pnpm_8(Some(("pnpm-lock.yaml", "lockfileVersion: '6.0'\ndependencies:\n  left:\n    specifier: npm:@acme/left6@^6.0.2\n    version: /@acme/left6@6.0.2\n")))]
+#[case::pnpm_7(Some(("pnpm-lock.yaml", "lockfileVersion: 5.4\nspecifiers:\n  left: npm:@acme/left6@^6.0.2\ndependencies:\n  left: /@acme/left6/6.0.2_peer@7.0.0\n")))]
+#[case::yarn(Some(("yarn.lock", "# yarn lockfile v1\n\n\n\"left@npm:@acme/left6@^6.0.2\":\n  version \"6.0.2\"\n")))]
+#[case::yarn_berry(Some(("yarn.lock", "__metadata:\n  version: 8\n\n\"left@npm:@acme/left6@^6.0.2\":\n  version: 6.0.2\n  resolution: \"@acme/left6@npm:6.0.2\"\n")))]
+#[case::bun(Some(("bun.lock", r#"{"lockfileVersion": 1, "packages": {"left": ["@acme/left6@6.0.2", "", {}, "sha512-x"]}}"#)))]
+fn s03_25_e_an_npm_alias_has_the_version_of_the_package_it_names(#[case] lock: Option<(&str, &str)>) {
+    let p = Project::new();
+    p.pack(&marked_when("six", json!({"dep": "npm:left >=6.0.0 <7.0.0"})));
+    p.pack(&marked_when("seven", json!({"dep": "npm:left >=7.0.0"})));
+    p.file("a.txt", "MARK\n");
+    p.file("package.json", r#"{"name": "app", "dependencies": {"left": "npm:@acme/left6@^6.0.2"}}"#);
+    if let Some((file, text)) = lock {
+        p.file(file, text);
+    }
+
+    assert!(active_at_root(&p, "six"));
+    assert!(!active_at_root(&p, "seven"));
+}
+
+#[rstest::rstest]
+#[case::pnpm(
+    "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      left:\n        specifier: ^6.0.2\n        version: 6.0.2(peer@7.0.0)\n"
+)]
+#[case::pnpm_7("lockfileVersion: 5.4\nspecifiers:\n  left: ^6.0.2\ndependencies:\n  left: 6.0.2_peer@7.0.0\n")]
+fn s03_25_f_a_version_pnpm_locks_is_not_its_peer_s(#[case] lock: &str) {
+    let p = Project::new();
+    p.pack(&marked_when("exact", json!({"dep": "npm:left 6.0.2"})));
+    p.file("a.txt", "MARK\n").file("pnpm-lock.yaml", lock);
+    p.file("package.json", r#"{"name": "app", "dependencies": {"left": "^6.0.0"}}"#);
+
+    assert!(active_at_root(&p, "exact"));
+}
+
 #[test]
 fn s03_26_an_unreadable_version_satisfies_every_range() {
     let p = Project::new();
