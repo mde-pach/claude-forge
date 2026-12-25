@@ -18,4 +18,4 @@ tests:
         example.py: "import strawberry\nfrom strawberry.extensions import QueryDepthLimiter\n\n\n@strawberry.type\nclass Query:\n    hello: str\n\n\nschema = strawberry.Schema(\n    query=Query,\n    extensions=[\n        QueryDepthLimiter(max_depth=10),\n    ],\n)\n"
     - files:
         example.py: "class Schema:\n    def __init__(self, query: type) -> None:\n        self.query = query\n\n\nclass Query:\n    pass\n\n\nschema = Schema(query=Query)\n"
-  deps: [{ecosystem: pypi, name: strawberry-graphql, version: "0.338.0"}]
+  deps: [pypi:strawberry-graphql 0.338.0]

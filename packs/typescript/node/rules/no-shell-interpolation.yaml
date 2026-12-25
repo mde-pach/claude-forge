@@ -37,4 +37,4 @@ tests:
         example.ts: "function exec(command: string): string {\n  return command;\n}\n\nexport function remove(dir: string) {\n  return exec(`rm -rf ${dir}`);\n}\n"
     - files:
         example.ts: "export const db = { exec: (sql: string) => sql };\n\nexport function drop(table: string) {\n  return db.exec(\"DROP TABLE \" + table);\n}\n"
-  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:@types/node 24.10.1]

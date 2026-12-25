@@ -16,5 +16,5 @@ tests:
         example.astro: "---\nimport { getCollection } from \"astro:content\";\nconst posts = await getCollection(\"blog\");\n---\n<ul>{posts.map((p) => <li>{p.data.title}</li>)}</ul>\n"
     - files:
         example.astro: "---\nconst pages = Object.values(import.meta.glob(\"../posts/*.md\", { eager: true }));\n---\n<p>{pages.length}</p>\n"
-  deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+  deps: [npm:astro 5.0.0]
 tools: [astro]

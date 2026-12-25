@@ -21,5 +21,5 @@ tests:
         example.ts: "import { defineCollection } from \"astro:content\";\nimport { z } from \"astro/zod\";\n\nexport const collections = { blog: defineCollection({ schema: z.object({ title: z.string() }) }) };\n"
     - files:
         example.ts: "import { z } from \"zod\";\n\nexport const S = z.string();\n"
-  deps: [{ecosystem: npm, name: astro, version: 6.0.0}]
+  deps: [npm:astro 6.0.0]
 tools: [astro]

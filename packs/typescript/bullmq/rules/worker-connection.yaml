@@ -33,4 +33,4 @@ tests:
         example.ts: "import { Worker } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async (job) => job.data, { connection: new IORedis({ host: \"localhost\", maxRetriesPerRequest: null }) });\n"
     - files:
         example.ts: "import { Queue } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const queue = new Queue(\"emails\", { connection: new IORedis() });\n"
-  deps: [{ecosystem: npm, name: bullmq, version: "6.3.12"}, {ecosystem: npm, name: ioredis, version: "6.0.0"}]
+  deps: [npm:bullmq 6.3.12, npm:ioredis 6.0.0]

@@ -10,5 +10,5 @@ tests:
     - files: {src/content/config.ts: "import { defineCollection } from \"astro:content\";\n\nexport const collections = { blog: defineCollection({}) };\n"}
   no_match:
     - files: {src/content.config.ts: "import { defineCollection } from \"astro:content\";\n\nexport const collections = { blog: defineCollection({}) };\n", src/content/blog/hello.md: "---\ntitle: Hello\n---\n"}
-  deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+  deps: [npm:astro 5.0.0]
 tools: [astro]

@@ -21,4 +21,4 @@ tests:
         example.ts: "export const get = async (u: string) => (await fetch(u)).json();\n"
     - files:
         example.ts: "import { request } from \"undici\";\n\nexport { request };\n"
-  deps: [{ecosystem: npm, name: request, version: 2.88.2}]
+  deps: [npm:request 2.88.2]

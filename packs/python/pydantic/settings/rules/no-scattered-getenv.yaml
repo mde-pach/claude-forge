@@ -26,4 +26,4 @@ tests:
         example.py: "import os\n\nos.environ[\"TZ\"] = \"UTC\"\n"
     - files:
         example.py: "def getenv(name: str) -> str:\n    return name\n\n\nMODE = getenv(\"MODE\")\n"
-  deps: [{ecosystem: pypi, name: pydantic-settings, version: 2.16.4}]
+  deps: [pypi:pydantic-settings 2.16.4]

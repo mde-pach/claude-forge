@@ -24,5 +24,5 @@ tests:
   no_match:
     - files:
         example.ts: "import { PrismaPg } from \"@prisma/adapter-pg\";\nimport { PrismaClient } from \"./generated/prisma/client\";\n\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new PrismaClient({ adapter, log: [\"query\"] });\n"
-  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+  deps: [npm:prisma 7.0.0]
 tools: [prisma]

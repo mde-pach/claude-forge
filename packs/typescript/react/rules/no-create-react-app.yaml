@@ -18,4 +18,4 @@ tests:
     # another version of what is there is no addition
     - head: {package.json: "{\"name\": \"web\", \"dependencies\": {\"react\": \"^19.2.0\", \"react-scripts\": \"5.0.0\"}}\n"}
       files: {package.json: "{\"name\": \"web\", \"dependencies\": {\"react\": \"^19.2.0\", \"react-scripts\": \"5.0.1\"}}\n"}
-  deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+  deps: [npm:react 19.0.0]

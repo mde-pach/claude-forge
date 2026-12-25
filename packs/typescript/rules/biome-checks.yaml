@@ -20,4 +20,4 @@ tests:
   no_match:
     - files:
         src/log.ts: "export function log(x: string) {\n  console.error(x);\n}\n"
-  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+  deps: [npm:@biomejs/biome 2.6.3]

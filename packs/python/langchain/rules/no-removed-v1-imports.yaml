@@ -61,4 +61,4 @@ tests:
   no_match:
     - files:
         example.py: "from langchain.agents import create_agent\nfrom langchain.chat_models import init_chat_model\nfrom langchain_core.prompts import ChatPromptTemplate\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\nprompt = ChatPromptTemplate.from_messages([(\"user\", \"{question}\")])\nsplitter = RecursiveCharacterTextSplitter(chunk_size=500)\nmodel = init_chat_model(\"anthropic:claude-opus-5-5\")\nagent = create_agent(model, tools=[])\n"
-  deps: [{ecosystem: pypi, name: langchain, version: 1.6.0}]
+  deps: [pypi:langchain 1.6.0]

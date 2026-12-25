@@ -18,4 +18,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { convertToModelMessages, type ModelMessage, type UIMessage } from \"ai\";\n\nexport const toModel = async (messages: UIMessage[]): Promise<ModelMessage[]> => convertToModelMessages(messages);\n"
-  deps: [{ecosystem: npm, name: ai, version: 6.0.0}]
+  deps: [npm:ai 6.0.0]

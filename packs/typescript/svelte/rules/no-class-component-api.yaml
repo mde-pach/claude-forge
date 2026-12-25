@@ -27,4 +27,4 @@ tests:
         src/main.ts: "import { mount } from \"svelte\";\nimport App from \"./App.svelte\";\n\nexport const app = mount(App, { target: document.getElementById(\"app\")! });\n"
     - files:
         src/main.ts: "import App from \"./App.svelte\";\n\nexport const pages = new Map([[\"home\", App]]);\n"
-  deps: [{ecosystem: npm, name: svelte, version: 5.0.0}]
+  deps: [npm:svelte 5.0.0]

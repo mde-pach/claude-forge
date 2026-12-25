@@ -19,7 +19,4 @@ tests:
   no_match:
     - files:
         tests/test_total.py: "def test_total():\n    assert 1 + 1 == 2\n"
-  deps:
-    - ecosystem: pypi
-      name: pytest
-      version: 8.4.0
+  deps: [pypi:pytest 8.4.0]

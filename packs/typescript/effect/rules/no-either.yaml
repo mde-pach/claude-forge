@@ -19,4 +19,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { Result } from \"effect\";\n\nexport const ok = Result.succeed(1);\n"
-  deps: [{ecosystem: npm, name: effect, version: 4.2.1}]
+  deps: [npm:effect 4.2.1]

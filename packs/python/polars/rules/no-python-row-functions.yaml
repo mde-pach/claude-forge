@@ -25,4 +25,4 @@ tests:
         example.py: "import polars as pl\n\ndf = pl.DataFrame({\"a\": [1, 2]})\nout = df.with_columns(pl.col(\"a\").map_batches(lambda s: s + 1))\n"
     - files:
         example.py: "class Table:\n    def iter_rows(self) -> list[int]:\n        return []\n\n\nfor r in Table().iter_rows():\n    pass\n"
-  deps: [{ecosystem: pypi, name: polars, version: "2.1.0"}]
+  deps: [pypi:polars 2.1.0]

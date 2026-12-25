@@ -11,4 +11,4 @@ when:
 tests:
   match: [files: {example.ts: "import \"express-async-errors\";\nimport express from \"express\";\n"}, files: {example.ts: "require(\"express-async-errors\");\n"}]
   no_match: [files: {example.ts: "import express from \"express\";\n"}, files: {example.ts: "import \"express-async-errors-handler\";\n"}]
-  deps: [{ecosystem: npm, name: express, version: 5.0.0}]
+  deps: [npm:express 5.0.0]

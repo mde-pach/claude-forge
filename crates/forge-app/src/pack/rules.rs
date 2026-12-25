@@ -6,9 +6,9 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use forge_project::packs::model::items::{Rule, RuleCase};
-use forge_sdk::ecosystem::TestPackage;
 use forge_tools::audit::Expect;
 
+use super::install::tested;
 use super::test::pool;
 use super::{CaseLine, Prepared, RuleCases, Shared};
 use forge_project::{PROJECT_FILE, Repository};
@@ -93,12 +93,7 @@ impl RuleCases<'_> {
         };
         let own = |m: &BTreeMap<String, String>| m.keys().any(|k| k == PROJECT_FILE || k.starts_with(".forge/"));
         let fresh = own(&head) || own(&files);
-        let mut packages: Vec<_> = rule
-            .tests
-            .deps
-            .iter()
-            .map(|d| (d.ecosystem.clone(), TestPackage { name: d.name.clone(), version: d.version.clone() }))
-            .collect();
+        let mut packages: Vec<_> = rule.tests.deps.iter().filter_map(tested).collect();
         let typed = self.type_project(rule, &mut packages, &mut head, &files);
         let reads = self.read_ecosystems(rule, typed.as_ref(), &packages);
         let installed = self.declare_deps(&packages, &reads, &mut head, &mut files)?;

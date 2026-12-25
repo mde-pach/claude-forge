@@ -23,4 +23,4 @@ tests:
         example.ts: "import { DataSource } from \"typeorm\";\n\nexport const dataSource = new DataSource({ type: \"postgres\", url: process.env.DATABASE_URL });\nexport const users = () => dataSource.getRepository(\"User\").find();\n"
     - files:
         example.ts: "import { getRepository } from \"./db\";\n\nexport const users = () => getRepository(\"User\");\n"
-  deps: [{ecosystem: npm, name: typeorm, version: 1.0.0}]
+  deps: [npm:typeorm 1.0.0]

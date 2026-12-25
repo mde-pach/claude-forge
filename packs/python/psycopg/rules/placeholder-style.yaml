@@ -25,4 +25,4 @@ tests:
         example.py: "import psycopg\n\n\ndef install(conn: psycopg.Connection) -> None:\n    conn.execute(\"CREATE FUNCTION inc(i int) RETURNS int AS $$ SELECT $1 + 1 $$ LANGUAGE sql\")\n"
     - files:
         example.py: "class Pg:\n    def execute(self, sql: str, args: tuple[int, ...]) -> None:\n        pass\n\n\nPg().execute(\"SELECT $1\", (1,))\n"
-  deps: [{ecosystem: pypi, name: psycopg, version: "3.3.6"}, {ecosystem: pypi, name: psycopg-pool, version: "3.3.3"}]
+  deps: [pypi:psycopg 3.3.6, pypi:psycopg-pool 3.3.3]

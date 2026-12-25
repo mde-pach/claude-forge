@@ -43,4 +43,4 @@ tests:
   no_match:
     - files:
         example.py: "from huggingface_hub import HfApi, get_token\n\ntoken = get_token()\nHfApi().upload_folder(folder_path=\"model\", repo_id=\"acme/model\")\n"
-  deps: [{ecosystem: pypi, name: huggingface-hub, version: 2.7.0}]
+  deps: [pypi:huggingface-hub 2.7.0]

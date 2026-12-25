@@ -54,4 +54,4 @@ tests:
         example.py: "import random\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Deck:\n    cards: list[str]\n\n    def draw(self) -> str:\n        return random.choice(self.cards)\n"
     - files:
         example.py: "from datetime import datetime\n\n\ndef defn(cls: type) -> type:\n    return cls\n\n\n@defn\nclass Clock:\n    def now(self) -> str:\n        return datetime.now().isoformat()\n"
-  deps: [{ecosystem: pypi, name: temporalio, version: "1.34.0"}, {ecosystem: pypi, name: requests, version: "2.34.2"}]
+  deps: [pypi:temporalio 1.34.0, pypi:requests 2.34.2]

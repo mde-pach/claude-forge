@@ -35,4 +35,4 @@ tests:
         example.ts: "import type { Request } from \"express\";\n\nconst cache = { find: (q: unknown) => q };\n\nexport const hit = (req: Request) => cache.find(req.body);\n"
     - files:
         example.ts: "import { model, Schema } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ email: String }));\nconst input = { body: { email: \"a@b\" } };\n\nexport const u = User.findOne(input.body);\n"
-  deps: [{ecosystem: npm, name: mongoose, version: "9.11.1"}, {ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: fastify, version: "5.12.5"}]
+  deps: [npm:mongoose 9.11.1, npm:@types/express 5.0.6, npm:fastify 5.12.5]

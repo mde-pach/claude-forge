@@ -25,4 +25,4 @@ tests:
   no_match:
     - files:
         src/log.ts: "export function log(x: string) {\n  console.error(x);\n}\n"
-  deps: [{ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+  deps: [npm:oxlint 1.90.0, npm:oxlint-tsgolint 7.0.2009]

@@ -24,4 +24,4 @@ tests:
         example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.fillna(0, inplace=True)\n"
     - files:
         example.py: "class Store:\n    def drop(self, key: str, inplace: bool = False) -> None:\n        pass\n\n\nStore().drop(\"k\", inplace=True)\n"
-  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+  deps: [pypi:pandas 3.1.0]

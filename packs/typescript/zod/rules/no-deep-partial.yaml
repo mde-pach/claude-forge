@@ -26,4 +26,4 @@ tests:
         example.ts: "import { z } from \"zod\";\n\nconst Address = z.object({ city: z.string() });\nexport const Patch = z.object({ name: z.string(), address: Address.partial() }).partial();\n"
     - files:
         example.ts: "const form = { deepPartial: (): object => ({}) };\n\nexport const p = form.deepPartial();\n"
-  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+  deps: [npm:zod 4.1.12]

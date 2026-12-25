@@ -30,4 +30,4 @@ tests:
   no_match:
     - files:
         example.py: "from cryptography import x509\n\n\ndef revoked(pem: bytes) -> x509.CertificateRevocationList:\n    return x509.load_pem_x509_crl(pem)\n"
-  deps: [{ecosystem: pypi, name: pyopenssl, version: 26.5.1}]
+  deps: [pypi:pyopenssl 26.5.1]

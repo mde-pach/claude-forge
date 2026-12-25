@@ -19,4 +19,4 @@ tests:
   no_match:
     - files:
         example.py: "from cryptography.fernet import Fernet\n\nkey = Fernet.generate_key()\n"
-  deps: [{ecosystem: pypi, name: pycrypto, version: 2.6.1}]
+  deps: [pypi:pycrypto 2.6.1]

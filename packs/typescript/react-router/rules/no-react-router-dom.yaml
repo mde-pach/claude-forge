@@ -16,4 +16,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { BrowserRouter, Route, Routes } from \"react-router\";\nimport { RouterProvider } from \"react-router/dom\";\n\nexport { BrowserRouter, Route, Routes, RouterProvider };\n"
-  deps: [{ecosystem: npm, name: react-router, version: 8.0.0}]
+  deps: [npm:react-router 8.0.0]

@@ -41,4 +41,4 @@ tests:
         proj/settings/base.py: "REST_FRAMEWORK = {\"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"]}\n"
         proj/settings/dev.py: "from .base import *  # noqa: F403\n\nDEBUG = True\n"
         shop/views.py: "from rest_framework import viewsets\n\nfrom .models import Order\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n"
-  deps: [{ecosystem: pypi, name: djangorestframework, version: 3.18.3}]
+  deps: [pypi:djangorestframework 3.18.3]

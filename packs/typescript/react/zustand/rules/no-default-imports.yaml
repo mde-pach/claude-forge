@@ -25,4 +25,4 @@ tests:
         example.ts: "import { create } from \"zustand\";\nimport { useShallow } from \"zustand/shallow\";\n\nexport const useBear = create(() => ({ bears: 0, fish: 0 }));\nexport const usePair = () => useBear(useShallow((s) => [s.bears, s.fish]));\n"
     - files:
         example.ts: "import React from \"react\";\n\nexport const el = React.createElement(\"div\");\n"
-  deps: [{ecosystem: npm, name: zustand, version: 5.0.0}]
+  deps: [npm:zustand 5.0.0]

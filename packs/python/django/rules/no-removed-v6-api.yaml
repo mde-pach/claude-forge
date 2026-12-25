@@ -26,7 +26,7 @@ enforce:
         has: {field: arguments, has: {kind: keyword_argument, has: {field: name, regex: "^check$"}}}
       where:
         CC: {declared: {package: django, name: CheckConstraint}}
-      needs: [{ecosystem: pypi, name: django-stubs}]
+      needs: [pypi:django-stubs]
 tests:
   match:
     - files:
@@ -38,4 +38,4 @@ tests:
         example.py: "from django.db import models\nfrom django.db.models import Q\n\n\nclass Order(models.Model):\n    quantity = models.IntegerField()\n\n    class Meta:\n        constraints = [models.CheckConstraint(condition=Q(quantity__gte=0), name=\"quantity_gte_0\")]\n"
     - files:
         example.py: "def CheckConstraint(check: str, name: str) -> str:\n    return check + name\n\n\nrule = CheckConstraint(check=\"a\", name=\"b\")\n"
-  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]
+  deps: [pypi:django 6.1.2, pypi:django-stubs 6.1.2]

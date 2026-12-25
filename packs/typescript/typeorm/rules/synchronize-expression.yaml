@@ -58,4 +58,4 @@ tests:
         example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: false });\n"
     - files:
         example.ts: "class Store {\n  constructor(readonly opts: { synchronize: boolean }) {}\n}\n\nexport const s = new Store({ synchronize: process.env.X === \"1\" });\n"
-  deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+  deps: [npm:typeorm 1.1.2, npm:reflect-metadata 0.2.2]

@@ -45,4 +45,4 @@ tests:
         example.py: "import asyncio\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.timeout(5) as scope:\n            await asyncio.sleep(1)\n    except TimeoutError:\n        print(scope)\n"
     - files:
         example.py: "class TaskGroup:\n    async def __aenter__(self) -> \"TaskGroup\":\n        return self\n\n    async def __aexit__(self, *exc: object) -> None:\n        pass\n\n\nasync def main() -> None:\n    try:\n        async with TaskGroup() as tg:\n            print(tg)\n    except ValueError:\n        pass\n"
-  deps: [{ecosystem: pypi, name: anyio, version: "4.15.1"}, {ecosystem: pypi, name: trio, version: "0.34.0"}]
+  deps: [pypi:anyio 4.15.1, pypi:trio 0.34.0]

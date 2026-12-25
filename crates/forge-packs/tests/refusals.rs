@@ -1001,6 +1001,29 @@ fn s04_22_an_ast_grep_rule_that_does_not_compile_is_refused() {
     p.pack(&Pack::new("acme").rule("no-print", rule));
     p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
 }
+#[rstest]
+#[case::a_version(json!(["pypi:attrs >=25"]))]
+#[case::no_ecosystem(json!(["attrs"]))]
+#[case::unknown_ecosystem(json!(["cobol:attrs"]))]
+fn s04_27_needs_names_packages_of_any_version(#[case] needs: Value) {
+    let p = Load::new();
+    let entry = json!({"where": {"A": {"type": {"name": "str"}}}, "needs": needs});
+    p.pack(&Pack::new("acme").rule("no-print", print_rule(entry)));
+    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0/ast-grep/needs/0");
+}
+
+#[rstest]
+#[case::no_version(json!(["pypi:attrs"]))]
+#[case::a_range(json!(["pypi:attrs >=25"]))]
+#[case::unknown_ecosystem(json!(["cobol:attrs 25.1.0"]))]
+fn s04_83_a_tests_package_is_of_one_version(#[case] deps: Value) {
+    let p = Load::new();
+    let mut rule = print_rule(json!({}));
+    rule["tests"]["deps"] = deps;
+    p.pack(&Pack::new("acme").rule("no-print", rule));
+    p.assert_refused_at("acme/rules/no-print.yaml", "/tests/deps/0");
+}
+
 #[test]
 fn s04_27_where_refuses_ratchets_and_needs_requires_where() {
     let p = Load::new();
@@ -1011,7 +1034,7 @@ fn s04_27_where_refuses_ratchets_and_needs_requires_where() {
     p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
 
     let p = Load::new();
-    p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"needs": [{"ecosystem": "pypi", "name": "attrs"}]}))));
+    p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"needs": ["pypi:attrs"]}))));
     p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
 }
 #[test]

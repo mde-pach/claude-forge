@@ -85,4 +85,4 @@ tests:
         example.py: |
           def fetch_all(cache: dict[int, str], ids: list[int]) -> list[str | None]:
               return [cache.get(i) for i in ids]
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:sqlalchemy 2.0.44]

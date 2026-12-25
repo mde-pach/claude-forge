@@ -85,4 +85,4 @@ tests:
         example.ts: "import { z } from \"zod\";\n\nconst Config = z.object({ port: z.number() }).passthrough();\n\nexport const config = Config.parse({ port: 3000 });\n"
     - files:
         example.ts: "const s = { passthrough: () => ({ parse: (v: unknown) => v }) };\n\nexport async function POST(req: Request) {\n  return Response.json(s.passthrough().parse(await req.json()));\n}\n"
-  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:zod 4.1.12, npm:@types/node 24.10.1]

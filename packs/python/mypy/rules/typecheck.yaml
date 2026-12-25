@@ -15,4 +15,4 @@ tests:
       files: {example.py: "def f() -> None:\n    x: int = \"one\"\n"}
   no_match: [files: {example.py: "x: int = 1\n"}]
   # an environment to check with
-  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
+  deps: [pypi:pytest 9.2.0]

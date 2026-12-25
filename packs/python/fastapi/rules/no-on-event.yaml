@@ -22,4 +22,4 @@ tests:
         example.py: "from contextlib import asynccontextmanager\n\nfrom fastapi import FastAPI\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    yield\n\n\napp = FastAPI(lifespan=lifespan)\n"
     - files:
         example.py: "def schedule(on_startup: list[str]) -> None:\n    pass\n\n\nschedule(on_startup=[\"warm\"])\n"
-  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+  deps: [pypi:fastapi 0.162.0, pypi:httpx 0.28.1]

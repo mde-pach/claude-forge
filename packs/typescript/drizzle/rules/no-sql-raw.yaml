@@ -54,4 +54,4 @@ tests:
     # a project's own sql.raw()
     - files:
         example.ts: "const sql = { raw: (x: string) => x };\n\nexport const v = (id: string) => sql.raw(`k:${id}`);\n"
-  deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}]
+  deps: [npm:drizzle-orm 0.45.4]

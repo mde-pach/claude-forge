@@ -78,4 +78,4 @@ tests:
 
 
           friend = relationship("friend")
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:sqlalchemy 2.0.44]

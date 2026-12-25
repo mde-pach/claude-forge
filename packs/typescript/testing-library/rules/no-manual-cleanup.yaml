@@ -27,4 +27,4 @@ tests:
         eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { files: [\"**/*.test.ts\"], plugins: { \"testing-library\": testingLibrary }, languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },\n];\n"
       files:
         example.test.ts: "import { cleanup } from \"./db\";\n\nafterEach(cleanup);\n"
-  deps: [{ecosystem: npm, name: eslint-plugin-testing-library, version: 7.16.3}, {ecosystem: npm, name: '@testing-library/react', version: 16.3.3}, {ecosystem: npm, name: eslint, version: 10.13.0}]
+  deps: [npm:eslint-plugin-testing-library 7.16.3, npm:@testing-library/react 16.3.3, npm:eslint 10.13.0]

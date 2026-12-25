@@ -35,4 +35,4 @@ tests:
         example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=256,\n    messages=[{\"role\": \"user\", \"content\": \"Hi\"}],\n)\n"
     - files:
         example.py: "class Client:\n    completions: list[str] = []\n\n\nitems = Client().completions\n"
-  deps: [{ecosystem: pypi, name: anthropic, version: 2.20.0}]
+  deps: [pypi:anthropic 2.20.0]

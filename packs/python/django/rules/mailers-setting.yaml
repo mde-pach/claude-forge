@@ -15,4 +15,4 @@ tests:
   no_match:
     - files:
         settings.py: "EMAIL_SUBJECT_PREFIX = \"[shop] \"\nDEFAULT_FROM_EMAIL = \"shop@example.com\"\n"
-  deps: [{ecosystem: pypi, name: django, version: '6.1'}]
+  deps: [pypi:django 6.1.0]

@@ -32,4 +32,4 @@ tests:
         example.ts: "import { execSync } from \"node:child_process\";\n\nexport async function head() {\n  return execSync(\"git rev-parse HEAD\").toString();\n}\n"
     - files:
         example.ts: "const cache = { loadSync: (key: string) => key };\n\nexport async function get(key: string) {\n  return cache.loadSync(key);\n}\n"
-  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:@types/node 24.10.1]

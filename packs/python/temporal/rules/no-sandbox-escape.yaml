@@ -29,4 +29,4 @@ tests:
         example.py: "from temporalio import workflow\n\n\ndef read() -> bool:\n    return workflow.unsafe.in_sandbox()\n"
     - files:
         example.py: "def defn(sandboxed: bool) -> bool:\n    return sandboxed\n\n\nflag = defn(sandboxed=False)\n"
-  deps: [{ecosystem: pypi, name: temporalio, version: "1.34.0"}]
+  deps: [pypi:temporalio 1.34.0]

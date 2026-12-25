@@ -16,4 +16,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { serveStatic } from \"@hono/bun\";\nimport { env, getRuntimeKey } from \"hono/adapter\";\n\nexport { env, getRuntimeKey, serveStatic };\n"
-  deps: [{ecosystem: npm, name: hono, version: 5.0.0}]
+  deps: [npm:hono 5.0.0]

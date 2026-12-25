@@ -22,4 +22,4 @@ tests:
         example.ts: "import { ApolloServer } from \"@apollo/server\";\nimport { expressMiddleware } from \"@as-integrations/express5\";\n"
     - files:
         example.ts: "import { startStandaloneServer } from \"@apollo/server/standalone\";\n"
-  deps: [{ecosystem: npm, name: '@apollo/server', version: 5.0.0}]
+  deps: [npm:@apollo/server 5.0.0]

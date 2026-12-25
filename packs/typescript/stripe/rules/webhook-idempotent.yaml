@@ -42,4 +42,4 @@ tests:
         example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport function handle(body: string, sig: string): string {\n  const event = stripe.webhooks.constructEvent(body, sig, \"whsec\");\n  const { id, type } = event;\n  return `${id}:${type}`;\n}\n"
     - files:
         example.ts: "const hooks = { webhooks: { constructEvent: (p: string) => ({ type: p }) } };\n\nexport const event = hooks.webhooks.constructEvent(\"x\");\n"
-  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+  deps: [npm:stripe 23.0.0]

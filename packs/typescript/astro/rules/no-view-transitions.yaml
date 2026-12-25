@@ -16,5 +16,5 @@ tests:
         example.astro: "---\nimport { ClientRouter } from \"astro:transitions\";\n---\n<head>\n  <ClientRouter />\n</head>\n"
     - files:
         example.astro: "<main transition:name=\"hero\"><h1>View transitions</h1></main>\n"
-  deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+  deps: [npm:astro 5.0.0]
 tools: [astro]

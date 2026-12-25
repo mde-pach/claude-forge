@@ -19,4 +19,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { DOMParser } from \"@xmldom/xmldom\";\n\nexport const doc = new DOMParser().parseFromString(\"<a/>\", \"text/xml\");\n"
-  deps: [{ecosystem: npm, name: xmldom, version: 0.6.0}]
+  deps: [npm:xmldom 0.6.0]

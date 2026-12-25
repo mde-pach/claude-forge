@@ -220,15 +220,6 @@ pub struct TypeSpec {
     pub name: Vec<String>,
 }
 
-/// A dependency an enforcement needs installed to judge (`needs`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Need {
-    /// The ecosystem.
-    pub ecosystem: EcosystemId,
-    /// The package.
-    pub name: String,
-}
-
 /// An `ast-grep` enforcement: a structural pattern, compiled for the rule's language at load (04.22).
 #[derive(Debug, Clone)]
 pub struct AstGrep {
@@ -238,8 +229,8 @@ pub struct AstGrep {
     pub rule: AstRule,
     /// Type tests by metavariable.
     pub where_: Vec<(String, TypeTest)>,
-    /// Dependencies it needs.
-    pub needs: Vec<Need>,
+    /// The packages it needs installed to judge, by name.
+    pub needs: Vec<PackageOf>,
     /// Whether it may judge as a stand-in for a tool in effect (`stand_in: true`).
     pub(crate) stand_in: bool,
 }
@@ -664,17 +655,6 @@ pub enum RuleCase {
     },
 }
 
-/// A dependency a rule's tests install.
-#[derive(Debug, Clone)]
-pub struct TestDep {
-    /// The ecosystem.
-    pub ecosystem: EcosystemId,
-    /// The package.
-    pub name: String,
-    /// The version.
-    pub version: String,
-}
-
 /// A rule's tests.
 #[derive(Debug, Clone, Default)]
 pub struct RuleTests {
@@ -684,8 +664,8 @@ pub struct RuleTests {
     pub not_matching: Vec<RuleCase>,
     /// Cases where its tool fails, each with what the failure must say (06.73).
     pub failing: Vec<(RuleCase, String)>,
-    /// Dependencies installed for the cases.
-    pub deps: Vec<TestDep>,
+    /// The packages declared for the cases, each at one version.
+    pub deps: Vec<PackageOf>,
 }
 
 /// A rule (spec 04).

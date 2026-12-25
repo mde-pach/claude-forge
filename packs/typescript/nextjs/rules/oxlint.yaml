@@ -17,4 +17,4 @@ tests:
   no_match:
     - files:
         app/logo.tsx: "export function Logo() {\n  return <span>logo</span>;\n}\n"
-  deps: [{ecosystem: npm, name: next, version: 16.0.0}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+  deps: [npm:next 16.0.0, npm:oxlint 1.90.0, npm:oxlint-tsgolint 7.0.2009]

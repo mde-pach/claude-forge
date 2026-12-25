@@ -31,4 +31,4 @@ tests:
   no_match:
     - files:
         example.py: "import jwt\n\n\ndef claims(token: str, key: str) -> dict:\n    try:\n        return jwt.decode(token, key, algorithms=[\"HS256\"])\n    except jwt.ExpiredSignatureError:\n        return {}\n"
-  deps: [{ecosystem: pypi, name: pyjwt, version: 2.15.1}]
+  deps: [pypi:pyjwt 2.15.1]

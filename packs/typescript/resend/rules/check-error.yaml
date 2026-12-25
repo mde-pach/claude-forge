@@ -22,4 +22,4 @@ tests:
         example.ts: "import { Resend } from \"resend\";\n\nconst resend = new Resend(\"re_123\");\n\nexport async function welcome(to: string) {\n  const { error } = await resend.emails.send({ from: \"a@example.com\", to, subject: \"Hi\", html: \"<p>Hi</p>\" });\n  if (error) throw new Error(error.message);\n}\n"
     - files:
         example.ts: "const mailer = { emails: { send: async (m: object) => m } };\n\nexport async function go() {\n  await mailer.emails.send({});\n}\n"
-  deps: [{ecosystem: npm, name: resend, version: "6.32.1"}]
+  deps: [npm:resend 6.32.1]

@@ -20,4 +20,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { Entity, PrimaryKey, Property } from \"@mikro-orm/decorators/legacy\";\nimport { MikroORM } from \"@mikro-orm/core\";\n\n@Entity()\nexport class User {\n  @PrimaryKey() id!: number;\n  @Property() email!: string;\n}\nexport { MikroORM };\n"
-  deps: [{ecosystem: npm, name: '@mikro-orm/core', version: 7.0.0}]
+  deps: [npm:@mikro-orm/core 7.0.0]

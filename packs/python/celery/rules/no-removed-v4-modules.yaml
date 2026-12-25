@@ -25,4 +25,4 @@ tests:
   no_match:
     - files:
         example.py: "from celery import Celery, Task, shared_task\n\napp = Celery(\"shop\")\n\n\n@shared_task\ndef send_email(to: str) -> None:\n    pass\n\n\n@app.task(base=Task)\ndef tick() -> None:\n    pass\n"
-  deps: [{ecosystem: pypi, name: celery, version: 5.7.0}]
+  deps: [pypi:celery 5.7.0]

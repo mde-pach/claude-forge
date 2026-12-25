@@ -54,4 +54,4 @@ tests:
         example.ts: "export function lock(el: HTMLElement) {\n  const onWheel = (e: WheelEvent) => e.preventDefault();\n  el.addEventListener(\"wheel\", onWheel);\n}\n"
     - files:
         example.ts: "export class Pad {\n  constructor(el: HTMLElement) {\n    el.addEventListener(\"touchmove\", this.onMove);\n  }\n\n  onMove(e: TouchEvent) {\n    e.preventDefault();\n  }\n}\n"
-  deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+  deps: [npm:react 19.0.0]

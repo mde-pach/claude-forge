@@ -10,5 +10,5 @@ tests:
     - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client-js\"\n}\n"}
   no_match:
     - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client\"\n  output   = \"../src/generated/prisma\"\n}\n"}
-  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+  deps: [npm:prisma 7.0.0]
 tools: [prisma]

@@ -62,5 +62,5 @@ tests:
         example.ts: "import type { FastifyInstance } from \"fastify\";\n\nconst Body = { type: \"object\" } as const;\n\nexport async function routes(app: FastifyInstance) {\n  app.post(\"/users\", { schema: { body: Body, params: {} } }, async () => \"ok\");\n}\n"
     - files:
         example.ts: "const router = { post: (u: string, o: object) => [u, o] };\n\nexport const r = router.post(\"/x\", { schema: { body: { name: { type: \"string\" } } } });\n"
-  deps: [{ecosystem: npm, name: fastify, version: "5.12.5"}]
+  deps: [npm:fastify 5.12.5]
 tools: [tsc]

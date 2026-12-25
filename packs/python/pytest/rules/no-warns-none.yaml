@@ -19,5 +19,5 @@ tests:
         test_example.py: "import warnings\n\nimport pytest\n\n\ndef test_quiet() -> None:\n    with warnings.catch_warnings():\n        warnings.simplefilter(\"error\")\n\n\ndef test_todo() -> None:\n    pytest.skip(reason=\"not ready\")\n"
     - files:
         test_example.py: "def fail(msg: str) -> str:\n    return msg\n\n\ndef test_label() -> None:\n    assert fail(msg=\"x\") == \"x\"\n"
-  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
+  deps: [pypi:pytest 9.2.0]
 tools: [pytest]

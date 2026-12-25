@@ -37,4 +37,4 @@ tests:
   no_match:
     - files:
         example.py: "import sentry_sdk\n\nwith sentry_sdk.start_span(name=\"job\"):\n    sentry_sdk.set_attribute(\"rows\", 3)\nsentry_sdk.get_isolation_scope().set_tag(\"tenant\", \"a\")\n"
-  deps: [{ecosystem: pypi, name: sentry-sdk, version: 3.1.0}]
+  deps: [pypi:sentry-sdk 3.1.0]

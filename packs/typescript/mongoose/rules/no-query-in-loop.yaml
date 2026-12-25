@@ -26,4 +26,4 @@ tests:
         example.ts: "import { Schema, model } from \"mongoose\";\n\nconst Post = model(\"Post\", new Schema({ authorId: String, title: String }));\n\nexport async function postsOf(authorIds: string[]): Promise<number> {\n  const posts = await Post.find({ authorId: { $in: authorIds } });\n  return posts.length;\n}\n"
     - files:
         example.ts: "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
-  deps: [{ecosystem: npm, name: mongoose, version: "9.11.1"}]
+  deps: [npm:mongoose 9.11.1]

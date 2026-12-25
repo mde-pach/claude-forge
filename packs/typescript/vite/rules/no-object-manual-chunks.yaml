@@ -16,4 +16,4 @@ tests:
   no_match:
     - files:
         vite.config.ts: "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  build: { rolldownOptions: { output: { manualChunks: (id: string) => (id.includes(\"node_modules\") ? \"vendor\" : undefined) } } },\n});\n"
-  deps: [{ecosystem: npm, name: vite, version: 8.0.0}]
+  deps: [npm:vite 8.0.0]

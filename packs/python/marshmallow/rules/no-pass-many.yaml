@@ -22,4 +22,4 @@ tests:
         example.py: "import dataclasses\n\n\n@dataclasses.dataclass\nclass User:\n    role: str = dataclasses.field(default=\"member\")\n"
     - files:
         example.py: "from marshmallow import Schema, fields, post_dump\nfrom marshmallow.experimental.context import Context\n\n\nclass UserSchema(Schema):\n    name = fields.String()\n\n    @post_dump\n    def add_viewer(self, data, **kwargs):\n        data[\"viewer\"] = Context[dict].get()[\"viewer\"]\n        return data\n\n\nwith Context({\"viewer\": \"ada\"}):\n    out = UserSchema().dump({\"name\": \"x\"})\n"
-  deps: [{ecosystem: pypi, name: marshmallow, version: 4.4.0}]
+  deps: [pypi:marshmallow 4.4.0]

@@ -26,4 +26,4 @@ tests:
         example.py: "from anthropic import Anthropic\n\nclient = Anthropic(default_headers={\"x-team\": \"search\"})\n"
     - files:
         example.py: "def send(default_headers: dict[str, str]) -> None:\n    pass\n\n\nsend(default_headers={\"anthropic-version\": \"2023-06-01\"})\n"
-  deps: [{ecosystem: pypi, name: anthropic, version: "2.3.0"}, {ecosystem: pypi, name: openai, version: "3.37.0"}]
+  deps: [pypi:anthropic 2.3.0, pypi:openai 3.37.0]

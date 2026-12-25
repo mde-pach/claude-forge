@@ -23,4 +23,4 @@ tests:
         example.ts: "import { Hono } from \"hono\";\nimport { mount } from \"hono/mount\";\n\nconst app = new Hono();\napp.all(\"/legacy/*\", mount((req: Request) => new Response(\"ok\")));\nexport default app;\n"
     - files:
         example.ts: "const fs = { mount: (p: string) => p };\nexport const m = fs.mount(\"/data\");\n"
-  deps: [{ecosystem: npm, name: hono, version: 5.0.0}]
+  deps: [npm:hono 5.0.0]

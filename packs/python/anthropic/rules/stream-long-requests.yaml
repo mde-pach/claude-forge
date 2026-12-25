@@ -29,4 +29,4 @@ tests:
         example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nwith client.messages.stream(model=\"claude-opus-5-5\", max_tokens=64000, messages=[]) as stream:\n    reply = stream.get_final_message()\n"
     - files:
         example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nevents = client.messages.create(model=\"claude-opus-5-5\", max_tokens=64000, messages=[], stream=True)\n"
-  deps: [{ecosystem: pypi, name: anthropic, version: "2.3.0"}, {ecosystem: pypi, name: openai, version: "3.37.0"}]
+  deps: [pypi:anthropic 2.3.0, pypi:openai 3.37.0]

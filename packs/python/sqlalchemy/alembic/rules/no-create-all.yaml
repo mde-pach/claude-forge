@@ -16,5 +16,5 @@ tests:
         example.py: "class Registry:\n    def create_all(self) -> None:\n        pass\n\n\nRegistry().create_all()\n"
     - files:
         example.py: "from sqlalchemy import MetaData, create_engine\n\nmetadata = MetaData()\nmetadata.reflect(create_engine(\"sqlite://\"))\n"
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:sqlalchemy 2.0.44]
 tools: [alembic]

@@ -14,7 +14,4 @@ tests:
   no_match:
     - files:
         prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id Int @id\n}\n"
-  deps:
-    - ecosystem: npm
-      name: prisma
-      version: 6.16.0
+  deps: [npm:prisma 6.16.0]

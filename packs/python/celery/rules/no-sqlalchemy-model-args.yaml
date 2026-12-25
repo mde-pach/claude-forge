@@ -37,7 +37,7 @@ enforce:
       where:
         T: {type: {package: celery, name: Task}}
         A: {type: {package: sqlalchemy, name: DeclarativeBase}}
-      needs: [{ecosystem: pypi, name: celery-types}]
+      needs: [pypi:celery-types]
 when:
   dep: pypi:sqlalchemy >=2.0
 tests:
@@ -47,4 +47,4 @@ tests:
   no_match:
     - files:
         example.py: "from celery import shared_task\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n\n\n@shared_task\ndef welcome(user_id: int) -> None:\n    print(user_id)\n\n\ndef signup(db: Session, pk: int) -> None:\n    user = db.get_one(User, pk)\n    welcome.delay(user.id)\n    welcome.delay(user_id=user.id)\n    user_id = user.id\n    welcome.delay(user_id=user_id)\n"
-  deps: [{ecosystem: pypi, name: celery, version: "5.6.3"}, {ecosystem: pypi, name: celery-types, version: "0.26.0"}, {ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:celery 5.6.3, pypi:celery-types 0.26.0, pypi:sqlalchemy 2.0.44]

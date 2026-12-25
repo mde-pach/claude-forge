@@ -44,4 +44,4 @@ tests:
         example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=\"number\")\n"
     - files:
         example.py: "import numpy as np\n\narr = np.array([1])\nok = arr.dtype == object\n"
-  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+  deps: [pypi:pandas 3.1.0]

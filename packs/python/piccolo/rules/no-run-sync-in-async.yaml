@@ -18,4 +18,4 @@ tests:
         example.py: "from piccolo.columns import Varchar\nfrom piccolo.table import Table\n\n\nclass Band(Table):\n    name = Varchar()\n\n\ndef bands() -> object:\n    return Band.select().run_sync()\n"
     - files:
         example.py: "class Job:\n    def run_sync(self) -> None:\n        pass\n\n\nasync def go(job: Job) -> None:\n    job.run_sync()\n"
-  deps: [{ecosystem: pypi, name: piccolo, version: "1.38.0"}]
+  deps: [pypi:piccolo 1.38.0]

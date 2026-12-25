@@ -17,4 +17,4 @@ tests:
         example.py: "from mcp.server.transport_security import TransportSecuritySettings\n\nsecurity = TransportSecuritySettings(allowed_hosts=[\"localhost:8000\"])\n"
     - files:
         example.py: "def settings(enable_dns_rebinding_protection: bool) -> None:\n    pass\n\n\nsettings(enable_dns_rebinding_protection=False)\n"
-  deps: [{ecosystem: pypi, name: mcp, version: "2.3.0"}]
+  deps: [pypi:mcp 2.3.0]

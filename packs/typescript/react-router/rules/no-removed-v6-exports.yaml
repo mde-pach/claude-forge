@@ -22,4 +22,4 @@ tests:
         example.ts: "import { data } from \"react-router\";\n\nexport async function loader() {\n  return data({ ok: true }, { status: 201 });\n}\n"
     - files:
         example.ts: "import { json } from \"./http\";\n\nexport const body = json({ ok: true });\n"
-  deps: [{ecosystem: npm, name: react-router, version: 7.0.0}]
+  deps: [npm:react-router 7.0.0]

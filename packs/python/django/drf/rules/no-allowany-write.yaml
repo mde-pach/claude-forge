@@ -43,4 +43,4 @@ tests:
         example.py: "@api_view([\"GET\"])\n@permission_classes([AllowAny])\ndef status(request):\n    return Response()\n"
     - files:
         example.py: "class OrderViewSet(viewsets.ModelViewSet):\n    permission_classes = [IsAuthenticated]\n"
-  deps: [{ecosystem: pypi, name: djangorestframework, version: 3.18.3}]
+  deps: [pypi:djangorestframework 3.18.3]

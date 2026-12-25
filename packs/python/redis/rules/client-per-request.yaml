@@ -98,4 +98,4 @@ tests:
           @app.get("/hits")
           def hits() -> int:
               return int(get_redis().incr("hits"))
-  deps: [{ecosystem: pypi, name: redis, version: "8.1.0"}]
+  deps: [pypi:redis 8.1.0]

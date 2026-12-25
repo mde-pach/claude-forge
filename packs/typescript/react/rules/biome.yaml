@@ -14,4 +14,4 @@ tests:
   no_match:
     - files:
         src/list.tsx: "export function List({ xs }: { xs: string[] }) {\n  return <ul>{xs.map((x) => <li key={x}>{x}</li>)}</ul>;\n}\n"
-  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+  deps: [npm:react 19.0.0, npm:@biomejs/biome 2.6.3]

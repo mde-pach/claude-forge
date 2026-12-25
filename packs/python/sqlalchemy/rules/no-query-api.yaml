@@ -33,4 +33,4 @@ tests:
         example.py: "class Index:\n    def query(self, q: str) -> list[str]:\n        return [q]\n\n\nresults = Index().query(\"text\")\n"
     - files:
         example.py: "from typing import Any\n\n\ndef f(db: Any):\n    return db.query(int)\n"
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:sqlalchemy 2.0.44]

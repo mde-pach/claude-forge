@@ -42,4 +42,4 @@ tests:
         example.py: "from jwt import PyJWT\n\ncodec = PyJWT()\n\n\ndef claims(token: str, key: str) -> dict:\n    return codec.decode(token, key, algorithms=[\"RS256\"], options={\"verify_exp\": True})\n"
     - files:
         example.py: "import base64\n\n\ndef raw(data: bytes) -> str:\n    return base64.b64decode(data).decode()\n"
-  deps: [{ecosystem: pypi, name: pyjwt, version: "2.15.1"}]
+  deps: [pypi:pyjwt 2.15.1]

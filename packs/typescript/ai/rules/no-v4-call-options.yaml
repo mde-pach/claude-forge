@@ -28,4 +28,4 @@ tests:
         example.ts: "import { generateText, stepCountIs, tool, type LanguageModel } from \"ai\";\nimport { z } from \"zod\";\n\nconst weather = tool({ description: \"Weather\", inputSchema: z.object({ city: z.string() }), execute: async ({ city }) => city });\nexport const answer = (model: LanguageModel, prompt: string) => generateText({ model, prompt, maxOutputTokens: 1024, stopWhen: stepCountIs(5), tools: { weather } });\n"
     - files:
         example.ts: "const call = (o: { parameters: object; maxTokens: number }) => o;\nexport const c = call({ parameters: {}, maxTokens: 1 });\n"
-  deps: [{ecosystem: npm, name: ai, version: 5.0.0}, {ecosystem: npm, name: zod, version: 4.1.12}]
+  deps: [npm:ai 5.0.0, npm:zod 4.1.12]

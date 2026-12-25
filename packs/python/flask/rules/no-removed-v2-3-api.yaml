@@ -39,4 +39,4 @@ tests:
         example.py: "from flask import Flask\nfrom flask.json.provider import DefaultJSONProvider\n\n\nclass Provider(DefaultJSONProvider):\n    sort_keys = False\n\n\ndef create_app() -> Flask:\n    app = Flask(__name__)\n    app.json = Provider(app)\n    with app.app_context():\n        pass\n    return app\n"
     - files:
         example.py: "class Hooks:\n    before_first_request: list[str] = []\n\n\nhooks = Hooks().before_first_request\n"
-  deps: [{ecosystem: pypi, name: flask, version: 3.1.3}]
+  deps: [pypi:flask 3.1.3]

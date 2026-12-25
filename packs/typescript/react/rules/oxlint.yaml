@@ -17,4 +17,4 @@ tests:
   no_match:
     - files:
         src/list.tsx: "export function List({ xs }: { xs: string[] }) {\n  return <ul>{xs.map((x) => <li key={x}>{x}</li>)}</ul>;\n}\n"
-  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+  deps: [npm:react 19.0.0, npm:oxlint 1.90.0, npm:oxlint-tsgolint 7.0.2009]

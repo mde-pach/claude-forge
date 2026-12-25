@@ -28,4 +28,4 @@ tests:
         example.ts: "import { model, Schema } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ age: Number }));\n\nexport const adults = User.find({ age: { $gte: 18 } });\n"
     - files:
         example.ts: "const builder = { find: (q: object) => q };\n\nexport const q = builder.find({ $where: \"x\" });\n"
-  deps: [{ecosystem: npm, name: mongoose, version: "9.11.1"}]
+  deps: [npm:mongoose 9.11.1]

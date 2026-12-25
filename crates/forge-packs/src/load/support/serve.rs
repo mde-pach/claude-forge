@@ -50,13 +50,8 @@ pub(super) fn check_language_server(
             }
         }
     }
-    for (i, package) in serves.tests.iter().flat_map(|t| &t.deps).enumerate() {
-        let p = ptr("/language_server/tests/deps", i);
-        ctx.resolve::<EcosystemId>(package.ecosystem.as_str(), file, p.clone());
-        if package.version().is_none() {
-            let why = "a test's package is of one version: `npm:typescript 5.9.3`";
-            ctx.issues.error(file, p, why);
-        }
+    if let Some(tests) = &serves.tests {
+        ctx.test_packages(&tests.deps, "/language_server/tests/deps", file);
     }
 }
 

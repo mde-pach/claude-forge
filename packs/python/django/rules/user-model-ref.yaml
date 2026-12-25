@@ -35,4 +35,4 @@ tests:
         example.py: "from django.contrib.auth.models import User\n\n\ndef ForeignKey(model: object) -> object:\n    return model\n\n\nref = ForeignKey(User)\n"
     - files:
         example.py: "from django.db import models\n\n\nclass Tag(models.Model):\n    owner = models.ForeignKey(\"shop.User\", on_delete=models.CASCADE)\n"
-  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}]
+  deps: [pypi:django 6.1.2]

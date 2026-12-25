@@ -36,4 +36,4 @@ tests:
         example.ts: "import type { Kysely } from \"kysely\";\n\ninterface DB {\n  person: { id: number; name: string };\n}\n\nexport function builder(db: Kysely<DB>) {\n  return db.deleteFrom(\"person\");\n}\n"
     - files:
         example.ts: "const store = { deleteFrom: (t: string) => ({ execute: () => t }) };\n\nexport const r = store.deleteFrom(\"person\").execute();\n"
-  deps: [{ecosystem: npm, name: kysely, version: "0.29.6"}]
+  deps: [npm:kysely 0.29.6]

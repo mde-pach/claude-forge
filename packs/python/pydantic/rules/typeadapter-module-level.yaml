@@ -28,4 +28,4 @@ tests:
         example.py: "from functools import lru_cache\n\nfrom pydantic import TypeAdapter\n\n\n@lru_cache\ndef adapter(tp: type) -> TypeAdapter[object]:\n    return TypeAdapter(tp)\n"
     - files:
         example.py: "import json\n\n\ndef parse_ids(raw: bytes) -> list[int]:\n    return list(json.loads(raw))\n"
-  deps: [{ecosystem: pypi, name: pydantic, version: "2.12.5"}]
+  deps: [pypi:pydantic 2.12.5]

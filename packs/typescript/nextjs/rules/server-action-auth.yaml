@@ -55,4 +55,4 @@ tests:
         example.ts: "'use server';\n\nimport { signIn } from \"@/auth\";\n\nexport async function login(formData: FormData) {\n  await signIn(\"credentials\", formData);\n}\n"
     - files:
         example.ts: "export async function deletePost(id: string) {\n  await fetch(`/api/posts/${id}`, { method: \"DELETE\" });\n}\n"
-  deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+  deps: [npm:next 16.0.0]

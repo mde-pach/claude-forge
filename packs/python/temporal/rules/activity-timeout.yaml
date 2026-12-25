@@ -25,4 +25,4 @@ tests:
         example.py: "from datetime import timedelta\n\nfrom temporalio import workflow\n\n\nasync def go() -> None:\n    workflow.start_activity(\"cleanup\", schedule_to_close_timeout=timedelta(minutes=5))\n"
     - files:
         example.py: "class Runner:\n    async def execute_activity(self, name: str) -> str:\n        return name\n\n\nasync def go(r: Runner) -> str:\n    return await r.execute_activity(\"greet\")\n"
-  deps: [{ecosystem: pypi, name: temporalio, version: "1.34.0"}]
+  deps: [pypi:temporalio 1.34.0]

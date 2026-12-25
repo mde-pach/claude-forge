@@ -22,8 +22,8 @@ tests:
         example.tsx: "import { useState } from \"react\";\n\nexport function List({ items }: { items: string[] }) {\n  const [q, setQ] = useState(\"\");\n  const shown = items.filter((i) => i.includes(q));\n  return <div><input value={q} onChange={(e) => setQ(e.target.value)} /><ul>{shown.map((i) => <li key={i}>{i}</li>)}</ul></div>;\n}\n"
     - files:
         example.tsx: "function memo<T>(fn: () => T): () => T {\n  let v: T | undefined;\n  return () => (v ??= fn());\n}\n\nconst config = memo(() => ({ theme: \"dark\" }));\n\nexport function Theme() {\n  return <p>{config().theme}</p>;\n}\n"
-  deps:
-    - {ecosystem: npm, name: typescript, version: "5.9.3"}
-    - {ecosystem: npm, name: react, version: "19.2.0"}
-    - {ecosystem: npm, name: "@types/react", version: "19.2.2"}
-    - {ecosystem: npm, name: babel-plugin-react-compiler, version: 1.0.0}
+  deps: 
+    - npm:typescript 5.9.3
+    - npm:react 19.2.0
+    - npm:@types/react 19.2.2
+    - npm:babel-plugin-react-compiler 1.0.0

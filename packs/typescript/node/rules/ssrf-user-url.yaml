@@ -120,4 +120,4 @@ tests:
             const res = await fetch(process.env.UPSTREAM_URL!, { headers: { cookie: request.headers.get("cookie") ?? "" } });
             return new Response(res.body);
           }
-  deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+  deps: [npm:@types/node 26.6.11]

@@ -33,4 +33,4 @@ tests:
         example.ts: "const cache = new Map<string, number>();\n\nexport function drop(key: string) {\n  cache.delete(key);\n}\n"
     - files:
         example.ts: "class Store {\n  delete(table: string) {\n    return table;\n  }\n}\n\nexport const s = new Store().delete(\"users\");\n"
-  deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: "8.23.1"}]
+  deps: [npm:drizzle-orm 0.45.4, npm:pg 8.23.1, npm:@types/pg 8.23.1]

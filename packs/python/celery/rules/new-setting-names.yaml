@@ -21,4 +21,4 @@ tests:
         example.py: "from celery import Celery\n\napp = Celery(\"shop\")\napp.conf.worker_concurrency = 4\n"
     - files:
         example.py: "import os\n\nif os.environ.get(\"CELERYD_NODES\") == \"w1\":\n    pass\n"
-  deps: [{ecosystem: pypi, name: celery, version: 5.7.0}]
+  deps: [pypi:celery 5.7.0]

@@ -20,5 +20,5 @@ tests:
         example.test.ts: "import { describe, expect, it, vi } from \"vitest\";\n\ndescribe(\"cart\", () => {\n  it(\"calls back\", () => {\n    const cb = vi.fn();\n    cb();\n    expect(cb).toHaveBeenCalled();\n  });\n});\n"
     - files:
         example.test.ts: "import { jest, test } from \"@jest/globals\";\n\njest.mock(\"./api\");\ntest(\"x\", () => {});\n"
-  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+  deps: [npm:vitest 5.1.2]
 tools: [vitest]

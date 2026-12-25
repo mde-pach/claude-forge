@@ -15,7 +15,8 @@ use forge_project::packs::model::code::kind;
 use forge_project::packs::model::condition::{Condition, Run};
 use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_project::packs::model::environment::{ManifestSays, PackageManifest};
-use forge_project::packs::model::items::{Enforcement, Need};
+use forge_project::packs::model::items::Enforcement;
+use forge_project::packs::model::package::PackageOf;
 use forge_project::packs::model::support::Tool;
 use forge_project::packs::{Catalog, CodeRef};
 use forge_sdk::files::FileView;
@@ -52,7 +53,7 @@ pub struct FactsUnit {
     /// Each run-time condition a tool's substitute names, by its form, and whether it holds here.
     holds: BTreeMap<String, bool>,
     /// The packages its active rules `need` that its environment does not hold (04.27).
-    lacking: Vec<Need>,
+    lacking: Vec<PackageOf>,
     /// The manifest an installed package of each ecosystem carries (06.15).
     package_manifests: BTreeMap<String, PackageManifest>,
 }
@@ -74,7 +75,7 @@ impl UnitView for FactsUnit {
         self.declared.contains(tool.id.as_str())
     }
 
-    fn lacks(&self, need: &Need) -> bool {
+    fn lacks(&self, need: &PackageOf) -> bool {
         self.lacking.contains(need)
     }
 
@@ -234,9 +235,9 @@ fn substitutes_hold<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, unit: U
 /// The packages the unit's rules `need` (04.27) that its environment of their ecosystem does not hold: by the names its
 /// package directories hold where the ecosystem's `modules` code reads them (03.67), else by their own manifests
 /// (06.15).
-fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit, host: &PackHost<'_>) -> Vec<Need> {
+fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit, host: &PackHost<'_>) -> Vec<PackageOf> {
     let here = plan.rules().filter(|r| r.units.iter().any(|u| u.unit == unit)).flat_map(|r| &r.rule.enforce);
-    let mut needs: Vec<&Need> = Vec::new();
+    let mut needs: Vec<&PackageOf> = Vec::new();
     for need in here.filter_map(Enforcement::ast_grep).flat_map(|a| &a.needs) {
         if !needs.contains(&need) {
             needs.push(need);
@@ -244,7 +245,7 @@ fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit, host: &PackHost<'_
     }
     let facts = plan.facts();
     let mut held: BTreeMap<&EcosystemId, BTreeSet<String>> = BTreeMap::new();
-    let mut lacks = |need: &Need| {
+    let mut lacks = |need: &PackageOf| {
         let Some(eco) = facts.catalog().ecosystems().ecosystems.get(&need.ecosystem) else {
             return true;
         };

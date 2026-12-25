@@ -21,4 +21,4 @@ tests:
         example.ts: "import Stripe from \"stripe\";\n\nexport async function verify(stripe: Stripe, body: string, sig: string, secret: string) {\n  return await stripe.webhooks.constructEventAsync(body, sig, secret);\n}\n"
     - files:
         example.ts: "const hooks = { webhooks: { constructEvent: (p: string) => p } };\n\nexport const e = hooks.webhooks.constructEvent(\"x\");\n"
-  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+  deps: [npm:stripe 23.0.0]

@@ -22,4 +22,4 @@ tests:
         example.ts: "import type { NextRequest } from \"next/server\";\n\nexport function GET(req: NextRequest) {\n  return Response.json({ ip: req.headers.get(\"x-forwarded-for\") });\n}\n"
     - files:
         example.ts: "const ctx = { geo: \"eu\", ip: \"127.0.0.1\" };\nexport const where = `${ctx.geo} ${ctx.ip}`;\n"
-  deps: [{ecosystem: npm, name: next, version: 15.0.0}]
+  deps: [npm:next 15.0.0]

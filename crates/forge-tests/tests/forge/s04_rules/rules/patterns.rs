@@ -94,7 +94,7 @@ fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
 fn s04_27_an_enforcement_whose_needs_are_not_installed_is_not_in_effect() {
     let p = Project::new();
     p.forge_yaml(bundled_off());
-    let stubs = json!([{"ecosystem": "pypi", "name": "Acme_Stubs"}]);
+    let stubs = json!(["pypi:Acme_Stubs"]);
     let entry = json!({"where": {"A": {"type": {"name": "str"}}}, "needs": stubs});
     p.pack(&Pack::new("acme").rule("no-print", print_rule(entry)));
     p.file("pyproject.toml", PYPROJECT).file("a.py", "print('x')\n").commit("init");

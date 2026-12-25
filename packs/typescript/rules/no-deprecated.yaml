@@ -37,4 +37,4 @@ tests:
         example.ts: "interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout?: number;\n  timeoutMs?: number;\n}\n\ndeclare function connect(options: ConnectOptions): void;\n\nconnect({ timeoutMs: 5 });\nconst parser = { parse: (s: string) => s };\nexport const p = parser.parse(\"x\");\n"
     - files:
         example.ts: "declare function format(value: string): string;\n/** @deprecated pass a string */\ndeclare function format(value: number): string;\n\nexport const f = format(\"1\");\n"
-  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}, {ecosystem: npm, name: typescript, version: 5.0.2}]
+  deps: [npm:@types/node 24.10.1, npm:typescript 5.0.2]

@@ -19,4 +19,4 @@ tests:
   no_match:
     - files:
         example.ts: "import type { QueryFilter } from \"mongoose\";\n\nexport type UserFilter = QueryFilter<{ email: string }>;\n"
-  deps: [{ecosystem: npm, name: mongoose, version: 9.0.0}]
+  deps: [npm:mongoose 9.0.0]

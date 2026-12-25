@@ -14,4 +14,4 @@ tests:
   no_match:
     - files:
         src/App.svelte: "<script lang=\"ts\">\n  let n = 1;\n</script>\n\n<p>{n}</p>\n"
-  deps: [{ecosystem: npm, name: svelte, version: 5.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+  deps: [npm:svelte 5.0.0, npm:@biomejs/biome 2.6.3]

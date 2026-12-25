@@ -14,5 +14,5 @@ tests:
   no_match:
     - files:
         prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n}\n\nmodel Link {\n  id  Int    @id\n  url String\n}\n"
-  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+  deps: [npm:prisma 7.0.0]
 tools: [prisma]

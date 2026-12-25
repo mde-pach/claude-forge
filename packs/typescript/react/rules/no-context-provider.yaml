@@ -25,4 +25,4 @@ tests:
         example.tsx: "import { createContext, type ReactNode } from \"react\";\n\nexport const Theme = createContext(\"light\");\n\nexport function App({ children }: { children: ReactNode }) {\n  return <Theme value=\"dark\">{children}</Theme>;\n}\n"
     - files:
         example.tsx: "import type { ReactNode } from \"react\";\n\nconst Store = { Provider: ({ children }: { children: ReactNode; value: string }) => <>{children}</> };\n\nexport function App({ children }: { children: ReactNode }) {\n  return <Store.Provider value=\"x\">{children}</Store.Provider>;\n}\n"
-  deps: [{ecosystem: npm, name: react, version: "19.2.0"}, {ecosystem: npm, name: "@types/react", version: "19.2.2"}]
+  deps: [npm:react 19.2.0, npm:@types/react 19.2.2]

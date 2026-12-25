@@ -20,4 +20,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { Resend } from \"resend\";\n\nconst resend = new Resend(\"re_123\");\n\nexport async function invoice(to: string, pdf: Buffer) {\n  await resend.batch.send([{ from: \"a@example.com\", to, subject: \"Hi\", text: \"Hi\" }]);\n  return resend.emails.send({ from: \"billing@example.com\", to, subject: \"Invoice\", text: \"Attached\", attachments: [{ filename: \"invoice.pdf\", content: pdf }] });\n}\n"
-  deps: [{ecosystem: npm, name: resend, version: "6.32.1"}]
+  deps: [npm:resend 6.32.1]

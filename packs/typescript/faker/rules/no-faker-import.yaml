@@ -19,4 +19,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { faker } from \"@faker-js/faker\";\n\nexport const name = faker.person.fullName();\n"
-  deps: [{ecosystem: npm, name: faker, version: 5.5.3}]
+  deps: [npm:faker 5.5.3]

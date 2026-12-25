@@ -20,4 +20,4 @@ tests:
         example.py: "import polars as pl\n\n\ndef totals(df: pl.DataFrame) -> pl.DataFrame:\n    return df.group_by(\"region\").agg(pl.col(\"amount\").cum_sum())\n"
     - files:
         example.py: "import pandas as pd\n\n\ndef totals(df: pd.DataFrame) -> pd.DataFrame:\n    return df.groupby(\"region\").sum()\n"
-  deps: [{ecosystem: pypi, name: polars, version: 2.2.0}, {ecosystem: pypi, name: pandas, version: 3.1.0}]
+  deps: [pypi:polars 2.2.0, pypi:pandas 3.1.0]

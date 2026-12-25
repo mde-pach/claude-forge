@@ -67,4 +67,4 @@ tests:
         src/math.ts: "export function add(a: number, b: number): number {\n  return a + b;\n}\n"
       files:
         src/math.ts: "export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport function sub(a: number, b: number): number {\n  return a - b;\n}\n"
-  deps: [{ecosystem: npm, name: knip, version: 6.45.1}]
+  deps: [npm:knip 6.45.1]

@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use forge_project::PROJECT_FILE;
 
 use super::RuleCases;
+use super::install::tested;
 use crate::forge_yaml::Entry;
 use crate::port::Decision;
 
@@ -94,11 +95,8 @@ impl RuleCases<'_> {
             .into_iter()
             .find_map(|tool| self.catalog.tool(tool)?.language_server.as_ref())?;
         for package in serves.tests.iter().flat_map(|t| &t.deps) {
-            // at one version (checked at load)
-            let Some(version) = package.version() else { continue };
             if !packages.iter().any(|(e, p)| *e == package.ecosystem && p.name == package.name) {
-                let test = TestPackage { name: package.name.clone(), version: version.to_string() };
-                packages.push((package.ecosystem.clone(), test));
+                packages.extend(tested(package));
             }
         }
         for (path, text) in serves.tests.iter().flat_map(|t| &t.files) {

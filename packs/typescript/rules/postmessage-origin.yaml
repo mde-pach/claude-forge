@@ -29,4 +29,4 @@ tests:
         example.ts: "export function w(worker: Worker) {\n  worker.postMessage(\"*\");\n}\n"
     - files:
         example.ts: "export function up(m: unknown) {\n  window.parent.postMessage(m, { targetOrigin: window.location.origin });\n}\n"
-  deps: [{ecosystem: npm, name: typescript, version: "7.0.2"}]
+  deps: [npm:typescript 7.0.2]

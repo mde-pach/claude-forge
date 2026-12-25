@@ -33,4 +33,4 @@ tests:
         example.ts: "import { generateText, type LanguageModel } from \"ai\";\n\nexport async function answer(model: LanguageModel, question: string) {\n  await generateText({ model, instructions: \"You are terse.\", messages: [{ role: \"user\", content: question }] });\n  return generateText({ model, allowSystemInMessages: true, messages: [{ role: \"system\", content: \"You are terse.\" }] });\n}\n"
     - files:
         example.ts: "function generateText(o: { messages: { role: string; content: string }[] }) {\n  return o;\n}\n\nexport const r = generateText({ messages: [{ role: \"system\", content: \"x\" }] });\n"
-  deps: [{ecosystem: npm, name: ai, version: "7.0.154"}]
+  deps: [npm:ai 7.0.154]

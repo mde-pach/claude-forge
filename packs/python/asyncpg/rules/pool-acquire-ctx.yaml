@@ -7,7 +7,7 @@ enforce:
     # the receiver is an asyncpg Pool by its type, which ty sees through asyncpg-stubs
       where:
         P: {type: {package: asyncpg, name: Pool}}
-      needs: [{ecosystem: pypi, name: asyncpg-stubs}]
+      needs: [pypi:asyncpg-stubs]
 tests:
   match:
     - files:
@@ -17,4 +17,4 @@ tests:
         example.py: "import asyncpg\n\n\nasync def count(dsn: str) -> int:\n    pool = await asyncpg.create_pool(dsn)\n    async with pool.acquire() as conn:\n        return await conn.fetchval(\"select count(*) from users\")\n"
     - files:
         example.py: "import asyncio\n\n\nasync def guarded(lock: asyncio.Lock) -> None:\n    await lock.acquire()\n    lock.release()\n"
-  deps: [{ecosystem: pypi, name: asyncpg, version: "0.32.0"}, {ecosystem: pypi, name: asyncpg-stubs, version: "0.32.0"}]
+  deps: [pypi:asyncpg 0.32.0, pypi:asyncpg-stubs 0.32.0]

@@ -30,4 +30,4 @@ tests:
         example.ts: "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5\",\n  max_tokens: 16000,\n  tools: [],\n  tool_choice: { type: \"any\" },\n  messages: [],\n});\n"
     - files:
         example.ts: "import Anthropic from \"@anthropic-ai/sdk\";\n\nconst client = new Anthropic();\nexport const reply = await client.messages.create({\n  model: \"claude-opus-5-5\",\n  max_tokens: 16000,\n  tools: [],\n  tool_choice: { type: \"auto\" },\n  messages: [],\n});\n"
-  deps: [{ecosystem: npm, name: "@anthropic-ai/sdk", version: "1.3.0"}]
+  deps: [npm:@anthropic-ai/sdk 1.3.0]

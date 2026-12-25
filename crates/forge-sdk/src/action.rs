@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use forge_packs::model::code::Reads;
+use forge_packs::model::package::PackageOf;
 use forge_packs::model::tool_config::{Location as ConfigLocation, Within};
 use forge_packs::model::values::DataFormat;
 
@@ -352,9 +353,9 @@ pub struct UnitRequest {
 }
 
 impl UnitRequest {
-    /// Whether the unit declares the dependency `name` (normalised) of `ecosystem`.
-    pub fn depends_on(&self, ecosystem: &str, name: &str) -> bool {
-        self.dependencies.get(ecosystem).is_some_and(|d| d.contains_key(name))
+    /// Whether the unit declares `package` (its name normalised), at any version.
+    pub fn declares(&self, package: &PackageOf) -> bool {
+        self.dependencies.get(package.ecosystem.as_str()).is_some_and(|d| d.contains_key(&package.name))
     }
 
     /// The unit's directory, absolute.

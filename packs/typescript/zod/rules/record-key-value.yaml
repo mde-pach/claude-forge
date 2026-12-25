@@ -25,4 +25,4 @@ tests:
         example.ts: "import { z } from \"zod\";\n\nexport const Flags = z.partialRecord(z.enum([\"a\", \"b\"]), z.boolean());\n"
     - files:
         example.ts: "const log = { record: (event: string): string => event };\n\nexport const r = log.record(\"start\");\n"
-  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+  deps: [npm:zod 4.1.12]

@@ -36,4 +36,4 @@ tests:
         example.ts: "type User = { id: number };\n\nexport async function user(): Promise<unknown> {\n  const res = await fetch(\"https://api.example.com/me\");\n  const me: unknown = await res.json();\n  return me;\n}\n"
     - files:
         example.ts: "type User = { id: number };\n\nclass Store {\n  async json(): Promise<User> {\n    return { id: 1 };\n  }\n}\n\nexport async function user(store: Store): Promise<User> {\n  return (await store.json()) as User;\n}\n"
-  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:@types/node 24.10.1]

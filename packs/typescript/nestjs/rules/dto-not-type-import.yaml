@@ -68,4 +68,4 @@ tests:
         example.ts: "import { Body } from \"./decorators\";\nimport type { CreateUserDto } from \"./create-user.dto\";\n\nexport class Handler {\n  run(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
     - files:
         example.ts: "import { Controller, Get } from \"@nestjs/common\";\nimport type { UsersService } from \"./users\";\n\n@Controller(\"users\")\nexport class UsersController {\n  constructor(private readonly users: UsersService) {}\n\n  @Get()\n  list() {\n    return this.users.list();\n  }\n}\n"
-  deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]
+  deps: [npm:@nestjs/core 12.6.3]

@@ -17,7 +17,7 @@ enforce:
     # the class is a Django model: its base is (a subclass of) Model, by its type
       where:
         B: {type: {package: django, name: Model}}
-      needs: [{ecosystem: pypi, name: django-stubs}]
+      needs: [pypi:django-stubs]
 tests:
   match:
     - files:
@@ -27,4 +27,4 @@ tests:
         example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n    class Meta:\n        indexes = [models.Index(fields=[\"title\"])]\n"
     - files:
         example.py: "class Table:\n    class Meta:\n        index_together = [(\"a\", \"b\")]\n"
-  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]
+  deps: [pypi:django 6.1.2, pypi:django-stubs 6.1.2]

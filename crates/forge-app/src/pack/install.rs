@@ -10,6 +10,7 @@ use forge_core::ids::{PathComponent, ToolId};
 use forge_core::release;
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::ecosystem::Ecosystem;
+use forge_project::packs::model::package::PackageOf;
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
 use forge_tools::provision::{INSTALL_TIMEOUT, MARKER};
 
@@ -39,6 +40,12 @@ pub(super) fn link_environments(dir: &Path, installed: &[Installed]) -> std::io:
         std::fs::write(file, text)?;
     }
     Ok(())
+}
+
+/// A package a test declares, with its ecosystem: at one version (checked at load).
+pub(super) fn tested(package: &PackageOf) -> Option<(EcosystemId, TestPackage)> {
+    let version = package.version()?.to_string();
+    Some((package.ecosystem.clone(), TestPackage { name: package.name.clone(), version }))
 }
 
 impl RuleCases<'_> {

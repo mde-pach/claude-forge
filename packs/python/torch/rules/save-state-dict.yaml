@@ -25,4 +25,4 @@ tests:
         example.py: "import torch\nfrom torch import nn\n\nscripted = torch.jit.script(nn.Linear(4, 2))\ntorch.jit.save(scripted, \"model.pt\")\n"
     - files:
         example.py: "from torch import nn\n\n\ndef save(m: nn.Module, path: str) -> None:\n    pass\n\n\nsave(nn.Linear(4, 2), \"model.pt\")\n"
-  deps: [{ecosystem: pypi, name: torch, version: "2.14.1"}]
+  deps: [pypi:torch 2.14.1]

@@ -37,4 +37,4 @@ tests:
         example.ts: "export function show() {\n  document.body.insertAdjacentHTML(\"beforeend\", `<hr>`);\n}\n"
     - files:
         example.ts: "export class Log {\n  write(line: string) {\n    return line;\n  }\n}\nexport const out = new Log().write(String(Date.now()));\n"
-  deps: [{ecosystem: npm, name: typescript, version: "7.0.2"}]
+  deps: [npm:typescript 7.0.2]

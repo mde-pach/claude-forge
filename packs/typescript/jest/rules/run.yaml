@@ -17,7 +17,4 @@ tests:
         package.json: "{\"name\": \"shop\", \"private\": true, \"scripts\": {\"test\": \"jest\"}}\n"
       files:
         src/sum.test.js: "test(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"
-  deps:
-    - ecosystem: npm
-      name: jest
-      version: 30.0.0
+  deps: [npm:jest 30.0.0]

@@ -25,4 +25,4 @@ tests:
         example.py: "import torch\n\nstate = torch.load(\"model.pt\", weights_only=True)\n"
     - files:
         example.py: "import json\n\nwith open(\"config.json\") as f:\n    config = json.load(f)\n"
-  deps: [{ecosystem: pypi, name: torch, version: "2.5.1"}]
+  deps: [pypi:torch 2.5.1]

@@ -44,5 +44,5 @@ tests:
         example.ts: "import { defineConfig } from \"./config\";\n\nexport default defineConfig({ allowGlobalContext: true });\n"
     - files:
         tests/e2e/orm.ts: "import { MikroORM } from \"@mikro-orm/postgresql\";\n\nexport const orm = await MikroORM.init({ dbName: \"app\", allowGlobalContext: true });\n"
-  deps: [{ecosystem: npm, name: '@mikro-orm/core', version: 7.2.13}]
+  deps: [npm:@mikro-orm/core 7.2.13]
 tools: [mikro-orm]

@@ -39,4 +39,4 @@ tests:
         example.ts: "import { Context, Effect } from \"effect\";\n\nexport class Db extends Context.Service<Db, { query: (sql: string) => Effect.Effect<unknown> }>()(\"Db\") {}\nexport const safe = Effect.fail(\"boom\").pipe(Effect.catch(() => Effect.succeed(0)));\nexport const run = (job: Effect.Effect<void>) => Effect.forkChild(job);\n"
     - files:
         example.ts: "const Effect = { catchAll: (f: () => number) => f() };\nexport const x = Effect.catchAll(() => 1);\n"
-  deps: [{ecosystem: npm, name: effect, version: 4.2.1}]
+  deps: [npm:effect 4.2.1]

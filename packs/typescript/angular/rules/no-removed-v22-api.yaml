@@ -18,4 +18,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { ViewContainerRef, createComponent, createNgModule, inject } from \"@angular/core\";\n\nexport const host = () => inject(ViewContainerRef);\nexport { createComponent, createNgModule };\n"
-  deps: [{ecosystem: npm, name: '@angular/core', version: 22.0.0}]
+  deps: [npm:@angular/core 22.0.0]

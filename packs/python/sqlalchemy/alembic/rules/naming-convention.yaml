@@ -84,4 +84,4 @@ tests:
           class User(Base):
               __tablename__ = "users"
               id: Mapped[int] = mapped_column(primary_key=True)
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:sqlalchemy 2.0.44]

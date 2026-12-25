@@ -30,4 +30,4 @@ tests:
         example.ts: "import { createTRPCClient, httpBatchLink } from \"@trpc/client\";\nimport type { AnyRouter } from \"@trpc/server\";\n\nexport const client = createTRPCClient<AnyRouter>({\n  links: [httpBatchLink({ url: \"/api/trpc\", transformer: JSON })],\n});\n"
     - files:
         example.ts: "const make = (o: { transformer: unknown }) => o;\nexport const opts = make({ transformer: JSON });\n"
-  deps: [{ecosystem: npm, name: '@trpc/client', version: 11.0.0}, {ecosystem: npm, name: '@trpc/server', version: 11.0.0}]
+  deps: [npm:@trpc/client 11.0.0, npm:@trpc/server 11.0.0]

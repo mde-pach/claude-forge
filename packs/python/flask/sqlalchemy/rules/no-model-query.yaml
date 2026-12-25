@@ -20,4 +20,4 @@ tests:
         example.py: "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef one(user_id: int):\n    return db.session.get(User, user_id)\n"
     - files:
         example.py: "class Search:\n    query = \"\"\n\n\nterm = Search.query\n"
-  deps: [{ecosystem: pypi, name: flask, version: "3.1.3"}, {ecosystem: pypi, name: flask-sqlalchemy, version: "3.1.1"}]
+  deps: [pypi:flask 3.1.3, pypi:flask-sqlalchemy 3.1.1]

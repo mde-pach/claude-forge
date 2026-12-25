@@ -55,5 +55,5 @@ tests:
         example.ts: "import type { FastifyInstance } from \"fastify\";\n\nexport function routes(app: FastifyInstance) {\n  app.register(async (instance) => {\n    instance.get(\"/\", async () => \"ok\");\n  });\n  app.register((instance, opts, done) => {\n    done();\n  });\n}\n"
     - files:
         example.ts: "const bus = { register: (f: (a: number, b: number, c: number) => Promise<void>) => f };\n\nexport const r = bus.register(async (a, b, c) => {});\n"
-  deps: [{ecosystem: npm, name: fastify, version: "5.12.5"}, {ecosystem: npm, name: fastify-plugin, version: "6.0.1"}]
+  deps: [npm:fastify 5.12.5, npm:fastify-plugin 6.0.1]
 tools: [tsc]

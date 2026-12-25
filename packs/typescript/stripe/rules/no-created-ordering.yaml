@@ -24,4 +24,4 @@ tests:
         example.ts: "import type Stripe from \"stripe\";\n\nexport function record(event: Stripe.Event): { id: string; at: Date } {\n  return { id: event.id, at: new Date(event.created * 1000) };\n}\n"
     - files:
         example.ts: "type Row = { created: number };\n\nexport function newer(a: Row, b: Row): boolean {\n  return a.created > b.created;\n}\n"
-  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+  deps: [npm:stripe 23.0.0]

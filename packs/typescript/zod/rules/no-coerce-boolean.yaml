@@ -29,4 +29,4 @@ tests:
         example.ts: "import { z } from \"zod\";\n\nexport const Query = z.object({ archived: z.enum([\"true\", \"false\"]).transform((v) => v === \"true\"), page: z.coerce.number() });\n"
     - files:
         example.ts: "const cast = { coerce: { boolean: (v: unknown): boolean => v === \"true\" } };\n\nexport const on = cast.coerce.boolean();\n"
-  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+  deps: [npm:zod 4.1.12]

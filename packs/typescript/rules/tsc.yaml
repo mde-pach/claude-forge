@@ -19,4 +19,4 @@ tests:
         tsconfig.json: "{\"include\": [\"src\"]}\n"
       files:
         src/first.ts: "export function first(xs: number[]): number {\n  return xs[0] ?? 0;\n}\n"
-  deps: [{ecosystem: npm, name: typescript, version: 7.0.2}]
+  deps: [npm:typescript 7.0.2]

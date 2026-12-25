@@ -40,4 +40,4 @@ tests:
         example.ts: "import Stripe from \"stripe\";\n\nexport async function customer(stripe: Stripe, email: string) {\n  return stripe.customers.create({ email });\n}\n"
     - files:
         example.ts: "const api = { refunds: { create: (p: { id: string }) => p.id } };\n\nexport const r = api.refunds.create({ id: \"x\" });\n"
-  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+  deps: [npm:stripe 23.0.0]

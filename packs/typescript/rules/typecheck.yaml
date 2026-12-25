@@ -16,4 +16,4 @@ tests:
     - files:
         tsconfig.json: '{"compilerOptions": {"strict": true, "noEmit": true}, "include": ["src"]}'
         src/total.ts: "export const total: number = 12;\n"
-  deps: [{ecosystem: npm, name: typescript, version: 7.0.2}]
+  deps: [npm:typescript 7.0.2]

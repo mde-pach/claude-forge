@@ -29,4 +29,4 @@ tests:
   no_match:
     - files:
         example.py: "from openai import OpenAI, RateLimitError\n\nclient = OpenAI()\nreply = client.chat.completions.create(model=\"gpt-4o\", messages=[{\"role\": \"user\", \"content\": \"hi\"}])\nRETRY_ON = (RateLimitError,)\n"
-  deps: [{ecosystem: pypi, name: openai, version: 3.68.0}]
+  deps: [pypi:openai 3.68.0]

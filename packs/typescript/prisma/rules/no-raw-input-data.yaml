@@ -77,5 +77,5 @@ tests:
         example.ts: "export async function POST(req: Request) {\n  const body = await req.json();\n  const store = { create: (o: { data: unknown }) => o.data };\n  return Response.json(store.create({ data: body }));\n}\n"
     - files:
         example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface SettingDelegate {\n  create(args: { data: Record<string, string> }): PrismaPromise<{ id: number }>;\n}\ndeclare const prisma: { setting: SettingDelegate };\n\nexport async function seed(defaults: Map<string, string>) {\n  await prisma.setting.create({ data: Object.fromEntries(defaults) });\n}\n"
-  deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:@prisma/client 7.10.0, npm:@types/node 24.10.1]
 tools: [prisma]

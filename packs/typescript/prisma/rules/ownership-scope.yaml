@@ -114,5 +114,5 @@ tests:
         example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface UserDelegate {\n  findUnique(args: { where: { id: string } }): PrismaPromise<{ id: string } | null>;\n}\ndeclare const prisma: { user: UserDelegate };\ndeclare function session(): Promise<{ userId: string }>;\n\nexport async function GET() {\n  const me = await session();\n  return Response.json(await prisma.user.findUnique({ where: { id: me.userId } }));\n}\n"
     - files:
         example.ts: "const cache = new Map<string, string>();\nconst repo = { findUnique: (a: { where: { id: string } }) => a.where.id };\n\nexport function GET(id: string) {\n  return repo.findUnique({ where: { id: cache.get(id) ?? \"\" } });\n}\n"
-  deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:@prisma/client 7.10.0, npm:@types/node 24.10.1]
 tools: [prisma]

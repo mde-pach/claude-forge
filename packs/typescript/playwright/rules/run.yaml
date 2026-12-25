@@ -18,7 +18,4 @@ tests:
         playwright.config.ts: "export default { testDir: \"e2e\" };\n"
       files:
         e2e/sum.spec.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"
-  deps:
-    - ecosystem: npm
-      name: '@playwright/test'
-      version: 1.55.0
+  deps: [npm:@playwright/test 1.55.0]

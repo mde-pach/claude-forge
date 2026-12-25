@@ -43,4 +43,4 @@ tests:
         example.ts: "import { sql } from \"kysely\";\n\nconst DESC = \"DESC\";\nexport const dir = sql.raw(DESC);\n"
     - files:
         example.ts: "const cache = { raw: (x: string) => x };\n\nexport const v = (id: string) => cache.raw(`k:${id}`);\n"
-  deps: [{ecosystem: npm, name: kysely, version: "0.29.6"}]
+  deps: [npm:kysely 0.29.6]

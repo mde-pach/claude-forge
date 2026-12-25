@@ -108,4 +108,4 @@ tests:
 
           def plan(scheduler: Scheduler, db: Session) -> None:
               scheduler.add_task(print, db)
-  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}, {ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:fastapi 0.162.0, pypi:httpx 0.28.1, pypi:sqlalchemy 2.0.44]

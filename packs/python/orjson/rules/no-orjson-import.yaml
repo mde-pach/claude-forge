@@ -22,4 +22,4 @@ tests:
         example.py: "import meteorjson as orjson\n\npayload = orjson.loads(b\"{}\")\n"
     - files:
         example.py: "import json\n\npayload = json.loads(\"{}\")\n"
-  deps: [{ecosystem: pypi, name: orjson, version: 3.13.0}]
+  deps: [pypi:orjson 3.13.0]

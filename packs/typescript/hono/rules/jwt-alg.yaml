@@ -28,4 +28,4 @@ tests:
         example.ts: "import { Hono } from \"hono\";\nimport { jwt } from \"hono/jwt\";\n\nconst app = new Hono();\napp.use(\"/api/*\", jwt({ secret: \"s3cret\", alg: \"HS256\" }));\nexport default app;\n"
     - files:
         example.ts: "declare function jwt(o: { secret: string }): void;\n\njwt({ secret: \"x\" });\n"
-  deps: [{ecosystem: npm, name: hono, version: "4.13.22"}]
+  deps: [npm:hono 4.13.22]

@@ -20,5 +20,5 @@ tests:
   no_match:
     - files:
         test_users.py: "import pytest\n\n\n@pytest.fixture\ndef user(clean_db: None) -> dict[str, str]:\n    return {\"name\": \"ada\"}\n\n\n@pytest.mark.usefixtures(\"clean_db\")\ndef test_user(user: dict[str, str]) -> None:\n    assert user[\"name\"] == \"ada\"\n"
-  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}, {ecosystem: pypi, name: pytest-asyncio, version: 1.5.0}]
+  deps: [pypi:pytest 9.2.0, pypi:pytest-asyncio 1.5.0]
 tools: [pytest]

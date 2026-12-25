@@ -37,4 +37,4 @@ tests:
         example.py: "class Base:\n    pass\n\n\nclass Filters(Base):\n    class Meta:\n        fields = \"__all__\"\n"
     - files:
         tests/schemas.py: "from django.contrib.auth.models import User\nfrom ninja import ModelSchema\n\n\nclass UserOut(ModelSchema):\n    class Meta:\n        model = User\n        fields = \"__all__\"\n"
-  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-ninja, version: "1.7.1"}]
+  deps: [pypi:django 6.1.2, pypi:django-ninja 1.7.1]

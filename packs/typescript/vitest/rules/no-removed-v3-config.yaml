@@ -22,5 +22,5 @@ tests:
   no_match:
     - files:
         vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    maxWorkers: 4,\n    projects: [\"packages/*\"],\n    coverage: { provider: \"v8\", include: [\"src/**/*.ts\"] },\n  },\n});\n"
-  deps: [{ecosystem: npm, name: vitest, version: 4.0.0}]
+  deps: [npm:vitest 4.0.0]
 tools: [vitest]

@@ -49,4 +49,4 @@ tests:
   no_match:
     - files:
         example.py: "from transformers import AutoModelForCausalLM, AutoModelForImageTextToText\n\nmodel = AutoModelForCausalLM.from_pretrained(\"gpt2\")\nvlm = AutoModelForImageTextToText\n"
-  deps: [{ecosystem: pypi, name: transformers, version: 5.27.1}]
+  deps: [pypi:transformers 5.27.1]

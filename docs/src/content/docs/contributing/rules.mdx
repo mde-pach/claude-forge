@@ -209,7 +209,7 @@ written over it as the change, and the rule alone judges it as Claude's turn wou
 passes when the rule reports a finding, a `no_match` case when it reports no error. A `fails` case breaks the rule's
 tool (a broken config, say) and passes when what the run says holds its `says`: give one whenever a project can make
 the tool fail, so its failure is known to read well. `tests.deps` declares the packages
-the case's project depends on (`{ecosystem, name, version}`), so conditions and the type service see them.
+the case's project depends on, each at one version (`pypi:django 6.1.2`), so conditions and the type service see them.
 
 ```sh
 forge pack test python/hmac-compare

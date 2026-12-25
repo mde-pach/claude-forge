@@ -20,4 +20,4 @@ tests:
         example.ts: "import { http, HttpResponse } from \"msw\";\n\nexport const handlers = [http.get(\"/user\", () => HttpResponse.json({ id: 1 }))];\n"
     - files:
         example.ts: "import { rest } from \"./api\";\n\nexport const r = rest;\n"
-  deps: [{ecosystem: npm, name: msw, version: 2.0.0}]
+  deps: [npm:msw 2.0.0]

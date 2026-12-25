@@ -114,7 +114,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   count moved, and when several did, at the first of them with the others as related locations (11.1).
 - **04.26** An `ast-grep-ignore` comment in the source suppresses the match it applies to, as ast-grep reads it.
 - **04.27** `where` asks the type service (chapter 06) a question about a metavariable; a match is kept only when the
-  answer confirms it. `needs` names packages the type service needs installed to answer: where one is not, the
+  answer confirms it. `needs` names the packages (chapter 02, no versions) the type service needs installed to answer: where one is not, the
   enforcement is not in effect (04.86). `where` with a ratchet mode,
   and `needs` without `where`, are refused.
 - **04.28** Where the type service cannot answer, an enforcement with `where` is skipped with a note (chapter 08).
@@ -384,7 +384,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.83** A test case is a fixture `{head, files}`: `head` committed first, `files` written over it as the change;
   `files` names each path. A plain-text case (a string) is allowed only when the rule's scope is
   one literal path (a single glob without `*`, `?`, `[` or `{`): it is that file's text. A text case of any other
-  rule is refused at load. `tests.deps` lists the packages (`{ecosystem, name, version}`) the case's project
+  rule is refused at load. `tests.deps` lists the packages (chapter 02), each at one version (`pypi:django 6.1.2`), that the case's project
   declares, every package its rule's and packs' conditions need: the ecosystem's `write-deps` code (02 Code kinds)
   declares them in the case's manifest (never the engine). `forge pack test` installs only those its tools or type
   service read (every declared ecosystem when a tool the project's environment can give runs, a `project` source, since it is looked for in every environment; and the type service's), with the
@@ -637,7 +637,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `mode` | ✓ | ✓ | `forbid` (default), `no-increase`, `no-decrease` |
 | `rule`, `constraints`, `utils` | ✓ | | ast-grep's objects |
 | `where` | ✓ | | map metavariable → type test (below), 04.27 |
-| `needs` | ✓ | | `[{ecosystem, name}]`: packages the type service needs (04.27) |
+| `needs` | ✓ | | list of package without versions: what the type service needs (04.27) |
 | `pattern` | | ✓ | one regex (03.61) |
 | `ignore_case` | | ✓ | bool |
 | `patterns` | | ✓ | `[{pattern, rows?, says?, unless?}]` (below) |
@@ -847,7 +847,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 |---|---|
 | `fails` | rules: `[{head?, files, says}]`, cases where the rule's tool fails, and what its failure says (04.83, 06.73) |
 | `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: a call as a text, `{command, files}`, `{calls}` (04.126) |
-| `deps` | `[{ecosystem, name, version}]`, each with a version |
+| `deps` | list of package, each at one version: `npm:typescript 5.9.3` (04.83) |
 
 ### `policies/<name>.yaml`
 

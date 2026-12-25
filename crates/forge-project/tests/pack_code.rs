@@ -13,7 +13,8 @@ use forge_core::version::Version;
 use forge_model::EcosystemCode as _;
 use forge_model::ports::ThisMachine;
 use forge_packs::model::condition::{Condition, Run};
-use forge_packs::model::items::{Need, SandboxValue, SetupStep};
+use forge_packs::model::items::{SandboxValue, SetupStep};
+use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::Tool;
 use forge_project::{SetupGround, Stages};
 use forge_sdk::action::{
@@ -45,7 +46,7 @@ impl UnitView for Root {
     fn declares(&self, _: &Tool) -> bool {
         false
     }
-    fn lacks(&self, _: &Need) -> bool {
+    fn lacks(&self, _: &PackageOf) -> bool {
         true
     }
     fn holds(&self, _: &Condition<Run>) -> bool {

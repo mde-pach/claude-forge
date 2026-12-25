@@ -14,5 +14,5 @@ tests:
         example.ts: "// biome-ignore lint/suspicious/noDoubleEquals: compares a number with its string form on purpose\nexport const same = (a: number, b: string) => a == b;\n"
     - files:
         example.ts: "export const same = (a: number, b: number) => a === b;\n"
-  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+  deps: [npm:@biomejs/biome 2.6.3]
 tools: [biome]

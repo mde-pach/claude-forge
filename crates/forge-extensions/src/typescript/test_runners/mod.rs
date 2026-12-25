@@ -11,8 +11,9 @@ use std::collections::BTreeMap;
 use forge_core::keypath::Segments;
 use forge_core::pattern::Pattern;
 use forge_core::template::{Hole, Template, one_of};
+use forge_sdk::PackageOf;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
-use forge_sdk::version::{DepVersion, VersionRange, npm_lowest};
+use forge_sdk::version::{DepVersion, npm_lowest};
 use serde::Deserialize;
 
 use crate::support::{ExtError, Setup};
@@ -24,8 +25,6 @@ use edit::{Load, Order, RunnerEdit, with_runner_setup};
 /// The action's value; the setup file's package is one the setup waits for until the project declares it (05.82).
 #[derive(Debug, Clone, Deserialize)]
 struct RunnersValue {
-    /// The ecosystem the runners and the setup file's package are packages of (`npm`).
-    ecosystem: String,
     runners: Vec<Runner>,
     network: Network,
     /// What a test then fails for, said when the random order is turned on (05.70).
@@ -35,18 +34,11 @@ struct RunnersValue {
 /// The setup file's package; not where the project declares one of `unless`.
 #[derive(Debug, Clone, Deserialize)]
 struct Network {
-    package: Package,
+    package: PackageOf,
     #[serde(default)]
-    unless: Vec<String>,
+    unless: Vec<PackageOf>,
     /// What a test then fails for, said when a config loads the setup file (05.70).
     why: String,
-}
-
-/// A package: its name, and what the package manager is given (`nock@^14`).
-#[derive(Debug, Clone, Deserialize)]
-struct Package {
-    name: String,
-    spec: String,
 }
 
 /// A runner: its config (the first of `configs` that exists, else `otherwise`, created when `create`), edited as
@@ -62,7 +54,7 @@ struct Runner {
     create: bool,
     setup: SetupFile,
     #[serde(default)]
-    version: Option<RunnerVersion>,
+    since: Option<Since>,
 }
 
 /// Where a runner's settings go in its config, by the config's kind: JSON (the object `under` names for the file,
@@ -95,12 +87,11 @@ struct SetupFile {
     named: String,
 }
 
-/// The runner's package and the versions that first read the setup file and the random order.
+/// The runner's package at the versions that read the setup file, and at those that read the random order.
 #[derive(Debug, Clone, Deserialize)]
-struct RunnerVersion {
-    package: String,
-    setup: String,
-    shuffle: String,
+struct Since {
+    setup: PackageOf,
+    shuffle: PackageOf,
 }
 
 /// What the text of a created config holds.
@@ -119,25 +110,18 @@ impl Hole for CreatedHole {
 
 pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: RunnersValue = setup.value()?;
-    let eco = value.ecosystem.as_str();
     let net = &value.network;
-    let network_wanted = !net.unless.iter().any(|d| setup.req.depends_on(eco, d));
+    let network_wanted = !net.unless.iter().any(|p| setup.req.declares(p));
     let mut planned: Vec<Planned<'_>> = Vec::new();
     for r in &value.runners {
-        planned.extend(plan(setup, r, eco, network_wanted)?);
+        planned.extend(plan(setup, r, network_wanted)?);
     }
     if planned.is_empty() {
         return Ok(SetupResponse::NothingToDo);
     }
     let loads = planned.iter().any(|p| p.edit.load == Load::Setup);
-    let packages: Vec<DevPackage> = (loads && !setup.req.depends_on(eco, &net.package.name))
-        .then(|| {
-            let p = &net.package;
-            let version = p.spec.strip_prefix(&format!("{}@", p.name)).unwrap_or("").to_owned();
-            DevPackage { name: p.name.clone(), version }
-        })
-        .into_iter()
-        .collect();
+    let packages: Vec<DevPackage> =
+        (loads && !setup.req.declares(&net.package)).then(|| (&net.package).into()).into_iter().collect();
     let shuffles = planned.iter().any(|p| p.edit.order == Order::Shuffle);
     let whys = [(loads, &net.why), (shuffles, &value.shuffle_why)];
     let whys = whys.into_iter().filter(|(added, _)| *added).map(|(_, why)| why.clone()).collect();
@@ -164,7 +148,7 @@ struct Planned<'r> {
 
 /// The edit of a runner's config, where the runner counts (a config of its exists, or its rule is active) and the
 /// config exists or is created; `None` when it gets none.
-fn plan<'r>(setup: &Setup<'_>, r: &'r Runner, eco: &str, network: bool) -> Result<Option<Planned<'r>>, ExtError> {
+fn plan<'r>(setup: &Setup<'_>, r: &'r Runner, network: bool) -> Result<Option<Planned<'r>>, ExtError> {
     let own = first_existing(setup, &r.configs)?;
     if own.is_none() && !setup.req.active_rules.iter().any(|a| a.as_str() == r.rule) {
         return Ok(None);
@@ -174,13 +158,8 @@ fn plan<'r>(setup: &Setup<'_>, r: &'r Runner, eco: &str, network: bool) -> Resul
     if before.is_none() && !r.create {
         return Ok(None);
     }
-    let (setup_ok, shuffle_ok) = match &r.version {
-        Some(v) => {
-            let have = version(setup, eco, &v.package);
-            (in_range(&have, &v.setup)?, in_range(&have, &v.shuffle)?)
-        }
-        None => (true, true),
-    };
+    let reads = |of: fn(&Since) -> &PackageOf| r.since.as_ref().is_none_or(|since| runs(setup, of(since)));
+    let (setup_ok, shuffle_ok) = (reads(|since| &since.setup), reads(|since| &since.shuffle));
     let load = (network && setup_ok).then_some(r.setup.named.as_str());
     let order = if shuffle_ok { Order::Shuffle } else { Order::Kept };
     let edit = with_runner_setup(&file, before.as_deref(), &r.edit, load, order);
@@ -197,19 +176,15 @@ fn first_existing(setup: &Setup<'_>, configs: &[String]) -> Result<Option<String
     Ok(None)
 }
 
-/// The version of a package the project runs: the installed one, else the lowest its declaration admits.
-fn version(setup: &Setup<'_>, eco: &str, name: &str) -> DepVersion {
-    let of = |versions: &BTreeMap<String, BTreeMap<String, String>>| versions.get(eco)?.get(name).cloned();
-    match (of(&setup.req.installed), of(&setup.req.dependencies)) {
+/// Whether the project runs `package` at one of its versions: the installed one, else the lowest its declaration admits.
+fn runs(setup: &Setup<'_>, package: &PackageOf) -> bool {
+    let of = |versions: &BTreeMap<String, BTreeMap<String, String>>| {
+        versions.get(package.ecosystem.as_str())?.get(&package.name).cloned()
+    };
+    let have = match (of(&setup.req.installed), of(&setup.req.dependencies)) {
         (Some(installed), _) => DepVersion::read(&installed),
         (None, Some(declared)) => npm_lowest(&declared),
         (None, None) => DepVersion::Unreadable,
-    }
-}
-
-/// Whether `have` is in the range `range` (the value's own).
-fn in_range(have: &DepVersion, range: &str) -> Result<bool, ExtError> {
-    let r = VersionRange::parse(range)
-        .map_err(|e| ExtError::Unusable { what: format!("the version range {range}"), why: e.to_string() })?;
-    Ok(have.satisfies(&r))
+    };
+    package.range.as_ref().is_none_or(|range| have.satisfies(range))
 }

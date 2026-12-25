@@ -24,4 +24,4 @@ tests:
         src/logo.tsx: "export const Logo = () => <img src=\"logo.png\" alt=\"Logo\" />;\n"
     - files:
         src/index.html: "<!doctype html>\n<html lang=\"en\">\n  <body>\n    <img src=\"logo.png\" alt=\"Logo\">\n  </body>\n</html>\n"
-  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+  deps: [npm:@biomejs/biome 2.6.3]

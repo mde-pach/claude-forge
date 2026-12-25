@@ -20,4 +20,4 @@ tests:
   no_match:
     - files:
         example.py: "from cryptography import x509\n\nbasic = x509.BasicConstraints(ca=False, path_length=None)\n"
-  deps: [{ecosystem: pypi, name: pyopenssl, version: 26.5.1}]
+  deps: [pypi:pyopenssl 26.5.1]

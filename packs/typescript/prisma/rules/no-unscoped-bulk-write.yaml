@@ -27,5 +27,5 @@ tests:
         example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface UserDelegate {\n  deleteMany(args?: { where?: { id?: number } }): PrismaPromise<{ count: number }>;\n  updateMany(args: { where?: { id?: number }; data: { name: string } }): PrismaPromise<{ count: number }>;\n}\ndeclare const prisma: { user: UserDelegate };\n\nexport async function drop(id: number) {\n  await prisma.user.deleteMany({ where: { id } });\n  await prisma.user.updateMany({ where: { id }, data: { name: \"x\" } });\n}\n"
     - files:
         example.ts: "const queue = { deleteMany: (ids?: string[]) => ids?.length ?? 0 };\n\nexport const n = queue.deleteMany();\n"
-  deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}]
+  deps: [npm:@prisma/client 7.10.0]
 tools: [prisma]

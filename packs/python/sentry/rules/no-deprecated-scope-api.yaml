@@ -40,4 +40,4 @@ tests:
   no_match:
     - files:
         example.py: "import sentry_sdk\n\nsentry_sdk.get_isolation_scope().set_tag(\"tenant\", tenant)\nwith sentry_sdk.new_scope() as scope:\n    scope.set_extra(\"job\", job_id)\n"
-  deps: [{ecosystem: pypi, name: sentry-sdk, version: 2.0.0}]
+  deps: [pypi:sentry-sdk 2.0.0]

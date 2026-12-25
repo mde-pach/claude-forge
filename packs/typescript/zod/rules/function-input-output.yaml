@@ -26,4 +26,4 @@ tests:
         example.ts: "import { z } from \"zod\";\n\nexport const Add = z.function({ input: [z.number(), z.number()], output: z.number() });\nexport const add = Add.implement((a, b) => a + b);\n"
     - files:
         example.ts: "const cli = { args: (...a: string[]) => a };\n\nexport const argv = cli.args(\"--help\");\n"
-  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+  deps: [npm:zod 4.1.12]

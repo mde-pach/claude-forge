@@ -33,4 +33,4 @@ tests:
         example.py: "grid = [[0, 0], [0, 0]]\ngrid[0][1] = 5\n"
     - files:
         example.py: "rows: dict[str, dict[str, int]] = {\"a\": {}}\nrows[\"a\"][\"b\"] = 1\n"
-  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+  deps: [pypi:pandas 3.1.0]

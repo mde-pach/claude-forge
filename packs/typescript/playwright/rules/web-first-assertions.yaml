@@ -32,4 +32,4 @@ tests:
         e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"shows the banner\", async ({ page }) => {\n  await page.goto(\"/\");\n  await expect(page.getByRole(\"banner\")).toBeVisible();\n  await expect(page.locator(\"li\")).toHaveCount(3);\n  await expect(page).toHaveTitle(\"Shop\");\n});\n"
     - files:
         e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\nconst cart = { count: async () => 3 };\n\ntest(\"counts\", async () => {\n  expect(await cart.count()).toBe(3);\n});\n"
-  deps: [{ecosystem: npm, name: "@playwright/test", version: "1.57.0"}]
+  deps: [npm:@playwright/test 1.57.0]

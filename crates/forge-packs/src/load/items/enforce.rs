@@ -11,7 +11,7 @@ use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::ast::AstRule;
 use crate::model::condition::Site;
-use crate::model::items::{Action, AstGrep, FilesVia, Need, RunCheck, Scope, ToolCheck};
+use crate::model::items::{Action, AstGrep, FilesVia, RunCheck, Scope, ToolCheck};
 use crate::model::support::Tool;
 use crate::model::values::Polarity;
 use crate::wire::rule as wr;
@@ -32,16 +32,15 @@ pub(super) fn ast_grep(
     };
     let rule = AstRule::new(grammar, &a.rule, a.constraints.as_ref(), a.utils.as_ref());
     ctx.check_ast_rule(file, ptr(&p, "rule"), &rule);
-    let needs = a
-        .needs
-        .iter()
-        .flatten()
-        .enumerate()
-        .filter_map(|(j, n)| {
-            let ecosystem = ctx.resolve::<EcosystemId>(&n.ecosystem, file, format!("{p}/needs/{j}/ecosystem"))?;
-            Some(Need { ecosystem, name: n.name.clone() })
-        })
-        .collect();
+    let needs = a.needs.clone().unwrap_or_default();
+    for (i, package) in needs.iter().enumerate() {
+        let at = ptr(&ptr(&p, "needs"), i);
+        if package.range.is_some() {
+            let why = format!("{package} says versions: `needs` asks only that the package is installed (04.27)");
+            ctx.issues.error(file, at.clone(), why);
+        }
+        ctx.resolve::<EcosystemId>(package.ecosystem.as_str(), file, at);
+    }
     Some(AstGrep {
         mode: a.mode.unwrap_or_default(),
         rule,

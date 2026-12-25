@@ -25,4 +25,4 @@ tests:
         example.py: "from loguru import logger\n\n\ndef paid(order_id: int, amount: float) -> None:\n    logger.info(f\"order {order_id} paid {amount}\")\n    logger.info(\"order {} paid {}\", order_id, amount)\n"
     - files:
         example.py: "import logging\n\nlog = logging.getLogger(__name__)\n\n\ndef paid(order_id: int) -> None:\n    log.info(f\"order {order_id} paid\", extra={\"id\": order_id})\n"
-  deps: [{ecosystem: pypi, name: loguru, version: "0.7.3"}]
+  deps: [pypi:loguru 0.7.3]

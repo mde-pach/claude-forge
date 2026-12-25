@@ -80,4 +80,4 @@ tests:
           @server.tool()
           def pay(order_id: int) -> str:
               raise UrlElicitationRequiredError([])
-  deps: [{ecosystem: pypi, name: mcp, version: "2.3.0"}]
+  deps: [pypi:mcp 2.3.0]

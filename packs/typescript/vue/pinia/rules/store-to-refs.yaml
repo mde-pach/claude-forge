@@ -20,4 +20,4 @@ tests:
         example.ts: "import { defineStore, storeToRefs } from \"pinia\";\n\nexport const useCounter = defineStore(\"c\", { state: () => ({ n: 0 }) });\nexport function f() {\n  const { n } = storeToRefs(useCounter());\n  return n;\n}\n"
     - files:
         example.ts: "function useCounter() {\n  return { n: 1 };\n}\nexport function f() {\n  const { n } = useCounter();\n  return n;\n}\n"
-  deps: [{ecosystem: npm, name: pinia, version: "4.1.0"}, {ecosystem: npm, name: vue, version: "3.5.44"}]
+  deps: [npm:pinia 4.1.0, npm:vue 3.5.44]

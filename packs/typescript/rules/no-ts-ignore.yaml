@@ -9,4 +9,4 @@ enforce:
 tests:
   match: [files: {example.ts: "// @ts-ignore\nconst x: number = \"a\";\n"}, files: {example.ts: "/* @ts-ignore */\nconst x: number = \"a\";\n"}]
   no_match: [files: {example.ts: "// @ts-expect-error legacy API\nconst x: number = \"a\";\n"}, files: {example.ts: "// ts-ignore is banned\nconst y = 1;\n"}]
-  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+  deps: [npm:@biomejs/biome 2.6.3, npm:oxlint 1.90.0, npm:oxlint-tsgolint 7.0.2009]

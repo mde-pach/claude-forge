@@ -23,12 +23,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use rayon::prelude::*;
 
 use crate::catalog::Catalog;
-use crate::ids::{CodeName, DataName, PackId, RoleName, RuleId, ToolId};
-use crate::issues::{FileRef, Issues, Origin};
+use crate::ids::{CodeName, DataName, EcosystemId, PackId, RoleName, RuleId, ToolId};
+use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::model::ast::AstRule;
 use crate::model::code::{Builtin, BuiltinRef, CodeEntry, CodeKind, CodeRef, Inventory, kind};
 use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::data::EngineData;
+use crate::model::package::PackageOf;
 use crate::model::values::DataEntry;
 use crate::model::{Owner, Provenance};
 use crate::source::{BundledChecks, Inputs, TreeFile};
@@ -168,6 +169,18 @@ impl Ctx<'_> {
     /// The name `s` written at `pointer`, when it names something loaded (02.54).
     pub(crate) fn resolve<T: cond::Named>(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<T> {
         self.names.resolve(s, file, pointer, &mut self.issues)
+    }
+
+    /// The packages at `pointer` that a test's project declares: of ecosystems loaded, each at one version.
+    pub(crate) fn test_packages(&mut self, packages: &[PackageOf], pointer: &str, file: &FileRef) {
+        for (i, package) in packages.iter().enumerate() {
+            let at = ptr(pointer, i);
+            if package.version().is_none() {
+                let why = format!("{package}: a test's package is of one version, `npm:typescript 5.9.3`");
+                self.issues.error(file, at.clone(), why);
+            }
+            self.resolve::<EcosystemId>(package.ecosystem.as_str(), file, at);
+        }
     }
 
     /// [`Names::data_name`], its issue recorded.

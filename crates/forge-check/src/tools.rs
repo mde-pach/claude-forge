@@ -4,7 +4,7 @@
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::items::Need;
+use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::Tool;
 use forge_tools::runner::ToolRunner;
 use forge_tools::{BoundOp, OpCall, Refusal, Resolution, ToolSpecs, ToolTable, UnitView};
@@ -33,7 +33,7 @@ pub trait Tools: Sync {
     fn installed(&self, unit: &str, ecosystem: &Ecosystem, name: &str) -> Option<Version>;
 
     /// Those of the packages an enforcement `needs` (04.27) that the environment of the unit at `unit` does not hold.
-    fn lacking<'n>(&self, unit: &str, needs: &'n [Need]) -> Vec<&'n Need>;
+    fn lacking<'n>(&self, unit: &str, needs: &'n [PackageOf]) -> Vec<&'n PackageOf>;
 
     /// The invocation's downloads: the trigger's run policy unless `FORGE_NO_DOWNLOAD` forbids them (06.96, 06.97).
     fn downloads(&self) -> crate::Downloads;
@@ -91,7 +91,7 @@ impl Tools for ToolBench<'_> {
         forge_tools::unit::installed_version(self.units.unit(unit), ecosystem, name)
     }
 
-    fn lacking<'n>(&self, unit: &str, needs: &'n [Need]) -> Vec<&'n Need> {
+    fn lacking<'n>(&self, unit: &str, needs: &'n [PackageOf]) -> Vec<&'n PackageOf> {
         needs.iter().filter(|n| self.units.unit(unit).lacks(n)).collect()
     }
 

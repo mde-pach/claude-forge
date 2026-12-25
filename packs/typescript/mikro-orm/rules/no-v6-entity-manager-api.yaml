@@ -24,4 +24,4 @@ tests:
         example.ts: "import type { EntityManager } from \"@mikro-orm/core\";\n\nexport async function save(em: EntityManager, user: object) {\n  await em.persist(user).flush();\n}\n"
     - files:
         example.ts: "const repo = { persistAndFlush: (u: object) => u };\nexport const r = repo.persistAndFlush({});\n"
-  deps: [{ecosystem: npm, name: '@mikro-orm/core', version: 7.0.0}]
+  deps: [npm:@mikro-orm/core 7.0.0]

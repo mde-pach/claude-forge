@@ -27,4 +27,4 @@ tests:
   no_match:
     - files:
         example.py: "from mcp import MCPError\nfrom mcp.client.streamable_http import streamable_http_client\n\nclient = streamable_http_client(\"http://localhost:8000/mcp\")\n\n\ndef code(error: MCPError) -> int:\n    return error.code\n"
-  deps: [{ecosystem: pypi, name: mcp, version: 2.3.0}]
+  deps: [pypi:mcp 2.3.0]

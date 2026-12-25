@@ -48,4 +48,4 @@ tests:
         example.ts: "import { PutObjectCommand } from \"@aws-sdk/client-s3\";\n\nexport const put = (Key: string, Body: string) => new PutObjectCommand({ Bucket: \"assets\", Key, Body, ACL: \"private\" });\n"
     - files:
         example.ts: "class Upload {\n  constructor(readonly o: object) {}\n}\n\nexport const u = new Upload({ ACL: \"public-read\" });\n"
-  deps: [{ecosystem: npm, name: "@aws-sdk/client-s3", version: "3.1149.0"}]
+  deps: [npm:@aws-sdk/client-s3 3.1149.0]

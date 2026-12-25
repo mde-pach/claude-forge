@@ -26,4 +26,4 @@ tests:
         eslint.config.mjs: "import tseslint from \"typescript-eslint\";\n\nexport default [\n  {\n    files: [\"src/**/*.ts\"],\n    plugins: { \"@typescript-eslint\": tseslint.plugin },\n    languageOptions: { parser: tseslint.parser, parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },\n  },\n];\n"
       files:
         src/admin.ts: "type User = { id: number; name: string };\nexport const admin: User = { id: 1, name: \"a\" };\nexport const same = admin as { id: number };\n"
-  deps: [{ecosystem: npm, name: eslint, version: 10.13.0}, {ecosystem: npm, name: typescript-eslint, version: 8.77.0}, {ecosystem: npm, name: typescript, version: 6.0.3}]
+  deps: [npm:eslint 10.13.0, npm:typescript-eslint 8.77.0, npm:typescript 6.0.3]

@@ -8,6 +8,7 @@
 
 use std::collections::BTreeMap;
 
+use forge_sdk::PackageOf;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use serde::Deserialize;
 
@@ -17,9 +18,6 @@ use forge_core::template::{Hole, Template, one_of};
 mod file;
 
 use file::{Settings, read_settings, with_settings};
-
-/// The ecosystem pytest and its plugins are packages of.
-const ECOSYSTEM: &str = "pypi";
 
 /// The action's value.
 #[derive(Debug, Clone, Deserialize)]
@@ -35,7 +33,7 @@ struct SettingsValue {
     strict: Vec<Strict>,
     /// Dependencies by which the tests connect to this machine (a datastore, a local server).
     #[serde(default)]
-    local: Vec<String>,
+    local: Vec<PackageOf>,
 }
 
 /// How a tool keeps its settings: `options`, the setting of command-line options; `list`, a setting that is a list
@@ -77,17 +75,15 @@ impl Hole for PluginHole {
 /// tool refuses those settings without it).
 #[derive(Debug, Clone, Deserialize)]
 struct Plugin {
-    package: String,
-    /// The oldest release whose settings these are, as a PEP 440 requirement (`>=0.7`); empty: any.
-    #[serde(default)]
-    version: String,
+    /// Its package, at the releases whose settings these are.
+    package: PackageOf,
     plugin: String,
     #[serde(default)]
     unless_opts: Vec<String>,
     #[serde(default)]
     unless_keys: Vec<String>,
     #[serde(default)]
-    unless_deps: Vec<String>,
+    unless_deps: Vec<PackageOf>,
     #[serde(default)]
     options: Vec<String>,
     #[serde(default)]
@@ -162,7 +158,7 @@ impl Want {
         }
         for (k, v) in &p.keys {
             let s = Setting::of(v).ok_or_else(|| ExtError::Unusable {
-                what: format!("the setting {k} of {}", p.package),
+                what: format!("the setting {k} of {}", p.package.name),
                 why: "neither a boolean nor an integer".to_owned(),
             })?;
             self.keys.push((k.clone(), s));
@@ -200,12 +196,12 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let Some(cfg) = read_settings(setup, &value.tool, layout)? else {
         return Ok(SetupResponse::NothingToDo);
     };
-    // The request's names are normalised, as the data's are written (PEP 503).
-    let declared = |n: &str| setup.req.depends_on(ECOSYSTEM, n);
-    let local = value.local.iter().any(|d| declared(d));
+    // The request's names are normalised, as the setup's are written (PEP 503).
+    let declared = |p: &PackageOf| setup.req.declares(p);
+    let local = value.local.iter().any(declared);
     let mut add: Vec<(DevPackage, Brings)> = Vec::new();
     let mut want = Want::default();
-    let offered = value.plugins.iter().filter(|p| !p.unless_deps.iter().any(|d| declared(d)));
+    let offered = value.plugins.iter().filter(|p| !p.unless_deps.iter().any(declared));
     for p in offered.filter(|p| !cfg.disables(layout, &p.plugin)) {
         // its settings are there without the plugin: the tool refuses them, so the plugin is offered alone
         let alone = p.set_in(&cfg);
@@ -213,8 +209,7 @@ pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
             want.plugin(p, local)?;
         }
         if !declared(&p.package) {
-            let package = DevPackage { name: p.package.clone(), version: p.version.clone() };
-            add.push((package, if alone { Brings::Nothing } else { p.brings() }));
+            add.push(((&p.package).into(), if alone { Brings::Nothing } else { p.brings() }));
         }
     }
     for st in value.strict.iter().filter(|st| !cfg.has(&st.set)) {

@@ -21,4 +21,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { createUIMessageStream, type UIMessage } from \"ai\";\n\nexport const greet: UIMessage = { id: \"1\", role: \"user\", parts: [{ type: \"text\", text: \"Hi\" }] };\nexport const stream = createUIMessageStream({ execute: () => {} });\n"
-  deps: [{ecosystem: npm, name: ai, version: 5.0.0}]
+  deps: [npm:ai 5.0.0]

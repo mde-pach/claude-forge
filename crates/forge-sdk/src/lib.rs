@@ -49,5 +49,6 @@ pub mod version;
 pub use error::SdkError;
 pub use forge_packs::CodeKind;
 pub use forge_packs::model::code::kind;
+pub use forge_packs::model::package::PackageOf;
 pub use ports::Ports;
 pub use registry::{Built, Grammars, Registry, RegistryIssue};

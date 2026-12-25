@@ -5,11 +5,11 @@ use super::enforce::{ast_grep, run_check, tool_check};
 use super::grep::grep;
 use super::settings::settings;
 use super::{Env, Here, SetupRef, patterns};
-use crate::ids::{EcosystemId, RuleId, ToolId};
+use crate::ids::{RuleId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::condition::Site;
-use crate::model::items::{Enforcement, Fix, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch, TestDep};
+use crate::model::items::{Enforcement, Fix, Rule, RuleCase, RuleTests, Scope, ScopeFiles, Scratch};
 use crate::model::values::{FilePattern, Polarity};
 use crate::wire::rule as wr;
 
@@ -156,12 +156,8 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
     };
     let matching = t.match_.iter().flatten().enumerate().filter_map(|(i, c)| case("match", i, c)).collect();
     let not_matching = t.no_match.iter().flatten().enumerate().filter_map(|(i, c)| case("no_match", i, c)).collect();
-    let mut deps = Vec::new();
-    for (i, d) in t.deps.iter().flatten().enumerate() {
-        if let Some(e) = ctx.resolve::<EcosystemId>(&d.ecosystem, file, format!("/tests/deps/{i}/ecosystem")) {
-            deps.push(TestDep { ecosystem: e, name: d.name.clone(), version: d.version.clone() });
-        }
-    }
+    let deps = t.deps.clone().unwrap_or_default();
+    ctx.test_packages(&deps, "/tests/deps", file);
     let failing = t
         .fails
         .iter()

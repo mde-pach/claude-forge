@@ -22,4 +22,4 @@ tests:
         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\ninterface Job {\n  waitUntil: (p: Promise<void>) => void;\n}\n\nexport function run(ctx: Job, work: Promise<void>): void {\n  const { waitUntil } = ctx;\n  waitUntil(work);\n}\n"
     - files:
         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport function headers(request: Request): string | null {\n  const { url } = request;\n  return url;\n}\n"
-  deps: [{ecosystem: npm, name: "@cloudflare/workers-types", version: "5.20261010.1"}]
+  deps: [npm:@cloudflare/workers-types 5.20261010.1]

@@ -35,4 +35,4 @@ tests:
         example.ts: "import { create } from \"zustand\";\nimport { useShallow } from \"zustand/react/shallow\";\n\ntype Cart = { items: string[]; total: number };\nconst useCart = create<Cart>()(() => ({ items: [], total: 0 }));\n\nexport function useSummary() {\n  const total = useCart((s) => s.total);\n  const both = useCart(useShallow((s) => ({ count: s.items.length, total: s.total })));\n  return [total, both];\n}\n"
     - files:
         example.ts: "function useMemoized<T>(make: () => T): T {\n  return make();\n}\n\nexport const point = useMemoized(() => ({ x: 1, y: 2 }));\n"
-  deps: [{ecosystem: npm, name: zustand, version: "5.0.15"}, {ecosystem: npm, name: react, version: "19.2.0"}, {ecosystem: npm, name: "@types/react", version: "19.2.2"}]
+  deps: [npm:zustand 5.0.15, npm:react 19.2.0, npm:@types/react 19.2.2]

@@ -42,4 +42,4 @@ tests:
         example.ts: "const $ = (s: TemplateStringsArray, ...v: unknown[]) => s.join(\"\") + v.length;\n\nexport const text = $`a ${{ raw: \"b\" }}`;\n"
     - files:
         example.ts: "export function status() {\n  return Bun.spawnSync([\"sh\", \"-c\", \"git status\"]);\n}\n"
-  deps: [{ecosystem: npm, name: "@types/bun", version: "1.3.1"}]
+  deps: [npm:@types/bun 1.3.1]

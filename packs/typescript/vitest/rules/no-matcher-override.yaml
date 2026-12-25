@@ -30,5 +30,5 @@ tests:
         example.test.ts: "import { expect } from \"vitest\";\n\nexpect.extend({\n  toBeWithinRange(received: number, floor: number, ceiling: number) {\n    const pass = received >= floor && received <= ceiling;\n    return { pass, message: () => \"out of range\" };\n  },\n});\n"
     - files:
         example.test.ts: "const registry = { extend(o: object) { return o; } };\n\nregistry.extend({ toEqual: () => true });\n"
-  deps: [{ecosystem: npm, name: vitest, version: "5.0.4"}]
+  deps: [npm:vitest 5.0.4]
 tools: [vitest]

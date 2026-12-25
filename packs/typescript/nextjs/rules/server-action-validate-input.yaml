@@ -60,4 +60,4 @@ tests:
         example.ts: "'use server';\n\nexport async function ping(formData: FormData) {\n  return \"pong\";\n}\n"
     - files:
         example.ts: "async function update(formData: FormData) {\n  return JSON.parse(String(formData.get(\"json\")));\n}\n"
-  deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+  deps: [npm:next 16.0.0]

@@ -34,5 +34,5 @@ tests:
         example.test.ts: "test(\"saves\", () => {\n  const save = jest.fn();\n  save(1);\n  expect(save).toHaveBeenCalledWith(1);\n  expect(save).toHaveReturned();\n  expect(() => { throw new Error(\"x\"); }).toThrow(\"x\");\n  expect(jest.createMockFromModule(\"fs\")).toBeDefined();\n});\n"
     - files:
         example.test.ts: "import { expect, test, vi } from \"vitest\";\n\ntest(\"saves\", () => {\n  const save = vi.fn();\n  save(1);\n  expect(save).toBeCalledWith(1);\n});\n"
-  deps: [{ecosystem: npm, name: jest, version: 30.0.0}]
+  deps: [npm:jest 30.0.0]
 tools: [jest]

@@ -27,4 +27,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { graphql } from \"msw/graphql\";\nimport { HttpResponse } from \"msw/http\";\n\nconst api = graphql.link(\"https://api.example.com/graphql\");\nexport const handlers = [api.query(\"GetUser\", () => HttpResponse.json({ data: { user: { name: \"John\" } } }))];\n"
-  deps: [{ecosystem: npm, name: msw, version: 3.0.0}]
+  deps: [npm:msw 3.0.0]

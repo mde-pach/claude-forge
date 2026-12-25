@@ -16,4 +16,4 @@ tests:
         pnpm-workspace.yaml: "packages:\n  - packages/*\nallowBuilds:\n  esbuild: true\n"
     - files:
         pnpm-workspace.yaml: "auditConfig:\n  ignoreGhsas:\n    - GHSA-xxxx-yyyy-zzzz\n"
-  deps: [{ecosystem: npm, name: pnpm, version: 11.0.0}]
+  deps: [npm:pnpm 11.0.0]

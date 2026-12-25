@@ -14,6 +14,7 @@ use super::settings::Settings;
 use crate::fields::part;
 use crate::model::grep::{Installs, RecordAfter};
 use crate::model::items::{PatternMode, Phase, Severity, TypeTest};
+use crate::model::package::PackageOf;
 
 /// A rule: a convention the project holds, with the enforcements that check it. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -128,15 +129,9 @@ pub(crate) struct AstGrep {
     pub(crate) utils: Option<Map<String, Value>>,
     #[serde(rename = "where")]
     pub(crate) where_: Option<IndexMap<String, TypeTest>>,
-    pub(crate) needs: Option<Vec<Need>>,
+    /// The packages the type service needs installed to answer (`pypi:asyncpg-stubs`).
+    pub(crate) needs: Option<Vec<PackageOf>>,
     pub(crate) stand_in: Option<True>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Need {
-    pub(crate) ecosystem: String,
-    pub(crate) name: String,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -317,7 +312,8 @@ pub(crate) struct RuleTests {
     pub(crate) no_match: Option<Vec<Case>>,
     /// Cases where the rule's tool fails, and what the failure must say (06.73).
     pub(crate) fails: Option<Vec<FailCase>>,
-    pub(crate) deps: Option<Vec<TestDep>>,
+    /// The packages the case's project declares, each at one version (`pypi:asyncpg 0.32.0`).
+    pub(crate) deps: Option<Vec<PackageOf>>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -344,12 +340,4 @@ pub(crate) struct Fixture {
     pub(crate) head: Option<IndexMap<String, String>>,
     #[schemars(extend("minProperties" = 1))]
     pub(crate) files: IndexMap<String, String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct TestDep {
-    pub(crate) ecosystem: String,
-    pub(crate) name: String,
-    pub(crate) version: String,
 }

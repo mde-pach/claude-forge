@@ -65,4 +65,4 @@ tests:
   no_match:
     - files:
         example.py: "from typing import Annotated\n\nfrom pydantic import BaseModel, Field, TypeAdapter\nfrom pydantic_settings import BaseSettings\n\nCode = Annotated[str, Field(max_length=8)]\n\n\nclass Item(BaseModel):\n    code: Code\n\n\nclass Settings(BaseSettings):\n    debug: bool = False\n\n\nitems = TypeAdapter(list[int]).validate_json(\"[1, 2]\")\n"
-  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}, {ecosystem: pypi, name: pydantic-settings, version: "2.16.1"}]
+  deps: [pypi:pydantic 2.14.1, pypi:pydantic-settings 2.16.1]

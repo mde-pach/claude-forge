@@ -19,4 +19,4 @@ tests:
         example.ts: "import { useForm, useWatch } from \"react-hook-form\";\n\nexport function useSignup() {\n  const { watch, control } = useForm<{ email: string; name: string }>();\n  const email = watch(\"email\");\n  const name = useWatch({ control, name: \"name\" });\n  return email + name;\n}\n"
     - files:
         example.ts: "const watch = (): number => 1;\n\nexport const v = watch();\n"
-  deps: [{ecosystem: npm, name: react-hook-form, version: "7.66.0"}, {ecosystem: npm, name: react, version: "19.2.0"}, {ecosystem: npm, name: "@types/react", version: "19.2.2"}]
+  deps: [npm:react-hook-form 7.66.0, npm:react 19.2.0, npm:@types/react 19.2.2]

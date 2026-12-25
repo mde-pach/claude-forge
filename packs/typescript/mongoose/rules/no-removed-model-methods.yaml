@@ -26,4 +26,4 @@ tests:
         example.ts: "import { Schema, model } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ email: String, active: Boolean }));\nexport const total = () => User.countDocuments({ active: true });\nexport const drop = (email: string) => User.findOneAndDelete({ email });\nexport const rename = (email: string) => User.updateOne({ email }, { email: email.toLowerCase() });\n"
     - files:
         example.ts: "const counter = { count: () => 1, remove: () => 0 };\nexport const n = counter.count() + counter.remove();\n"
-  deps: [{ecosystem: npm, name: mongoose, version: 8.0.0}]
+  deps: [npm:mongoose 8.0.0]

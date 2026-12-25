@@ -30,4 +30,4 @@ tests:
         example.ts: "import type { Response } from \"express\";\n\nexport function done(res: Response, user: { id: string }) {\n  res.status(201).json(user);\n  res.redirect(301, \"/login\");\n  res.send(\"ok\");\n}\n"
     - files:
         example.ts: "const socket = { send: (data: string, flags: number) => data.length + flags };\nsocket.send(\"ping\", 1);\n"
-  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]
+  deps: [npm:@types/express 5.0.6, npm:express 5.0.0]

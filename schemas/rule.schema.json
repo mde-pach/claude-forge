@@ -1648,8 +1648,9 @@
             "null"
           ],
           "items": {
-            "$ref": "#/$defs/Need"
-          }
+            "type": "string"
+          },
+          "description": "The packages the type service needs installed to answer (`pypi:asyncpg-stubs`)."
         },
         "stand_in": {
           "enum": [
@@ -1768,22 +1769,6 @@
         }
       },
       "description": "A type or declaration a `where` test names: `{package, module, name}`, each any of its values; an empty part\nmatches any."
-    },
-    "Need": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ecosystem": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "ecosystem",
-        "name"
-      ]
     },
     "Grep": {
       "type": "object",
@@ -3026,8 +3011,9 @@
             "null"
           ],
           "items": {
-            "$ref": "#/$defs/TestDep"
-          }
+            "type": "string"
+          },
+          "description": "The packages the case's project declares, each at one version (`pypi:asyncpg 0.32.0`)."
         }
       }
     },
@@ -3095,26 +3081,6 @@
       "required": [
         "files",
         "says"
-      ]
-    },
-    "TestDep": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ecosystem": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "version": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "ecosystem",
-        "name",
-        "version"
       ]
     }
   }

@@ -22,4 +22,4 @@ tests:
         example.py: "from psycopg_pool import AsyncConnectionPool\n\npool = AsyncConnectionPool(\"dbname=shop\", open=False)\n\n\nasync def startup() -> None:\n    await pool.open()\n"
     - files:
         example.py: "from psycopg_pool import ConnectionPool\n\n\ndef run() -> None:\n    with ConnectionPool(\"dbname=shop\") as pool:\n        pool.wait()\n"
-  deps: [{ecosystem: pypi, name: psycopg, version: "3.3.6"}, {ecosystem: pypi, name: psycopg-pool, version: "3.3.3"}]
+  deps: [pypi:psycopg 3.3.6, pypi:psycopg-pool 3.3.3]

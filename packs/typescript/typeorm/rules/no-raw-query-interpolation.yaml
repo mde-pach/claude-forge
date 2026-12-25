@@ -39,5 +39,5 @@ tests:
         example.ts: "import type { DataSource } from \"typeorm\";\n\nexport function find(ds: DataSource, email: string) {\n  return ds.query(\"SELECT * FROM users WHERE email = $1\", [email]);\n}\n"
     - files:
         example.ts: "const client = { query: (sql: string) => sql };\n\nexport const r = (t: string) => client.query(`SELECT * FROM ${t}`);\n"
-  deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+  deps: [npm:typeorm 1.1.2, npm:reflect-metadata 0.2.2]
 tools: [typeorm]

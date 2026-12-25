@@ -32,4 +32,4 @@ tests:
         example.py: "import re\n\nfrom fastapi import FastAPI\n\napp = FastAPI()\nword = re.compile(\"[a-z]+\")\n\n\ndef Query(regex: str) -> str:\n    return regex\n\n\nq = Query(regex=\"x\")\n"
     - files:
         example.py: "from fastapi import APIRouter\n\n\ndef make(root_path: str) -> APIRouter:\n    return APIRouter()\n\n\nrouter = make(root_path=\"/v1\")\n"
-  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}]
+  deps: [pypi:fastapi 0.162.0]

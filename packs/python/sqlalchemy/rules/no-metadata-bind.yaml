@@ -23,4 +23,4 @@ tests:
         example.py: "class Engine:\n    def execute(self, sql: str) -> str:\n        return sql\n\n\nresult = Engine().execute(\"run\")\n"
     - files:
         example.py: "def select(items: list[int]) -> int:\n    return items[0]\n\n\nfirst = select([1, 2])\n"
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.59}]
+  deps: [pypi:sqlalchemy 2.0.59]

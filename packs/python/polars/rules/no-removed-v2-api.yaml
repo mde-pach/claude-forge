@@ -21,4 +21,4 @@ tests:
         example.py: "import polars as pl\n\n\ndef reshape(df: pl.DataFrame) -> pl.DataFrame:\n    return df.unpivot(index=[\"id\"], on=[\"a\", \"b\"]).with_row_index()\n\n\ndef sizes(df: pl.DataFrame) -> pl.DataFrame:\n    return df.group_by(\"region\").len()\n"
     - files:
         example.py: "import pandas as pd\n\n\ndef long(df: pd.DataFrame) -> pd.DataFrame:\n    return df.melt(id_vars=[\"id\"])\n"
-  deps: [{ecosystem: pypi, name: polars, version: 2.2.0}, {ecosystem: pypi, name: pandas, version: 3.1.0}]
+  deps: [pypi:polars 2.2.0, pypi:pandas 3.1.0]

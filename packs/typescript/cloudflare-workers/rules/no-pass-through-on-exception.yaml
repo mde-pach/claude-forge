@@ -15,4 +15,4 @@ tests:
         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    try {\n      return await fetch(request);\n    } catch (error) {\n      ctx.waitUntil(Promise.resolve(console.error(error)));\n      return new Response(\"upstream failed\", { status: 502 });\n    }\n  },\n};\n"
     - files:
         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nclass Gate {\n  passThroughOnException(): void {}\n}\n\nexport function open(gate: Gate): void {\n  gate.passThroughOnException();\n}\n"
-  deps: [{ecosystem: npm, name: "@cloudflare/workers-types", version: "5.20261010.1"}]
+  deps: [npm:@cloudflare/workers-types 5.20261010.1]

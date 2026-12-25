@@ -21,4 +21,4 @@ tests:
         example.py: "class SessionAuthentication:\n    def enforce_csrf(self, request):\n        return None\n\n\nclass Relaxed(SessionAuthentication):\n    def enforce_csrf(self, request):\n        return None\n"
     - files:
         example.py: "from rest_framework.authentication import SessionAuthentication\n\n\nclass AuditedSession(SessionAuthentication):\n    def authenticate(self, request):\n        return super().authenticate(request)\n"
-  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: djangorestframework, version: "3.18.3"}]
+  deps: [pypi:django 6.1.2, pypi:djangorestframework 3.18.3]

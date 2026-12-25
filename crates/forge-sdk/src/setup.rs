@@ -1,9 +1,10 @@
-//! The contract of a `setup-action` (spec 05, a setup action `{extension: {name, value}}`). The code proposes;
+//! The contract of a `setup-action` (spec 05, a setup action's `run: forge/<name>`). The code proposes;
 //! apply writes: every edit it returns becomes a change apply makes (or shows) on the project's files, so the code
 //! itself writes nothing.
 
 use std::collections::BTreeMap;
 
+use forge_packs::model::package::PackageOf;
 use serde_json::Value;
 
 use crate::action::UnitRequest;
@@ -70,6 +71,13 @@ pub struct DevPackage {
     pub name: String,
     /// The version requirement in the ecosystem's syntax; empty: any.
     pub version: String,
+}
+
+impl From<&PackageOf> for DevPackage {
+    fn from(package: &PackageOf) -> DevPackage {
+        let version = package.range.as_ref().map(|r| r.as_str().to_owned()).unwrap_or_default();
+        DevPackage { name: package.name.clone(), version }
+    }
 }
 
 /// What a setup action proposes.

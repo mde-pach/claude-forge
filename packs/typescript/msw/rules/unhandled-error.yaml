@@ -31,4 +31,4 @@ tests:
         example.ts: "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen({ onUnhandledRequest: \"error\" });\n"
     - files:
         example.ts: "import { createServer } from \"node:http\";\n\nexport const server = createServer();\nserver.listen(3000);\n"
-  deps: [{ecosystem: npm, name: msw, version: "2.15.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:msw 2.15.0, npm:@types/node 24.10.1]

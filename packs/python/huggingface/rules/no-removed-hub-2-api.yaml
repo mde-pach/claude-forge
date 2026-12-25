@@ -31,4 +31,4 @@ tests:
   no_match:
     - files:
         example.py: "from huggingface_hub import upload_folder\n\nupload_folder(repo_id=\"acme/data\", folder_path=\"data\", repo_type=\"dataset\")\n"
-  deps: [{ecosystem: pypi, name: huggingface-hub, version: 2.7.0}]
+  deps: [pypi:huggingface-hub 2.7.0]

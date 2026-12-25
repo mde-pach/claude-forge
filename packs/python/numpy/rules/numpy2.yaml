@@ -17,4 +17,4 @@ tests:
   no_match:
     - files:
         example.py: "import numpy as np\n\nmissing = np.nan\nvalues = np.array([1.5, 2.5], dtype=np.float64)\ntotal = np.prod(values)\n"
-  deps: [{ecosystem: pypi, name: numpy, version: 2.5.5}]
+  deps: [pypi:numpy 2.5.5]

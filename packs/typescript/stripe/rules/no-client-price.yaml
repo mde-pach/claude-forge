@@ -62,4 +62,4 @@ tests:
         example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  return stripe.checkout.sessions.create({ mode: \"payment\", line_items: [{ price: \"price_123\", quantity: Number(body.quantity) }] });\n}\n"
     - files:
         example.ts: "export async function POST(req: Request) {\n  const body = await req.json();\n  const orders = { create: (o: { amount: number }) => o.amount };\n  return Response.json({ total: orders.create({ amount: body.amount }) });\n}\n"
-  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+  deps: [npm:stripe 23.0.0]

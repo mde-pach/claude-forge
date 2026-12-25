@@ -39,4 +39,4 @@ tests:
         example.ts: "async function fetch(url: string): Promise<string> {\n  return url;\n}\n\nexport const page = fetch(\"/home\");\n"
     - files:
         example.ts: "export async function create(init: RequestInit) {\n  return fetch(\"https://api.example.com/items\", { ...init, method: \"POST\" });\n}\n"
-  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:@types/node 24.10.1]

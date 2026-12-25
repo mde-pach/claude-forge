@@ -24,4 +24,4 @@ tests:
         example.ts: "import { Schema } from \"mongoose\";\n\nexport const userSchema = new Schema({ email: String });\nuserSchema.pre(\"save\", async function () {\n  this.set(\"email\", String(this.get(\"email\")).toLowerCase());\n});\n"
     - files:
         example.ts: "const hooks = { pre: (name: string, fn: (next: () => void) => void) => fn(() => name) };\nhooks.pre(\"save\", function (next) {\n  next();\n});\n"
-  deps: [{ecosystem: npm, name: mongoose, version: 9.0.0}]
+  deps: [npm:mongoose 9.0.0]

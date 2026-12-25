@@ -22,4 +22,4 @@ tests:
         example.py: "from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter\nfrom opentelemetry.sdk.trace.export import BatchSpanProcessor\n\nprocessor = BatchSpanProcessor(OTLPSpanExporter())\n"
     - files:
         example.py: "from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor\n\nprocessor = SimpleSpanProcessor(ConsoleSpanExporter())\n"
-  deps: [{ecosystem: pypi, name: opentelemetry-sdk, version: "1.45.1"}, {ecosystem: pypi, name: opentelemetry-exporter-otlp, version: "1.45.1"}]
+  deps: [pypi:opentelemetry-sdk 1.45.1, pypi:opentelemetry-exporter-otlp 1.45.1]

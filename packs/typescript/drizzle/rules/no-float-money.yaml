@@ -31,4 +31,4 @@ tests:
         example.ts: "import { pgTable, real, serial } from \"drizzle-orm/pg-core\";\n\nexport const ratings = pgTable(\"ratings\", {\n  id: serial(\"id\").primaryKey(),\n  taxRate: real(\"tax_rate\"),\n  totalScore: real(\"total_score\"),\n});\n"
     - files:
         example.ts: "const real = (n: string) => ({ n });\n\nexport const shape = { price: real(\"price\") };\n"
-  deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}]
+  deps: [npm:drizzle-orm 0.45.4]

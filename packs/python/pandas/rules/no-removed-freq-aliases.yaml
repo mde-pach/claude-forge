@@ -54,4 +54,4 @@ tests:
         example.py: "def date_range(start: str, freq: str) -> list[str]:\n    return [start, freq]\n\n\nx = date_range(\"2024\", freq=\"M\")\n"
     - files:
         example.py: "import pandas as pd\n\nlabel = str(\"M\")\n"
-  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+  deps: [pypi:pandas 3.1.0]

@@ -17,7 +17,7 @@ enforce:
       where:
         C: {type: {package: django, module: django.db.transaction, name: Atomic}}
         F: {declared: {package: django, module: django.db.transaction, name: atomic}}
-      needs: [{ecosystem: pypi, name: django-stubs}]
+      needs: [pypi:django-stubs]
 tests:
   match:
     - files:
@@ -29,4 +29,4 @@ tests:
   no_match:
     - files:
         example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nimport contextlib\n\nfrom asgiref.sync import sync_to_async\nfrom django.db import transaction\n\n\n@transaction.atomic\ndef publish_sync(pk: int) -> None:\n    with transaction.atomic():\n        print(pk)\n\n\nasync def publish(pk: int) -> None:\n    with contextlib.suppress(KeyError):\n        await sync_to_async(publish_sync)(pk)\n"
-  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]
+  deps: [pypi:django 6.1.2, pypi:django-stubs 6.1.2]

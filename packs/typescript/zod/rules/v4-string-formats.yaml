@@ -36,4 +36,4 @@ tests:
         example.ts: "class ZodString {\n  email(): string {\n    return \"\";\n  }\n}\n\nexport const e = new ZodString().email();\n"
     - files:
         example.ts: "export const user = { email: (): string => \"a@b\" };\nexport const e = user.email();\n"
-  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+  deps: [npm:zod 4.1.12]

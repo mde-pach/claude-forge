@@ -9,4 +9,4 @@ enforce:
 tests:
   match: [files: {example.ts: "const x = y as any"}, files: {example.ts: "function f(a: any) {}"}]
   no_match: [files: {example.ts: "const x: unknown = y"}, files: {example.ts: "const many = 1"}]
-  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+  deps: [npm:@biomejs/biome 2.6.3, npm:oxlint 1.90.0, npm:oxlint-tsgolint 7.0.2009]

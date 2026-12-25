@@ -74,6 +74,4 @@ tests:
         example.py: "import requests\n\n\ndef fetch(url: str) -> str:\n    return requests.get(url, timeout=5).text\n"
     - files:
         example.py: "from flask import Flask, request\n\napp = Flask(__name__)\ncache: dict[str, str] = {}\n\n\n@app.route(\"/cached\")\ndef cached() -> str:\n    url = request.args[\"url\"]\n    return cache.get(url, \"\")\n"
-  deps:
-    - {ecosystem: pypi, name: requests, version: "2.32.3"}
-    - {ecosystem: pypi, name: httpx, version: "0.28.1"}
+  deps: [pypi:requests 2.32.3, pypi:httpx 0.28.1]

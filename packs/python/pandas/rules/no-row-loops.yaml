@@ -24,4 +24,4 @@ tests:
         example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df.apply(len)\n"
     - files:
         example.py: "class Report:\n    def iterrows(self) -> list[int]:\n        return []\n\n\nfor r in Report().iterrows():\n    pass\n"
-  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+  deps: [pypi:pandas 3.1.0]

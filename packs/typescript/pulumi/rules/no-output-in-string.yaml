@@ -34,4 +34,4 @@ tests:
         example.ts: "import * as pulumi from \"@pulumi/pulumi\";\n\nexport function url(host: pulumi.Output<string>) {\n  const viaInterpolate = pulumi.interpolate`https://${host}/health`;\n  const viaApply = host.apply((h) => `https://${h}/health`);\n  return [viaInterpolate, viaApply];\n}\n"
     - files:
         example.ts: "export function url(host: string, port: number) {\n  return `https://${host}:` + port;\n}\n"
-  deps: [{ecosystem: npm, name: "@pulumi/pulumi", version: "3.268.0"}]
+  deps: [npm:@pulumi/pulumi 3.268.0]

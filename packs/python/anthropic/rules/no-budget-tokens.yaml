@@ -27,4 +27,4 @@ tests:
         example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=16000,\n    thinking={\"type\": \"adaptive\"},\n    output_config={\"effort\": \"high\"},\n    messages=[],\n)\n"
     - files:
         example.py: "class Chat:\n    def create(self, **kwargs: object) -> None:\n        pass\n\n\nChat().create(model=\"claude-opus-5-5\", thinking={\"type\": \"enabled\", \"budget_tokens\": 8000})\n"
-  deps: [{ecosystem: pypi, name: anthropic, version: "2.3.0"}]
+  deps: [pypi:anthropic 2.3.0]

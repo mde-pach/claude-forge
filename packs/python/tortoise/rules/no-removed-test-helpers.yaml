@@ -37,4 +37,4 @@ tests:
   no_match:
     - files:
         tests/conftest.py: "import pytest\nfrom tortoise.contrib.test import tortoise_test_context\n\n\n@pytest.fixture\nasync def db():\n    async with tortoise_test_context([\"app.models\"]) as ctx:\n        yield ctx\n"
-  deps: [{ecosystem: pypi, name: tortoise-orm, version: 1.1.9}]
+  deps: [pypi:tortoise-orm 1.1.9]

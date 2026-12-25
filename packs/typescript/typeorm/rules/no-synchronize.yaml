@@ -66,4 +66,4 @@ tests:
         example.ts: "class Store {\n  constructor(readonly opts: { synchronize: boolean }) {}\n}\n\nexport const s = new Store({ synchronize: true });\n"
     - files:
         example.ts: "import { Module } from \"@nestjs/common\";\nimport { ConfigModule } from \"@nestjs/config\";\n\n@Module({ imports: [ConfigModule.forRoot({ synchronize: true })] })\nexport class AppModule {}\n"
-  deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+  deps: [npm:typeorm 1.1.2, npm:reflect-metadata 0.2.2]

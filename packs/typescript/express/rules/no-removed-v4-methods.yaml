@@ -30,4 +30,4 @@ tests:
         example.ts: "import express from \"express\";\n\nconst app = express();\napp.param(\"id\", (req, res, next, id) => next());\napp.delete(\"/user/:id\", (req, res) => {\n  if (req.acceptsEncodings(\"br\")) res.sendFile(\"/srv/app.js.br\");\n  else res.json({ id: req.params.id });\n});\n"
     - files:
         example.ts: "const store = { del: (k: string) => k, param: (k: string) => k };\nstore.del(\"a\");\nstore.param(\"b\");\n"
-  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]
+  deps: [npm:@types/express 5.0.6, npm:express 5.0.0]

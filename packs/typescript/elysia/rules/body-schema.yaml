@@ -37,4 +37,4 @@ tests:
         example.ts: "import { Elysia } from \"elysia\";\n\nexport const app = new Elysia().post(\"/ping\", ({ set }) => { set.status = 204; });\n"
     - files:
         example.ts: "const router = { post: (p: string, h: (c: { body: unknown }) => unknown) => h({ body: p }) };\n\nexport const r = router.post(\"/x\", ({ body }) => body);\n"
-  deps: [{ecosystem: npm, name: elysia, version: "1.4.30"}]
+  deps: [npm:elysia 1.4.30]

@@ -12,7 +12,7 @@ use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::environment::{LaunchHole, ManifestSays};
 use serde::{Deserialize, Serialize};
 
-use forge_packs::model::items::Need;
+use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::Tool;
 
 /// A unit's environment of one ecosystem, as its package manager made it (spec 03.66–03.70): found once per run,
@@ -65,7 +65,7 @@ pub trait UnitView {
     fn declares(&self, tool: &Tool) -> bool;
 
     /// Whether the package an enforcement needs (`needs`, 04.27) is not installed in the unit's environment.
-    fn lacks(&self, need: &Need) -> bool;
+    fn lacks(&self, need: &PackageOf) -> bool;
 
     /// Whether a run-time condition holds in the unit (a substitute's `when`).
     fn holds(&self, when: &Condition<Run>) -> bool;

@@ -20,4 +20,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { afterEveryRender, afterRenderEffect, provideZonelessChangeDetection } from \"@angular/core\";\n\nexport const appConfig = { providers: [provideZonelessChangeDetection()] };\nexport { afterEveryRender, afterRenderEffect };\n"
-  deps: [{ecosystem: npm, name: '@angular/core', version: 20.0.0}]
+  deps: [npm:@angular/core 20.0.0]

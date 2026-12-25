@@ -29,4 +29,4 @@ tests:
         example.py: "from collections.abc import AsyncIterator\n\nfrom sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine\n\nSessionLocal = async_sessionmaker(create_async_engine(\"sqlite+aiosqlite://\"), expire_on_commit=False)\n\n\nasync def get_db() -> AsyncIterator[AsyncSession]:\n    async with SessionLocal() as session:\n        yield session\n"
     - files:
         example.py: "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import Session, sessionmaker\n\nSessionLocal = sessionmaker(create_engine(\"sqlite://\"))\n\n\ndef make() -> Session:\n    return SessionLocal()\n"
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:sqlalchemy 2.0.44]

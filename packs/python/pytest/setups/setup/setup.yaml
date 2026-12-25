@@ -21,22 +21,19 @@ actions:
         legacy: ini_options
         plugin_off: {option: "-p", value: "no:{plugin}"}
       plugins:
-        - package: pytest-socket
-          version: ">=0.7"
+        - package: pypi:pytest-socket >=0.7
           plugin: socket
           unless_opts: [--disable-socket, --allow-hosts, --force-enable-socket]
           options: [--disable-socket, --allow-unix-socket]
           local_options: ["--allow-hosts=127.0.0.1,localhost,::1"]
           why: reaches the network
       # on by being installed; pytest-random-order instead is the project's choice
-        - package: pytest-randomly
-          version: ">=3.15"
+        - package: pypi:pytest-randomly >=3.15
           plugin: randomly
-          unless_deps: [pytest-random-order]
+          unless_deps: [pypi:pytest-random-order]
           why: depends on the order the tests run in
       # well before Forge's 300-second cap on the whole run, with the test's traceback
-        - package: pytest-timeout
-          version: ">=2.3"
+        - package: pypi:pytest-timeout >=2.3
           plugin: timeout
           unless_opts: [--timeout]
           unless_keys: [timeout]
@@ -55,5 +52,5 @@ actions:
           why: is marked xfail and passes
     # the tests connect to this machine (a datastore, a broker, a local server): pytest-socket
     # then allows it (local_options), so the offer does not break such a suite
-      local: [psycopg, psycopg2, psycopg2-binary, psycopg-binary, asyncpg, aiopg, pymysql, mysqlclient, aiomysql, asyncmy, redis, aioredis, valkey, pymongo, motor, beanie, elasticsearch, opensearch-py, cassandra-driver, pika, aio-pika, kafka-python, aiokafka, confluent-kafka, nats-py, celery, django, pytest-django, pytest-postgresql, pytest-mysql, pytest-redis, pytest-mongodb, testcontainers, pytest-docker, pytest-httpserver, pytest-localserver, pytest-xprocess, uvicorn, minio, moto]
+      local: [pypi:psycopg, pypi:psycopg2, pypi:psycopg2-binary, pypi:psycopg-binary, pypi:asyncpg, pypi:aiopg, pypi:pymysql, pypi:mysqlclient, pypi:aiomysql, pypi:asyncmy, pypi:redis, pypi:aioredis, pypi:valkey, pypi:pymongo, pypi:motor, pypi:beanie, pypi:elasticsearch, pypi:opensearch-py, pypi:cassandra-driver, pypi:pika, pypi:aio-pika, pypi:kafka-python, pypi:aiokafka, pypi:confluent-kafka, pypi:nats-py, pypi:celery, pypi:django, pypi:pytest-django, pypi:pytest-postgresql, pypi:pytest-mysql, pypi:pytest-redis, pypi:pytest-mongodb, pypi:testcontainers, pypi:pytest-docker, pypi:pytest-httpserver, pypi:pytest-localserver, pypi:pytest-xprocess, pypi:uvicorn, pypi:minio, pypi:moto]
     what: set pytest's plugins and strictness in {files}

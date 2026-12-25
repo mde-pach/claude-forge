@@ -17,7 +17,4 @@ tests:
   no_match:
     - files:
         src/sum.test.ts: "import { expect, test } from \"vitest\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"
-  deps:
-    - ecosystem: npm
-      name: vitest
-      version: 3.2.4
+  deps: [npm:vitest 3.2.4]

@@ -30,5 +30,5 @@ tests:
         example.mts: "import { dirname, join } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\n\nconst __dirname = dirname(fileURLToPath(import.meta.url));\n\nexport const config = join(__dirname, \"config.json\");\nexport const here = import.meta.dirname;\n"
     - files:
         example.mts: "import { createRequire } from \"node:module\";\n\nconst require = createRequire(import.meta.url);\n\nexport const pkg = require(\"./package.json\");\n"
-  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:@types/node 24.10.1]
 tools: [tsc]

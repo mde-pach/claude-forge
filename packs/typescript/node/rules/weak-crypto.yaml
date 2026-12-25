@@ -21,4 +21,4 @@ tests:
         example.ts: "import { createHash } from \"node:crypto\";\n\nexport const digest = (data: string) => createHash(\"sha256\").update(data).digest(\"hex\");\n"
     - files:
         example.ts: "function createHash(alg: string): string {\n  return alg;\n}\n\nexport const label = createHash(\"md5\");\n"
-  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [npm:@types/node 24.10.1]

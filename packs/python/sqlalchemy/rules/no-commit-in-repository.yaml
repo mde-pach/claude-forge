@@ -64,4 +64,4 @@ tests:
 
           def save(conn: sqlite3.Connection) -> None:
               conn.commit()
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  deps: [pypi:sqlalchemy 2.0.44]

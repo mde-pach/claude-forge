@@ -27,4 +27,4 @@ tests:
         example.py: "import structlog\n\nlog: structlog.typing.FilteringBoundLogger = structlog.get_logger()\n\n\ndef login(uid: int) -> None:\n    log.info(\"user_login\", user_id=uid)\n"
     - files:
         example.py: "import logging\n\nlog = logging.getLogger(__name__)\n\n\ndef login(uid: int) -> None:\n    log.info(f\"user {uid} logged in\")\n"
-  deps: [{ecosystem: pypi, name: structlog, version: "26.1.0"}]
+  deps: [pypi:structlog 26.1.0]

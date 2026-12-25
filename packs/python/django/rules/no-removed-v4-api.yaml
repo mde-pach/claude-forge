@@ -46,4 +46,4 @@ tests:
   no_match:
     - files:
         example.py: "from django.urls import path\nfrom django.utils.encoding import force_str\nfrom django.utils.translation import gettext_lazy as _\n\nfrom shop import views\n\nTITLE = _(\"Orders\")\nlabel = force_str(b\"ok\")\nurlpatterns = [path(\"orders/\", views.orders)]\n"
-  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}]
+  deps: [pypi:django 6.1.2]

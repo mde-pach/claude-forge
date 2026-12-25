@@ -26,4 +26,4 @@ tests:
         example.ts: "import { trace } from \"@opentelemetry/api\";\n\nconst span = trace.getTracer(\"app\").startSpan(\"GET /\");\nspan.setAttributes({ \"http.request.method\": \"GET\", \"http.response.status_code\": 200, \"db.system.name\": \"postgresql\" });\nspan.end();\n"
     - files:
         example.ts: "const headers = new Map<string, string>();\nconst el = { setAttribute: (k: string, v: string) => headers.set(k, v) };\nel.setAttribute(\"http.method\", \"GET\");\n"
-  deps: [{ecosystem: npm, name: "@opentelemetry/api", version: "1.9.1"}]
+  deps: [npm:@opentelemetry/api 1.9.1]

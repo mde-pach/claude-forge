@@ -19,4 +19,4 @@ tests:
   no_match:
     - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"}
       files: {src/sync.ts: "async function save(): Promise<void> {}\n\nexport async function sync(): Promise<void> {\n  await save();\n}\n"}
-  deps: [{ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+  deps: [npm:oxlint 1.90.0, npm:oxlint-tsgolint 7.0.2009]

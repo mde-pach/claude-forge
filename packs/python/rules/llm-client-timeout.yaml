@@ -24,4 +24,4 @@ tests:
         example.py: "from anthropic import Anthropic\n\nclient = Anthropic(timeout=30.0)\n"
     - files:
         example.py: "def fetch(url: str, timeout: float | None = 5) -> str:\n    return url\n\n\nfetch(\"https://example.com\", timeout=None)\n"
-  deps: [{ecosystem: pypi, name: anthropic, version: "2.3.0"}, {ecosystem: pypi, name: openai, version: "3.37.0"}]
+  deps: [pypi:anthropic 2.3.0, pypi:openai 3.37.0]

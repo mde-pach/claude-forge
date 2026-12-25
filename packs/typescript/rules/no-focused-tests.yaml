@@ -10,4 +10,4 @@ enforce:
 tests:
   match: [files: {example.test.ts: "it.only(\"x\", () => {});\n"}, files: {example.test.ts: "test.describe.only(\"y\", () => {});\n"}, files: {example.test.ts: "test.only.each([[1]])(\"z\", () => {});\n"}, files: {src/cart_test.ts: "test.only(\"x\", () => {});\n"}, files: {test/cart.ts: "describe.only(\"x\", () => {});\n"}]
   no_match: [files: {example.test.ts: "it(\"x\", () => {});\n"}, files: {example.test.ts: "test.describe(\"y\", () => {});\n"}]
-  deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+  deps: [npm:@biomejs/biome 2.6.3]
