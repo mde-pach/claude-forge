@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use crate::hook::Saved;
 use crate::ids::{CommandId, EcosystemId, RoleName};
 use crate::issues::{Origin, ptr};
+use crate::load::cond::no_format;
 use crate::load::{Ctx, Found, find_cycle, globs};
 use crate::model::support::{CommandModel, Role};
 use crate::wire::{Kind, role as wr};
@@ -24,7 +25,8 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         let Ok(name) = RoleName::parse(&f.id) else {
             continue;
         };
-        let Some(w) = ctx.reader.read::<wr::RoleFile>(Kind::Role, &file, f.file.content.as_bytes(), &mut ctx.issues)
+        let Some(mut w) =
+            ctx.reader.read::<wr::RoleFile>(Kind::Role, &file, f.file.content.as_bytes(), &mut ctx.issues)
         else {
             continue;
         };
@@ -39,7 +41,10 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         for (i, p) in w.part_of.iter().flatten().enumerate() {
             part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
         }
-        for (i, part) in w.config.iter().flatten().enumerate() {
+        for (i, part) in w.config.iter_mut().flatten().enumerate() {
+            for (at, unknown) in part.read_formats(|f| ctx.names.engine.format_of(f)) {
+                ctx.issues.error(&file, format!("/config/{i}{at}"), no_format(&unknown));
+            }
             for (at, unknown) in part.unknown() {
                 let why = format!("{{{unknown}}} is no value this part reads (03.44)");
                 ctx.issues.error(&file, format!("/config/{i}{at}"), why);

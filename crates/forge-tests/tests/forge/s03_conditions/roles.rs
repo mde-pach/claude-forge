@@ -160,7 +160,7 @@ fn s03_62_role_globs_are_relative_to_the_unit() {
 fn configured_role(invalid: &str) -> Value {
     role(json!({
         "config": [{
-            "from": [{"file": "acme.toml", "format": "toml", "key": "acme"}],
+            "from": {"file": "acme.toml", "key": "acme"},
             "values": {"dirs": {"key": "dirs", "invalid": invalid, "note": "{value} is not in the repository"}},
             "patterns": ["{dirs}/**"],
             "needs": ["dirs"],

@@ -112,7 +112,7 @@ fn nearest(n: &Nearest, templates: &[RoleGlob], files: &RepoFiles) -> Option<Pat
     let skipped = |f: &str| dir_of(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg));
     let manifests: Vec<&str> = files.matching(&[named]).into_iter().filter(|f| !skipped(f)).collect();
     let selects = |f: &&&str| {
-        let value = files.document(f, n.format).and_then(Result::ok).and_then(|v| n.key.value(&v));
+        let value = n.format.and_then(|as_| files.document(f, as_)).and_then(Result::ok).and_then(|v| n.key.value(&v));
         value.is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
     };
     let selected: BTreeSet<String> = manifests.iter().filter(selects).map(|f| dir_of(f).to_owned()).collect();

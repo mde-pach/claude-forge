@@ -1,25 +1,25 @@
 # apply writes the list on one line (`language_servers: ["go", "rust"]`); Serena writes it one language a line.
 description: "the source files of the languages Serena serves here (.serena/project.yml as forge apply writes it), whose reads count towards code/use-serena"
 config:
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?python_ty"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?python_ty"?(?:$|[,\]])'}]}
     patterns: ["*[!/].py"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?typescript"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?typescript"?(?:$|[,\]])'}]}
     patterns: ["*[!/].ts", "*[!/].tsx", "*[!/].js", "*[!/].jsx", "*[!/].mts", "*[!/].cts"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?typescript_tsgo"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?typescript_tsgo"?(?:$|[,\]])'}]}
     patterns: ["*[!/].ts", "*[!/].tsx", "*[!/].js", "*[!/].jsx", "*[!/].mts", "*[!/].cts"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?terraform"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?terraform"?(?:$|[,\]])'}]}
     patterns: ["*[!/].tf"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?rust"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?rust"?(?:$|[,\]])'}]}
     patterns: ["*[!/].rs"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?go"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?go"?(?:$|[,\]])'}]}
     patterns: ["*[!/].go"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?java"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?java"?(?:$|[,\]])'}]}
     patterns: ["*[!/].java"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?ruby"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?ruby"?(?:$|[,\]])'}]}
     patterns: ["*[!/].rb"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?php"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?php"?(?:$|[,\]])'}]}
     patterns: ["*[!/].php"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?csharp"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?csharp"?(?:$|[,\]])'}]}
     patterns: ["*[!/].cs"]
-  - from: [{file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?swift"?(?:$|[,\]])'}]}]
+  - from: {file: .serena/project.yml, steps: [{capture: '(?ms)\A# Written by the project''s tooling.*^(?:\s*- |language_servers: \[[^\]\n]*)"?swift"?(?:$|[,\]])'}]}
     patterns: ["*[!/].swift"]

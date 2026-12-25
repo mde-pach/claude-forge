@@ -3,10 +3,11 @@ files: ["**/settings.py", "**/settings/*.py"]
 config:
   # pytest-django's DJANGO_SETTINGS_MODULE in the pytest options
   - from:
-      - {file: pytest.ini, format: ini, key: pytest, even_empty: true}
-      - {file: pyproject.toml, format: toml, key: [tool.pytest.ini_options, tool.pytest]}
-      - {file: tox.ini, format: ini, key: pytest}
-      - {file: setup.cfg, format: ini, key: "tool:pytest"}
+      first_existing:
+        - {file: pytest.ini, key: pytest, even_empty: true}
+        - {file: pyproject.toml, key: tool.pytest.ini_options|tool.pytest}
+        - {file: tox.ini, key: pytest}
+        - {file: setup.cfg, key: "tool:pytest"}
     values:
       module: {key: DJANGO_SETTINGS_MODULE, steps: [{keep: '^[A-Za-z_][\w.]*$'}, {replace: ['\.', '/']}], invalid: fail}
     patterns: ["{module}.py", "{module}/*.py"]

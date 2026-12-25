@@ -2,9 +2,10 @@ description: generated API and database clients
 config:
   # each generator block's output in the Prisma schema, relative to it
   - from:
-      - {file: package.json, format: jsonc, key: prisma.schema, is: string}
-      - {exists: prisma/schema.prisma}
-      - {exists: schema.prisma}
+      first_existing:
+        - {file: package.json, key: prisma.schema, is: string}
+        - {exists: prisma/schema.prisma}
+        - {exists: schema.prisma}
     values:
       schema: {path: repo, invalid: fail}
     each:

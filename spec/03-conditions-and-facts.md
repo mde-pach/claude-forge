@@ -217,10 +217,11 @@
   its first language (03.39) that has some. `compare: {comments: true}` (04.57) and `related`'s
   `comments: true` (04.63) read it; a file of no such language has no comment lines.
 - **03.59** `config-formats` maps a file name, or `*.<extension>`, to its format; a file whose settings a rule checks
-  or reads (04.50), a condition's `key`, a dependency source's `files`, a workspace declaration's `file` and an
-  environment's `package_manifest` take their file name's format, else its extension's, else they are refused at load.
-  The files of one dependency source have one format; a source whose `read` names no key reads their whole text,
-  whatever they are named, and one that reads both a key and the whole text is rejected.
+  or reads (04.50), a condition's `key`, a dependency source's `files`, a workspace declaration's `file`, a file whose
+  keys a role reads (Formats, Source) and an environment's `package_manifest` take their file name's format, else its
+  extension's, else they are refused at load. The files of one dependency source have one format; a source whose
+  `read` names no key reads their whole text, whatever they are named, and one that reads both a key and the whole
+  text is rejected.
 - **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`) and the form of Forge's
   block in its file; apply's commit check uses the first manager found by rank (10.40).
 - **03.63** `test-blocks` holds, per language (its key is a language of chapter 03's `languages`), the ast-grep rules
@@ -388,15 +389,15 @@ Part:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `from` | list of Source | The first source found is read; absent (with no `nearest`): the part always applies, source `default`. |
+| `from` | Source \| `{first_existing: [Source]}` | The source read, or the first of several that is found; absent (with no `nearest`): the part always applies, source `default`. |
 | `values` | map name → Value | Values read, used as `{name}` in `patterns`. |
 | `patterns` | list of template | `{name}` replaced by the value, a name `values`, `each.values` or `nearest` (`{dir}`) of the part gives, checked at load; a list value gives one pattern per item; an empty segment collapses. |
 | `needs` | list of value name | Applies only when one of these values was read non-empty. |
 | `otherwise` | list of glob | Patterns (source `default`) when the part does not apply. |
 | `each` | `{files, matches?, values, needs?, patterns}` | Reads each matching file in turn as the source. |
-| `nearest` | `{file, skip, format, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
+| `nearest` | `{file, skip, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
 
-Source: `{file, format?, key?: key | [key], is?, even_empty?, steps?}` (the file as its `format`, absent: text, at its `key`, absent: the whole document; several keys: the tables found, merged; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), `{exists: path}`.
+Source: `<file>`, `{file, key?, is?, even_empty?, steps?}` (`key`, a key path, `a|b` the first present; `is`, the kind its value must be; `even_empty`: a missing key reads as an empty table; `steps`: its items through them, not found when none is left), or `{exists: path}`, found where the path is there. A file is read as `config-formats` says of its name (03.59) where the source has a `key` or a value takes a `key` from it, and as its text otherwise, whatever its name: `drizzle.config.json` read through `steps` is a text.
 
 Value: `key` (a key path, chapter 04 Formats; a wildcard path gives the list of what it reaches), `from` (its own Source), `steps`, `path: repo | file`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order. A value's items are a list's strings, else the value itself; an empty one is not read.
 

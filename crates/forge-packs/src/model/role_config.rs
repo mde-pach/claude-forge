@@ -10,8 +10,9 @@ use forge_core::pattern::Replacement;
 use forge_core::template::Template;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
+use serde_json::Value;
 
-use crate::fields::{OneOrMany, True, marker, one_or_many, refused_at, some_one_or_many};
+use crate::fields::{OneOrMany, True, marker, part, refused_at, some_one_or_many};
 use crate::model::condition::ValueKind;
 use crate::model::holes::{holes, names};
 use crate::model::values::{DataFormat, Pattern};
@@ -71,8 +72,10 @@ fn name<'de, D: Deserializer<'de>>(d: D) -> Result<Glob, D::Error> {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Part {
-    /// The sources, the first found read; empty (with no `nearest`): the part always applies.
-    #[serde(default)]
+    /// What it reads: a source, or the first of several that is found (`first_existing`); absent (with no `nearest`): the
+    /// part always applies.
+    #[serde(default, deserialize_with = "sources")]
+    #[schemars(with = "Option<Sources>")]
     pub from: Vec<Source>,
     /// The values read, by name (`{name}` in `patterns`).
     #[serde(default)]
@@ -94,6 +97,37 @@ pub struct Part {
 }
 
 impl Part {
+    /// Gives each file read by its keys the format of its name (03.59): a source with a `key`, or one a value takes a key
+    /// from; any other is read as its text. The files whose name has none, each with where it is written.
+    pub(crate) fn read_formats(&mut self, of: impl Fn(&str) -> Option<DataFormat>) -> Vec<(String, String)> {
+        let mut unknown = Vec::new();
+        let mut give = |format: &mut Option<DataFormat>, file: &str, at: String| {
+            *format = of(file);
+            if format.is_none() {
+                unknown.push((at, file.to_owned()));
+            }
+        };
+        let keyed = self.values.values().any(|v| v.from.is_none() && v.key.is_some());
+        let several = self.from.len() > 1;
+        for (i, s) in self.from.iter_mut().enumerate() {
+            let at = if several { format!("/from/first_existing/{i}") } else { "/from".to_owned() };
+            if let Some(file) = s.file.as_ref().filter(|_| keyed || s.key.is_some()) {
+                give(&mut s.format, file, at);
+            }
+        }
+        for (name, v) in &mut self.values {
+            let keyed = v.key.is_some();
+            let Some(s) = &mut v.from else { continue };
+            if let Some(file) = s.file.as_ref().filter(|_| keyed || s.key.is_some()) {
+                give(&mut s.format, file, format!("/values/{name}/from"));
+            }
+        }
+        if let Some(n) = &mut self.nearest {
+            give(&mut n.format, n.file.as_str(), "/nearest/file".to_owned());
+        }
+        unknown
+    }
+
     /// The names its texts write that no value it reads has, each with where it is written.
     pub(crate) fn unknown(&self) -> Vec<(String, &str)> {
         let own = |n: &str| self.values.contains_key(n) || (self.nearest.is_some() && n == NEAREST_DIR);
@@ -151,8 +185,9 @@ pub struct Nearest {
     /// Directory names whose manifests are not read.
     #[serde(default)]
     pub skip: Vec<String>,
-    /// How it parses.
-    pub format: DataFormat,
+    /// How it parses: the format of its name (03.59).
+    #[serde(skip)]
+    pub format: Option<DataFormat>,
     /// The key path.
     #[schemars(with = "String")]
     pub key: KeyPath,
@@ -160,30 +195,104 @@ pub struct Nearest {
     pub equals: String,
 }
 
-/// Where a part or a value reads: `{exists: path}`, or `{file}` read as its `format` (absent: text) at its `key`,
-/// then through its `steps`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+/// Where a part or a value reads: a file, or a path whose presence is what is read.
+#[derive(Debug, Clone, JsonSchema)]
+#[schemars(with = "SourceFile", rename = "RoleSource")]
 pub struct Source {
     /// The file.
     pub file: Option<String>,
-    /// A path whose presence (a file, or a directory holding one) is the source.
+    /// A path whose presence is the source.
     pub exists: Option<String>,
-    /// How the file parses; absent: its text.
+    /// How the file parses, where its keys are read: the format of its name (03.59); `None`: it is read as its text.
     pub format: Option<DataFormat>,
-    /// The key path; several: the tables found, merged in order; absent: the whole document.
-    #[serde(default, deserialize_with = "one_or_many")]
-    #[schemars(with = "OneOrMany<String>")]
-    pub key: Vec<KeyPath>,
+    /// The key path; absent: the whole document.
+    pub key: Option<KeyPath>,
     /// The steps its value goes through; a source they leave no item is not found.
-    #[serde(default)]
     pub steps: Vec<Step>,
     /// A missing key reads as an empty table.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
     pub even_empty: bool,
     /// The kind the value must be.
     pub is: Option<ValueKind>,
+}
+
+/// A source written as a mapping.
+#[derive(Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "RoleSourcePart")]
+struct SourcePart {
+    /// The file, relative to the repository: read by its keys in the format of its name (03.59) where the source or a
+    /// value of it has a `key`, else as its text.
+    file: Option<String>,
+    /// A path whose presence (a file, or a directory holding one) is the source.
+    exists: Option<String>,
+    /// The key path (`a|b` the first present); absent: the whole document.
+    #[schemars(with = "Option<String>")]
+    key: Option<KeyPath>,
+    /// The steps its value goes through; a source they leave no item is not found.
+    #[serde(default)]
+    steps: Vec<Step>,
+    /// A missing key reads as an empty table.
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
+    even_empty: bool,
+    /// The kind the value must be.
+    is: Option<ValueKind>,
+}
+
+#[derive(JsonSchema)]
+#[schemars(untagged)]
+#[expect(dead_code, reason = "the schema of a source")]
+enum SourceFile {
+    /// A file.
+    Whole(String),
+    /// A part of a file, or a path that is there.
+    Part(SourcePart),
+}
+
+// a text is a file, a mapping says what of it, read with its own error
+impl<'de> Deserialize<'de> for Source {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Source, D::Error> {
+        let SourcePart { file, exists, key, steps, even_empty, is } = match Value::deserialize(d)? {
+            Value::String(file) => SourcePart { file: Some(file), ..SourcePart::default() },
+            written => part(&written, "").map_err(serde::de::Error::custom)?,
+        };
+        if file.is_some() == exists.is_some() {
+            return Err(serde::de::Error::custom(
+                "a source is a file or a path that exists: write one of `file` and `exists`",
+            ));
+        }
+        Ok(Source { file, exists, format: None, key, steps, even_empty, is })
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "FirstSource")]
+struct FirstExisting {
+    /// The sources, the first found read.
+    #[schemars(length(min = 2))]
+    first_existing: Vec<Source>,
+}
+
+#[derive(JsonSchema)]
+#[schemars(untagged)]
+#[expect(dead_code, reason = "the schema of `from`")]
+enum Sources {
+    /// One source.
+    One(Source),
+    /// The first of these that is found: a file that is there, holding its `key` when it has one.
+    First(FirstExisting),
+}
+
+/// A part's `from`: one source, or the first of several.
+fn sources<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Source>, D::Error> {
+    let written = Value::deserialize(d)?;
+    let read = if written.get("first_existing").is_some() {
+        part(&written, "").map(|FirstExisting { first_existing }| first_existing)
+    } else {
+        part(&written, "").map(|one: Source| vec![one])
+    };
+    read.map_err(serde::de::Error::custom)
 }
 
 /// How a value is read and changed, in the field order of the spec.

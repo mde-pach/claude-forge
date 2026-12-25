@@ -3,13 +3,14 @@ files: ["drizzle/**"]
 config:
   # drizzle.config.*'s out (default ./drizzle), read from the text: a code config is never run
   - from:
-      - {file: drizzle.config.ts, format: text}
-      - {file: drizzle.config.mts, format: text}
-      - {file: drizzle.config.cts, format: text}
-      - {file: drizzle.config.js, format: text}
-      - {file: drizzle.config.mjs, format: text}
-      - {file: drizzle.config.cjs, format: text}
-      - {file: drizzle.config.json, format: text}
+      first_existing:
+        - drizzle.config.ts
+        - drizzle.config.mts
+        - drizzle.config.cts
+        - drizzle.config.js
+        - drizzle.config.mjs
+        - drizzle.config.cjs
+        - drizzle.config.json
     values:
       out: {steps: [{capture: '(?m)^[ \t]*["'']?out["'']?[ \t]*:[ \t]*["''`]([^"''`]*)["''`]'}], path: repo, default: drizzle}
     patterns: ["{out}/**"]

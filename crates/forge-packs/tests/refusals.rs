@@ -577,6 +577,23 @@ fn s03_45_part_of_names_a_known_role_without_cycles() {
     );
     cycle.assert_refused_at(".forge/packs/acme/roles/", "/part_of");
 }
+/// A source is a file or a path that exists, read by its keys only in a format its name has (03.59).
+#[rstest]
+#[case::no_format(json!({"file": "acme.conf", "key": "dirs"}), "/config/0/from", "acme.conf has no format")]
+#[case::a_later_one(json!({"first_existing": ["a.json", {"file": "acme.conf", "key": "dirs"}]}), "/config/0/from/first_existing/1", "acme.conf has no format")]
+#[case::a_file_and_a_path(json!({"file": "a.json", "exists": "b"}), "/config/0/from", "one of `file` and `exists`")]
+#[case::neither(json!({"key": "dirs"}), "/config/0/from", "one of `file` and `exists`")]
+#[case::a_format(json!({"file": "a.json", "format": "json"}), "/config/0/from/format", "format is not a field")]
+#[case::a_list(json!(["a.json", "b.json"]), "/config/0/from", "")]
+fn s03_46_what_a_role_reads(#[case] from: Value, #[case] at: &str, #[case] says: &str) {
+    let p = Load::new();
+    p.pack(
+        &Pack::new("acme")
+            .role("notes", role(json!({"files": ["a/**"], "config": [{"from": from, "patterns": ["b/**"]}]}))),
+    );
+    let said = p.assert_refused_at(".forge/packs/acme/roles/notes.yaml", at);
+    assert!(said["message"].as_str().is_some_and(|m| m.contains(says)), "{said}");
+}
 /// A role's patterns name the values its part reads, and an environment's launch the tool (03.44, 03.66).
 #[test]
 fn s03_44_b_a_placeholder_no_value_gives_is_refused() {
@@ -585,7 +602,7 @@ fn s03_44_b_a_placeholder_no_value_gives_is_refused() {
         p.pack(&Pack::new("acme").role("notes", role(json!({"files": ["a/**"], "config": [part]}))));
         p
     };
-    let from = json!([{"file": "a.json", "format": "json"}]);
+    let from = json!("a.json");
     let values = json!({"dir": {"key": "dir"}});
     let file = ".forge/packs/acme/roles/notes.yaml";
     let pattern = config(json!({"from": from, "values": values, "patterns": ["{folder}/**"]}));

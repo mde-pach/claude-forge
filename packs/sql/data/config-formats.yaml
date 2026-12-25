@@ -1,0 +1,2 @@
+# Sqitch's config, INI sections in a file its name does not say (sqitch.org/docs/manual/sqitch-config).
+sqitch.conf: ini
