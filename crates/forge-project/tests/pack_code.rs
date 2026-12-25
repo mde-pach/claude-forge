@@ -377,7 +377,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
     };
     let proposed = host.setup(&ground, setup, code, ("", value));
     assert_eq!(proposed, SetupResponse::Failed("the setup-action breaks-setup broke".to_owned()));
-    let server = json!({"name": "s", "languages": {}, "deprecated": []});
+    let server = json!({"name": "s", "language_ids": {}});
     let launch = ServerLaunch {
         root: root.clone(),
         folder: root.clone(),
