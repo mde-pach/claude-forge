@@ -502,7 +502,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.102** The guard reads each simple command through its command model: its options, subcommand and `does`; a
   command without a model is read by the shell grammar alone.
 - **04.103** The longest of a subcommand's `names` that matches selects it; an alias ending in `{version}` also matches
-  its name followed by a version (`python3.12`, `pip3`).
+  its name followed by a version (`python3.12`, `pip3`), and a policy's entry on the command holds for them too: `pip install`
+  holds for `pip3.12 install`.
 - **04.104** An option of a kind written in `<>` (`<value>`, `<dir>`: 06 Formats, "Kinds of option") takes the next word;
   `--x=v` (or `-x=v`) is read as `--x` with the value `v` whatever its kind. An option of any other kind
   (`editable`, `no-op`) takes no word, unless it is also listed in a kind that takes one. An option no kind lists
