@@ -18,19 +18,19 @@ operations:
       [-shellcheck=, -pyflakes=, -no-color, -format,
        '{{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{"\x20"}}{{.Kind}}:{{"\x20"}}{{.Message}}\n{{end}}',
        -config-file, "{config}", "{files}", "{args}"]
+    read:
+      files: scope
+      writes:
+        config:
+          file: actionlint.yaml
+          blocks: {files: [.github/actionlint.yaml, .github/actionlint.yml], keep: [self-hosted-runner, config-variables]}
+      exit: {ok: [0], found: [1]}
+      findings:
+        lines:
+          - pattern: '^(?P<path>\S+?):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*)$'
+        unmatched: true
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
 errors: {stream: stderr}
-read:
-  lint:
-    files: scope
-    writes:
-      config:
-        file: actionlint.yaml
-        blocks: {files: [.github/actionlint.yaml, .github/actionlint.yml], keep: [self-hosted-runner, config-variables]}
-    exit: {ok: [0], found: [1]}
-    lines:
-      - pattern: '^(?P<path>\S+?):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*)$'
-    unmatched: true
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:

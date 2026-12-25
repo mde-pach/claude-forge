@@ -4,10 +4,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use forge_core::output::Severity;
 use forge_core::pattern::Pattern;
 
-use super::{Format, Hit, LinePattern, LineRead, LineRole, Locating, Once, ReadContext, json};
+use super::{Findings, Hit, LinePattern, LineRole, Once, ReadContext, json};
 
 /// The named groups of `pattern`'s first match in `text`, as fields.
 fn fields_of(pattern: &Pattern, text: &str) -> Option<Fields> {
@@ -49,18 +48,11 @@ fn line_quoting(root: &Path, path: &str, needle: &str) -> Option<u32> {
 
 /// Reads a report's text (or the output) with a reader's line part (06.75–06.79). `Err` when a JSON report
 /// cannot be read.
-pub fn read_items(
-    r: &LineRead,
-    locating: Locating,
-    text: &str,
-    status: i32,
-    ctx: &ReadContext<'_>,
-) -> Result<Vec<Hit>, String> {
-    let read = ItemRead { r, locating, status: status.to_string(), ctx, prefixes: ctx.prefixes() };
-    match (r.format, &r.json) {
-        (Format::Json, None) => Ok(Vec::new()),
-        (Format::Json, Some(spec)) => read.json(spec, text),
-        _ => Ok(read.lines(text)),
+pub fn read_items(r: &Findings, text: &str, status: i32, ctx: &ReadContext<'_>) -> Result<Vec<Hit>, String> {
+    let read = ItemRead { r, status: status.to_string(), ctx, prefixes: ctx.prefixes() };
+    match &r.json {
+        Some(spec) => read.json(spec, text),
+        None => Ok(read.lines(text)),
     }
 }
 
@@ -68,8 +60,7 @@ type Fields = BTreeMap<String, String>;
 
 /// One read of a text with a reader's line part.
 struct ItemRead<'a> {
-    r: &'a LineRead,
-    locating: Locating,
+    r: &'a Findings,
     status: String,
     ctx: &'a ReadContext<'a>,
     prefixes: Vec<(String, bool)>,
@@ -77,7 +68,7 @@ struct ItemRead<'a> {
 
 impl ItemRead<'_> {
     fn hit(&self, fields: Fields, p: Option<&LinePattern>) -> Option<Hit> {
-        make_hit(self.r, self.locating, self.ctx, fields, p)
+        make_hit(self.r, self.ctx, fields, p)
     }
 
     /// The path made the repository's, and the run's status added.
@@ -115,7 +106,7 @@ impl ItemRead<'_> {
             let Some((mut fields, subject)) = self.subject(raw) else { continue };
             let Some((p, got)) = self.r.lines.iter().find_map(|p| fields_of(&p.pattern, &subject).map(|f| (p, f)))
             else {
-                if self.locating.unmatched && !raw.trim().is_empty() {
+                if self.r.unmatched && !raw.trim().is_empty() {
                     hits.push(Hit::whole(self.ctx.clean(&self.prefixes, raw)));
                 }
                 continue;
@@ -143,7 +134,7 @@ impl ItemRead<'_> {
     /// The fields a line starts with, and the text its patterns match: an annotation's fields and message, or no
     /// field and the line; `None` for a line that is no annotation where annotations are read.
     fn subject(&self, raw: &str) -> Option<(Fields, String)> {
-        if self.r.format != Format::Annotations {
+        if !self.r.annotations {
             return Some((Fields::new(), raw.to_owned()));
         }
         let fields = annotation(raw)?;
@@ -196,25 +187,16 @@ fn matched<'p>(
     None
 }
 
-/// The hit of a finding's fields, read with the pattern `p`; `None` when the reader's `severity` gives none.
-fn make_hit(
-    r: &LineRead,
-    locating: Locating,
-    ctx: &ReadContext<'_>,
-    mut fields: Fields,
-    p: Option<&LinePattern>,
-) -> Option<Hit> {
-    let severity = match &r.severity {
-        Some(sev) => sev.of(fields.get(&sev.field).map_or("", String::as_str))?,
-        None => Severity::Error,
-    };
+/// The hit of a finding's fields, read with the pattern `p`; `None` when its level is none of `levels` (06.79).
+fn make_hit(r: &Findings, ctx: &ReadContext<'_>, mut fields: Fields, p: Option<&LinePattern>) -> Option<Hit> {
+    let severity = r.severity(fields.get("level").map_or("", String::as_str))?;
     let number = |fields: &Fields, k: &str| fields.get(k).and_then(|v| v.parse::<u32>().ok());
-    for k in ["line", "column"].into_iter().filter(|_| locating.zero_based) {
+    for k in ["line", "column"].into_iter().filter(|_| r.zero_based) {
         if let Some(n) = number(&fields, k) {
             fields.insert(k.to_owned(), (n + 1).to_string());
         }
     }
-    let on_file = ctx.file.filter(|_| locating.on_file).map(str::to_owned);
+    let on_file = ctx.file.filter(|_| r.on_file).map(str::to_owned);
     let path = fields.get("path").filter(|p| !p.is_empty()).cloned().or(on_file);
     let line = path.as_ref().and_then(|_| number(&fields, "line"));
     let column = line.and_then(|_| number(&fields, "column"));

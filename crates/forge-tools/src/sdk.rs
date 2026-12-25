@@ -61,8 +61,11 @@ impl Tools for PackTools<'_> {
             return Err(failure(format!("{} has no operation {:?}", call.tool, call.op)));
         };
         // a reader that takes its arguments as codes (`args: codes`) is given the call's codes (06.39)
-        let codes_reader =
-            self.specs.get(&resolved.tool).and_then(|s| s.readers.get(&op)).is_some_and(|r| r.args == ArgsFrom::Codes);
+        let codes_reader = self
+            .specs
+            .get(&resolved.tool)
+            .and_then(|s| s.reader(op.as_str()))
+            .is_some_and(|r| r.args == ArgsFrom::Codes);
         let args = if codes_reader && call.args.is_empty() { call.codes.clone() } else { call.args.clone() };
         match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args }) {
             Ok(bound) => self.run(call, &bound, &op),
@@ -76,7 +79,7 @@ impl PackTools<'_> {
     fn run(&self, call: &ToolCall, bound: &BoundOp, op: &OpName) -> Result<ToolAnswer, SdkError> {
         let req = self.req;
         let tool = bound.resolved().tool.clone();
-        let reader = bound.spec().readers.get(op).cloned();
+        let reader = bound.decl().read.clone();
         let work = req.tmp.join(format!("{tool}-{op}"));
         make_dir(&work)?;
         // paths are read relative to the unit (or the call's own tree), so findings come out unit-relative

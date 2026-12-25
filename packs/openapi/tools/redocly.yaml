@@ -13,17 +13,18 @@ releases:
   sources:
     2.62.1: "@redocly/cli 2.62.1: https://github.com/Redocly/redocly-cli/releases/tag/%40redocly%2Fcli%402.62.1; redocly lint --help"
 operations:
-  lint: {args: [lint, --format=github-actions, "{files}", "{args}"]}
+  lint:
+    args: [lint, --format=github-actions, "{files}", "{args}"]
+    read:
+      exit: {ok: [0], found: [1]}
+      findings:
+        annotations: true
+        levels: {error: error}
+        lines:
+          - pattern: '^(?P<message>.*?)(?:%0A.*)?$'
+            says: "{code}: {message}"
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 errors: {stream: stderr}
-read:
-  lint:
-    exit: {ok: [0], found: [1]}
-    format: annotations
-    severity: {error: [error]}
-    lines:
-      - pattern: '^(?P<message>.*?)(?:%0A.*)?$'
-        says: "{code}: {message}"
 config:
   locations:
     - {file: redocly.yaml}

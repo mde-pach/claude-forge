@@ -55,7 +55,7 @@ diagnostics:
     - '^Oh no!'
     - '^[0-9]+ files? (would be |would fail to )?(reformatted|left unchanged|reformat|failed to reformat)'
   lines:
-    - {pattern: '^would reformat (?P<path>.+)$', message: "This file is not formatted as black formats it."}
+    - {pattern: '^would reformat (?P<path>.+)$', says: "This file is not formatted as black formats it."}
     - {pattern: '^error: cannot format (?P<path>.+?): (?P<message>.*)$'}
 provision:
   version: "26.12.0"

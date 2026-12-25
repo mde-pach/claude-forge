@@ -75,7 +75,7 @@ audit:
       file: "tsconfig.{stem}.json"
       text: '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
   # `error TS<code>` in its output, each an error
-  report:
+  findings:
     lines:
       - pattern: '\berror (?P<code>TS[0-9]+)\b'
   applies:

@@ -18,7 +18,7 @@ pub struct DiagLine {
     /// The pattern.
     pub pattern: Pattern,
     /// The message, over the pattern's groups; its `message` group, else the whole line, when absent.
-    pub message: Option<Template<FieldHole>>,
+    pub says: Option<Template<FieldHole>>,
     /// With `header`: the header line's form, its `path` the file of the `pattern` lines below it.
     pub header: Option<Pattern>,
 }
@@ -74,9 +74,9 @@ impl Diagnostics {
         let mut out = Vec::new();
         for (i, l) in self.lines.iter().enumerate() {
             let at = |key: &str| format!("/lines/{i}/{key}");
-            let named: Vec<&str> = l.message.iter().flat_map(Template::holes).map(FieldHole::as_str).collect();
+            let named: Vec<&str> = l.says.iter().flat_map(Template::holes).map(FieldHole::as_str).collect();
             let groups: Vec<&str> = l.pattern.groups().collect();
-            let missing = named.iter().filter(|n| !groups.contains(n)).map(|n| (at("message"), format!("{{{n}}}")));
+            let missing = named.iter().filter(|n| !groups.contains(n)).map(|n| (at("says"), format!("{{{n}}}")));
             out.extend(missing);
             let unread = groups.iter().filter(|g| !OF_A_LINE.contains(g) && !named.contains(g));
             out.extend(unread.map(|g| (at("pattern"), format!("the group {g}"))));

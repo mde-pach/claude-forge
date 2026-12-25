@@ -14,16 +14,17 @@ releases:
   sources:
     0.9.3: "taplo 0.9.3: https://pypi.org/project/taplo/0.9.3/; https://taplo.tamasfe.dev/cli/usage/validation.html; taplo lint --help"
 operations:
-  check: {args: [check, --no-schema, --colors, never, "{files}", "{args}"]}
+  check:
+    args: [check, --no-schema, --colors, never, "{files}", "{args}"]
+    read:
+      files: scope
+      exit: {ok: [0], found: [1]}
+      findings:
+        lines:
+          - {pattern: '^error: (?P<message>.+)$', role: start}
+          - {pattern: '^\s*┌─ (?P<path>.+):(?P<line>[0-9]+):(?P<column>[0-9]+)$', role: adds}
 usage: {exit: [2], pattern: "^error: (Found argument|unexpected argument)"}
 errors: {stream: stderr}
-read:
-  check:
-    files: scope
-    exit: {ok: [0], found: [1]}
-    lines:
-      - {pattern: '^error: (?P<message>.+)$', role: start}
-      - {pattern: '^\s*┌─ (?P<path>.+):(?P<line>[0-9]+):(?P<column>[0-9]+)$', role: adds}
 
 # Forge's pinned copy: where it is downloaded from.
 provision:

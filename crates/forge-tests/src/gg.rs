@@ -52,16 +52,18 @@ pub fn gg() -> Value {
         "description": "git grep, driven as a linter of TODO lines",
         "source": [{"path": {"path_names": ["git"]}}],
         "releases": {"covers": "1.0.0", "tested": "99.0.0", "sources": {"1.0.0": "git grep --help"}},
-        "operations": {"lint": {"args": LINT_TODO}},
-        "usage": {"exit": [129], "pattern": "^error: unknown (option|switch)"},
-        "errors": {"stream": "stderr"},
-        "read": {
+        "operations": {
             "lint": {
-                "files": "scope",
-                "exit": {"ok": [1], "found": [0]},
-                "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]
+                "args": LINT_TODO,
+                "read": {
+                    "files": "scope",
+                    "exit": {"ok": [1], "found": [0]},
+                    "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]}
+                }
             }
-        }
+        },
+        "usage": {"exit": [129], "pattern": "^error: unknown (option|switch)"},
+        "errors": {"stream": "stderr"}
     })
 }
 
@@ -83,7 +85,7 @@ pub fn gg_out(script: &str, reader: Option<Value>) -> Value {
     let mut tool = gg();
     tool["operations"]["out"] = json!({"args": ["-c", format!("alias.out=!{script}"), "out"]});
     if let Some(reader) = reader {
-        tool["read"]["out"] = reader;
+        tool["operations"]["out"]["read"] = reader;
     }
     tool
 }
@@ -92,8 +94,10 @@ pub fn gg_out(script: &str, reader: Option<Value>) -> Value {
 pub fn severity_reader() -> Value {
     json!({
         "files": "none",
-        "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
-        "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
+        "findings": {
+            "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
+            "levels": {"error": "error", "warning": "advice"}
+        }
     })
 }
 
@@ -108,13 +112,13 @@ pub fn unavailable() -> Value {
 pub fn out_reader() -> Value {
     json!({
         "files": "none",
-        "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]
+        "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]}
     })
 }
 
 /// A reader of `out` that takes each whole line as a finding about no file.
 pub fn message_reader() -> Value {
-    json!({"files": "none", "lines": [{"pattern": "^(?P<message>.+)$"}]})
+    json!({"files": "none", "findings": {"lines": [{"pattern": "^(?P<message>.+)$"}]}})
 }
 
 /// A rule whose one enforcement is a `lint` run of `tool`'s `op` over the text files. Its match case (a `TODO` line

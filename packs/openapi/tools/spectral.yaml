@@ -13,16 +13,17 @@ releases:
   sources:
     6.17.0: "@stoplight/spectral-cli 6.17.0: https://github.com/stoplightio/spectral/releases/tag/%40stoplight%2Fspectral-cli%406.17.0; spectral lint --help"
 operations:
-  lint: {args: [lint, --format, text, --fail-severity, error, --ruleset, "{1}", "{files}", "{args}"]}
+  lint:
+    args: [lint, --format, text, --fail-severity, error, --ruleset, "{1}", "{files}", "{args}"]
+    read:
+      exit: {ok: [0], found: [1]}
+      findings:
+        levels: {error: error}
+        lines:
+          - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<level>error|warning|information|hint) (?P<code>\S+) "?(?P<message>.*?)"?\s*$'
+            says: "{code}: {message}"
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 errors: {stream: stderr}
-read:
-  lint:
-    exit: {ok: [0], found: [1]}
-    severity: {error: [error]}
-    lines:
-      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<level>error|warning|information|hint) (?P<code>\S+) "?(?P<message>.*?)"?\s*$'
-        says: "{code}: {message}"
 config:
   locations:
     - {file: .spectral.yaml}

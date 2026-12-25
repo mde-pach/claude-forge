@@ -1,6 +1,6 @@
-//! A tool's readers (spec 06 `read.<op>`, 06.70–06.83): how one operation's output becomes findings. The same
-//! type is the file's schema and the model: read once, its patterns compiled, its defaults applied. The line
-//! reading ([`LineRead`]) is also an audit's report's (06.110).
+//! An operation's reader (spec 06 `operations.<op>.read`, 06.70–06.83): how its output becomes findings. The same
+//! type is the file's schema and the model: read once, its patterns compiled, its defaults applied. What reads the
+//! findings themselves ([`Findings`]) is also an audit's (06.110).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -53,7 +53,7 @@ holes! {
 }
 
 names! {
-    /// A field of what a reader read ([`LineRead::fields`]).
+    /// A field of what a reader read ([`Findings::fields`]).
     FieldHole,
 }
 
@@ -105,20 +105,6 @@ pub enum Each {
     File,
     /// Once per directory.
     Dir,
-}
-
-/// The output format (`format`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::fields::words)]
-pub enum Format {
-    /// Lines.
-    #[default]
-    Lines,
-    /// A JSON document.
-    Json,
-    /// GitHub annotations (`::error file=…,line=…::message`).
-    Annotations,
 }
 
 /// Which note a run that could not run gives (`fails_on`).
@@ -448,57 +434,37 @@ pub struct LinePattern {
     pub sets: BTreeMap<String, Template<FieldHole>>,
 }
 
-fn level() -> String {
-    "level".to_owned()
-}
-
-/// `severity`: which levels are errors, which advice, the rest no finding (06.79).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SeverityMap {
-    /// The field holding the level (`level` by default).
-    #[serde(default = "level")]
-    pub field: String,
-    /// Levels that block (`*`: every one).
-    #[serde(default)]
-    pub(crate) error: Vec<String>,
-    /// Levels that never block (`*`: every other).
-    #[serde(default)]
-    pub(crate) advice: Vec<String>,
-}
-
-impl SeverityMap {
-    /// What a level is: `Some(severity)`, or `None` for no finding.
-    pub fn of(&self, level: &str) -> Option<Severity> {
-        let has = |l: &[String]| l.iter().any(|x| x == level || x == "*");
-        if self.error.iter().any(|x| x == level) {
-            Some(Severity::Error)
-        } else if self.advice.iter().any(|x| x == level) {
-            Some(Severity::Advice)
-        } else if has(&self.error) {
-            Some(Severity::Error)
-        } else if has(&self.advice) {
-            Some(Severity::Advice)
-        } else {
-            None
-        }
-    }
-}
-
-/// How the lines of an output, or a JSON report, are read into findings: a reader's and an audit report's
-/// (06.75–06.79, 06.110).
+/// What a text says is found (`findings`): its lines, or the items of its JSON report; an operation's reader's and an
+/// audit's (06.75–06.79, 06.110).
+#[expect(clippy::struct_excessive_bools, reason = "one field per flag of the tool file (06 Formats)")]
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
-pub struct LineRead {
-    /// The format.
-    #[serde(default)]
-    pub format: Format,
-    /// How a JSON report is read.
+#[serde(deny_unknown_fields)]
+pub struct Findings {
+    /// How a JSON report is read; without it, the text is read line by line.
     pub json: Option<JsonRead>,
+    /// Whether its lines are GitHub annotations (`::error file=…,line=…::message`), read by their fields.
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
+    pub annotations: bool,
     /// Line patterns.
     #[serde(default)]
     pub lines: Vec<LinePattern>,
-    /// Severity; every finding an error when absent.
-    pub severity: Option<SeverityMap>,
+    /// What each value of the field `level` is (`*`: any other): an error, or advice; one it does not name is no
+    /// finding. Without it, every finding is an error.
+    #[serde(default)]
+    pub(crate) levels: BTreeMap<String, Severity>,
+    /// Whether lines no pattern matches are findings without a location.
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
+    pub unmatched: bool,
+    /// Whether a finding without a path is about the run's file.
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
+    pub on_file: bool,
+    /// Whether lines and columns count from 0.
+    #[serde(default, deserialize_with = "marker")]
+    #[schemars(with = "Option<True>")]
+    pub zero_based: bool,
 }
 
 /// The fields every finding has, whatever the output says: what the reader makes of the run and of the line.
@@ -507,14 +473,22 @@ const FIELDS: &[&str] = &["tool", "file", "dir", "status", "path", "line", "colu
 /// The other keys of a GitHub annotation.
 const ANNOTATION: &[&str] = &["col", "title", "endLine", "endColumn"];
 
-impl LineRead {
+impl Findings {
+    /// What a finding at `level` is; `None`: no finding (06.79).
+    pub fn severity(&self, level: &str) -> Option<Severity> {
+        if self.levels.is_empty() {
+            return Some(Severity::Error);
+        }
+        self.levels.get(level).or_else(|| self.levels.get("*")).copied()
+    }
+
     /// The fields what it reads can have: the ones every finding has, its patterns' named groups and `sets`, its JSON
     /// report's.
     pub(crate) fn fields(&self) -> BTreeSet<&str> {
         let groups = self.lines.iter().flat_map(|l| l.pattern.groups());
         let sets = self.lines.iter().flat_map(|l| l.sets.keys().map(String::as_str));
         let json = self.json.iter().flat_map(|j| j.fields.iter().map(|(n, _)| n.as_str()));
-        let annotation = ANNOTATION.iter().copied().filter(|_| self.format == Format::Annotations);
+        let annotation = ANNOTATION.iter().copied().filter(|_| self.annotations);
         FIELDS.iter().copied().chain(groups).chain(sets).chain(json).chain(annotation).collect()
     }
 
@@ -530,9 +504,6 @@ impl LineRead {
                 out.extend(t.holes().map(|h| (format!("{at}/{key}"), h.as_str())));
             }
         }
-        if let Some(s) = &self.severity {
-            out.push(("/severity/field".to_owned(), s.field.as_str()));
-        }
         for (name, f) in self.json.iter().flat_map(|j| &j.fields) {
             let read = match &f.source {
                 Source::Quoted(q) => Some(q),
@@ -543,24 +514,6 @@ impl LineRead {
         }
         out
     }
-}
-
-/// How a reader's findings are located, beyond their fields (an audit's report takes the defaults).
-#[expect(clippy::struct_excessive_bools, reason = "one field per flag of the tool file (06 Formats)")]
-#[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
-pub struct Locating {
-    /// Whether lines no pattern matches are findings without a location.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub unmatched: bool,
-    /// Whether a finding without a path is about the run's file.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub on_file: bool,
-    /// Whether lines and columns count from 0.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub zero_based: bool,
 }
 
 /// How a whole-project reader's findings are attributed to the change (chapter 08 applies it).
@@ -578,9 +531,9 @@ pub struct Attribute {
     pub no_base: NoBase,
 }
 
-/// A reader (`read.<op>`).
+/// An operation's reader (`read`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[schemars(deny_unknown_fields)]
+#[serde(deny_unknown_fields)]
 pub struct Reader {
     /// Where it applies, at run time (compiled at load from `when`).
     #[serde(skip, default = "Condition::always")]
@@ -629,12 +582,8 @@ pub struct Reader {
     /// Skips.
     #[serde(default)]
     pub skips: Vec<Skip>,
-    /// How its output is read.
-    #[serde(flatten, deserialize_with = "crate::fields::flat")]
-    pub read: LineRead,
-    /// How what it reads is located.
-    #[serde(flatten, deserialize_with = "crate::fields::flat")]
-    pub locating: Locating,
+    /// What its output, or its report, says is found.
+    pub findings: Findings,
     /// The data entry of the codes kept.
     #[serde(skip)]
     pub keep: Option<DataEntry>,
@@ -646,9 +595,9 @@ pub struct Reader {
 }
 
 impl Reader {
-    /// The fields what it reads can have, its attribution key's texts among them.
+    /// The fields its attribution key names, each with where it is written.
     pub(crate) fn named(&self) -> Vec<(String, &str)> {
         let key = self.attribute.iter().flat_map(|a| a.key.holes());
-        self.read.named().into_iter().chain(key.map(|h| ("/attribute/key".to_owned(), h.as_str()))).collect()
+        key.map(|h| ("/attribute/key".to_owned(), h.as_str())).collect()
     }
 }

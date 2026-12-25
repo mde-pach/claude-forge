@@ -188,7 +188,7 @@ impl<'c> Check<'_, '_, 'c> {
             }
         }
         if let Action::Tool { tool, op, .. } = mode.action(r)
-            && let Some(reader) = self.catalog().tool(tool).and_then(|t| t.readers.get(op.as_str()))
+            && let Some(reader) = self.catalog().tool(tool).and_then(|t| t.reader(op.as_str()))
             && !at.judge.eval(&reader.when, unit.ru.unit).holds()
         {
             return KindJob::skipped(Skip::Unmet(None));

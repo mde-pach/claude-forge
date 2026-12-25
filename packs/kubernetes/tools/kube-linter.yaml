@@ -14,24 +14,25 @@ releases:
   sources:
     0.8.3: "kube-linter 0.8.3: https://github.com/stackrox/kube-linter/releases/tag/v0.8.3; kube-linter lint --help"
 operations:
-  lint: {args: [lint, --format, plain, --config, "{config}", "{files}", "{args}"]}
+  lint:
+    args: [lint, --format, plain, --config, "{config}", "{files}", "{args}"]
+    read:
+      args: codes
+      writes:
+        config:
+          file: kube-linter.yaml
+          text: |
+            checks:
+              doNotAutoAddDefaults: true
+              include:
+                - {code}
+      exit: {ok: [0], found: [1]}
+      findings:
+        lines:
+          - pattern: '^(?P<path>.*?): \(object: (?P<object>[^)]*)\) (?P<message>.*?) \(check: (?P<code>[^,)]*)'
+            says: "{code}: {message} ({object})"
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument|invalid format)"}
 errors: {stream: stderr, lines: '^Error: '}
-read:
-  lint:
-    args: codes
-    writes:
-      config:
-        file: kube-linter.yaml
-        text: |
-          checks:
-            doNotAutoAddDefaults: true
-            include:
-              - {code}
-    exit: {ok: [0], found: [1]}
-    lines:
-      - pattern: '^(?P<path>.*?): \(object: (?P<object>[^)]*)\) (?P<message>.*?) \(check: (?P<code>[^,)]*)'
-        says: "{code}: {message} ({object})"
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:

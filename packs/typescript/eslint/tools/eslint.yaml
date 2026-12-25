@@ -64,6 +64,19 @@ operations:
   # it (exit 1 on any error)
   lint-files:
     args: [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, "{files}", "{args}"]
+    read:
+      exit: {ok: [0], found: [1]}
+      attribute:
+        key: "{code}\t{message}"
+        rerun: true
+      findings:
+        json:
+          items: "*.messages.*"
+          fields: {path: "^filePath", line: line, column: column, code: ruleId, level: severity, message: message}
+        levels: {"2": error, "1": error}
+        lines:
+          - {on: "{code}", pattern: '.', says: "{message} ({code})"}
+          - {on: "", pattern: '', says: "{message}"}
     served:
       by: eslint server
       ask: textDocument/diagnostic
@@ -102,29 +115,14 @@ config:
       include: {file: eslint.config.mjs, dot: true}
     create: eslint.config.mjs
     personal: {arg: "-c"}
-read:
-  lint-files:
-    exit: {ok: [0], found: [1]}
-    format: json
-    json:
-      items: "*.messages.*"
-      fields: {path: "^filePath", line: line, column: column, code: ruleId, level: severity, message: message}
-    severity: {error: ["2", "1"]}
-    attribute:
-      key: "{code}\t{message}"
-      rerun: true
-    lines:
-      - {on: "{code}", pattern: '.', says: "{message} ({code})"}
-      - {on: "", pattern: '', says: "{message}"}
 audit:
   op: lint-json
   example: files
-  report:
-    format: json
+  findings:
     json: {items: "*.messages.*", fields: {code: ruleId, level: severity, fatal: fatal, message: message}}
-    severity: {error: ["2", "1"]}
-    skips:
-      - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}
+    levels: {"2": error, "1": error}
+  skips:
+    - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}
   effective:
     op: settings
     at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"], options: "/rules/{rule}/1"}]

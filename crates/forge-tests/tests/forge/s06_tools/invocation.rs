@@ -23,7 +23,7 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
         r"printf 'arg:%s\n'",
         Some(json!({
             "files": "none",
-            "lines": [{"pattern": "^arg:(?P<message>.*)$"}]
+            "findings": {"lines": [{"pattern": "^arg:(?P<message>.*)$"}]}
         })),
     );
     tool["config"] = json!({
@@ -97,9 +97,9 @@ fn s06_47_a_usage_error_is_a_note_and_no_finding() {
 fn s06_48_a_stdin_operation_is_never_a_usage_error() {
     let p = Project::new();
     let mut tool = gg();
-    tool["operations"]["lint"] = json!({"args": ["grep", "--bogus-flag", "{file}"], "stdin": true});
-    tool["read"]["lint"]["files"] = json!("scope");
-    tool["read"]["lint"]["each"] = json!("file");
+    tool["operations"]["lint"]["args"] = json!(["grep", "--bogus-flag", "{file}"]);
+    tool["operations"]["lint"]["stdin"] = json!(true);
+    tool["operations"]["lint"]["read"]["each"] = json!("file");
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
 

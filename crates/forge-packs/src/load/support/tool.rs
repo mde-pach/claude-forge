@@ -18,7 +18,7 @@ use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{Config, DialectKind, Location, Within};
 use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::{Provision, ProvisionFile};
-use crate::model::tool_reader::{LineRead, Reader, Written, WrittenFrom};
+use crate::model::tool_reader::{Findings, Reader, Written, WrittenFrom};
 use crate::model::tool_release::Codes;
 use crate::wire::{Kind, tool as wt};
 
@@ -204,8 +204,6 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         |from: Option<&Version>, c| config(c, &from.map_or("/config".to_owned(), |v| ptr("/config", v)), &file, ctx);
     let configs = w.config.take().unwrap_or_default().map(config_of);
     let newest = configs.values().next_back().cloned();
-    let readers =
-        w.read.take().into_iter().flatten().filter_map(|(name, r)| reader(&name, r, &operations, &file, ctx)).collect();
     let provision = match (&w.provision, origin) {
         (Some(pv), Origin::Bundled) => compile_provision(pv, &id, &file, ctx),
         _ => bundled_pin,
@@ -248,7 +246,6 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         config: newest,
         configs,
         audit: w.audit.take(),
-        readers,
         diagnostics: w.diagnostics.take().unwrap_or_default(),
         provision,
         serve: w.serve.take(),
@@ -330,18 +327,10 @@ fn substitute(s: &wt::Substitute, p: String, file: &FileRef, ctx: &mut Ctx<'_>) 
     Some(Substitute { tool, when })
 }
 
-/// One reader: of a declared operation; its `when`, the data it writes from and keeps resolve, and its texts name fields
-/// it reads.
-fn reader(
-    name: &str,
-    mut r: Reader,
-    operations: &BTreeMap<OpName, Operation>,
-    file: &FileRef,
-    ctx: &mut Ctx<'_>,
-) -> Option<(OpName, Reader)> {
-    let p = ptr("/read", name);
-    let op = declared_op(name, operations, file, p.clone(), ctx)?;
-    r.when = ctx.run(r.when_file.as_ref(), file, ptr(&p, "when"), Site::Reader);
+/// An operation's reader, compiled: its `when`, the data it writes from and keeps resolve, and its texts name fields it
+/// reads.
+pub(super) fn reader(r: &mut Reader, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+    r.when = ctx.run(r.when_file.as_ref(), file, ptr(p, "when"), Site::Reader);
     for (k, w) in std::mem::take(&mut r.writes_file) {
         let from = match (w.text, w.data, w.blocks) {
             (Some(t), _, _) => WrittenFrom::Text(t),
@@ -354,23 +343,24 @@ fn reader(
         };
         r.writes.insert(k, Written { file: w.file, from });
     }
-    r.keep = r.keep_file.as_ref().and_then(|keep| ctx.data_entry(keep, file, ptr(&p, "keep")));
-    check_fields(&p, &r.read, r.named(), file, ctx);
-    Some((op, r))
+    r.keep = r.keep_file.as_ref().and_then(|keep| ctx.data_entry(keep, file, ptr(p, "keep")));
+    check_fields(p, &r.findings, r.named(), file, ctx);
 }
 
-/// The fields a reader's texts name (`named`, each with its pointer under `p`) are among those `read` gives.
-fn check_fields(p: &str, read: &LineRead, named: Vec<(String, &str)>, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let fields = read.fields();
-    for (at, name) in named.into_iter().filter(|(_, name)| !fields.contains(name)) {
+/// The fields the texts of `findings` and beside it name (`named`, each with its pointer under `p`) are among those it
+/// gives.
+fn check_fields(p: &str, findings: &Findings, named: Vec<(String, &str)>, file: &FileRef, ctx: &mut Ctx<'_>) {
+    let fields = findings.fields();
+    let own = findings.named().into_iter().map(|(at, name)| (format!("/findings{at}"), name));
+    for (at, name) in own.chain(named).filter(|(_, name)| !fields.contains(name)) {
         ctx.issues.error(file, format!("{p}{at}"), format!("{{{name}}} is no field this reader reads (06.75)"));
     }
 }
 
-/// The `audit` section: its operations are the tool's, its texts name fields its report reads and parts of its codes.
+/// The `audit` section: its operations are the tool's, its texts name fields it reads and parts of its codes.
 fn check_audit(a: &Audit, operations: &BTreeMap<OpName, Operation>, file: &FileRef, ctx: &mut Ctx<'_>) {
     declared_op(a.op.as_str(), operations, file, "/audit/op".into(), ctx);
-    check_fields("/audit/report", &a.report.read, a.report.named(), file, ctx);
+    check_fields("/audit", &a.findings, a.named(), file, ctx);
     for eco in a.applies.deps.keys() {
         ctx.resolve::<EcosystemId>(eco.as_str(), file, ptr("/audit/applies/deps", eco));
     }

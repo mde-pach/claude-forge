@@ -25,7 +25,7 @@ use forge_tools::config::{
     says::{LayerSays, unstated_text},
 };
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
-use forge_tools::read::{Hit, Locating, ReadContext, read_items};
+use forge_tools::read::{Hit, ReadContext, read_items};
 use forge_tools::{ToolTable, UnitView};
 use rayon::iter::{IntoParallelIterator as _, IntoParallelRefIterator as _, ParallelIterator as _};
 
@@ -323,7 +323,7 @@ impl<'c> Auditor<'_, 'c> {
         }
     }
 
-    /// The hits of one case's run, read as the audit's report says (06.110). `Err`: the audit's status when the run
+    /// The hits of one case's run, read as the audit's `findings` says (06.110). `Err`: the audit's status when the run
     /// failed, its output cannot be read, or a hit says to skip the audit.
     fn hits(&self, s: &Subject<'_>, codes: &[String], dir: &str, outcome: OpOutcome) -> Result<Vec<Hit>, AuditStatus> {
         let (t, audit) = (s.t, s.audit);
@@ -340,13 +340,13 @@ impl<'c> Auditor<'_, 'c> {
             errors: None,
         };
         let status = out.code().unwrap_or(-1);
-        let mut hits = read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx)
+        let mut hits = read_items(&audit.findings, &out.stdout, status, &ctx)
             .map_err(|_| AuditStatus::unreadable(&t.tool, &out.both()))?;
         let layer = LayerSays::take(&mut hits);
         if let Some((lack, codes)) = layer.unstated(|code| codes.iter().any(|c| c == code)).pop_first() {
             return Err(AuditStatus::Unsatisfied(unstated_text(t.tool.as_str(), lack, &codes)));
         }
-        match hits.iter().find_map(|h| forge_tools::audit::skip_for(&audit.report, h)) {
+        match hits.iter().find_map(|h| audit.skip_for(&h.fields)) {
             Some(says) => Err(AuditStatus::Skipped(says)),
             None => Ok(hits),
         }

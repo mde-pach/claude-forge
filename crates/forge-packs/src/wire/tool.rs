@@ -14,7 +14,6 @@ use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
 use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::ProvisionFile;
-use crate::model::tool_reader::Reader;
 use crate::model::tool_release::{ByRelease, Releases};
 use crate::model::tool_serve::Serve;
 use crate::model::tool_version::VersionRead;
@@ -51,7 +50,6 @@ pub(crate) struct ToolFile {
     pub(crate) renamed: BTreeMap<Version, BTreeMap<String, String>>,
     pub(crate) config: Option<ByRelease<Config>>,
     pub(crate) audit: Option<Audit>,
-    pub(crate) read: Option<IndexMap<String, Reader>>,
     pub(crate) diagnostics: Option<Diagnostics>,
     pub(crate) provision: Option<ProvisionFile>,
     pub(crate) serve: Option<Serve>,

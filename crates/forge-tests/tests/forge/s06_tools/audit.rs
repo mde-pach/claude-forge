@@ -121,7 +121,7 @@ fn s06_109_b_a_stopped_audit_leaves_no_file() {
     slow["audit"] = json!({
         "op": "out",
         "example": "file",
-        "report": {"lines": [{"pattern": "^(?P<code>[A-Z]+)"}]},
+        "findings": {"lines": [{"pattern": "^(?P<code>[A-Z]+)"}]},
         "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{rule}"]}], "on": ["error"]},
         "applies": {"files": ["gg.toml"]},
     });

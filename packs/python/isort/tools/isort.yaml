@@ -50,7 +50,7 @@ errors: {stream: stderr, lines: '^ERROR: isort was told'}
 needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
 diagnostics:
   lines:
-    - {pattern: '^ERROR: (?P<path>.+?) Imports are incorrectly sorted and/or formatted\.$', message: "This file's imports are not sorted as isort sorts them."}
+    - {pattern: '^ERROR: (?P<path>.+?) Imports are incorrectly sorted and/or formatted\.$', says: "This file's imports are not sorted as isort sorts them."}
     - {pattern: '^ERROR: isort was told to sort imports within code that contains syntax errors: (?P<message>.*)$'}
 provision:
   version: "9.0.2"

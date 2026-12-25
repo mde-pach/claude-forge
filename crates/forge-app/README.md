@@ -48,7 +48,7 @@ Ports (`port`):
   it starts (the type service's units, an MCP server's, an LSP client's relay), the type service `forge check` starts
   (06.126, `ensure_types`), and the MCP servers apply writes to `.mcp.json` (10.32).
 - `audit`: the audits of `forge status` and `forge explain` (06.104–06.113): tests written in the unit where their rule names them, and removed,
-  the audit operation run and read with `audit.report`; the config the tool runs with, printed once per unit and place
+  the audit operation run and read with `audit.findings`; the config the tool runs with, printed once per unit and place
   (`effective.op`) or read through the dialect; `forge_tools::audit::judge`.
 - `analysis::analyse`: one pass over a level, made ready by `check::checking`. It resolves the plan's tools through the Project's tool table, the active
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.

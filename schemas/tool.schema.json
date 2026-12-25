@@ -166,15 +166,6 @@
         }
       ]
     },
-    "read": {
-      "type": [
-        "object",
-        "null"
-      ],
-      "additionalProperties": {
-        "$ref": "#/$defs/Reader"
-      }
-    },
     "diagnostics": {
       "anyOf": [
         {
@@ -1021,6 +1012,17 @@
           ],
           "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148)."
         },
+        "read": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reader"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How its output is read (06.70); without it, by the tool's `diagnostics` (06.80)."
+        },
         "served": {
           "anyOf": [
             {
@@ -1037,6 +1039,581 @@
         "args"
       ],
       "description": "A declared operation (spec 06 `operations`)."
+    },
+    "Reader": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "args": {
+          "$ref": "#/$defs/ReaderArgs",
+          "description": "What it appends to the arguments."
+        },
+        "files": {
+          "$ref": "#/$defs/ReaderFiles",
+          "description": "The files it gets."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "File names (`top`, `cannot`)."
+        },
+        "each": {
+          "$ref": "#/$defs/ReaderEach",
+          "description": "How often it runs."
+        },
+        "writes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Written"
+          },
+          "description": "The files it writes, by placeholder."
+        },
+        "copies": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Copies"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether it runs on Forge's copies of its files, and what they neutralise."
+        },
+        "report": {
+          "$ref": "#/$defs/ReportFile",
+          "description": "Where its report is."
+        },
+        "cannot": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cannot"
+          },
+          "description": "File names it cannot check, with the note."
+        },
+        "shared": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether one run serves every enforcement that reads it (06.72)."
+        },
+        "exit": {
+          "$ref": "#/$defs/Exit",
+          "description": "The exit statuses."
+        },
+        "fails": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The note when it could not run."
+        },
+        "fails_on": {
+          "$ref": "#/$defs/FailsOn",
+          "description": "That note's kind."
+        },
+        "skips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Skip"
+          },
+          "description": "Skips."
+        },
+        "findings": {
+          "$ref": "#/$defs/Findings",
+          "description": "What its output, or its report, says is found."
+        },
+        "keep": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A data key of codes kept."
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Attribute"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Attribution."
+        }
+      },
+      "required": [
+        "findings"
+      ],
+      "description": "An operation's reader (`read`)."
+    },
+    "ReaderArgs": {
+      "type": "string",
+      "enum": [
+        "files",
+        "codes"
+      ],
+      "description": "What the reader appends to the operation's arguments (`args`)."
+    },
+    "ReaderFiles": {
+      "type": "string",
+      "enum": [
+        "given",
+        "scope",
+        "change",
+        "none",
+        "top"
+      ],
+      "description": "Which files the reader gets (`files`)."
+    },
+    "ReaderEach": {
+      "type": "string",
+      "enum": [
+        "run",
+        "file",
+        "dir"
+      ],
+      "description": "How often the operation runs (`each`)."
+    },
+    "Written": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "blocks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeptBlocks"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A file Forge writes for the run, named by a placeholder (`writes.<name>`)."
+    },
+    "KeptBlocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "keep": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "files",
+        "keep"
+      ]
+    },
+    "Copies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "neutralise": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Texts neutralised in the copies."
+        }
+      },
+      "description": "Forge's copies of the files (`copies`): the operation runs from a directory holding only them, so the\nproject's own files there (an ignore file, a config) are not read."
+    },
+    "ReportFile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "const": true
+        }
+      ],
+      "description": "Where the report is read from (`report`)."
+    },
+    "Cannot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The file names."
+        },
+        "says": {
+          "type": "string",
+          "description": "The note."
+        }
+      },
+      "required": [
+        "names",
+        "says"
+      ],
+      "description": "File names a reader cannot check, with the note (`cannot[]`)."
+    },
+    "Exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "The statuses meaning it ran (`[0]` by default).",
+          "default": [
+            0
+          ]
+        },
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "The statuses meaning it found something."
+        }
+      },
+      "description": "The exit statuses (`exit`)."
+    },
+    "FailsOn": {
+      "type": "string",
+      "enum": [
+        "machine"
+      ],
+      "description": "Which note a run that could not run gives (`fails_on`)."
+    },
+    "Skip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "The pattern."
+        },
+        "says": {
+          "type": "string",
+          "description": "The note's text."
+        }
+      },
+      "required": [
+        "pattern",
+        "says"
+      ],
+      "description": "A skip (`skips[]`): output matching `pattern` on a status other than ok gives a `machine` note."
+    },
+    "Findings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How a JSON report is read; without it, the text is read line by line."
+        },
+        "annotations": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether its lines are GitHub annotations (`::error file=…,line=…::message`), read by their fields."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinePattern"
+          },
+          "description": "Line patterns."
+        },
+        "levels": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Severity"
+          },
+          "description": "What each value of the field `level` is (`*`: any other): an error, or advice; one it does not name is no\nfinding. Without it, every finding is an error."
+        },
+        "unmatched": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether lines no pattern matches are findings without a location."
+        },
+        "on_file": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether a finding without a path is about the run's file."
+        },
+        "zero_based": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether lines and columns count from 0."
+        }
+      },
+      "description": "What a text says is found (`findings`): its lines, or the items of its JSON report; an operation's reader's and an\naudit's (06.75–06.79, 06.110)."
+    },
+    "JsonRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonField"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "fields"
+      ],
+      "description": "`json: {items, fields}` (06.76)."
+    },
+    "JsonField": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FieldSpec"
+        }
+      ]
+    },
+    "FieldSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "join": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "except": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quoted": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lookup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lookup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Lookup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "type": "string",
+          "description": "The list."
+        },
+        "by": {
+          "type": "string",
+          "description": "The key of each element compared."
+        },
+        "is": {
+          "type": "string",
+          "description": "The item's field it is compared with."
+        },
+        "take": {
+          "type": "string",
+          "description": "The element's key taken."
+        }
+      },
+      "required": [
+        "list",
+        "by",
+        "is",
+        "take"
+      ],
+      "description": "A field taken from another list of the document (`lookup`)."
+    },
+    "LinePattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The text matched on a JSON item (`{message}` by default)."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "The pattern; its named groups become fields."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The message template (`{message}` by default)."
+        },
+        "role": {
+          "$ref": "#/$defs/LineRole",
+          "description": "What it does."
+        },
+        "once": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Only the first enforcement that reads the run reports its findings (06.72)."
+        },
+        "sets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Fields set from templates."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "A line pattern (`lines[]`)."
+    },
+    "LineRole": {
+      "type": "string",
+      "enum": [
+        "finding",
+        "start",
+        "adds",
+        "end"
+      ],
+      "description": "What a line pattern does (`role`)."
+    },
+    "Severity": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "error",
+          "description": "A problem that blocks."
+        },
+        {
+          "type": "string",
+          "const": "advice",
+          "description": "A finding that never blocks on its own; the agent reads it after `Advice: `."
+        }
+      ],
+      "description": "How much a finding weighs: an `error` blocks (subject to the run's disposition), `advice` never blocks alone."
+    },
+    "Attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The template that identifies a finding across the base and the change (never its line)."
+        },
+        "rerun": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Whether the same run on the base removes findings it also had."
+        },
+        "no_base": {
+          "$ref": "#/$defs/NoBase",
+          "description": "What a finding becomes without a base."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "description": "How a whole-project reader's findings are attributed to the change (chapter 08 applies it)."
+    },
+    "NoBase": {
+      "type": "string",
+      "enum": [
+        "advice"
+      ],
+      "description": "What a finding without a base becomes (`attribute.no_base`)."
     },
     "Served": {
       "type": "object",
@@ -1401,9 +1978,16 @@
           "$ref": "#/$defs/Example",
           "description": "How a test is handed over."
         },
-        "report": {
-          "$ref": "#/$defs/AuditReport",
-          "description": "The reader."
+        "findings": {
+          "$ref": "#/$defs/Findings",
+          "description": "What its output says is found (06.110)."
+        },
+        "skips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AuditSkip"
+          },
+          "description": "Skips."
         },
         "effective": {
           "anyOf": [
@@ -1424,7 +2008,7 @@
       "required": [
         "op",
         "example",
-        "report",
+        "findings",
         "applies"
       ],
       "description": "The `audit` section."
@@ -1477,253 +2061,6 @@
         "text"
       ]
     },
-    "AuditReport": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "format": {
-          "$ref": "#/$defs/Format",
-          "description": "The format."
-        },
-        "json": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/JsonRead"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How a JSON report is read."
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/LinePattern"
-          },
-          "description": "Line patterns."
-        },
-        "severity": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SeverityMap"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Severity; every finding an error when absent."
-        },
-        "skips": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/AuditSkip"
-          },
-          "description": "Skips."
-        }
-      },
-      "description": "The audit's reader (06.110): a reader's line reading, with skips that name their text."
-    },
-    "Format": {
-      "type": "string",
-      "enum": [
-        "lines",
-        "json",
-        "annotations"
-      ],
-      "description": "The output format (`format`)."
-    },
-    "JsonRead": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "items": {
-          "type": "string"
-        },
-        "fields": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/JsonField"
-          }
-        }
-      },
-      "required": [
-        "items",
-        "fields"
-      ],
-      "description": "`json: {items, fields}` (06.76)."
-    },
-    "JsonField": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        {
-          "$ref": "#/$defs/FieldSpec"
-        }
-      ]
-    },
-    "FieldSpec": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "at": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany2"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "join": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "except": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "quoted": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "lookup": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Lookup"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      }
-    },
-    "Lookup": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "list": {
-          "type": "string",
-          "description": "The list."
-        },
-        "by": {
-          "type": "string",
-          "description": "The key of each element compared."
-        },
-        "is": {
-          "type": "string",
-          "description": "The item's field it is compared with."
-        },
-        "take": {
-          "type": "string",
-          "description": "The element's key taken."
-        }
-      },
-      "required": [
-        "list",
-        "by",
-        "is",
-        "take"
-      ],
-      "description": "A field taken from another list of the document (`lookup`)."
-    },
-    "LinePattern": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "on": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The text matched on a JSON item (`{message}` by default)."
-        },
-        "pattern": {
-          "type": "string",
-          "description": "The pattern; its named groups become fields."
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The message template (`{message}` by default)."
-        },
-        "role": {
-          "$ref": "#/$defs/LineRole",
-          "description": "What it does."
-        },
-        "once": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Only the first enforcement that reads the run reports its findings (06.72)."
-        },
-        "sets": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Fields set from templates."
-        }
-      },
-      "required": [
-        "pattern"
-      ],
-      "description": "A line pattern (`lines[]`)."
-    },
-    "LineRole": {
-      "type": "string",
-      "enum": [
-        "finding",
-        "start",
-        "adds",
-        "end"
-      ],
-      "description": "What a line pattern does (`role`)."
-    },
-    "SeverityMap": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "field": {
-          "type": "string",
-          "description": "The field holding the level (`level` by default).",
-          "default": "level"
-        },
-        "error": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Levels that block (`*`: every one)."
-        },
-        "advice": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Levels that never block (`*`: every other)."
-        }
-      },
-      "description": "`severity`: which levels are errors, which advice, the rest no finding (06.79)."
-    },
     "AuditSkip": {
       "type": "object",
       "additionalProperties": false,
@@ -1746,7 +2083,7 @@
         "pattern",
         "says"
       ],
-      "description": "A skip of the audit's report: a diagnostic matching `pattern` on the `on` template makes the audit `skipped`."
+      "description": "A skip (`skips[]`): a diagnostic matching `pattern` on the `on` template makes the audit `skipped`."
     },
     "Effective": {
       "type": "object",
@@ -1925,388 +2262,6 @@
       ],
       "description": "A plain-sources unit: it has one of `files` and none of `without` (06.105)."
     },
-    "Reader": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Condition"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "args": {
-          "$ref": "#/$defs/ReaderArgs",
-          "description": "What it appends to the arguments."
-        },
-        "files": {
-          "$ref": "#/$defs/ReaderFiles",
-          "description": "The files it gets."
-        },
-        "names": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "File names (`top`, `cannot`)."
-        },
-        "each": {
-          "$ref": "#/$defs/ReaderEach",
-          "description": "How often it runs."
-        },
-        "writes": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/Written"
-          },
-          "description": "The files it writes, by placeholder."
-        },
-        "copies": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Copies"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Whether it runs on Forge's copies of its files, and what they neutralise."
-        },
-        "report": {
-          "$ref": "#/$defs/ReportFile",
-          "description": "Where its report is."
-        },
-        "cannot": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Cannot"
-          },
-          "description": "File names it cannot check, with the note."
-        },
-        "shared": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether one run serves every enforcement that reads it (06.72)."
-        },
-        "exit": {
-          "$ref": "#/$defs/Exit",
-          "description": "The exit statuses."
-        },
-        "fails": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The note when it could not run."
-        },
-        "fails_on": {
-          "$ref": "#/$defs/FailsOn",
-          "description": "That note's kind."
-        },
-        "skips": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Skip"
-          },
-          "description": "Skips."
-        },
-        "format": {
-          "$ref": "#/$defs/Format",
-          "description": "The format."
-        },
-        "json": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/JsonRead"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How a JSON report is read."
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/LinePattern"
-          },
-          "description": "Line patterns."
-        },
-        "severity": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SeverityMap"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Severity; every finding an error when absent."
-        },
-        "unmatched": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether lines no pattern matches are findings without a location."
-        },
-        "on_file": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether a finding without a path is about the run's file."
-        },
-        "zero_based": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether lines and columns count from 0."
-        },
-        "keep": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A data key of codes kept."
-        },
-        "attribute": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Attribute"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Attribution."
-        }
-      },
-      "description": "A reader (`read.<op>`)."
-    },
-    "ReaderArgs": {
-      "type": "string",
-      "enum": [
-        "files",
-        "codes"
-      ],
-      "description": "What the reader appends to the operation's arguments (`args`)."
-    },
-    "ReaderFiles": {
-      "type": "string",
-      "enum": [
-        "given",
-        "scope",
-        "change",
-        "none",
-        "top"
-      ],
-      "description": "Which files the reader gets (`files`)."
-    },
-    "ReaderEach": {
-      "type": "string",
-      "enum": [
-        "run",
-        "file",
-        "dir"
-      ],
-      "description": "How often the operation runs (`each`)."
-    },
-    "Written": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string"
-        },
-        "text": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "data": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "blocks": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/KeptBlocks"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "file"
-      ],
-      "description": "A file Forge writes for the run, named by a placeholder (`writes.<name>`)."
-    },
-    "KeptBlocks": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "keep": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "files",
-        "keep"
-      ]
-    },
-    "Copies": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "neutralise": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Texts neutralised in the copies."
-        }
-      },
-      "description": "Forge's copies of the files (`copies`): the operation runs from a directory holding only them, so the\nproject's own files there (an ignore file, a config) are not read."
-    },
-    "ReportFile": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "const": true
-        }
-      ],
-      "description": "Where the report is read from (`report`)."
-    },
-    "Cannot": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "names": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The file names."
-        },
-        "says": {
-          "type": "string",
-          "description": "The note."
-        }
-      },
-      "required": [
-        "names",
-        "says"
-      ],
-      "description": "File names a reader cannot check, with the note (`cannot[]`)."
-    },
-    "Exit": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ok": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "description": "The statuses meaning it ran (`[0]` by default).",
-          "default": [
-            0
-          ]
-        },
-        "found": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "description": "The statuses meaning it found something."
-        }
-      },
-      "description": "The exit statuses (`exit`)."
-    },
-    "FailsOn": {
-      "type": "string",
-      "enum": [
-        "machine"
-      ],
-      "description": "Which note a run that could not run gives (`fails_on`)."
-    },
-    "Skip": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "pattern": {
-          "type": "string",
-          "description": "The pattern."
-        },
-        "says": {
-          "type": "string",
-          "description": "The note's text."
-        }
-      },
-      "required": [
-        "pattern",
-        "says"
-      ],
-      "description": "A skip (`skips[]`): output matching `pattern` on a status other than ok gives a `machine` note."
-    },
-    "Attribute": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "key": {
-          "type": "string",
-          "description": "The template that identifies a finding across the base and the change (never its line)."
-        },
-        "rerun": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "Whether the same run on the base removes findings it also had."
-        },
-        "no_base": {
-          "$ref": "#/$defs/NoBase",
-          "description": "What a finding becomes without a base."
-        }
-      },
-      "required": [
-        "key"
-      ],
-      "description": "How a whole-project reader's findings are attributed to the change (chapter 08 applies it)."
-    },
-    "NoBase": {
-      "type": "string",
-      "enum": [
-        "advice"
-      ],
-      "description": "What a finding without a base becomes (`attribute.no_base`)."
-    },
     "Diagnostics": {
       "type": "object",
       "additionalProperties": false,
@@ -2358,7 +2313,7 @@
           "type": "string",
           "description": "The pattern."
         },
-        "message": {
+        "says": {
           "type": [
             "string",
             "null"

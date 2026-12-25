@@ -5,9 +5,7 @@
 use forge_core::ids::ToolId;
 use forge_core::output::Severity;
 use forge_packs::model::tool_audit::CodePointer;
-pub use forge_packs::model::tool_audit::{
-    Applies, Audit, AuditReport, CodeAt, Effective, EffectiveText, Example, Sources,
-};
+pub use forge_packs::model::tool_audit::{Applies, Audit, CodeAt, Effective, EffectiveText, Example, Sources};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -16,11 +14,6 @@ use crate::ops::{OpOutcome, Refusal};
 use crate::output::ToolOutput;
 use crate::read::Hit;
 use crate::resolve::Unavailable;
-
-/// What the skip of an audit's report a hit matches says, if one does.
-pub fn skip_for(report: &AuditReport, hit: &Hit) -> Option<String> {
-    report.skip_for(&hit.fields)
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Judging

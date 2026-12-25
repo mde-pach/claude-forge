@@ -160,6 +160,8 @@ pub struct Operation {
     #[serde(default, deserialize_with = "crate::wire::marker")]
     #[schemars(with = "Option<crate::wire::True>")]
     pub formats: bool,
+    /// How its output is read (06.70); without it, by the tool's `diagnostics` (06.80).
+    pub read: Option<Reader>,
     /// How a running server answers it instead of its command line (06.155).
     pub served: Option<Served>,
 }
@@ -395,8 +397,6 @@ pub struct Tool {
     pub(crate) configs: ByRelease<Config>,
     /// Its audit; `None`: not auditable.
     pub audit: Option<Audit>,
-    /// Its readers, by operation.
-    pub readers: BTreeMap<OpName, Reader>,
     /// How its plain output names files and summaries.
     pub diagnostics: Diagnostics,
     /// Forge's pin, if any (bundled tools only).
@@ -434,6 +434,11 @@ impl Tool {
     /// Whether its templates name a value of its unit as `name` (06.150): its environment's, or a provided one.
     pub fn is_value(&self, name: &str) -> bool {
         name.starts_with(ENVIRONMENT_VALUE) || self.provided.contains_key(name)
+    }
+
+    /// The reader of its operation `op` (06.70).
+    pub fn reader(&self, op: &str) -> Option<&Reader> {
+        self.operations.get(op)?.read.as_ref()
     }
 
     /// Whether its file covers `release`.

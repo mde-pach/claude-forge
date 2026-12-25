@@ -23,7 +23,14 @@ releases:
   sources:
     0.4.0: "condor 0.4.0 (same JSON, kinds and exit codes as 0.2.0; --shadow-file), verified 0.5.0: condor --help; https://mde-pach.github.io/condor/ (exit codes); CHANGELOG.md"
 operations:
-  dead-code: {args: [--format, json, "{args}"]}
+  dead-code:
+    args: [--format, json, "{args}"]
+    read:
+      exit: {ok: [0], found: [3]}
+      findings:
+        json:
+          items: '*'
+          fields: {path: path, line: line, kind: kind, name: name, message: message}
 usage: {exit: [2], pattern: "^condor: error: "}
 errors: {stream: stderr, lines: '^Error: '}
 provision:
@@ -34,10 +41,3 @@ provision:
   package:
     from: pypi
     name: "cndr"
-read:
-  dead-code:
-    exit: {ok: [0], found: [3]}
-    format: json
-    json:
-      items: '*'
-      fields: {path: path, line: line, kind: kind, name: name, message: message}

@@ -17,21 +17,21 @@ releases:
 operations:
   lint:
     args: [--disable-ignore-pragma, --no-fail, --no-color, -f, tty, -c, "{config}", "{files}", "{args}"]
+    read:
+      args: codes
+      files: scope
+      writes:
+        config: {file: hadolint.yaml, text: "ignored: []\n"}
+      shared: true
+      findings:
+        lines:
+          - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<message>.*)$'
+            says: "this Dockerfile does not parse (column {column}: {message}); fix its syntax"
+            once: true
+          - pattern: '^(?P<path>\S+):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
+            says: "{code}: {message}"
 usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
 errors: {stream: stderr}
-read:
-  lint:
-    args: codes
-    files: scope
-    writes:
-      config: {file: hadolint.yaml, text: "ignored: []\n"}
-    shared: true
-    lines:
-      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<message>.*)$'
-        says: "this Dockerfile does not parse (column {column}: {message}); fix its syntax"
-        once: true
-      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
-        says: "{code}: {message}"
 
 # Forge's pinned copy: the hadolint-bin wheel, whose binary must be the upstream release's
 # (https://github.com/hadolint/hadolint/releases/tag/v2.15.1).

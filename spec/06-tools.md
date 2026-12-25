@@ -5,7 +5,7 @@
 **Tool.** An external program Forge finds or supplies, drives through versioned operations, reads output from,
 audits the configuration of, and may run as a server. A tool is one file, `tools/<tool>.yaml`, in the pack of that
 tool (chapter 02). Its **tool id** is the file stem. A tool file is made of **sections**: `source`, `releases`, `operations`,
-`codes`, `config`, `audit`, `read`, `diagnostics`, `provision`, `serve`. Each section is optional, but `source` is
+`codes`, `config`, `audit`, `diagnostics`, `provision`, `serve`. Each section is optional, but `source` is
 required. A file that has no `releases` describes a tool that Forge finds and reports but does not drive.
 
 **Command model.** What the guard knows about a command line beyond the shell: its options, its subcommands, and what
@@ -287,7 +287,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `{base}` (the change's base copy). They name the same ones on every release. `stdin` says whether the operation
   reads its input on stdin.
 
-  The operation's reader (`read.<op>`) declares the template's other placeholders: the names in its `writes`,
+  The operation's reader (`read`) declares the template's other placeholders: the names in its `writes`,
   `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}` (the absolute path of the directory the
   operation runs in). `{args}`, `{files}` and
   `{<name>:<flag>}` (06.150) stand for words, so each is a whole word. A `{{`…`}}` span is literal text (a
@@ -511,7 +511,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 ### Reading output
 
-- **06.70** An operation that has a reader (`read.<op>`) turns its output into findings. The run passes no raw output to
+- **06.70** An operation that has a reader (`operations.<op>.read`) turns its output into findings. The run passes no raw output to
   the agent.
 - **06.71** A reader's preconditions are evaluated once, before it runs: its `when` condition, the files it gets, and
   `each: file` against `cannot`. When a precondition fails, the reader does not run and gives a typed skip: a note, or
@@ -528,9 +528,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   Every failure of a tool's run that Forge reports (an operation without a reader, a setup's command) reads the same
   way.
 - **06.74** Output that matches `skips` on a status other than `ok` gives the `machine` note `says` and no finding.
-- **06.75** Lines are matched in order (stdout, then stderr), against `lines` patterns in order. The first pattern that
+- **06.75** Lines are matched in order (stdout, then stderr), against the `findings.lines` patterns in order. The first pattern that
   matches a line takes it. A pattern's named groups become the finding's fields.
-- **06.76** With `format: json`, Forge reads the first JSON document in the output (or in the report file) that has the
+- **06.76** With `findings.json`, Forge reads the first JSON document in the output (or in the report file) that has the
   shape of `json.items`, trying the first `[` or `{` of the output and then each line that starts with one. `json.items`
   is a key path (chapter 04 Formats, "Key path"): `*` each element of a list or each value of an object. `""` is the
   document itself, as one item. A document has the shape when its first segment holds: `*` a list or an object,
@@ -547,12 +547,13 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   but no line is about the whole file. A JSON finding without a line has no line.
 - **06.78** A summary line (`diagnostics.summary`) is dropped from the findings and is never appended to another finding.
   A run that printed only summary lines keeps them as one finding.
-- **06.79** `severity` maps a finding's level to `error` (it blocks), `advice` (it never blocks; 08 says when it is
-  shown), or no finding. Without `severity`, every finding is an error.
+- **06.79** `findings.levels` says what each value of a finding's `level` field is: `error` (it blocks) or `advice` (it
+  never blocks; 08 says when it is shown); `*` is any other value. A value it does not name is no finding. Without
+  `levels`, every finding is an error.
 - **06.80** An operation without a reader, run by a phase enforcement (chapter 08), has its output read with the diagnostics
   forms of exactly the tools that the enforcement calls. The location form `path:line[:column]` always applies. A form
   without a `path` group says that the run's failure is what the tool found, not the tool failing (04.84, 08.47).
-  `message` renders the form's message from the pattern's groups (`{code}`). A name in it that is no group of the
+  `says` renders the form's message from the pattern's groups (`{code}`). A name in it that is no group of the
   pattern, and a group that neither it nor a finding reads (a finding reads `path`, `line`, `column`, `code`,
   `message`; `header` gives `path`), is refused at load.
 - **06.81** A fix summary (`diagnostics.fixes`) names the files a fix run changed and the codes it fixed. The note about a
@@ -675,9 +676,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   once every audit has run, so that no tool meets a file as it goes, and when INT, HUP or TERM stops the command. The run is given that test's
   files alone: as `{file}` or `{files}`, or as the remaining arguments of an operation that takes no files. Every
   invocation passes the personal layer when one exists (06.45).
-- **06.110** The audit's output is read by `audit.report`, a reader's line and severity parts (06.70–06.79). A diagnostic that matches
-  `report.skips` makes the audit `skipped` with `says`, which takes the diagnostic's fields (`{tool}`, `{message}`). Output that cannot be read makes it `skipped`:
-  `could not read <tool>'s output: <first line>`.
+- **06.110** The audit's output is read by `audit.findings`, as a reader's `findings` (06.75–06.79). A diagnostic that
+  matches `audit.skips` makes the audit `skipped` with `says`, which takes the diagnostic's fields (`{tool}`,
+  `{message}`). Output that cannot be read makes it `skipped`: `could not read <tool>'s output: <first line>`.
 - **06.111** Audit statuses:
   - `satisfied`: every `match` test gets the expected code as an error, and no `no_match` test gets it. A rule of
     settings alone, which names no code, expects any error of its tool (`<expects>` is then `an error`).
@@ -916,7 +917,6 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `renamed` | map release → {old name: new name} | The codes each release renamed (06.54). |
 | `config` | map, by release | Locations, dialect, layering, personal layer (06.159). |
 | `audit` | map | How a rule's tool enforcement is audited. |
-| `read` | map op → reader | Findings readers. |
 | `diagnostics` | map | Diagnostics forms. |
 | `provided` | map name → Provided | Values taken from another tool's operation (06.151). |
 | `provision` | map | The pin (bundled packs only). |
@@ -982,6 +982,7 @@ operations:
 | `args` | | Its words, by release (06.38). Required. |
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
 | `formats` | `false` | Formats bytes: the tool is a formatter (06.148). |
+| `read` | none | Its reader (06.70, Formats below). Without one, its output is read by `diagnostics` (06.80). |
 | `served` | none | `by` (a `serve.types` server's name), `ask` (an LSP method: `workspace/diagnostic`, `textDocument/diagnostic`, `textDocument/formatting`), `files?` (an operation listing a whole run's files, for a file-by-file ask), `json?` (`file?`, `diagnostic`: templates of a JSON output, in place of `line`), `line` (a template of `{path}`, `{line}`, `{column}`, `{level}`, `{code}`, `{message}`; for formatting, of `{path}`, and optional), `levels?` (LSP severity `1`–`4` or `*` → level word), `fails?` (levels that make the run exit 1): a server answers it (06.155). |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
@@ -1008,26 +1009,27 @@ directory (04.131), for any operation.
 |---|---|
 | `op` | Operation run on each test. |
 | `example` | `stdin`, `file`, `files`, or `{config: {file, text}}` (`{stem}`, `{file}`). |
-| `report` | A reader's `format`, `json`, `lines` and `severity` (Formats below), reading the operation's output. `skips: [{on, pattern, says}]`. |
+| `findings` | What the operation's output says is found: a reader's `findings` (below). |
+| `skips` | `[{on, pattern, says}]` (06.110). |
 | `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers, options?}], on: [levels], own?: [levels], off?: [{pointer, value}]}` (06.108). `off` holds the settings that switch every code off, whatever its level. `own` holds the levels that leave a code at the tool's own; `null` in it: what `op` prints does not state every code that is on. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. Its `options` says where a code's options go (06.146). |
 | `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
 
-**Reader (`read.<op>`).**
+**Reader (`operations.<op>.read`).**
 
 | Group | Fields |
 |---|---|
 | Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `names`, `when` (condition, 03) |
 | Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `report`, `cannot: [{names, says}]`, `shared` |
 | Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
-| Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, role?, once?, sets?}]` (`role`: `finding` (default) \| `start` \| `adds` \| `end`), `unmatched`, `on_file`, `zero_based` |
-| Severity | `severity: {field, error, advice}`, `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist) |
+| Findings | `findings: {json, annotations, lines, levels, unmatched, on_file, zero_based}`: `json: {items, fields}`; `annotations: true`: the lines are GitHub annotations (`::error file=…`), read by their fields; `lines: [{on?, pattern, says?, role?, once?, sets?}]` (`role`: `finding` (default) \| `start` \| `adds` \| `end`); `levels: {<level>: error \| advice}` (06.79) |
+| Kept | `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist) |
 | Attribution | `attribute: {key, rerun, no_base}` (06.83, chapter 08) |
 
 **`diagnostics`.**
 
 | Field | Meaning |
 |---|---|
-| `lines` | `[{pattern, message?, header?}]`: forms of a line that says what the tool found, about the file its `path` group names, else about the whole run (06.80). |
+| `lines` | `[{pattern, says?, header?}]`: forms of a line that says what the tool found, about the file its `path` group names, else about the whole run (06.80). |
 | `summary` | Patterns of summary lines (06.78). |
 | `unresolved` | `{pattern, ecosystem, relative}` (06.82). |
 | `fixes` | `{start, file, code}` (06.81). |
@@ -1093,10 +1095,10 @@ is refused at load (06.38).
 | `audit.effective.at[].pointers` | the `at` pattern's named groups | the code's parts (06.145) |
 | `audit.effective.at[].options` | `{code}`, the `at` pattern's named groups | the code and its parts (06.146) |
 | `audit.example.config` | `{stem}` (in `file`), `{file}` (in `text`) | the test file's stem and name (06.109) |
-| `read.<op>` `writes.*.text` | `{code}` | a rule's code: a line naming it is written once per code |
-| `read.<op>` `lines[].says`, `json.fields`, `attribute.key` | a named group or field the reader reads | the finding's field (06.75) |
-| `read.<op>` `cannot[].says` | `{file}` | the file, from the unit's directory |
-| `read.<op>` `skips[].says`, `fails` | `{tool}`, `{file}`, `{dir}`; in `fails` also `{why}`, `{status}` | the tool, the file of an `each: file` run, the run's directory; why it failed (06.73) and its exit status |
+| reader `writes.*.text` | `{code}` | a rule's code: a line naming it is written once per code |
+| reader `findings.lines[].says`, `findings.json.fields`, `attribute.key` | a named group or field the reader reads | the finding's field (06.75) |
+| reader `cannot[].says` | `{file}` | the file, from the unit's directory |
+| reader `skips[].says`, `fails` | `{tool}`, `{file}`, `{dir}`; in `fails` also `{why}`, `{status}` | the tool, the file of an `each: file` run, the run's directory; why it failed (06.73) and its exit status |
 | `serve.types.servers[]` `missing`, `serve.types.package.missing` | `{version}` | the installed version |
 | `serve.types.servers[]` `args`, `configuration`, `initialization` | `{<path>}`, the values of 06.150, `{personal_layer}` | the server's `paths` and the tool's values (06.152) |
 | `serve.types.tests` `files`, `requirement` | `{dependencies}`, `{types}`, `{requirements}`; `{name}`, `{version}` | the test project's packages; one package |

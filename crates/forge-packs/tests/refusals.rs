@@ -944,7 +944,7 @@ fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
     tool["audit"] = json!({
         "op": "lint",
         "example": "stdin",
-        "report": {},
+        "findings": {},
         "applies": {"files": ["gg.toml"]},
     });
     p.pack(
@@ -1129,22 +1129,32 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
 /// reads, a data entry, an operation of the tool.
 #[rstest]
 #[case("/operations/lint/args/0", "x{args}", "/operations/lint/args/0", "{args}")]
-#[case("/read/lint/fails", "gg said {whyy}", "/read/lint/fails", "{whyy}")]
-#[case("/read/lint/lines/0/says", "{what}", "/read/lint/lines/0/says", "{what}")]
-#[case("/read/lint/attribute", json!({"key": "{resource}"}), "/read/lint/attribute/key", "{resource}")]
-#[case("/read/lint/keep", "no-such-data.codes", "/read/lint/keep", "no-such-data")]
+#[case("/operations/lint/read/fails", "gg said {whyy}", "/operations/lint/read/fails", "{whyy}")]
+#[case(
+    "/operations/lint/read/findings/lines/0/says",
+    "{what}",
+    "/operations/lint/read/findings/lines/0/says",
+    "{what}"
+)]
+#[case("/operations/lint/read/attribute", json!({"key": "{resource}"}), "/operations/lint/read/attribute/key", "{resource}")]
+#[case("/operations/lint/read/keep", "no-such-data.codes", "/operations/lint/read/keep", "no-such-data")]
 #[case("/provided/v", json!({"from": {"tool": "gg", "op": "lint", "args": ["{nope}"]}, "each": "line"}),
        "/provided/v/from/args/0", "{nope}")]
 #[case("/provided/v", json!({"from": {"tool": "gg", "op": "lint"}, "each": "line", "kept_by": ["{nope}/*.pth"]}),
        "/provided/v/kept_by/0", "{nope}")]
-#[case("/audit", json!({"op": "nope", "example": "stdin", "report": {}, "applies": {}}), "/audit/op", "nope")]
-#[case("/audit", json!({"op": "lint", "example": "stdin", "report": {}, "applies": {},
+#[case("/audit", json!({"op": "nope", "example": "stdin", "findings": {}, "applies": {}}), "/audit/op", "nope")]
+#[case("/audit", json!({"op": "lint", "example": "stdin", "findings": {}, "applies": {},
                         "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{name}"]}]}}),
        "/audit/effective/at/0/pointers/0", "{name}")]
-#[case("/diagnostics", json!({"lines": [{"pattern": "^(?<path>.+)$", "message": "{wat}"}]}),
-       "/diagnostics/lines/0/message", "{wat}")]
+#[case("/diagnostics", json!({"lines": [{"pattern": "^(?<path>.+)$", "says": "{wat}"}]}),
+       "/diagnostics/lines/0/says", "{wat}")]
 #[case("/diagnostics", json!({"lines": [{"pattern": "^(?<file>.+)$"}]}), "/diagnostics/lines/0/pattern", "file")]
-#[case("/read/lint/lines/0/pattern", "(", "/read/lint/lines/0/pattern", "does not compile")]
+#[case(
+    "/operations/lint/read/findings/lines/0/pattern",
+    "(",
+    "/operations/lint/read/findings/lines/0/pattern",
+    "does not compile"
+)]
 fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written(
     #[case] at: &str,
     #[case] value: impl Into<Value>,

@@ -38,19 +38,19 @@ operations:
       1.3.0: [lint, --format, github-annotation-native, --nocolor, "{files}", "{args}"]
       3.0.0: null
       3.0.1: [lint, --format, github-annotation-native, --nocolor, "{files}", "{args}"]
+    read:
+      # the rule's .sql files, never a walk of the directory: sqlfluff reads .sqlfluffignore, not .gitignore
+      files: scope
+      names: ["*.sql"]
+      when:
+        any:
+          - files: [.sqlfluff]
+          - content: {files: [pyproject.toml], pattern: '^\[tool\.sqlfluff(\]|\.)'}
+          - content: {files: [setup.cfg, tox.ini], pattern: '^\[sqlfluff(\]|:)'}
+      exit: {ok: [0], found: [1]}
+      findings:
+        annotations: true
+        lines:
+          - pattern: '^(?P<message>.*)$'
 usage: {exit: [2], pattern: "^Try .[^ ]+ [a-z-]+ (-h|--help). for help"}
 errors: {stream: stderr, lines: '^(\w+Error|User Error): '}
-read:
-  lint:
-    # the rule's .sql files, never a walk of the directory: sqlfluff reads .sqlfluffignore, not .gitignore
-    files: scope
-    names: ["*.sql"]
-    when:
-      any:
-        - files: [.sqlfluff]
-        - content: {files: [pyproject.toml], pattern: '^\[tool\.sqlfluff(\]|\.)'}
-        - content: {files: [setup.cfg, tox.ini], pattern: '^\[sqlfluff(\]|:)'}
-    exit: {ok: [0], found: [1]}
-    format: annotations
-    lines:
-      - pattern: '^(?P<message>.*)$'

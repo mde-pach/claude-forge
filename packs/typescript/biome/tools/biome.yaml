@@ -176,10 +176,9 @@ config:
 audit:
   op: lint-json
   example: files
-  report:
-    format: json
+  findings:
     json: {items: "diagnostics.*", fields: {code: category, level: severity}}
-    severity: {error: [error], advice: ["*"]}
+    levels: {error: error, "*": advice}
   effective:
     op: settings
     at:

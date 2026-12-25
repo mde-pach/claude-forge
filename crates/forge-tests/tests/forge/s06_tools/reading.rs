@@ -37,7 +37,7 @@ fn s06_72_a_shared_reader_runs_once_and_a_once_pattern_is_reported_once() {
         Some(json!({
             "files": "none",
             "shared": true,
-            "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$", "once": true}]
+            "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$", "once": true}]}
         })),
     );
     p.pack(&Pack::new("t").tool("gg", tool).rule("a", run_rule("gg", "out")).rule("b", run_rule("gg", "out")));
@@ -152,10 +152,10 @@ fn s06_75_lines_are_matched_stdout_first_and_the_first_pattern_takes_a_line() {
         "printf 'other.txt:2:to stderr\\n' >&2; printf 'app.txt:1:first\\n'",
         Some(json!({
             "files": "none",
-            "lines": [
+            "findings": {"lines": [
                 {"pattern": "^(?P<path>app\\.txt):(?P<line>[0-9]+):(?P<message>.*)$"},
                 {"pattern": "^(?P<path>[a-z.]+):(?P<line>[0-9]+):(?P<message>.*)$", "says": "other: {message}"}
-            ]
+            ]}
         })),
     );
 
@@ -177,8 +177,7 @@ fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
         r#"printf 'starting\n[\173"f":"app.txt","l":2,"m":"bad"\175,\173"f":"other.txt","m":"whole"\175]\n'"#,
         Some(json!({
             "files": "none",
-            "format": "json",
-            "json": {"items": "*", "fields": {"path": "f", "line": "l", "message": "m"}}
+            "findings": {"json": {"items": "*", "fields": {"path": "f", "line": "l", "message": "m"}}}
         })),
     );
 
@@ -294,7 +293,7 @@ fn s06_78_b_a_run_that_printed_only_summary_lines_keeps_them_as_one_finding() {
 }
 
 #[test]
-fn s06_79_severity_maps_levels_to_error_advice_or_nothing() {
+fn s06_79_levels_map_to_error_advice_or_nothing() {
     let p =
         out_project("printf 'app.txt:1:warning:w\\napp.txt:2:error:e\\napp.txt:3:note:n\\n'", Some(severity_reader()));
 
@@ -354,7 +353,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
 fn s06_83_a_rerun_attribution_drops_what_the_base_also_had_by_key() {
     let p = Project::new();
     let mut tool = gg();
-    tool["read"]["lint"]["attribute"] = json!({"rerun": true, "key": "{message}"});
+    tool["operations"]["lint"]["read"]["attribute"] = json!({"rerun": true, "key": "{message}"});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO old\n").commit("init");
     p.file("app.txt", "new first line\nTODO old\nTODO new\n").stage(&["app.txt"]);

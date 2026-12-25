@@ -221,7 +221,7 @@ fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) {
     let p = Project::new();
     let log = p.sandbox().join("runs.log");
     let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
-    let reader = json!({"exit": {"ok": [1], "found": [0]}, "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]});
+    let reader = json!({"exit": {"ok": [1], "found": [0]}, "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]}});
     let mut tool = gg_out(&script, Some(reader));
     tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
     let mut run = json!({"phase": "lint", "whole": {"tool": "gg", "op": "out"}});
@@ -298,7 +298,7 @@ fn s08_67_e_a_shared_run_reading_the_rules_files_is_given_every_units() {
     let reader = json!({
         "files": "scope",
         "exit": {"ok": [1], "found": [0]},
-        "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]
+        "findings": {"lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$"}]}
     });
     let mut tool = gg_out("grep -n TODO /dev/null", Some(reader));
     tool["operations"]["out"]["args"].as_array_mut().expect("its words").push(json!("{files}"));

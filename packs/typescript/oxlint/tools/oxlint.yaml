@@ -78,12 +78,11 @@ config:
 audit:
   op: lint-json
   example: files
-  report:
-    format: json
+  findings:
     json: {items: "diagnostics.*", fields: {code: code, level: severity, message: message}}
-    severity: {error: [error, warning], advice: ["*"]}
-    skips:
-      - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}
+    levels: {error: error, warning: error, "*": advice}
+  skips:
+    - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}
   effective:
     op: settings
     at:

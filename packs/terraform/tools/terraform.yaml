@@ -41,21 +41,22 @@ operations:
     args:
       1.3.0: [fmt, "{files}", "{args}"]
   format-check: {args: [fmt, -check, -recursive, "{args}"]}
-  validate: {args: [validate, -no-color, "{args}"]}
+  validate:
+    args: [validate, -no-color, "{args}"]
+    read:
+      files: scope
+      names: ["*.tf", "*.tofu"]
+      each: dir
+      exit: {ok: [0], found: [1]}
+      skips:
+        - {pattern: '(terraform|tofu) init', says: "{dir} is not initialised ({tool} init), so it is not validated"}
+      findings:
+        lines:
+          - {pattern: '^Error: (?P<message>.*)$', role: start, says: "Error: {message}"}
+          - {pattern: '^  on (?P<path>\S+) line (?P<line>[0-9]+)', role: adds}
+          - {pattern: '^Warning: ', role: end}
 usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
 errors: {stream: stderr, lines: '^(Error|│ Error): '}
-read:
-  validate:
-    files: scope
-    names: ["*.tf", "*.tofu"]
-    each: dir
-    exit: {ok: [0], found: [1]}
-    skips:
-      - {pattern: '(terraform|tofu) init', says: "{dir} is not initialised ({tool} init), so it is not validated"}
-    lines:
-      - {pattern: '^Error: (?P<message>.*)$', role: start, says: "Error: {message}"}
-      - {pattern: '^  on (?P<path>\S+) line (?P<line>[0-9]+)', role: adds}
-      - {pattern: '^Warning: ', role: end}
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project with Terraform files
   expose:

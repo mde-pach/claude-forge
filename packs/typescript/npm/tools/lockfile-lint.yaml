@@ -18,21 +18,21 @@ operations:
   lint:
     args:
       [--type, npm, --allowed-hosts, npm, --validate-https, --validate-integrity, --path, "{file}", "{args}"]
+    read:
+      files: scope
+      names: [package-lock.json, npm-shrinkwrap.json]
+      each: file
+      exit: {ok: [0], found: [1]}
+      findings:
+        on_file: true
+        lines:
+          - pattern: '^detected (?P<what>.*) for package: (?P<package>.*?)(?:-[0-9a-f]{40})?$'
+            role: start
+            says: "{package}: {what} (expected {expected}, actual {actual})"
+          - {pattern: '^\s*expected: (?P<expected>.*)$', role: adds}
+          - {pattern: '^\s*actual: (?P<actual>.*)$', role: adds}
 usage: {exit: [1], pattern: "^Missing required argument"}
 errors: {stream: stderr, lines: '^(Unable to |\w*Error: )'}
-read:
-  lint:
-    files: scope
-    names: [package-lock.json, npm-shrinkwrap.json]
-    each: file
-    on_file: true
-    exit: {ok: [0], found: [1]}
-    lines:
-      - pattern: '^detected (?P<what>.*) for package: (?P<package>.*?)(?:-[0-9a-f]{40})?$'
-        role: start
-        says: "{package}: {what} (expected {expected}, actual {actual})"
-      - {pattern: '^\s*expected: (?P<expected>.*)$', role: adds}
-      - {pattern: '^\s*actual: (?P<actual>.*)$', role: adds}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:

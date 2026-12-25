@@ -16,31 +16,32 @@ releases:
   sources:
     2.7.0: "osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)"
 operations:
-  scan: {args: [scan, source, --format, markdown, --config, "{config}", -L, "{file}", "{args}"]}
+  scan:
+    args: [scan, source, --format, markdown, --config, "{config}", -L, "{file}", "{args}"]
+    read:
+      files: change
+      each: file
+      cannot:
+        - names: ["*.lockb"]
+          says: "{file} is binary, so osv-scanner cannot read it (bun.lock, the text lock file, can be)"
+      writes:
+        config: {file: osv-scanner.toml, text: ""}
+      exit: {ok: [0, 1, 128]}
+      fails: "osv-scanner could not scan {file} ({why})"
+      fails_on: machine
+      attribute:
+        key: "{package}\t{id}"
+        rerun: true
+        no_base: advice
+      findings:
+        on_file: true
+        lines:
+          - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*--\s*\|'
+            says: "{package}@{version} has a known vulnerability, {id}, and no release fixes it yet; use another package or version"
+          - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*(?P<fixed>[^|]*?)\s*\|'
+            says: "{package}@{version} has a known vulnerability, {id} (fixed in {fixed}); use a fixed version"
 usage: {exit: [127], pattern: "^Incorrect Usage: "}
 errors: {stream: stderr}
-read:
-  scan:
-    files: change
-    each: file
-    cannot:
-      - names: ["*.lockb"]
-        says: "{file} is binary, so osv-scanner cannot read it (bun.lock, the text lock file, can be)"
-    writes:
-      config: {file: osv-scanner.toml, text: ""}
-    exit: {ok: [0, 1, 128]}
-    fails: "osv-scanner could not scan {file} ({why})"
-    fails_on: machine
-    on_file: true
-    attribute:
-      key: "{package}\t{id}"
-      rerun: true
-      no_base: advice
-    lines:
-      - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*--\s*\|'
-        says: "{package}@{version} has a known vulnerability, {id}, and no release fixes it yet; use another package or version"
-      - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*(?P<fixed>[^|]*?)\s*\|'
-        says: "{package}@{version} has a known vulnerability, {id} (fixed in {fixed}); use a fixed version"
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:

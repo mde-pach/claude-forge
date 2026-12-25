@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use indexmap::IndexMap;
 
+use super::tool::reader;
 use crate::ids::OpName;
 use crate::issues::ptr;
 use crate::load::Ctx;
@@ -42,7 +43,10 @@ pub(super) fn operations(
         let Ok(n) = OpName::parse(name).map_err(|e| ctx.issues.error(file, p.clone(), e.to_string())) else {
             continue;
         };
-        let operation = op.clone();
+        let mut operation = op.clone();
+        if let Some(r) = &mut operation.read {
+            reader(r, &ptr(&p, "read"), file, ctx);
+        }
         if operation.formats && !(operation.stdin && operation.takes_a_file()) {
             ctx.issues.error(
                 file,
@@ -80,14 +84,13 @@ const READER_NAMES: &[&str] = &["scratch", "cache", "dir"];
 /// the same things of a call on every release.
 pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
     for (name, op) in w.operations.iter().flatten() {
-        let reader = w.read.as_ref().and_then(|rd| rd.get(name));
         let mut asked: Option<BTreeSet<Cow<'_, str>>> = None;
         for (from, words) in op.args.changes().filter_map(|(from, words)| Some((from, words?))) {
             let p = ptr(&ptr("/operations", name), "args");
             let p = from.map_or(p.clone(), |v| ptr(&p, v));
             let names: BTreeSet<Cow<'_, str>> = words.iter().flat_map(Word::names).collect();
             // `state_dir`: the calling rule's state directory (04.131)
-            let of_the_run = |n: &str| n == "state_dir" || of_a_reader(n, reader);
+            let of_the_run = |n: &str| n == "state_dir" || of_a_reader(n, op.read.as_ref());
             let known = |n: &str| of_a_call(n) || is_value(n, w.provided.as_ref()) || of_the_run(n);
             for n in names.iter().filter(|n| !known(n)) {
                 let why = format!("{{{n}}} is not declared by the operation {name} (06.38)");

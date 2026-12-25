@@ -12,21 +12,22 @@ releases:
   sources:
     4.0.2: "editorconfig-checker 4.0.2: https://github.com/editorconfig-checker/editorconfig-checker/releases/tag/v4.0.2; editorconfig-checker -help"
 operations:
-  lint: {args: [-no-color, -format, gcc, -config, "{config}", "{files}", "{args}"]}
+  lint:
+    args: [-no-color, -format, gcc, -config, "{config}", "{files}", "{args}"]
+    read:
+      files: scope
+      when:
+        files: [.editorconfig]
+      writes:
+        # IndentSize off: it flags every left padding that is not a multiple of indent_size, which nested lists and
+        # wrapped prose do on purpose; the indent style (tabs or spaces) is still checked
+        config: {file: editorconfig-checker.json, text: "{\"Disable\": {\"IndentSize\": true}}\n"}
+      exit: {ok: [0], found: [1]}
+      findings:
+        lines:
+          - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?:error: )?(?P<message>.*)$'
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
 errors: {stream: stdout}
-read:
-  lint:
-    files: scope
-    when:
-      files: [.editorconfig]
-    writes:
-      # IndentSize off: it flags every left padding that is not a multiple of indent_size, which nested lists and
-      # wrapped prose do on purpose; the indent style (tabs or spaces) is still checked
-      config: {file: editorconfig-checker.json, text: "{\"Disable\": {\"IndentSize\": true}}\n"}
-    exit: {ok: [0], found: [1]}
-    lines:
-      - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?:error: )?(?P<message>.*)$'
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:

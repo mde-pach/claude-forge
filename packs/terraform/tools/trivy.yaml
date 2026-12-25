@@ -21,23 +21,23 @@ operations:
       [config, --quiet, --misconfig-scanners, terraform, --severity, "HIGH,CRITICAL", --skip-check-update,
        --format, template, --cache-dir, "{cache}", --ignorefile, "{ignore}", --template, "@{template}", .,
        "{args}"]
+    read:
+      files: change
+      names: ["*.tf", "*.tofu"]
+      each: dir
+      attribute:
+        key: "{code}\t{resource}"
+        rerun: true
+      fails: "trivy could not scan {dir} ({why})"
+      writes:
+        template: {file: trivy.tpl, text: "{{- range . }}{{- $t := .Target }}{{- range .Misconfigurations }}{{ $t }}\t{{ .ID }}\t{{ .CauseMetadata.Resource }}\t{{ .CauseMetadata.StartLine }}\t{{ .Title }}\n{{ end }}{{ end }}"}
+        ignore: {file: trivyignore, text: ""}
+      findings:
+        lines:
+          - pattern: '^(?P<path>[^\t]*)\t(?P<code>[^\t]*)\t(?P<resource>[^\t]*)\t(?P<start>[^\t]*)\t(?P<title>.*)$'
+            says: "{code} {title} ({resource}, line {start})"
 usage: {exit: [1], pattern: "FATAL\\s+Fatal error\\s+(unknown (shorthand )?flag|unknown command|flag error)"}
 errors: {stream: stderr, lines: '\tFATAL\t'}
-read:
-  scan:
-    files: change
-    names: ["*.tf", "*.tofu"]
-    each: dir
-    attribute:
-      key: "{code}\t{resource}"
-      rerun: true
-    fails: "trivy could not scan {dir} ({why})"
-    writes:
-      template: {file: trivy.tpl, text: "{{- range . }}{{- $t := .Target }}{{- range .Misconfigurations }}{{ $t }}\t{{ .ID }}\t{{ .CauseMetadata.Resource }}\t{{ .CauseMetadata.StartLine }}\t{{ .Title }}\n{{ end }}{{ end }}"}
-      ignore: {file: trivyignore, text: ""}
-    lines:
-      - pattern: '^(?P<path>[^\t]*)\t(?P<code>[^\t]*)\t(?P<resource>[^\t]*)\t(?P<start>[^\t]*)\t(?P<title>.*)$'
-        says: "{code} {title} ({resource}, line {start})"
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:

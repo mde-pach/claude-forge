@@ -280,7 +280,7 @@ pub struct BoundOp {
     codes: Codes,
 }
 
-/// The codes an operation call names, when its reader takes its arguments as codes (`read.<op>.args: codes`):
+/// The codes an operation call names, when its reader takes its arguments as codes (`read.args: codes`):
 /// those arguments are never the tool's words, and the reader keeps only findings of these codes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Codes {
@@ -513,7 +513,7 @@ fn bind_spec(spec: Arc<Tool>, resolved: ResolvedTool, call: &OpCall) -> Result<B
         let need = later.find(|from| **from > version).cloned();
         return Err(Refusal::Cannot { tool: resolved.tool.clone(), version, op: call.op.clone(), need });
     };
-    let (args, codes) = match spec.readers.get(&call.op).map(|r| r.args) {
+    let (args, codes) = match decl.read.as_ref().map(|r| r.args) {
         Some(ArgsFrom::Codes) => (Vec::new(), Codes::Only(call.args.clone())),
         Some(ArgsFrom::Nothing | ArgsFrom::Files) | None => (call.args.clone(), Codes::Every),
     };

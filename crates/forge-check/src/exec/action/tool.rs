@@ -31,7 +31,7 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
         Err(refusal) => return Performed::ended(Ended::Skipped(Skip::Unavailable(refusal.note()))),
     };
     let spec = bound.spec();
-    let reader = spec.readers.get(&call.op);
+    let reader = bound.decl().read.as_ref();
     let work = match call_dir(exec, job, call, reader.is_some_and(|r| r.shared)) {
         Ok(w) => w,
         Err(skip) => return Performed::ended(Ended::Skipped(skip)),

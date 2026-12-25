@@ -74,7 +74,7 @@ fn grouped(form: &Diagnostics, raw: &str, under: Option<&str>) -> Option<Grouped
             return Some(Grouped::Header(path.to_owned()));
         }
         if let (Some(path), Some(c)) = (under, l.pattern.captures(raw)) {
-            return Some(Grouped::Hit(hit_of(&c, Some(path), l.message.as_ref(), raw)));
+            return Some(Grouped::Hit(hit_of(&c, Some(path), l.says.as_ref(), raw)));
         }
     }
     None
@@ -83,6 +83,6 @@ fn grouped(form: &Diagnostics, raw: &str, under: Option<&str>) -> Option<Grouped
 /// The hit of a line by the first line form of no group that matches it, else by the location form.
 fn ungrouped(form: &Diagnostics, raw: &str) -> Option<Hit> {
     let mut own = form.lines.iter().filter(|l| l.header.is_none());
-    own.find_map(|l| Some(hit_of(&l.pattern.captures(raw)?, None, l.message.as_ref(), raw)))
+    own.find_map(|l| Some(hit_of(&l.pattern.captures(raw)?, None, l.says.as_ref(), raw)))
         .or_else(|| Some(hit_of(&LOCATION.captures(raw)?, None, None, raw)))
 }

@@ -15,16 +15,17 @@ releases:
   sources:
     1.33.0: "oasdiff 1.33.0: https://github.com/oasdiff/oasdiff/releases/tag/v1.33.0; internal/errors.go (exit codes 100-107)"
 operations:
-  diff: {args: [breaking, "{base}/{file}", "{file}", --fail-on, ERR, --format, singleline, "{args}"]}
+  diff:
+    args: [breaking, "{base}/{file}", "{file}", --fail-on, ERR, --format, singleline, "{args}"]
+    read:
+      each: file
+      exit: {ok: [0], found: [1]}
+      fails: "oasdiff could not compare {file} ({why})"
+      findings:
+        lines:
+          - pattern: '^(?P<message>error at .*)$'
 usage: {exit: [100], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument)"}
 errors: {stream: stderr, lines: '^Error: '}
-read:
-  diff:
-    each: file
-    exit: {ok: [0], found: [1]}
-    fails: "oasdiff could not compare {file} ({why})"
-    lines:
-      - pattern: '^(?P<message>error at .*)$'
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:

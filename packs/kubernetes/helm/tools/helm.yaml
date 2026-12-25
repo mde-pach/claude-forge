@@ -40,18 +40,19 @@ releases:
   sources:
     3.0.0: "github.com/helm/helm/releases/tag/v3.0.0 (template NAME CHART; -n is --namespace); v4.0.0 release notes (no change to lint/template invocations, verified)"
 operations:
-  lint: {args: [lint, --strict, "{args}"]}
+  lint:
+    args: [lint, --strict, "{args}"]
+    read:
+      exit: {ok: [0], found: [1]}
+      skips:
+        - pattern: chart directory is missing these dependencies
+          says: '{dir}: its dependencies are not built (helm dependency build {dir})'
+      findings:
+        lines:
+          - pattern: ^(?P<message>\[(ERROR|WARNING)\].*)$
+            says: 'helm lint: {message}'
+          - pattern: '^(?P<message>Error(?!: [0-9]+ chart\(s\) linted).*)$'
+            says: 'helm lint: {message}'
   template: {args: [template, forge, "{args}"]}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|invalid argument .+ flag|flag needs an argument)"}
 errors: {stream: stderr, lines: '^Error: '}
-read:
-  lint:
-    exit: {ok: [0], found: [1]}
-    skips:
-      - pattern: chart directory is missing these dependencies
-        says: '{dir}: its dependencies are not built (helm dependency build {dir})'
-    lines:
-      - pattern: ^(?P<message>\[(ERROR|WARNING)\].*)$
-        says: 'helm lint: {message}'
-      - pattern: '^(?P<message>Error(?!: [0-9]+ chart\(s\) linted).*)$'
-        says: 'helm lint: {message}'

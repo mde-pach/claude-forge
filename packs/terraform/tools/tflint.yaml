@@ -18,17 +18,18 @@ releases:
   sources:
     0.64.0: "tflint 0.64.0: https://github.com/terraform-linters/tflint/releases/tag/v0.64.0; tflint --help (--force: return zero exit status even if issues found)"
 operations:
-  lint: {args: [--format, compact, --force, --chdir, "{1}", --config, "{2}", "{args}"]}
+  lint:
+    args: [--format, compact, --force, --chdir, "{1}", --config, "{2}", "{args}"]
+    read:
+      files: none
+      exit: {ok: [0], found: [1]}
+      findings:
+        lines:
+          - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>Error|Warning|Notice) - (?P<message>.*)$'
+          - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): error - (?P<message>.*)$'
+            says: "does not parse: {message}"
 usage: {exit: [1], pattern: "^Failed to parse CLI options; "}
 errors: {stream: stderr}
-read:
-  lint:
-    files: none
-    exit: {ok: [0], found: [1]}
-    lines:
-      - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>Error|Warning|Notice) - (?P<message>.*)$'
-      - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): error - (?P<message>.*)$'
-        says: "does not parse: {message}"
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:

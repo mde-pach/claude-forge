@@ -18,14 +18,14 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `source` | Where the executable comes from, in order. Required. |
 | `packages` | The tool's package in each ecosystem (`{pypi: ruff}`). |
 | `version` | How its version is read (`--version` output, or the installed package's manifest). |
-| `releases`, `operations` | The releases it covers, and the words each operation is run with. Without them, Forge finds and reports the tool but does not drive it. |
+| `releases`, `operations` | The releases it covers, and the words each operation is run with and how its output is read (`read`). Without them, Forge finds and reports the tool but does not drive it. |
 | `needs` | The language release it works from: `[{ecosystem: pypi, name: python, from: "3.0.0"}]`. A project whose language is older has everything about the tool set aside. |
 | `usage` | How the tool says its command line is wrong. |
 | `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
 | `codes`, `renamed` | The diagnostic codes each release added, and the ones it renamed. |
 | `config` | Where the project configures it, the dialect, and how Forge's layer is included. |
 | `audit` | How Forge checks that the config reports a rule's codes as errors. |
-| `read`, `diagnostics` | How an operation's output becomes findings. |
+| `diagnostics` | How the output of an operation without a reader becomes findings. |
 | `provision` | Forge's pinned release (bundled packs only). |
 | `serve` | Servers: the type service's language servers, the LSP clients relayed to them, an MCP server (bundled packs only). |
 
@@ -195,8 +195,9 @@ the rule's tests and checks that the codes are reported as errors where the tool
 
 ## Reading output
 
-A `read.<op>` reader turns an operation's output into findings: which files the operation gets, how often it runs,
-what its exit statuses mean, and how each line or JSON item becomes a finding (path, line, column, code, severity).
+An operation's reader (`operations.<op>.read`) turns its output into findings: which files the operation gets, how
+often it runs, what its exit statuses mean, and, under `findings`, how each line or JSON item becomes a finding (path,
+line, column, code, level). An audit reads its operation's output with the same `findings` block.
 An operation without a reader is read with the `diagnostics` forms:
 
 ```yaml

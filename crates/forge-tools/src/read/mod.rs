@@ -1,5 +1,5 @@
 //! Readers (06.70–06.83): how one operation's output becomes findings. A [`Reader`] is forge-packs' typed
-//! `read.<op>` section; [`read`] reads one run's output into [`Hit`]s (or a typed skip with its note), and a hit
+//! `read` of an operation; [`read`] reads one run's output into [`Hit`]s (or a typed skip with its note), and a hit
 //! becomes a core [`Finding`] of the rule that ran it.
 //!
 //! What a reader decides about the run around it (which files it gets, `each`, `writes`, copies, the base,
@@ -20,8 +20,8 @@ use forge_core::template::Template;
 use forge_packs::model::support::Errors;
 pub use forge_packs::model::tool_diagnostics::Diagnostics;
 pub use forge_packs::model::tool_reader::{
-    ArgsFrom, Attribute, CannotHole, Each, FailsOn, FilesFrom, Format, LinePattern, LineRead, LineRole, Locating,
-    NoBase, Reader, ReportFile, Written, WrittenFrom,
+    ArgsFrom, Attribute, CannotHole, Each, FailsOn, FilesFrom, Findings, LinePattern, LineRole, NoBase, Reader,
+    ReportFile, Written, WrittenFrom,
 };
 use forge_packs::model::tool_reader::{FailsHole, FieldHole, SkipHole};
 
@@ -78,7 +78,7 @@ pub fn read(reader: &Reader, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOut
         (_, None) => String::new(),
     };
     let hits =
-        match read_items(&reader.read, reader.locating, &text, status, ctx) {
+        match read_items(&reader.findings, &text, status, ctx) {
             Ok(h) => h,
             Err(why) => {
                 return ReadOutcome::Skipped(ctx.note(

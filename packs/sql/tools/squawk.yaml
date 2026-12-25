@@ -14,20 +14,21 @@ releases:
   sources:
     2.70.0: "squawk 2.70.0: https://github.com/sbdchd/squawk/releases/tag/v2.70.0; squawk --help"
 operations:
-  lint: {args: [--reporter, gcc, -c, "{config}", "{files}", "{args}"]}
+  lint:
+    args: [--reporter, gcc, -c, "{config}", "{files}", "{args}"]
+    read:
+      copies: {neutralise: {squawk-ignore: squawk-IGNORE}}
+      writes:
+        config: {file: squawk.toml, text: ""}
+      exit: {ok: [0], found: [1]}
+      keep: squawk.blocking
+      findings:
+        zero_based: true
+        lines:
+          - pattern: '^(?P<path>.*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>warning|error): (?P<code>\S+) (?P<message>.*)$'
+            says: "{code}: {message} (column {column})"
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
-read:
-  lint:
-    copies: {neutralise: {squawk-ignore: squawk-IGNORE}}
-    writes:
-      config: {file: squawk.toml, text: ""}
-    exit: {ok: [0], found: [1]}
-    zero_based: true
-    lines:
-      - pattern: '^(?P<path>.*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>warning|error): (?P<code>\S+) (?P<message>.*)$'
-        says: "{code}: {message} (column {column})"
-    keep: squawk.blocking
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 provision:
