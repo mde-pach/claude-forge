@@ -51,7 +51,7 @@ pub(super) fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -
     let table = g.table.as_deref().and_then(|t| ctx.data_name(t, file, ptr(&p, "table")));
     let table = table.map(|name| ctx.names.data[&name].clone());
     let records = g.records.as_deref().and_then(|r| records(r, g, &p, file, ctx));
-    let ignore_case = g.ignore_case == Some(true);
+    let ignore_case = g.ignore_case.is_some();
     let mut patterns = Vec::new();
     if let Some(source) = &g.pattern {
         let at = At { p: p.clone(), file, ignore_case, table: table.as_ref(), keyed: false };

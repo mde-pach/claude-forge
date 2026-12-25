@@ -1071,7 +1071,11 @@ fn s04_37_table_references_are_checked_at_load() {
 }
 #[test]
 fn s04_41_grep_shape_is_checked_at_load() {
-    let cases = [json!({"pattern": "a", "patterns": [{"pattern": "b"}]}), json!({"ignore_case": true})];
+    let cases = [
+        json!({"pattern": "a", "patterns": [{"pattern": "b"}]}),
+        json!({"ignore_case": true}),
+        json!({"pattern": "a", "ignore_case": false}),
+    ];
     for grep in cases {
         let p = Load::new();
         p.pack(&Pack::new("acme").rule("words", grep_entry_rule("Words.", grep)));

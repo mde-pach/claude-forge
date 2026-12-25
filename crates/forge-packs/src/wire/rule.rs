@@ -140,7 +140,7 @@ pub(crate) struct Grep {
     pub(crate) mode: Option<PatternMode>,
     pub(crate) pattern: Option<String>,
     pub(crate) patterns: Option<Vec<GrepPattern>>,
-    pub(crate) ignore_case: Option<bool>,
+    pub(crate) ignore_case: Option<True>,
     pub(crate) prose: Option<True>,
     pub(crate) table: Option<String>,
     pub(crate) records: Option<String>,

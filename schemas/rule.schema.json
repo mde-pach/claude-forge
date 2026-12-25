@@ -1814,9 +1814,9 @@
           }
         },
         "ignore_case": {
-          "type": [
-            "boolean",
-            "null"
+          "enum": [
+            true,
+            null
           ]
         },
         "prose": {

@@ -639,7 +639,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `where` | ✓ | | map metavariable → type test (below), 04.27 |
 | `needs` | ✓ | | list of package without versions: what the type service needs (04.27) |
 | `pattern` | | ✓ | one regex (03.61) |
-| `ignore_case` | | ✓ | bool |
+| `ignore_case` | | ✓ | `true` |
 | `patterns` | | ✓ | `[{pattern, rows?, says?, unless?}]` (below) |
 | `table` | | ✓ | a data name: a map of records (04.33) |
 | `prose` | | ✓ | `true`: read prose files (04.32) |
