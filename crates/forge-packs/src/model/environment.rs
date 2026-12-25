@@ -220,6 +220,7 @@ pub enum KeptBy {
 impl TryFrom<String> for KeptBy {
     type Error = String;
 
+    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
     fn try_from(written: String) -> Result<KeptBy, String> {
         if written.starts_with('$') {
             return match written.strip_suffix('*') {

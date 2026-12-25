@@ -479,7 +479,8 @@ fn managers(files: &[EcoFile], ctx: &mut Ctx<'_>) -> BTreeMap<String, ReadManage
     out
 }
 
-/// One manager (03.75).
+/// One manager (03.75): its commands, its locks (03.55), each read by a lock-reader code entry, and its environment
+/// (03.66).
 fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>) -> Option<ReadManager> {
     let ecosystem = ctx.resolve::<EcosystemId>(&m.ecosystem, &f.file, ptr(at, "ecosystem"))?;
     let command = [&m.add, &m.requirements, &m.sync].iter().any(|c| c.is_some());
@@ -487,7 +488,24 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
         let says = "packages are declared by hand only where no command adds them (03.75)";
         ctx.issues.error(&f.file, ptr(at, "declare"), says);
     }
-    let locks = locks(name, &ecosystem, m, f, at, ctx);
+    if m.locks.is_some() && m.manifest.is_none() {
+        ctx.issues.error(&f.file, ptr(at, "locks"), "a lock derives from a manifest: name it, `manifest` (03.55)");
+    }
+    let owner = Owner::Pack(f.pack.clone());
+    let locks = each(m.locks.as_ref(), &ptr(at, "locks"), |l, p| {
+        let reader = match &l.read_by {
+            Some(r) => Some(ctx.code_ref::<kind::LockReader>(r, &owner, &f.file, ptr(&p, "read_by"))?),
+            None => None,
+        };
+        Some(Lock {
+            ecosystem: ecosystem.clone(),
+            manager: name.to_owned(),
+            file: l.file.clone(),
+            creates: l.creates.is_some(),
+            manifest: m.manifest.clone()?,
+            reader,
+        })
+    });
     let environment = m.environment.as_ref().map(|e| {
         let at = ptr(at, "environment");
         if e.runtime.is_some() && e.launch.is_none() {
@@ -511,39 +529,6 @@ fn manager(name: &str, m: &w::Manager, f: &EcoFile, at: &str, ctx: &mut Ctx<'_>)
         declare: m.declare.clone(),
     };
     Some(ReadManager { origin: f.origin, file: f.file.clone(), manager, locks, environment })
-}
-
-/// A manager's locks (03.55), which derive from its `manifest`: each reader is a lock-reader code entry, resolved like
-/// every code reference (02.44).
-fn locks(
-    manager: &str,
-    ecosystem: &EcosystemId,
-    m: &w::Manager,
-    f: &EcoFile,
-    at: &str,
-    ctx: &mut Ctx<'_>,
-) -> Vec<Lock> {
-    let Some(manifest) = &m.manifest else {
-        if m.locks.is_some() {
-            ctx.issues.error(&f.file, ptr(at, "locks"), "a lock derives from a manifest: name it, `manifest` (03.55)");
-        }
-        return Vec::new();
-    };
-    let owner = Owner::Pack(f.pack.clone());
-    each(m.locks.as_ref(), &ptr(at, "locks"), |l, p| {
-        let reader = match &l.read_by {
-            Some(r) => Some(ctx.code_ref::<kind::LockReader>(r, &owner, &f.file, ptr(&p, "read_by"))?),
-            None => None,
-        };
-        Some(Lock {
-            ecosystem: ecosystem.clone(),
-            manager: manager.to_owned(),
-            file: l.file.clone(),
-            creates: l.creates.is_some(),
-            manifest: manifest.clone(),
-            reader,
-        })
-    })
 }
 
 /// 03.8: a manager's name is a value of its ecosystem's manager fact.
