@@ -167,11 +167,7 @@ fn set(
     // the schema has one
     let (name, values) = written.first()?;
     let p = ptr(p, name);
-    let Some(format) = ctx.names.engine.format_of(name) else {
-        let why = format!("{name} has no format: a config-formats entry for its name or extension gives it (03.59)");
-        ctx.issues.error(file, p, why);
-        return None;
-    };
+    let format = ctx.format(name, file, p.clone())?;
     if values.is_empty() {
         ctx.issues.error(file, p, "it names no value to set (05.110)");
         return None;

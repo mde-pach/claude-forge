@@ -7,7 +7,7 @@ use forge_core::glob::Glob;
 
 use crate::ids::{CodeName, EcosystemId, FactName, IdError, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
-use crate::load::cond::{FactInfo, no_format};
+use crate::load::cond::FactInfo;
 use crate::load::{Ctx, find_cycle, globs};
 use crate::model::Owner;
 use crate::model::code::{CodeRef, FormShape, kind};
@@ -334,7 +334,7 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
         ctx.issues.error(file, format!("{p}/environment/find/{i}"), why);
     }
     let package_manifest = environment.and_then(|env| env.package_manifest.as_ref()).and_then(|name| {
-        let format = format_of(name, file, format!("{p}/environment/package_manifest"), ctx)?;
+        let format = ctx.format(name, file, format!("{p}/environment/package_manifest"))?;
         Some(PackageManifest { file: name.clone(), format })
     });
     let read = Ecosystem {
@@ -362,18 +362,9 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
     read
 }
 
-/// The format of the file `name` (03.59); a name `config-formats` does not hold is an error at `pointer`.
-fn format_of(name: &str, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> Option<DataFormat> {
-    let format = ctx.names.engine.format_of(name);
-    if format.is_none() {
-        ctx.issues.error(file, pointer, no_format(name));
-    }
-    format
-}
-
 /// One workspace declaration, parsed in the format of its file's name.
 fn members(m: &w::Members, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Members> {
-    let format = format_of(&m.file, &f.file, ptr(&p, "file"), ctx)?;
+    let format = ctx.format(&m.file, &f.file, ptr(&p, "file"))?;
     let (file, key) = (m.file.clone(), m.key.clone());
     Some(Members { file, format, key, exclude: m.exclude.is_some(), default: m.default.clone() })
 }
@@ -410,7 +401,7 @@ fn source_format(d: &w::DepSource, file: &FileRef, p: &str, ctx: &mut Ctx<'_>) -
         ctx.issues.error(file, ptr(p, "read"), why);
         return None;
     }
-    let of = |name: &Glob| format_of(name.as_str(), file, ptr(p, "files"), ctx);
+    let of = |name: &Glob| ctx.format(name.as_str(), file, ptr(p, "files"));
     let mut formats = d.files.as_slice().iter().map(of).collect::<Option<Vec<_>>>()?;
     formats.dedup();
     if formats.len() > 1 {

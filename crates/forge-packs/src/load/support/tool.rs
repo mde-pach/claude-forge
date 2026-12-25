@@ -294,11 +294,10 @@ fn config(
     ctx: &mut Ctx<'_>,
 ) -> Config {
     for (i, l) in c.files.iter_mut().enumerate() {
-        l.format = ctx.names.engine.format_of(&l.file);
-        if l.format.is_none() && matches!(l.within, Within::Table(_)) {
-            let why = "has no format: a config-formats entry gives it by its name or extension (03.59)";
-            ctx.issues.error(file, ptr(&ptr(p, "files"), i), format!("{} {why}", l.file));
-        }
+        l.format = match l.within {
+            Within::Table(_) => ctx.format(&l.file, file, ptr(&ptr(p, "files"), i)),
+            _ => ctx.names.engine.format_of(&l.file).ok(),
+        };
         if let (Within::Table(name), Some(DataFormat::Ini)) = (&l.within, l.format) {
             l.within = Within::Section(name.segments().join("."));
         }

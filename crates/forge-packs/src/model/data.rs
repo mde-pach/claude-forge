@@ -196,9 +196,15 @@ fn entries<T: for<'de> Deserialize<'de>>(
 
 impl EngineData {
     /// The format of the file at `path`: the `config-formats` entry of its name, else of `*.<extension>` (03.59).
-    pub fn format_of(&self, path: &str) -> Option<DataFormat> {
+    ///
+    /// # Errors
+    ///
+    /// Why the file has none.
+    pub fn format_of(&self, path: &str) -> Result<DataFormat, String> {
         let name = path.rsplit('/').next().unwrap_or(path);
         let by_extension = || self.config_formats.get(&format!("*.{}", name.rsplit_once('.')?.1));
-        self.config_formats.get(name).or_else(by_extension).copied()
+        self.config_formats.get(name).or_else(by_extension).copied().ok_or_else(|| {
+            format!("{path} has no format: a config-formats entry for its name or extension gives it (03.59)")
+        })
     }
 }

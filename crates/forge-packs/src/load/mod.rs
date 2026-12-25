@@ -30,7 +30,7 @@ use crate::model::code::{Builtin, BuiltinRef, CodeEntry, CodeKind, CodeRef, Inve
 use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::data::EngineData;
 use crate::model::package::PackageOf;
-use crate::model::values::DataEntry;
+use crate::model::values::{DataEntry, DataFormat};
 use crate::model::{Owner, Provenance};
 use crate::source::{BundledChecks, Inputs, TreeFile};
 use crate::wire::{self, Kind, Reader};
@@ -181,6 +181,11 @@ impl Ctx<'_> {
             }
             self.resolve::<EcosystemId>(package.ecosystem.as_str(), file, at);
         }
+    }
+
+    /// The format of the file `path` (a glob: of its name), written at `pointer`: a file without one is refused.
+    pub(crate) fn format(&mut self, path: &str, file: &FileRef, pointer: String) -> Option<DataFormat> {
+        self.names.engine.format_of(path).map_err(|why| self.issues.error(file, pointer, why)).ok()
     }
 
     /// [`Names::data_name`], its issue recorded.

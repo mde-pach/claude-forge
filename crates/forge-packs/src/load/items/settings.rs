@@ -59,11 +59,7 @@ impl Compile<'_, '_> {
 
     /// The format of the file `path` (a glob: of its name), which the `config-formats` data gives (03.59).
     fn format(&mut self, path: &str, pointer: impl Into<String>) -> Option<DataFormat> {
-        let format = self.ctx.names.engine.format_of(path);
-        format.or_else(|| {
-            let why = "has no format: a config-formats entry gives it by its name or extension (03.59)";
-            self.refused(pointer, format!("{path} {why}"))
-        })
+        self.ctx.format(path, self.file, pointer.into())
     }
 
     /// The places it reads (04.50): files, the first of them that exists, or a tool's configuration files.

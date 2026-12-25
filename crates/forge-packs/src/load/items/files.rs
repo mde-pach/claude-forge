@@ -155,12 +155,7 @@ impl Compile<'_, '_> {
             if !grouped && file.holes().next().is_some() {
                 return self.refused(pointer, format!("{path}: {{dir}} is the directory of a group (04.58)"));
             }
-            let Some(format) = self.ctx.names.engine.format_of(path) else {
-                return self.refused(
-                    pointer,
-                    format!("{path} has no format: a config-formats entry gives it by its name or extension (03.59)"),
-                );
-            };
+            let format = self.ctx.format(path, self.file, pointer)?;
             return Some(Need::Key { file, format, key: key.clone() });
         }
         let files = match w.set.files.as_ref().map(|list| GroupFiles::parse(list)).transpose() {
