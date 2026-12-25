@@ -21,7 +21,7 @@ actions:
       rules: [python/uv/lock-sync]
       not:
         files: [uv.lock]
-        git_ignored: true
+        on_disk: true
     run: uv/lock
     what: create uv.lock with `uv lock`
     failed: run it yourself once pyproject.toml resolves

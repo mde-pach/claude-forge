@@ -15,9 +15,9 @@ actions:
       not:
         any:
           - files: [bun.lock]
-            git_ignored: true
+            on_disk: true
           - files: [bun.lockb]
-            git_ignored: true
+            on_disk: true
     run: bun/lock
     what: create bun.lock with `bun install --lockfile-only --ignore-scripts`
     failed: run it yourself once package.json resolves

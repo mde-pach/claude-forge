@@ -267,7 +267,7 @@ fn check_beside(c: &w::Condition, at: &At<'_>, issues: &mut Issues) {
     let (files, key) = (c.files.is_some(), c.key.is_some());
     let of = [
         ("content", c.content.is_some(), files, "files"),
-        ("git_ignored", c.git_ignored.is_some(), files, "files"),
+        ("on_disk", c.on_disk.is_some(), files, "files"),
         ("file", c.file.is_some(), key, "key"),
         ("is", c.is.is_some(), key, "key"),
         ("equals", c.equals.is_some(), key, "key"),
@@ -311,7 +311,7 @@ fn files_atom(c: &w::Condition, places: &Places, at: &At<'_>, names: &mut Names,
         Some(lines) => Some(content(lines, &at.sub("content"), names, issues)?),
     };
     let places = places.clone();
-    if c.git_ignored.is_some() {
+    if c.on_disk.is_some() {
         let files = RefusedEntry::each(list, |f| LiteralPath::try_from(f.clone()));
         return Some(Atom::LocalFiles { files: files.map_err(|e| refused(e, issues)).ok()?, content, places });
     }

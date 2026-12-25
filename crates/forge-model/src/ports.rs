@@ -117,12 +117,12 @@ pub enum InstalledHere {
     At(Version),
 }
 
-/// What run atoms read on this machine (spec 03: `env`, `git_ignored` files).
+/// What run atoms read on this machine (spec 03: `env`, `on_disk` files).
 pub trait Machine {
     /// The value of an environment variable, as the process was started with it.
     fn env(&self, var: &str) -> Option<String>;
 
-    /// The bytes of a file of the checkout, whether git ignores it or not (`git_ignored`); `path` is
+    /// The bytes of a file of the checkout, whether git ignores it or not (`on_disk`); `path` is
     /// repository-relative.
     fn read_local(&self, path: &str) -> Option<Vec<u8>>;
 

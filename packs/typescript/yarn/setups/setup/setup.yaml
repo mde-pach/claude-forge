@@ -16,7 +16,7 @@ actions:
       files: [package.json]
       not:
         files: [yarn.lock]
-        git_ignored: true
+        on_disk: true
     run: yarn/lock
     what: create yarn.lock with `yarn install --mode=update-lockfile`
     failed: run it yourself once package.json resolves

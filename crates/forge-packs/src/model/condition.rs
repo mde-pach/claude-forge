@@ -226,7 +226,7 @@ pub enum Atom {
         /// Where they are looked for.
         places: Places,
     },
-    /// One of these files is on this machine, git-ignored or not (`git_ignored`, run time).
+    /// One of these files is on this machine, git-ignored or not (`on_disk`, run time).
     LocalFiles {
         /// The files.
         files: Vec<LiteralPath>,
@@ -329,7 +329,7 @@ pub enum AtomKind {
     Configured,
     /// `env` (run).
     Env,
-    /// `git_ignored` (run).
+    /// `on_disk` (run).
     GitIgnored,
     /// `environment` (run).
     Environment,

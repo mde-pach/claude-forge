@@ -23,28 +23,28 @@ signals:
       value: postgresql
       when:
         files: [.env]
-        git_ignored: true
+        on_disk: true
         content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?postgres(ql)?(\\+[A-Za-z0-9_]+)?://"
         in: [unit, project]
     - rank: 21
       value: mysql
       when:
         files: [.env]
-        git_ignored: true
+        on_disk: true
         content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?(mysql|mariadb)"
         in: [unit, project]
     - rank: 22
       value: sqlite
       when:
         files: [.env]
-        git_ignored: true
+        on_disk: true
         content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?sqlite"
         in: [unit, project]
     - rank: 23
       value: other
       when:
         files: [.env]
-        git_ignored: true
+        on_disk: true
         content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[^ \\t\\r\\n\"']"
         in: [unit, project]
   db.host:
@@ -61,18 +61,18 @@ signals:
       when:
         any:
           - files: [.env]
-            git_ignored: true
+            on_disk: true
             content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[A-Za-z][A-Za-z0-9+.-]*://([^/? \\t\\r\\n\"']*@)?(localhost|127\\.0\\.0\\.1|\\[::1\\]|%2[fF][^/?: \\t\\r\\n\"']*)?([:/?\"' \\t\\r]|$)"
             in: [unit, project]
           - files: [.env]
-            git_ignored: true
+            on_disk: true
             content: '^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=.*(?i:host=(/|%2f))'
             in: [unit, project]
     - rank: 21
       value: remote
       when:
         files: [.env]
-        git_ignored: true
+        on_disk: true
         content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[^ \\t\\r\\n\"']"
         in: [unit, project]
   sql.dialect:

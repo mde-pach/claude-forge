@@ -391,7 +391,7 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
 
 #[rstest]
 #[case::content(json!({"content": "x"}), "/when/content", "content is written beside files")]
-#[case::git_ignored(json!({"key": "a", "file": "a.json", "git_ignored": true}), "/when/git_ignored", "beside files")]
+#[case::on_disk(json!({"key": "a", "file": "a.json", "on_disk": true}), "/when/on_disk", "beside files")]
 #[case::equals(json!({"files": ["a"], "equals": 1}), "/when/equals", "equals is written beside key")]
 #[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, key, dep, installed and facts")]
 #[case::two_to_look_for(json!({"files": ["a"], "dep": "npm:x", "in": "project"}), "/when/in", "one of files")]
