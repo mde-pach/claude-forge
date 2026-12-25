@@ -7,6 +7,7 @@ deny:
     - {command: git checkout, word: ^--$}
     - {command: git restore, without: [--staged, -S]}
     - git restore {--worktree,-W}
+# the same commands, where they discard none of those changes
 ask:
   - git checkout ** .
   - {command: git checkout, word: ^--$}
