@@ -6,7 +6,7 @@ enforce:
         kind: call
         pattern: $CALL
         has: {field: arguments, has: {kind: keyword_argument, regex: "^timeout\\s*=\\s*None$"}}
-    # the call returns an object of the SDK (a client, a Message, a completion)
+      # the call returns an object of the SDK (a client, a Message, a completion)
       where:
         CALL: {type: {package: [anthropic, openai]}}
 tests:

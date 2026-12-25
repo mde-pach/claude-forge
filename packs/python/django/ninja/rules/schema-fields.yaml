@@ -21,7 +21,7 @@ enforce:
                           any:
                             - all: [has: {field: left, regex: "^fields$"}, has: {field: right, regex: "^[\"']__all__[\"']$"}]
                             - has: {field: left, regex: "^exclude$"}
-    # Ninja's ModelSchema or a subclass of it
+      # Ninja's ModelSchema or a subclass of it
       where:
         B: {type: {package: ninja, name: ModelSchema}}
 tests:

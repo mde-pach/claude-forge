@@ -16,7 +16,7 @@ enforce:
               stopBy: neighbor
               all:
                 - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $E}, has: {field: property, regex: "^gen$"}]}
-              # $E is the Effect module: import { Effect } from "effect" (aliases included) or import * as E from "effect/Effect"
+                # $E is the Effect module: import { Effect } from "effect" (aliases included) or import * as E from "effect/Effect"
                 - inside:
                     kind: program
                     stopBy: end

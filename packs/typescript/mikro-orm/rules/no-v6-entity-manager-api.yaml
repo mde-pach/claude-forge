@@ -10,7 +10,7 @@ enforce:
           all:
             - has: {field: object, pattern: $EM}
             - has: {field: property, regex: "^(persistAndFlush|removeAndFlush|getKnex|getKnexQuery)$"}
-    # an entity manager, repository or query builder of MikroORM
+      # an entity manager, repository or query builder of MikroORM
       where:
         EM: {type: {package: ["@mikro-orm/core", "@mikro-orm/sql", "@mikro-orm/postgresql", "@mikro-orm/mysql", "@mikro-orm/mariadb", "@mikro-orm/sqlite", "@mikro-orm/libsql", "@mikro-orm/mssql", "@mikro-orm/mongodb"]}}
 when:

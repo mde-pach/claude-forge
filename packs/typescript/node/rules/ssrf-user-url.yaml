@@ -10,7 +10,7 @@ enforce:
             - {kind: call_expression, has: {field: function, regex: "\\b(searchParams|formData|form)\\.get$"}}
             - {kind: call_expression, regex: "^c\\.req\\.(query|param)\\("}
             - {kind: await_expression, regex: "^await\\s+(req|request)\\.(json|formData)\\(\\)"}
-      # an expression whose value is the caller's URL, not a fixed host with a caller's path segment
+        # an expression whose value is the caller's URL, not a fixed host with a caller's path segment
         raw-user-url:
           any:
             - matches: request-input
@@ -38,7 +38,7 @@ enforce:
             nthChild: 1
             any:
               - matches: user-url
-            # a variable of this function holding the caller's URL (const target = req.query.url, const { url } = req.body)
+              # a variable of this function holding the caller's URL (const target = req.query.url, const { url } = req.body)
               - all:
                   - any: [{kind: identifier, pattern: $ID}, {kind: new_expression, regex: "^new\\s+URL\\(", has: {field: arguments, has: {nthChild: 1, kind: identifier, pattern: $ID}}}]
                   - inside:
@@ -50,7 +50,7 @@ enforce:
                         all:
                           - has: {field: name, any: [pattern: $ID, has: {stopBy: end, pattern: $ID}]}
                           - has: {field: value, matches: user-url}
-      # the function checks the host (url.hostname, an allowlist) somewhere
+        # the function checks the host (url.hostname, an allowlist) somewhere
         not:
           inside:
             stopBy: end

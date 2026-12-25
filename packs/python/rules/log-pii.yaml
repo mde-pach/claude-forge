@@ -17,7 +17,7 @@ enforce:
               - kind: identifier
                 regex: "(?i)^(password|passwd|pwd|passphrase|token|access_token|refresh_token|id_token|auth_token|api_token|bearer_token|secret|client_secret|secret_key|api_key|apikey|private_key|authorization|auth_header|card_number|cc_number|cvv|cvc|ssn)$"
                 inside: {stopBy: neighbor, any: [kind: argument_list, kind: keyword_argument, kind: interpolation, kind: tuple, kind: pair, kind: binary_operator]}
-              # a keyword's own name (password=...) is not a value
+                # a keyword's own name (password=...) is not a value
                 not: {inside: {kind: keyword_argument, field: name, stopBy: neighbor}}
               - kind: attribute
                 has: {field: attribute, regex: "(?i)^(password|passwd|passphrase|token|access_token|refresh_token|id_token|auth_token|api_token|bearer_token|secret|client_secret|secret_key|api_key|apikey|private_key|authorization|card_number|cc_number|cvv|cvc|ssn)$"}
@@ -31,8 +31,8 @@ enforce:
                 regex: "(?i)\\.(headers|cookies)\\.get\\(\\s*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"']"
       constraints:
         M: {regex: "^(debug|info|warning|warn|error|exception|critical|log)$"}
-    # a logging Logger or LoggerAdapter by its type; the root logger's logging.info(…) is
-    # python/ruff's (LOG015)
+      # a logging Logger or LoggerAdapter by its type; the root logger's logging.info(…) is
+      # python/ruff's (LOG015)
       where:
         L: {type: {module: logging, name: [Logger, LoggerAdapter]}}
 tests:

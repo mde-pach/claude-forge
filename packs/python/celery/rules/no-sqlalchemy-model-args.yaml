@@ -6,10 +6,10 @@ enforce:
         all:
           - any: [kind: identifier, kind: attribute, kind: call, kind: subscript]
           - pattern: $A
-        # not a keyword argument's name
+          # not a keyword argument's name
           - not: {inside: {kind: keyword_argument, field: name, stopBy: neighbor}}
         any:
-        # .delay(a), .s(a), .si(a), keyword arguments included
+          # .delay(a), .s(a), .si(a), keyword arguments included
           - inside:
               kind: argument_list
               stopBy: neighbor
@@ -21,7 +21,7 @@ enforce:
                 kind: argument_list
                 stopBy: neighbor
                 inside: {kind: call, stopBy: neighbor, has: {field: function, kind: attribute, all: [has: {field: object, pattern: $T}, has: {field: attribute, regex: "^(delay|s|si)$"}]}}
-        # .apply_async(args=[a], kwargs={"k": a})
+          # .apply_async(args=[a], kwargs={"k": a})
           - inside:
               any: [kind: list, kind: tuple, kind: pair]
               stopBy: neighbor
@@ -33,7 +33,7 @@ enforce:
                   kind: argument_list
                   stopBy: neighbor
                   inside: {kind: call, stopBy: neighbor, has: {field: function, kind: attribute, all: [has: {field: object, pattern: $T}, has: {field: attribute, regex: "^apply_async$"}]}}
-    # a Celery task (through celery-types) given an instance of a DeclarativeBase model
+      # a Celery task (through celery-types) given an instance of a DeclarativeBase model
       where:
         T: {type: {package: celery, name: Task}}
         A: {type: {package: sqlalchemy, name: DeclarativeBase}}

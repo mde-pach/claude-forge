@@ -6,7 +6,7 @@ enforce:
         kind: call_expression
         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
         all:
-        # Jest's global expect, or @jest/globals' one
+          # Jest's global expect, or @jest/globals' one
           - has: {field: function, kind: member_expression, regex: "^expect\\.extend$"}
           - has:
               field: arguments

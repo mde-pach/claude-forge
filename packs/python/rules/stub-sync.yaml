@@ -6,12 +6,12 @@ enforce:
       related:
         files: ["**/*.py"]
         names:
-      # the public names: __all__'s entries when it has one, else the top-level defs and classes
+          # the public names: __all__'s entries when it has one, else the top-level defs and classes
           first:
             - within: {from: '^__all__[ \t]*(:[^=]*)?\+?=', through: '[\])]'}
               pattern: '["'']([A-Za-z_][A-Za-z0-9_]*)["'']'
             - pattern: '^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z][A-Za-z0-9_]*)'
-      # those the module did not have, private ones included
+          # those the module did not have, private ones included
           new: true
           known: ['^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z_][A-Za-z0-9_]*)']
         related: {files: ["**/*.pyi"], same: "{module}"}

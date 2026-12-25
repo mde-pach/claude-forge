@@ -6,12 +6,12 @@ enforce:
         kind: new_expression
         pattern: $N
         any:
-        # a hook initializer
+          # a hook initializer
           - inside:
               stopBy: end
               kind: call_expression
               has: {field: function, regex: "^(React\\.)?(useState|useMemo|useRef|useCallback)$"}
-        # a component's body: a function whose name starts with a capital
+          # a component's body: a function whose name starts with a capital
           - inside:
               stopBy: end
               any:

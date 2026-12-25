@@ -5,8 +5,8 @@ enforce:
       rule:
         kind: call_expression
         has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $C}, has: {field: property, regex: "^(keys|KEYS)$"}]}
-    # node-redis's createClient() / createCluster() results are aliases of intersections
-    # (RedisClientType = RedisClient & …): their members count
+      # node-redis's createClient() / createCluster() results are aliases of intersections
+      # (RedisClientType = RedisClient & …): their members count
       where:
         C: {type: {package: [ioredis, "@redis/client"], name: [Redis, Cluster, RedisClient, RedisCluster]}}
 tests:

@@ -14,7 +14,7 @@ enforce:
           - has:
               field: arguments
               has: {nthChild: 1, kind: string, regex: "(?i)(secret|password|passwd|token|api_?key|private_?key)"}
-        # no default value given
+          # no default value given
           - has: {field: arguments, not: {has: {nthChild: 2}}}
       where:
         C: {type: {package: "@nestjs/config", name: ConfigService}}

@@ -6,7 +6,7 @@ enforce:
       rule:
         kind: member_expression
         has: {field: object, pattern: "import.meta.env"}
-      # Astro's built-in values stay on import.meta.env
+        # Astro's built-in values stay on import.meta.env
         not: {regex: "^import\\.meta\\.env\\.(MODE|DEV|PROD|SSR|SITE|BASE_URL|ASSETS_PREFIX)$"}
 when:
   dep: npm:astro >=5.0.0

@@ -6,14 +6,14 @@ enforce:
         kind: pair
         all:
           - has: {field: key, regex: "^[\"']?([a-z][A-Za-z0-9]*(Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?|([A-Za-z][A-Za-z0-9]*_)?(price|amount|subtotal|total|tax|fee|balance|cost)s?)[\"']?$"}
-        # the column builder at the start of the chain: real("price").notNull()
+          # the column builder at the start of the chain: real("price").notNull()
           - has:
               field: value
               kind: call_expression
               any:
                 - has: {field: function, kind: identifier, pattern: $F}
                 - has: {stopBy: end, kind: call_expression, has: {field: function, kind: identifier, pattern: $F}}
-    # drizzle's own float column builders, whatever they are imported as
+      # drizzle's own float column builders, whatever they are imported as
       where:
         F: {declared: {package: drizzle-orm, name: [real, doublePrecision, double, float]}}
 tests:

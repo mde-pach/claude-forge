@@ -7,20 +7,20 @@ enforce:
           - any: [kind: identifier, kind: member_expression, kind: call_expression, kind: subscript_expression]
           - pattern: $E
           - any:
-            # `…${E}…`, not a tagged template (pulumi.interpolate`…${E}…`)
+              # `…${E}…`, not a tagged template (pulumi.interpolate`…${E}…`)
               - inside:
                   kind: template_substitution
                   stopBy: neighbor
                   inside: {kind: template_string, stopBy: neighbor, not: {inside: {kind: call_expression, stopBy: neighbor}}}
-            # "…" + E, E + "…"
+              # "…" + E, E + "…"
               - inside:
                   kind: binary_expression
                   stopBy: neighbor
                   all:
                     - has: {field: operator, regex: "^\\+$"}
                     - has: {any: [kind: string, kind: template_string]}
-    # the value is a Pulumi Output by its type: Output<T> is an alias of the
-    # intersection OutputInstance<T> & Lifted<T>
+      # the value is a Pulumi Output by its type: Output<T> is an alias of the
+      # intersection OutputInstance<T> & Lifted<T>
       where:
         E: {type: {package: "@pulumi/pulumi", name: [Output, OutputInstance]}}
 tests:

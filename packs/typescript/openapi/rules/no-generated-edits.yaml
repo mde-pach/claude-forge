@@ -9,7 +9,7 @@ enforce:
               - {files: ["**/*.json", "**/*.yaml", "**/*.yml"], content: {pattern: '["'']?(openapi|swagger)["'']?\s*:\s*["'']?[0-9]', lines: 50}}
               - {files: ["**/orval.config.*", "**/openapi-ts.config.*", "**/redocly.*"]}
               - {files: ["**/package.json"], compare: {only: '"[^"]*(openapi-typescript|orval|openapi-ts)[^"]*"\s*:\s*"[^"]*"|"[^"]*"\s*:\s*"[^"]*(openapi-typescript|orval|openapi-ts)[^"]*"'}}
-    # a package.json script runs a generator ({if}: its name); the repository has a document
+        # a package.json script runs a generator ({if}: its name); the repository has a document
         if:
           - {files: ["**/package.json"], content: {pattern: '"([^"]+)"\s*:\s*"[^"]*(openapi-typescript|orval|openapi-ts)'}}
           - {files: ["**/*.json", "**/*.yaml", "**/*.yml"], content: {pattern: '["'']?(openapi|swagger)["'']?\s*:\s*["'']?[0-9]', lines: 50}}

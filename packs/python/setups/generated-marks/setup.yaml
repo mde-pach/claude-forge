@@ -6,7 +6,7 @@ title: generated modules marked
 order: 90
 actions:
   - lines:
-    # where there is a generated module; the lines go to the root's one .gitattributes
+      # where there is a generated module; the lines go to the root's one .gitattributes
       each: "@python-generated"
       file: .gitattributes
       header: "# Generated from .proto files"

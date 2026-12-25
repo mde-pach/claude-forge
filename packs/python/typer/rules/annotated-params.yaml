@@ -13,7 +13,7 @@ enforce:
             field: function
             any:
               - regex: "^typer\\.(Option|Argument)$"
-            # Option / Argument imported from typer by those names (typer's own API names)
+              # Option / Argument imported from typer by those names (typer's own API names)
               - all:
                   - regex: "^(Option|Argument)$"
                   - inside: {kind: module, stopBy: end, has: {kind: import_from_statement, regex: "^from\\s+typer\\s+import\\s[^;]*\\b(Option|Argument)\\s*(,|\\)|$)"}}

@@ -27,7 +27,7 @@ enforce:
                             all:
                               - has: {field: name, pattern: $Q}
                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
-    # Drizzle's sql.raw() by what it returns, under any import name
+      # Drizzle's sql.raw() by what it returns, under any import name
       where:
         CALL: {type: {package: drizzle-orm, name: SQL}}
 tests:

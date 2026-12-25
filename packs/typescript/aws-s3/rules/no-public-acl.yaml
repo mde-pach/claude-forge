@@ -7,13 +7,13 @@ enforce:
         kind: string
         regex: "^[\"'`]public-read(-write)?[\"'`]$"
         any:
-        # new PutObjectCommand({ ACL: "public-read" }) and the other upload commands
+          # new PutObjectCommand({ ACL: "public-read" }) and the other upload commands
           - inside:
               kind: pair
               stopBy: neighbor
               has: {field: key, regex: "^[\"']?ACL[\"']?$"}
               inside: {kind: object, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: {kind: new_expression, stopBy: neighbor, pattern: $C}}}
-        # createPresignedPost(client, { Fields: { acl: … }, Conditions: [{ acl: … }] })
+          # createPresignedPost(client, { Fields: { acl: … }, Conditions: [{ acl: … }] })
           - inside:
               kind: arguments
               stopBy: end

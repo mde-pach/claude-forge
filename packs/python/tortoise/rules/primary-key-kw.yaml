@@ -6,7 +6,7 @@ enforce:
         kind: call
         pattern: $C
         has: {field: arguments, has: {kind: keyword_argument, regex: "^pk\\s*=\\s*True$"}}
-    # a Tortoise field constructor, whatever it is imported as
+      # a Tortoise field constructor, whatever it is imported as
       where:
         C: {type: {package: tortoise}}
 # primary_key= exists from 0.21.0 (pk= before)

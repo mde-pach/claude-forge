@@ -3,7 +3,7 @@ scope: {language: typescript}
 enforce:
   - ast-grep:
       rule: {pattern: "$P.addSpanProcessor($$$)"}
-    # a tracer provider of the trace SDK
+      # a tracer provider of the trace SDK
       where:
         P: {type: {package: ["@opentelemetry/sdk-trace-base", "@opentelemetry/sdk-trace-node", "@opentelemetry/sdk-trace-web", "@opentelemetry/sdk-trace"]}}
 when:

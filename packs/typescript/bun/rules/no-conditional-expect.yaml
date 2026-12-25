@@ -7,7 +7,7 @@ enforce:
         has: {field: function, kind: identifier, regex: "^expect$"}
         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
         any:
-        # in a catch block whose try neither fails the test (expect.unreachable) nor throws
+          # in a catch block whose try neither fails the test (expect.unreachable) nor throws
           - inside:
               kind: catch_clause
               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
@@ -19,7 +19,7 @@ enforce:
                     has:
                       stopBy: end
                       any: [pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_statement]
-        # in the callback of a .catch()
+          # in the callback of a .catch()
           - inside:
               any: [kind: arrow_function, kind: function_expression]
               stopBy: end
@@ -28,8 +28,8 @@ enforce:
                 inside:
                   kind: call_expression
                   has: {field: function, kind: member_expression, has: {field: property, regex: "^catch$"}}
-        # in one branch of an if: the other branch neither asserts nor fails, and no assertion
-        # on the condition comes just before it
+          # in one branch of an if: the other branch neither asserts nor fails, and no assertion
+          # on the condition comes just before it
           - inside:
               kind: if_statement
               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
@@ -47,7 +47,7 @@ enforce:
                       has: {stopBy: end, pattern: "expect($$$)"}
         not:
           any:
-          # the test counts its assertions
+            # the test counts its assertions
             - inside:
                 stopBy: end
                 kind: statement_block

@@ -6,11 +6,11 @@ enforce:
         files: ["**/models/**"]
         named: ["*.py", "!__init__.py", "!conftest.py", "!test_*"]
         names:
-      # a class whose body sets __tablename__ maps a table
+          # a class whose body sets __tablename__ maps a table
           first:
             - within: {from: '^class[ \t]+([A-Za-z_][A-Za-z0-9_]*)', until: '^[^ \t#\r]'}
               has: '^[ \t]+__tablename__[ \t]*[:=]'
-    # its module is imported by the package's __init__.py or by Alembic's env.py
+        # its module is imported by the package's __init__.py or by Alembic's env.py
         mention: "{stem}"
         related: {templates: ["{dir}/__init__.py", "alembic/env.py"]}
         comments: true

@@ -16,9 +16,9 @@ enforce:
                       - {nthChild: 1}
                       - {kind: keyword_argument, has: {field: name, regex: "^url$"}}
                   - any:
-                    # the request's input itself
+                      # the request's input itself
                       - regex: "^(url\\s*=\\s*)?(await\\s+)?request\\.(args|form|values|GET|POST|query_params|path_params|json|data)\\b"
-                    # a name assigned from it in the same function
+                      # a name assigned from it in the same function
                       - all:
                           - any: [{kind: identifier, pattern: $V}, {kind: keyword_argument, has: {field: value, kind: identifier, pattern: $V}}]
                           - inside:
@@ -30,7 +30,7 @@ enforce:
                                 all:
                                   - has: {field: left, pattern: $V}
                                   - has: {field: right, regex: "^(await\\s+)?request\\.(args|form|values|GET|POST|query_params|path_params|json|data|get_json)\\b"}
-                    # a URL-like parameter (or a URL-like field of a parameter) of a route function
+                      # a URL-like parameter (or a URL-like field of a parameter) of a route function
                       - all:
                           - any:
                               - {kind: identifier, pattern: $U}
@@ -41,7 +41,7 @@ enforce:
                               kind: function_definition
                               stopBy: {kind: function_definition}
                               inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[A-Za-z0-9_.]+\\.(get|post|put|patch|delete|route|api_route|websocket)\\("}}
-      # an allowlist check in the function makes the call deliberate
+        # an allowlist check in the function makes the call deliberate
         not:
           inside:
             kind: function_definition
@@ -53,8 +53,8 @@ enforce:
                 - {kind: call, has: {field: function, regex: "(?i)(allow|valid|safe|trust|verify|check|startswith)[A-Za-z0-9_]*$"}}
       constraints:
         U: {regex: "(?i)(^|_)(url|uri|callback|webhook|endpoint|redirect|redirect_to|link|target|feed)$"}
-    # the call is an HTTP client's: requests, httpx and aiohttp, module functions and client
-    # methods alike, or urllib's urlopen; not a dict's or a cache's get()
+      # the call is an HTTP client's: requests, httpx and aiohttp, module functions and client
+      # methods alike, or urllib's urlopen; not a dict's or a cache's get()
       where:
         F: {declared: [{package: [requests, httpx, aiohttp], name: [get, post, put, patch, delete, head, options, request, stream]}, {module: urllib.request, name: urlopen}]}
 tests:

@@ -3,7 +3,7 @@ scope: {language: python}
 enforce:
   - ast-grep:
       rule: {kind: attribute, pattern: $M.query}
-    # a model class of Flask-SQLAlchemy (db.Model), whatever it is called
+      # a model class of Flask-SQLAlchemy (db.Model), whatever it is called
       where:
         M: {type: {package: flask_sqlalchemy}}
 # 3.1.0 requires SQLAlchemy 2.0

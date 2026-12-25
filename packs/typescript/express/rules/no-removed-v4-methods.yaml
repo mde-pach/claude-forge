@@ -12,7 +12,7 @@ enforce:
               - all:
                   - has: {field: function, has: {field: property, regex: "^param$"}}
                   - has: {field: arguments, not: {has: {nthChild: 2}}}
-    # an Express app or router, request or response
+      # an Express app or router, request or response
       where:
         O: {type: {package: express-serve-static-core, name: [Express, Application, Router, IRouter, Request, Response]}}
 when:

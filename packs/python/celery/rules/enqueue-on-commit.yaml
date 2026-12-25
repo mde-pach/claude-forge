@@ -12,12 +12,12 @@ enforce:
               has: {kind: with_clause, has: {kind: with_item, regex: "atomic", has: {any: [{kind: call, pattern: $C}, {kind: as_pattern, has: {kind: call, pattern: $C}}]}}}
             - kind: decorated_definition
               has: {kind: decorator, regex: "atomic", has: {any: [{kind: call, has: {field: function, pattern: $F}}, pattern: $F]}}
-      # on_commit(lambda: task.delay(…)) runs after the commit
+        # on_commit(lambda: task.delay(…)) runs after the commit
         not: {inside: {kind: lambda, stopBy: end}}
       constraints:
         SEND: {regex: "^(delay|apply_async)$"}
-    # a Celery task (through celery-types) in Django's Atomic or a function
-    # decorated with its atomic, through django-stubs
+      # a Celery task (through celery-types) in Django's Atomic or a function
+      # decorated with its atomic, through django-stubs
       where:
         T: {type: {package: celery, name: Task}}
         C: {type: {package: django, module: django.db.transaction, name: Atomic}}

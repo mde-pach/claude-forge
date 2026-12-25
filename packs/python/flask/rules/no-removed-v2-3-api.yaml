@@ -25,7 +25,7 @@ enforce:
         any:
           - pattern: "$A.before_first_request"
           - pattern: "$A.before_app_first_request"
-    # the object is a Flask app or Blueprint by its type: other classes may have such an attribute
+      # the object is a Flask app or Blueprint by its type: other classes may have such an attribute
       where:
         A: {type: {package: flask, name: [Flask, Blueprint]}}
 tests:

@@ -10,7 +10,7 @@ enforce:
           all:
             - has: {field: property, regex: "^deepPartial$"}
             - has: {field: object, pattern: $S}
-    # the receiver is a Zod 4 object schema, not a project helper with a deepPartial() method
+      # the receiver is a Zod 4 object schema, not a project helper with a deepPartial() method
       where:
         S: {type: {module: zod/v4, name: ZodObject}}
 when:

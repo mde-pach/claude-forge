@@ -10,7 +10,7 @@ enforce:
         pattern: $FIELD
         kind: call
         has: {field: arguments, has: {kind: keyword_argument, has: {field: name, regex: "^(default|missing)$"}}}
-    # the call builds a marshmallow field by its type (String, Integer, Nested, ... all derive from Field)
+      # the call builds a marshmallow field by its type (String, Integer, Nested, ... all derive from Field)
       where:
         FIELD: {type: {package: marshmallow, name: Field}}
 tests:

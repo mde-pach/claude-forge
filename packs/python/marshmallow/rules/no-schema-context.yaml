@@ -13,7 +13,7 @@ enforce:
               - kind: call
               - pattern: $S
               - has: {field: arguments, has: {kind: keyword_argument, has: {field: name, regex: "^context$"}}}
-    # a schema or field by its type: self.context in a Schema method, UserSchema(context=...)
+      # a schema or field by its type: self.context in a Schema method, UserSchema(context=...)
       where:
         S: {type: {package: marshmallow, name: [Schema, Field]}}
 tests:

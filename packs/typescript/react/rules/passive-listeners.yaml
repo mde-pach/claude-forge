@@ -14,7 +14,7 @@ enforce:
               all:
                 - has: {nthChild: 1, kind: string, regex: "^[\"'](touchstart|touchmove|wheel|mousewheel)[\"']$"}
                 - not: {has: {nthChild: 3}}
-        # a handler that calls preventDefault() cannot be passive: written in place, or declared in this file
+          # a handler that calls preventDefault() cannot be passive: written in place, or declared in this file
           - not: {has: {field: arguments, has: {nthChild: 2, matches: prevents-default}}}
           - not:
               all:

@@ -6,7 +6,7 @@ enforce:
         any:
           - pattern: "$C.check_hostname = False"
           - {pattern: "$C.verify_mode = $V", has: {field: right, regex: "CERT_NONE$"}}
-    # the context is an ssl SSLContext by its type; CERT_NONE is ssl's
+      # the context is an ssl SSLContext by its type; CERT_NONE is ssl's
       where:
         C: {type: {module: ssl, name: SSLContext}}
         V: {declared: {module: ssl, name: CERT_NONE}}

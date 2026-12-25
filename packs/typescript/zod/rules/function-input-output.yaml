@@ -10,7 +10,7 @@ enforce:
           all:
             - has: {field: property, regex: "^(args|returns)$"}
             - has: {field: object, pattern: $F}
-    # the receiver is a Zod 4 function schema
+      # the receiver is a Zod 4 function schema
       where:
         F: {type: {module: zod/v4, name: ZodFunction}}
 when:

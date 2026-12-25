@@ -9,7 +9,7 @@ enforce:
           - pattern: $DB.deleteFrom($T)
           - pattern: $DB.updateTable($T)
         all:
-        # executed in the same method chain (a builder kept in a variable is not followed)
+          # executed in the same method chain (a builder kept in a variable is not followed)
           - inside:
               kind: member_expression
               has: {field: property, regex: "^execute(TakeFirst|TakeFirstOrThrow)?$"}

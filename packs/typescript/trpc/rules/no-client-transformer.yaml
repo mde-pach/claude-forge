@@ -14,7 +14,7 @@ enforce:
                 any:
                   - has: {kind: pair, has: {field: key, regex: "^[\"']?transformer[\"']?$"}}
                   - has: {kind: shorthand_property_identifier, regex: "^transformer$"}
-    # the callee is a tRPC client factory, however it was imported
+      # the callee is a tRPC client factory, however it was imported
       where:
         F: {declared: {package: ["@trpc/client", "@trpc/react-query", "@trpc/next"], name: [createTRPCClient, createTRPCProxyClient, createTRPCUntypedClient, createClient]}}
 when:

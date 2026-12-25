@@ -12,8 +12,8 @@ enforce:
               all:
                 - has: {field: property, regex: "^boolean$"}
                 - has: {field: object, kind: member_expression, has: {field: property, regex: "^coerce$"}}
-    # the call builds a Zod schema (Zod 3's ZodBoolean, Zod 4's ZodCoercedBoolean), not a
-    # project helper that happens to be called coerce.boolean()
+      # the call builds a Zod schema (Zod 3's ZodBoolean, Zod 4's ZodCoercedBoolean), not a
+      # project helper that happens to be called coerce.boolean()
       where:
         CALL: {type: {package: zod}}
 tests:

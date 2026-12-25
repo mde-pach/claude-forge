@@ -6,9 +6,9 @@ enforce:
       rule:
         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, regex: "^\\(\\s*[\"']node:test[\"']\\s*\\)$"}]}]}}
         any:
-        # it.skip(…), t.skip(), suite.only(…), t.todo()
+          # it.skip(…), t.skip(), suite.only(…), t.todo()
           - {kind: member_expression, regex: "^[A-Za-z_$][A-Za-z0-9_$]*\\.(skip|todo|only)$", not: {regex: "^(it|test|describe)\\.only$"}}
-        # test("x", { skip: true }, …)
+          # test("x", { skip: true }, …)
           - kind: pair
             has: {field: key, regex: "^[\"']?(skip|todo|only)[\"']?$"}
             inside:

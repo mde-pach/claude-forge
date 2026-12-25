@@ -8,7 +8,7 @@ enforce:
           - all:
               - pattern: "$L.$M($$$)"
               - has: {field: arguments, has: {nthChild: 1, matches: eager}}
-        # log(level, msg, …): the message is the second argument
+          # log(level, msg, …): the message is the second argument
           - all:
               - pattern: "$L.log($$$)"
               - has: {field: arguments, has: {nthChild: 2, matches: eager}}
@@ -20,8 +20,8 @@ enforce:
             - {kind: string, regex: "^[rRbBuU]?[fF]"}
             - {kind: call, has: {field: function, kind: attribute, regex: "\\.format$"}}
             - {kind: binary_operator, regex: "^[\\s\\S]*%[\\s\\S]*$", has: {field: left, kind: string}}
-    # the receiver is a logging Logger by its type, whatever it is called: not ruff's
-    # G001-G004, which pick loggers by their names
+      # the receiver is a logging Logger by its type, whatever it is called: not ruff's
+      # G001-G004, which pick loggers by their names
       where:
         L: {type: {module: logging, name: [Logger, LoggerAdapter]}}
 tests:

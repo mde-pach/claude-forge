@@ -12,7 +12,7 @@ enforce:
                 nthChild: 1
                 kind: object
                 has: {kind: pair, has: {field: key, regex: "^[\"']?(maxTokens|maxSteps|parameters)[\"']?$"}}
-    # the callee is the AI SDK's, however it was imported (tool is declared in @ai-sdk/provider-utils)
+      # the callee is the AI SDK's, however it was imported (tool is declared in @ai-sdk/provider-utils)
       where:
         F: {declared: [{package: ai, name: [generateText, streamText, generateObject, streamObject]}, {package: "@ai-sdk/provider-utils", name: tool}]}
 when:

@@ -5,11 +5,11 @@ enforce:
       rule:
         kind: call_expression
         any:
-        # $`rm ${{ raw: path }}`
+          # $`rm ${{ raw: path }}`
           - all:
               - has: {field: function, pattern: $TAG}
               - has: {field: arguments, kind: template_string, has: {kind: template_substitution, has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?raw[\"']?$"}}}}}
-        # Bun.spawn(["sh", "-c", `… ${x}`])
+          # Bun.spawn(["sh", "-c", `… ${x}`])
           - all:
               - has: {field: function, pattern: $SPAWN}
               - has:
@@ -21,7 +21,7 @@ enforce:
                       - has: {nthChild: 1, kind: string, regex: "^[\"'`](sh|bash|zsh)[\"'`]$"}
                       - has: {nthChild: 2, kind: string, regex: "^[\"'`]-c[\"'`]$"}
                       - has: {nthChild: 3, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
-    # Bun's own $ and spawn, whatever the import calls them.
+      # Bun's own $ and spawn, whatever the import calls them.
       where:
         TAG: {declared: {package: bun-types, name: $}}
         SPAWN: {declared: {package: bun-types, name: [spawn, spawnSync]}}

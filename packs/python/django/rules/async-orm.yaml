@@ -4,15 +4,15 @@ enforce:
   - ast-grep:
       rule:
         all:
-        # the innermost function is an async def (a lambda or a sync def inside it runs elsewhere)
+          # the innermost function is an async def (a lambda or a sync def inside it runs elsewhere)
           - inside: {kind: function_definition, regex: "^async\\s", stopBy: {any: [kind: function_definition, kind: lambda]}}
           - any:
               - {kind: call, pattern: "$R.$METHOD($$$)"}
               - {kind: for_statement, pattern: "for $X in $R: $$$B", not: {regex: "^async\\s"}}
       constraints:
         METHOD: {regex: "^(save|delete|refresh_from_db|full_clean|get|first|last|count|exists|create|get_or_create|update_or_create|update|aggregate|in_bulk|bulk_create|bulk_update|earliest|latest|contains|iterator)$"}
-    # the receiver is a Django model, QuerySet or manager by its type, which ty sees
-    # through django-stubs
+      # the receiver is a Django model, QuerySet or manager by its type, which ty sees
+      # through django-stubs
       where:
         R: {type: {package: django, name: [Model, QuerySet, BaseManager]}}
       needs: [pypi:django-stubs]

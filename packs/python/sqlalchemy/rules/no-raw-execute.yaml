@@ -4,7 +4,7 @@ enforce:
   - ast-grep:
       rule: {any: [pattern: "$X.execute($S)", pattern: "$X.execute($S, $$$R)"]}
       constraints: {S: {kind: string}}
-    # SQLAlchemy's own connections and sessions: another driver's execute() takes a string
+      # SQLAlchemy's own connections and sessions: another driver's execute() takes a string
       where:
         X: {type: {package: sqlalchemy, name: [Connection, Engine, Session, scoped_session, AsyncConnection, AsyncSession, async_scoped_session]}}
 tests:

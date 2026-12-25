@@ -9,12 +9,12 @@ enforce:
           - has: {field: key, regex: "^[\"']?(synchronize|dropSchema)[\"']?$"}
           - has: {field: value, regex: ".", not: {any: [kind: "true", kind: "false"]}}
           - any:
-            # new DataSource({...})
+              # new DataSource({...})
               - inside:
                   kind: object
                   stopBy: neighbor
                   inside: {kind: arguments, stopBy: neighbor, inside: {kind: new_expression, stopBy: neighbor, pattern: $D}}
-            # TypeOrmModule.forRoot({...}), and the object a forRootAsync useFactory returns
+              # TypeOrmModule.forRoot({...}), and the object a forRootAsync useFactory returns
               - inside:
                   kind: object
                   stopBy: neighbor

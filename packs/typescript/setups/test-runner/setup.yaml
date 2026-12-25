@@ -19,7 +19,7 @@ actions:
         why: reaches a host other than this machine
       shuffle_why: depends on the order the tests run in
       runners:
-      # Vitest's config is code: the keys go at the start of its one `test: {…}` object
+        # Vitest's config is code: the keys go at the start of its one `test: {…}` object
         - rule: typescript/vitest/run
           edit:
             object: '(?m)(?:^|[\s,{])test\s*:\s*\{'
@@ -43,12 +43,12 @@ actions:
           otherwise: bunfig.toml
           create: true
           setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
-      # jest.config.* first: Jest refuses a project with both it and package.json's "jest".
-      # The setup file is CommonJS, which Jest loads untransformed in every project, from Jest
-      # 28 (whose node environment first has the fetch globals nock needs); randomize from 29.5.
-      # a jest.config.* module is code: the keys go at the start of its one exported object
-      # (module.exports = {, export default {, defineConfig({, or one const config = {); a
-      # config with projects (each has its own setup) gets nothing
+        # jest.config.* first: Jest refuses a project with both it and package.json's "jest".
+        # The setup file is CommonJS, which Jest loads untransformed in every project, from Jest
+        # 28 (whose node environment first has the fetch globals nock needs); randomize from 29.5.
+        # a jest.config.* module is code: the keys go at the start of its one exported object
+        # (module.exports = {, export default {, defineConfig({, or one const config = {); a
+        # config with projects (each has its own setup) gets nothing
         - rule: typescript/jest/run
           edit:
             object: '(?m)(?:module\.exports\s*=|export\s+default|defineConfig\(|^\s*(?:export\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*(?:\s*:\s*[\w.<>]+)?\s*=)\s*\{'

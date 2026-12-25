@@ -13,7 +13,7 @@ enforce:
               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|forEach|flatMap)$"}}}}
       constraints:
         E: {regex: "^(execute|executeTakeFirst|executeTakeFirstOrThrow)$"}
-    # the query builder is Kysely's, by its type
+      # the query builder is Kysely's, by its type
       where:
         B: {type: {package: kysely}}
 tests:

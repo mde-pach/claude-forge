@@ -21,9 +21,9 @@ enforce:
                 any:
                   - {kind: string, regex: "^[\"'](object|O)[\"']$"}
                   - {kind: identifier, regex: "^object$"}
-    # object_ is numpy's own name for the object dtype
+      # object_ is numpy's own name for the object dtype
       constraints: {O: {regex: "^(object|[\"']object[\"']|[\"']O[\"']|[A-Za-z_][A-Za-z0-9_.]*\\.object_)$"}}
-    # D: df[col] is typed without pandas-stubs through the frame
+      # D: df[col] is typed without pandas-stubs through the frame
       where:
         R: {type: {package: pandas}}
         D: {type: {package: pandas, name: DataFrame}}

@@ -6,7 +6,7 @@ scope: {language: typescript}
 enforce:
   - ast-grep:
       utils:
-      # an object literal with at least one property, no spread, and no JSON Schema keyword among its keys
+        # an object literal with at least one property, no spread, and no JSON Schema keyword among its keys
         shorthand-map:
           kind: object
           all:
@@ -35,7 +35,7 @@ enforce:
                         stopBy: neighbor
                         has: {field: key, regex: "^[\"']?response[\"']?$"}
                         inside: {kind: object, stopBy: neighbor, inside: {kind: pair, stopBy: neighbor, has: {field: key, regex: "^[\"']?schema[\"']?$"}, pattern: $SCHEMA}}
-        # the schema option of a route: route({…}) or <method>(url, {…}, handler) on a Fastify instance
+          # the schema option of a route: route({…}) or <method>(url, {…}, handler) on a Fastify instance
           - inside:
               stopBy: end
               kind: call_expression

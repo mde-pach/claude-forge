@@ -25,7 +25,7 @@ enforce:
             - regex: "(^|[.\\s])(protect|currentUser|authorize|withAuth|getIronSession|getToken|getKindeServerSession|can|cannot)$"
             - regex: "(^|[.\\s])(signIn|signUp|signOut|authenticate|authorize)[A-Za-z0-9]*$"
             - regex: "(^|[.\\s])(require|ensure|assert|check|verify|validate|get|fetch|load|read|current|is|has|can|must|with)[A-Za-z0-9]*(User|Auth|Session|Admin|Role|Permission|Viewer|Claims|Identity|Access|Owner|Member|SignedIn|LoggedIn|Token|Signature|Webhook|Hmac|Secret|ApiKey|Key)[A-Za-z0-9]*$"
-          # webhook signatures: stripe.webhooks.constructEvent, svix's wh.verify, crypto
+            # webhook signatures: stripe.webhooks.constructEvent, svix's wh.verify, crypto
             - regex: "(^|[.\\s])(constructEvent|constructEventAsync|verify|verifySignature|verifyWebhook|unwrap|timingSafeEqual|createHmac|receive)$"
 tests:
   match:

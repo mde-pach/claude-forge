@@ -6,7 +6,7 @@ enforce:
       rule:
         kind: raise_statement
         has: {kind: call, has: {field: function, pattern: $F}}
-    # FastAPI's HTTPException derives from Starlette's; the name is asked, not guessed
+      # FastAPI's HTTPException derives from Starlette's; the name is asked, not guessed
       where:
         F: {declared: {package: [fastapi, starlette], name: HTTPException}}
 tests:

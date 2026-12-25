@@ -9,13 +9,13 @@ enforce:
           - has:
               field: arguments
               any:
-              # set(name, value, options?)
+                # set(name, value, options?)
                 - all:
                     - has: {nthChild: 1, kind: string, has: {kind: string_fragment, matches: session-name}}
                     - any:
                         - not: {has: {nthChild: 3}}
                         - has: {nthChild: 3, matches: weak-options}
-              # set({ name, value, ...options })
+                # set({ name, value, ...options })
                 - has:
                     nthChild: 1
                     matches: weak-options
@@ -35,7 +35,7 @@ enforce:
             - has: {kind: pair, all: [has: {field: key, regex: "^[\"']?(httpOnly|secure)[\"']?$"}, has: {field: value, kind: "false"}]}
         cookie-store:
           any:
-          # next/headers: (await cookies()), cookies(), const jar = await cookies()
+            # next/headers: (await cookies()), cookies(), const jar = await cookies()
             - all:
                 - any:
                     - pattern: "(await cookies())"
@@ -44,7 +44,7 @@ enforce:
                         - {kind: identifier, pattern: $C}
                         - inside: {stopBy: end, kind: statement_block, has: {stopBy: end, kind: variable_declarator, all: [has: {field: name, pattern: $C}, has: {field: value, pattern: "await cookies()"}]}}
                 - inside: {kind: program, stopBy: end, has: {kind: import_statement, has: {field: source, regex: "^[\"']next/headers[\"']$"}}}
-          # NextResponse.json(…).cookies, const res = NextResponse.next(); res.cookies
+            # NextResponse.json(…).cookies, const res = NextResponse.next(); res.cookies
             - kind: member_expression
               all:
                 - has: {field: property, regex: "^cookies$"}

@@ -6,13 +6,13 @@ enforce:
       rule:
         kind: call_expression
         pattern: "$F($$$)"
-      # Node's own naming of its blocking variants
+        # Node's own naming of its blocking variants
         has: {field: function, regex: "Sync$"}
         inside:
           stopBy: end
           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
           regex: "^((public|private|protected|static|override)\\s+)*async\\s"
-    # The function called is node:fs's, whatever the import calls it.
+      # The function called is node:fs's, whatever the import calls it.
       where:
         F: {declared: {package: node, module: node/fs}}
 tests:

@@ -4,14 +4,14 @@ enforce:
   - ast-grep:
       rule:
         kind: jsx_expression
-      # a prop value ({show={a.length && b}}) is not rendered
+        # a prop value ({show={a.length && b}}) is not rendered
         not: {inside: {kind: jsx_attribute}}
         has:
           any:
             - matches: leaky-and
             - {kind: parenthesized_expression, has: {matches: leaky-and}}
       utils:
-      # `.length` is a number: the leftmost operand of an && chain is what renders when falsy
+        # `.length` is a number: the leftmost operand of an && chain is what renders when falsy
         length-first:
           any:
             - {kind: member_expression, has: {field: property, regex: "^length$"}}

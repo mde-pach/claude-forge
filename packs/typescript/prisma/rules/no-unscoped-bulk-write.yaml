@@ -12,8 +12,8 @@ enforce:
               has:
                 field: arguments
                 has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?where[\"']?$"}}}
-    # a model delegate's deleteMany / updateMany by what it returns (the runtime's
-    # PrismaPromise): generated clients are project code, their delegates have no package
+      # a model delegate's deleteMany / updateMany by what it returns (the runtime's
+      # PrismaPromise): generated clients are project code, their delegates have no package
       where:
         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
 tests:

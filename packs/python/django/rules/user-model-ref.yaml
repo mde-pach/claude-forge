@@ -9,12 +9,12 @@ enforce:
           field: arguments
           has:
             nthChild: 1
-          # the string first: a match's metavariables are those of the first branch that matches
+            # the string first: a match's metavariables are those of the first branch that matches
             any:
               - {kind: string, regex: "^[\"']auth\\.User[\"']$"}
               - {pattern: $U}
-    # The field class and the User class by what the names refer to, whatever
-    # the imports call them.
+      # The field class and the User class by what the names refer to, whatever
+      # the imports call them.
       where:
         F: {declared: {package: django, name: [ForeignKey, OneToOneField, ManyToManyField]}}
         U: {declared: {package: django, module: django.contrib.auth.models, name: User}}

@@ -11,8 +11,8 @@ enforce:
               stopBy: end
               any: [kind: arrow_function, kind: function_expression]
               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|forEach|flatMap)$"}}}}
-    # the awaited value is a Mongoose Query or Aggregate, by its type: find()'s
-    # QueryWithHelpers is an alias of an intersection with Query
+      # the awaited value is a Mongoose Query or Aggregate, by its type: find()'s
+      # QueryWithHelpers is an alias of an intersection with Query
       where:
         Q: {type: {package: mongoose, name: [Query, Aggregate]}}
 tests:

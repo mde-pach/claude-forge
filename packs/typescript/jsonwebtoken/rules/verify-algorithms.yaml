@@ -5,7 +5,7 @@ enforce:
       utils:
         jwt-verify:
           any:
-          # jwt.verify, jwt the default or namespace import of jsonwebtoken
+            # jwt.verify, jwt the default or namespace import of jsonwebtoken
             - kind: member_expression
               all:
                 - has: {field: property, regex: "^verify$"}
@@ -18,7 +18,7 @@ enforce:
                       all:
                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
                         - has: {stopBy: end, kind: identifier, pattern: $J, inside: {any: [kind: import_clause, kind: namespace_import], stopBy: neighbor}}
-          # verify imported by name (aliases included)
+            # verify imported by name (aliases included)
             - kind: identifier
               all:
                 - pattern: $J
@@ -37,7 +37,7 @@ enforce:
                               - all: [has: {field: name, regex: "^verify$", pattern: $J}, not: {has: {field: alias, kind: identifier}}]
         jwt-sign:
           any:
-          # jwt.sign, jwt the default or namespace import of jsonwebtoken
+            # jwt.sign, jwt the default or namespace import of jsonwebtoken
             - kind: member_expression
               all:
                 - has: {field: property, regex: "^sign$"}
@@ -50,7 +50,7 @@ enforce:
                       all:
                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
                         - has: {stopBy: end, kind: identifier, pattern: $J, inside: {any: [kind: import_clause, kind: namespace_import], stopBy: neighbor}}
-          # sign imported by name (aliases included)
+            # sign imported by name (aliases included)
             - kind: identifier
               all:
                 - pattern: $J
@@ -69,7 +69,7 @@ enforce:
                               - all: [has: {field: name, regex: "^sign$", pattern: $J}, not: {has: {field: alias, kind: identifier}}]
       rule:
         any:
-        # verify(token, key) or verify(token, key, {…} / callback) without algorithms
+          # verify(token, key) or verify(token, key, {…} / callback) without algorithms
           - kind: call_expression
             all:
               - has: {field: function, matches: jwt-verify}
@@ -82,7 +82,7 @@ enforce:
                         - {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?algorithms[\"']?$"}}}
                         - {kind: identifier}
                         - {kind: member_expression}
-        # algorithms: [..., "none"] or ignoreExpiration: true in verify's options
+          # algorithms: [..., "none"] or ignoreExpiration: true in verify's options
           - kind: pair
             any:
               - all:
@@ -92,7 +92,7 @@ enforce:
                   - has: {field: key, regex: "^[\"']?ignoreExpiration[\"']?$"}
                   - has: {field: value, kind: "true"}
             inside: {kind: object, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, matches: jwt-verify}}}}
-        # sign(payload, key, { algorithm: "none" })
+          # sign(payload, key, { algorithm: "none" })
           - kind: pair
             all:
               - has: {field: key, regex: "^[\"']?algorithm[\"']?$"}

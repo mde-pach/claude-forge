@@ -10,7 +10,7 @@ enforce:
             - {kind: member_expression, has: {field: property, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)$"}}
             - {kind: subscript_expression, has: {field: index, kind: string, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)[\"']$"}}
             - {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^digest$"}}}
-      # a presence, type or length check, not a comparison of two secrets
+        # a presence, type or length check, not a comparison of two secrets
         trivial:
           any:
             - {kind: string}

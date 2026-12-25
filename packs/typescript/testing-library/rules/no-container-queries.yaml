@@ -5,7 +5,7 @@ enforce:
   - ast-grep:
       rule:
         any:
-        # render(…).container.querySelector(…)
+          # render(…).container.querySelector(…)
           - kind: call_expression
             has:
               field: function
@@ -13,12 +13,12 @@ enforce:
               all:
                 - has: {field: property, regex: "^querySelector(All)?$"}
                 - has: {field: object, kind: member_expression, all: [has: {field: property, regex: "^container$"}, has: {field: object, pattern: $R}]}
-        # const { container } = render(…)
+          # const { container } = render(…)
           - kind: variable_declarator
             all:
               - has: {field: name, kind: object_pattern, has: {kind: shorthand_property_identifier_pattern, regex: "^container$"}}
               - has: {field: value, pattern: $R}
-    # the object is @testing-library/react's RenderResult (an alias of an intersection)
+      # the object is @testing-library/react's RenderResult (an alias of an intersection)
       where:
         R: {type: {package: "@testing-library/react", name: RenderResult}}
 tests:

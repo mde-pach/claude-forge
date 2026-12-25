@@ -12,7 +12,7 @@ enforce:
               - all:
                   - has: {field: function, has: {field: property, regex: "^toLocale(Date|Time)String$"}}
                   - not: {has: {field: arguments, has: {stopBy: end, regex: "^timeZone$"}}}
-        # effects and event handlers run only in the browser
+          # effects and event handlers run only in the browser
           - not:
               inside:
                 stopBy: end

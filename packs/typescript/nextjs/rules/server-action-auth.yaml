@@ -24,8 +24,8 @@ enforce:
             - all: [matches: exported-async-function, matches: use-server-file]
             - any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
               has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
-      # auth libraries' and the usual project helpers' names: auth(), auth.api.getSession(),
-      # supabase.auth.getUser(), getServerSession(), currentUser(), validateRequest(), requireUser(), isAdmin(), signIn()
+        # auth libraries' and the usual project helpers' names: auth(), auth.api.getSession(),
+        # supabase.auth.getUser(), getServerSession(), currentUser(), validateRequest(), requireUser(), isAdmin(), signIn()
         auth-call:
           any:
             - regex: "(^|[.\\s])auth([.\\s]|$)"

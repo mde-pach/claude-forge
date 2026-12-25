@@ -10,7 +10,7 @@ enforce:
               field: value
               any:
                 - {kind: array, has: {kind: string, regex: "^[\"'`]\\*[\"'`]$"}}
-              # a function returning [request.headers.get("origin")] (or with a fallback)
+                # a function returning [request.headers.get("origin")] (or with a fallback)
                 - all:
                     - any: [kind: arrow_function, kind: function_expression]
                     - any:
@@ -44,7 +44,7 @@ enforce:
                                   - all: [has: {field: name, regex: "^betterAuth$"}, has: {field: alias, pattern: $B}]
                                   - all: [has: {field: name, regex: "^betterAuth$", pattern: $B}, not: {has: {field: alias, kind: identifier}}]
       utils:
-      # <param>.headers.get("origin") (optional chaining included), alone or with a ?? / || fallback
+        # <param>.headers.get("origin") (optional chaining included), alone or with a ?? / || fallback
         origin-header:
           kind: call_expression
           regex: "\\.headers\\.get\\(\\s*[\"'`][Oo]rigin[\"'`]\\s*\\)$"

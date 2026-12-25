@@ -3,7 +3,7 @@ scope: {language: python}
 enforce:
   - ast-grep:
       rule: {pattern: $R.keys($$$)}
-    # the sync and redis.asyncio clients
+      # the sync and redis.asyncio clients
       where:
         R: {type: {package: redis, name: [Redis, StrictRedis, RedisCluster]}}
 tests:

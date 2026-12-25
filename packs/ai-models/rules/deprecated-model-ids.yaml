@@ -5,7 +5,7 @@ enforce:
   - grep:
       table: models
       patterns:
-      # pydantic-ai's anthropic: / openai: prefix, LiteLLM's anthropic/ / openai/
+        # pydantic-ai's anthropic: / openai: prefix, LiteLLM's anthropic/ / openai/
         - rows: {status: deprecated, retires: {present: true}}
           pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
           says: "{key} retires {retires}; use {replacement}"
@@ -18,7 +18,7 @@ enforce:
         - rows: {status: retired-ambiguous, replacement: {present: false}}
           pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
           says: "{key} is a retired model id (calls to it fail); use a current model, unless here it names something else (a deployment, a setting)"
-      # a dated Claude id that is none of the table's
+        # a dated Claude id that is none of the table's
         - pattern: '["''`]((anthropic|openai)[:/])?(claude-(opus|sonnet|haiku|fable|mythos)-[0-9][0-9-]*-20[0-9]{6})["''`]'
           unless: {group: 3, rows: {provider: anthropic}}
           says: "{3} is not a published Claude model id; use its alias (e.g. claude-opus-5-5)"

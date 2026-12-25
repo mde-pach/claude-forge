@@ -11,7 +11,7 @@ enforce:
           - {kind: typed_parameter, not: {has: {kind: list_splat_pattern}}}
           - kind: typed_default_parameter
         has: {field: type, regex: "^(bool|bool\\s*\\|\\s*None|None\\s*\\|\\s*bool|Optional\\[bool\\])$"}
-      # before any * or *args: positional
+        # before any * or *args: positional
         not:
           follows:
             stopBy: end
@@ -25,12 +25,12 @@ enforce:
           inside:
             kind: function_definition
             stopBy: neighbor
-          # dunders and setters take what their protocol passes
+            # dunders and setters take what their protocol passes
             not:
               any:
                 - has: {field: name, regex: "^(__[A-Za-z0-9_]+__|_?set_[A-Za-z0-9_]*)$"}
-              # overrides keep their base's signature; setters, validators, CLI commands and
-              # route handlers are called by their framework with the names it maps
+                # overrides keep their base's signature; setters, validators, CLI commands and
+                # route handlers are called by their framework with the names it maps
                 - inside:
                     kind: decorated_definition
                     stopBy: neighbor

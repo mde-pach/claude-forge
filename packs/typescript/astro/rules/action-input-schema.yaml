@@ -30,7 +30,7 @@ enforce:
           stopBy: end
           has: {kind: import_statement, has: {field: source, regex: "^[\"']astro:actions[\"']$"}}
       utils:
-      # the first parameter is named (not _-prefixed) or destructured
+        # the first parameter is named (not _-prefixed) or destructured
         first-param-used:
           kind: formal_parameters
           has:

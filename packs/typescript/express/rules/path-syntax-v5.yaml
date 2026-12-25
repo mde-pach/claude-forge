@@ -13,7 +13,7 @@ enforce:
                 any:
                   - {kind: string, regex: "[()\\[\\]?+!]|\\*([^A-Za-z_$]|$)"}
                   - {kind: array, has: {kind: string, regex: "[()\\[\\]?+!]|\\*([^A-Za-z_$]|$)"}}
-    # an Express application or router (express(), express.Router())
+      # an Express application or router (express(), express.Router())
       where:
         R: {type: {package: express-serve-static-core, name: IRouter}}
 when:

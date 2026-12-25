@@ -8,7 +8,7 @@ enforce:
         inside:
           kind: if_statement
           stopBy: {any: [kind: function_definition, kind: lambda, kind: class_definition]}
-        # in a test function itself, not in a helper defined in the test file
+          # in a test function itself, not in a helper defined in the test file
           inside:
             kind: function_definition
             stopBy: {kind: function_definition}

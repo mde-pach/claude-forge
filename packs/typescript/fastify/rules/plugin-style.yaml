@@ -11,7 +11,7 @@ enforce:
           - regex: "^async\\b"
           - has: {field: parameters, has: {nthChild: 3, any: [kind: required_parameter, kind: optional_parameter]}}
           - any:
-            # passed to instance.register(…)
+              # passed to instance.register(…)
               - all:
                   - nthChild: 1
                   - inside:
@@ -21,7 +21,7 @@ enforce:
                         kind: call_expression
                         stopBy: neighbor
                         has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $F}, has: {field: property, regex: "^register$"}]}
-            # wrapped in fastify-plugin's fp(…)
+              # wrapped in fastify-plugin's fp(…)
               - inside:
                   kind: arguments
                   stopBy: neighbor
@@ -38,8 +38,8 @@ enforce:
                             all:
                               - has: {field: source, regex: "^[\"']fastify-plugin[\"']$"}
                               - has: {stopBy: end, kind: identifier, pattern: $P, inside: {kind: import_clause, stopBy: neighbor}}
-    # the receiver of register() is a Fastify instance; Fastify()'s own result is an
-    # intersection (FastifyInstance & SafePromiseLike): its member counts
+      # the receiver of register() is a Fastify instance; Fastify()'s own result is an
+      # intersection (FastifyInstance & SafePromiseLike): its member counts
       where:
         F: {type: {package: fastify, name: FastifyInstance}}
 tests:

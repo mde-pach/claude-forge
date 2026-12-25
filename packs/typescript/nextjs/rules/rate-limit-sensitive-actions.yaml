@@ -18,7 +18,7 @@ enforce:
                   any:
                     - regex: "(?i)(rate_?limit|limiter|throttle)"
                     - regex: "(^|[.\\s])(limit|consume|protect)$"
-                  # better-auth limits its own endpoints
+                    # better-auth limits its own endpoints
                     - regex: "(^|[.\\s])auth\\s*\\.\\s*api\\s*\\."
       utils:
         sensitive-name:

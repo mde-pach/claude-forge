@@ -6,7 +6,7 @@ enforce:
         any:
           - {kind: decorator, regex: "^@([A-Za-z_][A-Za-z0-9_]*\\.)*csrf_exempt$"}
           - {kind: call, has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*csrf_exempt$"}}
-        # passed to a decorator factory: @method_decorator(csrf_exempt, name="dispatch")
+          # passed to a decorator factory: @method_decorator(csrf_exempt, name="dispatch")
           - {any: [kind: identifier, kind: attribute], regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*csrf_exempt$", inside: {kind: argument_list}}
 tests:
   match:

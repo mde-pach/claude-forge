@@ -6,7 +6,7 @@ enforce:
         kind: call
         pattern: $C
         has: {field: arguments, has: {kind: keyword_argument, regex: "^debug\\s*=\\s*True$"}}
-    # FastAPI subclasses Starlette
+      # FastAPI subclasses Starlette
       where:
         C: {type: {package: starlette, name: Starlette}}
 tests:

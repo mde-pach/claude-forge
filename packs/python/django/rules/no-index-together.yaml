@@ -12,9 +12,9 @@ enforce:
           inside:
             kind: class_definition
             stopBy: end
-          # the last base: a model's mixins come before its model base
+            # the last base: a model's mixins come before its model base
             has: {field: superclasses, has: {nthChild: {position: 1, reverse: true}, pattern: $B}}
-    # the class is a Django model: its base is (a subclass of) Model, by its type
+      # the class is a Django model: its base is (a subclass of) Model, by its type
       where:
         B: {type: {package: django, name: Model}}
       needs: [pypi:django-stubs]

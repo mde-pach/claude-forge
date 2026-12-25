@@ -6,8 +6,8 @@ enforce:
       rule:
         kind: match_statement
         has: {field: body, has: {kind: case_clause}}
-      # every case is an enum member or a string literal (or a | of them): no wildcard, no capture,
-      # no class or sequence pattern
+        # every case is an enum member or a string literal (or a | of them): no wildcard, no capture,
+        # no class or sequence pattern
         not:
           has:
             field: body

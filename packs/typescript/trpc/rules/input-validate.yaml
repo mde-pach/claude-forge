@@ -16,7 +16,7 @@ enforce:
                   - {pattern: "($V) => $V as $T"}
                   - {pattern: "($V: $A) => $V as $T"}
                   - {pattern: "($V: $T) => $V"}
-                # z.custom() without a check accepts anything; a record of any is a cast too
+                  # z.custom() without a check accepts anything; a record of any is a cast too
                   - {kind: call_expression, all: [has: {field: function, regex: "^z\\.custom$"}, has: {field: arguments, regex: "^\\(\\s*\\)$"}]}
                   - {kind: call_expression, all: [has: {field: function, regex: "^z\\.record$"}, has: {field: arguments, has: {any: [pattern: "z.any()", pattern: "z.unknown()"]}}]}
 tests:

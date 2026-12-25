@@ -15,7 +15,7 @@ enforce:
               - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^httponly\\s*="}}}
               - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^secure\\s*="}}}
               - has: {field: arguments, has: {kind: keyword_argument, regex: "^(httponly|secure)\\s*=\\s*False$"}}
-    # Starlette's Response and its subclasses (JSONResponse, RedirectResponse, …)
+      # Starlette's Response and its subclasses (JSONResponse, RedirectResponse, …)
       where:
         R: {type: {package: starlette, name: Response}}
 tests:

@@ -19,11 +19,11 @@ enforce:
               - has:
                   nthChild: 1
                   any:
-                  # trio.open_nursery() is typed AbstractAsyncContextManager[Nursery]: its literal API name
+                    # trio.open_nursery() is typed AbstractAsyncContextManager[Nursery]: its literal API name
                     - pattern: "async with trio.open_nursery($$$) as $N: $$$B"
                     - pattern: "async with $CM as $N: $$$B"
               - not: {has: {nthChild: 2}}
-    # the context manager is a task group by its type, whatever it is called
+      # the context manager is a task group by its type, whatever it is called
       where:
         CM: {type: {package: [asyncio, anyio], name: TaskGroup}}
 tests:

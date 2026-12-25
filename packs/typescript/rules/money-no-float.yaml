@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - ast-grep:
       utils:
-      # names a money quantity: price, unitPrice, unit_price, total_amount, "amount", taxes
+        # names a money quantity: price, unitPrice, unit_price, total_amount, "amount", taxes
         money-named:
           regex: "(^|[^A-Za-z])(price|amount|subtotal|total|tax|fee|balance|cost)s?([^A-Za-z]|$)|[a-z0-9](Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?([^A-Za-z]|$)"
       rule:
@@ -20,7 +20,7 @@ enforce:
                   - any:
                       - all: [has: {field: left, matches: money-named}, has: {field: right, kind: number, regex: "\\."}]
                       - all: [has: {field: right, matches: money-named}, has: {field: left, kind: number, regex: "\\."}]
-        # rounded on the spot (Math.round(parseFloat(price) * 100)): the conversion to cents
+          # rounded on the spot (Math.round(parseFloat(price) * 100)): the conversion to cents
           - not:
               inside:
                 stopBy: end

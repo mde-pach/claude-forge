@@ -6,8 +6,8 @@ enforce:
         kind: call
         pattern: "$F($$$)"
         has: {field: arguments, has: {kind: keyword_argument, regex: "^allow_pickle\\s*=\\s*True$"}}
-    # The function called is NumPy's load, whatever the import calls it:
-    # np.save(allow_pickle=True) writes and is not matched.
+      # The function called is NumPy's load, whatever the import calls it:
+      # np.save(allow_pickle=True) writes and is not matched.
       where:
         F: {declared: {package: numpy, name: load}}
 tests:

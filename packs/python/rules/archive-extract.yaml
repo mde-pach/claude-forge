@@ -9,8 +9,8 @@ enforce:
           - pattern: "$T.extract($$$)"
           - {pattern: "$U($$$)", has: {field: function, regex: "unpack_archive$"}}
         not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^filter\\s*="}}}
-    # the archive is a tarfile TarFile by its type, not any object with extractall() (ruff
-    # S202's way); the function is shutil's unpack_archive
+      # the archive is a tarfile TarFile by its type, not any object with extractall() (ruff
+      # S202's way); the function is shutil's unpack_archive
       where:
         T: {type: {module: tarfile, name: TarFile}}
         U: {declared: {module: shutil, name: unpack_archive}}

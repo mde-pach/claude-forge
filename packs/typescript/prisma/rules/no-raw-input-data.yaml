@@ -3,7 +3,7 @@ scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
 enforce:
   - ast-grep:
       utils:
-      # the request's input as it came: await x.json(), x.body, Object.fromEntries(await x.formData()) or of a FormData
+        # the request's input as it came: await x.json(), x.body, Object.fromEntries(await x.formData()) or of a FormData
         raw-input:
           any:
             - kind: await_expression
@@ -21,7 +21,7 @@ enforce:
                         - kind: await_expression
                           has: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^formData$"}}}
                         - {kind: identifier, pattern: $FD}
-      # raw input, or a variable declared from it in the same file
+        # raw input, or a variable declared from it in the same file
         raw-or-declared:
           any:
             - matches: raw-input
@@ -55,8 +55,8 @@ enforce:
                   all:
                     - pattern: $CALL
                     - has: {field: function, kind: member_expression, has: {field: property, regex: "^(create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert)$"}}
-    # a model delegate's call by what it returns (the runtime's PrismaPromise: generated
-    # clients are project code); Object.fromEntries of a FormData, not of any iterable
+      # a model delegate's call by what it returns (the runtime's PrismaPromise: generated
+      # clients are project code); Object.fromEntries of a FormData, not of any iterable
       where:
         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
         FD: {type: {package: [typescript, undici-types], name: FormData}}

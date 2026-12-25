@@ -25,7 +25,7 @@ enforce:
                       any:
                         - all: [has: {field: name, regex: "^(Body|Query|Param)$"}, has: {field: alias, pattern: $D}]
                         - all: [has: {field: name, regex: "^(Body|Query|Param)$", pattern: $D}, not: {has: {field: alias, kind: identifier}}]
-        # no type, or one that erases the class: no type annotation other than those
+          # no type, or one that erases the class: no type annotation other than those
           - not:
               has:
                 kind: type_annotation

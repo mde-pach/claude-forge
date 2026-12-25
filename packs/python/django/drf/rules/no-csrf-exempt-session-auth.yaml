@@ -7,7 +7,7 @@ enforce:
         has: {field: superclasses, has: {pattern: $B}}
         all:
           - has: {field: body, has: {kind: function_definition, has: {field: name, regex: "^enforce_csrf$"}}}
-    # DRF's SessionAuthentication or a subclass of it, whatever the import is called
+      # DRF's SessionAuthentication or a subclass of it, whatever the import is called
       where:
         B: {type: {package: rest_framework, name: SessionAuthentication}}
 tests:

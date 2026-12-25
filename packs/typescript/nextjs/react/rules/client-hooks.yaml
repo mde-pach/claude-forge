@@ -9,12 +9,12 @@ enforce:
           regex: "^(React\\.)?(useState|useReducer|useEffect|useLayoutEffect|useInsertionEffect|useRef|useContext|useTransition|useOptimistic|useActionState|useSyncExternalStore|useDeferredValue|useImperativeHandle)$"
         not:
           any:
-          # a 'use client' file
+            # a 'use client' file
             - inside:
                 kind: program
                 stopBy: end
                 has: {kind: expression_statement, regex: "^[\"']use client[\"']"}
-          # a custom hook: hooks may call hooks; its callers decide where it runs
+            # a custom hook: hooks may call hooks; its callers decide where it runs
             - inside:
                 stopBy: end
                 any:

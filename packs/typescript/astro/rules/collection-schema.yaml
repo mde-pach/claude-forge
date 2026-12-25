@@ -16,7 +16,7 @@ enforce:
                   - not: {has: {kind: shorthand_property_identifier, regex: "^schema$"}}
                   - not: {has: {kind: method_definition, has: {field: name, regex: "^schema$"}}}
                   - not: {has: {kind: spread_element}}
-                # a third-party loader may bring its own schema
+                  # a third-party loader may bring its own schema
                   - any:
                       - not: {has: {kind: pair, has: {field: key, regex: "^[\"']?loader[\"']?$"}}}
                       - has:

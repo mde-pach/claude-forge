@@ -4,24 +4,24 @@ enforce:
   - ast-grep:
       rule:
         any:
-        # class Config inside a model class (BaseSettings derives from BaseModel)
+          # class Config inside a model class (BaseSettings derives from BaseModel)
           - kind: class_definition
             has: {field: superclasses, has: {pattern: $B}}
             all:
               - has: {field: body, has: {kind: class_definition, has: {field: name, regex: "^Config$"}}}
-        # ConfigDict(json_encoders=...) / SettingsConfigDict(json_encoders=...)
+          # ConfigDict(json_encoders=...) / SettingsConfigDict(json_encoders=...)
           - kind: call
             pattern: "$C($$$)"
             has: {field: arguments, has: {kind: keyword_argument, regex: "^json_encoders\\b"}}
-        # model_config = {"json_encoders": ...}: model_config is Pydantic's own attribute name
+          # model_config = {"json_encoders": ...}: model_config is Pydantic's own attribute name
           - kind: pair
             has: {field: key, regex: "^[\"']json_encoders[\"']$"}
             inside: {kind: assignment, stopBy: end, has: {field: left, regex: "^model_config$"}}
-        # Field() arguments v2 dropped or renamed (pattern=, min_length=, frozen=, examples=, validation_alias=)
+          # Field() arguments v2 dropped or renamed (pattern=, min_length=, frozen=, examples=, validation_alias=)
           - kind: call
             pattern: "$F($$$)"
             has: {field: arguments, has: {kind: keyword_argument, regex: "^(env|regex|const|min_items|max_items|unique_items|allow_mutation|example)\\b"}}
-    # .dict(), .json(), parse_obj, @validator: ty reports them as deprecated (python/ty)
+      # .dict(), .json(), parse_obj, @validator: ty reports them as deprecated (python/ty)
       where:
         B: {type: {package: pydantic, name: BaseModel}}
         C: {declared: [{package: pydantic, name: ConfigDict}, {package: pydantic_settings, name: SettingsConfigDict}]}

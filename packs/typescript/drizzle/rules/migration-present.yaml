@@ -6,14 +6,14 @@ enforce:
         changed:
           files: ["@drizzle-schema"]
           deleted: true
-      # what reaches the database: not comments, imports, type exports or relations
+          # what reaches the database: not comments, imports, type exports or relations
           compare:
             indent: true
             skip: ['^[ \t]*//', '^[ \t]*(import[ \t{*]|export[ \t]+(type|interface)[ \t]|export[ \t]*\*)']
             blocks:
               - {from: '^[ \t]*/\*', through: '\*/'}
               - {from: '(^|[^A-Za-z0-9_$])(defineRelations|relations)[ \t]*\(', balance: "()"}
-    # drizzle-kit 0.x: the SQL, meta/_journal.json and a meta snapshot; 1.x: <name>/migration.sql and snapshot.json
+        # drizzle-kit 0.x: the SQL, meta/_journal.json and a meta snapshot; 1.x: <name>/migration.sql and snapshot.json
         needs:
           - {files: ["@drizzle-migrations"], matching: ["**/*.sql"]}
           - {files: ["@drizzle-migrations"], matching: ["**/meta/_journal.json", "**/migration.sql"]}

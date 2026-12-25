@@ -6,7 +6,7 @@ enforce:
         kind: call_expression
         all:
           - any:
-            # bcrypt.hashSync(…), bcrypt the default or namespace import
+              # bcrypt.hashSync(…), bcrypt the default or namespace import
               - has:
                   field: function
                   kind: member_expression
@@ -21,7 +21,7 @@ enforce:
                           all:
                             - has: {field: source, regex: "^[\"']bcrypt(js)?[\"']$"}
                             - has: {stopBy: end, kind: identifier, pattern: $B, inside: {any: [kind: import_clause, kind: namespace_import], stopBy: neighbor}}
-            # hashSync(…) imported by name (aliases included)
+              # hashSync(…) imported by name (aliases included)
               - has:
                   field: function
                   kind: identifier
@@ -39,7 +39,7 @@ enforce:
                             any:
                               - all: [has: {field: name, regex: "^(hashSync|compareSync|genSaltSync)$"}, has: {field: alias, pattern: $B}]
                               - all: [has: {field: name, regex: "^(hashSync|compareSync|genSaltSync)$", pattern: $B}, not: {has: {field: alias, kind: identifier}}]
-        # the nearest enclosing function is async
+          # the nearest enclosing function is async
           - inside:
               any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]
               regex: "^((public|private|protected|static|override)\\s+)*async\\b"

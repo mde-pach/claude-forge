@@ -10,14 +10,14 @@ enforce:
         any:
           - pattern: "$M.$N($$$)"
           - {pattern: "$F($$$)", has: {field: function, kind: identifier}}
-      # the value assigned to, or passed as, a secret-looking name: directly, or what it builds
-      # (a join, an f-string, a str() of it)
+        # the value assigned to, or passed as, a secret-looking name: directly, or what it builds
+        # (a join, an f-string, a str() of it)
         inside:
           stopBy: end
           any:
             - {kind: assignment, has: {field: left, regex: "(?i)(^|[._])(token|secret|otp|nonce|salt|password|passwd|passphrase|session_id|session_key|api_key|secret_key|signing_key|private_key|(verification|verify|confirm|confirmation|reset|otp|auth|login|invite|invitation|activation|access|one_time|mfa|2fa)_?code)$"}}
             - {kind: keyword_argument, has: {field: name, regex: "(?i)(^|_)(token|secret|otp|nonce|salt|password|passwd|passphrase|session_id|session_key|api_key|secret_key|signing_key|private_key|(verification|verify|confirm|confirmation|reset|otp|auth|login|invite|invitation|activation|access|one_time|mfa|2fa)_?code)$"}}
-    # the random module's functions, not secrets.choice, a SystemRandom or numpy's Generator
+      # the random module's functions, not secrets.choice, a SystemRandom or numpy's Generator
       where:
         M: {declared: {module: random, name: random}}
         F: {declared: {module: random, name: [random, randint, randrange, choice, choices, sample, getrandbits, randbytes]}}

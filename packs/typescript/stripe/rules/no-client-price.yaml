@@ -4,14 +4,14 @@ severity: advice
 enforce:
   - ast-grep:
       utils:
-      # a read of the request: await req.json() / req.formData(), req.body, req.query, url.searchParams
+        # a read of the request: await req.json() / req.formData(), req.body, req.query, url.searchParams
         request-read:
           any:
             - kind: await_expression
               has: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(json|formData)$"}}}
             - kind: member_expression
               has: {field: property, regex: "^(body|query|searchParams)$"}
-      # an expression that reads the request, or uses a variable declared from a read of it
+        # an expression that reads the request, or uses a variable declared from a read of it
         from-request:
           any:
             - matches: request-read

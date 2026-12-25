@@ -10,7 +10,7 @@ enforce:
             - regex: "^asyncio\\.CancelledError(\\s+as\\s+\\w+)?$"
             - {kind: tuple, has: {regex: "^asyncio\\.CancelledError$"}}
             - {kind: as_pattern, has: {kind: tuple, has: {regex: "^asyncio\\.CancelledError$"}}}
-          # CancelledError imported from asyncio by that name (asyncio's own API name)
+            # CancelledError imported from asyncio by that name (asyncio's own API name)
             - all:
                 - any:
                     - regex: "^CancelledError(\\s+as\\s+\\w+)?$"

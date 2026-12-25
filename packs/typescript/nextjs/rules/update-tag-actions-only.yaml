@@ -30,7 +30,7 @@ enforce:
                           any:
                             - all: [not: {has: {field: alias, regex: "."}}, has: {field: name, pattern: $F}]
                             - has: {field: alias, pattern: $F}
-        # an inline Server Action in a page is fine
+          # an inline Server Action in a page is fine
           - not:
               inside:
                 stopBy: end

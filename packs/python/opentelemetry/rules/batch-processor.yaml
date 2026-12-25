@@ -7,7 +7,7 @@ enforce:
         kind: call
         pattern: $CALL
         all: [pattern: $P($E)]
-    # grpc and http exporters, held in a variable or imported under another name
+      # grpc and http exporters, held in a variable or imported under another name
       where:
         CALL: {type: {package: opentelemetry, name: [SimpleSpanProcessor, SimpleLogRecordProcessor]}}
         E: {type: {module: opentelemetry.exporter.otlp, name: [OTLPSpanExporter, OTLPLogExporter]}}

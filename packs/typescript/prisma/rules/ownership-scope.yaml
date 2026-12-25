@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - ast-grep:
       utils:
-      # a read of the request's route or query values, or of submitted form data
+        # a read of the request's route or query values, or of submitted form data
         route-input-read:
           any:
             - {kind: identifier, regex: "^(params|searchParams)$"}
@@ -16,7 +16,7 @@ enforce:
           any:
             - matches: route-input-read
             - has: {stopBy: end, matches: route-input-read}
-      # route input, or a variable (or destructured name) declared from it in the same file
+        # route input, or a variable (or destructured name) declared from it in the same file
         route-input:
           any:
             - matches: route-input-expr
@@ -73,14 +73,14 @@ enforce:
                                       all:
                                         - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]}
                                         - has: {field: value, matches: route-input-expr}
-                        # no owner, relation or AND / OR condition beside the id
+                          # no owner, relation or AND / OR condition beside the id
                           - not:
                               has:
                                 any:
                                   - kind: pair
                                     has: {field: key, any: [matches: owner-word, regex: "^[\"']?(AND|OR)[\"']?$"]}
                                   - {kind: shorthand_property_identifier, matches: owner-word}
-        # no ownership check in the enclosing code: post.authorId !== user.id, assertOwner(post)
+          # no ownership check in the enclosing code: post.authorId !== user.id, assertOwner(post)
           - not:
               inside:
                 stopBy: end
@@ -92,8 +92,8 @@ enforce:
                       all: [has: {field: operator, regex: "^[!=]==?$"}, matches: owner-word]
                     - kind: call_expression
                       has: {field: function, regex: "(?i)(owner|owns|authoriz|permission|policy|ability)"}
-    # a model delegate's call by what it returns (the runtime's PrismaPromise); x.get(…) is
-    # read from a FormData or URLSearchParams, not from any object with get()
+      # a model delegate's call by what it returns (the runtime's PrismaPromise); x.get(…) is
+      # read from a FormData or URLSearchParams, not from any object with get()
       where:
         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
         G: {type: {package: [typescript, undici-types], name: [FormData, URLSearchParams]}}

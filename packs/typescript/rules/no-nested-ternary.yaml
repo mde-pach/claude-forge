@@ -13,7 +13,7 @@ enforce:
         any:
           - has: {field: consequence, matches: ternary}
           - has: {field: alternative, matches: ternary}
-      # report a chain once, at its outermost ternary
+        # report a chain once, at its outermost ternary
         not:
           inside:
             any:

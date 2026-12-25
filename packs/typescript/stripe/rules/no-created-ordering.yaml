@@ -10,7 +10,7 @@ enforce:
         any:
           - has: {field: left, pattern: $E.created}
           - has: {field: right, pattern: $E.created}
-    # every Stripe event interface extends EventBase; Stripe.Event is their union
+      # every Stripe event interface extends EventBase; Stripe.Event is their union
       where:
         E: {type: {package: stripe, name: EventBase}}
 tests:

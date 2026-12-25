@@ -5,19 +5,19 @@ enforce:
   - ast-grep:
       rule:
         any: [kind: arrow_function, kind: function_expression]
-      # a second statement (comments do not count)
+        # a second statement (comments do not count)
         has: {field: body, kind: statement_block, has: {regex: "^[^/]", nthChild: {position: 2, ofRule: {regex: "^[^/]"}}}}
         inside:
           kind: arguments
           inside:
             kind: call_expression
             any:
-            # expect(() => { … }).toThrow(…)
+              # expect(() => { … }).toThrow(…)
               - inside:
                   kind: member_expression
                   has: {field: property, regex: "^(toThrow|toThrowError|toThrowErrorMatchingSnapshot|toThrowErrorMatchingInlineSnapshot)$"}
                   stopBy: {kind: call_expression}
-            # assert.throws(() => { … }, …)
+              # assert.throws(() => { … }, …)
               - has: {field: function, regex: "^(assert|[A-Za-z_$][A-Za-z0-9_$]*\\.assert)\\.(throws|rejects)$"}
             has: {field: function, regex: "^(expect|assert|[A-Za-z_$][A-Za-z0-9_$]*\\.assert)(\\.(throws|rejects))?$"}
 tests:

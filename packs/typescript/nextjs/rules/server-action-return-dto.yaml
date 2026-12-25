@@ -6,25 +6,25 @@ enforce:
         kind: call_expression
         all:
           - any:
-            # Prisma: a model delegate's row-returning call, without select
+              # Prisma: a model delegate's row-returning call, without select
               - all:
                   - pattern: $CALL
                   - has: {field: function, kind: member_expression, has: {field: property, regex: "^(create|update|upsert|delete|findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|findMany|createManyAndReturn|updateManyAndReturn)$"}}
                   - not: {has: {field: arguments, has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?select[\"']?$"}}}}}
-            # Drizzle: insert/update/delete(…).returning() of every column
+              # Drizzle: insert/update/delete(…).returning() of every column
               - all:
                   - has: {field: function, kind: member_expression, has: {field: property, regex: "^returning$"}}
                   - has: {field: arguments, not: {has: {kind: object}}}
                   - has: {stopBy: end, kind: call_expression, any: [pattern: "$DB.insert($$$)", pattern: "$DB.update($$$)", pattern: "$DB.delete($$$)"]}
-            # Drizzle: select() of every column
+              # Drizzle: select() of every column
               - all:
                   - not: {inside: {kind: member_expression, stopBy: neighbor}}
                   - any: [pattern: "$DB.select()", has: {stopBy: end, kind: call_expression, pattern: "$DB.select()"}]
-            # Drizzle: the query API without columns
+              # Drizzle: the query API without columns
               - all:
                   - any: [pattern: "$DB.query.$T.findFirst($$$)", pattern: "$DB.query.$T.findMany($$$)"]
                   - not: {has: {field: arguments, has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?columns[\"']?$"}}}}}
-        # returned as it is, by the action itself (not by a callback inside it)
+          # returned as it is, by the action itself (not by a callback inside it)
           - any:
               - inside: {kind: return_statement, stopBy: neighbor}
               - inside: {kind: await_expression, stopBy: neighbor, inside: {kind: return_statement, stopBy: neighbor}}
@@ -47,8 +47,8 @@ enforce:
           any:
             - all: [matches: exported-async-function, matches: use-server-file]
             - has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
-    # Prisma by what its delegates return (the runtime's PrismaPromise: generated clients are
-    # project code); Drizzle by the database (a transaction extends it)
+      # Prisma by what its delegates return (the runtime's PrismaPromise: generated clients are
+      # project code); Drizzle by the database (a transaction extends it)
       where:
         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
         DB: {type: {package: drizzle-orm, name: [PgDatabase, MySqlDatabase, BaseSQLiteDatabase, SingleStoreDatabase, GelDatabase]}}

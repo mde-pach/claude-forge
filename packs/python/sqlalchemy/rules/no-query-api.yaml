@@ -6,8 +6,8 @@ scope: {language: python}
 enforce:
   - ast-grep:
       rule: {pattern: "$S.query($$$)"}
-    # The receiver is a SQLAlchemy session by its type, whatever it is called:
-    # other libraries have .query() too, and a project class named Session is not one.
+      # The receiver is a SQLAlchemy session by its type, whatever it is called:
+      # other libraries have .query() too, and a project class named Session is not one.
       where:
         S: {type: {package: sqlalchemy, name: [Session, scoped_session, AsyncSession, async_scoped_session]}}
 tests:

@@ -3,7 +3,7 @@ scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
 enforce:
   - ast-grep:
       utils:
-      # a name that holds a secret: csrfToken, sessionId, resetCode, salt, but not maxTokens or statusCode
+        # a name that holds a secret: csrfToken, sessionId, resetCode, salt, but not maxTokens or statusCode
         secret-name:
           regex: "(?i)(token|secret|nonce|salt|otp|passw(or)?d|api_?key|session_?id|reset_?id|(verification|reset|otp|auth|invite|confirm|access|login|pin|recovery|backup|one_?time)_?code|^code)[\"']?$"
         secret-function:
@@ -14,7 +14,7 @@ enforce:
               inside: {kind: variable_declarator, has: {field: name, matches: secret-name}}
       rule:
         pattern: Math.random()
-      # within the same statement (a jitter delay inside refreshToken() is not a token)
+        # within the same statement (a jitter delay inside refreshToken() is not a token)
         inside:
           stopBy: {kind: statement_block}
           any:

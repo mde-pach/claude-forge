@@ -13,7 +13,7 @@ enforce:
           - has: {field: declaration, kind: lexical_declaration, has: {kind: variable_declarator, has: {field: value, matches: not-a-server-function}}}
           - has: {field: value, matches: not-a-server-function}
       utils:
-      # a value that is certainly not an async function; a call (withAuth(async …)) or a name may return one
+        # a value that is certainly not an async function; a call (withAuth(async …)) or a name may return one
         not-a-server-function:
           any:
             - {kind: arrow_function, not: {regex: "^async"}}

@@ -14,9 +14,9 @@ enforce:
           - has:
               field: arguments
               any:
-              # only the params: no request options
+                # only the params: no request options
                 - not: {has: {nthChild: 2}}
-              # request options written inline, without idempotencyKey
+                # request options written inline, without idempotencyKey
                 - has:
                     nthChild: 2
                     kind: object

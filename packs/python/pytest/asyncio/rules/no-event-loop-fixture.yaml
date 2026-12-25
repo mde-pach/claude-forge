@@ -13,7 +13,7 @@ enforce:
               kind: decorated_definition
               stopBy: neighbor
               has: {kind: decorator, regex: "^@(pytest\\.fixture|pytest_asyncio\\.fixture)\\b"}
-        # pytest-asyncio's fixture name, requested by a test (pytest's default test_ prefix)
+          # pytest-asyncio's fixture name, requested by a test (pytest's default test_ prefix)
           - kind: identifier
             regex: "^event_loop$"
             any:

@@ -10,7 +10,7 @@ enforce:
           all:
             - has: {field: object, pattern: $M}
             - has: {field: property, regex: "^(count|remove|update|findOneAndRemove|findByIdAndRemove)$"}
-    # a model, a query or a document
+      # a model, a query or a document
       where:
         M: {type: {package: mongoose, name: [Model, Query, Document]}}
 when:

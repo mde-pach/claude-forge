@@ -6,7 +6,7 @@ enforce:
       utils:
         sensitive-name:
           regex: "(?i)^[\"']?(password|passwd|token|access_?token|refresh_?token|id_?token|secret|client_?secret|authorization|cookies?|api_?key|card_?number|cvv|ssn)[\"']?$"
-      # not the object of a member access (password.length, req.body.email)
+        # not the object of a member access (password.length, req.body.email)
         whole-value:
           not: {inside: {kind: member_expression, field: object}}
         sensitive:
@@ -27,7 +27,7 @@ enforce:
           - has:
               field: arguments
               has:
-              # a call, a test or a computation of the value (mask(token), !!token, token ? ... : ...) is not the value
+                # a call, a test or a computation of the value (mask(token), !!token, token ? ... : ...) is not the value
                 stopBy: {any: [kind: call_expression, kind: unary_expression, kind: binary_expression, kind: ternary_expression]}
                 all: [matches: sensitive, matches: whole-value]
 tests:

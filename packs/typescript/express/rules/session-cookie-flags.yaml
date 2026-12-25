@@ -11,7 +11,7 @@ enforce:
               kind: object
               stopBy: neighbor
               any:
-              # express-session: session({ cookie: { … } })
+                # express-session: session({ cookie: { … } })
                 - inside:
                     kind: pair
                     stopBy: neighbor
@@ -35,7 +35,7 @@ enforce:
                                   all:
                                     - has: {field: source, regex: "^[\"']express-session[\"']$"}
                                     - has: {stopBy: end, kind: identifier, pattern: $S, inside: {kind: import_clause, stopBy: neighbor}}
-              # cookie-session: cookieSession({ … })
+                # cookie-session: cookieSession({ … })
                 - inside:
                     kind: arguments
                     stopBy: neighbor

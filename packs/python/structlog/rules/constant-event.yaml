@@ -13,7 +13,7 @@ enforce:
             - {kind: string, regex: "^[rRbBuU]?[fF]"}
             - {kind: call, has: {field: function, kind: attribute, regex: "\\.format$"}}
             - {kind: binary_operator, regex: "^[\\s\\S]*%[\\s\\S]*$", has: {field: left, kind: string}}
-    # a structlog logger by its type; BindableLogger is the protocol FilteringBoundLogger extends
+      # a structlog logger by its type; BindableLogger is the protocol FilteringBoundLogger extends
       where:
         L: {type: {package: structlog, name: [BoundLoggerBase, BindableLogger]}}
 tests:

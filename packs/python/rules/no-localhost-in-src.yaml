@@ -7,9 +7,9 @@ enforce:
         regex: "(?i)\\b(https?|wss?|postgres(ql)?(\\+[a-z0-9]+)?|mysql(\\+[a-z0-9]+)?|redis|mongodb|amqp)://([^/@\\s\"']*@)?(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0)([:/\"']|$)"
         not:
           any:
-          # a docstring
+            # a docstring
             - inside: {kind: expression_statement}
-          # a part of an f-string
+            # a part of an f-string
             - inside: {kind: interpolation, stopBy: end}
 tests:
   match:

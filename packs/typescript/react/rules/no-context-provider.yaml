@@ -13,7 +13,7 @@ enforce:
           all:
             - has: {field: property, regex: "^Provider$"}
             - has: {field: object, pattern: $X}
-    # the object is a React context, not a library component with a Provider member
+      # the object is a React context, not a library component with a Provider member
       where:
         X: {type: {package: react, name: Context}}
 tests:

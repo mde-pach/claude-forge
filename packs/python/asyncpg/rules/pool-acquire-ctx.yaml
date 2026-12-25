@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - ast-grep:
       rule: {kind: await, pattern: "await $P.acquire($$$)"}
-    # the receiver is an asyncpg Pool by its type, which ty sees through asyncpg-stubs
+      # the receiver is an asyncpg Pool by its type, which ty sees through asyncpg-stubs
       where:
         P: {type: {package: asyncpg, name: Pool}}
       needs: [pypi:asyncpg-stubs]

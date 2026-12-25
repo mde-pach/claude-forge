@@ -11,7 +11,7 @@ enforce:
         has: {field: arguments, has: {kind: keyword_argument, has: {field: name, regex: "^(temperature|top_p|top_k)$"}}}
       constraints:
         M: {regex: "^(create|stream|parse|tool_runner)$"}
-    # the receiver is the SDK's messages resource (client.messages, client.beta.messages) by its type
+      # the receiver is the SDK's messages resource (client.messages, client.beta.messages) by its type
       where:
         C: {type: {package: anthropic, name: [Messages, AsyncMessages]}}
 tests:

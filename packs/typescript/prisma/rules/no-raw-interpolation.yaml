@@ -25,8 +25,8 @@ enforce:
                             all:
                               - has: {field: name, pattern: $Q}
                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
-    # Prisma's raw() by what it returns (the runtime's Sql), so the path the generated
-    # client is imported from, and the name it is imported under, never matter
+      # Prisma's raw() by what it returns (the runtime's Sql), so the path the generated
+      # client is imported from, and the name it is imported under, never matter
       where:
         CALL: {type: {package: ["@prisma/client", "@prisma/client-runtime-utils"], name: Sql}}
 tests:

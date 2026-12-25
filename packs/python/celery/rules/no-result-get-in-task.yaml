@@ -28,7 +28,7 @@ enforce:
                                 all:
                                   - has: {field: left, pattern: $R}
                                   - has: {field: right, kind: call, has: {field: function, regex: "\\.(delay|apply_async)$|(^|\\.)AsyncResult$"}}
-                    # a loop or comprehension variable over results: [r.get() for r in rs], for r in rs
+                      # a loop or comprehension variable over results: [r.get() for r in rs], for r in rs
                       - all:
                           - {kind: identifier, pattern: $R}
                           - inside:

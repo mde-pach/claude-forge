@@ -6,7 +6,7 @@ enforce:
       utils:
         jwt-decode:
           any:
-          # jwt.decode, jwt the default or namespace import of jsonwebtoken
+            # jwt.decode, jwt the default or namespace import of jsonwebtoken
             - kind: member_expression
               all:
                 - has: {field: property, regex: "^decode$"}
@@ -19,7 +19,7 @@ enforce:
                       all:
                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
                         - has: {stopBy: end, kind: identifier, pattern: $J, inside: {any: [kind: import_clause, kind: namespace_import], stopBy: neighbor}}
-          # decode imported by name (aliases included)
+            # decode imported by name (aliases included)
             - kind: identifier
               all:
                 - pattern: $J

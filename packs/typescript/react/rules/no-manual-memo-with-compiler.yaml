@@ -6,7 +6,7 @@ enforce:
       rule:
         kind: call_expression
         has: {field: function, pattern: $F, regex: "^(React\\.)?(useMemo|useCallback|memo)$"}
-    # React's own hooks and memo, not a project helper of the same name
+      # React's own hooks and memo, not a project helper of the same name
       where:
         F: {declared: {package: react, name: [useMemo, useCallback, memo]}}
 when:

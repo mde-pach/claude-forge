@@ -10,7 +10,7 @@ enforce:
           - any:
               - inside: {kind: argument_list, inside: {kind: call, pattern: "$BT.add_task($$$)"}}
               - inside: {kind: keyword_argument, field: value, inside: {kind: argument_list, inside: {kind: call, pattern: "$BT.add_task($$$)"}}}
-    # FastAPI's BackgroundTasks derives from Starlette's
+      # FastAPI's BackgroundTasks derives from Starlette's
       where:
         S: {type: {package: sqlalchemy, name: [Session, AsyncSession, scoped_session, async_scoped_session]}}
         BT: {type: {package: starlette, name: BackgroundTasks}}

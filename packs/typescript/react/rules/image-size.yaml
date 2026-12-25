@@ -10,7 +10,7 @@ enforce:
           - any:
               - not: {has: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^width$"}}}
               - not: {has: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^height$"}}}
-        # spread props may carry the size
+          # spread props may carry the size
           - not: {has: {kind: jsx_expression}}
 tests:
   match:

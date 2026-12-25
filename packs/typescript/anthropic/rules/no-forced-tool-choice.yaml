@@ -3,7 +3,7 @@ scope: {language: typescript}
 enforce:
   - ast-grep:
       rule:
-      # the beta form first: ast-grep binds the first branch that matches
+        # the beta form first: ast-grep binds the first branch that matches
         any: [pattern: "$C.beta.messages.$M($$$)", pattern: "$C.messages.$M($$$)"]
         has:
           field: arguments
@@ -15,7 +15,7 @@ enforce:
       constraints:
         M: {regex: "^(create|stream|parse|countTokens)$"}
         MODEL:
-        # models.tsv: rejects forced_tool_choice
+          # models.tsv: rejects forced_tool_choice
           regex: '^["''](anthropic\.)?(claude-fable-5-1|claude-mythos-5-1|claude-opus-5-5|claude-sonnet-5-5)["'']$'
       where:
         C: {type: {package: "@anthropic-ai/sdk", name: [Anthropic, BaseAnthropic]}}

@@ -18,7 +18,7 @@ enforce:
                     all:
                       - has: {field: left, regex: "^model_config$"}
                       - has: {field: right, regex: "extra[\"']?\\s*[=:]\\s*([\"']forbid[\"']|(\\w+\\.)*Extra\\.forbid)"}
-    # BaseModel itself as the base: a subclass of the project's own strict base inherits its config
+      # BaseModel itself as the base: a subclass of the project's own strict base inherits its config
       where:
         B: {declared: {package: pydantic, name: BaseModel}}
 tests:

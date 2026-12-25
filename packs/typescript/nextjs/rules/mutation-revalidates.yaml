@@ -7,8 +7,8 @@ enforce:
         kind: call_expression
         all:
           - any:
-            # the two shapes are disjoint (a type check does not backtrack to another branch):
-            # a Prisma write takes one object argument, a Drizzle write a table
+              # the two shapes are disjoint (a type check does not backtrack to another branch):
+              # a Prisma write takes one object argument, a Drizzle write a table
               - all:
                   - pattern: $CALL
                   - has: {field: function, kind: member_expression, has: {field: property, regex: "^(create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert|delete|deleteMany)$"}}
@@ -38,7 +38,7 @@ enforce:
             - all: [matches: exported-async-function, matches: use-server-file]
             - any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
               has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
-    # a Prisma delegate's write by what it returns (PrismaPromise); a Drizzle write by its database
+      # a Prisma delegate's write by what it returns (PrismaPromise); a Drizzle write by its database
       where:
         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
         DB: {type: {package: drizzle-orm, name: [PgDatabase, MySqlDatabase, BaseSQLiteDatabase, SingleStoreDatabase, GelDatabase]}}

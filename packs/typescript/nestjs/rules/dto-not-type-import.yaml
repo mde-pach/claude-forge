@@ -24,7 +24,7 @@ enforce:
                       any:
                         - all: [has: {field: name, regex: "^(Body|Query|Param)$"}, has: {field: alias, pattern: $D}]
                         - all: [has: {field: name, regex: "^(Body|Query|Param)$", pattern: $D}, not: {has: {field: alias, kind: identifier}}]
-        # $T is bound by a type-only import: import type { T }, import { type T }, import type T
+          # $T is bound by a type-only import: import type { T }, import { type T }, import type T
           - inside:
               kind: program
               stopBy: end

@@ -7,7 +7,7 @@ enforce:
         all:
           - has: {field: function, pattern: $F}
           - has: {field: arguments, kind: arguments, not: {has: {nthChild: 2}}}
-    # the callee is Zod 4's record(), however it was imported
+      # the callee is Zod 4's record(), however it was imported
       where:
         F: {declared: {module: zod/v4, name: record}}
 when:

@@ -3,7 +3,7 @@ scope: {language: typescript, files: ["**/+page.server.ts", "**/+layout.server.t
 enforce:
   - ast-grep:
       utils:
-      # the object a load returns: `return {…}` in it, or an arrow body `=> ({…})`
+        # the object a load returns: `return {…}` in it, or an arrow body `=> ({…})`
         load-fn:
           any:
             - {kind: function_declaration, has: {field: name, regex: "^load$"}}

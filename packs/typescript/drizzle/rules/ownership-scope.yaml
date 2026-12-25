@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - ast-grep:
       utils:
-      # a read of the request's route or query values, or of submitted form data
+        # a read of the request's route or query values, or of submitted form data
         route-input-read:
           any:
             - {kind: identifier, regex: "^(params|searchParams)$"}
@@ -16,7 +16,7 @@ enforce:
           any:
             - matches: route-input-read
             - has: {stopBy: end, matches: route-input-read}
-      # route input, or a variable (or destructured name) declared from it in the same file
+        # route input, or a variable (or destructured name) declared from it in the same file
         route-input:
           any:
             - matches: route-input-expr
@@ -40,7 +40,7 @@ enforce:
       rule:
         kind: call_expression
         all:
-        # eq(table.id, <route input>) as the whole condition, not inside and(…)
+          # eq(table.id, <route input>) as the whole condition, not inside and(…)
           - has: {field: function, kind: identifier, pattern: $EQ}
           - has:
               field: arguments
@@ -56,7 +56,7 @@ enforce:
               - inside:
                   kind: pair
                   has: {field: key, regex: "^[\"']?where[\"']?$"}
-        # no ownership check in the enclosing code: row.userId !== me.id, assertOwner(row)
+          # no ownership check in the enclosing code: row.userId !== me.id, assertOwner(row)
           - not:
               inside:
                 stopBy: end
@@ -68,7 +68,7 @@ enforce:
                       all: [has: {field: operator, regex: "^[!=]==?$"}, matches: owner-word]
                     - kind: call_expression
                       has: {field: function, regex: "(?i)(owner|owns|authoriz|permission|policy|ability)"}
-    # drizzle's eq, whatever it is imported as; x.get(…) is read from a FormData or URLSearchParams
+      # drizzle's eq, whatever it is imported as; x.get(…) is read from a FormData or URLSearchParams
       where:
         EQ: {declared: {package: drizzle-orm, name: eq}}
         G: {type: {package: [typescript, undici-types], name: [FormData, URLSearchParams]}}

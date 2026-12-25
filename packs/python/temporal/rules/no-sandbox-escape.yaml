@@ -4,13 +4,13 @@ enforce:
   - ast-grep:
       rule:
         kind: call
-      # the keyword branch first: a match's metavariables are those of the first branch that matches
+        # the keyword branch first: a match's metavariables are those of the first branch that matches
         any:
           - all:
               - pattern: "$D($$$)"
               - has: {field: arguments, has: {kind: keyword_argument, regex: "^sandboxed\\s*=\\s*False$"}}
           - pattern: "$F($$$)"
-    # temporalio's own APIs by what the names refer to, whatever the imports call them.
+      # temporalio's own APIs by what the names refer to, whatever the imports call them.
       where:
         F: {declared: {package: temporalio, name: [UnsandboxedWorkflowRunner, sandbox_unrestricted]}}
         D: {declared: {module: temporalio.workflow, name: defn}}

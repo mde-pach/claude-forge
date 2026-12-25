@@ -16,7 +16,7 @@ enforce:
                   - has:
                       stopBy: end
                       kind: call_expression
-                    # a generic call after await parses with the await in its callee
+                      # a generic call after await parses with the await in its callee
                       has: {field: function, regex: "^(await\\s+)?(fetch|axios|axios\\.(get|post|put|patch|delete|request))$"}
                   - has:
                       stopBy: end
@@ -24,7 +24,7 @@ enforce:
                       regex: "^set[A-Z][A-Za-z0-9]*$"
                       not: {regex: "^set(Timeout|Interval|Immediate)$"}
                   - not: {has: {stopBy: end, kind: identifier, regex: "^AbortController$"}}
-                # a returned cleanup (abort, ignore = true) handles the race
+                  # a returned cleanup (abort, ignore = true) handles the race
                   - not: {has: {field: body, kind: statement_block, has: {kind: return_statement}}}
 tests:
   match:

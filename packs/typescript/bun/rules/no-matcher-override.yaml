@@ -6,7 +6,7 @@ enforce:
         kind: call_expression
         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](bun:test)[\"']$"}}}
         all:
-        # bun:test's expect
+          # bun:test's expect
           - has: {field: function, kind: member_expression, regex: "^expect\\.extend$"}
           - has:
               field: arguments

@@ -4,17 +4,17 @@ enforce:
   - ast-grep:
       rule:
         any:
-        # searchParams.isAdmin, (await searchParams).admin, params.authorized
+          # searchParams.isAdmin, (await searchParams).admin, params.authorized
           - kind: member_expression
             all:
               - has: {field: property, matches: authz-key}
               - has: {field: object, matches: url-params}
-        # searchParams.get("isAdmin"), request.nextUrl.searchParams.has("admin")
+          # searchParams.get("isAdmin"), request.nextUrl.searchParams.has("admin")
           - kind: call_expression
             all:
               - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(get|has|getAll)$"}, has: {field: object, matches: url-params}]}
               - has: {field: arguments, has: {kind: string, nthChild: 1, has: {kind: string_fragment, matches: authz-key}}}
-        # const { isAdmin } = await searchParams
+          # const { isAdmin } = await searchParams
           - kind: shorthand_property_identifier_pattern
             matches: authz-key
             inside:

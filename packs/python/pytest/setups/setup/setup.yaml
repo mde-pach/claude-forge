@@ -12,9 +12,9 @@ actions:
   - run: forge/settings
     with:
       tool: pytest
-    # `addopts` holds options, `filterwarnings` a list; in pyproject.toml the settings are [tool.pytest.ini_options]'s, or pytest 9's
-    # native [tool.pytest] table (lists, and a plugin's number as a string); `-p no:<plugin>`
-    # switches a plugin off
+      # `addopts` holds options, `filterwarnings` a list; in pyproject.toml the settings are [tool.pytest.ini_options]'s, or pytest 9's
+      # native [tool.pytest] table (lists, and a plugin's number as a string); `-p no:<plugin>`
+      # switches a plugin off
       layout:
         options: addopts
         list: filterwarnings
@@ -27,19 +27,19 @@ actions:
           options: [--disable-socket, --allow-unix-socket]
           local_options: ["--allow-hosts=127.0.0.1,localhost,::1"]
           why: reaches the network
-      # on by being installed; pytest-random-order instead is the project's choice
+        # on by being installed; pytest-random-order instead is the project's choice
         - package: pypi:pytest-randomly >=3.15
           plugin: randomly
           unless_deps: [pypi:pytest-random-order]
           why: depends on the order the tests run in
-      # well before Forge's 300-second cap on the whole run, with the test's traceback
+        # well before Forge's 300-second cap on the whole run, with the test's traceback
         - package: pypi:pytest-timeout >=2.3
           plugin: timeout
           unless_opts: [--timeout]
           unless_keys: [timeout]
           keys: {timeout: 120}
           why: hangs
-    # each in all its forms: pytest 9's `strict` counts for all three
+      # each in all its forms: pytest 9's `strict` counts for all three
       strict:
         - set: {options: [--strict-markers, --strict], keys: [strict_markers], on: [strict]}
           option: --strict-markers
@@ -50,7 +50,7 @@ actions:
         - set: {keys: [xfail_strict, strict_xfail], on: [strict]}
           key: xfail_strict
           why: is marked xfail and passes
-    # the tests connect to this machine (a datastore, a broker, a local server): pytest-socket
-    # then allows it (local_options), so the offer does not break such a suite
+      # the tests connect to this machine (a datastore, a broker, a local server): pytest-socket
+      # then allows it (local_options), so the offer does not break such a suite
       local: [pypi:psycopg, pypi:psycopg2, pypi:psycopg2-binary, pypi:psycopg-binary, pypi:asyncpg, pypi:aiopg, pypi:pymysql, pypi:mysqlclient, pypi:aiomysql, pypi:asyncmy, pypi:redis, pypi:aioredis, pypi:valkey, pypi:pymongo, pypi:motor, pypi:beanie, pypi:elasticsearch, pypi:opensearch-py, pypi:cassandra-driver, pypi:pika, pypi:aio-pika, pypi:kafka-python, pypi:aiokafka, pypi:confluent-kafka, pypi:nats-py, pypi:celery, pypi:django, pypi:pytest-django, pypi:pytest-postgresql, pypi:pytest-mysql, pypi:pytest-redis, pypi:pytest-mongodb, pypi:testcontainers, pypi:pytest-docker, pypi:pytest-httpserver, pypi:pytest-localserver, pypi:pytest-xprocess, pypi:uvicorn, pypi:minio, pypi:moto]
     what: set pytest's plugins and strictness in {files}

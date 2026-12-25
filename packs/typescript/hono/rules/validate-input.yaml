@@ -28,7 +28,7 @@ enforce:
                                     - has: {kind: shorthand_property_identifier_pattern, regex: "^req$", pattern: $R}
                                     - has: {kind: pair_pattern, all: [has: {field: key, regex: "^req$"}, has: {field: value, pattern: $R}]}
           - inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](hono(/[^\"']*)?|@hono/[^\"']+)[\"']$"}}}
-        # passed straight to a schema: Schema.parse(read), parse(Schema, read)
+          # passed straight to a schema: Schema.parse(read), parse(Schema, read)
           - not:
               any:
                 - inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync)$"}, not: {has: {field: object, regex: "^(JSON|Date|Number|URL|path|qs|querystring)$"}}]}}}

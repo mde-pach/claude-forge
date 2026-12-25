@@ -3,7 +3,7 @@ scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
 enforce:
   - ast-grep:
       utils:
-      # what a request handler gets unverified: the parsed body
+        # what a request handler gets unverified: the parsed body
         parsed-body:
           any:
             - kind: await_expression
@@ -16,7 +16,7 @@ enforce:
           any:
             - matches: parsed-body
             - {kind: parenthesized_expression, has: {matches: parsed-body}}
-      # Stripe.Event, or one of its event interfaces (Stripe.CheckoutSessionCompletedEvent)
+        # Stripe.Event, or one of its event interfaces (Stripe.CheckoutSessionCompletedEvent)
         stripe-event-type:
           regex: "^Stripe\\.([A-Za-z]+)?Event$"
       rule:

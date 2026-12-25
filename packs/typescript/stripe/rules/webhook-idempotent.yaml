@@ -14,7 +14,7 @@ enforce:
                 all:
                   - has: {field: left, kind: identifier, pattern: $E}
                   - has: {field: right, any: [pattern: "$S.webhooks.constructEvent($$$)", pattern: "$S.webhooks.constructEventAsync($$$)", pattern: "await $S.webhooks.constructEventAsync($$$)"]}
-        # the file reads the event's id somewhere: event.id, or const { id } = event
+          # the file reads the event's id somewhere: event.id, or const { id } = event
           - not:
               inside:
                 stopBy: end

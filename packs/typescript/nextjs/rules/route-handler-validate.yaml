@@ -12,7 +12,7 @@ enforce:
               all:
                 - has: {field: property, regex: "^(json|formData)$"}
                 - has: {field: object, kind: identifier, pattern: $R}
-        # the handler's request parameter, in a handler that parses nothing
+          # the handler's request parameter, in a handler that parses nothing
           - inside:
               stopBy: end
               any: [kind: function_declaration, kind: arrow_function, kind: function_expression]

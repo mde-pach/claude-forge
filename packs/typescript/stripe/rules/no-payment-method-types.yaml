@@ -19,7 +19,7 @@ enforce:
                     field: object
                     kind: member_expression
                     any:
-                    # stripe.checkout.sessions.create first: the shorter form would bind stripe.checkout
+                      # stripe.checkout.sessions.create first: the shorter form would bind stripe.checkout
                       - has: {field: object, kind: member_expression, has: {field: object, pattern: $S}}
                       - has: {field: object, pattern: $S}
       where:

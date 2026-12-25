@@ -9,10 +9,10 @@ enforce:
       rule:
         kind: formal_parameters
         has: {matches: parameter, nthChild: {position: 5, ofRule: {matches: parameter}}}
-      # a body, not a signature or a function type
+        # a body, not a signature or a function type
         inside:
           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
-      # dependency injection through parameter properties (NestJS, Angular)
+        # dependency injection through parameter properties (NestJS, Angular)
         not:
           all:
             - inside: {kind: method_definition, has: {field: name, regex: "^constructor$"}}

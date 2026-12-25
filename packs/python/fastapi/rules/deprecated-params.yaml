@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: call
         any:
-        # these functions return Any: the function called is asked, not the call's type
+          # these functions return Any: the function called is asked, not the call's type
           - all:
               - pattern: "$F($$$)"
               - has: {field: arguments, has: {kind: keyword_argument, regex: "^(regex|example)\\s*="}}

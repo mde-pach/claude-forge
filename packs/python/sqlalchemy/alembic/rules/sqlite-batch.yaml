@@ -6,7 +6,7 @@ enforce:
   - ast-grep:
       rule:
         kind: call
-      # the operations SQLite cannot run as ALTER TABLE
+        # the operations SQLite cannot run as ALTER TABLE
         has: {field: function, regex: "^op\\.(alter_column|drop_column|create_foreign_key|drop_constraint|create_unique_constraint|create_check_constraint|create_primary_key)$"}
         not:
           any:

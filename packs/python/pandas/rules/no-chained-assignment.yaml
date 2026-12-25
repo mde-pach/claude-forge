@@ -11,7 +11,7 @@ enforce:
           - pattern: $D[$$$A][$$$B] += $V
           - pattern: $D[$$$A][$$$B] -= $V
       constraints: {I: {regex: "^(loc|iloc|at|iat)$"}}
-    # the innermost object: pandas types resolve on it without pandas-stubs
+      # the innermost object: pandas types resolve on it without pandas-stubs
       where:
         D: {type: {package: pandas, name: [DataFrame, Series]}}
 tests:

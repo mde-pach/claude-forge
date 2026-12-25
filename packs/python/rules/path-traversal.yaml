@@ -4,8 +4,8 @@ enforce:
   - ast-grep:
       rule:
         all:
-        # the path built from $X: os.path.join(base, …, $X, …) or Path(base, $X), base / $X, either
-        # also with $X inside an f-string
+          # the path built from $X: os.path.join(base, …, $X, …) or Path(base, $X), base / $X, either
+          # also with $X inside an f-string
           - any:
               - kind: call
                 pattern: "$J($$$)"
@@ -25,10 +25,10 @@ enforce:
                     - {kind: identifier, pattern: $X}
                     - {kind: attribute, regex: "\\.filename$", pattern: $X}
                     - {kind: string, has: {stopBy: end, kind: interpolation, has: {any: [{kind: identifier, pattern: $X}, {kind: attribute, regex: "\\.filename$", pattern: $X}]}}}
-        # $X comes from the request
+          # $X comes from the request
           - any:
               - has: {stopBy: end, kind: attribute, regex: "^request\\.files\\b", pattern: $X}
-            # a string parameter of a route function (unannotated: Flask), not constrained by a pattern
+              # a string parameter of a route function (unannotated: Flask), not constrained by a pattern
               - inside:
                   kind: function_definition
                   stopBy: {kind: function_definition}
@@ -43,14 +43,14 @@ enforce:
                             - {kind: default_parameter, has: {field: name, pattern: $X}}
                             - {kind: typed_parameter, all: [has: {kind: identifier, pattern: $X}, has: {field: type, regex: "^(str|(pathlib\\.)?Path|Annotated\\[str,.*)$"}]}
                             - {kind: typed_default_parameter, all: [has: {field: name, pattern: $X}, has: {field: type, regex: "^(str|(pathlib\\.)?Path|Annotated\\[str,.*)$"}]}
-            # an upload's filename in a route function
+              # an upload's filename in a route function
               - all:
                   - has: {stopBy: end, kind: attribute, regex: "\\.filename$", pattern: $X}
                   - inside:
                       kind: function_definition
                       stopBy: {kind: function_definition}
                       inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[A-Za-z0-9_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
-            # a name assigned from the request's input or an upload's filename in the same function
+              # a name assigned from the request's input or an upload's filename in the same function
               - inside:
                   kind: function_definition
                   stopBy: {kind: function_definition}
@@ -60,7 +60,7 @@ enforce:
                     all:
                       - has: {field: left, kind: identifier, pattern: $X}
                       - has: {field: right, regex: "^(await\\s+)?(request\\.(args|form|values|GET|POST|query_params|path_params|files)\\b|[A-Za-z0-9_.]+\\.filename$)"}
-      # the function checks or strips the name
+        # the function checks or strips the name
         not:
           inside:
             kind: function_definition
@@ -71,7 +71,7 @@ enforce:
                 - {kind: call, has: {field: function, regex: "(^|\\.)(is_relative_to|relative_to|commonpath|secure_filename|safe_join|basename|realpath|startswith)$"}}
                 - {kind: attribute, regex: "\\)\\.name$"}
                 - {kind: comparison_operator, regex: "\\b(in|not in)\\b"}
-    # os.path.join or a pathlib Path, and a / whose left side is a path, not a division
+      # os.path.join or a pathlib Path, and a / whose left side is a path, not a division
       where:
         J: {declared: [{module: [os.path, posixpath, ntpath, genericpath], name: join}, {module: pathlib, name: [Path, PurePath, PosixPath, WindowsPath]}]}
         B: {type: {module: pathlib, name: PurePath}}

@@ -9,7 +9,7 @@ enforce:
             - {kind: member_expression, regex: "^(req|request)\\.(query|body|params)\\b"}
             - {kind: call_expression, has: {field: function, regex: "\\b(searchParams|formData|form)\\.get$"}}
             - {kind: call_expression, regex: "^c\\.req\\.(query|param)\\("}
-      # request input as a path segment, not wrapped in basename() or another call
+        # request input as a path segment, not wrapped in basename() or another call
         user-segment:
           any:
             - matches: request-input
@@ -21,7 +21,7 @@ enforce:
           has: {field: function, regex: "^(path\\.)?(join|resolve)$"}
         function:
           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
-      # path.join(base, <request input or a variable of this function holding it>)
+        # path.join(base, <request input or a variable of this function holding it>)
         joined-input:
           matches: join
           has:
@@ -63,7 +63,7 @@ enforce:
                             all:
                               - has: {field: name, pattern: $PATH}
                               - has: {field: value, matches: joined-input}
-        # no containment check in the function
+          # no containment check in the function
           - not:
               inside:
                 stopBy: end

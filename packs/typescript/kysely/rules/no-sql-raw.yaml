@@ -27,7 +27,7 @@ enforce:
                             all:
                               - has: {field: name, pattern: $Q}
                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
-    # Kysely's sql.raw() and sql.lit() by what they return, under any import name
+      # Kysely's sql.raw() and sql.lit() by what they return, under any import name
       where:
         CALL: {type: {package: kysely, name: RawBuilder}}
 tests:

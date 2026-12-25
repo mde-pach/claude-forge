@@ -9,7 +9,7 @@ enforce:
         kind: call
         pattern: $C
         has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy\\s*=\\s*[\"']dynamic[\"']$"}}
-    # relationship(), backref(), dynamic_loader() of sqlalchemy.orm, whatever they are imported as
+      # relationship(), backref(), dynamic_loader() of sqlalchemy.orm, whatever they are imported as
       where:
         C: {type: {module: sqlalchemy.orm}}
 tests:

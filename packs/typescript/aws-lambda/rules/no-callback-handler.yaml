@@ -4,7 +4,7 @@ enforce:
   - ast-grep:
       rule:
         any:
-        # a parameter annotated with aws-lambda's Callback (the imported type name, aliases included)
+          # a parameter annotated with aws-lambda's Callback (the imported type name, aliases included)
           - any: [kind: required_parameter, kind: optional_parameter]
             all:
               - has:
