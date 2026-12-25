@@ -9,18 +9,11 @@ managers:
     locks:
       - {file: pdm.lock, creates: true, read_by: toml-packages}
     environment:
-      # PDM's saved interpreter first, then what PDM says (pdm-project.org/latest/usage/venv); where
-      # PDM is not on this machine, the ecosystem's own lookup.
+      # The interpreter PDM saves at every install, sync and `pdm use`
+      # (pdm-project.org/latest/usage/venv), else the ecosystem's own lookup. PDM itself is not
+      # asked: where the project has no environment, `pdm info --python` makes one.
       find:
         - {path_in: .pdm-python}
-        - ask: [pdm, info, --python]
-          kept_by:
-            - pyproject.toml
-            - pdm.toml
-            - .pdm-python
-            - "{config_dir}/pdm/config.toml"
-            - $VIRTUAL_ENV
-            - $PDM_*
         - default
 signals:
   python.pm:

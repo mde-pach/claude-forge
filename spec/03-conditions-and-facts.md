@@ -168,7 +168,9 @@
 - **03.68** An `ask` answer is kept across runs in `<state>/facts/` until something it is `kept_by` changes: a file
   (`poetry.toml`: of the unit and of each unit above it), a file of the machine (starting with `~`, `/` or
   `{config_dir}`, its per-user configuration directory), a variable (`$VIRTUAL_ENV`) or every variable starting with a
-  prefix (`$POETRY_*`). Forge never runs a manager's install, sync or lock command to find an environment.
+  prefix (`$POETRY_*`). Forge never runs a manager's install, sync or lock command to find an environment, nor asks a
+  question the manager answers by making one (`pdm info --python`): looking for an environment leaves the project as
+  it was.
 - **03.69** The ecosystem's `probe` code (03.54) turns the path found into the environment's root and its
   values (the python pack's: the interpreter, its package directories and its `major.minor` version, asked of the
   interpreter itself and kept by the interpreter's identity, as 06.12); without a probe, or where it answers nothing,

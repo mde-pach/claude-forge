@@ -4,6 +4,7 @@
 //! the environment Forge type-checks with` (08.45): its absence says ty ran with the environment that holds it. The
 //! JavaScript ones are judged from their files, as `forge status` says (a launch runs as 06.18's test shows).
 
+use forge_tests::files::tree;
 use forge_tests::report::note_texts;
 use forge_tests::uv::{pypi_mirror, python312, tool_bin};
 use forge_tests::{Pack, Project};
@@ -141,6 +142,51 @@ fn s03_68_c_pipenv_is_asked_where_its_environment_is() {
     assert!(installed_note(&without), "without Pipenv, the ecosystem's lookup finds no environment holding six");
     asked.success();
     assert!(!installed_note(&asked), "ty ran without Pipenv's environment: {asked:?}");
+}
+
+/// The folder of an interpreter.
+fn folder(python: &std::path::Path) -> &std::path::Path {
+    python.parent().expect("an interpreter is in a folder")
+}
+
+/// The ids of the setups `forge status` lists as open.
+fn open_setups(p: &Project) -> Vec<String> {
+    let status = p.status_json();
+    let open = status["setups"]["open"].as_array().into_iter().flatten();
+    open.filter_map(|s| s["id"].as_str().map(str::to_owned)).collect()
+}
+
+#[test]
+fn s03_68_e_looking_for_pdm_s_environment_makes_none_and_its_setup_does() {
+    let bin = tool_bin("pdm==2.29.8");
+    let p = six_app(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"six\"]\n\n\
+         [tool.pdm]\ndistribution = false\n",
+    );
+    p.file(".gitignore", ".pdm-python\n.venv/\n");
+    let cache = forge_tests::paths::shared_cache().join("harness/pdm-cache");
+    p.env("PDM_CACHE_DIR", &cache.display().to_string()).env("PDM_PYPI_URL", &pypi_mirror());
+    p.env("PDM_CHECK_UPDATE", "false").prepend_path(folder(&python312())).prepend_path(&bin);
+    p.program(bin.join("pdm")).args(["lock"]).run().success();
+    // a checkout: the lock is there, what PDM keeps out of git is not
+    for made in [".venv", ".pdm-python"] {
+        p.remove(made);
+    }
+    p.commit("lock");
+    let before = (tree(p.root(), &[".git"]), tree(&p.home(), &[]));
+
+    let open = open_setups(&p);
+
+    assert!(open.iter().any(|id| id == "python/pdm/environment"), "{open:?}");
+    p.assert_absent(".venv").assert_absent(".pdm-python");
+    assert!(before == (tree(p.root(), &[".git"]), tree(&p.home(), &[])), "`forge status` wrote beside its own state");
+
+    p.apply();
+
+    let open = open_setups(&p);
+    assert!(!open.iter().any(|id| id == "python/pdm/environment"), "{open:?}");
+    p.forge(["status"]).success().stdout_has("(found by .pdm-python)");
 }
 
 /// `forge status`'s environment line of the root, for a JavaScript project of `files`.
