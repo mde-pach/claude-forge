@@ -312,10 +312,12 @@ impl Catalog {
         let ecosystem = |e: &crate::model::ecosystem::Ecosystem| Ecosystem {
             manager: e.manager.clone(),
             create: e.create.clone(),
-            programs: e.install.as_ref().zip(e.environment.as_ref()).map(|(install, env)| Programs {
-                folder: install.into.clone(),
-                bin: env.bin.clone(),
-                manifest: e.installed.as_ref().map(|i| i.manifest.clone()),
+            programs: e.environment.as_ref().and_then(|env| {
+                Some(Programs {
+                    folder: env.folder.clone()?,
+                    bin: env.bin.clone(),
+                    manifest: e.package_manifest.as_ref().map(|m| m.file.clone()),
+                })
             }),
         };
         CommandModels::new(ModelsRead {

@@ -380,6 +380,11 @@ fn fact_atom(
     Some(Atom::Fact { fact: fact.clone(), values, places: places.clone(), time: info.time })
 }
 
+/// Why the keys of `file` cannot be read: `config-formats` has no entry for it.
+pub(crate) fn no_format(file: &str) -> String {
+    format!("{file} has no format: a config-formats entry for its name or extension gives it (03.59)")
+}
+
 fn key_atom(
     c: &w::Condition,
     places: &Places,
@@ -393,8 +398,7 @@ fn key_atom(
         return None;
     };
     let Some(format) = engine.format_of(file) else {
-        let why = format!("{file} has no format: a config-formats entry for its name or extension gives it (03.59)");
-        at.refuse(why, issues);
+        at.refuse(no_format(file), issues);
         return None;
     };
     let is = c.is.map(KeyTest::Is);

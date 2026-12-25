@@ -1,7 +1,6 @@
 languages:
+  # YAML documents
   yaml:
-    description: "YAML documents"
     files: ["*.yaml", "*.yml"]
     grammar: yaml
     parses: [yaml, yml]
-    example: yaml

@@ -1,14 +1,14 @@
 # What detection knows of Python projects. The package managers' own marks are
 # their packs' (python/uv, python/poetry, python/pdm, python/pipenv, python/pip).
 ecosystems:
+  # Python packages
   pypi:
-    description: "Python packages"
-    label: PyPI
-    names: pep503
+    # the python pack's code (crates/forge-ecosystems/src/python): it compares package names (PEP 503),
+    # asks an environment's interpreter its prefix, package directories and version, says which packages
+    # and local projects an environment holds, readies a linked one in a copy of the project, and writes
+    # the pyproject.toml of a rule test
+    code: python
     manager: python.pm
-    # the python pack's code (crates/forge-ecosystems/src/python): what reads the entries of
-    # its manifests and its locks; versions as PEP 440 and Poetry write them
-    modules: python-modules
     import_names:
       beautifulsoup4: [bs4]
       pyyaml: [yaml]
@@ -31,38 +31,36 @@ ecosystems:
       # where no package manager says otherwise (03.66): the active virtual environment, any
       # virtual environment in the project (a folder holding pyvenv.cfg, PEP 405, whatever its
       # name), then an activated conda environment. Each counts only where the project, or a
-      # package it declares, is installed in it: an unrelated activated environment or a stale
-      # venv beside the current one is passed over. A global Python (the system's, pyenv's, a
-      # container image's) is never the project's environment, even with its packages installed:
+      # package it declares, is installed in it (`code: python` says what it holds): an unrelated
+      # activated environment or a stale venv beside the current one is passed over. A global
+      # Python (the system's, pyenv's, a container image's) is never the project's environment,
+      # even with its packages installed:
       # a project runs in its own environment.
       find:
-        - var: {name: VIRTUAL_ENV}
-        - dir: {path: "*", holds: pyvenv.cfg}
-        - var: {name: CONDA_PREFIX}
-      holds_project: true
+        - $VIRTUAL_ENV
+        - {dir: "*", holds: pyvenv.cfg}
+        - $CONDA_PREFIX
+      folder: .venv
       bin: bin
-      # asks the interpreter its prefix, package directories and version
-      probe: python-sysconfig
-      base: {as: link, prepare: python-paths}
       # a virtual environment (PEP 405, whatever made it: venv, virtualenv, uv, Poetry, PDM,
       # Pipenv) is activated in the agent's shell the way `source bin/activate` does; a conda
       # prefix never is
-      activate: {var: VIRTUAL_ENV, holds: pyvenv.cfg}
+      activate: {var: $VIRTUAL_ENV, holds: pyvenv.cfg}
     # an example project's install, with Forge's uv and the Python uv manages at the runtime's
     # version above: never a system one older than the case's packages need, nor one newer than
     # their wheels
-    install: {run: [uv, sync, --quiet, --managed-python, --python, "3.12"], into: .venv}
-    write_deps: pyproject-deps
+    test_install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
+# each fact with its value when no signal holds
 facts:
-  python.pm:
-    description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."
-    otherwise: none
-  python.library:
-    description: "Whether the place is a published Python library, whose public names are used from outside."
-    otherwise: "no"
-  python.ty:
-    description: "Whether the place type-checks with ty: ty declared, or configured (ty.toml, [tool.ty]), here or at the project's root."
-    otherwise: "no"
+  # the place's Python package manager, by its packaging files
+  python.pm: none
+  # whether the repository publishes Python packages: its CI uploads them
+  python.published: "no"
+  # whether the place is a published Python library, whose public names are used from outside
+  python.library: "no"
+  # whether the place type-checks with ty: ty declared, or configured (ty.toml, [tool.ty]), here or at
+  # the project's root
+  python.ty: "no"
 signals:
   python.ty:
     - rank: 10
@@ -76,6 +74,14 @@ signals:
           - key: tool.ty
             file: pyproject.toml
             in: [unit, project]
+  python.published:
+    # CI is the repository's, whatever package of it is asked about
+    - rank: 10
+      value: "yes"
+      when:
+        files: [".github/workflows/*.yml", ".github/workflows/*.yaml", .gitlab-ci.yml]
+        content: 'pypa/gh-action-pypi-publish|\b(uv|poetry|hatch|flit|pdm)\s+publish\b|\btwine\s+upload\b'
+        in: repository
   python.library:
     # a named project with a build backend, no scripts, not private, not a Django site, and
     # evidence it is published (classifiers, or CI that uploads)
@@ -109,39 +115,34 @@ dependencies:
   - rank: 10
     ecosystem: pypi
     files: pyproject.toml
-    format: toml
-    strict: true
     read:
-      - {key: project.dependencies, form: requirements}
-      - {key: "project.optional-dependencies.*", form: requirements}
-      - {key: "dependency-groups.*", form: requirements}
+      - {key: project.dependencies, read_by: requirements}
+      - {key: "project.optional-dependencies.*", read_by: requirements}
+      - {key: "dependency-groups.*", read_by: requirements}
       # the language, as the dependency `python` at the lowest version the project runs on (06.158)
-      - {key: project.requires-python, form: python-requires}
-      - {key: project.classifiers, form: python-classifiers}
+      - {key: project.requires-python, read_by: python-requires}
+      - {key: project.classifiers, read_by: python-classifiers}
   - rank: 11
     ecosystem: pypi
     files: setup.cfg
-    format: ini
     read:
-      - {key: options.python_requires, form: python-requires}
-      - {key: metadata.classifiers, form: python-classifiers}
+      - {key: options.python_requires, read_by: python-requires}
+      - {key: metadata.classifiers, read_by: python-classifiers}
   - rank: 12
     ecosystem: pypi
     files: setup.py
-    format: text
     read:
-      - {form: setup-py-python}
+      - {read_by: setup-py-python}
 workspaces:
   packages: [pyproject.toml]
   # test data: the sample projects a project's tests build or install are no units
   skip: [test, tests, testdata, fixtures]
 languages:
+  # Python sources and stubs
   python:
-    description: "Python sources and stubs"
     files: ["*.py", "*.pyi"]
     comments: ["#"]
     grammar: python
     parses: [py, py3, pyi, bzl, bazel]
-    example: py
     ecosystem: pypi
     types: ty

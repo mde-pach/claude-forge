@@ -1,9 +1,9 @@
 # What detection knows of Alembic projects: alembic.ini's sqlalchemy.url, the last
 # source of db.url and db.host (packs/sql/ecosystem.yaml), and whether migrations run on SQLite.
 facts:
-  alembic.sqlite:
-    description: "Whether the project's Alembic migrations also run on SQLite: alembic/env.py configures render_as_batch=True, or alembic.ini's sqlalchemy.url is a sqlite URL."
-    otherwise: "no"
+  # whether the project's Alembic migrations also run on SQLite: alembic/env.py configures
+  # render_as_batch=True, or alembic.ini's sqlalchemy.url is a sqlite URL
+  alembic.sqlite: "no"
 signals:
   alembic.sqlite:
     - rank: 10

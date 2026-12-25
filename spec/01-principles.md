@@ -168,7 +168,7 @@ What a pack provides (its **kinds**) and where each is specified:
 | File role | `roles/<name>.yaml` | 03 |
 | Tool | `tools/<tool>.yaml` | 06 |
 | Command model | `commands/<cmd>.yaml` | 06 (format), 04 (reading and matching) |
-| Ecosystem data (ecosystems, facts, signals, languages, locks) | `ecosystem.yaml` | 03 |
+| Ecosystem data (ecosystems, package managers, facts, signals, dependency sources, workspaces, languages) | `ecosystem.yaml` | 03 |
 | Data for pack extensions | `data/<name>.yaml` | 02 |
 
 ## Glossary
@@ -521,7 +521,7 @@ chapter that restates a term uses this definition.
 - **Tool config**: a tool's configuration: the project's own, Forge's layer, and a person's personal layer (06).
 - **Tool kind**: the class a hook gives each tool call: shell, read, edit, server-other, agent, handback, message,
   other (09).
-- **Environment**: where a unit's package manager installed its packages and tools, found as that manager finds it (`environment`, `environments` in `ecosystem.yaml`) (03).
+- **Environment**: where a unit's package manager installed its packages and tools, found as that manager finds it (`environment` of an ecosystem and of a manager in `ecosystem.yaml`) (03).
 - **Tool source**: the ordered list of where a tool's executable comes from: `project`, `pinned`, `path` (06).
 - **Tool table**: the resolutions of one run (06).
 - **Tree hash**: a hash of HEAD and the content of every uncommitted path, ignored files aside (09).

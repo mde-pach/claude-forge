@@ -222,7 +222,7 @@ fn s04_64_data_placeholders_read_the_entry_the_fact_names() {
     p.pack(
         &Pack::new("acme")
             .ecosystem(json!({
-                "facts": {"acme.pm": {"description": "The acme package manager.", "otherwise": "none"}},
+                "facts": {"acme.pm": "none"},
                 "signals": {"acme.pm": [{"rank": 10, "value": "acme-tool", "when": {"files": ["acme.lock"]}}]},
             }))
             .data("locks", json!({"acme-tool": {"install": "acme lock"}}))

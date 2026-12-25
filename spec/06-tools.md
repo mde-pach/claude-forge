@@ -210,8 +210,8 @@ ordered, and the first one there is is used.
   with the tool's version arguments, and never keeps it across runs: nothing is written under `<state>/facts/` for it.
 - **06.15** A tool whose `version.from` is `package` reads its version from the installed package's manifest. Forge finds
   the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
-  the ecosystem's `installed.manifest` file whose `installed.name` key equals the name of the tool's `package` gives
-  the version at its `installed.version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
+  the ecosystem's `package_manifest` file whose `name` key equals the name of the tool's `package` gives
+  the version at its `version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
   `node_modules/typescript/package.json`), read as 03.25 reads a version (`1.2` is `1.2.0`). It does not run the tool
   to get the version. With no such manifest, or a version it cannot read, the tool resolves to `version-unreadable`
   (06.29); the version a dependency declares never stands in for it.
@@ -219,8 +219,8 @@ ordered, and the first one there is is used.
 - **06.17** A `project` entry yields the tool installed in the project (Definitions), with provenance `repo` when the
   environment's root is inside the repository and `environment` when it is not. The unit's environment is the one
   03.66 finds for the unit; a unit with none uses the nearest unit's above it.
-- **06.18** When the unit's environment entry has a `launch`, a `project` entry yields that launch (`{tool}`: the
-  tool's first of `programs`), with provenance `launcher`, for a tool installed in the project, or, when the
+- **06.18** When the unit's manager has a `launch` that applies (03.66), a `project` entry yields that launch
+  (`{program}`: the tool's first of `programs`), with provenance `launcher`, for a tool installed in the project, or, when the
   environment has no `bin` directory (Yarn's Plug'n'Play), for a tool whose `package` the unit
   declares, in any group. A first word that is a Forge tool (`bun`) runs from that tool's resolution in the unit (the
   one of 06.11), else its pin (06.24) when its sources do not name it, else the entry yields nothing. A launcher that
@@ -234,7 +234,7 @@ ordered, and the first one there is is used.
   and a later entry resolves it, the resolution carries the note (kind `machine`) `the project declares <tool> but <its environment (<where>) does not
   have it | no environment of it was found>; Forge's <tool> <version> runs instead`, given once per run with the
   first finding or note of a rule that runs the tool in the unit.
-- **06.21** A tool that names a `runtime` (`node`) is never launched (06.18) by an entry whose
+- **06.21** A tool that names a `runtime` (`node`) is never launched (06.18) by a manager whose
   `runtime` is another; it runs from the environment's `bin` instead. Under Bun's runtime (`bunfig.toml`
   `run.bun = true`), Playwright runs as `node_modules/.bin/playwright`, not `bun run --bun playwright`.
 - **06.22** A `path` entry yields the first executable named one of `programs` (default: the tool id) on the search path, with

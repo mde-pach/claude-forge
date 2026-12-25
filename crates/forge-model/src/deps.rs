@@ -153,7 +153,7 @@ impl DepReader<'_> {
         for path in names.iter().filter_map(|name| unit.path_of(name)) {
             match self.files.parsed(&path, source.format) {
                 Some(Ok(v)) => out.push((path, v)),
-                Some(Err(message)) if source.strict && unit.kind() == UnitKind::Root => {
+                Some(Err(message)) if unit.kind() == UnitKind::Root && self.makes_a_package(&path) => {
                     return Err(FactsError::Manifest { file: path, message });
                 }
                 Some(Err(_)) | None => {}
@@ -162,8 +162,14 @@ impl DepReader<'_> {
         Ok(out)
     }
 
+    /// Whether the manifest at `path` is of those that make a directory a package (`workspaces.packages`, 03.28).
+    fn makes_a_package(&self, path: &str) -> bool {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        self.eco.workspace_packages.iter().filter_map(|p| PathPattern::named(p)).any(|p| p.glob.is_match(name))
+    }
+
     /// The versions the locks at a project root resolve, by ecosystem then normalised name: the first lock holding
-    /// a package, by rank, wins (03.25). Read once per project root.
+    /// a package wins (03.25, 03.55). Read once per project root.
     fn locked(&mut self, root: &Unit) -> Resolved {
         if let Some(l) = self.locks.get(root.dir()) {
             return l.clone();
@@ -215,13 +221,13 @@ impl RootLock<'_, '_> {
     }
 }
 
-/// The locks of the project root at `root`, in rank order.
+/// The locks of the project root at `root`, in the order they are read (03.55).
 pub(crate) fn root_locks<'c, 'f>(
     eco: &'c EcosystemIndex,
     files: &'f RepoFiles,
     root: &str,
 ) -> impl Iterator<Item = RootLock<'c, 'f>> {
-    eco.locks.iter().filter_map(move |lock| Some(RootLock { lock, path: join(root, &lock.lock)?, files }))
+    eco.locks.iter().filter_map(move |lock| Some(RootLock { lock, path: join(root, &lock.file)?, files }))
 }
 
 /// A dependency with the version its project root's locks give it, if they hold it (03.25).
@@ -291,18 +297,14 @@ pub fn declarations_in<'e>(
     (!found.is_empty()).then_some(found)
 }
 
-/// Declarations as one unit has them (03.24): of a source the last of a name wins, across sources the first unless
-/// the later one replaces.
+/// Declarations as one unit has them (03.24): of a source the last of a name wins, across sources the first.
 pub fn merged<'s, D>(
     by_source: impl IntoIterator<Item = (&'s DepSource, Vec<(String, D)>)>,
 ) -> BTreeMap<(EcosystemId, String), D> {
     let mut out = BTreeMap::new();
     for (source, declared) in by_source {
         for (name, d) in declared.into_iter().collect::<BTreeMap<_, _>>() {
-            let key = (source.ecosystem.clone(), name);
-            if source.replaces || !out.contains_key(&key) {
-                out.insert(key, d);
-            }
+            out.entry((source.ecosystem.clone(), name)).or_insert(d);
         }
     }
     out

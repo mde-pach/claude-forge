@@ -90,18 +90,13 @@ impl RuleCases<'_> {
         Ok(out)
     }
 
-    /// Installs the packages `manifests` declare with the ecosystem's `install` (its first word a tool, run as
+    /// Installs the packages `manifests` declare with the ecosystem's `test_install` (its first word a tool, run as
     /// Forge's pin of it), once per set of manifests: `test-projects/<hash>/` under the cache root (spec 12).
     fn install(&self, id: &EcosystemId, eco: &Ecosystem, manifests: &[WrittenFile]) -> Result<Installed, String> {
-        let Some((words, env_dir)) = eco.install.as_ref().map(|i| (&i.run, i.into.as_str())) else {
-            return Err(format!(
-                "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
-            ));
-        };
-        let Some((tool, args)) = words.split_first() else {
-            return Err(format!(
-                "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
-            ));
+        let folder = eco.environment.as_ref().and_then(|env| env.folder.as_deref());
+        let command = eco.test_install.as_ref().and_then(|words| Some((words, words.split_first()?)));
+        let (Some(env_dir), Some((words, (tool, args)))) = (folder, command) else {
+            return Err(format!("the ecosystem {id} gives no test_install: the case's tests.deps cannot be installed"));
         };
         let mut key = format!("{id}\0{}\0", words.join(" "));
         for m in manifests {

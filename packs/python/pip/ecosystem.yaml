@@ -9,9 +9,9 @@ managers:
     says: "This project declares no dependencies yet; declare the package first: add `<pkg>==<version>` to requirements.txt, then `pip install -r requirements.txt`; or create the project with `uv init --bare`, then `uv add <pkg>`."
     declare: "add {packages} to requirements.txt with its version (`name==1.2`), then `pip install -r requirements.txt`; or `uv init --bare && uv add {names}`"
 facts:
-  python.requirements:
-    description: "How the place's requirements files write their package entries: unpinned (a bare name or a range), pinned (only exact versions), none (no entry)."
-    otherwise: none
+  # how the place's requirements files write their package entries: unpinned (a bare name or a range),
+  # pinned (only exact versions), none (no entry)
+  python.requirements: none
 signals:
   python.pm:
     # requirements files, with no pyproject.toml declaring the project (that one is rank 70)
@@ -29,6 +29,5 @@ dependencies:
   - rank: 40
     ecosystem: pypi
     files: ["requirements*.txt", "requirements/*.txt"]
-    format: text
     read:
-      - {form: requirements-file}
+      - {read_by: requirements-file}

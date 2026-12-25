@@ -14,7 +14,7 @@ use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::condition::{Condition, Run};
 use forge_project::packs::model::ecosystem::Ecosystem;
-use forge_project::packs::model::environment::{Installed, ManifestSays};
+use forge_project::packs::model::environment::{ManifestSays, PackageManifest};
 use forge_project::packs::model::items::{Enforcement, Need};
 use forge_project::packs::model::support::Tool;
 use forge_project::packs::{Catalog, CodeRef};
@@ -53,8 +53,8 @@ pub struct FactsUnit {
     holds: BTreeMap<String, bool>,
     /// The packages its active rules `need` that its environment does not hold (04.27).
     lacking: Vec<Need>,
-    /// Each ecosystem's `installed` description: the manifest file and its name and version keys (06.15).
-    installed: BTreeMap<String, Installed>,
+    /// The manifest an installed package of each ecosystem carries (06.15).
+    package_manifests: BTreeMap<String, PackageManifest>,
 }
 
 impl UnitView for FactsUnit {
@@ -86,12 +86,12 @@ impl UnitView for FactsUnit {
     /// whose name is the tool's package decides: its version, or none when it cannot be read.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
         let package = tool.package.as_ref()?;
-        let installed = self.installed.get(package.ecosystem.as_str())?;
+        let manifest = self.package_manifests.get(package.ecosystem.as_str())?;
         for dir in real_exe.ancestors().skip(1) {
-            let Ok(text) = std::fs::read_to_string(dir.join(&installed.manifest)) else {
+            let Ok(text) = std::fs::read_to_string(dir.join(&manifest.file)) else {
                 continue;
             };
-            match installed.read(&text, &package.name) {
+            match manifest.read(&text, &package.name) {
                 ManifestSays::Other => {}
                 ManifestSays::Version(v) => return Some(v),
                 ManifestSays::Unreadable => return None,
@@ -145,8 +145,10 @@ impl FactsUnits {
     ) -> FactsUnits {
         let catalog = facts.catalog();
         let eco = catalog.ecosystems();
-        let installed: BTreeMap<String, Installed> =
-            eco.ecosystems.iter().filter_map(|(id, e)| Some((id.as_str().to_owned(), e.installed.clone()?))).collect();
+        let manifest_of =
+            |(id, e): (&EcosystemId, &Ecosystem)| Some((id.as_str().to_owned(), e.package_manifest.clone()?));
+        let package_manifests: BTreeMap<String, PackageManifest> =
+            eco.ecosystems.iter().filter_map(manifest_of).collect();
         let units = facts
             .units()
             .all()
@@ -158,7 +160,7 @@ impl FactsUnits {
                 declared: declared(facts, unit.id()),
                 holds: substitutes_hold(facts, judge, unit.id()),
                 lacking: Vec::new(),
-                installed: installed.clone(),
+                package_manifests: package_manifests.clone(),
             })
             .collect();
         FactsUnits { units, missing: Vec::new(), read: Default::default() }

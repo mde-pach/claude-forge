@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use forge_core::glob::{Dialect, GlobEntry, Globs};
-use forge_packs::model::ecosystem::EcosystemIndex;
+use forge_packs::model::ecosystem::{EcosystemIndex, Members};
 
 use crate::error::FactsError;
 use forge_core::relpath::{ancestors, dir_of, join, under, within};
@@ -13,7 +13,6 @@ use forge_core::relpath::{ancestors, dir_of, join, under, within};
 use crate::files::RepoFiles;
 use crate::patterns::{By, PathPattern};
 use crate::questions::dirs_of;
-use forge_packs::model::workspace::Members;
 
 /// A unit, by its index in [`Units`]; the root is always the first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

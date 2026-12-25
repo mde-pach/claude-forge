@@ -300,7 +300,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.71** An `extension` must be bound with kind `check` in the `code:` list of the rule's pack or of a pack the
   rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
   binds no code (chapter 02).
-- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the ecosystem's `locks` and the `locks` data, 03.57;
+- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from its manager's `locks` and the `locks` data, 03.57;
   `with: {tool}`, whose operations `lock-check` and `lock` it runs; a lock the project never had is missing in the full
   report only, since a library may have none on purpose, and one a change removed is missing in that change's run too),
   `lock-updated` (a
@@ -369,7 +369,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   declares, every package its rule's and packs' conditions need: the ecosystem's `write-deps` code (02 Code kinds)
   declares them in the case's manifest (never the engine). `forge pack test` installs only those its tools or type
   service read (every declared ecosystem when a tool the project's environment can give runs, a `project` source, since it is looked for in every environment; and the type service's), with the
-  ecosystem's `install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
+  ecosystem's `test_install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
   root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
   declared and not installed. A `fails` case `{head?, files, says}` is a fixture where the rule's tool fails: it
   passes when the rule's run says `says`: its skip note, a note of the run (06.73), or a finding (a failure nothing
@@ -512,7 +512,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `<package>` option, a spec that is neither a name nor, where the operand is a `<program>`, a path, a module its
   `downloads` match, or a command installed nowhere from the command's directory up to the repository root:
   neither in its ecosystem's environment (a file of `bin` that can be run) nor as a package there
-  (`installed.manifest`); a `create` runs the initializer its ecosystem's `create` names; a launcher in an unknown directory
+  (its `package_manifest`); a `create` runs the initializer its ecosystem's `create` names; a launcher in an unknown directory
   or a command name expanded at run time holding a launcher is found.
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
   paths, requirements files and editable installs name none, unless what is installed in place has an address

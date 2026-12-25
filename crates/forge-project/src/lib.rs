@@ -68,7 +68,7 @@ pub mod packs {
         /// Environments.
         pub mod environment {
             pub use forge_packs::model::environment::{
-                AskInputs, Environment, Installed, MachineHole, ManifestSays, Otherwise, Way,
+                AskWay, DirWay, Environment, KeptBy, MachineHole, ManifestSays, PackageManifest, PathInWay, Way,
             };
         }
 

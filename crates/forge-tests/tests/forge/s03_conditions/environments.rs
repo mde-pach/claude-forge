@@ -12,10 +12,9 @@ use forge_tests::json;
 use forge_tests::report::assert_note_starts;
 
 #[test]
-fn s03_66_a_the_managers_entry_finds_the_environment_where_its_when_holds() {
-    let entry = json!([{"ecosystem": "acmeeco", "manager": "acmepm", "when": {"files": ["acme.cfg"]},
-        "find": [{"dir": {"path": "managed-env"}}]}]);
-    let p = acmeeco_project(json!([{"dir": {"path": "acme-env"}}]), entry);
+fn s03_66_a_the_manager_finds_the_environment_where_its_when_holds() {
+    let managed = json!({"when": {"files": ["acme.cfg"]}, "find": [{"dir": "managed-env"}]});
+    let p = acmeeco_project(json!([{"dir": "acme-env"}]), managed);
     env_with_gg(&p.path("managed-env"));
     fs::create_dir_all(p.path("acme-env/bin")).expect("test setup");
 
@@ -29,14 +28,11 @@ fn s03_66_a_the_managers_entry_finds_the_environment_where_its_when_holds() {
 }
 
 #[test]
-fn s03_66_b_an_entry_that_finds_nothing_falls_back_only_with_otherwise_default() {
-    let entry = |otherwise: &str| {
-        json!([{"ecosystem": "acmeeco", "manager": "acmepm", "otherwise": otherwise,
-            "find": [{"ask": {"run": ["false"]}}]}])
-    };
-    let fallback = acmeeco_project(json!([{"dir": {"path": "acme-env"}}]), entry("default"));
+fn s03_66_b_a_manager_that_finds_nothing_falls_back_only_with_default() {
+    let own = json!([{"dir": "acme-env"}]);
+    let fallback = acmeeco_project(own.clone(), json!({"find": [{"ask": ["false"]}, "default"]}));
     env_with_gg(&fallback.path("acme-env"));
-    let none = acmeeco_project(json!([{"dir": {"path": "acme-env"}}]), entry("none"));
+    let none = acmeeco_project(own, json!({"find": [{"ask": ["false"]}]}));
     env_with_gg(&none.path("acme-env"));
 
     let by_default = fallback.check_all();
@@ -49,7 +45,7 @@ fn s03_66_b_an_entry_that_finds_nothing_falls_back_only_with_otherwise_default()
 
 #[test]
 fn s03_67_a_var_way_finds_the_directory_its_variable_names() {
-    let p = acmeeco_project(json!([{"var": {"name": "ACME_ENV"}}]), json!([]));
+    let p = acmeeco_project(json!(["$ACME_ENV"]), json!(null));
     let outside = p.tmp().join("acme-env");
     env_with_gg(&outside);
 
@@ -62,14 +58,14 @@ fn s03_67_a_var_way_finds_the_directory_its_variable_names() {
 }
 
 #[test]
-fn s03_68_an_ask_answer_is_kept_until_one_of_its_inputs_changes() {
+fn s03_68_an_ask_answer_is_kept_until_what_it_is_kept_by_changes() {
     // the log is kept in .git, outside the tree Forge reads
     let p = acmeeco_project(
         json!([]),
-        json!([{"ecosystem": "acmeeco", "manager": "acmepm", "find": [{"ask": {
-            "run": ["sh", "-c", "echo asked >> .git/asked.log; cat where.txt"],
-            "inputs": {"files": ["where.txt"]}
-        }}]}]),
+        json!({"find": [{
+            "ask": ["sh", "-c", "echo asked >> .git/asked.log; cat where.txt"],
+            "kept_by": ["where.txt", "$ACME_HOME", "$ACMEPM_*"]
+        }]}),
     );
     let outside = p.tmp().join("asked-env");
     env_with_gg(&outside);
@@ -98,16 +94,24 @@ fn s03_68_an_ask_answer_is_kept_until_one_of_its_inputs_changes() {
     write_at(&moved, 2_000_000);
     p.check_all().exit(1).has_finding_at(RULE, "app.txt");
     assert_eq!(asked(), 4, "an edit within the second was not asked again");
+
+    // a variable it names, one with a prefix it names, and one it does not name
+    p.env("ACME_HOME", "/acme").check_all().exit(1);
+    assert_eq!(asked(), 5, "another ACME_HOME was not asked again");
+    p.env("ACMEPM_CACHE", "/cache").check_all().exit(1);
+    assert_eq!(asked(), 6, "a variable starting ACMEPM_ was not asked again");
+    p.env("ACME_OTHER", "1").check_all().exit(1);
+    assert_eq!(asked(), 6, "a variable it is not kept by asked again");
 }
 
 #[test]
-fn s03_68_d_without_a_home_directory_its_machine_inputs_are_no_files() {
+fn s03_68_d_without_a_home_directory_the_files_of_the_machine_are_no_files() {
     let p = acmeeco_project(
         json!([]),
-        json!([{"ecosystem": "acmeeco", "manager": "acmepm", "find": [{"ask": {
-            "run": ["sh", "-c", "echo asked >> .git/asked.log; cat where.txt"],
-            "inputs": {"machine": ["~/acmepm.toml"]}
-        }}]}]),
+        json!({"find": [{
+            "ask": ["sh", "-c", "echo asked >> .git/asked.log; cat where.txt"],
+            "kept_by": ["~/acmepm.toml"]
+        }]}),
     );
     let outside = p.tmp().join("asked-env");
     env_with_gg(&outside);
@@ -130,10 +134,8 @@ fn s03_68_d_without_a_home_directory_its_machine_inputs_are_no_files() {
 #[test]
 fn s03_69_a_file_is_no_environment() {
     // without a probe, a way that finds a file finds nothing, whatever its directory holds
-    for find in
-        [json!([{"dir": {"path": "acme-env/acme.cfg"}}]), json!([{"ask": {"run": ["echo", "acme-env/acme.cfg"]}}])]
-    {
-        let p = acmeeco_project(find, json!([]));
+    for find in [json!([{"dir": "acme-env/acme.cfg"}]), json!([{"ask": ["echo", "acme-env/acme.cfg"]}])] {
+        let p = acmeeco_project(find, json!(null));
         env_with_gg(&p.path("acme-env"));
         p.file("acme-env/acme.cfg", "");
 
@@ -146,7 +148,7 @@ fn s03_69_a_file_is_no_environment() {
 
 #[test]
 fn s03_70_status_says_where_each_units_environment_is_and_what_found_it() {
-    let p = acmeeco_project(json!([{"dir": {"path": "acme-env"}}]), json!([]));
+    let p = acmeeco_project(json!([{"dir": "acme-env"}]), json!(null));
     env_with_gg(&p.path("acme-env"));
 
     let status = p.forge(["status"]);

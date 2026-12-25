@@ -52,7 +52,7 @@ fn succeeded(answer: &ToolAnswer) -> bool {
 
 /// Why no lock rule judges where git ignores `lock` (04.72).
 fn ignored(lock: &Lock) -> ActionResponse {
-    ActionResponse::skipped(format!("git ignores {}: each clone has its own, so it is not judged", lock.lock))
+    ActionResponse::skipped(format!("git ignores {}: each clone has its own, so it is not judged", lock.file))
 }
 
 /// `lock-sync` (04.72): the unit's lock matches its manifest. A change is never held to a lock the project never had
@@ -78,17 +78,17 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     let m = Moments::of(request);
     let severity = severity(request);
     let ran = |cs: Vec<Candidate>| ActionResponse::ran(cs, Attribution::SelfAttributed);
-    let there = |l: &&RootLock<'_, '_>| m.exists(&l.lock.lock);
-    let Some(path) = locks.iter().filter(there).find(|l| !l.is_ignored()).map(|l| &l.lock.lock) else {
+    let there = |l: &&RootLock<'_, '_>| m.exists(&l.lock.file);
+    let Some(path) = locks.iter().filter(there).find(|l| !l.is_ignored()).map(|l| &l.lock.file) else {
         if let Some(l) = locks.iter().find(|l| (there(l) || l.lock.creates) && l.is_ignored()) {
             return ignored(l.lock);
         }
-        let had = locks.iter().any(|l| m.existed(&l.lock.lock));
+        let had = locks.iter().any(|l| m.existed(&l.lock.file));
         let message = format!(
             "is missing: create it with `{install}` and commit it, so every install resolves the same versions."
         );
         let held = m.change().is_none() || had;
-        return ran(held.then(|| at_file(&created.lock, message, severity)).into_iter().collect());
+        return ran(held.then(|| at_file(&created.file, message, severity)).into_iter().collect());
     };
     let call = |op: &str| ports.tools.call(&ToolCall::new(&with.tool, op).dir(RunDir::Unit(String::new())));
     let reported = || {
@@ -170,7 +170,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
             continue;
         }
         let of_manifest: Vec<_> = locks.iter().filter(|l| l.lock.manifest == name).collect();
-        let judged = of_manifest.iter().find(|l| m.exists(&l.lock.lock) && !l.is_ignored());
+        let judged = of_manifest.iter().find(|l| m.exists(&l.lock.file) && !l.is_ignored());
         let Some(entry) = judged.or_else(|| of_manifest.iter().find(|l| l.is_ignored())).map(|l| l.lock) else {
             continue;
         };
@@ -181,7 +181,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, change:
             unjudged = Some(entry);
             continue;
         }
-        let lock_path = &entry.lock;
+        let lock_path = &entry.file;
         let lines = if m.changed(lock_path) {
             changed_lines(&m.base(lock_path).unwrap_or_default(), &m.now(lock_path).unwrap_or_default())
         } else {

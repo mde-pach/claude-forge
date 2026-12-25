@@ -286,7 +286,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
         let join = |f: &str| forge_core::relpath::join(unit, f);
         let mut out: BTreeSet<String> =
             eco.dependencies.iter().flat_map(|d| d.files.iter().filter_map(|f| join(f.as_str()))).collect();
-        out.extend(eco.locks.iter().filter_map(|l| join(&l.lock)));
+        out.extend(eco.locks.iter().filter_map(|l| join(&l.file)));
         out.into_iter().collect()
     }
 

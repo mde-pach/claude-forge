@@ -240,7 +240,7 @@ fn s09_114_b_without_an_environment_the_agent_asks_before_making_one() {
     assert_eq!(printed(&p, "echo \"$VIRTUAL_ENV\""), "");
     assert!(
         context.contains(
-            "No environment with this project's PyPI packages installed was found: ask the user before creating one \
+            "No environment with this project's pypi packages installed was found: ask the user before creating one \
              or installing into one. Once one holds the project, the shell activates it before the next command."
         ),
         "{context}"

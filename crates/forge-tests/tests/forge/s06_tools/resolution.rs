@@ -337,11 +337,10 @@ fn s06_31_a_missing_tool_is_named_by_its_label() {
     assert_note_starts(&run, "missing-tool", "skipped: gg 9 or later is not installed (looked in ");
 }
 
-/// An [`acmeeco_project`] whose environment is `acme-env`, holding gg, and whose manager's entry runs the project's
-/// tools with `launch`.
+/// An [`acmeeco_project`] whose environment is `acme-env`, holding gg, and whose manager runs the project's tools
+/// with `launch`.
 fn launched(launch: forge_tests::Value) -> Project {
-    let entry = json!([{"ecosystem": "acmeeco", "manager": "acmepm", "launch": launch}]);
-    let p = acmeeco_project(json!([{"dir": {"path": "acme-env"}}]), entry);
+    let p = acmeeco_project(json!([{"dir": "acme-env"}]), json!({"launch": launch}));
     env_with_gg(&p.path("acme-env"));
     p
 }
@@ -349,7 +348,7 @@ fn launched(launch: forge_tests::Value) -> Project {
 #[test]
 fn s06_18_a_managers_launch_runs_the_project_tool_it_has() {
     // the launch logs each run in .git (outside the tree Forge reads), then runs git as the tool
-    let p = launched(json!(["sh", "-c", "echo \"$0\" >> .git/launched.log; exec git \"$@\"", "{tool}"]));
+    let p = launched(json!(["sh", "-c", "echo \"$0\" >> .git/launched.log; exec git \"$@\"", "{program}"]));
 
     let run = p.check_all();
 

@@ -1,8 +1,21 @@
-# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+# the manager: how packages are put into the project (04.114), its locks and its environment
 managers:
   yarn:
     ecosystem: npm
     says: "This project's packages are managed with yarn: `yarn install` (`yarn add <pkg>` to add one); installing with {other} would write another lock file."
+    manifest: package.json
+    locks:
+      - {file: yarn.lock, creates: true, read_by: yarn-lock}
+    environment:
+      # Yarn 2 and later link with Plug'n'Play unless .yarnrc.yml says otherwise: no node_modules/.bin
+      # ("the PnP installs don't generate [it] at all", yarnpkg.com/migration/pnp); the project's
+      # tools run through Yarn, from the workspace that declares them (yarnpkg.com/cli/run)
+      when:
+        all:
+          - facts: {js.yarn: berry}
+          - not: {key: nodeLinker, file: .yarnrc.yml, equals: node-modules}
+          - not: {key: nodeLinker, file: .yarnrc.yml, equals: pnpm}
+      launch: [yarn, run, "{program}"]
 signals:
   js.pm:
     - {rank: 22, value: yarn, when: {files: [yarn.lock]}}
@@ -20,17 +33,3 @@ signals:
             in: [unit, project]
         facts: {js.pm: yarn}
     - {rank: 20, value: classic, when: {facts: {js.pm: yarn}}}
-locks:
-  - {rank: 30, ecosystem: npm, manager: yarn, lock: yarn.lock, creates: true, manifest: package.json, reader: yarn-lock}
-environments:
-  # Yarn 2 and later link with Plug'n'Play unless .yarnrc.yml says otherwise: no node_modules/.bin
-  # ("the PnP installs don't generate [it] at all", yarnpkg.com/migration/pnp); the project's
-  # tools run through Yarn, from the workspace that declares them (yarnpkg.com/cli/run)
-  - ecosystem: npm
-    manager: yarn
-    when:
-      all:
-        - facts: {js.yarn: berry}
-        - not: {key: nodeLinker, file: .yarnrc.yml, equals: node-modules}
-        - not: {key: nodeLinker, file: .yarnrc.yml, equals: pnpm}
-    launch: [yarn, run, "{tool}"]

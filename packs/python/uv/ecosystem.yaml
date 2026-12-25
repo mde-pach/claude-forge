@@ -1,4 +1,4 @@
-# how packages are put into the project, for the value of the ecosystem's manager fact (04.114)
+# the manager: how packages are put into the project (04.114), its locks and its environment
 managers:
   uv:
     ecosystem: pypi
@@ -6,6 +6,17 @@ managers:
     add: uv add
     requirements: -r
     sync: uv sync
+    manifest: pyproject.toml
+    locks:
+      - {file: uv.lock, creates: true, read_by: toml-packages}
+    environment:
+      # uv's project environment (docs.astral.sh/uv/concepts/projects/config): UV_PROJECT_ENVIRONMENT
+      # (relative: to the project), else .venv beside the project or its workspace root, which its
+      # members share. uv's project commands ignore VIRTUAL_ENV unless --active, and so does Forge;
+      # a project not synced yet has no environment, never the system Python.
+      find:
+        - $UV_PROJECT_ENVIRONMENT
+        - {dir: .venv, holds: pyvenv.cfg}
 # uv's marks: its lock, or its settings (uv.toml, [tool.uv]), here or at the root (a uv
 # workspace has one lock).
 signals:
@@ -21,28 +32,13 @@ signals:
             file: pyproject.toml
             in: [unit, project]
 dependencies:
-  # read with PEP 621's dependencies: a name here replaces the version they gave it
-  - rank: 20
+  # read before PEP 621's dependencies (rank 10): a name here wins over the version they give it
+  - rank: 5
     ecosystem: pypi
     files: pyproject.toml
-    format: toml
-    strict: true
-    replaces: true
     read:
-      - {key: tool.uv.dev-dependencies, form: requirements}
-locks:
-  - {rank: 10, ecosystem: pypi, manager: uv, lock: uv.lock, creates: true, manifest: pyproject.toml, reader: toml-packages}
-environments:
-  # uv's project environment (docs.astral.sh/uv/concepts/projects/config): UV_PROJECT_ENVIRONMENT
-  # (relative: to the project), else .venv beside the project or its workspace root, which its
-  # members share. uv's project commands ignore VIRTUAL_ENV unless --active, and so does Forge;
-  # a project not synced yet has no environment, never the system Python.
-  - ecosystem: pypi
-    manager: uv
-    find:
-      - var: {name: UV_PROJECT_ENVIRONMENT}
-      - dir: {path: .venv, holds: pyvenv.cfg}
+      - {key: tool.uv.dev-dependencies, read_by: requirements}
 workspaces:
   members:
-    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.members}
-    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.exclude, exclude: true}
+    - {file: pyproject.toml, key: tool.uv.workspace.members}
+    - {file: pyproject.toml, key: tool.uv.workspace.exclude, exclude: true}

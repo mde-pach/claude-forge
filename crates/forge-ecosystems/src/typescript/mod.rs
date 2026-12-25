@@ -22,7 +22,7 @@ pub fn register(r: &mut Registry) {
         .add::<kind::LockReader>("bun-lock", bun_lock)
         .add::<kind::TypeService>("typescript", types::TYPESCRIPT)
         .add::<kind::TypeService>("tsserver", types::TSSERVER)
-        .add::<kind::WriteDeps>("package-json-deps", package_json_deps);
+        .add::<kind::WriteDeps>("npm", package_json_deps);
 }
 
 /// Form `ranges`: name → an npm range; an entry that is not a string is no dependency.
@@ -171,7 +171,7 @@ fn yarn_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
 /// The manifest a rule test's project declares its npm packages in.
 const PACKAGE_JSON: &str = "package.json";
 
-/// Write-deps `package-json-deps`: the case's `package.json` (else a minimal private package)
+/// Write-deps `npm`: the case's `package.json` (else a minimal private package)
 /// with each package added to `dependencies` at its exact version.
 pub fn package_json_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
     let mut doc: Value = match input.files.get(PACKAGE_JSON) {

@@ -1,6 +1,6 @@
 ---
 title: Ecosystems, facts and roles
-description: ecosystem.yaml — ecosystems, dependencies, locks, facts and signals, tool runs, workspaces and languages; and file roles.
+description: ecosystem.yaml — ecosystems, package managers, dependencies, facts and signals, environments, workspaces and languages; and file roles.
 ---
 
 Packs decide where they apply from **project facts**: what Forge reads from the repository, per unit. Everything Forge
@@ -20,9 +20,12 @@ which manifests make a directory a package, and where a project root lists its m
 # packs/python/uv/ecosystem.yaml (excerpt)
 workspaces:
   members:
-    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.members}
-    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.exclude, exclude: true}
+    - {file: pyproject.toml, key: tool.uv.workspace.members}
+    - {file: pyproject.toml, key: tool.uv.workspace.exclude, exclude: true}
 ```
+
+A file is read in the format of its name, here as everywhere in `ecosystem.yaml`: the `config-formats` data maps
+`*.toml` or `Pipfile` to one. A pack whose tool has a file of another name adds it to its `data/config-formats.yaml`.
 
 Conditions, facts and dependencies are judged per unit; a pack active in the root unit is active in every unit.
 
@@ -34,33 +37,39 @@ An ecosystem is a package world (`pypi`, `npm`):
 # packs/python/ecosystem.yaml (excerpt)
 ecosystems:
   pypi:
-    description: "Python packages"
-    label: PyPI
-    names: pep503
+    code: python
     manager: python.pm
-    modules: python-modules
     import_names:
       pyyaml: [yaml]
       pillow: [PIL]
     environment:
       find: [...]   # see Environments below
-      holds_project: true
+      folder: .venv
       bin: bin
-      probe: python-sysconfig
-    install: {run: [uv, sync, --quiet, --managed-python, --python, "3.12"], into: .venv}
-    write_deps: pyproject-deps
+    test_install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
 ```
 
-`names`, `modules` and `write_deps` name pack extensions (code kinds `names`, `modules`, `write-deps`) bound in the
-pack's `code:`. `manager` is the fact that names a unit's package manager. `environment` is where the project's
-installed tools are (`<venv>/bin`), which a tool's `project` source looks in. `install` installs a rule test case's
-packages, and `into` is the folder it makes the environment in. `create` names the package a project initializer is
-(`npm create vite` runs `create-vite`).
+`code` names the ecosystem's own code, bound in the pack's `code:` under one name for each kind it has:
+
+| Kind | What it does | Without it |
+|---|---|---|
+| `names` | Normalises package names for comparison. | Names compare as they are written. |
+| `modules` | Says which packages and local projects an environment holds. | An environment found is taken whatever it holds. |
+| `probe` | Asks an environment its root, package folders and version. | The folder found is the root. |
+| `prepare` | Readies an environment linked into a copy of the project. | The copy gets a folder of links to the packages. |
+| `write-deps` | Writes the manifest of a rule test's project. | `tests.deps` cannot name its packages. |
+
+`manager` is the fact that names a unit's package manager. `environment` is where the project's installed tools are
+(`<venv>/bin`), which a tool's `project` source looks in; its `folder` is the one that installing a project fills
+(`.venv`, `node_modules`), and its `package_manifest` the file each installed package carries (`package.json`).
+`test_install` installs a rule test case's packages into that `folder`. `create` names the package a project initializer
+is (`npm create vite` runs `create-vite`).
 
 ### Package managers
 
-`managers` says how packages are put into a project, by the value of the ecosystem's manager fact. The
-`package-manager` decider answers with it when a command installs another way:
+`managers` says how packages are put into a project, by the value of the ecosystem's manager fact. It
+also holds what the manager writes in a project: its locks and its environment. The `package-manager` decider answers
+with it when a command installs another way:
 
 ```yaml
 # packs/python/uv/ecosystem.yaml (excerpt)
@@ -71,16 +80,21 @@ managers:
     add: uv add
     requirements: -r
     sync: uv sync
+    manifest: pyproject.toml
+    locks:
+      - {file: uv.lock, creates: true, read_by: toml-packages}
 ```
 
 Where no command adds packages, `declare` says how they are declared by hand, and only an install naming a package is
-refused. A project pack's entry replaces the bundled one of its name.
+refused. A project pack's entry replaces the bundled one of its name whole, its locks and environment included.
 
 ## Dependencies and locks
 
-`dependencies` lists the manifest keys that declare packages, each read by a `form` extension; `locks` lists the lock
-files, each with its package `manager`, its `manifest` and the `lock-reader` that reads resolved versions from it. A dependency's version comes from the lock, else
-the lowest the declaration allows. The `dep` atom of a condition reads them:
+`dependencies` lists the manifest keys that declare packages, each read by a `form` extension (`read_by`). Where two
+sources declare a package, the one with the lowest `rank` gives its version. A manager's `locks` are the lock files it
+writes from its `manifest`, the one read first at the top; `read_by` is the `lock-reader` that reads resolved versions
+from one, and `creates` marks the one the manager writes where there is none. A dependency's version comes from the
+lock, else the lowest the declaration allows. The `dep` atom of a condition reads them:
 
 ```yaml
 when:
@@ -90,14 +104,13 @@ when:
 ## Facts and signals
 
 A **fact** is a named value per unit, declared by one pack; **signals**, from any pack, set it. The first signal that
-holds, by rank, decides; `otherwise` is the value when none does.
+holds, by rank, decides; `facts` gives each fact the value it has when none does.
 
 ```yaml
 # packs/python/ecosystem.yaml
 facts:
-  python.pm:
-    description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."
-    otherwise: none
+  # the place's Python package manager, by its packaging files
+  python.pm: none
 
 # packs/python/uv/ecosystem.yaml
 signals:
@@ -108,46 +121,55 @@ signals:
 Packs, norms and decider policies read facts: `python/uv` is active where `facts: {python.pm: uv}`; the norm "Dependencies
 are declared in pyproject.toml" holds where `python.pm` is `pyproject`; the `package-manager` decider denies installs
 around the manager `python.pm` names. A fact whose signal reads the machine (a run-time atom) is a **machine fact**;
-no pack's activation depends on one.
+no pack's activation depends on one. A signal may give a `source` instead of a `value`: the first package that
+dependency source declares and the fact can take (`packageManager` in `package.json`).
 
 ## Environments
 
 An ecosystem's `environment.find` is its own way to find a unit's environment: the ways are tried in order, the
-first that finds a path wins. With `holds_project: true`, a path counts only where the unit's project, or a package
-it declares, is installed in it (read by the ecosystem's `modules` code); otherwise the next one is tried. No folder
-name is assumed: a `dir` path can be a pattern, and the file it must hold says what it is.
+first that finds a path wins. Where the ecosystem's code has the kind `modules`, a path counts only where the unit's
+project, or a package it declares, is installed in it; otherwise the next one is tried. No folder name is assumed: a
+`dir` can be a pattern, and the file it must hold says what it is.
 
 ```yaml
 # packs/python/ecosystem.yaml (excerpt)
 environment:
   find:
-    - var: {name: VIRTUAL_ENV}
-    - dir: {path: "*", holds: pyvenv.cfg}   # any virtual environment in the project (PEP 405)
-    - var: {name: CONDA_PREFIX}             # never a global Python: a project runs in its own environment
-  holds_project: true
+    - $VIRTUAL_ENV
+    - {dir: "*", holds: pyvenv.cfg}   # any virtual environment in the project (PEP 405)
+    - $CONDA_PREFIX                   # never a global Python: a project runs in its own environment
+  folder: .venv
   bin: bin
-  probe: python-sysconfig
+  activate: {var: $VIRTUAL_ENV, holds: pyvenv.cfg}
 ```
 
-Each package manager says where *its* environment is with an `environments` entry, chosen where the ecosystem's
-manager fact names it and its `when` holds. A manager that decides the place itself is asked (`ask`); what it
-answers is kept until one of its `inputs` changes. A check never installs or syncs anything.
+| Way | Finds |
+|---|---|
+| `$NAME` | The directory the variable names. |
+| `{dir, holds?}` | The directory in the unit or the nearest unit above it, holding a file. |
+| `{path_in}` | The path written on the first line of a file. |
+| `{ask, kept_by?}` | The path a command prints. |
+| `default` | What the ecosystem's own `find` finds; only a manager's last way. |
+
+Each package manager says where *its* environment is, in its `environment`. A manager that decides the place itself is
+asked (`ask`); what it answers is kept until something it is `kept_by` changes: a file of the unit or above it, a file of
+the machine (`~/…`, `{config_dir}/…`), a variable, or every variable with a prefix. A check never installs or syncs
+anything.
 
 ```yaml
 # packs/python/poetry/ecosystem.yaml (excerpt)
-environments:
-  - ecosystem: pypi
-    manager: poetry
-    find:
-      - ask:
-          run: [poetry, env, info, --path]
-          inputs: {files: [pyproject.toml, poetry.toml, poetry.lock], vars: [VIRTUAL_ENV, "POETRY_*"]}
-    otherwise: default   # where Poetry is not on this machine, the ecosystem's own lookup
+managers:
+  poetry:
+    environment:
+      find:
+        - ask: [poetry, env, info, --path]
+          kept_by: [pyproject.toml, poetry.toml, poetry.lock, $VIRTUAL_ENV, $POETRY_*]
+        - default   # where Poetry is not on this machine, the ecosystem's own lookup
 ```
 
-An entry with `launch` runs the project's tools through the manager where there is no executable to run (Yarn's
-Plug'n'Play: `[yarn, run, "{tool}"]`); one with `runtime` launches only tools whose `project` source names that
-runtime. `forge status` shows each unit's environment and the way that found it.
+An `environment` with `launch` runs the project's tools through the manager where there is no executable to run (Yarn's
+Plug'n'Play: `[yarn, run, "{program}"]`); its `runtime` keeps it from launching a tool whose `project` source names
+another one. `forge status` shows each unit's environment and the way that found it.
 
 ## Languages
 
@@ -155,19 +177,18 @@ runtime. `forge status` shows each unit's environment and the way that found it.
 # packs/python/ecosystem.yaml (excerpt)
 languages:
   python:
-    description: "Python sources and stubs"
     files: ["*.py", "*.pyi"]
     comments: ["#"]
     grammar: python
     parses: [py, py3, pyi, bzl, bazel]
-    example: py
     ecosystem: pypi
-    types: {tool: ty, edits: [py, pyi]}
+    types: ty
 ```
 
-A rule's `scope.language` judges the language's files; an `ast-grep` enforcement parses them with its `grammar`.
+A rule's `scope.language` judges the language's files; an `ast-grep` enforcement parses them with its `grammar`,
+by the extensions in `parses`: the usual one first, which a rule test's file gets when the test names none.
 `comments` are what starts a line that is only a comment, for the enforcements that leave such lines out.
-`types` names the tool whose type service serves the language, and the extensions type-checked after an edit.
+`types` names the tool whose type service serves the language.
 
 ## File roles
 
