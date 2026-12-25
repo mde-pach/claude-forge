@@ -69,14 +69,19 @@ pub struct Place {
     pub key: Option<Segments>,
 }
 
-/// What a tool has selected: each entry that starts with one of the prefixes.
-#[derive(Debug, Clone)]
+/// What a tool has selected: each entry that starts with one of the prefixes at these keys.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "SettingsSelection")]
 pub struct Selection {
-    /// The keys whose entries are the prefixes.
+    /// The keys that hold the selected prefixes.
+    #[serde(deserialize_with = "one_or_many")]
+    #[schemars(with = "OneOrMany<String>")]
     pub prefixes_in: Vec<KeyPath>,
     /// The prefix that selects everything.
     pub all: Option<String>,
-    /// The prefixes before the change when those keys held none.
+    /// What was selected before the change when those keys held nothing.
+    #[serde(default)]
     pub default_before: Vec<String>,
 }
 

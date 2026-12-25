@@ -218,7 +218,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   compared with its base copy, a setting being the same one when its key's wildcards match the same names. `add` and
   `remove` compare entries: a list's items, a map's keys, a text cut as `entries` says, any other value as one entry;
   where the key ends in a wildcard, each match is an entry, named by what the wildcard matched. `only` and `except` say
-  which entries count. An entry that moved to another file of the enforcement is not removed. A file that exists only
+  which entries count. Without `only_if`, an entry that moved to another file of the enforcement is not removed. A file that exists only
   before or only after the change is not compared, or with `missing_file: empty` as a file without settings.
 - **04.52** A config **ratchet** is a rule of `never` checks over a tool's configuration: it refuses loosening; a
   stricter value, an added selection, a removed ignore are never findings. For a tool that selects by prefixes,
@@ -243,8 +243,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   read as `/`, `~0` as `~`, a segment quoted as Formats says), a `yaml` action's `key`; `<value>`: a string as it is,
   any other value as JSON).
 - **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line (a value the change
-  unset: the line of the nearest table left around it), `<file> <says>` when the file lacks it; a changed file that
-  no longer parses is the finding `<file> cannot be parsed (<why>)`.
+  unset: the line of the nearest table left around it), `<file> <says>` when the file lacks it and for an entry that
+  `remove` finds without `only_if`; a changed file that no longer parses is the finding `<file> cannot be parsed
+  (<why>)`.
 - **04.128** With `listed_in: {file, key}`, a `{matches}` is asked only of the settings whose name (what the last
   wildcard of the check's `key` matched) another file lists: the names that a wildcard at the end of its `key` matches,
   else the entries of its value. The file is the nearest one, from the unit's directory up; with `every_package: true`,

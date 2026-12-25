@@ -9,7 +9,7 @@ use forge_packs::model::settings::{Check, DAY, HOUR, ListedIn, Must, Places, Set
 use serde_json::Value;
 
 use super::entries::{cut, entries};
-use super::hit::{Hit, all_matches, holds, show, texts};
+use super::hit::{Hit, all_matches, holds, number, show, texts};
 use super::tree::Loaded;
 use super::{Eval, Side, versions};
 
@@ -197,13 +197,8 @@ fn words(seconds: u64) -> String {
 
 /// The seconds a value gives as a duration: a bare number in units of `unit` seconds, and with `text` a text like `3d`.
 fn lasts(value: &Value, unit: Option<u64>, text: bool) -> Option<u64> {
-    let number = match value {
-        Value::Number(n) => n.as_f64(),
-        Value::String(s) => s.trim().parse::<f64>().ok(),
-        _ => return None,
-    };
     #[expect(clippy::cast_precision_loss, reason = "the seconds of a unit")]
-    let seconds = match number {
+    let seconds = match number(value) {
         Some(n) => n * unit? as f64,
         None => value.as_str().filter(|_| text).and_then(duration)?,
     };

@@ -67,6 +67,15 @@ pub(super) fn texts(v: &Value) -> Vec<String> {
     }
 }
 
+/// A number, from a number or a text holding one.
+pub(super) fn number(v: &Value) -> Option<f64> {
+    match v {
+        Value::Number(n) => n.as_f64(),
+        Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    }
+}
+
 /// What `path` reaches in an entry, its texts joined by spaces (`{entry.<path>}`).
 pub(super) fn texts_at(path: &KeyPath, entry: &Value) -> String {
     path.matches(entry).iter().flat_map(|m| texts(&m.value)).collect::<Vec<_>>().join(" ")

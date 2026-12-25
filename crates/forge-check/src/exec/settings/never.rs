@@ -5,7 +5,7 @@ use forge_packs::model::settings::{Check, Never, Place, Places, Selection, Setti
 use serde_json::{Map, Value};
 
 use super::entries::{Way, gained, value_at};
-use super::hit::{Hit, all_matches, holds, show, texts};
+use super::hit::{Hit, all_matches, holds, number, show, texts};
 use super::tree::Loaded;
 use super::{Eval, Side};
 
@@ -109,8 +109,9 @@ impl Eval<'_> {
                 let before = selection.filter(|_| *selected).map(|s| Selected::before(s, &f.before));
                 gained(c, (&f.before, &f.after), &f.now, Way::Added, |e| before.as_ref().is_none_or(|s| s.has(e)))
             }
-            Never::Remove { selected } => {
-                let now = selection.filter(|_| *selected).map(|s| Selected::now(s, &f.after));
+            // of what is selected no longer: a plain `remove` is [`Self::removed`]'s
+            Never::Remove { .. } => {
+                let now = selection.map(|s| Selected::now(s, &f.after));
                 gained(c, (&f.after, &f.before), &f.base, Way::Removed, |e| now.as_ref().is_none_or(|s| !s.has(e)))
             }
             never => changed(c, never, f),
@@ -204,14 +205,5 @@ fn is_refused(never: &Never, before: Option<&Value>, after: Option<&Value>) -> b
         Never::Become(values) => becomes(&|t| values.iter().any(|v| v.is(t))),
         Never::BecomeOther(values) => becomes(&|t| !values.iter().any(|v| v.is(t))),
         Never::Add { .. } | Never::Remove { .. } => false, // entries, not values
-    }
-}
-
-/// A number, from a number or a text holding one.
-fn number(v: &Value) -> Option<f64> {
-    match v {
-        Value::Number(n) => n.as_f64(),
-        Value::String(s) => s.trim().parse().ok(),
-        _ => None,
     }
 }

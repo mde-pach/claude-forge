@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::{OneOrMany, True, marker, one_or_many};
 use crate::fields::part;
-use crate::model::settings::{Cut, SettingValue, When};
+use crate::model::settings::{Cut, Selection, SettingValue, When};
 use crate::model::values::{LiteralPath, Pattern};
 
 /// Checks of the values in the project's configuration files.
@@ -121,22 +121,6 @@ impl<'de> Deserialize<'de> for File {
 pub(crate) enum MissingFile {
     /// As a file without settings.
     Empty,
-}
-
-/// What a tool has selected: each entry that starts with one of the prefixes at these keys.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "SettingsSelection")]
-pub(crate) struct Selection {
-    /// The keys that hold the selected prefixes.
-    #[serde(deserialize_with = "one_or_many")]
-    #[schemars(with = "OneOrMany<String>")]
-    pub(crate) prefixes_in: Vec<KeyPath>,
-    /// The prefix that selects everything.
-    pub(crate) all: Option<String>,
-    /// What was selected before the change when those keys held nothing.
-    #[serde(default)]
-    pub(crate) default_before: Vec<String>,
 }
 
 /// One check of the settings: a change that is refused (`never`) or what a value must be (`must`).

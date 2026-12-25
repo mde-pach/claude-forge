@@ -10,8 +10,8 @@ use crate::ids::{ActionId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::Ctx;
 use crate::model::settings::{
-    Check, Cut, DAY, Entries, Levels, ListedIn, Must, Never, OtherFile, Place, Places, Selection, SettingHole,
-    SettingWord, Settings, Test, duration,
+    Check, Cut, DAY, Entries, Levels, ListedIn, Must, Never, OtherFile, Place, Places, SettingHole, SettingWord,
+    Settings, Test, duration,
 };
 use crate::model::values::{DataFormat, LiteralPath};
 use crate::wire::settings as ws;
@@ -34,15 +34,16 @@ pub(super) fn settings(
     if w.selection.is_some() && w.check.iter().all(|c| c.only_if.is_none()) {
         c.refused::<()>(ptr(p, "selection"), "selection goes with only_if, and no check has it (04.52)");
     }
-    let selection = w.selection.as_ref().map(|s| Selection {
-        prefixes_in: s.prefixes_in.clone(),
-        all: s.all.clone(),
-        default_before: s.default_before.clone(),
-    });
-    let at = ptr(p, "check");
-    let check = |(i, w)| c.check(w, selection.is_some(), &ptr(&at, i));
+    let (at, selected) = (ptr(p, "check"), w.selection.is_some());
+    let check = |(i, w)| c.check(w, selected, &ptr(&at, i));
     let checks = w.check.iter().enumerate().filter_map(check).collect();
-    Some(Settings { places: places?, missing_is_empty: w.missing_file.is_some(), new_file_gets, selection, checks })
+    Some(Settings {
+        places: places?,
+        missing_is_empty: w.missing_file.is_some(),
+        new_file_gets,
+        selection: w.selection.clone(),
+        checks,
+    })
 }
 
 impl Compile<'_, '_> {
