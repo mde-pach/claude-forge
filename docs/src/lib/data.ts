@@ -126,9 +126,7 @@ const entryKind = (e: PolicyEntry): string => {
 };
 
 /** What a policy is about: commands, files, tools, a decider, repeated calls, the sandbox. */
-export const policyKinds = (p: Policy): string[] => [
-  ...new Set([...[...entries(p.deny), ...entries(p.ask)].map(entryKind), ...(p.sandbox?.length ? ["sandbox"] : [])]),
-];
+export const policyKinds = (p: Policy): string[] => [...new Set([...[...entries(p.deny), ...entries(p.ask)].map(entryKind), ...(p.sandbox?.length ? ["sandbox"] : [])])];
 
 // ---- the spec ---------------------------------------------------------------------------------------------------
 
