@@ -1,11 +1,12 @@
 # Redocly CLI, Forge's own pinned OpenAPI linter: one range, the pin
-# (its `provision`), proven on @redocly/cli 2.62.1 through bunx. The openapi/lint rule calls
+# (its `pin`), proven on @redocly/cli 2.62.1 through bunx. The openapi/lint rule calls
 # `redocly lint <documents>`: `lint --format=github-actions <documents>`. Exit: 0 no error
 # (warnings print), 1 errors (`::error ` lines on stdout) and also a document it cannot parse or
 # find and a usage error (yargs), 2 a redocly.yaml it cannot load.
 
 description: Redocly CLI, Forge's own pinned OpenAPI linter
 source: [pinned]
+package: npm:@redocly/cli
 releases:
   covers: 2.62.1
   tested: 2.62.1
@@ -27,8 +28,6 @@ config:
     - {file: redocly.yaml}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures Redocly
-  expose: {files: [redocly.yaml]}
-  version: "2.62.1"
-  package: {npm: "@redocly/cli"}
+pin: {version: 2.62.1}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures Redocly
+on_path_when: {files: [redocly.yaml]}

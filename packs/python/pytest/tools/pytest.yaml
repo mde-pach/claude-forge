@@ -21,7 +21,7 @@
 
 description: pytest, the project's own
 source: [project]
-packages: {pypi: "pytest"}
+package: pypi:pytest
 releases:
   covers: 7.0.0
   tested: 9.2.0

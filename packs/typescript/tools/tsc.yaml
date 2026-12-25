@@ -25,7 +25,7 @@
 
 description: tsc, the TypeScript compiler of the project's `typescript` package
 source: [project]
-packages: {npm: typescript}
+package: npm:typescript
 releases:
   covers: 4.0.2
   tested: 7.0.2

@@ -30,10 +30,10 @@ impl ToolSpecs {
         self.by_id.values()
     }
 
-    /// The pinned tool that installs packages of `ecosystem` (`provision.installs.ecosystem`, 06.89).
+    /// The pinned tool that installs packages of `ecosystem` (`installer.ecosystem`, 06.89).
     pub fn installer(&self, ecosystem: &EcosystemId) -> Option<&Arc<Tool>> {
         self.by_id
             .values()
-            .find(|s| s.provision.as_ref().and_then(|p| p.installs.as_ref()).is_some_and(|i| i.ecosystem == *ecosystem))
+            .find(|s| s.pin.as_ref().and_then(|p| p.installer.as_ref()).is_some_and(|i| i.ecosystem == *ecosystem))
     }
 }

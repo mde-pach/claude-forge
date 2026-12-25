@@ -18,7 +18,7 @@
 
 description: astro, the project's own
 source: [project]
-packages: {npm: astro}
+package: npm:astro
 releases:
   covers: 1.0.0
   tested: 7.4.2

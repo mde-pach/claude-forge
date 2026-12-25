@@ -20,7 +20,7 @@
 
 description: import-linter, the project's own
 source: [project]
-packages: {pypi: "import-linter"}
+package: pypi:import-linter
 releases:
   covers: 2.11.0
   tested: 2.16.0

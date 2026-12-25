@@ -81,21 +81,19 @@ impl UnitView for FactsUnit {
         self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
     }
 
-    /// 06.15: walking up from the executable's real path, the first directory holding an ecosystem's manifest
+    /// 06.15: walking up from the executable's real path, the first directory holding its ecosystem's manifest
     /// whose name is the tool's package decides: its version, or none when it cannot be read.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
-        let wanted: Vec<(&Installed, &String)> =
-            tool.packages.iter().filter_map(|(eco, pkg)| self.installed.get(eco.as_str()).map(|i| (i, pkg))).collect();
+        let package = tool.package.as_ref()?;
+        let installed = self.installed.get(package.ecosystem.as_str())?;
         for dir in real_exe.ancestors().skip(1) {
-            for (i, pkg) in &wanted {
-                let Ok(text) = std::fs::read_to_string(dir.join(&i.manifest)) else {
-                    continue;
-                };
-                match i.read(&text, pkg) {
-                    ManifestSays::Other => {}
-                    ManifestSays::Version(v) => return Some(v),
-                    ManifestSays::Unreadable => return None,
-                }
+            let Ok(text) = std::fs::read_to_string(dir.join(&installed.manifest)) else {
+                continue;
+            };
+            match installed.read(&text, &package.name) {
+                ManifestSays::Other => {}
+                ManifestSays::Version(v) => return Some(v),
+                ManifestSays::Unreadable => return None,
             }
         }
         None
@@ -261,9 +259,9 @@ fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit, host: &PackHost<'_
     needs.into_iter().filter(|n| lacks(n)).cloned().collect()
 }
 
-/// The tools one of whose packages the unit declares, in any group (06.18, 06.20).
+/// The tools whose package the unit declares, in any group (06.18, 06.20).
 fn declared(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeSet<String> {
-    let declares = |tool: &&Tool| facts.tool_dependency(unit, &tool.packages).is_some();
+    let declares = |tool: &&Tool| tool.package.as_ref().is_some_and(|p| facts.tool_dependency(unit, p).is_some());
     facts.catalog().tools().filter(declares).map(|t| t.id.to_string()).collect()
 }
 

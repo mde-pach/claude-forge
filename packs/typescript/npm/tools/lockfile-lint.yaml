@@ -1,5 +1,5 @@
 # lockfile-lint, Forge's own pinned npm lock file linter: one range, the pin
-# (its `provision`), proven on 5.1.0 through bunx. The typescript/npm/lockfile-lint
+# (its `pin`), proven on 5.1.0 through bunx. The typescript/npm/lockfile-lint
 # rule calls `lint`: `--type npm --allowed-hosts npm --validate-https
 # --validate-integrity --path <lock>`, one run per lock file. Exit: 0 clean (and a path it cannot
 # read: nothing printed), 1 a problem ("detected … for package: <name>-<hash>", then
@@ -8,6 +8,7 @@
 
 description: lockfile-lint, Forge's own pinned npm lock file linter
 source: [pinned]
+package: npm:lockfile-lint
 releases:
   covers: 5.1.0
   tested: 5.1.0
@@ -27,6 +28,4 @@ usage: {exit: [1], pattern: "^Missing required argument"}
 errors: {stream: stderr, lines: '^(Unable to |\w*Error: )'}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
-provision:
-  version: "5.1.0"
-  package: {npm: lockfile-lint}
+pin: {version: 5.1.0}

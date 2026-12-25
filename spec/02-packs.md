@@ -230,7 +230,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `replaces` | chapter 05 |
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
-| `tools/<tool>.yaml` | `description` (required), `source`, `releases`, `operations`, `config`, `audit`, `provision`, `serve` | chapter 06 |
+| `tools/<tool>.yaml` | `description` (required), `source`, `releases`, `operations`, `config`, `audit`, `pin`, `serve` | chapter 06 |
 | `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |
 | `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `environments`, `workspaces`, `languages` | chapter 03 |
 

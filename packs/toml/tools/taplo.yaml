@@ -1,12 +1,12 @@
 # taplo, Forge's own pinned TOML toolkit: one range, the pin (its
-# `provision`, the taplo wheel on PyPI), proven on 0.9.3 through uvx. The toml/valid rule calls
+# `pin`, the taplo wheel on PyPI), proven on 0.9.3 through uvx. The toml/valid rule calls
 # `taplo check`: `check --no-schema --colors never <files>` (`check` is `lint`'s alias;
 # without schemas it checks syntax and conflicting keys, offline). Each problem is two lines on
 # stderr: `error: <message>`, then ` ┌─ <path>:<line>:<column>`. Exit: 0 clean, 1 an invalid file.
 
 description: taplo, Forge's own pinned TOML checker
 source: [pinned]
-packages: {pypi: "taplo"}
+package: pypi:taplo
 releases:
   covers: 0.9.3
   tested: 0.9.3
@@ -23,7 +23,6 @@ usage: {exit: [2], pattern: "^error: (Found argument|unexpected argument)"}
 errors: {stream: stderr}
 
 # Forge's pinned copy: where it is downloaded from.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures taplo
-  expose: {files: [.taplo.toml, taplo.toml]}
-  version: "0.9.3"
+pin: {version: 0.9.3}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures taplo
+on_path_when: {files: [.taplo.toml, taplo.toml]}

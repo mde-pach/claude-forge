@@ -8,7 +8,7 @@
 
 description: flake8, the project's own
 source: [project, pinned]
-packages: {pypi: flake8}
+package: pypi:flake8
 preferred:
   tool: ruff
   guide: |
@@ -41,7 +41,5 @@ operations:
       exits: {ok: [0], found: [1]}
 usage: {exit: [2], pattern: "^flake8: error: "}
 errors: {stream: stderr, lines: '^flake8: error: '}
-needs: [pypi:python >=3.0.0]
-provision:
-  version: "7.5.0"
-  path: [flake8]
+requires: [pypi:python >=3.0.0]
+pin: {version: 7.5.0, linked: [flake8]}

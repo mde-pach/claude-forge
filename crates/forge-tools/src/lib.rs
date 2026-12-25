@@ -29,7 +29,6 @@ pub mod format;
 pub mod launch;
 pub mod ops;
 pub mod output;
-mod provided;
 pub mod provision;
 pub mod read;
 pub mod resolve;
@@ -40,6 +39,7 @@ pub mod serve;
 pub mod served;
 pub mod spec;
 pub mod unit;
+mod values;
 pub mod versions;
 
 pub use ops::{BoundOp, OpCall, OpInputs, OpOutcome, Refusal, bind};

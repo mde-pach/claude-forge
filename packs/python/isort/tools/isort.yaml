@@ -14,7 +14,7 @@
 
 description: isort, the project's own
 source: [project, pinned]
-packages: {pypi: isort}
+package: pypi:isort
 preferred:
   tool: ruff
   guide: |
@@ -55,8 +55,6 @@ operations:
     formats: true
 usage: {exit: [2], pattern: "^isort: error: "}
 errors: {stream: stderr, lines: '^ERROR: isort was told'}
-needs: [pypi:python >=3.0.0]
-provision:
-  version: "9.0.2"
-  # on the agent's PATH where the project declares isort (06.101); Forge's pin stands in when its environment has none
-  path: [isort]
+requires: [pypi:python >=3.0.0]
+# on the agent's PATH where the project declares isort (06.101); Forge's pin stands in when its environment has none
+pin: {version: 9.0.2, linked: [isort]}

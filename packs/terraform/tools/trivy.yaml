@@ -1,5 +1,5 @@
 # Trivy, Forge's own pinned misconfiguration scanner: one
-# range, the pin (its `provision`), proven on 0.75.0 with its bundled checks
+# range, the pin (its `pin`), proven on 0.75.0 with its bundled checks
 # (--skip-check-update). terraform/misconfig runs `scan` in each directory of a changed .tf /
 # .tofu file, now and as it was at the base: `config --quiet --misconfig-scanners terraform
 # --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir <dir> --ignorefile
@@ -35,14 +35,13 @@ usage: {exit: [1], pattern: "FATAL\\s+Fatal error\\s+(unknown (shorthand )?flag|
 errors: {stream: stderr, lines: '\tFATAL\t'}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures trivy
-  expose: {files: [trivy.yaml]}
-  version: "0.75.0"
-  release:
-    url: "https://github.com/aquasecurity/trivy/releases/download/v{version}/"
-    assets:
-      Linux-x86_64: {file: "trivy_{version}_Linux-64bit.tar.gz", sha256: "c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f"}
-      Linux-aarch64: {file: "trivy_{version}_Linux-ARM64.tar.gz", sha256: "a1ee9f6ffb7d112b64ff726a2a0717c21175c1114361391f4a132956751a13b3"}
-      Darwin-arm64: {file: "trivy_{version}_macOS-ARM64.tar.gz", sha256: "4a77108cccf8e55c8d6823e1e759939a622277e66cd0daa3c1fc621ed69e4568"}
-      Darwin-x86_64: {file: "trivy_{version}_macOS-64bit.tar.gz", sha256: "291edaa9778acbe4693d067b5ad60ee11570e5ac68296e85595417528ca641e4"}
+pin:
+  version: 0.75.0
+  url: https://github.com/aquasecurity/trivy/releases/download/v{version}/
+  assets:
+    Linux-x86_64: {file: "trivy_{version}_Linux-64bit.tar.gz", sha256: c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f}
+    Linux-aarch64: {file: "trivy_{version}_Linux-ARM64.tar.gz", sha256: a1ee9f6ffb7d112b64ff726a2a0717c21175c1114361391f4a132956751a13b3}
+    Darwin-arm64: {file: "trivy_{version}_macOS-ARM64.tar.gz", sha256: 4a77108cccf8e55c8d6823e1e759939a622277e66cd0daa3c1fc621ed69e4568}
+    Darwin-x86_64: {file: "trivy_{version}_macOS-64bit.tar.gz", sha256: 291edaa9778acbe4693d067b5ad60ee11570e5ac68296e85595417528ca641e4}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures trivy
+on_path_when: {files: [trivy.yaml]}

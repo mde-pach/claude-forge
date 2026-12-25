@@ -1,11 +1,12 @@
 # Spectral CLI, Forge's own pinned OpenAPI linter: one range, the pin
-# (its `provision`), proven on @stoplight/spectral-cli 6.17.0 through bunx. The openapi/lint rule
+# (its `pin`), proven on @stoplight/spectral-cli 6.17.0 through bunx. The openapi/lint rule
 # calls `spectral lint <ruleset> <documents>`: `lint --format text --fail-severity error
 # --ruleset <file> <documents>`. Exit: 0 no result at or above error, 1 such results and also a
 # usage error (yargs), 2 a run that could not lint (no such document, an invalid ruleset).
 
 description: Spectral CLI, Forge's own pinned OpenAPI linter
 source: [pinned]
+package: npm:@stoplight/spectral-cli
 releases:
   covers: 6.17.0
   tested: 6.17.0
@@ -30,8 +31,6 @@ config:
     - {file: .spectral.js}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures Spectral
-  expose: {files: [.spectral.yaml, .spectral.yml, .spectral.json, .spectral.js]}
-  version: "6.17.0"
-  package: {npm: "@stoplight/spectral-cli"}
+pin: {version: 6.17.0}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures Spectral
+on_path_when: {files: [.spectral.yaml, .spectral.yml, .spectral.json, .spectral.js]}

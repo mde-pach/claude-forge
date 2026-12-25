@@ -9,7 +9,7 @@ use forge_core::ids::{EcosystemId, ToolId};
 use forge_core::platform::Platform;
 use forge_core::template::Template;
 use forge_core::version::Version;
-use forge_packs::model::tool_provision::VersionHole;
+use forge_packs::model::tool_pin::VersionHole;
 use forge_tools::serve::{Candidate, LaunchContext, Launchable, NoLaunch, choose};
 use forge_tools::{ToolTable, UnitView};
 use serde_json::{Value, json};

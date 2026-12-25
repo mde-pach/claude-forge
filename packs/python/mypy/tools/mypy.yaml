@@ -18,7 +18,7 @@
 
 description: mypy, the project's own
 source: [project, pinned]
-packages: {pypi: mypy}
+package: pypi:mypy
 preferred:
   tool: ty
   guide: |
@@ -69,8 +69,6 @@ operations:
 usage: {exit: [2], pattern: "^mypy: error: "}
 errors: {stream: stderr, lines: '^mypy: error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
-needs: [pypi:python >=3.0.0]
-provision:
-  version: "2.4.1"
-  # on the agent's PATH where the project declares mypy (06.101); Forge's pin stands in when its environment has none
-  path: [mypy]
+requires: [pypi:python >=3.0.0]
+# on the agent's PATH where the project declares mypy (06.101); Forge's pin stands in when its environment has none
+pin: {version: 2.4.1, linked: [mypy]}

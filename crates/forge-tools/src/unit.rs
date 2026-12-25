@@ -61,7 +61,7 @@ pub trait UnitView {
     /// The unit's environments (03.66), one per ecosystem: the unit's own, else the nearest unit's above it.
     fn environments(&self) -> &[EnvironmentRecord];
 
-    /// Whether the unit declares one of the tool's packages, in any group (06.18, 06.20).
+    /// Whether the unit declares the tool's package, in any group (06.18, 06.20).
     fn declares(&self, tool: &Tool) -> bool;
 
     /// Whether the package an enforcement needs (`needs`, 04.27) is not installed in the unit's environment.
@@ -75,11 +75,11 @@ pub trait UnitView {
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version>;
 }
 
-/// The environments of a unit a tool is looked for in: those of the ecosystems it names a package of, else all.
+/// The environments of a unit a tool is looked for in: those of its package's ecosystem, else all.
 pub fn environments_of<'u>(unit: &'u dyn UnitView, tool: &Tool) -> Vec<&'u EnvironmentRecord> {
     unit.environments()
         .iter()
-        .filter(|e| tool.packages.is_empty() || tool.packages.keys().any(|k| k.as_str() == e.ecosystem))
+        .filter(|e| tool.package.as_ref().is_none_or(|p| p.ecosystem.as_str() == e.ecosystem))
         .collect()
 }
 

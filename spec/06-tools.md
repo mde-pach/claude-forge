@@ -5,7 +5,7 @@
 **Tool.** An external program Forge finds or supplies, drives through versioned operations, reads output from,
 audits the configuration of, and may run as a server. A tool is one file, `tools/<tool>.yaml`, in the pack of that
 tool (chapter 02). Its **tool id** is the file stem. A tool file is made of **sections**: `source`, `releases`, `operations`,
-`codes`, `config`, `audit`, `provision`, `serve`. Each section is optional, but `source` is
+`codes`, `config`, `audit`, `pin`, `serve`. Each section is optional, but `source` is
 required. A file that has no `releases` describes a tool that Forge finds and reports but does not drive.
 
 **Command model.** What the guard knows about a command line beyond the shell: its options, its subcommands, and what
@@ -115,8 +115,8 @@ often it runs, what Forge writes for it, what its exit statuses mean, and how ea
 finding.
 
 **Installed in the project.** What a unit's package manager has installed, as Forge reads it: a tool is installed
-when an executable file named one of the tool's `path_names` (default: the tool id) exists in the `bin` directory of
-the unit's environment (03.66) of an ecosystem the tool names a package of (`packages`; a tool naming none: of any
+when an executable file named one of the tool's `programs` (default: the tool id) exists in the `bin` directory of
+the unit's environment (03.66) of the ecosystem of the tool's `package` (a tool without one: of any
 ecosystem) (`node_modules/.bin/eslint`, `.venv/bin/ruff`). Forge never installs, syncs or locks to find it. An
 installed package's version is read from its manifest (06.15).
 
@@ -127,12 +127,12 @@ place that says it, for a rule's run, pack code, an audit and a server's answer.
 
 **Advice.** A finding that never blocks (chapter 11).
 
-**Pin.** The single release of a tool that Forge supplies: the tool file's `provision.version`, with its source.
-The source is either a release asset (an `https://` download checked against a sha256 for each platform) or a
-package (`pypi`, `npm`) that Forge's **installer** for that ecosystem installs.
+**Pin.** The single release of a tool that Forge supplies: the tool file's `pin.version`, with its source.
+The source is either a release asset (an `https://` download checked against a sha256 for each platform) or the tool's
+`package` (`pypi`, `npm`), which Forge's **installer** for that ecosystem installs.
 
 **Installer.** A pinned tool that installs packages of one ecosystem into a tool directory (uv for `pypi`, Bun for
-`npm`). It does this on a pinned **runtime** (uv's managed Python 3.12).
+`npm`). Its tool file says how (`installer`), the runtime it does it on included (uv's managed Python 3.12).
 
 **Tool cache.** The per-user directory of installed pins, shared by every repository (chapter 12 gives its root).
 
@@ -143,7 +143,7 @@ its typed error).
 invocation, by the trigger it runs under (06.96), and held by the invocation's tool table (06.11), which every consumer
 asks.
 
-**Path directory.** `<cache>/path/<tool>/`. It holds only the executables that a pin's `provision.path` names.
+**Path directory.** `<cache>/path/<tool>/`. It holds only the executables that a pin's `linked` names.
 
 **Launcher.** A script in `<cache>/launch/<tool>/`, named as one of the tool's executables, that runs
 `forge exec <tool> <name> <words>`: the agent's own call of the tool, run as Forge's rules run it (06.102). A tool is
@@ -174,12 +174,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   name also fail the build.
 - **06.3** A project pack's `tools/<tool>.yaml` that has a bundled tool's id replaces that tool whole. `forge status` lists
   each replaced tool together with the file that replaces it.
-- **06.4** A project pack's tool file that has a `provision` or `serve` section is refused when it loads:
-  `invalid tool: <tool> has a <section> section; Forge downloads and serves only what its bundled packs declare`.
+- **06.4** A project pack's tool file that says `pin`, `on_path_when`, `installer` or `serve` is refused when it loads:
+  `invalid tool: <tool> says `<section>`; Forge downloads and serves only what its bundled packs declare`.
 - **06.5** A project pack's tool file whose source has a `pinned` entry is refused unless a bundled tool with the same id
   pins a release: `invalid tool: <tool> pins a release no bundled pack pins`. The pin's version and source are always
   the bundled tool's. A project pack's tool file that replaces a pinned bundled tool keeps the bundled pin: its
-  `pinned` entry resolves to it, and its `provision.expose` still applies.
+  `pinned` entry resolves to it, and its `on_path_when` still applies.
 - **06.6** Every tool of every pack is known whether or not its pack is active. Activation (chapter 03) decides which rules call a
   tool, not whether the tool exists.
 - **06.7** A tool file that does not parse, or that the tool schema refuses, stops every command that loads packs. The
@@ -205,9 +205,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   (`docker compose version`).
 - **06.14** A resolution with provenance `launcher` (06.18) asks the version once per run, by running the launch
   with the tool's version arguments, and never keeps it across runs: nothing is written under `<state>/facts/` for it.
-- **06.15** A tool whose `version.from` is `manifest` reads its version from the installed package's manifest. Forge finds
+- **06.15** A tool whose `version.from` is `package` reads its version from the installed package's manifest. Forge finds
   the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
-  the ecosystem's `installed.manifest` file whose `installed.name` key equals the tool's `packages.<ecosystem>` gives
+  the ecosystem's `installed.manifest` file whose `installed.name` key equals the name of the tool's `package` gives
   the version at its `installed.version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
   `node_modules/typescript/package.json`), read as 03.25 reads a version (`1.2` is `1.2.0`). It does not run the tool
   to get the version. With no such manifest, or a version it cannot read, the tool resolves to `version-unreadable`
@@ -217,8 +217,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   environment's root is inside the repository and `environment` when it is not. The unit's environment is the one
   03.66 finds for the unit; a unit with none uses the nearest unit's above it.
 - **06.18** When the unit's environment entry has a `launch`, a `project` entry yields that launch (`{tool}`: the
-  tool's first `path_names`), with provenance `launcher`, for a tool installed in the project, or, when the
-  environment has no `bin` directory (Yarn's Plug'n'Play), for a tool whose package (`packages.<ecosystem>`) the unit
+  tool's first of `programs`), with provenance `launcher`, for a tool installed in the project, or, when the
+  environment has no `bin` directory (Yarn's Plug'n'Play), for a tool whose `package` the unit
   declares, in any group. A first word that is a Forge tool (`bun`) runs from that tool's resolution in the unit (the
   one of 06.11), else its pin (06.24) when its sources do not name it, else the entry yields nothing. A launcher that
   leads back to the tool it launches is refused at load (06.151). Any other first word is looked up on
@@ -234,7 +234,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.21** A tool that names a `runtime` (`node`) is never launched (06.18) by an entry whose
   `runtime` is another; it runs from the environment's `bin` instead. Under Bun's runtime (`bunfig.toml`
   `run.bun = true`), Playwright runs as `node_modules/.bin/playwright`, not `bun run --bun playwright`.
-- **06.22** A `path` entry yields the first executable named `path_names` (default: the tool id) on the search path, with
+- **06.22** A `path` entry yields the first executable named one of `programs` (default: the tool id) on the search path, with
   provenance `machine`, or `pin` when it is in Forge's path directory.
 - **06.23** The search path is Forge's path directories (06.100), followed by the `PATH` that Forge read once at
   startup without Forge's launcher directories (06.102). Forge never changes its own process environment.
@@ -248,7 +248,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   replaces the tool in that unit. When no substitute applies, the tool itself is used.
 - **06.27** A resolved tool carries the id that actually runs after substitution (`tofu`). Notes and findings name that
   id. Rules keep naming the tool (`terraform`).
-- **06.28** A tool whose `version.uncovered` is `absent` resolves to `not-covered` when its file does not cover its version. For
+- **06.28** A tool whose `releases.not_covered` is `absent` resolves to `not-covered` when its file does not cover its version. For
   any other tool, a version its file does not cover still resolves, and every operation call on it is refused (06.36).
 - **06.29** Each unavailable reason gives exactly one note:
 
@@ -312,23 +312,22 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   other outcome leaves the bytes as they were (10.13).
 - **06.39** The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`.
 - **06.150** Every template may also use `{environment.<value>}`, a value the probe of the unit's environment gave
-  (03.69), and `{<name>}`, a value the tool's `provided` section names. A whole word `{<name>:<flag>}` becomes, for
+  (03.69), and `{<name>}`, a value the tool's `values` section names. A whole word `{<name>:<flag>}` becomes, for
   each of the value's items, the flag followed by the item, and nothing when there is none
   (`'{environment.interpreter:--python}'` → `--python /…/bin/python`; no environment: no words).
-- **06.151** A `provided` value is the output of another tool's operation (`from: {tool, op, args}`, its args filled as
-  06.150), run once per unit and run, from the unit's directory: each non-empty line an item (`each: line`) or the whole
-  output one item (`each: whole`). It is kept across runs in `<state>/facts/` with the identities of the files its
+- **06.151** Each of a tool's `values` is the output of another tool's operation (`run: <tool>/<op>`, its arguments
+  `with` filled as 06.150), run once per unit and run, from the unit's directory: each non-empty line is an item. It is kept across runs in `<state>/facts/` with the identities of the files its
   `kept_by` globs match (filled as 06.150; a relative glob is the unit directory's; each segment matches the names on
   this machine, hidden ones too, in name order) and run again only when one of them
   changed. A provider that is unavailable, fails or takes more than 60 seconds gives no item, with the note (kind
   `machine`) `<tool>: <provider> gave nothing (<why>); <tool> runs without it`, once per run. A tool that leads
-  back to itself through the providers of its provided values and the launchers of its environments (06.18),
+  back to itself through the providers of its `values` and the launchers of its environments (06.18),
   followed (its own provider included), is a load issue, bundled and project tool files alike: one check over both
-  relations, whose issue is `invalid tool: <tool> leads back to itself: <tool> provides <value> from <tool>, <tool> is launched
+  relations, whose issue is `invalid tool: <tool> leads back to itself: <tool> takes <value> from <tool>, <tool> is launched
   (<ecosystem> <manager>) by <tool>, …`.
 - **06.152** A server entry's `configuration` answers the server's `workspace/configuration`, by section, and its
   `initialization` is its `initializationOptions`. Their strings may name the values of 06.150
-  (`{environment.<value>}`, `{<provided>}`) and `{personal_layer}`, the personal layer an invocation of the tool in the
+  (`{environment.<value>}`, `{<value>}`) and `{personal_layer}`, the personal layer an invocation of the tool in the
   unit gets (06.45): a string becomes its text with each value's items, and in a list an item that is only `{<name>}`
   becomes one item per value item. A string naming a value that has none is left out with its key. The rendered
   values, and the personal layer's text, are part of the server's fingerprint (06.121).
@@ -336,21 +335,21 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.41** An operation call that names an operation the tool does not declare is refused when its enforcement loads:
   `invalid rule: <tool> has no operation <op>`.
 - **06.158** A tool's **span** is the releases its file covers, from `covers` to `until` (absent: every
-  later version). A unit's version of a tool, at plan time, is the version its dependency on the tool's package
-  (`packages`) resolves to (03.25); a workspace member that does not declare the package has its project root's, as in
+  later version). A unit's version of a tool, at plan time, is the version its dependency on the tool's
+  `package` resolves to (03.25); a workspace member that does not declare the package has its project root's, as in
   06.20. A unit with neither, or whose version cannot be read, is inside.
   A dependency no lock resolves is inside when its declared range allows a version of the span (`isort>=5` is inside
-  a span from 5.7.0), and below a `needs` floor only where it allows no version from it (`requires-python >=3.8` is
+  a span from 5.7.0), and below a `requires` floor only where it allows no version from it (`requires-python >=3.8` is
   not below 3.0.0).
   Every rule that runs the tool or names it (`tools`), its fix with it, every norm that names it (`tools`), and
   every setup that adds or runs it (`add`, `operation`), is inactive in the units outside the span; inactive everywhere, its reason is `the project's <tool> is <version>;
-  Forge covers <from> and later` (`… <from> to before <to>`). A tool's `needs` widen it: where a unit's version of a
-  dependency it needs (its project root's where a member does not declare it) is below its `from`, the tool is outside its span, with the reason `the project's <name> is
+  Forge covers <from> and later` (`… <from> to before <to>`). A tool's `requires` widen it: where a unit's version of a
+  dependency it requires (its project root's where a member does not declare it) is below its `from`, the tool is outside its span, with the reason `the project's <name> is
   <version>; Forge's <tool> needs <from> and later`. Python's floor is the dependency `python` (pypi), read from
   `requires-python`, `python_requires` and the Python classifiers. An item of the pack holding a tool file, or of a
   pack below it, that talks about the tool (its id as a word in a rule's `description` or a norm's text) without
-  running it names it in `tools`; the loader refuses it otherwise. Only tools with `packages` and `releases` count:
-  no other span can set an item aside. What names those rules (a setup's or norm's `rules`
+  running it names it in `tools`; the loader refuses it otherwise. Only tools with a `package`, `releases` and a `project` entry count:
+  no other span can set an item aside, and Forge's pin runs whatever version of the tool the project declares. What names those rules (a setup's or norm's `rules`
   condition, the tool's config layer, 06.59) follows them.
 - **06.159** A tool's config is described per release. Where it changes between releases, `config` is
   written by release; apply writes with the `config` of the release the tool resolves to here, the newest one when the
@@ -396,7 +395,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   chapter 08 decides alone: an enforcement stopped by its own `timeout` is the finding of 08.31, one stopped because
   the run's budget ran out first is the skip of 08.29; neither is a note of this behaviour.
 - **06.165** Outside a rule run (whose times are chapter 08's), a tool process is stopped after: 30 s for a version
-  query (06.12), 20 s for a manager asked where a unit's environment is (03), 60 s for a `provided` value (06.151), 15 minutes for an
+  query (06.12), 20 s for a manager asked where a unit's environment is (03), 60 s for one of a tool's `values` (06.151), 15 minutes for an
   installer (06.89) or a pack test case's install (04.83), and 300 s for every other run (an audit, a setup's
   operation, a formatter, pack code's call outside a rule run, a served operation's answer). In a rule run, pack
   code's call is stopped when its action's time left ends (spec 08 Formats, "Action request"). A server's start is
@@ -568,7 +567,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.81** An operation that fixes says how its output names a code it fixed (`fixed`, a pattern with the group
   `code`). The note about a file the fix changed names those codes.
 - **06.82** `findings.uninstalled` is the form of a message about a module (its group `module`) that is not installed.
-  Chapter 08 uses it, with the declared dependencies of the ecosystems the tool has a package in (`packages`), to tell a missing
+  Chapter 08 uses it, with the declared dependencies of the ecosystem of the tool's `package`, to tell a missing
   dependency from an error (08.45).
 - **06.83** A rule whose action says `only_new` (chapter 04) takes only the findings the base did not have, wherever they
   are: the same run on the base copy removes those it also had, matched by the fields `findings.same_as` names (`code` and
@@ -578,7 +577,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 ### Provisioning
 
-- **06.84** Only a bundled pack's tool file can have a `provision` section. The set of pins is fixed when Forge is built.
+- **06.84** Only a bundled pack's tool file can have a `pin`. The set of pins is fixed when Forge is built.
   Nothing that a repository contains can add a download.
 - **06.85** A pin is installed into `<cache>/tools/<tool>/<version>/`. A tool or version name that would leave its
   directory is refused.
@@ -588,17 +587,15 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   A mismatch installs nothing, gives the `config` note
   `The downloaded <tool> <version> (<url>) does not match its pinned sha256 <want> (got <got>), so it was not installed`,
   and records the install state `failed`. Nothing is extracted or run before the sha256 matches.
-- **06.88** Only the release's `files` are extracted (from `.tar.gz` or `.zip`; a raw binary is taken as it is). The
+- **06.88** Only the tool's executables (its first of `programs`, and those its pin's `linked` names) are extracted (from
+  `.tar.gz` or `.zip`; a raw binary is taken as it is, under the tool's executable name). The
   directory is renamed into place, so `<cache>/tools/<tool>/<version>/` exists only when it is complete.
 - **06.89** A package pin is installed by the installer for its ecosystem after that installer is itself provisioned. The
-  installer runs from the tool directory, with the installer's `args`, `env` and `unset`, on the installer's pinned
-  runtime. No project's or person's config for the installer applies.
-- **06.90** A package that repackages an upstream binary (`package.sha256`) must contain that binary with the pinned
-  sha256 for the platform. Otherwise the install is removed and its state is `failed`.
+  installer runs from the tool directory, with the installer's `args`, `env` and `unset`, once its `files` are written there. No project's or person's config for the installer applies.
 - **06.91** A package install counts as installed only once its marker is written, and the marker is written last. A
   directory without the marker is `incomplete`. It is removed and installed again when downloads are `allowed`.
 - **06.92** An install that leaves no executable gives the `config` note
-  `<installer> installed <package> <version> but it has no <binary> executable`.
+  `<installer> installed <package> <version> but it has no <program> executable`.
 - **06.93** Download errors map to note kinds as follows: network and registry failures are `machine`, a sha256 mismatch
   or a missing executable is `config`, a cache that cannot be written is `forge-failure`, and no asset for the platform
   is `missing-tool`. Every one of them is a note and never fails a check.
@@ -624,18 +621,19 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   this person: one decided `off`, or `personal` and not taken, needs no tool; the lock's `[tools]` lists those of the
   rules binding everyone), of every tool an MCP server it
   sets up (10.32) runs on (the server's tool and the tools Forge provides its languages through), of every
-  tool their `provided` values come from (06.151), and of every installer they need. It prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is
+  tool their `values` come from (06.151), and of every installer they need. It prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is
   shared, such as an installer, is noted once.
-- **06.100** A pin's `provision.path` executables are linked into `<cache>/path/<tool>/` when the pin is installed;
+- **06.100** The executables a pin's `linked` names are linked into `<cache>/path/<tool>/` when the pin is installed;
   anything else at that path (a link, a file) is replaced by the directory. `<cache>/path/` contains nothing else: any
   other entry is removed.
 - **06.101** A tool is exposed to a session (chapter 09) only where the project uses it itself. A tool without a pin
   (the project's or the machine's, such as its interpreter) is exposed when an active rule calls one of its
-  operations in the session's repository. A pinned tool is exposed when a unit declares one of its `packages` as a
-  dependency, or when its pin's `provision.expose` condition holds at the root (the project's own use: its
-  package manager, its config file); a tool that only Forge's rules run (Forge's ruff in a project formatted with
+  operations in the session's repository. A pinned tool is exposed when its `on_path_when` condition holds at the root (the project's own use: its
+  package manager, its config file), or when a unit declares its `package` as a dependency and its launcher cannot hide
+  the copy the project installs: its sources have a `project` entry, or its ecosystem's environments are activated in the
+  agent's shell, before the launchers (`activate`, 03.71); a tool that only Forge's rules run (Forge's ruff in a project formatted with
   black, a scanner the project does not configure) is never on the agent's `PATH`. Its launcher directory
-  holds one launcher for each of its executables: its pin's `provision.path`, else its `path_names`, else its id. The
+  holds one launcher for each of its executables: those its pin links, else its `programs`, else its id. The
   session's `PATH` gets one launcher directory for each exposed tool, in tool id order, before the inherited `PATH`,
   and no empty entry.
 - **06.102** A launcher's call resolves the tool in the unit holding the working directory, as a rule's call would
@@ -643,7 +641,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   leading words (its template's words before the first option or placeholder) gets, right after them, the words of
   each value that template names with a flag (`{<value>:<flag>}`, 06.150), unless the call passes that flag itself.
   The launch is kept for the session plan it was made under (09.18), with the identities of the executable, the unit's
-  directory, its environment's directories and the files its provided values are kept by (06.151); a later call runs
+  directory, its environment's directories and the files its `values` are kept by (06.151); a later call runs
   it without planning while they are the same. When Forge cannot run the tool (no repository, the tool unavailable),
   the next executable of that name on the `PATH` outside Forge's launchers runs with the call's words as given; with
   none, the call exits 127.
@@ -908,14 +906,14 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `description` | string | One line. |
 | `label` | string | Name used for the tool in notes when it is missing (06.31). Default: the id after substitution. |
 | `source` | list of `project`, `pinned`, `path` | Where the executable comes from, in order (06.17–06.24). Required. |
-| `path_names` | list | The names its executable is looked for under, in order. Default: the id. |
+| `programs` | list | The names its executable can have, tried in order; a pin's executable has the first. Default: the id. |
 | `runtime` | string | The runtime the tool runs on: never launched by an environment of another (06.21). |
-| `packages` | map ecosystem → package | The tool's package in each ecosystem: a `project` entry uses it (06.18, 06.20), and so do `version.from: manifest` and the pin. |
+| `package` | `<ecosystem>:<name>` | The tool's package, without a version (`npm:@redocly/cli`): a `project` entry uses it (06.18, 06.20), and so do `version.from: package` and the pin. |
 | `substitutes` | list | Tools that stand in for this one (06.26). |
 | `version` | map | How the version is read. |
 | `releases` | map | The releases it covers, what was read about them, and the moves between them. Without it, the tool is found and reported but not driven. |
 | `operations` | map op → declaration | Required with `releases`. |
-| `needs` | list of package | What it works with, each with its versions (chapter 02, Package): `pypi:python >=3.0.0`. A project declaring another version of one puts the tool outside its span (06.158). |
+| `requires` | list of package | What it works with, each with its versions (chapter 02, Package): `pypi:python >=3.0.0`. A project declaring another version of one puts the tool outside its span (06.158). |
 | `preferred` | map | `{tool, guide, sources}`: the tool Forge prefers to this one for the same job, and the move to it (05.107). |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
 | `errors` | map | `{stream: stdout \| stderr, lines?: <regex>}`: the stream its errors are on, and the lines that say why it failed (06.73). Required with `operations`. |
@@ -924,14 +922,16 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `renamed` | map release → {old name: new name} | The codes each release renamed (06.54). |
 | `config` | map, by release | Locations, layering, personal layer (06.159). |
 | `audit` | map | How a rule's tool enforcement is audited. |
-| `provided` | map name → Provided | Values taken from another tool's operation (06.151). |
-| `provision` | map | The pin (bundled packs only). |
+| `values` | map name → Value | Values taken from another tool's operation (06.151). |
+| `pin` | map | The one release Forge installs itself (bundled packs only). |
+| `on_path_when` | condition | Where the pinned tool is put on the agent's `PATH`, besides where the project declares it (06.101; bundled packs only). |
+| `installer` | map | For a tool that installs packages: how it installs one that Forge pins (06.89; bundled packs only). |
 | `serve` | map | Servers (bundled packs only). |
 
 ```yaml
 # packs/python/tools/ruff.yaml (excerpt)
 source: [project, pinned]
-packages: {pypi: ruff}
+package: pypi:ruff
 ```
 
 **Substitute.** `{tool, when}` (a condition, 03).
@@ -940,10 +940,9 @@ packages: {pypi: ruff}
 
 | Field | Default | Meaning |
 |---|---|---|
-| `from` | `output` | `output`: the first `x.y[.z]` printed on stdout or stderr. `manifest`: the installed package's manifest (06.15). |
+| `from` | `output` | `output`: the first `x.y[.z]` printed on stdout or stderr. `package`: the installed package's manifest (06.15). |
 | `args` | `[--version]` | Words that print the version (`from: output`). |
 | `cached` | `true` | `false`: asked once per run (06.13). |
-| `uncovered` | `note` | `absent`: an uncovered version resolves to `not-covered` (06.28). |
 
 **`releases`.**
 
@@ -951,6 +950,7 @@ packages: {pypi: ruff}
 |---|---|
 | `covers` | The oldest release Forge drives. Required. |
 | `until` | The first later release it does not drive. Absent: it drives every later one. |
+| `not_covered` | `absent`: a version outside them counts as if the tool were not there (`not-covered`, 06.28). Without it, the tool is found and its operations are refused. |
 | `tested` | The newest release the file was proven on (06.37). Required. |
 | `sources` | map release → text: the changelog or release notes read for each release something changes at (06.33). Required. |
 | `migration` | `{guide, sources}`, by release: the move from there to the newest release of `sources` (05.107). |
@@ -1041,32 +1041,51 @@ operations:
 | `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers, options?}], on: [levels], own?: [levels], off?: [{pointer, value}]}` (06.108). `off` holds the settings that switch every code off, whatever its level. `own` holds the levels that leave a code at the tool's own; `null` in it: what `op` prints does not state every code that is on. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. Its `options` says where a code's options go (06.146). |
 | `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
 
-**Provided.** `from: {tool, op, args?: [template word]}`, `each: line | whole`, `kept_by: [glob]` (06.151). The
-tool and its operation are checked when the file loads, like an operation call (06.40, 06.41).
+**Value.** `{run: <tool>/<op>, with?: [template word], kept_by?: [glob]}` (06.151): each non-empty line it prints is one
+item. The tool and its operation are checked when the file loads, like an operation call (06.40, 06.41).
 
 ```yaml
 # packs/python/tools/ty.yaml (excerpt)
-provided:
+values:
   import_folders:
-    from: {tool: pep660-static, op: folders, args: ['{environment.interpreter}']}
-    each: line
+    run: pep660-static/folders
+    with: ['{environment.interpreter}']
     kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
 ```
 
-**`provision`.**
+**`pin`.** Its own release, a download for each platform (`url` with `assets`), or, without them, the tool's `package`.
 
 | Field | Meaning |
 |---|---|
-| `version` | The pin. |
-| `release` | `{url, files, assets: {<platform>: {file, sha256}}}`. `url` is an `https://` directory ending in `/`. `{version}` is substituted in `url` and `file`. Platforms: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64`, plus optional `-musl` keys. |
-| `package` | `{<ecosystem>: <name>}`, one package. Default, without a `release`: the tool's (`packages`). |
-| `binary` | The executable the package provides. Default: the id. |
-| `sha256` | `{<platform>: hex}`: the sha256 of the binary a package repackages (06.90). |
-| `path` | Executables linked into `<cache>/path/<tool>/`. |
-| `expose` | A condition (06.101). |
-| `installs` | Installer: `{ecosystem, args, env, unset, manifest?: {file, text}, bin, launch?, runtime?: <version>}`. Placeholders: see Placeholders below. |
+| `version` | The release. Required. |
+| `url` | An `https://` directory ending in `/`. `{version}` is the release. |
+| `assets` | `{<platform>: {file, sha256}}`: the download for each platform, `file` under `url` (`{version}` too). Platforms: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64`, plus optional `-musl` keys. |
+| `linked` | Executables linked into `<cache>/path/<tool>/`, which the tools Forge starts find by name (06.100). |
 
-A pin is one release or one package. sha256 values are 64 lowercase hex digits.
+sha256 values are 64 lowercase hex digits.
+
+```yaml
+# packs/python/uv/tools/uv.yaml (excerpt)
+pin:
+  version: "0.12.17"
+  url: https://github.com/astral-sh/uv/releases/download/{version}/
+  assets:
+    Darwin-arm64: {file: uv-aarch64-apple-darwin.tar.gz, sha256: …}
+  linked: [uv, uvx]
+```
+
+**`installer`.** How the tool installs one package that Forge pins, away from the project's settings (06.89).
+Placeholders: see Placeholders below.
+
+| Field | Meaning |
+|---|---|
+| `ecosystem` | The packages it installs: `pypi`, `npm`. Required. |
+| `args` | Its words to install one package. Required. |
+| `env` | Variables set for it. |
+| `unset` | Variables of the person's or the project's environment that it does not get. |
+| `files` | Files written in the install directory before it runs, by name. |
+| `program` | Where it puts the package's executable. Required. |
+| `launch` | The words that run that executable, when it does not run by itself. |
 
 **`serve`.** One or more of the following:
 
@@ -1091,15 +1110,13 @@ is refused at load (06.38).
 | | `{base}` | the change's base copy |
 | | `{scratch}`, `{cache}`, `{dir}` | the run's scratch directory (what it `prepares`, its `report`) and cache directory, the directory the operation runs in (absolute) (06.38) |
 | | `{state_dir}` | the calling rule's state directory (04.131) |
-| | `{environment.<value>}`, `{<provided>}`, and as a whole word `{<name>:<flag>}` | the tool's values in the unit (06.150) |
-| `provision.release` (`url`, `assets.*.file`) | `{version}` | the pin |
-| `provision.installs` (`args`, `env`, `manifest`, `bin`, `launch`) | `{dir}` | the pin's install directory |
+| | `{environment.<value>}`, `{<value>}`, and as a whole word `{<name>:<flag>}` | the tool's values in the unit (06.150) |
+| `pin` (`url`, `assets.*.file`) | `{version}` | the pin |
+| `installer` (`args`, `env`, `files`, `program`) | `{dir}` | the pin's install directory |
 | | `{tools}` | the installer's shared cache and runtimes (`<cache>/tools/.shared/<installer>/`) |
-| | `{name}` | the id of the tool being installed |
-| | `{package}`, `{version}`, `{binary}` | the package, the pin, the package's executable |
-| | `{runtime}` | the installer's runtime version |
-| `provision.installs.launch` | `{installer}` | the installer's executable |
-| | `{bin}` | the installed package's executable |
+| | `{package}`, `{version}`, `{program}` | the package, the pin, the name of the package's executable |
+| `installer.launch` | `{installer}` | the installer's executable |
+| | `{path}` | where the package's executable was installed |
 | `audit.effective.at[].pointers` | the `at` pattern's named groups | the code's parts (06.145) |
 | `audit.effective.at[].options` | `{code}`, the `at` pattern's named groups | the code and its parts (06.146) |
 | `audit.example.config` | `{stem}` (in `file`), `{file}` (in `text`) | the test file's stem and name (06.109) |

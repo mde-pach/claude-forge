@@ -14,7 +14,7 @@ fn package_json(deps: &[(&str, &str)]) -> String {
 
 fn tool(package: &str) -> Value {
     let mut t = gg();
-    t["packages"] = json!({"npm": package});
+    t["package"] = json!(format!("npm:{package}"));
     t
 }
 

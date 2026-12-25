@@ -1,4 +1,4 @@
-//! Tools (spec 06): a tool file's sections and its provision.
+//! Tools (spec 06): a tool file's sections and its pin.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,10 +13,11 @@ use crate::load::{Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::ecosystem::EnvEntry;
-use crate::model::support::{Errors, Operation, Provided, Source, Substitute, Tool, Usage};
+use crate::model::package::{Package, PackageOf};
+use crate::model::support::{Errors, FromTool, Operation, Source, Substitute, Tool, Usage};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::{Config, DialectKind, Location, Within};
-use crate::model::tool_provision::Provision;
+use crate::model::tool_pin::Pin;
 use crate::model::tool_release::Codes;
 use crate::model::values::DataFormat;
 use crate::wire::{Kind, OneOrMany, tool as wt};
@@ -28,53 +29,54 @@ struct ReadTool {
     origin: Origin,
     wire: wt::ToolFile,
     /// The pin of the bundled file an override replaced (06.5).
-    bundled_pin: Option<Provision>,
+    bundled_pin: Option<Pin>,
 }
 
 /// Tools: one pack each (02.4, 06.2), a project pack's replacing a bundled one (06.3, 02.30).
 pub(crate) fn compile_tools(found: Vec<Found>, envs: &[EnvEntry], ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
     let read: Vec<ReadTool> = found.into_iter().filter_map(|f| read_tool(f, ctx)).collect();
-    // The tools a release is pinned for: a bundled file's provision, or the one an override replaced.
-    let provisioned: BTreeSet<ToolId> = read
+    // The tools a release is pinned for: a bundled file's pin, or the one an override replaced.
+    let pinned: BTreeSet<ToolId> = read
         .iter()
-        .filter(|t| (t.origin == Origin::Bundled && t.wire.provision.is_some()) || t.bundled_pin.is_some())
+        .filter(|t| (t.origin == Origin::Bundled && t.wire.pin.is_some()) || t.bundled_pin.is_some())
         .map(|t| t.id.clone())
         .collect();
     check_providers(&read, ctx);
     check_cycles(&read, envs, ctx);
-    read.into_iter().map(|t| (t.id.clone(), tool(t, &provisioned, ctx))).collect()
+    read.into_iter().map(|t| (t.id.clone(), tool(t, &pinned, ctx))).collect()
 }
 
-/// 06.151: a `provided` value names another loaded tool and one of its operations, as an operation call must (06.40,
+/// 06.151: an entry of `values` names another loaded tool and one of its operations, as an operation call must (06.40,
 /// 06.41).
 fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
     for t in read {
-        for (name, p) in t.wire.provided.iter().flatten() {
-            let from = read.iter().find(|o| o.id.as_str() == p.from.tool.as_str());
-            let has = |o: &ReadTool| o.wire.operations.as_ref().is_some_and(|ops| ops.contains_key(p.from.op.as_str()));
+        for (name, value) in t.wire.values.iter().flatten() {
+            let run = &value.run;
+            let from = read.iter().find(|o| o.id == run.tool);
+            let has = |o: &ReadTool| o.wire.operations.as_ref().is_some_and(|ops| ops.contains_key(run.op.as_str()));
             let why = match from {
-                None => format!("invalid tool: {} provides {name} from {}, which no pack defines", t.id, p.from.tool),
-                Some(o) if !has(o) => format!("invalid tool: {} has no operation {}", o.id, p.from.op),
+                None => format!("invalid tool: {} takes {name} from {}, which no pack defines", t.id, run.tool),
+                Some(o) if !has(o) => format!("invalid tool: {} has no operation {}", o.id, run.op),
                 Some(_) => continue,
             };
-            ctx.issues.error(&t.found.file.file, ptr(&ptr("/provided", name), "from"), why);
+            ctx.issues.error(&t.found.file.file, ptr(&ptr("/values", name), "run"), why);
         }
     }
 }
 
-/// The tools resolving `t` resolves first, each with how: its `provided` values' providers (06.151), and, for a
+/// The tools resolving `t` resolves first, each with how: its `values`' tools (06.151), and, for a
 /// tool with a `project` source, the Forge tool that is the first word of a `launch` of an environment of an
-/// ecosystem it names a package of, or of any when it names none (06.18).
+/// ecosystem of its package, or of any when it has none (06.18).
 fn needs<'r>(t: &'r ReadTool, envs: &'r [EnvEntry]) -> Vec<(&'r str, String)> {
     let mut out: Vec<(&str, String)> = t
         .wire
-        .provided
+        .values
         .iter()
         .flatten()
-        .map(|(name, p)| (p.from.tool.as_str(), format!("provides {name} from")))
+        .map(|(name, value)| (value.run.tool.as_str(), format!("takes {name} from")))
         .collect();
     if t.wire.source.contains(&Source::Project) {
-        let named = |eco: &EcosystemId| t.wire.packages.as_ref().is_none_or(|p| p.is_empty() || p.contains_key(eco));
+        let named = |eco: &EcosystemId| t.wire.package.as_ref().is_none_or(|p| p.of == eco.as_str());
         for env in envs.iter().filter(|e| named(&e.ecosystem)) {
             if let Some(first) = env.launch.as_ref().and_then(|l| l.first()).filter(|w| w.as_str() != t.id.as_str()) {
                 out.push((first.as_str(), format!("is launched ({} {}) by", env.ecosystem, env.manager)));
@@ -84,7 +86,7 @@ fn needs<'r>(t: &'r ReadTool, envs: &'r [EnvEntry]) -> Vec<(&'r str, String)> {
     out
 }
 
-/// 06.151, 06.18: no tool leads back to itself through the providers of its `provided` values and the launchers
+/// 06.151, 06.18: no tool leads back to itself through the tools its `values` come from and the launchers
 /// of its environments, followed (resolving it would wait on itself), bundled and project tool files alike.
 fn check_cycles(read: &[ReadTool], envs: &[EnvEntry], ctx: &mut Ctx<'_>) {
     let by_id = |id: &str| read.iter().find(|o| o.id.as_str() == id);
@@ -125,7 +127,8 @@ fn read_tool(f: Found, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
     // (a project tool file states none of its own, 06.4).
     let bundled_pin = f.replaced.clone().and_then(|b| {
         let wire = ctx.reader.read::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
-        compile_provision(&wire, &id, &b.file, ctx)
+        let package = package_of(&wire, &b.file, ctx);
+        compile_pin(&wire, package.as_ref(), &id, &b.file, ctx)
     });
     let written = ctx.reader.yaml_of(&f.file.file, f.file.content.as_bytes(), &mut ctx.issues)?;
     if origin == Origin::Project {
@@ -135,42 +138,37 @@ fn read_tool(f: Found, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
     Some(ReadTool { id, found: f, origin, wire, bundled_pin })
 }
 
-/// 06.4: a project tool file holds no provision or serve section, whatever the section holds (so before the schema,
+/// 06.4: a project tool file holds nothing Forge downloads, installs or serves with, whatever the section holds (so before the schema,
 /// which an invalid section fails).
 fn project_sections(f: &Found, id: &ToolId, written: &serde_json::Value, ctx: &mut Ctx<'_>) {
-    for section in ["provision", "serve"].into_iter().filter(|k| written.get(k).is_some()) {
+    for section in ["pin", "on_path_when", "installer", "serve"].into_iter().filter(|k| written.get(k).is_some()) {
         ctx.issues.error(
             &f.file.file,
             ptr("", section),
-            format!("invalid tool: {id} has a {section} section; Forge downloads and serves only what its bundled packs declare"),
+            format!(
+                "invalid tool: {id} says `{section}`; Forge downloads and serves only what its bundled packs declare"
+            ),
         );
     }
 }
 
 /// One tool's sections, compiled.
-fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
+fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
     let ReadTool { id, found: f, origin, wire: mut w, bundled_pin } = t;
     let file = f.file.file.clone();
     if let Some(i) = w.source.iter().position(|s| *s == Source::Pinned) {
         let why = match origin {
-            Origin::Project if !provisioned.contains(&id) => {
+            Origin::Project if !pinned.contains(&id) => {
                 Some(format!("invalid tool: {id} pins a release no bundled pack pins"))
             }
-            Origin::Bundled if w.provision.is_none() => Some("pinned needs a provision section".to_owned()),
+            Origin::Bundled if w.pin.is_none() => Some("pinned needs a pin".to_owned()),
             _ => None,
         };
         if let Some(why) = why {
             ctx.issues.error(&file, ptr("/source", i), why);
         }
     }
-    let packages = w
-        .packages
-        .iter()
-        .flatten()
-        .filter_map(|(eco, pkg)| {
-            Some((ctx.resolve::<EcosystemId>(eco.as_str(), &file, ptr("/packages", eco))?, pkg.clone()))
-        })
-        .collect();
+    let package = package_of(&w, &file, ctx);
     let substitutes = w
         .substitutes
         .iter()
@@ -181,7 +179,7 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     let operations = operations(&w, &file, ctx);
     check_releases(&w, &file, ctx);
     check_templates(&w, &file, ctx);
-    check_provided(w.provided.as_ref(), &file, ctx);
+    check_values(w.values.as_ref(), &file, ctx);
     if let Some(audit) = &w.audit {
         check_audit(audit, &operations, &file, ctx);
     }
@@ -203,20 +201,19 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         |from: Option<&Version>, c| config(c, &from.map_or("/config".to_owned(), |v| ptr("/config", v)), &file, ctx);
     let configs = w.config.take().unwrap_or_default().map(config_of);
     let newest = configs.values().next_back().cloned();
-    let provision = if origin == Origin::Bundled { compile_provision(&w, &id, &file, ctx) } else { bundled_pin };
+    let pin = if origin == Origin::Bundled { compile_pin(&w, package.as_ref(), &id, &file, ctx) } else { bundled_pin };
     check_served(&operations, w.serve.as_ref(), &file, ctx);
     if let Some(serve) = &w.serve {
-        check_serve(serve, &|name| is_value(name, w.provided.as_ref()), &file, ctx);
+        check_serve(serve, &|name| is_value(name, w.values.as_ref()), &file, ctx);
     }
-    let needs = (w.needs.iter().flat_map(OneOrMany::as_slice).enumerate())
+    let requires = (w.requires.iter().flat_map(OneOrMany::as_slice).enumerate())
         .filter_map(|(i, n)| {
-            let at = ptr("/needs", i);
-            let ecosystem = ctx.resolve(&n.of, &file, at.clone())?;
-            let Some(range) = n.range.clone() else {
-                ctx.issues.error(&file, at, format!("{n} says no version: write those the tool works with (06.158)"));
-                return None;
-            };
-            Some(crate::model::support::Need { ecosystem, name: n.name.clone(), range })
+            let at = ptr("/requires", i);
+            if n.range.is_none() {
+                let why = format!("{n} says no version: write those the tool works with (06.158)");
+                ctx.issues.error(&file, at.clone(), why);
+            }
+            resolved(n, &file, at, ctx)
         })
         .collect();
     let preferred = w.preferred.as_ref().and_then(|p| {
@@ -235,9 +232,9 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         provenance: f.provenance(),
         description: w.description.clone(),
         sources: w.source.clone(),
-        path_names: w.path_names.take().unwrap_or_else(|| vec![id.to_string()]),
+        programs: w.programs.take().unwrap_or_else(|| vec![id.to_string()]),
         runtime: w.runtime.take(),
-        packages,
+        package,
         substitutes,
         version: w.version.take().unwrap_or_default(),
         releases: w.releases.take(),
@@ -249,11 +246,11 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         config: newest,
         configs,
         audit: w.audit.take(),
-        provision,
+        pin,
         serve: w.serve.take(),
         type_service,
-        provided: w.provided.take().unwrap_or_default().into_iter().collect(),
-        needs,
+        values: w.values.take().unwrap_or_default().into_iter().collect(),
+        requires,
         preferred,
         id,
     }
@@ -323,33 +320,66 @@ fn check_audit(a: &Audit, operations: &BTreeMap<OpName, Operation>, file: &FileR
     }
 }
 
-/// The values a `provided` entry's texts name are values of the tool (06.150).
-fn check_provided(provided: Option<&IndexMap<String, Provided>>, file: &FileRef, ctx: &mut Ctx<'_>) {
-    for (name, p) in provided.into_iter().flatten() {
-        let args = p.from.args.iter().enumerate();
-        let args = args.flat_map(|(i, a)| a.holes().map(move |h| (format!("from/args/{i}"), h)));
+/// The values the texts of an entry of `values` name are values of the tool (06.150).
+fn check_values(values: Option<&IndexMap<String, FromTool>>, file: &FileRef, ctx: &mut Ctx<'_>) {
+    for (name, p) in values.into_iter().flatten() {
+        let args = p.with.iter().enumerate();
+        let args = args.flat_map(|(i, a)| a.holes().map(move |h| (format!("with/{i}"), h)));
         let globs = p.kept_by.iter().enumerate().flat_map(|(i, g)| g.holes().map(move |h| (format!("kept_by/{i}"), h)));
-        for (at, hole) in args.chain(globs).filter(|(_, h)| !is_value(h.as_str(), provided)) {
+        for (at, hole) in args.chain(globs).filter(|(_, h)| !is_value(h.as_str(), values)) {
             let why = format!("{{{}}} is no value of this tool (06.150)", hole.as_str());
-            ctx.issues.error(file, format!("{}/{at}", ptr("/provided", name)), why);
+            ctx.issues.error(file, format!("{}/{at}", ptr("/values", name)), why);
         }
     }
 }
 
+/// `package`, its ecosystem resolved.
+fn resolved(package: &Package, file: &FileRef, at: String, ctx: &mut Ctx<'_>) -> Option<PackageOf> {
+    let ecosystem = ctx.resolve::<EcosystemId>(&package.of, file, at)?;
+    Some(PackageOf { ecosystem, name: package.name.clone(), range: package.range.clone() })
+}
+
+/// The tool's `package`: a name alone, its versions being those `releases` says.
+fn package_of(w: &wt::ToolFile, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<PackageOf> {
+    let package = w.package.as_ref()?;
+    if package.range.is_some() {
+        ctx.issues.error(file, "/package", format!("{package} says versions: a tool's are in `releases.covers`"));
+    }
+    resolved(package, file, "/package".into(), ctx)
+}
+
 /// A tool file's pin, if it has one.
-fn compile_provision(w: &wt::ToolFile, tool: &ToolId, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Provision> {
-    let pv = w.provision.as_ref()?;
-    let Some(source) = pv.source(tool.as_str(), w.packages.as_ref()) else {
-        ctx.issues.error(file, "/provision", "a pin is one release or one package: its own, or the tool's");
+fn compile_pin(
+    w: &wt::ToolFile,
+    package: Option<&PackageOf>,
+    tool: &ToolId,
+    file: &FileRef,
+    ctx: &mut Ctx<'_>,
+) -> Option<Pin> {
+    let Some(pin) = w.pin.as_ref() else {
+        for (key, given) in [("on_path_when", w.on_path_when.is_some()), ("installer", w.installer.is_some())] {
+            if given {
+                ctx.issues.error(file, ptr("", key), format!("`{key}` is about Forge's own copy: the tool has no pin"));
+            }
+        }
         return None;
     };
-    let expose = pv.expose.as_ref().map(|e| ctx.plan(Some(e), file, "/provision/expose".into(), Site::Expose));
-    Some(Provision {
+    let Some(source) = pin.source(package) else {
+        ctx.issues.error(
+            file,
+            "/pin",
+            "a pin is a download (`url`, `assets`), or the tool's `package`: it has neither",
+        );
+        return None;
+    };
+    let on_path_when = w.on_path_when.as_ref().map(|c| ctx.plan(Some(c), file, "/on_path_when".into(), Site::OnPath));
+    Some(Pin {
         tool: tool.clone(),
-        version: pv.version.clone(),
+        version: pin.version.clone(),
         source,
-        path: pv.path.clone().unwrap_or_default(),
-        installs: pv.installs.clone(),
-        expose,
+        program: w.programs.iter().flatten().next().cloned().unwrap_or_else(|| tool.to_string()),
+        linked: pin.linked.clone(),
+        installer: w.installer.clone(),
+        on_path_when,
     })
 }

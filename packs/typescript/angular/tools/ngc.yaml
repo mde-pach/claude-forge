@@ -23,8 +23,8 @@
 
 description: ngc, the Angular compiler of the project's `@angular/compiler-cli`
 source: [project]
-packages: {npm: "@angular/compiler-cli"}
-version: {from: manifest}
+package: npm:@angular/compiler-cli
+version: {from: package}
 releases:
   covers: 9.0.0
   tested: 22.2.3

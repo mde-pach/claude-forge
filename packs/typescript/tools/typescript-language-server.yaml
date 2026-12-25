@@ -4,9 +4,8 @@
 
 description: TypeScript's language server for Serena, through Forge's type service
 source: [project]
-provision:
-  version: "6.0.2"
-  package: {npm: typescript-language-server}
+package: npm:typescript-language-server
+pin: {version: 6.0.2}
 
 # The root unit's type service runs it for Serena's `typescript` language, started when Serena
 # first asks (06.133), on Node, driving the project's own tsserver (TypeScript 6 or earlier, or a

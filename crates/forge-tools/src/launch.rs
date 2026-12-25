@@ -80,7 +80,7 @@ impl Launch {
             kept_by.extend(env.root.iter().chain(&env.bin).cloned().map(KeptBy::Path));
         }
         kept_by.extend(
-            crate::provided::kept_globs(spec, &resolved.values)
+            crate::values::kept_globs(spec, &resolved.values)
                 .map(|pattern| KeptBy::Glob { base: dir.clone(), pattern }),
         );
         let identities = identities(&kept_by);

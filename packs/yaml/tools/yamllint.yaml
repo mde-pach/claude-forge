@@ -1,12 +1,12 @@
 # yamllint, Forge's own pinned YAML checker: one range, the pin (its
-# `provision`), proven on 1.38.0 through uvx. The yaml/valid rule calls `yamllint lint`:
+# `pin`), proven on 1.38.0 through uvx. The yaml/valid rule calls `yamllint lint`:
 # `-f parsable -c <config> <files>`, the config switching on only key-duplicates (a config without
 # `extends` enables only the rules it lists; syntax errors are always reported). Exit: 0 clean,
 # 1 an error found, 2 a warning only (not configured here).
 
 description: yamllint, Forge's own pinned YAML checker
 source: [pinned]
-packages: {pypi: "yamllint"}
+package: pypi:yamllint
 releases:
   covers: 1.38.0
   tested: 1.38.0
@@ -24,7 +24,6 @@ usage: {exit: [2], pattern: "^usage: yamllint"}
 errors: {stream: stderr}
 
 # Forge's pinned copy: where it is downloaded from.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures yamllint
-  expose: {files: [.yamllint, .yamllint.yaml, .yamllint.yml]}
-  version: "1.38.0"
+pin: {version: 1.38.0}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures yamllint
+on_path_when: {files: [.yamllint, .yamllint.yaml, .yamllint.yml]}

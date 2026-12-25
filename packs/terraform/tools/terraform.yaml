@@ -53,14 +53,13 @@ operations:
       exits: {ok: [0], found: [1]}
 usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
 errors: {stream: stderr, lines: '^(Error|│ Error): '}
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project with Terraform files
-  expose: {files: ["**/*.tf", "**/*.tofu"]}
+pin:
   version: 1.17.0
-  release:
-    url: https://releases.hashicorp.com/terraform/{version}/
-    assets:
-      Linux-x86_64: {file: 'terraform_{version}_linux_amd64.zip', sha256: c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67}
-      Linux-aarch64: {file: 'terraform_{version}_linux_arm64.zip', sha256: f32478134ffc6d710eec474bbd316652cdddc0f4e336973a3745e8d3a3309cdf}
-      Darwin-arm64: {file: 'terraform_{version}_darwin_arm64.zip', sha256: 7472a54cca911d46c0e399a5ebbce44444912d0d4dad7495f37f1fa51e7ca6b7}
-      Darwin-x86_64: {file: 'terraform_{version}_darwin_amd64.zip', sha256: 3773397524196e4ebbf7167e2b9fb478dff1962d555d649f616ba97ca446a143}
+  url: https://releases.hashicorp.com/terraform/{version}/
+  assets:
+    Linux-x86_64: {file: "terraform_{version}_linux_amd64.zip", sha256: c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67}
+    Linux-aarch64: {file: "terraform_{version}_linux_arm64.zip", sha256: f32478134ffc6d710eec474bbd316652cdddc0f4e336973a3745e8d3a3309cdf}
+    Darwin-arm64: {file: "terraform_{version}_darwin_arm64.zip", sha256: 7472a54cca911d46c0e399a5ebbce44444912d0d4dad7495f37f1fa51e7ca6b7}
+    Darwin-x86_64: {file: "terraform_{version}_darwin_amd64.zip", sha256: 3773397524196e4ebbf7167e2b9fb478dff1962d555d649f616ba97ca446a143}
+# on the agent's PATH only where the project uses it itself (06.101): a project with Terraform files
+on_path_when: {files: ["**/*.tf", "**/*.tofu"]}

@@ -1,5 +1,6 @@
 //! The one notation of a package (spec 02 Formats, "Package"): `npm:typescript <7`, `pypi:django >=5.0`.
 
+use forge_core::ids::EcosystemId;
 use forge_core::version::VersionRange;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -39,4 +40,15 @@ impl std::fmt::Display for Package {
         write!(f, "{}:{}", self.of, self.name)?;
         self.range.as_ref().map_or(Ok(()), |r| write!(f, " {r}"))
     }
+}
+
+/// A package of a loaded ecosystem, as the loader resolved it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackageOf {
+    /// Its ecosystem.
+    pub ecosystem: EcosystemId,
+    /// Its name.
+    pub name: String,
+    /// The versions meant; `None`: any.
+    pub range: Option<VersionRange>,
 }

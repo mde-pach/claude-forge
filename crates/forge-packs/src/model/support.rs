@@ -9,19 +9,20 @@ use std::sync::Arc;
 use forge_core::glob::{Glob, GlobTemplate};
 use forge_core::keypath::Segments;
 use forge_core::template::Template;
-use forge_core::version::{Version, VersionRange};
+use forge_core::version::Version;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::hook::Saved;
-use crate::ids::{CommandId, EcosystemId, OpName, RoleName, ToolId};
+use crate::ids::{CommandId, OpName, RoleName, ToolId};
 use crate::model::Provenance;
 use crate::model::condition::{Condition, Run};
+use crate::model::package::PackageOf;
 use crate::model::tool_audit::{Audit, CodePointer};
 use crate::model::tool_config::Config;
 use crate::model::tool_findings::{Copies, Findings, FindingsOf, NotReady, Prepared};
 use crate::model::tool_ops::{ValueHole, Word};
-use crate::model::tool_provision::Provision;
+use crate::model::tool_pin::Pin;
 use crate::model::tool_release::{ByRelease, Codes, Guide, Releases};
 use crate::model::tool_serve::TypesServe;
 use crate::model::tool_version::VersionRead;
@@ -84,48 +85,45 @@ pub(crate) const ENVIRONMENT_VALUE: &str = "environment.";
 pub enum Source {
     /// The project's environments.
     Project,
-    /// Forge's pin (`provision`).
+    /// Forge's pin (`pin`).
     Pinned,
     /// The search path.
     Path,
 }
 
-/// Values a tool takes from another tool's operation (spec 06 `provided`, 06.151).
+/// A value a tool takes from another tool's operation (spec 06 `values`, 06.151): each non-empty line it prints.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Provided {
-    /// The operation that gives them.
-    pub from: ProvidedFrom,
-    /// How its output splits into items.
-    pub each: Each,
+pub struct FromTool {
+    /// The operation that gives them, `<tool>/<operation>`.
+    #[schemars(with = "String")]
+    pub run: OperationOf,
+    /// The operation's arguments (filled as templates).
+    #[serde(default)]
+    pub with: Vec<Template<ValueHole>>,
     /// The files whose identities keep the answer across runs (filled as templates).
     #[serde(default)]
     pub kept_by: Vec<GlobTemplate<ValueHole>>,
 }
 
-/// The operation a provided value comes from.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ProvidedFrom {
+/// An operation of a tool, written `<tool>/<operation>`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(try_from = "String")]
+pub struct OperationOf {
     /// The tool.
-    #[schemars(with = "String")]
     pub tool: ToolId,
     /// Its operation.
-    #[schemars(with = "String")]
     pub op: OpName,
-    /// The operation's arguments (filled as templates).
-    #[serde(default)]
-    pub args: Vec<Template<ValueHole>>,
 }
 
-/// How a provider's output splits into items.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum Each {
-    /// Each non-empty line.
-    Line,
-    /// The whole output, trimmed.
-    Whole,
+impl TryFrom<String> for OperationOf {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<OperationOf, String> {
+        let (tool, op) = text.split_once('/').ok_or_else(|| format!("{text:?} is not <tool>/<operation>"))?;
+        let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
+        Ok(OperationOf { tool, op: OpName::parse(op).map_err(|e| e.to_string())? })
+    }
 }
 
 /// A tool that runs instead where its condition holds (spec 06.26).
@@ -291,17 +289,6 @@ pub enum Usage {
     },
 }
 
-/// A dependency a tool needs from a version (`needs`, 06.158): the project's language, as its ecosystem declares it.
-#[derive(Debug, Clone)]
-pub struct Need {
-    /// Its ecosystem.
-    pub ecosystem: EcosystemId,
-    /// Its name.
-    pub name: String,
-    /// The versions the tool works with.
-    pub range: VersionRange,
-}
-
 /// One of a process's output streams.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -347,11 +334,11 @@ pub struct Tool {
     /// Its sources, in order, never empty.
     pub sources: Vec<Source>,
     /// The names of its executable, in the order they are looked for.
-    pub path_names: Vec<String>,
+    pub programs: Vec<String>,
     /// The runtime it runs on (`node`), if any: no other's environment launches it (06.21).
     pub runtime: Option<String>,
-    /// Its package per ecosystem.
-    pub packages: BTreeMap<EcosystemId, String>,
+    /// Its package.
+    pub package: Option<PackageOf>,
     /// Its substitutes, in order.
     pub substitutes: Vec<Substitute>,
     /// How its version is read.
@@ -376,13 +363,13 @@ pub struct Tool {
     /// Its audit; `None`: not auditable.
     pub audit: Option<Audit>,
     /// Forge's pin, if any (bundled tools only).
-    pub provision: Option<Provision>,
+    pub pin: Option<Pin>,
     /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
     pub serve: Option<crate::model::tool_serve::Serve>,
     /// Values it takes from other tools' operations, by name (06.151).
-    pub provided: BTreeMap<String, Provided>,
-    /// The dependencies (a language) it needs, each from a version (`needs`, 06.158).
-    pub needs: Vec<Need>,
+    pub values: BTreeMap<String, FromTool>,
+    /// The dependencies (a language) it requires, each with its versions (`requires`, 06.158).
+    pub requires: Vec<PackageOf>,
     /// The tool Forge prefers to it for the same job (05.107).
     pub(crate) preferred: Option<Preferred>,
     /// The `type-service` code serving types (`serve.types.code`).
@@ -407,9 +394,9 @@ impl Tool {
         Some((if self.type_service.is_some() { types.language.as_str() } else { self.id.as_str() }, types))
     }
 
-    /// Whether its templates name a value of its unit as `name` (06.150): its environment's, or a provided one.
+    /// Whether its templates name a value of its unit as `name` (06.150): its environment's, or one of its `values`.
     pub fn is_value(&self, name: &str) -> bool {
-        name.starts_with(ENVIRONMENT_VALUE) || self.provided.contains_key(name)
+        name.starts_with(ENVIRONMENT_VALUE) || self.values.contains_key(name)
     }
 
     /// What its message says of a module that is not installed (06.82).
@@ -455,6 +442,11 @@ impl Tool {
         self.releases.as_ref().map(|r| &r.covers)
     }
 
+    /// Whether a version its file does not cover is another program: the tool is not there (06.28).
+    pub fn absent_when_not_covered(&self) -> bool {
+        self.releases.as_ref().is_some_and(|r| r.not_covered.is_some())
+    }
+
     /// The newest release the tool file has been proven on.
     pub fn tested(&self) -> Option<&Version> {
         self.releases.as_ref().map(|r| &r.tested)
@@ -462,7 +454,13 @@ impl Tool {
 
     /// Whether its sources take Forge's pin (a `pinned` entry, 06.24): the one answer to "is it pinned".
     pub fn is_pinned(&self) -> bool {
-        self.provision.is_some() && self.sources.contains(&Source::Pinned)
+        self.pin.is_some() && self.sources.contains(&Source::Pinned)
+    }
+
+    /// The package a project has its own copy of the tool by (06.158): the one whose version says which release a unit
+    /// runs. None where Forge never runs the project's copy (no `project` entry).
+    pub fn projects_package(&self) -> Option<&PackageOf> {
+        self.package.as_ref().filter(|_| self.sources.contains(&Source::Project))
     }
 
     /// Whether Forge drives it (it has `releases`), or only finds and reports it.

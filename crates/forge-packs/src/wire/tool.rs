@@ -9,12 +9,11 @@ use serde::{Deserialize, Deserializer};
 
 use super::OneOrMany;
 use super::condition::Condition;
-use crate::ids::EcosystemId;
 use crate::model::package::Package;
 use crate::model::support::{Operation, Source};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
-use crate::model::tool_provision::ProvisionFile;
+use crate::model::tool_pin::{Installer, PinFile};
 use crate::model::tool_release::{ByRelease, Releases};
 use crate::model::tool_serve::Serve;
 use crate::model::tool_version::VersionRead;
@@ -29,14 +28,13 @@ pub(crate) struct ToolFile {
     /// Where the executable comes from, in order.
     #[schemars(length(min = 1))]
     pub(crate) source: Vec<Source>,
-    /// The names of its executable; its id by default.
+    /// The names its executable can have, the first found being run (in Forge's pin, the first); its id by default.
     #[schemars(length(min = 1))]
-    pub(crate) path_names: Option<Vec<String>>,
+    pub(crate) programs: Option<Vec<String>>,
     /// The runtime it runs on (06.21).
     pub(crate) runtime: Option<String>,
-    /// The tool's package in each ecosystem.
-    #[schemars(with = "Option<BTreeMap<String, String>>")]
-    pub(crate) packages: Option<BTreeMap<EcosystemId, String>>,
+    /// The package that provides it: `pypi:ruff`.
+    pub(crate) package: Option<Package>,
     pub(crate) substitutes: Option<Vec<Substitute>>,
     pub(crate) version: Option<VersionRead>,
     pub(crate) releases: Option<Releases>,
@@ -57,11 +55,15 @@ pub(crate) struct ToolFile {
     pub(crate) renamed: BTreeMap<Version, BTreeMap<String, String>>,
     pub(crate) config: Option<ByRelease<Config>>,
     pub(crate) audit: Option<Audit>,
-    pub(crate) provision: Option<ProvisionFile>,
+    pub(crate) pin: Option<PinFile>,
+    /// Where the pin is on the agent's PATH, beside the projects that declare the tool: one that uses it itself.
+    pub(crate) on_path_when: Option<Condition>,
+    pub(crate) installer: Option<Installer>,
     pub(crate) serve: Option<Serve>,
-    pub(crate) provided: Option<IndexMap<String, crate::model::support::Provided>>,
-    /// The dependencies (a language) it needs, each with its versions: `pypi:python >=3.0.0` (06.158).
-    pub(crate) needs: Option<OneOrMany<Package>>,
+    /// Values its texts name, each asked of another tool: `{import_folders}`.
+    pub(crate) values: Option<IndexMap<String, crate::model::support::FromTool>>,
+    /// What a project must be on for the tool to work with it: `pypi:python >=3.0.0` (06.158).
+    pub(crate) requires: Option<OneOrMany<Package>>,
     /// The tool Forge prefers to this one for the same job, and the move to it (05.107).
     pub(crate) preferred: Option<Preferred>,
 }

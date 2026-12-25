@@ -22,7 +22,7 @@
 
 description: Jest, the project's own
 source: [project]
-packages: {npm: jest}
+package: npm:jest
 releases:
   covers: 20.0.0
   tested: 30.5.2

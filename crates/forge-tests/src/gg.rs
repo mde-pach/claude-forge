@@ -1,5 +1,5 @@
 //! `gg`, the test tool, and the rules that call it. Real programs only: `gg` is git, found on the search path
-//! (`path_names: [git]`). `git grep` is a real, fast linter that prints `path:line:text`, and `git -c
+//! (`programs: [git]`). `git grep` is a real, fast linter that prints `path:line:text`, and `git -c
 //! alias.out=!<script> out` runs a tiny shell script through a real tool, which lets a test make the tool print, exit
 //! or misbehave exactly as a behaviour needs.
 
@@ -51,7 +51,7 @@ pub fn gg() -> Value {
     json!({
         "description": "git grep, driven as a linter of TODO lines",
         "source": ["path"],
-        "path_names": ["git"],
+        "programs": ["git"],
         "releases": {"covers": "1.0.0", "tested": "99.0.0", "sources": {"1.0.0": "git grep --help"}},
         "operations": {
             "lint": {
@@ -109,7 +109,7 @@ pub fn unavailable() -> Value {
 /// Has `tool` found under its own id in `source`.
 pub fn from(tool: &mut Value, source: &[&str]) {
     tool["source"] = json!(source);
-    tool.as_object_mut().expect("a tool is a map").remove("path_names");
+    tool.as_object_mut().expect("a tool is a map").remove("programs");
 }
 
 /// Findings of `out` in `path:line:message` lines (exit 0 is a run that worked).

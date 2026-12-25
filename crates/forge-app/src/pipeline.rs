@@ -272,7 +272,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
 
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage> {
         let spec = self.tools.specs().get(tool)?;
-        let name = spec.packages.get(ecosystem)?.clone();
+        let name = spec.package.as_ref().filter(|p| p.ecosystem == *ecosystem)?.name.clone();
         let version = spec.oldest().map(|v| format!(">={v}")).unwrap_or_default();
         Some(DevPackage { name, version })
     }

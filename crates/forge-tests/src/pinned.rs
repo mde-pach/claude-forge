@@ -1,5 +1,5 @@
 //! The pinned tools the harness itself runs (Bun and uv, to install a fixture's packages): the release the bundled
-//! tool file's `provision` names, from Forge's tool cache when a test already had Forge install it, else unpacked once
+//! tool file's `pin` names, from Forge's tool cache when a test already had Forge install it, else unpacked once
 //! by the harness into `<shared cache>/harness/<tool>-<version>/`, from the release mirror's cache
 //! ([`crate::http::upstream`]) and checked against the pin's sha256.
 
@@ -17,16 +17,15 @@ use crate::process::must_run;
 /// The executable `<tool>` of the pin of the bundled tool `tool`.
 #[track_caller]
 pub fn pinned(tool: &str) -> PathBuf {
-    let provision = &bundled_tool(tool)["provision"];
-    let version = text(&provision["version"]);
+    let pin = &bundled_tool(tool)["pin"];
+    let version = text(&pin["version"]);
     if let Some(exe) = cached_pin(tool, version, tool) {
         return exe;
     }
     let dir = paths::shared_cache().join("harness").join(format!("{tool}-{version}"));
     if !dir.is_dir() {
-        let asset = asset(&provision["release"]["assets"]);
-        let url =
-            format!("{}{}", text(&provision["release"]["url"]), text(&asset["file"])).replace("{version}", version);
+        let asset = asset(&pin["assets"]);
+        let url = format!("{}{}", text(&pin["url"]), text(&asset["file"])).replace("{version}", version);
         unpack(&url, text(&asset["sha256"]), &dir);
     }
     find_named(&dir, tool).unwrap_or_else(|| panic!("no {tool} in {}", dir.display()))

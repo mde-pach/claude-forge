@@ -1,4 +1,4 @@
-//! Provided values (06.151): another tool's operation run once per unit and run, from the unit's directory, its
+//! The values a tool takes from others (06.151): another tool's operation run once per unit and run, from the unit's directory, its
 //! output split into items; kept across runs with the identities of the files its `kept_by` globs match.
 
 use std::borrow::Cow;
@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use forge_core::glob::{Filling, GlobTemplate};
 use forge_core::template::Template;
-use forge_packs::model::support::{Each, Provided, Tool};
+use forge_packs::model::support::{FromTool, Tool};
 use forge_packs::model::tool_ops::ValueHole;
 
 use crate::launch::KeptBy;
@@ -18,23 +18,23 @@ use crate::unit::UnitView;
 /// How long a provider may take (06.165): it may build what it answers from on its first run, and a hook waits for it.
 const LIMIT: Duration = Duration::from_secs(60);
 
-/// The items of `provided` for `spec` in `unit`, given the values already known (its environment's); a provider
+/// The items of `value` for `spec` in `unit`, given the values already known (its environment's); a provider
 /// that is unavailable or fails gives none, with a note in `notes`. One whose arguments name a value the unit has
 /// not (no environment) is not run and gives none, silently. The provider resolves through the table, like any
 /// other tool (06.11).
 pub(crate) fn items(
     table: &ToolTable<'_>,
     unit: &dyn UnitView,
-    (spec, provided): (&Tool, &Provided),
+    (spec, value): (&Tool, &FromTool),
     values: &BTreeMap<String, Vec<String>>,
     notes: &mut Vec<String>,
 ) -> Vec<String> {
-    let Some(args) = provided.from.args.iter().map(|a| fill(a, values)).collect::<Option<Vec<String>>>() else {
+    let Some(args) = value.with.iter().map(|a| fill(a, values)).collect::<Option<Vec<String>>>() else {
         return Vec::new();
     };
     let gave_nothing =
-        |why: &str| format!("{}: {} gave nothing ({why}); {} runs without it", spec.id, provided.from.tool, spec.id);
-    let call = OpCall { tool: provided.from.tool.clone(), op: provided.from.op.clone(), args };
+        |why: &str| format!("{}: {} gave nothing ({why}); {} runs without it", spec.id, value.run.tool, spec.id);
+    let call = OpCall { tool: value.run.tool.clone(), op: value.run.op.clone(), args };
     let resolved = match table.resolve(unit, &call.tool) {
         Ok(r) => r,
         Err(u) => {
@@ -54,9 +54,8 @@ pub(crate) fn items(
         OpInputs { cwd: Some(dir.clone()), timeout: LIMIT, unit: Some(unit.dir().to_owned()), ..OpInputs::default() };
     let argv: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();
     // a relative glob is the unit directory's
-    let globs: Vec<KeptBy> =
-        kept(provided, values).map(|pattern| KeptBy::Glob { base: dir.clone(), pattern }).collect();
-    let key = format!("provided|{}|{}|{}", dir.display(), argv.join(" "), crate::launch::identities(&globs));
+    let globs: Vec<KeptBy> = kept(value, values).map(|pattern| KeptBy::Glob { base: dir.clone(), pattern }).collect();
+    let key = format!("values|{}|{}|{}", dir.display(), argv.join(" "), crate::launch::identities(&globs));
     let text = match table.versions().answer(&key) {
         Some(text) => text,
         None => match bound.run(&table.runner(), &inputs).output() {
@@ -75,10 +74,7 @@ pub(crate) fn items(
             }
         },
     };
-    match provided.each {
-        Each::Line => text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect(),
-        Each::Whole => Some(text.trim().to_owned()).filter(|t| !t.is_empty()).into_iter().collect(),
-    }
+    text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect()
 }
 
 /// `word` with each placeholder given its value's first item; `None` when one has none.
@@ -105,15 +101,15 @@ fn expand(glob: &GlobTemplate<ValueHole>, values: &BTreeMap<String, Vec<String>>
     }
 }
 
-/// The globs keeping `provided`'s answer, given the values (06.151): relative ones are the unit directory's.
-fn kept<'a>(provided: &'a Provided, values: &'a BTreeMap<String, Vec<String>>) -> impl Iterator<Item = String> + 'a {
-    provided.kept_by.iter().flat_map(|g| expand(g, values))
+/// The globs keeping `value`'s answer, given the values (06.151): relative ones are the unit directory's.
+fn kept<'a>(value: &'a FromTool, values: &'a BTreeMap<String, Vec<String>>) -> impl Iterator<Item = String> + 'a {
+    value.kept_by.iter().flat_map(|g| expand(g, values))
 }
 
-/// The globs keeping every provided value of `spec`, given its values.
+/// The globs keeping every value of `spec`, given its values.
 pub(crate) fn kept_globs<'a>(
     spec: &'a Tool,
     values: &'a BTreeMap<String, Vec<String>>,
 ) -> impl Iterator<Item = String> + 'a {
-    spec.provided.values().flat_map(|p| kept(p, values))
+    spec.values.values().flat_map(|p| kept(p, values))
 }

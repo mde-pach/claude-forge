@@ -24,7 +24,7 @@
 
 description: ESLint, the project's own
 source: [project]
-packages: {npm: eslint}
+package: npm:eslint
 releases:
   covers: 9.0.0
   tested: 10.13.0

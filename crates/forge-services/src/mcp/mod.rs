@@ -11,6 +11,7 @@ use forge_core::ids::{PathComponent, ToolId};
 use forge_core::json_template::{Given, JsonTemplate};
 use forge_core::output::{Note, NoteKind};
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_pin::PackageHole;
 use forge_packs::model::tool_serve::{CommandHole, McpArg, McpServe, RootHole};
 use forge_tools::ToolSpecs;
 use forge_tools::provision::PinSource;
@@ -134,17 +135,16 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
 /// server run without Forge (`start.without_forge`, the tool's pinned package; `start.args` from the directory Claude Code started in), each word
 /// quoted for `sh`. The one place the MCP launch command is written.
 pub fn entry(tool: &ToolId, mcp: &McpServe, specs: &ToolSpecs) -> Result<Value, ServiceError> {
-    let pin = specs.get(tool).and_then(|s| s.provision.as_ref());
+    let pin = specs.get(tool).and_then(|s| s.pin.as_ref());
     let package = pin.and_then(|p| match &p.source {
-        PinSource::Package(package) => Some((package, &p.version)),
-        PinSource::Release(_) => None,
+        PinSource::Package(package) => Some((&package.name, p)),
+        PinSource::Release { .. } => None,
     });
     // a server without a pinned package has no `without_forge` (checked at load)
     let mut words: Vec<String> = Vec::new();
-    if let Some((package, version)) = package {
-        let installer = specs.installer(&package.ecosystem).and_then(|i| i.provision.as_ref()?.installs.as_ref());
-        let runtime = installer.and_then(|i| i.runtime.as_deref());
-        words.extend(mcp.start.without_forge.iter().map(|w| w.fill(|h| h.value(package, version, runtime).into())));
+    if let Some((package, pin)) = package {
+        let word = |h: &PackageHole| h.value(package, &pin.version, &pin.program).into();
+        words.extend(mcp.start.without_forge.iter().map(|w| w.fill(word)));
     }
     for arg in &mcp.start.args {
         match arg {

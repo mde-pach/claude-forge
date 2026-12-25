@@ -18,7 +18,7 @@
 
 description: GraphQL Code Generator, the project's own
 source: [project]
-packages: {npm: "@graphql-codegen/cli"}
+package: npm:@graphql-codegen/cli
 releases:
   covers: 2.0.0
   tested: 7.4.6

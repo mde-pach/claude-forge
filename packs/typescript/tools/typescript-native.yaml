@@ -4,10 +4,9 @@
 
 description: TypeScript 7, the native compiler, and its language server
 source: [project]
-provision:
-  version: "7.0.2"
-  package: {npm: typescript}
-  binary: "tsc"
+package: npm:typescript
+programs: [tsc]
+pin: {version: 7.0.2}
 
 # The root unit's type service runs it for Serena's `typescript_tsgo` language, started when
 # Serena first asks (06.133): the project's own native compiler (its `@typescript/<platform>`

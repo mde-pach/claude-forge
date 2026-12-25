@@ -23,7 +23,7 @@
 
 description: Prisma CLI
 source: [project]
-packages: {npm: "prisma"}
+package: npm:prisma
 releases:
   covers: 4.0.0
   # Prisma 8 (release candidates as npm's `latest`, 2026-12) removes `migrate dev/deploy` and

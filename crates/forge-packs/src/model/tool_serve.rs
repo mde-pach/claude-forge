@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::fields::{True, marker};
 use crate::model::holes::holes;
 use crate::model::tool_ops::ValueHole;
-use crate::model::tool_provision::{PackageHole, VersionHole};
+use crate::model::tool_pin::{PackageHole, VersionHole};
 
 holes! {
     /// What a native binary's path names.

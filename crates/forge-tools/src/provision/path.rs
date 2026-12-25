@@ -1,5 +1,5 @@
 //! The PATH directories that expose pins to a session (06.100–06.102): `<cache>/path/<tool>/` holds links to the
-//! executables a pin's `provision.path` names.
+//! executables a pin's `linked` names.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -8,25 +8,25 @@ use std::path::{Path, PathBuf};
 
 use forge_core::ids::ToolId;
 
-use super::{InstallState, Provision, ProvisionError, Provisioner};
+use super::{InstallState, Pin, ProvisionError, Provisioner};
 
 impl Provisioner<'_> {
-    /// Links each installed pin's `provision.path` executables into `<cache>/path/<tool>/`, and removes every
+    /// Links each installed pin's `linked` executables into `<cache>/path/<tool>/`, and removes every
     /// other entry of `<cache>/path/` (06.100).
     pub fn link_path_dirs(&self) -> Result<(), Box<(ToolId, ProvisionError)>> {
         let mut keep: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for pin in self.specs.iter().filter_map(|s| s.provision.as_ref()).filter(|p| !p.path.is_empty()) {
+        for pin in self.specs.iter().filter_map(|s| s.pin.as_ref()).filter(|p| !p.linked.is_empty()) {
             if let InstallState::Installed { exe, .. } = self.state(pin) {
                 self.link_path_dir(pin, &exe)?;
-                keep.insert(pin.tool.to_string(), pin.path.clone());
+                keep.insert(pin.tool.to_string(), pin.linked.clone());
             }
         }
         prune_path_root(&self.home.path_root(), &keep);
         Ok(())
     }
 
-    /// Links the pin's `provision.path` executables, beside its installed `exe`, into its PATH directory.
-    fn link_path_dir(&self, pin: &Provision, exe: &Path) -> Result<(), Box<(ToolId, ProvisionError)>> {
+    /// Links the pin's `linked` executables, beside its installed `exe`, into its PATH directory.
+    fn link_path_dir(&self, pin: &Pin, exe: &Path) -> Result<(), Box<(ToolId, ProvisionError)>> {
         let dir = self.home.path_dir(&pin.tool);
         let fail =
             |e: io::Error| Box::new((pin.tool.clone(), Self::cache_err(pin, "cannot link its PATH directory")(e)));
@@ -34,7 +34,7 @@ impl Provisioner<'_> {
         if fs::symlink_metadata(&dir).is_ok_and(|m| !m.is_dir()) {
             fs::remove_file(&dir).map_err(&fail)?;
         }
-        for name in &pin.path {
+        for name in &pin.linked {
             forge_core::fs::symlink_atomic(&dir.join(name), &exe.with_file_name(name)).map_err(|e| fail(e.source))?;
         }
         Ok(())

@@ -20,7 +20,7 @@
       "description": "Where the executable comes from, in order.",
       "minItems": 1
     },
-    "path_names": {
+    "programs": {
       "type": [
         "array",
         "null"
@@ -28,7 +28,7 @@
       "items": {
         "type": "string"
       },
-      "description": "The names of its executable; its id by default.",
+      "description": "The names its executable can have, the first found being run (in Forge's pin, the first); its id by default.",
       "minItems": 1
     },
     "runtime": {
@@ -38,15 +38,12 @@
       ],
       "description": "The runtime it runs on (06.21)."
     },
-    "packages": {
+    "package": {
       "type": [
-        "object",
+        "string",
         "null"
       ],
-      "additionalProperties": {
-        "type": "string"
-      },
-      "description": "The tool's package in each ecosystem."
+      "description": "The package that provides it: `pypi:ruff`."
     },
     "substitutes": {
       "type": [
@@ -184,10 +181,31 @@
         }
       ]
     },
-    "provision": {
+    "pin": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Provision"
+          "$ref": "#/$defs/Pin"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "on_path_when": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Condition"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where the pin is on the agent's PATH, beside the projects that declare the tool: one that uses it itself."
+    },
+    "installer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Installer"
         },
         {
           "type": "null"
@@ -204,16 +222,17 @@
         }
       ]
     },
-    "provided": {
+    "values": {
       "type": [
         "object",
         "null"
       ],
       "additionalProperties": {
-        "$ref": "#/$defs/Provided"
-      }
+        "$ref": "#/$defs/FromTool"
+      },
+      "description": "Values its texts name, each asked of another tool: `{import_folders}`."
     },
-    "needs": {
+    "requires": {
       "anyOf": [
         {
           "$ref": "#/$defs/OneOrMany2"
@@ -222,7 +241,7 @@
           "type": "null"
         }
       ],
-      "description": "The dependencies (a language) it needs, each with its versions: `pypi:python >=3.0.0` (06.158)."
+      "description": "What a project must be on for the tool to work with it: `pypi:python >=3.0.0` (06.158)."
     },
     "preferred": {
       "anyOf": [
@@ -254,7 +273,7 @@
         {
           "type": "string",
           "const": "pinned",
-          "description": "Forge's pin (`provision`)."
+          "description": "Forge's pin (`pin`)."
         },
         {
           "type": "string",
@@ -608,10 +627,6 @@
           "type": "boolean",
           "description": "Whether the answer is kept in `<state>/facts/` while the executable's identity holds (06.12, 06.13); else\nit is asked once per run.",
           "default": true
-        },
-        "uncovered": {
-          "$ref": "#/$defs/Uncovered",
-          "description": "What an uncovered version gives."
         }
       },
       "description": "The `version` section."
@@ -620,17 +635,9 @@
       "type": "string",
       "enum": [
         "output",
-        "manifest"
+        "package"
       ],
       "description": "Where the version is read."
-    },
-    "Uncovered": {
-      "type": "string",
-      "enum": [
-        "note",
-        "absent"
-      ],
-      "description": "What an uncovered version resolves to (06.28)."
     },
     "Releases": {
       "type": "object",
@@ -646,6 +653,17 @@
             "null"
           ],
           "description": "The first release past them, which Forge does not drive; absent: every later one is covered."
+        },
+        "not_covered": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NotCovered"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a version it does not cover counts as; without it, the tool is there and Forge does not drive it."
         },
         "tested": {
           "type": "string",
@@ -691,6 +709,13 @@
         "sources"
       ],
       "description": "The releases a tool file covers (`releases`)."
+    },
+    "NotCovered": {
+      "type": "string",
+      "enum": [
+        "absent"
+      ],
+      "description": "What a version of the tool that its file does not cover counts as (06.28)."
     },
     "Guide": {
       "type": "object",
@@ -1651,112 +1676,50 @@
       ],
       "description": "A plain-sources unit: it has one of `files` and none of `without` (06.105)."
     },
-    "Provision": {
+    "Pin": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "version": {
-          "type": "string"
+          "type": "string",
+          "description": "The release."
         },
-        "release": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Release"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "package": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "The package it pins, by its ecosystem; without one or a release, the tool's (`packages`)."
-        },
-        "binary": {
+        "url": {
           "type": [
             "string",
             "null"
           ],
-          "description": "The executable the package provides."
-        },
-        "sha256": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          }
-        },
-        "path": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "expose": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Condition"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "installs": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Installs"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "version"
-      ],
-      "description": "The `provision` section as a file writes it."
-    },
-    "Release": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "url": {
-          "type": "string",
-          "description": "The directory URL, ending in `/` (`{version}` substituted).",
+          "description": "Where its downloads are, an `https://` address ending in `/`. Without it, the pin is the tool's `package`.",
           "pattern": "^https://.*/$"
-        },
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The executables taken out of the asset; the first is the tool's executable (the tool's id by default)."
         },
         "assets": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/Asset"
           },
-          "description": "The assets, by platform key (`Darwin-arm64`, `Linux-x86_64-musl`, …).",
+          "description": "The download for each platform (`Darwin-arm64`, `Linux-x86_64-musl`, …).",
           "minProperties": 1
+        },
+        "linked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Executables that the tools Forge starts find by name."
         }
       },
       "required": [
-        "url",
-        "assets"
+        "version"
       ],
-      "description": "A release pin: `https://` assets checked against a sha256 per platform."
+      "description": "The one release of the tool that Forge installs itself, when the project has none: its package, or a download.",
+      "dependentRequired": {
+        "url": [
+          "assets"
+        ],
+        "assets": [
+          "url"
+        ]
+      }
     },
     "Asset": {
       "type": "object",
@@ -1764,34 +1727,34 @@
       "properties": {
         "file": {
           "type": "string",
-          "description": "The file name under the release URL (`{version}` substituted when downloading)."
+          "description": "The file's name under `url`; `{version}` is the pinned version."
         },
         "sha256": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$",
-          "description": "Its sha256."
+          "description": "Its checksum: a download that does not match is not installed."
         }
       },
       "required": [
         "file",
         "sha256"
       ],
-      "description": "One platform's release asset."
+      "description": "The download for one platform."
     },
-    "Installs": {
+    "Installer": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "ecosystem": {
           "type": "string",
-          "description": "The ecosystem whose packages it installs."
+          "description": "The packages it installs: `pypi`, `npm`."
         },
         "args": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "The installer's arguments."
+          "description": "Its words to install one package in `{dir}`."
         },
         "env": {
           "type": "object",
@@ -1805,22 +1768,18 @@
           "items": {
             "type": "string"
           },
-          "description": "Variables removed for it."
+          "description": "Variables of the person's or the project's environment that it does not get."
         },
-        "manifest": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/InstallManifest"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A manifest written into the tool directory first."
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Files written in `{dir}` before it runs, by name."
         },
-        "bin": {
+        "program": {
           "type": "string",
-          "description": "Where the installed executable is, under the tool directory."
+          "description": "Where it puts the package's executable, in `{dir}`."
         },
         "launch": {
           "type": [
@@ -1830,41 +1789,15 @@
           "items": {
             "type": "string"
           },
-          "description": "A launcher written as `bin/<binary>` when the executable needs one."
-        },
-        "runtime": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The version of the runtime it installs on, pinned (`{runtime}`)."
+          "description": "The words that run that executable, when it does not run by itself."
         }
       },
       "required": [
         "ecosystem",
         "args",
-        "bin"
+        "program"
       ],
-      "description": "What an installer pin installs and how (`provision.installs`, 06.89)."
-    },
-    "InstallManifest": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string",
-          "description": "Its file name."
-        },
-        "text": {
-          "type": "string",
-          "description": "Its text."
-        }
-      },
-      "required": [
-        "file",
-        "text"
-      ],
-      "description": "A manifest written into the tool directory before the installer runs."
+      "description": "For a tool that installs packages: how it installs one that Forge pins, away from the project's settings."
     },
     "Serve": {
       "type": "object",
@@ -2731,17 +2664,20 @@
       ],
       "description": "The inputs of a tool that replaces a text of its file."
     },
-    "Provided": {
+    "FromTool": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "from": {
-          "$ref": "#/$defs/ProvidedFrom",
-          "description": "The operation that gives them."
+        "run": {
+          "type": "string",
+          "description": "The operation that gives them, `<tool>/<operation>`."
         },
-        "each": {
-          "$ref": "#/$defs/Each",
-          "description": "How its output splits into items."
+        "with": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The operation's arguments (filled as templates)."
         },
         "kept_by": {
           "type": "array",
@@ -2752,51 +2688,9 @@
         }
       },
       "required": [
-        "from",
-        "each"
+        "run"
       ],
-      "description": "Values a tool takes from another tool's operation (spec 06 `provided`, 06.151)."
-    },
-    "ProvidedFrom": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
-          "type": "string",
-          "description": "The tool."
-        },
-        "op": {
-          "type": "string",
-          "description": "Its operation."
-        },
-        "args": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The operation's arguments (filled as templates)."
-        }
-      },
-      "required": [
-        "tool",
-        "op"
-      ],
-      "description": "The operation a provided value comes from."
-    },
-    "Each": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "line",
-          "description": "Each non-empty line."
-        },
-        {
-          "type": "string",
-          "const": "whole",
-          "description": "The whole output, trimmed."
-        }
-      ],
-      "description": "How a provider's output splits into items."
+      "description": "A value a tool takes from another tool's operation (spec 06 `values`, 06.151): each non-empty line it prints."
     },
     "Preferred": {
       "type": "object",

@@ -8,6 +8,7 @@ use std::sync::Mutex;
 
 use forge_packs::ids::{EcosystemId, FactName, RoleName, SourceName};
 use forge_packs::model::condition::EvalTime;
+use forge_packs::model::package::PackageOf;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
 use forge_packs::{Catalog, ProjectConfig};
@@ -270,14 +271,10 @@ impl<'c> ProjectFacts<'c> {
         self.deps(unit).of(ecosystem)?.get(&self.normalise(ecosystem, package))
     }
 
-    /// The dependency on one of `packages` that a tool of theirs has in the unit: the unit's own, else, for a workspace
+    /// The dependency on `package` that a tool of it has in the unit: the unit's own, else, for a workspace
     /// member that declares none, its project root's (06.20, 06.158).
-    pub fn tool_dependency<'e>(
-        &self,
-        unit: UnitId,
-        packages: impl IntoIterator<Item = (&'e EcosystemId, &'e String)> + Clone,
-    ) -> Option<&Dependency> {
-        let of = |u: UnitId| packages.clone().into_iter().find_map(|(eco, name)| self.dependency(u, eco, name));
+    pub fn tool_dependency(&self, unit: UnitId, package: &PackageOf) -> Option<&Dependency> {
+        let of = |u: UnitId| self.dependency(u, &package.ecosystem, &package.name);
         of(unit).or_else(|| of(self.units.get(unit).project_root()))
     }
 

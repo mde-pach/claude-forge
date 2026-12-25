@@ -12,10 +12,11 @@ fn with(tool: Value, rule: Value) -> Project {
     p
 }
 
-/// `gg`, installed by the npm package `gg-lint`.
+/// `gg`, installed by the npm package `gg-lint`, else from the search path.
 fn packaged_gg() -> Value {
     let mut tool = gg();
-    tool["packages"] = json!({"npm": "gg-lint"});
+    tool["source"] = json!(["project", "path"]);
+    tool["package"] = json!("npm:gg-lint");
     tool
 }
 
@@ -25,6 +26,25 @@ fn gg_lint_at(version: &str) -> String {
 }
 
 const FIXME: &[&str] = &["grep", "--no-index", "-n", "-e", "FIXME", "--", "{files}"];
+
+#[test]
+fn s06_15_a_tool_whose_command_does_not_tell_its_version_has_its_package_s() {
+    // `vue-tsc --version` prints TypeScript's, here 5.9.2
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("types", run_rule("vue-tsc", "typecheck")));
+    p.file(
+        "package.json",
+        r#"{"name": "app", "private": true, "devDependencies": {"vue-tsc": "3.1.0", "typescript": "5.9.2"}}"#,
+    );
+    p.file(".gitignore", "node_modules/\n").file("app.txt", "x\n");
+    p.install_npm_tools().commit("init");
+
+    let tools = &p.status_json()["tools"];
+
+    // read as 5.9.2, it would be newer than the releases the tool file was proven on (06.42)
+    assert_eq!(tools["versions"], json!([]), "{tools}");
+    assert!(!tools["missing"].to_string().contains("vue-tsc"), "{tools}");
+}
 
 #[test]
 fn s06_34_an_operation_call_takes_the_words_of_the_installed_release() {
@@ -207,6 +227,16 @@ fn s06_158_a_rule_about_a_tool_the_project_has_outside_its_span_is_set_aside() {
 }
 
 #[test]
+fn s06_158_h_the_projects_version_of_a_tool_that_only_forge_runs_sets_nothing_aside() {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("yaml", yamllint_rule()));
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"yamllint==1.0.0\"]\n");
+    p.file("app.yaml", "a: 1\na: 2\n");
+
+    p.check_all().exit(1).has_finding("t/yaml");
+}
+
+#[test]
 fn s06_158_g_a_workspace_member_that_declares_nothing_has_its_roots_version() {
     let project = |root: &str| {
         let p = Project::new();
@@ -262,11 +292,11 @@ fn s06_158_b_a_norm_about_a_tool_outside_its_span_does_not_hold() {
 }
 
 #[test]
-fn s06_158_c_a_tool_that_needs_a_newer_language_than_the_project_s_is_set_aside() {
+fn s06_158_c_a_tool_that_requires_a_newer_language_than_the_project_s_is_set_aside() {
     let project = |pyproject: &str| {
         let p = Project::new();
         let mut tool = gg();
-        tool["needs"] = json!(["pypi:python >=3.0.0"]);
+        tool["requires"] = json!(["pypi:python >=3.0.0"]);
         p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
         p.file("pyproject.toml", pyproject);
         p.file("app.txt", "TODO\n");

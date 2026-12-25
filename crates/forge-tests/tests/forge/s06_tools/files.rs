@@ -7,7 +7,7 @@ use super::support::*;
 #[test]
 fn s06_3_a_project_tool_replaces_the_bundled_one_and_status_lists_it() {
     let p = Project::new();
-    p.pack(&Pack::new("t").tool("actionlint", bundled_without_provision(ACTIONLINT)));
+    p.pack(&Pack::new("t").tool("actionlint", bundled_for_a_project(ACTIONLINT)));
 
     let run = p.forge(["status"]);
 
@@ -18,7 +18,7 @@ fn s06_3_a_project_tool_replaces_the_bundled_one_and_status_lists_it() {
 fn s06_5_b_a_replaced_pinned_tool_keeps_the_bundled_pin() {
     let p = actionlint_project();
     pinned(ACTIONLINT);
-    p.pack(&Pack::new("u").tool("actionlint", bundled_without_provision(ACTIONLINT)));
+    p.pack(&Pack::new("u").tool("actionlint", bundled_for_a_project(ACTIONLINT)));
 
     let run = p.check_all();
 

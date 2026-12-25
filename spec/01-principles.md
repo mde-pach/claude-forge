@@ -68,7 +68,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 - **01.15** A bundled pack and a project pack are loaded, validated and planned by the same loader, with the same
   schemas.
 - **01.16** Two powers are bundled-only: pack extensions (code ships inside the binary) and tool downloads (a
-  project pack's tool cannot declare a `provision` section).
+  project pack's tool cannot declare a `pin`).
 - **01.17** A pack's identity is its path: pack id `python/django`, rule id `python/django/csrf-exempt`, tool id the
   file stem. No file repeats its id in a field.
 - **01.18** Rules are data: one YAML file per rule, with tests that are its examples; adding a rule is adding a file.

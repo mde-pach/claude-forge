@@ -10,8 +10,7 @@
 //!   resolution per tool and unit), 06.16 (a pin is never asked its version), 06.32 (resolutions are not stored), 06.43
 //!   (one runner), 06.57 (one function answers the config location), 06.117 (the supervision numbers), 06.142 (a
 //!   pointer to chapters 09 and 10), 06.160 (what templates must hold: the readers' tests read their output).
-//! - Not arrangeable from a repository, since only bundled packs provision and serve (06.4): 06.90 (a repackaged
-//!   binary with another sha256), 06.143 (a `types` section without its code entry).
+//! - Not arrangeable from a repository, since only bundled packs pin and serve (06.4): 06.143 (a `types` section without its code entry).
 //! - 06.95, but for a redirect of a mirror over plain HTTP: the timeouts are 15 s to 15 minutes, the size limit is 512 MiB
 //!   to serve and write on each run, and a redirect from HTTPS to plain HTTP needs a server whose certificate this
 //!   machine's store trusts. The proxy is tested under 06.93, the refusal of plain HTTP under 12.54.

@@ -67,7 +67,14 @@ fn s10_32_a_server_is_added_to_mcp_json_and_allowed() {
     let line = entry["args"][1].as_str().unwrap_or_default();
     let forge = "command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp serena; exec uvx --python ";
     assert!(line.starts_with(forge), "{entry}");
-    assert!(line.contains(" --from serena-agent=="), "the pin is named: {entry}");
+    // without Forge, the same pinned Serena, whole command
+    let teammate = format!(
+        "3.12 --from serena-agent=={} serena start-mcp-server --project-from-cwd --context claude-code \
+         --agent-interface tools --enable-web-dashboard false --open-web-dashboard false --enable-gui-log-window false \
+         --log-level WARNING",
+        bundled_pin("serena")
+    );
+    assert_eq!(line.strip_prefix(forge), Some(&*teammate), "{entry}");
     let s = settings(&p);
     assert!(strings_at(&s, "enabledMcpjsonServers").contains(&"serena".to_string()));
     assert!(strings_at(&s, "permissions.allow").contains(&"mcp__serena".to_string()));

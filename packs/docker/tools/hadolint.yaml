@@ -1,13 +1,12 @@
 # hadolint, Forge's own pinned Dockerfile linter: one range, the pin
-# (its `provision`), proven on 2.15.1 (the hadolint-bin wheel through uvx; its binary's sha256 is
-# the upstream release's, `provision.package.sha256`). The docker rules call `hadolint lint
+# (its own release), proven on 2.15.1. The docker rules call `hadolint lint
 # <code>...`: `--disable-ignore-pragma --no-fail --no-color -f tty -c <yaml> <files>`. With
 # --no-fail the exit is 0 whatever it finds; 1 is a usage error or an unreadable file; a config it
 # cannot parse is printed and ignored (exit 0).
 
 description: hadolint, Forge's own pinned Dockerfile linter
 source: [pinned]
-packages: {pypi: "hadolint-bin"}
+package: pypi:hadolint-bin
 releases:
   covers: 2.15.1
   tested: 2.15.1
@@ -29,14 +28,15 @@ operations:
 usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
 errors: {stream: stderr}
 
-# Forge's pinned copy: the hadolint-bin wheel, whose binary must be the upstream release's
-# (https://github.com/hadolint/hadolint/releases/tag/v2.15.1).
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures hadolint
-  expose: {files: [.hadolint.yaml, .hadolint.yml]}
-  version: "2.15.1"
-  sha256:
-    Linux-x86_64: "c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507"
-    Linux-aarch64: "f6198ef8090f404dbb771abfee086eb8c48ac177f30da7fd3510aca35b344b5d"
-    Darwin-arm64: "5c09f3213f8e40406abe048233d985eebef336d4a6a20021be47fadb6cf480a2"
-    Darwin-x86_64: "ffe9bb18b23d5ed1eae50237aecdbb523d016e96da0bd4e7aa432040acfc3fde"
+# the package is how a Python project declares it; the pin is hadolint's own release
+# (https://github.com/hadolint/hadolint/releases/tag/v2.15.1)
+pin:
+  version: 2.15.1
+  url: https://github.com/hadolint/hadolint/releases/download/v{version}/
+  assets:
+    Linux-x86_64: {file: hadolint-linux-x86_64, sha256: c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507}
+    Linux-aarch64: {file: hadolint-linux-arm64, sha256: f6198ef8090f404dbb771abfee086eb8c48ac177f30da7fd3510aca35b344b5d}
+    Darwin-arm64: {file: hadolint-macos-arm64, sha256: 5c09f3213f8e40406abe048233d985eebef336d4a6a20021be47fadb6cf480a2}
+    Darwin-x86_64: {file: hadolint-macos-x86_64, sha256: ffe9bb18b23d5ed1eae50237aecdbb523d016e96da0bd4e7aa432040acfc3fde}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures hadolint
+on_path_when: {files: [.hadolint.yaml, .hadolint.yml]}
