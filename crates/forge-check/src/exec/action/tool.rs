@@ -182,7 +182,7 @@ fn drop_uninstalled(
                 };
                 job.unit.dependencies.get(eco)?.keys().find(provides).cloned()
             };
-            let Some(dist) = bound.spec().packages.keys().find_map(provider) else {
+            let Some(dist) = bound.spec().package.as_ref().and_then(|p| provider(&p.ecosystem)) else {
                 return true;
             };
             dropped.push((dist, module.to_owned()));

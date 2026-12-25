@@ -26,7 +26,7 @@ pub mod tool_audit;
 pub mod tool_config;
 pub mod tool_findings;
 pub mod tool_ops;
-pub mod tool_provision;
+pub mod tool_pin;
 pub mod tool_release;
 pub mod tool_serve;
 pub mod tool_version;

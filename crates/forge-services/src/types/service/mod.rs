@@ -4,7 +4,7 @@
 //! `unregister` are answered there at once. The rest goes to the host's thread ([`host`]), which runs the units
 //! their starters load and hands each question to the instance of the server it is for: one thread per instance, which owns its
 //! language server (under its own [`Supervisor`]) and answers its questions in order; with nothing to do it loads
-//! the project of a language that preloads.
+//! the files its server's code names (`preload`).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::PathBuf;
@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 use forge_core::output::Note;
 use forge_core::world::clock::Clock;
 use forge_core::world::proc::Proc;
+use forge_packs::model::tool_serve::language_id;
 use forge_sdk::types::{LanguageClients, ServerError, ServerLaunch, TypeServer, verdicts};
 
 use super::config::TypesConfig;
@@ -273,14 +274,13 @@ impl Service<'_> {
             log: self.log_path.clone(),
             files: self.config.files.clone(),
         };
-        let preload = language.preload;
         let t = Instant::now();
         let clients = Clients(ClientWorld {
             proc: self.world.proc,
             supervision: self.world.supervision,
             waits: self.world.waits,
         });
-        let started = match &language.code {
+        let started = match &launched.code {
             Some(name) => self.world.code.start(name, &launch, &clients),
             None => forge_sdk::lsp::Lsp::start(&launch, &clients).map(|s| Box::new(s) as Box<dyn TypeServer>),
         };
@@ -292,10 +292,8 @@ impl Service<'_> {
             }
         };
         self.log.line(&format!("started {} in {} ms", server.describe(), t.elapsed().as_millis()));
-        if preload {
-            self.preload.retain(|p| p.0 != lang);
-            self.preload.extend(server.preload().into_iter().map(|f| (lang.to_owned(), f)));
-        }
+        self.preload.retain(|p| p.0 != lang);
+        self.preload.extend(server.preload().into_iter().map(|f| (lang.to_owned(), f)));
         if let Some(slot) = self.slots.get_mut(lang) {
             slot.server = Some(server);
         }
@@ -409,15 +407,16 @@ impl Service<'_> {
     }
 
     /// Files changed (06.128): one of the `type_environment` roles restarts the servers; a source file is re-sent
-    /// to the servers whose `watch` takes its extension.
+    /// to the servers that read it, by its extension.
     fn changed(&mut self, paths: &[String]) {
         let root = self.config.root.clone();
         for (lang, slot) in &mut self.slots {
             let Some(server) = slot.server.as_mut() else {
                 continue;
             };
-            let watch = self.config.languages.get(lang).map(|l| &l.watch);
-            for p in paths.iter().filter(|p| watch.is_some_and(|w| w.takes(p))) {
+            let launched = self.config.languages.get(lang).and_then(|l| l.launch.as_ref().ok());
+            let read = |p: &str| launched.is_some_and(|l| language_id(&l.server.language_ids, p.as_ref()).is_some());
+            for p in paths.iter().filter(|p| read(p)) {
                 server.changed(&root.join(p));
             }
         }

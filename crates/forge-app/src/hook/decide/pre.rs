@@ -51,7 +51,7 @@ fn command_line(ctx: &Ctx<'_>, line: &Line) -> Option<String> {
     Some(if offered.is_empty() { by_hand } else { format!("{by_hand}\n\n{ON_DEMAND_HEADING}\n{}", offered.join("\n")) })
 }
 
-/// Every policy of this level on the call, with the server facet's refusal, under the one precedence (09.41).
+/// Every policy of this level on the call, with what a server's tool file refuses, under the one precedence (09.41).
 fn policies(ctx: &Ctx<'_>, call: &Call, reading: &Reading<'_>, effects: &mut Vec<Effect>) -> Result<Answer, HookError> {
     if !ctx.scope.applied() {
         return Ok(Answer::NoOpinion);

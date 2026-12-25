@@ -123,10 +123,8 @@ impl RuleCases<'_> {
             }
             let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
             let spec = self.tools.specs().get(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
-            let pin = spec
-                .provision
-                .as_ref()
-                .ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
+            let pin =
+                spec.pin.as_ref().ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
             // Forge's own pin of the installer, for the test run: a failure is this machine's, not one of the case
             // project's tools (no note of a missing tool)
             let exe = self.tools.provisioner().ensure(pin).map_err(|e| format!("{tool}: {e}"))?;

@@ -24,7 +24,7 @@
 
 description: ESLint, the project's own
 source: [project]
-packages: {npm: eslint}
+package: npm:eslint
 releases:
   covers: 9.0.0
   tested: 10.13.0
@@ -115,36 +115,33 @@ audit:
   applies:
     files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
     deps: {npm: eslint}
-serve:
-  types:
-    language: typescript
-    label: ESLint
-    watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
-    servers:
-      - name: eslint server
-        run:
-          - {tool: eslint-server}
-        args: [--stdio]
-        languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
-        capabilities: {diagnostic: {}}
-        # the settings VS Code's ESLint extension sends (its server reads them all); `options` are
-        # the ESLint class's, `overrideConfigFile` the personal layer `-c` gives the command line
-        configuration:
-          "":
-            validate: "on"
-            packageManager: npm
-            # ESLint 9's and 10's `ESLint` class reads the flat config; the server's flat-config
-            # switch looks for 8.x's `FlatESLint`, which 10 no longer exports (verified 10.13.0)
-            useESLintClass: true
-            experimental: {useFlatConfig: false}
-            codeAction: {disableRuleComment: {enable: false, location: separateLine}, showDocumentation: {enable: false}}
-            codeActionOnSave: {mode: all}
-            format: false
-            quiet: false
-            onIgnoredFiles: "off"
-            options: {overrideConfigFile: "{personal_layer}"}
-            rulesCustomizations: []
-            run: onType
-            problems: {shortenToSingleLine: false}
-            nodePath: null
-            workingDirectory: {mode: location}
+language_server:
+  language: typescript
+  label: ESLint
+  servers:
+    - name: eslint server
+      run: eslint-server
+      args: [--stdio]
+      language_ids: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, js: javascript, mjs: javascript, cjs: javascript, jsx: javascriptreact}
+      capabilities: {diagnostic: {}}
+      # the settings VS Code's ESLint extension sends (its server reads them all); `options` are
+      # the ESLint class's, `overrideConfigFile` the personal layer `-c` gives the command line
+      configuration:
+        "":
+          validate: "on"
+          packageManager: npm
+          # ESLint 9's and 10's `ESLint` class reads the flat config; the server's flat-config
+          # switch looks for 8.x's `FlatESLint`, which 10 no longer exports (verified 10.13.0)
+          useESLintClass: true
+          experimental: {useFlatConfig: false}
+          codeAction: {disableRuleComment: {enable: false, location: separateLine}, showDocumentation: {enable: false}}
+          codeActionOnSave: {mode: all}
+          format: false
+          quiet: false
+          onIgnoredFiles: "off"
+          options: {overrideConfigFile: "{personal_layer}"}
+          rulesCustomizations: []
+          run: onType
+          problems: {shortenToSingleLine: false}
+          nodePath: null
+          workingDirectory: {mode: location}

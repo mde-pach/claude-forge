@@ -113,7 +113,7 @@ pub(crate) enum Tool {
         /// What the edit does to the file's text.
         change: EditChange,
     },
-    /// A tool of a tool's server (`mcp__<server>__<tool>`); its kind is the server facet's (09.3).
+    /// A tool of a tool's server (`mcp__<server>__<tool>`); its kind is what its tool file says (09.3).
     Server {
         /// The server.
         server: String,
@@ -248,12 +248,12 @@ impl Call {
                 Act::tool(*tool, path.as_slice(), start)
             }
             Tool::Server { tool, .. } => {
-                let does = server.and_then(|server| server.edits.get(tool));
+                let does = server.and_then(|server| server.tools.edit.get(tool));
                 let stands_for = match server.map(|server| server.kind(tool)) {
                     Some(ServerTool::Read) => Some(FileTool::Read),
                     Some(ServerTool::Edit) => {
                         change = Some(Cow::Owned(does.map_or(EditChange::Unknown, |does| self.server_change(does))));
-                        let writes = matches!(does, Some(McpEdit::Write(_)));
+                        let writes = does.is_some_and(|does| does.content.is_some());
                         Some(if writes { FileTool::Write } else { FileTool::Edit })
                     }
                     Some(ServerTool::Refused(says)) => {
@@ -272,9 +272,9 @@ impl Call {
         Reading { act: act.followed(|path| [placed(path), physically(path)]), change, refused, snapshotted }
     }
 
-    /// The paths a server's call names, under the server's `paths` keys, the empty ones left out.
+    /// The paths a server's call names, in its inputs that name files (`path_inputs`), the empty ones left out.
     fn server_paths(&self, server: &KnownServer) -> Vec<&str> {
-        let given = server.paths.iter().filter_map(|key| self.input.get(key));
+        let given = server.tools.path_inputs.iter().filter_map(|key| self.input.get(key));
         let each = given.flat_map(|v| v.as_array().map_or(std::slice::from_ref(v), Vec::as_slice));
         each.filter_map(Value::as_str).filter(|p| !p.is_empty()).collect()
     }
@@ -282,15 +282,15 @@ impl Call {
     /// What a server's edit does to its file's text, as `does` reads the call's input.
     fn server_change(&self, does: &McpEdit) -> EditChange {
         let text = |key: &str| self.input.get(key).and_then(Value::as_str).map(str::to_owned);
-        let change = match does {
-            McpEdit::Write(content) => text(content).map(EditChange::Whole),
-            McpEdit::Replace(r) if r.literal.iter().all(|(key, v)| self.input.get(key) == Some(v)) => {
-                let all = r.all.as_ref().and_then(|key| self.input.get(key)) == Some(&Value::Bool(true));
-                let every = if all { Every::All } else { Every::First };
-                let texts = text(&r.find).zip(text(&r.with));
-                texts.map(|(old, new)| EditChange::Replace(Replacement { old, new, every }))
-            }
-            McpEdit::Replace(_) => None,
+        let replaced = || {
+            let texts = text(does.old.as_ref()?).zip(text(does.new.as_ref()?));
+            let (old, new) = texts.filter(|_| does.if_input.iter().all(|(key, v)| self.input.get(key) == Some(v)))?;
+            let all = does.all.as_ref().and_then(|key| self.input.get(key)) == Some(&Value::Bool(true));
+            Some(EditChange::Replace(Replacement { old, new, every: if all { Every::All } else { Every::First } }))
+        };
+        let change = match &does.content {
+            Some(content) => text(content).map(EditChange::Whole),
+            None => replaced(),
         };
         change.unwrap_or(EditChange::Unknown)
     }

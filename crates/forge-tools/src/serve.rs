@@ -1,131 +1,285 @@
-//! What forge-services needs to start a tool's server: which of the `serve` section's launch candidates (typed in
-//! forge-packs, checked at load) is available (06.120, 06.123). Supervision, fingerprints and logs are
-//! forge-services' own.
+//! The program and the files a tool's language server runs with in a unit (06.120, 06.123): of the servers its
+//! `language_server` gives, the first whose program is of a version the project has. Supervision, fingerprints and logs
+//! are forge-services'.
 
+use std::collections::BTreeMap;
+use std::fmt;
 use std::path::{Path, PathBuf};
 
-use forge_core::glob::{Filling, Glob, GlobTemplate, expand};
+use forge_core::glob::expand;
 use forge_core::ids::{EcosystemId, ToolId};
-use forge_core::platform::Platform;
 use forge_core::version::Version;
-use forge_packs::model::tool_serve::PlatformHole;
-pub use forge_packs::model::tool_serve::{Candidate, Names, PackageVersion};
+use forge_packs::model::ecosystem::Ecosystem;
+use forge_packs::model::package::PackageOf;
+use forge_packs::model::support::Tool;
+use forge_packs::model::tool_pin::PinSource;
+use forge_packs::model::tool_serve::{Candidate, LanguageServer, PackageFile, PinFile, Run, Server};
 
 use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
-use crate::unit::UnitView;
+use crate::unit::{UnitView, installed_version, package_dir};
 
-/// How an available candidate is started.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Launchable {
-    /// Run this resolved tool (its argv), or name this file of its install.
-    Tool {
-        /// The tool.
-        resolved: ResolvedTool,
-        /// The install file, when the candidate names one.
-        file: Option<PathBuf>,
-    },
-    /// This file.
-    File(PathBuf),
-    /// This script, run by the resolved runtime.
-    Script {
-        /// The runtime.
-        runtime: ResolvedTool,
-        /// The script.
-        script: PathBuf,
-    },
-}
-
-/// What choosing a candidate needs from the world around the unit.
-pub struct LaunchContext<'a, 'w> {
+/// Where a server's program is looked for: a unit's tools and packages.
+#[derive(Clone, Copy)]
+pub struct Places<'a, 'w> {
     /// The Project's tool table.
     pub table: &'a ToolTable<'w>,
     /// The unit.
     pub unit: &'a dyn UnitView,
-    /// The machine.
-    pub platform: Platform,
-    /// The directory a package's files are under (`node_modules/<package>`), for native and script candidates.
-    pub package_dir: Option<&'a Path>,
-    /// The installed version of a package, by ecosystem and name.
-    pub installed: &'a dyn Fn(&EcosystemId, &str) -> Option<Version>,
-    /// The runtime tools that may run a script (`runtimes`).
-    pub runtimes: &'a [ToolId],
+    /// The ecosystems, which say where a package is.
+    pub ecosystems: &'a BTreeMap<EcosystemId, Ecosystem>,
 }
 
-/// Why no candidate is available.
+/// What a server runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum NoLaunch {
-    /// A tool candidate's tool is unavailable (its reason gives the note, 06.120).
-    Unavailable(Unavailable),
-    /// No candidate is available: the server's `missing` text applies.
-    Missing,
+pub enum Program {
+    /// A tool.
+    Tool(ResolvedTool),
+    /// A file of a package.
+    File(PackagedFile),
 }
 
-/// The first existing file under `base` matching `pattern` (06.123): its segments globs of one name each, hidden
-/// names included, matches tried in name order so the choice is the same on every machine.
-fn first_match(base: &Path, pattern: &Glob) -> Option<PathBuf> {
-    expand(base, pattern.as_str()).into_iter().next()
+/// A file of a package, as found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackagedFile {
+    /// The file.
+    pub path: PathBuf,
+    /// The package's version.
+    pub version: Version,
+    /// What runs it; `None`: it runs by itself.
+    pub runs_on: Option<ResolvedTool>,
 }
 
-/// The first available candidate, in order (06.123). A candidate's file may hold globs (expanded under its base,
-/// first match in name order). A tool candidate's unavailability is kept, so the server
-/// fails with that reason's note when nothing else is available.
-pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Result<Launchable, NoLaunch> {
-    let mut unavailable: Option<Unavailable> = None;
-    for c in candidates {
-        let found = match c {
-            Candidate::Tool { tool, file } => match cx.table.resolve(cx.unit, tool) {
-                Ok(resolved) => in_install(resolved, file.as_ref()),
-                Err(u) => {
-                    unavailable.get_or_insert(u);
-                    None
-                }
-            },
-            Candidate::Project { path, version } => {
-                let holds = version.as_ref().is_none_or(|v| v.holds((cx.installed)(&v.ecosystem, &v.package).as_ref()));
-                holds.then(|| first_match(cx.unit.root(), path)).flatten().map(Launchable::File)
+impl Program {
+    /// Its command line.
+    pub fn command(&self) -> Vec<String> {
+        match self {
+            Program::Tool(tool) => tool.argv.clone(),
+            Program::File(file) => {
+                let runtime = file.runs_on.iter().flat_map(|r| r.argv.iter().cloned());
+                runtime.chain([file.path.to_string_lossy().into_owned()]).collect()
             }
-            Candidate::Native { native, platforms, arches } => {
-                native_file(cx, native, platforms.as_ref(), arches.as_ref()).map(Launchable::File)
-            }
-            Candidate::Script { script } => script_run(cx, script),
-        };
-        if let Some(launchable) = found {
-            return Ok(launchable);
         }
     }
-    Err(unavailable.map_or(NoLaunch::Missing, NoLaunch::Unavailable))
+
+    /// The versions it is of: its own, then its runtime's.
+    pub fn versions(&self) -> Vec<&Version> {
+        match self {
+            Program::Tool(tool) => tool.version.iter().collect(),
+            Program::File(file) => {
+                std::iter::once(&file.version).chain(file.runs_on.iter().filter_map(|r| r.version.as_ref())).collect()
+            }
+        }
+    }
 }
 
-/// A tool candidate's launch: the tool, with the file of its install the candidate names (none when no file
-/// matches).
-fn in_install(resolved: ResolvedTool, file: Option<&Glob>) -> Option<Launchable> {
-    let file = match file {
-        Some(f) => Some(resolved.install.as_deref().and_then(|d| first_match(d, f))?),
-        None => None,
-    };
-    Some(Launchable::Tool { resolved, file })
+/// The server a unit runs, found.
+#[derive(Debug)]
+pub struct Chosen<'s> {
+    /// Its entry.
+    pub server: &'s Server,
+    /// Its program.
+    pub program: Program,
+    /// The files its texts name.
+    pub files: BTreeMap<String, PathBuf>,
 }
 
-/// A native candidate's file for this machine, under the package's directory.
-fn native_file(
-    cx: &LaunchContext<'_, '_>,
-    native: &GlobTemplate<PlatformHole>,
-    platforms: Option<&Names>,
-    arches: Option<&Names>,
-) -> Option<PathBuf> {
-    let (os, arch) = (cx.platform.os_name(), cx.platform.arch_name());
-    let platform = platforms.map_or(Some(os), |n| n.release_name(os))?;
-    let arch = arches.map_or(Some(arch), |n| n.release_name(arch))?;
-    let native = native.fill(|h| match h {
-        PlatformHole::Platform => Filling::Text(platform.into()),
-        PlatformHole::Arch => Filling::Text(arch.into()),
-    });
-    first_match(cx.package_dir?, &native)
+/// Why a program or a file is not found. The later ones say more: of several candidates, theirs is said.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NotFound {
+    /// The package is not installed in the project.
+    NoPackage {
+        /// Its name.
+        package: String,
+        /// Where it would be.
+        place: Option<String>,
+    },
+    /// It is, at another version.
+    OtherVersion {
+        /// Its name.
+        package: String,
+        /// The version installed.
+        version: Version,
+    },
+    /// The package has no such file, or several.
+    NoFile {
+        /// Its name.
+        package: String,
+        /// Its version.
+        version: Version,
+        /// The file, as the tool file writes it.
+        file: String,
+    },
+    /// None of the tools that run it is available.
+    NoRuntime {
+        /// The package's name.
+        package: String,
+        /// Its version.
+        version: Version,
+        /// The tools.
+        runs_on: Vec<ToolId>,
+    },
+    /// A tool is unavailable.
+    Unavailable(Unavailable),
 }
 
-/// A script candidate's launch: the package's script, run by the first runtime that resolves.
-fn script_run(cx: &mut LaunchContext<'_, '_>, script: &Glob) -> Option<Launchable> {
-    let script = first_match(cx.package_dir?, script)?;
-    let runtime = cx.runtimes.iter().find_map(|rt| cx.table.resolve(cx.unit, rt).ok())?;
-    Some(Launchable::Script { runtime, script })
+impl NotFound {
+    /// Whether the project's version says to look at the next server.
+    fn is_version(&self) -> bool {
+        self.rank() <= 1
+    }
+
+    fn rank(&self) -> u8 {
+        match self {
+            NotFound::NoPackage { .. } => 0,
+            NotFound::OtherVersion { .. } => 1,
+            NotFound::NoFile { .. } => 2,
+            NotFound::NoRuntime { .. } | NotFound::Unavailable(_) => 3,
+        }
+    }
+
+    /// The one that says more, the first of two alike.
+    fn or(self, next: NotFound) -> NotFound {
+        if next.rank() > self.rank() { next } else { self }
+    }
+}
+
+impl fmt::Display for NotFound {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            NotFound::NoPackage { package, place } => {
+                let place = place.iter().map(|p| format!(" ({p}/{package})")).collect::<String>();
+                write!(f, "the project has no {package} package{place}: install the project's dependencies")
+            }
+            NotFound::OtherVersion { package, version } => {
+                write!(f, "Forge has no server for the project's {package} {version}")
+            }
+            NotFound::NoFile { package, version, file } => {
+                write!(f, "{package} {version} is installed without the program for this machine ({file})")
+            }
+            NotFound::NoRuntime { package, version, runs_on } => {
+                let runtimes = runs_on.iter().map(ToString::to_string).collect::<Vec<_>>().join(" or ");
+                write!(f, "{package} {version} runs on {runtimes}, which is not available here")
+            }
+            NotFound::Unavailable(why) => why.fmt(f),
+        }
+    }
+}
+
+impl Places<'_, '_> {
+    /// The server `tool` runs in the unit, with its files: the servers in order, one whose program is of no version the
+    /// project has left out (06.123).
+    pub fn server<'s>(&self, tool: &ToolId, serves: &'s LanguageServer) -> Result<Chosen<'s>, NotFound> {
+        let mut why: Option<NotFound> = None;
+        for server in &serves.servers {
+            match self.program(tool, server) {
+                Ok(program) => {
+                    let file = |(name, c): (&String, &_)| Ok((name.clone(), self.first(c)?.path));
+                    let files =
+                        server.files.iter().map(|(n, c)| (n, c.as_slice())).map(file).collect::<Result<_, _>>()?;
+                    return Ok(Chosen { server, program, files });
+                }
+                Err(no) if no.is_version() => why = Some(why.map_or_else(|| no.clone(), |w| w.or(no.clone()))),
+                Err(no) => return Err(no),
+            }
+        }
+        // a tool file has a server (checked at load)
+        Err(why.unwrap_or(NotFound::Unavailable(Unavailable::NoTool { tool: tool.clone() })))
+    }
+
+    fn program(&self, tool: &ToolId, server: &Server) -> Result<Program, NotFound> {
+        let tool = match &server.run {
+            Some(Run::Program(candidates)) => return self.first(candidates.as_slice()).map(Program::File),
+            Some(Run::Tool(other)) => other,
+            None => tool,
+        };
+        self.table.resolve(self.unit, tool).map(Program::Tool).map_err(NotFound::Unavailable)
+    }
+
+    /// The first candidate there is, else the reason that says the most.
+    fn first(&self, candidates: &[Candidate]) -> Result<PackagedFile, NotFound> {
+        let mut why: Option<NotFound> = None;
+        for candidate in candidates {
+            let found = match candidate {
+                Candidate::Package(c) => self.in_project(c),
+                Candidate::Pin(c) => self.in_pin(c),
+            };
+            match found {
+                Ok(file) => return Ok(file),
+                Err(no) => {
+                    why = Some(match why {
+                        None => no,
+                        Some(w) => w.or(no),
+                    });
+                }
+            }
+        }
+        Err(why.expect("a candidate list is not empty (its schema)"))
+    }
+
+    fn in_project(&self, c: &PackageFile) -> Result<PackagedFile, NotFound> {
+        let PackageOf { ecosystem, name, range } = &c.package;
+        let absent = || NotFound::NoPackage {
+            package: name.clone(),
+            place: self.ecosystems.get(ecosystem).and_then(default_dir).map(str::to_owned),
+        };
+        let eco = self.ecosystems.get(ecosystem).ok_or_else(absent)?;
+        let dir = package_dir(self.unit, eco, name).ok_or_else(absent)?;
+        let version = installed_version(self.unit, eco, name).ok_or_else(absent)?;
+        if range.as_ref().is_some_and(|r| !r.contains(&version)) {
+            return Err(NotFound::OtherVersion { package: name.clone(), version });
+        }
+        self.in_package(name, version, &dir, (c.file.as_str(), &c.runs_on))
+    }
+
+    fn in_pin(&self, c: &PinFile) -> Result<PackagedFile, NotFound> {
+        let none = || NotFound::Unavailable(Unavailable::NoTool { tool: c.pin.clone() });
+        let pin = self.table.specs().get(&c.pin).and_then(|t| t.pin.as_ref()).ok_or_else(none)?;
+        // its pin is a package's (checked at load)
+        let PinSource::Package(package) = &pin.source else { return Err(none()) };
+        let install = self.table.pin_dir(pin).map_err(NotFound::Unavailable)?;
+        let packages = self.ecosystems.get(&package.ecosystem).and_then(default_dir).unwrap_or_default();
+        let dir = install.join(packages).join(&package.name);
+        self.in_package(&package.name, pin.version.version().clone(), &dir, (c.file.as_str(), &c.runs_on))
+    }
+
+    /// `file` of the package in `dir`, whose links are followed: a package manager's store has beside it what it
+    /// depends on. A glob of several matches is none: which one is this machine's is not known.
+    fn in_package(
+        &self,
+        package: &str,
+        version: Version,
+        dir: &Path,
+        (file, runs_on): (&str, &[ToolId]),
+    ) -> Result<PackagedFile, NotFound> {
+        let package = package.to_owned();
+        let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+        let [path] = <[PathBuf; 1]>::try_from(expand(&real, file)).map_err(|_| NotFound::NoFile {
+            package: package.clone(),
+            version: version.clone(),
+            file: file.to_owned(),
+        })?;
+        let path = std::fs::canonicalize(&path).unwrap_or(path);
+        if runs_on.is_empty() {
+            return Ok(PackagedFile { path, version, runs_on: None });
+        }
+        match runs_on.iter().find_map(|tool| self.table.resolve(self.unit, tool).ok()) {
+            Some(runtime) => Ok(PackagedFile { path, version, runs_on: Some(runtime) }),
+            None => Err(NotFound::NoRuntime { package, version, runs_on: runs_on.to_vec() }),
+        }
+    }
+
+    /// The variables the program of `tool`'s server is launched with (06.44): its own tool's.
+    pub fn env(&self, program: &Program) -> BTreeMap<String, String> {
+        let tool =
+            |t: &ResolvedTool| self.table.specs().get(&t.tool).map(|spec: &std::sync::Arc<Tool>| spec.env.clone());
+        match program {
+            Program::Tool(t) => tool(t).unwrap_or_default(),
+            Program::File(_) => BTreeMap::new(),
+        }
+    }
+}
+
+/// Where an ecosystem's packages are by default (`node_modules`).
+fn default_dir(ecosystem: &Ecosystem) -> Option<&str> {
+    ecosystem.environment.as_ref()?.default_dir()
 }

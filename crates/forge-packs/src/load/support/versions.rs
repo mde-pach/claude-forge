@@ -9,7 +9,7 @@ use indexmap::IndexMap;
 use crate::ids::OpName;
 use crate::issues::ptr;
 use crate::load::Ctx;
-use crate::model::support::{ENVIRONMENT_VALUE, Operation, Provided};
+use crate::model::support::{ENVIRONMENT_VALUE, FromTool, Operation};
 use crate::model::tool_findings::{Findings, FindingsOf, Prepared};
 use crate::model::tool_ops::Word;
 use crate::wire::tool as wt;
@@ -118,7 +118,7 @@ pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, c
             let p = ptr(&ptr("/operations", name), "args");
             let p = from.map_or(p.clone(), |v| ptr(&p, v));
             let names: BTreeSet<Cow<'_, str>> = words.iter().flat_map(Word::names).collect();
-            let known = |n: &str| of_a_call(n) || is_value(n, w.provided.as_ref()) || OF_THE_RUN.contains(&n);
+            let known = |n: &str| of_a_call(n) || is_value(n, w.values.as_ref()) || OF_THE_RUN.contains(&n);
             for n in names.iter().filter(|n| !known(n)) {
                 let why = format!("{{{n}}} is not declared by the operation {name} (06.38)");
                 ctx.issues.error(file, p.clone(), why);
@@ -132,9 +132,9 @@ pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, c
     }
 }
 
-/// Whether a template of the tool may name `name` as a value of its unit (06.150), given what the tool file provides.
-pub(super) fn is_value(name: &str, provided: Option<&IndexMap<String, Provided>>) -> bool {
-    name.starts_with(ENVIRONMENT_VALUE) || provided.is_some_and(|p| p.contains_key(name))
+/// Whether a template of the tool may name `name` as a value of its unit (06.150), given the tool file's `values`.
+pub(super) fn is_value(name: &str, values: Option<&IndexMap<String, FromTool>>) -> bool {
+    name.starts_with(ENVIRONMENT_VALUE) || values.is_some_and(|v| v.contains_key(name))
 }
 
 /// Whether the placeholder `n` is what a call gives: its arguments, its files, the base.

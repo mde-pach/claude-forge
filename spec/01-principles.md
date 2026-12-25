@@ -68,7 +68,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
 - **01.15** A bundled pack and a project pack are loaded, validated and planned by the same loader, with the same
   schemas.
 - **01.16** Two powers are bundled-only: pack extensions (code ships inside the binary) and tool downloads (a
-  project pack's tool cannot declare a `provision` section).
+  project pack's tool cannot declare a `pin`).
 - **01.17** A pack's identity is its path: pack id `python/django`, rule id `python/django/csrf-exempt`, tool id the
   file stem. No file repeats its id in a field.
 - **01.18** Rules are data: one YAML file per rule, with tests that are its examples; adding a rule is adding a file.
@@ -342,7 +342,8 @@ chapter that restates a term uses this definition.
   ecosystem data, data (01).
 - **Language**: a named set of source files with a grammar and a type-serving tool, declared in an `ecosystem.yaml`
   (03).
-- **Launch candidate**: one way to obtain a file or command a server needs; the first available is used (06).
+- **Launch candidate**: one place a server's program, or a file it needs, is looked for; the first there is is used
+  (06).
 - **Launcher (of a tool)**: the script on the agent's `PATH`, named as a tool's executable, that runs the agent's own
   call of the tool as Forge's rules run it (06.102).
 - **Layering**: how Forge's settings reach a tool: `include` or `owned-keys` (06).

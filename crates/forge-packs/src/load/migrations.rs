@@ -7,12 +7,12 @@ use std::collections::BTreeMap;
 
 use forge_core::version::{Version, VersionRange};
 
-use crate::ids::{CapabilityId, EcosystemId, PackId, ToolId};
+use crate::ids::{CapabilityId, PackId, ToolId};
 use crate::issues::Issues;
 use crate::model::Provenance;
 use crate::model::condition::{Atom, Condition, DepOf, DepOn, Node, Plan};
 use crate::model::items::{Capability, Deliver, Migration, Norm, Offer, Pack};
-use crate::model::package::Package;
+use crate::model::package::{Package, PackageOf};
 use crate::model::support::Tool;
 use crate::model::tool_release::Guide;
 use crate::model::values::Places;
@@ -24,13 +24,14 @@ struct Move {
     provenance: Provenance,
 }
 
-/// The unit depends on one of `tool`'s packages, in `range` (any version without one).
-fn uses(tool: &Tool, range: Option<&VersionRange>) -> Node {
-    let one = |(eco, name): (&EcosystemId, &String)| DepOn {
-        of: DepOf::Ecosystem(eco.clone()),
-        package: Package { of: eco.to_string(), name: name.clone(), range: range.cloned() },
+/// The unit depends on `package`, in `range` (any version without one).
+fn uses(package: &PackageOf, range: Option<&VersionRange>) -> Node {
+    let PackageOf { ecosystem, name, .. } = package;
+    let on = DepOn {
+        of: DepOf::Ecosystem(ecosystem.clone()),
+        package: Package { of: ecosystem.to_string(), name: name.clone(), range: range.cloned() },
     };
-    Node::Atom(Atom::Dep { packages: tool.packages.iter().map(one).collect(), places: Places::default() })
+    Node::Atom(Atom::Dep { packages: vec![on], places: Places::default() })
 }
 
 fn plan(node: Node) -> Condition<Plan> {
@@ -48,19 +49,21 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
         out.push(Move { pack: pack.clone(), migration, provenance: tool.provenance.clone() });
     };
     let declares = tool.preferred.is_some() || tool.releases.as_ref().is_some_and(|r| r.moves().next().is_some());
-    if declares && tool.packages.is_empty() {
+    if !declares {
+        return Vec::new();
+    }
+    let Some(package) = &tool.package else {
         issues.error(
             &tool.provenance.file,
             "",
-            "a tool with a migration declares `packages`: the project's dependency on it is what says it uses it (05.107)",
+            "a tool with a migration says its `package`: the project's dependency on it is what says it uses it (05.107)",
         );
         return Vec::new();
-    }
+    };
     if let Some(p) = &tool.preferred {
-        let to = tools.get(&p.tool);
-        let when = match to.filter(|t| !t.packages.is_empty()) {
-            Some(t) => Node::All(vec![uses(tool, None), Node::Not(Box::new(uses(t, None)))]),
-            None => uses(tool, None),
+        let when = match tools.get(&p.tool).and_then(|t| t.package.as_ref()) {
+            Some(to) => Node::All(vec![uses(package, None), Node::Not(Box::new(uses(to, None)))]),
+            None => uses(package, None),
         };
         let name = format!("{}-to-{}", tool.id, p.tool);
         push(name, tool.id.to_string(), p.tool.to_string(), plan(when), &p.guide);
@@ -68,7 +71,7 @@ fn of_tool(tool: &Tool, tools: &BTreeMap<ToolId, Tool>, issues: &mut Issues) -> 
     let Some(releases) = &tool.releases else { return out };
     let Some(newest) = releases.sources.keys().next_back() else { return out };
     for (from, to, guide) in releases.moves() {
-        let when = plan(uses(tool, Some(&VersionRange::span(from, Some(to)))));
+        let when = plan(uses(package, Some(&VersionRange::span(from, Some(to)))));
         let (name, old) = match from {
             Some(from) => (label(from), format!("{} {from} to before {to}", tool.id)),
             None => (format!("before-{}", to.major()), format!("{} before {to}", tool.id)),

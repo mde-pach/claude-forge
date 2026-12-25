@@ -14,7 +14,7 @@
 
 description: black, the project's own
 source: [project, pinned]
-packages: {pypi: black}
+package: pypi:black
 preferred:
   tool: ruff
   guide: |
@@ -56,8 +56,6 @@ operations:
 usage: {exit: [2], pattern: "^Error: (No such option|Invalid value|Got unexpected extra argument)"}
 errors: {stream: stderr, lines: '^error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
-needs: [pypi:python >=3.0.0]
-provision:
-  version: "26.12.0"
-  # on the agent's PATH where the project declares black (06.101); Forge's pin stands in when its environment has none
-  path: [black]
+requires: [pypi:python >=3.0.0]
+# on the agent's PATH where the project declares black (06.101); Forge's pin stands in when its environment has none
+pin: {version: 26.12.0, linked: [black]}

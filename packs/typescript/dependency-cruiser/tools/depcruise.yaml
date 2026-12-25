@@ -18,7 +18,7 @@
 
 description: dependency-cruiser, the project's own
 source: [project]
-packages: {npm: "dependency-cruiser"}
+package: npm:dependency-cruiser
 releases:
   covers: 16.0.0
   tested: 18.7.2

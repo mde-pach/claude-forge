@@ -16,23 +16,28 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | Section | Says |
 |---|---|
 | `source` | Where the executable comes from, in order. Required. |
-| `packages` | The tool's package in each ecosystem (`{pypi: ruff}`). |
+| `programs` | The names its executable can have, tried in order. By default, the tool's id. |
+| `package` | The tool's package (`pypi:ruff`). |
 | `version` | How its version is read (`--version` output, or the installed package's manifest). |
 | `releases`, `operations` | The releases it covers, and the words each operation is run with and how its output becomes findings (`findings`). Without them, Forge finds and reports the tool but does not drive it. |
-| `needs` | The language release it works from: `["pypi:python >=3.0.0"]`. A project whose language is older has everything about the tool set aside. |
+| `requires` | The language release it works from: `["pypi:python >=3.0.0"]`. A project whose language is older has everything about the tool set aside. |
 | `usage` | How the tool says its command line is wrong. |
 | `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
 | `codes`, `renamed` | The diagnostic codes each release added, and the ones it renamed. |
 | `config` | Where the project configures it, and how Forge's layer is included. |
 | `audit` | How Forge checks that the config reports a rule's codes as errors. |
-| `provision` | Forge's pinned release (bundled packs only). |
-| `serve` | Servers: the type service's language servers, the LSP clients relayed to them, an MCP server (bundled packs only). |
+| `values` | Values its templates name that another tool's operation prints. |
+| `pin` | The one release Forge installs itself (bundled packs only). |
+| `on_path_when` | Where Claude's shell gets the pinned tool, besides where the project declares it (bundled packs only). |
+| `installer` | For uv and Bun: how they install a package Forge pins (bundled packs only). |
+| `language_server` | The language server Forge keeps running for it (bundled packs only). |
+| `mcp` | The MCP server it is, for Claude Code (bundled packs only). |
 
 ## Source and resolution
 
 ```yaml
 source: [project, pinned]
-packages: {pypi: ruff}
+package: pypi:ruff
 ```
 
 Each source entry yields an executable or nothing; the first that yields wins:
@@ -42,23 +47,23 @@ Each source entry yields an executable or nothing; the first that yields wins:
   [Ecosystems](../ecosystems-and-languages/#environments)). Where the unit declares the tool's
   package and the environment lacks it, the next entry runs, with a note.
 - `pinned`: Forge's pinned release, from its tool cache.
-- `path`: an executable of the tool's name (or one of its `path_names`) on the search path.
+- `path`: an executable of the tool's name (or one of its `programs`) on the search path.
 
 A tool is resolved once per unit per run, with its **provenance** (`repo`, `environment`, `launcher`, `machine`,
 `pin`, `pin-on-path`), or an **unavailable** reason (`not-installed`, `pin-missing`, `not-covered`, …) that becomes one note.
 `substitutes` lets another tool stand in where a condition holds (OpenTofu for Terraform).
 
-A tool's templates may name its environment's values (`{environment.interpreter}`) and values another tool
-**provides**: ty gets the folders editable installs' import hooks serve from pinned pep660-static, kept until a
+A tool's templates may name its environment's values (`{environment.interpreter}`) and **values** another
+tool prints, one item per line: ty gets the folders editable installs' import hooks serve from pinned pep660-static, kept until a
 `.pth` file or editable finder changes. `{name:--flag}` repeats the flag before each item and disappears when there
 is none.
 
 ```yaml
 # packs/python/tools/ty.yaml (excerpt)
-provided:
+values:
   import_folders:
-    from: {tool: pep660-static, op: folders, args: ['{environment.interpreter}']}
-    each: line
+    run: pep660-static/folders
+    with: ['{environment.interpreter}']
     kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
 ```
 
@@ -93,7 +98,7 @@ The covered releases are the tool's **span**. In a unit whose dependency
 on the tool's package resolves to a release outside it (its lock, else the lowest its declaration allows), every rule
 that runs or names the tool, its fix, and every pack norm that names it (`tools:`) is inactive, with the reason
 `the project's <tool> is <version>; Forge covers <from> and later`. A rule or norm that talks about a tool without
-running it (a `grep` for its config file) names it in `tools:` for that reason. The same goes for `needs`: below the
+running it (a `grep` for its config file) names it in `tools:` for that reason. The same goes for `requires`: below the
 language release it names, the tool is set aside the same way. An operation declared with `formats: true` (it reads stdin and names `{file}`) makes the tool a **formatter**, which Forge also uses to
 format the files it writes in the project.
 
@@ -228,65 +233,95 @@ with `only_new` (see [Rules](../rules/)).
 ## Provisioning
 
 ```yaml
-provision:
-  version: "0.17.1"
-  path: [ruff]
+pin: {version: "0.17.3", linked: [ruff]}
 ```
 
-A pin is either a release asset (`release`: an `https://` URL and a sha256 per platform) or a package (`package:
-{npm: "@redocly/cli"}`, by default the tool's own of `packages`)
-installed by Forge's pinned installer for that ecosystem (uv, Bun) on a pinned runtime. Pins are installed once into
+A pin is either a download (`url`, and `assets` with a sha256 per platform) or, without them, the tool's `package`,
+installed by Forge's pinned installer for that ecosystem (uv, Bun; their `installer` section). Pins are installed once into
 the per-user tool cache, shared by every repository, and nothing is extracted or run before its sha256 matches. Only
-bundled packs can declare `provision`; a project pack's tool cannot add a download.
+bundled packs can declare a `pin`; a project pack's tool cannot add a download.
 
 Behind a proxy or on a machine without internet access, a release mirror in Forge's config takes every release
 download, Forge's own included: `~/.config/forge/downloads.yaml` with `mirror: https://mirror.example/releases` makes
 Forge fetch `https://<host>/<path>` as `<mirror>/<host>/<path>` (the layout `wget -x` writes), still checked against
 its sha256. Package pins come from the installer's own index settings (`UV_DEFAULT_INDEX`, Bun's registry).
 
-`path` lists the tool's executables. Where the project uses a pinned tool itself (a unit declares its package, or the
-pin's `expose` holds: the project's package manager, the tool's config file), a session puts Forge's launcher of
+`linked` names the executables that the tools Forge starts find by name. Where the project uses a pinned tool itself (a unit declares its package, or
+`on_path_when` holds: the project's package manager, the tool's config file), a session puts Forge's launcher of
 each executable on Claude's PATH; a tool only Forge's rules run (Forge's ruff in a project formatted with black) is
 never there, so Claude does not take it for the project's. With a launcher, Claude's own `ty check` runs the copy Forge's rules run in
 that unit (the project's declared one, else the pin), with the words its operation's template fills from the
-environment and provided values (`--python`, `--extra-search-path`), unless Claude passed that flag itself. Nothing
-in the tool file is written for this: it follows from `source`, the templates and `provided`. Hooks on the per-edit and per-command path never download: a
+environment and `values` (`--python`, `--extra-search-path`), unless Claude passed that flag itself. Nothing
+in the tool file is written for this: it follows from `source`, the templates and `values`. Hooks on the per-edit and per-command path never download: a
 missing pin is downloaded at `forge apply`, `forge check`, Stop, or in the background at session start.
 
 ## Servers
 
-`serve` declares long-lived processes, started by Forge and shared by every session of the repository:
+A tool file declares two kinds of long-lived processes, started by Forge:
 
-- `types`: the **type service**, one per set of units that run the same servers (a workspace sharing one environment has one), which answers the code questions of `ast-grep` `where` tests and the type
-  check after an edit (`forge types <op>` asks it one question by hand).
-- `lsp`: the languages an MCP server's language support (Serena's) gets one of the type service's servers for:
-  `forge serve lsp <language>` relays it to that server, the very process Forge's own checks ask, with the same
-  settings. A server only these clients use starts when the first one comes.
+- `language_server`: the server the **type service** runs for the tool. The service runs once per repository and shares
+  each server between the units that run it alike. It answers the code questions of `ast-grep` `where` tests, the type
+  check after an edit (`forge types <op>` asks it one question by hand) and the operations it serves (below).
+- `mcp`: an MCP server each session gets (Serena), written to `.mcp.json` by apply.
 
 ```yaml
 # packs/python/tools/ty.yaml (excerpt)
-serve:
-  types:
-    servers:
-      - name: ty server
-        run: [{tool: ty}]
-        args: [server]
-  lsp:
-    languages: [python_ty]   # Serena's language id
-    server: ty server
+language_server:
+  language: python
+  label: Python                               # how notes name it
+  servers:
+    - name: ty server
+      code: ty                                # the pack code asking it code questions
+      args: [server]                          # of the tool itself: no `run`
+      language_ids: {py: python, pyi: python} # the files it reads
 ```
 
-A server entry's `paths` names files by launch candidates, for its `args`, `configuration` and `initialization` to
-use: `typescript-language-server` runs on Node with `args: ["{server}", --stdio]` and tells its tsserver with
-`initialization: {tsserver: {path: "{tsserver}"}}`.
-- `mcp`: an MCP server each session gets (Serena), written to `.mcp.json` by apply.
+A server runs the tool itself, another tool (`run: eslint-server`), or a program found in a package. A program is
+looked for in the package the project has installed, at the versions named, or in Forge's own copy, the `pin` of a tool.
+Several places are tried in order, and so are several `servers`: the first whose program is of a version the project has.
+
+```yaml
+# packs/typescript/tools/typescript-language-server.yaml (excerpt)
+run:
+  - {package: npm:typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
+  - {pin: typescript-language-server, file: lib/cli.mjs, runs_on: [node, bun]}
+files:                                        # files the texts below name
+  tsserver:
+    - {package: npm:typescript <7.0.0-0, file: lib/tsserver.js}
+    - {pin: typescript, file: lib/tsserver.js}
+initialization_options: {tsserver: {path: "{tsserver}"}}
+```
+
+A server opens the folder of its unit; one that finds each file's configuration itself says `opens: repository`, and
+every unit shares it.
+
+An `mcp` section says what the server is started with, the files it needs in the repository, and what its tools do, so
+that the rules that protect files hold for them too. Each of its `languages` has a `when`, the same condition as
+anywhere else, and may name the tool whose language server it is given: `forge serve lsp <language>` relays it to the
+very process Forge's own checks ask, with the same settings.
+
+```yaml
+# packs/code/tools/serena.yaml (excerpt)
+mcp:
+  label: Serena
+  languages:
+    python_ty: {when: {packs: python}, server: ty}
+    rust: {when: {files: [Cargo.toml], in: repository}}   # no server: Serena's own
+  tools:
+    path_inputs: [relative_path, file_path]   # the inputs naming files
+    read: [find_symbol, read_file]
+    edit:                                     # the inputs that tell the file's text after the edit
+      replace_content: {old: needle, new: repl, all: allow_multiple_occurrences, if_input: {mode: literal}}
+      create_text_file: {content: content}
+      replace_symbol_body: {}                 # none: judged once made
+```
 
 Every server follows one supervised lifecycle (`starting`, `ready`, `failed`, …) shown in `forge status`.
 `FORGE_SERVERS=off` starts none.
 
 ### Served operations
 
-An operation can say that a `serve.types` server answers it instead of its command line. The server already holds
+An operation can say that the tool's language server answers it instead of its command line. The server already holds
 the project in memory, so a check over the whole project costs a question, not a cold run:
 
 ```yaml
@@ -295,7 +330,7 @@ operations:
   typecheck:
     args: [check, "{args}"]
     served:
-      by: ty server                    # one of serve.types.servers, by name
+      by: ty server                    # one of language_server.servers, by name
       ask: workspace/diagnostic        # the LSP method: every file's diagnostics
 ```
 
@@ -312,17 +347,17 @@ configuration:
         extra-paths: ["{import_folders}"]        # one item per provided folder
 ```
 
-A server that takes its settings at start reads them from `initialization` (its `initializationOptions`), templated
+A server that takes its settings at start reads them from `initialization_options`, templated
 the same way; `{personal_layer}` names the personal layer the command line gets (`--config` for ruff):
 
 ```yaml
 # packs/python/tools/ruff.yaml (excerpt)
-initialization:
+initialization_options:
   settings:
     configuration: "{personal_layer}"
 ```
 
-A `serve.types` section without `code` needs no Rust at all: Forge drives its server over LSP and it answers only the
+A server without `code` needs no Rust at all: Forge drives it over LSP and it answers only the
 operations it serves, in a slot of its own, so a linter's server runs beside the language's type checker. `code` is
 for a language whose rules ask code questions (`ast-grep` `where`).
 

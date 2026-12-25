@@ -42,7 +42,7 @@ pub(super) fn meta(plan: &Plan<'_, '_>, tools: &ToolSpecs) -> Meta {
         .tools_run(|binds| binds == Binds::Everyone)
         .iter()
         .filter_map(|t| tools.get(t))
-        .filter_map(|s| s.provision.as_ref().map(|p| (s.id.to_string(), p.version.to_string())))
+        .filter_map(|s| s.pin.as_ref().map(|p| (s.id.to_string(), p.version.to_string())))
         .collect();
     let mut fp = String::new();
     for (id, at) in plan.activation().active() {

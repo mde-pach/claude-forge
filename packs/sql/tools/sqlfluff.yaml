@@ -23,7 +23,7 @@
 
 description: sqlfluff, the project's own
 source: [project]
-packages: {pypi: "sqlfluff"}
+package: pypi:sqlfluff
 releases:
   covers: 1.3.0
   tested: 4.4.0

@@ -105,8 +105,11 @@ code:
     name: bun-lock
     description: "bun.lock (JSONC): `packages: {name: [\"name@1.2.3\", …]}`, nested resolutions skipped"
   - kind: type-service
+    name: tsserver
+    description: "the questions of `typescript`, asked in the protocol of tsserver (TypeScript 6 and older)"
+  - kind: type-service
     name: typescript
-    description: "tsserver's protocol and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"
+    description: "TypeScript 7's language server and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"
   - kind: write-deps
     name: package-json-deps
     description: a rule test project's package.json (the case's, else a minimal private package) with each package in dependencies at its exact version

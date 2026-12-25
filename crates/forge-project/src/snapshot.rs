@@ -14,7 +14,8 @@ use forge_packs::ids::RoleName;
 use forge_packs::model::code::Builtin;
 use forge_packs::model::items::Judges;
 use forge_packs::model::items::{Action, Enforcement};
-use forge_packs::model::support::{RoleMarker, Tool};
+use forge_packs::model::package::PackageOf;
+use forge_packs::model::support::{RoleMarker, Source, Tool};
 use forge_packs::{Catalog, HookPacks, Saved};
 use serde::{Deserialize, Serialize};
 
@@ -205,7 +206,7 @@ impl Snapshot {
 
     /// The server `name`, when the packs know it, whoever set it up (09 "Tool kind").
     pub fn server(&self, name: &str) -> Option<&KnownServer> {
-        self.packs.servers.iter().find(|s| s.server == name)
+        self.packs.servers.iter().find(|s| s.tool.as_str() == name)
     }
 }
 
@@ -231,7 +232,7 @@ fn personal_layers(catalog: &Catalog, root: &Path) -> Vec<PersonalLayer> {
 }
 
 /// The tools put on the agent's PATH (06.101): only a tool the project uses itself. One without a pin when a rule
-/// in effect calls it; a pinned one where a unit declares its package or its pin's `expose.when` holds at the root,
+/// in effect calls it; a pinned one where a unit declares its package or its `on_path_when` holds at the root,
 /// never where only Forge's rules run it. The catalog lists tools in id order.
 fn exposed<'c>(plan: &Plan<'_, 'c>, catalog: &'c Catalog) -> Vec<Exposed> {
     let facts = plan.facts();
@@ -243,18 +244,24 @@ fn exposed<'c>(plan: &Plan<'_, 'c>, catalog: &'c Catalog) -> Vec<Exposed> {
         .flat_map(|e| e.enforcement.tools())
         .collect();
     let judge = plan.judge();
-    let declared = |t: &Tool| {
-        facts.units().all().iter().any(|u| t.packages.iter().any(|(eco, pkg)| facts.depends_on(u.id(), eco, pkg)))
+    // 06.101: a launcher that runs only Forge's copy would hide the project's own, unless its environment, activated in
+    // the shell, comes before it (03.71)
+    let keeps_its_own = |t: &Tool, p: &PackageOf| {
+        let environment =
+            facts.catalog().ecosystems().ecosystems.get(&p.ecosystem).and_then(|e| e.environment.as_ref());
+        t.sources.contains(&Source::Project) || environment.is_some_and(|e| e.activate.is_some())
     };
+    let depends = |p: &PackageOf| facts.units().all().iter().any(|u| facts.depends_on(u.id(), &p.ecosystem, &p.name));
+    let declared = |t: &Tool| t.package.as_ref().is_some_and(|p| keeps_its_own(t, p) && depends(p));
     catalog
         .tools()
         .filter(|t| match t.is_pinned() {
             false => called.contains(&t.id),
             true => {
                 declared(t)
-                    || t.provision
+                    || t.pin
                         .as_ref()
-                        .and_then(|p| p.expose.as_ref())
+                        .and_then(|p| p.on_path_when.as_ref())
                         .is_some_and(|c| judge.eval(c, UnitId::ROOT).holds())
             }
         })

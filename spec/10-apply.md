@@ -152,23 +152,22 @@ chapter 06.
 
 ### Tool servers and plugins
 
-- **10.32** For each active tool with a server facet and at least one of its languages holding (06.141), apply adds its server to `.mcp.json`
+- **10.32** For each active tool with an `mcp` section and at least one of its languages holding (06.141), apply adds its server to `.mcp.json`
   (`mcpServers.<server>`), and `enabledMcpjsonServers` `<server>` and `permissions.allow` `mcp__<server>` to
   `.claude/settings.json`; these are shared entries. A tool is active here when its pack is active (or it is the
   project's own). The `.mcp.json` entry is `{"command": "sh", "args": ["-c", <line>], "alwaysLoad": true}`, its
-  line `command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp <server>; exec <without_forge>
-  <args>`: `<without_forge>` is `start.without_forge` with `{package}`, `{version}`, `{binary}` (the tool's pinned package) and
-  `{runtime}` (its installer's pinned runtime) filled, `<args>` is `start.args` with `{project}` replaced by
-  `start.from_cwd`, each word quoted for `sh` when it needs it. `{name}` in a facet file is, as a JSON string, the name
+  line `command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp <server>; exec <run_once> <args>`:
+  `<run_once>` is what runs the tool's pinned package without Forge, as the installer of its ecosystem says
+  (`run_once`, chapter 06), and `<args>` the server's `args`, each word quoted for `sh` when it needs it. `{name}` in one of its `files` is, as a JSON string, the name
   the file there already holds, else the repository's: the last part of its remote's address (`origin`, else the first
   one), else the directory of its main working tree, never that of a linked one; and `{languages}` is the JSON list of the languages that hold (06.141).
-- **10.33** The server's project files the facet names are owned shared files; the directories it names as its
-  runtime state (`serve.mcp.runtime`) are recorded as runtime.
+- **10.33** The server's project files (`files`) are owned shared files; the directories of its `state` are recorded
+  as runtime.
   Each file is below a dot directory of the repository (10.56): a tool file naming another place is rejected at load.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
-- **10.35** For each Claude Code plugin a server facet conflicts with that the person's user settings enable,
+- **10.35** For each Claude Code plugin a server conflicts with that the person's user settings enable,
   apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry. A plugin id is
-  written as Claude Code writes it, `<plugin>@<marketplace>`; the facet's `conflicts` names plugins without
+  written as Claude Code writes it, `<plugin>@<marketplace>`; `conflicting_plugins` names plugins without
   the marketplace, and conflicts with every enabled id whose part before the first `@` equals the name. Enabled
   means the key `enabledPlugins.<plugin>@<marketplace>` of the user's `settings.json` (in `CLAUDE_CONFIG_DIR`, else
   `~/.claude`) holds `true`; the entry added has that same full id as its key.
@@ -385,7 +384,7 @@ chapter 06.
 | entry | `~/.claude/settings.json` | machine (user record) | file, path, value; `edited` | yes | adds the entry | removes it |
 | block | a hook manager's file | shared | file, manager, hash; `edited` | yes (terminal or `--pre-commit`) | adds the marked block | removes it, and the file when created and left empty |
 | included | the project's config of a tool (its include key, or the table Forge owns) | shared | file, tool, path, value; `edited` | yes | adds the include, or creates the config | removes it, or the config when created and left as created |
-| runtime | the directories a server facet names as its state | machine | path | no | nothing | deletes them |
+| runtime | the directories a server names as its `state` | machine | path | no | nothing | deletes them |
 | setup-written | what an accepted setup changed (edits, created templates, dependencies, locks) | shared | no | yes | the setup writes it | nothing |
 | input | `forge.yaml`, `.forge/` packs, rules and decisions, `.forge/personal/` decisions | — | no | — | reads | nothing |
 | audited | tool configs and manifests the audits read | — | no | — | reads | nothing |

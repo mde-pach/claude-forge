@@ -120,7 +120,7 @@ State machines: `turn.rs` (`Turn::{None, Open, Ended}`, its transitions `continu
 reviewer's prompt and answer; an answer names its review by the id the prompt gave, 09.92). The turn's snapshot is
 forge-check's `TurnStart`, stored as it is. `Call::reading` (`event.rs`) is the one reading of a tool call, made once per
 call for the hooks and for a policy's cases (04.126): what it does to the files it names (forge-guard's `Act`), the edit
-it makes to one file (Claude Code's own or a server's, by its `serve.mcp.edits`), whether only a snapshot tells what it
+it makes to one file (Claude Code's own or a server's, by its `mcp.tools.edit`), whether only a snapshot tells what it
 changed (09.52), and the tool file refusing it. The internals refusal, the policies, the reviewer's gate, the test-edit
 ask and what follows an edit all take it. The tests an edit was found to change are kept in the turn under the call's id
 (`ComparedTests`), and approved when it ran (09.51). The per-call Bash trees are kept in a private index

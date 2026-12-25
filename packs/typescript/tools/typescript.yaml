@@ -3,7 +3,6 @@
 
 description: The last TypeScript with tsserver
 source: [project]
-provision:
-  version: "6.0.3"
-  package: {npm: typescript}
-  binary: "tsserver"
+package: npm:typescript
+programs: [tsserver]
+pin: {version: 6.0.3}

@@ -82,7 +82,7 @@ fn s06_19_a_project_entry_never_takes_a_machine_copy() {
 fn declared_gg(rest: &[&str]) -> forge_tests::Value {
     let mut tool = gg();
     forge_tests::gg::from(&mut tool, &[&["project"], rest].concat());
-    tool["packages"] = json!({"pypi": "gg"});
+    tool["package"] = json!("pypi:gg");
     tool
 }
 
@@ -149,9 +149,9 @@ fn s06_20_c_a_workspace_member_declares_what_its_project_root_declares() {
 }
 
 #[test]
-fn s06_22_a_path_entry_takes_the_first_of_its_path_names() {
+fn s06_22_a_path_entry_takes_the_first_of_its_programs() {
     let mut tool = gg();
-    tool["path_names"] = json!(["forge-test-no-such-program", "git"]);
+    tool["programs"] = json!(["forge-test-no-such-program", "git"]);
     let p = with_tool(tool);
 
     let run = p.check_all();
@@ -267,11 +267,11 @@ fn s06_27_notes_name_the_substitute_that_runs() {
 
 /// The rule's note is the same either way (06.36); what the tool resolves to is seen in status.
 #[test]
-fn s06_28_an_uncovered_version_with_uncovered_absent_is_not_covered() {
-    let project = |uncovered: Option<&str>| {
+fn s06_28_an_uncovered_version_counted_as_absent_is_not_covered() {
+    let project = |not_covered: Option<&str>| {
         let mut tool = released("99.0.0", json!(LINT_TODO));
-        if let Some(uncovered) = uncovered {
-            tool["version"] = json!({"uncovered": uncovered});
+        if let Some(not_covered) = not_covered {
+            tool["releases"]["not_covered"] = json!(not_covered);
         }
         with_tool(tool)
     };
@@ -285,13 +285,13 @@ fn s06_28_an_uncovered_version_with_uncovered_absent_is_not_covered() {
     let missing = |p: &Project| p.status_json()["tools"]["missing"].to_string();
     assert!(missing(&absent).contains(&says), "the tool resolved: {}", missing(&absent));
     let resolves = missing(&project(None));
-    assert!(!resolves.contains("\"gg\""), "without `uncovered`, the tool resolves: {resolves}");
+    assert!(!resolves.contains("\"gg\""), "without `not_covered`, the tool resolves: {resolves}");
 }
 
 #[test]
 fn s06_29_a_not_installed_gives_exactly_one_note() {
     let mut tool = gg();
-    tool["path_names"] = json!(["forge-test-no-such-program"]);
+    tool["programs"] = json!(["forge-test-no-such-program"]);
     let p = with_tool(tool);
 
     let run = p.check_all();
@@ -357,16 +357,16 @@ fn s06_18_a_managers_launch_runs_the_project_tool_it_has() {
     assert_eq!(p.read(".git/launched.log").lines().next(), Some("gg"));
 }
 
-/// `gg` matching the lines its provided `patterns` name (`-e <pattern>` each), which `lister` (git) reads from
+/// `gg` matching the lines its value `patterns` names (`-e <pattern>` each), which `lister` (git) reads from
 /// `patterns.cfg`'s `acme.pattern` keys, one per line.
 fn with_patterns() -> Project {
     let mut lister = gg();
     lister["operations"] = json!({"list": {"args": ["config", "--file", "{1}", "--get-all", "acme.pattern"]}});
     let mut tool = gg();
     tool["operations"]["lint"]["args"] = json!(["grep", "--no-index", "-n", "{patterns:-e}", "--", "{files}"]);
-    tool["provided"] = json!({"patterns": {
-        "from": {"tool": "lister", "op": "list", "args": ["patterns.cfg"]},
-        "each": "line",
+    tool["values"] = json!({"patterns": {
+        "run": "lister/list",
+        "with": ["patterns.cfg"],
         "kept_by": ["patterns.cfg"]
     }});
     let p = Project::new();
@@ -376,7 +376,7 @@ fn with_patterns() -> Project {
 }
 
 #[test]
-fn s06_151_a_a_provided_value_is_its_providers_output_one_item_per_line() {
+fn s06_151_a_a_value_taken_from_a_tool_is_its_output_one_item_per_line() {
     let p = with_patterns();
     p.file("patterns.cfg", "[acme]\n\tpattern = FIXME\n");
 

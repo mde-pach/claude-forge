@@ -6,16 +6,14 @@ use std::marker::PhantomData;
 
 use forge_check::{Downloads, TriggerPolicy};
 use forge_core::ids::ToolId;
-use forge_core::version::Version;
 use forge_core::world::env::Switch;
 use forge_core::world::git::RepositoryFiles;
-use forge_model::ports::WorkTree;
+use forge_model::ports::{Machine, WorkTree};
 use forge_model::{Decisions, EveryToolConfigured, MemoryFile, Plan, ProjectFacts, RepoFiles, ToolConfigs};
 use forge_packs::Catalog;
-use forge_packs::ids::{EcosystemId, PackId};
 use forge_packs::model::items::Level;
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_serve::{McpLanguage, McpServe, PackageVersion};
+use forge_packs::model::tool_serve::{LanguageServer, Mcp, McpLanguage};
 use forge_tools::config::ProjectFiles;
 use forge_tools::{TableParts, ToolSpecs, ToolTable};
 
@@ -60,18 +58,22 @@ fn kept<T>(
 pub struct ProjectServer<'c> {
     /// The tool serving it.
     pub tool: &'c Tool,
-    /// Its `serve.mcp`.
-    pub serves: &'c McpServe,
+    /// Its `mcp`.
+    pub serves: &'c Mcp,
     /// The languages, at least one.
     pub languages: Vec<String>,
 }
 
 impl ProjectServer<'_> {
-    /// The tools it runs on (06.99): its own, and those Forge provides its languages through.
-    pub fn runs_on(&self) -> Vec<ToolId> {
-        let provided = self.serves.languages.iter().filter(|l| self.languages.contains(&l.id));
-        let tools = provided.flat_map(|l| l.forge.iter().flatten());
-        std::iter::once(self.tool.id.clone()).chain(tools.cloned()).collect()
+    /// The tools it runs on (06.99): its own, and those Forge's servers for its languages run or take a file of.
+    pub fn runs_on(&self, catalog: &Catalog) -> Vec<ToolId> {
+        let held = self.serves.languages.iter().filter(|(id, _)| self.languages.contains(id));
+        let servers = held.filter_map(|(_, l)| l.server.as_ref());
+        let tools = servers.flat_map(|server| {
+            let serves = catalog.tool(server).and_then(|t| t.language_server.as_ref());
+            std::iter::once(server).chain(serves.into_iter().flat_map(LanguageServer::pins))
+        });
+        std::iter::once(&self.tool.id).chain(tools).cloned().collect()
     }
 }
 
@@ -180,35 +182,21 @@ impl<'s, 'e> Stages<'s, 'e> {
         })
     }
 
-    /// The MCP servers this project has (10.32): those of the tools of active packs with a language that holds, whose
-    /// pack is active or one of whose `files` is at the root, and whose `version` holds on the package `installed`
-    /// gives the version of, by ecosystem and name (06.141). The user level has none (10.70).
-    pub fn servers(
-        &self,
-        installed: &dyn Fn(&EcosystemId, &str) -> Option<Version>,
-    ) -> Result<Vec<ProjectServer<'s>>, ProjectError> {
+    /// The MCP servers this project has (10.32): those of the tools of active packs with a language that holds, its
+    /// condition judged on `machine` in each unit (06.141). The user level has none (10.70).
+    pub fn servers(&self, machine: &dyn Machine) -> Result<Vec<ProjectServer<'s>>, ProjectError> {
         if self.project.level() == Level::User {
             return Ok(Vec::new());
         }
         let plan = self.plan()?;
         let active = plan.activation().active();
-        let root = plan.facts().units().root();
-        let at_root: Vec<&String> = root.files().iter().filter(|f| !f.contains('/')).collect();
-        let holds = |l: &McpLanguage| {
-            let by_pack =
-                l.pack.as_deref().and_then(|p| PackId::parse(p).ok()).is_some_and(|p| active.contains_key(&p));
-            let by_file = || l.files.iter().any(|g| at_root.iter().any(|f| g.is_match(f)));
-            let version = |v: &PackageVersion| v.holds(installed(&v.ecosystem, &v.package).as_ref());
-            (by_pack || by_file()) && l.version.as_ref().is_none_or(version)
-        };
+        let judge = plan.judge_at_run(machine);
+        let units = plan.facts().units().all();
         let server = |tool: &'s Tool| {
-            let serves = tool.serve.as_ref()?.mcp.as_ref()?;
-            let mut languages: Vec<String> = Vec::new();
-            for l in &serves.languages {
-                if !languages.contains(&l.id) && holds(l) {
-                    languages.push(l.id.clone());
-                }
-            }
+            let serves = tool.mcp.as_ref()?;
+            let holds = |l: &'s McpLanguage| units.iter().any(|u| judge.eval(&l.when, u.id()).holds());
+            let languages: Vec<String> =
+                serves.languages.iter().filter(|(_, l)| holds(l)).map(|(id, _)| id.clone()).collect();
             (!languages.is_empty()).then_some(ProjectServer { tool, serves, languages })
         };
         let in_packs =

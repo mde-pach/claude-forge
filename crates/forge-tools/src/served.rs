@@ -60,7 +60,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
     let servers = runner.servers()?;
     let (unit, cwd) = (inputs.unit.as_deref()?, inputs.cwd.as_deref()?);
     let spec = bound.spec();
-    let (slot, types) = spec.type_server()?;
+    let (slot, serves) = spec.type_server()?;
     let root = servers.root();
     // an option is refused at load (06.155): only paths reach here
     let selected: Vec<&str> = inputs.files.iter().chain(bound.args()).map(String::as_str).collect();
@@ -80,7 +80,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         Vec::new()
     };
     // the files of its language only: the others are not the server's to read
-    let watched = |p: &str| types.watch.takes(p);
+    let read = |p: &str| serves.reads(p);
     let copies = inputs
         .copies
         .iter()
@@ -88,22 +88,15 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
     // what an operation reads on stdin is its file's text
     let stdin = match (&inputs.stdin, files.as_slice()) {
         (Some(bytes), [file]) if bound.decl().stdin => {
-            if !watched(file) {
+            if !read(file) {
                 return None;
             }
             Some(Overlaid { path: file.clone(), text: String::from_utf8(bytes.clone()).ok()? })
         }
         _ => None,
     };
-    let overlay = inputs
-        .overlay
-        .iter()
-        .flatten()
-        .cloned()
-        .chain(copies)
-        .chain(stdin.clone())
-        .filter(|o| watched(&o.path))
-        .collect();
+    let overlay =
+        inputs.overlay.iter().flatten().cloned().chain(copies).chain(stdin.clone()).filter(|o| read(&o.path)).collect();
     let asked = Asked { ask: Some(served.ask), files: asked_files, overlay };
     let within = inputs.timeout;
     let mut answer = servers.served(unit, (slot, &served.by), asked, within)?;

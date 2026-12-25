@@ -30,7 +30,7 @@
 
 description: oxlint, the project's own
 source: [project]
-packages: {npm: oxlint}
+package: npm:oxlint
 releases:
   covers: 1.11.2
   tested: 1.90.0

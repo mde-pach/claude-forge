@@ -8,11 +8,12 @@ use std::path::{Path, PathBuf};
 use forge_core::version::Version;
 use forge_core::world::World;
 use forge_project::PackHost;
-use forge_project::model::ports::{Machine, ThisMachine};
+use forge_project::model::ports::{InstalledHere, Machine, ThisMachine};
 use forge_project::model::{Judge, Plan, ProjectFacts, Truth, UnitId};
 use forge_project::packs::ids::EcosystemId;
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::condition::{Condition, Run};
+use forge_project::packs::model::ecosystem::Ecosystem;
 use forge_project::packs::model::environment::{Installed, ManifestSays};
 use forge_project::packs::model::items::{Enforcement, Need};
 use forge_project::packs::model::support::Tool;
@@ -81,21 +82,19 @@ impl UnitView for FactsUnit {
         self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
     }
 
-    /// 06.15: walking up from the executable's real path, the first directory holding an ecosystem's manifest
+    /// 06.15: walking up from the executable's real path, the first directory holding its ecosystem's manifest
     /// whose name is the tool's package decides: its version, or none when it cannot be read.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
-        let wanted: Vec<(&Installed, &String)> =
-            tool.packages.iter().filter_map(|(eco, pkg)| self.installed.get(eco.as_str()).map(|i| (i, pkg))).collect();
+        let package = tool.package.as_ref()?;
+        let installed = self.installed.get(package.ecosystem.as_str())?;
         for dir in real_exe.ancestors().skip(1) {
-            for (i, pkg) in &wanted {
-                let Ok(text) = std::fs::read_to_string(dir.join(&i.manifest)) else {
-                    continue;
-                };
-                match i.read(&text, pkg) {
-                    ManifestSays::Other => {}
-                    ManifestSays::Version(v) => return Some(v),
-                    ManifestSays::Unreadable => return None,
-                }
+            let Ok(text) = std::fs::read_to_string(dir.join(&installed.manifest)) else {
+                continue;
+            };
+            match installed.read(&text, &package.name) {
+                ManifestSays::Other => {}
+                ManifestSays::Version(v) => return Some(v),
+                ManifestSays::Unreadable => return None,
             }
         }
         None
@@ -261,9 +260,9 @@ fn lacking(plan: &Plan<'_, '_>, unit: UnitId, at: &FactsUnit, host: &PackHost<'_
     needs.into_iter().filter(|n| lacks(n)).cloned().collect()
 }
 
-/// The tools one of whose packages the unit declares, in any group (06.18, 06.20).
+/// The tools whose package the unit declares, in any group (06.18, 06.20).
 fn declared(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeSet<String> {
-    let declares = |tool: &&Tool| facts.tool_dependency(unit, &tool.packages).is_some();
+    let declares = |tool: &&Tool| tool.package.as_ref().is_some_and(|p| facts.tool_dependency(unit, p).is_some());
     facts.catalog().tools().filter(declares).map(|t| t.id.to_string()).collect()
 }
 
@@ -272,10 +271,12 @@ pub(crate) fn machine<'a>(world: &'a World, root: &'a Path) -> ThisMachine<'a> {
     ThisMachine::new(&world.env, root)
 }
 
-/// This machine once the units' environments are found: it also answers the `environment` atom (03.66).
+/// This machine once the units' environments are found: it also answers the `environment` atom (03.66) and `installed`.
 pub(crate) struct WithEnvironments<'a> {
     pub(crate) here: ThisMachine<'a>,
     pub(crate) units: &'a FactsUnits,
+    /// The ecosystems, which say where a package is.
+    pub(crate) ecosystems: &'a BTreeMap<EcosystemId, Ecosystem>,
 }
 
 impl Machine for WithEnvironments<'_> {
@@ -289,5 +290,11 @@ impl Machine for WithEnvironments<'_> {
 
     fn environment(&self, unit: &str, ecosystem: &str) -> Option<bool> {
         Some(self.units.at(unit).environments.iter().any(|e| e.ecosystem == ecosystem))
+    }
+
+    fn installed(&self, unit: &str, ecosystem: &EcosystemId, name: &str) -> InstalledHere {
+        let version = self.ecosystems.get(ecosystem);
+        let version = version.and_then(|eco| forge_tools::unit::installed_version(self.units.at(unit), eco, name));
+        version.map_or(InstalledHere::Absent, InstalledHere::At)
     }
 }

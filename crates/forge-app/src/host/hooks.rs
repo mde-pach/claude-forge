@@ -120,17 +120,17 @@ const TRIGGER_TIMEOUT: Duration = secs(10);
 /// The tools of `kind`: Claude Code's own, then those of the known servers.
 fn names(kind: ToolKind, servers: &[KnownServer]) -> Vec<String> {
     let files = |edits: bool| FileTool::iter().filter(move |t| t.edits() == edits).map(|t| t.to_string());
-    let served = |tools: fn(&KnownServer) -> &[String]| {
-        servers.iter().flat_map(move |s| tools(s).iter().map(|t| format!("mcp__{}__{t}", s.server)))
+    let served = |tools: fn(&KnownServer) -> Vec<&String>| {
+        servers.iter().flat_map(move |s| tools(s).into_iter().map(|t| format!("mcp__{}__{t}", s.tool)))
     };
     match kind {
         ToolKind::Shell => vec![SHELL.to_owned()],
         ToolKind::Agent => vec![AGENT.to_owned()],
         ToolKind::Handback => vec![HANDBACK.to_owned()],
         ToolKind::Message => vec![MESSAGE.to_owned()],
-        ToolKind::Read => files(false).chain(served(|s| &s.tools.read)).collect(),
-        ToolKind::Edit => files(true).chain(served(|s| &s.tools.edit)).collect(),
-        ToolKind::ServerOther => servers.iter().map(|s| format!("mcp__{}__.*", s.server)).collect(),
+        ToolKind::Read => files(false).chain(served(|s| s.tools.read.iter().collect())).collect(),
+        ToolKind::Edit => files(true).chain(served(|s| s.tools.edit.keys().collect())).collect(),
+        ToolKind::ServerOther => servers.iter().map(|s| format!("mcp__{}__.*", s.tool)).collect(),
     }
 }
 

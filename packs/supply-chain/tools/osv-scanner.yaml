@@ -1,5 +1,5 @@
 # osv-scanner, Forge's own pinned vulnerability scanner:
-# one range, the pin (its `provision`), proven on 2.7.0 (with api.osv.dev
+# one range, the pin (its `pin`), proven on 2.7.0 (with api.osv.dev
 # reachable). supply-chain/vuln-audit runs `scan` on each changed lock file and on its base copy:
 # `scan source --format markdown --config <toml> -L <lock>` (a `requirements-dev.txt` is read as
 # requirements without the `requirements.txt:` prefix, verified 2.7.0).
@@ -35,14 +35,13 @@ usage: {exit: [127], pattern: "^Incorrect Usage: "}
 errors: {stream: stderr}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures osv-scanner
-  expose: {files: [osv-scanner.toml]}
-  version: "2.7.0"
-  release:
-    url: "https://github.com/google/osv-scanner/releases/download/v{version}/"
-    assets:
-      Linux-x86_64: {file: "osv-scanner_linux_amd64", sha256: "160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b"}
-      Linux-aarch64: {file: "osv-scanner_linux_arm64", sha256: "4061ef4c021ed3c47f203b818f337e351336cc5cd67c0274fc36bd1dfc728dd7"}
-      Darwin-arm64: {file: "osv-scanner_darwin_arm64", sha256: "d4926ef8da134332543be276dff157e4c170f99ad91fc48e89448a8816bdf70b"}
-      Darwin-x86_64: {file: "osv-scanner_darwin_amd64", sha256: "e82c5df7ab0a42dff29a1cd0660711447b56b4c0483ff66ad8634df10fd81a45"}
+pin:
+  version: 2.7.0
+  url: https://github.com/google/osv-scanner/releases/download/v{version}/
+  assets:
+    Linux-x86_64: {file: osv-scanner_linux_amd64, sha256: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b}
+    Linux-aarch64: {file: osv-scanner_linux_arm64, sha256: 4061ef4c021ed3c47f203b818f337e351336cc5cd67c0274fc36bd1dfc728dd7}
+    Darwin-arm64: {file: osv-scanner_darwin_arm64, sha256: d4926ef8da134332543be276dff157e4c170f99ad91fc48e89448a8816bdf70b}
+    Darwin-x86_64: {file: osv-scanner_darwin_amd64, sha256: e82c5df7ab0a42dff29a1cd0660711447b56b4c0483ff66ad8634df10fd81a45}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures osv-scanner
+on_path_when: {files: [osv-scanner.toml]}

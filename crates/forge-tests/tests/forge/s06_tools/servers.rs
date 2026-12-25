@@ -27,13 +27,13 @@ fn typed_project() -> Project {
     p
 }
 
-/// A TypeScript rule asking the type service whether what `name()` is called on is a string.
-fn no_string_method(name: &str) -> serde_json::Value {
+/// A TypeScript rule asking the type service whether what `name()` is called on is a `Date`.
+fn no_date_method(name: &str) -> serde_json::Value {
     json!({
-        "description": format!("No {name}() on strings."),
+        "description": format!("No {name}() on dates."),
         "scope": {"language": "typescript"},
-        "enforce": [{"ast-grep": {"rule": {"pattern": format!("$S.{name}()")}, "where": {"S": {"type": {"name": "string"}}}}}],
-        "tests": {"match": [{"files": {"a.ts": format!("export const x = 'a'.{name}();\n")}}], "no_match": [{"files": {"a.ts": "export const x = 1;\n"}}]}
+        "enforce": [{"ast-grep": {"rule": {"pattern": format!("$S.{name}()")}, "where": {"S": {"type": {"name": "Date"}}}}}],
+        "tests": {"match": [{"files": {"a.ts": format!("export const x = new Date().{name}();\n")}}], "no_match": [{"files": {"a.ts": "export const x = 1;\n"}}]}
     })
 }
 
@@ -42,9 +42,7 @@ fn s06_123_b_a_type_server_whose_package_is_not_installed_says_so_once_for_its_r
     // the lock gives TypeScript's version; nothing is installed here
     let p = Project::new();
     p.pack(
-        &Pack::new("t")
-            .rule("no-upper", no_string_method("toUpperCase"))
-            .rule("no-lower", no_string_method("toLowerCase")),
+        &Pack::new("t").rule("no-get-year", no_date_method("getYear")).rule("no-set-year", no_date_method("setYear")),
     );
     p.file("package.json", r#"{"name": "app", "version": "0.0.0", "devDependencies": {"typescript": "7.0.2"}}"#);
     p.file(
@@ -52,7 +50,7 @@ fn s06_123_b_a_type_server_whose_package_is_not_installed_says_so_once_for_its_r
         r#"{"name": "app", "version": "0.0.0", "lockfileVersion": 3, "requires": true, "packages": {"": {"name": "app", "version": "0.0.0", "devDependencies": {"typescript": "7.0.2"}}, "node_modules/typescript": {"version": "7.0.2", "dev": true}}}"#,
     );
     p.file("tsconfig.json", r#"{"compilerOptions": {"strict": true, "noEmit": true}}"#);
-    p.file("a.ts", "export const x = 'a'.toUpperCase();\nexport const y = 'a'.toLowerCase();\n");
+    p.file("a.ts", "export const x = new Date().getYear();\nexport const y = new Date().setYear();\n");
     p.commit("init");
 
     let run = p.check_all();
@@ -65,7 +63,7 @@ fn s06_123_b_a_type_server_whose_package_is_not_installed_says_so_once_for_its_r
         .collect();
     assert_eq!(typed.len(), 1, "{notes:#?}");
     assert!(
-        typed[0].contains("node_modules/typescript") && typed[0].contains("checked: t/no-lower, t/no-upper"),
+        typed[0].contains("node_modules/typescript") && typed[0].contains("checked: t/no-get-year, t/no-set-year"),
         "{}",
         typed[0]
     );
@@ -1249,12 +1247,19 @@ fn s06_136_the_clients_share_one_text_of_a_document_open_while_one_has_it_open()
 fn serena_project() -> Project {
     let p = Project::new();
     p.private_cache();
+    p.file("app.py", "x = 1\n");
+    with_serena(&p);
+    p
+}
+
+/// Puts the Serena of [`serena_project`] in `p`'s Python environment, and commits.
+fn with_serena(p: &Project) {
     p.file("setup.py", "from setuptools import setup\n\nsetup(name=\"app\", py_modules=[])\n");
-    p.file("app.py", "x = 1\n").file(".gitignore", ".venv/\n");
+    p.file(".gitignore", ".venv/\nnode_modules/\n");
     p.venv_with_project(".venv");
     let script = format!(
         "#!{python}\nimport json, os, sys\n\n\ndef hear(what):\n    with open({heard:?}, \"a\") as f:\n        f.write(json.dumps(what) + \"\\n\")\n\n\n\
-         hear({{\"args\": sys.argv[1:], \"home\": os.environ.get(\"SERENA_HOME\")}})\n\
+         hear({{\"args\": sys.argv[1:], \"home\": os.environ.get(\"SERENA_HOME\"), \"cwd\": os.getcwd()}})\n\
          for line in sys.stdin:\n    m = json.loads(line)\n    tool = m.get(\"params\", {{}}).get(\"name\")\n    hear({{\"method\": m[\"method\"]}})\n    \
          if tool == \"crash\":\n        sys.exit(3)\n    if \"id\" in m and tool != \"slow\":\n        \
          print(json.dumps({{\"jsonrpc\": \"2.0\", \"id\": m[\"id\"], \"result\": {{\"pid\": os.getpid()}}}}), flush=True)\n",
@@ -1263,7 +1268,6 @@ fn serena_project() -> Project {
     );
     write_exe(&p.path(".venv/bin/serena"), &script);
     p.commit("init");
-    p
 }
 
 /// What Serena heard so far, one JSON value per line.
@@ -1293,12 +1297,9 @@ fn s06_138_serve_mcp_starts_the_declared_server_and_starts_it_again_when_it_exit
     let said = heard(&p);
     let args: Vec<&str> = said[0]["args"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).collect();
     assert_eq!(args[0], "start-mcp-server", "{args:?}");
-    assert!(
-        args.windows(2)
-            .any(|w| w[0] == "--project" && p.root().ends_with(w[1].trim_start_matches('/'))
-                || w == ["--project", &root]),
-        "{args:?}"
-    );
+    assert!(args.contains(&"--project-from-cwd"), "{args:?}");
+    let real = p.root().canonicalize().expect("test setup");
+    assert_eq!(said[0]["cwd"].as_str(), Some(&*real.display().to_string()), "{said:?}");
     let home = p.cache_root().join("servers/serena/home");
     assert_eq!(
         said[0]["home"].as_str().map(|h| h.trim_end_matches('/')),
@@ -1318,11 +1319,209 @@ fn s06_138_serve_mcp_starts_the_declared_server_and_starts_it_again_when_it_exit
     assert_eq!(methods, [&handshake[..], &calls[..], &handshake[..], &calls[..1]].concat(), "{said:?}");
 }
 
+/// Serena's machine configuration as Forge writes it: `serve mcp serena` started in `p`, up to Serena's first answer.
+fn serena_config(p: &Project) -> String {
+    let root = p.root().display().to_string();
+    let mut mcp = p.forge_cmd().args(["serve", "mcp", "serena"]).env("CLAUDE_PROJECT_DIR", &root).mcp();
+    mcp.send(&json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}));
+    mcp.next(180);
+    fs::read_to_string(p.cache_root().join("servers/serena/home/serena_config.yml")).expect("Serena's configuration")
+}
+
+/// A project with `typescript` installed at this version, on Bun as its Node.
+fn typescript_project(typescript: &str) -> Project {
+    let p = Project::new();
+    p.file(
+        "package.json",
+        &json!({"name": "app", "private": true, "devDependencies": {"typescript": typescript}}).to_string(),
+    );
+    p.file("tsconfig.json", r#"{"compilerOptions": {"strict": true, "noEmit": true}}"#);
+    p.file(".gitignore", "node_modules/\n").file("a.ts", "export const x = 1;\n");
+    p.install_npm_tools();
+    p
+}
+
+#[test]
+fn s06_139_b_serena_is_given_forges_typescript_server_for_each_major_version() {
+    for (typescript, language) in [("5.9.2", "typescript"), ("7.0.2", "typescript_tsgo")] {
+        let p = typescript_project(typescript);
+        p.private_cache();
+        on_path(&p, "bun", "bun", &pinned("bun"));
+        with_serena(&p);
+
+        let config = serena_config(&p);
+        let mut lsp = p.forge_cmd().args(["serve", "lsp", language]).lsp();
+        let root = p.root().canonicalize().expect("test setup");
+        let init = lsp.initialize(&root);
+        let document = json!({"uri": format!("file://{}/a.ts", root.display()), "languageId": "typescript", "version": 1, "text": "export const x = 1;\n"});
+        lsp.notify("textDocument/didOpen", json!({"textDocument": document}));
+        let uri = document["uri"].clone();
+        let symbols = lsp.request("textDocument/documentSymbol", json!({"textDocument": {"uri": uri}}), 60);
+
+        assert!(config.contains(&format!("  {language}:\n")), "{typescript}: {config}");
+        assert!(config.contains(&format!(r#""serve","lsp","{language}"]"#)), "{typescript}: {config}");
+        assert!(init["result"]["capabilities"].is_object(), "{typescript}: {init}");
+        assert_eq!(symbols["result"][0]["name"], "x", "{typescript}: {symbols}");
+    }
+}
+
+#[test]
+fn s06_139_a_serenas_configuration_holds_forges_servers_and_what_serena_wrote() {
+    // Python's server is Forge's
+    let p = serena_project();
+    let first = serena_config(&p);
+    let file = p.cache_root().join("servers/serena/home/serena_config.yml");
+    fs::write(&file, "projects: [\"/a\"]\nls_specific_settings:\n  go:\n    x: 1\nlog_level: 20\n")
+        .expect("test setup");
+    let kept = serena_config(&p);
+
+    let forge = first.split('"').nth(1).expect("Forge's executable").to_owned();
+    let ours = format!(
+        "ls_specific_settings:\n  python_ty:\n    ls_base_cmd: [\"{forge}\",\"serve\",\"lsp\",\"python_ty\"]\n    ls_args: []\n"
+    );
+    assert_eq!(first, format!("projects: []\n{ours}"));
+    assert_eq!(kept, format!("projects: [\"/a\"]\nlog_level: 20\n{ours}"));
+
+    // a language with no server of Forge's
+    let p = serena_project();
+    p.forge_yaml("packs:\n  remove: [python]\n");
+    p.file("go.mod", "module app\n");
+    assert_eq!(serena_config(&p), "projects: []\nls_specific_settings: {}\n");
+}
+
+#[test]
+fn s06_141_a_language_holds_by_a_pack_active_anywhere_the_installed_version_and_the_roots_files() {
+    let languages = |files: &[(&str, &str)]| {
+        let p = Project::new();
+        for (path, text) in files {
+            p.file(path, text);
+        }
+        p.commit("init");
+        p.apply();
+        let text = p.read(".serena/project.yml");
+        let line = text.lines().find_map(|l| l.strip_prefix("language_servers: ")).unwrap_or_default().to_owned();
+        serde_json::from_str::<Vec<String>>(&line).unwrap_or_else(|e| panic!("{e}: {text}"))
+    };
+    let declares =
+        |range: &str| json!({"name": "app", "private": true, "devDependencies": {"typescript": range}}).to_string();
+    let installed = |version: &str| json!({"name": "typescript", "version": version}).to_string();
+    const TYPESCRIPT: &str = "node_modules/typescript/package.json";
+    let typescript = |range: &str, version: Option<&str>| {
+        let (declared, installed) = (declares(range), version.map(installed));
+        let mut files = vec![
+            ("package.json", declared.as_str()),
+            ("a.ts", "export const x = 1;\n"),
+            (".gitignore", "node_modules/\n"),
+        ];
+        files.extend(installed.as_deref().map(|text| (TYPESCRIPT, text)));
+        languages(&files)
+    };
+
+    // a pack active in a member only
+    let member = [
+        ("package.json", r#"{"name": "app", "private": true, "workspaces": ["pkgs/*"]}"#),
+        ("pkgs/a/package.json", r#"{"name": "a", "version": "0.0.0"}"#),
+        ("pkgs/a/pyproject.toml", PYPROJECT),
+        ("pkgs/a/app.py", "x = 1\n"),
+        ("a.ts", "export const x = 1;\n"),
+    ];
+    let held = languages(&member);
+    assert!(held.contains(&"python_ty".to_owned()), "{held:?}");
+
+    // the installed version, whatever is declared; none installed is not 7
+    assert_eq!(typescript("*", Some("7.0.2")), ["typescript_tsgo"]);
+    assert_eq!(typescript("*", Some("5.9.2")), ["typescript"]);
+    assert_eq!(typescript("^7.0.0", Some("5.9.2")), ["typescript"]);
+    assert_eq!(typescript("^5.0.0", Some("7.0.2")), ["typescript_tsgo"]);
+    assert_eq!(typescript("^7.0.0", None), ["typescript"]);
+
+    // a file at the root, not one below
+    let python = ("app.py", "x = 1\n");
+    let held = languages(&[python, ("go.mod", "module app\n"), ("App.csproj", "<Project/>\n")]);
+    assert_eq!(held, ["python_ty", "go", "csharp"]);
+    let held = languages(&[python, ("svc/go.mod", "module app\n"), ("svc/App.csproj", "<Project/>\n")]);
+    assert_eq!(held, ["python_ty"]);
+}
+
+#[test]
+fn s06_125_c_typescript_7_is_served_without_a_javascript_runtime() {
+    let p = typescript_project("7.0.2");
+    p.pack(&Pack::new("t").rule("no-get-year", no_date_method("getYear")));
+    p.file("a.ts", "export const x = new Date().getYear();\n");
+    // the tests' Node is only for the install
+    fs::remove_file(p.sandbox_bin().join("node")).expect("test setup");
+    p.commit("init");
+
+    let run = p.check_all();
+
+    run.has_finding_at("t/no-get-year", "a.ts");
+}
+
+/// A `typescript` of version 7 in `p`, whose compiler packages are those of `platforms`, each one a program that is no
+/// language server.
+fn native_typescript(p: &Project, platforms: &[&str]) {
+    p.file("node_modules/typescript/package.json", r#"{"name": "typescript", "version": "7.0.2"}"#);
+    for platform in platforms {
+        write_exe(&p.path(&format!("node_modules/@typescript/typescript-{platform}/lib/tsc")), "#!/bin/sh\nexit 3\n");
+    }
+}
+
+#[test]
+fn s06_123_c_the_compilers_of_several_machines_are_not_this_machines() {
+    let service = |platforms: &[&str]| {
+        let p = Project::new();
+        p.pack(&Pack::new("t").rule("no-get-year", no_date_method("getYear")));
+        p.file("package.json", r#"{"name": "app", "version": "0.0.0", "devDependencies": {"typescript": "7.0.2"}}"#);
+        p.file("tsconfig.json", r#"{"compilerOptions": {"strict": true, "noEmit": true}}"#);
+        p.file(".gitignore", "node_modules/\n").file("a.ts", "export const x = new Date().getYear();\n");
+        native_typescript(&p, platforms);
+        p.commit("init");
+        let run = p.check_all();
+        let notes = run.notes();
+        let text = notes.iter().filter_map(|n| n["text"].as_str()).find(|t| t.contains("t/no-get-year"));
+        text.unwrap_or_else(|| panic!("{notes:#?}")).to_owned()
+    };
+
+    // one: it is started; two, or none: which is this machine's is not known
+    let one = service(&["linux-x64"]);
+    let two = service(&["linux-x64", "win32-x64"]);
+    let none = service(&[]);
+
+    let missing = "typescript 7.0.2 is installed without the program for this machine";
+    assert!(!one.contains(missing), "{one}");
+    assert!(two.contains(missing), "{two}");
+    assert!(none.contains(missing), "{none}");
+}
+
+#[test]
+fn s06_163_c_a_deprecated_use_is_found_by_the_typescript_server_of_each_version() {
+    let text = "/** @deprecated use total */\nfunction sum(a: number): number {\n  return a;\n}\n\nexport const s = sum(1);\n\
+                interface Options {\n  /** @deprecated */\n  old?: number;\n}\nexport const o: Options = { old: 1 };\n\
+                export function total(a: number): number {\n  return a;\n}\nexport const t = total(1);\n";
+    // TypeScript 5.9 marks the word `module` of a declaration too: it is no use of a name
+    let module = "module Foo {\n  export const x = 1;\n}\nexport const y = Foo.x;\n";
+    for typescript in ["5.9.2", "7.0.2"] {
+        let p = typescript_project(typescript);
+        on_path(&p, "bun", "bun", &pinned("bun"));
+        p.file("a.ts", text);
+        if typescript == "5.9.2" {
+            p.file("b.ts", module);
+        }
+        p.commit("init");
+
+        let run = p.forge(["check", "--all", "--rules", "typescript/no-deprecated", "--json"]);
+
+        let lines: Vec<(String, u64)> =
+            finding_tuples(&run, "typescript/no-deprecated").into_iter().map(|(f, l, _)| (f, l)).collect();
+        assert_eq!(lines, [("a.ts".to_owned(), 6), ("a.ts".to_owned(), 11)], "{typescript}: {run:?}");
+    }
+}
+
 #[test]
 fn s06_125_the_language_server_is_the_one_for_the_projects_version() {
     let server_with = |typescript: &str| {
         let p = Project::new();
-        p.pack(&Pack::new("t").rule("no-upper", no_string_method("toUpperCase")));
+        p.pack(&Pack::new("t").rule("no-get-year", no_date_method("getYear")));
         p.file(
             "package.json",
             &json!({"name": "app", "private": true, "devDependencies": {"typescript": typescript}}).to_string(),

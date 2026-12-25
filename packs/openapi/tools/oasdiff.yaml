@@ -1,5 +1,5 @@
 # oasdiff, Forge's own pinned OpenAPI diff: one range,
-# the pin (its `provision`), proven on 1.33.0. The openapi/no-breaking rule calls `diff`:
+# the pin (its `pin`), proven on 1.33.0. The openapi/no-breaking rule calls `diff`:
 # `breaking <base> <revision> --fail-on ERR --format singleline`, per
 # document. Exit (internal/errors.go): 0 no ERR-level change (warnings print, exit 0), 1 an
 # ERR-level breaking change (--fail-on ERR), 100 a usage error (cobra: unknown flag or command,
@@ -24,12 +24,11 @@ usage: {exit: [100], pattern: "^Error: (unknown (shorthand )?flag|unknown comman
 errors: {stream: stderr, lines: '^Error: '}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
-provision:
-  version: "1.33.0"
-  release:
-    url: "https://github.com/oasdiff/oasdiff/releases/download/v{version}/"
-    assets:
-      Linux-x86_64: {file: "oasdiff_{version}_linux_amd64.tar.gz", sha256: "43a4e328e2d13ba1552d760aa68d2485c75c5621f309f6ff64ae895188345247"}
-      Linux-aarch64: {file: "oasdiff_{version}_linux_arm64.tar.gz", sha256: "4ae3c362d6074d919aada2dea82d0ee84366591600384455d0bdc658ddf8f7ae"}
-      Darwin-arm64: {file: "oasdiff_{version}_darwin_all.tar.gz", sha256: "2a479337c15afdcbf0b1e89c0b4d0cf0176472dbc11483358fed1f831d1e46c5"}
-      Darwin-x86_64: {file: "oasdiff_{version}_darwin_all.tar.gz", sha256: "2a479337c15afdcbf0b1e89c0b4d0cf0176472dbc11483358fed1f831d1e46c5"}
+pin:
+  version: 1.33.0
+  url: https://github.com/oasdiff/oasdiff/releases/download/v{version}/
+  assets:
+    Linux-x86_64: {file: "oasdiff_{version}_linux_amd64.tar.gz", sha256: 43a4e328e2d13ba1552d760aa68d2485c75c5621f309f6ff64ae895188345247}
+    Linux-aarch64: {file: "oasdiff_{version}_linux_arm64.tar.gz", sha256: 4ae3c362d6074d919aada2dea82d0ee84366591600384455d0bdc658ddf8f7ae}
+    Darwin-arm64: {file: "oasdiff_{version}_darwin_all.tar.gz", sha256: 2a479337c15afdcbf0b1e89c0b4d0cf0176472dbc11483358fed1f831d1e46c5}
+    Darwin-x86_64: {file: "oasdiff_{version}_darwin_all.tar.gz", sha256: 2a479337c15afdcbf0b1e89c0b4d0cf0176472dbc11483358fed1f831d1e46c5}

@@ -67,7 +67,7 @@ pub enum Request {
     },
     /// The verdict of each match of rules with a `where` (04.27).
     Types {
-        /// The language (`serve.types.language`).
+        /// The language (`language_server.language`).
         lang: String,
         /// The matches.
         matches: Vec<Match>,
@@ -96,7 +96,7 @@ pub enum Request {
     /// The connection becomes an LSP client of the server `language` is relayed to (06.133): answered, then
     /// `Content-Length` framed messages both ways.
     Relay {
-        /// A `serve.types.lsp` id.
+        /// A language of an MCP server (06.133).
         language: String,
         /// What that server runs with, as the client's starter prepared it: its one language.
         config: Box<config::TypesConfig>,

@@ -1,12 +1,12 @@
 # Squawk, Forge's own pinned Postgres migration linter: one range, the pin
-# (its `provision`), proven on squawk-cli 2.70.0 through bunx and uvx. The migration-lint rules call
+# (its `pin`), proven on squawk-cli 2.70.0 through bunx and uvx. The migration-lint rules call
 # `squawk lint <files>`: `--reporter gcc -c <toml> <files>`. Exit: 0 clean, 1 any
 # diagnostic (warnings included) and also a run that could not lint (no such file, bad config: no
 # gcc line then), 2 a usage error (clap).
 
 description: Squawk, Forge's own pinned Postgres migration linter
 source: [pinned]
-packages: {pypi: "squawk-cli"}
+package: pypi:squawk-cli
 releases:
   covers: 2.70.0
   tested: 2.70.0
@@ -35,7 +35,6 @@ usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures squawk
-  expose: {files: [.squawk.toml]}
-  version: "2.70.0"
+pin: {version: 2.70.0}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures squawk
+on_path_when: {files: [.squawk.toml]}

@@ -18,7 +18,7 @@
 
 description: MikroORM's CLI, the project's own
 source: [project]
-packages: {npm: '@mikro-orm/cli'}
+package: npm:@mikro-orm/cli
 releases:
   covers: 5.0.0
   tested: 7.2.5

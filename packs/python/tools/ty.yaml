@@ -4,14 +4,14 @@
 
 description: "ty, the type checker: the project's when it declares it (06.20), else Forge's pin"
 source: [project, pinned]
-packages: {pypi: "ty"}
+package: pypi:ty
 # the folders editable installs' import hooks serve (PEP 660), which ty cannot run: pep660-static
 # reads them from the environment's interpreter; kept until a .pth or editable finder changes
-provided:
+values:
   import_folders:
-    from: {tool: pep660-static, op: folders, args: ['{environment.interpreter}']}
-    each: line
-    kept_by: ['{environment.packages}/*.pth', '{environment.packages}/__editable__*']
+    run: pep660-static/folders
+    with: ["{environment.interpreter}"]
+    kept_by: ["{environment.packages}/*.pth", "{environment.packages}/__editable__*"]
 releases:
   covers: 0.0.86
   tested: 1.4.0
@@ -34,7 +34,7 @@ operations:
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
-needs: [pypi:python >=3.0.0]
+requires: [pypi:python >=3.0.0]
 # The rules Forge writes, as each release names them: read from `ty explain rule` ("Stable (since …)")
 # of every release 0.0.86 to 1.4.0; every other code Forge writes is stable on all of them.
 renamed:
@@ -57,37 +57,32 @@ audit:
     files: [pyproject.toml, ty.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
     deps: {pypi: ty}
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
-  expose: {any: [{files: [ty.toml]}, {key: tool.ty, file: pyproject.toml}]}
-  version: "1.4.0"
-  # on the agent's PATH where the project declares ty (06.101); Forge's pin stands in when its environment has none
-  path: [ty]
-serve:
-  types:
-    code: ty
-    language: python
-    label: Python
-    lsp: [python_ty]
-    watch: [py, pyi]
-    servers:
-      - name: ty server
-        run:
-          - {tool: ty}
-        args: [server]
-        languages: {"*": python}
-        capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}, documentSymbol: {hierarchicalDocumentSymbolSupport: true}, references: {}, hover: {contentFormat: [markdown, plaintext]}}
-        # what `ty check` gets on its command line: every file's diagnostics, the project's environment
-        # (--python) and the folders editable installs serve (--extra-search-path)
-        configuration:
-          ty:
-            diagnosticMode: workspace
-            configuration:
-              environment:
-                python: "{environment.interpreter}"
-                extra-paths: ["{import_folders}"]
-    tests:
-      files:
-        pyproject.toml:
-          text: "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{requirements}]\n"
-      requirement: '"{name}=={version}"'
+# on the agent's PATH where the project declares ty (06.101); Forge's pin stands in when its environment has none
+pin: {version: 1.4.0, linked: [ty]}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
+on_path_when: {any: [{files: [ty.toml]}, {key: tool.ty, file: pyproject.toml}]}
+language_server:
+  language: python
+  label: Python
+  servers:
+    - name: ty server
+      code: ty
+      args: [server]
+      language_ids: {py: python, pyi: python}
+      capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}, documentSymbol: {hierarchicalDocumentSymbolSupport: true}, references: {}, hover: {contentFormat: [markdown, plaintext]}}
+      # what `ty check` gets on its command line: every file's diagnostics, the project's environment
+      # (--python) and the folders editable installs serve (--extra-search-path)
+      configuration:
+        ty:
+          diagnosticMode: workspace
+          configuration:
+            environment:
+              python: "{environment.interpreter}"
+              extra-paths: ["{import_folders}"]
+  tests:
+    files:
+      pyproject.toml: |
+        [project]
+        name = "examples"
+        version = "0"
+        requires-python = ">=3.12"

@@ -5,6 +5,7 @@ use std::cell::RefCell;
 
 use forge_packs::ids::FactName;
 use forge_packs::model::condition::{Atom, DepOf, DepOn, EvalTime, KeyAtom, KeyTest};
+use forge_packs::model::package::PackageOf;
 use forge_packs::model::values::{FilePattern, FilePatterns, LiteralPath, Pattern, Places, Polarity, UnitIs};
 use serde_json::Value;
 
@@ -15,7 +16,7 @@ use crate::doc;
 use crate::facts::FactValue;
 use crate::files::first_line_of;
 use crate::patterns::By;
-use crate::ports::Machine;
+use crate::ports::{InstalledHere, Machine};
 use crate::units::{UnitId, UnitKind};
 use forge_core::relpath::join;
 
@@ -89,6 +90,9 @@ impl<'a, 'c> Judge<'a, 'c> {
             Atom::Environment(ecosystem) => {
                 let dir = facts.units().get(unit).dir();
                 machine.and_then(|m| m.environment(dir, ecosystem.as_str())).map_or(DEFERRED, found)
+            }
+            Atom::Installed { packages, places } => {
+                machine.map_or(DEFERRED, |m| self.installed(m, packages, self.places(places, unit)))
             }
         }
     }
@@ -187,6 +191,25 @@ impl<'a, 'c> Judge<'a, 'c> {
             }
         }
         (Truth::False, seen)
+    }
+
+    /// The first of the packages installed in the places' environments, in its range, else the first installed.
+    fn installed(&self, machine: &dyn Machine, packages: &[PackageOf], places: Vec<UnitId>) -> (Truth, Seen) {
+        let mut first = None;
+        for (u, package) in places.into_iter().flat_map(|u| packages.iter().map(move |p| (u, p))) {
+            let dir = self.facts.units().get(u).dir();
+            let version = match machine.installed(dir, &package.ecosystem, &package.name) {
+                InstalledHere::Unknown => return DEFERRED,
+                InstalledHere::Absent => continue,
+                InstalledHere::At(version) => version,
+            };
+            let seen = Seen::Dependency { name: package.name.clone(), version: version.to_string() };
+            if package.range.as_ref().is_none_or(|r| r.contains(&version)) {
+                return (Truth::True, seen);
+            }
+            first.get_or_insert(seen);
+        }
+        (Truth::False, first.unwrap_or(Seen::NotInstalled))
     }
 
     fn key(&self, key: &KeyAtom, unit: UnitId) -> (Truth, Seen) {

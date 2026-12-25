@@ -20,7 +20,7 @@
 
 description: wrangler, the project's own
 source: [project]
-packages: {npm: wrangler}
+package: npm:wrangler
 releases:
   covers: 3.0.0
   tested: 4.155.0

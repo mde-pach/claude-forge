@@ -31,7 +31,7 @@
 
 description: Biome, the project's own
 source: [project]
-packages: {npm: '@biomejs/biome'}
+package: npm:@biomejs/biome
 # Not served: Biome's daemon (`biome start`, then `--use-server`) is slower than its command
 # line, which is native (verified 2.6.3, `ci` on 4,000 files: 0.87 s through the daemon,
 # 0.42 s cold; on 300: 0.10 s and 0.07 s), and its LSP server only pushes diagnostics.
@@ -51,7 +51,7 @@ operations:
       1.9.0: [ci, --colors=off, --max-diagnostics=none, "{args}"]
     findings:
       lines:
-        - '^(?P<path>[^\s:(]+) format( |:|$)'
+        - '^(?P<path>[^\s:(]+) (?P<code>format)( |:|$)'
         - '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z0-9]+/[A-Za-z0-9]+)'
       gnu: true
   fix:

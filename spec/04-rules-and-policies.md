@@ -440,10 +440,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   gitignore-style (`*`, `?` stop at `/`, `**` crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything
   else relative to the project root. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
   compile, is refused at load.
-- **04.97** A tool server's calls are matched on the paths its `paths` arguments name (a path or a list of them; a
+- **04.97** A tool server's calls are matched on the paths its `path_inputs` name (a path or a list of them; a
   relative one is from the project's root, where the server runs, wherever the session's shell is), for every server a
   pack's tool describes, whoever set it up (09 "Tool kind"): a tool declared under `tools.read` reads them; one under
-  `tools.edit` writes them whole when its `edits` say so, else changes them. A tool declared as neither may read or
+  `tools.edit` writes them whole when it says a `content`, else changes them. A tool declared as neither may read or
   change the files it names, so a `Read(…)` or an `Edit(…)` on one of them covers it; a `Write(…)` does not, as nothing
   says it writes the whole file. A tool file therefore declares under `tools.read` every tool that only reads or searches
   and takes a path. Claude Code matches no file rule of its settings against a server's tool, so the hook judges every
@@ -526,7 +526,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   where a command adds packages, every command of the fact's ecosystem but that manager's `add`, `sync` and `change`,
   and an environment made in the repository; where they are declared by hand (`declare`), an install naming a package.
   An install aimed elsewhere (an `elsewhere` option, an interpreter, environment or directory outside the repository) passes. The
-  reason is what the manager `says` (03.74), with how it adds them. `fact` on another decider, or missing here, is refused.
+  reason is what the manager `says` (03.75), with how it adds them. `fact` on another decider, or missing here, is refused.
 - **04.115** `pre-turn-changes` (needs `command`) finds a `git checkout`/`git restore` whose pathspecs reach a path
   with uncommitted changes at the turn's start (the turn snapshot, untracked paths aside), detail naming it; with no
   turn snapshot or unknowable paths it finds the command with no detail; otherwise it finds nothing.

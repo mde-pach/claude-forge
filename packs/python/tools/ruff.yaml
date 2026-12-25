@@ -21,7 +21,7 @@
 
 description: ruff, the project's own
 source: [project, pinned]
-packages: {pypi: "ruff"}
+package: pypi:ruff
 releases:
   covers: 0.1.4
   tested: 0.17.3
@@ -86,7 +86,7 @@ operations:
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
-needs: [pypi:python >=3.0.0]
+requires: [pypi:python >=3.0.0]
 codes:
   0.1.4:
     [ANN001, ANN002, ANN003, ANN201, ANN202, ANN204, ANN205, ANN206, ANN401, ARG001, ARG002, ASYNC210, B003,
@@ -140,29 +140,23 @@ audit:
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
     deps: {pypi: ruff}
 # How its output names files: `ruff format --check` lists each file it would change.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures ruff (a declared ruff counts by its package)
-  expose: {any: [{files: [ruff.toml, .ruff.toml]}, {key: tool.ruff, file: pyproject.toml}]}
-  version: "0.17.1"
-  path: [ruff]
-serve:
-  types:
-    language: python
-    label: ruff
-    watch: [py, pyi]
-    servers:
-      # `ruff server`, stable from 0.5.3: an older ruff's server does not start, and its command
-      # line runs
-      - name: ruff server
-        run:
-          - {tool: ruff}
-        args: [server]
-        # it finds each file's configuration itself: one server for the repository (06.124)
-        root: repository
-        languages: {"*": python}
-        capabilities: {diagnostic: {}, formatting: {}}
-        # what `ruff check` gets on its command line: Forge's layer of its configuration
-        # (`--config`, 06.45), which an editor's configuration is in ruff server
-        initialization:
-          settings:
-            configuration: "{personal_layer}"
+pin: {version: 0.17.1, linked: [ruff]}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures ruff (a declared ruff counts by its package)
+on_path_when: {any: [{files: [ruff.toml, .ruff.toml]}, {key: tool.ruff, file: pyproject.toml}]}
+language_server:
+  language: python
+  label: ruff
+  servers:
+    # `ruff server`, stable from 0.5.3: an older ruff's server does not start, and its command
+    # line runs
+    - name: ruff server
+      args: [server]
+      # it finds each file's configuration itself
+      opens: repository
+      language_ids: {py: python, pyi: python}
+      capabilities: {diagnostic: {}, formatting: {}}
+      # what `ruff check` gets on its command line: Forge's layer of its configuration
+      # (`--config`, 06.45), which an editor's configuration is in ruff server
+      initialization_options:
+        settings:
+          configuration: "{personal_layer}"

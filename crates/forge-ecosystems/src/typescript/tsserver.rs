@@ -66,14 +66,13 @@ fn ts_loc(span: &Value) -> Option<Loc> {
 }
 
 impl TsServer {
-    /// Starts tsserver, configured with the entry's `configure`; it is named with the version it says.
+    /// Starts tsserver, configured with the entry's `configuration`; it is named with the version it says.
     pub(super) fn start(launch: &ServerLaunch, clients: &dyn LanguageClients) -> Result<TsServer, ServerError> {
         let server = &launch.server;
         let mut name = server.name.split(' ').next().unwrap_or("").to_owned();
         // why it did not start is said once, by the type service, which names the server
         let conn = clients.start(launch, Box::new(TsserverFraming))?;
-        let configure = server.configure.clone().unwrap_or_else(|| json!({}));
-        conn.request("configure", configure).wait()?;
+        conn.request("configure", launch.settings.clone()).wait()?;
         if let Ok(status) = conn.request("status", json!({})).wait()
             && let Some(v) = status["version"].as_str()
         {
@@ -219,11 +218,11 @@ impl TsProtocol for TsServer {
             .collect())
     }
 
-    fn deprecated_ranges(&self, file: &Path, codes: &[i64]) -> Result<Vec<(Pos, Pos)>, ServerError> {
+    fn deprecated_ranges(&self, file: &Path) -> Result<Vec<(Pos, Pos)>, ServerError> {
         let r = self.ask("suggestionDiagnosticsSync", json!({"file": file}))?;
         Ok(list(&r)
             .iter()
-            .filter(|d| d["code"].as_i64().is_some_and(|c| codes.contains(&c)))
+            .filter(|d| !d["reportsDeprecated"].is_null())
             .map(|d| (ts_pos(&d["start"]), ts_pos(&d["end"])))
             .collect())
     }

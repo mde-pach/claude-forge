@@ -4,32 +4,29 @@
 
 description: TypeScript 7, the native compiler, and its language server
 source: [project]
-provision:
-  version: "7.0.2"
-  package: {npm: typescript}
-  binary: "tsc"
+package: npm:typescript
+programs: [tsc]
+pin: {version: 7.0.2}
 
 # The root unit's type service runs it for Serena's `typescript_tsgo` language, started when
 # Serena first asks (06.133): the project's own native compiler (its `@typescript/<platform>`
 # package), else Forge's pinned one. It serves Serena alone, so its capabilities are an
 # editor's: the symbols Serena reads come as a tree.
-serve:
-  types:
-    language: typescript
-    label: TypeScript 7's language server
-    lsp: [typescript_tsgo]
-    watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
-    servers:
-      - name: tsc --lsp
-        run:
-          - {project: "node_modules/@typescript/*/lib/tsc"}
-          - {tool: typescript-native, file: "node_modules/typescript/node_modules/@typescript/*/lib/tsc"}
-          - {tool: typescript-native, file: "node_modules/@typescript/*/lib/tsc"}
-        missing: "TypeScript 7's native compiler was not found"
-        args: [--lsp, --stdio]
-        languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
-        capabilities:
-          documentSymbol: {hierarchicalDocumentSymbolSupport: true}
-          definition: {linkSupport: true}
-          references: {}
-          hover: {contentFormat: [markdown, plaintext]}
+language_server:
+  language: typescript
+  label: TypeScript 7's language server
+  servers:
+    - name: tsc --lsp
+      # npm puts the compiler of this machine beside the package, or in the package's own folder
+      run:
+        - {package: npm:typescript >=7.0.0-0, file: "../@typescript/typescript-*/lib/tsc"}
+        - {package: npm:typescript >=7.0.0-0, file: "node_modules/@typescript/typescript-*/lib/tsc"}
+        - {pin: typescript-native, file: "../@typescript/typescript-*/lib/tsc"}
+        - {pin: typescript-native, file: "node_modules/@typescript/typescript-*/lib/tsc"}
+      args: [--lsp, --stdio]
+      language_ids: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, js: javascript, mjs: javascript, cjs: javascript, jsx: javascriptreact}
+      capabilities:
+        documentSymbol: {hierarchicalDocumentSymbolSupport: true}
+        definition: {linkSupport: true}
+        references: {}
+        hover: {contentFormat: [markdown, plaintext]}

@@ -18,7 +18,7 @@
 
 description: Prettier, the project's own
 source: [project]
-packages: {npm: prettier}
+package: npm:prettier
 releases:
   covers: 2.1.0
   tested: 3.9.10

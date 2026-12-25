@@ -37,7 +37,7 @@ impl fmt::Display for Reason {
 pub enum Origin {
     /// A policy, or a rule the hook decides for (rule and policy ids share one namespace).
     Item(RuleId),
-    /// A tool's server facet refusing one of its tools (09.49).
+    /// An MCP server's tool its tool file refuses (09.49).
     Tool(ToolId),
 }
 

@@ -1,5 +1,5 @@
 # ast-grep, Forge's own pinned structural matcher: its version is the pin
-# (its `provision`), so one range, proven on that release (ast-grep-cli through uvx and
+# (its `pin`), so one range, proven on that release (ast-grep-cli through uvx and
 # @ast-grep/cli through bunx, both 0.45.3). What Forge asks of it (`scan`, `scan-meta`):
 # `scan -c <sgconfig> [--inline-rules <yaml>] --filter <re> --json=stream [--include-metadata] <files>`.
 # Exit: 0 no error-severity match (matches of other severities are still printed), 1 an
@@ -7,7 +7,7 @@
 
 description: ast-grep, Forge's own pinned structural matcher
 source: [pinned]
-packages: {pypi: "ast-grep-cli"}
+package: pypi:ast-grep-cli
 releases:
   covers: 0.45.3
   tested: 0.45.3
@@ -18,7 +18,6 @@ operations:
   scan-meta: {args: [scan, --json=stream, --include-metadata, -c, "{args}"]}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr, lines: '^(error|Error)'}
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures ast-grep
-  expose: {files: [sgconfig.yml]}
-  version: "0.45.3"
+pin: {version: 0.45.3}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures ast-grep
+on_path_when: {files: [sgconfig.yml]}

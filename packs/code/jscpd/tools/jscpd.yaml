@@ -18,7 +18,7 @@
 
 description: jscpd, the project's own
 source: [project]
-packages: {npm: "jscpd"}
+package: npm:jscpd
 releases:
   covers: 3.0.0
   tested: 5.4.3

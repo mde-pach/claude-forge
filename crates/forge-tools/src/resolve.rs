@@ -23,12 +23,10 @@ use forge_packs::model::support::Source;
 use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
-use crate::provision::{
-    InstallFailure, Provision, ProvisionError, ProvisionWorld, Provisioner, no_platform, platform_name,
-};
+use crate::provision::{InstallFailure, Pin, ProvisionError, ProvisionWorld, Provisioner, no_platform, platform_name};
 use crate::runner::{SearchPath, ToolRunner};
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_version::{Uncovered, VersionFrom};
+use forge_packs::model::tool_version::VersionFrom;
 
 use crate::spec::ToolSpecs;
 use crate::unit::{EnvironmentRecord, UnitView, environments_of};
@@ -69,9 +67,6 @@ pub struct ResolvedTool {
     /// The config file its runs are given: the person's personal layer for the unit when one applies (06.45,
     /// 06.66), else Forge's layer where the project has no config for the tool (06.61).
     pub personal_layer: Option<PathBuf>,
-    /// The directory of Forge's install of its pin, when the executable is there: where a `tool` launch candidate's
-    /// `file` is (06.123).
-    pub install: Option<PathBuf>,
     /// The values its templates may name (06.150): its unit's environment's (`environment.<value>`) and its
     /// provided ones (06.151), each a list of items.
     #[serde(default)]
@@ -174,7 +169,7 @@ impl Unavailable {
         }
     }
 
-    fn from_provision(pin: &Provision, e: &ProvisionError, platform: Option<Platform>) -> Unavailable {
+    fn from_provision(pin: &Pin, e: &ProvisionError, platform: Option<Platform>) -> Unavailable {
         match e {
             ProvisionError::NoPlatform { .. } => Unavailable::NoPlatform {
                 tool: pin.tool.clone(),
@@ -442,7 +437,6 @@ impl<'w> ToolTable<'w> {
                 provenance: found.provenance,
                 version,
                 personal_layer: crate::config::run_layer(spec, unit.root(), unit.dir()),
-                install: self.install_of(spec, &found.exe),
                 values,
                 notes,
             }
@@ -463,26 +457,40 @@ impl<'w> ToolTable<'w> {
         if !spec.covers(&version)
             && found.provenance != Provenance::Pin
             && spec.is_pinned()
-            && let Some(pin) = spec.provision.as_ref()
+            && let Some(pin) = spec.pin.as_ref()
             && let Some(exe) = self.pin_exe(pin)
         {
             found = Self::pinned(pin, exe, Provenance::Pin);
             version = pin.version.version().clone();
         }
-        if !spec.covers(&version) && spec.version.uncovered == Uncovered::Absent {
+        if !spec.covers(&version) && spec.absent_when_not_covered() {
             return Err(Unavailable::NotCovered { tool: id.clone(), version, oldest: spec.oldest().cloned() });
         }
         Ok(resolved(found, Some(version)))
     }
 
     /// The pin's executable: installed, else installed now when the network is allowed (06.24).
-    fn pin_exe(&self, pin: &Provision) -> Option<PathBuf> {
+    fn pin_exe(&self, pin: &Pin) -> Option<PathBuf> {
         self.provisioner.ensure(pin).ok()
     }
 
-    /// The directory of Forge's install of the tool's pin that holds `exe` (its links followed), if one does.
-    fn install_of(&self, spec: &Tool, exe: &Path) -> Option<PathBuf> {
-        let pin = spec.provision.as_ref()?;
+    /// The folder Forge's pin is installed in, installed now when the network is allowed (06.24).
+    pub(crate) fn pin_dir(&self, pin: &Pin) -> Result<PathBuf, Unavailable> {
+        let missing = || Unavailable::PinMissing { tool: pin.tool.clone(), pin: pin.version.clone(), on_path: None };
+        match self.provisioner.ensure(pin) {
+            Ok(exe) => self.dir_of(pin, &exe).ok_or_else(missing),
+            Err(ProvisionError::Remembered(failure)) => {
+                Err(Unavailable::InstallFailed { tool: pin.tool.clone(), failure })
+            }
+            Err(e) if self.downloads() == Downloads::Allowed => {
+                Err(Unavailable::from_provision(pin, &e, self.platform))
+            }
+            Err(_) => Err(missing()),
+        }
+    }
+
+    /// The folder of Forge's install of `pin` that holds `exe` (its links followed), if one does.
+    fn dir_of(&self, pin: &Pin, exe: &Path) -> Option<PathBuf> {
         let real = fs::canonicalize(exe).unwrap_or_else(|_| exe.to_path_buf());
         self.home()
             .tool_cache_layers()
@@ -493,7 +501,7 @@ impl<'w> ToolTable<'w> {
     }
 
     fn on_path(&self, spec: &Tool) -> Option<PathBuf> {
-        spec.path_names.iter().find_map(|n| self.search_path().find(n))
+        spec.programs.iter().find_map(|n| self.search_path().find(n))
     }
 
     /// The launch words with their program at its resolved path when the program is a Forge tool (06.18): that
@@ -510,7 +518,7 @@ impl<'w> ToolTable<'w> {
         let words = match self.resolve(unit, &program) {
             Ok(t) => t.argv,
             Err(_) if !launcher.is_pinned() => {
-                vec![self.pin_exe(launcher.provision.as_ref()?)?.to_string_lossy().into_owned()]
+                vec![self.pin_exe(launcher.pin.as_ref()?)?.to_string_lossy().into_owned()]
             }
             Err(_) => return None,
         };
@@ -534,7 +542,7 @@ impl<'w> ToolTable<'w> {
                 }
                 Source::Pinned => {
                     looked.push(Provenance::Pin);
-                    spec.provision.as_ref().and_then(|pin| self.pin_search(spec, pin, &mut pin_missing))
+                    spec.pin.as_ref().and_then(|pin| self.pin_search(spec, pin, &mut pin_missing))
                 }
                 Source::Path => {
                     looked.push(Provenance::Machine);
@@ -558,7 +566,7 @@ impl<'w> ToolTable<'w> {
 
     /// The tool in the unit's environment (06.17), or run by its `launch` (06.18).
     fn in_environment(&self, unit: &dyn UnitView, spec: &Tool) -> Option<Found> {
-        let (names, runtime) = (&spec.path_names, spec.runtime.as_deref());
+        let (names, runtime) = (&spec.programs, spec.runtime.as_deref());
         for env in environments_of(unit, spec) {
             let installed = env.bin.as_ref().and_then(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)));
             let same_runtime = env.runtime.is_none() || runtime.is_none() || env.runtime.as_deref() == runtime;
@@ -595,13 +603,13 @@ impl<'w> ToolTable<'w> {
         }
     }
 
-    /// The values the tool's templates may name in the unit (06.150): its environment's, then its provided ones.
+    /// The values the tool's templates may name in the unit (06.150): its environment's, then those it takes from other tools.
     fn values(&self, unit: &dyn UnitView, spec: &Tool, notes: &mut Vec<String>) -> BTreeMap<String, Vec<String>> {
         let env: Option<&EnvironmentRecord> = environments_of(unit, spec).into_iter().next();
         let mut values: BTreeMap<String, Vec<String>> =
             env.iter().flat_map(|e| &e.values).map(|(k, v)| (format!("environment.{k}"), v.clone())).collect();
-        for (name, provided) in &spec.provided {
-            let items = crate::provided::items(self, unit, (spec, provided), &values, notes);
+        for (name, value) in &spec.values {
+            let items = crate::values::items(self, unit, (spec, value), &values, notes);
             values.insert(name.clone(), items);
         }
         values
@@ -609,7 +617,7 @@ impl<'w> ToolTable<'w> {
 
     /// The tool's pin: installed (installed now when the network is allowed); offline, a copy on the search path
     /// that reports exactly the pin (06.24, 06.25). `None` when there is neither, why kept in `pin_missing`.
-    fn pin_search(&self, spec: &Tool, pin: &Provision, pin_missing: &mut Option<Unavailable>) -> Option<Search> {
+    fn pin_search(&self, spec: &Tool, pin: &Pin, pin_missing: &mut Option<Unavailable>) -> Option<Search> {
         let failed = match self.provisioner.ensure(pin) {
             Ok(exe) => return Some(Search::Found(Self::pinned(pin, exe, Provenance::Pin))),
             Err(e) if self.downloads() == Downloads::Allowed => {
@@ -638,13 +646,13 @@ impl<'w> ToolTable<'w> {
         None
     }
 
-    fn pinned(pin: &Provision, exe: PathBuf, provenance: Provenance) -> Found {
+    fn pinned(pin: &Pin, exe: PathBuf, provenance: Provenance) -> Found {
         Found::at(exe, provenance, Some(pin.version.version().clone()))
     }
 
     fn version_of(&self, unit: &dyn UnitView, spec: &Tool, found: &Found) -> Option<Version> {
         let read = &spec.version;
-        if read.from == VersionFrom::Manifest {
+        if read.from == VersionFrom::Package {
             let real = fs::canonicalize(&found.exe).unwrap_or_else(|_| found.exe.clone());
             return unit.manifest_version(spec, &real);
         }
@@ -689,12 +697,12 @@ impl<'w> ToolTable<'w> {
     }
 }
 
-/// The names the agent calls the tool by (06.101): its pin's `provision.path` executables, else the names a source
+/// The names the agent calls the tool by (06.101): those its pin links, else the names a source
 /// looks for.
 pub fn executables(spec: &Tool) -> Vec<String> {
-    match spec.provision.as_ref().filter(|p| !p.path.is_empty()) {
-        Some(p) => p.path.clone(),
-        None => spec.path_names.clone(),
+    match spec.pin.as_ref().filter(|p| !p.linked.is_empty()) {
+        Some(p) => p.linked.clone(),
+        None => spec.programs.clone(),
     }
 }
 

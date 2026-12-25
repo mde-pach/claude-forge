@@ -183,10 +183,10 @@ pub fn bundled_tool(id: &str) -> Value {
     tool.map(|t| t["value"].clone()).unwrap_or_else(|| panic!("no bundled tool {id}"))
 }
 
-/// The pin (`provision.version`) of the bundled tool `id`.
+/// The pin (`pin.version`) of the bundled tool `id`.
 pub fn bundled_pin(id: &str) -> String {
     let tool = bundled_tool(id);
-    tool["provision"]["version"].as_str().unwrap_or_else(|| panic!("{id} has no provision.version")).to_owned()
+    tool["pin"]["version"].as_str().unwrap_or_else(|| panic!("{id} has no pin.version")).to_owned()
 }
 
 /// `forge.yaml`'s `packs.remove` of every bundled pack (07.7): only the test's own packs are active.

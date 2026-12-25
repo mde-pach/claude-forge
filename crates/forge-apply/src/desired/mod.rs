@@ -49,7 +49,7 @@ pub enum SettingsTarget {
     Local,
 }
 
-/// A server of an active tool, as forge-services renders its `serve.mcp` facet for this project (10.32–10.36).
+/// A server of an active tool, as forge-services renders its `mcp` section for this project (10.32–10.36).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Server {
     /// The tool serving it.

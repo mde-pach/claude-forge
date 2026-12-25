@@ -1,12 +1,12 @@
 # zizmor, Forge's own pinned GitHub Actions auditor: one range, the pin
-# (its `provision`), proven on 1.30.1 through uvx. The github-actions rules call `zizmor
+# (its `pin`), proven on 1.30.1 through uvx. The github-actions rules call `zizmor
 # lint <audit>...`: `--offline --no-progress --no-ignores --format github <file>`. Exit: 0 clean,
 # 11-14 findings (the highest severity: 11 informational … 14 high), 1 an error (unreadable input,
 # bad config), 2 a usage error (clap), 3 no inputs collected (an unparsable workflow alone).
 
 description: zizmor, Forge's own pinned GitHub Actions auditor
 source: [pinned]
-packages: {pypi: "zizmor"}
+package: pypi:zizmor
 releases:
   covers: 1.30.1
   tested: 1.30.1
@@ -25,7 +25,6 @@ usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
-provision:
-  # on the agent's PATH only where the project uses it itself (06.101): a project that configures zizmor
-  expose: {files: [zizmor.yml, .github/zizmor.yml]}
-  version: "1.30.1"
+pin: {version: 1.30.1}
+# on the agent's PATH only where the project uses it itself (06.101): a project that configures zizmor
+on_path_when: {files: [zizmor.yml, .github/zizmor.yml]}

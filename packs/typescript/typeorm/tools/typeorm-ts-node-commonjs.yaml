@@ -25,7 +25,7 @@
 
 description: TypeORM's CLI, the project's own
 source: [project]
-packages: {npm: typeorm}
+package: npm:typeorm
 version: {args: [version]}
 releases:
   covers: 0.3.2

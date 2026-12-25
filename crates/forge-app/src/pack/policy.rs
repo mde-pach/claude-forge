@@ -142,7 +142,7 @@ impl PolicyRun<'_> {
                 _ => None,
             };
             let server = match &call.tool {
-                Tool::Server { server, .. } => self.servers.iter().find(|s| s.server == *server),
+                Tool::Server { server, .. } => self.servers.iter().find(|s| s.tool.as_str() == server),
                 _ => None,
             };
             let act = match specifier {

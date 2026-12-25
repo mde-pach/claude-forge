@@ -21,6 +21,7 @@ pub fn register(r: &mut Registry) {
         .add::<kind::LockReader>("yarn-lock", yarn_lock)
         .add::<kind::LockReader>("bun-lock", bun_lock)
         .add::<kind::TypeService>("typescript", types::TYPESCRIPT)
+        .add::<kind::TypeService>("tsserver", types::TSSERVER)
         .add::<kind::WriteDeps>("package-json-deps", package_json_deps);
 }
 

@@ -1,61 +1,30 @@
-//! The launch candidates of a tool's `serve` section (06.120, 06.123): one way each to obtain a file or command a
-//! server needs, checked when the tool file is loaded. The same types are the file's schema and the model.
+//! What Forge serves from a bundled tool: a language server of the type service (`language_server`, 06.125), an MCP
+//! server for Claude Code (`mcp`, 06.138); and how a server is obtained (06.123). The same types are the file's schema
+//! and the model.
 
-use forge_core::glob::{Glob, GlobTemplate};
-use forge_core::ids::{EcosystemId, ToolId};
+use std::collections::BTreeMap;
+
+use forge_core::glob::Glob;
+use forge_core::ids::ToolId;
 use forge_core::json_template::JsonTemplate;
 use forge_core::template::Template;
-use forge_core::version::Version;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::fields::{True, marker};
+use crate::model::condition::{Condition, Run as AtRun};
 use crate::model::holes::holes;
+use crate::model::package::PackageOf;
 use crate::model::tool_ops::ValueHole;
-use crate::model::tool_provision::{PackageHole, VersionHole};
 
 holes! {
-    /// What a native binary's path names.
-    PlatformHole {
-        /// The platform, as the release names it.
-        Platform,
-        /// The architecture, as the release names it.
-        Arch,
-    }
-    /// How a package is written among a test project's requirements.
-    RequirementHole {
-        /// Its name.
-        Name,
-        /// Its version.
-        Version,
-    }
-    /// What a file of a test project names.
-    TestFileHole in program {
-        /// The packages, an object of their versions by name.
-        Dependencies,
-        /// The type-only packages, a list of their names without their prefix.
-        Types,
-        /// The packages, each written as `requirement` says, joined by `, `.
-        Requirements,
-    }
     /// What an MCP server's project files name.
     McpFileHole in program {
         /// The repository's name, as JSON.
         Name,
         /// The ids of the languages that hold, as a JSON list.
         Languages,
-    }
-    /// What an MCP server's words name.
-    RootHole {
-        /// The repository, absolute.
-        Root,
-    }
-    /// What an argument of an MCP server names.
-    ProjectHole {
-        /// The words naming its project.
-        Project,
     }
     /// What a language's entry in an MCP server's settings names.
     CommandHole {
@@ -64,534 +33,289 @@ holes! {
     }
 }
 
-/// A version condition on a project's installed package: its major in `min`..=`max`, or `absent` when it is not
-/// installed.
+/// A file of the project's package: the server's program, or one it names.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct PackageVersion {
-    /// The ecosystem.
+pub struct PackageFile {
+    /// The package, in the unit's environment, and the versions it is taken from: `npm:typescript >=7.0.0-0`.
+    pub package: PackageOf,
+    /// The file, in the package's folder (its links followed). A glob that matches several files matches none.
     #[schemars(with = "String")]
-    pub ecosystem: EcosystemId,
-    /// The package.
-    pub package: String,
-    /// The lowest major.
-    pub(crate) min: Option<u64>,
-    /// The highest major.
-    pub(crate) max: Option<u64>,
-    /// Whether the condition also holds when the package is not installed.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub(crate) absent: bool,
+    pub file: Glob,
+    /// The tools that can run it, the first available; absent: it runs by itself.
+    #[serde(default)]
+    #[schemars(with = "Vec<String>")]
+    pub runs_on: Vec<ToolId>,
 }
 
-impl PackageVersion {
-    /// Whether the condition holds on the installed version.
-    pub fn holds(&self, installed: Option<&Version>) -> bool {
-        match installed {
-            None => self.absent,
-            Some(v) => {
-                let major = v.major();
-                self.min.is_none_or(|m| major >= m) && self.max.is_none_or(|m| major <= m)
-            }
-        }
-    }
+/// The same file, in Forge's own copy of a package.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PinFile {
+    /// The tool whose `pin` it is: Forge's copy of its package, installed when it is needed.
+    #[schemars(with = "String")]
+    pub pin: ToolId,
+    /// The file, in the package's folder.
+    #[schemars(with = "String")]
+    pub file: Glob,
+    /// The tools that can run it, the first available; absent: it runs by itself.
+    #[serde(default)]
+    #[schemars(with = "Vec<String>")]
+    pub runs_on: Vec<ToolId>,
 }
 
-/// Platform or architecture names: as Forge names them, or mapped to the release's names.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+/// One place a program or a file is looked for (06.123).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(untagged)]
-#[schemars(rename = "Names")]
-enum NamesFile {
-    List(Vec<String>),
-    Map(IndexMap<String, String>),
-}
-
-/// Platform or architecture names a native candidate supports, as Forge names them, each with the release's name.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(from = "NamesFile")]
-#[schemars(with = "NamesFile")]
-pub struct Names(pub Vec<(String, String)>);
-
-impl From<NamesFile> for Names {
-    fn from(f: NamesFile) -> Names {
-        match f {
-            NamesFile::List(l) => Names(l.into_iter().map(|s| (s.clone(), s)).collect()),
-            NamesFile::Map(m) => Names(m.into_iter().collect()),
-        }
-    }
-}
-
-impl Names {
-    /// The release's name for Forge's `name`, if supported.
-    pub fn release_name(&self, name: &str) -> Option<&str> {
-        self.0.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct ToolCandidate {
-    #[schemars(with = "String")]
-    tool: ToolId,
-    #[schemars(with = "Option<String>")]
-    file: Option<Glob>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct ProjectCandidate {
-    #[schemars(with = "String")]
-    project: Glob,
-    version: Option<PackageVersion>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct NativeCandidate {
-    native: GlobTemplate<PlatformHole>,
-    platforms: Option<Names>,
-    arches: Option<Names>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct ScriptCandidate {
-    #[schemars(with = "String")]
-    script: Glob,
-}
-
-/// One way to obtain a file or command a server needs.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-#[schemars(rename = "Candidate")]
-enum CandidateFile {
-    Tool(ToolCandidate),
-    Project(ProjectCandidate),
-    Native(NativeCandidate),
-    Script(ScriptCandidate),
-}
-
-/// One way to obtain a file or command a server needs (06.123).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(from = "CandidateFile")]
-#[schemars(with = "CandidateFile")]
 pub enum Candidate {
-    /// A tool Forge resolves, and optionally a file of its install.
-    Tool {
-        /// The tool.
-        tool: ToolId,
-        /// A file relative to the install directory.
-        file: Option<Glob>,
-    },
-    /// A file of the project (repository-relative, under the unit), with a condition on an installed package.
-    Project {
-        /// The file.
-        path: Glob,
-        /// The condition.
-        version: Option<PackageVersion>,
-    },
-    /// A native binary of a package, on the platforms it supports.
-    Native {
-        /// The file.
-        native: GlobTemplate<PlatformHole>,
-        /// Supported platforms.
-        platforms: Option<Names>,
-        /// Supported architectures.
-        arches: Option<Names>,
-    },
-    /// A package's script, run by a runtime tool.
-    Script {
-        /// The script file.
-        script: Glob,
-    },
+    /// In a package of the project.
+    Package(PackageFile),
+    /// In Forge's own copy.
+    Pin(PinFile),
 }
 
-impl From<CandidateFile> for Candidate {
-    fn from(f: CandidateFile) -> Candidate {
-        match f {
-            CandidateFile::Tool(c) => Candidate::Tool { tool: c.tool, file: c.file },
-            CandidateFile::Project(c) => Candidate::Project { path: c.project, version: c.version },
-            CandidateFile::Native(c) => {
-                Candidate::Native { native: c.native, platforms: c.platforms, arches: c.arches }
-            }
-            CandidateFile::Script(c) => Candidate::Script { script: c.script },
+/// One candidate, or several tried in order.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Candidates {
+    /// One.
+    One(Candidate),
+    /// Several.
+    Many(#[schemars(length(min = 1))] Vec<Candidate>),
+}
+
+impl Candidates {
+    /// They, in order.
+    pub fn as_slice(&self) -> &[Candidate] {
+        match self {
+            Candidates::One(c) => std::slice::from_ref(c),
+            Candidates::Many(c) => c,
         }
     }
 }
 
-/// What Forge serves from a bundled tool (spec 06 Formats, `serve`): a type service, an MCP server.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(extend("minProperties" = 1))]
-pub struct Serve {
-    /// The type service's language (06.125).
-    pub types: Option<TypesServe>,
-    /// The MCP server (06.138).
-    pub mcp: Option<McpServe>,
+/// What a server is: a tool, or a program of a package.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Run {
+    /// A tool, as Forge finds it for a rule.
+    Tool(#[schemars(with = "String")] ToolId),
+    /// A program: the first candidate there is.
+    Program(Candidates),
 }
 
-/// `serve.types`: a language of the type service.
+/// The tool's language server, which the type service runs: it answers the language's code questions (`code`), the
+/// operations it serves, and the editors and MCP servers relayed to it.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct TypesServe {
-    /// The `type-service` code entry asking its code questions; absent: its server only answers the operations it
-    /// serves (06.155).
-    pub(crate) code: Option<String>,
-    /// The language's name.
+pub struct LanguageServer {
+    /// The language it reads.
     pub language: String,
     /// How notes name it.
     pub label: String,
-    /// The languages editors and MCP servers reach its server for, as they name them (06.133).
-    #[serde(default)]
-    pub lsp: Vec<String>,
-    /// Whether its server loads the project in the background once started.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub preload: bool,
-    /// Which files are its language's.
-    pub watch: Watch,
-    /// The project package its servers come from.
-    pub package: Option<TypesPackage>,
-    /// The runtime tools that may run a script candidate.
-    #[serde(default)]
-    #[schemars(with = "Vec<String>")]
-    pub runtimes: Vec<ToolId>,
-    /// Its servers, by the package's major version.
+    /// The servers it can be: the first whose program is of a version the project has.
     #[schemars(length(min = 1))]
-    pub(crate) servers: Vec<TypesServer>,
-    /// The project its pack test cases run in.
-    pub tests: Option<TypesTests>,
+    pub servers: Vec<Server>,
+    /// The project that tests of rules asking it run in.
+    pub tests: Option<ServerTests>,
 }
 
-impl TypesServe {
-    /// The first server whose `version` range holds for the package's major version (06.125); without a package,
-    /// the first without a range.
-    pub fn server_for(&self, major: Option<u64>) -> Option<&TypesServer> {
-        self.servers.iter().find(|s| match (major, &s.version) {
-            (Some(m), v) => v.as_ref().is_none_or(|v| v.holds(m)),
-            (None, v) => v.as_ref().is_none_or(Majors::is_any),
-        })
-    }
-
+impl LanguageServer {
     /// Its server named `name`.
-    pub(crate) fn server(&self, name: &str) -> Option<&TypesServer> {
+    pub(crate) fn server(&self, name: &str) -> Option<&Server> {
         self.servers.iter().find(|s| s.name == name)
     }
-}
 
-/// The files of a server's language, by their extensions (at least one): those a change of which it is told, those it
-/// is shown and asked about (06.128, 06.155, 06.156).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(try_from = "Vec<String>", into = "Vec<String>")]
-#[schemars(extend("minItems" = 1))]
-pub struct Watch(Vec<String>);
+    /// Whether its servers read `path`, by its extension: the files a change of which they are told, those they are
+    /// shown and asked about (06.128, 06.155, 06.156).
+    pub fn reads(&self, path: &str) -> bool {
+        self.servers.iter().any(|s| language_id(&s.language_ids, path.as_ref()).is_some())
+    }
 
-impl Watch {
-    /// Whether `path` is one of them.
-    pub fn takes(&self, path: &str) -> bool {
-        let ext = std::path::Path::new(path).extension().and_then(|e| e.to_str());
-        ext.is_some_and(|e| self.0.iter().any(|w| w == e))
+    /// The tools whose pin its servers may run on or name (06.99).
+    pub fn pins(&self) -> impl Iterator<Item = &ToolId> {
+        self.servers.iter().flat_map(Server::candidates).filter_map(|c| match c {
+            Candidate::Pin(p) => Some(&p.pin),
+            Candidate::Package(_) => None,
+        })
     }
 }
 
-impl TryFrom<Vec<String>> for Watch {
-    type Error = &'static str;
-
-    fn try_from(extensions: Vec<String>) -> Result<Watch, &'static str> {
-        if extensions.is_empty() { Err("names no extension") } else { Ok(Watch(extensions)) }
-    }
+/// The id `ids` gives the language of the file at `path`, by its extension.
+pub fn language_id<'i>(ids: &'i BTreeMap<String, String>, path: &std::path::Path) -> Option<&'i str> {
+    ids.get(path.extension()?.to_str()?).map(String::as_str)
 }
 
-impl From<Watch> for Vec<String> {
-    fn from(watch: Watch) -> Vec<String> {
-        watch.0
-    }
-}
-
-/// The project package a type service's servers come from.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct TypesPackage {
-    /// The ecosystem.
-    #[schemars(with = "String")]
-    pub ecosystem: EcosystemId,
-    /// The package.
-    pub name: String,
-    /// What is said when no server fits its version.
-    pub missing: Template<VersionHole>,
-    /// What is said when it is not installed.
-    pub absent: String,
-}
-
-/// A range of major versions, each end optional.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Majors {
-    /// The lowest major.
-    pub(crate) min: Option<u64>,
-    /// The highest major.
-    pub(crate) max: Option<u64>,
-}
-
-impl Majors {
-    /// Whether `major` is in the range.
-    pub(crate) fn holds(&self, major: u64) -> bool {
-        self.min.is_none_or(|m| major >= m) && self.max.is_none_or(|m| major <= m)
-    }
-
-    /// Whether it names no end.
-    pub(crate) fn is_any(&self) -> bool {
-        self.min.is_none() && self.max.is_none()
-    }
-}
-
-/// The folder a type service's server opens (06.124).
+/// The folder a server opens (06.124).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
-pub enum ServerRoot {
+pub enum Opens {
     /// The unit's: its project root's directory when it runs in that project's environments, else its own.
     #[default]
     Unit,
-    /// The repository's: every unit shares the server.
+    /// The repository's, so every unit shares the server.
     Repository,
 }
 
-/// One server of a type service.
+/// One language server.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct TypesServer {
-    /// Its name (`ty server`).
+pub struct Server {
+    /// Its name (`ty server`), which notes and an operation's `served.by` use.
     pub name: String,
-    /// The package majors it serves.
-    pub(crate) version: Option<Majors>,
-    /// Its launch candidates.
-    #[schemars(length(min = 1))]
-    pub run: Vec<Candidate>,
-    /// What is said when no candidate is available.
-    pub missing: Option<Template<VersionHole>>,
-    /// Its arguments after the candidate; its unit's values, its `paths` and its `personal_layer` by name, one naming a
-    /// value that has none left out.
+    /// The `type-service` pack code that asks it the language's code questions. Absent: it only answers the operations
+    /// it serves (06.155) and the clients relayed to it (06.133).
+    pub code: Option<String>,
+    /// What runs. Absent: the tool itself.
+    pub run: Option<Run>,
+    /// Its arguments. They name its unit's values, its `files` and `personal_layer`; one naming a value that has none is
+    /// left out.
     #[serde(default)]
     pub args: Vec<Template<ValueHole>>,
-    /// The folder it opens (06.124): its unit's, or the repository's for a server that finds each file's
-    /// configuration itself, so the units share it.
+    /// Files its `args`, `configuration` and `initialization_options` name (`{<name>}`), each the first candidate there
+    /// is.
     #[serde(default)]
-    pub root: ServerRoot,
-    /// The protocol, for a `type-service` code that speaks several; absent: the code's own default.
-    pub protocol: Option<String>,
-    /// Its language ids, by file extension.
+    pub files: BTreeMap<String, Candidates>,
+    /// The folder it opens: its unit's, or the repository's for a server that finds each file's configuration itself.
     #[serde(default)]
-    pub languages: IndexMap<String, String>,
+    pub opens: Opens,
+    /// The files it reads, by extension, each with the name the protocol gives its language.
+    #[schemars(extend("minProperties" = 1))]
+    pub language_ids: BTreeMap<String, String>,
     /// The text-document capabilities it is initialized with.
     pub capabilities: Option<Value>,
-    /// Its answers to `workspace/configuration`, by section; its strings name values as templates do (06.152).
+    /// Its settings, by section: its answers to `workspace/configuration`. Their strings name values as `args` do
+    /// (06.152).
     #[serde(default)]
-    pub configuration: IndexMap<String, JsonTemplate<ValueHole>>,
-    /// Its `initializationOptions`; its strings name values as templates do (06.152).
+    pub configuration: BTreeMap<String, JsonTemplate<ValueHole>>,
+    /// Its `initializationOptions`; their strings name values as `args` do (06.152).
     #[serde(default)]
-    pub initialization: IndexMap<String, JsonTemplate<ValueHole>>,
-    /// Files its `args`, `configuration` and `initialization` name (`{<name>}`), each its first available
-    /// launch candidate (06.123).
-    #[serde(default)]
-    pub paths: IndexMap<String, Vec<Candidate>>,
-    /// What it is configured with once started.
-    pub configure: Option<Value>,
-    /// Its diagnostic codes that mean a deprecated symbol.
-    #[serde(default)]
-    pub deprecated: Vec<i64>,
+    pub initialization_options: BTreeMap<String, JsonTemplate<ValueHole>>,
 }
 
-/// The project a type service's pack test cases run in.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct TypesTests {
-    /// Files the case does not write, by path.
-    pub files: IndexMap<String, TestFile>,
-    /// How a package is written in `{requirements}`; absent: its name.
-    pub requirement: Option<Template<RequirementHole>>,
-    /// Packages every case gets, with their versions.
-    #[serde(default)]
-    pub defaults: IndexMap<String, String>,
-    /// The prefix of type-only packages (`@types/`), listed in `{types}`.
-    pub types: Option<String>,
-}
-
-/// A file of a type service's test project: a text, or JSON.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum TestFile {
-    /// Its text.
-    Text {
-        /// The text.
-        text: Template<TestFileHole>,
-    },
-    /// Its JSON.
-    Json {
-        /// The JSON.
-        json: JsonTemplate<TestFileHole>,
-    },
-}
-
-/// `serve.mcp`: an MCP server for Claude Code sessions.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct McpServe {
-    /// Its name.
-    pub server: String,
-    /// How notes name it.
-    pub label: String,
-    /// Its languages.
-    #[serde(default)]
-    pub languages: Vec<McpLanguage>,
-    /// Its project files, by path.
-    #[serde(default)]
-    pub files: IndexMap<String, Template<McpFileHole>>,
-    /// How it starts.
-    pub start: McpStart,
-    /// Its home and settings file.
-    pub home: Option<McpHome>,
-    /// The inputs of its tools that name the files they read or change, each a path or a list of paths (04.97).
-    #[serde(default)]
-    pub(crate) paths: Vec<String>,
-    /// Its tools, as the agent sees them.
-    pub(crate) tools: Option<McpTools>,
-    /// What its edit tools' inputs say of their file's text after the edit, by tool (04.97).
-    #[serde(default)]
-    pub(crate) edits: IndexMap<String, McpEdit>,
-    /// The Claude Code plugins it conflicts with.
-    #[serde(default)]
-    pub conflicts: Vec<String>,
-    /// The server's runtime-state directories in the repository (10.33).
-    #[serde(default)]
-    pub runtime: Vec<String>,
-}
-
-/// A language of an MCP server.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct McpLanguage {
-    /// Its id.
-    pub id: String,
-    /// The pack whose activity makes it hold.
-    pub pack: Option<String>,
-    /// Root files whose presence makes it hold.
-    #[serde(default)]
-    #[schemars(with = "Vec<String>")]
-    pub files: Vec<Glob>,
-    /// A condition on the project's package.
-    pub version: Option<PackageVersion>,
-    /// The tools Forge provides its language server through; absent: the MCP server's own.
-    #[schemars(with = "Option<Vec<String>>")]
-    pub forge: Option<Vec<ToolId>>,
-}
-
-/// How an MCP server starts.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct McpStart {
-    /// Its arguments.
-    pub args: Vec<McpArg>,
-    /// The project words Forge gives.
-    #[serde(default)]
-    pub project: Vec<Template<RootHole>>,
-    /// The project words without Forge, from the working directory.
-    #[serde(default)]
-    pub from_cwd: Vec<String>,
-    /// Its command without Forge, the same pinned package run by its installer.
-    #[serde(default)]
-    pub without_forge: Vec<Template<PackageHole>>,
-}
-
-/// An argument of an MCP server: a word, or `{project}`, the words naming its project (`project`, or `from_cwd` without
-/// Forge).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(try_from = "String")]
-#[schemars(with = "String", inline)]
-pub enum McpArg {
-    /// The project's words.
-    Project,
-    /// A word as written.
-    Word(String),
-}
-
-impl TryFrom<String> for McpArg {
-    type Error = String;
-
-    #[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-    fn try_from(word: String) -> Result<McpArg, String> {
-        let written = Template::<ProjectHole>::parse(&word).map_err(|e| e.to_string())?;
-        match (written.lone(), written.holes().next()) {
-            (Some(ProjectHole::Project), _) => Ok(McpArg::Project),
-            (None, None) => Ok(McpArg::Word(word)),
-            (None, Some(_)) => Err(format!("{word}: {{project}} stands for words, so it is a whole word")),
-        }
+impl Server {
+    /// Every place its program and its files are looked for.
+    pub(crate) fn candidates(&self) -> impl Iterator<Item = &Candidate> {
+        let run = match &self.run {
+            Some(Run::Program(c)) => c.as_slice(),
+            Some(Run::Tool(_)) | None => &[],
+        };
+        run.iter().chain(self.files.values().flat_map(Candidates::as_slice))
     }
 }
 
-/// An MCP server's home.
+/// The project that tests of rules asking a language server run in.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct McpHome {
-    /// The variable naming it.
-    pub variable: String,
-    /// Its settings file.
-    pub settings: Option<McpSettings>,
+pub struct ServerTests {
+    /// Packages every case has, each at one version: `npm:typescript 5.9.3`. A case's own `deps` come first.
+    #[serde(default)]
+    pub deps: Vec<PackageOf>,
+    /// Files every case has, by path; those it writes itself come first.
+    #[serde(default)]
+    pub files: IndexMap<String, String>,
 }
 
-/// An MCP server's settings file: the section Forge owns.
+/// An MCP server for Claude Code sessions, named by the tool's id. It starts in the repository's folder.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, bound = "W: Deserialize<'de>")]
+#[schemars(rename = "Mcp")]
+pub struct Mcp<W = Condition<AtRun>> {
+    /// How notes name it.
+    pub label: String,
+    /// Its arguments.
+    #[serde(default)]
+    pub args: Vec<String>,
+    /// The variable naming its home, the folder of its settings and of what it keeps: one of Forge's cache.
+    pub home_variable: Option<String>,
+    /// Its settings file, in its home.
+    pub settings: Option<McpSettings>,
+    /// The files it needs in the repository, by path.
+    #[serde(default)]
+    pub files: IndexMap<String, Template<McpFileHole>>,
+    /// The folders it writes in the repository while it runs, which git ignores.
+    #[serde(default)]
+    pub state: Vec<String>,
+    /// The languages it can read, by the id it gives them.
+    #[serde(default)]
+    pub languages: IndexMap<String, McpLanguage<W>>,
+    /// Its tools, as the agent sees them.
+    #[serde(default)]
+    pub tools: McpTools,
+    /// The Claude Code plugins that would give the agent a second one.
+    #[serde(default)]
+    pub conflicting_plugins: Vec<String>,
+}
+
+/// A language an MCP server can read.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "McpLanguage")]
+pub struct McpLanguage<W = Condition<AtRun>> {
+    /// Where the project has it: the condition holds in one of its units.
+    pub when: W,
+    /// The tool whose `language_server` Forge gives it. Absent: it uses its own.
+    #[schemars(with = "Option<String>")]
+    pub server: Option<ToolId>,
+}
+
+/// An MCP server's settings file.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct McpSettings {
-    /// The file, in the home.
+    /// Its name.
     pub file: String,
-    /// The key whose section Forge writes.
-    pub key: String,
-    /// Each language's entry.
-    pub entry: IndexMap<String, JsonTemplate<CommandHole>>,
-    /// Keys a new file must have.
+    /// Keys Forge writes when the file has none.
     #[serde(default)]
-    pub required: IndexMap<String, Value>,
+    pub default: IndexMap<String, Value>,
+    /// Keys Forge writes each time the server starts, with an entry for each language Forge has a server for.
+    #[serde(default)]
+    pub set: IndexMap<String, PerLanguage>,
+}
+
+/// A map with one entry for each language Forge has a server for, by its id.
+#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PerLanguage {
+    /// The entry of one language.
+    #[serde(rename = "{language}")]
+    pub entry: IndexMap<String, JsonTemplate<CommandHole>>,
 }
 
 /// An MCP server's tools, as the agent sees them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct McpTools {
+    /// The inputs that name the files a tool reads or changes, each a path or a list of paths (04.97).
+    #[serde(default)]
+    pub path_inputs: Vec<String>,
     /// Tools that read. A tool neither here nor in `edit` may read or change the files it names (04.97).
     #[serde(default)]
     pub read: Vec<String>,
-    /// Tools that edit the file they name.
+    /// Tools that edit the file they name, each with what its inputs say of the file's text.
     #[serde(default)]
-    pub edit: Vec<String>,
+    pub edit: IndexMap<String, McpEdit>,
     /// Tools refused, with what is said.
     #[serde(default)]
     pub(crate) refused: Vec<Refused>,
 }
 
-/// What an MCP server's edit tool does to its file's text, by the names of its inputs. A tool whose inputs do not tell
-/// the text has none (09.50).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase", deny_unknown_fields)]
-pub enum McpEdit {
-    /// The input holding the file's whole new text.
-    Write(String),
-    /// A text replaced by another.
-    Replace(McpReplace),
-}
-
-/// The inputs of a tool that replaces a text of its file.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+/// The inputs of an edit tool that tell its file's text after the edit. With none, the edit is judged once made (09.50).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct McpReplace {
+#[schemars(extend("dependentRequired" = {"old": ["new"], "new": ["old"], "all": ["old"], "if_input": ["old"]}))]
+pub struct McpEdit {
+    /// The input holding the file's whole new text.
+    pub content: Option<String>,
     /// The input holding the text replaced.
-    pub find: String,
+    pub old: Option<String>,
     /// The input holding what replaces it.
-    pub with: String,
+    pub new: Option<String>,
     /// The input that, `true`, replaces every occurrence; else the first.
     pub all: Option<String>,
-    /// The inputs a call must have for `find` to hold the text itself (not a pattern); absent: it always does.
+    /// The values a call's inputs must have for `old` to be the text itself, not a pattern.
     #[serde(default)]
-    pub literal: IndexMap<String, Value>,
+    pub if_input: IndexMap<String, Value>,
 }
 
 /// Tools of an MCP server the guard refuses.

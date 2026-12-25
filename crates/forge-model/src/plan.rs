@@ -157,7 +157,7 @@ pub struct SpanMiss<'c> {
 pub enum Asks<'c> {
     /// A tool file covers its tool from this version, to before the other when there is one.
     Covers(&'c Version, Option<&'c Version>),
-    /// This tool needs the dependency (a language) in this range (`needs`).
+    /// This tool needs the dependency (a language) in this range (`requires`).
     Needed(&'c ToolId, &'c VersionRange),
     /// A rule runs these codes of the tool, the first there from this version on (06.52).
     Codes(Vec<&'c str>, &'c Version),
@@ -614,7 +614,7 @@ impl<'f, 'c> Plan<'f, 'c> {
         &self.state
     }
 
-    /// A plan-time judge with this plan's state: for setup actions' `when` (05), `provision.expose.when` (06),
+    /// A plan-time judge with this plan's state: for setup actions' `when` (05), `on_path_when` (06),
     /// and `forge explain`.
     pub fn judge(&self) -> Judge<'_, 'c> {
         self.facts.judge(Moment::Plan, &self.state)
@@ -862,13 +862,13 @@ fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, too
 fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) -> Option<SpanMiss<'c>> {
     let catalog = facts.catalog();
     let spec = catalog.tool(tool)?;
-    // the tools it needs (a language) first: where it can be none from their floor on, it does not apply at all
-    let needed = spec.needs.iter().find_map(|n| {
-        let dep = facts.tool_dependency(unit, [(&n.ecosystem, &n.name)])?;
-        (!dep.may_be(&n.range)).then(|| SpanMiss {
+    // what it requires (a language) first: where it can be none from their floor on, it does not apply at all
+    let needed = spec.requires.iter().find_map(|n| {
+        let (dep, range) = (facts.tool_dependency(unit, n)?, n.range.as_ref()?);
+        (!dep.may_be(range)).then(|| SpanMiss {
             tool: &n.name,
             version: dep.shown(),
-            asks: Asks::Needed(&spec.id, &n.range),
+            asks: Asks::Needed(&spec.id, range),
         })
     });
     if needed.is_some() {
@@ -877,7 +877,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     let releases = spec.releases.as_ref()?;
     let (from, to) = (&releases.covers, releases.until.as_ref());
     let span = VersionRange::span(Some(from), to);
-    let dep = facts.tool_dependency(unit, &spec.packages)?;
+    let dep = facts.tool_dependency(unit, spec.projects_package()?)?;
     (!dep.may_be(&span)).then(|| SpanMiss { tool: tool.as_str(), version: dep.shown(), asks: Asks::Covers(from, to) })
 }
 
@@ -898,7 +898,7 @@ fn within_codes<'c>(
         let mut found = None;
         for check in checks.iter().flatten() {
             let spec = catalog.tool(&check.tool)?;
-            let dep = facts.tool_dependency(unit, &spec.packages)?;
+            let dep = facts.tool_dependency(unit, spec.projects_package()?)?;
             let too_new: Vec<(&'c str, &'c Version)> = check
                 .codes
                 .iter()

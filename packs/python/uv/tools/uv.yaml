@@ -1,5 +1,5 @@
-# uv as the project's package manager, found on PATH, else Forge's pin, which sessions also get where `expose` holds. Forge also launches its own pinned
-# tools through `uvx` (ty, hadolint, zizmor, squawk): that stays direct, and `direct` matches
+# uv as the project's package manager, found on PATH, else Forge's pin, which sessions also get where `on_path_when` holds. Forge also launches its own pinned
+# tools through `uvx` (ty, zizmor, squawk): that stays direct, and `direct` matches
 # `uv` as a command only (never `uvx`, never `uv add` inside a message).
 #
 # What Forge asks of it: `lock-check` (python/uv/lock-sync: `uv lock --check`), `build-wheel`
@@ -58,33 +58,31 @@ operations:
   sync: {args: [sync, --frozen, "{args}"]}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr, lines: '^error: '}
-provision:
-  version: "0.13.1"
-  release:
-    url: "https://github.com/astral-sh/uv/releases/download/{version}/"
-    files: [uv, uvx]
-    assets:
-      Linux-x86_64: {file: "uv-x86_64-unknown-linux-musl.tar.gz", sha256: "6c86040a8f045ab9adc9e3ec4cdafa03fd00e9a988ed2bf28971c7fc2d0debd0"}
-      Linux-aarch64: {file: "uv-aarch64-unknown-linux-musl.tar.gz", sha256: "345a8308e4d1835cdfaadf692836fd3137a6d45864773f05ad7bf59442b1ba16"}
-      Darwin-arm64: {file: "uv-aarch64-apple-darwin.tar.gz", sha256: "cfe454573412ff7380d15fc7dae5997ab53ffce72fce0a78e91ddbc84001acd2"}
-      Darwin-x86_64: {file: "uv-x86_64-apple-darwin.tar.gz", sha256: "bb7b805bdcf3d0bc8c74ceb94569e6b3e8aa35bd492acdbb9d46bf46d9d4ff6b"}
-  path: [uv, uvx]
-  installs:
-    ecosystem: pypi
-    args: [tool, install, --quiet, --managed-python, --python, "{runtime}", "{package}=={version}"]
-    # The tools run on a uv-managed Python Forge downloads into its own cache: a person's or a
-    # project's choice of Python for their projects does not apply to them. UV_PYTHON_DOWNLOADS
-    # is set, not unset, because uv's own config (~/.config/uv/uv.toml `python-downloads =
-    # "never"`) also refuses the download and the environment outranks it (uv 0.13.2: "A managed
-    # Python download is available for Python 3.12, but Python downloads are set to 'never'"
-    # with the variable unset and that config; installed with it `automatic`). UV_PYTHON_PREFERENCE
-    # in the environment is a usage error beside --managed-python ("the argument
-    # `--managed-python` cannot be used with `--python-preference`"); in uv.toml the flag wins.
-    env: {UV_TOOL_DIR: "{dir}/env", UV_TOOL_BIN_DIR: "{dir}/bin", UV_CACHE_DIR: "{tools}/.uv-cache", UV_PYTHON_INSTALL_DIR: "{tools}/.python", UV_PYTHON_DOWNLOADS: automatic, UV_NO_PROGRESS: "1"}
-    unset: [VIRTUAL_ENV, UV_PYTHON, UV_SYSTEM_PYTHON, UV_PYTHON_PREFERENCE]
-    bin: "bin/{binary}"
-    runtime: "3.12"
-  # on the agent's PATH only where the project chose uv: elsewhere a `uv run` would lock and sync
-  # the project with a package manager it never chose (03.71 activates its own environment)
-  expose:
-    facts: {python.pm: [uv]}
+pin:
+  version: 0.13.1
+  linked: [uv, uvx]
+  url: https://github.com/astral-sh/uv/releases/download/{version}/
+  assets:
+    Linux-x86_64: {file: uv-x86_64-unknown-linux-musl.tar.gz, sha256: 6c86040a8f045ab9adc9e3ec4cdafa03fd00e9a988ed2bf28971c7fc2d0debd0}
+    Linux-aarch64: {file: uv-aarch64-unknown-linux-musl.tar.gz, sha256: 345a8308e4d1835cdfaadf692836fd3137a6d45864773f05ad7bf59442b1ba16}
+    Darwin-arm64: {file: uv-aarch64-apple-darwin.tar.gz, sha256: cfe454573412ff7380d15fc7dae5997ab53ffce72fce0a78e91ddbc84001acd2}
+    Darwin-x86_64: {file: uv-x86_64-apple-darwin.tar.gz, sha256: bb7b805bdcf3d0bc8c74ceb94569e6b3e8aa35bd492acdbb9d46bf46d9d4ff6b}
+installer:
+  ecosystem: pypi
+  args: [tool, install, --quiet, --managed-python, --python, "3.12", "{package}=={version}"]
+  # The tools run on a uv-managed Python Forge downloads into its own cache: a person's or a
+  # project's choice of Python for their projects does not apply to them. UV_PYTHON_DOWNLOADS
+  # is set, not unset, because uv's own config (~/.config/uv/uv.toml `python-downloads =
+  # "never"`) also refuses the download and the environment outranks it (uv 0.13.2: "A managed
+  # Python download is available for Python 3.12, but Python downloads are set to 'never'"
+  # with the variable unset and that config; installed with it `automatic`). UV_PYTHON_PREFERENCE
+  # in the environment is a usage error beside --managed-python ("the argument
+  # `--managed-python` cannot be used with `--python-preference`"); in uv.toml the flag wins.
+  env: {UV_TOOL_DIR: "{dir}/env", UV_TOOL_BIN_DIR: "{dir}/bin", UV_CACHE_DIR: "{tools}/.uv-cache", UV_PYTHON_INSTALL_DIR: "{tools}/.python", UV_PYTHON_DOWNLOADS: automatic, UV_NO_PROGRESS: "1"}
+  unset: [VIRTUAL_ENV, UV_PYTHON, UV_SYSTEM_PYTHON, UV_PYTHON_PREFERENCE]
+  program: bin/{program}
+  # a teammate's machine without Forge runs a pinned MCP server so
+  run_once: [uvx, --python, "3.12", --from, "{package}=={version}", "{program}"]
+# on the agent's PATH only where the project chose uv: elsewhere a `uv run` would lock and sync
+# the project with a package manager it never chose (03.71 activates its own environment)
+on_path_when: {facts: {python.pm: [uv]}}

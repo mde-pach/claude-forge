@@ -158,7 +158,7 @@ fn s06_53_an_audit_refused_as_code_too_new_prints_no_snippet() {
 
 #[test]
 fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() {
-    let mut ruff = bundled_without_provision(RUFF);
+    let mut ruff = bundled_for_a_project(RUFF);
     ruff["renamed"]["99.0.0"] = json!({"S999": "S307"});
     let p = ruff_project(ruff, &["S307"]);
 
@@ -169,7 +169,7 @@ fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() 
 
 #[test]
 fn s06_54_b_a_renamed_codes_options_go_with_it() {
-    let mut ruff = bundled_without_provision(RUFF);
+    let mut ruff = bundled_for_a_project(RUFF);
     ruff["renamed"]["99.0.0"] = json!({"C999": "C901"});
     ruff["audit"]["effective"]["at"][0]["options"] = json!("/lint/mccabe");
     let p = ruff_project(ruff, &["F401"]);
@@ -185,7 +185,7 @@ fn s06_54_b_a_renamed_codes_options_go_with_it() {
 
 #[test]
 fn s06_55_a_code_the_tool_does_not_list_is_available_everywhere() {
-    let p = ruff_project(bundled_without_provision(RUFF), &["F401"]);
+    let p = ruff_project(bundled_for_a_project(RUFF), &["F401"]);
     p.assert_loads();
 
     p.apply();

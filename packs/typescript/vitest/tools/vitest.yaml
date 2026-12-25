@@ -20,7 +20,7 @@
 
 description: Vitest, the project's own
 source: [project]
-packages: {npm: vitest}
+package: npm:vitest
 releases:
   covers: 0.8.4
   tested: 5.0.5

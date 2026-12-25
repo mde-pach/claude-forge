@@ -168,7 +168,7 @@ impl Sources<'_, '_, '_> {
         }
         // The MCP servers the project has (06.119).
         for server in self.servers {
-            if let Ok(name) = forge_core::ids::PathComponent::parse(&server.serves.server) {
+            if let Ok(name) = forge_core::ids::PathComponent::parse(server.tool.id.as_str()) {
                 names.push(ServerName::Mcp { server: name });
             }
         }

@@ -19,7 +19,7 @@ use crate::socket;
 pub enum ServerName {
     /// The repository's type service (06.124).
     Types,
-    /// The MCP server a tool's `serve.mcp.server` names.
+    /// The MCP server a tool is, by the tool's id.
     Mcp {
         /// The server.
         server: PathComponent,

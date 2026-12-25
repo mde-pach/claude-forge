@@ -20,8 +20,8 @@
 
 description: vue-tsc, the project's own
 source: [project]
-packages: {npm: "vue-tsc"}
-version: {from: manifest}
+package: npm:vue-tsc
+version: {from: package}
 releases:
   covers: 1.0.0
   tested: 3.3.13

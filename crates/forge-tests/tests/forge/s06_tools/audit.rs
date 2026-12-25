@@ -180,7 +180,7 @@ fn s06_111_c_a_no_match_test_with_the_code_is_unsatisfied_and_long_texts_are_cut
 #[test]
 fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
     let p = audited(json!({"no_match": [file_case("app.py", "x = 1\n")]}), "line-length = 100\n");
-    let mut ruff = bundled_without_provision(RUFF);
+    let mut ruff = bundled_for_a_project(RUFF);
     // Without its reading (`effective.op`); `effective.at` stays: rules switch ruff's codes on (06.145).
     let effective = ruff["audit"]["effective"].as_object_mut().expect("ruff's audit reads the effective config");
     effective.remove("op");
@@ -362,7 +362,7 @@ fn s06_108_d_a_config_no_operation_prints_is_read_with_the_files_it_includes() {
     assert_on(&p.status_json(), "ty-call");
 
     // a Biome that prints no config: the project's, over the layer it extends
-    let mut biome = bundled_without_provision("biome");
+    let mut biome = bundled_for_a_project("biome");
     biome["operations"]["settings"]["args"] = json!({"1.1.0": null});
     let rule = |name: &str| scoped("biome", &format!("lint/suspicious/{name}"), "a.js", "export const a = 1;\n");
     let pack = Pack::new("t")
@@ -415,7 +415,7 @@ fn s06_108_e_the_config_read_is_the_one_of_the_place_the_test_is_written_at() {
 #[test]
 fn s06_108_f_a_linter_switched_off_reports_no_code() {
     let rule = stated_rule("biome", &["lint/suspicious/noDebugger"], json!(["**/*.js"]), json!({"a.js": "x();\n"}));
-    let mut unprinted = bundled_without_provision("biome");
+    let mut unprinted = bundled_for_a_project("biome");
     unprinted["operations"]["settings"]["args"] = json!({"1.1.0": null});
     let pack = || Pack::new("t").rule("debugger", rule.clone());
     for pack in [pack(), pack().tool("biome", unprinted)] {

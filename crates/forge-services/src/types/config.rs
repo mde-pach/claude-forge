@@ -1,4 +1,4 @@
-//! What a unit's type service runs with ([`TypesConfig`]), prepared from the tools whose `serve.types` the unit's
+//! What a unit's type service runs with ([`TypesConfig`]), prepared from the tools whose `language_server` the unit's
 //! active rules ask (06.125, 06.120, 06.123), with each language's server chosen and its `configuration` rendered
 //! (06.152). Only its starters prepare it: they hand it to the service in `load` (06.124), which never reads the
 //! project, so the fingerprint it runs with is the one its starter prepared (06.121).
@@ -6,36 +6,37 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use forge_tools::serve::{Launchable, NoLaunch};
+use forge_tools::serve::{Chosen, Places, Program};
 use std::path::{Path, PathBuf};
 
 use forge_core::glob::{Dialect, Globs};
 use forge_core::ids::ToolId;
 use forge_core::json_template::{Given, JsonTemplate};
-use forge_core::version::Version;
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_ops::ValueHole;
-use forge_packs::model::tool_serve::{ServerRoot, TypesServe, Watch};
+use forge_packs::model::tool_serve::{LanguageServer, Opens};
 use forge_packs::model::values::Pattern;
 use forge_sdk::types::ServerEntry;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
 
-use crate::launch::{Package, Resolution, command_of, missing, path_of, unavailable};
 use crate::server::Fingerprint;
 
 /// The server a language runs, as resolved: its command line and its rendered configuration.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Launched {
-    /// The command line (the launch candidate that resolved, then the entry's `args`).
+    /// The command line: its program, then the entry's `args`.
     pub command: Vec<String>,
+    /// The name of its `type-service` code, compiled into this Forge (checked at load, 06.143); `None`: the server
+    /// only answers its served operations (06.155).
+    pub code: Option<String>,
     /// The variables its tool is launched with (`env`, 06.44).
     pub env: BTreeMap<String, String>,
     /// What the server entry says that the running server reads.
     pub server: ServerEntry,
     /// Its `configuration`, rendered (06.152).
     pub settings: Value,
-    /// Its `initialization`, rendered (06.152).
+    /// Its `initialization_options`, rendered (06.152).
     pub initialization: Value,
     /// What the tool's message says of a module that is not installed (06.82, 06.164).
     pub uninstalled: Option<Pattern>,
@@ -44,24 +45,16 @@ pub struct Launched {
 /// One language of a unit's type service.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Language {
-    /// The tool whose `serve.types` it is.
+    /// The tool whose `language_server` it is.
     pub tool: ToolId,
-    /// How notes name it (`serve.types.label`).
+    /// How notes name it (its `label`).
     pub label: String,
-    /// The name of its `type-service` code, compiled into this Forge (checked at load, 06.143); `None`: the server
-    /// only answers its served operations (06.155).
-    pub code: Option<String>,
     /// Its server, or why none can run (the note's text: 06.120, 06.123).
     pub launch: Result<Launched, String>,
-    /// Whether its server loads the project in the background once started (`preload`); else it waits for the
-    /// first question.
-    pub preload: bool,
-    /// The files of its language (`watch`): those a change of which it is told.
-    pub watch: Watch,
     /// Whether it starts only when an LSP client is relayed to it (06.133): no rule asks it.
     pub lazy: bool,
     /// The folder its server opens, repository-relative: the unit's (its [`TypesConfig::folder`]), or the
-    /// repository's for a server entry with `root: repository` (06.124).
+    /// repository's for a server that opens it (`opens: repository`, 06.124).
     pub folder: String,
     /// Its instance: units whose language has the same key share one server (06.124).
     pub key: Fingerprint,
@@ -77,7 +70,7 @@ pub struct TypesConfig {
     /// The folder its servers open, repository-relative: its project root's directory when it runs in that
     /// project's environment, else its own (06.124).
     pub folder: String,
-    /// Its servers, by slot: a language's (`serve.types.language`), or a server without code's tool (06.155).
+    /// Its servers, by slot: a language's (`language_server.language`), or a server without code's tool (06.155).
     pub languages: BTreeMap<String, Language>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
     #[serde(serialize_with = "patterns", deserialize_with = "file_globs")]
@@ -107,100 +100,78 @@ pub struct TypesInput<'a, 'w> {
     pub unit: &'a str,
     /// The folder its servers open, repository-relative (06.124).
     pub folder: String,
-    /// The tools whose `serve.types` it runs: those the unit's active rules ask, or a relayed client's (06.133).
+    /// The tools whose `language_server` it runs: those the unit's active rules ask, or a relayed client's (06.133).
     pub tools: Vec<&'a Tool>,
     /// Whether its servers wait for a client to be relayed to them (06.133): no rule asks them.
     pub lazy: bool,
-    /// Tools and packages.
-    pub resolution: Resolution<'a, 'w>,
+    /// Where its servers' programs are.
+    pub places: Places<'a, 'w>,
     /// The files of the `type_environment` roles.
     pub environment_files: Globs,
     /// The unit's files, repository-relative.
     pub files: Vec<String>,
 }
 
-/// Prepares one tool's language (its `serve.types`); also returns what its fingerprint covers, and whether its
-/// server opens the repository's folder (`root: repository`, 06.124).
-fn language(
-    tool: &Tool,
-    types: &TypesServe,
-    code: Option<String>,
-    input: &mut TypesInput<'_, '_>,
-) -> (Language, Value, bool) {
-    let declared = types.package.as_ref();
-    let package = declared.map_or_else(Package::default, |p| Package {
-        installed: (input.resolution.installed)(&p.ecosystem, &p.name),
-        dir: (input.resolution.package_dir)(&p.ecosystem, &p.name),
-    });
-    let launch = (|| {
-        if let (Some(p), None) = (declared, &package.installed) {
-            return Err(p.absent.clone());
-        }
-        let entry = types
-            .server_for(package.installed.as_ref().map(Version::major))
-            .ok_or_else(|| declared.map(|p| missing(&p.missing, package.installed.as_ref())).unwrap_or_default())?;
-        // 06.123: nothing launches where the package is not installed here (its version the lock's): that is the cause
-        let not_here = |no: NoLaunch| match (declared, &package.dir, no) {
-            (Some(p), None, NoLaunch::Missing) => missing(&p.missing, package.installed.as_ref()),
-            (_, _, no) => unavailable(no, entry.missing.as_ref(), package.installed.as_ref()),
-        };
-        let launchable = input.resolution.choose(&entry.run, &package, &types.runtimes).map_err(not_here)?;
-        // the values its templates may name (06.150, 06.152): its unit's environment's, its provided ones, the files
-        // its `paths` name, and Forge's layer of its configuration (06.45), named by the layer's text too, so a new
-        // layer is a new server
-        let (mut values, mut layer) = (BTreeMap::new(), Value::Null);
-        for (name, path) in &entry.paths {
-            let file = input
-                .resolution
-                .choose(path, &package, &types.runtimes)
-                .map_err(|no| unavailable(no, None, package.installed.as_ref()))?;
-            values.insert(name.clone(), vec![path_of(&file)]);
-        }
-        if let Launchable::Tool { resolved, .. } = &launchable {
-            values.extend(resolved.values.clone());
-            if let Some(path) = &resolved.personal_layer {
-                values.insert("personal_layer".to_owned(), vec![path.to_string_lossy().into_owned()]);
-                layer = std::fs::read(path)
-                    .map_or(Value::Null, |b| json!(Fingerprint::of(&json!(String::from_utf8_lossy(&b)))));
-            }
-        }
-        // a string naming a value that has none is left out, as is the key holding it (06.152)
-        let items = |h: &ValueHole| values.get(h.as_str()).map(Vec::as_slice).unwrap_or_default();
-        let given = |h: &ValueHole| Given::Each(items(h).iter().map(|i| json!(i)).collect());
-        let rendered = |section: Vec<(&String, &JsonTemplate<ValueHole>)>| -> Value {
-            Value::Object(section.into_iter().filter_map(|(k, t)| Some((k.clone(), t.fill(&given)?))).collect())
-        };
-        let word = |h: &ValueHole| Some(items(h).join(" ")).filter(|_| !items(h).is_empty()).map(Cow::Owned).ok_or(());
-        let args: Vec<String> = entry.args.iter().filter_map(|a| a.try_fill(word).ok()).collect();
-        let (command, version) = command_of(&launchable, &args);
-        let env = input.resolution.env(&launchable);
-        let settings = rendered(entry.configuration.iter().collect());
-        let initialization = rendered(entry.initialization.iter().collect());
-        let uninstalled = tool.uninstalled().cloned();
-        let (server, repository) = (ServerEntry::of(entry), entry.root == ServerRoot::Repository);
-        Ok((Launched { command, env, server, settings, initialization, uninstalled }, (version, layer), repository))
-    })();
+/// Prepares one tool's language server; also returns what its fingerprint covers, and whether it opens the
+/// repository's folder (`opens: repository`, 06.124).
+fn language(tool: &Tool, serves: &LanguageServer, input: &TypesInput<'_, '_>) -> (Language, Value, bool) {
+    let chosen = input.places.server(&tool.id, serves);
     let file = tool.provenance.hash.to_string();
-    let repository = launch.as_ref().is_ok_and(|(_, _, r)| *r);
-    let covered = match &launch {
-        Ok((l, (version, layer), _)) => {
-            json!({"tool": tool.id.as_str(), "file": file, "command": l.command, "env": l.env,
-            "version": version, "settings": l.settings, "initialization": l.initialization, "layer": layer})
+    let repository = chosen.as_ref().is_ok_and(|c| c.server.opens == Opens::Repository);
+    let (launch, covered) = match &chosen {
+        Ok(chosen) => {
+            let (l, layer) = launched(tool, chosen, &input.places);
+            let versions: Vec<String> = chosen.program.versions().iter().map(ToString::to_string).collect();
+            let covered = json!({"tool": tool.id.as_str(), "file": file, "command": l.command, "env": l.env,
+                "version": versions, "settings": l.settings, "initialization": l.initialization, "layer": layer});
+            (Ok(l), covered)
         }
-        Err(why) => json!({"tool": tool.id.as_str(), "file": file, "unavailable": why}),
+        Err(why) => {
+            let why = why.to_string();
+            let covered = json!({"tool": tool.id.as_str(), "file": file, "unavailable": why});
+            (Err(why), covered)
+        }
     };
-    let language = Language {
-        tool: tool.id.clone(),
-        label: types.label.clone(),
-        code,
-        launch: launch.map(|(l, _, _)| l),
-        preload: types.preload,
-        watch: types.watch.clone(),
-        lazy: input.lazy,
-        folder: String::new(),
-        key: Fingerprint::default(),
+    let (label, lazy) = (serves.label.clone(), input.lazy);
+    let (folder, key) = (String::new(), Fingerprint::default());
+    (Language { tool: tool.id.clone(), label, launch, lazy, folder, key }, covered, repository)
+}
+
+/// The server `chosen`, its texts filled with the values they may name (06.150, 06.152): its unit's environment's, its
+/// provided ones, its `files`, and Forge's layer of its configuration (06.45); and the layer's text, so a new layer is a
+/// new server.
+fn launched(tool: &Tool, chosen: &Chosen<'_>, places: &Places<'_, '_>) -> (Launched, Value) {
+    let Chosen { server, program, files } = chosen;
+    let mut values: BTreeMap<String, Vec<String>> =
+        files.iter().map(|(name, path)| (name.clone(), vec![path.to_string_lossy().into_owned()])).collect();
+    let mut layer = Value::Null;
+    if let Program::Tool(resolved) = program {
+        values.extend(resolved.values.clone());
+        if let Some(path) = &resolved.personal_layer {
+            values.insert("personal_layer".to_owned(), vec![path.to_string_lossy().into_owned()]);
+            layer = std::fs::read(path)
+                .map_or(Value::Null, |b| json!(Fingerprint::of(&json!(String::from_utf8_lossy(&b)))));
+        }
+    }
+    // a string naming a value that has none is left out, as is the key holding it (06.152)
+    let items = |h: &ValueHole| values.get(h.as_str()).map(Vec::as_slice).unwrap_or_default();
+    let given = |h: &ValueHole| Given::Each(items(h).iter().map(|i| json!(i)).collect());
+    let rendered = |section: &BTreeMap<String, JsonTemplate<ValueHole>>| -> Value {
+        Value::Object(section.iter().filter_map(|(k, t)| Some((k.clone(), t.fill(&given)?))).collect())
     };
-    (language, covered, repository)
+    let word = |h: &ValueHole| Some(items(h).join(" ")).filter(|_| !items(h).is_empty()).map(Cow::Owned).ok_or(());
+    let mut command = program.command();
+    command.extend(server.args.iter().filter_map(|a| a.try_fill(word).ok()));
+    let launched = Launched {
+        command,
+        code: server.code.clone(),
+        env: places.env(program),
+        settings: rendered(&server.configuration),
+        initialization: rendered(&server.initialization_options),
+        uninstalled: tool.uninstalled().cloned(),
+        server: ServerEntry::of(server),
+    };
+    (launched, layer)
 }
 
 /// Prepares a unit's type service.
@@ -208,9 +179,8 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> TypesConfig {
     let mut languages = BTreeMap::new();
     let mut covered = serde_json::Map::new();
     for tool in std::mem::take(&mut input.tools) {
-        let Some((slot, types)) = tool.type_server() else { continue };
-        let code = tool.type_service.as_ref().map(|code| code.name().as_str().to_owned());
-        let (mut language, fp, repository) = language(tool, types, code, &mut input);
+        let Some((slot, serves)) = tool.type_server() else { continue };
+        let (mut language, fp, repository) = language(tool, serves, &input);
         language.folder = if repository { String::new() } else { input.folder.clone() };
         language.key = Fingerprint::of(&json!({"slot": slot, "server": fp, "folder": language.folder}));
         covered.insert(slot.to_owned(), json!({"server": fp, "folder": language.folder}));

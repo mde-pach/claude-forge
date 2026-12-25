@@ -23,7 +23,7 @@ impl Sources<'_, '_, '_> {
             .collect();
         let locked = self.prepared.changes.record_before().meta.as_ref().map(|m| m.tools.clone()).unwrap_or_default();
         let pin = |spec: &Tool| {
-            let forge = spec.provision.as_ref().map(|p| p.version.to_string());
+            let forge = spec.pin.as_ref().map(|p| p.version.to_string());
             let locked = locked.get(spec.id.as_str()).cloned();
             (locked.is_some() && locked != forge).then(|| PinLine { tool: spec.id.to_string(), locked, forge })
         };

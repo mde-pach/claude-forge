@@ -87,6 +87,15 @@ impl<T: JsonSchema> JsonSchema for ByRelease<T> {
     }
 }
 
+/// What a version of the tool that its file does not cover counts as (06.28).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
+pub(crate) enum NotCovered {
+    /// Another program of that name: the tool is not there.
+    Absent,
+}
+
 /// The releases a tool file covers (`releases`).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -97,6 +106,8 @@ pub struct Releases {
     /// The first release past them, which Forge does not drive; absent: every later one is covered.
     #[schemars(with = "Option<String>")]
     pub until: Option<Version>,
+    /// What a version it does not cover counts as; without it, the tool is there and Forge does not drive it.
+    pub(crate) not_covered: Option<NotCovered>,
     /// The newest release the file was proven on.
     #[schemars(with = "String")]
     pub(crate) tested: Version,

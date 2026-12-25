@@ -29,7 +29,15 @@ fn ty_declared_project() -> Project {
     p
 }
 
-/// A project whose pack `t` lints Dockerfiles with hadolint (a PyPI package Forge installs with uv).
+/// A project whose pack `t` lints its YAML files with yamllint.
+fn yamllint_project() -> Project {
+    let p = Project::new();
+    p.pack(&Pack::new("t").rule("yaml", yamllint_rule()));
+    p.file("app.yaml", "a: 1\n");
+    p
+}
+
+/// A project whose pack `t` lints Dockerfiles with hadolint (a release that is one bare executable).
 fn hadolint_project() -> Project {
     let p = Project::new();
     p.pack(&Pack::new("t").rule(
@@ -53,9 +61,10 @@ fn s06_84_nothing_a_repository_holds_adds_a_download() {
     let p = Project::new();
     let mut tool = gg();
     tool["source"] = json!(["pinned"]);
-    tool["provision"] = json!({
+    tool["pin"] = json!({
         "version": "1.0.0",
-        "release": {"url": "https://example.invalid/", "assets": {}}
+        "url": "https://example.invalid/",
+        "assets": {"Linux-x86_64": {"file": "gg", "sha256": "0".repeat(64)}}
     });
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
 
@@ -160,41 +169,36 @@ fn s06_88_only_the_complete_pin_directory_is_left() {
 }
 
 #[test]
-fn s06_89_a_package_pin_is_installed_by_its_installer_ignoring_the_projects_config() {
+fn s06_88_b_a_release_that_is_a_bare_executable_is_installed_and_runs() {
     let p = hadolint_project();
+    p.file("Dockerfile", "FROM debian:12\nRUN sudo echo hi\n");
+
+    let run = p.cold(["check", "--all", "--json"]).run();
+
+    run.exit(1).has_finding_at("t/dockerfile", "Dockerfile");
+    assert!(pin_dir(&p, "hadolint", &bundled_pin("hadolint")).join("hadolint").is_file(), "{run:?}");
+}
+
+#[test]
+fn s06_89_a_package_pin_is_installed_by_its_installer_ignoring_the_projects_config() {
+    let p = yamllint_project();
     // uv would install nothing with this config (no index); the tests' own index (the mirror) comes from the
     // environment, which a config's `no-index` still turns off.
     p.file("uv.toml", "no-index = true\n");
-    let pin = bundled_pin("hadolint");
+    let pin = bundled_pin("yamllint");
     let uv = bundled_pin("uv");
 
     p.cold(["apply", "--yes"]).run().success();
 
     assert!(pin_dir(&p, "uv", &uv).is_dir(), "the installer is provisioned first");
     assert!(
-        find_named(&pin_dir(&p, "hadolint", &pin), "hadolint").is_some(),
-        "hadolint is installed despite the project's uv.toml"
+        find_named(&pin_dir(&p, "yamllint", &pin), "yamllint").is_some(),
+        "yamllint is installed despite the project's uv.toml"
     );
 }
 
-#[test]
-fn s06_91_an_incomplete_package_install_is_installed_again() {
-    let p = hadolint_project();
-    let pin = bundled_pin("hadolint");
-    p.private_cache();
-    fs::create_dir_all(pin_dir(&p, "hadolint", &pin)).expect("test setup");
-
-    p.cold(["apply", "--yes"]).run().success();
-
-    assert!(
-        find_named(&pin_dir(&p, "hadolint", &pin), "hadolint").is_some(),
-        "the directory without its marker was replaced by a complete install"
-    );
-}
-
-#[test]
-fn s06_92_an_install_that_leaves_no_executable_is_said() {
-    // a registry whose lockfile-lint has no `bin`: Bun installs it, and there is nothing to run
+/// A project whose pack `t` runs lockfile-lint (an npm package Forge installs with Bun) on `package-lock.json`.
+fn lockfile_lint_project() -> Project {
     let p = Project::new();
     p.pack(&Pack::new("t").rule(
         "lock",
@@ -206,6 +210,45 @@ fn s06_92_an_install_that_leaves_no_executable_is_said() {
         }),
     ));
     p.file("package-lock.json", "{\"name\": \"app\", \"lockfileVersion\": 3, \"packages\": {}}\n");
+    p
+}
+
+#[test]
+fn s06_89_b_an_npm_pin_leaves_the_manifest_of_a_folder_above_the_cache_as_it_was() {
+    // Bun works in the nearest package.json above the folder it runs in
+    let p = lockfile_lint_project();
+    p.private_cache();
+    let above = p.sandbox().join("package.json");
+    let manifest = "{\"name\": \"home\", \"private\": true}\n";
+    fs::write(&above, manifest).expect("test setup");
+
+    p.cold(["check", "--all", "--json"]).run();
+
+    let pin = pin_dir(&p, "lockfile-lint", &bundled_pin("lockfile-lint"));
+    assert!(pin.join("bin/lockfile-lint").is_file(), "installed in {}", pin.display());
+    assert_eq!(fs::read_to_string(&above).expect("the manifest above"), manifest);
+    assert!(!p.sandbox().join("node_modules").exists(), "nothing is installed above the cache");
+}
+
+#[test]
+fn s06_91_an_incomplete_package_install_is_installed_again() {
+    let p = yamllint_project();
+    let pin = bundled_pin("yamllint");
+    p.private_cache();
+    fs::create_dir_all(pin_dir(&p, "yamllint", &pin)).expect("test setup");
+
+    p.cold(["apply", "--yes"]).run().success();
+
+    assert!(
+        find_named(&pin_dir(&p, "yamllint", &pin), "yamllint").is_some(),
+        "the directory without its marker was replaced by a complete install"
+    );
+}
+
+#[test]
+fn s06_92_an_install_that_leaves_no_executable_is_said() {
+    // a registry whose lockfile-lint has no `bin`: Bun installs it, and there is nothing to run
+    let p = lockfile_lint_project();
     let pin = bundled_pin("lockfile-lint");
     let manifest = json!({"name": "lockfile-lint", "version": pin});
     let package = p.sandbox().join("registry/package");
@@ -491,7 +534,7 @@ fn s06_101_a_a_pinned_tool_the_project_declares_is_on_the_sessions_path() {
 
 #[test]
 fn s06_101_d_uv_is_on_the_sessions_path_only_where_the_project_chose_it() {
-    // uv's `expose.when`: the project's package manager is uv
+    // uv's `on_path_when`: the project's package manager is uv
     let p = ty_declared_project();
     p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\n\n[tool.uv]\npackage = false\n");
     p.apply();
@@ -514,7 +557,7 @@ fn s06_101_b_a_pinned_tool_only_forges_rules_run_is_not_on_the_sessions_path() {
 
 #[test]
 fn s06_101_c_a_pinned_tool_the_project_configures_is_on_the_sessions_path() {
-    // ty's `expose.when`: the project has its config file
+    // ty's `on_path_when`: the project has its config file
     let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.file("ty.toml", "[rules]\n");
     p.apply();
@@ -525,8 +568,8 @@ fn s06_101_c_a_pinned_tool_the_project_configures_is_on_the_sessions_path() {
 }
 
 #[test]
-fn s06_101_e_a_file_only_a_tools_expose_condition_names_counts_from_the_next_session() {
-    // gitleaks' `expose.when`: the project has its config file, which no rule and no other condition reads
+fn s06_101_e_a_file_only_a_tools_on_path_when_names_counts_from_the_next_session() {
+    // gitleaks' `on_path_when`: the project has its config file, which no rule and no other condition reads
     let p = ty_project(&[("app.py", "x: int = 1\n")]);
     p.apply();
     p.session().session_start("startup");
@@ -536,6 +579,24 @@ fn s06_101_e_a_file_only_a_tools_expose_condition_names_counts_from_the_next_ses
     p.session().session_start("startup");
 
     assert!(launched(&p, "gitleaks"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
+}
+
+#[test]
+fn s06_101_f_forges_copy_never_hides_the_one_the_project_declares() {
+    // the shell's activated environment comes before the launchers; no shell activates `node_modules`
+    let on_path = |file: &str, text: &str, tool: &str| {
+        let p = Project::new();
+        p.file(file, text);
+        p.apply();
+        p.session().session_start("startup");
+        launched(&p, tool)
+    };
+
+    let python = "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"yamllint\"]\n";
+    assert!(on_path("pyproject.toml", python, "yamllint"));
+    let npm = |package: &str| format!("{{\"name\": \"app\", \"devDependencies\": {{\"{package}\": \"1.0.0\"}}}}\n");
+    assert!(!on_path("package.json", &npm("@redocly/cli"), "redocly"));
+    assert!(!on_path("package.json", &npm("yarn"), "yarn"));
 }
 
 #[test]

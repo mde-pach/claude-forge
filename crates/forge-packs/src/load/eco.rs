@@ -437,12 +437,12 @@ fn managers(files: &[EcoFile], ctx: &mut Ctx<'_>) -> BTreeMap<String, (Origin, M
         };
         let command = [&m.add, &m.requirements, &m.sync].iter().any(|c| c.is_some());
         if m.declare.is_some() && command {
-            let says = "packages are declared by hand only where no command adds them (03.74)";
+            let says = "packages are declared by hand only where no command adds them (03.75)";
             ctx.issues.error(&f.file, ptr(&at, "declare"), says);
         }
         match out.get(name) {
             Some((origin, _, first)) if *origin == f.origin => {
-                ctx.issues.error(&f.file, at, format!("the manager {name} is already declared in {first} (03.74)"));
+                ctx.issues.error(&f.file, at, format!("the manager {name} is already declared in {first} (03.75)"));
             }
             Some((Origin::Project, ..)) => {}
             _ => {

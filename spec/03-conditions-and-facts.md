@@ -95,16 +95,19 @@
 
 ### Where a condition looks
 
-- **03.37** `in` says where a condition's `files`, `key`, `dep` and `facts` are looked for, in order: `unit` (the unit,
+- **03.37** `in` says where a condition's `files`, `key`, `dep`, `installed` and `facts` are looked for, in order: `unit` (the unit,
   the default), `project` (its project root) and `repository` (the root unit). A fact looked for in the repository is
   the root unit's value: whether the repository publishes what it holds is said once, for every unit.
 - **03.38** `content` and `git_ignored` stand beside `files`; `file`, `is`, `equals` and `matches` beside `key`; `in`
-  beside exactly one of `files`, `key`, `dep` and `facts`. One written without what it speaks of is refused at load, and
+  beside exactly one of `files`, `key`, `dep`, `installed` and `facts`. One written without what it speaks of is refused at load, and
   so is a condition's `files` entry starting with `/`: `in: repository` says it.
 - **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
   a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
   declares counts, at its declared version. One that does not parse, or names no loaded ecosystem or source, is refused.
-- **03.74** `managers` says how packages are put into a project, by the value of its ecosystem's manager fact (03.8). A
+- **03.74** `installed` asks this machine, not the project's files: a package is installed where the unit's environment
+  has it (03.70, 06.15), at the version it is installed at, whatever a manifest or a lock says. Not installed, or at a
+  version that cannot be read, it does not hold.
+- **03.75** `managers` says how packages are put into a project, by the value of its ecosystem's manager fact (03.8). A
   project pack's entry replaces the bundled one of its name whole; two of one origin are refused. `declare` stands
   without `add`, `requirements` and `sync`: packages are declared by hand only where no command adds them.
 
@@ -231,7 +234,8 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `env` | map variable → regex | run | Each variable is set, not empty, and its value matches (`.`: any value). |
 | `unit` | `root` \| `project` \| `member`, or a list | plan | The unit is one of these: the root unit, a workspace package that is its own project root, a workspace package a project root's declaration names. |
 | `environment` | ecosystem id | run | The unit's environment of that ecosystem is found on this machine (03.66). Not allowed in a signal's or an environment entry's `when`. |
-| + `in` | `unit` \| `project` \| `repository`, or a list | | Beside `files`, `key`, `dep` or `facts`: the places looked in, in order (03.37); default `unit`. |
+| `installed` | package of an ecosystem (chapter 02), or a list | run | One of the packages is installed in the unit's environment on this machine, in its own range (03.74). Not allowed where `environment` is not. |
+| + `in` | `unit` \| `project` \| `repository`, or a list | | Beside `files`, `key`, `dep`, `installed` or `facts`: the places looked in, in order (03.37); default `unit`. |
 
 A list of one may be written without its brackets.
 
@@ -246,10 +250,11 @@ A list of one may be written without its brackets.
 | policy `when` | plan | run atoms |
 | setup `when` | run (apply, 05.67) | — |
 | setup action `when` (05) | run (apply, 05.67) | — |
-| `provision.expose` (06.101) | plan | run atoms |
+| `on_path_when` (06.101) | plan | run atoms |
 | rule `when` | run | — |
 | enforcement `when` (04.76) | run | — |
 | substitute `when` (06.26) | run | — |
+| MCP language `when` (06.141) | run | — |
 | signal `when` | run | `packs` |
 | environment entry `when` (03.66) | run | `packs` |
 
@@ -260,7 +265,7 @@ A list of one may be written without its brackets.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `ecosystems` | map id → Ecosystem | no | The ecosystems this pack declares. |
-| `managers` | map manager → Manager | no | How packages are put into a project, by the value of its ecosystem's manager fact (03.74). |
+| `managers` | map manager → Manager | no | How packages are put into a project, by the value of its ecosystem's manager fact (03.75). |
 | `facts` | map name → `{description, otherwise}` | no | Facts this pack declares; `otherwise` is the value when no signal holds. |
 | `signals` | map fact → list of Signal | no | Ways to set facts (any pack's facts). |
 | `dependencies` | list of Dependency source | no | Manifest keys that declare dependencies. |

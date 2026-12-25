@@ -29,7 +29,7 @@
 
 description: better-auth, the CLI binary of the project's Better Auth install
 source: [project]
-packages: {npm: auth}
+package: npm:auth
 releases:
   covers: 1.0.0
   tested: 1.7.14

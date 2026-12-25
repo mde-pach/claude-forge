@@ -1,4 +1,4 @@
-//! The contract of a `type-service` (spec 06, "The type service"; a tool's `serve.types.code`): how a language's
+//! The contract of a `type-service` (spec 06, "The type service"; the `code` of a tool's language server): how a language's
 //! server starts and is configured, and the questions the type service asks it (06 Formats, "Type service
 //! requests"). The service itself (sockets, sessions, restarts, the JSON-lines protocol) is forge-services'; the
 //! code answers in the engine's terms, and [`verdicts`] judges a rule's `where` (04.27) from what it found.
@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-use forge_packs::model::tool_serve::TypesServer;
+use forge_packs::model::tool_serve::Server;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -330,7 +330,7 @@ pub trait TypeServer: RunningServer {
     }
     /// The separator of module paths in its language (`.`, `/`).
     fn module_separator(&self) -> char;
-    /// Files to load in the background once started (the section's `preload`).
+    /// Files to load in the background once started.
     fn preload(&self) -> Vec<PathBuf> {
         Vec::new()
     }
@@ -380,28 +380,19 @@ pub struct ServedFile {
 pub struct ServerEntry {
     /// Its name (`ty server`).
     pub name: String,
-    /// The protocol, for a `type-service` code that speaks several; absent: the code's own default.
-    pub protocol: Option<String>,
-    /// Its language ids, by file extension (`*`: any other).
-    pub languages: BTreeMap<String, String>,
+    /// The name the protocol gives the language of each file it reads, by extension.
+    pub language_ids: BTreeMap<String, String>,
     /// The text-document capabilities it is initialized with.
     pub capabilities: Option<Value>,
-    /// What it is configured with once started.
-    pub configure: Option<Value>,
-    /// Its diagnostic codes that mean a deprecated symbol.
-    pub deprecated: Vec<i64>,
 }
 
 impl ServerEntry {
     /// What a tool file's server entry says that its running server reads.
-    pub fn of(server: &TypesServer) -> ServerEntry {
+    pub fn of(server: &Server) -> ServerEntry {
         ServerEntry {
             name: server.name.clone(),
-            protocol: server.protocol.clone(),
-            languages: server.languages.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+            language_ids: server.language_ids.clone(),
             capabilities: server.capabilities.clone(),
-            configure: server.configure.clone(),
-            deprecated: server.deprecated.clone(),
         }
     }
 }
@@ -415,15 +406,16 @@ pub struct ServerLaunch {
     pub folder: PathBuf,
     /// The unit, repository-relative.
     pub unit: String,
-    /// The command line of the launch candidate that resolved (06.123).
+    /// The command line: its program (06.123), then its arguments.
     pub command: Vec<String>,
     /// The variables its tool is launched with (`env`, 06.44).
     pub env: BTreeMap<String, String>,
-    /// The server entry (its protocol, languages, capabilities).
+    /// The server entry (its language ids, its capabilities).
     pub server: ServerEntry,
-    /// Its `configuration`, rendered (06.152): its answers to `workspace/configuration`, by section.
+    /// Its `configuration`, rendered (06.152): its answers to `workspace/configuration`, by section; what a server of
+    /// another protocol is configured with.
     pub settings: Value,
-    /// Its `initialization`, rendered (06.152): its `initializationOptions`.
+    /// Its `initialization_options`, rendered (06.152).
     pub initialization: Value,
     /// What the tool's message says of a module that is not installed (its group `module`, 06.82, 06.164).
     pub uninstalled: Option<Pattern>,

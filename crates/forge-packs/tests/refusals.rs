@@ -393,7 +393,7 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
 #[case::content(json!({"content": "x"}), "/when/content", "content is written beside files")]
 #[case::git_ignored(json!({"key": "a", "file": "a.json", "git_ignored": true}), "/when/git_ignored", "beside files")]
 #[case::equals(json!({"files": ["a"], "equals": 1}), "/when/equals", "equals is written beside key")]
-#[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, key, dep and facts")]
+#[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, key, dep, installed and facts")]
 #[case::two_to_look_for(json!({"files": ["a"], "dep": "npm:x", "in": "project"}), "/when/in", "one of files")]
 #[case::no_file(json!({"key": "a"}), "/when/key", "name it beside")]
 #[case::anchored(json!({"files": ["b", "/a"]}), "/when/files/1", "in: repository")]
@@ -544,7 +544,7 @@ fn s03_8_a_manager_is_a_value_of_its_ecosystems_manager_fact(#[case] managers: V
     p.assert_refused_at(".forge/packs/t/ecosystem.yaml", at);
 }
 #[test]
-fn s03_74_a_manager_is_declared_once_and_a_projects_replaces_the_bundled_one() {
+fn s03_75_a_manager_is_declared_once_and_a_projects_replaces_the_bundled_one() {
     let own = json!({"none": {"ecosystem": "acmeeco", "says": "Ask before adding a package."}});
     let twice = Load::new();
     twice.pack(&Pack::new("one").ecosystem(managed(&own)));
@@ -1057,7 +1057,9 @@ fn s06_1_a_tool_file_naming_itself_is_refused(#[values("id", "name", "tool")] fi
     p.assert_refused_at(".forge/packs/t/tools/gg.yaml", &format!("/{field}"));
 }
 #[rstest]
-fn s06_4_a_project_tool_with_provision_or_serve_is_refused(#[values("provision", "serve")] section: &str) {
+fn s06_4_a_project_tool_with_a_pin_or_a_server_is_refused(
+    #[values("pin", "on_path_when", "installer", "language_server", "mcp")] section: &str,
+) {
     let p = Load::new();
     let mut tool = gg();
     tool[section] = json!({"version": "1.0.0"});
@@ -1065,9 +1067,7 @@ fn s06_4_a_project_tool_with_provision_or_serve_is_refused(#[values("provision",
 
     p.assert_refused(
         "tools/gg.yaml",
-        &format!(
-            "invalid tool: gg has a {section} section; Forge downloads and serves only what its bundled packs declare"
-        ),
+        &format!("invalid tool: gg says `{section}`; Forge downloads and serves only what its bundled packs declare"),
     );
 }
 #[test]
@@ -1118,33 +1118,33 @@ fn s06_9_b_two_command_models_answering_to_one_alias_are_refused() {
 }
 #[test]
 fn s06_151_a_provider_that_is_the_tool_itself_or_leads_back_to_it_is_refused() {
-    let provided = |from: &str| json!({"v": {"from": {"tool": from, "op": "lint", "args": []}, "each": "line"}});
+    let value = |from: &str| json!({"v": {"run": format!("{from}/lint")}});
     let own = Load::new();
     let mut gg_own = gg();
-    gg_own["provided"] = provided("gg");
+    gg_own["values"] = value("gg");
     own.pack(&Pack::new("t").tool("gg", gg_own));
-    own.assert_refused("tools/gg.yaml", "invalid tool: gg leads back to itself: gg provides v from gg");
+    own.assert_refused("tools/gg.yaml", "invalid tool: gg leads back to itself: gg takes v from gg");
 
     let cycle = Load::new();
     let (mut one, mut two) = (gg(), gg());
-    one["provided"] = provided("hh");
-    two["provided"] = provided("gg");
+    one["values"] = value("hh");
+    two["values"] = value("gg");
     cycle.pack(&Pack::new("t").tool("gg", one).tool("hh", two));
     cycle.assert_refused(
         "tools/gg.yaml",
-        "invalid tool: gg leads back to itself: gg provides v from hh, hh provides v from gg",
+        "invalid tool: gg leads back to itself: gg takes v from hh, hh takes v from gg",
     );
 }
 #[test]
 fn s06_18_b_a_launcher_that_leads_back_to_the_tool_it_launches_is_refused() {
-    // hh, a project tool of acmeeco, is launched by gg, and gg's provided value comes from hh: resolving hh
+    // hh, a project tool of acmeeco, is launched by gg, and gg's value comes from hh: resolving hh
     // resolves gg, which runs hh
     let p = Load::new();
     let mut launcher = gg();
-    launcher["provided"] = json!({"v": {"from": {"tool": "hh", "op": "lint", "args": []}, "each": "line"}});
+    launcher["values"] = json!({"v": {"run": "hh/lint"}});
     let mut launched = gg();
     launched["source"] = json!(["project"]);
-    launched["packages"] = json!({"acmeeco": "hh"});
+    launched["package"] = json!("acmeeco:hh");
     p.pack(&Pack::new("t").tool("gg", launcher).tool("hh", launched).ecosystem(json!({
         "ecosystems": {"acmeeco": {"description": "Test packages.", "manager": "acme.pm"}},
         "facts": {"acme.pm": {"description": "The package manager.", "otherwise": "none"}},
@@ -1153,7 +1153,7 @@ fn s06_18_b_a_launcher_that_leads_back_to_the_tool_it_launches_is_refused() {
 
     p.assert_refused(
         "tools/hh.yaml",
-        "invalid tool: hh leads back to itself: hh is launched (acmeeco acmepm) by gg, gg provides v from hh",
+        "invalid tool: hh leads back to itself: hh is launched (acmeeco acmepm) by gg, gg takes v from hh",
     );
 }
 #[test]
@@ -1206,10 +1206,8 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
        "/operations/lint/not_ready/0/says", "{whyy}")]
 #[case("/operations/lint/findings/message", "{what}", "/operations/lint/findings", "what")]
 #[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
-#[case("/provided/v", json!({"from": {"tool": "gg", "op": "lint", "args": ["{nope}"]}, "each": "line"}),
-       "/provided/v/from/args/0", "{nope}")]
-#[case("/provided/v", json!({"from": {"tool": "gg", "op": "lint"}, "each": "line", "kept_by": ["{nope}/*.pth"]}),
-       "/provided/v/kept_by/0", "{nope}")]
+#[case("/values/v", json!({"run": "gg/lint", "with": ["{nope}"]}), "/values/v/with/0", "{nope}")]
+#[case("/values/v", json!({"run": "gg/lint", "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
 #[case("/audit", json!({"op": "nope", "example": "stdin", "applies": {}}), "/audit/op", "nope")]
 #[case("/audit", json!({"op": "lint", "example": "stdin", "applies": {},
                         "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{name}"]}]}}),
@@ -1225,8 +1223,8 @@ fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written
     let p = Load::new();
     let mut tool = gg();
     let (parent, key) = at.rsplit_once('/').expect("a pointer");
-    if parent == "/provided" {
-        tool["provided"] = json!({});
+    if parent == "/values" {
+        tool["values"] = json!({});
     }
     match tool.pointer_mut(parent).expect("the parent") {
         Value::Array(items) => items[key.parse::<usize>().expect("an index")] = value.into(),

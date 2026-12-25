@@ -176,7 +176,7 @@
           ],
           "description": "One of the packages is a dependency of the unit, in its range: `npm:next >=15`. A dependency source's name\nstands for the ecosystem where only what that source declares counts, and `*` for any package."
         },
-        "in": {
+        "installed": {
           "anyOf": [
             {
               "$ref": "#/$defs/OneOrMany3"
@@ -185,7 +185,18 @@
               "type": "null"
             }
           ],
-          "description": "Beside `files`, `key`, `dep` or `facts`: where they are looked for, in order (absent: the unit)."
+          "description": "One of the packages is installed in the unit's environment on this machine, in its range, whatever is declared\n(run time)."
+        },
+        "in": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany4"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beside `files`, `key`, `dep`, `installed` or `facts`: where they are looked for, in order (absent: the unit)."
         },
         "facts": {
           "type": [
@@ -250,7 +261,7 @@
         "unit": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany4"
+              "$ref": "#/$defs/OneOrMany5"
             },
             {
               "type": "null"
@@ -329,6 +340,20 @@
     "OneOrMany3": {
       "anyOf": [
         {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "OneOrMany4": {
+      "anyOf": [
+        {
           "$ref": "#/$defs/Place"
         },
         {
@@ -349,7 +374,7 @@
       ],
       "description": "Where an atom is looked for (spec 03: `in`)."
     },
-    "OneOrMany4": {
+    "OneOrMany5": {
       "anyOf": [
         {
           "$ref": "#/$defs/UnitIs"

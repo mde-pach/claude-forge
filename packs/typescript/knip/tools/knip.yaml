@@ -16,7 +16,7 @@
 
 description: knip, the project's own
 source: [project]
-packages: {npm: "knip"}
+package: npm:knip
 releases:
   covers: 5.0.0
   tested: 6.45.1
