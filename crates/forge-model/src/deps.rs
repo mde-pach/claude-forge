@@ -1,4 +1,4 @@
-//! A unit's dependencies (spec 03.22–03.29): read from its dependency sources in rank order through the
+//! A unit's dependencies (spec 03.22–03.28, 03.72): read from its dependency sources in rank order through the
 //! ecosystems' `form` code, versions resolved from its project root's locks through their `lock-reader` code.
 
 use std::collections::BTreeMap;

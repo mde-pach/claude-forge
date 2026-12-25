@@ -325,7 +325,7 @@ fn progress(
     states.into_iter().map(|(state, why)| ProgressLine { state, holds: why.is_none(), why }).collect()
 }
 
-/// Why an active pack is active, as the `packs` section says it (also apply's `w`, 07.38).
+/// Why an active pack is active, as the `packs` section says it (also the tour's, 10.80).
 pub(crate) fn active_reasons(units: &forge_project::model::Units, cause: &Cause) -> Vec<String> {
     match cause {
         Cause::Added => vec!["added in forge.yaml".to_owned()],

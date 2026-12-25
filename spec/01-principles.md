@@ -471,7 +471,7 @@ chapter that restates a term uses this definition.
 - **Selector configuration**: the machine's settings of the capability selector: protocol, endpoint, model, key
   variable, timeout; `<config>/selector.yaml` (05, 12).
 - **Self update**: `forge self update`, replacing the installed binary with a release (12).
-- **Server**: a long-lived process that runs a tool for Forge or Claude Code, of a server kind `types`, `lsp` or
+- **Server**: a long-lived process that runs a tool for Forge or Claude Code, of a server kind, `types` or
   `mcp`, started by `forge serve` (06).
 - **Served operation**: a tool operation a running server answers instead of its command line, its diagnostics
   read as the command line's output is (06.155).

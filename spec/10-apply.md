@@ -141,11 +141,11 @@ chapter 06.
 
 ### Tool configs
 
-- **10.30** For each tool an active enforcement runs whose tool has a config facet (chapter 06), apply writes the
+- **10.30** For each tool an active enforcement runs whose tool has a `config` section (chapter 06), apply writes the
   owned, shared file `.forge/tools/<tool>.settings.<extension>`: the settings it starts with, then the settings of the rules the project
   enforces, merged.
-- **10.31** The project's config of that tool, in each unit where the tool applies, gets the tool's include line (the
-  facet's include key, or, for a tool whose config includes no other file, the keys Forge owns), proposed as an
+- **10.31** The project's config of that tool, in each unit where the tool applies, gets the tool's include line (as its
+  `extends` says, or, for a tool whose config includes no other file, the keys Forge owns), proposed as an
   include setup (chapter 05) needing consent; once accepted it is recorded as `included`, and where the tool is used
   and configured nowhere, the include is a new config holding only the include, recorded as created (`edited`). A config
   whose edit is refused (10.87) is said with the line to add by hand.
@@ -333,7 +333,7 @@ chapter 06.
   again in a later round (05.80, 10.95), a file, a proposal or a setup is not asked about again, but for files it did not
   show; a setup that now changes other files, or runs other commands, is asked whole. Of a file two tools' includes go
   in, a no to one leaves the other its place.
-- **10.84** While the tools of 06.98 are looked for and installed, the tour's Tools stage lists those with a pin,
+- **10.84** While the tools of 06.99 are looked for and installed, the tour's Tools stage lists those with a pin,
   each `waiting`, `installing…`, then `installed`, `already here` or `failed` (its note printed after the tour), and
   how many are done; the progress bar counts them.
 
