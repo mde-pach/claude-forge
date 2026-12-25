@@ -52,6 +52,8 @@ pub enum RoleMarker {
     TypeEnvironment,
     /// Packaging.
     Packaging,
+    /// Lock files: every package manager's `locks` are files of it too, at any depth.
+    Locks,
 }
 
 /// A named set of repository files (spec 03).

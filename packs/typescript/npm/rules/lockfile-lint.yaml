@@ -1,10 +1,10 @@
 description: package-lock.json (or npm-shrinkwrap.json) resolves every package from registry.npmjs.org, over https, with a sha512 integrity (pinned lockfile-lint); a project on a private registry replaces the rule locally with its hosts.
-scope: {files: ["@lockfiles"]}
+scope: {files: [package-lock.json, npm-shrinkwrap.json]}
 enforce:
   - run:
       phase: lint
       whole: {tool: lockfile-lint, op: lint}
-      when_changed: ["@lockfiles"]
+      when_changed: [package-lock.json, npm-shrinkwrap.json]
 tests:
   fails:
     - files: {"package-lock.json": "{\"name\": \n"}

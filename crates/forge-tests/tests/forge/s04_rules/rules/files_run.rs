@@ -538,4 +538,3 @@ fn s04_131_a_rule_keeps_its_own_state_directory() {
     assert!(runs.is_file(), "no {}", runs.display());
     assert!(!p.git(["status", "--porcelain"]).contains("runs"));
 }
-

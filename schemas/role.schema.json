@@ -477,7 +477,8 @@
         "prose",
         "tool_cache",
         "type_environment",
-        "packaging"
+        "packaging",
+        "locks"
       ],
       "description": "What a role's files are, for the engine (spec 03 `roles/<name>.yaml`, 03.51)."
     }

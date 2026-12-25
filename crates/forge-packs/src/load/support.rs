@@ -11,13 +11,14 @@ use crate::ids::{CommandId, EcosystemId, RoleName};
 use crate::issues::{Origin, ptr};
 use crate::load::cond::no_format;
 use crate::load::{Ctx, Found, find_cycle, globs};
-use crate::model::support::{CommandModel, Role};
+use crate::model::ecosystem::Lock;
+use crate::model::support::{CommandModel, Role, RoleMarker};
 use crate::wire::{Kind, role as wr};
 
 pub(crate) use tool::compile_tools;
 
 /// Roles: one pack each (02.4), a project-layer file overriding (02.29).
-pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<RoleName, Role> {
+pub(crate) fn compile_roles(found: Vec<Found>, locks: &[Lock], ctx: &mut Ctx<'_>) -> BTreeMap<RoleName, Role> {
     let mut out = BTreeMap::new();
     let mut edges: BTreeMap<RoleName, Vec<RoleName>> = BTreeMap::new();
     for f in found {
@@ -30,7 +31,11 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         else {
             continue;
         };
-        let files = match globs::role_files(w.files.as_deref().unwrap_or_default()) {
+        let mut written = w.files.take().unwrap_or_default();
+        if w.marks.contains(&RoleMarker::Locks) {
+            written.extend(locks.iter().map(|l| format!("**/{}", l.file)));
+        }
+        let files = match globs::role_files(&written) {
             Ok(g) => g,
             Err(e) => {
                 ctx.issues.error(&file, ptr("/files", e.index), e.why);
