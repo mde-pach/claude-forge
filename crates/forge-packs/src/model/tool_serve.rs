@@ -219,16 +219,13 @@ impl From<CandidateFile> for Candidate {
     }
 }
 
-/// What Forge serves from a bundled tool (spec 06 Formats, `serve`): a type service, a language server for the hub,
-/// an MCP server.
+/// What Forge serves from a bundled tool (spec 06 Formats, `serve`): a type service, an MCP server.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(extend("minProperties" = 1))]
 pub struct Serve {
     /// The type service's language (06.125).
     pub types: Option<TypesServe>,
-    /// The languages editors and MCP servers reach one of its servers for (06.133).
-    pub lsp: Option<LspServe>,
     /// The MCP server (06.138).
     pub mcp: Option<McpServe>,
 }
@@ -244,6 +241,9 @@ pub struct TypesServe {
     pub language: String,
     /// How notes name it.
     pub label: String,
+    /// The languages editors and MCP servers reach its server for, as they name them (06.133).
+    #[serde(default)]
+    pub lsp: Vec<String>,
     /// Whether its server loads the project in the background once started.
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
@@ -393,7 +393,7 @@ pub struct TypesServer {
     /// Files its `args`, `configuration` and `initialization` name (`{<name>}`), each its first available
     /// launch candidate (06.123).
     #[serde(default)]
-    pub paths: IndexMap<String, ServerPath>,
+    pub paths: IndexMap<String, Vec<Candidate>>,
     /// What it is configured with once started.
     pub configure: Option<Value>,
     /// Its diagnostic codes that mean a deprecated symbol.
@@ -432,28 +432,6 @@ pub enum TestFile {
     },
 }
 
-/// `serve.lsp`: the languages an LSP client is relayed to one of the tool's servers for.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LspServe {
-    /// The languages it serves.
-    #[schemars(length(min = 1))]
-    pub languages: Vec<String>,
-    /// The server of the tool's `serve.types` its clients are relayed to, by name.
-    pub(crate) server: String,
-}
-
-/// A file a server's templates name.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ServerPath {
-    /// Its launch candidates.
-    #[schemars(length(min = 1))]
-    pub candidates: Vec<Candidate>,
-    /// What is said when none is available.
-    pub missing: Option<Template<VersionHole>>,
-}
-
 /// `serve.mcp`: an MCP server for Claude Code sessions.
 #[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -480,8 +458,9 @@ pub struct McpServe {
     /// What its edit tools' inputs say of their file's text after the edit, by tool (04.97).
     #[serde(default)]
     pub(crate) edits: IndexMap<String, McpEdit>,
-    /// What it conflicts with.
-    pub conflicts: Option<McpConflicts>,
+    /// The Claude Code plugins it conflicts with.
+    #[serde(default)]
+    pub conflicts: Vec<String>,
     /// The server's runtime-state directories in the repository (10.33).
     #[serde(default)]
     pub runtime: Vec<String>,
@@ -501,45 +480,9 @@ pub struct McpLanguage {
     pub files: Vec<Glob>,
     /// A condition on the project's package.
     pub version: Option<PackageVersion>,
-    /// Who provides its language server.
-    pub provider: Provider,
-}
-
-/// `{forge: [tool]}` (Forge provides the language server) or `server` (the MCP server's own).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub enum Provider {
-    /// Forge, through these tools.
-    Forge(ForgeProvider),
-    /// The server itself.
-    Server(ServerProvider),
-}
-
-impl Provider {
-    /// The tools Forge provides it through, when Forge does.
-    pub fn forge(&self) -> Option<&[ToolId]> {
-        match self {
-            Provider::Forge(f) => Some(&f.forge),
-            Provider::Server(_) => None,
-        }
-    }
-}
-
-/// Forge provides the language server, through these tools.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ForgeProvider {
-    /// The tools.
-    #[schemars(with = "Vec<String>")]
-    pub(crate) forge: Vec<ToolId>,
-}
-
-/// The MCP server provides its own language server.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum ServerProvider {
-    /// `server`.
-    Server,
+    /// The tools Forge provides its language server through; absent: the MCP server's own.
+    #[schemars(with = "Option<Vec<String>>")]
+    pub forge: Option<Vec<ToolId>>,
 }
 
 /// How an MCP server starts.
@@ -659,12 +602,4 @@ pub struct Refused {
     pub(crate) tools: Vec<String>,
     /// What is said.
     pub(crate) says: String,
-}
-
-/// What an MCP server conflicts with.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct McpConflicts {
-    /// Claude Code plugins.
-    pub plugins: Vec<String>,
 }

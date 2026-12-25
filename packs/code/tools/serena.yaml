@@ -20,17 +20,17 @@ serve:
   # tools of Forge's (their `provision`), or Serena's own download. The role serena-code
   # lists the files of the code each language's server reads.
     languages:
-      - {id: python_ty, pack: python, provider: {forge: [ty]}}
-      - {id: typescript, pack: typescript, version: {ecosystem: npm, package: typescript, max: 6, absent: true}, provider: {forge: [typescript-language-server, typescript]}}
-      - {id: typescript_tsgo, pack: typescript, version: {ecosystem: npm, package: typescript, min: 7}, provider: {forge: [typescript-native]}}
-      - {id: terraform, pack: terraform, provider: server}
-      - {id: rust, files: [Cargo.toml], provider: server}
-      - {id: go, files: [go.mod], provider: server}
-      - {id: java, files: [pom.xml, build.gradle, build.gradle.kts], provider: server}
-      - {id: ruby, files: [Gemfile], provider: server}
-      - {id: php, files: [composer.json], provider: server}
-      - {id: csharp, files: ["*.csproj", "*.sln"], provider: server}
-      - {id: swift, files: [Package.swift], provider: server}
+      - {id: python_ty, pack: python, forge: [ty]}
+      - {id: typescript, pack: typescript, version: {ecosystem: npm, package: typescript, max: 6, absent: true}, forge: [typescript-language-server, typescript]}
+      - {id: typescript_tsgo, pack: typescript, version: {ecosystem: npm, package: typescript, min: 7}, forge: [typescript-native]}
+      - {id: terraform, pack: terraform}
+      - {id: rust, files: [Cargo.toml]}
+      - {id: go, files: [go.mod]}
+      - {id: java, files: [pom.xml, build.gradle, build.gradle.kts]}
+      - {id: ruby, files: [Gemfile]}
+      - {id: php, files: [composer.json]}
+      - {id: csharp, files: ["*.csproj", "*.sln"]}
+      - {id: swift, files: [Package.swift]}
 
   # .serena/project.yml: every key Serena 2.1 reads, so it never re-saves the file; its own
   # .gitignore (its symbol cache and local overrides).
@@ -110,6 +110,5 @@ serve:
       create_text_file: {write: content}
 
   # A Serena plugin the person enabled would give the agent a second Serena.
-    conflicts:
-      plugins: [serena]
+    conflicts: [serena]
     runtime: [.serena/cache]

@@ -161,10 +161,10 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// What the server an LSP client asks for `language` runs with (06.133): the root unit's, of the tool whose
-    /// `serve.lsp` serves it, whether or not a rule asks that tool.
+    /// `serve.types.lsp` names it, whether or not a rule asks that tool.
     fn relayed(&self, language: &str) -> Result<TypesConfig, ServiceError> {
         let serves = |t: &&Tool| {
-            t.serve.as_ref().and_then(|s| s.lsp.as_ref()).is_some_and(|l| l.languages.iter().any(|l| l == language))
+            t.serve.as_ref().and_then(|s| s.types.as_ref()).is_some_and(|t| t.lsp.iter().any(|l| l == language))
         };
         let tool = self.facts().catalog().tools().find(serves);
         let tool = tool.ok_or_else(|| ServiceError::Unavailable(format!("no tool serves {language}")))?;
@@ -232,7 +232,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                 files: project_files(s.serves, self.root, &|| name.clone(), &s.languages),
                 // 10.33 (176): the runtime-state directories the facet names.
                 runtime: s.serves.runtime.clone(),
-                conflicts: s.serves.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
+                conflicts: s.serves.conflicts.clone(),
             })
         };
         servers.iter().filter_map(server).collect()

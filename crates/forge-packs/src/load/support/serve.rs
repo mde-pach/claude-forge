@@ -33,7 +33,7 @@ fn check_types(types: &TypesServe, value: &dyn Fn(&str) -> bool, file: &FileRef,
         let p = ptr("/serve/types/servers", i);
         candidates(&server.run, &ptr(&p, "run"), file, ctx);
         for (name, path) in &server.paths {
-            candidates(&path.candidates, &format!("{p}/paths/{name}/candidates"), file, ctx);
+            candidates(path, &format!("{p}/paths/{name}"), file, ctx);
         }
         for (at, hole) in values_of(server) {
             let name = hole.as_str();
@@ -86,14 +86,13 @@ fn check_mcp(mcp: &McpServe, file: &FileRef, ctx: &mut Ctx<'_>) {
     for (i, language) in mcp.languages.iter().enumerate() {
         let p = ptr("/serve/mcp/languages", i);
         package(language.version.as_ref(), &p, file, ctx);
-        for (j, tool) in language.provider.forge().into_iter().flatten().enumerate() {
-            ctx.resolve::<ToolId>(tool.as_str(), file, format!("{p}/provider/forge/{j}"));
+        for (j, tool) in language.forge.iter().flatten().enumerate() {
+            ctx.resolve::<ToolId>(tool.as_str(), file, format!("{p}/forge/{j}"));
         }
     }
 }
 
-/// 06.155: an operation's `served.by` names a server of the tool's `serve.types`; so does `serve.lsp.server`
-/// (06.133).
+/// 06.155: an operation's `served.by` names a server of the tool's `serve.types`.
 pub(super) fn check_served(
     operations: &BTreeMap<OpName, Operation>,
     serve: Option<&Serve>,
@@ -101,12 +100,6 @@ pub(super) fn check_served(
     ctx: &mut Ctx<'_>,
 ) {
     let types = serve.and_then(|s| s.types.as_ref());
-    if let Some(lsp) = serve.and_then(|s| s.lsp.as_ref())
-        && types.and_then(|t| t.server(&lsp.server)).is_none()
-    {
-        let why = format!("{} is not a server of this tool's serve.types", lsp.server);
-        ctx.issues.error(file, "/serve/lsp/server".to_owned(), why);
-    }
     for (op, served) in operations.iter().filter_map(|(op, o)| Some((op, o.served.as_ref()?))) {
         if types.and_then(|t| t.server(&served.by)).is_none() {
             let p = format!("/operations/{op}/served/by");

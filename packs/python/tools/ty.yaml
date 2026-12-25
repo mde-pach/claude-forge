@@ -72,6 +72,9 @@ audit:
     files: [pyproject.toml, ty.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
     deps: {pypi: ty}
+# An import ty cannot resolve (`error[import-not-found] Cannot resolve imported module `bs4``):
+# a module of a PyPI dependency the project declares is the environment's to install, a note
+# (06.82); a relative import never is.
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings
   summary:
@@ -90,6 +93,7 @@ serve:
     code: ty
     language: python
     label: Python
+    lsp: [python_ty]
     watch: [py, pyi]
     servers:
       - name: ty server
@@ -112,9 +116,3 @@ serve:
         pyproject.toml:
           text: "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{requirements}]\n"
       requirement: '"{name}=={version}"'
-# An import ty cannot resolve (`error[import-not-found] Cannot resolve imported module `bs4``):
-# a module of a PyPI dependency the project declares is the environment's to install, a note
-# (06.82); a relative import never is.
-  lsp:
-    languages: [python_ty]
-    server: ty server

@@ -70,7 +70,7 @@ impl ProjectServer<'_> {
     /// The tools it runs on (06.99): its own, and those Forge provides its languages through.
     pub fn runs_on(&self) -> Vec<ToolId> {
         let provided = self.serves.languages.iter().filter(|l| self.languages.contains(&l.id));
-        let tools = provided.flat_map(|l| l.provider.forge().unwrap_or_default());
+        let tools = provided.flat_map(|l| l.forge.iter().flatten());
         std::iter::once(self.tool.id.clone()).chain(tools.cloned()).collect()
     }
 }

@@ -152,8 +152,8 @@ fn language(
         for (name, path) in &entry.paths {
             let file = input
                 .resolution
-                .choose(&path.candidates, &package, &types.runtimes)
-                .map_err(|no| unavailable(no, path.missing.as_ref(), package.installed.as_ref()))?;
+                .choose(path, &package, &types.runtimes)
+                .map_err(|no| unavailable(no, None, package.installed.as_ref()))?;
             values.insert(name.clone(), vec![path_of(&file)]);
         }
         if let Launchable::Tool { resolved, .. } = &launchable {

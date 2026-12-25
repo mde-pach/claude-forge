@@ -152,7 +152,7 @@ asks.
 **Server.** A long-lived process that runs a tool on Forge's behalf, started by the hidden command
 `forge serve` (chapter 11). A tool's `serve` section declares its servers. There are two **server kinds**:
 - `types`: the **type service**, one per repository (06.124), which runs the tools' language servers for every unit: it answers code questions
-  (chapter 04), the operations they serve, and the LSP clients relayed to them (`serve.lsp`).
+  (chapter 04), the operations they serve, and the LSP clients relayed to them (`serve.types.lsp`).
 - `mcp`: an MCP server that each session of the project gets (Serena).
 
 **Supervision.** The one lifecycle that every server follows. Its states are `absent`, `starting`, `ready`,
@@ -854,11 +854,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.133** `forge serve lsp <language>` relays its stdin and stdout, as an LSP client's, to the type service, which
   it starts (06.115) when none answers. The service relays the client to the root unit's server of the tool whose
-  `serve.lsp.languages` holds `<language>`: the `serve.types` server `serve.lsp.server` names. A client is served
+  `serve.types.lsp` holds `<language>`. A client is served
   whether or not a rule asks for that server: its `relay` hands the service the server's configuration, prepared as a
   unit's (06.124). The service keeps it beside the units', so a later `load` never drops it, and a unit whose server is
-  the same shares the instance; one no unit asks starts only when a client is relayed to it. A `serve.lsp.server` that is not a server of the tool's
-  `serve.types` is refused at load.
+  the same shares the instance; one no unit asks starts only when a client is relayed to it.
 - **06.134** A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer;
   the server was initialized by the service, with its entry's `capabilities`, `initialization` and settings. A
   client's `initialized`, `shutdown`, `exit` and `$/cancelRequest` are not passed on.
@@ -879,7 +878,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `home.variable`. It installs the pin first: `forge serve` runs under `full-report`, whose downloads are `allowed`
   (06.96).
 - **06.139** Before each start of the server, `forge serve mcp` writes the server's settings file in its home (`home.settings`). It
-  keeps the rest of the file as the server wrote it. For each language whose `provider` is Forge's, it sets the
+  keeps the rest of the file as the server wrote it. For each language with `forge` (the tools Forge provides its server through), it sets the
   entry's command to `forge serve lsp <language>`.
 - **06.140** `forge serve mcp` passes lines through between Claude Code and the server. When the server exits during
   the session, it starts it again (06.114), replays the MCP handshake, and answers the calls in flight with an
@@ -1054,9 +1053,8 @@ A pin is one release or one package. sha256 values are 64 lowercase hex digits.
 
 | Key | Fields |
 |---|---|
-| `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `preload`, `watch: [ext]` (the extensions of its language's files, at least one: a changed file with another is none of its business), `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, root? (`unit`, the default, or `repository`: the folder it opens, 06.124), protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), initialization (`initializationOptions`, templates: 06.152), paths (`{<name>: {candidates: [launch candidate], missing}}`: the file its first available candidate names, a value its `args`, `configuration` and `initialization` name as `{<name>}`), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
-| `lsp` | `languages: [id]`, `server` (a name from this tool's `types.servers`: the server its clients are relayed to, 06.133) |
-| `mcp` | `server`, `label`, `languages: [{id, pack?, files?, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `paths`, `tools: {read, edit, refused: [{tools, says}]}`, `edits: {<tool>: {write: <input>} \| {replace: {find, with, all?, literal?: {<input>: <value>}}}}` (06.142), `conflicts: {plugins}` |
+| `types` | `code?` (the `type-service` code entry, 06.143), `language`, `label`, `lsp: [id]` (the languages an LSP client is relayed to its server for, 06.133), `preload`, `watch: [ext]` (the extensions of its language's files, at least one: a changed file with another is none of its business), `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, root? (`unit`, the default, or `repository`: the folder it opens, 06.124), protocol? (read by the type-service code: the typescript code speaks `tsserver` or, absent, LSP), languages: {ext: id}, capabilities, configuration (by section, its strings templates: 06.152), initialization (`initializationOptions`, templates: 06.152), paths (`{<name>: [launch candidate]}`: the file its first available candidate names, a value its `args`, `configuration` and `initialization` name as `{<name>}`), configure (tsserver's `configure` arguments), deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
+| `mcp` | `server`, `label`, `languages: [{id, pack?, files?, version?, forge?: [tool]}]` (`forge`: the tools Forge provides its language server through; absent: the server's own), `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `paths`, `tools: {read, edit, refused: [{tools, says}]}`, `edits: {<tool>: {write: <input>} \| {replace: {find, with, all?, literal?: {<input>: <value>}}}}` (06.142), `conflicts: [plugin]` |
 
 **Launch candidate.** `{tool, file?}` | `{project: <path>, version: {ecosystem, package, min?, max?, absent?}}` |
 `{native: <path>, platforms, arches}` | `{script: <path>}` (run on the first `runtimes` tool that resolves).
@@ -1111,7 +1109,7 @@ is refused at load (06.38).
 | `served` | `slot` (06.157), `by` (the server's name), `asked`: `ask` (the LSP method; absent: `workspace/diagnostic`), `files` (repository-relative or absolute), `overlay` (path, text) | `served`: each file (absolute) with its LSP diagnostics, or asked its formatting its formatted text where it differs, the overlay's files read as their texts (06.155, 06.156) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
-| `relay` | `language` (a `serve.lsp.languages` id), `config`: the configuration of its server, as the client's starter prepared it (06.133) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
+| `relay` | `language` (a `serve.types.lsp` id), `config`: the configuration of its server, as the client's starter prepared it (06.133) | nothing; then the connection carries `Content-Length` framed LSP messages both ways (06.133) |
 
 Every request may name its `unit` (06.124; absent: the root). An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
 (06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured

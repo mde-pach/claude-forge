@@ -104,7 +104,7 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
         let mut servers = Vec::new();
         for language in &mcp.languages {
             let id = language.id.clone();
-            let Some(provided) = language.provider.forge() else { continue };
+            let Some(provided) = &language.forge else { continue };
             if !holding.contains(&id) {
                 continue;
             }

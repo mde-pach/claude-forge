@@ -17,6 +17,7 @@ serve:
   types:
     language: typescript
     label: TypeScript 7's language server
+    lsp: [typescript_tsgo]
     watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
     servers:
       - name: tsc --lsp
@@ -32,6 +33,3 @@ serve:
           definition: {linkSupport: true}
           references: {}
           hover: {contentFormat: [markdown, plaintext]}
-  lsp:
-    languages: [typescript_tsgo]
-    server: tsc --lsp

@@ -168,7 +168,7 @@ chapter 06.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
 - **10.35** For each Claude Code plugin a server facet conflicts with that the person's user settings enable,
   apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry. A plugin id is
-  written as Claude Code writes it, `<plugin>@<marketplace>`; the facet's `conflicts.plugins` names plugins without
+  written as Claude Code writes it, `<plugin>@<marketplace>`; the facet's `conflicts` names plugins without
   the marketplace, and conflicts with every enabled id whose part before the first `@` equals the name. Enabled
   means the key `enabledPlugins.<plugin>@<marketplace>` of the user's `settings.json` (in `CLAUDE_CONFIG_DIR`, else
   `~/.claude`) holds `true`; the entry added has that same full id as its key.

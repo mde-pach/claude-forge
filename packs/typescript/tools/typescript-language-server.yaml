@@ -16,6 +16,7 @@ serve:
   types:
     language: typescript
     label: TypeScript's language server
+    lsp: [typescript]
     watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
     servers:
       - name: typescript-language-server
@@ -25,13 +26,11 @@ serve:
         args: ["{server}", --stdio]
         paths:
           server:
-            candidates:
-              - {tool: typescript-language-server, file: node_modules/typescript-language-server/lib/cli.mjs}
+            - {tool: typescript-language-server, file: node_modules/typescript-language-server/lib/cli.mjs}
           tsserver:
-            candidates:
-              - project: node_modules/typescript/lib/tsserver.js
-                version: {ecosystem: npm, package: typescript, max: 6, absent: true}
-              - {tool: typescript, file: node_modules/typescript/lib/tsserver.js}
+            - project: node_modules/typescript/lib/tsserver.js
+              version: {ecosystem: npm, package: typescript, max: 6, absent: true}
+            - {tool: typescript, file: node_modules/typescript/lib/tsserver.js}
         initialization: {tsserver: {path: "{tsserver}"}}
         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
         capabilities:
@@ -39,6 +38,3 @@ serve:
           definition: {linkSupport: true}
           references: {}
           hover: {contentFormat: [markdown, plaintext]}
-  lsp:
-    languages: [typescript]
-    server: typescript-language-server

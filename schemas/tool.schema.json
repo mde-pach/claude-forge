@@ -2544,17 +2544,6 @@
           ],
           "description": "The type service's language (06.125)."
         },
-        "lsp": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LspServe"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The languages editors and MCP servers reach one of its servers for (06.133)."
-        },
         "mcp": {
           "anyOf": [
             {
@@ -2567,7 +2556,7 @@
           "description": "The MCP server (06.138)."
         }
       },
-      "description": "What Forge serves from a bundled tool (spec 06 Formats, `serve`): a type service, a language server for the hub,\nan MCP server.",
+      "description": "What Forge serves from a bundled tool (spec 06 Formats, `serve`): a type service, an MCP server.",
       "minProperties": 1
     },
     "TypesServe": {
@@ -2588,6 +2577,13 @@
         "label": {
           "type": "string",
           "description": "How notes name it."
+        },
+        "lsp": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The languages editors and MCP servers reach its server for, as they name them (06.133)."
         },
         "preload": {
           "enum": [
@@ -2758,7 +2754,10 @@
         "paths": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/$defs/ServerPath"
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Candidate"
+            }
           },
           "description": "Files its `args`, `configuration` and `initialization` name (`{<name>}`), each its first available\nlaunch candidate (06.123)."
         },
@@ -2982,31 +2981,6 @@
       ],
       "description": "The folder a type service's server opens (06.124)."
     },
-    "ServerPath": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "candidates": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Candidate"
-          },
-          "description": "Its launch candidates.",
-          "minItems": 1
-        },
-        "missing": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "What is said when none is available."
-        }
-      },
-      "required": [
-        "candidates"
-      ],
-      "description": "A file a server's templates name."
-    },
     "TypesTests": {
       "type": "object",
       "additionalProperties": false,
@@ -3077,29 +3051,6 @@
       ],
       "description": "A file of a type service's test project: a text, or JSON."
     },
-    "LspServe": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "languages": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The languages it serves.",
-          "minItems": 1
-        },
-        "server": {
-          "type": "string",
-          "description": "The server of the tool's `serve.types` its clients are relayed to, by name."
-        }
-      },
-      "required": [
-        "languages",
-        "server"
-      ],
-      "description": "`serve.lsp`: the languages an LSP client is relayed to one of the tool's servers for."
-    },
     "McpServe": {
       "type": "object",
       "additionalProperties": false,
@@ -3167,15 +3118,11 @@
           "description": "What its edit tools' inputs say of their file's text after the edit, by tool (04.97)."
         },
         "conflicts": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/McpConflicts"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "What it conflicts with."
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The Claude Code plugins it conflicts with."
         },
         "runtime": {
           "type": "array",
@@ -3225,56 +3172,21 @@
           ],
           "description": "A condition on the project's package."
         },
-        "provider": {
-          "$ref": "#/$defs/Provider",
-          "description": "Who provides its language server."
-        }
-      },
-      "required": [
-        "id",
-        "provider"
-      ],
-      "description": "A language of an MCP server."
-    },
-    "Provider": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/ForgeProvider",
-          "description": "Forge, through these tools."
-        },
-        {
-          "$ref": "#/$defs/ServerProvider",
-          "description": "The server itself."
-        }
-      ],
-      "description": "`{forge: [tool]}` (Forge provides the language server) or `server` (the MCP server's own)."
-    },
-    "ForgeProvider": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
         "forge": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "string"
           },
-          "description": "The tools."
+          "description": "The tools Forge provides its language server through; absent: the MCP server's own."
         }
       },
       "required": [
-        "forge"
+        "id"
       ],
-      "description": "Forge provides the language server, through these tools."
-    },
-    "ServerProvider": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "server",
-          "description": "`server`."
-        }
-      ],
-      "description": "The MCP server provides its own language server."
+      "description": "A language of an MCP server."
     },
     "McpStart": {
       "type": "object",
@@ -3481,23 +3393,6 @@
         "with"
       ],
       "description": "The inputs of a tool that replaces a text of its file."
-    },
-    "McpConflicts": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "plugins": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Claude Code plugins."
-        }
-      },
-      "required": [
-        "plugins"
-      ],
-      "description": "What an MCP server conflicts with."
     },
     "Provided": {
       "type": "object",
