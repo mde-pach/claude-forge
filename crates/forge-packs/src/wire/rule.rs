@@ -224,7 +224,8 @@ pub(crate) struct Run {
     pub(crate) config_files: Option<Vec<String>>,
     pub(crate) fail_on_warnings: Option<True>,
     #[schemars(range(min = 1, max = 600))]
-    pub(crate) timeout: Option<u32>,
+    /// How long it may run, a duration: `90s`, `5m`.
+    pub(crate) timeout: Option<String>,
     /// Which files `on_files` is given.
     pub(crate) files_via: Option<FilesVia>,
     pub(crate) when: Option<Condition>,

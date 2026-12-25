@@ -174,7 +174,7 @@ enforce:
     tools: [python]
     phase: migration
     when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
-    timeout: 120
+    timeout: 2m
 ```
 
 A shell command's exit status 0 passes, 1 reports findings (lines `path:line[:col] message`), 77 skips the enforcement

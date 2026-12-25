@@ -3,6 +3,8 @@
 
 use std::time::Duration;
 
+use forge_core::duration::{DAY, HOUR};
+
 use crate::host::hooks::{POST_TOOL_TIMEOUT, PRE_TOOL_TIMEOUT};
 
 /// A cap on text the agent reads.
@@ -91,8 +93,6 @@ pub struct Budgets {
 
 /// What a review leaves of the `pre-tool` timeout.
 const REVIEW_MARGIN: Duration = Duration::from_secs(10);
-const HOUR: u64 = 3600;
-const DAY: u64 = 24 * HOUR;
 
 impl Budgets {
     /// Spec 09's table.

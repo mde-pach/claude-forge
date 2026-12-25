@@ -7,6 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use forge_core::config::{self, ConfigError, Origin};
+use forge_core::duration;
 use serde::Deserialize;
 
 use crate::digest::DigestLimits;
@@ -33,7 +34,8 @@ struct ConfigFile {
     endpoint: String,
     model: String,
     key_variable: String,
-    timeout_ms: u64,
+    #[serde(deserialize_with = "duration::read")]
+    timeout: Duration,
 }
 
 /// The selector configuration in effect on this machine.
@@ -68,15 +70,15 @@ impl SelectorConfig {
                 return Err(shape(format!("`{field}` is empty")));
             }
         }
-        if file.timeout_ms == 0 {
-            return Err(shape("`timeout_ms` must be at least 1".to_owned()));
+        if file.timeout.is_zero() {
+            return Err(shape("`timeout` must be more than 0".to_owned()));
         }
         Ok(SelectorConfig {
             protocol: file.protocol,
             endpoint: file.endpoint,
             model: file.model,
             key_variable: file.key_variable,
-            timeout: Duration::from_millis(file.timeout_ms),
+            timeout: file.timeout,
         })
     }
 

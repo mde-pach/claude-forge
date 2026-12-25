@@ -28,5 +28,5 @@ enforce:
       fi
       echo "not checked: migration:generate --check failed ($(last "$out"))"; exit 77
     phase: migration
-    timeout: 180
+    timeout: 3m
 tools: [typeorm]

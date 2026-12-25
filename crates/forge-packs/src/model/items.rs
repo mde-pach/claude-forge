@@ -24,7 +24,8 @@ use crate::model::package::PackageOf;
 use crate::model::settings::Settings;
 use crate::model::setup::{ActionHole, AddLines, SetValues, WhyHole};
 use crate::model::shell::Script;
-use crate::model::values::{FilePatterns, duration};
+use crate::model::values::FilePatterns;
+use forge_core::duration;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Packs
@@ -820,9 +821,7 @@ pub enum CallsStep {
 
 impl From<String> for CallsStep {
     fn from(text: String) -> CallsStep {
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a time is positive")]
-        let seconds = duration(&text).map(|s| s as u64);
-        seconds.map_or(CallsStep::Call(text), CallsStep::Pause)
+        duration::parse(&text).map_or(CallsStep::Call(text), |d| CallsStep::Pause(d.as_secs()))
     }
 }
 

@@ -452,7 +452,7 @@ fn s08_30_a_run_with_only_warnings_passes_with_its_note() {
 #[test]
 fn s08_31_a_run_past_its_timeout_is_stopped_and_is_a_finding() {
     let mut rule = shell_rule("lint", "echo started; sleep 30");
-    rule["enforce"][0]["timeout"] = json!(1);
+    rule["enforce"][0]["timeout"] = json!("1s");
     let p = one_rule(rule);
     p.file("app.txt", "x\n");
 
@@ -475,7 +475,7 @@ fn s08_55_what_a_stopped_action_started_is_stopped_with_it() {
     // the action's own child, in the background: only stopping the whole group reaches it
     let mut rule =
         shell_rule("lint", &format!("({}) & sleep 300", sleeper.action.replace("$$", "$(exec sh -c 'echo $PPID')")));
-    rule["enforce"][0]["timeout"] = json!(3);
+    rule["enforce"][0]["timeout"] = json!("3s");
     p.pack(&Pack::new("t").rule("no-todo", rule));
     p.file("app.txt", "x\n");
 
@@ -752,7 +752,7 @@ fn s08_43_b_a_run_at_the_base_stopped_at_its_timeout_is_no_comparison() {
     let cache = json!({"description": "The kit's cache.", "files": [".kitcache"], "marks": ["tool_cache"]});
     let script = "if [ ! -e .kitcache/state ]; then exec sleep 30; fi; echo old.txt:1:old #";
     let mut rule = run_rule("gg", "out");
-    rule["enforce"][0]["timeout"] = json!(2);
+    rule["enforce"][0]["timeout"] = json!("2s");
     let tool = gg_out(script, Some(out_findings()));
     p.pack(&Pack::new("t").role("kit-cache", cache).tool("gg", tool).rule("no-todo", rule));
     p.file(".gitignore", ".kitcache/\n").file(".kitcache/state", "warm\n");

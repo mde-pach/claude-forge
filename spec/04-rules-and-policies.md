@@ -347,7 +347,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   04.130's.
 - **04.76** `when_changed` (globs, `@role`) makes the run due when a changed file matches, even with no changed
   file in scope; in a rule with no scope, only then (08.22); `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
-  `fail_on_warnings: true` counts warnings as errors; `timeout` is 1–600 seconds (absent: 300, 08.6); `format_stdin` (format and lint
+  `fail_on_warnings: true` counts warnings as errors; `timeout` is a duration from `1s` to `10m` (absent: `5m`, 08.6); `format_stdin` (format and lint
   only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the files action
   gets (04.129); `when` is a Condition on this enforcement alone.
 - **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); a rule with one and a `fix` is
@@ -823,7 +823,7 @@ value must differ from the base's), and `any: [<set>]` (one of several sets).
 | `when_changed` | globs, `@role` |
 | `config_files` | globs, `@role` (`lint` only) |
 | `fail_on_warnings` | `true` |
-| `timeout` | seconds, 1–600; absent: 300 (chapter 08's run policy) |
+| `timeout` | duration (`settings` above), `1s` to `10m`; absent: `5m` (chapter 08's run policy) |
 | `format_stdin` | action taking `{file}` (`format`, `lint` only) |
 | `files_via` | `{data: <data name>}` \| `tool` (04.129) |
 | `when` | Condition |

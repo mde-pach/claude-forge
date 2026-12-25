@@ -535,7 +535,7 @@ The triggers: `prompt`, `task-created`, `task-started`, `todo-started`, `plan-ap
 | `endpoint` | URL | yes | Where selector calls go. |
 | `model` | string | yes | The model the service is asked to use. |
 | `key_variable` | string | yes | The variable `forge apply --user` reads the key from. |
-| `timeout_ms` | integer | yes | Time waited per selector call (the shipped file: 1500). |
+| `timeout` | duration (chapter 04, Formats) | yes | Time waited per selector call (the shipped file: `1500ms`). |
 
 ### The disclosure (shown by `forge apply --user`)
 

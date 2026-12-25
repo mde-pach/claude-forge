@@ -14,7 +14,7 @@ use forge_core::pattern::{self, Pattern};
 use forge_core::shell::expand_braces;
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
-use forge_core::{failure, file_uri, jsonc, lines, toml_doc, yaml, yaml_edit};
+use forge_core::{duration, failure, file_uri, jsonc, lines, toml_doc, yaml, yaml_edit};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
@@ -604,6 +604,21 @@ fn version_range_lowest(#[case] range: &str, #[case] want: &str) {
 #[case::a_word("latest", None)]
 fn version_range_lowest_of_reads_npms_syntax_only(#[case] text: &str, #[case] want: Option<&str>) {
     assert_eq!(VersionRange::lowest_of(text).map(|v| v.to_string()).as_deref(), want);
+}
+
+#[rstest]
+#[case("1500ms", Some(1500))]
+#[case("1.5s", Some(1500))]
+#[case("90s", Some(90_000))]
+#[case("7 days", Some(604_800_000))]
+#[case("PT72H", Some(259_200_000))]
+#[case::no_unit("90", None)]
+#[case::other_unit("3 moons", None)]
+#[case::negative("-1s", None)]
+#[case::iso_of_nothing("PT", None)]
+#[case::empty("", None)]
+fn a_duration_has_its_unit(#[case] text: &str, #[case] ms: Option<u128>) {
+    assert_eq!(duration::parse(text).map(|d| d.as_millis()), ms);
 }
 
 #[test]

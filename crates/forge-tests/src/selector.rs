@@ -218,7 +218,7 @@ impl Selector {
 }
 
 /// Writes a selector configuration `<config>/selector.yaml` (05.47) that replaces the shipped one: the shipped
-/// protocol and model, `endpoint`, the key read from `key_variable`, and `timeout_ms`.
+/// protocol and model, `endpoint`, the key read from `key_variable`, and the timeout.
 #[track_caller]
 pub fn write_selector_config(p: &Project, endpoint: &str, key_variable: &str, timeout_ms: u64) {
     let dir = p.config_root();
@@ -227,7 +227,7 @@ pub fn write_selector_config(p: &Project, endpoint: &str, key_variable: &str, ti
     fs::write(
         &path,
         format!(
-            "protocol: {}\nendpoint: {endpoint}\nmodel: {}\nkey_variable: {key_variable}\ntimeout_ms: {timeout_ms}\n",
+            "protocol: {}\nendpoint: {endpoint}\nmodel: {}\nkey_variable: {key_variable}\ntimeout: {timeout_ms}ms\n",
             shipped("protocol"),
             shipped("model")
         ),

@@ -15,7 +15,7 @@ enforce:
     tools: [python]
     phase: migration
     when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
-    timeout: 120
+    timeout: 2m
 tests:
   match:
     - head:

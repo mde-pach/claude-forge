@@ -13,8 +13,9 @@ use crate::model::settings::{
     Check, Cut, Entries, Levels, ListedIn, Must, Never, OtherFile, Place, Places, SettingHole, SettingWord, Settings,
     Test,
 };
-use crate::model::values::{DAY, DataFormat, LiteralPath, duration};
+use crate::model::values::{DataFormat, LiteralPath};
 use crate::wire::settings as ws;
+use forge_core::duration;
 
 /// A `settings` enforcement written at `p`; `None` when its places are refused, and without the checks that are; its
 /// setup reference is checked once setups are compiled.
@@ -138,7 +139,11 @@ impl Compile<'_, '_> {
             ("value_at", w.value_at.is_some(), never.is_some()),
             ("levels", w.levels.is_some(), matches!(never, Some(ws::Never::Lower))),
             ("missing", w.missing.is_some(), must.is_some_and(|m| !matches!(m, ws::Must::BeSet))),
-            ("unit", !w.unit.is_empty(), matches!(must, Some(ws::Must::AtLeast(least)) if duration(least).is_some())),
+            (
+                "unit",
+                !w.unit.is_empty(),
+                matches!(must, Some(ws::Must::AtLeast(least)) if duration::parse(least).is_some()),
+            ),
             ("listed_in", w.listed_in.is_some(), matches!(must, Some(ws::Must::Matches(_)))),
         ];
         let mut fits = true;
@@ -259,7 +264,7 @@ impl Compile<'_, '_> {
     /// `at_least`: a duration, with the `unit` its setting writes it in, or a version, which may name its program.
     fn at_least(&mut self, least: &str, w: &ws::Check, p: &str) -> Option<Must> {
         let pointer = ptr(&ptr(p, "must"), "at_least");
-        let Some(seconds) = duration(least) else {
+        let Some(lasts) = duration::parse(least) else {
             let (program, version) = match least.rsplit_once('@') {
                 Some((program, version)) if !program.is_empty() => (Some(program.to_owned()), version),
                 _ => (None, least),
@@ -272,11 +277,12 @@ impl Compile<'_, '_> {
                 ),
             };
         };
-        if seconds < 1.0 {
+        let seconds = lasts.as_secs();
+        if seconds == 0 {
             return self.refused(pointer, format!("{least} is under a second, the least a duration asks for"));
         }
         let mut units = w.unit.iter().filter_map(|unit| match unit {
-            ws::Unit::Days => Some(DAY),
+            ws::Unit::Days => Some(duration::DAY),
             ws::Unit::Minutes => Some(60),
             ws::Unit::Seconds => Some(1),
             ws::Unit::Text => None,
@@ -286,8 +292,6 @@ impl Compile<'_, '_> {
             let why = "a duration takes unit: days, minutes or seconds for a number, text, or both (04.53)";
             return self.refused(ptr(p, "unit"), why);
         }
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a whole number of seconds")]
-        let seconds = seconds as u64;
         Some(Must::LastAtLeast { seconds, unit, text: w.unit.contains(&ws::Unit::Text) })
     }
 

@@ -12,10 +12,11 @@ use serde_json::Value;
 
 use super::command_pattern::{CommandFields, CommandMatcher};
 use super::permission::{Decision, FileTool, PermissionRule, RuleTool};
-use super::values::{FilePatterns, duration};
+use super::values::FilePatterns;
 use crate::fields::{OneOrMany, part, refused_at};
 use crate::ids::FactName;
 use crate::issues::ptr;
+use forge_core::duration;
 
 /// A name or value with `*` wildcards, matched whole.
 #[derive(Debug, Clone)]
@@ -413,8 +414,7 @@ fn calls(list: &OneOrMany<Written<CallFile>>, at: &str, named: &Named) -> Result
 
 /// The seconds of `text`, the value of a time key at `at`.
 fn seconds(text: &str, at: &str) -> Result<u64, String> {
-    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a positive whole number of seconds")]
-    let whole = duration(text).filter(|s| *s >= 1.0 && s.fract() == 0.0).map(|s| s as u64);
+    let whole = duration::parse(text).filter(|d| d.subsec_nanos() == 0).map(|d| d.as_secs()).filter(|s| *s > 0);
     whole.ok_or_else(|| refused_at(at, format!("{text} is no time in whole seconds: 90s, 10m, 2h")))
 }
 

@@ -2,7 +2,7 @@ description: "Each dependency a pyproject.toml gains ([project] dependencies and
 scope: {files: ["**/pyproject.toml"]}
 enforce:
   - run: forge/new-deps
-    with: {ecosystem: pypi, cooldown_seconds: 259200}
+    with: {ecosystem: pypi, cooldown: 3d}
     phase: lint
     when_changed: ["**/pyproject.toml"]
 tests:

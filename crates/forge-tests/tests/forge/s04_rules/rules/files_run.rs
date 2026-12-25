@@ -499,7 +499,7 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
     p.file("trigger.cfg", "2\n").stage_all();
     p.check_changed().ran("acme/due");
 
-    for timeout in [0, 601] {
+    for timeout in [json!("0s"), json!("601s"), json!("soon"), json!(120)] {
         let p = Project::new();
         p.pack(
             &Pack::new("acme")

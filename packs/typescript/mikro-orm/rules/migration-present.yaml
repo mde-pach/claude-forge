@@ -6,5 +6,5 @@ unmet: no local database
 enforce:
   - shell: '{op:mikro-orm/migrate} && {op:mikro-orm/migrations-check}'
     phase: migration
-    timeout: 180
+    timeout: 3m
 tools: [mikro-orm]

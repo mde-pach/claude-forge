@@ -4,7 +4,7 @@ enforce:
   - run: jest/test
     phase: test
     on_files: {run: jest/test-changed}
-    timeout: 300
+    timeout: 5m
     files_via: tool
 tests:
   match:

@@ -3,10 +3,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::duration::{self, DAY, HOUR};
 use forge_core::keypath::{KeyPath, Match, text};
 use forge_core::output::{Finding, Location};
 use forge_packs::model::settings::{Check, ListedIn, Must, Places, SettingWord};
-use forge_packs::model::values::{DAY, HOUR, duration};
 use serde_json::Value;
 
 use super::entries::{cut, entries};
@@ -201,7 +201,7 @@ fn lasts(value: &Value, unit: Option<u64>, text: bool) -> Option<u64> {
     #[expect(clippy::cast_precision_loss, reason = "the seconds of a unit")]
     let seconds = match number(value) {
         Some(n) => n * unit? as f64,
-        None => value.as_str().filter(|_| text).and_then(duration)?,
+        None => value.as_str().filter(|_| text).and_then(duration::parse)?.as_secs_f64(),
     };
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "whole seconds; none below 0")]
     Some(seconds as u64)

@@ -572,7 +572,7 @@ remove it (11.9); a missing file holds no note.
 | review | the `pre-tool` timeout less 10 s (170 s) |
 | review answers | 3 |
 | reviewer facts (files created, files changed) | 20 each |
-| capability selector wait | the selector configuration's `timeout_ms` (default 1.5 s, chapter 05) |
+| capability selector wait | the selector configuration's `timeout` (default 1.5 s, chapter 05) |
 | notes kept per repository | 50 |
 | Bash snapshot sweep | 1 day |
 | held-findings sweep | 1 hour |

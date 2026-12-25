@@ -2,7 +2,7 @@ description: "Each dependency a package.json gains (dependencies, devDependencie
 scope: {files: ["**/package.json"]}
 enforce:
   - run: forge/new-deps
-    with: {ecosystem: npm, cooldown_seconds: 259200}
+    with: {ecosystem: npm, cooldown: 3d}
     phase: lint
     when_changed: ["**/package.json"]
 tests:

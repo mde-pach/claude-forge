@@ -6,12 +6,13 @@
 //!   by [`world::World::from_process`].
 //! - [`pattern`], [`template`], [`json_template`], [`glob`]: a pack's texts, each parsed once where it is read.
 //! - Utilities: [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`] (read), [`yaml_edit`] (edited
-//!   in place), [`toml_doc`], [`ini`], [`number`], [`lines`], [`text`], [`undo`], [`failure`], [`version`], [`fs`],
+//!   in place), [`toml_doc`], [`ini`], [`number`], [`duration`], [`lines`], [`text`], [`undo`], [`failure`], [`version`], [`fs`],
 //!   [`state`], [`file_uri`], [`hash`], [`shell`], [`random`], [`relpath`], [`archive`], [`release`], [`platform`].
 #![warn(missing_docs)]
 
 pub mod archive;
 pub mod config;
+pub mod duration;
 pub mod failure;
 pub mod file_uri;
 pub mod fs;

@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use forge_core::duration;
 use serde_json::Map;
 
 use super::action::action;
@@ -112,6 +113,14 @@ pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'
     }
     let config_files = patterns(r.config_files.as_ref(), file, ptr(&p, "config_files"), ctx);
     let when = ctx.run(r.when.as_ref(), file, ptr(&p, "when"), Site::Enforcement);
+    let timeout = match r.timeout.as_deref().map(|text| timeout(text).ok_or(text)).transpose() {
+        Ok(timeout) => timeout,
+        Err(text) => {
+            let why = format!("{text} is no duration from 1s to 10m (04.76)");
+            ctx.issues.error(file, ptr(&p, "timeout"), why);
+            None
+        }
+    };
     let files_via = files_via(r.files_via.as_ref(), on_files.as_ref(), ptr(&p, "files_via"), file, ctx);
     Some(RunCheck {
         phase: r.phase,
@@ -120,11 +129,16 @@ pub(super) fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'
         format_stdin,
         when_changed,
         config_files,
-        timeout: r.timeout.map(|s| Duration::from_secs(u64::from(s))),
+        timeout,
         when,
         files_via,
         fail_on_warnings: r.fail_on_warnings.is_some(),
     })
+}
+
+/// The time a `run` may take, within what an enforcement may ask (04.76).
+fn timeout(text: &str) -> Option<Duration> {
+    duration::parse(text).filter(|d| (Duration::from_secs(1)..=Duration::from_secs(600)).contains(d))
 }
 
 /// A run's `files_via` (04.129): the data whose related-file rules map the changes (a file whose rules do not read is

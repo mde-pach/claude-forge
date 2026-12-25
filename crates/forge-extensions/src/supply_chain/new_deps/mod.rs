@@ -15,7 +15,9 @@
 //! The registries' base URLs are the data `new-deps`'s.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
+use forge_core::duration::{self, DAY};
 use forge_core::world::http::HttpError;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, NewDependency, Note, NoteKind};
 use schemars::JsonSchema;
@@ -32,9 +34,6 @@ pub(crate) const DATA: &str = "new-deps";
 
 /// The largest registry document read (a package with thousands of versions).
 const BODY_LIMIT: u64 = 256 * 1024 * 1024;
-
-/// Seconds in a day, for the cooldown's message.
-const DAY: u64 = 86_400;
 
 /// `data/new-deps.yaml`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -70,9 +69,9 @@ enum Ecosystem {
 struct With {
     /// The ecosystem.
     ecosystem: Ecosystem,
-    /// A package first published less than this many seconds ago is reported; 0: never.
-    #[serde(default)]
-    cooldown_seconds: u64,
+    /// A package first published less than this duration ago is reported; left out: never.
+    #[serde(default, deserialize_with = "duration::read")]
+    cooldown: Duration,
 }
 
 /// A manifest's declarations of a new package.
@@ -165,7 +164,7 @@ pub(crate) fn check(call: &Call<'_>, _: &Change) -> Answer {
         call,
         base,
         now: call.ports.clock.since_epoch().as_secs(),
-        cooldown: with.cooldown_seconds,
+        cooldown: with.cooldown.as_secs(),
         unreachable: None,
         found: Vec::new(),
     };

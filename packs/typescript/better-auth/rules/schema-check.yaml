@@ -14,7 +14,7 @@ enforce:
         *) printf 'the schema check could not run: %s\n' "$(grep . {tmp}/better-auth.out | tail -n 1)"; exit 77 ;;
       esac
     phase: migration
-    timeout: 180
+    timeout: 3m
 tests:
   match:
     - files:
