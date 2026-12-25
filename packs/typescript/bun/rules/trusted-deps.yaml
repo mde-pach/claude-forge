@@ -11,6 +11,8 @@ tests:
   match:
     - head: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}
       files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\", \"sharp\"]}\n"}
+    # a package.json created with one
+    - files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}
   no_match:
     - head: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\", \"sharp\"]}\n"}
       files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}

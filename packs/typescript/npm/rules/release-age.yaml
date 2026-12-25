@@ -19,6 +19,12 @@ tests:
     # the change weakened a setting the project had
     - head: {.npmrc: "min-release-age=7\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"npm@11.12.0\"}\n"}
       files: {.npmrc: "min-release-age=1\n"}
+    # the npm it needs is no longer required
+    - head: {.npmrc: "min-release-age=7\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"npm@11.12.0\"}\n"}
+      files: {package.json: "{\"name\": \"shop\"}\n"}
+    # another package manager, and no npm version
+    - head: {.npmrc: "min-release-age=7\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"npm@11.12.0\"}\n"}
+      files: {package.json: "{\"name\": \"shop\", \"packageManager\": \"npm@latest\"}\n"}
   no_match:
     - files: {.npmrc: "registry=https://registry.npmjs.org/\nmin-release-age=3\n", package.json: "{\"name\": \"shop\", \"devEngines\": {\"packageManager\": {\"name\": \"npm\", \"version\": \">=11.10.0\", \"onFail\": \"error\"}}}\n"}
     - files: {.npmrc: "min-release-age = 7\nmin-release-age-exclude=@acme/ui\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"npm@12.2.1+sha512.abc\"}\n"}

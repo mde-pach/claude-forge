@@ -117,6 +117,71 @@ tests:
       files: {pytest.ini: "[pytest]\nxfail_strict = false\nfilterwarnings =\n    ignore::DeprecationWarning\n"}
     - head: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider --strict-markers\n"}
       files: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider -p no:socket\n"}
+    # one ruff setting at a time
+    - head: {ruff.toml: "[lint]\nselect = [\"E\", \"F\"]\n"}
+      files: {ruff.toml: "[lint]\nselect = [\"E\"]\n"}
+    - head: {ruff.toml: "[lint]\nselect = [\"E\"]\n"}
+      files: {ruff.toml: "[lint]\nselect = [\"E501\"]\n"}
+    - head: {ruff.toml: "[lint]\nextend-select = [\"S\", \"B\"]\n"}
+      files: {ruff.toml: "[lint]\nextend-select = [\"B\"]\n"}
+    - head: {ruff.toml: "[lint]\nselect = [\"ALL\"]\n"}
+      files: {ruff.toml: "[lint]\nselect = [\"ALL\"]\nignore = [\"D100\"]\n"}
+    - head: {ruff.toml: "line-length = 100\n"}
+      files: {ruff.toml: "line-length = 100\n\n[lint]\nextend-ignore = [\"F401\"]\n"}
+    - head: {ruff.toml: "line-length = 100\n"}
+      files: {ruff.toml: "line-length = 100\n\n[lint.extend-per-file-ignores]\n\"app/*\" = [\"E722\"]\n"}
+    - head: {ruff.toml: "exclude = [\"build\"]\n"}
+      files: {ruff.toml: "exclude = [\"build\", \"app/legacy\"]\n"}
+    - head: {ruff.toml: "[lint]\nexclude = [\"build\"]\n"}
+      files: {ruff.toml: "[lint]\nexclude = [\"build\", \"app/legacy\"]\n"}
+    # one pytest setting at a time
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\ntestpaths = [\"tests\", \"e2e\"]\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\nnorecursedirs = \"build\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\nnorecursedirs = \"build slow\"\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\nxfail_strict = true\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\nxfail_strict = false\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\nxfail_strict = true\naddopts = \"-ra\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"-ra\"\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\nfilterwarnings = [\"error\", \"ignore::DeprecationWarning\"]\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\nfilterwarnings = [\"ignore::DeprecationWarning\"]\n"}
+    # a time limit raised, then none: 0 is no limit, as an unset one
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\ntimeout = 30\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\ntimeout = 60\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\ntimeout = 30\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\ntimeout = 0\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\ntimeout = 30\naddopts = \"-ra\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"-ra\"\n"}
+    # one coverage setting at a time
+    - head: {pyproject.toml: "[tool.coverage.report]\nfail_under = 90\nskip_covered = true\n"}
+      files: {pyproject.toml: "[tool.coverage.report]\nskip_covered = true\n"}
+    - head: {pyproject.toml: "[tool.coverage.run]\nomit = [\"tests/*\"]\n"}
+      files: {pyproject.toml: "[tool.coverage.run]\nomit = [\"tests/*\", \"app/legacy/*\"]\n"}
+    - head: {pyproject.toml: "[tool.coverage.report]\nexclude_also = [\"if TYPE_CHECKING:\"]\n"}
+      files: {pyproject.toml: "[tool.coverage.report]\nexclude_also = [\"if TYPE_CHECKING:\", \"except ImportError\"]\n"}
+    # mypy, everywhere or for a module of its INI file
+    - head: {pyproject.toml: "[tool.mypy]\nstrict = true\n"}
+      files: {pyproject.toml: "[tool.mypy]\nstrict = true\nignore_missing_imports = true\n"}
+    - head: {mypy.ini: "[mypy]\nstrict = True\n"}
+      files: {mypy.ini: "[mypy]\nstrict = True\n\n[mypy-app.legacy]\nignore_errors = True\n"}
+    # one ty setting at a time; an unset rule has the lowest level
+    - head: {pyproject.toml: "[tool.ty.rules]\ndeprecated = \"error\"\nunused-ignore-comment = \"warn\"\n"}
+      files: {pyproject.toml: "[tool.ty.rules]\nunused-ignore-comment = \"warn\"\n"}
+    - head: {pyproject.toml: "[tool.ty.terminal]\nerror-on-warning = true\n"}
+      files: {pyproject.toml: "[tool.ty.terminal]\nerror-on-warning = false\n"}
+    - head: {pyproject.toml: "[tool.ty.terminal]\nerror-on-warning = true\noutput-format = \"concise\"\n"}
+      files: {pyproject.toml: "[tool.ty.terminal]\noutput-format = \"concise\"\n"}
+    - head: {pyproject.toml: "[tool.ty.src]\nexclude = [\"build\"]\n"}
+      files: {pyproject.toml: "[tool.ty.src]\nexclude = [\"build\", \"app/legacy\"]\n"}
+    - head: {pyproject.toml: "[tool.ty.rules]\ndeprecated = \"error\"\n"}
+      files: {pyproject.toml: "[tool.ty.rules]\ndeprecated = \"error\"\n\n[[tool.ty.overrides]]\ninclude = [\"app/legacy/**\"]\nrules = {deprecated = \"ignore\"}\n"}
+    # an unset checking mode is off
+    - head: {pyproject.toml: "[tool.pyright]\ntypeCheckingMode = \"strict\"\npythonVersion = \"3.12\"\n"}
+      files: {pyproject.toml: "[tool.pyright]\npythonVersion = \"3.12\"\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\ntestpaths = \"tests e2e\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\ntestpaths = \"tests\"\n"}
+    - head: {pyproject.toml: "[tool.basedpyright]\nreportAny = \"error\"\nstrict = [\"app\"]\n"}
+      files: {pyproject.toml: "[tool.basedpyright]\nstrict = [\"app\"]\n"}
   no_match:
     # the codes a change selects, with the tests' exceptions to them: nothing selected them before
     - head: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\n"}
@@ -136,4 +201,34 @@ tests:
       files:
         pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\nignore = [\"F401\", \"E501\"]\n"
         forge.yaml: "accept:\n- rule: python/config-ratchet\n  reason: line length is the formatter's job\n  text: 'tool.ruff.lint.ignore adds E501'\n"
+    # a shorter code covers the longer one, ALL every code
+    - head: {ruff.toml: "[lint]\nselect = [\"E501\"]\n"}
+      files: {ruff.toml: "[lint]\nselect = [\"E\"]\n"}
+    - head: {ruff.toml: "[lint]\nselect = [\"E\", \"F\"]\n"}
+      files: {ruff.toml: "[lint]\nselect = [\"ALL\"]\n"}
+    # a code moved to the other list that selects
+    - head: {ruff.toml: "[lint]\nselect = [\"E\", \"S\"]\n"}
+      files: {ruff.toml: "[lint]\nselect = [\"E\"]\nextend-select = [\"S\"]\n"}
+    # an ignored code that nothing selected
+    - head: {ruff.toml: "[lint]\nselect = [\"E\", \"F\"]\n"}
+      files: {ruff.toml: "[lint]\nselect = [\"E\", \"F\"]\nignore = [\"D100\"]\n"}
+    - head: {ruff.toml: "line-length = 100\n"}
+      files: {ruff.toml: "line-length = 100\n\n[lint]\nignore = [\"D100\"]\n"}
+    # a time limit where there was none (0)
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\ntimeout = 0\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\ntimeout = 60\n"}
+    - head: {pyproject.toml: "[tool.coverage.report]\nfail_under = 75\n"}
+      files: {pyproject.toml: "[tool.coverage.report]\nfail_under = 90\n"}
+    - head: {ruff.toml: "[lint]\nselect = [\"E\"]\nextend-select = [\"S\"]\n"}
+      files: {ruff.toml: "[lint]\nselect = [\"E\", \"S\"]\n"}
+    - head: {ruff.toml: "line-length = 100\n"}
+      files: {ruff.toml: "line-length = 100\n\n[lint]\nextend-ignore = [\"D100\"]\n\n[lint.extend-per-file-ignores]\n\"app/*\" = [\"D101\"]\n"}
+    # words in another order, and what loosens nothing taken out
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\ntestpaths = \"tests e2e\"\nnorecursedirs = \"build slow\"\naddopts = \"-ra --strict-markers\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\ntestpaths = \"e2e tests\"\nnorecursedirs = \"slow build\"\naddopts = \"--strict-markers\"\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\nfilterwarnings = [\"error\", \"ignore::DeprecationWarning\"]\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\nfilterwarnings = [\"error\"]\n"}
+    # spaces do not count in a warning filter
+    - head: {pytest.ini: "[pytest]\nfilterwarnings =\n    error::app.Old\n    error: old api\n"}
+      files: {pytest.ini: "[pytest]\nfilterwarnings =\n    error:old api\n    error::app.Old\n"}
 tools: [ruff, ty]

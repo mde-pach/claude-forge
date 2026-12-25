@@ -68,8 +68,60 @@ tests:
       files: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true}, \"include\": [\"src\"], \"exclude\": [\"src/legacy\"]}\n"}
     - head: {package.json: "{\"scripts\": {\"test\": \"vitest run\"}}\n"}
       files: {package.json: "{\"scripts\": {\"test\": \"vitest run --passWithNoTests\"}}\n"}
+    # one tsconfig option at a time
+    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"target\": \"es2024\"}}\n"}
+      files: {tsconfig.json: "{\"compilerOptions\": {\"target\": \"es2024\"}}\n"}
+    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true}}\n"}
+      files: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"skipLibCheck\": true}}\n"}
+    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true}}\n"}
+      files: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"ignoreDeprecations\": \"6.0\"}}\n"}
+    - head: {tsconfig.json: "{\"include\": [\"src\", \"tests\"]}\n"}
+      files: {tsconfig.json: "{\"include\": [\"src\"]}\n"}
+    - head: {tsconfig.json: "{\"extends\": \"@acme/tsconfig/strict.json\"}\n"}
+      files: {tsconfig.json: "{\"extends\": \"@acme/tsconfig/loose.json\"}\n"}
+    - head: {tsconfig.json: "{\"extends\": \"@acme/tsconfig/strict.json\", \"include\": [\"src\"]}\n"}
+      files: {tsconfig.json: "{\"include\": [\"src\"]}\n"}
+    # a script that checks removed
+    - head: {package.json: "{\"scripts\": {\"test\": \"vitest run\", \"dev\": \"next dev\"}}\n"}
+      files: {package.json: "{\"scripts\": {\"dev\": \"next dev\"}}\n"}
+    # one Biome setting at a time
+    - head: {biome.json: "{\"linter\": {\"enabled\": true}}\n"}
+      files: {biome.json: "{\"linter\": {\"enabled\": false}}\n"}
+    - head: {biome.json: "{\"linter\": {\"rules\": {\"recommended\": true}}}\n"}
+      files: {biome.json: "{\"linter\": {\"rules\": {\"recommended\": false}}}\n"}
+    # an unset preset is recommended
+    - head: {biome.json: "{\"linter\": {\"enabled\": true, \"rules\": {\"preset\": \"all\"}}}\n"}
+      files: {biome.json: "{\"linter\": {\"enabled\": true}}\n"}
+    # a group's level, a rule's own, and the group's where the rule is no longer set
+    - head: {biome.json: "{\"linter\": {\"rules\": {\"style\": \"error\"}}}\n"}
+      files: {biome.json: "{\"linter\": {\"rules\": {\"style\": \"warn\"}}}\n"}
+    - head: {biome.json: "{\"linter\": {\"rules\": {\"style\": {\"useConst\": {\"level\": \"error\"}}}}}\n"}
+      files: {biome.json: "{\"linter\": {\"rules\": {\"style\": {\"useConst\": {\"level\": \"warn\"}}}}}\n"}
+    - head: {biome.json: "{\"linter\": {\"rules\": {\"style\": {\"useConst\": \"error\"}}}}\n"}
+      files: {biome.json: "{\"linter\": {\"rules\": {\"style\": \"off\"}}}\n"}
+    - head: {biome.json: "{\"files\": {\"includes\": [\"src/**\"]}}\n"}
+      files: {biome.json: "{\"files\": {\"includes\": [\"src/**\", \"!src/legacy/**\"]}}\n"}
+    - head: {biome.json: "{\"files\": {\"ignore\": [\"dist\"]}}\n"}
+      files: {biome.json: "{\"files\": {\"ignore\": [\"dist\", \"src/legacy\"]}}\n"}
+    - head: {biome.json: "{\"overrides\": []}\n"}
+      files: {biome.json: "{\"overrides\": [{\"includes\": [\"src/legacy/**\"], \"linter\": {\"enabled\": false}}]}\n"}
+    - head: {biome.json: "{\"linter\": {\"rules\": {\"style\": {\"useConst\": \"error\", \"noEnum\": \"off\"}}}}\n"}
+      files: {biome.json: "{\"linter\": {\"rules\": {\"style\": {\"noEnum\": \"off\"}}}}\n"}
+    - head: {biome.json: "{\"linter\": {\"rules\": {\"style\": \"error\", \"a11y\": \"off\"}}}\n"}
+      files: {biome.json: "{\"linter\": {\"rules\": {\"a11y\": \"off\"}}}\n"}
   no_match:
     - head: {package.json: "{\"scripts\": {\"test\": \"vitest run\"}, \"dependencies\": {\"zod\": \"4.1.0\"}}\n"}
       files: {package.json: "{\"scripts\": {\"test\": \"vitest run\", \"dev\": \"next dev\"}, \"dependencies\": {\"zod\": \"4.2.0\"}}\n"}
     - head: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"warn\"}}}}\n"}
       files: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"error\"}}}}\n"}
+    - head: {biome.json: "{\"linter\": {\"enabled\": true, \"rules\": {\"preset\": \"recommended\"}}}\n"}
+      files: {biome.json: "{\"linter\": {\"enabled\": true}}\n"}
+    # a group set as high as the rule it replaces
+    - head: {biome.json: "{\"linter\": {\"rules\": {\"style\": {\"useConst\": \"warn\"}}}}\n"}
+      files: {biome.json: "{\"linter\": {\"rules\": {\"style\": \"error\"}}}\n"}
+    # a path included, not left out
+    - head: {biome.json: "{\"files\": {\"includes\": [\"src/**\"]}}\n"}
+      files: {biome.json: "{\"files\": {\"includes\": [\"src/**\", \"tests/**\"]}}\n"}
+    # a script that checks changed without loosening
+    - head: {package.json: "{\"scripts\": {\"test\": \"vitest run\"}}\n"}
+      files: {package.json: "{\"scripts\": {\"test\": \"vitest run --coverage\"}}\n"}

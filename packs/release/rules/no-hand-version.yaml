@@ -16,6 +16,11 @@ tests:
       files: {package.json: "{\n  \"name\": \"@acme/sdk\",\n  \"version\": \"1.5.0\"\n}\n"}
     - head: {towncrier.toml: "[tool.towncrier]\ndirectory = \"changelog.d\"\n", pyproject.toml: "[project]\nname = \"acme\"\nversion = \"2.0.1\"\n"}
       files: {pyproject.toml: "[project]\nname = \"acme\"\nversion = \"2.1.0\"\n"}
+    # a version taken out
+    - head: {.changeset/config.json: "{\"baseBranch\": \"main\"}\n", package.json: "{\"name\": \"@acme/sdk\", \"version\": \"1.4.0\"}\n"}
+      files: {package.json: "{\"name\": \"@acme/sdk\"}\n"}
+    - head: {towncrier.toml: "[tool.towncrier]\ndirectory = \"changelog.d\"\n", pyproject.toml: "[project]\nname = \"acme\"\nversion = \"2.0.1\"\n"}
+      files: {pyproject.toml: "[project]\nname = \"acme\"\ndynamic = [\"version\"]\n"}
   no_match:
     - head: {.changeset/config.json: "{\"baseBranch\": \"main\"}\n", package.json: "{\n  \"name\": \"@acme/sdk\",\n  \"version\": \"1.4.0\",\n  \"dependencies\": {\"zod\": \"4.1.0\"}\n}\n"}
       files: {package.json: "{\n  \"name\": \"@acme/sdk\",\n  \"version\": \"1.4.0\",\n  \"dependencies\": {\"zod\": \"4.1.12\", \"pkg\": {\"version\": \"2\"}}\n}\n"}

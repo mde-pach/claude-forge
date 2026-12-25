@@ -248,4 +248,6 @@ fn s03_3_c_a_project_beside_a_uv_root_keeps_its_own_manager() {
     p.assert_file_has("pyproject.toml", "exclude-newer = \"7 days\"");
     p.assert_file_eq("examples/demo/pyproject.toml", demo);
     p.assert_absent("examples/demo/uv.lock");
+    // the values the setup writes are ones the rule accepts: the least version of uv is written in both
+    p.check_all().no_finding("python/uv/exclude-newer");
 }

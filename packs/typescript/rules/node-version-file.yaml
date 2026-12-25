@@ -17,6 +17,8 @@ tests:
       files: {package.json: "{\"name\": \"shop\", \"devEngines\": {\"runtime\": {\"name\": \"node\", \"version\": \"^24\"}}}\n"}
     - head: {package.json: "{\"name\": \"shop\", \"engines\": {\"node\": \">=22\"}}\n"}
       files: {.node-version: "lts/*\n"}
+    - head: {package.json: "{\"name\": \"shop\", \"engines\": {\"node\": \">=22\"}}\n"}
+      files: {.nvmrc: "20\n", .node-version: "22\n"}
   no_match:
     - head: {package.json: "{\"name\": \"shop\", \"engines\": {\"node\": \">=22.12 <25\"}}\n"}
       files: {.nvmrc: "22\n"}
@@ -25,3 +27,6 @@ tests:
     - head: {.nvmrc: "24.11.1\n"}
       files: {package.json: "{\"name\": \"shop\", \"devEngines\": {\"runtime\": [{\"name\": \"bun\", \"version\": \"^1\"}, {\"name\": \"node\", \"version\": \"^24\"}]}}\n"}
     - files: {package.json: "{\"name\": \"shop\", \"engines\": {\"node\": \">=22\"}}\n"}
+    # .nvmrc is the file read when both are there
+    - head: {package.json: "{\"name\": \"shop\", \"engines\": {\"node\": \">=22\"}}\n"}
+      files: {.nvmrc: "22\n", .node-version: "20\n"}

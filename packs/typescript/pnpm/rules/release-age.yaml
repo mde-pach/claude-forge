@@ -22,3 +22,6 @@ tests:
     # already missing before the change: the project's setup, not the change's
     - head: {pnpm-workspace.yaml: "packages:\n  - apps/*\n"}
       files: {pnpm-workspace.yaml: "packages:\n  - apps/*\n  - libs/*\n"}
+    # no pnpm is required: nothing says it is an old one
+    - head: {pnpm-workspace.yaml: "minimumReleaseAge: 10080\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"pnpm@10.16.0\"}\n"}
+      files: {package.json: "{\"name\": \"shop\"}\n"}

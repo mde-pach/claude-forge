@@ -30,6 +30,17 @@ tests:
       files: {.spectral.yaml: "extends: [\"spectral:oas\"]\nrules:\n  oas3-api-servers: off\n"}
     - head: {.redocly.lint-ignore.yaml: "openapi.yaml:\n  no-empty-servers:\n    - '#/servers'\n"}
       files: {.redocly.lint-ignore.yaml: "openapi.yaml:\n  no-empty-servers:\n    - '#/servers'\n  security-defined:\n    - '#/paths/~1orders/get'\n"}
+    # a rule lowered, with its level under severity, or no longer set; an override
+    - head: {redocly.yaml: "rules:\n  operation-summary: error\n"}
+      files: {redocly.yaml: "rules:\n  operation-summary: warn\n"}
+    - head: {.spectral.yaml: "rules:\n  operation-tags:\n    severity: error\n"}
+      files: {.spectral.yaml: "rules:\n  operation-tags:\n    severity: hint\n"}
+    - head: {.spectral.yaml: "rules:\n  operation-tags: error\n  info-contact: warn\n"}
+      files: {.spectral.yaml: "rules:\n  info-contact: warn\n"}
+    - head: {.spectral.yaml: "rules:\n  operation-tags: error\n"}
+      files: {.spectral.yaml: "rules:\n  operation-tags: error\noverrides:\n  - files: [\"legacy/**\"]\n    rules:\n      operation-tags: \"off\"\n"}
+    - head: {.spectral.yaml: "rules:\n  info-contact: warn\n"}
+      files: {.spectral.yaml: "rules:\n  info-contact: warn\n  operation-tags:\n    severity: \"off\"\n"}
   no_match:
     - head: {redocly.yaml: "extends:\n  - recommended\nrules:\n  operation-summary: warn\n"}
       files: {redocly.yaml: "extends:\n  - recommended\nrules:\n  operation-summary: error\n  info-license: error\n"}

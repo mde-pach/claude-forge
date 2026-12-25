@@ -26,3 +26,6 @@ tests:
     # already missing before the change: the project's setup, not the change's
     - head: {.yarnrc.yml: "nodeLinker: node-modules\n"}
       files: {.yarnrc.yml: "nodeLinker: node-modules\nenableTelemetry: false\n"}
+    # no Yarn is required: nothing says it is an old one
+    - head: {.yarnrc.yml: "npmMinimalAgeGate: 7d\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"yarn@4.12.0\"}\n"}
+      files: {package.json: "{\"name\": \"shop\"}\n"}

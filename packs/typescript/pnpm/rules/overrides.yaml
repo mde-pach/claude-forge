@@ -12,6 +12,8 @@ tests:
       files: {pnpm-workspace.yaml: "packages:\n  - packages/*\noverrides:\n  lodash: 4.17.21\n"}
     - head: {pnpm-workspace.yaml: "overrides:\n  \"foo@<2\": 1.0.0\n"}
       files: {pnpm-workspace.yaml: "overrides:\n  \"foo@<2\": 1.5.0\n"}
+    # a workspace file created with an override
+    - files: {package.json: "{\"name\": \"shop\"}\n", pnpm-workspace.yaml: "overrides:\n  semver: 7.7.2\n"}
   no_match:
     - head: {pnpm-workspace.yaml: "overrides:\n  lodash: 4.17.21\n  minimist: 1.2.8\n"}
       files: {pnpm-workspace.yaml: "overrides:\n  lodash: 4.17.21\n"}
