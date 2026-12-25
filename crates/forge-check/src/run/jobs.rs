@@ -18,7 +18,7 @@ use crate::policy::{Fixes, InEdit, PhaseMode, Relative, RunPolicy, Step, traits}
 
 impl<'c> Check<'_, '_, 'c> {
     /// A `tool` enforcement runs nothing while a rule the run takes runs its tool in the unit: that rule reports the
-    /// tool's diagnostics. Run without one (the rule alone, 04.84), the tool runs the `whole` action of the first
+    /// tool's diagnostics. Run without one (the rule alone, 04.84), the tool runs the whole action of the first
     /// rule that runs it there (a formatter's run reports layout, not the tool's checks), and the job is the rule's: its
     /// codes switched on here are the candidates, every diagnostic when it names none. Where no active rule runs the
     /// tool, an enforcement that names codes borrows the first rule of the catalog that runs it (04.48).
@@ -69,7 +69,7 @@ impl<'c> Check<'_, '_, 'c> {
             gate: unit.gate.clone(),
         };
         let mut job = self.run_job(&alone, r, at);
-        // Its `whole` action: the tool's report, never a fixer's rewrite of what the rule does not judge.
+        // Its whole action: the tool's report, never a fixer's rewrite of what the rule does not judge.
         if let Work::Run { mode, .. } = &mut job.work {
             *mode = ActionMode::Whole;
         }
@@ -269,13 +269,13 @@ impl<'c> Check<'_, '_, 'c> {
     }
 }
 
-/// Whether what judges a place (a `whole` action, a `settings` or `files` check) is due (08.22), as the job it is decided
+/// Whether what judges a place (a whole action, a `settings` or `files` check) is due (08.22), as the job it is decided
 /// to be when it is not: always in the full report; in a change, when the change touched what it judges or watches.
 fn due(coverage: &Coverage, touched: bool) -> Option<Done> {
     (coverage.change().is_some() && !touched).then(|| Done::of(RuleRun::NotDue))
 }
 
-/// The same of what reads only the files it is given (a pattern, a fix, a `files` action): due when there is one.
+/// The same of what reads only the files it is given (a pattern, a fix, a files action): due when there is one.
 fn given(files: &[String]) -> Option<Done> {
     files.is_empty().then(|| Done::of(RuleRun::NotDue))
 }

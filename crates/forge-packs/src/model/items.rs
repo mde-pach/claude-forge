@@ -402,12 +402,12 @@ pub struct RunCheck {
 }
 
 impl RunCheck {
-    /// The action run on the changed files: its `on_files` one, else its `whole` one.
+    /// The action run on the changed files: its files action, else its whole action.
     pub fn files_action(&self) -> &Action {
         self.on_files.as_ref().unwrap_or(&self.whole)
     }
 
-    /// Its actions: `whole`, then `on_files` and `format_stdin` where given.
+    /// Its actions: the whole action, then `on_files` and `format_stdin` where given.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
         std::iter::once(&self.whole).chain(&self.on_files).chain(&self.format_stdin)
     }
@@ -531,7 +531,7 @@ impl Enforcement {
         self.run().is_some_and(|r| r.phase == phase)
     }
 
-    /// The actions it runs: a `run`'s (`whole`, `on_files`, `format_stdin`); none for the others.
+    /// The actions it runs: a run's (the whole action, `on_files`, `format_stdin`); none for the others.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
         self.run().into_iter().flat_map(RunCheck::actions)
     }

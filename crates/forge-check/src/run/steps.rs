@@ -123,7 +123,7 @@ impl<'c> Check<'_, '_, 'c> {
 
     /// 08.67: a rule's whole tool or extension runs in a unit and the units under it are one run when they would
     /// run the same (the same resolved tools, environments and config locations); a tool run with units under it
-    /// that run apart is given its units' own files where its `files` action only reads them.
+    /// that run apart is given its units' own files where its files action only reads them.
     fn share_runs(&self, exec: &Exec<'_>, planned: &mut [Planned<'c>], indices: &[usize]) {
         let units: Vec<String> = self.facts().units().all().iter().map(|u| u.dir().to_owned()).collect();
         let under = |top: &str, d: &str| d != top && forge_core::relpath::under(top, d);

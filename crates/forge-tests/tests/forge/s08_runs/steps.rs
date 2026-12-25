@@ -210,9 +210,10 @@ fn s08_25_a_rule_runs_in_each_unit_and_its_paths_are_repository_relative() {
 }
 
 /// A project of three Python units (the root, `pkgs/a`, `pkgs/b`), each with a TODO, and the rule `t/no-todo` whose
-/// `whole` is gg's `out`: it greps TODO under its directory (absolute paths) and writes that directory to `runs.log`, one line a run.
+/// whole action is gg's `out`: it greps TODO under its directory (absolute paths) and writes that directory to
+/// `runs.log`, one line a run.
 /// `apart`: the units with `gg.toml`, a config location of gg's (06.56) the others do not read; `files`: the rule
-/// also has gg's `lint` as its `files` action.
+/// also has gg's `lint` as its files action.
 fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) {
     let p = Project::new();
     let log = p.sandbox().join("runs.log");
@@ -283,7 +284,7 @@ fn s08_67_b_a_unit_that_runs_apart_is_left_out_of_the_shared_run() {
 
     let run = p.check_all();
 
-    // the root and pkgs/a are one run of the `files` action, given their own files; pkgs/b runs its `whole` alone
+    // the root and pkgs/a are one run of the files action, given their own files; pkgs/b runs its whole action alone
     assert_eq!(runs_from(&p, &log), vec!["pkgs/b".to_owned()], "{run:?}");
     let at = |path: &str| run.findings_of(RULE).iter().filter(|f| f["path"] == path).count();
     // pkgs/b's own run reports its note once: the shared run left it out
@@ -633,7 +634,7 @@ fn s08_67_c_a_run_with_no_files_action_drops_the_findings_of_the_units_that_run_
 
     let run = p.check_all();
 
-    // the root runs `whole` over the tree; each member runs its own: their notes are theirs, once each
+    // the root runs the whole action over the tree; each member runs its own: their notes are theirs, once each
     assert_eq!(runs_from(&p, &log), vec![String::new(), "pkgs/a".to_owned(), "pkgs/b".to_owned()], "{run:?}");
     let at = |path: &str| run.findings_of(RULE).iter().filter(|f| f["path"] == path).count();
     assert_eq!((at("note.txt"), run.findings_of(RULE).len()), (1, 3), "{run:?}");

@@ -265,7 +265,7 @@ pub(super) fn only_the_runs(run: &crate::change::Change, done: &mut Done) {
     }
 }
 
-/// 04.129: the files a `files` action was given through `files_via: {data}` stand for the changed files they were
+/// 04.129: the files a files action was given through `files_via: {data}` stand for the changed files they were
 /// mapped from, so what names them is the change's.
 pub(super) fn mapped_are_the_changes(job: &Job<'_>, done: &mut Done) {
     let Work::Run { check, mode: ActionMode::Files, .. } = job.work else {

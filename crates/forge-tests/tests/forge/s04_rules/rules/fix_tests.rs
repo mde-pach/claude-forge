@@ -5,7 +5,7 @@ use forge_tests::{Pack, Project, Value, json};
 use super::grep_files_shell;
 use forge_tests::fixtures::*;
 
-/// A rule whose lint `files` action reports `MARK` in `.txt` files, with this `fix`.
+/// A rule whose lint files action reports `MARK` in `.txt` files, with this `fix`.
 fn fixable(fix: Value) -> Value {
     json!({
         "description": "No MARK in text files.",

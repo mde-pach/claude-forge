@@ -69,7 +69,7 @@ fn turn(p: &Project) -> forge_tests::Session<'_> {
     s
 }
 
-/// A rule whose `run` enforcement in `phase` has a `files` action `files_shell` and a `whole` action
+/// A rule whose `run` enforcement in `phase` has a files action `files_shell` and a whole action
 /// [`CLEAN_SHELL`] (passing on the test projects; its match case a `BROKEN` line).
 fn files_rule(phase: &str, files_shell: &str) -> Value {
     json!({

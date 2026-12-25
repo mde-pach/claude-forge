@@ -5,7 +5,7 @@ use forge_tests::{LoadIssues, Pack, Project, Value, json};
 use super::shell_run;
 use forge_tests::fixtures::*;
 
-/// A rule running `script` (phase lint) as its `whole` action.
+/// A rule running `script` (phase lint) as its whole action.
 fn shell_lint(script: &str) -> Value {
     rule_with("Runs a shell command.", shell_run(script), "x\n")
 }

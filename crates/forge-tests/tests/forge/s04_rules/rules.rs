@@ -13,7 +13,7 @@ mod tool_settings;
 
 use forge_tests::{Value, json};
 
-/// A `run` enforcement of phase `lint` whose `whole` action is the shell command `shell`.
+/// A `run` enforcement of phase `lint` whose whole action is the shell command `shell`.
 pub(super) fn shell_run(shell: &str) -> Value {
     json!({"shell": shell, "phase": "lint"})
 }

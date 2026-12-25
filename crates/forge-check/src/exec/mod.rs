@@ -214,9 +214,9 @@ impl std::ops::Deref for UnitData {
 /// What a `run` job runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ActionMode {
-    /// The `whole` action.
+    /// The whole action.
     Whole,
-    /// The `files` action, on the job's files.
+    /// The files action, on the job's files.
     Files,
 }
 

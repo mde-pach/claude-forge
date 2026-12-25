@@ -368,7 +368,7 @@ impl TriggerPolicy for Trigger {
 pub enum ByFile {
     /// Always.
     Yes,
-    /// Only when the `whole` action ran.
+    /// Only when the whole action ran.
     WhenWholeRan,
     /// Never: a failure counts as it is (`unlocated`).
     No,
@@ -388,9 +388,9 @@ pub enum BaseComparison {
 /// How a phase runs in an after-edit run, where the run policy runs it at all (08.24, 08.39).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InEdit {
-    /// Its `files` action runs silently, in place: its rewrites are the change, its failures say nothing.
+    /// Its files action runs silently, in place: its rewrites are the change, its failures say nothing.
     Silently,
-    /// Fixes apply first, then its `files` action runs.
+    /// Fixes apply first, then its files action runs.
     FixesFirst,
     /// As in any other run.
     AsElsewhere,
