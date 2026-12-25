@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { marked } from "marked";
 import { stringify } from "yaml";
-import type { Capability, Catalogue, CliHelp, DumpPack, Entry, Pack, Policy, Rule, Setup, Tool } from "./types";
+import type { Capability, Catalogue, CliHelp, DumpPack, Entry, Pack, Policy, PolicyEntry, Rule, Setup, Tool } from "./types";
 
 /** The repository root: the closest directory up from the working directory with packs/ and Cargo.toml (bundled pages cannot use import.meta.url). */
 function findRoot(): string {
@@ -110,9 +110,20 @@ export const firstSentence = (s: string) => s.match(/^(.+?[.!?])(\s|$)/)?.[1] ??
 /** The kind of each enforcement entry (its one key, 04.4). */
 export const enforcementKinds = (r: Rule): string[] => [...new Set(r.enforce.flatMap((e) => Object.keys(e)))];
 
-/** What a policy decides with: permissions, guards, sandbox, behaviour. */
-export const policyKinds = (p: Policy): string[] =>
-  [p.permissions?.length && "permission", p.guards?.length && "command guard", p.sandbox?.length && "sandbox", p.behaviour && "behaviour"].filter((x): x is string => !!x);
+/** The entries of a policy's `deny` or `ask`. */
+export const entries = (e: PolicyEntry | PolicyEntry[] | undefined): PolicyEntry[] => (e === undefined ? [] : [e].flat());
+
+const entryKind = (e: PolicyEntry): string => {
+  if (typeof e === "string" || "command" in e) return "commands";
+  if ("run" in e) return "a decider";
+  if ("repeated" in e) return "repeated calls";
+  return "tool" in e ? "tools" : "files";
+};
+
+/** What a policy is about: commands, files, tools, a decider, repeated calls, the sandbox. */
+export const policyKinds = (p: Policy): string[] => [
+  ...new Set([...[...entries(p.deny), ...entries(p.ask)].map(entryKind), ...(p.sandbox?.length ? ["sandbox"] : [])]),
+];
 
 // ---- the spec ---------------------------------------------------------------------------------------------------
 

@@ -9,7 +9,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **Rule**: a file `rules/<name>.yaml` of a pack: a convention the project holds, decided only by deterministic
   facts, with the enforcements that check it, the tests that prove it and optionally a fix. Its id is
   `<pack id>/<name>` (chapter 02).
-- **Policy**: a file `policies/<name>.yaml` of a pack: permissions, command guards, sandbox entries or a behaviour,
+- **Policy**: a file `policies/<name>.yaml` of a pack: what is refused, what a person is asked about, sandbox entries,
   which decide the agent's tool calls or bound them through Claude Code's settings. Its id is `<pack id>/<name>`.
   Rule and policy ids share one namespace.
 - **Scope**: the files a rule judges: its language (optional), its file globs and roles, whether it judges scratch
@@ -34,10 +34,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **Test case**: one input of a rule's or policy's `tests`; `match` cases must be reported, `no_match` cases must not.
 - **Policy decision**: `deny` or `ask`, what a policy entry decides about a call. **Precedence**: deny wins over ask,
   ask over allow (04.90).
-- **Permission**: a Claude Code permission rule (`Tool` or `Tool(specifier)`) with a decision, enforced `via`
-  Claude Code's settings or Forge's hook.
-- **Command guard**: a decision on a Bash command line, taken by **command matchers** and/or a **decider** over the
-  parsed command line.
+- **Policy entry**: one thing a policy refuses (`deny`) or asks about (`ask`): a command, reading or changing files,
+  calling a tool, what a **decider** finds, or calls that are **repeated**.
 - **Simple command**: one command the parsed line runs: its assignments, words (quoting removed), redirections, the
   heredoc or here-string fed to it, the directory it runs in.
 - **Command position**: a place in a simple command where a command runs: the command itself, the command a wrapper
@@ -46,9 +44,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   command models and project facts:
   `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes`.
 - **Sandbox entry**: a key and value under Claude Code's `sandbox` settings.
-- **Behaviour**: a policy that counts the session's tool calls per agent and decides a call when a count is reached,
-  then stays **quiet** for a time.
-- **Call matcher**: `tool: <name>` (wildcards) or `command: <matcher>` (Bash), optionally with `files`.
+- **Repeated calls**: the entry of a policy that counts the session's tool calls per agent and decides a call when a
+  count is reached, then stays **quiet** for a time.
 
 ## Behaviours
 
@@ -153,7 +150,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.39** With `records`, `key` keeps records of these keys; `after: {key, pattern}` keeps only records after a
   record of the same stage whose key is one of these and whose body `pattern` matches; a finding is at the line the
   match starts; `{key}` in `says` is the record's key.
-- **04.40** With `records`, `installs: {which, says}` reads each record body's commands as the command guard parses
+- **04.40** With `records`, `installs: {which, says}` reads each record body's commands as the guard parses
   them (04.98) and reports installs: `which: any`, the record's first install of the project's dependencies;
   `which: unlocked`, each install that does not take the lock as it is (kinds `packages`, `option`, `instead`, from
   the command models' `locked` options and `sync` subcommands). `says` gives each kind's message; `{command}`,
@@ -402,40 +399,47 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 #### The policy file
 
-- **04.87** A policy's id is its pack's id, `/`, and its file stem; it holds `description`, at least one of
-  `permissions`, `guards`, `sandbox`, or exactly `behaviour` alone; otherwise refused.
+- **04.87** A policy's id is its pack's id, `/`, and its file stem; it holds `description` and at least one of `deny`,
+  `ask` and `sandbox`; otherwise refused. `deny` and `ask` hold one entry or a list. An entry is a command, written
+  alone or as `command` with more keys, or gives one of `read`/`edit`/`write`, `tool`, `run`, `repeated`; an entry
+  giving two of them, or a key that goes beside another one, is refused, naming it.
 - **04.88** A policy is active where its pack is and its `when` holds; `forge.yaml` decides it as a rule (chapter 07).
 - **04.89** A project's policies apply in the project (chapter 09, chapter 10); no policy applies at user level.
 - **04.90** Every active policy that judges a call decides it on its own; the call's answer is deny when any policy
   decides deny, else ask when any decides ask, else nothing (Claude Code's own permissions decide), whatever the order
-  the policies are evaluated in, behaviours included. The reason is that of the first policy, in id order, whose
+  the policies are evaluated in, those that count calls included. The reason is that of the first policy, in id order, whose
   decision is the answer. One function computes this precedence everywhere (chapter 09).
-- **04.91** The reason the agent reads is the entry's `reason`, else the policy's description, followed by
-  ` Here: <detail>.` when a decider found a detail; it never names a rule id or Forge.
+- **04.91** Within a policy, `deny` is judged before `ask`, and each in order; the first entry that holds decides. The
+  reason the agent reads is the policy's description (`package-manager`'s own, 04.114), followed by ` Here: <detail>.`
+  when a decider found a detail; it never names a rule id or Forge. Two reasons are two policies.
 - **04.92** `review` is accepted only on a policy with an `ask`; an ask nobody can answer goes to the reviewer
   (chapter 09) with it.
-- **04.93** `os_notes: [{os, says}]`: while the policy is active, apply and status say each note whose `os` is this
-  machine's (note kind `machine`, chapter 11).
+- **04.93** `note: {macos, linux}`: while the policy is active, apply and status say the note of this machine's
+  operating system (note kind `machine`, chapter 11).
+- **04.133** `let: {<name>: <text>}` names a text used more than once: `{<name>}` in a command or a regular expression of
+  the policy stands for it, as written; a named text names no other. A name is lowercase letters, digits and dashes;
+  `${name}` is the shell's. In a command, a `{x}` that neither `let` nor a choice explains is refused at load.
 
-#### Permissions
+#### Files and tools
 
-- **04.94** A permission `via: settings` (default) is an entry under `permissions.<decision>` of the settings file of
-  its level (chapter 10); it holds where Forge's hooks do not run and gives no reason. Where Forge judges it (its
+- **04.94** `via: settings` beside `read`, `edit`, `write` or `tool` makes each of them an entry under
+  `permissions.<decision>` of the settings file of its level (chapter 10): `read: ~/.netrc` is `Read(~/.netrc)`. Claude
+  Code decides it, where Forge's hooks do not run and in its sandbox too, and gives no reason. Where Forge judges it (its
   tests), `Bash(<prefix>:*)` holds for a command line one of whose simple commands, at one of its command positions
   (04.100), starts with the words of `<prefix>`, as the command models read the line; `Bash(<text>)` without `:*`
   holds for the command line equal to `<text>` (surrounding whitespace aside); `Bash` alone holds for every command
   line.
-- **04.95** A permission `via: hook` is decided by Forge's PreToolUse hook and gives its reason; only file tools
-  (`Read`, `Edit`, `Write`, `NotebookEdit`) and the searches `Grep`, `Glob` are accepted; another tool is refused at
-  load. A `Grep(…)` or a `Glob(…)` with a path is refused at load, whatever its `via`, naming the `Read(…)` that covers
-  it (04.96). `reason` is accepted only `via: hook`. A behaviour
-  holds a behaviour alone (04.87): a permission on a search is a permission policy's.
-- **04.96** A hook permission covers a call by what the call does to the files it names (09 "What a call does").
-  `Read(…)` covers a call that reads a matching file: Read, and Grep and Glob on the path they search, a file a command
-  is redirected from; a `deny` covers a change of it too. `Edit(…)` covers a call that changes one: every tool that
-  edits a file, a file a command is redirected to. `Write(…)` covers a call that writes the whole file, which Claude
+- **04.95** Without `via`, Forge's PreToolUse hook decides, and gives the reason. `tool` names a tool as Claude Code's
+  permission rules do (`Tool` or `Tool(specifier)`); the hook decides the file tools (`Read`, `Edit`, `Write`,
+  `NotebookEdit`) and the searches `Grep`, `Glob`: another one without `via: settings` is refused at load. So are a
+  file tool with a path, which is written `read`, `edit` or `write`, and a `Grep(…)` or a `Glob(…)` with a path, naming
+  the `Read(…)` that covers it (04.96).
+- **04.96** An entry on files covers a call by what the call does to the files it names (09 "What a call does").
+  `read` covers a call that reads a matching file: Read, and Grep and Glob on the path they search, a file a command
+  is redirected from; a `deny` covers a change of it too. `edit` covers a call that changes one: every tool that
+  edits a file, a file a command is redirected to. `write` covers a call that writes the whole file, which Claude
   Code's own rules do not tell apart: Write, a redirection by `>`. `NotebookEdit(…)` covers its own tool. A file a
-  command only names as a word is a command guard's to judge. A path matches as written or once its symbolic links are
+  command only names as a word is an entry on that command's to judge. A path matches as written or once its symbolic links are
   followed. A rule without a path covers every such call (`Grep` and `Glob` alone: their own tool). Paths are
   gitignore-style (`*`, `?` stop at `/`, `**` crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything
   else relative to the project root. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
@@ -444,12 +448,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   relative one is from the project's root, where the server runs, wherever the session's shell is), for every server a
   pack's tool describes, whoever set it up (09 "Tool kind"): a tool declared under `tools.read` reads them; one under
   `tools.edit` writes them whole when it says a `content`, else changes them. A tool declared as neither may read or
-  change the files it names, so a `Read(…)` or an `Edit(…)` on one of them covers it; a `Write(…)` does not, as nothing
+  change the files it names, so `read` or `edit` on one of them covers it; `write` does not, as nothing
   says it writes the whole file. A tool file therefore declares under `tools.read` every tool that only reads or searches
   and takes a path. Claude Code matches no file rule of its settings against a server's tool, so the hook judges every
-  permission on files for these calls, whatever its `via`; one without a `reason` gives the policy's description.
+  entry on files for these calls, `via: settings` or not.
 
-#### Command guards
+#### Commands
 
 - **04.98** The guard parses the command line into simple commands and matches those, never the raw text; a quoted
   argument, or a heredoc or here-string fed to a command that is not a shell, is one word of that command.
@@ -500,14 +504,20 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   subcommand's, when it has one. A command without a model is taken to read its program from stdin.
 - **04.108** A line with a syntax error is split by a plain tokenizer and judged the same way; no input makes the
   guard fail.
-- **04.109** A guard entry has `command` (one matcher or a list, any matching), `decider`, or both; with both, the
-  decider judges only the simple commands `command` matched; with `decider` alone, the whole line. Neither is refused.
-- **04.110** A matcher holds when every field it gives holds at one command position (Formats); names and values are
-  matched whole with `*` wildcards; a raw regular expression over the whole line is not a field; an empty
-  matcher (`{}`) holds for any simple command. In `arg_regex`, as in every expression (03.61), `.` does not match a
-  newline: one read over the lines of a script argument says `(?s)`.
+- **04.109** `run: forge/<decider>` leaves the decision to a decider of the engine, for every command of the line, or
+  only the simple commands that `commands` tells (one or a list).
+- **04.110** A command is written as it is typed (Formats, "Commands") and holds when everything it gives holds at one
+  command position: its name, its first words in order, its options wherever they stand, attached to their value or
+  not, alone or among other letters. A command after a wrapper (a command that only runs the one after it: `sudo`,
+  `env`) is looked for at any later command position, whatever stands between: `sudo pip install` holds for
+  `sudo -u bob env A=1 /usr/bin/pip install x`. A regular expression over the whole line is not written: `word`,
+  `word_or_stdin` and `last_word` look at one word, or the input. In them, as in every expression (03.61), `.` does not
+  match a newline: one read over the lines of a script argument says `(?s)`.
+- **04.134** Which options take a value is what the command model says (04.104), read as the guard reads every command:
+  those of its subcommand after it, and the command's own, which may stand anywhere. An option a policy writes with a
+  value (`--replicas=0`, `-c=re:…`) takes one too.
 - **04.111** Each decider has its decision: `ephemeral-exec` and `package-add` ask, `package-manager` and
-  `pre-turn-changes` deny; an entry giving the other decision is refused at load.
+  `pre-turn-changes` deny; an entry under the other decision is refused at load.
 - **04.112** `ephemeral-exec` finds a launcher that would fetch what it runs: one that `downloads: always`, one given a
   `<package>` option, a spec that is neither a name nor, where the operand is a `<program>`, a path, a module its
   `downloads` match, or a command installed nowhere from the command's directory up to the repository root:
@@ -517,17 +527,17 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.113** `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
   paths, requirements files and editable installs name none, unless what is installed in place has an address
   (`pip install -e git+https://…`); `<package>` options do, a `no-op` option installs nothing.
-  A `package-add` entry without `command` also judges an edit (09.50) of a manifest, a file a dependency source
+  A `package-add` entry without `commands` also judges an edit (09.50) of a manifest, a file a dependency source
   names, at any depth of its unit (03.24): it finds the packages the file declares once edited that it does not
   declare now, and its detail names
   them (`it adds <names>`). An edit whose text afterwards cannot be told before it runs finds none; a shell command
   that edits a manifest is judged by what it runs, not by the file it writes.
-- **04.114** `package-manager` (needs `fact`) finds packages put into the project around the way the fact names:
+- **04.114** `package-manager` (needs `with: {fact: <fact>}`) finds packages put into the project around the way the fact names:
   where a command adds packages, every command of the fact's ecosystem but that manager's `add`, `sync` and `change`,
   and an environment made in the repository; where they are declared by hand (`declare`), an install naming a package.
   An install aimed elsewhere (an `elsewhere` option, an interpreter, environment or directory outside the repository) passes. The
   reason is what the manager `says` (03.75), with how it adds them. `fact` on another decider, or missing here, is refused.
-- **04.115** `pre-turn-changes` (needs `command`) finds a `git checkout`/`git restore` whose pathspecs reach a path
+- **04.115** `pre-turn-changes` finds a `git checkout`/`git restore` whose pathspecs reach a path
   with uncommitted changes at the turn's start (the turn snapshot, untracked paths aside), detail naming it; with no
   turn snapshot or unknowable paths it finds the command with no detail; otherwise it finds nothing.
 
@@ -544,43 +554,40 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.117** A value `"{<name>}"` is resolved by the pack extension of kind `sandbox-value` named `<name>` bound in the
   pack's `code:`; one that resolves to nothing leaves the entry out, with a note.
 
-#### Behaviour
+#### Repeated calls
 
-- **04.118** A behaviour counts, per session and per agent (the main agent and each subagent apart), the calls each
-  `count` kind matches; a call counts once, for the first kind it matches.
-- **04.119** A counted call that brings its kind's count to `limit`, or the sum of all counts to `total`, restarts
-  every count at 0, whether or not the behaviour decides it; the behaviour decides that call when it matches
-  `decides` (default: any counted call). A call that does not reach `limit` or `total` is never decided by a
-  behaviour with `count`.
-- **04.120** A `reset` call restarts the counts, even while quiet; a counted call more than `gap` seconds after the
+- **04.118** `repeated: [{times, of}]` counts, per session and per agent (the main agent and each subagent apart), the
+  calls each list `of` holds; a call counts once, in the first list that holds it. A policy has one `repeated`.
+- **04.119** A counted call that brings its list's count to `times`, or the sum of all counts to `total`, is decided, and
+  every count restarts at 0. No other call is. A list without `times` counts toward `total` only; without `total`
+  either, it is refused at load.
+- **04.120** A `reset_by` call restarts the counts, even while quiet; a counted call more than `forget_after` after the
   previous counted call restarts them before counting.
-- **04.121** A behaviour without `count` decides every call matching `decides`; one with neither `count` nor
-  `decides` is refused at load.
-- **04.122** After deciding a call, the behaviour is quiet for `quiet` seconds, or the rest of the session with
-  `quiet: session`: calls go through and nothing is counted.
-- **04.123** A call matcher's `files` (globs, `@role`) hold when the call names a matching file:
+- **04.121** `times: 1` decides every call of the list (outside of its quiet time).
+- **04.122** After deciding a call, the policy is quiet for `quiet_for`, or the rest of the session with
+  `quiet_for: session`: calls go through and nothing is counted.
+- **04.123** A counted call is a command or a `tool` (its name, with `*` wildcards). With `read` or `edit` (globs,
+  `@role`; both: either), only a call that does that to a matching file, or may (09.43):
   a path a file tool or a server's tool names (04.97), a word of the matched command that is not a command name nor an
   option, an option's value (attached or not), or a file it is redirected from or to (one that is no simple command,
   `(…) > f`, too); braces are expanded (`a.{b,c}`), and a command's relative path is from each directory it may run in
-  (04.101). With `touch: read` or `touch: change`, only when the call does that to the file, or may (09.43); without
-  it, whatever it does. A file named only when the line runs is not known: a glob's matches (`*.lock`), a loop's
-  variable, what a command prints (`find … | xargs rm`). `files` made only of roles holding no files here match
+  (04.101). A file named only when the line runs is not known: a glob's matches (`*.lock`), a loop's
+  variable, what a command prints (`find … | xargs rm`). Files made only of roles holding no files here match
   nothing.
-- **04.124** A call matching no kind decides nothing and changes no count.
+- **04.124** A call in no list decides nothing and changes no count.
 
 #### Policy tests
 
 - **04.125** Tests are required, except for a policy made only of `sandbox` entries.
-- **04.126** A permission case is a string `Tool` or `Tool(<argument>)`, the call the agent would make: for `Bash`
+- **04.126** A case is a call as the agent would make it. A text `Tool(<argument>)` calls that tool: for `Bash`
   the argument is a command line (`Bash(rm -rf build/x)`), judged as in 04.94; for a file tool (04.95) a path,
-  judged as in 04.96; for any other tool its specifier, compared as written. A call of a server's tool written with its
-  input is read as in 04.97. `match` means a permission of the
-  policy covers the case. A guard case is a
-  command string or `{command, files}` (run from a directory holding `files`, each executable, its repository root;
+  judged as in 04.96; for any other tool its specifier, compared as written; an argument that is a JSON object is the
+  tool's whole input (`Grep({"pattern": "x"})`). Any other text is a command. `{command, files}` runs the
+  command from a directory holding `files`, each executable, its repository root;
   the files are what the case is about, never its configuration: a `forge.yaml` among them is not read, and the case
-  runs with no `forge.yaml` and no personal file); a behaviour case
-  is a list of calls (`{tool, input}`, `{command}`, optional `after: <seconds>`), and `match` means the behaviour
-  decides the last call.
+  runs with no `forge.yaml` and no personal file. `{calls: […]}` makes calls in order, each written as a case is; a time
+  between two (`31s`) passes before the next. A call of a server's tool written with its
+  input is read as in 04.97. `match` means the policy decides the case's call, the last of several.
 
 ## Formats
 
@@ -774,62 +781,78 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 | Field | Meaning |
 |---|---|
 | `fails` | rules: `[{head?, files, says}]`, cases where the rule's tool fails, and what its failure says (04.83, 06.73) |
-| `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: `Tool(spec)`, command, `{command, files}`, call list |
+| `match`, `no_match` | lists of cases. Rules: `{head?, files}` (a fixture: `files` at least one path → text); where the rule's scope is one literal path only, a string (that file's text) (04.83). Policies: a call as a text, `{command, files}`, `{calls}` (04.126) |
 | `deps` | `[{ecosystem, name, version}]`, each with a version |
 
 ### `policies/<name>.yaml`
 
 | Field | Type | Meaning |
 |---|---|---|
-| `description` | string, one line | required |
+| `description` | string, one line | required; the reason the agent reads |
 | `when` | Condition | |
 | `review` | string, one line | 04.92 |
-| `permissions` | `[{decision, rule, via?, reason?}]` | |
-| `guards` | `[{decision, command?, decider?, fact?, reason?}]` | |
-| `sandbox` | `[{key, value, os?}]` | |
-| `behaviour` | behaviour | alone |
-| `os_notes` | `[{os, says}]` | |
+| `let` | `{<name>: <text>}` | 04.133 |
+| `deny`, `ask` | an entry, or a list | what is refused, what a person is asked about |
+| `sandbox` | `[{key, value, os?}]` | 04.116 |
+| `note` | `{macos?, linux?}`, each one line | 04.93 |
 | `tests` | `{match, no_match}` | |
 | `replaces` | list of rule or policy ids | 02.20 |
 
-Command matcher fields: `name`, `sub`, `args_any`, `last_arg`, `flags_any`, `flags_all`, `flags_none`, `value_flags`,
-`arg_regex`, `stdin`, `option_values`, `env_any`, `wrapped_by`, `pipe_to`, `pipe_runs_stdin`, `redirect_to`.
-
-| Matcher field | Holds when |
+| Entry | Decides |
 |---|---|
-| `name` | the command's basename is one of these |
-| `sub` | the first positionals are these (`a\|b` alternatives, `/regex/`) |
-| `args_any` | a positional after `sub` is one of these |
-| `last_arg` | the last positional matches |
-| `flags_any` | an option is one of these (`--force` matches `--force=x`, not `--force-with-lease`; `-f` inside `-uf`) |
-| `flags_all` / `flags_none` | every one / none of these options is given |
-| `value_flags` | (no condition) options that take the next word |
-| `arg_regex` (+ `stdin`) | an argument (or the fed heredoc/here-string) matches |
-| `option_values` | an option's value matches |
-| `env_any` | the command assigns one of these variables (`NAME=value`: that value) |
-| `wrapped_by` | the command is reached through one of these wrappers |
-| `pipe_to` (+ `pipe_runs_stdin`) | the output is piped into one of these (that runs its stdin as a program) |
-| `redirect_to` | a redirection writes a path matching |
+| `<command>`, or `command` with `word`, `word_or_stdin`, `last_word`, `without` | a command that runs |
+| `read`, `edit`, `write`: a path or a list; `via: settings` | reading, changing, writing whole one of the files (04.94–04.97) |
+| `tool`: a name or a list; `via: settings` | calling the tool (04.95) |
+| `run: forge/<decider>`, `with: {fact}`, `commands` | what the decider finds (04.109–04.115) |
+| `repeated: [{times, of}]`, `total`, `reset_by`, `forget_after`, `quiet_for` | a call made too often (04.118–04.124) |
 
-Behaviour fields: `count: [{kind, limit?, calls}]`, `total`, `reset: [call]`, `gap` (seconds), `decision`,
-`decides: [call]`, `reason`, `quiet: <seconds> | session`. A call matcher is `{tool}` or `{command}`, with optional
-`files` and, with them, `touch: read | change` (04.123).
+A call of `of` and `reset_by` is a command, alone or with its keys, or `tool`, each optionally with `read` and `edit`.
+Times are written `90s`, `10m`, `2h`.
+
+#### Commands
+
+A command is written as it is typed, with the shell's own signs:
+
+| Written | Holds for |
+|---|---|
+| `git push` | the command `git` (`/usr/bin/git` too), its first word that is no option being `push`, whatever follows |
+| `{fly,flyctl} {apps,volume} rm` | each of the choices, as the shell expands braces (64 words at most); `${HOME}` is no choice |
+| `aws * rb`, `python*` | `*` alone: any word there (a command, when first); in a word: any text |
+| `docker compose ** down` | `down` somewhere after `compose` |
+| `git push {-f,--force}` | one of these options given, wherever it stands: `--force=x`, `-uf`, not `--force-with-lease` |
+| `rm {-r,-R} -f` | an option of each group |
+| `kubectl scale --replicas=0` | the option given with this value, attached or as the next word; an option of several letters after one dash (`-lock=false`) only attached |
+| `kubectl delete re:^(ns\|pv)$`, `git -c=re:^core\.` | a word, or an option's value, matching a regular expression; it runs to the next space (`\s` for one) |
+| `HUSKY=* git commit` | the variable set for the command, on it or earlier on the line; `NAME=0`: to that value; alone: set by any command |
+| `curl \| {sh,bash}` | its output piped into one of these, when that runs what it reads (04.107); `\| *`: into anything |
+| `* > re:\.lock$` | its output redirected into such a file; `\|` comes after it, and one word ends the command after each |
+
+What a shell has no sign for is a key beside `command`:
+
+| Key | Holds when |
+|---|---|
+| `word` | a word after the command matches this regular expression, options and their values included |
+| `word_or_stdin` | the same, or the text fed to the command (a heredoc, a here-string) matches |
+| `last_word` | the last word that is no option matches |
+| `without` | none of these options is given |
 
 ### Example
 
 ```yaml
 # packs/code/policies/use-serena.yaml  →  policy code/use-serena
 description: "Several searches and reads of code in a row: use Serena's code tools … You may make this call again if you still need it."
-behaviour:
-  count:
-    - {kind: search, limit: 3, calls: [{tool: Grep}, {command: {name: [grep, rg, ugrep, ag, egrep, fgrep]}}, {command: {name: git, sub: [grep]}}]}
-    - {kind: read, limit: 3, calls: [{tool: Read, files: ["@serena-code"]}, {command: {name: [cat, head, tail, sed, less, more, nl, bat]}, files: ["@serena-code"], touch: read}]}
+deny:
+  repeated:
+    - times: 3
+      of: [{tool: Grep}, '{rg,ag}', git grep]
+    - times: 3
+      of:
+        - {tool: Read, read: '@serena-code'}
+        - {command: '{cat,head,tail}', read: '@serena-code'}
   total: 4
-  reset: [{tool: "mcp__serena__*"}]
-  gap: 1000
-  decision: deny
-  decides: [{command: {}}, {tool: Read}, {tool: Grep}]
-  quiet: 120
+  reset_by: {tool: mcp__serena__*}
+  forget_after: 1000s
+  quiet_for: 120s
 
 # packs/python/uv/rules/lock-sync.yaml  →  rule python/uv/lock-sync
 description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.

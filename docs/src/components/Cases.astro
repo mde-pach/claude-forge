@@ -25,7 +25,7 @@ const lang = (p: string) => LANG.find(([re]) => re.test(p))?.[1] ?? "txt";
 type Block = { code: string; lang: string; title?: string };
 const blocks = (c: RuleCase | PolicyCase): Block[] => {
   if (typeof c === "string") return [{ code: c || "(empty file)", lang: "txt" }];
-  if (Array.isArray(c) || !("files" in c) || typeof (c as { files?: unknown }).files !== "object") return [{ code: blockYaml(c), lang: "yaml" }];
+  if (!("files" in c) || typeof (c as { files?: unknown }).files !== "object") return [{ code: blockYaml(c), lang: "yaml" }];
   const f = c as { files: Record<string, string>; head?: Record<string, string>; code?: string };
   return [
     ...Object.entries(f.head ?? {}).map(([p, t]) => ({ code: t.trim() ? t : "(empty file)", lang: lang(p), title: `${p} (at the base)` })),

@@ -62,7 +62,7 @@ fn policies(ctx: &Ctx<'_>, call: &Call, reading: &Reading<'_>, effects: &mut Vec
     // the call is counted once, at this moment, whatever another policy says of it (04.118)
     let counted = if judged.counts() {
         let now = Moment(ctx.fixed.now.saturating_mul(1000));
-        let counted = ctx.scope.store.behaviours(&ctx.env.actor.key(), |states| judged.count(states, now));
+        let counted = ctx.scope.store.counts(&ctx.env.actor.key(), |states| judged.count(states, now));
         answered(counted, effects).unwrap_or_default()
     } else {
         Vec::new()

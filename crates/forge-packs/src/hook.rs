@@ -18,7 +18,8 @@ use crate::model::ast::AstRule;
 use crate::model::command::{Command, VERSION};
 use crate::model::data::TestBlockId;
 use crate::model::ecosystem::{Create, DepSource, Manager, most_specific};
-use crate::model::items::{Judges, Offer};
+use crate::model::guard::Judges;
+use crate::model::items::Offer;
 use crate::model::tool_serve::McpTools;
 use crate::model::values::Globs;
 

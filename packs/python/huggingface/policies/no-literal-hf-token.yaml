@@ -1,9 +1,7 @@
 description: "A Hugging Face token is never written on the command line (--token hf_…): it lands in the shell history and the session transcript. Leave it in the HF_TOKEN environment variable, or ask the user to run hf auth login."
-guards:
-  - decision: deny
-    command:
-      - {name: [hf, huggingface-cli], option_values: {--token: '^hf_[A-Za-z0-9]'}}
-      - {name: [hf, huggingface-cli], arg_regex: '^--token=hf_[A-Za-z0-9]'}
+deny:
+  - '{hf,huggingface-cli} --token=re:^hf_[A-Za-z0-9]'
+  - {command: '{hf,huggingface-cli}', word: '^--token=hf_[A-Za-z0-9]'}
 tests:
   match:
     - "hf auth login --token hf_AbCdEf123456"

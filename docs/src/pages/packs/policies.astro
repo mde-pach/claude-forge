@@ -5,10 +5,10 @@ import { firstSentence, packs, policyKinds, policyUrl } from "../../lib/data";
 const policies = [...packs().values()].flatMap((p) => p.policies);
 ---
 
-<StarlightPage frontmatter={{ title: "All policies", description: "Every policy of the bundled packs: permissions, command guards, sandbox entries and behaviours." }}>
+<StarlightPage frontmatter={{ title: "All policies", description: "Every policy of the bundled packs: what Claude is refused or asks about, and sandbox entries." }}>
   <p>{policies.length} policies. A policy decides the agent's tool calls (deny or ask) or bounds them through Claude Code's settings.</p>
   <table>
-    <thead><tr><th>Policy</th><th>Description</th><th>Decides with</th></tr></thead>
+    <thead><tr><th>Policy</th><th>Description</th><th>About</th></tr></thead>
     <tbody>
       {
         policies.map((p) => (

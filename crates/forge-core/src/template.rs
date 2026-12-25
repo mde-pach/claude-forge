@@ -97,7 +97,7 @@ impl<H: Hole> Template<H> {
     }
 
     /// Reads `text`, whose other braces are `braces`.
-    pub(crate) fn read(text: &str, braces: Braces) -> Result<Template<H>, TemplateError> {
+    pub fn read(text: &str, braces: Braces) -> Result<Template<H>, TemplateError> {
         let mut pieces: Vec<Piece<H>> = Vec::new();
         let push_text = |pieces: &mut Vec<Piece<H>>, t: &str| match pieces.last_mut() {
             Some(Piece::Text(last)) => last.push_str(t),
@@ -253,10 +253,10 @@ impl<H> serde::Serialize for Template<H> {
 
 /// What the braces of a text that are no placeholder are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Braces {
+pub enum Braces {
     /// Text; a `{{…}}` span is text whole.
     Text,
-    /// A glob's alternatives: `{a,b}` is text, and `{{` opens two of them.
+    /// Alternatives, a glob's or a shell's: `{a,b}` is text, and `{{` opens two of them.
     Alternatives,
 }
 

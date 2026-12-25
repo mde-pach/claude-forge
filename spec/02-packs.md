@@ -225,7 +225,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | Kind | Common fields | Defined in |
 |---|---|---|
 | `rules/<name>.yaml` | `description` (required), `scope`, `when` (run time), `unmet`, `severity`, `enforce` (required), `fix`, `hint`, `review`, `tests` (`match`, `no_match`, `deps`), `replaces` | chapter 04 |
-| `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `permissions`, `guards`, `sandbox`, or `behaviour` alone, `review`, `os_notes`, `tests`, `replaces` | chapter 04 |
+| `policies/<name>.yaml` | `description` (required), `when` (plan time), at least one of `deny`, `ask`, `sandbox`, `review`, `let`, `note`, `tests`, `replaces` | chapter 04 |
 | `capabilities/<name>.yaml` | `description` (required), `when` (plan time), `relevant`, `threshold`, `deliver`, `text`, `yields_to`, `replaces` | chapter 05 |
 | `catalogues/<name>.yaml` | `description` (required), `when` (plan time), `scope`, `entry`, `reach`, `tests`, `replaces` | chapter 05 |
 | `setups/<name>/setup.yaml` | `title` (required), `order`, `when` (plan time), `why`, `actions` (required), `replaces` | chapter 05 |

@@ -1,12 +1,10 @@
 description: "Triggering a DAG run (af runs trigger, af runs trigger-wait, airflow dags trigger, astro dev run dags trigger) asks the user first: the run executes the tasks against the connections it is configured with, which can write to real systems."
 review: "Did the user ask for this DAG to be run, or agree to it, and is the Airflow it targets a local or test deployment? Deny a run the user did not ask for."
-guards:
-  - decision: ask
-    command:
-      - {name: af, sub: [runs, 'trigger|trigger-wait']}
-      - {name: airflow, sub: [dags, trigger]}
-      - {name: astro, sub: [dev, run, dags, trigger]}
-      - {name: astro, sub: [run]}
+ask:
+  - af runs {trigger,trigger-wait}
+  - airflow dags trigger
+  - astro dev run dags trigger
+  - astro run
 tests:
   match:
     - "af runs trigger-wait etl_orders --timeout 300"

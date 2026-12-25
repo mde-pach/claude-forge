@@ -95,7 +95,7 @@ Claude Code tool.
 2. `scope::resolve` finds the project of the call (`forge.lock`, else `forge.yaml`, under the git toplevel), whether
    each level is applied, which level holds the duties (09 "Deferral rule"), the session store and the notes file.
 3. The session store (`store.rs`) is read once. One file per item (`turn.json`, `reviews.json`, `reviewers.json`,
-  `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `norms.json`, `not_enforced.json`, `bash/`, `bases/`), private,
+  `told.json`, `counts.json`, `held.json`, `mirror.json` with `mirror/`, `norms.json`, `not_enforced.json`, `bash/`, `bases/`), private,
   written atomically, each under its own lock. An answer that depends on state the event changes is what one
   transition on the item returns, on the item as it is then (09.107); no lock covers a decision.
 4. `decide::decide(&Ctx) -> Decision { response, effects }`, per event (`decide/`: `events.rs`, `pre.rs`,

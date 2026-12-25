@@ -33,7 +33,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   (SubagentHandback), `message` (SendMessage), `other`. A server is known when a tool of any pack names
   it as an MCP server (`mcp`, chapter 06), which gives its tools' kinds and paths; it counts whoever set the server up,
   Forge or the person.
-- **What a call does**: told once per call, and read by the internals refusal, the policies, the behaviours, the
+- **What a call does**: told once per call, and read by the internals refusal, the policies, the
   reviewer's gate, the test-edit ask, the snapshot of the tree and what follows an edit: the files it names and, for
   each, whether it reads it, changes it, writes it whole, or may do any of these. A file tool and a server's `read` and
   `edit` tools say which; a command reads the files its words name when its model says it only reads (09.43), writes
@@ -96,8 +96,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.7** A project-level hook outside any project answers no opinion and writes nothing.
 - **09.8** Every hook exits 0, except a `post-tool-types` that wakes the agent, which exits 2.
 - **09.9** A call of the reviewer is first judged by the reviewer lifecycle (09.87–09.98); a call it lets
-  through then goes through the internals refusal, the command-line refusal, behaviour policies and the command
-  guard, and never through after-edit runs, the test-edit ask, the turn, ask routing or the capability triggers.
+  through then goes through the internals refusal, the command-line refusal and the
+  policies, and never through after-edit runs, the test-edit ask, the turn, ask routing or the capability triggers.
 
 ### Levels
 
@@ -236,8 +236,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 ### PreToolUse (`pre-tool`)
 
 - **09.41** The internals refusal and the command-line refusal decide a call first; a call neither refuses is then
-  decided by every active behaviour policy, permission policy the hook decides, refusal of a server's tools, command
-  guard and the test-edit ask together, with the precedence of 04.90 (deny wins over ask over no opinion, whatever
+  decided by every active policy, the refusal of a server's tools and the test-edit ask together, with the precedence of 04.90 (deny wins over ask over no opinion, whatever
   the order).
 - **09.42** A call that names a path inside Forge's cache or state roots, or changes a record file
   (`forge.lock`, the user lock) or may change one, is denied with: `Internal files of this project's quality tooling: its checks
@@ -254,9 +253,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.46** A Bash command that runs a Forge command 11.30 refuses, or `forge statusline` (the person's, 11.44), is denied with: `This project's checks run by
   themselves after each edit and when you stop; they are not run by hand.`, followed, where capabilities are on, by
   the on-demand capabilities offered so far and how to load each.
-- **09.47** A behaviour policy is decided from the counts of the agent that made the call (the main agent and
-  each subagent counted apart); a call no behaviour policy counts reads no session state.
-- **09.48** A permission policy decided by the hook (chapter 04) refuses or asks with its reason, never with
+- **09.47** A policy that counts calls is decided from the counts of the agent that made the call (the main agent and
+  each subagent counted apart); a call no policy counts reads no session state.
+- **09.48** A policy the hook decides (every entry without `via: settings`, chapter 04) refuses or asks with its reason, never with
   Claude Code's own words.
 - **09.49** A server's tool that its tool file refuses (`mcp.tools.refused`) is denied with the reason it `says`.
 - **09.50** At project level, an edit of a repository file (an edit tool's call, Claude Code's or a server's) that an active rule running the engine
@@ -528,7 +527,7 @@ out, and a response with no part left gives no context or message.
 | reviews | each review: ask key, what its prompt says (tool, input, concern, question, turn request, files), state (the last hand-out's id and Agent call; its verdict and reason once answered) | the session |
 | reviewers | per agent id of the session's reviewers: state, start time, answers refused | the session |
 | told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys), the rules told as not enforced and why (09.63) | the session |
-| behaviour counts | per agent and behaviour policy: counts by kind, last counted call, quiet period end | the session |
+| call counts | per agent and policy that counts calls: the counts, last counted call, quiet period end | the session |
 | held findings | per `tool_use_id`: files judged, findings | until its batch ends, or the held-findings sweep |
 | Bash snapshots | per `tool_use_id`: before tree, or skipped (until its post-tool); the files its post-tool collected, when the plan has a type check and `FORGE_EDIT_TYPECHECK` is not `never` (until its post-tool-types) | as said, or the Bash sweep |
 | outside mirror | per absolute path written outside the repository this turn: its previous copy, absent, or not copied (09.60) | replaced when a turn opens |

@@ -11,6 +11,7 @@ use forge_core::ini::{self, Ini, IniError};
 use forge_core::json_edit::JsonDoc;
 use forge_core::keypath::{self, KeyPath, Segments};
 use forge_core::pattern::{self, Pattern};
+use forge_core::shell::expand_braces;
 use forge_core::template::{Hole, Template, one_of};
 use forge_core::version::{DepVersion, PinError, Version, VersionRange, lock_pin};
 use forge_core::{failure, file_uri, jsonc, lines, toml_doc, yaml, yaml_edit};
@@ -131,6 +132,27 @@ fn pattern_beyond_the_backtracking_limit_matches_nothing() {
 fn pattern_escape_matches_the_text_in_a_class_too() {
     let p = Pattern::new(&format!("^[{}]+$", pattern::escape("a-c"))).expect("a pattern");
     assert!(p.is_match("a-c") && !p.is_match("b"));
+}
+
+// ----- shell words -----
+
+#[rstest]
+#[case::none("a.b", &["a.b"])]
+#[case::a_choice("a.{b,c}", &["a.b", "a.c"])]
+#[case::two_choices("{a,b}{1,2}", &["a1", "a2", "b1", "b2"])]
+#[case::one_in_another("{a,b{1,2}}", &["a", "b1", "b2"])]
+#[case::an_empty_part("a{,b}", &["a", "ab"])]
+#[case::a_variable("{$HOME,${HOME}}/", &["$HOME/", "${HOME}/"])]
+#[case::no_comma("HEAD@{1}", &["HEAD@{1}"])]
+#[case::not_closed("{a,b", &["{a,b"])]
+fn shell_braces_expand(#[case] text: &str, #[case] want: &[&str]) {
+    assert_eq!(expand_braces(text), want);
+}
+
+#[test]
+fn shell_braces_past_64_words_stay() {
+    let text = "{a,b}".repeat(7);
+    assert_eq!(expand_braces(&text), [text]);
 }
 
 // ----- key paths -----

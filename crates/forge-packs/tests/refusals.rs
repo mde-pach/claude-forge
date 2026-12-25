@@ -574,7 +574,7 @@ fn s03_51_role_markers_are_a_closed_list() {
     q.assert_loads();
 }
 
-// ----- 04: command guards -----
+// ----- 04: policies -----
 
 #[test]
 fn s04_111_a_decider_has_its_own_decision() {
@@ -589,42 +589,96 @@ fn s04_111_a_decider_has_its_own_decision() {
                 "ask-manager",
                 json!({
                     "description": "Packages go through the manager.",
-                    "guards": [{"decision": "ask", "decider": "package-manager", "fact": "python.pm"}],
+                    "ask": {"run": "forge/package-manager", "with": {"fact": "python.pm"}},
                     "tests": {"match": ["pip install requests"], "no_match": ["true"]},
                 }),
             ),
     );
-    p.assert_refused_at("acme/policies/deny-ephemeral.yaml", "/guards");
-    p.assert_refused_at("acme/policies/ask-manager.yaml", "/guards");
+    p.assert_refused_at("acme/policies/deny-ephemeral.yaml", "/deny/run");
+    p.assert_refused_at("acme/policies/ask-manager.yaml", "/ask/run");
 }
 
 #[test]
-fn s04_114_a_fact_without_its_decider_is_refused() {
-    let p = Load::new();
-    let mut policy =
-        decider_policy("Packages go through the manager.", "deny", "package-manager", "pip install requests");
-    policy["guards"] = json!([{"decision": "deny", "command": {"name": "pip"}, "fact": "python.pm"}]);
-    p.pack(&Pack::new("acme").policy("manager", policy));
-    p.assert_refused_at("acme/policies/manager.yaml", "/guards/0/fact");
+fn s04_111_an_unknown_decider_is_refused() {
+    refused_policy(json!({"deny": {"run": "forge/no-such-thing"}}), "/deny/run", "the engine has no decider");
 }
 
-// ----- 04: permissions -----
+/// A policy holding `fields` is refused at `pointer`, saying `says`.
+fn refused_policy(fields: Value, pointer: &str, says: &str) {
+    let p = Load::new();
+    let policy = forge_tests::merge(
+        json!({"description": "Not here.", "tests": {"match": ["x"], "no_match": ["true"]}}),
+        fields,
+    );
+    p.pack(&Pack::new("acme").policy("told", policy));
+    let issue = p.assert_refused_at("acme/policies/told.yaml", pointer);
+    assert!(issue.to_string().contains(says), "{issue}");
+}
 
 #[rstest]
-#[case::unclosed("Read(docs/**", "is no permission rule: write Tool or Tool(specifier) (04.96)")]
-#[case::a_glob_that_does_not_compile("Read(docs/[a)", "docs/[a")]
-fn s04_96_a_malformed_permission_rule_is_refused(#[case] rule: &str, #[case] says: &str) {
+#[case::nothing(json!({}), "/deny", "an entry gives one of")]
+#[case::two_things(json!({"command": "make", "read": "a"}), "/deny", "an entry gives one of")]
+#[case::a_key_of_another(json!({"command": "make", "via": "settings"}), "/deny/via", "goes with `read`")]
+#[case::a_fact_without_a_decider(json!({"command": "pip", "with": {"fact": "python.pm"}}), "/deny/with", "`run`")]
+#[case::a_word_without_a_command(json!({"tool": "Grep", "word": "x"}), "/deny/word", "says more of a `command`")]
+#[case::a_word_beside_a_count(json!({"repeated": {"times": 2, "of": "make"}, "word": "x"}), "/deny/word", "says more of a `command`")]
+#[case::two_counts(json!([{"repeated": {"times": 2, "of": "make"}}, {"repeated": {"times": 2, "of": "x"}}]), "/deny/1", "one `repeated`")]
+#[case::a_word_is_no_option(json!({"command": "x", "without": "force"}), "/deny/without", "starting with a dash")]
+#[case::no_regex(json!({"command": "x", "last_word": "("}), "/deny/last_word", "(")]
+#[case::no_entry(json!([]), "/deny", "no entry is given")]
+#[case::no_command_to_judge(json!({"run": "forge/package-add", "commands": []}), "/deny/commands", "no command is given")]
+#[case::no_call(json!({"repeated": {"times": 2, "of": []}}), "/deny/repeated/of", "no call is given")]
+#[case::a_count_that_never_decides(json!({"repeated": {"of": "make"}}), "/deny/repeated", "no number of calls decides")]
+#[case::no_time(json!({"repeated": {"times": 2, "of": "make"}, "quiet_for": "soon"}), "/deny/quiet_for", "90s, 10m, 2h")]
+#[case::a_tools_path(json!({"repeated": {"times": 2, "of": {"tool": "Read(a)"}}}), "/deny/repeated/of/tool", "`read` and `edit`")]
+fn s04_87_an_entry_that_tells_no_one_thing(#[case] entry: Value, #[case] pointer: &str, #[case] says: &str) {
+    refused_policy(json!({"deny": entry}), pointer, says);
+}
+
+#[rstest]
+#[case::empty("", "no command is given")]
+#[case::a_quote("git commit -m 'a b'", "no quotes here")]
+#[case::two_dashes("git checkout -- x", "options end at `--`")]
+#[case::open_braces("git {push,pull", "a choice of words")]
+#[case::one_choice("git {push}", "a name of `let`")]
+#[case::options_and_words("git {-f,push}", "a choice holds options or other words")]
+#[case::a_regex_in_a_choice("git {re:a,b}", "stands outside of")]
+#[case::a_words_value("git push=re:x", "only an option has a value here")]
+#[case::a_regex_that_is_none("git re:(", "(")]
+#[case::an_option_first("-f git", "not an option")]
+#[case::a_pipe_first("| sh", "no command is given")]
+#[case::a_pipe_into_nothing("curl |", "one word stands after |")]
+#[case::two_pipes("curl | sh | sh", "one word stands after |")]
+#[case::two_files("make > a > b", "one word stands after >")]
+#[case::words_after_a_pipe("curl | sh -c", "one word stands after |")]
+#[case::two_laters("docker ** a ** b", "then only options")]
+#[case::an_option_later("docker ** -f", "not an option")]
+#[case::words_after_a_later("docker ** a b", "then only options")]
+fn s04_110_a_command_that_cannot_be_read(#[case] command: &str, #[case] says: &str) {
+    refused_policy(json!({"deny": command}), "/deny", says);
+    refused_policy(json!({"ask": ["make", {"command": command}]}), "/ask/1/command", says);
+}
+
+#[test]
+fn s04_133_a_name_is_lowercase() {
+    refused_policy(json!({"let": {"Hosts": "a"}, "deny": "make"}), "/let/Hosts", "lowercase letters");
+}
+
+#[rstest]
+#[case::unclosed(json!({"tool": "Grep(docs/**"}), "/deny/tool", "is no permission rule: write Tool or Tool(specifier) (04.96)")]
+#[case::a_glob_that_does_not_compile(json!({"read": ["a", "docs/[a"]}), "/deny/read/1", "docs/[a")]
+fn s04_96_a_malformed_tool_or_path_is_refused(#[case] entry: Value, #[case] pointer: &str, #[case] says: &str) {
     let p = Load::new();
     p.pack(&Pack::new("acme").policy(
         "paths",
         json!({
             "description": "These files are the person's.",
-            "permissions": [{"decision": "deny", "rule": rule, "via": "hook"}],
+            "deny": entry,
             "tests": {"match": ["Read(docs/a.md)"], "no_match": ["Read(a.md)"]},
         }),
     ));
     p.assert_refused("acme/policies/paths.yaml", says);
-    p.assert_refused_at("acme/policies/paths.yaml", "/permissions");
+    p.assert_refused_at("acme/policies/paths.yaml", pointer);
 }
 
 // ----- 04: the rule file -----
@@ -1409,14 +1463,6 @@ fn s04_36_unless_reads_a_table() {
 fn s04_57_a_block(#[case] block: Value, #[case] says: &str) {
     let immutable = json!({"immutable": {"files": ["a"], "compare": {"blocks": [block]}}, "says": "x"});
     refused(json!({"files": immutable}), "files/immutable/compare", says);
-}
-
-#[test]
-fn s04_110_a_guard_with_no_command() {
-    let p = Load::new();
-    let guard = json!({"command": [], "decision": "deny"});
-    p.pack(&Pack::new("acme").policy("none", json!({"description": "None.", "guards": [guard]})));
-    p.assert_refused_at("acme/policies/none.yaml", "/guards/0/command");
 }
 
 /// Code data and engine data hold patterns and structural rules too: each is compiled with its file.

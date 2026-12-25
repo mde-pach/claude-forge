@@ -328,7 +328,7 @@ fn curl_policy(forge_yaml: &str) -> Project {
         "no-curl",
         json!({
             "description": "No curl.",
-            "permissions": [{"decision": "deny", "rule": "Bash(curl:*)"}],
+            "deny": {"tool": "Bash(curl:*)", "via": "settings"},
             "tests": {"match": ["Bash(curl https://example.com)"], "no_match": ["Bash(ls)"]}
         }),
     ));

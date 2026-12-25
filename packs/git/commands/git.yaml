@@ -3,7 +3,14 @@ subcommands:
   - {names: [diff, show, log], does: read, options: {<output>: [--output]}}
   - {names: [blame, status, grep, ls-files], does: read}
   # they read the files they name into the index or a commit
-  - {names: [add, commit], does: read}
+  - {names: [add], does: read}
+  - names: [commit]
+    does: read
+    options:
+      <value>:
+        [-m, --message, -F, --file, -C, --reuse-message, -c, --reedit-message, --fixup, --squash, --author, --date,
+         --trailer, --cleanup, -t, --template, --unified, -U, --inter-hunk-context]
+      <paths-file>: [--pathspec-from-file]
   # what the capability selector is told a call was (05.30)
   - names:
       [branch, clone, config, fetch, init, merge, pull, push, rebase, remote, reset, revert, stash, switch, tag,

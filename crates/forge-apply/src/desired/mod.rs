@@ -17,7 +17,8 @@ use forge_model::{Audience as Binds, Plan};
 use forge_packs::CodeRef;
 use forge_packs::model::Depth;
 use forge_packs::model::code::kind;
-use forge_packs::model::items::{Level, Os, SandboxValue, Via};
+use forge_packs::model::guard;
+use forge_packs::model::items::{Level, Os, SandboxValue};
 use forge_packs::model::norms_file;
 use forge_packs::model::permission::Decision;
 use forge_tools::ToolSpecs;
@@ -270,12 +271,14 @@ impl Builder<'_, '_, '_, '_> {
             let Some(target) = self.target_of(p.binding.audience()) else {
                 continue;
             };
-            for perm in p.policy.judges.permissions.iter().filter(|x| x.via == Via::Settings) {
-                let list = match perm.decision {
-                    Decision::Deny => "deny",
-                    Decision::Ask => "ask",
-                };
-                self.entry(target.clone(), Segments::new(["permissions", list]), one(&perm.rule));
+            for decision in [Decision::Deny, Decision::Ask] {
+                for entry in p.policy.judges.entries(decision) {
+                    let guard::Entry::Calls(guard::Calls { rules, settings: true }) = entry else { continue };
+                    for rule in rules {
+                        let list = Segments::new(["permissions", <&str>::from(decision)]);
+                        self.entry(target.clone(), list, one(rule));
+                    }
+                }
             }
             for s in p.policy.sandbox.iter().filter(|s| s.os.is_none_or(|os| Some(os) == self.inputs.os)) {
                 let (policy, key) = (&p.policy.id, Segments::new(["sandbox"]).join(&s.key));

@@ -1,5 +1,5 @@
-//! A policy file (spec 04): a behaviour, or permissions, guards and sandbox entries; and the sandbox keys policies
-//! set together.
+//! A policy file (spec 04): what it judges calls by and its sandbox entries; and the sandbox keys policies set
+//! together.
 
 use std::collections::BTreeMap;
 
@@ -11,8 +11,9 @@ use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::{Builtin, kind};
 use crate::model::condition::Site;
-use crate::model::items::{Guard, Judges, Policy, SandboxEntry, SandboxValue, Via};
-use crate::model::permission::{FileTool, RuleTool};
+use crate::model::guard::{Entry, Judges, Repeated, Run};
+use crate::model::items::{Policy, SandboxEntry, SandboxValue};
+use crate::model::permission::Decision;
 use crate::wire::policy as wp;
 
 pub(super) fn policy(
@@ -23,22 +24,11 @@ pub(super) fn policy(
 ) -> Option<Policy> {
     let file = &f.file.file;
     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Policy);
-    let controls = w.permissions.is_some() || w.guards.is_some() || w.sandbox.is_some();
-    if w.behaviour.is_some() == controls {
-        ctx.issues.error(
-            file,
-            "",
-            "a policy holds permissions, guards or sandbox, or a behaviour alone (02 item shape)",
-        );
+    let judges = w.judges;
+    if judges.is_empty() && w.sandbox.is_none() {
+        ctx.issues.error(file, "", "a policy holds deny, ask or sandbox (02 item shape)");
         return None;
     }
-    let judges = Judges {
-        description: w.description,
-        review: w.review,
-        permissions: w.permissions.unwrap_or_default(),
-        guards: w.guards.unwrap_or_default(),
-        behaviour: w.behaviour,
-    };
     check(&judges, file, ctx);
     let sandbox = w.sandbox.iter().flatten().enumerate();
     let sandbox = sandbox.filter_map(|(i, s)| sandbox_entry(s, ptr("/sandbox", i), f, ctx)).collect();
@@ -52,7 +42,7 @@ pub(super) fn policy(
         judges: Saved::new(Judges::of_file(written), judges),
         when,
         sandbox,
-        os_notes: w.os_notes.unwrap_or_default(),
+        note: w.note.unwrap_or_default(),
         tests,
         replaces: w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect(),
     })
@@ -63,60 +53,35 @@ fn check(judges: &Judges, file: &FileRef, ctx: &mut Ctx<'_>) {
     if judges.review.is_some() && !judges.asks() {
         ctx.issues.error(file, "/review", "review is accepted only on a policy with an ask (04.92)");
     }
-    if let Some(b) = &judges.behaviour {
-        if b.kinds.is_empty() {
-            let says = "a behaviour counts calls (count) or decides calls (decides)";
-            ctx.issues.error(file, "/behaviour", says);
+    for (at, files) in judges.repeated.iter().flat_map(Repeated::placed_files) {
+        if let Err(e) = crate::load::globs::loaded(files, &ctx.names.roles) {
+            ctx.issues.error(file, ptr(at, e.index), e.why);
         }
-        for (at, files) in b.files() {
-            if let Err(e) = crate::load::globs::loaded(files, &ctx.names.roles) {
-                ctx.issues.error(file, ptr(&at, e.index), e.why);
+    }
+    for decision in [Decision::Deny, Decision::Ask] {
+        for entry in judges.entries(decision) {
+            if let Entry::Run(run) = entry {
+                decider(run, decision, file, ctx);
             }
         }
     }
-    for (i, p) in judges.permissions.iter().enumerate() {
-        let at = ptr("/permissions", i);
-        if let (Via::Hook, RuleTool::Named(tool)) = (p.via, p.rule.tool()) {
-            let tools = <FileTool as strum::VariantNames>::VARIANTS.join(", ");
-            let says = format!("a via: hook permission names a file tool ({tools}), not {tool} (04.95)");
-            ctx.issues.error(file, ptr(&at, "rule"), says);
-        }
-        if p.via == Via::Settings && p.reason.is_some() {
-            ctx.issues.error(file, ptr(&at, "reason"), "reason is given only via: hook (04.95)");
-        }
-    }
-    for (i, g) in judges.guards.iter().enumerate() {
-        guard(g, ptr("/guards", i), file, ctx);
-    }
 }
 
-/// One guard: a command, a decider of its decision, or both; the decider given a fact when it reads one (04.111,
-/// 04.114).
-fn guard(g: &Guard, p: String, file: &FileRef, ctx: &mut Ctx<'_>) {
-    if g.commands.as_ref().is_some_and(Vec::is_empty) {
-        ctx.issues.error(file, ptr(&p, "command"), "no command is given: the guard would match none (04.110)");
-    }
-    let Some(name) = &g.decider else {
-        if g.commands.is_none() {
-            ctx.issues.error(file, p.clone(), "a guard gives command, decider or both");
-        }
-        if g.fact.is_some() {
-            ctx.issues.error(file, ptr(&p, "fact"), "fact is what a decider reads: the guard names none (04.114)");
-        }
+/// An entry judged by the engine: a decider of that decision, given a fact when it reads one (04.111, 04.114).
+fn decider(run: &Run, decision: Decision, file: &FileRef, ctx: &mut Ctx<'_>) {
+    let (name, at) = (&run.decider, &run.at);
+    let Some(Builtin::Decider { decision: decides, reads_fact }) = ctx.builtin(name, false).map(|d| d.builtin()) else {
+        ctx.issues.error(file, ptr(at, "run"), format!("the engine has no decider forge/{name} (04.111)"));
         return;
     };
-    let Some(Builtin::Decider { decision, reads_fact }) = ctx.builtin(name, false).map(|d| d.builtin()) else {
-        ctx.issues.error(file, ptr(&p, "decider"), format!("no decider {name} (04.111)"));
-        return;
-    };
-    if g.decision != decision {
-        ctx.issues.error(file, ptr(&p, "decision"), format!("{name} decides {} (04.111)", <&str>::from(decision)));
+    if decision != decides {
+        ctx.issues.error(file, ptr(at, "run"), format!("forge/{name} decides {} (04.111)", <&str>::from(decides)));
     }
-    match (reads_fact, &g.fact) {
-        (true, None) => ctx.issues.error(file, p, format!("{name} needs fact (04.114)")),
-        (false, Some(_)) => ctx.issues.error(file, ptr(&p, "fact"), format!("{name} reads no fact (04.114)")),
+    match (reads_fact, &run.fact) {
+        (true, None) => ctx.issues.error(file, at, format!("forge/{name} needs `with: {{fact: …}}` (04.114)")),
+        (false, Some(_)) => ctx.issues.error(file, ptr(at, "with"), format!("forge/{name} reads no fact (04.114)")),
         (true, Some(fact)) => {
-            ctx.resolve::<FactName>(fact.as_str(), file, ptr(&p, "fact"));
+            ctx.resolve::<FactName>(fact.as_str(), file, ptr(at, "with/fact"));
         }
         (false, None) => {}
     }

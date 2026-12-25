@@ -1,16 +1,22 @@
-//! What a policy's command guards and behaviours match (spec 04 Formats, "Command matcher fields", "Behaviour
-//! fields"): command matchers, call matchers and behaviours, read once with their patterns compiled. How a matcher
-//! holds on a parsed command line is the guard's (forge-guard reads lines).
+//! What a policy judges calls by (spec 04 Formats): the entries of `deny` and `ask`, and the calls it counts, read once
+//! with their patterns compiled.
 
-use indexmap::IndexMap;
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
+use forge_core::template::{Braces, Hole, Template};
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
 
-use super::permission::Decision;
-use super::values::{FilePatterns, Pattern};
-use crate::fields::refused_at;
+use super::command_pattern::{CommandFields, CommandMatcher};
+use super::keys::duration;
+use super::permission::{Decision, FileTool, PermissionRule, RuleTool};
+use super::values::FilePatterns;
+use crate::fields::{OneOrMany, part, refused_at};
+use crate::ids::FactName;
 use crate::issues::ptr;
-use crate::wire::{OneOrMany, True};
 
 /// A name or value with `*` wildcards, matched whole.
 #[derive(Debug, Clone)]
@@ -45,254 +51,114 @@ impl Wild {
     }
 }
 
-/// The regular expression of the field at the pointer `at`, where an error is reported.
-#[expect(clippy::disallowed_methods, reason = "a pack's text, compiled at load")]
-fn regex(at: &str, pattern: &str) -> Result<Pattern, String> {
-    Pattern::new(pattern).map_err(|e| refused_at(at, e))
+/// The texts a policy names once (`let`), put where `{name}` stands.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Named(BTreeMap<String, String>);
+
+/// A `{name}` in a text of a policy.
+struct LetHole(String);
+
+impl Hole for LetHole {
+    fn parse(name: &str) -> Result<LetHole, String> {
+        Ok(LetHole(name.to_owned()))
+    }
+
+    // the shell's `${HOME}`
+    fn is_text(before: &str, _name: &str) -> bool {
+        before.ends_with('$')
+    }
 }
 
-/// A positional pattern: `*` globs, `|` alternatives (in `sub`), or a `/regex/`.
+impl Named {
+    /// `text` with each name replaced; braces that hold none stay (a regular expression's `{6}`).
+    pub(crate) fn put<'t>(&self, text: &'t str) -> Cow<'t, str> {
+        let Ok(template) = Template::<LetHole>::read(text, Braces::Alternatives) else { return text.into() };
+        let named = |LetHole(name): &LetHole| self.0.get(name).cloned().unwrap_or_else(|| format!("{{{name}}}"));
+        template.fill(|hole| named(hole).into()).into()
+    }
+}
+
+/// Calls an entry refuses by what they do to files, or by their tool.
 #[derive(Debug, Clone)]
-pub enum ArgPattern {
-    /// Any of these.
-    Globs(Vec<Wild>),
-    /// A regular expression.
-    Regex(Pattern),
+pub struct Calls {
+    /// The rules, as Claude Code writes them (`Read(**/.env)`): any of them.
+    pub rules: Vec<PermissionRule>,
+    /// Whether Claude Code is given them in its settings, and decides them itself.
+    pub settings: bool,
 }
 
-impl ArgPattern {
-    fn new(at: String, s: &str, alternatives: bool) -> Result<ArgPattern, String> {
-        if s.len() >= 2 && s.starts_with('/') && s.ends_with('/') {
-            return regex(&at, &s[1..s.len() - 1]).map(ArgPattern::Regex);
-        }
-        Ok(ArgPattern::Globs(if alternatives { s.split('|').map(Wild::new).collect() } else { vec![Wild::new(s)] }))
-    }
-
-    /// Whether the argument `a` matches.
-    pub fn matches(&self, a: &str) -> bool {
-        match self {
-            ArgPattern::Globs(gs) => gs.iter().any(|g| g.matches(a)),
-            ArgPattern::Regex(r) => r.is_match(a),
-        }
-    }
+/// Commands an engine decider judges (04.111).
+#[derive(Debug, Clone)]
+pub struct Run {
+    /// The decider's name, without `forge/`.
+    pub decider: String,
+    /// The fact it reads.
+    pub fact: Option<FactName>,
+    /// The commands it judges; empty: every one.
+    pub commands: Vec<CommandMatcher>,
+    /// Where it is written in the policy file.
+    pub(crate) at: String,
 }
 
-/// A simple command, by its structure (spec 04.110): every field given must hold at one command position; names and
-/// values are matched whole with `*` wildcards; an empty matcher holds for any simple command.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(try_from = "MatcherFile")]
-#[schemars(with = "MatcherFile", rename = "CommandMatcher")]
-pub struct CommandMatcher {
-    /// The command names; empty: the command at the effective position.
-    pub names: Vec<Wild>,
-    /// The first positionals, in order.
-    pub sub: Vec<ArgPattern>,
-    /// One positional after `sub` matches one of these.
-    pub args_any: Vec<ArgPattern>,
-    /// The last positional.
-    pub last_arg: Option<Pattern>,
-    /// One of these options is given.
-    pub flags_any: Vec<String>,
-    /// Each of these (`|` alternatives) is given.
-    pub flags_all: Vec<String>,
-    /// None of these is given.
-    pub flags_none: Vec<String>,
-    /// Options that take a value, besides the model's (an option whose value is matched takes one).
-    pub value_flags: Vec<String>,
-    /// One word after the name matches.
-    pub arg_regex: Option<Pattern>,
-    /// `arg_regex` may match the input fed to the command instead.
-    pub stdin: bool,
-    /// An option of these names (`|` alternatives) has a value matching.
-    pub option_values: Vec<(Vec<String>, Pattern)>,
-    /// One of these variables is set (`NAME` or `NAME=value`).
-    pub env_any: Vec<(String, Option<Wild>)>,
-    /// A command before it on its line wraps it.
-    pub wrapped_by: Vec<Wild>,
-    /// It pipes into one of these.
-    pub pipe_to: Vec<Wild>,
-    /// The `pipe_to` command runs what it reads.
-    pub pipe_runs_stdin: bool,
-    /// It redirects into a file matching.
-    pub redirect_to: Option<Pattern>,
+/// One entry of `deny` or `ask`.
+#[derive(Debug, Clone)]
+pub enum Entry {
+    /// A command.
+    Command(Box<CommandMatcher>),
+    /// Calls by their files or their tool.
+    Calls(Calls),
+    /// What a decider finds.
+    Run(Run),
 }
 
-impl CommandMatcher {
-    /// Whether it reads the command's options and positionals.
-    pub fn needs_args(&self) -> bool {
-        let conditions = [
-            self.sub.len(),
-            self.args_any.len(),
-            usize::from(self.last_arg.is_some()),
-            self.flags_any.len(),
-            self.flags_all.len(),
-            self.flags_none.len(),
-            self.option_values.len(),
-        ];
-        conditions.iter().any(|&n| n > 0)
-    }
-
-    /// Whether setting the variable `n` to `v` is one `env_any` names.
-    pub fn env_named(&self, n: &str, v: &str) -> bool {
-        self.env_any.iter().any(|(e, want)| e == n && want.as_ref().is_none_or(|g| g.matches(v)))
-    }
-}
-
-/// A simple command, by its structure; every field given must hold at one command position.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct MatcherFile {
-    name: Option<OneOrMany<String>>,
-    sub: Option<Vec<String>>,
-    args_any: Option<Vec<String>>,
-    last_arg: Option<String>,
-    flags_any: Option<Vec<String>>,
-    flags_all: Option<Vec<String>>,
-    flags_none: Option<Vec<String>>,
-    value_flags: Option<Vec<String>>,
-    arg_regex: Option<String>,
-    stdin: Option<True>,
-    option_values: Option<IndexMap<String, String>>,
-    env_any: Option<Vec<String>>,
-    wrapped_by: Option<Vec<String>>,
-    pipe_to: Option<Vec<String>>,
-    pipe_runs_stdin: Option<True>,
-    redirect_to: Option<String>,
-}
-
-impl TryFrom<MatcherFile> for CommandMatcher {
-    type Error = String;
-
-    fn try_from(w: MatcherFile) -> Result<CommandMatcher, String> {
-        let opt = |field: &str, s: Option<String>| s.map(|p| regex(&ptr("", field), &p)).transpose();
-        let patterns = |field: &str, list: Option<Vec<String>>, alternatives: bool| {
-            list.unwrap_or_default()
-                .iter()
-                .enumerate()
-                .map(|(i, s)| ArgPattern::new(format!("/{field}/{i}"), s, alternatives))
-                .collect::<Result<Vec<_>, _>>()
-        };
-        let wild = |list: Option<Vec<String>>| list.unwrap_or_default().iter().map(|s| Wild::new(s)).collect();
-        let mut option_values: Vec<(Vec<String>, Pattern)> = Vec::new();
-        for (k, v) in w.option_values.unwrap_or_default() {
-            option_values.push((k.split('|').map(str::to_owned).collect(), regex(&ptr("/option_values", &k), &v)?));
-        }
-        Ok(CommandMatcher {
-            names: w.name.map(OneOrMany::into_vec).unwrap_or_default().iter().map(|n| Wild::new(n)).collect(),
-            sub: patterns("sub", w.sub, true)?,
-            args_any: patterns("args_any", w.args_any, false)?,
-            last_arg: opt("last_arg", w.last_arg)?,
-            flags_any: w.flags_any.unwrap_or_default(),
-            flags_all: w.flags_all.unwrap_or_default(),
-            flags_none: w.flags_none.unwrap_or_default(),
-            // an option whose value is matched takes one
-            value_flags: w
-                .value_flags
-                .unwrap_or_default()
-                .into_iter()
-                .chain(option_values.iter().flat_map(|(names, _)| names.iter().cloned()))
-                .collect(),
-            arg_regex: opt("arg_regex", w.arg_regex)?,
-            stdin: w.stdin.is_some(),
-            option_values,
-            env_any: w
-                .env_any
-                .unwrap_or_default()
-                .into_iter()
-                .map(|e| match e.split_once('=') {
-                    Some((n, v)) => (n.to_owned(), Some(Wild::new(v))),
-                    None => (e, None),
-                })
-                .collect(),
-            wrapped_by: wild(w.wrapped_by),
-            pipe_to: wild(w.pipe_to),
-            pipe_runs_stdin: w.pipe_runs_stdin.is_some(),
-            redirect_to: opt("redirect_to", w.redirect_to)?,
-        })
-    }
-}
-
-/// What a call matcher names.
+/// What a counted call is.
 #[derive(Debug, Clone)]
 pub enum CallTarget {
     /// A tool, by name with `*` wildcards.
     Tool(Wild),
-    /// A shell call running a matching command.
+    /// A shell call running this command.
     Command(Box<CommandMatcher>),
 }
 
-/// A call matcher: `{tool}` or `{command}`, with optional `files` (spec 04 Formats).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(try_from = "CallFile")]
-#[schemars(with = "CallFile", rename = "CallMatcher")]
-pub struct CallMatcher {
-    /// What it names.
-    pub target: CallTarget,
-    /// The files the call names (04.123).
-    pub files: Option<FilePatterns>,
-    /// What it does to them; `None`: anything.
-    pub touch: Option<TouchKind>,
-}
-
-/// What a call does to the files a call matcher names (04.123).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum TouchKind {
+/// What a call does to files.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Touches {
     /// It reads them, or may.
     Read,
     /// It changes them, or may.
-    Change,
+    Edit,
 }
 
-/// `{tool}` or `{command}`, with optional `files` and what the call does to them.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct CallFile {
-    tool: Option<String>,
-    command: Option<CommandMatcher>,
-    files: Option<FilePatterns>,
-    touch: Option<TouchKind>,
+/// Files a counted call reads or edits.
+#[derive(Debug, Clone)]
+pub struct CallFiles {
+    /// What the call does to them.
+    pub touches: Touches,
+    /// The files.
+    pub files: FilePatterns,
+    /// Where they are written in the policy file.
+    pub(crate) at: String,
 }
 
-impl TryFrom<CallFile> for CallMatcher {
-    type Error = String;
-
-    fn try_from(w: CallFile) -> Result<CallMatcher, String> {
-        let target = match (w.tool, w.command) {
-            (Some(t), None) => CallTarget::Tool(Wild::new(&t)),
-            (None, Some(c)) => CallTarget::Command(Box::new(c)),
-            _ => return Err("a call matcher gives `tool` or `command`".into()),
-        };
-        if w.touch.is_some() && w.files.is_none() {
-            return Err("`touch` says what the call does to its `files`".into());
-        }
-        Ok(CallMatcher { target, files: w.files, touch: w.touch })
-    }
+/// A counted call (04.123).
+#[derive(Debug, Clone)]
+pub struct CallMatcher {
+    /// The tool or the command.
+    pub target: CallTarget,
+    /// The files it names, any of these; empty: whatever files.
+    pub files: Vec<CallFiles>,
 }
 
-/// One counted kind.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "CountKind")]
-pub struct Kind {
-    /// Its name, the key of its count.
-    #[serde(rename = "kind")]
-    #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]
-    pub name: String,
-    /// The count that decides.
-    #[schemars(range(min = 1))]
-    pub limit: Option<u32>,
-    /// The calls it counts.
-    #[schemars(length(min = 1))]
-    pub calls: Vec<CallMatcher>,
-    /// Where its calls were read in the behaviour (`/behaviour/count/<k>/calls`, or `/behaviour/decides` for the
-    /// kind a behaviour without `count` reads its `decides` as).
-    #[serde(skip)]
-    #[schemars(skip)]
-    pub calls_at: String,
+/// Calls counted together.
+#[derive(Debug, Clone)]
+pub struct Count {
+    /// The count that decides; `None`: they only count toward the total.
+    pub times: Option<u32>,
+    /// The calls.
+    pub of: Vec<CallMatcher>,
 }
 
-/// How long a behaviour stays quiet after deciding.
+/// How long a policy stays quiet after deciding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Quiet {
     /// These many seconds.
@@ -301,101 +167,420 @@ pub enum Quiet {
     Session,
 }
 
-/// A behaviour policy (spec 04.118–04.124): counts of the session's calls per agent, a decision when a count is
-/// reached, then a quiet period. A behaviour without `count` is read as one kind counting its `decides` calls with
-/// limit 1.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(from = "BehaviourFile")]
-#[schemars(with = "BehaviourFile", rename = "Behaviour")]
-pub struct Behaviour {
-    /// The counted kinds; empty only when the file counts nothing and gives no `decides` (refused at load).
-    pub kinds: Vec<Kind>,
+/// Calls that are decided once they are repeated (spec 04.118–04.124): counted per agent, a decision when a count is
+/// reached, then a quiet period.
+#[derive(Debug, Clone)]
+pub struct Repeated {
+    /// What it decides.
+    pub decision: Decision,
+    /// The counts; a call counts in the first it is of.
+    pub counts: Vec<Count>,
     /// The sum of the counts that decides.
     pub total: Option<u32>,
     /// The calls that restart the counts.
-    pub reset: Vec<CallMatcher>,
+    pub reset_by: Vec<CallMatcher>,
     /// Seconds after the last counted call past which the counts restart.
-    pub gap: Option<u64>,
-    /// The decision.
-    pub decision: Decision,
-    /// The counted calls it decides; `None`: any.
-    pub decides: Option<Vec<CallMatcher>>,
-    /// The reason the agent reads, when the behaviour gives its own.
-    pub reason: Option<String>,
-    /// How long it stays quiet after deciding; `None`: never.
-    pub quiet: Option<Quiet>,
+    pub forget_after: Option<u64>,
+    /// How long it stays quiet after deciding; `None`: not at all.
+    pub quiet_for: Option<Quiet>,
 }
 
-impl Behaviour {
-    /// Every call matcher's `files`, with its JSON pointer in the behaviour.
-    pub fn files(&self) -> impl Iterator<Item = (String, &FilePatterns)> {
-        let kinds = self
-            .kinds
-            .iter()
-            .flat_map(|kind| kind.calls.iter().enumerate().map(|(i, m)| (format!("{}/{i}/files", kind.calls_at), m)));
-        let reset = self.reset.iter().enumerate().map(|(i, m)| (format!("/behaviour/reset/{i}/files"), m));
-        let decides =
-            self.decides.iter().flatten().enumerate().map(|(i, m)| (format!("/behaviour/decides/{i}/files"), m));
-        kinds.chain(reset).chain(decides).filter_map(|(at, m)| Some((at, m.files.as_ref()?)))
+impl Repeated {
+    /// Every file list of its calls, with its place in the policy file.
+    pub(crate) fn placed_files(&self) -> impl Iterator<Item = (&str, &FilePatterns)> {
+        let calls = self.counts.iter().flat_map(|c| &c.of).chain(&self.reset_by);
+        calls.flat_map(|call| &call.files).map(|f| (f.at.as_str(), &f.files))
+    }
+
+    /// Every file list of its calls.
+    pub fn files(&self) -> impl Iterator<Item = &FilePatterns> {
+        self.placed_files().map(|(_, files)| files)
     }
 }
 
-#[derive(Deserialize, JsonSchema)]
+/// What a policy judges calls by.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(try_from = "JudgesFile")]
+#[schemars(with = "JudgesFile")]
+pub struct Judges {
+    /// One line: what it guards, and the reason the agent reads.
+    pub description: String,
+    /// The question asked when nobody is there to answer (04.92).
+    pub review: Option<String>,
+    /// What it refuses.
+    pub deny: Vec<Entry>,
+    /// What it asks about.
+    pub ask: Vec<Entry>,
+    /// The calls it counts.
+    pub repeated: Option<Repeated>,
+}
+
+impl Judges {
+    /// What a policy's file, `written`, holds of it.
+    pub(crate) fn of_file(written: Value) -> Value {
+        const KEYS: [&str; 5] = ["description", "review", "let", "deny", "ask"];
+        let Value::Object(mut fields) = written else { return written };
+        fields.retain(|key, _| KEYS.contains(&key.as_str()));
+        Value::Object(fields)
+    }
+
+    /// Its entries that decide `decision`, in order.
+    pub fn entries(&self, decision: Decision) -> &[Entry] {
+        match decision {
+            Decision::Deny => &self.deny,
+            Decision::Ask => &self.ask,
+        }
+    }
+
+    /// Whether it judges no call (a policy made of sandbox entries).
+    pub(crate) fn is_empty(&self) -> bool {
+        self.deny.is_empty() && self.ask.is_empty() && self.repeated.is_none()
+    }
+
+    /// Whether it asks.
+    pub(crate) fn asks(&self) -> bool {
+        !self.ask.is_empty() || self.repeated.as_ref().is_some_and(|r| r.decision == Decision::Ask)
+    }
+}
+
+/// The part of a policy file that judges calls.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct BehaviourFile {
-    count: Option<Vec<Kind>>,
+struct JudgesFile {
+    /// One line: what the policy guards. The agent reads it as the reason.
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    description: String,
+    /// Beside `ask`: the question asked when nobody is there to answer.
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    review: Option<String>,
+    /// Texts named once, put where `{name}` stands in a command or a regular expression.
+    #[serde(rename = "let")]
+    named: Option<BTreeMap<String, String>>,
+    /// What is refused.
+    deny: Option<OneOrMany<Written<EntryFile>>>,
+    /// What a person is asked about.
+    ask: Option<OneOrMany<Written<EntryFile>>>,
+}
+
+/// A command alone, or with more keys.
+#[derive(Debug, Clone, JsonSchema)]
+#[serde(untagged)]
+enum Written<T> {
+    /// The command as it is typed.
+    Command(String),
+    /// The keys.
+    Keys(T),
+}
+
+// a text is the command, anything else the keys, read with their own error (an untagged enum would lose it)
+impl<'de, T: DeserializeOwned> Deserialize<'de> for Written<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Written<T>, D::Error> {
+        match Value::deserialize(d)? {
+            Value::String(command) => Ok(Written::Command(command)),
+            keys => part(&keys, "").map(Written::Keys).map_err(serde::de::Error::custom),
+        }
+    }
+}
+
+/// One thing refused or asked about: `command`; `read`, `edit` or `write`; `tool`; `run`; or `repeated`.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+struct EntryFile {
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    command: CommandFields,
+    /// Reading one of these files, with any tool or command: `**/.env`, `~/.netrc`.
+    read: Option<OneOrMany<String>>,
+    /// Changing one of these files.
+    edit: Option<OneOrMany<String>>,
+    /// Writing one of these files whole.
+    write: Option<OneOrMany<String>>,
+    /// Calling a tool, as Claude Code's permission rules name it: `WebFetch(domain:example.com)`.
+    tool: Option<OneOrMany<String>>,
+    /// Beside `read`, `edit`, `write` or `tool`: Claude Code is given the rule in its settings and decides it itself,
+    /// for its sandboxed commands too. Left out, Forge's hook decides, and says why.
+    via: Option<Settings>,
+    /// The engine's code that decides: `forge/package-add`.
+    #[schemars(regex(pattern = r"^forge/[a-z][a-z0-9-]*$"))]
+    run: Option<String>,
+    /// Beside `run`: what the code is given.
+    with: Option<RunWith>,
+    /// Beside `run`: the commands it judges; left out, every command.
+    commands: Option<OneOrMany<Written<CommandFields>>>,
+    /// Calls decided once an agent made them this many times. A call counts in the first list that holds it. Once in a
+    /// policy.
+    repeated: Option<OneOrMany<CountFile>>,
+    /// Beside `repeated`: the calls of every list together that decide.
     #[schemars(range(min = 1))]
     total: Option<u32>,
-    reset: Option<Vec<CallMatcher>>,
-    #[schemars(range(min = 1))]
-    gap: Option<u64>,
-    decision: Decision,
-    decides: Option<Vec<CallMatcher>>,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    reason: Option<String>,
-    quiet: Option<QuietFile>,
+    /// Beside `repeated`: the calls after which the counts start again.
+    reset_by: Option<OneOrMany<Written<CallFile>>>,
+    /// Beside `repeated`: the time without a counted call after which the counts start again (`1000s`, `10m`).
+    forget_after: Option<String>,
+    /// Beside `repeated`: how long nothing is decided after a decision: a time (`120s`), or `session`.
+    quiet_for: Option<String>,
 }
 
-/// Seconds, or `session`.
-#[derive(Deserialize, JsonSchema)]
-#[serde(untagged)]
-#[schemars(rename = "Quiet")]
-enum QuietFile {
-    Seconds(u64),
-    Session(QuietSession),
-}
-
-#[derive(Deserialize, JsonSchema)]
+/// Claude Code's settings.
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-enum QuietSession {
-    Session,
+enum Settings {
+    Settings,
 }
 
-impl From<BehaviourFile> for Behaviour {
-    fn from(w: BehaviourFile) -> Behaviour {
-        let (kinds, decides) = match (w.count.filter(|k| !k.is_empty()), w.decides) {
-            (Some(kinds), decides) => {
-                let at = |(k, kind): (usize, Kind)| Kind { calls_at: format!("/behaviour/count/{k}/calls"), ..kind };
-                (kinds.into_iter().enumerate().map(at).collect(), decides)
+/// What a decider is given.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct RunWith {
+    /// The fact it reads.
+    #[schemars(with = "String")]
+    fact: FactName,
+}
+
+/// Calls counted together.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct CountFile {
+    /// The count that decides; left out, the calls only count toward `total`.
+    #[schemars(range(min = 1))]
+    times: Option<u32>,
+    /// The calls.
+    of: OneOrMany<Written<CallFile>>,
+}
+
+/// A counted call: `command` or `tool`, narrowed to those that read or edit some files.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+struct CallFile {
+    #[serde(flatten, deserialize_with = "crate::fields::flat")]
+    command: CommandFields,
+    /// The tool's name: `Grep`, `mcp__serena__*`.
+    tool: Option<String>,
+    /// Only calls reading one of these files: globs and `@role`s.
+    read: Option<OneOrMany<String>>,
+    /// Only calls changing one of these files; beside `read`, either will do.
+    edit: Option<OneOrMany<String>>,
+}
+
+/// Every element, with its pointer from `at`.
+fn placed<'a, T>(list: &'a OneOrMany<T>, at: &str) -> Vec<(String, &'a T)> {
+    match list {
+        OneOrMany::One(one) => vec![(at.to_owned(), one)],
+        OneOrMany::Many(many) => many.iter().enumerate().map(|(i, one)| (ptr(at, i), one)).collect(),
+    }
+}
+
+/// The command at `at`, which must be one.
+fn command(written: &Written<CommandFields>, at: &str, named: &Named) -> Result<CommandMatcher, String> {
+    match written {
+        Written::Command(text) => CommandMatcher::typed(text, at, named),
+        Written::Keys(fields) => fields.read(at, named)?.ok_or_else(|| refused_at(at, "`command` is missing")),
+    }
+}
+
+impl CallFile {
+    fn read(&self, at: &str, named: &Named) -> Result<CallMatcher, String> {
+        let target = match (self.command.read(at, named)?, &self.tool) {
+            (Some(command), None) => CallTarget::Command(Box::new(command)),
+            (None, Some(tool)) if tool.contains('(') => {
+                let why = "a tool's name alone; its files are given by `read` and `edit`";
+                return Err(refused_at(&ptr(at, "tool"), why));
             }
-            (None, Some(calls)) => {
-                let calls_at = "/behaviour/decides".to_owned();
-                (vec![Kind { name: "decides".into(), limit: Some(1), calls, calls_at }], None)
-            }
-            (None, None) => (Vec::new(), None),
+            (None, Some(tool)) => CallTarget::Tool(Wild::new(tool)),
+            _ => return Err(refused_at(at, "a counted call is a `command` or a `tool`")),
         };
-        Behaviour {
-            kinds,
-            total: w.total,
-            reset: w.reset.unwrap_or_default(),
-            gap: w.gap,
-            decision: w.decision,
-            decides,
-            reason: w.reason,
-            quiet: w.quiet.map(|q| match q {
-                QuietFile::Seconds(s) => Quiet::Seconds(s),
-                QuietFile::Session(QuietSession::Session) => Quiet::Session,
-            }),
+        let mut files = Vec::new();
+        for (key, touches, written) in [("read", Touches::Read, &self.read), ("edit", Touches::Edit, &self.edit)] {
+            let Some(written) = written else { continue };
+            let at = ptr(at, key);
+            let read = FilePatterns::parse(written.as_slice());
+            files.push(CallFiles { touches, files: read.map_err(|e| refused_at(&ptr(&at, e.index), e.why))?, at });
         }
+        Ok(CallMatcher { target, files })
+    }
+}
+
+/// The calls at `at`.
+fn calls(list: &OneOrMany<Written<CallFile>>, at: &str, named: &Named) -> Result<Vec<CallMatcher>, String> {
+    let read = |(at, call): (String, &Written<CallFile>)| match call {
+        Written::Command(text) => {
+            let command = CommandMatcher::typed(text, &at, named)?;
+            Ok(CallMatcher { target: CallTarget::Command(Box::new(command)), files: Vec::new() })
+        }
+        Written::Keys(call) => call.read(&at, named),
+    };
+    let calls: Vec<CallMatcher> = placed(list, at).into_iter().map(read).collect::<Result<_, _>>()?;
+    if calls.is_empty() { Err(refused_at(at, "no call is given")) } else { Ok(calls) }
+}
+
+/// The seconds of `text`, the value of a time key at `at`.
+fn seconds(text: &str, at: &str) -> Result<u64, String> {
+    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a positive whole number of seconds")]
+    let whole = duration(text).filter(|s| *s >= 1.0 && s.fract() == 0.0).map(|s| s as u64);
+    whole.ok_or_else(|| refused_at(at, format!("{text} is no time in whole seconds: 90s, 10m, 2h")))
+}
+
+impl EntryFile {
+    /// Refuses, at `at`, an entry about nothing or several things, and a key beside what it does not go with.
+    fn check(&self, at: &str) -> Result<(), String> {
+        let files = self.read.is_some() || self.edit.is_some() || self.write.is_some();
+        let (tool, run, repeated) = (self.tool.is_some(), self.run.is_some(), self.repeated.is_some());
+        let about = [self.command.command.is_some(), files, tool, run, repeated];
+        if about.into_iter().filter(|given| *given).count() != 1 {
+            return Err(refused_at(at, "an entry gives one of command; read, edit or write; tool; run; repeated"));
+        }
+        let beside = [
+            ("via", self.via.is_some(), files || tool, "read`, `edit`, `write` or `tool"),
+            ("with", self.with.is_some(), run, "run"),
+            ("commands", self.commands.is_some(), run, "run"),
+            ("total", self.total.is_some(), repeated, "repeated"),
+            ("reset_by", self.reset_by.is_some(), repeated, "repeated"),
+            ("forget_after", self.forget_after.is_some(), repeated, "repeated"),
+            ("quiet_for", self.quiet_for.is_some(), repeated, "repeated"),
+        ];
+        match beside.into_iter().find(|(_, given, there, _)| *given && !there) {
+            Some((key, _, _, of)) => Err(refused_at(&ptr(at, key), format!("`{key}` goes with `{of}`"))),
+            None => Ok(()),
+        }
+    }
+
+    /// The entry it is, when it tells no command and counts no calls.
+    fn read(&self, at: &str, named: &Named) -> Result<Entry, String> {
+        let Some(run) = &self.run else { return self.calls(at).map(Entry::Calls) };
+        let commands_at = ptr(at, "commands");
+        let commands = self.commands.as_ref().map(|list| {
+            let read = placed(list, &commands_at).into_iter().map(|(at, c)| command(c, &at, named));
+            read.collect::<Result<Vec<_>, _>>()
+        });
+        let commands = commands.transpose()?;
+        if commands.as_ref().is_some_and(Vec::is_empty) {
+            return Err(refused_at(&commands_at, "no command is given: none would be judged (04.110)"));
+        }
+        Ok(Entry::Run(Run {
+            decider: run.strip_prefix("forge/").unwrap_or(run).to_owned(),
+            fact: self.with.as_ref().map(|w| w.fact.clone()),
+            commands: commands.unwrap_or_default(),
+            at: at.to_owned(),
+        }))
+    }
+
+    /// The calls it counts, `lists` being its `repeated`.
+    fn counted(
+        &self,
+        lists: &OneOrMany<CountFile>,
+        at: &str,
+        decision: Decision,
+        named: &Named,
+    ) -> Result<Repeated, String> {
+        let counts_at = ptr(at, "repeated");
+        let read = |(at, count): (String, &CountFile)| {
+            if count.times.is_none() && self.total.is_none() {
+                return Err(refused_at(&at, "without `times` or `total`, no number of calls decides"));
+            }
+            Ok(Count { times: count.times, of: calls(&count.of, &ptr(&at, "of"), named)? })
+        };
+        let counts: Vec<Count> = placed(lists, &counts_at).into_iter().map(read).collect::<Result<_, _>>()?;
+        if counts.is_empty() {
+            return Err(refused_at(&counts_at, "no call is counted"));
+        }
+        let reset_by = self.reset_by.as_ref().map(|list| calls(list, &ptr(at, "reset_by"), named)).transpose()?;
+        let forget_after = self.forget_after.as_ref().map(|t| seconds(t, &ptr(at, "forget_after"))).transpose()?;
+        let quiet_for = match self.quiet_for.as_deref() {
+            None => None,
+            Some("session") => Some(Quiet::Session),
+            Some(time) => Some(Quiet::Seconds(seconds(time, &ptr(at, "quiet_for"))?)),
+        };
+        let reset_by = reset_by.unwrap_or_default();
+        Ok(Repeated { decision, counts, total: self.total, reset_by, forget_after, quiet_for })
+    }
+
+    /// The calls told by `read`, `edit`, `write` or `tool`.
+    fn calls(&self, at: &str) -> Result<Calls, String> {
+        let settings = self.via.is_some();
+        let mut rules = Vec::new();
+        for (key, tool, paths) in [
+            ("read", FileTool::Read, &self.read),
+            ("edit", FileTool::Edit, &self.edit),
+            ("write", FileTool::Write, &self.write),
+        ] {
+            for (at, path) in paths.iter().flat_map(|p| placed(p, &ptr(at, key))) {
+                let rule = PermissionRule::parse(&format!("{tool}({path})"));
+                rules.push(rule.map_err(|e| refused_at(&at, e))?);
+            }
+        }
+        for (at, tool) in self.tool.iter().flat_map(|t| placed(t, &ptr(at, "tool"))) {
+            let rule = PermissionRule::parse(tool).map_err(|e| refused_at(&at, e))?;
+            match rule.tool() {
+                RuleTool::Named(name) if !settings => {
+                    let tools = <FileTool as strum::VariantNames>::VARIANTS.join(", ");
+                    let why =
+                        format!("Forge's hook decides the file tools ({tools}); {name} needs `via: settings` (04.95)");
+                    return Err(refused_at(&at, why));
+                }
+                RuleTool::File(file @ (FileTool::Read | FileTool::Edit | FileTool::Write)) if tool.contains('(') => {
+                    let key = file.to_string().to_lowercase();
+                    return Err(refused_at(&at, format!("files are given by `{key}: <path>` (04.95)")));
+                }
+                _ => rules.push(rule),
+            }
+        }
+        if rules.is_empty() {
+            Err(refused_at(at, "no file and no tool is given"))
+        } else {
+            Ok(Calls { rules, settings })
+        }
+    }
+}
+
+impl TryFrom<JudgesFile> for Judges {
+    type Error = String;
+
+    fn try_from(file: JudgesFile) -> Result<Judges, String> {
+        let named = Named(file.named.unwrap_or_default());
+        for name in named.0.keys() {
+            let plain = name.starts_with(|c: char| c.is_ascii_lowercase())
+                && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+            if !plain {
+                return Err(refused_at(&ptr("/let", name), "a name is lowercase letters, digits and dashes"));
+            }
+        }
+        let mut judges = Judges {
+            description: file.description,
+            review: file.review,
+            deny: Vec::new(),
+            ask: Vec::new(),
+            repeated: None,
+        };
+        for (key, decision, list) in [("/deny", Decision::Deny, file.deny), ("/ask", Decision::Ask, file.ask)] {
+            let Some(list) = list else { continue };
+            let entries = placed(&list, key);
+            if entries.is_empty() {
+                return Err(refused_at(key, "no entry is given"));
+            }
+            for (at, entry) in entries {
+                let read = match entry {
+                    Written::Command(text) => Entry::Command(Box::new(CommandMatcher::typed(text, &at, &named)?)),
+                    Written::Keys(entry) => {
+                        entry.check(&at)?;
+                        match (entry.command.read(&at, &named)?, &entry.repeated) {
+                            (Some(command), _) => Entry::Command(Box::new(command)),
+                            (None, None) => entry.read(&at, &named)?,
+                            (None, Some(_)) if judges.repeated.is_some() => {
+                                let why = "a policy has one `repeated`: its calls are counted per policy (04.118)";
+                                return Err(refused_at(&at, why));
+                            }
+                            (None, Some(lists)) => {
+                                judges.repeated = Some(entry.counted(lists, &at, decision, &named)?);
+                                continue;
+                            }
+                        }
+                    }
+                };
+                match decision {
+                    Decision::Deny => judges.deny.push(read),
+                    Decision::Ask => judges.ask.push(read),
+                }
+            }
+        }
+        Ok(judges)
     }
 }

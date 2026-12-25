@@ -14,7 +14,7 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::platform::Os as PlatformOs;
 use forge_core::relpath::relative_to;
 use forge_core::world::World;
-use forge_project::model::{Decisions, Plan, ProjectSays, UnitId};
+use forge_project::model::{Decisions, Plan, PlannedPolicy, ProjectSays, UnitId};
 use forge_project::packs::ids::{Decidable, EcosystemId, OpName};
 use forge_project::packs::model::code::kind;
 use forge_project::packs::model::items::{Os, Setup};
@@ -112,17 +112,10 @@ fn this_os() -> Option<Os> {
 
 /// 04.93: the notes of the active policies for this machine's OS, said by apply and status.
 pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
-    let os = this_os();
-    plan.policies()
-        .filter(|p| p.is_active())
-        .flat_map(|p| {
-            p.policy
-                .os_notes
-                .iter()
-                .filter(|n| Some(n.os) == os)
-                .map(|n| Note::new(NoteKind::Machine, n.says.clone()).about(&p.policy.id))
-        })
-        .collect()
+    let Some(os) = this_os() else { return Vec::new() };
+    let said =
+        |p: &PlannedPolicy<'_>| p.policy.note.on(os).map(|says| Note::new(NoteKind::Machine, says).about(&p.policy.id));
+    plan.policies().filter(|p| p.is_active()).filter_map(said).collect()
 }
 
 /// 11.48: the notes of the `FORGE_*` variables holding a value they do not take, said by apply and status.

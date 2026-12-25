@@ -4,6 +4,7 @@
 pub mod ast;
 pub mod code;
 pub mod command;
+pub mod command_pattern;
 pub mod condition;
 pub mod data;
 pub mod ecosystem;

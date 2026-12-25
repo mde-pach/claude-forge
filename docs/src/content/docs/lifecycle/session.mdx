@@ -41,12 +41,12 @@ Each prompt is also a capability trigger: see [Capabilities](../../guide/capabil
 The `pre-tool` hook decides each Bash command, file read, edit and search before it runs. Every active policy that
 judges the call decides it on its own; deny wins over ask, ask over no opinion:
 
-- **Permissions** decided by the hook refuse or ask with their reason. Permissions decided by settings are plain
-  entries in `permissions.deny` / `permissions.ask`, which Claude Code applies even where Forge does not run.
-- **Command guards** read the Bash command line parsed into simple commands — through pipes, subshells, `$(…)`,
+- **Files and tools**: reading, changing or writing a file, whatever the tool, is refused or asked about with the
+  policy's reason. Entries left to Claude Code's settings (`via: settings`) are plain entries in `permissions.deny` / `permissions.ask`, which Claude Code applies even where Forge does not run.
+- **Commands**: policies read the Bash command line parsed into simple commands — through pipes, subshells, `$(…)`,
   wrappers such as `sudo`, `xargs` or `npx`, and the scripts `sh -c` and heredocs feed to a shell — never the raw text.
   A word in a quoted argument or a commit message never triggers one.
-- **Behaviours** count Claude's own calls in the session and decide one when a count is reached (for example: several
+- **Repeated calls**: a policy may count Claude's own calls in the session and decide one when a count is reached (for example: several
   `grep`s and reads of code in a row, when Serena's code tools are available).
 - **The test-edit ask**: an edit that removes or rewrites a test that existed at the turn's start asks first, where an
   active rule guards tests.

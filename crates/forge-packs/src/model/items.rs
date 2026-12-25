@@ -9,11 +9,9 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::fields::{OneOrMany, or_default, some_one_or_many};
 use crate::hook::Saved;
 use crate::ids::{
-    ActionId, CapabilityId, CatalogueId, DataName, EcosystemId, FactName, LanguageId, OpName, PackId, RuleId, SetupId,
-    ToolId,
+    ActionId, CapabilityId, CatalogueId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId,
 };
 use crate::model::Provenance;
 use crate::model::ast::AstRule;
@@ -21,7 +19,7 @@ use crate::model::code::{Builtin, BuiltinRef, CodeRef, Reads, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
 use crate::model::grep::Grep;
-use crate::model::guard::{Behaviour, CommandMatcher};
+use crate::model::guard::Judges;
 use crate::model::keys::Keys;
 use crate::model::setup::{ActionHole, IgnoreEdit, IniEdit, JsonEdit, TomlEdit, WhyHole, YamlEdit};
 use crate::model::shell::Script;
@@ -743,57 +741,6 @@ impl Rule {
 // ---------------------------------------------------------------------------------------------------------------
 // Policies
 
-use crate::model::permission::{Decision, PermissionRule};
-
-/// How a permission reaches Claude Code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema, Default)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::wire::words)]
-pub enum Via {
-    /// Written into settings.
-    #[default]
-    Settings,
-    /// Decided by Forge's hook.
-    Hook,
-}
-
-/// A permission rule (`Tool(specifier)`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Permission {
-    /// The decision.
-    pub decision: Decision,
-    /// The permission rule as Claude Code reads it: `Tool` or `Tool(specifier)`.
-    pub rule: PermissionRule,
-    /// How it is delivered.
-    #[serde(default)]
-    pub via: Via,
-    /// Why, for the agent.
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub reason: Option<String>,
-}
-
-/// A command guard: a command, a decider of its decision, or both.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Guard {
-    /// The decision.
-    pub decision: Decision,
-    /// The commands it matches, by structure (any of them); absent: every command of the line.
-    #[serde(rename = "command", default, deserialize_with = "some_one_or_many")]
-    #[schemars(with = "Option<OneOrMany<CommandMatcher>>")]
-    pub commands: Option<Vec<CommandMatcher>>,
-    /// The engine decider that judges the matched commands (04.111); absent: matching is enough.
-    #[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]
-    pub decider: Option<String>,
-    /// The fact the decider reads.
-    #[schemars(with = "Option<String>")]
-    pub fact: Option<FactName>,
-    /// Why, for the agent.
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub reason: Option<String>,
-}
-
 /// The operating systems a sandbox entry or note applies to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
@@ -825,28 +772,38 @@ pub struct SandboxEntry {
     pub os: Option<Os>,
 }
 
-/// A note shown on one OS.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+/// What apply and status say on one OS (04.93).
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct OsNote {
-    /// The OS.
-    pub os: Os,
-    /// The note.
+pub struct Notes {
+    /// On macOS.
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub says: String,
+    pub macos: Option<String>,
+    /// On Linux.
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
+    pub linux: Option<String>,
 }
 
-/// A policy test case (04.126): a permission case (`Tool(specifier)`) or a command string; a command run among
-/// files; a list of calls.
+impl Notes {
+    /// The note for `os`.
+    pub fn on(&self, os: Os) -> Option<&str> {
+        match os {
+            Os::Macos => self.macos.as_deref(),
+            Os::Linux => self.linux.as_deref(),
+        }
+    }
+}
+
+/// A policy test case (04.126): a call; a command run among files; calls in order.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum PolicyCase {
-    /// `Tool(specifier)`, or a command.
+    /// A command, or another tool's call: `Read(.env)`, `Grep({"pattern": "x"})`.
     Text(String),
     /// A command run in a directory holding files.
     Command(CommandCase),
     /// Calls in order.
-    Calls(Vec<CallCase>),
+    Calls(CallsCase),
 }
 
 /// A command run in a directory holding files.
@@ -860,19 +817,41 @@ pub struct CommandCase {
     pub files: indexmap::IndexMap<String, String>,
 }
 
-/// One call of a list.
+/// Calls in order, the last one judged.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct CallCase {
-    /// The tool called; absent with `command`.
-    pub tool: Option<String>,
-    /// The tool's input.
-    pub input: Option<Value>,
-    /// A command.
-    pub command: Option<String>,
-    /// Seconds after the previous call.
-    #[serde(default)]
-    pub after: u64,
+pub struct CallsCase {
+    /// Each call as a case alone is written, or the time that passes before the next one (`31s`).
+    #[schemars(length(min = 1))]
+    pub calls: Vec<CallsStep>,
+}
+
+/// One step of a list of calls.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(from = "String")]
+#[schemars(with = "String", inline, description = "")]
+pub enum CallsStep {
+    /// A call.
+    Call(String),
+    /// Seconds that pass.
+    Pause(u64),
+}
+
+impl From<String> for CallsStep {
+    fn from(text: String) -> CallsStep {
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a time is positive")]
+        let seconds = crate::model::keys::duration(&text).map(|s| s as u64);
+        seconds.map_or(CallsStep::Call(text), CallsStep::Pause)
+    }
+}
+
+impl std::fmt::Display for CallsStep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CallsStep::Call(call) => f.write_str(call),
+            CallsStep::Pause(seconds) => write!(f, "{seconds}s"),
+        }
+    }
 }
 
 /// A policy's tests.
@@ -892,56 +871,10 @@ impl std::fmt::Display for PolicyCase {
         match self {
             PolicyCase::Text(t) => f.write_str(t),
             PolicyCase::Command(c) => f.write_str(&c.command),
-            PolicyCase::Calls(calls) => {
-                let each = calls.iter().map(|c| match (&c.command, &c.tool, &c.input) {
-                    (Some(cmd), _, _) => cmd.clone(),
-                    (None, tool, input) => format!(
-                        "{}({})",
-                        tool.as_deref().unwrap_or_default(),
-                        input.as_ref().map(Value::to_string).unwrap_or_default()
-                    ),
-                });
-                f.write_str(&each.collect::<Vec<_>>().join("; "))
+            PolicyCase::Calls(c) => {
+                f.write_str(&c.calls.iter().map(CallsStep::to_string).collect::<Vec<_>>().join("; "))
             }
         }
-    }
-}
-
-/// What a policy judges calls by, as its file writes it: permissions and command guards, or a behaviour alone.
-#[derive(Debug, Clone, Deserialize)]
-pub struct Judges {
-    /// One line: what it guards, the reason of an entry that gives none.
-    pub description: String,
-    /// Who reviews a decided call; `None`: anyone.
-    pub review: Option<String>,
-    /// Permission rules.
-    #[serde(default, deserialize_with = "or_default")]
-    pub permissions: Vec<Permission>,
-    /// Command guards.
-    #[serde(default, deserialize_with = "or_default")]
-    pub guards: Vec<Guard>,
-    /// A behaviour.
-    pub behaviour: Option<Behaviour>,
-}
-
-impl Judges {
-    /// What a policy's file, `written`, holds of it.
-    pub(crate) fn of_file(written: Value) -> Value {
-        const KEYS: [&str; 5] = ["description", "review", "permissions", "guards", "behaviour"];
-        let Value::Object(mut fields) = written else { return written };
-        fields.retain(|key, _| KEYS.contains(&key.as_str()));
-        Value::Object(fields)
-    }
-
-    /// Whether it judges no call (a policy made of sandbox entries).
-    pub(crate) fn is_empty(&self) -> bool {
-        self.permissions.is_empty() && self.guards.is_empty() && self.behaviour.is_none()
-    }
-
-    /// Whether it asks: its behaviour, or one of its permissions or guards.
-    pub(crate) fn asks(&self) -> bool {
-        let decisions = self.permissions.iter().map(|p| p.decision).chain(self.guards.iter().map(|g| g.decision));
-        decisions.chain(self.behaviour.iter().map(|b| b.decision)).any(|d| d == Decision::Ask)
     }
 }
 
@@ -959,7 +892,7 @@ pub struct Policy {
     /// Its sandbox entries.
     pub sandbox: Vec<SandboxEntry>,
     /// Notes per OS.
-    pub os_notes: Vec<OsNote>,
+    pub note: Notes,
     /// Its tests.
     pub tests: PolicyTests,
     /// Items it replaces.

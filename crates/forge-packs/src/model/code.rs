@@ -235,7 +235,7 @@ pub enum Reads {
 }
 
 /// A behaviour built into the engine that pack data names (spec 04): an engine function a run calls (04.72), or a
-/// decider a command guard names (04.111). The crate that implements it declares it, the composition root registers
+/// decider a policy entry names (04.111). The crate that implements it declares it, the composition root registers
 /// it with the pack code, and the loader checks each reference against the declaration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Builtin {
