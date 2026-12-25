@@ -4,8 +4,9 @@ enforce:
   - settings: ["**/package.json"]
     missing_file: empty
     check:
-      - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}."react-scripts"'
+      - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}"
         never: add
+        only: ^react-scripts$
         says: "{1} adds react-scripts (Create React App)"
 tests:
   match:
@@ -14,4 +15,7 @@ tests:
     - files: {package.json: "{\"name\": \"web\", \"dependencies\": {\"react\": \"^19.2.0\", \"react-dom\": \"^19.2.0\"}, \"devDependencies\": {\"vite\": \"^7.1.0\"}}\n"}
     - head: {package.json: "{\"name\": \"web\", \"dependencies\": {\"react\": \"^19.2.0\", \"react-scripts\": \"5.0.1\"}}\n"}
       files: {package.json: "{\"name\": \"web\", \"dependencies\": {\"react\": \"^19.2.0\", \"react-scripts\": \"5.0.1\", \"zod\": \"4.1.12\"}}\n"}
+    # another version of what is there is no addition
+    - head: {package.json: "{\"name\": \"web\", \"dependencies\": {\"react\": \"^19.2.0\", \"react-scripts\": \"5.0.0\"}}\n"}
+      files: {package.json: "{\"name\": \"web\", \"dependencies\": {\"react\": \"^19.2.0\", \"react-scripts\": \"5.0.1\"}}\n"}
   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
