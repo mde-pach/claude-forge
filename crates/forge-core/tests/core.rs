@@ -565,6 +565,21 @@ fn version_range_lowest(#[case] range: &str, #[case] want: &str) {
     assert_eq!(lowest.map(|v| v.to_string()), Some(want.to_owned()));
 }
 
+/// npm's range syntax is not Python's: what a PEP 440 specifier writes its own way is no range, and beside a comma and a
+/// space only the clause npm knows is read. A reader of both notations tells them apart first (forge-sdk's `version`).
+#[rstest]
+#[case::exact("=0.9.17", Some("0.9.17"))]
+#[case::above_a_line(">0.9", Some("0.10.0"))]
+#[case::python_equals("==0.9.17", None)]
+#[case::python_equals_a_line("==0.10.*", None)]
+#[case::python_compatible("~=0.9.17", None)]
+#[case::python_comma(">=0.9.17,<1", None)]
+#[case::python_comma_and_space(">=0.9.17, <1", Some("0.0.0"))]
+#[case::a_word("latest", None)]
+fn version_range_lowest_of_reads_npms_syntax_only(#[case] text: &str, #[case] want: Option<&str>) {
+    assert_eq!(VersionRange::lowest_of(text).map(|v| v.to_string()).as_deref(), want);
+}
+
 #[test]
 fn version_range_span() {
     let v = |s: &str| Version::parse(s).expect("a version");
