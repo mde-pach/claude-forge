@@ -955,7 +955,7 @@ fn s04_127_options_go_with_codes_of_tools_that_place_them() {
     );
     p.assert_refused_at("acme/rules/no-console.yaml", "/enforce/0/tool/options");
 
-    // Options for a tool that places no options (no `options` in `audit.effective.at`).
+    // Options for a tool that places no options (no `options_at` in `config.codes`).
     let p = Load::new();
     p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({"options": {"S307": true}}))));
     p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0/tool/options");
@@ -964,15 +964,12 @@ fn s04_127_options_go_with_codes_of_tools_that_place_them() {
 // ----- 06: config -----
 
 #[test]
-fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
+fn s06_145_b_codes_for_a_tool_that_places_none_are_refused() {
     let p = Load::new();
     let mut tool = gg();
-    // A complete audit (op, example, report, applies) with no `effective`: the tool file loads.
-    tool["audit"] = json!({
-        "op": "lint",
-        "example": "stdin",
-        "applies": {"files": ["gg.toml"]},
-    });
+    // audited, its config saying no place for codes: the tool file loads
+    tool["config"] = json!({"files": ["gg.toml"]});
+    tool["audit"] = json!("lint");
     p.pack(
         &Pack::new("t")
             .tool("gg", tool)
@@ -984,22 +981,52 @@ fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
 /// What Forge writes in a config is taken out knowing its file's name alone.
 #[test]
 fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
-    let config = |file: &str, layering: Value| {
+    let config = |file: &str, more: Value| {
         let mut tool = gg();
-        tool["config"] = merge(json!({"locations": [{"file": file}]}), layering);
+        tool["config"] = merge(json!({"files": [file]}), more);
         let p = Load::new();
         p.pack(&Pack::new("t").tool("gg", tool));
         p
     };
-    let include = json!({"layering": {"include": {"file": "gg.yaml", "key": "extends"}}});
+    let include = json!({"extends": {"key": "extends"}});
 
-    config(".ggrc", include.clone()).assert_refused_at("tools/gg.yaml", "/config/locations/0/file");
+    config(".ggrc", include.clone()).assert_refused_at("tools/gg.yaml", "/config/files/0");
     config("gg.yaml", merge(include.clone(), json!({"create": ".ggrc"})))
         .assert_refused_at("tools/gg.yaml", "/config/create");
     config("gg.yaml", include.clone()).assert_loads();
     config(".ggrc", json!({})).assert_loads();
     config("gg.yaml", merge(include, json!({"create": "gg.toml"})))
         .assert_refused_at("tools/gg.yaml", "/config/create");
+}
+/// Where codes are written says one thing: a level at a key, or a list of Forge's own file they are added to.
+#[rstest]
+#[case::no_level(json!({"extends": {"key": "extend"}, "codes": [{"on_at": "rules.{code}"}]}), "/config/codes")]
+#[case::a_list_of_the_projects(json!({"codes": [{"on_at": "select+"}]}), "/config/codes/0/on_at")]
+#[case::options_in_the_projects(json!({"on_when": "error", "codes": [{"on_at": "a.{code}", "options_at": "b.{code}"}]}),
+                                "/config/codes/0/options_at")]
+#[case::hidden_by_beside_a_level(json!({"extends": {"key": "extend"}, "on_when": "error",
+                                        "codes": [{"on_at": "rules.{code}", "hidden_by": "select"}]}),
+                                 "/config/codes/0/hidden_by")]
+#[case::unquoted(json!({"extends": {"key": "extend"}, "on_when": "error", "codes": [{"on_at": "rules.a/{code}"}]}),
+                 "/config/codes/0/on_at")]
+fn s06_145_c_a_place_for_codes_forge_cannot_write_at_is_refused(#[case] config: Value, #[case] pointer: &str) {
+    let p = Load::new();
+    let mut tool = gg();
+    tool["config"] = merge(json!({"files": ["gg.toml"]}), config);
+    p.pack(&Pack::new("t").tool("gg", tool));
+
+    p.assert_refused_at("tools/gg.yaml", pointer);
+}
+#[test]
+fn s04_46_b_settings_for_a_tool_whose_config_extends_no_file_are_refused() {
+    let p = Load::new();
+    let rule = ruff_rule(
+        &["unresolved-reference"],
+        json!({"tool": "ty", "settings": {"terminal": {"error-on-warning": true}}}),
+    );
+    p.pack(&Pack::new("t").rule("typed", rule));
+
+    p.assert_refused_at("rules/typed.yaml", "/enforce/0/tool/settings");
 }
 #[test]
 fn s06_146_options_for_a_tool_placing_no_options_are_refused() {
@@ -1152,10 +1179,12 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
 #[case("/operations/lint/findings/same_as", json!(["resource"]), "/operations/lint/findings", "resource")]
 #[case("/values/v", json!({"run": "gg/lint", "with": ["{nope}"]}), "/values/v/with/0", "{nope}")]
 #[case("/values/v", json!({"run": "gg/lint", "kept_by": ["{nope}/*.pth"]}), "/values/v/kept_by/0", "{nope}")]
-#[case("/audit", json!({"op": "nope", "example": "stdin", "applies": {}}), "/audit/op", "nope")]
-#[case("/audit", json!({"op": "lint", "example": "stdin", "applies": {},
-                        "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{name}"]}]}}),
-       "/audit/effective/at/0/pointers/0", "{name}")]
+#[case("/audit", "nope", "/audit", "nope")]
+#[case("/audit", json!({"op": "nope"}), "/audit/op", "nope")]
+#[case("/config", json!({"files": ["gg.toml"], "shown_by": "nope"}), "/config/shown_by", "nope")]
+#[case("/config", json!({"files": ["gg.toml"], "extends": {"key": "extend"}, "on_when": "error",
+                         "codes": [{"code": "^(?P<rule>.+)$", "on_at": ["rules.{name}"]}]}),
+       "/config/codes/0/on_at/0", "{name}")]
 #[case("/operations/lint/findings/lines/0", "^(?<file>.+)$", "/operations/lint/findings", "file")]
 #[case("/operations/lint/findings/lines/0", "(", "/operations/lint/findings/lines/0", "does not compile")]
 fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written(

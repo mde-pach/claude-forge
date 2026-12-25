@@ -23,9 +23,7 @@ operations:
       exits: {ok: [0], found: [1]}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 errors: {stream: stderr}
-config:
-  locations:
-    - {file: redocly.yaml}
+config: {files: [redocly.yaml]}
 
 # Forge's pinned copy: where it is downloaded from and what it is checked against.
 pin: {version: 2.62.1}

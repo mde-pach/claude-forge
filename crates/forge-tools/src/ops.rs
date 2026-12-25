@@ -149,7 +149,7 @@ pub struct OpInputs {
     /// Forge's copies of the files given, which the run reads instead (`copies`).
     pub copies: Option<Copies>,
     /// The configuration file this run is given in place of the unit's layer (08.26), by the tool's
-    /// `config.personal.arg`: no running server has it, so the command line runs.
+    /// `config.flag`: no running server has it, so the command line runs.
     pub config: Option<PathBuf>,
 }
 
@@ -349,11 +349,11 @@ impl BoundOp {
                 },
             }
         }
-        if let (Some(layer), Some(arg)) = (
+        if let (Some(layer), Some(flag)) = (
             inputs.config.as_ref().or(self.resolved.personal_layer.as_ref()),
-            self.spec.config.as_ref().and_then(|c| c.personal.arg.as_ref()),
+            self.spec.config.as_ref().and_then(|c| c.flag.as_ref()),
         ) {
-            out.push(arg.clone());
+            out.push(flag.clone());
             out.push(layer.to_string_lossy().into_owned());
         }
         out

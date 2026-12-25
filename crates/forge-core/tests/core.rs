@@ -262,9 +262,19 @@ fn segments_from_pointer(#[case] pointer: &str, #[case] want: Option<&[&str]>) {
         got.as_ref().map(Segments::segments),
         want.map(|w| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>()).as_deref()
     );
-    if let Some(k) = got {
-        assert_eq!(k.pointer(), pointer);
-    }
+}
+
+#[rstest]
+#[case::plain("rules.{code}", Some(&["rules", "{code}"][..]))]
+#[case::quoted("rules.\"{plugin}/{name}\".1", Some(&["rules", "{plugin}/{name}", "1"][..]))]
+#[case::dot_in_quotes("a.\"b.c\"", Some(&["a", "b.c"][..]))]
+#[case::unquoted_slash("rules.{plugin}/{name}", None)]
+#[case::wildcard("rules.*", None)]
+#[case::empty_name("rules..a", None)]
+#[case::unclosed("rules.\"a", None)]
+fn names_of_a_path_whose_names_are_templates(#[case] path: &str, #[case] want: Option<&[&str]>) {
+    let want = want.map(|w| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>());
+    assert_eq!(keypath::names_of(path).ok(), want);
 }
 
 #[test]

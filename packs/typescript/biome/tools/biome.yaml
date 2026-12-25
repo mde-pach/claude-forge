@@ -174,25 +174,19 @@ renamed:
     lint/nursery/noVueRefAsOperand: lint/correctness/noVueRefAsOperand
     lint/nursery/useVueValidVFor: lint/correctness/useVueValidVFor
 config:
-  locations:
-    - {file: biome.json}
-    - {file: biome.jsonc}
-  layering:
-    include: {file: biome.settings.json, key: extends, list: true, dot: true}
+  files: [biome.json, biome.jsonc]
   create: biome.json
-  personal: {arg: "--config-path", env: BIOME_CONFIG_PATH}
-audit:
-  op: lint-json
-  example: files
-  effective:
-    op: settings
-    at:
-      - {code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$', pointers: ['/linter/rules/{group}/{name}/level', '/linter/rules/{group}/{name}', '/linter/rules/{group}'], options: '/linter/rules/{group}/{name}/options'}
-    on: ["error"]
-    # a rule no config states, and one turned "on" (as a group can be), has the level Biome gives it, which it
-    # prints nowhere
-    own: [null, "on"]
-    off: [{pointer: /linter/enabled, value: false}]
-  applies:
-    files: [biome.json, biome.jsonc]
-    deps: {npm: "@biomejs/biome"}
+  extends: {key: extends, list: true}
+  codes:
+    code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$'
+    on_at: ["linter.rules.{group}.{name}.level", "linter.rules.{group}.{name}", "linter.rules.{group}"]
+    options_at: linter.rules.{group}.{name}.options
+  on_when: error
+  # a rule no config states, and one turned "on" (as a group can be), has the level Biome gives it, which it
+  # prints nowhere
+  as_the_tool_does: [null, "on"]
+  all_off: {linter.enabled: false}
+  shown_by: settings
+  flag: --config-path
+  variable: BIOME_CONFIG_PATH
+audit: lint-json

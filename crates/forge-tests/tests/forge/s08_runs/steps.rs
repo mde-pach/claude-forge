@@ -222,7 +222,7 @@ fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) {
     let log = p.sandbox().join("runs.log");
     let script = format!("cd \"./$GIT_PREFIX\" && pwd >> {} && grep -rn --include=*.txt TODO \"$PWD\"", log.display());
     let mut tool = gg_out(&script, Some(grep_findings()));
-    tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
+    tool["config"] = json!({"files": ["gg.toml"]});
     let mut run = json!({"phase": "lint", "whole": {"tool": "gg", "op": "out"}});
     if files {
         run["files"] = json!({"tool": "gg", "op": "lint"});

@@ -30,15 +30,15 @@ const PYPROJECT_RUFF: &str = "[project]\nname = \"shop\"\nversion = \"0\"\n\n[to
 fn s10_30_apply_writes_the_owned_tool_config() {
     let p = python(Some(PYPROJECT_RUFF));
     p.apply();
-    assert!(recorded_files(&p.path("forge.lock")).contains(&".forge/tools/ruff.toml".to_string()));
-    p.assert_file_has(".forge/tools/ruff.toml", "RUF063");
+    assert!(recorded_files(&p.path("forge.lock")).contains(&".forge/tools/ruff.settings.toml".to_string()));
+    p.assert_file_has(".forge/tools/ruff.settings.toml", "RUF063");
 }
 
 #[test]
 fn s10_31_the_projects_config_includes_forges() {
     let p = python(Some(PYPROJECT_RUFF));
     p.apply();
-    p.assert_file_has("pyproject.toml", "extend = \".forge/tools/ruff.toml\"");
+    p.assert_file_has("pyproject.toml", "extend = \"./.forge/tools/ruff.settings.toml\"");
     p.assert_file_has("pyproject.toml", "line-length = 100");
     let includes = record_table(&p.path("forge.lock"), "includes");
     let ruff = includes.iter().find(|i| text_of(i, "tool") == Some("ruff")).expect("a ruff include");
@@ -56,7 +56,7 @@ fn s10_31_the_projects_config_includes_forges() {
     let ruff = includes.iter().find(|i| text_of(i, "tool") == Some("ruff")).expect("a ruff include");
     let file = text_of(ruff, "file").expect("file");
     assert_eq!(created(&p, file), Some(true));
-    p.assert_file_has(file, ".forge/tools/ruff.toml");
+    p.assert_file_has(file, ".forge/tools/ruff.settings.toml");
 }
 
 #[test]

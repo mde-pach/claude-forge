@@ -256,7 +256,7 @@ fn s10_83_d_an_answer_is_kept_when_the_write_changes_what_a_setup_edits() {
     t.expect_screen("add acme.level?").press(&[Key::Right, Key::Enter]).expect_screen("Why skip it?");
     t.send("not our level").press(&[Key::Enter]);
     t.finish().success();
-    p.assert_file_has("ruff.toml", ".forge/tools/ruff.toml").assert_file_lacks("ruff.toml", "acme");
+    p.assert_file_has("ruff.toml", ".forge/tools/ruff.settings.toml").assert_file_lacks("ruff.toml", "acme");
     p.assert_file_has("forge.yaml", "acme/level: {off: \"not our level\"}");
 }
 
@@ -273,6 +273,7 @@ fn s10_83_e_a_no_to_one_tool_leaves_the_other_its_place_in_the_same_file() {
     t.expect_screen("Forge's ty settings").press(&[Key::Right, Key::Enter]);
     t.expect_screen("mark forge.lock and").press(&[Key::Enter]);
     t.finish().success();
-    p.assert_file_has("pyproject.toml", ".forge/tools/ruff.toml").assert_file_lacks("pyproject.toml", "forge/tools/ty");
+    p.assert_file_has("pyproject.toml", ".forge/tools/ruff.settings.toml")
+        .assert_file_lacks("pyproject.toml", "forge/tools/ty");
     p.assert_file_has("forge.yaml", "declined at forge apply");
 }

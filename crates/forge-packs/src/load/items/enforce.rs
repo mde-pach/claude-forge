@@ -65,12 +65,17 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ct
     if codes.is_empty() && t.settings.as_ref().is_none_or(Map::is_empty) {
         ctx.issues.error(file, p.clone(), "a tool enforcement switches codes on, gives settings, or both (04.43)");
     }
+    let own = spec.and_then(|x| x.config.as_ref()).is_some_and(|c| c.is_written() && c.extends.is_none());
+    if own && t.settings.as_ref().is_some_and(|s| !s.is_empty()) {
+        let why = format!("{tool}'s config extends no file, so Forge has none to write settings in (04.46)");
+        ctx.issues.error(file, ptr(&p, "settings"), why);
+    }
     let places = spec.map(Tool::code_places);
     if !codes.is_empty() && places.is_some_and(|c| !c.codes) {
         ctx.issues.error(
             file,
             ptr(&p, "codes"),
-            format!("the tool {tool} declares no place for codes (audit.effective.at), so a rule cannot switch its codes on (06.145)"),
+            format!("the tool {tool} declares no place for codes (config.codes), so a rule cannot switch its codes on (06.145)"),
         );
     }
     for code in t.options.iter().flat_map(|o| o.keys()).filter(|c| !codes.contains(*c)) {
@@ -84,7 +89,7 @@ pub(super) fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ct
         ctx.issues.error(
             file,
             ptr(&p, "options"),
-            format!("the tool {tool} declares no place for a code's options (audit.effective.at options) (06.146)"),
+            format!("the tool {tool} declares no place for a code's options (config.codes options_at) (06.146)"),
         );
     }
     Some(ToolCheck {

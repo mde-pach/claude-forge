@@ -381,6 +381,9 @@ pub enum Site {
     /// A tool's `on_path_when`.
     #[strum(to_string = "on_path_when")]
     OnPath,
+    /// The `also_when` of a tool's audit.
+    #[strum(to_string = "audit also_when")]
+    Audit,
     /// A rule's `when`.
     #[strum(to_string = "rule when")]
     Rule,

@@ -309,7 +309,7 @@ chapter that restates a term uses this definition.
 - **Fingerprint**: a sha256 of Forge's version and a server's full configuration; a running server with another is
   stale (06).
 - **Fix**: an action a rule declares that repairs what it reports; runs apply it as their run policy allows (04).
-- **Forge's layer**: `.forge/tools/<file>`, Forge's owned tool configuration of the settings the project's rules
+- **Forge's layer**: `.forge/tools/<tool>.settings.<extension>`, Forge's owned tool configuration of the settings the project's rules
   need (06).
 - **Full report**: `forge check --all`, a run of trigger `full-report`: every active rule on every project file (08).
 - **Gate**: one of the two tests a capability passes to reach the agent: active, relevant (05).
@@ -346,7 +346,6 @@ chapter that restates a term uses this definition.
   (06).
 - **Launcher (of a tool)**: the script on the agent's `PATH`, named as a tool's executable, that runs the agent's own
   call of the tool as Forge's rules run it (06.102).
-- **Layering**: how Forge's settings reach a tool: `include` or `owned-keys` (06).
 - **Level**: `project` (one repository) or `user` (the person's Claude Code configuration): where a pack applies, which
   hook entries answer, and where apply writes (02, 09, 10).
 - **Load issue**: a problem found while loading packs, with its file, a JSON pointer and a message; it stops the
@@ -398,7 +397,7 @@ chapter that restates a term uses this definition.
 - **Person text**: what a command prints for the person: its report on stdout, its `forge: ` lines on stderr (11).
 - **Personal**: the decision that leaves an item to each person; it binds only those who take it (07).
 - **Personal file**: `.forge/personal/forge.yaml`, the person's own decisions, never committed (07).
-- **Personal layer**: `.forge/personal/tools/[<dir>/]<file>`, the tool configuration of the rules this person takes
+- **Personal layer**: `.forge/personal/tools/[<dir>/]<tool>.settings.<extension>`, the tool configuration of the rules this person takes
   (06).
 - **Phase**: when a `run` enforcement runs, in order: format, lint, codegen, typecheck, migration, test (08).
 - **Pin**: the one release of a tool, or of Forge, that Forge supplies, with its checksum (06, 12).

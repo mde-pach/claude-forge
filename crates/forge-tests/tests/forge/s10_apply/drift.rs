@@ -85,14 +85,14 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     p.commit("init");
     p.apply();
     let pyproject = p.read("pyproject.toml");
-    p.file("pyproject.toml", &pyproject.replace("extend = \".forge/tools/ruff.toml\"\n", ""));
+    p.file("pyproject.toml", &pyproject.replace("extend = \"./.forge/tools/ruff.settings.toml\"\n", ""));
     let out = p.forge(["diff"]).stdout;
     assert!(out.contains("tool.ruff.extend is absent"), "{out}");
     // Without a terminal or --yes the include is not written back: 05.72's line; exit 1 (11, "a confirmation was
     // needed without a terminal").
     p.forge(["apply"]).exit(1).stderr_has("setup is incomplete; re-run with --yes");
     p.apply();
-    p.assert_file_has("pyproject.toml", "extend = \".forge/tools/ruff.toml\"");
+    p.assert_file_has("pyproject.toml", "extend = \"./.forge/tools/ruff.settings.toml\"");
 
     // Owned keys: one includes entry per key; drift names the file, the key, its recorded and actual value.
     let includes = record_table(&p.path("forge.lock"), "includes");
@@ -155,7 +155,7 @@ fn s10_73_each_drift_is_one_line_in_the_words_of_its_kind() {
     p.file(".claude/settings.local.json", &local.to_string());
     let (block, include) = (p.read(".pre-commit-config.yaml"), p.read("pyproject.toml"));
     p.file(".pre-commit-config.yaml", &block.replace("check --changed", "check --all"));
-    p.file("pyproject.toml", &include.replace(".forge/tools/ruff.toml", "mine.toml"));
+    p.file("pyproject.toml", &include.replace("./.forge/tools/ruff.settings.toml", "mine.toml"));
     let mut want = vec![
         format!("{NORMS}: modified since forge wrote it"),
         ".claude/rules/forge-beta.md: missing".to_owned(),
@@ -163,17 +163,18 @@ fn s10_73_each_drift_is_one_line_in_the_words_of_its_kind() {
         ".claude/settings.json: permissions.ask \"Edit(forge.lock)\" is missing".to_owned(),
         format!(".claude/settings.local.json: sandbox.{SANDBOX_KEY} is false (forge wrote true)"),
         ".pre-commit-config.yaml: forge's block was modified".to_owned(),
-        "pyproject.toml: tool.ruff.extend is \"mine.toml\" (forge wrote \".forge/tools/ruff.toml\")".to_owned(),
+        "pyproject.toml: tool.ruff.extend is \"mine.toml\" (forge wrote \"./.forge/tools/ruff.settings.toml\")"
+            .to_owned(),
     ];
     want.sort();
     assert_eq!(drift(), want);
 
     p.file(".pre-commit-config.yaml", &unmarked(&block));
-    p.file("pyproject.toml", &include.replace("extend = \".forge/tools/ruff.toml\"\n", ""));
+    p.file("pyproject.toml", &include.replace("extend = \"./.forge/tools/ruff.settings.toml\"\n", ""));
     let gone = drift();
     for line in [
         ".pre-commit-config.yaml: forge's block markers are gone; remove its lines by hand",
-        "pyproject.toml: tool.ruff.extend is absent (forge wrote \".forge/tools/ruff.toml\")",
+        "pyproject.toml: tool.ruff.extend is absent (forge wrote \"./.forge/tools/ruff.settings.toml\")",
     ] {
         assert!(gone.iter().any(|l| l == line), "no line {line:?} in {gone:#?}");
     }

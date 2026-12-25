@@ -1,6 +1,6 @@
 //! `openapi-lint`: the run's OpenAPI documents through the pinned Redocly CLI (its config is there, or no Spectral
 //! ruleset) and the pinned Spectral CLI (a ruleset of its is there), each tool's config files being its tool file's
-//! `config.locations`; errors count, on the lines the change adds, so its candidates are taken as they are.
+//! `config.files`; errors count, on the lines the change adds, so its candidates are taken as they are.
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, Location};
 use forge_sdk::tools::ToolCall;

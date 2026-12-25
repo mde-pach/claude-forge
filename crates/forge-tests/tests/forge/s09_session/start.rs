@@ -102,9 +102,9 @@ fn s09_27_personal_layers_are_given_by_variable_or_by_option() {
         .lines()
         .find(|l| l.starts_with("export TY_CONFIG_FILE="))
         .unwrap_or_else(|| panic!("no TY_CONFIG_FILE line:\n{env}"));
-    assert!(ty.ends_with(".forge/personal/tools/ty.toml"), "{ty}");
+    assert!(ty.ends_with(".forge/personal/tools/ty.settings.toml"), "{ty}");
     assert!(
-        context.contains("run ruff with --config .forge/personal/tools/ruff.toml"),
+        context.contains("run ruff with --config .forge/personal/tools/ruff.settings.toml"),
         "no ruff option in the context:\n{context}"
     );
 }

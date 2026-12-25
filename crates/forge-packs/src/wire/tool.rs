@@ -9,9 +9,11 @@ use serde::{Deserialize, Deserializer};
 
 use super::OneOrMany;
 use super::condition::Condition;
+use crate::fields::part;
+use crate::ids::OpName;
 use crate::model::package::Package;
 use crate::model::support::{Operation, Source};
-use crate::model::tool_audit::Audit;
+use crate::model::tool_audit::ExampleConfig;
 use crate::model::tool_config::Config;
 use crate::model::tool_pin::{Installer, PinFile};
 use crate::model::tool_release::{ByRelease, Releases};
@@ -67,6 +69,43 @@ pub(crate) struct ToolFile {
     pub(crate) requires: Option<OneOrMany<Package>>,
     /// The tool Forge prefers to this one for the same job, and the move to it (05.107).
     pub(crate) preferred: Option<Preferred>,
+}
+
+/// How a rule's tests are tried on the project's tool: the operation run on each, by its name alone or with more about
+/// it. One that reads standard input gets a test there; another gets its files, written in the project while the audit
+/// runs.
+#[derive(Debug, Clone, JsonSchema)]
+#[schemars(untagged)]
+pub(crate) enum Audit {
+    /// The operation.
+    #[schemars(with = "String")]
+    Op(OpName),
+    /// The operation, and more.
+    With(Box<AuditWith>),
+}
+
+// a name is the one, a mapping the other, each read with its own error
+impl<'de> Deserialize<'de> for Audit {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Audit, D::Error> {
+        let read = match serde_json::Value::deserialize(d)? {
+            op @ serde_json::Value::String(_) => part(&op, "").map(Audit::Op),
+            with => part(&with, "").map(|w| Audit::With(Box::new(w))),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AuditWith {
+    /// The operation run on each test; its `findings` say what it reports.
+    #[schemars(with = "String")]
+    pub(crate) op: OpName,
+    /// Rules are audited in a unit that has one of the tool's config files or depends on its package, and in one where
+    /// this holds.
+    pub(crate) also_when: Option<Condition>,
+    /// The config file that names a test, for a tool whose command line does not.
+    pub(crate) example_config: Option<ExampleConfig>,
 }
 
 /// The tool Forge prefers, and the move to it.

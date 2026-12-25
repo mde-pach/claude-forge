@@ -60,7 +60,7 @@ then a key or file check, then a command.
 ### `tool`: the project's own tool
 
 The rule names codes of a tool the project already runs. Forge writes them, switched on at a blocking level, into its
-layer of the tool's config (`.forge/tools/<file>`), which the project's config includes; the tool-config audit checks
+layer of the tool's config (`.forge/tools/<tool>.settings.<extension>`), which the project's config includes; the tool-config audit checks
 that the config the tool runs with reports them as errors.
 
 ```yaml
@@ -100,7 +100,7 @@ On `ast-grep`, `stand_in: true` marks a pattern used only where the rule's `tool
 
 ### `keys`: configuration values
 
-`keys` reads configuration files by format (or a tool's config locations) and asserts values at key paths, usually
+`keys` reads configuration files by format (or a tool's config files) and asserts values at key paths, usually
 against the change's base, so a config is not loosened:
 
 ```yaml

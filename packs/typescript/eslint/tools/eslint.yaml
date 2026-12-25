@@ -85,36 +85,23 @@ env: {CLAUDE_FORGE_LAYER: says}
 config:
   # the project's config on the releases before 9: found, the project is configured, and Forge writes nothing to it
   0.0.0:
-    locations:
-      - {file: .eslintrc.js}
-      - {file: .eslintrc.cjs}
-      - {file: .eslintrc.yaml}
-      - {file: .eslintrc.yml}
-      - {file: .eslintrc.json}
-      - {file: .eslintrc}
-      - {file: package.json, table: eslintConfig}
+    files:
+      - .eslintrc.js
+      - .eslintrc.cjs
+      - .eslintrc.yaml
+      - .eslintrc.yml
+      - .eslintrc.json
+      - .eslintrc
+      - {file: package.json, key: eslintConfig}
   9.0.0:
-    locations:
-      - {file: eslint.config.js}
-      - {file: eslint.config.mjs}
-      - {file: eslint.config.cjs}
-      - {file: eslint.config.ts}
-      - {file: eslint.config.mts}
-      - {file: eslint.config.cts}
-    layering:
-      include: {file: eslint.config.mjs, dot: true}
-    create: eslint.config.mjs
-    personal: {arg: "-c"}
-audit:
-  op: lint-files
-  example: files
-  effective:
-    op: settings
-    at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"], options: "/rules/{rule}/1"}]
-    on: [2, 1, "error", "warn"]
-  applies:
     files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
-    deps: {npm: eslint}
+    create: eslint.config.mjs
+    extends: true
+    codes: {on_at: "rules.{code}", options_at: "rules.{code}.1"}
+    on_when: [2, 1, error, warn]
+    shown_by: settings
+    flag: -c
+audit: lint-files
 language_server:
   language: typescript
   label: ESLint

@@ -57,7 +57,7 @@ Apply reads the repository's facts, activates the packs whose conditions hold, a
 Commit `forge.yaml`, `forge.lock`, `.forge/` (Forge writes `.forge/personal/.gitignore`, so your personal directory
 stays out), `.claude/rules/forge-*.md`, `.claude/settings.json`, `.mcp.json` when written, and the files accepted
 setups changed. Apply ends by listing every one of them this apply changed or deleted, and nothing git ignores:
-`forge: applied 3 change(s); to commit: .claude/rules/forge-python.md, .forge/tools/ruff.toml, forge.lock, ruff.toml`.
+`forge: applied 3 change(s); to commit: .claude/rules/forge-python.md, .forge/tools/ruff.settings.toml, forge.lock, ruff.toml`.
 
 Run `forge apply --dry-run` first to see the change set without writing or asking anything. Run `forge apply` again
 whenever packs, decisions or the repository change; with nothing to do it prints `forge: up to date`.

@@ -289,11 +289,6 @@ impl Segments {
             .map(Segments)
     }
 
-    /// As a JSON pointer (RFC 6901).
-    pub fn pointer(&self) -> String {
-        self.0.iter().map(|s| format!("/{}", escape(s))).collect()
-    }
-
     /// The segments.
     pub fn segments(&self) -> &[String] {
         &self.0
@@ -352,6 +347,22 @@ fn needs_quotes(name: &str) -> bool {
     name.is_empty()
         || name.trim() != name
         || name.chars().any(|c| matches!(c, '.' | '|' | '*' | '"' | '/' | '[' | ']' | '{' | '}' | ',' | '=' | '\\'))
+}
+
+/// The names of a key path that names one key, for a text whose names are templates: `rules."{plugin}/{name}"` is
+/// `rules` and `{plugin}/{name}`. A name with a character the language gives a meaning, its braces aside, is quoted.
+pub fn names_of(path: &str) -> Result<Vec<String>, String> {
+    let name = |part: &str| {
+        let part = part.trim();
+        if part.starts_with('"') {
+            return unquote(part).ok_or_else(|| format!("key {path}: {part} is not one quoted name"));
+        }
+        if needs_quotes(&part.replace(['{', '}'], "")) {
+            return Err(format!("key {path}: write the name {part:?} in quotes"));
+        }
+        Ok(part.to_owned())
+    };
+    split_top(path, '.').into_iter().map(name).collect()
 }
 
 /// Written as a key path's text.

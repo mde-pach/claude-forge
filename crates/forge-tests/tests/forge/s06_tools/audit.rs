@@ -84,7 +84,7 @@ fn s06_107_an_audit_refused_as_code_too_new_is_unavailable() {
 
 #[test]
 fn s06_108_a_code_the_config_switches_off_is_unsatisfied() {
-    let p = audited(matching(), "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nignore = [\"S307\"]\n");
+    let p = audited(matching(), "extend = \".forge/tools/ruff.settings.toml\"\n\n[lint]\nignore = [\"S307\"]\n");
 
     let status = audits_after_apply(&p);
 
@@ -111,16 +111,13 @@ fn s06_109_audit_examples_are_removed_afterwards() {
 /// `t/no-todo` of its code `TODO` tried on two files.
 fn audited_gg(mut tool: Value) -> Pack {
     tool["config"] = json!({
-        "locations": [{"file": "gg.toml"}],
-        "layering": {"include": {"file": "gg.toml", "key": "extend"}},
+        "files": ["gg.toml"],
         "create": "gg.toml",
+        "extends": {"key": "extend"},
+        "codes": {"on_at": "rules.{code}"},
+        "on_when": "error",
     });
-    tool["audit"] = json!({
-        "op": "out",
-        "example": "file",
-        "effective": {"at": [{"code": "^(?P<rule>.+)$", "pointers": ["/rules/{rule}"]}], "on": ["error"]},
-        "applies": {"files": ["gg.toml"]},
-    });
+    tool["audit"] = json!("out");
     let rule = json!({
         "description": "No TODO.",
         "scope": {"files": ["**/*.txt"]},
@@ -184,13 +181,11 @@ fn s06_111_c_a_no_match_test_with_the_code_is_unsatisfied_and_long_texts_are_cut
 }
 
 #[test]
-fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
+fn s06_112_a_rule_without_match_tests_or_a_config_that_says_its_codes_is_skipped() {
     let p = audited(json!({"no_match": [file_case("app.py", "x = 1\n")]}), "line-length = 100\n");
     let mut ruff = bundled_for_a_project(RUFF);
-    // Without its reading (`effective.op`); `effective.at` stays: rules switch ruff's codes on (06.145).
-    let effective = ruff["audit"]["effective"].as_object_mut().expect("ruff's audit reads the effective config");
-    effective.remove("op");
-    effective.remove("text");
+    // no operation prints its config, and a config file does not say what else takes a listed code away (06.108)
+    ruff["config"].as_object_mut().expect("ruff's config").remove("shown_by");
     p.pack(&Pack::new("u").tool("ruff", ruff));
 
     let status = audits_after_apply(&p);
@@ -200,7 +195,7 @@ fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
 
 #[test]
 fn s06_113_an_unsatisfied_audit_leaves_the_rule_not_enforced_by_the_tool_and_says_why() {
-    let p = audited(matching(), "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nignore = [\"S307\"]\n");
+    let p = audited(matching(), "extend = \".forge/tools/ruff.settings.toml\"\n\n[lint]\nignore = [\"S307\"]\n");
     p.apply();
 
     let run = p.forge(["status"]);
@@ -281,7 +276,7 @@ fn s06_108_b_eslint_says_which_codes_are_on_for_the_files_of_the_rule() {
     // the plugin under a name of the project's; one code off where the rule holds, another beside it, one a warning
     p.file(
         "eslint.config.js",
-        "import tseslint from \"typescript-eslint\";\nimport { forge } from \"./.forge/tools/eslint.config.mjs\";\n\n\
+        "import tseslint from \"typescript-eslint\";\nimport { forge } from \"./.forge/tools/eslint.settings.mjs\";\n\n\
          export default [\n  ...forge([{ plugins: { ts: tseslint.plugin } }]),\n  \
          { files: [\"src/**\"], rules: { eqeqeq: \"off\", \"no-var\": \"warn\" } },\n  \
          { files: [\"tool.js\"], rules: { \"no-eval\": \"off\" } },\n];\n",
@@ -321,7 +316,7 @@ fn s06_108_c_oxlint_and_biome_say_which_codes_are_on() {
     let p = npm_project(json!({"oxlint": "1.90.0", "oxlint-tsgolint": "7.0.2009", "@biomejs/biome": "2.6.3"}), &pack);
     // the project's own code has what a rule forbids: an audit judges its tests alone
     p.file("tool.js", "debugger;\n");
-    p.file(".oxlintrc.json", r#"{"extends": ["./.forge/tools/oxlintrc.json"], "rules": {"no-eval": "off"}}"#);
+    p.file(".oxlintrc.json", r#"{"extends": ["./.forge/tools/oxlint.settings.json"], "rules": {"no-eval": "off"}}"#);
     p.file(
         "biome.json",
         r#"{
@@ -403,7 +398,7 @@ fn s06_108_e_the_config_read_is_the_one_of_the_place_the_test_is_written_at() {
     p.file("__tests__/a.js", "export const c = 1;\n");
     p.file(
         "eslint.config.js",
-        "import { forge } from \"./.forge/tools/eslint.config.mjs\";\n\n\
+        "import { forge } from \"./.forge/tools/eslint.settings.mjs\";\n\n\
          export default [\n  ...forge([]),\n  { files: [\"__tests__/**\"], rules: { eqeqeq: \"off\" } },\n];\n",
     );
     p.apply();

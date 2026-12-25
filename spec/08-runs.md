@@ -367,7 +367,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `facts` | name → value | the unit's known facts |
 | `data` | name → parsed value | the declared data, in its consumer's schema |
 | `tools` | id → resolved invocation or unavailable note | the declared tools (chapter 06); the note is 06.29's |
-| `config` | id → list of `{file, format, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56) |
+| `config` | id → list of `{file, format, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.files`, 06.56) |
 | `active_rules` | list of rule ids, sorted | the rules active in the unit whose `when` holds on this machine, whatever the run selects (the engine passes the list; an extension's own data says what it does with it) |
 | `active_packs` | list of pack ids, sorted | the packs active in the unit: which packs are active together (a service pack of a language beside the packs reading a service) |
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |

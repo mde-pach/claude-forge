@@ -247,6 +247,7 @@ A list of one may be written without its brackets.
 | setup `when` | run (apply, 05.67) | — |
 | setup action `when` (05) | run (apply, 05.67) | — |
 | `on_path_when` (06.101) | plan | run atoms |
+| audit `also_when` (06.105) | plan | run atoms |
 | rule `when` | run | — |
 | enforcement `when` (04.76) | run | — |
 | substitute `when` (06.26) | run | — |

@@ -15,7 +15,7 @@ use crate::model::ecosystem::EnvEntry;
 use crate::model::package::{Package, PackageOf};
 use crate::model::support::{Errors, FromTool, Operation, Source, Substitute, Tool, Usage};
 use crate::model::tool_audit::Audit;
-use crate::model::tool_config::{Config, DialectKind, Location, Within};
+use crate::model::tool_config::{Config, Within};
 use crate::model::tool_pin::Pin;
 use crate::model::tool_release::Codes;
 use crate::model::tool_serve::LanguageServer;
@@ -219,9 +219,7 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
     check_releases(&w, &file, ctx);
     check_templates(&w, &file, ctx);
     check_values(w.values.as_ref(), &file, ctx);
-    if let Some(audit) = &w.audit {
-        check_audit(audit, &operations, &file, ctx);
-    }
+    let audit = w.audit.take().map(|a| audit(a, &operations, &file, ctx));
     let usage = match w.usage.take() {
         None => Usage::Default,
         Some(None) => Usage::None,
@@ -236,8 +234,9 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
             "a tool with operations declares `errors: {stream, lines?}`: where and how its failure reads (06.73)",
         );
     }
-    let config_of =
-        |from: Option<&Version>, c| config(c, &from.map_or("/config".to_owned(), |v| ptr("/config", v)), &file, ctx);
+    let config_of = |from: Option<&Version>, c| {
+        config(c, &from.map_or("/config".to_owned(), |v| ptr("/config", v)), &operations, &file, ctx)
+    };
     let configs = w.config.take().unwrap_or_default().map(config_of);
     let newest = configs.values().next_back().cloned();
     let pin = if origin == Origin::Bundled { compile_pin(&w, package.as_ref(), &id, &file, ctx) } else { bundled_pin };
@@ -279,7 +278,7 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
         codes: Codes { added: std::mem::take(&mut w.codes), renamed: std::mem::take(&mut w.renamed) },
         config: newest,
         configs,
-        audit: w.audit.take(),
+        audit,
         pin,
         language_server: w.language_server.take(),
         mcp,
@@ -290,40 +289,32 @@ fn tool(t: ReadTool, pinned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
     }
 }
 
-/// A `config` section, the format of each of its locations resolved. What Forge writes in a project's config is taken
-/// out with no pack read, the file's name alone saying its dialect (06.149): each config it may write in has a name
-/// that says the tool's.
-pub(super) fn config(mut c: Config, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Config {
-    c.locations = locations(c.locations, p, file, ctx);
-    if c.layering.is_none() {
-        return c;
-    }
-    let places = c.locations.iter().enumerate().map(|(i, l)| (ptr(&ptr(&ptr(p, "locations"), i), "file"), &l.file));
-    for (at, name) in places.chain(c.create.iter().map(|name| (ptr(p, "create"), name))) {
-        let said = DialectKind::of_config(name);
-        if said.is_none() || said != c.dialect() {
-            let m =
-                format!("{name}: its extension does not say the format the tool's settings are written in (06.149)");
-            ctx.issues.error(file, at, m);
-        }
-    }
-    c
-}
-
-/// Config locations written under `p`, each with the format the `config-formats` data gives its file: a table is read
-/// in it, so its file has one.
-pub(super) fn locations(mut all: Vec<Location>, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Vec<Location> {
-    for (i, l) in all.iter_mut().enumerate() {
+/// A `config` section written at `p`, each of its files with the format the `config-formats` data gives it: a key is
+/// read in it, so its file has one.
+fn config(
+    mut c: Config,
+    p: &str,
+    operations: &BTreeMap<OpName, Operation>,
+    file: &FileRef,
+    ctx: &mut Ctx<'_>,
+) -> Config {
+    for (i, l) in c.files.iter_mut().enumerate() {
         l.format = ctx.names.engine.format_of(&l.file);
         if l.format.is_none() && matches!(l.within, Within::Table(_)) {
             let why = "has no format: a config-formats entry gives it by its name or extension (03.59)";
-            ctx.issues.error(file, ptr(&ptr(&ptr(p, "locations"), i), "file"), format!("{} {why}", l.file));
+            ctx.issues.error(file, ptr(&ptr(p, "files"), i), format!("{} {why}", l.file));
         }
         if let (Within::Table(name), Some(DataFormat::Ini)) = (&l.within, l.format) {
             l.within = Within::Section(name.segments().join("."));
         }
     }
-    all
+    for (at, why) in c.wrong() {
+        ctx.issues.error(file, format!("{p}{at}"), why);
+    }
+    if let Some(shown) = &c.shown_by {
+        declared_op(shown.op().as_str(), operations, file, format!("{p}/shown_by{}", shown.op_at()), ctx);
+    }
+    c
 }
 
 fn substitute(s: &wt::Substitute, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Option<Substitute> {
@@ -332,26 +323,18 @@ fn substitute(s: &wt::Substitute, p: String, file: &FileRef, ctx: &mut Ctx<'_>) 
     Some(Substitute { tool, when })
 }
 
-/// The `audit` section: its operations are the tool's, the audited one says its findings, its texts name parts of its
-/// codes.
-fn check_audit(a: &Audit, operations: &BTreeMap<OpName, Operation>, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let audited = declared_op(a.op.as_str(), operations, file, "/audit/op".into(), ctx);
+/// The `audit` section: its operation is one of the tool's, which says its findings.
+fn audit(a: wt::Audit, operations: &BTreeMap<OpName, Operation>, file: &FileRef, ctx: &mut Ctx<'_>) -> Audit {
+    let (at, op, also_when, example_config) = match a {
+        wt::Audit::Op(op) => ("/audit", op, None, None),
+        wt::Audit::With(a) => ("/audit/op", a.op, a.also_when, a.example_config),
+    };
+    let audited = declared_op(op.as_str(), operations, file, at.into(), ctx);
     if audited.and_then(|op| operations.get(&op)).is_some_and(|o| o.findings.is_none()) {
-        ctx.issues.error(file, "/audit/op", format!("{} says no findings, so nothing audits its codes (06.110)", a.op));
+        ctx.issues.error(file, at, format!("{op} says no findings, so nothing audits its codes (06.110)"));
     }
-    for eco in a.applies.deps.keys() {
-        ctx.resolve::<EcosystemId>(eco.as_str(), file, ptr("/audit/applies/deps", eco));
-    }
-    let Some(effective) = &a.effective else { return };
-    if let Some(op) = &effective.op {
-        declared_op(op.as_str(), operations, file, "/audit/effective/op".into(), ctx);
-    }
-    for (i, at) in effective.at.iter().enumerate() {
-        for (pointer, name) in at.unknown() {
-            let why = format!("{{{name}}} is neither the code nor a named group of its pattern (06.145)");
-            ctx.issues.error(file, format!("/audit/effective/at/{i}{pointer}"), why);
-        }
-    }
+    let also_when = also_when.map(|c| ctx.plan(Some(&c), file, "/audit/also_when".into(), Site::Audit));
+    Audit { op, also_when, example_config }
 }
 
 /// The values the texts of an entry of `values` name are values of the tool (06.150).

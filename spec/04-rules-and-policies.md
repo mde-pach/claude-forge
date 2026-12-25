@@ -175,7 +175,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (chapter 06, chapter 10): its codes switched on at a blocking level, each with its `options` (04.127), and
   `settings` merged in (maps deeply, lists joined, each item once).
 - **04.46** `settings` is a map in the tool's configuration schema, relative to the tool's own table; codes are never
-  switched on, nor given options, through `settings`.
+  switched on, nor given options, through `settings`. A tool whose config extends no file (06.64) takes no `settings`:
+  Forge has no file of its own to write them in.
 - **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes
   are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
   the audit (chapter 06).
@@ -189,7 +190,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   tool, active or not; only its codes (and a finding without one, 06.72) count, so the tool is Forge's engine for its rules, never the project's linter.
 - **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
   apply writes the code switched on at a blocking level and its value, as given, where the tool file's
-  `audit.effective.at` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome
+  `config.codes` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome
   `{level, options: <value>}`). A code in `options` that is not in `codes`, or options for a tool that places no
   options, are refused at load;
   a code's options never go in `settings`.

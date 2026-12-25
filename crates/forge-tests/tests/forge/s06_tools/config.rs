@@ -82,7 +82,7 @@ fn s06_59_forges_layer_is_the_base_then_the_merged_snippets() {
 
     p.apply();
 
-    let layer = p.read(".forge/tools/ruff.toml");
+    let layer = p.read(".forge/tools/ruff.settings.toml");
     assert!(layer.starts_with("[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]"), "{layer}");
     // Counted in `extend-select` alone: the bundled python pack also names T201 elsewhere (its per-file ignores).
     let selected = layer.lines().find(|l| l.starts_with("extend-select")).unwrap_or_default();
@@ -96,12 +96,12 @@ fn s06_60_no_run_or_hook_writes_forges_layer() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
     p.file("ruff.toml", "line-length = 100\n");
     p.apply();
-    p.remove(".forge/tools/ruff.toml");
+    p.remove(".forge/tools/ruff.settings.toml");
 
     p.forge(["check", "--all", "--json"]);
     p.session().write_through("app.py", "x = 2\n");
 
-    p.assert_absent(".forge/tools/ruff.toml");
+    p.assert_absent(".forge/tools/ruff.settings.toml");
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn s06_61_a_the_include_line_is_added_to_the_projects_config() {
     p.apply();
 
     p.assert_file_has("ruff.toml", "line-length = 100")
-        .assert_file_has("ruff.toml", "extend = \".forge/tools/ruff.toml\"");
+        .assert_file_has("ruff.toml", "extend = \"./.forge/tools/ruff.settings.toml\"");
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn s06_61_b_a_unit_without_config_gets_the_created_file_with_only_the_include() 
     let created = p.read("ruff.toml");
     let lines: Vec<&str> =
         created.lines().filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#')).collect();
-    assert_eq!(lines, vec!["extend = \".forge/tools/ruff.toml\""], "{created}");
+    assert_eq!(lines, vec!["extend = \"./.forge/tools/ruff.settings.toml\""], "{created}");
 }
 
 /// The file created for a tool of the project's that has no config holds the include alone.
@@ -169,7 +169,8 @@ fn s06_61_c_a_tool_the_project_does_not_use_stays_forges() {
     p.apply();
 
     p.assert_absent("ruff.toml").assert_absent("ty.toml").assert_file_lacks("pyproject.toml", "tool.ty");
-    p.assert_file_has(".forge/tools/ruff.toml", "S307").assert_file_has(".forge/tools/ty.toml", OWNED);
+    p.assert_file_has(".forge/tools/ruff.settings.toml", "S307")
+        .assert_file_has(".forge/tools/ty.settings.toml", OWNED);
     p.forge(["check", "--all"]).stdout_has("app.py:2");
 }
 
@@ -197,12 +198,12 @@ fn an_eslint_config_is_given_and_comes_back(ending: &str) {
     let (given, given_commonjs) = (p.read("eslint.config.mjs"), p.read("b/eslint.config.cjs"));
     p.forge(["remove", "--yes"]).success();
 
-    let import = "import { forge } from \"./.forge/tools/eslint.config.mjs\";";
+    let import = "import { forge } from \"./.forge/tools/eslint.settings.mjs\";";
     let expected = format!(
         "import js from \"@eslint/js\";\n{import}\n\n// ours\nexport default forge([js.configs.recommended]);\n"
     );
     assert_eq!(given, expected.replace('\n', ending));
-    let require = "const { forge } = require(\"../.forge/tools/eslint.config.mjs\");";
+    let require = "const { forge } = require(\"../.forge/tools/eslint.settings.mjs\");";
     assert_eq!(given_commonjs, format!("{require}\n\nmodule.exports = forge(require(\"./rules.cjs\").config)"));
     p.assert_file_eq("eslint.config.mjs", &config).assert_file_eq("b/eslint.config.cjs", commonjs);
 }
@@ -279,7 +280,7 @@ fn s06_62_an_already_included_config_is_left_as_it_is() {
 #[test]
 fn s06_63_an_include_written_with_dot_slash_is_detected() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
-    let config = "extend = \"./.forge/tools/ruff.toml\"\nline-length = 100\n";
+    let config = "extend = \"./.forge/tools/ruff.settings.toml\"\nline-length = 100\n";
     p.file("ruff.toml", config);
 
     p.apply();
@@ -308,13 +309,13 @@ fn s06_64_owned_keys_are_written_into_the_projects_config_and_nothing_else_chang
 #[test]
 fn s06_65_a_project_key_that_replaces_forges_settings_is_named() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
-    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nselect = [\"E\"]\n");
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.settings.toml\"\n\n[lint]\nselect = [\"E\"]\n");
 
     let run = p.forge(["apply", "--yes"]);
 
     assert!(
         run.output().contains(
-            "ruff.toml: lint.select replaces the settings of .forge/tools/ruff.toml, which it includes, so the project's rules are not enforced: make it lint.extend-select"
+            "ruff.toml: lint.select replaces the settings of .forge/tools/ruff.settings.toml, which it includes, so the project's rules are not enforced: make it lint.extend-select"
         ),
         "{run:?}"
     );
@@ -331,7 +332,7 @@ fn s06_145_a_a_code_goes_once_into_the_list_its_pointer_names() {
 
     p.apply();
 
-    let layer = p.read(".forge/tools/ruff.toml");
+    let layer = p.read(".forge/tools/ruff.settings.toml");
     assert!(layer.contains("extend-select"), "{layer}");
     assert_eq!(layer.matches("\"S307\"").count(), 1, "{layer}");
 }
@@ -349,8 +350,8 @@ fn s06_147_values_keep_their_types_in_the_dialect() {
 
     p.apply();
 
-    p.assert_file_has(".forge/tools/ruff.toml", "max-args = 7")
-        .assert_file_lacks(".forge/tools/ruff.toml", "max-args = \"7\"");
+    p.assert_file_has(".forge/tools/ruff.settings.toml", "max-args = 7")
+        .assert_file_lacks(".forge/tools/ruff.settings.toml", "max-args = \"7\"");
 }
 
 /// A Python project whose rule `t/eval` is decided `personal` and taken by this person.
@@ -368,7 +369,7 @@ fn s06_66_the_root_personal_layer_is_under_forge_personal_tools() {
 
     p.apply();
 
-    p.assert_exists(".forge/personal/tools/ruff.toml");
+    p.assert_exists(".forge/personal/tools/ruff.settings.toml");
 }
 
 #[test]
@@ -377,8 +378,8 @@ fn s06_67_the_personal_layer_includes_the_projects_config() {
 
     p.apply();
 
-    p.assert_file_has(".forge/personal/tools/ruff.toml", "../../../ruff.toml")
-        .assert_file_has(".forge/personal/tools/ruff.toml", "\"S307\"");
+    p.assert_file_has(".forge/personal/tools/ruff.settings.toml", "../../../ruff.toml")
+        .assert_file_has(".forge/personal/tools/ruff.settings.toml", "\"S307\"");
 }
 
 #[test]
@@ -389,7 +390,7 @@ fn s06_68_the_personal_layer_is_removed_when_no_rule_needs_it() {
 
     p.apply();
 
-    p.assert_absent(".forge/personal/tools/ruff.toml");
+    p.assert_absent(".forge/personal/tools/ruff.settings.toml");
 }
 
 #[test]
@@ -399,7 +400,7 @@ fn s06_69_a_a_personal_arg_is_told_to_the_agent_at_session_start() {
 
     let start = p.session().session_start("startup");
 
-    start.has_context("--config .forge/personal/tools/ruff.toml");
+    start.has_context("--config .forge/personal/tools/ruff.settings.toml");
 }
 
 #[test]
@@ -420,7 +421,8 @@ fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
 
     let env = std::fs::read_to_string(p.env_file()).unwrap_or_default();
     assert!(
-        env.lines().any(|l| l.starts_with("export TY_CONFIG_FILE=") && l.ends_with(".forge/personal/tools/ty.toml")),
+        env.lines()
+            .any(|l| l.starts_with("export TY_CONFIG_FILE=") && l.ends_with(".forge/personal/tools/ty.settings.toml")),
         "{env}"
     );
 }
@@ -447,16 +449,8 @@ fn s06_69_c_biomes_variable_is_exported_to_the_session() {
 /// rule of pack `t` setting `x` in that layer; `tune` edits the tool.
 fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
     let mut tool = forge_tests::gg::gg();
-    tool["config"] = json!({
-        "locations": [{"file": "gg.toml"}],
-        "layering": {"include": {"file": "gg.toml", "key": "extend"}},
-        "create": "gg.toml"
-    });
-    tool["audit"] = json!({
-        "op": "lint",
-        "example": "stdin",
-        "applies": {"files": ["gg.toml"], "sources": {"files": ["**/*.txt"], "without": []}}
-    });
+    tool["config"] = json!({"files": ["gg.toml"], "create": "gg.toml", "extends": {"key": "extend"}});
+    tool["audit"] = json!({"op": "lint", "also_when": {"files": "**/*.txt"}});
     tune(&mut tool);
     let mut rule = forge_tests::gg::run_rule("gg", "lint");
     rule["enforce"].as_array_mut().expect("a list").push(json!({"tool": {"tool": "gg", "settings": {"x": 1}}}));
@@ -470,7 +464,7 @@ fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
 fn s06_159_a_the_config_of_an_older_release_is_the_projects_and_forge_writes_nothing_to_it() {
     let before = |t: &mut forge_tests::Value| {
         t["releases"]["sources"]["0.0.0"] = json!("gg 0.x reads .ggrc");
-        t["config"] = json!({"0.0.0": {"locations": [{"file": ".ggrc"}]}, "1.0.0": t["config"]});
+        t["config"] = json!({"0.0.0": {"files": [".ggrc"]}, "1.0.0": t["config"]});
     };
     let p = configured_gg(before);
     p.file(".ggrc", "x = 0\n");
@@ -478,11 +472,11 @@ fn s06_159_a_the_config_of_an_older_release_is_the_projects_and_forge_writes_not
     p.forge(["apply", "--yes"])
         .success()
         .stderr_has("gg: .ggrc is the config of gg before 1.0.0, which Forge does not attach its settings to");
-    p.assert_absent("gg.toml").assert_absent(".forge/tools/gg.toml").assert_file_eq(".ggrc", "x = 0\n");
+    p.assert_absent("gg.toml").assert_absent(".forge/tools/gg.settings.toml").assert_file_eq(".ggrc", "x = 0\n");
 
     let fresh = configured_gg(before);
     fresh.apply();
-    fresh.assert_file_has("gg.toml", "extend = \".forge/tools/gg.toml\"");
+    fresh.assert_file_has("gg.toml", "extend = \"./.forge/tools/gg.settings.toml\"");
 }
 
 #[test]
@@ -490,16 +484,15 @@ fn s06_159_b_the_config_of_the_installed_release_is_the_one_written() {
     let p = configured_gg(|t| {
         let mut newer = t["config"].clone();
         newer["create"] = json!("gg2.toml");
-        newer["locations"] = json!([{"file": "gg2.toml"}]);
-        newer["layering"]["include"]["file"] = json!("gg2.toml");
+        newer["files"] = json!(["gg2.toml"]);
         t["releases"]["sources"]["2.0.0"] = json!("git 2");
         t["config"] = json!({"1.0.0": t["config"], "2.0.0": newer});
     });
 
     p.apply();
-    p.assert_file_has("gg2.toml", "extend = \".forge/tools/gg2.toml\"").assert_absent("gg.toml");
+    p.assert_file_has("gg2.toml", "extend = \"./.forge/tools/gg.settings.toml\"").assert_absent("gg.toml");
 
     // the config apply created counts as the project's config of gg: a second apply keeps it
     p.apply();
-    p.assert_file_has("gg2.toml", "extend = \".forge/tools/gg2.toml\"").assert_absent("gg.toml");
+    p.assert_file_has("gg2.toml", "extend = \"./.forge/tools/gg.settings.toml\"").assert_absent("gg.toml");
 }

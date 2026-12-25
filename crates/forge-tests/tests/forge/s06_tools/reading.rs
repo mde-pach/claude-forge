@@ -272,7 +272,7 @@ fn s06_77_b_paths_a_tool_prints_in_a_member_unit_are_made_relative_to_the_reposi
     let script = r#"cd "./$GIT_PREFIX" && [ -f gg.toml ] && printf 'app.txt:1:relative\n./other.txt:2:dotted\n%s/third.txt:3:absolute\n' "$(pwd -P)""#;
     let mut tool = gg_out(script, Some(out_findings()));
     // its own config makes the member run on its own (08.67)
-    tool["config"] = json!({"locations": [{"file": "gg.toml"}]});
+    tool["config"] = json!({"files": ["gg.toml"]});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("pyproject.toml", PYPROJECT);
     p.file("pkgs/b/pyproject.toml", &pyproject("b")).file("pkgs/b/gg.toml", "\n");

@@ -24,10 +24,11 @@ fn first_enforced(p: &Project, rule: &str) -> bool {
 fn s04_45_apply_writes_codes_and_settings_into_forges_layer() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({"settings": {"line-length": 100}}))));
-    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "x = 1\n").commit("init");
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.settings.toml\"\n").file("a.py", "x = 1\n").commit("init");
 
     p.apply();
-    p.assert_file_has(".forge/tools/ruff.toml", "S307").assert_file_has(".forge/tools/ruff.toml", "line-length = 100");
+    p.assert_file_has(".forge/tools/ruff.settings.toml", "S307")
+        .assert_file_has(".forge/tools/ruff.settings.toml", "line-length = 100");
 }
 
 #[test]
@@ -38,7 +39,7 @@ fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_s
     assert!(!first_enforced(&p, "acme/no-eval"));
 
     // Configured, and including Forge's settings so the audit is satisfied (06.113).
-    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n");
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.settings.toml\"\n");
     p.apply();
     assert!(first_enforced(&p, "acme/no-eval"));
 
@@ -67,7 +68,7 @@ fn s04_47_b_a_code_switched_off_stays_out_of_the_layer_of_a_tool_the_project_doe
 fn s04_48_a_diagnostics_belong_to_the_rule_that_runs_the_tool() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({}))));
-    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "eval('1')\n").commit("init");
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.settings.toml\"\n").file("a.py", "eval('1')\n").commit("init");
     p.apply();
 
     let run = p.check();
@@ -79,7 +80,9 @@ fn s04_48_a_diagnostics_belong_to_the_rule_that_runs_the_tool() {
 fn s04_48_b_a_tool_rule_run_alone_runs_its_tool() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(&["S307"], json!({}))));
-    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n").file("a.py", "eval('1')\nimport os\n").commit("init");
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.settings.toml\"\n")
+        .file("a.py", "eval('1')\nimport os\n")
+        .commit("init");
     p.apply();
 
     // The rule that runs ruff is not taken: the tool runs for the rule, and only its codes are its findings.

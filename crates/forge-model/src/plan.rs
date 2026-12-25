@@ -14,6 +14,7 @@ use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
 use forge_packs::model::items::{
     Action, Capability, Catalogue, Enforcement, Level, Norm, Pack, Phase, Policy, Rule, Setup,
 };
+use forge_packs::model::support::Tool;
 use forge_packs::model::{Owner, Provenance};
 pub use scope::{SavedScope, ScopePath, UnitScope};
 
@@ -618,6 +619,22 @@ impl<'f, 'c> Plan<'f, 'c> {
     /// and `forge explain`.
     pub fn judge(&self) -> Judge<'_, 'c> {
         self.facts.judge(Moment::Plan, &self.state)
+    }
+
+    /// Whether the unit uses `tool` itself: it depends on its package.
+    pub fn uses(&self, tool: &Tool, unit: UnitId) -> bool {
+        tool.package.as_ref().is_some_and(|p| self.facts.depends_on(unit, &p.ecosystem, &p.name))
+    }
+
+    /// Whether `tool` applies in the unit (06.105): one of its config files is at its top, the unit uses it, or what its
+    /// audit's `also_when` says holds there.
+    pub fn applies(&self, tool: &Tool, unit: UnitId) -> bool {
+        let files = self.facts.units().get(unit).files();
+        let configs = tool.config.iter().flat_map(|c| &c.files);
+        let also = tool.audit.as_ref().and_then(|a| a.also_when.as_ref());
+        self.uses(tool, unit)
+            || configs.into_iter().any(|l| files.contains(&l.file))
+            || also.is_some_and(|when| self.judge().eval(when, unit).holds())
     }
 
     /// A run-time judge on this machine: rules' deferred gates (03.10), enforcement, substitute and reader
