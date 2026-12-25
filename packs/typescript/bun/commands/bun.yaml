@@ -15,16 +15,18 @@ subcommands:
     does: add
     options:
       <value>:
-        [--filter, --registry, --ca, --cafile, --cache-dir, --cwd, --backend, --linker, --omit, --cpu, --os,
+        [--filter, --registry, --ca, --cafile, --cache-dir, --backend, --linker, --omit, --cpu, --os,
          --minimum-release-age, --concurrent-scripts, --network-concurrency]
+      <dir>: [--cwd]
       elsewhere: [-g, --global]
       locked: [--frozen-lockfile]
   - names: [add, a]
     does: add
     options:
       <value>:
-        [--registry, --ca, --cafile, --cache-dir, --cwd, --backend, --linker, --omit, --cpu, --os,
+        [--registry, --ca, --cafile, --cache-dir, --backend, --linker, --omit, --cpu, --os,
          --minimum-release-age, --concurrent-scripts, --network-concurrency]
+      <dir>: [--cwd]
       elsewhere: [-g, --global]
       locked: [--frozen-lockfile]
   - names: [x]
@@ -33,5 +35,14 @@ subcommands:
       <package>: [-p, --package]
     operands: [<program>]
   - {names: [create], does: create, operands: [<program>]}
-  - {names: [run], does: run, stdin: program}
+  - names: [run]
+    does: run
+    options:
+      <value>:
+        [-F, --filter, --elide-lines, --shell, -r, --preload, --require, --import, --env-file, --port,
+         --conditions, --title, --console-depth, --user-agent, --main-fields, --extension-order,
+         --tsconfig-override, -d, --define, --drop, --feature, -l, --loader, --install, --unhandled-rejections]
+      <dir>: [--cwd]
+      inline-program: [-e, --eval, -p, --print]
+    stdin: program
   - {names: [run-script], does: run}

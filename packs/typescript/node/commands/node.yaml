@@ -1,7 +1,13 @@
 aliases: [nodejs]
+# what it takes with a value: `node --help` of 24.3.0
 options:
-  <value>: [-r, --require, --import, --loader, --env-file, --cwd, --preload]
-  inline-program: [-e, -p, --eval, --print, --command]
+  <value>:
+    [-r, --require, --import, --loader, --experimental-loader, --env-file, --env-file-if-exists, -C,
+     --conditions, --input-type, --title, --disable-warning, --unhandled-rejections, --icu-data-dir,
+     --openssl-config, --redirect-warnings, --report-dir, --diagnostic-dir, --watch-path, --test-concurrency,
+     --test-name-pattern, --test-skip-pattern, --test-reporter, --test-reporter-destination, --test-shard,
+     --test-timeout, --test-isolation]
+  inline-program: [-e, --eval, -p, --print]
 operands: [<program>]
 stdin: program
 options_combine: false

@@ -1,7 +1,10 @@
 ecosystem: npm
 local: ['file:']
 options:
-  <value>: [-w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel, --omit, --include, --tag]
+  <value>:
+    [--install-strategy, --omit, --include, --allow-directory, --allow-file, --allow-git, --allow-remote,
+     --allow-scripts, -w, --workspace, --before, --min-release-age, --save-prefix, --tag, --script-shell,
+     --registry, --cache, --userconfig, --globalconfig, --loglevel]
   <dir>: [-C, --prefix]
 # what each takes with a value: its page of docs.npmjs.com/cli/v11/commands, and the config any command
 # takes (docs.npmjs.com/cli/v11/using-npm/config: registry, cache, prefix, whose shorthand is -C, ...)
@@ -12,24 +15,24 @@ subcommands:
       <value>:
         [--install-strategy, --omit, --include, --allow-directory, --allow-file, --allow-git, --allow-remote,
          --allow-scripts, -w, --workspace, --before, --min-release-age, --min-release-age-exclude, --cpu, --os,
-         --libc, --save-prefix, --tag, --registry, --cache, --prefix, -C, --userconfig, --globalconfig,
-         --loglevel]
+         --libc, --save-prefix, --tag, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+      <dir>: [-C, --prefix]
       elsewhere: [-g, --global]
   - names: [ci]
     does: sync
     options:
       <value>:
         [--install-strategy, --omit, --include, --allow-directory, --allow-file, --allow-git, --allow-remote,
-         --allow-scripts, -w, --workspace, --registry, --cache, --prefix, -C, --userconfig, --globalconfig,
-         --loglevel]
+         --allow-scripts, -w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+      <dir>: [-C, --prefix]
       elsewhere: [-g, --global]
   - names: [exec, x]
     does: exec
     options:
-      <value>:
-        [-w, --workspace, --allow-scripts, --registry, --cache, --prefix, -C, --userconfig, --globalconfig,
-         --loglevel]
-      <package>: [--package, -c, --call]
+      <value>: [-w, --workspace, --allow-scripts, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+      <dir>: [-C, --prefix]
+      <package>: [--package]
+      <shell>: [-c, --call]
     options_anywhere: true
     operands: [<program>]
   - names: [create, init, innit]
@@ -37,5 +40,6 @@ subcommands:
     options:
       <value>:
         [--init-author-name, --init-author-url, --init-license, --init-module, --init-type, --init-version,
-         --scope, -w, --workspace, --registry, --cache, --prefix, -C, --userconfig, --globalconfig, --loglevel]
+         --scope, -w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+      <dir>: [-C, --prefix]
   - {names: [run, run-script], does: run}

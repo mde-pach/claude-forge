@@ -1,3 +1,4 @@
+# these lists were not checked against Deno's documentation
 options:
   <value>: [-r, --require, --import, --loader, --env-file, --cwd, --preload]
   inline-program: [-e, -p, --eval, --print, --command]

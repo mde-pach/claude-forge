@@ -2,8 +2,8 @@ ecosystem: npm
 does: exec
 # docs.npmjs.com/cli/v11/commands/npx (-p is --package here, not in `npm exec`), and the config any command takes
 options:
-  <value>:
-    [-w, --workspace, --allow-scripts, --registry, --cache, --prefix, -C, --userconfig, --globalconfig,
-     --loglevel]
-  <package>: [-p, --package, -c, --call]
+  <value>: [-w, --workspace, --allow-scripts, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+  <dir>: [-C, --prefix]
+  <package>: [-p, --package]
+  <shell>: [-c, --call]
 operands: [<program>]
