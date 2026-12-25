@@ -127,17 +127,18 @@ dependency source declares and the fact can take (`packageManager` in `package.j
 ## Environments
 
 An ecosystem's `environment.find` is its own way to find a unit's environment: the ways are tried in order, the
-first that finds a path wins. Where the ecosystem's code has the kind `modules`, a path counts only where the unit's
-project, or a package it declares, is installed in it; otherwise the next one is tried. No folder name is assumed: a
-`dir` can be a pattern, and the file it must hold says what it is.
+first that finds an environment wins. What makes a folder one is what `holds` lists: no folder name is assumed, and a
+manager's own ways are held to it too. Where the ecosystem's code has the kind `modules`, a path of this lookup counts only
+where the unit's project, or a package it declares, is installed in it; otherwise the next one is tried.
 
 ```yaml
 # packs/python/ecosystem.yaml (excerpt)
 environment:
+  holds: [pyvenv.cfg, conda-meta]   # never a global Python: a project runs in its own environment
   find:
     - $VIRTUAL_ENV
-    - {dir: "*", holds: pyvenv.cfg}   # any virtual environment in the project (PEP 405)
-    - $CONDA_PREFIX                   # never a global Python: a project runs in its own environment
+    - {dir: "*"}                    # any environment in the project
+    - $CONDA_PREFIX
   folder: .venv
   bin: bin
   activate: {var: $VIRTUAL_ENV, holds: pyvenv.cfg}
@@ -146,9 +147,9 @@ environment:
 | Way | Finds |
 |---|---|
 | `$NAME` | The directory the variable names. |
-| `{dir, holds?}` | The directory in the unit or the nearest unit above it, holding a file. |
+| `{dir}` | The directory in the unit or the nearest unit above it; a pattern takes any it matches. |
 | `{path_in}` | The path written on the first line of a file. |
-| `{ask, kept_by?}` | The path a command prints. |
+| `{ask, kept_by?}` | The path a command prints; several lines are no answer. |
 | `default` | What the ecosystem's own `find` finds; a manager's way only. |
 
 Each package manager says where *its* environment is, in its `environment`. A manager that decides the place itself is

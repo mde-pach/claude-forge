@@ -213,6 +213,36 @@ fn s03_68_f_poetry_s_environment_is_found_when_the_active_python_is_not_the_proj
     p.forge(["status"]).success().stdout_has("(pypi): ").stdout_has("/.cache/pypoetry/virtualenvs/app-");
     let open = open_setups(&p);
     assert!(!open.iter().any(|id| id == "python/poetry/environment"), "{open:?}");
+
+    // of two, Poetry does not say which one it uses: neither is the project's
+    let made = std::fs::read_dir(&envs)
+        .expect("Poetry's environments")
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok());
+    let name = made.into_iter().find(|n| n.starts_with("app-")).expect("an environment");
+    let other = format!("{}-py3.99", name.rsplit_once("-py").expect("its Python's version").0);
+    std::fs::create_dir(envs.join(other)).expect("test setup");
+    p.file("poetry.lock", &format!("{}\n", p.read("poetry.lock")));
+    p.forge(["status"]).success().stdout_has("(pypi): no environment found");
+}
+
+#[test]
+fn s03_67_d_a_global_python_a_manager_names_is_no_environment() {
+    // PDM without virtual environments installs in __pypackages__ and saves the Python it found on PATH
+    let bin = tool_bin("pdm==2.29.8");
+    let p = six_app(
+        "pyproject.toml",
+        "[project]\nname = \"app\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"six\"]\n\n\
+         [tool.pdm]\ndistribution = false\n",
+    );
+    let cache = forge_tests::paths::shared_cache().join("harness/pdm-cache");
+    p.env("PDM_CACHE_DIR", &cache.display().to_string()).env("PDM_PYPI_URL", &pypi_mirror());
+    p.env("PDM_CHECK_UPDATE", "false").env("PDM_USE_VENV", "false");
+    p.prepend_path(folder(&python312())).prepend_path(&bin);
+    p.program(bin.join("pdm")).args(["install", "--quiet"]).run().success();
+    p.assert_exists(".pdm-python").assert_exists("__pypackages__");
+
+    p.forge(["status"]).success().stdout_has("(pypi): no environment found");
 }
 
 /// `forge status`'s environment line of the root, for a JavaScript project of `files`.

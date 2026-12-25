@@ -155,28 +155,30 @@
   without a `find`, a `when` that does not hold and a unit without a manager get.
 - **03.67** `$NAME` finds the directory that variable names, in the environment Forge read at startup; a relative
   value is taken against the unit's directory, then each unit's above it, the first existing one. `dir` finds that
-  directory in the unit, else in the nearest unit above it, holding `holds` when it is written: that file or folder,
-  or for a pattern an entry it matches (a hidden one only where the pattern writes its `.`); a `dir` with `*`, `?`,
-  `[` or `{` is a pattern of folder names (hidden ones too), each match tried in name order. `path_in` finds the path
-  written on the first line of that file of the unit or a unit above it (relative to the file's directory). `ask`
-  runs its command in the unit's directory and finds the path on the first line it prints; a failure, an empty
-  output, a missing program or a path that does not exist finds nothing. Where the ecosystem's code says what an
-  environment holds (`modules`, 03.54), a path its own lookup gives is taken only where the unit's project, or a
-  package the unit declares, is installed in it (in the package directories the probe gives: a distribution installed
-  from the unit's directory or one above it, or one of the unit's declared dependencies); otherwise the next path is
-  tried. What a manager's own ways find is its environment, whatever it holds.
+  directory in the unit, else in the nearest unit above it; one with `*`, `?`, `[` or `{` is a pattern of folder names
+  (hidden ones too), each match tried in name order. `path_in` finds the path written on the first line of that file
+  of the unit or a unit above it (relative to the file's directory). `ask` runs its command in the unit's directory
+  and finds the path it prints; a failure, an empty output, several lines (they do not say which is the environment),
+  a missing program or a path that does not exist finds nothing. Whatever way finds a path, a manager's own included,
+  it is an environment only where its root (03.69) holds what the ecosystem's `holds` says one does: one of these
+  files or folders, or for a pattern an entry it matches (a hidden one only where the pattern writes its `.`);
+  otherwise the next path is tried. A global Python holds neither `pyvenv.cfg` nor `conda-meta`, so it is never a
+  project's environment. Where the ecosystem's code says what an environment holds (`modules`, 03.54), a path its own
+  lookup gives is taken only where the unit's project, or a package the unit declares, is installed in it (in the
+  package directories the probe gives: a distribution installed from the unit's directory or one above it, or one of
+  the unit's declared dependencies); otherwise the next path is tried. What a manager's own ways find needs no package
+  installed in it.
 - **03.68** An `ask` answer is kept across runs in `<state>/facts/` until something it is `kept_by` changes: a file
   (`poetry.toml`: of the unit and of each unit above it), a file of the machine (starting with `~`, `/` or
   `{config_dir}`, its per-user configuration directory), a variable (`$VIRTUAL_ENV`) or every variable starting with a
   prefix (`$POETRY_*`). Forge never runs a manager's install, sync or lock command to find an environment, nor asks a
   question the manager answers by making one (`pdm info --python`): looking for an environment leaves the project as
   it was.
-- **03.69** The ecosystem's `probe` code (03.54) turns the path found into the environment's root and its
-  values (the python pack's: the interpreter, its package directories and its `major.minor` version, asked of the
-  interpreter itself and kept by the interpreter's identity, as 06.12); without a probe, or where it answers nothing,
-  a directory found is the root, with no values, and a file found is no environment. The
-  environment's tools are in `<root>/<bin>`; a manager's `launch` (with `{program}`) runs the unit's project tools
-  instead (06.18).
+- **03.69** The ecosystem's `probe` code (03.54) turns the path found into the environment's root and its values (the
+  python pack's: the interpreter, its package directories and its `major.minor` version, asked of the interpreter
+  itself and kept by the interpreter's identity, as 06.12); without a probe, or where it answers nothing, a directory
+  found is the root, with no values, and a file found is no environment: the next path is tried. The environment's
+  tools are in `<root>/<bin>`; a manager's `launch` (with `{program}`) runs the unit's project tools instead (06.18).
 - **03.70** An environment found is the one every reader of the project's environment uses in that run: tool
   resolution (06.17), the type service's settings (06.121), installed versions (08.45), base copies (08.44), tool
   templates (`{environment.<value>}`, 06.39) and providers (06.150). `forge status` names, per unit and ecosystem,
@@ -310,12 +312,13 @@ Environment:
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `find` | list of Way | no | The ecosystem's own lookup (03.66). |
+| `holds` | list of path | no | What makes a folder an environment: it holds one of them (03.67); absent: any folder is one. |
 | `folder` | directory name | no | The folder installing a project's packages fills, in the project (`.venv`, `node_modules`): where a unit's packages are looked for in the directories above it too (a hoisted install, 08.45), where `test_install` installs (04.83), and where the guard looks for an installed program (04.112). |
 | `bin` | directory | yes | Its executables' directory, under its root. |
 | `package_manifest` | file name | no | The file an installed package carries in its directory, whose keys `name` and `version` are the package's (06.15). |
 | `activate` | `{var: $NAME, holds: file name}` | no | How it is activated in the agent's shell (03.71); absent: never. |
 
-Way (03.67), one of: `$NAME`; `{dir: path, holds?: path}`; `{path_in: file}`; `{ask: [string], kept_by?: [string]}`
+Way (03.67), one of: `$NAME`; `{dir: path}`; `{path_in: file}`; `{ask: [string], kept_by?: [string]}`
 (what `kept_by` names: 03.68); `default`, in a manager's `find` (03.66).
 
 Manager:

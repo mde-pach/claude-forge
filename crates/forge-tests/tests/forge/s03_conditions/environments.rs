@@ -58,6 +58,17 @@ fn s03_67_a_var_way_finds_the_directory_its_variable_names() {
 }
 
 #[test]
+fn s03_67_c_an_ask_that_prints_several_lines_has_not_answered() {
+    let own = json!([{"dir": "acme-env"}]);
+    let two = json!({"find": [{"ask": ["printf", "other-env\\nacme-env\\n"]}, "default"]});
+    let p = acmeeco_project(own, two);
+    fs::create_dir_all(p.path("other-env/bin")).expect("test setup");
+    env_with_gg(&p.path("acme-env"));
+
+    p.check_all().exit(1).has_finding_at(RULE, "app.txt");
+}
+
+#[test]
 fn s03_68_an_ask_answer_is_kept_until_what_it_is_kept_by_changes() {
     // the log is kept in .git, outside the tree Forge reads
     let p = acmeeco_project(

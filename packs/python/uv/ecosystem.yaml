@@ -16,7 +16,7 @@ managers:
       # a project not synced yet has no environment, never the system Python.
       find:
         - $UV_PROJECT_ENVIRONMENT
-        - {dir: .venv, holds: pyvenv.cfg}
+        - {dir: .venv}
 # uv's marks: its lock, or its settings (uv.toml, [tool.uv]), here or at the root (a uv
 # workspace has one lock).
 signals:
