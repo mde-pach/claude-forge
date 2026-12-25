@@ -265,8 +265,10 @@ pub fn start(
     holder: Option<Holder<'_>>,
 ) -> Result<Started, ServiceError> {
     let root = &place.root;
-    let running =
-        starter.ensure(&crate::server::ServerName::Types, place, &label(), &super::service::fingerprint(root))?;
+    let session = holder.map(|(Holder::Held(session) | Holder::Session(session))| session);
+    let (label, fingerprint) = (label(), super::service::fingerprint(root));
+    let wanted = crate::start::Wanted { label: &label, fingerprint: &fingerprint, session };
+    let running = starter.ensure(&crate::server::ServerName::Types, place, wanted)?;
     let mut started = Started { notes: running.notes, held: None, socket: running.socket };
     let service = TypesClient::new(&started.socket, "", *starter.waits());
     match holder {

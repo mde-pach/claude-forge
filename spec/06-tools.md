@@ -723,6 +723,7 @@ ordered, and the first one there is is used.
   | `ready` | requested fingerprint differs | stopped → `starting` |
   | `ready` | exits unexpectedly | `starting` (a restart) |
   | any | restarts exceed the restart limit within its window | `gave-up` |
+  | `gave-up` | asked for by a session it did not give up in (06.118) | `absent` |
   | `ready` | idle limit reached, or its repository or socket is gone | `absent` |
 
 - **06.115** Starters of the same server are serialised by the lock of its supervision record
@@ -744,7 +745,9 @@ ordered, and the first one there is is used.
   | idle stop | 30 min without a request or a client; an MCP server also stops with its session |
 
 - **06.118** Each restart and each `gave-up` gives a note (`machine`). A server that gave up is not started again in that
-  session. A server's notes are part of its state: there is no separate note store, and `forge status` shows them in
+  session. Another session starts it again: its record names the sessions it gave up in, and a session that registers
+  with the type service (06.126) does the same for the language servers it runs. The restarts still count within their
+  window, so a server that keeps crashing gives up there at its next crash. A server's notes are part of its state: there is no separate note store, and `forge status` shows them in
   its `servers` section (chapter 11). They are the notes of its supervision record (the newest ten), then those a
   running server gives in its `ping` status (`notes`).
 - **06.119** `FORGE_SERVERS=off` switches every server off. No type service, MCP server or language server is

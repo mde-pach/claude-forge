@@ -3,7 +3,7 @@
 //! a [`Runtime`] (a starter, the type service's language slots, the hub, the MCP proxy) perform the [`Effect`]s
 //! (design rules 10 and 12, ARCHITECTURE.md).
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::time::Duration;
 
 use forge_core::output::{Note, NoteKind, record};
@@ -34,7 +34,7 @@ pub enum State {
         /// When, in milliseconds since the epoch (the Clock port's).
         at_ms: u64,
     },
-    /// It stopped too often; it is not started again.
+    /// It stopped too often; it is not started again in the sessions it gave up in (06.118).
     GaveUp {
         /// Why it stopped the last time.
         why: String,
@@ -44,6 +44,8 @@ pub enum State {
 /// What happened to a server.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
+    /// This session asks for the server: what is asked next is asked in it (06.118).
+    Session(String),
     /// A start is asked for, the start lock taken.
     StartRequested,
     /// The ready check passed: the server answers with this fingerprint.
@@ -92,6 +94,10 @@ pub struct Supervisor {
     pub state: State,
     /// When it was restarted, in milliseconds since the epoch, within the restart window.
     restarts: Vec<u64>,
+    /// The session that asked for it last.
+    session: Option<String>,
+    /// The sessions it gave up in: it is not started again in them (06.118).
+    gave_up_in: BTreeSet<String>,
     /// How notes name it (`the Python type service`, `Serena`).
     label: String,
     /// What its steps said for the person (06.118), the newest last: `forge status` shows them.
@@ -115,7 +121,14 @@ fn millis(d: Duration) -> u64 {
 impl Supervisor {
     /// An absent server named `label` in notes.
     pub fn new(label: impl Into<String>) -> Supervisor {
-        Supervisor { state: State::Absent, restarts: Vec::new(), label: label.into(), notes: Vec::new() }
+        Supervisor {
+            state: State::Absent,
+            restarts: Vec::new(),
+            session: None,
+            gave_up_in: BTreeSet::new(),
+            label: label.into(),
+            notes: Vec::new(),
+        }
     }
 
     /// The one transition function (06.114): moves the state for `event` at `now` (since the epoch) under `policy`,
@@ -125,6 +138,11 @@ impl Supervisor {
         let state = std::mem::replace(&mut self.state, State::Absent);
         let (next, effects) = match (state, event) {
             (_, Event::Answering(fingerprint)) => (State::Ready { fingerprint }, Vec::new()),
+            (state, Event::Session(session)) => {
+                let left = matches!(state, State::GaveUp { .. }) && !self.gave_up_in.contains(&session);
+                self.session = Some(session);
+                (if left { State::Absent } else { state }, Vec::new())
+            }
             (State::GaveUp { why }, Event::StartRequested) => {
                 let refusal = Effect::Refuse(Refusal::GaveUp(why.clone()));
                 (State::GaveUp { why }, vec![refusal])
@@ -210,6 +228,7 @@ impl Supervisor {
                     policy.restart_window.as_secs() / 60
                 ),
             );
+            self.gave_up_in.extend(self.session.clone());
             return (State::GaveUp { why }, vec![Effect::Note(note)]);
         }
         self.restarts.push(now_ms);

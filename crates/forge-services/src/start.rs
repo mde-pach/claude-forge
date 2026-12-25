@@ -47,6 +47,17 @@ pub struct Starter<'a> {
     waits: &'a Waits,
 }
 
+/// What a starter asks of a server.
+#[derive(Debug, Clone, Copy)]
+pub struct Wanted<'a> {
+    /// How notes name it.
+    pub label: &'a str,
+    /// What it must run with.
+    pub fingerprint: &'a Fingerprint,
+    /// The session it is asked for, when one asks (06.118).
+    pub session: Option<&'a str>,
+}
+
 /// A server that answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Running {
@@ -89,7 +100,7 @@ struct Starting<'s, 'a> {
     name: &'s ServerName,
     place: &'s Place,
     socket: &'s Path,
-    fingerprint: &'s Fingerprint,
+    wanted: Wanted<'s>,
     /// The deadline of all it does under the record's lock: the start wait from when it took the lock.
     until: Instant,
     notes: Vec<Note>,
@@ -106,10 +117,13 @@ impl Starting<'_, '_> {
     fn drive(&mut self, sup: &mut Supervisor) -> Result<(), Refusal> {
         let starter = self.starter;
         let now = || starter.clock.since_epoch();
+        if let Some(session) = self.wanted.session {
+            sup.step(Event::Session(session.to_owned()), now(), starter.supervision);
+        }
         let event = match control::ping(self.socket, self.within(starter.waits.ping)) {
             Ok(health) => {
                 sup.step(Event::Answering(health.fingerprint), now(), starter.supervision);
-                Event::Wanted(self.fingerprint.clone())
+                Event::Wanted(self.wanted.fingerprint.clone())
             }
             Err(e) => match sup.state {
                 State::Ready { .. } => Event::Exited(e.to_string()),
@@ -135,7 +149,7 @@ impl Runtime for Starting<'_, '_> {
                 break;
             }
             if let Ok(h) = control::ping(self.socket, starter.waits.ping.min(left))
-                && h.fingerprint == *self.fingerprint
+                && h.fingerprint == *self.wanted.fingerprint
             {
                 return Some(Event::ReadyCheckPassed(h.fingerprint));
             }
@@ -169,21 +183,16 @@ impl<'a> Starter<'a> {
         }
     }
 
-    /// Makes sure `name` answers on its socket with `fingerprint`, starting it (or replacing a stale one) when needed:
+    /// Makes sure `name` answers on its socket with the wanted fingerprint, starting it (or replacing a stale one) when needed:
     /// a server that answers with it is used without the record's lock; only a start takes it (06.115).
-    pub fn ensure(
-        &self,
-        name: &ServerName,
-        place: &Place,
-        label: &str,
-        fingerprint: &Fingerprint,
-    ) -> Result<Running, ServiceError> {
+    pub fn ensure(&self, name: &ServerName, place: &Place, wanted: Wanted<'_>) -> Result<Running, ServiceError> {
+        let label = wanted.label;
         // this process's own word: the server's record, which other processes read, says nothing of it
         if self.servers == Switch::Off {
             return Err(ServiceError::Disabled);
         }
         let socket = place.socket.clone().ok_or_else(|| ServiceError::Unknown(name.to_string()))?;
-        if control::ping(&socket, self.waits.ping).is_ok_and(|h| h.fingerprint == *fingerprint) {
+        if control::ping(&socket, self.waits.ping).is_ok_and(|h| h.fingerprint == *wanted.fingerprint) {
             return Ok(Running { socket, notes: Vec::new() });
         }
         let (sup, result, notes) = record(self.home, place, self.supervision)
@@ -191,7 +200,7 @@ impl<'a> Starter<'a> {
                 let until = Instant::now() + self.supervision.start_wait;
                 let mut sup = rec.take().unwrap_or_else(|| Supervisor::new(label));
                 let mut run =
-                    Starting { starter: self, name, place, socket: &socket, fingerprint, until, notes: Vec::new() };
+                    Starting { starter: self, name, place, socket: &socket, wanted, until, notes: Vec::new() };
                 let result = run.drive(&mut sup);
                 *rec = Some(sup.clone());
                 (sup, result, run.notes)

@@ -29,6 +29,8 @@ pub(super) enum HostJob {
     Relay(u64, serde_json::Value),
     /// It left.
     RelayGone(u64),
+    /// A session registered that was not.
+    Session(String),
     /// The last session left.
     LastSessionLeft,
 }
@@ -235,8 +237,8 @@ fn answer(
     match req {
         Request::Ping => Response { status: shared.status(unit.as_deref()), stopping, ..Response::default() },
         Request::Register { session, .. } => {
-            if let Ok(mut s) = shared.sessions.lock() {
-                s.insert(session);
+            if shared.sessions.lock().is_ok_and(|mut s| s.insert(session.clone())) {
+                let _ = jobs.send(HostJob::Session(session));
             }
             Response { status: shared.status(None), stopping, ..Response::default() }
         }

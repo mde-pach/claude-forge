@@ -73,6 +73,8 @@ enum Job {
     Relay(u64, serde_json::Value),
     /// It left.
     RelayGone(u64),
+    /// A session registered: a server that gave up in others is started again when it is next asked (06.118).
+    Session(String),
     /// The type environment of a unit it serves changed: its server starts again (06.128).
     Reset,
     /// A unit now wants its server at once, not only for a relayed client (06.125): it starts.
@@ -156,6 +158,14 @@ impl Service<'_> {
             }
             Job::RelayGone(client) => {
                 self.relay_gone(client);
+                true
+            }
+            Job::Session(session) => {
+                let (now, policy) = (self.now(), self.world.supervision);
+                for slot in self.slots.values_mut() {
+                    slot.supervisor.step(Event::Session(session.clone()), now, policy);
+                }
+                self.publish();
                 true
             }
             Job::Reset => {
