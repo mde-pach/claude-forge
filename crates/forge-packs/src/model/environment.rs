@@ -118,7 +118,8 @@ holes! {
     }
 }
 
-/// One way of finding an environment (spec 03.67).
+/// One way of finding an environment (spec 03.67): `$NAME`, the directory a variable names; `default`, in a manager's,
+/// the ecosystem's own lookup; or one of these.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(try_from = "WrittenWay")]
 #[schemars(with = "WrittenWay")]
@@ -135,8 +136,7 @@ pub enum Way {
     Default,
 }
 
-/// One way of finding an environment (spec 03.67): `$NAME`, the directory a variable names; `default`, last of a
-/// manager's, the ecosystem's own lookup; or one of these.
+/// A [`Way`] as it is written.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(untagged)]
 enum WrittenWay {
