@@ -119,8 +119,33 @@ pub struct Manager {
     pub requirements: Option<String>,
     /// The command that installs the project.
     pub sync: Option<String>,
+    /// How it runs a package's command.
+    pub exec: Option<String>,
     /// Where no command adds packages: how they are declared by hand.
     pub declare: Option<Template<DeclareHole>>,
+}
+
+/// A command of a manager a text can say (`{managers[<fact>].<key>}`, 04.64).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString)]
+#[strum(serialize_all = "lowercase")]
+pub enum ManagerCommand {
+    /// `add`.
+    Add,
+    /// `sync`.
+    Sync,
+    /// `exec`.
+    Exec,
+}
+
+impl Manager {
+    /// Its command `which`, where it has one.
+    pub fn command(&self, which: ManagerCommand) -> Option<&str> {
+        match which {
+            ManagerCommand::Add => self.add.as_deref(),
+            ManagerCommand::Sync => self.sync.as_deref(),
+            ManagerCommand::Exec => self.exec.as_deref(),
+        }
+    }
 }
 
 /// A fact (spec 03): a name with a value per unit, from ranked signals.
@@ -210,8 +235,8 @@ pub struct Lock {
     pub manager: String,
     /// The file name at the project root.
     pub file: String,
-    /// Whether it is the one its manager creates where there is none.
-    pub creates: bool,
+    /// The command that creates and updates it, on the one its manager writes where there is none.
+    pub made_by: Option<String>,
     /// The manifest it derives from, a file name.
     pub manifest: String,
     /// Its reader; without one no version is read from it.

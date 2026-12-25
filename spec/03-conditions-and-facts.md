@@ -30,8 +30,8 @@
 - **Role marker**: a field of a role file (`prose: true`, `excluded: true`, …) that the engine reads; the engine never reads a role's name (03.51).
 - **Hidden directory**: a directory whose name starts with `.`.
 - **Vendored directory**: a directory a path inside which matches the effective patterns of a role marked `vendored`.
-- **Engine data**: the data names (chapter 02) the engine itself reads: `locks`, `config-formats`,
-  `hook-managers` and `test-blocks`; packs give their entries, the engine names no entry.
+- **Engine data**: the data names (chapter 02) the engine itself reads: `config-formats`, `hook-managers` and
+  `test-blocks`; packs give their entries, the engine names no entry.
 
 ## Behaviours
 
@@ -204,15 +204,12 @@
 
 ### Data the engine reads
 
-- **03.56** The engine reads four data names, the engine data: `locks`, `config-formats`,
-  `hook-managers` and `test-blocks` (Formats); any pack may give their keys, each key once (02.37), and
-  `.forge/data/` overrides a key (02.31). The engine reads no other data name of its own accord; every other data
-  name is read only by the item that names it.
-- **03.57** `locks` holds, per package manager (its key is a value of an ecosystem's `manager` fact), the
-  command that creates and updates its lock, said to the agent, how it runs a package's command and the rule that
-  keeps its lock in sync; its lock files, their order and their manifest are the manager's own (`managers`). The engine
-  functions `lock-sync` and `lock-updated` (04.72) read both, and texts name the data's entries as
-  `{locks[<fact>].<key>}` (04.64).
+- **03.56** The engine reads three data names, the engine data: `config-formats`, `hook-managers` and `test-blocks`
+  (Formats); any pack may give their keys, each key once (02.37), and `.forge/data/` overrides a key (02.31). The
+  engine reads no other data name of its own accord; every other data name is read only by the item that names it.
+- **03.57** A manager's `made_by`, on one of its `locks`, is the command that creates and updates that lock, the one it
+  writes where a project has none; `exec` is how it runs a package's command. Both are said to the agent: by the engine
+  functions `lock-sync` and `lock-updated` (04.72), and by a text as `{managers[<fact>].<key>}` (04.64).
 - **03.58** A language's `comments` are the prefixes that start a line that is only a comment; a file takes those of
   its first language (03.39) that has some. `compare: {comments: true}` (04.57) and `related`'s
   `comments: true` (04.63) read it; a file of no such language has no comment lines.
@@ -331,9 +328,10 @@ Manager:
 | `add` | string | no | The command that adds packages (`uv add`). |
 | `requirements` | string | no | The option of `add` that takes a requirements file (`-r`). |
 | `sync` | string | no | The command that installs the project (`uv sync`). |
+| `exec` | string | no | How it runs a package's command (`npx`), said to the agent (03.57). |
 | `declare` | string | no | How packages are declared where no command adds them: `{packages}`, each in backquotes, `{names}`, as words of a command. |
 | `manifest` | file name | with `locks` | The manifest its locks derive from. |
-| `locks` | list of `{file, creates?: true, read_by?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `creates` on the one it creates where there is none; `read_by`, the `lock-reader` code that reads its versions (03.25), absent: none is read from it (`bun.lockb`). |
+| `locks` | list of `{file, made_by?, read_by?}` | no | Its lock files, at the project root, the one read first at the top (03.55): `made_by`, the command that creates and updates it, on the one it creates where there is none (03.57); `read_by`, the `lock-reader` code that reads its versions (03.25), absent: none is read from it (`bun.lockb`). |
 | `environment` | `{when?, find?, launch?, runtime?}` | no | Where it puts a project's environment and how it runs the tools there (03.66): `when`, a Condition; `find`, a list of Way; `launch`, a list of string with `{program}`, how the unit's project tools run (06.18); `runtime`, the runtime `launch` runs them on (a tool whose `project` source names another is never launched with it, 06.21), rejected without `launch`. |
 
 Signal:
@@ -407,15 +405,7 @@ Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]`
 
 Repository paths: a path relative to a directory is joined to it with its `./` and empty segments dropped and `..` taken, never ending in `/`; an absolute path, or one leaving the repository, is no repository path. A directory holds every path at or below it (the repository root holds every path), and a path equal to a unit's directory is of that unit: a path's unit is the deepest unit at or above it.
 
-### Engine data (`data/locks.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
-
-`locks.<manager>`:
-
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `install` | string | yes | The command that creates and updates the lock, said to the agent. |
-| `exec` | string | no | How it runs a package's command (`{locks[js.pm].exec}`). |
-| `kept_by` | rule id | no | The rule that keeps its lock in sync, so `lock-updated` leaves it to that rule. |
+### Engine data (`data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
 
 `test-blocks.<language>`: a list of ast-grep rule objects (`id` one of `forge-test`, `forge-test-scope`,
 `forge-test-support`; `rule`, with `constraints` and `utils`), compiled for the language's grammar (04.22).

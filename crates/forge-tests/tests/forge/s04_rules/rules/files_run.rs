@@ -217,31 +217,6 @@ fn s04_63_related_files_name_what_a_file_declares() {
 }
 
 #[test]
-fn s04_64_data_placeholders_read_the_entry_the_fact_names() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .ecosystem(json!({
-                "facts": {"acme.pm": "none"},
-                "signals": {"acme.pm": [{"rank": 10, "value": "acme-tool", "when": {"files": ["acme.lock"]}}]},
-            }))
-            .data("locks", json!({"acme-tool": {"install": "acme lock"}}))
-            .rule(
-                "no-hand-lock",
-                files_rule(
-                    "The lock is written by its tool.",
-                    json!({"says": "{file}: run {locks[acme.pm].install}", "forbidden": {"files": ["*.lock"]}}),
-                ),
-            ),
-    );
-    p.file("acme.lock", "1\n");
-    p.commit("base");
-    p.file("acme.lock", "2\n").stage_all();
-
-    assert_eq!(p.check_changed().finding_messages("acme/no-hand-lock"), ["acme.lock: run acme lock"]);
-}
-
-#[test]
 fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
@@ -563,3 +538,4 @@ fn s04_131_a_rule_keeps_its_own_state_directory() {
     assert!(runs.is_file(), "no {}", runs.display());
     assert!(!p.git(["status", "--porcelain"]).contains("runs"));
 }
+

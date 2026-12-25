@@ -7,7 +7,7 @@ managers:
     sync: poetry install
     manifest: pyproject.toml
     locks:
-      - {file: poetry.lock, creates: true, read_by: toml-packages}
+      - {file: poetry.lock, made_by: poetry lock, read_by: toml-packages}
     environment:
       # Poetry decides where its environment is: its cache (hashed names, envs.toml), an existing
       # .venv, virtualenvs.in-project, an activated environment first

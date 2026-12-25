@@ -283,8 +283,8 @@ chapter that restates a term uses this definition.
 - **Enforcement**: one way a rule is checked (`ast-grep`, `grep`, `tool`, `settings`, `files`, `run`); a rule lists its
   enforcements under `enforce:` (04).
 - **Engine**: Forge's code, as opposed to the packs it reads.
-- **Engine data**: the data names the engine reads itself: `locks`, `config-formats`, `hook-managers`
-  and `test-blocks` (03).
+- **Engine data**: the data names the engine reads itself: `config-formats`, `hook-managers` and
+  `test-blocks` (03).
 - **Engine function**: an action Forge itself provides, generic over pack data, from a closed list (`lock-sync`,
   `lock-updated`, `test-edits`) (04).
 - **Entry** (of a catalogue): one match of a catalogue's entry rule, named by its name metavariable (05).

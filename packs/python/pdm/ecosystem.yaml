@@ -7,7 +7,7 @@ managers:
     sync: pdm install
     manifest: pyproject.toml
     locks:
-      - {file: pdm.lock, creates: true, read_by: toml-packages}
+      - {file: pdm.lock, made_by: pdm lock, read_by: toml-packages}
     environment:
       # The interpreter PDM saves at every install, sync and `pdm use`
       # (pdm-project.org/latest/usage/venv), else the ecosystem's own lookup. PDM itself is not

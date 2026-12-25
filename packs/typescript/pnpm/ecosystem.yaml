@@ -3,9 +3,10 @@ managers:
   pnpm:
     ecosystem: npm
     says: "This project's packages are managed with pnpm: `pnpm install` (`pnpm add <pkg>` to add one); installing with {other} would write another lock file."
+    exec: pnpm
     manifest: package.json
     locks:
-      - {file: pnpm-lock.yaml, creates: true, read_by: pnpm-lock}
+      - {file: pnpm-lock.yaml, made_by: pnpm install, read_by: pnpm-lock}
     environment:
       # pnpm's Plug'n'Play linker makes no node_modules (pnpm.io/settings/node-modules): the project's
       # tools run through pnpm. The setting is in pnpm-workspace.yaml (current docs) or .npmrc (10.x

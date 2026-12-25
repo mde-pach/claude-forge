@@ -347,6 +347,13 @@
           ],
           "description": "The command that installs the project."
         },
+        "exec": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How it runs a package's command, said to the agent (`npx`)."
+        },
         "declare": {
           "type": [
             "string",
@@ -397,12 +404,12 @@
           "type": "string",
           "description": "Its file name."
         },
-        "creates": {
-          "enum": [
-            true,
-            null
+        "made_by": {
+          "type": [
+            "string",
+            "null"
           ],
-          "description": "The one the manager writes where a project has none."
+          "description": "The command that creates and updates it, said to the agent: on the one the manager writes where a project has none."
         },
         "read_by": {
           "type": [

@@ -292,9 +292,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   related file's repository path) and `{missing}` (the names it lacks, in declaration order, joined by `, `); with
   `mention`, each name of a file whose first related file does not name the file's template is one finding at
   that name's line, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the first related file) and `{name}`.
-- **04.64** In any text of a `files` enforcement, `{<data>[<fact>].<key>}` is the entry of `data/<data>.yaml` named by
-  the unit's fact `<fact>`, its `<key>`, else the fact's value. In a message `{file}` is the file's repository path. A
-  placeholder the form does not say (Formats), or a data or key that does not exist, is refused at load.
+- **04.64** In any text of a `files` enforcement, `{managers[<fact>].<key>}` is a command (`add`, `sync` or `exec`) of the
+  package manager the unit's `<fact>` names, an ecosystem's `manager` fact (03.75), else the fact's value. In a message
+  `{file}` is the file's repository path. A placeholder the form does not say (Formats), or a fact no ecosystem names as
+  its `manager`, is refused at load.
 - **04.65** `phase` (default `lint`) and `base` (`change` or `branch`, chapter 08) apply to the enforcement; a rule's
   `files` enforcements share one `phase` and one `base`, and do not mix `forbidden` with another form; otherwise
   refused.
@@ -317,15 +318,16 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.71** An `extension` must be bound with kind `check` in the `code:` list of the rule's pack or of a pack the
   rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
   binds no code (chapter 02).
-- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from its manager's `locks` and the `locks` data, 03.57;
-  `with: {tool}`, whose operations `lock-check` and `lock` it runs; a lock the project never had is missing in the full
-  report only, since a library may have none on purpose, and one a change removed is missing in that change's run too),
-  `lock-updated` (a
-  changed manifest's lock changed for each changed dependency; `with: {ecosystem}`, whose locks it looks for; the lock is
-  the one at the manifest's project root, 03.23, and one its `kept_by` rule keeps is left to that rule); neither judges a lock git ignores (03.14), there or missing,
-  and both say so in a note (`git ignores <lock>: each clone has its own, so it is not judged`); `test-edits`
-  (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without
-  approval, the tests found by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
+- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from its manager's `locks`, 03.55,
+  03.57; `with: {tool}`, whose operations `lock-check` and `lock` it runs; a lock the project never had is missing in
+  the full report only, since a library may have none on purpose, and one a change removed is missing in that change's
+  run too), `lock-updated` (a changed manifest's lock changed for each changed dependency; `with: {ecosystem}`, whose
+  locks it looks for; the lock is the one at the manifest's project root, 03.23, and one an active `lock-sync` rule of
+  its manager keeps is left to that rule); neither judges a lock git ignores (03.14), there or missing, and both say
+  so in a note (`git ignores <lock>: each clone has its own, so it is not judged`); `test-edits` (tests in files of
+  roles marked `tests` that existed at the turn's start and were changed or removed without approval, the tests found
+  by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50). A `function` naming another is refused
+  at load.
 - **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
   tool table) on its PATH; it receives Forge's values only through placeholders, expanded and shell-quoted:
   `{files}`, `{file}` (format_stdin), `{base}` (a directory holding each changed file's base copy), `{tmp}` (the

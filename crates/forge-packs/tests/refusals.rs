@@ -187,10 +187,10 @@ fn s02_38_data_is_read_by_a_consumer_in_its_schema() {
     unread.pack(&Pack::new("acme").data("orphan", json!({"a": {"b": 1}})));
     unread.assert_refused_at(".forge/packs/acme/data/orphan.yaml", "");
 
-    // `locks` is engine data (03.57): its entries need `files`, `default`, `manifest` and `command`
+    // `config-formats` is engine data (03.56): its entries are formats
     let malformed = Load::new();
-    malformed.pack(&Pack::new("acme").data("locks", json!({"thing": {"install": ["not", "text"]}})));
-    malformed.assert_refused_at(".forge/packs/acme/data/locks.yaml", "/thing");
+    malformed.pack(&Pack::new("acme").data("config-formats", json!({"thing": "no-format"})));
+    malformed.assert_refused_at(".forge/packs/acme/data/config-formats.yaml", "/thing");
 }
 #[test]
 fn s02_42_a_project_pack_declares_no_code() {
@@ -1534,9 +1534,10 @@ fn s04_73_a_shells_braces_are_text() {
 #[case::pair(json!({"pair": {"needs": [{"files": ["b"]}]}, "says": "{files}"}), "{files}")]
 #[case::immutable(json!({"immutable": {"files": ["b"]}, "says": "{was}"}), "{was}")]
 #[case::forbidden(json!({"forbidden": {"files": ["b"]}, "says": "{original}"}), "{original}")]
-#[case::fact(json!({"forbidden": {"files": ["b"]}, "says": "{locks[no.such-fact].exec}"}), "no.such-fact")]
+#[case::fact(json!({"forbidden": {"files": ["b"]}, "says": "{managers[no.such-fact].exec}"}), "no.such-fact")]
+#[case::no_manager_fact(json!({"forbidden": {"files": ["b"]}, "says": "{managers[js.library].exec}"}), "js.library is not the manager fact")]
 #[case::data(json!({"forbidden": {"files": ["b"]}, "says": "{no-data[js.pm].exec}"}), "no-data")]
-#[case::data_key(json!({"forbidden": {"files": ["b"]}, "says": "{locks[js.pm].no-key}"}), "no-key")]
+#[case::manager_key(json!({"forbidden": {"files": ["b"]}, "says": "{managers[js.pm].no-key}"}), "no-key")]
 #[case::related(json!({"related": {"names": {"first": [{"pattern": "(a)"}]}, "related": {"templates": ["{modul}"]}}, "says": "x"}), "{modul}")]
 #[case::group_dir(json!({"pair": {"needs": [{"files": ["{dir}/b"]}]}, "says": "x"}), "{dir}")]
 #[case::matching(json!({"immutable": {"matching": ["!b"]}, "says": "x"}), "!b")]

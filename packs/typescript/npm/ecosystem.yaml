@@ -3,11 +3,12 @@ managers:
   npm:
     ecosystem: npm
     says: "This project's packages are managed with npm: `npm install` (`npm install <pkg>` to add one); installing with {other} would write another lock file."
+    exec: npx
     manifest: package.json
     locks:
       # npm reads npm-shrinkwrap.json, the same format, before package-lock.json
       - {file: npm-shrinkwrap.json, read_by: npm-lock}
-      - {file: package-lock.json, creates: true, read_by: npm-lock}
+      - {file: package-lock.json, made_by: npm install, read_by: npm-lock}
     environment:
       # bin-links=false in .npmrc: npm links no node_modules/.bin (docs.npmjs.com/cli/v11/using-npm/config);
       # the project's tools then run through npm, which never installs with --no

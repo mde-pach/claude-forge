@@ -1,7 +1,7 @@
 //! The engine data (spec 03.56, 03 Formats "Engine data"): the data names the engine itself reads, each read once
 //! at load into its type. The type is also the schema each file of the name is validated against (02.38),
 //! published as `schemas/data/<name>.schema.json` (02 Formats). Its entries stay in [`Catalog::data`] as JSON too,
-//! for texts (`{locks[js.pm].exec}`) and pack extensions.
+//! for pack extensions.
 //!
 //! [`Catalog::data`]: crate::Catalog::data
 
@@ -17,19 +17,6 @@ use crate::ids::DataName;
 use crate::model::ast::AstRule;
 use crate::model::holes::holes;
 use crate::model::values::DataFormat;
-
-/// `locks.<manager>` (03.57): how a package manager is run about its lock, said to the agent. Its lock files are the
-/// manager's (`managers.<manager>.locks`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Lock {
-    /// The command that creates and updates the lock.
-    pub install: String,
-    /// How it runs a package's command (read by texts, `{locks[<manager>].exec}`).
-    pub exec: Option<String>,
-    /// The rule that keeps the lock in sync itself: `lock-updated` leaves it to that rule where it is active.
-    pub kept_by: Option<String>,
-}
 
 /// `hook-managers.<manager>` (10.44): a hook manager Forge adds its commit-time check to.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -174,8 +161,6 @@ macro_rules! engine_data {
 }
 
 engine_data! {
-    /// `locks` (03.57), by package manager.
-    locks: "locks" => Lock,
     /// `config-formats` (03.59): a file name, or `*.<extension>`, to its format.
     config_formats: "config-formats" => DataFormat,
     /// `hook-managers` (10.44), by manager.

@@ -144,14 +144,14 @@ impl<'a> Tree<'a> {
         self.roles.get(name).is_some_and(|fs| fs.contains(rel))
     }
 
-    /// `says` filled: what its form gives by `value`, and the entries of data by the unit's facts (04.64).
+    /// `says` filled: what its form gives by `value`, and the commands of the manager a fact names (04.64).
     pub(super) fn say<'v, H>(&'v self, says: &'v Says<H>, mut value: impl FnMut(&'v H) -> Cow<'v, str>) -> String {
         says.fill(|hole| match hole {
             files::Said::Form(hole) => value(hole),
-            files::Said::Entry(e) => {
-                let fact = self.job.unit.facts.get(e.fact.as_str()).map_or("", String::as_str);
-                let entry = self.exec.catalog.data(e.data.as_str()).and_then(|d| d.get(fact)?.get(&e.key)?.as_str());
-                entry.unwrap_or(fact).into()
+            files::Said::Manager(m) => {
+                let name = self.job.unit.facts.get(m.fact.as_str()).map_or("", String::as_str);
+                let manager = self.exec.catalog.ecosystems().managers.get(name);
+                manager.and_then(|manager| manager.command(m.command)).unwrap_or(name).into()
             }
         })
     }

@@ -32,6 +32,8 @@ pub(crate) struct Names {
     pub(crate) capabilities: BTreeSet<CapabilityId>,
     pub(crate) facts: BTreeMap<FactName, FactInfo>,
     pub(crate) ecosystems: BTreeSet<EcosystemId>,
+    /// The ecosystems' manager facts (03.8).
+    pub(crate) managers: BTreeSet<FactName>,
     pub(crate) sources: BTreeSet<SourceName>,
     pub(crate) languages: BTreeSet<LanguageId>,
     pub(crate) tools: BTreeSet<ToolId>,

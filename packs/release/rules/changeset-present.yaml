@@ -9,7 +9,7 @@ enforce:
         needs: [{files: ["/.changeset/*.md", "!/.changeset/README.md"], added: true}]
         report: once
       base: branch
-      says: "The change touches a published package and adds no changeset; add one (.changeset/<name>.md, e.g. with {locks[js.pm].exec} changeset) describing it, or say why it needs no release note"
+      says: "The change touches a published package and adds no changeset; add one (.changeset/<name>.md, e.g. with {managers[js.pm].exec} changeset) describing it, or say why it needs no release note"
 tests:
   match:
     - head: {.changeset/config.json: "{\"baseBranch\": \"main\"}\n", package.json: "{\"name\": \"root\", \"private\": true, \"workspaces\": [\"packages/*\"]}\n", packages/sdk/package.json: "{\"name\": \"@acme/sdk\", \"version\": \"1.4.0\"}\n", packages/sdk/src/index.ts: "export const a = 1;\n"}

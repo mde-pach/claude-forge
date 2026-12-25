@@ -10,8 +10,9 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
 
 use crate::fields::refused_at;
-use crate::ids::{DataName, FactName};
+use crate::ids::FactName;
 use crate::issues::RefusedEntry;
+use crate::model::ecosystem::ManagerCommand;
 use crate::model::holes::holes;
 use crate::model::items::{BaseRef, Phase};
 use crate::model::values::{
@@ -59,39 +60,33 @@ impl FilesForm {
     }
 }
 
-/// A placeholder of a `files` message: one its form gives (`H`), or `{<data>[<fact>].<key>}` (04.64).
+/// A placeholder of a `files` message: one its form gives (`H`), or `{managers[<fact>].<key>}` (04.64).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Said<H> {
     /// What the form gives.
     Form(H),
-    /// An entry of a data, by a fact.
-    Entry(FactEntry),
+    /// A command of the package manager a fact names.
+    Manager(ManagerSays),
 }
 
-/// `{<data>[<fact>].<key>}`: the `key` of the entry of `data` the unit's `fact` names, else the fact's value (04.64).
+/// `{managers[<fact>].<key>}`: the command `key` of the manager the unit's `fact` names, else the fact's value (04.64).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FactEntry {
-    /// The data name.
-    pub data: DataName,
-    /// The fact.
+pub struct ManagerSays {
+    /// The fact, an ecosystem's `manager`.
     pub fact: FactName,
-    /// The entry's key.
-    pub key: String,
+    /// The command.
+    pub command: ManagerCommand,
 }
 
 impl<H: Hole> Hole for Said<H> {
     fn parse(name: &str) -> Result<Said<H>, String> {
-        let Some((data, rest)) = name.split_once('[') else {
+        let Some(rest) = name.strip_prefix("managers[") else {
             return H::parse(name).map(Said::Form);
         };
-        let (fact, key) = rest
-            .split_once("].")
-            .filter(|(_, key)| !key.is_empty())
-            .ok_or("an entry is {<data>[<fact>].<key>} (04.64)")?;
-        Ok(Said::Entry(FactEntry {
-            data: DataName::parse(data).map_err(|e| e.to_string())?,
+        let (fact, key) = rest.split_once("].").ok_or("a manager's command is {managers[<fact>].<key>} (04.64)")?;
+        Ok(Said::Manager(ManagerSays {
             fact: FactName::parse(fact).map_err(|e| e.to_string())?,
-            key: key.to_owned(),
+            command: key.parse().map_err(|_| format!("{key} is no command of a manager: add, sync or exec (04.64)"))?,
         }))
     }
 }

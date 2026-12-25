@@ -82,8 +82,11 @@ managers:
     sync: uv sync
     manifest: pyproject.toml
     locks:
-      - {file: uv.lock, creates: true, read_by: toml-packages}
+      - {file: uv.lock, made_by: uv lock, read_by: toml-packages}
 ```
+
+`made_by` is the command that creates and updates the lock, told to Claude when the lock is stale; `exec` (`npx`), how the
+manager runs a package's command, for a message to name (`{managers[js.pm].exec}`).
 
 Where no command adds packages, `declare` says how they are declared by hand, and only an install naming a package is
 refused. A project pack's entry replaces the bundled one of its name whole, its locks and environment included.
@@ -224,7 +227,7 @@ a `tests` role's files are guarded by the test-edit ask. A project changes a rol
 
 ## Data the engine reads
 
-A few data names are read by the engine itself, with entries from packs: `locks`, `config-formats`,
+A few data names are read by the engine itself, with entries from packs: `config-formats`,
 `hook-managers` (the hook managers the commit check can be added to, by rank) and `test-blocks` (how a language's
 tests are found). Their entries live in `data/<name>.yaml` of the packs that know them, such as
 `packs/git/data/hook-managers.yaml`.

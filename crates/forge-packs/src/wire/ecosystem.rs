@@ -68,6 +68,8 @@ pub(crate) struct Manager {
     pub(crate) requirements: Option<String>,
     /// The command that installs the project.
     pub(crate) sync: Option<String>,
+    /// How it runs a package's command, said to the agent (`npx`).
+    pub(crate) exec: Option<String>,
     /// Where no command adds packages: how they are declared by hand (`{packages}`, `{names}`).
     pub(crate) declare: Option<Template<DeclareHole>>,
     /// The manifest its locks derive from, a file name.
@@ -84,8 +86,8 @@ pub(crate) struct Manager {
 pub(crate) struct Lock {
     /// Its file name.
     pub(crate) file: String,
-    /// The one the manager writes where a project has none.
-    pub(crate) creates: Option<True>,
+    /// The command that creates and updates it, said to the agent: on the one the manager writes where a project has none.
+    pub(crate) made_by: Option<String>,
     /// The `lock-reader` code reading its versions; without one, none is read from it.
     pub(crate) read_by: Option<String>,
 }

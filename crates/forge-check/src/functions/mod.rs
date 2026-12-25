@@ -65,7 +65,7 @@ enum Review {
 
 /// The engine functions (04.72): the one list the registry and the calls read.
 const FUNCTIONS: [(&str, Review, Function); 3] = [
-    ("lock-sync", Review::No, Function::Tree(locks::lock_sync)),
+    (locks::LOCK_SYNC, Review::No, Function::Tree(locks::lock_sync)),
     ("lock-updated", Review::No, Function::Change(locks::lock_updated)),
     ("test-edits", Review::Yes, Function::Change(tests::test_edits)),
 ];
