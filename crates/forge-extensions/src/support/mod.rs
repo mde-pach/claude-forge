@@ -236,7 +236,7 @@ impl<'a> Call<'a> {
             (Some(file), _) => Location::File { file },
             (None, _) => Location::Nowhere(Nowhere::Nowhere),
         };
-        Candidate { code: f.code, ..candidate(location, f.message, self.severity()) }
+        Candidate { code: f.code, unread: f.unread, ..candidate(location, f.message, self.severity()) }
     }
 
     /// A candidate of the rule's severity about `file` as a whole.
@@ -247,7 +247,7 @@ impl<'a> Call<'a> {
 
 /// A candidate at `location`.
 pub(crate) fn candidate(location: Location, message: impl Into<String>, severity: Severity) -> Candidate {
-    Candidate { location, message: message.into(), code: None, severity, same: None }
+    Candidate { location, message: message.into(), code: None, severity, unread: false, same: None }
 }
 
 /// One call of a setup action: its request and a view of the unit. Setup actions propose; they run nothing.

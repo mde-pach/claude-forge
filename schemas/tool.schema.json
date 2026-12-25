@@ -1049,7 +1049,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\\n`\nis a finding over that many lines more."
+          "description": "Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\\n`\nis a finding over that many lines more. With `json`, the lines printed beside the document."
         },
         "gnu": {
           "enum": [
@@ -1063,7 +1063,7 @@
             "string",
             "null"
           ],
-          "description": "The findings in the output's JSON document, instead of its lines."
+          "description": "The findings in the output's JSON document."
         },
         "fields": {
           "type": [
@@ -1085,6 +1085,16 @@
             }
           ],
           "description": "Its text (the field `message`, else the line)."
+        },
+        "unreadable": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrMany"
+          },
+          "description": "The findings that say the tool could not read the file, whatever codes a rule takes: the values of their fields\n(or globs; `\"\"`: the field was not read). Without it, those that have no code, where the others have one."
         },
         "levels": {
           "type": "object",

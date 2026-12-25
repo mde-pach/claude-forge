@@ -276,8 +276,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   entry holds (07.30–07.31) is `accepted` and dropped (07.32); (4) severity by policy (08.6): errors block, or become advice (outside), advice is shown,
   listed, or `not-reported`; (5) once: advice the ledger already holds is `already-said`; (6) cap: past the cap,
   `beyond-cap`. A candidate about a file, settled as an equal one of an earlier rule run of the same run (two units one
-  config is for), is said once. So is a finding saying that a file could not be checked, which every rule taking codes of
-  one run is given (06.72): by the first rule it blocks for, else by the first that shows it. One about no file, from a unit that is not the root, says which unit it is about: its
+  config is for), is said once. So is a finding saying that a tool could not read a file (06.72), which several rules may be
+  given: by the first rule it blocks for, else by the first that shows it. One about no file, from a unit that is not the root, says which unit it is about: its
   message starts with `<unit>: ` unless it names the unit's directory.
 - **08.51** A rule run past its cap reports its first findings, the last ending `... and <n> more`; a finding about no
   file is never the one that carries the count.

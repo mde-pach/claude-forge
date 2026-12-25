@@ -94,12 +94,15 @@ pub struct Finding {
     pub code: Option<String>,
     /// The message, as the agent reads it after the location.
     pub message: String,
+    /// Whether it says that its tool could not read the file: each rule of the run is told, and it is said once (06.72).
+    pub unread: bool,
 }
 
 impl Finding {
     /// A finding of `rule` with no location and no code.
     pub fn new(rule: RuleId, severity: Severity, message: impl Into<String>) -> Finding {
-        Finding { rule, severity, location: None, related: Vec::new(), code: None, message: message.into() }
+        let message = message.into();
+        Finding { rule, severity, location: None, related: Vec::new(), code: None, message, unread: false }
     }
 
     /// The same finding at `location`.

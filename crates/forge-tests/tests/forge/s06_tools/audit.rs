@@ -479,7 +479,8 @@ fn oxlint_packages() -> Value {
 fn assert_not_parsed(status: &Value, name: &str, tool: &str) {
     let (word, why) = audit_of(status, name);
     assert_eq!(word, "skipped", "{why}");
-    assert!(why.starts_with(&format!("{tool} could not parse the example")), "{why}");
+    let said = why.strip_prefix(&format!("{tool} could not parse the example: "));
+    assert!(said.is_some_and(|said| !said.is_empty()), "{why}");
 }
 
 /// A test the tool cannot parse says nothing of the project's config.

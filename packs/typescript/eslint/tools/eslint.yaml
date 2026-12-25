@@ -66,6 +66,8 @@ operations:
       message:
         by: code
         cases: {"": "{message}", "*": "{message} ({code})"}
+      # not all that has no rule: a disable comment that disables nothing has none either
+      unreadable: {message: "Parsing error: *"}
   # ESLint's language server answers it file by file
   lint-files:
     args: [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, "{files}", "{args}"]
@@ -76,6 +78,7 @@ operations:
       message:
         by: code
         cases: {"": "{message}", "*": "{message} ({code})"}
+      unreadable: {message: "Parsing error: *"}
       exits: {ok: [0], found: [1]}
   settings: {args: [--print-config, "{file}"]}
 usage: {exit: [2], pattern: "^Invalid (option .--|value for option )"}

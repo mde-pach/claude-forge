@@ -134,6 +134,7 @@ fn says(request: &ActionRequest, _: &Ports<'_>) -> ActionResponse {
         message: held.to_string(),
         code: None,
         severity: Severity::Error,
+        unread: false,
         same: None,
     };
     ActionResponse::ran(vec![candidate], Attribution::SelfAttributed)
@@ -198,8 +199,14 @@ fn s08_57_an_extension_is_given_what_its_entry_declares() {
 /// An error in `b.txt`, attributed `by`.
 fn in_b(by: Attribution) -> ActionResponse {
     let location = Location::Line { file: "b.txt".to_owned(), line: 1, column: None };
-    let candidate =
-        Candidate { location, message: "wrong".to_owned(), code: None, severity: Severity::Error, same: None };
+    let candidate = Candidate {
+        location,
+        message: "wrong".to_owned(),
+        code: None,
+        severity: Severity::Error,
+        unread: false,
+        same: None,
+    };
     ActionResponse::ran(vec![candidate], by)
 }
 

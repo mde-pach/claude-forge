@@ -520,8 +520,11 @@ ordered, and the first one there is is used.
   (`in_each_directory: true`), else once.
 - **06.72** A rule's action may take only some codes of an operation (`codes`, chapter 04): the findings of the others
   are left out. Every rule that takes codes of the same run shares it: the operation runs once with the codes of all of
-  them, which the files it `prepares` may name (`{code}`). A finding without a code says that the tool could not check
-  the file, so every rule of the run takes it, whatever its codes; it is reported once (08.50).
+  them, which the files it `prepares` may name (`{code}`). A finding that says the tool could not read the file is taken by
+  every rule of the run, whatever its codes, and is reported once (08.50). `findings.unreadable` says which findings these
+  are, by the values of their fields (ruff's code `invalid-syntax`, ESLint's message `Parsing error: *`): each field named
+  has the value, one of the values, or matches the glob; `""` is a field that was not read. Without it, they are those that
+  have no code, when the operation's findings have a `code`.
 - **06.73** `findings.exits` says what the exit status means. `ok`: the tool checked, whatever it found: its output is
   read, and it may contain nothing. `found`: the tool found something; when nothing is read in that case, the tool could
   not run. Any other status means the tool could not run, which gives the `forge-failure` note `not checked: <tool>
@@ -544,7 +547,8 @@ ordered, and the first one there is is used.
   `{by: <field>, cases: {<value or glob>: <template>}}`, the closest case holding (the value itself, else the glob with the most
   text of its own); without it, the field `message`, else the line. A name in it that is no field read, and a group that nothing reads
   (a finding reads `path`, `line`, `column`, `code`, `message` and `level`), is refused at load.
-- **06.76** With `findings.json`, Forge reads the first JSON document in the output (or in the `report` file) that has the
+- **06.76** With `findings.json`, the lines of `findings.lines` are those the tool prints beside its document (trivy's log
+  names the files it cannot parse), and there is no `gnu`. With it, Forge reads the first JSON document in the output (or in the `report` file) that has the
   shape of `json`, trying the first `[` or `{` of the output and then each line that starts with one. `json`
   is a key path (chapter 04 Formats, "Key path"): `*` each element of a list or each value of an object. `""` is the
   document itself, as one item. A document has the shape when its first segment holds: `*` a list or an object,
@@ -572,7 +576,7 @@ ordered, and the first one there is is used.
   dependency from an error (08.45).
 - **06.83** A rule whose action says `only_new` (chapter 04) takes only the findings the base did not have, wherever they
   are: the same run on the base copy removes those it also had, matched by the fields `findings.same_as` names (`code` and
-  `message` without it) and never by line. A field that was not read is the empty text. Each base finding removes at most one
+  `message` without it) and never by line; one that says a file could not be read (06.72), by its file and its message. A field that was not read is the empty text. Each base finding removes at most one
   change finding of equal fields (`[package, code]`: two findings of one package and advisory are one; the
   base's one removes one of them).
 
@@ -686,7 +690,7 @@ ordered, and the first one there is is used.
   they made included, is removed once every audit has run, so that no tool meets a file as it goes, and when INT, HUP
   or TERM stops the command. Every invocation passes the personal layer when one exists (06.45).
 - **06.110** The audit's output is read by the `findings` of its operation (06.75–06.79), which says them, else the tool
-  file is refused at load. A finding without a code is about the test itself, and makes the audit `skipped`:
+  file is refused at load. One that says the tool could not read the test (06.72) makes the audit `skipped`:
   `<tool> could not parse the example: <message>`. JSON output that cannot be read makes it `skipped`: `could not read
   <tool>'s output: <first line>`.
 - **06.111** Audit statuses:
@@ -995,7 +999,7 @@ operations:
 
 `{state_dir}` is the calling rule's state directory (04.131), for any operation.
 
-**`findings`.** Read from `lines` and `gnu`, or from `json` and `fields`.
+**`findings`.** Read from `lines` and `gnu`, or from `json` and `fields`, with the `lines` beside the document.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -1004,6 +1008,7 @@ operations:
 | `json` | none | The key path of each finding in a JSON output (06.76). |
 | `fields` | none | map field → key path or paths in it (06.76). |
 | `message` | the field `message` | Its text: a template of its fields, or `{by, cases}` (06.75). |
+| `unreadable` | the findings without a code | map field → value, glob or a list of them: the findings that say the tool could not read the file (06.72). |
 | `levels` | every finding blocks | map value of `level`, or exit status → `blocks` \| `advises` (06.79). |
 | `exits` | any but 0 fails the check | `{ok: [int], found?: [int]}` (06.73, 06.80). |
 | `same_as` | `[code, message]` | The fields that say two findings are one (06.83). |

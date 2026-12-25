@@ -135,7 +135,8 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
                 .candidates
                 .into_iter()
                 .map(|c| {
-                    let f = Finding::new(job.rule.id.clone(), c.severity, c.message);
+                    let mut f = Finding::new(job.rule.id.clone(), c.severity, c.message);
+                    f.unread = c.unread;
                     let f = match c.code {
                         Some(code) => f.with_code(code),
                         None => f,

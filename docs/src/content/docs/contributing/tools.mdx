@@ -221,12 +221,16 @@ operations:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+|invalid-syntax):? (?:\[\*\] )?(?P<message>.*)$'
       gnu: true
+      unreadable: {code: [invalid-syntax, E999, ""]}
 ```
 
 - `lines` are the forms of a line that is a finding; the named groups are its fields (`path`, `line`, `column`,
   `code`, `message`, `level`). `gnu: true` also takes `path:line[:column]: message`. A tool that prints JSON has `json`
-  (where each finding is) and `fields` (where each field is in it) instead.
+  (where each finding is) and `fields` (where each field is in it) instead; `lines` are then the lines it prints beside
+  the document.
 - `message` writes the finding's text from its fields when the tool's own is not enough.
+- `unreadable` says which findings mean that the tool could not read the file, by the values of their fields (a glob, a
+  list, `""` for a field that was not read). Without it, those without a code.
 - `levels` says which of the tool's levels block and which only advise. Without it every finding blocks.
 - `exits` names the statuses of a run that worked; any other is a note that the tool could not run, never a finding.
   Without it, any status but 0 fails the check with what was read, or with the output when nothing was.
@@ -236,8 +240,7 @@ What surrounds the run is said beside `findings`: the files it `reads`, `in_each
 directory, the files Forge `prepares` for it, `copies` to keep the project's ignore files out, and the outputs that
 mean the machine is `not_ready`.
 
-A finding without a code says that the tool could not check the file: every rule of the run takes it, and it
-is reported once. A rule takes a part of an operation's findings with `codes`, and only those the base did not have
+A finding that says the tool could not read the file is taken by every rule of the run, and is reported once. A rule takes a part of an operation's findings with `codes`, and only those the base did not have
 with `only_new` (see [Rules](../rules/)).
 
 ## Provisioning

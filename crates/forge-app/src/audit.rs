@@ -346,7 +346,7 @@ impl<'c> Auditor<'_, 'c> {
     }
 
     /// The hits of one case's run, read by the audited operation's findings (06.110). `Err`: the audit's status when
-    /// the run failed, its output cannot be read, or the tool reports the test itself: a finding without a code.
+    /// the run failed, its output cannot be read, or the tool cannot read the test itself.
     fn hits(
         &self,
         s: &Subject<'_, 'c>,
@@ -376,7 +376,7 @@ impl<'c> Auditor<'_, 'c> {
         if let Some((lack, codes)) = layer.unstated(|code| codes.iter().any(|c| c == code)).pop_first() {
             return Err(AuditStatus::Unsatisfied(unstated_text(tool.as_str(), lack, &codes)));
         }
-        match hits.iter().find(|h| h.code.is_none()) {
+        match hits.iter().find(|h| h.unread) {
             Some(h) => Err(AuditStatus::Skipped(format!("{tool} could not parse the example: {}", h.message))),
             None => Ok(hits),
         }

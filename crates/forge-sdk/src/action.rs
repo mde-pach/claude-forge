@@ -529,6 +529,8 @@ pub struct Candidate {
     pub code: Option<String>,
     /// How much it weighs.
     pub severity: Severity,
+    /// Whether it says that a tool could not read the file, which is said once whichever rules find it.
+    pub unread: bool,
     /// What it is compared with the base by, for [`Attribution::ByKey`] and [`Attribution::OnlyNew`].
     pub same: Option<SameAs>,
 }

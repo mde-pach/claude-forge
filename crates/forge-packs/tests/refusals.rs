@@ -1185,6 +1185,7 @@ fn s06_38_a_an_undeclared_placeholder_or_words_that_take_other_things_on_another
 #[case("/config", json!({"files": ["gg.toml"], "extends": {"key": "extend"}, "on_when": "error",
                          "codes": [{"code": "^(?P<rule>.+)$", "on_at": ["rules.{name}"]}]}),
        "/config/codes/0/on_at/0", "{name}")]
+#[case("/operations/lint/findings/unreadable", json!({"kind": "parse"}), "/operations/lint/findings", "kind")]
 #[case("/operations/lint/findings/lines/0", "^(?<file>.+)$", "/operations/lint/findings", "file")]
 #[case("/operations/lint/findings/lines/0", "(", "/operations/lint/findings/lines/0", "does not compile")]
 fn s06_38_b_a_name_a_tool_file_s_text_cannot_give_is_refused_where_it_is_written(

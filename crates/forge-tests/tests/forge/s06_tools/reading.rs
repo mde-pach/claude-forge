@@ -102,6 +102,56 @@ fn s06_72_c_a_finding_without_a_code_is_said_once_by_a_rule_it_blocks_for() {
     assert_eq!(finding_tuples(&run, "t/b"), vec![("app.txt".to_string(), 1, "cannot read it".to_string())], "{run:?}");
 }
 
+/// The tool says which of its findings mean that it could not read the file; one of them that has no code may mean
+/// something else.
+#[test]
+fn s06_72_e_the_findings_that_say_a_file_could_not_be_read_are_those_the_tool_file_names() {
+    let tool = gg_out(
+        "printf 'bad.txt:1:P9:cannot read it\\nok.txt:1::a comment that does nothing\\nok.txt:1:B2:another rule\\n'",
+        Some(json!({
+            "lines": ["^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<code>[A-Z0-9]*):\\s*(?P<message>.*)$"],
+            "exits": {"ok": [0]},
+            "unreadable": {"code": "P9", "message": ["cannot *", "could not *"]}
+        })),
+    );
+    let mut rule = run_rule("gg", "out");
+    rule["enforce"][0]["run"]["whole"]["codes"] = json!(["A1"]);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("a", rule));
+    p.file("bad.txt", "x\n").file("ok.txt", "x\n").commit("init");
+
+    let run = p.check_all();
+
+    assert_eq!(finding_tuples(&run, "t/a"), vec![("bad.txt".to_string(), 1, "cannot read it".to_string())], "{run:?}");
+    assert_eq!(run.findings_of("t/a")[0]["code"], json!("P9"), "{run:?}");
+}
+
+#[test]
+fn s06_76_b_the_lines_beside_a_json_document_are_read_too() {
+    let tool = gg_out(
+        "printf '[{\"f\": \"ok.txt\", \"l\": 1, \"c\": \"A1\", \"m\": \"wrong\"}]\\n'; printf 'ERROR bad.txt:2 cannot read it\\n' >&2",
+        Some(json!({
+            "json": "*",
+            "fields": {"path": "f", "line": "l", "code": "c", "message": "m"},
+            "lines": ["^ERROR (?P<path>[^:]+):(?P<line>[0-9]+) (?P<message>.*)$"],
+            "exits": {"ok": [0]}
+        })),
+    );
+    let mut rule = run_rule("gg", "out");
+    rule["enforce"][0]["run"]["whole"]["codes"] = json!(["B2"]);
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", tool).rule("all", run_rule("gg", "out")).rule("b", rule));
+    p.file("bad.txt", "x\ny\n").file("ok.txt", "x\n").commit("init");
+
+    let run = p.check_all();
+
+    let mut said: Vec<_> = finding_tuples(&run, "t/all");
+    said.sort();
+    let want = [("bad.txt", 2, "cannot read it"), ("ok.txt", 1, "wrong")];
+    assert_eq!(said, want.map(|(f, l, m)| (f.to_string(), l, m.to_string())), "{run:?}");
+    run.no_finding("t/b");
+}
+
 #[test]
 fn s06_73_a_a_status_outside_ok_and_found_is_a_note_that_the_tool_could_not_run() {
     let p = out_project("printf 'app.txt:1:half\\n'; exit 3", Some(out_findings()));
@@ -477,7 +527,7 @@ fn s06_72_d_a_rule_of_codes_run_alone_says_the_file_its_tool_cannot_parse(#[case
     run.exit(1);
     let said = run.findings_of("t/codes");
     assert!(!said.is_empty() && said.iter().all(|f| f["path"] == json!("app.py")), "{run:?}");
-    assert!(said.iter().all(|f| f["code"].is_null()), "its code says no rule of the tool: {run:?}");
+    assert!(said.iter().all(|f| f["code"] == json!("invalid-syntax")), "{run:?}");
 }
 
 #[test]

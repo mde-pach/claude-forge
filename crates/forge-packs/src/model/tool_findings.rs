@@ -9,6 +9,7 @@ use forge_core::output::Severity;
 use forge_core::template::Template;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
@@ -260,22 +261,27 @@ pub(crate) enum Weight {
 #[serde(deny_unknown_fields)]
 pub struct Findings {
     /// Forms of a line that is a finding, tried in order; its named groups are the finding's fields. A form with `\n`
-    /// is a finding over that many lines more.
+    /// is a finding over that many lines more. With `json`, the lines printed beside the document.
     #[serde(default)]
     pub lines: Vec<Pattern>,
     /// Whether a line `path:line[:column]: message` no form matches is a finding too.
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
     pub gnu: bool,
-    /// The findings in the output's JSON document, instead of its lines.
+    /// The findings in the output's JSON document.
     #[schemars(with = "Option<String>")]
     pub json: Option<KeyPath>,
     /// Where each field is in such a finding: the first path that gives a value; `^` starts at what holds the finding.
-    #[serde(default, deserialize_with = "paths")]
+    #[serde(default, deserialize_with = "each_many")]
     #[schemars(with = "Option<IndexMap<String, OneOrMany<String>>>")]
     pub fields: IndexMap<String, Vec<FieldPath>>,
     /// Its text (the field `message`, else the line).
     pub message: Option<Message>,
+    /// The findings that say the tool could not read the file, whatever codes a rule takes: the values of their fields
+    /// (or globs; `""`: the field was not read). Without it, those that have no code, where the others have one.
+    #[serde(default, deserialize_with = "each_many")]
+    #[schemars(with = "Option<IndexMap<String, OneOrMany<String>>>")]
+    pub(crate) unreadable: IndexMap<String, Vec<String>>,
     /// What each value of the field `level` does, or of the exit status when no level is read; one it does not name is
     /// no finding. Without it, every finding blocks.
     #[serde(default)]
@@ -305,9 +311,9 @@ fn same_as() -> Vec<String> {
     vec!["code".to_owned(), "message".to_owned()]
 }
 
-fn paths<'de, D: Deserializer<'de>>(d: D) -> Result<IndexMap<String, Vec<FieldPath>>, D::Error> {
-    let read = IndexMap::<String, OneOrMany<FieldPath>>::deserialize(d)?;
-    Ok(read.into_iter().map(|(name, paths)| (name, paths.into_vec())).collect())
+fn each_many<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<IndexMap<String, Vec<T>>, D::Error> {
+    let read = IndexMap::<String, OneOrMany<T>>::deserialize(d)?;
+    Ok(read.into_iter().map(|(name, given)| (name, given.into_vec())).collect())
 }
 
 /// The fields a finding is made of.
@@ -329,6 +335,16 @@ impl Findings {
         })
     }
 
+    /// Whether a finding read with these `fields` says that the tool could not read the file (06.72).
+    pub fn unread(&self, fields: &BTreeMap<String, String>) -> bool {
+        let field = |name: &str| fields.get(name).map_or("", String::as_str);
+        if self.unreadable.is_empty() {
+            let coded = self.fields.contains_key("code") || self.lines.iter().any(|l| l.groups().any(|g| g == "code"));
+            return coded && field("code").is_empty();
+        }
+        self.unreadable.iter().all(|(name, values)| values.iter().any(|value| stands_for(value, field(name))))
+    }
+
     /// The text of a finding read with these `fields`, from the line `raw`.
     pub fn text(&self, fields: &BTreeMap<String, String>, raw: &str) -> String {
         let field = |name: &str| fields.get(name).map(String::as_str);
@@ -344,8 +360,10 @@ impl Findings {
         if self.json.is_some() == self.fields.is_empty() {
             out.push(("/fields".to_owned(), "`json` says where the findings are, `fields` what they hold".to_owned()));
         }
-        if [self.json.is_some(), self.gnu || !self.lines.is_empty()].iter().filter(|form| **form).count() != 1 {
-            out.push((String::new(), "findings are read from `lines` (or `gnu`), or from `json`".to_owned()));
+        let read = if self.json.is_some() { !self.gnu } else { self.gnu || !self.lines.is_empty() };
+        if !read {
+            let says = "findings are read from `lines` (or `gnu`), or from `json` (and the `lines` beside it)";
+            out.push((String::new(), says.to_owned()));
         }
         let groups = self.lines.iter().flat_map(Pattern::groups);
         let known: BTreeSet<&str> =
@@ -357,6 +375,7 @@ impl Findings {
         });
         let named: Vec<(&str, &str)> = (texts.chain(by).map(|n| ("/message", n)))
             .chain(self.same_as.iter().map(|n| ("/same_as", n.as_str())))
+            .chain(self.unreadable.keys().map(|n| ("/unreadable", n.as_str())))
             .collect();
         for (at, name) in named.iter().filter(|(_, name)| !known.contains(name)) {
             out.push(((*at).to_owned(), format!("{{{name}}} is no field these findings are read with (06.75)")));

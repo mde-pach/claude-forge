@@ -72,8 +72,9 @@ operations:
       1.7.0: [lint, --reporter=json, --max-diagnostics=50, "{args}"]
     findings:
       json: "diagnostics.*"
-      fields: {code: category, level: severity}
+      fields: {code: category, level: severity, message: [description, message]}
       levels: {error: blocks, "*": advises}
+      unreadable: {code: parse}
   settings:
     args:
       2.6.2: [inspect, config, "--path={file}"]

@@ -69,6 +69,8 @@ operations:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+|invalid-syntax):? (?:\[\*\] )?(?P<message>.*)$'
       gnu: true
+      # a syntax error: E999 up to 0.4, then without a code, then invalid-syntax
+      unreadable: {code: [invalid-syntax, E999, ""]}
   # an audit's question (06.107): ruff server answers it for the text read on stdin
   lint-stdin:
     args: [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, "{file}", "-"]
@@ -77,6 +79,7 @@ operations:
     findings:
       json: "*"
       fields: {code: code, message: message}
+      unreadable: {code: [invalid-syntax, E999, ""]}
   # the files `ruff check` reads, one absolute path per line
   list-files: {args: [check, --show-files]}
   settings: {args: [check, --show-settings, "{file}"]}

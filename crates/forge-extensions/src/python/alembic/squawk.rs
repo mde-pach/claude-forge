@@ -75,8 +75,8 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
                 .files([file.display().to_string()])
                 .dir(RunDir::Own(dir.clone())),
         )?;
-        // without a code: squawk could not read the SQL, so nothing else in it was linted
-        let (hits, unread): (Vec<_>, Vec<_>) = hits.into_iter().partition(|h| h.code.is_some());
+        // squawk could not read the SQL, so nothing else in it was linted
+        let (unread, hits): (Vec<_>, Vec<_>) = hits.into_iter().partition(|h| h.unread);
         if let Some(h) = unread.first() {
             notes.push(Note::new(NoteKind::Machine, format!("{f}: {}", h.message)));
         }
