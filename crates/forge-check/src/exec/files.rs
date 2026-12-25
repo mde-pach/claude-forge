@@ -15,7 +15,10 @@ use std::path::PathBuf;
 
 use forge_core::fs::Content;
 use forge_core::output::{Finding, Location};
+use forge_model::{Places, ScopePath};
+use forge_packs::ids::RoleName;
 use forge_packs::model::files::{self, FilesCheck, FilesForm, Says};
+use forge_packs::model::values::FilePattern;
 
 use super::{Done, Exec, Job};
 use crate::change::Change;
@@ -31,8 +34,6 @@ pub(super) struct Tree<'a> {
     changed: Vec<String>,
     /// The job's files (in the rule's scope), unit-relative.
     scope: BTreeSet<String>,
-    /// Each role's files in the unit, unit-relative.
-    roles: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl<'a> Tree<'a> {
@@ -45,7 +46,6 @@ impl<'a> Tree<'a> {
             change,
             changed: change.map(|c| c.changed.iter().filter_map(rel).collect()).unwrap_or_default(),
             scope: job.files.iter().filter_map(rel).collect(),
-            roles: job.unit.roles.iter().map(|(n, fs)| (n.clone(), fs.iter().cloned().collect())).collect(),
         }
     }
 
@@ -135,13 +135,13 @@ impl<'a> Tree<'a> {
     }
 
     /// Whether a role's patterns name something here (it is configured), whether or not it has files yet.
-    pub(super) fn role_named(&self, name: &str) -> bool {
-        !self.job.unit.unnamed.contains(name)
+    pub(super) fn role_named(&self, name: &RoleName) -> bool {
+        self.exec.engine.facts.roles().get(name).is_some_and(|r| !r.patterns().is_empty())
     }
 
-    /// Whether `rel` is one of the role's files in the unit.
-    pub(super) fn in_role(&self, name: &str, rel: &str) -> bool {
-        self.roles.get(name).is_some_and(|fs| fs.contains(rel))
+    /// Whether the entry `e`, judged in the unit, takes the repository path `path`.
+    pub(super) fn takes(&self, e: &FilePattern, path: &str) -> bool {
+        self.exec.engine.facts.takes(e, &self.job.unit.dir, ScopePath::Repository(path))
     }
 
     /// `says` filled: what its form gives by `value`, and the commands of the manager a fact names (04.64).

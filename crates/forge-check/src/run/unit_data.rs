@@ -21,10 +21,8 @@ impl<'c> Check<'_, '_, 'c> {
     ) -> UnitData {
         if needs_unit_data(rule) {
             let held = held.entry(unit).or_insert_with(|| Held::of(self.plan, unit, judge)).clone();
-            let names = self.roles_of(rule);
             return UnitData {
-                held: held.with_roles(self.plan, unit, &names),
-                unnamed: self.unnamed(names),
+                held: held.with_roles(self.plan, unit, &self.roles_of(rule)),
                 project: self.project_units(unit),
             };
         }
@@ -44,10 +42,8 @@ impl<'c> Check<'_, '_, 'c> {
         units.all().iter().filter(|u| u.project_root() == root).map(|u| u.dir().to_owned()).collect()
     }
 
-    /// The roles a rule's actions name: `{role:x}` placeholders, extensions' declared roles, every role for an
-    /// enforcement reading them.
+    /// The roles a rule's actions name: `{role:x}` placeholders, extensions' declared roles.
     fn roles_of(&self, rule: &Rule) -> BTreeSet<String> {
-        let every = || self.facts().roles().all().map(|r| r.name().as_str().to_owned());
         let mut names: BTreeSet<String> = BTreeSet::new();
         rule.actions().for_each(|a| match a {
             Action::Shell(script) => names.extend(script.text.holes().filter_map(|h| match h {
@@ -60,22 +56,11 @@ impl<'c> Check<'_, '_, 'c> {
             }
             Action::Function { .. } | Action::Tool { .. } => {}
         });
-        if rule.enforce.iter().any(Enforcement::reads_roles) {
-            names.extend(every());
-        }
-        names
-    }
-
-    /// Those of `names` whose patterns name nothing (04.58).
-    fn unnamed(&self, mut names: BTreeSet<String>) -> BTreeSet<String> {
-        let nothing =
-            |n: &String| self.facts().roles().all().any(|r| r.name().as_str() == n && r.patterns().is_empty());
-        names.retain(nothing);
         names
     }
 }
 
-/// Whether the rule's actions, `settings` or `files` enforcements read the unit's roles, facts and listing.
+/// Whether the rule's actions, `settings` or `files` enforcements read the unit's facts and listing.
 fn needs_unit_data(rule: &Rule) -> bool {
     rule.actions().any(|a| !matches!(a, Action::Tool { .. })) || rule.enforce.iter().any(Enforcement::reads_unit_data)
 }

@@ -26,13 +26,11 @@ pub(super) fn path_of(filled: &str) -> Option<String> {
 }
 
 /// Whether `path` (unit-relative, or a `/` path of another unit) matches a file-pattern list judged in the unit (04.7,
-/// 04.57): a glob over unit-relative paths, a `/` glob over repository paths, a role by its files here.
+/// 04.57). A unit glob is about the unit's own files: it takes no `/` path.
 pub(super) fn matches(tree: &Tree<'_>, patterns: &FilePatterns, path: &str) -> bool {
-    patterns.is_match(|e| match e {
-        FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => !path.starts_with('/') && glob.is_match(path),
-        FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => glob.is_match(&tree.repo(path)),
-        FilePattern::Role { role, .. } => tree.in_role(role.as_str(), path),
-    })
+    let (elsewhere, path) = (path.starts_with('/'), tree.repo(path));
+    let of_the_unit = |e: &FilePattern| matches!(e, FilePattern::Glob { anchor: Anchor::Unit, .. });
+    patterns.is_match(|e| !(elsewhere && of_the_unit(e)) && tree.takes(e, &path))
 }
 
 /// What the languages say of comment lines (03.58), when a comparison reads it.
@@ -157,7 +155,7 @@ impl<'a> Sel<'a> {
     pub(super) fn holds_any(&self, tree: &Tree<'_>) -> bool {
         self.files.iter().flat_map(|f| f.entries()).any(|e| match e {
             FilePattern::Glob { polarity, .. } => *polarity == Polarity::Include,
-            FilePattern::Role { polarity, role } => *polarity == Polarity::Include && tree.role_named(role.as_str()),
+            FilePattern::Role { polarity, role } => *polarity == Polarity::Include && tree.role_named(role),
         })
     }
 

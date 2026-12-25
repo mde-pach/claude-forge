@@ -1,6 +1,6 @@
 //! One enforcement's job in a unit: what its kind runs, on which files, and whether it is already decided.
 
-use forge_model::{EnforcementHere, Judge, Places as _, ProjectFacts, RuleInUnit};
+use forge_model::{EnforcementHere, Judge, Places as _, ProjectFacts, RuleInUnit, ScopePath};
 use forge_packs::model::files::FilesCheck;
 use forge_packs::model::grep::Grep;
 use forge_packs::model::items::{
@@ -8,7 +8,7 @@ use forge_packs::model::items::{
 };
 use forge_packs::model::settings::Settings;
 use forge_packs::model::support::RoleMarker;
-use forge_packs::model::values::{Anchor, FilePattern, FilePatterns};
+use forge_packs::model::values::FilePatterns;
 
 use super::{Check, Planned};
 use crate::change::Coverage;
@@ -280,16 +280,10 @@ fn given(files: &[String]) -> Option<Done> {
     files.is_empty().then(|| Done::of(RuleRun::NotDue))
 }
 
-/// Whether `path` matches a `when_changed` or `config_files` list in `unit` (the one match rule, 04.7): a unit glob
-/// meets a repository path within the unit (never one of another unit's directory above it) and a path outside the
-/// repository by its absolute path (04.8), a `/` glob the repository path, a role its files.
+/// Whether `path` matches a `when_changed` or `config_files` list in the unit at `unit_dir`, or in a unit below it (a
+/// workspace's manifests, for its lock).
 fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir: &str, path: &str) -> bool {
-    let rel = if path.starts_with('/') { Some(path) } else { forge_core::relpath::within(unit_dir, path) };
-    patterns.is_match(|e| match e {
-        FilePattern::Glob { anchor: Anchor::Repository, glob, .. } => glob.is_match(path),
-        FilePattern::Glob { anchor: Anchor::Unit, glob, .. } => rel.is_some_and(|r| glob.is_match(r)),
-        FilePattern::Role { role, .. } => facts.has_role(path, role),
-    })
+    patterns.is_match(|e| facts.takes(e, unit_dir, ScopePath::of(path)))
 }
 
 /// A rule in one unit, as its jobs are prepared.

@@ -97,6 +97,37 @@ fn s03_18_the_glob_rules_hold_at_every_site() {
     assert_eq!(run.finding_paths("texty/in-role"), ["ok/a.txt"]);
 }
 
+/// 03.18, 04.7: what a run watches and a file set follow the glob rules a scope does, and a deleted file is of its role.
+#[test]
+fn s03_18_b_a_run_and_a_file_set_take_the_files_a_scope_does() {
+    let pair = |files: &str| {
+        let changed = json!({"files": [files], "deleted": true});
+        let pair = json!({"changed": changed, "needs": [{"files": ["NOTES.md"]}], "report": "once"});
+        files_rule("Changes are noted.", json!({"says": "{files}: not noted", "pair": pair}))
+    };
+    let shell = json!({"phase": "lint", "whole": {"shell": "echo ran; exit 1"}, "when_changed": ["**/*.cfg"]});
+    let watch = rule_with("Watches.", json!({"run": shell}), "x\n");
+    let p = Project::new();
+    p.pack(
+        &Pack::new("acme")
+            .role("notes", role(json!({"files": ["notes/*.txt"]})))
+            .rule("watched", watch)
+            .rule("noted", pair("**/*.cfg"))
+            .rule("role-noted", pair("@notes")),
+    );
+    p.file("vendor/lib/a.cfg", "1\n").file("b.cfg", "1\n").file("notes/a.txt", "1\n").commit("base");
+
+    p.file("vendor/lib/a.cfg", "2\n").stage_all();
+    let run = p.check_changed();
+    run.no_finding("acme/watched").no_finding("acme/noted");
+
+    p.file("b.cfg", "2\n").remove("notes/a.txt").stage_all();
+    let run = p.check_changed();
+    assert_eq!(run.finding_messages("acme/watched"), ["ran"]);
+    assert_eq!(run.finding_messages("acme/noted"), ["b.cfg: not noted"]);
+    assert_eq!(run.finding_messages("acme/role-noted"), ["notes/a.txt: not noted"]);
+}
+
 // ----- Units -----
 
 #[test]

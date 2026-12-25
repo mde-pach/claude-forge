@@ -10,7 +10,10 @@ use forge_core::glob::{Dialect, Glob, GlobEntry, Globs, Polarity, list_matches};
 use forge_core::relpath::{deepest, under, within};
 use forge_packs::ids::RoleName;
 use forge_packs::model::support::RoleMarker;
+use forge_packs::model::values::{Anchor, FilePattern};
 use serde::{Deserialize, Serialize};
+
+use crate::plan::ScopePath;
 
 /// What a pattern's glob is matched against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,6 +147,23 @@ pub trait Places {
     fn is_marked(&self, marker: RoleMarker, path: &str) -> bool;
     /// The vendored directories.
     fn vendored(&self) -> &Vendored;
+
+    /// Whether the entry `e` of a list judged in the unit at `unit` takes `path`: the one answer every site gives
+    /// (03.18, 04.7). A unit glob is matched within the unit, one starting with `/` against the repository path, a role
+    /// by its files; outside the repository only a unit glob takes a path, the absolute one (04.8).
+    fn takes(&self, e: &FilePattern, unit: &str, path: ScopePath<'_>) -> bool {
+        match (path, e) {
+            (ScopePath::Repository(p), FilePattern::Glob { anchor, glob, .. }) => {
+                let by = if *anchor == Anchor::Unit { By::Unit } else { By::Repository };
+                self.vendored().hits(by, glob, unit, p)
+            }
+            (ScopePath::Repository(p), FilePattern::Role { role, .. }) => self.has_role(p, role),
+            (ScopePath::Outside(p), FilePattern::Glob { anchor: Anchor::Unit, glob, .. }) => {
+                glob.is_match(p.trim_start_matches('/'))
+            }
+            (ScopePath::Outside(_), _) => false,
+        }
+    }
 
     /// The directories of the inner repositories: the submodules, and the repositories nested in this one (08.5).
     fn inner(&self) -> &[String];

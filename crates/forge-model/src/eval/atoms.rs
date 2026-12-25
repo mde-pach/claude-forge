@@ -15,7 +15,8 @@ use crate::deps::Dependency;
 use crate::doc;
 use crate::facts::FactValue;
 use crate::files::first_line_of;
-use crate::patterns::By;
+use crate::patterns::Places as _;
+use crate::plan::ScopePath;
 use crate::ports::{InstalledHere, Machine};
 use crate::units::{UnitId, UnitKind};
 use forge_core::relpath::join;
@@ -42,12 +43,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                 .filter_map(|name| u.path_of(name))
                 .find(|p| files.contains(p) && facts.units().of_path(p) == unit && extra(p));
         }
-        let held = |p: &String| {
-            list.is_match(|e| match e {
-                FilePattern::Glob { glob, .. } => files.vendored().hits(By::Unit, glob, u.dir(), p),
-                FilePattern::Role { role, .. } => facts.has_role(p, role),
-            })
-        };
+        let held = |p: &String| list.is_match(|e| facts.takes(e, u.dir(), ScopePath::Repository(p)));
         let first = u.files().iter().filter_map(|rel| u.path_of(rel)).filter(held).find(|p| extra(p));
         match &first {
             // one file answers it: while it is there, no other changes the answer

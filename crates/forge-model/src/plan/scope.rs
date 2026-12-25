@@ -1,12 +1,12 @@
 //! A rule's scope in one unit (04.5–04.9), compiled: its patterns relative to the unit, its roles' files there.
 
-use forge_core::glob::{Polarity, list_matches};
+use forge_core::glob::{Glob, Polarity, list_matches};
 use forge_core::relpath::join;
 use forge_packs::Catalog;
 use forge_packs::ids::RoleName;
 use forge_packs::model::ecosystem::Language;
 use forge_packs::model::items::{Scope, ScopeFiles};
-use forge_packs::model::values::{Anchor, FilePattern};
+use forge_packs::model::values::{FilePattern, FilePatterns};
 use serde::{Deserialize, Serialize};
 
 use crate::facts::ProjectFacts;
@@ -29,45 +29,6 @@ impl<'a> ScopePath<'a> {
     }
 }
 
-/// One entry of a scope's files.
-#[derive(Debug, Clone)]
-enum Entry {
-    Pattern(PathPattern),
-    Role(Polarity, RoleName),
-}
-
-impl Entry {
-    fn of(pattern: &FilePattern) -> Entry {
-        match pattern {
-            FilePattern::Glob { polarity, anchor, glob } => {
-                let by = if *anchor == Anchor::Unit { By::Unit } else { By::Repository };
-                Entry::Pattern(PathPattern { polarity: *polarity, by, glob: glob.clone() })
-            }
-            FilePattern::Role { polarity, role } => Entry::Role(*polarity, role.clone()),
-        }
-    }
-
-    fn polarity(&self) -> Polarity {
-        match self {
-            Entry::Pattern(p) => p.polarity,
-            Entry::Role(polarity, _) => *polarity,
-        }
-    }
-
-    /// Whether it matches the repository path `path` in the unit at `dir`.
-    fn matches(&self, places: &dyn Places, dir: &str, path: &str) -> bool {
-        match self {
-            Entry::Pattern(p) => places.vendored().hits(p.by, &p.glob, dir, path),
-            Entry::Role(_, role) => places.has_role(path, role),
-        }
-    }
-
-    /// Whether it matches `path`, outside the repository: only unit globs do, as written.
-    fn matches_outside(&self, path: &str) -> bool {
-        matches!(self, Entry::Pattern(p) if p.by == By::Unit && p.glob.is_match(path))
-    }
-}
-
 /// The files a scope holds in the unit at `dir`.
 #[derive(Debug, Clone)]
 struct Held {
@@ -75,29 +36,25 @@ struct Held {
     /// Its language's file names; any file without one.
     names: Option<Vec<PathPattern>>,
     /// Its entries; every file of the unit without them.
-    entries: Option<Vec<Entry>>,
+    entries: Option<FilePatterns>,
     /// With `unformatted`, what the formatter rules active in the unit hold: their files are out (04.132).
     formatted: Vec<Held>,
 }
 
 impl Held {
     fn contains(&self, places: &dyn Places, path: ScopePath<'_>) -> bool {
-        let (path, outside) = match path {
-            ScopePath::Repository(p) if places.unit_dir(p) != self.dir || crate::files::is_forges_own(p) => {
-                return false;
-            }
-            ScopePath::Repository(p) => (p, false),
-            ScopePath::Outside(p) => (p.trim_start_matches('/'), true),
-        };
+        let (ScopePath::Repository(p) | ScopePath::Outside(p)) = path;
+        if matches!(path, ScopePath::Repository(_))
+            && (places.unit_dir(p) != self.dir || crate::files::is_forges_own(p))
+        {
+            return false;
+        }
         // A language's globs say which names are its files, hidden names included; reaching the file is the
         // scope's job (03.15/03.16).
-        let named = |names: &Vec<PathPattern>| list_matches(names, |p| p.polarity, |p| p.glob.is_match(name_of(path)));
-        let hit = |e: &Entry| if outside { e.matches_outside(path) } else { e.matches(places, &self.dir, path) };
+        let named = |names: &Vec<PathPattern>| list_matches(names, |n| n.polarity, |n| n.glob.is_match(name_of(p)));
         self.names.as_ref().is_none_or(named)
-            && self.entries.as_ref().is_none_or(|e| list_matches(e, Entry::polarity, hit))
-            && !self.formatted.iter().any(|f| {
-                f.contains(places, if outside { ScopePath::Outside(path) } else { ScopePath::Repository(path) })
-            })
+            && self.entries.as_ref().is_none_or(|all| all.is_match(|e| places.takes(e, &self.dir, path)))
+            && !self.formatted.iter().any(|f| f.contains(places, path))
     }
 }
 
@@ -114,7 +71,7 @@ impl<'c> UnitScope<'c> {
         let language = scope.language.as_ref().and_then(|l| catalog.ecosystems().languages.get(l));
         let entries = match &scope.files {
             ScopeFiles::All => None,
-            ScopeFiles::Matching(patterns) => Some(patterns.entries().iter().map(Entry::of).collect()),
+            ScopeFiles::Matching(patterns) => Some(patterns.clone()),
         };
         let names = language.map(|l| PathPattern::of(&l.files, By::Name));
         let held = Held { dir: dir.to_owned(), names, entries, formatted: Vec::new() };
@@ -168,8 +125,8 @@ impl<'c> UnitScope<'c> {
     /// entries at any depth (`**/…`), `!` before an exclusion. They may hold more files than it does, never fewer: an
     /// exclusion placed in a directory is left out, as it would reach another unit's files.
     pub fn at_any_depth(&self, facts: &ProjectFacts<'c>) -> (Vec<String>, Vec<String>) {
-        let shown = |polarity: Polarity, p: &PathPattern| {
-            let (anywhere, glob) = (p.by == By::Name || p.glob.as_str().starts_with("**/"), p.glob.as_str());
+        let shown = |polarity: Polarity, by: By, glob: &Glob| {
+            let (anywhere, glob) = (by == By::Name || glob.as_str().starts_with("**/"), glob.as_str());
             let deep = if glob.starts_with("**/") { glob.to_owned() } else { format!("**/{glob}") };
             match polarity {
                 Polarity::Include => Some(deep),
@@ -177,16 +134,16 @@ impl<'c> UnitScope<'c> {
             }
         };
         let of_role = |outer: Polarity, p: &PathPattern| {
-            shown(if outer == p.polarity { Polarity::Include } else { Polarity::Exclude }, p)
+            shown(if outer == p.polarity { Polarity::Include } else { Polarity::Exclude }, p.by, &p.glob)
         };
-        let paths = self.held.entries.iter().flatten().flat_map(|e| match e {
-            Entry::Pattern(p) => vec![shown(p.polarity, p)],
-            Entry::Role(polarity, role) => {
+        let paths = self.held.entries.iter().flat_map(FilePatterns::entries).flat_map(|e| match e {
+            FilePattern::Glob { polarity, glob, .. } => vec![shown(*polarity, By::Unit, glob)],
+            FilePattern::Role { polarity, role } => {
                 let patterns = facts.roles().get(role).into_iter().flat_map(|r| r.patterns());
                 patterns.map(|p| of_role(*polarity, &p.pattern)).collect()
             }
         });
-        let names = self.held.names.iter().flatten().filter_map(|p| shown(p.polarity, p)).collect();
+        let names = self.held.names.iter().flatten().filter_map(|p| shown(p.polarity, p.by, &p.glob)).collect();
         (names, paths.flatten().collect())
     }
 }
@@ -196,40 +153,28 @@ impl<'c> UnitScope<'c> {
 pub struct SavedScope {
     dir: String,
     names: Option<Vec<String>>,
-    /// Each entry: a pattern's text, or `@<role>` (`!@<role>` when it removes).
+    /// Each entry as written.
     entries: Option<Vec<String>>,
     formatted: Vec<SavedScope>,
 }
 
 impl SavedScope {
     fn of(held: &Held) -> SavedScope {
-        let text = |e: &Entry| match e {
-            Entry::Pattern(p) => p.to_string(),
-            Entry::Role(Polarity::Include, role) => format!("@{role}"),
-            Entry::Role(Polarity::Exclude, role) => format!("!@{role}"),
-        };
         SavedScope {
             dir: held.dir.clone(),
             names: held.names.as_ref().map(|n| n.iter().map(ToString::to_string).collect()),
-            entries: held.entries.as_ref().map(|e| e.iter().map(text).collect()),
+            entries: held.entries.as_ref().map(|e| e.patterns().collect()),
             formatted: held.formatted.iter().map(SavedScope::of).collect(),
         }
     }
 
     fn held(&self) -> Option<Held> {
-        let entry = |t: &String| {
-            let (polarity, rest) =
-                t.strip_prefix('!').map_or((Polarity::Include, t.as_str()), |rest| (Polarity::Exclude, rest));
-            match rest.strip_prefix('@') {
-                Some(role) => Some(Entry::Role(polarity, RoleName::parse(role).ok()?)),
-                None => PathPattern::read(t).map(Entry::Pattern),
-            }
-        };
-        let all = |e: &Vec<String>| e.iter().map(entry).collect::<Option<Vec<_>>>();
+        let entries = |all: &Vec<String>| all.iter().cloned().map(FilePattern::try_from).collect::<Result<Vec<_>, _>>();
+        let entries = self.entries.as_ref().map(entries).transpose().ok()?;
         Some(Held {
             dir: self.dir.clone(),
             names: self.names.as_ref().map(|n| PathPattern::read_all(n)).map_or(Some(None), |n| n.map(Some))?,
-            entries: self.entries.as_ref().map(all).map_or(Some(None), |e| e.map(Some))?,
+            entries: entries.map(FilePatterns::from),
             formatted: self.formatted.iter().map(SavedScope::held).collect::<Option<_>>()?,
         })
     }

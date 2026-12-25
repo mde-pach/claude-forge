@@ -61,7 +61,8 @@
 - **03.15** A glob wildcard (`*`, `**`, `?`, `[…]`, `{a,b}`) never matches into a hidden directory, a vendored directory, or a hidden file name.
 - **03.16** A glob reaches a hidden or vendored path only by naming its segment literally (`.github/workflows/*.yml` reaches `.github/`; `**/compose*.yaml` does not reach `.forge/rules/compose.yaml`).
 - **03.17** `build/`, `dist/` and `env/` are reachable by wildcards unless a role marked `vendored` matches them.
-- **03.18** These glob rules hold at every site that matches repository files: atoms, roles, scopes, setups and runs.
+- **03.18** These glob rules hold at every site that matches repository files: atoms, roles, scopes, file sets
+  (04.57), setups and runs (`when_changed`, `config_files`).
 
 ### Units
 

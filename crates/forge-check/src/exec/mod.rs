@@ -189,8 +189,6 @@ impl Exec<'_> {
 pub(crate) struct UnitData {
     /// What pack code holds of it, and every other action reads: its directory, and what the rule reads of it.
     pub(crate) held: Held,
-    /// The roles the rule's actions name whose patterns name nothing (no config here): they hold nothing (04.58).
-    pub(crate) unnamed: BTreeSet<String>,
     /// The directories of the units of its project: its project root and the root's workspace members,
     /// repository-relative (an `in-set` set read from the workspace's packages).
     pub(crate) project: Vec<String>,
