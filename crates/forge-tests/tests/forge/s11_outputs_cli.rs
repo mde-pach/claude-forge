@@ -764,6 +764,18 @@ fn s11_38_pack_dump_prints_the_loaded_packs_as_json() {
 }
 
 #[test]
+fn s11_38_b_pack_dump_gives_a_move_the_capability_forge_made_of_it() {
+    let dump = ready(&[pack()]).forge(["pack", "dump"]).success().json();
+    let guide = &dump["packs"]["chrome-extension"]["capabilities"]["chrome-extension/migrate-mv2-to-mv3"];
+
+    assert_eq!(guide["file"], "packs/chrome-extension/pack.yaml");
+    assert_eq!(guide["value"]["deliver"], "on-demand");
+    assert_eq!(guide["value"]["relevant"].as_array().map(Vec::len), Some(1));
+    assert!(guide["value"]["text"].as_str().is_some_and(|t| t.contains("From the official documentation:")));
+    assert!(guide["value"].get("migrations").is_none(), "{guide:#}");
+}
+
+#[test]
 fn s11_48_a_value_a_variable_does_not_take_changes_nothing_and_is_noted() {
     let p = Project::new();
     p.pack(&pack()).commit("init");

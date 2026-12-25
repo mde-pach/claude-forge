@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use forge_check::Trigger;
-use forge_project::packs::model::items::Rule;
+use forge_project::packs::model::items::{Capability, Rule};
 use forge_project::packs::{Catalog, Issue, IssueLevel};
 use forge_project::{PackHost, Project, Repository};
 use forge_tools::ToolTable;
@@ -64,6 +64,18 @@ fn file_json(root: Option<&Path>, p: &forge_project::packs::model::Provenance) -
     json!({"file": p.file.shown(), "value": value})
 }
 
+/// A capability of the dump: as its file writes it, or, for a move (05.107), which no file writes, as Forge made it.
+fn capability_json(root: Option<&Path>, c: &Capability) -> Value {
+    let mut entry = file_json(root, &c.provenance);
+    if c.moves.is_some() {
+        let made = &c.offer;
+        entry["value"] = json!({
+            "description": made.description, "relevant": made.relevant, "deliver": made.deliver, "text": made.text,
+        });
+    }
+    entry
+}
+
 /// `forge pack dump`: the loaded packs as one JSON object, each pack with its manifest and every item of every
 /// kind (11.38).
 pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
@@ -82,11 +94,15 @@ pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
                     .collect(),
             )
         };
+        let capabilities: serde_json::Map<String, Value> = (catalog.capabilities())
+            .filter(|c| mine(&c.provenance.owner))
+            .map(|c| (c.offer.id.to_string(), capability_json(root, c)))
+            .collect();
         let entry = json!({
             "manifest": file_json(root, &pack.provenance),
             "rules": of(catalog.rules().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "policies": of(catalog.policies().map(|r| (r.id.as_str(), &r.provenance)).collect()),
-            "capabilities": of(catalog.capabilities().map(|r| (r.offer.id.as_str(), &r.provenance)).collect()),
+            "capabilities": capabilities,
             "catalogues": of(catalog.catalogues().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "setups": of(catalog.setups().map(|r| (r.id.as_str(), &r.provenance)).collect()),
             "roles": of(catalog.roles().map(|r| (r.name.as_str(), &r.provenance)).collect()),

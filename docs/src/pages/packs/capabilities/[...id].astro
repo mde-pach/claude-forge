@@ -12,7 +12,7 @@ const { c } = Astro.props;
 const headings = [
   { depth: 2, slug: "relevant", text: "When it is selected" },
   { depth: 2, slug: "text", text: "What the agent reads" },
-  { depth: 2, slug: "file", text: "Capability file" },
+  { depth: 2, slug: "file", text: "Where it is written" },
 ];
 ---
 
@@ -32,7 +32,7 @@ const headings = [
   <h2 id="text">What the agent reads</h2>
   <div class="forge-context"><Fragment set:html={markdown(c.text)} /></div>
 
-  <h2 id="file">Capability file</h2>
+  <h2 id="file">Where it is written</h2>
   <p><a href={blobUrl(c.file)}><code>{c.file}</code></a></p>
   <Code code={source(c.file)} lang="yaml" />
 </StarlightPage>
