@@ -1,3 +1,22 @@
+# the manager: how packages are put into the project (04.114), its locks and its environment
+managers:
+  pipenv:
+    ecosystem: pypi
+    says: "This project uses Pipenv: `pipenv install <pkg>` (`--dev` for tooling), and `pipenv install` for its environment."
+    add: pipenv install
+    requirements: -r
+    sync: pipenv install
+    manifest: Pipfile
+    locks:
+      - {file: Pipfile.lock, creates: true, read_by: pipfile-lock}
+    environment:
+      # Pipenv decides: a hashed folder under WORKON_HOME, a .venv folder or file, an activated
+      # environment first (pipenv.pypa.io/en/latest/virtualenv.html); where Pipenv is not on this
+      # machine, the ecosystem's own lookup.
+      find:
+        - ask: [pipenv, --venv]
+          kept_by: [Pipfile, Pipfile.lock, .venv, $VIRTUAL_ENV, $WORKON_HOME, $PIPENV_*]
+        - default
 signals:
   python.pm:
     - {rank: 40, value: pipenv, when: {any: [files: [Pipfile.lock], files: [Pipfile]]}}
@@ -5,22 +24,6 @@ dependencies:
   - rank: 50
     ecosystem: pypi
     files: Pipfile
-    format: toml
     read:
-      - {key: packages, form: constraints}
-      - {key: dev-packages, form: constraints}
-locks:
-  - {rank: 40, ecosystem: pypi, manager: pipenv, lock: Pipfile.lock, creates: true, manifest: Pipfile, reader: pipfile-lock}
-environments:
-  # Pipenv decides: a hashed folder under WORKON_HOME, a .venv folder or file, an activated
-  # environment first (pipenv.pypa.io/en/latest/virtualenv.html); where Pipenv is not on this
-  # machine, the ecosystem's own lookup.
-  - ecosystem: pypi
-    manager: pipenv
-    find:
-      - ask:
-          run: [pipenv, --venv]
-          inputs:
-            files: [Pipfile, Pipfile.lock, .venv]
-            vars: [VIRTUAL_ENV, WORKON_HOME, "PIPENV_*"]
-    otherwise: default
+      - {key: packages, read_by: constraints}
+      - {key: dev-packages, read_by: constraints}

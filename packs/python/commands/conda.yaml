@@ -1,13 +1,18 @@
 aliases: [mamba, micromamba]
-local: ["file:"]
-environment_var: CONDA_PREFIX
-managed_by: python.pm
+ecosystem: pypi
+environment: [$CONDA_PREFIX]
+local: ['file:']
+# what each takes with a value: `conda <subcommand> --help` of 26.9.4
 subcommands:
-  - sub: [install]
+  - names: [install]
     does: install
     options:
-      value: [-c, --channel, -n, --name, -p, --prefix, --file]
-  - sub: [run]
+      <value>:
+        [-n, --name, -p, --prefix, -c, --channel, -f, --file, --format, --environment-specifier, --env-spec,
+         --revision, --repodata-fn, --experimental, --exclude-newer, --solver, --console, --shortcuts-only]
+      no-op: [-d, --dry-run]
+  - names: [run]
     does: run
     options:
-      value: [-n, --name, -p, --prefix, -e, --environment]
+      <value>: [-n, --name, -p, --prefix]
+      <dir>: [--cwd]

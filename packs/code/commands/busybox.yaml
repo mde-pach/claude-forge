@@ -1,2 +1,4 @@
-shell: {script: -c, applets: [sh, ash]}
-interprets: stdin
+# its applets are commands: `busybox rm -rf x` is `rm -rf x`
+aliases: [toybox]
+options: {no-op: [--list, --list-full, --install, --help]}
+operands: [<command>]

@@ -1,46 +1,126 @@
 //! The merged `ecosystem.yaml`s of every loaded pack (spec 03): ecosystems, facts and their ranked signals,
-//! dependency sources, locks, tool runs, workspaces and languages.
+//! dependency sources, managers with their locks and environments, workspaces and languages.
 
 use std::collections::BTreeMap;
 
 use forge_core::glob::Glob;
 use forge_core::template::Template;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
 use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{Condition, EvalTime, Run};
-use crate::model::environment::{Environment, Installed, LaunchHole, Otherwise, Way};
-use crate::model::values::Globs;
-use crate::model::workspace::Members;
+use crate::model::environment::{Environment, LaunchHole, PackageManifest, Way};
+use crate::model::holes::holes;
+use crate::model::values::{DataFormat, Globs};
 
 /// An ecosystem (spec 03).
 #[derive(Debug, Clone)]
 pub struct Ecosystem {
     /// Its id.
     pub id: EcosystemId,
-    /// Its label; the id when absent.
-    pub label: String,
-    /// The code normalising its package names.
+    /// Its code normalising its package names.
     pub names: Option<CodeRef<kind::Names>>,
-    /// The code listing an installed distribution's modules.
+    /// Its code saying what an environment holds; its own lookup takes only one holding the unit's project (03.67).
     pub modules: Option<CodeRef<kind::Modules>>,
     /// Import names per package where they differ from the package's name.
     pub import_names: BTreeMap<String, Vec<String>>,
     /// The fact naming its package manager.
     pub manager: Option<FactName>,
-    /// How an installed package's manifest is read.
-    pub installed: Option<Installed>,
+    /// The package a project initializer is.
+    pub create: Option<Create>,
+    /// The manifest an installed package carries.
+    pub package_manifest: Option<PackageManifest>,
     /// The project's installed environment.
     pub environment: Option<Environment>,
-    /// What installs a rule test project's packages.
-    pub install: Option<crate::model::environment::Install>,
-    /// The `prepare` code of its environment's base.
+    /// The command installing a rule test project's packages into its environment's `folder` (04.83).
+    pub test_install: Option<Vec<String>>,
+    /// Its code readying an environment linked whole into a copy (08.44); without it, a copy's environment is rebuilt
+    /// from links to its packages.
     pub prepare: Option<CodeRef<kind::Prepare>>,
-    /// The `probe` code of its environment (03.69).
+    /// Its code turning the path a way found into the environment's root and values (03.69).
     pub probe: Option<CodeRef<kind::Probe>>,
-    /// The code writing the manifest that declares a rule test project's packages (`tests.deps`, 04.83).
+    /// Its code writing the manifest that declares a rule test project's packages (`tests.deps`, 04.83).
     pub write_deps: Option<CodeRef<kind::WriteDeps>>,
+}
+
+holes! {
+    /// What the initializer package of a bare name names.
+    NameHole {
+        /// The name.
+        Name,
+    }
+    /// What the initializer package of `@scope` names.
+    ScopeHole {
+        /// The scope, without its `@`.
+        Scope,
+    }
+    /// What the initializer package of `@scope/name` names.
+    ScopedHole {
+        /// The scope, without its `@`.
+        Scope,
+        /// The name.
+        Name,
+    }
+    /// What the reason of a manager's refusal names.
+    OtherHole {
+        /// The command that is not the manager.
+        Other,
+    }
+    /// What the way to declare packages by hand names.
+    DeclareHole {
+        /// The packages as the command names them, each in backquotes.
+        Packages,
+        /// The packages, as words of a command.
+        Names,
+    }
+}
+
+/// The package that initializes a project (`npm create vite` runs `create-vite`), by the form of the name given.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Create {
+    /// For a bare name.
+    #[serde(rename = "{name}")]
+    pub(crate) name: Template<NameHole>,
+    /// For `@scope`.
+    #[serde(rename = "@{scope}")]
+    pub(crate) scope: Template<ScopeHole>,
+    /// For `@scope/name`.
+    #[serde(rename = "@{scope}/{name}")]
+    pub(crate) scoped: Template<ScopedHole>,
+}
+
+impl Create {
+    /// The package `create x` runs.
+    pub fn package(&self, x: &str) -> String {
+        match x.strip_prefix('@').map(|scope| scope.split_once('/').ok_or(scope)) {
+            None => self.name.fill(|NameHole::Name| x.into()),
+            Some(Err(scope)) => self.scope.fill(|ScopeHole::Scope| scope.into()),
+            Some(Ok((scope, name))) => self.scoped.fill(|hole| match hole {
+                ScopedHole::Scope => scope.into(),
+                ScopedHole::Name => name.into(),
+            }),
+        }
+    }
+}
+
+/// How packages are put into a project, for one value of its ecosystem's manager fact (spec 03 `managers`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Manager {
+    /// The ecosystem.
+    pub ecosystem: EcosystemId,
+    /// Why another way is refused (`{other}`, the command that is not the manager).
+    pub says: Template<OtherHole>,
+    /// The command that adds packages.
+    pub add: Option<String>,
+    /// The option of `add` that takes a requirements file (`-r`).
+    pub requirements: Option<String>,
+    /// The command that installs the project.
+    pub sync: Option<String>,
+    /// Where no command adds packages: how they are declared by hand.
+    pub declare: Option<Template<DeclareHole>>,
 }
 
 /// A fact (spec 03): a name with a value per unit, from ranked signals.
@@ -115,12 +195,8 @@ pub struct DepSource {
     pub names: Option<CodeRef<kind::Names>>,
     /// The manifest files: a literal path is read where it is, a glob matched against the unit's files.
     pub files: Vec<Glob>,
-    /// How they parse.
-    pub format: crate::model::values::DataFormat,
-    /// Whether its unparsable manifest at the root unit stops planning (03.28); else it is skipped.
-    pub strict: bool,
-    /// Whether its declaration of a name replaces an earlier source's (03.24); else the first stays.
-    pub replaces: bool,
+    /// How they parse: the format of their names (03.59); as a text without a key to read.
+    pub format: DataFormat,
     /// What it reads.
     pub read: Vec<DepRead>,
 }
@@ -133,7 +209,7 @@ pub struct Lock {
     /// The value of the ecosystem's manager fact that writes it.
     pub manager: String,
     /// The file name at the project root.
-    pub lock: String,
+    pub file: String,
     /// Whether it is the one its manager creates where there is none.
     pub creates: bool,
     /// The manifest it derives from, a file name.
@@ -142,7 +218,7 @@ pub struct Lock {
     pub reader: Option<CodeRef<kind::LockReader>>,
 }
 
-/// How one package manager's environment is found and its tools run (spec 03 `environments`, 03.66).
+/// How one package manager's environment is found and its tools run (spec 03 `managers.<m>.environment`, 03.66).
 #[derive(Debug, Clone)]
 pub struct EnvEntry {
     /// The ecosystem.
@@ -151,14 +227,27 @@ pub struct EnvEntry {
     pub manager: String,
     /// Where it applies: judged in the unit and the units above it.
     pub when: Condition<Run>,
-    /// Its ways, in order.
+    /// Its ways, in order; none: the ecosystem's own lookup.
     pub find: Vec<Way>,
-    /// When none finds one.
-    pub otherwise: Otherwise,
     /// How the unit's project tools run, instead of from the environment's `bin` (06.18).
     pub launch: Option<Vec<Template<LaunchHole>>>,
     /// The runtime `launch` runs tools on (06.21).
     pub runtime: Option<String>,
+}
+
+/// One workspace declaration (spec 03 `workspaces.members`): a file of a project root, the key listing its packages.
+#[derive(Debug, Clone)]
+pub struct Members {
+    /// The file, relative to the project root.
+    pub file: String,
+    /// How it parses: the format of its name (03.59).
+    pub format: DataFormat,
+    /// The key path of the list.
+    pub key: forge_core::keypath::KeyPath,
+    /// Whether its globs remove packages instead of adding them.
+    pub exclude: bool,
+    /// The globs when the file is there and the key is not.
+    pub default: Option<Vec<String>>,
 }
 
 /// A language (spec 03).
@@ -172,8 +261,6 @@ pub struct Language {
     pub(crate) grammar: Option<String>,
     /// The extensions the grammar parses.
     pub(crate) parses: Vec<String>,
-    /// The example path of a test case's text.
-    pub example: Option<String>,
     /// Its ecosystem.
     pub ecosystem: Option<EcosystemId>,
     /// The tool serving its types.
@@ -189,9 +276,11 @@ pub struct EcosystemIndex {
     pub facts: BTreeMap<FactName, Fact>,
     /// Dependency sources, by rank.
     pub dependencies: Vec<DepSource>,
-    /// Locks, by rank.
+    /// Every manager's locks: first those of the manager detected first (03.55), a manager's as its file orders them.
     pub locks: Vec<Lock>,
-    /// Environment entries, in load order.
+    /// How packages are put into a project, by the value of its ecosystem's manager fact.
+    pub managers: BTreeMap<String, Manager>,
+    /// Every manager's environment.
     pub environments: Vec<EnvEntry>,
     /// Manifest names marking a workspace package.
     pub workspace_packages: Vec<String>,
@@ -201,6 +290,13 @@ pub struct EcosystemIndex {
     pub workspace_members: Vec<Members>,
     /// Languages, by name.
     pub languages: BTreeMap<LanguageId, Language>,
+}
+
+impl Language {
+    /// The extension of a file of the language that nothing names: the first its grammar parses.
+    pub fn usual_extension(&self) -> Option<&str> {
+        self.parses.first().map(String::as_str)
+    }
 }
 
 impl EcosystemIndex {

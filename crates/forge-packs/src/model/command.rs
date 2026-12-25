@@ -1,63 +1,20 @@
 //! Command models (spec 06 Formats, `commands/<cmd>.yaml`): what the guard knows about a command beyond the shell
-//! grammar — its options, its subcommands and what each does, the command it wraps or runs, the environment it
-//! installs into, the manager that owns what it installs, the text it runs as a script.
+//! grammar — how its options and operands are read, its subcommands and what each does, whose packages it installs,
+//! what it downloads and what it reads as a program.
 //!
-//! [`Command`] is the file's type and its schema. The file names the options of its `wrapper`, `shell` and `stdin`
-//! beside their other fields and gives what else the command runs as `shell`, `interprets`, `nested` and
-//! `wrapper.split`; the model holds one option vocabulary and one [`Runs`] list ([`CommandFile`] is the file's
-//! shape, read into the model once).
+//! [`Command`] is the file's type and its schema. Two notations are parsed here: the kinds of option ([`OptionKind`],
+//! `<value>`, `writes`) and the operands ([`Operands`], `<path>...`).
 
 use std::collections::BTreeMap;
 
-use forge_core::template::Template;
-use schemars::JsonSchema;
+use indexmap::IndexMap;
+use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer};
+use serde_json::{Value, json};
 
-use crate::fields::{OneOrMany, True, marker, or_default};
-use crate::ids::FactName;
-use crate::model::holes::holes;
-use crate::model::values::Pattern;
-
-holes! {
-    /// What a place a binary is installed in names.
-    InstalledHole {
-        /// The binary.
-        Name,
-    }
-    /// What the initializer package of `@scope` names.
-    ScopeHole {
-        /// The scope, without its `@`.
-        Scope,
-    }
-    /// What the initializer package of `@scope/name` names.
-    ScopedHole {
-        /// The scope, without its `@`.
-        Scope,
-        /// The name.
-        Name,
-    }
-    /// What a manager's refusal names in its reason.
-    OtherHole {
-        /// The command that is not the manager.
-        Other,
-    }
-    /// What a manager's refusal names in its detail.
-    BypassHole {
-        /// The command as typed, with its subcommand.
-        Command,
-        /// The command that is not the manager.
-        Other,
-    }
-    /// What the refusal of packages declared in files names in its detail.
-    DeclaredHole {
-        /// The packages as the command names them, each in backquotes.
-        Packages,
-        /// The packages with a pinned version, each in backquotes.
-        Pinned,
-        /// The packages as words of a command line.
-        Names,
-    }
-}
+use crate::fields::{True, marker, or_default, refused_at};
+use crate::issues::ptr;
+use crate::model::guard::Wild;
 
 /// What a command or subcommand does (spec 06, `does`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, JsonSchema)]
@@ -72,7 +29,7 @@ pub enum Does {
     Sync,
     /// Changes the declared dependencies (`pnpm remove`).
     Change,
-    /// Installs a tool for the person (`uv tool install`).
+    /// Installs a tool for the person, whatever the project (`uv tool install`, `yarn global add`).
     ToolInstall,
     /// Creates a virtual environment.
     Venv,
@@ -98,243 +55,334 @@ impl Does {
     }
 }
 
-/// An option class (spec 06 Formats, "Option classes").
+/// A kind of option (spec 06 Formats, "Kinds of option").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum OptionClass {
-    /// Takes the next word, nothing more.
+pub enum OptionKind {
+    /// Its word says nothing more.
     Value,
-    /// Takes a directory the command runs in.
+    /// Its word is what the first operand is without it.
+    FirstOperand,
+    /// The directory the command runs in.
     Dir,
-    /// Takes a requirements file.
+    /// A requirements file.
     Requirements,
-    /// Takes an extra package.
-    With,
-    /// Takes the interpreter of the environment it installs into.
-    Interpreter,
-    /// Takes the package a launcher fetches.
+    /// A package: installed too, or the one a launcher downloads.
     Package,
-    /// Takes the module a runner runs.
-    Module,
-    /// Takes a file listing paths.
-    FilesFrom,
-    /// Takes a file the command writes.
+    /// The interpreter of the environment it installs into.
+    Interpreter,
+    /// The command it runs, from there on.
+    Command,
+    /// A command line it runs.
+    Shell,
+    /// The operands are a command line it runs.
+    ShellOperands,
+    /// The words up to one of its ends are a command it runs.
+    Nested,
+    /// Its program is given inline.
+    InlineProgram,
+    /// A file listing paths.
+    PathsFile,
+    /// A file the command writes.
     Output,
     /// Installs a local package in place.
     Editable,
     /// Aims the command at another environment than the project's.
     Elsewhere,
     /// Makes the command do nothing.
-    DryRun,
-    /// Gives the program inline.
-    Program,
+    NoOp,
     /// Makes a reading command write.
     Writes,
     /// Takes the lock as it is.
     Locked,
-    /// Takes a command line to run (a `shell`'s `script`: `sh -c`).
-    Script,
-    /// Takes a command line to run, with the words after it (a `wrapper`'s `split`: `env -S`).
-    Split,
-    /// Makes a wrapper only look a name up (a `wrapper`'s `lookup`: `command -v`).
-    Lookup,
-    /// Makes an interpreter read its program from stdin (`stdin`'s `reads`: `sh -s`).
-    Reads,
+    /// Makes an interpreter read its program from stdin.
+    Stdin,
 }
 
-impl OptionClass {
-    /// Whether options of this class take the next word (spec 04.104).
-    pub fn takes_value(self) -> bool {
-        matches!(
-            self,
-            OptionClass::Value
-                | OptionClass::Dir
-                | OptionClass::Requirements
-                | OptionClass::With
-                | OptionClass::Interpreter
-                | OptionClass::Package
-                | OptionClass::Module
-                | OptionClass::FilesFrom
-                | OptionClass::Output
-                | OptionClass::Script
-                | OptionClass::Split
-        )
-    }
+/// How a kind of option is written in a file.
+struct Notation {
+    written: &'static str,
+    kind: OptionKind,
+    /// Whether its options take the next word (spec 04.104).
+    takes: bool,
+    says: &'static str,
 }
 
-/// A command's option vocabulary: its options by class (its model's `options`, and those its `wrapper`, `shell`
-/// and `stdin` name), and how its short options are written.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(from = "OptionClasses")]
-#[schemars(with = "OptionClasses", rename = "OptionClasses")]
+const fn takes(written: &'static str, kind: OptionKind, says: &'static str) -> Notation {
+    Notation { written, kind, takes: true, says }
+}
+
+const fn alone(written: &'static str, kind: OptionKind, says: &'static str) -> Notation {
+    Notation { written, kind, takes: false, says }
+}
+
+/// Every kind of option, as a file writes it, but for [`nested_ends`]'s: the one list the loader and the schema read.
+const KINDS: [Notation; 20] = [
+    takes("<value>", OptionKind::Value, "Takes a value that says nothing more (`--registry x`)."),
+    takes("<first-operand>", OptionKind::FirstOperand, "Takes the first operand's place (`grep -e x file`)."),
+    takes("<dir>", OptionKind::Dir, "Takes the directory the command runs in (`git -C`)."),
+    takes("<requirements>", OptionKind::Requirements, "Takes a requirements file (`pip -r`)."),
+    takes("<package>", OptionKind::Package, "Takes a package it fetches (`npx -p`, `uv tool install --with`)."),
+    takes("<interpreter>", OptionKind::Interpreter, "Takes the interpreter of the environment it installs into."),
+    takes("<command>", OptionKind::Command, "Takes the command it runs, with the words after it (`python -m`)."),
+    takes("<shell>", OptionKind::Shell, "Takes a command line it runs (`sh -c`, `env -S`)."),
+    alone("shell", OptionKind::ShellOperands, "Makes the operands a command line it runs (`pnpm exec -c`)."),
+    alone("inline-program", OptionKind::InlineProgram, "The program is given inline, not in a file (`python -c`)."),
+    takes("<paths-file>", OptionKind::PathsFile, "Takes a file listing paths (`--pathspec-from-file`)."),
+    takes("<output>", OptionKind::Output, "Takes a file the command writes (`git diff --output`)."),
+    takes("<editable>", OptionKind::Editable, "Takes a local package it installs in place (`pip -e x`)."),
+    alone("editable", OptionKind::Editable, "Installs the local package named in place (`uv add --editable`)."),
+    takes("<elsewhere>", OptionKind::Elsewhere, "Takes another place than the project's environment (`pip --target`)."),
+    alone("elsewhere", OptionKind::Elsewhere, "Aims it at another environment than the project's (`npm -g`)."),
+    alone("no-op", OptionKind::NoOp, "Makes the command do nothing (`--dry-run`, `command -v`)."),
+    alone("writes", OptionKind::Writes, "Makes a reading command write (`sed -i`)."),
+    alone("locked", OptionKind::Locked, "Takes the lock as it is (`--frozen-lockfile`)."),
+    alone("stdin", OptionKind::Stdin, "Makes an interpreter read its program from stdin (`sh -s`)."),
+];
+
+/// What `kind` says ends the command nested in the arguments: `;` and `+` for `<command>... (;|+)`.
+fn nested_ends(kind: &str) -> Option<Vec<String>> {
+    let ends = kind.strip_prefix("<command>... (")?.strip_suffix(')')?;
+    let ends: Vec<String> = ends.split('|').map(str::to_owned).collect();
+    ends.iter().all(|e| !e.is_empty()).then_some(ends)
+}
+
+/// A command's options by kind (spec 06, `options`).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(try_from = "IndexMap<String, Vec<String>>")]
 pub struct Options {
-    classes: BTreeMap<OptionClass, Vec<String>>,
-    /// Several letters after one dash are several options (`-lc`); off where `stdin` says so.
-    clusters: bool,
-    /// Options may start with `+` (one listed does).
-    plus: bool,
-}
-
-impl Default for Options {
-    fn default() -> Options {
-        Options { classes: BTreeMap::new(), clusters: true, plus: false }
-    }
+    kinds: BTreeMap<OptionKind, Vec<String>>,
+    /// Those that take the next word.
+    valued: Vec<String>,
+    /// The words that end a command nested in the arguments.
+    ends: Vec<String>,
 }
 
 impl Options {
-    /// The options of `class`.
-    pub fn of(&self, class: OptionClass) -> &[String] {
-        self.classes.get(&class).map_or(&[], Vec::as_slice)
+    /// The options of `kind`.
+    pub fn of(&self, kind: OptionKind) -> &[String] {
+        self.kinds.get(&kind).map_or(&[], Vec::as_slice)
     }
 
-    /// Whether some class lists the option `name` (spec 04.104).
+    /// Whether the option `name` is listed (spec 04.104).
     pub fn lists(&self, name: &str) -> bool {
-        self.classes.values().flatten().any(|x| x == name)
+        self.kinds.values().flatten().any(|x| x == name)
     }
 
     /// Whether the option `name` takes the next word (spec 04.104).
     pub fn takes_value(&self, name: &str) -> bool {
-        self.classes.iter().any(|(c, list)| c.takes_value() && list.iter().any(|x| x == name))
+        self.valued.iter().any(|x| x == name)
     }
 
-    /// Whether several letters after one dash are several options.
-    pub fn clusters(&self) -> bool {
-        self.clusters
+    /// The words that end a command nested in the arguments (`find -exec … ;`, spec 04.99).
+    pub fn nested_ends(&self) -> &[String] {
+        &self.ends
     }
 
-    /// Whether options may start with `+`.
+    /// Whether options may start with `+` (one listed does).
     pub fn plus(&self) -> bool {
-        self.plus
-    }
-
-    fn add(&mut self, class: OptionClass, list: Option<Vec<String>>) {
-        let list = list.unwrap_or_default();
-        if !list.is_empty() {
-            self.plus |= list.iter().any(|o| o.starts_with('+'));
-            self.classes.entry(class).or_default().extend(list);
-        }
+        self.kinds.values().flatten().any(|x| x.starts_with('+'))
     }
 }
 
-/// Option classes: the first nine take the next word, the others take none.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct OptionClasses {
-    value: Option<Vec<String>>,
-    dir: Option<Vec<String>>,
-    requirements: Option<Vec<String>>,
-    with: Option<Vec<String>>,
-    interpreter: Option<Vec<String>>,
-    package: Option<Vec<String>>,
-    module: Option<Vec<String>>,
-    files_from: Option<Vec<String>>,
-    output: Option<Vec<String>>,
-    editable: Option<Vec<String>>,
-    elsewhere: Option<Vec<String>>,
-    dry_run: Option<Vec<String>>,
-    program: Option<Vec<String>>,
-    writes: Option<Vec<String>>,
-    locked: Option<Vec<String>>,
-}
+impl TryFrom<IndexMap<String, Vec<String>>> for Options {
+    type Error = String;
 
-impl From<OptionClasses> for Options {
-    fn from(w: OptionClasses) -> Options {
+    fn try_from(written: IndexMap<String, Vec<String>>) -> Result<Options, String> {
         let mut options = Options::default();
-        for (class, list) in [
-            (OptionClass::Value, w.value),
-            (OptionClass::Dir, w.dir),
-            (OptionClass::Requirements, w.requirements),
-            (OptionClass::With, w.with),
-            (OptionClass::Interpreter, w.interpreter),
-            (OptionClass::Package, w.package),
-            (OptionClass::Module, w.module),
-            (OptionClass::FilesFrom, w.files_from),
-            (OptionClass::Output, w.output),
-            (OptionClass::Editable, w.editable),
-            (OptionClass::Elsewhere, w.elsewhere),
-            (OptionClass::DryRun, w.dry_run),
-            (OptionClass::Program, w.program),
-            (OptionClass::Writes, w.writes),
-            (OptionClass::Locked, w.locked),
-        ] {
-            options.add(class, list);
+        for (kind, names) in written {
+            if let Some(ends) = nested_ends(&kind) {
+                options.ends.extend(ends);
+                options.kinds.entry(OptionKind::Nested).or_default().extend(names);
+                continue;
+            }
+            let Some(notation) = KINDS.iter().find(|n| n.written == kind) else {
+                return Err(refused_at(&ptr("", &kind), format!("{kind} is no kind of option")));
+            };
+            if notation.takes {
+                options.valued.extend(names.iter().cloned());
+            }
+            options.kinds.entry(notation.kind).or_default().extend(names);
         }
-        options
+        Ok(options)
     }
 }
 
-/// A place a launcher's binary is installed in, relative to a directory (`node_modules/.bin/{name}`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Installed {
-    /// The path, `{name}` standing for the binary.
-    pub path: Template<InstalledHole>,
-    /// Installed means an executable file there; otherwise any path.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub executable: bool,
+impl JsonSchema for Options {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Options".into()
+    }
+
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        let kind = |n: &Notation| {
+            let names = json!({"type": "array", "items": {"type": "string"}, "description": n.says});
+            (n.written.to_owned(), names)
+        };
+        let properties: serde_json::Map<String, Value> = KINDS.iter().map(kind).collect();
+        schemars::json_schema!({
+            "type": "object",
+            "additionalProperties": false,
+            "properties": properties,
+            "patternProperties": {r"^<command>\.\.\. \([^|)]+(\|[^|)]+)*\)$": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "The words after it, up to one of those between the parentheses, are a command it runs \
+                                (`find -exec rm {} ;`).",
+            }},
+            "description": "Options by kind: a kind in `<>` takes the next word or `=value`, a bare one takes none.",
+        })
+    }
 }
 
-/// The initializer package a `create` runs (`create-{name}`, `@{scope}/create`, `@{scope}/create-{name}`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Initializer {
-    /// For a bare name.
-    pub name: Template<InstalledHole>,
-    /// For `@scope`.
-    pub scope: Template<ScopeHole>,
-    /// For `@scope/name`.
-    pub scoped: Template<ScopedHole>,
+/// One operand of a command, as `operands` writes it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "String")]
+enum Operand {
+    /// `<value>`: a word that says nothing more.
+    Value,
+    /// `<command>`: from here on, another command.
+    Command,
+    /// `<program>`: a file to run; a path there is a local one.
+    Program,
+    /// `<path>...`: files.
+    Paths,
+    /// `<output>`: a file the command writes, after this text (`of=<output>`).
+    Output(String),
+    /// `<shell>...`: a command line, its words joined.
+    Shell,
 }
 
-impl Initializer {
-    /// The package `create x` runs.
-    pub fn package(&self, x: &str) -> String {
-        match x.strip_prefix('@').map(|scope| scope.split_once('/').ok_or(scope)) {
-            None => self.name.fill(|InstalledHole::Name| x.into()),
-            Some(Err(scope)) => self.scope.fill(|ScopeHole::Scope| scope.into()),
-            Some(Ok((scope, name))) => self.scoped.fill(|hole| match hole {
-                ScopedHole::Scope => scope.into(),
-                ScopedHole::Name => name.into(),
-            }),
+impl TryFrom<String> for Operand {
+    type Error = String;
+
+    fn try_from(written: String) -> Result<Operand, String> {
+        Ok(match written.as_str() {
+            "<value>" => Operand::Value,
+            "<command>" => Operand::Command,
+            "<program>" => Operand::Program,
+            "<path>..." => Operand::Paths,
+            "<shell>..." => Operand::Shell,
+            other => match other.strip_suffix("<output>") {
+                Some(before) if !before.contains(['<', '>']) => Operand::Output(before.to_owned()),
+                _ => {
+                    return Err(format!(
+                        "{other} is no operand: one of <value>, <command>, <program>, <path>..., <output>, <shell>..."
+                    ));
+                }
+            },
+        })
+    }
+}
+
+/// What the words after a command's options are, in order (spec 06, `operands`).
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(try_from = "Vec<Operand>")]
+#[schemars(with = "Vec<String>")]
+pub struct Operands(Vec<Operand>);
+
+impl TryFrom<Vec<Operand>> for Operands {
+    type Error = String;
+
+    fn try_from(operands: Vec<Operand>) -> Result<Operands, String> {
+        let follows = |pair: &[Operand]| match pair {
+            [Operand::Value, _] => true,
+            [Operand::Paths, Operand::Output(before)] => before.is_empty(),
+            _ => false,
+        };
+        match operands.windows(2).position(|pair| !follows(pair)) {
+            Some(i) => Err(refused_at(
+                &ptr("", i + 1),
+                "nothing is read here: only <value> has an operand after it, and <path>... an <output>",
+            )),
+            None => Ok(Operands(operands)),
         }
     }
 }
 
-/// What a launcher runs and where it finds it (spec 06, `exec`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[expect(clippy::struct_excessive_bools, reason = "one field per marker of the file (06 Formats)")]
-pub struct Exec {
-    /// Always fetches what it runs.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub always: bool,
-    /// Where an installed binary is found.
-    #[serde(default, deserialize_with = "or_default")]
-    #[schemars(with = "Option<Vec<Installed>>")]
-    pub installed: Vec<Installed>,
-    /// `@scope/name` is a name.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub scoped: bool,
-    /// A path runs a local file.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub paths: bool,
-    /// How a spec that is not a bare name is described.
-    pub remote: Option<String>,
-    /// Module prefixes that are fetched (a module launcher).
-    #[serde(default, deserialize_with = "or_default")]
-    #[schemars(with = "Option<Vec<String>>")]
-    pub fetches: Vec<String>,
-    /// Reads its package options after the command name too, up to `--`.
-    #[serde(default, deserialize_with = "marker")]
-    #[schemars(with = "Option<True>")]
-    pub late_options: bool,
-    /// The initializer of a `create`.
-    pub initializer: Option<Initializer>,
-    /// The host `user/repo` templates come from.
-    pub templates: Option<String>,
+impl Operands {
+    /// How many words come first that say nothing more.
+    pub fn values(&self) -> usize {
+        self.0.iter().take_while(|o| **o == Operand::Value).count()
+    }
+
+    /// Whether they are, or end with, a command to run.
+    pub fn command(&self) -> bool {
+        self.0.last() == Some(&Operand::Command)
+    }
+
+    /// Whether the first is a program to run.
+    pub fn program(&self) -> bool {
+        self.0.first() == Some(&Operand::Program)
+    }
+
+    /// Whether they are a command line, joined.
+    pub fn shell(&self) -> bool {
+        self.0.first() == Some(&Operand::Shell)
+    }
+
+    /// The text before the file they write; empty: the last of several is that file.
+    pub fn output(&self) -> Option<&str> {
+        self.0.iter().find_map(|o| if let Operand::Output(before) = o { Some(before.as_str()) } else { None })
+    }
+}
+
+/// What a launcher downloads (spec 06, `downloads`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Downloads {
+    /// Whatever it is given.
+    Always(Always),
+    /// The modules one of these matches (`npm:*`): it runs modules, not packages, and any other is a local one.
+    Modules(Vec<String>),
+}
+
+/// The word `always`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(inline, transform = crate::fields::words)]
+pub enum Always {
+    /// The only word.
+    Always,
+}
+
+impl Downloads {
+    /// Whether it downloads the module `name`.
+    pub fn module(&self, name: &str) -> bool {
+        matches!(self, Downloads::Modules(patterns) if patterns.iter().any(|p| Wild::new(p).matches(name)))
+    }
+}
+
+/// What a command that is given no program reads on its input (spec 06, `stdin`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::fields::words)]
+pub enum Stdin {
+    /// A program in its own language (`python3 -`).
+    Program,
+    /// A command line (`sh`).
+    Shell,
+}
+
+/// Which environment a command installs into (spec 06, `environment`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(try_from = "String")]
+#[schemars(with = "String", inline)]
+pub enum EnvironmentPlace {
+    /// `its-folder`: the one its own file is in, when it is run by a path.
+    ItsFolder,
+    /// `$NAME`: the one the variable names.
+    Variable(String),
+}
+
+impl TryFrom<String> for EnvironmentPlace {
+    type Error = String;
+
+    fn try_from(written: String) -> Result<EnvironmentPlace, String> {
+        match written.strip_prefix('$') {
+            Some(name) if !name.is_empty() => Ok(EnvironmentPlace::Variable(name.to_owned())),
+            _ if written == "its-folder" => Ok(EnvironmentPlace::ItsFolder),
+            _ => Err(format!("{written} is no environment: its-folder, or a variable ($VIRTUAL_ENV)")),
+        }
+    }
 }
 
 /// A subcommand (spec 06, `subcommands`).
@@ -342,25 +390,27 @@ pub struct Exec {
 #[serde(deny_unknown_fields)]
 pub struct Subcommand {
     /// Its names, each split into words (`tool run` → `[tool, run]`).
-    #[serde(rename = "sub", deserialize_with = "names")]
+    #[serde(deserialize_with = "names")]
     #[schemars(with = "Vec<String>", length(min = 1))]
     pub names: Vec<Vec<String>>,
     /// What it does.
     pub does: Option<Does>,
+    /// What it downloads, for `does: exec` and `create`.
+    pub downloads: Option<Downloads>,
     /// Its options.
     #[serde(default, deserialize_with = "or_default")]
     #[schemars(with = "Option<Options>")]
     pub options: Options,
-    /// What it launches.
-    pub exec: Option<Exec>,
-    /// It installs into another environment than the project's.
+    /// Its options may stand after its first operand too, up to `--` (`npm exec biome --package=x`).
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
-    pub elsewhere: bool,
-    /// Positionals before its paths (`git checkout <ref> <path>`).
+    pub options_anywhere: bool,
+    /// What the words after its options are.
     #[serde(default, deserialize_with = "or_default")]
-    #[schemars(with = "Option<u32>")]
-    pub leading: usize,
+    #[schemars(with = "Option<Operands>")]
+    pub operands: Operands,
+    /// What it reads on its input when it is given no program.
+    pub stdin: Option<Stdin>,
 }
 
 fn names<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Vec<String>>, D::Error> {
@@ -375,151 +425,68 @@ impl Subcommand {
     }
 }
 
-/// The command with no subcommand and only these options (spec 06, `alone`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Alone {
-    /// What it does then.
-    pub does: Does,
-    /// The options it may have.
-    pub options: Vec<String>,
-}
-
-/// A wrapper: the command runs another command after its own options (spec 06, `wrapper`). Its options are in the
-/// model's vocabulary: `value`, `chdir` as `dir`, `split` and `lookup`.
-#[derive(Debug, Clone, Copy)]
-pub struct Wrapper {
-    /// Whether one operand comes before the wrapped command (`timeout 5 cmd`).
-    pub operand: bool,
-}
-
-/// The manager that owns what the commands `managed_by` its fact install (spec 06, `manager`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Manager {
-    /// The fact naming the manager; its value meaning this manager is the command's name.
-    #[schemars(with = "String")]
-    pub fact: FactName,
-    /// The reason of a refusal (`{other}`).
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub reason: Template<OtherHole>,
-    /// The detail of a refusal (`{command}`, `{other}`).
-    pub detail: Option<Template<BypassHole>>,
-    /// The manager's command that adds packages.
-    pub add: Option<String>,
-    /// The manager's command that installs the project.
-    pub sync: Option<String>,
-    /// The manager's option that takes a requirements file.
-    pub requirements: Option<String>,
-}
-
-/// Dependencies declared in files, for the values of a fact (spec 06, `declared`).
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Declared {
-    /// The fact.
-    #[schemars(with = "String")]
-    pub fact: FactName,
-    /// The values that mean "declared in files".
-    pub values: Vec<String>,
-    /// The reason of a refusal.
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub reason: String,
-    /// The detail (`{packages}`, `{pinned}`, `{names}`).
-    pub detail: Template<DeclaredHole>,
-    /// The pin operator (`==`).
-    pub pin: Option<String>,
-    /// Where a requirement's version constraint starts.
-    pub spec: Option<Pattern>,
-}
-
-/// A command line a command runs besides its command positions (spec 06 `shell`, `interprets`, `nested`,
-/// `wrapper.split`; 04.99, 04.106). Each is a text the walk parses as a nested script.
-#[derive(Debug, Clone)]
-pub enum Runs {
-    /// The value of a `script` option, or of a `split` option with the words after it, read up to the first
-    /// positional word. With `applets`, only after one of them (`busybox sh`); a positional word is a script file
-    /// when `files`, and the command then reads no input.
-    Script {
-        /// Whether a positional word is a script file.
-        files: bool,
-        /// Applets that are shells; empty: the command itself is.
-        applets: Vec<String>,
-    },
-    /// What it reads on its input when it is given no script: a heredoc, a here-string, text piped in.
-    Input,
-    /// Its arguments, joined, run in the shell that runs it (`eval`).
-    Arguments,
-    /// The words after one of `after`, up to one of `until` (`find . -exec rm {} ;`).
-    Between {
-        /// The arguments that start a nested command.
-        after: Vec<String>,
-        /// The arguments that end it.
-        until: Vec<String>,
-    },
-}
-
-/// How a command reads its program from stdin (spec 06, `stdin`; 04.107). Its options are in the model's
-/// vocabulary: `value`, `program`, `reads`.
-#[derive(Debug, Clone, Default)]
-pub struct Stdin {
-    /// Words that may come once before the script (`bun run -`).
-    pub before: Vec<String>,
-}
-
-/// The operand naming the file a command writes (spec 06, `output`).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum Output {
-    /// The last of several, or each other's name below it when it is a directory (`cp a b`).
-    Last,
-    /// The one starting with this (`dd of=x`).
-    Prefix(String),
-}
-
 /// What the guard knows about a command line beyond the shell. Its name is the file stem.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(try_from = "CommandFile")]
-#[schemars(with = "CommandFile")]
-#[expect(clippy::struct_excessive_bools, reason = "one field per marker of the file (06 Formats)")]
+#[serde(deny_unknown_fields)]
 pub struct Command {
-    /// The other names it answers to.
+    /// The other names it answers to; `{version}` at the end of one stands for digits and dots (`python{version}` is
+    /// `python3.12`, 04.103).
+    #[serde(default, deserialize_with = "aliases")]
+    #[schemars(with = "Option<Vec<String>>")]
     pub aliases: Vec<String>,
-    /// Also matches its name followed by a version (`python3.12`, 04.103).
-    pub versioned: bool,
-    /// A word in the subcommand's place runs the project's binary of that name.
-    pub bins: bool,
-    /// It belongs to an environment: run by a path, it installs into that environment.
-    pub environment: bool,
-    /// Options before the subcommand (all options for a command without subcommands), with its wrapper's, shell's
-    /// and stdin's.
-    pub options: Options,
-    /// What it does, without subcommands.
-    pub does: Option<Does>,
-    /// The operand naming the file it writes, without subcommands.
-    pub output: Option<Output>,
-    /// What it launches, without subcommands.
-    pub exec: Option<Exec>,
-    /// Its subcommands.
-    pub subcommands: Vec<Subcommand>,
-    /// What it does alone.
-    pub alone: Option<Alone>,
-    /// The command it wraps.
-    pub wrapper: Option<Wrapper>,
-    /// The variable naming the environment it installs into.
-    pub environment_var: Option<String>,
-    /// The fact naming the manager that owns what it installs.
-    pub managed_by: Option<FactName>,
-    /// The manager it is.
-    pub manager: Option<Manager>,
-    /// Declared dependencies.
-    pub declared: Vec<Declared>,
-    /// Argument prefixes naming a local package.
+    /// The ecosystem whose packages it installs or runs: its manager owns them (03 `managers`).
+    #[schemars(with = "Option<String>")]
+    pub ecosystem: Option<crate::ids::EcosystemId>,
+    /// The environment it installs into.
+    #[serde(default, deserialize_with = "or_default")]
+    #[schemars(with = "Option<Vec<EnvironmentPlace>>")]
+    pub environment: Vec<EnvironmentPlace>,
+    /// What an argument naming a local package starts with (`file:`).
+    #[serde(default, deserialize_with = "or_default")]
+    #[schemars(with = "Option<Vec<String>>")]
     pub local: Vec<String>,
-    /// The command lines it runs besides its command positions.
-    pub runs: Vec<Runs>,
-    /// How it reads its program from stdin.
+    /// What it does; beside `subcommands`, what it does alone: with no word after it, and only options listed here
+    /// (`yarn --immutable`, `yarn --cwd web`).
+    pub does: Option<Does>,
+    /// What it downloads, for `does: exec` and `create`.
+    pub downloads: Option<Downloads>,
+    /// Its options; beside `subcommands`, those before the subcommand.
+    #[serde(default, deserialize_with = "or_default")]
+    #[schemars(with = "Option<Options>")]
+    pub options: Options,
+    /// `false`: letters after one dash are one option (`node -pe`); left out, each is an option (`-yp` is `-y -p`).
+    #[serde(default = "yes")]
+    pub options_combine: bool,
+    /// What the words after its options are; beside `subcommands`, `[<command>]` is the project's program a word
+    /// that is no subcommand runs (`yarn eslint`).
+    #[serde(default, deserialize_with = "or_default")]
+    #[schemars(with = "Option<Operands>")]
+    pub operands: Operands,
+    /// What it reads on its input when it is given no program.
     pub stdin: Option<Stdin>,
+    /// Its subcommands.
+    #[serde(default, deserialize_with = "or_default")]
+    #[schemars(with = "Option<Vec<Subcommand>>")]
+    pub subcommands: Vec<Subcommand>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// What ends an alias that stands for every version of a command.
+pub(crate) const VERSION: &str = "{version}";
+
+fn aliases<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let aliases = Option::<Vec<String>>::deserialize(d)?.unwrap_or_default();
+    let wrong = |a: &String| a.strip_suffix(VERSION).unwrap_or(a).contains('{');
+    match aliases.iter().position(wrong) {
+        Some(i) => {
+            let why = format!("only {VERSION}, at the end, can stand for a part of an alias");
+            Err(serde::de::Error::custom(refused_at(&ptr("", i), why)))
+        }
+        None => Ok(aliases),
+    }
 }
 
 impl Command {
@@ -551,137 +518,5 @@ impl Command {
             .iter()
             .filter(|s| s.does.is_some_and(Does::launches))
             .flat_map(|s| s.names.iter().filter_map(|n| n.first().map(String::as_str)))
-    }
-}
-
-/// The shape of `commands/<cmd>.yaml`: the options and nested command lines of `wrapper`, `shell`, `interprets`,
-/// `nested` and `stdin` are read into [`Command::options`] and [`Command::runs`].
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct CommandFile {
-    aliases: Option<Vec<String>>,
-    versioned: Option<True>,
-    options: Option<Options>,
-    does: Option<Does>,
-    output: Option<Output>,
-    subcommands: Option<Vec<Subcommand>>,
-    exec: Option<Exec>,
-    bins: Option<True>,
-    alone: Option<Alone>,
-    wrapper: Option<WrapperFile>,
-    environment: Option<True>,
-    environment_var: Option<String>,
-    managed_by: Option<String>,
-    manager: Option<Manager>,
-    declared: Option<Vec<Declared>>,
-    local: Option<Vec<String>>,
-    shell: Option<Shell>,
-    interprets: Option<Interprets>,
-    nested: Option<Nested>,
-    stdin: Option<StdinFile>,
-}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "Wrapper")]
-struct WrapperFile {
-    value: Option<Vec<String>>,
-    chdir: Option<Vec<String>>,
-    split: Option<Vec<String>>,
-    operand: Option<True>,
-    lookup: Option<Vec<String>>,
-}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct Shell {
-    script: OneOrMany<String>,
-    files: Option<bool>,
-    applets: Option<Vec<String>>,
-}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-#[schemars(rename = "Stdin")]
-struct StdinFile {
-    value: Option<Vec<String>>,
-    program: Option<Vec<String>>,
-    reads: Option<Vec<String>>,
-    before: Option<Vec<String>>,
-    clusters: Option<True>,
-}
-
-/// What text the command runs as a nested command line besides a `shell` script option.
-#[derive(Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-enum Interprets {
-    /// What it reads on its input, when given no script (`echo 'rm -rf x' | sh`).
-    Stdin,
-    /// Its arguments, joined (`eval 'rm -rf x'`).
-    Argument,
-}
-
-/// Commands nested in the arguments: the words after `after` up to one of `until` run (`find -exec … ;`).
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct Nested {
-    after: OneOrMany<String>,
-    #[schemars(length(min = 1))]
-    until: Vec<String>,
-}
-
-impl TryFrom<CommandFile> for Command {
-    type Error = String;
-
-    fn try_from(w: CommandFile) -> Result<Command, String> {
-        // One vocabulary: the options the wrapper, the shell and stdin name are classes of the command's own.
-        let mut options = w.options.unwrap_or_default();
-        let mut runs = Vec::new();
-        let wrapper = w.wrapper.map(|x| {
-            options.add(OptionClass::Value, x.value);
-            options.add(OptionClass::Dir, x.chdir);
-            options.add(OptionClass::Lookup, x.lookup);
-            if x.split.as_ref().is_some_and(|s| !s.is_empty()) {
-                options.add(OptionClass::Split, x.split);
-                runs.push(Runs::Script { files: false, applets: Vec::new() });
-            }
-            Wrapper { operand: x.operand.is_some() }
-        });
-        if let Some(s) = w.shell {
-            options.add(OptionClass::Script, Some(s.script.into_vec()));
-            runs.push(Runs::Script { files: s.files.unwrap_or(true), applets: s.applets.unwrap_or_default() });
-        }
-        runs.extend(w.interprets.map(|i| match i {
-            Interprets::Stdin => Runs::Input,
-            Interprets::Argument => Runs::Arguments,
-        }));
-        runs.extend(w.nested.map(|n| Runs::Between { after: n.after.into_vec(), until: n.until }));
-        let stdin = w.stdin.map(|s| {
-            options.add(OptionClass::Value, s.value);
-            options.add(OptionClass::Program, s.program);
-            options.add(OptionClass::Reads, s.reads);
-            options.clusters = s.clusters.is_some();
-            Stdin { before: s.before.unwrap_or_default() }
-        });
-        Ok(Command {
-            aliases: w.aliases.unwrap_or_default(),
-            versioned: w.versioned.is_some(),
-            bins: w.bins.is_some(),
-            environment: w.environment.is_some(),
-            options,
-            does: w.does,
-            output: w.output,
-            exec: w.exec,
-            subcommands: w.subcommands.unwrap_or_default(),
-            alone: w.alone,
-            wrapper,
-            environment_var: w.environment_var,
-            managed_by: w.managed_by.as_deref().map(FactName::parse).transpose().map_err(|e| e.to_string())?,
-            manager: w.manager,
-            declared: w.declared.unwrap_or_default(),
-            local: w.local.unwrap_or_default(),
-            runs,
-            stdin,
-        })
     }
 }

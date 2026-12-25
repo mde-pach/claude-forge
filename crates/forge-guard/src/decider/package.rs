@@ -3,22 +3,23 @@
 //!
 //! An install is a command or subcommand that `does: install | add | sync | change | tool-install`, at a command
 //! position. Its packages are its positionals that are not local paths (`.`, `./x`, `/x`, `~/x`, its model's
-//! `local` prefixes) and its `with` options' values; `requirements` options name files, an `editable` option a local
-//! package, a `dry_run` option installs nothing. It is aimed elsewhere with an `elsewhere` option or subcommand, an
-//! `interpreter` outside the repository, an `environment` command run by a path outside the repository, its
-//! `environment_var` set outside the repository, or when it runs outside the repository.
+//! `local` prefixes) and its `<package>` options' values; `<requirements>` options name files, an `editable` option a
+//! local package unless its value is an address (`git+https://…`), a `no-op` option installs nothing. It is aimed
+//! elsewhere with an `elsewhere` option, an `<interpreter>` outside the repository, an `environment` outside it (its
+//! own folder's, the one a variable names), or when it runs outside the repository.
 
 use std::borrow::Cow;
 
+use forge_core::template::Template;
 use forge_core::text::and_list;
 use forge_packs::ids::FactName;
-use forge_packs::model::command::{BypassHole, DeclaredHole, OtherHole};
+use forge_packs::model::ecosystem::{DeclareHole, Manager, OtherHole};
 
 use super::Inputs;
 use crate::context::Context;
 use crate::line::args::{Args, Opt};
 use crate::line::{Call, Dir, SimpleCommand, names_path};
-use crate::model::{Command, CommandModels, Declared, Does, Manager, OptionClass};
+use crate::model::{CommandModels, Does, EnvironmentPlace, OptionKind};
 
 /// One install a command line runs (spec 04.113).
 #[derive(Debug, Clone)]
@@ -52,8 +53,8 @@ pub enum Source {
 
 impl Install<'_> {
     /// Whether it gives one of its options of `class` (`locked`: it takes the lock as it is, 04.40).
-    pub fn has(&self, class: OptionClass) -> bool {
-        gives(&self.call, &self.options, class)
+    pub fn has(&self, kind: OptionKind) -> bool {
+        gives(&self.call, &self.options, kind)
     }
 
     /// Whether it changes the project's packages: it is no dry run and is not aimed elsewhere.
@@ -62,9 +63,9 @@ impl Install<'_> {
     }
 }
 
-/// Whether one of `options` is of `class` for the command or its subcommand.
-fn gives(call: &Call<'_>, options: &[Opt<'_>], class: OptionClass) -> bool {
-    options.iter().any(|o| o.is(call.options(), class) || o.is(&call.model.options, class))
+/// Whether one of `options` is of `kind` for the command or its subcommand.
+fn gives(call: &Call<'_>, options: &[Opt<'_>], kind: OptionKind) -> bool {
+    options.iter().any(|o| o.is(call.options(), kind) || o.is(&call.model.options, kind))
 }
 
 /// Whether `a` names a local package: a path, or one of the model's `local` prefixes.
@@ -72,24 +73,29 @@ fn is_local(a: &str, prefixes: &[String]) -> bool {
     names_path(a) || prefixes.iter().any(|p| a.starts_with(p.as_str()))
 }
 
-/// Whether the command at `p` runs in an environment outside the repository: it runs outside the repository, an
-/// environment's command (it or a runner before it) is run by a path outside it, or the environment variable `var`
-/// is set to a path outside it.
+/// Whether the command `call` at `p` runs in an environment outside the repository: it runs outside the repository, a
+/// command of an environment's folder (it or a runner before it) is run by a path outside it, or a variable naming its
+/// environment is set to a path outside it.
 fn other_environment(
     models: &CommandModels,
     cmd: &SimpleCommand,
     p: usize,
-    var: Option<&String>,
+    call: &Call<'_>,
     ctx: &Context<'_>,
 ) -> bool {
+    let dir = &call.runs_in(&cmd.words, cmd.dirs.likely(), ctx.home);
     let by_path = cmd.positions.iter().filter(|&&q| q <= p).any(|&q| {
         let word = cmd.words[q].text.as_str();
         word.contains('/')
-            && models.get(cmd.name_at(q)).is_some_and(|m| m.environment)
+            && models.get(cmd.name_at(q)).is_some_and(|m| m.environment.contains(&EnvironmentPlace::ItsFolder))
             && !inside(ctx, cmd.dirs.likely(), word)
     });
-    let set = var.and_then(|var| cmd.assigns.iter().find(|(n, _)| n == var));
-    outside_repo(ctx, cmd.dirs.likely()) || by_path || set.is_some_and(|(_, v)| !inside(ctx, cmd.dirs.likely(), v))
+    let set = |place: &EnvironmentPlace| match place {
+        EnvironmentPlace::Variable(var) => cmd.assigns.iter().find(|(n, _)| n == var),
+        EnvironmentPlace::ItsFolder => None,
+    };
+    let by_variable = call.model.environment.iter().filter_map(set).any(|(_, v)| !inside(ctx, cmd.dirs.likely(), v));
+    outside_repo(ctx, dir) || by_path || by_variable
 }
 
 /// The install at command position `p`, if there is one.
@@ -103,27 +109,28 @@ fn install_at<'a>(
     let does = call.does().filter(|d| d.installs())?;
     let w = &cmd.words;
     let opts = call.options();
-    let args = Args::read(&w[call.rest.min(w.len())..], opts);
+    let args = Args::read(&w[call.rest.min(w.len())..], call.vocabulary());
     let options: Vec<Opt<'a>> = call.pre.iter().chain(&args.options).copied().collect();
-    let mut elsewhere = call.subcommand().is_some_and(|s| s.elsewhere)
-        || gives(&call, &options, OptionClass::Elsewhere)
-        || other_environment(models, cmd, p, call.model.environment_var.as_ref(), ctx);
+    let mut elsewhere = gives(&call, &options, OptionKind::Elsewhere) || other_environment(models, cmd, p, &call, ctx);
     let mut local = args.positionals.iter().any(|a| is_local(a, &call.model.local));
     let mut packages = Vec::new();
     let mut requirements = Vec::new();
     for o in &args.options {
         match o.value {
-            Some(v) if o.is(opts, OptionClass::Requirements) => requirements.push(v),
-            _ if o.is(opts, OptionClass::Editable) => local = true,
-            Some(v) if o.is(opts, OptionClass::With) => packages.push(v),
-            Some(v) if o.is(opts, OptionClass::Interpreter) && v.contains('/') => {
+            Some(v) if o.is(opts, OptionKind::Requirements) => requirements.push(v),
+            Some(v) if o.is(opts, OptionKind::Editable) && v.contains("://") && !is_local(v, &call.model.local) => {
+                packages.push(v)
+            }
+            _ if o.is(opts, OptionKind::Editable) => local = true,
+            Some(v) if o.is(opts, OptionKind::Package) => packages.push(v),
+            Some(v) if o.is(opts, OptionKind::Interpreter) && v.contains('/') => {
                 elsewhere |= !inside(ctx, cmd.dirs.likely(), v)
             }
             _ => {}
         }
     }
     packages.extend(args.positionals.iter().filter(|a| !is_local(a, &call.model.local)));
-    let source = if gives(&call, &options, OptionClass::DryRun) {
+    let source = if gives(&call, &options, OptionKind::NoOp) {
         Source::DryRun
     } else if local {
         Source::Local
@@ -168,134 +175,103 @@ pub(crate) fn adds(packages: &[impl AsRef<str>]) -> String {
     format!("it adds {}", and_list(packages))
 }
 
-/// The manager's command for what an install would have done.
-fn manager_detail(m: &Manager, requirements: &[&str], names: &[String]) -> String {
-    let add = m.add.as_deref().unwrap_or_default();
-    let sync = m.sync.as_deref().unwrap_or(add);
-    if names.is_empty() && requirements.is_empty() {
-        return format!("`{sync}` installs the project itself");
+/// How the manager `m`, whose command `add` adds packages, adds the `packages` and what the `requirements` files list.
+fn how_to_add(m: &Manager, add: &str, requirements: &[&str], packages: &[&str]) -> String {
+    if requirements.is_empty() {
+        return format!("`{add} {}`", quoted(packages));
     }
-    if requirements.is_empty() || m.requirements.is_some() {
-        let mut c = add.to_owned();
-        for r in requirements {
-            c.push(' ');
-            c.push_str(m.requirements.as_deref().unwrap_or_default());
-            c.push(' ');
-            c.push_str(r);
+    match &m.requirements {
+        Some(option) => {
+            let files = requirements.iter().flat_map(|&file| [option, file]);
+            format!("`{add} {}`", quoted(&files.chain(packages.iter().copied()).collect::<Vec<_>>()))
         }
-        for n in names {
-            c.push(' ');
-            c.push_str(n);
-        }
-        return format!("`{c}`");
-    }
-    let files = and_list(requirements);
-    if names.is_empty() {
-        format!("add the packages {files} lists with `{add}`")
-    } else {
-        format!("`{add} {}`, and the packages {files} lists", names.join(" "))
+        None if packages.is_empty() => format!("add the packages {} lists with `{add}`", and_list(requirements)),
+        None => format!("`{add} {}`, and the packages {} lists", quoted(packages), and_list(requirements)),
     }
 }
 
-/// What the command at `p` puts into the project's packages another way than the manager `m` owns.
+/// `words` as a command's arguments.
+fn quoted(words: &[&str]) -> String {
+    words.iter().map(|w| forge_core::shell::quote(w)).collect::<Vec<_>>().join(" ")
+}
+
+/// How the `packages` are declared by hand.
+fn how_to_declare(declare: &Template<DeclareHole>, packages: &[&str]) -> String {
+    declare.fill(|hole| {
+        Cow::Owned(match hole {
+            DeclareHole::Packages => and_list(&packages.iter().map(|p| format!("`{p}`")).collect::<Vec<_>>()),
+            DeclareHole::Names => quoted(packages),
+        })
+    })
+}
+
+/// What the command at `p` puts into the project's packages another way than `m`, the manager `value` of `fact`, does:
+/// the reason and the detail. Where packages are added by hand, only an install naming one is found.
 fn bypass_at(
     inputs: &Inputs<'_>,
     cmd: &SimpleCommand,
     p: usize,
     fact: &FactName,
-    (manager, m): (&Command, &Manager),
+    (value, m): (&str, &Manager),
 ) -> Option<(String, String)> {
     let ctx = inputs.ctx;
-    if outside_repo(ctx, cmd.dirs.likely()) {
+    let call = Call::at(inputs.models, &cmd.words, p)?;
+    if outside_repo(ctx, &call.runs_in(&cmd.words, cmd.dirs.likely(), ctx.home)) {
         return None;
     }
-    let call = Call::at(inputs.models, &cmd.words, p)?;
-    if call.model.managed_by.as_ref() != Some(fact) {
+    if inputs.models.manager_fact(call.model) != Some(fact) {
         return None;
     }
     let does = call.does()?;
-    if std::ptr::eq(call.model, manager) && matches!(does, Does::Add | Does::Sync | Does::Change) {
+    let by_hand = m.declare.is_some();
+    let is_manager = inputs.models.id(&call.name).is_some_and(|id| id.as_str() == value);
+    if is_manager && matches!(does, Does::Add | Does::Sync | Does::Change) || by_hand && does != Does::Install {
         return None;
     }
-    let reason = m.reason.fill(|OtherHole::Other| (&call.name).into());
-    let detail = |computed: &dyn Fn() -> String| match &m.detail {
-        Some(d) => d.fill(|hole| match hole {
-            BypassHole::Command => (&call.typed).into(),
-            BypassHole::Other => (&call.name).into(),
-        }),
-        None => computed(),
-    };
-    let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
-    match does {
+    let install = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
+    let instead = || format!("`{}` installs with {}", call.typed, call.name);
+    let detail = match does {
         Does::Install | Does::Add | Does::Sync | Does::Change => {
             let i = install_at(inputs.models, cmd, p, ctx)?;
-            let named = !i.packages.is_empty() || !i.requirements.is_empty() || i.source == Source::Local;
+            let local = i.source == Source::Local;
+            let named = !i.packages.is_empty() || !by_hand && (local || !i.requirements.is_empty());
             if !i.changes_project() || (does == Does::Install && !named) {
                 return None;
             }
-            let names: Vec<String> = i.packages.iter().map(|p| forge_core::shell::quote(p)).collect();
-            Some((
-                reason,
-                detail(&|| match does {
-                    Does::Sync => format!("`{sync}` installs the project's environment"),
-                    _ => manager_detail(m, &i.requirements, &names),
-                }),
-            ))
+            if let Some(declare) = &m.declare {
+                how_to_declare(declare, &i.packages)
+            } else {
+                match &m.add {
+                    Some(_) if does == Does::Sync => format!("`{install}` installs the project's environment"),
+                    Some(_) if i.packages.is_empty() && i.requirements.is_empty() => {
+                        format!("`{install}` installs the project itself")
+                    }
+                    Some(add) => how_to_add(m, add, &i.requirements, &i.packages),
+                    None => instead(),
+                }
+            }
         }
         Does::Venv => {
-            let args = Args::read(&cmd.words[call.rest.min(cmd.words.len())..], call.options());
+            let args = Args::read(&cmd.words[call.rest.min(cmd.words.len())..], call.vocabulary());
             if args.positionals.first().is_some_and(|d| !inside(ctx, cmd.dirs.likely(), d)) {
                 return None;
             }
-            Some((reason, detail(&|| format!("`{sync}` creates and fills the project's environment"))))
+            match &m.add {
+                Some(_) => format!("`{install}` creates and fills the project's environment"),
+                None => instead(),
+            }
         }
-        Does::ToolInstall | Does::Run | Does::Exec | Does::Create | Does::Read => None,
-    }
-}
-
-/// The detail of a declaration's refusal, from its template.
-fn declared_detail(d: &Declared, packages: &[&str]) -> String {
-    let quoted = |f: &dyn Fn(&str) -> String| -> String {
-        let all: Vec<String> = packages.iter().map(|p| format!("`{}`", f(p))).collect();
-        and_list(&all)
+        Does::ToolInstall | Does::Run | Does::Exec | Does::Create | Does::Read => return None,
     };
-    let pin = d.pin.as_deref().unwrap_or_default();
-    let pinned = |p: &str| {
-        if !pin.is_empty() && p.contains(pin) {
-            p.to_owned()
-        } else {
-            // the requirement before its version constraint, extras kept
-            let name = d.spec.as_ref().and_then(|re| re.find(p)).map_or(p, |m| &p[..m.start()]);
-            format!("{}{pin}<version>", name.trim())
-        }
-    };
-    d.detail.fill(|hole| {
-        Cow::Owned(match hole {
-            DeclaredHole::Packages => quoted(&|p| p.to_owned()),
-            DeclaredHole::Pinned => quoted(&pinned),
-            DeclaredHole::Names => packages.iter().map(|p| forge_core::shell::quote(p)).collect::<Vec<_>>().join(" "),
-        })
-    })
+    Some((m.says.fill(|OtherHole::Other| (&call.name).into()), detail))
 }
 
 /// `package-manager`: the reason and the detail for packages put into the project's packages around the way the
 /// `fact` names.
 pub(super) fn package_manager(inputs: &Inputs<'_>, fact: &FactName) -> Option<(String, String)> {
     let value = inputs.ctx.world.fact(fact)?;
-    let manager = inputs
-        .models
-        .managing(fact)
-        .find_map(|(id, c)| c.manager.as_ref().filter(|m| &m.fact == fact && id.as_str() == value).map(|m| (c, m)));
-    if let Some(m) = manager {
-        return inputs.commands.iter().find_map(|c| c.positions.iter().find_map(|&p| bypass_at(inputs, c, p, fact, m)));
-    }
-    let declared = inputs
-        .models
-        .managing(fact)
-        .flat_map(|(_, c)| c.declared.iter())
-        .find(|d| &d.fact == fact && d.values.contains(&value))?;
-    let i = installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx)
-        .filter(|i| i.call.model.managed_by.as_ref() == Some(fact))
-        .find(|i| i.does == Does::Install && i.changes_project() && !i.packages.is_empty())?;
-    Some((declared.reason.clone(), declared_detail(declared, &i.packages)))
+    let manager = inputs.models.manager(fact, &value)?;
+    let found =
+        |c: &&SimpleCommand| c.positions.iter().find_map(|&p| bypass_at(inputs, c, p, fact, (value.as_str(), manager)));
+    inputs.commands.iter().find_map(found)
 }

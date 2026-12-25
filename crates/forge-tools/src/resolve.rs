@@ -573,7 +573,7 @@ impl<'w> ToolTable<'w> {
             if let Some(launch) = env.launch.as_ref().filter(|_| same_runtime)
                 && (installed.is_some() || (env.bin.is_none() && unit.declares(spec)))
             {
-                let words = launch.iter().map(|w| w.fill(|LaunchHole::Tool| names[0].as_str().into())).collect();
+                let words = launch.iter().map(|w| w.fill(|LaunchHole::Program| names[0].as_str().into())).collect();
                 if let Some(argv) = self.launch_words(unit, spec, words) {
                     return Some(Found {
                         exe: PathBuf::from(&argv[0]),

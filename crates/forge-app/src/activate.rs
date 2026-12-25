@@ -40,9 +40,9 @@ impl Activated {
 }
 
 /// The root unit's environments that can be activated (03.71), and the ecosystems it uses that can be, with none
-/// found: id and label (09.114).
-pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits) -> (Vec<Activated>, Vec<(String, String)>) {
-    let ecosystem = |id: &str| catalog.ecosystems().ecosystems.iter().find(|(e, _)| e.as_str() == id).map(|(_, e)| e);
+/// found (09.114).
+pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits) -> (Vec<Activated>, Vec<String>) {
+    let ecosystem = |id: &str| catalog.ecosystems().ecosystems.values().find(|e| e.id.as_str() == id);
     let activate = |id: &str| ecosystem(id)?.environment.as_ref()?.activate.clone();
     let (found, missing) = units.at_root();
     let mut active = Vec::new();
@@ -54,16 +54,12 @@ pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits) -> (Vec<Act
         active.push(Activated {
             ecosystem: r.ecosystem.clone(),
             place: relative_to(root, env).unwrap_or_else(|| env.display().to_string()),
-            var: a.var,
+            var: a.var.name().to_owned(),
             root: env.clone(),
             bin: bin.clone(),
         });
     }
-    let missing = missing
-        .into_iter()
-        .filter(|id| activate(id).is_some())
-        .map(|id| (id.to_owned(), ecosystem(id).map_or_else(|| id.to_owned(), |e| e.label.clone())))
-        .collect();
+    let missing = missing.into_iter().filter(|id| activate(id).is_some()).map(str::to_owned).collect();
     (active, missing)
 }
 
@@ -85,8 +81,8 @@ struct Kept {
     identities: String,
     /// The environments found that can be activated.
     active: Vec<Activated>,
-    /// The ecosystems the root unit uses with none found: id and label.
-    missing: Vec<(String, String)>,
+    /// The ecosystems the root unit uses with none found.
+    missing: Vec<String>,
     /// The environments `forge activate` last gave the shell.
     given: Vec<Activated>,
 }
@@ -95,8 +91,8 @@ struct Kept {
 pub(crate) struct RootEnvironments {
     /// Those found that can be activated.
     pub(crate) active: Vec<Activated>,
-    /// The ecosystems it uses with none found: id and label.
-    pub(crate) missing: Vec<(String, String)>,
+    /// The ecosystems it uses with none found.
+    pub(crate) missing: Vec<String>,
 }
 
 impl Kept {

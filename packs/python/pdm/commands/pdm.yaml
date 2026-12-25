@@ -1,23 +1,27 @@
-local: ["file:"]
-environment_var: VIRTUAL_ENV
-managed_by: python.pm
-manager:
-  fact: python.pm
-  reason: "This project uses PDM: `pdm add <pkg>` (`-dG dev` for tooling), and `pdm install` for its environment."
-  add: "pdm add"
-  sync: "pdm install"
+ecosystem: pypi
+environment: [$VIRTUAL_ENV]
+local: ['file:']
+# before a subcommand, and what each takes with a value: `pdm <subcommand> --help` of 2.29.8
+options:
+  <value>: [-c, --config]
 subcommands:
-  - sub: [add]
+  - names: [add]
     does: add
     options:
-      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
-      requirements: [-r, --requirements]
-      editable: [-e, --editable]
-      interpreter: [--python, -p]
-      dry_run: [--dry-run]
-  - sub: [install]
+      <value>: [-L, --lockfile, --override, -k, --skip, -G, --group, -C, --config-setting]
+      <dir>: [-p, --project]
+      <editable>: [-e, --editable]
+      elsewhere: [-g, --global]
+      no-op: [--dry-run]
+  - names: [install]
     does: sync
-  - sub: [run]
+    options:
+      <value>: [-L, --lockfile, --override, -k, --skip, -G, --group, -C, --config-setting, --with, --without]
+      <dir>: [-p, --project]
+      elsewhere: [-g, --global]
+      no-op: [--dry-run]
+  - names: [run]
     does: run
     options:
-      value: [-n, --name, -p, --prefix, -e, --environment]
+      <value>: [-k, --skip, --env, --env-file]
+      <dir>: [-p, --project, --working-dir]

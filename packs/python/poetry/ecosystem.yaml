@@ -1,3 +1,29 @@
+# the manager: how packages are put into the project (04.114), its locks and its environment
+managers:
+  poetry:
+    ecosystem: pypi
+    says: "This project uses Poetry: `poetry add <pkg>` (`--group dev` for tooling), and `poetry install` for its environment."
+    add: poetry add
+    sync: poetry install
+    manifest: pyproject.toml
+    locks:
+      - {file: poetry.lock, creates: true, read_by: toml-packages}
+    environment:
+      # Poetry decides where its environment is: its cache (hashed names, envs.toml), an existing
+      # .venv, virtualenvs.in-project, an activated environment first
+      # (python-poetry.org/docs/configuration, /docs/managing-environments). Forge asks it; where
+      # Poetry is not on this machine, the ecosystem's own lookup.
+      find:
+        - ask: [poetry, env, info, --path]
+          kept_by:
+            - pyproject.toml
+            - poetry.toml
+            - poetry.lock
+            - "{config_dir}/pypoetry/config.toml"
+            - $VIRTUAL_ENV
+            - $CONDA_PREFIX
+            - $POETRY_*
+        - default
 signals:
   python.pm:
     - {rank: 20, value: poetry, when: {files: [poetry.lock], in: [unit, project]}}
@@ -7,26 +33,9 @@ dependencies:
     name: poetry
     ecosystem: pypi
     files: pyproject.toml
-    format: toml
-    strict: true
+    # `python` in the main table is the Python the project runs on, the dependency `python`; in a group
+    # it only says where the group installs
     read:
-      - {key: tool.poetry.dependencies, form: constraints}
-      - {key: tool.poetry.dev-dependencies, form: constraints, skip: [python]}
-      - {key: "tool.poetry.group.*.dependencies", form: constraints, skip: [python]}
-locks:
-  - {rank: 20, ecosystem: pypi, manager: poetry, lock: poetry.lock, creates: true, manifest: pyproject.toml, reader: toml-packages}
-environments:
-  # Poetry decides where its environment is: its cache (hashed names, envs.toml), an existing
-  # .venv, virtualenvs.in-project, an activated environment first
-  # (python-poetry.org/docs/configuration, /docs/managing-environments). Forge asks it; where
-  # Poetry is not on this machine, the ecosystem's own lookup.
-  - ecosystem: pypi
-    manager: poetry
-    find:
-      - ask:
-          run: [poetry, env, info, --path]
-          inputs:
-            files: [pyproject.toml, poetry.toml, poetry.lock]
-            machine: ["{config_dir}/pypoetry/config.toml"]
-            vars: [VIRTUAL_ENV, CONDA_PREFIX, "POETRY_*"]
-    otherwise: default
+      - {key: tool.poetry.dependencies, read_by: constraints}
+      - {key: tool.poetry.dev-dependencies, read_by: constraints, skip: [python]}
+      - {key: "tool.poetry.group.*.dependencies", read_by: constraints, skip: [python]}

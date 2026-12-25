@@ -1,0 +1,7 @@
+# `runuser -u bob cmd` runs a command, `runuser bob` a shell as `su` does (util-linux, runuser(1))
+options:
+  <first-operand>: [-u, --user]
+  <shell>: [-c, --command, --session-command]
+  <value>: [-g, --group, -G, --supp-group, -s, --shell, -w, --whitelist-environment]
+operands: [<value>, <command>]
+stdin: shell

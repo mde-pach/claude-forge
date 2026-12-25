@@ -1,2 +1,7 @@
 aliases: [egrep, fgrep]
 does: read
+options:
+  <first-operand>: [-e, --regexp, -f, --file]
+  <value>:
+    [-A, --after-context, -B, --before-context, -C, --context, -m, --max-count, -D, --devices, -d, --directories]
+operands: [<value>, <path>...]

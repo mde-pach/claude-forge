@@ -250,8 +250,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   nothing new: it passes with the note `ok for this change: what it reports was already there at <base>`.
 - **08.44** The base tree copy holds the files git sees with the change undone; the files of roles marked
   `tool_cache` are left out, and each
-  unit's environment (03.66) whose root is inside the repository is linked or rebuilt as its ecosystem's data says
-  (chapter 03); one outside it is used where it is; every command run there, an extension's tools included, has the
+  unit's environment (03.66) whose root is inside the repository is linked whole and readied by its ecosystem's
+  `prepare` code (03.54), or, of an ecosystem without one, rebuilt from links to its packages; one outside it is used where it is; every command run there, an extension's tools included, has the
   variables that preparation gives; when it cannot be made or run, or
   the run there is stopped by its timeout, the
   note `could not be compared with <base>: <why>; all of it counts` (typecheck: `… only those in the changed files

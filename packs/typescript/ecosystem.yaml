@@ -1,33 +1,48 @@
 # What detection knows of JavaScript projects. The package managers' locks and
 # configs are their packs' (typescript/npm, typescript/pnpm, typescript/yarn, typescript/bun).
 ecosystems:
+  # JavaScript packages (the npm registry)
   npm:
-    description: "JavaScript packages (the npm registry)"
+    # the typescript pack's code (crates/forge-ecosystems/src/typescript): it writes the package.json of
+    # a rule test
+    code: npm
     manager: js.pm
-    # an installed package (node_modules/<name>/package.json) names itself and its version
-    installed: {manifest: package.json, format: json, name: name, version: version}
+    # what `npm create <name>`, `npm init <name>` and the like run (docs.npmjs.com/cli/v11/commands/npm-init)
+    create: {"{name}": "create-{name}", "@{scope}": "@{scope}/create", "@{scope}/{name}": "@{scope}/create-{name}"}
     environment:
       # node_modules in the unit, else the nearest above it (a hoisted install); the project's
       # tools are its .bin files, run on Node as their own lines say, whatever installed them. A
       # node_modules holding no package is no install: only tools' caches (Vite's .vite), above a hoisted one
       find:
-        - dir: {path: node_modules, holds: "*"}
+        - {dir: node_modules, holds: "*"}
+      folder: node_modules
       bin: .bin
-      base: {as: packages}
+      # an installed package (node_modules/<name>/package.json) names itself and its version
+      package_manifest: package.json
     # an example project's install, with Forge's Bun
-    install: {run: [bun, install, --silent], into: node_modules}
-    write_deps: package-json-deps
+    test_install: [bun, install, --silent]
+# each fact with its value when no signal holds
 facts:
-  js.pm:
-    description: "The place's JavaScript package manager: the one pinned, else its lock, else its config, else npm with a package.json."
-    otherwise: none
-  js.yarn:
-    description: "Yarn's line where js.pm is yarn: berry (Yarn 2 and later) or classic."
-    otherwise: none
-  js.library:
-    description: "Whether the place is a published npm library, whose public names are used from outside."
-    otherwise: "no"
+  # the place's JavaScript package manager: the one pinned, else its lock, else its config, else npm
+  # with a package.json
+  js.pm: none
+  # Yarn's line where js.pm is yarn: berry (Yarn 2 and later) or classic
+  js.yarn: none
+  # whether the repository publishes npm packages: its CI or its release tooling does
+  js.published: "no"
+  # whether the place is a published npm library, whose public names are used from outside
+  js.library: "no"
 signals:
+  js.published:
+    # CI and release tooling are the repository's, whatever package of it is asked about
+    - rank: 10
+      value: "yes"
+      when:
+        any:
+          - files: [".github/workflows/*.yml", ".github/workflows/*.yaml", .gitlab-ci.yml]
+            content: '\b(npm|pnpm|bun)\s+publish\b|\byarn\s+(npm\s+)?publish\b|changesets/action|semantic-release|JS-DevTools/npm-publish'
+            in: repository
+          - {files: [.changeset/config.json], in: repository}
   js.library:
     # not private, named, exports an API, and published
     - rank: 10
@@ -59,46 +74,41 @@ dependencies:
   - rank: 10
     ecosystem: npm
     files: package.json
-    format: json
-    strict: true
     read:
-      - {key: dependencies, form: ranges}
-      - {key: devDependencies, form: ranges}
-      - {key: optionalDependencies, form: ranges}
-      - {key: peerDependencies, form: ranges}
+      - {key: dependencies, read_by: ranges}
+      - {key: devDependencies, read_by: ranges}
+      - {key: optionalDependencies, read_by: ranges}
+      - {key: peerDependencies, read_by: ranges}
   # the package manager pinned (packageManager / devEngines.packageManager), also an npm dependency
   - rank: 11
     name: package-manager
     ecosystem: npm
     files: package.json
-    format: json
     read:
-      - {key: packageManager, form: pin}
-      - {key: devEngines.packageManager, form: pin}
+      - {key: packageManager, read_by: pin}
+      - {key: devEngines.packageManager, read_by: pin}
 workspaces:
   packages: [package.json]
   # installed packages, and test data (the sample packages a project's tests build or install)
   skip: [node_modules, test, tests, testdata, fixtures, __fixtures__]
   members:
-    - {file: package.json, format: jsonc, key: workspaces}
-    - {file: package.json, format: jsonc, key: workspaces.packages}
-    - {file: lerna.json, format: jsonc, key: packages, default: ["packages/*"]}
+    - {file: package.json, key: workspaces}
+    - {file: package.json, key: workspaces.packages}
+    - {file: lerna.json, key: packages, default: ["packages/*"]}
 languages:
+  # TSX and JSX components
   tsx:
-    description: "TSX and JSX components"
     files: ["*.tsx", "*.jsx"]
     grammar: tsx
     parses: [tsx]
-    example: tsx
     ecosystem: npm
     types: tsc
+  # TypeScript and JavaScript sources
   typescript:
-    description: "TypeScript and JavaScript sources"
     files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
     # a line comment, a block comment's first line, one of its `*` lines
     comments: ["//", "/*", "*"]
     grammar: tsx
     parses: [ts, mts, cts]
-    example: ts
     ecosystem: npm
     types: tsc

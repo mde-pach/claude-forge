@@ -1,1 +1,2 @@
-wrapper: {value: [-f, --format, -o, --output]}
+options: {<value>: [-f, --format, -o, --output]}
+operands: [<command>]

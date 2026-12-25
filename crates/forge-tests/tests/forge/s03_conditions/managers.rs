@@ -171,7 +171,7 @@ fn s03_66_d_yarn_berry_runs_the_projects_tools_unless_it_links_node_modules() {
     let pnp = js_environment(&[pinned, lock]);
     let linked = js_environment(&[pinned, lock, (".yarnrc.yml", "nodeLinker: node-modules\n"), INSTALLED]);
 
-    pnp.stdout_has(". (npm): yarn run {tool} (found by its manager's launch)");
+    pnp.stdout_has(". (npm): yarn run {program} (found by its manager's launch)");
     linked.stdout_has(". (npm): node_modules (found by node_modules)");
 }
 
@@ -182,8 +182,8 @@ fn s03_66_e_pnpm_s_plug_n_play_linker_runs_the_projects_tools_through_pnpm() {
     let pnp = js_environment(&[PACKAGE, lock, ("pnpm-workspace.yaml", "nodeLinker: pnp\n")]);
     let npmrc = js_environment(&[PACKAGE, lock, (".npmrc", "node-linker=pnp\n")]);
 
-    pnp.stdout_has(". (npm): pnpm exec {tool} (found by its manager's launch)");
-    npmrc.stdout_has(". (npm): pnpm exec {tool} (found by its manager's launch)");
+    pnp.stdout_has(". (npm): pnpm exec {program} (found by its manager's launch)");
+    npmrc.stdout_has(". (npm): pnpm exec {program} (found by its manager's launch)");
 }
 
 #[test]
@@ -192,7 +192,7 @@ fn s03_66_f_npm_without_bin_links_runs_the_projects_tools_through_npm() {
 
     let unlinked = js_environment(&[PACKAGE, lock, (".npmrc", "bin-links=false\n"), INSTALLED]);
 
-    unlinked.stdout_has(". (npm): node_modules, run by npm exec --no -- {tool} (found by node_modules)");
+    unlinked.stdout_has(". (npm): node_modules, run by npm exec --no -- {program} (found by node_modules)");
 }
 
 #[test]
@@ -202,6 +202,6 @@ fn s03_66_g_bun_asked_for_its_runtime_runs_the_projects_tools_on_bun() {
     let on_bun = js_environment(&[PACKAGE, lock, ("bunfig.toml", "[run]\nbun = true\n"), INSTALLED]);
     let on_node = js_environment(&[PACKAGE, lock, INSTALLED]);
 
-    on_bun.stdout_has(". (npm): node_modules, run by bun run --bun {tool} (found by node_modules)");
+    on_bun.stdout_has(". (npm): node_modules, run by bun run --bun {program} (found by node_modules)");
     on_node.stdout_has(". (npm): node_modules (found by node_modules)");
 }

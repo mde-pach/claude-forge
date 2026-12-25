@@ -1,4 +1,6 @@
 does: read
 options:
-  output: [-o, --output]
-  value: [-k, --key, -t, --field-separator, -S, --buffer-size, -T, --temporary-directory, --parallel, --batch-size, --compress-program]
+  <output>: [-o, --output]
+  <value>:
+    [-k, --key, -t, --field-separator, -S, --buffer-size, -T, --temporary-directory, --parallel, --batch-size,
+     --compress-program]

@@ -1,0 +1,4 @@
+aliases: [gawk, mawk, nawk]
+# its program may write files, so nothing says that it only reads
+options: {<first-operand>: [-f, --file], <value>: [-F, --field-separator, -v, --assign]}
+operands: [<value>, <path>...]

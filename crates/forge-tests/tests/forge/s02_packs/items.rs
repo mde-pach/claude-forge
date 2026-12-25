@@ -136,7 +136,7 @@ fn s02_29_project_roles_and_command_models_add_or_override() {
     );
     p.role("stuff", json!({"description": "Stuff files.", "files": ["new/**"]}));
     p.role("extra", json!({"description": "Extra files.", "files": ["extra/**"]}));
-    p.command("thing", json!({"options": {"value": ["-c"]}}));
+    p.command("thing", json!({"options": {"<value>": ["-c"]}}));
     p.file("old/a.txt", "MARK\n").file("new/a.txt", "MARK\n").file("extra/a.txt", "MARK\n");
 
     let run = p.check();

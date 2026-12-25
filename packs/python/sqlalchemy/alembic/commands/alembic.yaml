@@ -1,2 +1,1 @@
-options:
-  value: [-c, --config, -n, --name, -x]
+options: {<value>: [-c, --config, -n, --name, -x]}

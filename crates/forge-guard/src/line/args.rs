@@ -2,13 +2,13 @@
 //! options uses (subcommands, matchers, wrappers, runners, scripts, stdin, launchers, installs, pathspecs).
 //!
 //! A word starting with `-` (or `+`, for a command one of whose options does) other than `-` alone is an option, up
-//! to a `--`, after which every word is a positional. `--x=v` (or `-x=v`) is `--x` with the value `v`. An option of a class
+//! to a `--`, after which every word is a positional. `--x=v` (or `-x=v`) is `--x` with the value `v`. An option of a kind
 //! that takes a word takes the next word. A single-dash word that is not listed is a two-letter option with its
-//! value attached (`-Cdir`) when that option takes one; else, where options cluster, several one-letter options
+//! value attached (`-Cdir`) when that option takes one; else, where options combine, several one-letter options
 //! (`-rf`), the first that takes a value taking the rest of the word, or the next word (`-lc 'cmd'`).
 
 use super::{Word, is_option};
-use crate::model::{OptionClass, Options};
+use crate::model::{Command, OptionKind, Options};
 
 /// How an option word is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,9 +46,9 @@ impl Opt<'_> {
                 }
     }
 
-    /// Whether it is an option of `class` in `options`.
-    pub(crate) fn is(&self, options: &Options, class: OptionClass) -> bool {
-        options.of(class).iter().any(|x| self.gives(x))
+    /// Whether it is an option of `kind` in `options`.
+    pub(crate) fn is(&self, options: &Options, kind: OptionKind) -> bool {
+        options.of(kind).iter().any(|x| self.gives(x))
     }
 }
 
@@ -78,6 +78,7 @@ pub(crate) trait Vocabulary {
     fn clusters(&self) -> bool;
 }
 
+/// A subcommand's options.
 impl Vocabulary for Options {
     fn lists(&self, name: &str) -> bool {
         Options::lists(self, name)
@@ -92,7 +93,26 @@ impl Vocabulary for Options {
     }
 
     fn clusters(&self) -> bool {
-        Options::clusters(self)
+        true
+    }
+}
+
+/// A command's own options.
+impl Vocabulary for Command {
+    fn lists(&self, name: &str) -> bool {
+        self.options.lists(name)
+    }
+
+    fn takes_value(&self, name: &str) -> bool {
+        self.options.takes_value(name)
+    }
+
+    fn plus(&self) -> bool {
+        self.options.plus()
+    }
+
+    fn clusters(&self) -> bool {
+        self.options_combine
     }
 }
 

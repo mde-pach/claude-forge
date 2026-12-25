@@ -189,8 +189,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   shell (PATH and <var>).`` (`<place>` relative to the repository root when inside it). The agent runs the
   project's commands (`pytest`, `python manage.py`) as a developer does in an activated environment. When the root
   unit uses the ecosystem and none of its environments is found (03.70), the context says `No environment with this
-  project's <label> packages installed was found: ask the user before creating one or installing into one. Once one
-  holds the project, the shell activates it before the next command.` (`<label>` the ecosystem's label; the last
+  project's <ecosystem> packages installed was found: ask the user before creating one or installing into one. Once one
+  holds the project, the shell activates it before the next command.` (`<ecosystem>` its id, `pypi`; the last
   sentence only with `CLAUDE_ENV_FILE`). An environment found that cannot be activated (a manager's `launch`, a
   conda prefix) gives no line. Without `CLAUDE_ENV_FILE`, the lines are `export PATH=<root>/<bin>:$PATH` and
   `export <var>='<root>'` (09.28).

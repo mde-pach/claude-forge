@@ -1,2 +1,3 @@
 does: read
-options: {writes: [-i, --in-place]}
+options: {<first-operand>: [-e, --expression, -f, --file], writes: [-i, --in-place]}
+operands: [<value>, <path>...]

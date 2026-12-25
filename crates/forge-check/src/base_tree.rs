@@ -2,9 +2,8 @@
 //! there (08.43). It holds the files git sees with the change undone: every tracked and untracked file not ignored
 //! as it is, each changed file as its base copy, a file the change added left out. Of the files git ignores, the
 //! files of roles marked `tool_cache` are left out; each unit's environment inside the repository (03.66) is linked
-//! whole and readied by its ecosystem's
-//! `prepare` code (`base: {as: link}`), or rebuilt from links to its packages (`base: {as: packages}`); the rest is
-//! copied. The repository, its index and its working tree are never written.
+//! whole and readied by its ecosystem's `prepare` code, or, of an ecosystem without one, rebuilt from links to its
+//! packages; the rest is copied. The repository, its index and its working tree are never written.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -13,7 +12,6 @@ use forge_core::fs::symlink;
 use forge_core::world::git::GitRepo;
 use forge_packs::Catalog;
 use forge_packs::model::code::kind;
-use forge_packs::model::environment::{BaseAs, Environment};
 use forge_sdk::ecosystem::PrepareInput;
 
 use crate::change::Change;
@@ -29,10 +27,9 @@ pub(crate) struct BaseTree {
     pub(crate) env: Vec<(String, OsString)>,
 }
 
-/// One ecosystem's environment, with its `prepare` code.
+/// One ecosystem with environments: a copy takes one whole when there is `prepare` code to ready it.
 struct EnvKind<'c> {
     id: &'c str,
-    env: &'c Environment,
     prepare: Option<&'c forge_packs::model::code::CodeRef<kind::Prepare>>,
 }
 
@@ -52,7 +49,8 @@ fn environments(catalog: &Catalog) -> Vec<EnvKind<'_>> {
         .ecosystems()
         .ecosystems
         .values()
-        .filter_map(|e| Some(EnvKind { id: e.id.as_str(), env: e.environment.as_ref()?, prepare: e.prepare.as_ref() }))
+        .filter(|e| e.environment.is_some())
+        .map(|e| EnvKind { id: e.id.as_str(), prepare: e.prepare.as_ref() })
         .collect()
 }
 
@@ -99,7 +97,7 @@ fn size(p: &Path) -> u64 {
     std::fs::read_dir(p).map(|rd| rd.flatten().map(|e| size(&e.path())).sum()).unwrap_or(0)
 }
 
-/// `dest/<rel>` as a directory of links to the entries of `root/<rel>` (an environment taken as `packages`): a link
+/// `dest/<rel>` as a directory of links to the entries of `root/<rel>` (an environment rebuilt): a link
 /// to a directory of the repository outside the environment (a workspace package) points into the copy; a real
 /// directory holding such links (a scope) is rebuilt the same way.
 fn packages(root: &Path, rel: &str, dest: &Path, tool_cache: &dyn Fn(&str) -> bool) -> std::io::Result<()> {
@@ -183,7 +181,7 @@ impl Ground<'_> {
         for f in ignored.into_iter().filter(|f| !(self.tool_cache)(f) && dest.join(f).symlink_metadata().is_err()) {
             let not_linked = |e: std::io::Error| format!("{f} could not be linked ({e})");
             match environment_at(envs, self.environments, root, &f) {
-                Some((i, k)) if k.env.base.as_ == BaseAs::Link => {
+                Some((i, k)) if k.prepare.is_some() => {
                     symlink(&dest.join(&f), &root.join(&f)).map_err(not_linked)?;
                     match linked.iter_mut().find(|(x, _)| *x == i) {
                         Some((_, dirs)) => dirs.push(f),

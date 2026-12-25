@@ -1,5 +1,9 @@
+ecosystem: npm
 does: exec
+# docs.npmjs.com/cli/v11/commands/npx (-p is --package here, not in `npm exec`), and the config any command takes
 options:
-  value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-  package: [-p, --package, -c, --call]
-exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository"}
+  <value>: [-w, --workspace, --allow-scripts, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+  <dir>: [-C, --prefix]
+  <package>: [-p, --package]
+  <shell>: [-c, --call]
+operands: [<program>]

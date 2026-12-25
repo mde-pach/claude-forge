@@ -1,7 +1,19 @@
-stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command], before: [run]}
+# these lists were not checked against Deno's documentation
+options:
+  <value>: [-r, --require, --import, --loader, --env-file, --cwd, --preload]
+  inline-program: [-e, -p, --eval, --print, --command]
+operands: [<program>]
+stdin: program
+options_combine: false
 subcommands:
-  - sub: [run, x, serve]
+  - names: [run]
     does: exec
     options:
-      value: [-c, --config, --import-map, --lock, --cert, --location, --seed, --ext, --env-file, --inspect, --watch]
-    exec: {fetches: ["npm:", "jsr:", "http:", "https:"]}
+      <value>: [-c, --config, --import-map, --lock, --cert, --location, --seed, --ext, --env-file, --inspect, --watch]
+    downloads: ['npm:*', 'jsr:*', 'http:*', 'https:*']
+    stdin: program
+  - names: [x, serve]
+    does: exec
+    options:
+      <value>: [-c, --config, --import-map, --lock, --cert, --location, --seed, --ext, --env-file, --inspect, --watch]
+    downloads: ['npm:*', 'jsr:*', 'http:*', 'https:*']

@@ -1,5 +1,9 @@
+# what it takes with a value: `pixi run --help` of 0.87.0
 subcommands:
-  - sub: [run]
+  - names: [run]
     does: run
     options:
-      value: [-n, --name, -p, --prefix, -e, --environment]
+      <value>:
+        [-e, --environment, -p, --platform, --config-file, --auth-file, --concurrent-downloads,
+         --concurrent-solves, --pinning-strategy, --pypi-keyring-provider, --tls-root-certs, -m,
+         --manifest-path, -w, --workspace, -s, --script, --color]

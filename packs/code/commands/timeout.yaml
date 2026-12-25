@@ -1,1 +1,2 @@
-wrapper: {value: [-s, --signal, -k, --kill-after], operand: true}
+options: {<value>: [-s, --signal, -k, --kill-after]}
+operands: [<value>, <command>]

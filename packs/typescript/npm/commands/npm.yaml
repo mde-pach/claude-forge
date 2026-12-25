@@ -1,33 +1,45 @@
-local: ["file:"]
+ecosystem: npm
+local: ['file:']
 options:
-  value: [-w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel, --omit, --include, --tag]
-  dir: [--prefix]
-managed_by: js.pm
-manager:
-  fact: js.pm
-  reason: "This project's packages are managed with npm: `npm install` (`npm install <pkg>` to add one); installing with {other} would write another lock file."
-  detail: "`{command}` installs with {other}"
+  <value>:
+    [--install-strategy, --omit, --include, --allow-directory, --allow-file, --allow-git, --allow-remote,
+     --allow-scripts, -w, --workspace, --before, --min-release-age, --save-prefix, --tag, --script-shell,
+     --registry, --cache, --userconfig, --globalconfig, --loglevel]
+  <dir>: [-C, --prefix]
+# what each takes with a value: its page of docs.npmjs.com/cli/v11/commands, and the config any command
+# takes (docs.npmjs.com/cli/v11/using-npm/config: registry, cache, prefix, whose shorthand is -C, ...)
 subcommands:
-  - sub: [install, i, add, in, ins, inst, insta, instal, isnt, isnta, isntal, isntall]
+  - names: [install, i, add, in, ins, inst, insta, instal, isnt, isnta, isntal, isntall]
     does: add
     options:
-      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+      <value>:
+        [--install-strategy, --omit, --include, --allow-directory, --allow-file, --allow-git, --allow-remote,
+         --allow-scripts, -w, --workspace, --before, --min-release-age, --min-release-age-exclude, --cpu, --os,
+         --libc, --save-prefix, --tag, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+      <dir>: [-C, --prefix]
       elsewhere: [-g, --global]
-  - sub: [ci]
+  - names: [ci]
     does: sync
     options:
-      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+      <value>:
+        [--install-strategy, --omit, --include, --allow-directory, --allow-file, --allow-git, --allow-remote,
+         --allow-scripts, -w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+      <dir>: [-C, --prefix]
       elsewhere: [-g, --global]
-  - sub: [exec, x]
+  - names: [exec, x]
     does: exec
     options:
-      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-      package: [-p, --package, -c, --call]
-    exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository", late_options: true}
-  - sub: [create, init, innit]
+      <value>: [-w, --workspace, --allow-scripts, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+      <dir>: [-C, --prefix]
+      <package>: [--package]
+      <shell>: [-c, --call]
+    options_anywhere: true
+    operands: [<program>]
+  - names: [create, init, innit]
     does: create
     options:
-      value: [-w, --workspace, --scope, --init-module]
-    exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository", initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
-  - sub: [run, run-script]
-    does: run
+      <value>:
+        [--init-author-name, --init-author-url, --init-license, --init-module, --init-type, --init-version,
+         --scope, -w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel]
+      <dir>: [-C, --prefix]
+  - {names: [run, run-script], does: run}

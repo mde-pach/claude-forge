@@ -1,54 +1,93 @@
-local: ["file:", "link:"]
+ecosystem: npm
+local: ['file:', 'link:']
+# yarn alone installs: from the lock as it is with one of the `locked` options
+does: sync
 options:
-  dir: [--cwd]
-      # yarn alone installs (alone): from the lock as it is with one of these
+  <value>:
+    [--mode, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+     --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy, --https-proxy,
+     --otp]
+  <dir>: [--cwd]
   locked: [--immutable, --frozen-lockfile]
-managed_by: js.pm
-manager:
-  fact: js.pm
-  reason: "This project's packages are managed with yarn: `yarn install` (`yarn add <pkg>` to add one); installing with {other} would write another lock file."
-  detail: "`{command}` installs with {other}"
+operands: [<command>]
+# what each takes with a value: yarnpkg.com/cli/<subcommand> for Yarn 2 and later (--mode; -C is --caret),
+# `yarn help <subcommand>` of Yarn 1.22 for the others
 subcommands:
-  - sub: [add]
+  - names: [add]
     does: add
     options:
-      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+      <value>:
+        [--mode, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
+      <dir>: [--cwd]
       elsewhere: [-g, --global]
-  - sub: [install, i]
+  - names: [install, i]
     does: sync
     options:
-      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+      <value>:
+        [--mode, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
+      <dir>: [--cwd]
       elsewhere: [-g, --global]
       locked: [--immutable, --frozen-lockfile]
-  - sub: [up, upgrade, remove]
+  - names: [up]
     does: change
     options:
-      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+      <value>: [--mode]
       elsewhere: [-g, --global]
-  - sub: ["global add"]
-    does: add
+  - names: [upgrade]
+    does: change
     options:
-      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+      <value>:
+        [-S, --scope, -P, --pattern, --registry, --cache-folder, --preferred-cache-folder, --global-folder,
+         --link-folder, --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout,
+         --proxy, --https-proxy, --otp]
+      <dir>: [--cwd]
       elsewhere: [-g, --global]
-    elsewhere: true
-  - sub: [exec]
+  - names: [remove]
+    does: change
+    options:
+      <value>:
+        [--mode, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
+      <dir>: [--cwd]
+      elsewhere: [-g, --global]
+  - names: [global add]
+    does: tool-install
+    options:
+      <value>:
+        [--prefix, --registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder,
+         --modules-folder, --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy,
+         --https-proxy, --otp]
+      <dir>: [--cwd]
+      elsewhere: [-g, --global]
+  - names: [exec]
     does: run
     options:
-      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-      package: [-p, --package, -c, --call]
-  - sub: [dlx]
+      <value>:
+        [--registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder, --modules-folder,
+         --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy, --https-proxy, --otp]
+      <dir>: [--cwd]
+  - names: [dlx]
     does: exec
     options:
-      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-      package: [-p, --package, -c, --call]
-    exec: {always: true}
-  - sub: [create]
+      <package>: [-p, --package]
+    downloads: always
+  - names: [create]
     does: create
     options:
-      value: [-w, --workspace, --scope, --init-module]
-    exec: {always: true, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
-  - sub: [run, run-script]
-    does: run
-  - sub: [rm, uninstall, un, update, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link, unlink, store, config, set, get, info, view, import, rebuild, prune, patch, patch-commit, deploy, fetch, env, setup, workspaces, workspace, cache, dedupe, licenses, bin, root, server, approve-builds, self-update, node, help, version, versions, login, logout, owner, tag, team, npm, constraints, plugin, explain, search, stage, unplug, recursive]
-bins: true
-alone: {does: sync, options: [--immutable, --frozen-lockfile]}
+      <value>:
+        [--registry, --cache-folder, --preferred-cache-folder, --global-folder, --link-folder, --modules-folder,
+         --use-yarnrc, --mutex, --network-concurrency, --network-timeout, --proxy, --https-proxy, --otp]
+      <dir>: [--cwd]
+    downloads: always
+  - {names: [run, run-script], does: run}
+  - names:
+      [rm, uninstall, un, update, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link,
+       unlink, store, config, set, get, info, view, import, rebuild, prune, patch, patch-commit, deploy, fetch,
+       env, setup, workspaces, workspace, cache, dedupe, licenses, bin, root, server, approve-builds,
+       self-update, node, help, version, versions, login, logout, owner, tag, team, npm, constraints, plugin,
+       explain, search, stage, unplug, recursive]

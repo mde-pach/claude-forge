@@ -1,1 +1,2 @@
-wrapper: {lookup: [-v, -V]}
+options: {no-op: [-v, -V]}
+operands: [<command>]

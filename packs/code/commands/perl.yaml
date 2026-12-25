@@ -1,0 +1,3 @@
+options: {<value>: [-I, -M, -m, -F], inline-program: [-e, -E]}
+operands: [<program>]
+stdin: program

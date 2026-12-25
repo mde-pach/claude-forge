@@ -1,2 +1,5 @@
-shell: {script: -c, files: false}
-interprets: stdin
+options:
+  <shell>: [-c, --command, --session-command]
+  <value>: [-g, --group, -G, --supp-group, -s, --shell, -w, --whitelist-environment]
+operands: [<value>, <program>]
+stdin: shell

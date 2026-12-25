@@ -1,31 +1,48 @@
-local: ["file:", "link:"]
-    # given no script (`bun`, `bun run -`), it runs its program from stdin, as Node does
-stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command], before: [run]}
+ecosystem: npm
+local: ['file:', 'link:']
 options:
-  value: [-c, --config, --env-file, -r, --preload]
-  dir: [--cwd]
-managed_by: js.pm
-manager:
-  fact: js.pm
-  reason: "This project's packages are managed with bun: `bun install` (`bun add <pkg>` to add one); installing with {other} would write another lock file."
-  detail: "`{command}` installs with {other}"
+  <value>: [--env-file, -r, --preload, --require, --import, --loader]
+  <dir>: [--cwd]
+  inline-program: [-e, -p, --eval, --print, --command]
+# given no script (`bun`, `bun run -`), it runs its program from stdin, as Node does
+operands: [<program>]
+stdin: program
+options_combine: false
+# what each takes with a value: `bun <subcommand> --help` of 1.3.10. -c and --config take theirs after `=` only:
+# `bun add -c x` adds the package x
 subcommands:
-  - sub: [install, i, add, a]
+  - names: [install, i]
     does: add
     options:
-      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+      <value>:
+        [--filter, --registry, --ca, --cafile, --cache-dir, --backend, --linker, --omit, --cpu, --os,
+         --minimum-release-age, --concurrent-scripts, --network-concurrency]
+      <dir>: [--cwd]
       elsewhere: [-g, --global]
       locked: [--frozen-lockfile]
-  - sub: [x]
+  - names: [add, a]
+    does: add
+    options:
+      <value>:
+        [--registry, --ca, --cafile, --cache-dir, --backend, --linker, --omit, --cpu, --os,
+         --minimum-release-age, --concurrent-scripts, --network-concurrency]
+      <dir>: [--cwd]
+      elsewhere: [-g, --global]
+      locked: [--frozen-lockfile]
+  - names: [x]
     does: exec
     options:
-      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
-      package: [-p, --package, -c, --call]
-    exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository"}
-  - sub: [create]
-    does: create
-    options:
-      value: [-w, --workspace, --scope, --init-module]
-    exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository", templates: GitHub, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
-  - sub: [run, run-script]
+      <package>: [-p, --package]
+    operands: [<program>]
+  - {names: [create], does: create, operands: [<program>]}
+  - names: [run]
     does: run
+    options:
+      <value>:
+        [-F, --filter, --elide-lines, --shell, -r, --preload, --require, --import, --env-file, --port,
+         --conditions, --title, --console-depth, --user-agent, --main-fields, --extension-order,
+         --tsconfig-override, -d, --define, --drop, --feature, -l, --loader, --install, --unhandled-rejections]
+      <dir>: [--cwd]
+      inline-program: [-e, --eval, -p, --print]
+    stdin: program
+  - {names: [run-script], does: run}

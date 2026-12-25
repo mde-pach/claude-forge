@@ -70,8 +70,8 @@ pub trait UnitView {
     /// Whether a run-time condition holds in the unit (a substitute's `when`).
     fn holds(&self, when: &Condition<Run>) -> bool;
 
-    /// The version in the manifest of the installed package that holds `real_exe` (06.15), read with the
-    /// ecosystem's `installed` description; `None` when none is found.
+    /// The version in the manifest of the installed package that holds `real_exe` (06.15), read as the
+    /// ecosystem's `package_manifest` says; `None` when none is found.
     fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version>;
 }
 
@@ -84,10 +84,10 @@ pub fn environments_of<'u>(unit: &'u dyn UnitView, tool: &Tool) -> Vec<&'u Envir
 }
 
 /// The directory of the installed package `name` of `ecosystem` (`node_modules/<name>`): in the unit's environment of
-/// it (03.70), its package directories when its probe gives some, else its root; then under the ecosystem's default
-/// directory in each directory above the unit (a hoisted install).
+/// it (03.70), its package directories when its probe gives some, else its root; then in the ecosystem's `folder`
+/// of each directory above the unit (a hoisted install).
 pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Option<PathBuf> {
-    let (env, installed) = (ecosystem.environment.as_ref()?, ecosystem.installed.as_ref()?);
+    let (env, manifest) = (ecosystem.environment.as_ref()?, ecosystem.package_manifest.as_ref()?);
     let record = unit.environments().iter().find(|r| r.ecosystem == ecosystem.id.as_str());
     let own: Vec<PathBuf> = record
         .map(|r| match r.values.get("packages") {
@@ -95,19 +95,16 @@ pub fn package_dir(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Op
             None => r.root.iter().cloned().collect(),
         })
         .unwrap_or_default();
-    let above = env.default_dir().map(|d| ancestors(unit.dir()).map(move |u| unit.root().join(u).join(d)));
-    own.into_iter()
-        .chain(above.into_iter().flatten())
-        .map(|d| d.join(name))
-        .find(|p| p.join(&installed.manifest).is_file())
+    let above = env.folder.as_ref().map(|d| ancestors(unit.dir()).map(move |u| unit.root().join(u).join(d)));
+    own.into_iter().chain(above.into_iter().flatten()).map(|d| d.join(name)).find(|p| p.join(&manifest.file).is_file())
 }
 
 /// The installed version of a package: its installed manifest's (06.15); `None` when it is not installed or its
 /// version cannot be read.
 pub fn installed_version(unit: &dyn UnitView, ecosystem: &Ecosystem, name: &str) -> Option<Version> {
-    let installed = ecosystem.installed.as_ref()?;
-    let text = std::fs::read_to_string(package_dir(unit, ecosystem, name)?.join(&installed.manifest)).ok()?;
-    match installed.read(&text, name) {
+    let manifest = ecosystem.package_manifest.as_ref()?;
+    let text = std::fs::read_to_string(package_dir(unit, ecosystem, name)?.join(&manifest.file)).ok()?;
+    match manifest.read(&text, name) {
         ManifestSays::Version(v) => Some(v),
         ManifestSays::Other | ManifestSays::Unreadable => None,
     }

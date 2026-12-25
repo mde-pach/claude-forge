@@ -1,23 +1,24 @@
-local: ["file:"]
-environment_var: VIRTUAL_ENV
-managed_by: python.pm
-manager:
-  fact: python.pm
-  reason: "This project uses Poetry: `poetry add <pkg>` (`--group dev` for tooling), and `poetry install` for its environment."
-  add: "poetry add"
-  sync: "poetry install"
+ecosystem: pypi
+environment: [$VIRTUAL_ENV]
+local: ['file:']
+# before a subcommand, and what each takes with a value: `poetry <subcommand> --help` of 2.5.3
+options:
+  <dir>: [-C, --directory, -P, --project]
 subcommands:
-  - sub: [add]
+  - names: [add]
     does: add
     options:
-      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
-      requirements: [-r, --requirements]
+      <value>: [-G, --group, -E, --extras, --optional, --python, --platform, --markers, --source]
+      <dir>: [-C, --directory, -P, --project]
       editable: [-e, --editable]
-      interpreter: [--python, -p]
-      dry_run: [--dry-run]
-  - sub: [install]
+      no-op: [--dry-run]
+  - names: [install]
     does: sync
-  - sub: [run]
+    options:
+      <value>: [--without, --with, --only, -E, --extras]
+      <dir>: [-C, --directory, -P, --project]
+      no-op: [--dry-run]
+  - names: [run]
     does: run
     options:
-      value: [-n, --name, -p, --prefix, -e, --environment]
+      <dir>: [-C, --directory, -P, --project]

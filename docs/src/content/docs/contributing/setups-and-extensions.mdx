@@ -109,10 +109,9 @@ nothing and the code is not called. Items reference code structurally, by kind a
 | Kind | Referenced by |
 |---|---|
 | `check` | a rule's `run` action, `{extension: condor}` |
-| `form` | a dependency source's `read[].form` |
-| `lock-reader` | a lock's `reader` |
-| `names`, `modules`, `write-deps` | an ecosystem's `names`, `modules`, `write_deps` |
-| `prepare` | an environment's `base.prepare` |
+| `form` | a dependency source's `read[].read_by` |
+| `lock-reader` | a lock's `read_by` |
+| `names`, `modules`, `probe`, `prepare`, `write-deps` | an ecosystem's `code`, one name for them all |
 | `type-service` | the `code` of a tool's language server |
 | `setup-action` | a setup action's `extension` |
 | `sandbox-value` | a sandbox policy value `"{<name>}"` |

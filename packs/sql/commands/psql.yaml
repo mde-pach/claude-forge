@@ -1,3 +1,5 @@
+# postgresql.org/docs/current/app-psql.html
 options:
-  # postgresql.org/docs/current/app-psql.html
-  value: [-U, -h, -p, -d, -f, -c, -v, -o, -L, -F, -P, -R, -T, --username, --host, --port, --dbname, --file, --command, --set, --variable, --output, --log-file, --field-separator, --pset, --record-separator, --table-attr]
+  <value>:
+    [-U, -h, -p, -d, -f, -c, -v, -o, -L, -F, -P, -R, -T, --username, --host, --port, --dbname, --file, --command,
+     --set, --variable, --output, --log-file, --field-separator, --pset, --record-separator, --table-attr]

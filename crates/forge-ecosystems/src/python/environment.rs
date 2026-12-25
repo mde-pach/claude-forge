@@ -1,4 +1,4 @@
-//! Prepare `python-paths`: a copy of the project with its virtual environments linked (a base tree). The project's
+//! Prepare `python`: a copy of the project with its virtual environments linked (a base tree). The project's
 //! own code those environments import (`.pth` files, editable installs' finders) must come from the copy, through
 //! `PYTHONPATH`, and each environment's python must import none of it from the working tree.
 

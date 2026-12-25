@@ -1,1 +1,4 @@
-wrapper: {value: [-u, -C]}
+options: {<value>: [-u, -C, -a]}
+operands: [<command>]
+# `doas -s` runs a shell
+stdin: shell

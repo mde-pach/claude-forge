@@ -32,12 +32,12 @@ pub fn register(r: &mut Registry) {
         .add::<kind::Form>("setup-py-python", setup_py_python)
         .add::<kind::LockReader>("toml-packages", toml_packages)
         .add::<kind::LockReader>("pipfile-lock", pipfile_lock)
-        .add::<kind::Names>("pep503", pep503)
-        .add::<kind::Modules>("python-modules", modules::holding)
-        .add::<kind::Prepare>("python-paths", environment::python_paths)
-        .add::<kind::Probe>("python-sysconfig", probe::python_sysconfig)
+        .add::<kind::Names>("python", pep503)
+        .add::<kind::Modules>("python", modules::holding)
+        .add::<kind::Prepare>("python", environment::python_paths)
+        .add::<kind::Probe>("python", probe::python_sysconfig)
         .add::<kind::TypeService>("ty", types::TY)
-        .add::<kind::WriteDeps>("pyproject-deps", pyproject_deps);
+        .add::<kind::WriteDeps>("python", pyproject_deps);
 }
 
 fn declared(r: Requirement) -> Declared {
@@ -180,7 +180,7 @@ fn pipfile_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
 /// The manifest a rule test's project declares its PyPI packages in.
 const PYPROJECT: &str = "pyproject.toml";
 
-/// Write-deps `pyproject-deps`: the case's `pyproject.toml` (else a minimal project) with each
+/// Write-deps `python`: the case's `pyproject.toml` (else a minimal project) with each
 /// package it does not declare yet added to `[project] dependencies` as `name==version`.
 pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
     let text = input.files.get(PYPROJECT).map_or("[project]\nname = \"forge-test\"\nversion = \"0\"\n", String::as_str);

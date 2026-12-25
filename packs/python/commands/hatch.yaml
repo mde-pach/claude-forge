@@ -1,5 +1,5 @@
+# what it takes with a value: `hatch --help` of 1.18.2; `hatch run` takes none
+options:
+  <value>: [-e, --env, -p, --project, --data-dir, --cache-dir, --config]
 subcommands:
-  - sub: [run]
-    does: run
-    options:
-      value: [-n, --name, -p, --prefix, -e, --environment]
+  - {names: [run], does: run}

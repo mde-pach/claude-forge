@@ -1,2 +1,4 @@
 options:
-  value: [--project, --zone, --region, --account, --configuration, -o, --output, --subscription, -g, --resource-group, --context, -t, --access-token, --format]
+  <value>:
+    [--project, --zone, --region, --account, --configuration, -o, --output, --subscription, -g, --resource-group,
+     --context, -t, --access-token, --format]

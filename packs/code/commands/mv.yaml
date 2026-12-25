@@ -1,5 +1,3 @@
 aliases: [ln]
-output: last
-options:
-  output: [-t, --target-directory]
-  value: [-S, --suffix]
+options: {<output>: [-t, --target-directory], <value>: [-S, --suffix]}
+operands: [<path>..., <output>]

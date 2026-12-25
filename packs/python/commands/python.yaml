@@ -1,9 +1,6 @@
-aliases: [pypy]
-versioned: true
-environment: true
+aliases: ['python{version}', pypy, 'pypy{version}']
+environment: [its-folder]
 does: run
-options:
-  value: [-W, -X, --check-hash-based-pycs]
-  module: [-m]
-  program: [-c, "-"]
-stdin: {clusters: true, value: [-W, -X, --check-hash-based-pycs], program: [-c, -m, --eval, --print, --command]}
+options: {<value>: [-W, -X, --check-hash-based-pycs], <command>: [-m], inline-program: [-c]}
+operands: [<program>]
+stdin: program

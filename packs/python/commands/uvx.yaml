@@ -1,5 +1,16 @@
+ecosystem: pypi
 does: exec
+# what it takes with a value: `uv help tool run` of 0.14.0, and the other names it accepts
 options:
-  value: [-p, --python, -C, --config-setting, --directory, --project, --cache-dir, --config-file, --color, --resolution, --prerelease, --exclude-newer, --index-strategy, --keyring-provider, --link-mode, --constraints, -c, --overrides, --build-constraints, --env-file, --python-preference, --extra, --group, --only-group, --no-group, --package, --script]
-  package: [--from, --with, --with-editable, --with-requirements, -w, --index, --index-url, --default-index, --extra-index-url, -i, -f, --find-links]
-exec: {installed: [{path: ".venv/bin/{name}", executable: true}], remote: "a version or source"}
+  <value>:
+    [-c, --constraints, --constraint, -b, --build-constraints, --build-constraint, --overrides, --override,
+     --python-platform, --torch-backend, --env-file, --index, --default-index, -i, --index-url,
+     --extra-index-url, -f, --find-links, --index-strategy, --keyring-provider, -P, --upgrade-package,
+     --resolution, --prerelease, --prerelease-package, --fork-strategy, --exclude-newer,
+     --exclude-newer-package, --no-sources-package, --reinstall-package, --link-mode, -C, --config-setting,
+     --config-settings, --config-settings-package, --no-build-isolation-package, --refresh-package,
+     --upgrade-group, --no-build-package, --no-binary-package, --cache-dir, --color, --tls-ca-store,
+     --allow-insecure-host, --trusted-host, --config-file, --python-preference]
+  <dir>: [--directory, --project]
+  <interpreter>: [-p, --python]
+  <package>: [--from, -w, --with, --with-editable, --with-requirements]

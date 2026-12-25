@@ -42,7 +42,7 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 
 - No command, tool or pack name in this crate. The only names it knows are the shell's builtins that move the
   directory, set variables or print (`cd`, `pushd`, `popd`, `echo`, `export`/`declare`/…); every other command,
-  `eval` and `find -exec` included, is known through its model (`interprets`, `nested`).
+  `eval` and `find -exec` included, is known through its model (its operands and kinds of option).
 - Parsing never fails; nested scripts are followed 8 levels deep.
 - One policy gives at most one verdict (its deny entries before its ask entries); `precedence` alone combines them.
 - Reasons never carry a rule id: the `Origin` is for the person and the logs.

@@ -184,9 +184,11 @@ ordered, and the first one there is is used.
   message names the file and the field.
 - **06.8** A project pack's `commands/<cmd>.yaml` that has a bundled command's name replaces that command model whole.
   Otherwise it adds a command.
-- **06.9** A command model that names a fact (`managed_by`, `manager.fact`, `declared[].fact`) refers to a fact that some
-  ecosystem declares (chapter 03). Otherwise the model is refused when it loads. So is a model with a name or an alias
+- **06.9** A command model that names an `ecosystem` refers to one that some pack declares (chapter 03). Otherwise the
+  model is refused when it loads. So is a model with a name or an alias
   another model answers to, naming both models and the name.
+- **06.166** A kind of option, an operand, an `environment` or a `{…}` of an alias that is not one of those of Formats is
+  refused when the model loads, at its place in the file, and so is an operand where none is read.
 - **06.10** A hook on a fresh snapshot loads no pack to decide a call: the snapshot holds the command models and
   everything else the guard and the hooks' decisions read of the packs (09.20). Work that needs the whole plan (the
   checks after an edit and at Stop) loads them.
@@ -205,8 +207,8 @@ ordered, and the first one there is is used.
   with the tool's version arguments, and never keeps it across runs: nothing is written under `<state>/facts/` for it.
 - **06.15** A tool whose `version.from` is `package` reads its version from the installed package's manifest. Forge finds
   the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
-  the ecosystem's `installed.manifest` file whose `installed.name` key equals the name of the tool's `package` gives
-  the version at its `installed.version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
+  the ecosystem's `package_manifest` file whose `name` key equals the name of the tool's `package` gives
+  the version at its `version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
   `node_modules/typescript/package.json`), read as 03.25 reads a version (`1.2` is `1.2.0`). It does not run the tool
   to get the version. With no such manifest, or a version it cannot read, the tool resolves to `version-unreadable`
   (06.29); the version a dependency declares never stands in for it.
@@ -214,8 +216,8 @@ ordered, and the first one there is is used.
 - **06.17** A `project` entry yields the tool installed in the project (Definitions), with provenance `repo` when the
   environment's root is inside the repository and `environment` when it is not. The unit's environment is the one
   03.66 finds for the unit; a unit with none uses the nearest unit's above it.
-- **06.18** When the unit's environment entry has a `launch`, a `project` entry yields that launch (`{tool}`: the
-  tool's first of `programs`), with provenance `launcher`, for a tool installed in the project, or, when the
+- **06.18** When the unit's manager has a `launch` that applies (03.66), a `project` entry yields that launch
+  (`{program}`: the tool's first of `programs`), with provenance `launcher`, for a tool installed in the project, or, when the
   environment has no `bin` directory (Yarn's Plug'n'Play), for a tool whose `package` the unit
   declares, in any group. A first word that is a Forge tool (`bun`) runs from that tool's resolution in the unit (the
   one of 06.11), else its pin (06.24) when its sources do not name it, else the entry yields nothing. A launcher that
@@ -229,7 +231,7 @@ ordered, and the first one there is is used.
   and a later entry resolves it, the resolution carries the note (kind `machine`) `the project declares <tool> but <its environment (<where>) does not
   have it | no environment of it was found>; Forge's <tool> <version> runs instead`, given once per run with the
   first finding or note of a rule that runs the tool in the unit.
-- **06.21** A tool that names a `runtime` (`node`) is never launched (06.18) by an entry whose
+- **06.21** A tool that names a `runtime` (`node`) is never launched (06.18) by a manager whose
   `runtime` is another; it runs from the environment's `bin` instead. Under Bun's runtime (`bunfig.toml`
   `run.bun = true`), Playwright runs as `node_modules/.bin/playwright`, not `bun run --bun playwright`.
 - **06.22** A `path` entry yields the first executable named one of `programs` (default: the tool id) on the search path, with
@@ -1226,30 +1228,47 @@ for it), `not-loaded` (no starter handed the service the unit, 06.124: the next 
 
 | Field | Meaning |
 |---|---|
-| `aliases` | Other command names that share this model (`bash`, `zsh` for `sh`). |
-| `versioned` | Also matches the name followed by a version. |
-| `options` | Option classes before the subcommand (all options for a command without subcommands). |
-| `does` | For a command without subcommands. |
-| `output` | The operand naming the file it writes, without subcommands: `last` (the last of several, or each other's name below it when it is a directory: `cp a b`), not read when an `output` option names it; or `{prefix: <text>}` (`dd of=x`). |
-| `subcommands` | `[{sub: [names], does?, options?, exec?, elsewhere?, leading?}]`. |
-| `bins` | Another word in the subcommand's place runs the project's binary of that name. |
-| `alone` | `{does, options}`: the command with no subcommand and only these options. |
-| `wrapper` | The command runs another command after its own options: `{value, chdir, split, operand, lookup}`. |
-| `environment`, `environment_var` | The environment it installs into, given by its path or by a variable. |
-| `managed_by` | The fact naming the manager that owns what it installs. |
-| `manager` | `{fact, reason, detail?, add, sync, requirements?}`: the manager the fact names by the command's name. |
-| `declared` | `[{fact, values, reason, detail, pin?, spec?}]`. |
+| `aliases` | Other command names that share this model (`bash`, `zsh` for `sh`). `{version}` at the end stands for digits and dots: `python{version}` is `python3.12`. |
+| `ecosystem` | The ecosystem whose packages it installs or runs (chapter 03): its manager owns them, its environment is where they are. |
+| `environment` | Which environment it installs into: `its-folder`, the one its own file is in when it is run by a path; `$NAME`, the one that variable names. |
 | `local` | Argument prefixes that name a local package (`file:`, `link:`). |
-| `shell` | `{script: [options], files?, applets?}`: the options whose value is a script (04.106). |
-| `interprets` | `stdin` (what it reads on its input, given no script, is a command line: shells) or `argument` (its arguments, joined, are a command line run in the same shell: `eval`) (04.106). |
-| `nested` | `{after: arg \| [arg], until: [arg]}`: the words after one of `after` up to one of `until` run as a command (`find -exec … ;`, 04.99). |
-| `stdin` | `{value, program, reads, before, clusters}`: how an interpreter reads its program from stdin (04.107); options may start with `+` when one listed does; without `clusters`, several letters after one dash are not several options (04.104). |
+| `does` | What it does. Beside `subcommands`, what it does alone: with no word after it, and only options listed here (`yarn --immutable`, `yarn --cwd web`). |
+| `downloads` | For `does: exec` and `create`: `always`, or the modules it downloads (`['npm:*']`; it then runs modules, and any other is a local one). Left out, it downloads what is not installed. |
+| `options` | Its options by kind; beside `subcommands`, those before the subcommand. They may start with `+` when one listed does (`+o`). |
+| `options_combine` | `false`: letters after one dash are one option (`node -pe`). Left out, each is an option (`-yp` is `-y -p`). |
+| `operands` | What the words after its options are, in order. Beside `subcommands`, `[<command>]` says that a word that is no subcommand is the project's binary of that name (`yarn eslint`). |
+| `stdin` | What it reads on its input when it is given no program: a `program` in its own language, or a `shell` command line. |
+| `subcommands` | `[{names, does?, downloads?, options?, options_anywhere?, operands?, stdin?}]`: `names` of one or more words (`tool run`); `options_anywhere`: its options may stand after its first operand too, up to `--` (`npm exec biome --package=x`); the others as above. |
 
 **`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read` (it only
-reads the files it names, but for those its `output` names, or with a `writes` option).
+reads the files it names, but for those an `<output>` names, or with a `writes` option or a nested command).
 
-**Option classes.** These take the next word: `value`, `dir`, `requirements`, `with`, `interpreter`, `package`,
-`module`, `files_from`, `output` (a file the command writes). These take none: `editable`, `elsewhere`, `dry_run`, `program`, `writes`, `locked`.
+**Kinds of option.** One in `<>` takes the next word or `=value`; a bare one takes none.
 
-**`exec`.** `always`, `installed: [{path, executable?}]` (`{name}`), `scoped`, `paths`, `remote`, `fetches`,
-`late_options`, `initializer: {name, scope, scoped}`, `templates`.
+| Kind | Meaning |
+|---|---|
+| `<value>` | Its word says nothing more (`--registry x`). |
+| `<first-operand>` | It takes the first operand's place: what is after it is read as if that operand had been given (`grep -e x file`, `runuser -u bob cmd`). |
+| `<dir>` | The directory the command runs in (`git -C`). |
+| `<requirements>` | A requirements file (`pip -r`). |
+| `<package>` | A package it fetches (`npx -p`, `uv tool install --with`). |
+| `<interpreter>` | The interpreter of the environment it installs into. |
+| `<command>` | The command it runs, with the words after it (`python -m`). |
+| `<shell>` | A command line it runs (`sh -c`); where the operands are a `<command>`, the words after it belong to that line (`env -S`). |
+| `shell` | The operands are a command line it runs (`pnpm exec -c 'a && b'`). |
+| `<paths-file>` | A file listing paths (`--pathspec-from-file`). |
+| `<output>` | A file the command writes (`git diff --output`). |
+| `<editable>`, `editable` | It installs a local package in place: the one it takes (`pip -e x`), or the one named (`uv add --editable`). One given by its address (`-e git+https://…`) is a package like another (04.113). |
+| `<elsewhere>`, `elsewhere` | It aims the command at another environment than the project's (`pip --target`, `npm -g`). |
+| `inline-program` | The program is given inline, not in a file (`python -c`). |
+| `no-op` | The command does nothing (`--dry-run`, `command -v`). |
+| `writes` | A reading command writes (`sed -i`). |
+| `locked` | It takes the lock as it is (`--frozen-lockfile`). |
+| `stdin` | An interpreter reads its program from its input (`sh -s`). |
+| `<command>... (;\|+)` | The words after it, up to one of those in the parentheses, are a command it runs (`find -exec`). |
+
+**Operands.** `<value>` (a word that says nothing more; the only one followed by any other), `<command>` (from here on,
+another command), `<program>` (a file to run; a path there is a local one), `<path>...` (files), `<output>` (the file it
+writes; after `<path>...`, the last of several, or each other's name below it when it is a directory, `cp a b`, not read
+when an `<output>` option names it; after a text, the word starting with it, `of=<output>`), `<shell>...` (a command
+line, its words joined: `eval`).

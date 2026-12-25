@@ -1,3 +1,8 @@
-wrapper:
-  chdir: [-D, --chdir]
-  value: [-u, -g, -p, -C, -r, -t, -U, -h, -R, -T, --user, --group, --prompt, --close-from, --role, --type, --other-user, --host, --command-timeout]
+options:
+  <value>:
+    [-u, -g, -p, -C, -r, -t, -U, -h, -R, -T, --user, --group, --prompt, --close-from, --role, --type,
+     --other-user, --host, --command-timeout]
+  <dir>: [-D, --chdir]
+operands: [<command>]
+# `sudo -s` and `sudo -i` run a shell
+stdin: shell

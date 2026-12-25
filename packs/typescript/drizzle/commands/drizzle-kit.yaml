@@ -1,2 +1,1 @@
-options:
-  value: [--config]
+options: {<value>: [--config]}

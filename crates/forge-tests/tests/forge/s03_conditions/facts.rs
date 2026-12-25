@@ -22,46 +22,54 @@ fn s03_24_sources_are_read_in_rank_order() {
     // across sources, the first stays: extra.toml (rank 20) does not change deps.toml's (rank 10)
     p.file("deps.toml", &deps_toml(&["left-pad>=1.0"])).file("extra.toml", &deps_toml(&["left-pad>=2.0"]));
     assert!(!active_at_root(&p, "acme"));
-
-    // unless the later source has `replaces: true`
-    let q = Project::new();
-    q.pack(&deps_ecosystem(json!({"dependencies": [
-            {"rank": 10, "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml", "read": [{"key": "deps", "form": "requirements"}]},
-            {"rank": 20, "ecosystem": "acmedeps", "files": "extra.toml", "format": "toml", "replaces": true, "read": [{"key": "deps", "form": "requirements"}]},
-        ]})));
-    q.pack(&needs_dep("acme", "left-pad", ">=2"));
-    q.file("a.txt", "MARK\n")
-        .file("deps.toml", &deps_toml(&["left-pad>=1.0"]))
-        .file("extra.toml", &deps_toml(&["left-pad>=2.0"]));
-    assert!(active_at_root(&q, "acme"));
 }
 
 #[test]
-fn s03_24_b_a_manifest_one_source_cannot_parse_is_read_by_the_others() {
-    // a second source takes the same file for JSON: what the first reads of it stays
+fn s03_24_b_uvs_dev_dependencies_win_over_the_projects() {
     let p = Project::new();
-    p.pack(&deps_ecosystem(json!({"dependencies": [
-        {"rank": 10, "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml", "read": [{"key": "deps", "form": "requirements"}]},
-        {"rank": 20, "ecosystem": "acmedeps", "files": "deps.toml", "format": "json", "read": [{"key": "deps", "form": "requirements"}]},
-    ]})));
-    p.pack(&Pack::new("t").rule(
-        "locked",
-        json!({
-            "description": "A changed manifest comes with its lock.",
-            "enforce": [{"run": {
-                "phase": "lint",
-                "whole": {"function": "lock-updated", "with": {"ecosystem": "acmedeps"}},
-                "when_changed": ["deps.toml"],
-            }}],
-            "tests": {"match": [{"head": {"deps.lock": ""}, "files": {"deps.toml": "deps = [\"left-pad\"]\n"}}]},
-        }),
-    ));
-    p.file("deps.toml", &deps_toml(&["left-pad>=1.0"]))
-        .file("deps.lock", &lock(&[("left-pad", "1.0.0")]))
-        .commit("init");
-    p.file("deps.toml", &deps_toml(&["left-pad>=1.0", "right-pad>=1.0"])).stage(&["deps.toml"]);
+    p.pack(&marked_when("acme", json!({"dep": "pypi:left-pad >=2"})));
+    let manifest = |dev: &str| {
+        format!(
+            "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"left-pad>=1.0\"]\n\n\
+             [tool.uv]\ndev-dependencies = [{dev}]\n"
+        )
+    };
+    p.file("a.txt", "MARK\n").file("pyproject.toml", &manifest(""));
+    assert!(!active_at_root(&p, "acme"));
 
-    p.check_changed().has_finding_at("t/locked", "deps.toml");
+    p.file("pyproject.toml", &manifest("\"left-pad>=2.0\""));
+
+    assert!(active_at_root(&p, "acme"));
+}
+
+#[test]
+fn s03_24_c_a_manifest_is_read_in_the_format_of_its_name() {
+    // package.json is JSONC for every reader: a comment in it does not hide its dependencies
+    let p = Project::new();
+    p.pack(&marked_when("acme", json!({"dep": "npm:left-pad"})));
+    p.file("a.txt", "MARK\n");
+
+    p.file("package.json", "{\n  // ours\n  \"name\": \"app\",\n  \"dependencies\": {\"left-pad\": \"1.0.0\"}\n}\n");
+
+    assert!(active_at_root(&p, "acme"));
+}
+
+#[test]
+fn s03_24_d_the_python_of_a_poetry_group_is_no_dependency() {
+    // in the main table it is the Python the project runs on; in a group it says where the group installs
+    let p = Project::new();
+    p.pack(&marked_when("python-dep", json!({"dep": "pypi:python"})));
+    p.pack(&marked_when("six-dep", json!({"dep": "pypi:six"})));
+    p.file("a.txt", "MARK\n");
+
+    for (table, declared) in [("dependencies", true), ("dev-dependencies", false), ("group.docs.dependencies", false)] {
+        p.file(
+            "pyproject.toml",
+            &format!("[tool.poetry]\nname = \"app\"\n\n[tool.poetry.{table}]\npython = \"^3.11\"\nsix = \"^1.16\"\n"),
+        );
+        assert!(active_at_root(&p, "six-dep"), "{table}");
+        assert_eq!(active_at_root(&p, "python-dep"), declared, "{table}");
+    }
 }
 
 #[test]
@@ -74,13 +82,56 @@ fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
     // no lock: 1.5, the lowest the declaration allows
     assert!(!active_at_root(&p, "acme"));
 
-    // other.lock (rank 20) alone: 2.0.0
+    // other.lock alone: 2.0.0
     p.file("other.lock", &lock(&[("left-pad", "2.0.0")]));
     assert!(active_at_root(&p, "acme"));
 
-    // deps.lock (rank 10) holds it too and wins: 1.9.0
+    // deps.lock, listed first by the manager, holds it too and wins: 1.9.0
     p.file("deps.lock", &lock(&[("left-pad", "1.9.0")]));
     assert!(!active_at_root(&p, "acme"));
+}
+
+#[test]
+fn s03_55_c_the_locks_of_the_manager_detected_first_are_read_first() {
+    // the fact's signals give bpm before apm; their names and their place in the file say the reverse
+    let p = Project::new();
+    let manager = |lock: &str| {
+        json!({"ecosystem": "acmedeps", "says": "Use it.", "manifest": "deps.toml",
+               "locks": [{"file": lock, "read_by": "toml-packages"}]})
+    };
+    p.pack(&deps_ecosystem(json!({
+        "facts": {"acmedeps.pm": "none"},
+        "signals": {"acmedeps.pm": [
+            {"rank": 20, "value": "apm", "when": {"files": ["apm.lock"]}},
+            {"rank": 10, "value": "bpm", "when": {"files": ["bpm.lock"]}},
+        ]},
+        "managers": {"apm": manager("apm.lock"), "bpm": manager("bpm.lock")},
+    })));
+    p.pack(&needs_dep("acme", "left-pad", ">=2"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.0"]));
+
+    p.file("apm.lock", &lock(&[("left-pad", "1.0.0")])).file("bpm.lock", &lock(&[("left-pad", "2.0.0")]));
+
+    assert!(active_at_root(&p, "acme"));
+}
+
+#[test]
+fn s03_75_b_a_projects_manager_replaces_the_bundled_one_with_its_locks() {
+    let p = Project::new();
+    p.pack(&marked_when("acme", json!({"dep": "pypi:left-pad >=2"})));
+    p.file("a.txt", "MARK\n");
+    p.file("pyproject.toml", "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"left-pad>=1.0\"]\n");
+    p.file("uv.lock", &lock(&[("left-pad", "1.0.0")])).file("acme.lock", &lock(&[("left-pad", "2.0.0")]));
+    assert!(!active_at_root(&p, "acme"), "uv's lock is uv.lock");
+
+    p.pack(&Pack::new("own").ecosystem(json!({"managers": {"uv": {
+        "ecosystem": "pypi",
+        "says": "This project uses a uv of its own.",
+        "manifest": "pyproject.toml",
+        "locks": [{"file": "acme.lock", "read_by": "toml-packages"}],
+    }}})));
+
+    assert!(active_at_root(&p, "acme"), "the project's uv locks in acme.lock, and uv.lock is read no more");
 }
 
 #[test]
@@ -201,19 +252,24 @@ fn s03_14_a_key_is_not_read_from_an_ignored_file() {
 }
 
 #[test]
-fn s03_28_a_strict_manifest_that_does_not_parse_stops_planning() {
+fn s03_28_a_manifest_that_makes_a_package_and_does_not_parse_stops_planning() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({})));
     p.file("deps.toml", "deps = [\n").commit("init");
 
     p.forge(["check", "--json"]).exit(2).stderr_has("deps.toml");
     p.forge(["status", "--json"]).exit(2).stderr_has("deps.toml");
+
+    // extra.toml makes no directory a package: it is skipped
+    p.file("deps.toml", &deps_toml(&["left-pad>=2"])).file("extra.toml", "deps = [\n").file("a.txt", "MARK\n");
+    p.pack(&needs_dep("acme", "left-pad", ">=2"));
+    assert!(active_at_root(&p, "acme"));
 }
 
 // ----- Facts -----
 
 #[test]
-fn s03_30_a_fact_takes_its_first_holding_signal_else_otherwise() {
+fn s03_30_a_fact_takes_its_first_holding_signal_else_its_own_value() {
     let p = Project::new();
     p.pack(&facts_pack());
     for kind in ["a", "b", "none"] {
@@ -235,7 +291,7 @@ fn s03_31_signals_may_name_facts_but_not_in_a_cycle() {
     let p = Project::new();
     p.pack(&facts_pack());
     p.pack(&Pack::new("derived").ecosystem(json!({
-        "facts": {"acme.derived": {"description": "Follows acme.kind.", "otherwise": "no"}},
+        "facts": {"acme.derived": "no"},
         "signals": {"acme.derived": [{"rank": 10, "value": "yes", "when": {"facts": {"acme.kind": "a"}}}]},
     })));
     p.pack(&marked_when("acme", json!({"facts": {"acme.derived": "yes"}})));
@@ -245,8 +301,8 @@ fn s03_31_signals_may_name_facts_but_not_in_a_cycle() {
     let q = Project::new();
     q.pack(&Pack::new("cycle").ecosystem(json!({
         "facts": {
-            "acme.one": {"description": "One.", "otherwise": "no"},
-            "acme.two": {"description": "Two.", "otherwise": "no"},
+            "acme.one": "no",
+            "acme.two": "no",
         },
         "signals": {
             "acme.one": [{"rank": 10, "value": "yes", "when": {"facts": {"acme.two": "yes"}}}],
@@ -320,10 +376,10 @@ fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
     let p = Project::new();
     // a project pack may name typescript's `pin` form (02.44)
     p.pack(&Pack::new("acmepin").when(json!({"files": ["never.flag"]})).ecosystem(json!({
-        "ecosystems": {"acmepin": {"description": "Test pins.", "manager": "acme.pm"}},
+        "ecosystems": {"acmepin": {"manager": "acme.pm"}},
         "dependencies": [{"rank": 10, "name": "acme-pm", "ecosystem": "acmepin", "files": "tool.json",
-                          "format": "json", "read": [{"key": "packageManager", "form": "pin"}]}],
-        "facts": {"acme.pm": {"description": "The pinned manager.", "otherwise": "none"}},
+                          "read": [{"key": "packageManager", "read_by": "pin"}]}],
+        "facts": {"acme.pm": "none"},
         "signals": {"acme.pm": [
             {"rank": 10, "source": "acme-pm"},
             {"rank": 50, "value": "pnpm", "when": {"files": ["never.pnpm"]}},
@@ -336,6 +392,73 @@ fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
     assert!(active_at_root(&p, "on-pnpm"));
 }
 
+#[test]
+fn s03_37_b_a_python_package_of_a_monorepo_is_a_library_where_the_repositorys_ci_publishes() {
+    let p = Project::new();
+    p.pack(&marked_when("library", json!({"facts": {"python.library": "yes"}})));
+    let package = |name: &str, more: &str| {
+        format!(
+            "[project]\nname = \"{name}\"\nversion = \"1.0.0\"\n{more}\n[build-system]\nrequires = [\"hatchling\"]\n\
+             build-backend = \"hatchling.build\"\n"
+        )
+    };
+    p.file("pyproject.toml", "[tool.uv.workspace]\nmembers = [\"packages/*\"]\n");
+    p.file("packages/lib/pyproject.toml", &package("acme-lib", ""));
+    p.file("packages/tool/pyproject.toml", &package("acme-tool", "scripts = {acme = \"acme:main\"}\n"));
+    for dir in ["packages/lib", "packages/tool"] {
+        p.file(&format!("{dir}/a.txt"), "MARK\n");
+    }
+    // CI only reads the workflows of the repository's root: this one never runs
+    p.file("packages/lib/.github/workflows/release.yml", "steps:\n  - run: uv publish\n");
+    p.file(".github/workflows/ci.yml", "steps:\n  - run: uv build\n");
+    p.check().no_finding("library/marker");
+
+    p.file(".github/workflows/release.yml", "steps:\n  - run: uv publish\n");
+
+    assert_eq!(p.check().finding_paths("library/marker"), ["packages/lib/a.txt"]);
+}
+
+#[test]
+fn s03_37_c_an_npm_package_of_a_monorepo_is_a_library_where_the_repository_publishes() {
+    for (published, text) in [
+        (".github/workflows/release.yml", "steps:\n  - run: npm publish --workspaces\n"),
+        (".changeset/config.json", "{\"access\": \"public\"}\n"),
+    ] {
+        let p = Project::new();
+        p.pack(&marked_when("library", json!({"facts": {"js.library": "yes"}})));
+        p.file("package.json", r#"{"name": "root", "private": true, "workspaces": ["packages/*"]}"#);
+        p.file("packages/lib/package.json", r#"{"name": "@acme/lib", "exports": "./index.js"}"#);
+        p.file("packages/app/package.json", r#"{"name": "@acme/app", "exports": "./index.js", "private": true}"#);
+        for dir in ["packages/lib", "packages/app"] {
+            p.file(&format!("{dir}/a.txt"), "MARK\n");
+        }
+        p.check().no_finding("library/marker");
+
+        p.file(published, text);
+
+        assert_eq!(p.check().finding_paths("library/marker"), ["packages/lib/a.txt"], "{published}");
+    }
+}
+
+#[test]
+fn s03_30_b_an_npm_library_has_an_api_and_is_published() {
+    let library = |manifest: &str| {
+        let p = Project::new();
+        p.pack(&marked_when("library", json!({"facts": {"js.library": "yes"}})));
+        p.file("package.json", manifest).file("a.txt", "MARK\n");
+        active_at_root(&p, "library")
+    };
+
+    assert!(library(r#"{"name": "a", "main": "a.js", "types": "a.d.ts", "publishConfig": {"access": "public"}}"#));
+    assert!(library(r#"{"name": "a", "module": "a.mjs", "files": ["dist"], "publishConfig": {}}"#));
+    // an entry point alone is an application's too
+    assert!(!library(r#"{"name": "a", "main": "a.js", "publishConfig": {}}"#));
+    assert!(!library(r#"{"name": "a", "exports": "./a.js", "publishConfig": {}, "private": true}"#));
+    assert!(!library(r#"{"exports": "./a.js", "publishConfig": {}}"#), "it has no name to publish");
+    assert!(!library(r#"{"name": "a", "exports": "./a.js"}"#), "nothing publishes it");
+    assert!(!library(r#"{"name": "a", "exports": "./a.js", "publishConfig": null}"#), "null configures nothing");
+}
+
 // ----- Where a condition looks -----
 
 #[test]
@@ -343,7 +466,7 @@ fn s03_37_in_says_the_places_a_condition_looks_in() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({})));
     p.pack(&Pack::new("libraries").ecosystem(json!({
-        "facts": {"acme.library": {"description": "A library.", "otherwise": "no"}},
+        "facts": {"acme.library": "no"},
         "signals": {"acme.library": [
             {"rank": 10, "value": "yes", "when": {"key": "library", "file": "deps.toml", "equals": true}},
         ]},

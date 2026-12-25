@@ -116,8 +116,8 @@ pub(crate) trait Ports {
 pub(crate) struct Activations {
     /// Each environment activated.
     pub active: Vec<crate::activate::Activated>,
-    /// The ecosystems the root unit uses, with an activatable environment, and none found: id and label.
-    pub missing: Vec<(String, String)>,
+    /// The ecosystems the root unit uses, with an activatable environment, and none found.
+    pub missing: Vec<String>,
     /// The line that activates them again before each command (09.115); none without an activatable ecosystem.
     pub each_command: Option<String>,
 }
@@ -139,9 +139,9 @@ impl Activations {
         }
         let later =
             if given { " Once one holds the project, the shell activates it before the next command." } else { "" };
-        for (_, label) in &self.missing {
+        for ecosystem in &self.missing {
             told.push(format!(
-                "No environment with this project's {label} packages installed was found: ask the user before \
+                "No environment with this project's {ecosystem} packages installed was found: ask the user before \
                  creating one or installing into one.{later}"
             ));
         }

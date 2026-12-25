@@ -12,12 +12,12 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::catalog::Catalog;
-use crate::ids::{CapabilityId, CommandId, FactName, LanguageId, RuleId, ToolId};
+use crate::ids::{CapabilityId, CommandId, EcosystemId, FactName, LanguageId, RuleId, ToolId};
 use crate::load::globs;
 use crate::model::ast::AstRule;
-use crate::model::command::Command;
+use crate::model::command::{Command, VERSION};
 use crate::model::data::TestBlockId;
-use crate::model::ecosystem::{DepSource, most_specific};
+use crate::model::ecosystem::{Create, DepSource, Manager, most_specific};
 use crate::model::items::{Judges, Offer};
 use crate::model::tool_serve::McpTools;
 use crate::model::values::Globs;
@@ -71,11 +71,51 @@ impl<'de, T: DeserializeOwned> Deserialize<'de> for Saved<T> {
     }
 }
 
-/// Every command model, found by command name and alias.
+/// What the guard reads of an ecosystem (spec 03 Formats).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Ecosystem {
+    /// The fact naming its package manager.
+    manager: Option<FactName>,
+    /// The package a project initializer is.
+    create: Option<Create>,
+    programs: Option<Programs>,
+}
+
+/// Where an ecosystem's programs are installed, from a directory of the project.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Programs {
+    /// The environment's directory (`node_modules`).
+    folder: String,
+    /// Its executables' directory (`.bin`).
+    bin: String,
+    /// An installed package's own manifest (`package.json`).
+    manifest: Option<String>,
+}
+
+/// A place a program is installed in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProgramPlace {
+    /// Its path, from a directory of the project.
+    pub path: String,
+    /// Whether the program itself is there, installed when it can be run; otherwise its package's manifest, which is
+    /// only read.
+    pub executable: bool,
+}
+
+/// Every command model, found by command name and alias, with what the guard reads of the ecosystems they install
+/// from.
 #[derive(Debug, Clone, Default)]
 pub struct CommandModels {
-    models: BTreeMap<CommandId, Saved<Command>>,
+    read: ModelsRead,
     names: HashMap<String, CommandId>,
+}
+
+/// What a session saves of [`CommandModels`].
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+struct ModelsRead {
+    models: BTreeMap<CommandId, Saved<Command>>,
+    ecosystems: BTreeMap<EcosystemId, Ecosystem>,
+    managers: BTreeMap<String, Manager>,
 }
 
 impl CommandModels {
@@ -86,57 +126,81 @@ impl CommandModels {
 
     /// The command models, each with its command name (spec 06 Formats). A model's own name is its own whatever
     /// another's aliases; two models of one alias are refused at load (06.9).
-    fn new(models: impl IntoIterator<Item = (CommandId, Saved<Command>)>) -> CommandModels {
-        let models: BTreeMap<CommandId, Saved<Command>> = models.into_iter().collect();
-        let aliases = models.iter().flat_map(|(id, m)| m.aliases.iter().map(move |a| (a.clone(), id.clone())));
+    fn new(read: ModelsRead) -> CommandModels {
+        let aliases = read.models.iter().flat_map(|(id, m)| m.aliases.iter().map(move |a| (a.clone(), id.clone())));
         let mut names: HashMap<String, CommandId> = aliases.collect();
-        names.extend(models.keys().map(|id| (id.to_string(), id.clone())));
-        CommandModels { models, names }
+        names.extend(read.models.keys().map(|id| (id.to_string(), id.clone())));
+        CommandModels { read, names }
     }
 
-    /// The model of the command `name` (a basename): by name or alias, else, for a versioned model, by the name
-    /// without its version (`python3.12`, `pip3`; 04.103).
+    /// The model of the command `name` (a basename): by name or alias, else by the alias its name without its
+    /// version has (`python3.12`, `pip3`; 04.103).
     pub fn get(&self, name: &str) -> Option<&Command> {
-        self.exact(name).or_else(|| self.versioned_base(name).and_then(|b| self.exact(b)))
+        self.id(name).and_then(|id| self.read.models.get(id)).map(Deref::deref)
     }
 
-    /// The name of the versioned command `name` is a versioned name of (`python` for `python3.12`, 04.103); `None`
-    /// when `name` is itself a model's name or no versioned model has it.
+    /// The id of the model [`CommandModels::get`] gives.
+    pub fn id(&self, name: &str) -> Option<&CommandId> {
+        self.names.get(name).or_else(|| self.names.get(&versions_of(self.versioned_base(name)?)))
+    }
+
+    /// The name of the command `name` is a versioned name of (`python` for `python3.12`, 04.103); `None` when `name`
+    /// is itself a model's name or no alias stands for its versions.
     pub fn versioned_base<'n>(&self, name: &'n str) -> Option<&'n str> {
-        if self.exact(name).is_some() {
+        if self.names.contains_key(name) {
             return None;
         }
         let base = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
-        (!base.is_empty() && base != name).then_some(base).filter(|b| self.exact(b).is_some_and(|m| m.versioned))
+        (!base.is_empty() && base != name && self.names.contains_key(&versions_of(base))).then_some(base)
     }
 
-    fn exact(&self, name: &str) -> Option<&Command> {
-        self.names.get(name).and_then(|id| self.models.get(id)).map(Deref::deref)
+    /// The fact naming the manager of the ecosystem `model` installs from.
+    pub fn manager_fact(&self, model: &Command) -> Option<&FactName> {
+        self.read.ecosystems.get(model.ecosystem.as_ref()?)?.manager.as_ref()
     }
 
-    /// The models that are a manager of `fact` or declare dependencies for it, in name order.
-    pub fn managing<'a>(&'a self, fact: &'a FactName) -> impl Iterator<Item = (&'a CommandId, &'a Command)> + 'a {
-        self.models.iter().map(|(id, m)| (id, &**m)).filter(move |(_, m)| {
-            m.manager.as_ref().is_some_and(|x| &x.fact == fact) || m.declared.iter().any(|d| &d.fact == fact)
-        })
+    /// How packages are put into a project where `fact` has this `value`; `None` when nothing says.
+    pub fn manager(&self, fact: &FactName, value: &str) -> Option<&Manager> {
+        let manager = self.read.managers.get(value)?;
+        (self.read.ecosystems.get(&manager.ecosystem)?.manager.as_ref() == Some(fact)).then_some(manager)
     }
+
+    /// The places the program `name` of `model`'s ecosystem is installed in, in the order they are looked at; none
+    /// when nothing says where it is.
+    pub fn program_places(&self, model: &Command, name: &str) -> Vec<ProgramPlace> {
+        let ecosystem = model.ecosystem.as_ref().and_then(|id| self.read.ecosystems.get(id));
+        let Some(p) = ecosystem.and_then(|e| e.programs.as_ref()) else { return Vec::new() };
+        let program = ProgramPlace { path: format!("{}/{}/{name}", p.folder, p.bin), executable: true };
+        let package = |m| ProgramPlace { path: format!("{}/{name}/{m}", p.folder), executable: false };
+        std::iter::once(program).chain(p.manifest.as_ref().map(package)).collect()
+    }
+
+    /// The package `create x` runs, as `model`'s ecosystem names it.
+    pub fn initializer(&self, model: &Command, x: &str) -> Option<String> {
+        Some(self.read.ecosystems.get(model.ecosystem.as_ref()?)?.create.as_ref()?.package(x))
+    }
+}
+
+/// The alias that stands for every version of the command `base`.
+fn versions_of(base: &str) -> String {
+    format!("{base}{VERSION}")
 }
 
 impl PartialEq for CommandModels {
     fn eq(&self, other: &CommandModels) -> bool {
-        self.models == other.models
+        self.read == other.read
     }
 }
 
 impl Serialize for CommandModels {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        self.models.serialize(s)
+        self.read.serialize(s)
     }
 }
 
 impl<'de> Deserialize<'de> for CommandModels {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<CommandModels, D::Error> {
-        BTreeMap::<CommandId, Saved<Command>>::deserialize(d).map(CommandModels::new)
+        ModelsRead::deserialize(d).map(CommandModels::new)
     }
 }
 
@@ -243,9 +307,24 @@ impl Catalog {
         }
     }
 
-    /// Every command model, by command name.
+    /// Every command model, by command name, with what the guard reads of the ecosystems.
     pub fn command_models(&self) -> CommandModels {
-        CommandModels::new(self.commands.iter().map(|(id, m)| (id.clone(), m.model.clone())))
+        let ecosystem = |e: &crate::model::ecosystem::Ecosystem| Ecosystem {
+            manager: e.manager.clone(),
+            create: e.create.clone(),
+            programs: e.environment.as_ref().and_then(|env| {
+                Some(Programs {
+                    folder: env.folder.clone()?,
+                    bin: env.bin.clone(),
+                    manifest: e.package_manifest.as_ref().map(|m| m.file.clone()),
+                })
+            }),
+        };
+        CommandModels::new(ModelsRead {
+            models: self.commands.iter().map(|(id, m)| (id.clone(), m.model.clone())).collect(),
+            ecosystems: self.ecosystems.ecosystems.iter().map(|(id, e)| (id.clone(), ecosystem(e))).collect(),
+            managers: self.ecosystems.managers.clone(),
+        })
     }
 
     /// The languages with test blocks and a grammar, in name order (03.63).

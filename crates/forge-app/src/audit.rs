@@ -183,11 +183,11 @@ impl<'c> Auditor<'_, 'c> {
             let own = below(dir, unique);
             return files.into_iter().map(|(p, t)| (below(&own, within(dir, p).unwrap_or(p)), t)).collect();
         }
-        // named with the extension of the test's file, else of its language's example
+        // named with the extension of the test's file, else its language's usual one
         let language = rule.scope.language.as_ref().and_then(|l| self.facts.catalog().ecosystems().languages.get(l));
-        let example = || language.and_then(|l| l.example.clone());
+        let usual = || language.and_then(|l| l.usual_extension().map(str::to_owned));
         let file = files.into_iter().next().map(|(path, text)| {
-            let ext = Path::new(path).extension().map(|e| e.to_string_lossy().into_owned()).or_else(example);
+            let ext = Path::new(path).extension().map(|e| e.to_string_lossy().into_owned()).or_else(usual);
             (below(dir_of(path), &format!("{unique}{}", ext.map(|e| format!(".{e}")).unwrap_or_default())), text)
         });
         file.into_iter().collect()

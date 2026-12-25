@@ -367,7 +367,7 @@ fn s05_75_b_the_failure_says_what_the_action_that_failed_says() {
     let mut tool = forge_tests::gg::gg_out("printf 'half' > lock.bin; exit 3", None);
     let out = tool["operations"].as_object_mut().expect("operations").remove("out");
     tool["operations"]["fail"] = json!(out);
-    let locks = json!({"locks": [{"rank": 90, "ecosystem": "npm", "manager": "npm", "lock": "lock.bin", "manifest": "package.json", "reader": "npm-lock"}]});
+    let locks = json!({"managers": {"npm": {"ecosystem": "npm", "says": "Use npm.", "manifest": "package.json", "locks": [{"file": "lock.bin", "read_by": "npm-lock"}]}}});
     p.pack(
         &Pack::new("acme")
             .tool("gg", tool)

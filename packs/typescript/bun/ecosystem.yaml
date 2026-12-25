@@ -1,17 +1,21 @@
+# the manager: how packages are put into the project (04.114), its locks and its environment
+managers:
+  bun:
+    ecosystem: npm
+    says: "This project's packages are managed with bun: `bun install` (`bun add <pkg>` to add one); installing with {other} would write another lock file."
+    manifest: package.json
+    locks:
+      - {file: bun.lock, creates: true, read_by: bun-lock}
+      # the binary lock of Bun before 1.2: no version is read from it (typescript/bun/text-lockfile)
+      - {file: bun.lockb}
+    environment:
+      # a Bun project that asks for Bun's runtime in place of Node (bunfig.toml `run.bun = true`,
+      # bun.com/docs/runtime/bunfig): its tools run on Bun, except one whose file names Node
+      # (`runtime: node`: Playwright, 06.21), which runs from node_modules/.bin
+      when: {key: run.bun, file: bunfig.toml, equals: true}
+      launch: [bun, run, --bun, "{program}"]
+      runtime: bun
 signals:
   js.pm:
     - {rank: 20, value: bun, when: {files: [bun.lock, bun.lockb]}}
     - {rank: 30, value: bun, when: {files: [bun.lock, bun.lockb], in: project}}
-locks:
-  - {rank: 10, ecosystem: npm, manager: bun, lock: bun.lock, creates: true, manifest: package.json, reader: bun-lock}
-  # the binary lock of Bun before 1.2: no version is read from it (typescript/bun/text-lockfile)
-  - {rank: 11, ecosystem: npm, manager: bun, lock: bun.lockb, manifest: package.json}
-environments:
-  # a Bun project that asks for Bun's runtime in place of Node (bunfig.toml `run.bun = true`,
-  # bun.com/docs/runtime/bunfig): its tools run on Bun, except one whose source names Node
-  # (Playwright, 06.21), which runs from node_modules/.bin
-  - ecosystem: npm
-    manager: bun
-    when: {key: run.bun, file: bunfig.toml, equals: true}
-    launch: [bun, run, --bun, "{tool}"]
-    runtime: bun

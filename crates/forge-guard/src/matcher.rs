@@ -5,7 +5,7 @@ use forge_packs::model::guard::{CommandMatcher, Wild};
 
 use crate::line::args::{Args, Vocabulary};
 use crate::line::{Line, SimpleCommand, basename, builtins, call};
-use crate::model::{CommandModels, Options};
+use crate::model::{Command, CommandModels};
 
 /// How a command matcher holds on a line.
 pub(crate) trait Holds {
@@ -91,7 +91,7 @@ fn exports_any(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
 fn holds_at(m: &CommandMatcher, cmd: &SimpleCommand, p: usize, models: &CommandModels) -> bool {
     let rest = &cmd.words[p + 1..];
     let args_hold = !m.needs_args() || {
-        let vocab = Read { model: models.get(basename(&cmd.words[p].text)).map(|x| &x.options), matcher: m };
+        let vocab = Read { model: models.get(basename(&cmd.words[p].text)), matcher: m };
         args_hold(m, &Args::read(rest, &vocab))
     };
     let input = cmd.input.as_deref().filter(|_| m.stdin);
@@ -123,7 +123,7 @@ fn args_hold(m: &CommandMatcher, args: &Args<'_>) -> bool {
 
 /// How a matcher reads a command's words: its model's vocabulary, and the options whose value it matches take one.
 struct Read<'a> {
-    model: Option<&'a Options>,
+    model: Option<&'a Command>,
     matcher: &'a CommandMatcher,
 }
 
@@ -137,15 +137,15 @@ impl Vocabulary for Read<'_> {
     }
 
     fn plus(&self) -> bool {
-        self.model.is_some_and(Options::plus)
+        self.model.is_some_and(Command::plus)
     }
 
     fn clusters(&self) -> bool {
-        self.model.is_none_or(Options::clusters)
+        self.model.is_none_or(Command::clusters)
     }
 }
 
-/// Whether the command name pattern `g` names the command `name`: as written, or, for a versioned command, by its
+/// Whether the command name pattern `g` names the command `name`: as written, or, for a version of a command, by its
 /// name without the version (`python3.12` is `python`, 04.103).
 fn named(g: &Wild, name: &str, models: &CommandModels) -> bool {
     g.matches(name) || models.versioned_base(name).is_some_and(|b| g.matches(b))

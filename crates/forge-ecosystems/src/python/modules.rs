@@ -1,4 +1,4 @@
-//! Modules `python-modules`: what an environment's package directories hold, from the installed distributions' metadata
+//! Modules `python`: what an environment's package directories hold, from the installed distributions' metadata
 //! ([`super::installed`]): their names and the local folders they were installed from (PEP 610's `direct_url.json`,
 //! which every installer writes for a folder: `pip install -e .`, `pip install ./lib`).
 

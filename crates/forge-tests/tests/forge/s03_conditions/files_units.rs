@@ -23,8 +23,8 @@ fn workspace_pack() -> Pack {
             "packages": ["unit.toml"],
             "skip": ["skipme"],
             "members": [
-                {"file": "ws.json", "format": "jsonc", "key": "members"},
-                {"file": "ws.json", "format": "jsonc", "key": "exclude", "exclude": true},
+                {"file": "ws.json", "key": "members"},
+                {"file": "ws.json", "key": "exclude", "exclude": true},
             ],
         },
     }))
@@ -133,6 +133,34 @@ fn s03_20_an_undeclared_directory_is_no_unit() {
 }
 
 #[test]
+fn s03_20_b_the_bundled_ecosystems_read_each_tools_own_declaration() {
+    let named = |files: &[(&str, &str)], manifest: &str| {
+        let p = Project::new();
+        p.pack(&unit_probe());
+        for (path, text) in files {
+            p.file(path, text);
+        }
+        for dir in ["packages/one", "packages/old", "tools"] {
+            p.file(
+                &format!("{dir}/{manifest}"),
+                if manifest == "package.json" { r#"{"name": "a"}"# } else { PYPROJECT },
+            );
+            probe(&p, dir);
+        }
+        p.check().finding_paths("probe/marker")
+    };
+
+    // uv: `exclude` takes a member out
+    let uv = "[tool.uv.workspace]\nmembers = [\"packages/*\"]\nexclude = [\"packages/old\"]\n";
+    assert_eq!(named(&[("pyproject.toml", uv)], "pyproject.toml"), ["packages/one/a.txt"]);
+    // Lerna: packages/* where lerna.json names none
+    assert_eq!(
+        named(&[("package.json", r#"{"name": "root"}"#), ("lerna.json", r#"{"version": "1.0.0"}"#)], "package.json"),
+        ["packages/old/a.txt", "packages/one/a.txt"]
+    );
+}
+
+#[test]
 fn s03_21_skipped_hidden_vendored_or_oddly_named_directories_are_no_units() {
     let p = Project::new();
     p.pack(&workspace_pack()).pack(&unit_probe());
@@ -158,7 +186,9 @@ fn s03_22_each_unit_is_judged_on_its_own() {
 #[test]
 fn s03_23_versions_come_from_the_project_roots_locks() {
     let p = Project::new();
-    p.pack(&deps_ecosystem(json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "format": "toml", "key": "members"}]}})));
+    p.pack(&deps_ecosystem(
+        json!({"workspaces": {"packages": ["deps.toml"], "members": [{"file": "deps.toml", "key": "members"}]}}),
+    ));
     p.pack(&needs_dep("acme", "left-pad", ">=2"));
     // the root declares `api` as its member; the root's lock resolves api's range
     p.file("deps.toml", "members = [\"api\"]\ndeps = []\n");

@@ -1,2 +1,2 @@
 aliases: [chown]
-options: {value: [--reference]}
+options: {<value>: [--reference]}

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use forge_core::lines::{Logical, logical};
 use forge_core::pattern::Captures;
-use forge_guard::model::{Does, OptionClass};
+use forge_guard::model::{Does, OptionKind};
 use forge_guard::{CommandModels, Context, Install, Line, Surroundings};
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::grep::{
@@ -146,7 +146,7 @@ fn reported(i: &Installs, inst: &Install<'_>, command: &str) -> Option<String> {
 
 /// An install that may not take the lock as it is: the option that makes it take it, or a subcommand that does.
 fn unlocked(i: &Installs, inst: &Install<'_>, command: &str) -> Option<String> {
-    let locked = inst.call.options().of(OptionClass::Locked);
+    let locked = inst.call.options().of(OptionKind::Locked);
     match (locked.is_empty(), inst.does) {
         (true, Does::Sync) => None,
         // A subcommand that takes the lock by itself.
@@ -154,13 +154,13 @@ fn unlocked(i: &Installs, inst: &Install<'_>, command: &str) -> Option<String> {
             let subcommands = &inst.call.model.subcommands;
             let s = subcommands
                 .iter()
-                .find(|s| s.does == Some(Does::Sync) && s.options.of(OptionClass::Locked).is_empty())?;
+                .find(|s| s.does == Some(Does::Sync) && s.options.of(OptionKind::Locked).is_empty())?;
             Some(i.says.instead.as_ref()?.fill(|hole| match hole {
                 InsteadHole::Command => command.into(),
                 InsteadHole::Instead => format!("{} {}", inst.call.name, s.first_name()).into(),
             }))
         }
-        (false, _) if inst.has(OptionClass::Locked) => None,
+        (false, _) if inst.has(OptionKind::Locked) => None,
         (false, _) => Some(i.says.option.as_ref()?.fill(|hole| match hole {
             OptionHole::Command => command.into(),
             OptionHole::Options => locked.join(" or ").into(),

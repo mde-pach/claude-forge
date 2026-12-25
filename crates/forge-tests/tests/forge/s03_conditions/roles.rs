@@ -29,8 +29,8 @@ fn s03_39_a_file_is_of_every_language_matching_it() {
     p.pack(
         &Pack::new("acme")
             .ecosystem(json!({"languages": {
-                "acmeone": {"description": "One.", "files": ["*.one"]},
-                "acmeboth": {"description": "Both.", "files": ["*.one", "*.two"]},
+                "acmeone": {"files": ["*.one"]},
+                "acmeboth": {"files": ["*.one", "*.two"]},
             }}))
             .rule("in-one", in_language("acmeone"))
             .rule("in-both", in_language("acmeboth")),
@@ -49,7 +49,7 @@ fn s03_40_a_file_parses_with_the_grammar_listing_its_extension() {
     p.pack(
         &Pack::new("acme")
             .ecosystem(json!({"languages": {
-                "acmepy": {"description": "Python by another name.", "files": ["*.apy"], "grammar": "python", "parses": ["apy"], "example": "apy"},
+                "acmepy": {"files": ["*.apy"], "grammar": "python", "parses": ["apy"]},
             }}))
             .rule(
                 "no-eval",

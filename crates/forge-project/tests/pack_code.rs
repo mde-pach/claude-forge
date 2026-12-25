@@ -109,6 +109,11 @@ fn pack(code: Value, ecosystem: Option<Value>, rules: &[(&str, Value)]) -> Vec<(
     files
 }
 
+/// The data by which a `.json` file is read as JSON (03.59).
+fn json_files() -> (String, Value) {
+    ("data/config-formats.yaml".to_owned(), json!({"*.json": "json"}))
+}
+
 fn repo(files: &[(String, Value)], registry: Registry) -> Repo {
     let files: Vec<(&str, Value)> = files.iter().map(|(p, v)| (p.as_str(), v.clone())).collect();
     Repo::new(&files, registry)
@@ -162,8 +167,8 @@ fn s08_57_an_extension_is_given_what_its_entry_declares() {
             {"kind": "form", "name": "names", "description": "Names.", "shape": "table"},
         ]),
         Some(json!({
-            "ecosystems": {"x": {"description": "Packages", "label": "X"}},
-            "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "format": "json", "read": [{"key": "deps", "form": "names"}]}],
+            "ecosystems": {"x": {}},
+            "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": [{"key": "deps", "read_by": "names"}]}],
         })),
         &[("says", json!({"extension": "says"}))],
     );
@@ -174,6 +179,7 @@ fn s08_57_an_extension_is_given_what_its_entry_declares() {
     let excluded = json!({"description": "Outputs.", "files": ["out/**"], "marks": ["excluded"]});
     files.push(("roles/outputs.yaml".to_owned(), excluded));
     files.push(("data/declared.yaml".to_owned(), json!({"entry": 1})));
+    files.push(json_files());
     let repo = repo(&files, registry);
     repo.write("a.txt", "a\n");
     repo.write("b.txt", "b\n");
@@ -280,11 +286,11 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     registry.add::<kind::Check>("breaks-check", CheckFn::Tree(|_, _| panic!("check")));
     registry.add::<kind::Form>("breaks-form", |_| panic!("form"));
     registry.add::<kind::LockReader>("breaks-lock", |_| panic!("lock"));
-    registry.add::<kind::Names>("breaks-names", |_| panic!("names"));
-    registry.add::<kind::Modules>("breaks-modules", |_| panic!("modules"));
-    registry.add::<kind::Probe>("breaks-probe", |_, _| panic!("probe"));
-    registry.add::<kind::Prepare>("breaks-prepare", |_, _| panic!("prepare"));
-    registry.add::<kind::WriteDeps>("breaks-write", |_| panic!("write"));
+    registry.add::<kind::Names>("breaks-ecosystem", |_| panic!("names"));
+    registry.add::<kind::Modules>("breaks-ecosystem", |_| panic!("modules"));
+    registry.add::<kind::Probe>("breaks-ecosystem", |_, _| panic!("probe"));
+    registry.add::<kind::Prepare>("breaks-ecosystem", |_, _| panic!("prepare"));
+    registry.add::<kind::WriteDeps>("breaks-ecosystem", |_| panic!("write"));
     registry.add::<kind::SetupAction>("breaks-setup", |_, _| panic!("setup"));
     registry.add::<kind::SandboxValue>("breaks-sandbox", |_, _| panic!("sandbox"));
     registry.add::<kind::TypeService>("breaks-types", TypeServiceCode { start: |_, _, _| panic!("types") });
@@ -292,11 +298,11 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     let mut code = [
         ("check", "breaks-check"),
         ("lock-reader", "breaks-lock"),
-        ("names", "breaks-names"),
-        ("modules", "breaks-modules"),
-        ("probe", "breaks-probe"),
-        ("prepare", "breaks-prepare"),
-        ("write-deps", "breaks-write"),
+        ("names", "breaks-ecosystem"),
+        ("modules", "breaks-ecosystem"),
+        ("probe", "breaks-ecosystem"),
+        ("prepare", "breaks-ecosystem"),
+        ("write-deps", "breaks-ecosystem"),
         ("type-service", "breaks-types"),
         ("setup-action", "breaks-setup"),
         ("sandbox-value", "breaks-sandbox"),
@@ -306,22 +312,16 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     code.push(json!({"kind": "form", "name": "breaks-form", "description": "Breaks.", "shape": "table"}));
     let ecosystem = json!({
         "ecosystems": {"x": {
-            "description": "Packages",
-            "label": "X",
+            "code": "breaks-ecosystem",
             "manager": "x.pm",
-            "names": "breaks-names",
-            "modules": "breaks-modules",
-            "environment": {
-                "find": [{"dir": {"path": "*", "holds": "mark"}}],
-                "bin": "bin",
-                "probe": "breaks-probe",
-                "base": {"as": "link", "prepare": "breaks-prepare"},
-            },
-            "write_deps": "breaks-write",
+            "environment": {"find": [{"dir": "*", "holds": "mark"}], "bin": "bin"},
         }},
-        "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "format": "json", "read": [{"key": "deps", "form": "breaks-form"}]}],
-        "facts": {"x.pm": {"description": "The manager.", "otherwise": "x"}},
-        "locks": [{"rank": 1, "ecosystem": "x", "manager": "x", "lock": "x.lock", "manifest": "deps.json", "reader": "breaks-lock"}],
+        "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": [{"key": "deps", "read_by": "breaks-form"}]}],
+        "facts": {"x.pm": "x"},
+        "managers": {"x": {
+            "ecosystem": "x", "says": "Use x.", "manifest": "deps.json",
+            "locks": [{"file": "x.lock", "read_by": "breaks-lock"}],
+        }},
     });
     let mut files = pack(json!(code), Some(ecosystem), &[("breaks", json!({"extension": "breaks-check"}))]);
     let extension = json!({"extension": {"name": "breaks-setup", "value": 1}, "what": "break"});
@@ -329,6 +329,7 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     files.push(("setups/breaks/setup.yaml".to_owned(), setup));
     let policy = json!({"description": "Breaks.", "sandbox": [{"key": "network.allowUnixSockets", "value": "{breaks-sandbox}"}]});
     files.push(("policies/sandbox.yaml".to_owned(), policy));
+    files.push(json_files());
     let repo = repo(&files, registry);
     repo.write("a.txt", "a\n");
     repo.write("deps.json", r#"{"deps": {"left": "1"}}"#);
@@ -354,14 +355,14 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
     let broke: Vec<String> = host.failures().into_iter().map(|n| n.text).collect();
     assert_eq!(
         broke,
-        ["the modules breaks-modules broke", "the names breaks-names broke", "the probe breaks-probe broke"]
+        ["the modules breaks-ecosystem broke", "the names breaks-ecosystem broke", "the probe breaks-ecosystem broke"]
     );
     let write = WriteDepsInput { deps: &[], files: &BTreeMap::new() };
     let written = host.write_deps(eco.write_deps.as_ref().expect("write-deps"), &write);
-    assert_eq!(written, Err("the write-deps breaks-write broke".to_owned()));
+    assert_eq!(written, Err("the write-deps breaks-ecosystem broke".to_owned()));
     let copy = PrepareInput { root: &root, copy: &root, environments: &[] };
     let ready = host.prepare(eco.prepare.as_ref().expect("a prepare"), &copy);
-    assert_eq!(ready, Err("the prepare breaks-prepare broke".to_owned()));
+    assert_eq!(ready, Err("the prepare breaks-ecosystem broke".to_owned()));
     let policy = repo.catalog.policies().next().expect("the policy");
     let SandboxValue::Found(value) = &policy.sandbox[0].value else { panic!("a sandbox value") };
     assert_eq!(host.sandbox_value(&repo.catalog, value), Err("the sandbox-value breaks-sandbox broke".to_owned()));

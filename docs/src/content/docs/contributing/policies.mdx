@@ -109,6 +109,17 @@ an id (`uv`, `docker`): the tool is what Forge runs, the model is what the guard
 file kinds on [Schemas](../../reference/schemas/#command); their format is in
 [chapter 06](../../reference/spec/06-tools/).
 
+```yaml
+# packs/code/commands/env.yaml
+options: {<value>: [-u, --unset, -P], <dir>: [-C, --chdir], <shell>: [-S, --split-string]}
+operands: [<command>]
+```
+
+Options are listed by kind: a kind in `<>` takes the next word, a bare one (`no-op`, `writes`) takes none. `operands`
+says what the words after them are. How a project's package manager adds packages, which the `package-manager` decider
+tells the agent, is in the pack's `ecosystem.yaml` (`managers`,
+[Ecosystems and languages](../ecosystems-and-languages/#package-managers)).
+
 ## Sandbox
 
 ```yaml

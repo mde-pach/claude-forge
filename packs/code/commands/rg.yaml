@@ -1,1 +1,8 @@
 does: read
+options:
+  <first-operand>: [-e, --regexp, -f, --file]
+  <value>:
+    [-A, --after-context, -B, --before-context, -C, --context, -m, --max-count, -E, --encoding, -j, --threads, -g,
+     --glob, --iglob, --ignore-file, -d, --max-depth, --max-filesize, -t, --type, -T, --type-not, --type-add,
+     --type-clear, --color, --colors, -M, --max-columns, -r, --replace, --sort, --sortr, --engine, --pre, --pre-glob]
+operands: [<value>, <path>...]

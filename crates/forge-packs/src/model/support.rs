@@ -503,6 +503,6 @@ pub struct CommandModel {
     pub id: CommandId,
     /// Where it was read.
     pub provenance: Provenance,
-    /// The model; its facts are checked to exist.
+    /// The model; its ecosystem is checked to exist.
     pub(crate) model: Saved<crate::model::command::Command>,
 }
