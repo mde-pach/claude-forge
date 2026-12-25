@@ -8,7 +8,7 @@ mod scope;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::{AgentNames, ToolId};
-use forge_core::version::VersionRange;
+use forge_core::version::{Version, VersionRange};
 use forge_packs::ids::{CapabilityId, CatalogueId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::condition::{Condition, Plan as PlanTime, Run, Time};
 use forge_packs::model::items::{
@@ -148,30 +148,33 @@ pub struct SpanMiss<'c> {
     pub tool: &'c str,
     /// The unit's version of it, as its lock or declaration gives it (`5.0.0`, `<5.7.0`).
     pub version: String,
-    /// The first version the tool file covers.
-    pub from: &'c forge_core::version::Version,
-    /// The first version past what it covers; `None`: every later one.
-    pub to: Option<&'c forge_core::version::Version>,
-    /// The tool that needs this one (a language) from `from` (`needs`); `None`: the span is the tool's own.
-    pub needed_by: Option<&'c ToolId>,
-    /// The codes a rule runs of the tool, all of them newer than the unit's version (06.52): `from` is the oldest
-    /// release that has the first; empty: the span is the tool's.
-    pub codes: Vec<&'c str>,
+    /// What asked for another.
+    pub asks: Asks<'c>,
+}
+
+/// The versions something of Forge asks of a dependency.
+#[derive(Debug, Clone)]
+pub enum Asks<'c> {
+    /// A tool file covers its tool from this version, to before the other when there is one.
+    Covers(&'c Version, Option<&'c Version>),
+    /// This tool needs the dependency (a language) in this range (`needs`).
+    Needed(&'c ToolId, &'c VersionRange),
+    /// A rule runs these codes of the tool, the first there from this version on (06.52).
+    Codes(Vec<&'c str>, &'c Version),
 }
 
 impl std::fmt::Display for SpanMiss<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let (tool, version, from) = (self.tool, &self.version, self.from);
-        if !self.codes.is_empty() {
-            let codes = forge_core::text::shortened(&self.codes, 1, |n| format!("(and {n} more)")).join(" ");
-            return write!(f, "the project's {tool} is {version}; {codes} needs {tool} {from} or later");
-        }
-        if let Some(by) = self.needed_by {
-            return write!(f, "the project's {tool} is {version}; Forge's {by} needs {from} and later");
-        }
-        match self.to {
-            None => write!(f, "the project's {tool} is {version}; Forge covers {from} and later"),
-            Some(to) => write!(f, "the project's {tool} is {version}; Forge covers {from} to before {to}"),
+        let tool = self.tool;
+        write!(f, "the project's {tool} is {}; ", self.version)?;
+        match &self.asks {
+            Asks::Covers(from, None) => write!(f, "Forge covers {from} and later"),
+            Asks::Covers(from, Some(to)) => write!(f, "Forge covers {from} to before {to}"),
+            Asks::Needed(by, range) => write!(f, "Forge's {by} needs {tool} {range}"),
+            Asks::Codes(codes, from) => {
+                let codes = forge_core::text::shortened(codes, 1, |n| format!("(and {n} more)")).join(" ");
+                write!(f, "{codes} needs {tool} {from} or later")
+            }
         }
     }
 }
@@ -862,13 +865,10 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     // the tools it needs (a language) first: where it can be none from their floor on, it does not apply at all
     let needed = spec.needs.iter().find_map(|n| {
         let dep = facts.tool_dependency(unit, [(&n.ecosystem, &n.name)])?;
-        (!dep.may_be(&VersionRange::span(Some(&n.from), None))).then(|| SpanMiss {
+        (!dep.may_be(&n.range)).then(|| SpanMiss {
             tool: &n.name,
             version: dep.shown(),
-            from: &n.from,
-            to: None,
-            needed_by: Some(&spec.id),
-            codes: Vec::new(),
+            asks: Asks::Needed(&spec.id, &n.range),
         })
     });
     if needed.is_some() {
@@ -878,14 +878,7 @@ fn outside_span<'c>(facts: &ProjectFacts<'c>, tool: &'c ToolId, unit: UnitId) ->
     let (from, to) = (&releases.covers, releases.until.as_ref());
     let span = VersionRange::span(Some(from), to);
     let dep = facts.tool_dependency(unit, &spec.packages)?;
-    (!dep.may_be(&span)).then(|| SpanMiss {
-        tool: tool.as_str(),
-        version: dep.shown(),
-        from,
-        to,
-        needed_by: None,
-        codes: Vec::new(),
-    })
+    (!dep.may_be(&span)).then(|| SpanMiss { tool: tool.as_str(), version: dep.shown(), asks: Asks::Covers(from, to) })
 }
 
 /// 06.52: a rule whose every enforcement is a tool's codes, all of them newer than a unit's version of the tool,
@@ -906,7 +899,7 @@ fn within_codes<'c>(
         for check in checks.iter().flatten() {
             let spec = catalog.tool(&check.tool)?;
             let dep = facts.tool_dependency(unit, &spec.packages)?;
-            let too_new: Vec<(&'c str, &'c forge_core::version::Version)> = check
+            let too_new: Vec<(&'c str, &'c Version)> = check
                 .codes
                 .iter()
                 .map(|c| {
@@ -918,10 +911,7 @@ fn within_codes<'c>(
             found = Some(SpanMiss {
                 tool: spec.id.as_str(),
                 version: dep.shown(),
-                from,
-                to: None,
-                needed_by: None,
-                codes: too_new.iter().map(|(c, _)| *c).collect(),
+                asks: Asks::Codes(too_new.iter().map(|(c, _)| *c).collect(), from),
             });
         }
         found

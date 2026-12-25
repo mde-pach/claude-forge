@@ -4,7 +4,7 @@ enforce:
   - grep:
       pattern: "(^|[^A-Za-z0-9_.-])huggingface-cli([^A-Za-z0-9_-]|$)"
 when:
-  dep: {ecosystem: pypi, name: huggingface-hub, version: '>=0.34.0'}
+  dep: pypi:huggingface-hub >=0.34.0
 tests:
   match:
     - files: {scripts/fetch.sh: "#!/bin/sh\nhuggingface-cli download acme/model --local-dir models/\n"}

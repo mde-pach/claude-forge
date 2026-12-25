@@ -1,7 +1,7 @@
 signals:
   js.pm:
-    - {rank: 20, value: bun, when: {any: [files: [bun.lock], files: [bun.lockb]]}}
-    - {rank: 30, value: bun, when: {any: [files: {globs: [bun.lock], in: [project]}, files: {globs: [bun.lockb], in: [project]}]}}
+    - {rank: 20, value: bun, when: {files: [bun.lock, bun.lockb]}}
+    - {rank: 30, value: bun, when: {files: [bun.lock, bun.lockb], in: project}}
 locks:
   - {rank: 10, ecosystem: npm, manager: bun, lock: bun.lock, creates: true, manifest: package.json, reader: bun-lock}
   # the binary lock of Bun before 1.2: no version is read from it (typescript/bun/text-lockfile)
@@ -12,6 +12,6 @@ environments:
   # (Playwright, 06.21), which runs from node_modules/.bin
   - ecosystem: npm
     manager: bun
-    when: {key: {file: bunfig.toml, at: run.bun, equals: true}}
+    when: {key: run.bun, file: bunfig.toml, equals: true}
     launch: [bun, run, --bun, "{tool}"]
     runtime: bun

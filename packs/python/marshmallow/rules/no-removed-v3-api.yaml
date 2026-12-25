@@ -3,7 +3,7 @@ description: "No marshmallow 3 API that 4.0 removed: Schema.context / Field.cont
 # pass_collection, and its utils.py has none of the helpers (3.26.1's has them)
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: marshmallow, version: '>=4.0.0'}
+  dep: pypi:marshmallow >=4.0.0
 enforce:
   - tool:
       tool: ruff

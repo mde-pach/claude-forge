@@ -1,12 +1,12 @@
 description: React Native apps.
 when:
-  dep: {ecosystem: npm, name: react-native}
+  dep: npm:react-native
 migrations:
   - name: rn-new-architecture
     from: React Native before 0.82 (Legacy Architecture available)
     to: React Native 0.82 or later (New Architecture only)
     when:
-      dep: {ecosystem: npm, name: react-native, version: "<0.82.0"}
+      dep: npm:react-native <0.82.0
     guide: |
       From 0.82 the New Architecture is the only one: `newArchEnabled=false` (Android) and `RCT_NEW_ARCH_ENABLED=0`
       (iOS) are ignored. The official path:
@@ -22,7 +22,7 @@ migrations:
     from: react-native-vector-icons (single package)
     to: "@react-native-vector-icons/* (one package per icon family)"
     when:
-      dep: {ecosystem: npm, name: react-native-vector-icons}
+      dep: npm:react-native-vector-icons
     guide: |
       react-native-vector-icons moved to one package per icon family.
       - Commit first, then run `npx @react-native-vector-icons/codemod`. It rewrites imports, adds only the families
@@ -33,7 +33,7 @@ migrations:
     from: "@react-native-community/async-storage"
     to: "@react-native-async-storage/async-storage"
     when:
-      dep: {ecosystem: npm, name: '@react-native-community/async-storage'}
+      dep: npm:@react-native-community/async-storage
     guide: |
       Async Storage moved to its own organization: replace the package and its imports with
       `@react-native-async-storage/async-storage`, then follow its changelog for the majors in between.
@@ -42,7 +42,7 @@ migrations:
     from: "@testing-library/jest-native"
     to: the built-in Jest matchers of @testing-library/react-native 12.4+
     when:
-      dep: {ecosystem: npm, name: '@testing-library/jest-native'}
+      dep: npm:@testing-library/jest-native
     guide: |
       @testing-library/jest-native is no longer maintained. @testing-library/react-native 12.4 and later ship the
       Jest matchers: upgrade it, switch the matcher setup to RNTL's own, and remove jest-native.

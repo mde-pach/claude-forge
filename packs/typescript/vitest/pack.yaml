@@ -1,18 +1,18 @@
 description: Vitest runs and test integrity.
 when:
-  dep: {ecosystem: npm, name: vitest}
+  dep: npm:vitest
 norms:
   - tools: [vitest]
     text: |
       Vitest 4 and later. Several test setups are `test.projects` in `vitest.config.*`; a `vitest.workspace.*` file is ignored. Parallelism is set with `maxWorkers`.
     when:
-      dep: {ecosystem: npm, name: vitest, version: '>=4.0.0'}
+      dep: npm:vitest >=4.0.0
 migrations:
   - name: vitest-4
     from: a Vitest older than 4
     to: Vitest 4
     when:
-      dep: {ecosystem: npm, name: vitest, version: "<4.0.0"}
+      dep: npm:vitest <4.0.0
     guide: |
       Vitest 4 needs Vite 6 and Node 20 at least. There is no codemod.
       - `vitest.workspace.*` is ignored: declare the setups as `test.projects` in `vitest.config.*`.
@@ -24,7 +24,7 @@ migrations:
     from: Vitest 4
     to: Vitest 5
     when:
-      dep: {ecosystem: npm, name: vitest, version: ">=4.0.0 <5.0.0"}
+      dep: npm:vitest >=4.0.0 <5.0.0
     guide: |
       Vitest 5 needs Vite 6.4 and Node 22.12 at least; `vite` is a peer dependency. There is no codemod.
       - `clearMocks` is on by default.

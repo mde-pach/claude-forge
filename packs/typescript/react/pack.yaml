@@ -1,24 +1,24 @@
 description: React components, shared by every React setup (Next.js, Astro islands, SPAs); React 19's items where it is 19, older releases pointed to it.
 when:
   # any React: an older one gets the version-neutral items and the move to 19 (05.107)
-  dep: {ecosystem: npm, name: react}
+  dep: npm:react
 norms:
   - text: |
       React 19: `ref` is a regular prop of function components; `forwardRef` is not needed.
     when:
-      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+      dep: npm:react >=19.0.0
   - text: |
       Form actions use `useActionState` from `react` (not `useFormState` from `react-dom`); `act` comes from `react`, not `react-dom/test-utils`.
     when:
-      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+      dep: npm:react >=19.0.0
   - text: |
       Function components have no `propTypes` or `defaultProps`: use TypeScript types and default parameter values; an object, array or function default is hoisted to a module constant.
     when:
-      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+      dep: npm:react >=19.0.0
   - text: |
       `ReactDOM.render` is removed: use `createRoot` from `react-dom/client`.
     when:
-      dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+      dep: npm:react >=19.0.0
   - text: |
       Components follow the React Compiler's rules: no `setState` called synchronously in an effect, no ref read or written while rendering, no `Date.now()` / `Math.random()` while rendering; props are never assigned to.
 migrations:
@@ -26,7 +26,7 @@ migrations:
     from: React 17
     to: React 18
     when:
-      dep: {ecosystem: npm, name: react, version: "<18.0.0"}
+      dep: npm:react <18.0.0
     guide: |
       - Upgrade `react` and `react-dom` (and `@types/react`, `@types/react-dom`) to 18 together.
       - Render with `createRoot` from `react-dom/client` (and `hydrateRoot` for server rendering): `ReactDOM.render`
@@ -42,7 +42,7 @@ migrations:
     from: Enzyme
     to: React Testing Library
     when:
-      dep: {ecosystem: npm, name: enzyme}
+      dep: npm:enzyme
     guide: |
       Migrate incrementally: install `@testing-library/react` and `@testing-library/jest-dom` next to Enzyme and port
       the tests one by one; there is no one-to-one mapping of Enzyme's API.
@@ -57,7 +57,7 @@ migrations:
     from: Create React App (react-scripts)
     to: a React framework (Next.js, React Router, Expo) or a build tool (Vite, Parcel, Rsbuild)
     when:
-      dep: {ecosystem: npm, name: react-scripts}
+      dep: npm:react-scripts
     guide: |
       Create React App is deprecated and has no active maintainers. React recommends a framework; a build tool is the
       choice when a framework does not fit. Every framework React recommends can still ship a client-only SPA.
@@ -75,7 +75,7 @@ migrations:
     from: react-query 3
     to: "@tanstack/react-query 4 (then 5)"
     when:
-      dep: {ecosystem: npm, name: react-query}
+      dep: npm:react-query
     guide: |
       react-query was renamed: v4 and later ship only as `@tanstack/react-query` (devtools: `@tanstack/react-query-devtools`).
       - Install `@tanstack/react-query`, then run the v4 import codemod:
@@ -92,7 +92,7 @@ migrations:
     from: react-beautiful-dnd 12 or 13
     to: Pragmatic drag and drop (Atlassian)
     when:
-      dep: {ecosystem: npm, name: react-beautiful-dnd}
+      dep: npm:react-beautiful-dnd
     guide: |
       react-beautiful-dnd is deprecated on npm and its repository is archived. Atlassian moved to Pragmatic drag and
       drop and lists the options: a fork of react-beautiful-dnd, another library (dnd-kit), a manual move to
@@ -110,8 +110,8 @@ migrations:
     to: React Testing Library (or React Native Testing Library)
     when:
       all:
-        - dep: {ecosystem: npm, name: react-test-renderer}
-        - dep: {ecosystem: npm, name: react, version: ">=19.0.0"}
+        - dep: npm:react-test-renderer
+        - dep: npm:react >=19.0.0
     guide: |
       react-test-renderer is deprecated from React 19: `ReactTestRenderer.create()` and `ReactShallowRender.render()`
       warn, and the package is no longer maintained and may break with new React features.

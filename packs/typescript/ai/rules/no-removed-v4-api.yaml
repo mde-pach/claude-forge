@@ -9,7 +9,7 @@ enforce:
             inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']ai[\"']$"}}
           - {kind: import_statement, has: {field: source, regex: "^[\"']ai/(rsc|react)[\"']$"}}
 when:
-  dep: {ecosystem: npm, name: ai, version: '>=5.0.0'}
+  dep: npm:ai >=5.0.0
 tests:
   match:
     - files:

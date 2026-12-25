@@ -9,7 +9,7 @@ enforce:
             inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']mongoose[\"']$"}}
           - {kind: nested_type_identifier, regex: "^mongoose\\.FilterQuery$"}
 when:
-  dep: {ecosystem: npm, name: mongoose, version: '>=9.0.0'}
+  dep: npm:mongoose >=9.0.0
 tests:
   match:
     - files:

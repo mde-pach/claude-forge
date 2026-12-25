@@ -5,7 +5,7 @@ enforce:
       # an old-style worker or beat setting being set: an assignment, a keyword argument or a dict key
       pattern: "\\b(CELERYD|CELERYBEAT)_[A-Z][A-Z0-9_]*[\"']?\\s*(=[^=]|:)"
 when:
-  dep: {ecosystem: pypi, name: celery, version: ">=4.0.0"}
+  dep: pypi:celery >=4.0.0
 tests:
   match:
     - files:

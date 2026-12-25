@@ -2,7 +2,7 @@ description: "A file using React's <ViewTransition> does not call document.start
 scope: {language: typescript}
 # React 19's (the pack holds for any React)
 when:
-  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+  dep: npm:react >=19.0.0
 enforce:
   - ast-grep:
       rule:

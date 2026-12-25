@@ -1,3 +1,2 @@
-description: "directories that hold no project source: sources_any and the vendored-path checks skip them"
+description: "directories that hold no project source: conditions on a language's own files and the vendored-path checks take them out"
 files: ['**/build/**', '**/dist/**']
-marks: [non_source]

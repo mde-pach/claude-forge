@@ -1,6 +1,6 @@
 description: tRPC procedures (input validation, authorization, errors).
 when:
-  dep: {ecosystem: npm, name: '@trpc/server'}
+  dep: npm:@trpc/server
 norms:
   - text: |
       tRPC: a procedure that takes input declares `.input(<schema>)` (Zod or another validator) and reads it from `input`; the schema is not `z.any()`, `z.unknown()`, a check-less `z.custom()`, a `z.record()` of `z.any()` or a cast-only function.
@@ -11,7 +11,7 @@ migrations:
     from: tRPC 10
     to: tRPC 11
     when:
-      dep: {ecosystem: npm, name: '@trpc/server', version: "<11.0.0"}
+      dep: npm:@trpc/server <11.0.0
     guide: |
       Upgrade every `@trpc/*` package to `^11` together, with `@tanstack/react-query@^5` when `@trpc/react-query` is used.
       tRPC 11 needs TypeScript 5.7.2+, Node 18+ and React 18.2+.
@@ -27,7 +27,7 @@ migrations:
     from: "@trpc/react-query (classic React client)"
     to: "@trpc/tanstack-react-query"
     when:
-      dep: {ecosystem: npm, name: '@trpc/react-query', version: ">=11.0.0"}
+      dep: npm:@trpc/react-query >=11.0.0
     guide: |
       `@trpc/react-query` only gets bug fixes and will be removed in tRPC's next major.
       - `npx @trpc/upgrade --yes` (from the folder with tsconfig.json, clean git tree) rewrites the setup

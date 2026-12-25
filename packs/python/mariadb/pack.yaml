@@ -2,4 +2,4 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The Python code uses MariaDB, through a MariaDB or MySQL client, through a client it declares.
 when:
-  dep: {ecosystem: pypi, name: [mariadb, pymysql, mysqlclient, mysql-connector-python, aiomysql, asyncmy]}
+  dep: [pypi:mariadb, pypi:pymysql, pypi:mysqlclient, pypi:mysql-connector-python, pypi:aiomysql, pypi:asyncmy]

@@ -10,7 +10,7 @@ enforce:
       where:
         R: {type: {package: next, name: NextRequest}}
 when:
-  dep: {ecosystem: npm, name: next, version: '>=15.0.0'}
+  dep: npm:next >=15.0.0
 tests:
   match:
     - files:

@@ -1,12 +1,12 @@
 description: Google's legacy Gemini SDKs (@google/generative-ai, @google-cloud/vertexai), replaced by the Google Gen AI SDK (the move).
 when:
-  dep: {ecosystem: npm, name: ['@google/generative-ai', '@google-cloud/vertexai']}
+  dep: [npm:@google/generative-ai, npm:@google-cloud/vertexai]
 migrations:
   - name: google-genai-js
     from: "@google/generative-ai or @google-cloud/vertexai (generative modules)"
     to: "@google/genai"
     when:
-      dep: {ecosystem: npm, name: ['@google/generative-ai', '@google-cloud/vertexai']}
+      dep: [npm:@google/generative-ai, npm:@google-cloud/vertexai]
     guide: |
       @google/generative-ai is deprecated and its support ended on 2025-11-30. The generative modules of
       @google-cloud/vertexai are deprecated and no longer available after 2026-06-24. Both are replaced by

@@ -26,7 +26,7 @@ enforce:
                 msg: deprecated; set a span attribute
 # Sentry SDK 2's deprecations; 3 removed them (no-removed-v3-api)
 when:
-  dep: {ecosystem: pypi, name: sentry-sdk, version: '>=2.0.0 <3.0.0'}
+  dep: pypi:sentry-sdk >=2.0.0 <3.0.0
 tests:
   match:
     - files:

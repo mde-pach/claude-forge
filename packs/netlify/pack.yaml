@@ -2,4 +2,4 @@ description: Sites and functions deployed on Netlify.
 when:
   any:
     - files: [netlify.toml]
-    - dep: {ecosystem: npm, name: [netlify-cli, '@netlify/functions', '@netlify/edge-functions', '@netlify/database']}
+    - dep: [npm:netlify-cli, npm:@netlify/functions, npm:@netlify/edge-functions, npm:@netlify/database]

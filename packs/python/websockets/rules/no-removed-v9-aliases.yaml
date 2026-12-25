@@ -3,7 +3,7 @@ description: "No websockets alias that 17.0 removed (deprecated since 9.0): the 
 # websockets/http.py and these deprecated_aliases, 17.4's has neither
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: websockets, version: '>=17.0'}
+  dep: pypi:websockets >=17.0
 enforce:
   - tool:
       tool: ruff

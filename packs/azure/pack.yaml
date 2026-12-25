@@ -2,4 +2,5 @@ description: Azure infrastructure and applications (Bicep and ARM templates, the
 when:
   any:
     - files: ["**/*.bicep", "**/*.bicepparam", "azure.yaml", "**/staticwebapp.config.json", "**/swa-cli.config.json"]
-    - content: {files: ["**/*.json"], pattern: '"\$schema"\s*:\s*"https?://schema\.management\.azure\.com/schemas/[^"]*[dD]eploymentTemplate\.json'}
+    - files: ["**/*.json"]
+      content: '"\$schema"\s*:\s*"https?://schema\.management\.azure\.com/schemas/[^"]*[dD]eploymentTemplate\.json'

@@ -3,7 +3,7 @@ description: "No Flask API that 2.3 removed: app.before_first_request and bp.bef
 # dumps, dump, loads, load and jsonify, and its app has no before_first_request
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: flask, version: '>=2.3.0'}
+  dep: pypi:flask >=2.3.0
 enforce:
   - tool:
       tool: ruff

@@ -11,7 +11,7 @@ enforce:
           values: ["error::pydantic.warnings.PydanticDeprecationWarning", error]
           says: "pytest filterwarnings has no \"error::pydantic.warnings.PydanticDeprecationWarning\": pydantic deprecations only warn, so tests pass on code the next pydantic release breaks; add it"
 when:
-  dep: {ecosystem: pypi, name: pydantic, version: '>=2.0.0'}
+  dep: pypi:pydantic >=2.0.0
 tests:
   match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"pydantic\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"ignore::DeprecationWarning:botocore.*\",\n]\n"}

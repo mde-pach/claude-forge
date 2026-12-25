@@ -2,13 +2,13 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The Python code uses PostgreSQL, through a client it declares.
 when:
-  dep: {ecosystem: pypi, name: [psycopg, psycopg2, psycopg2-binary, asyncpg, pg8000, aiopg]}
+  dep: [pypi:psycopg, pypi:psycopg2, pypi:psycopg2-binary, pypi:asyncpg, pypi:pg8000, pypi:aiopg]
 migrations:
   - name: psycopg-3
     from: psycopg2
     to: psycopg 3
     when:
-      dep: {ecosystem: pypi, name: [psycopg2, psycopg2-binary]}
+      dep: [pypi:psycopg2, pypi:psycopg2-binary]
     guide: |
       psycopg 3 is the package `psycopg` (import `psycopg`): `psycopg2-binary` becomes `psycopg[binary]`, `psycopg2`
       (built locally) `psycopg[c]`. Read the official "Differences from psycopg2" page; most code ports as is.

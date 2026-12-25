@@ -2,4 +2,4 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The JS/TS code uses MariaDB, through a MariaDB or MySQL client, through a client it declares.
 when:
-  dep: {ecosystem: npm, name: [mariadb, mysql, mysql2]}
+  dep: [npm:mariadb, npm:mysql, npm:mysql2]

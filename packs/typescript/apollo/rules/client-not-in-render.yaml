@@ -23,7 +23,7 @@ enforce:
       where:
         N: {type: {package: "@apollo/client", name: ApolloClient}}
 when:
-  dep: {ecosystem: npm, name: '@apollo/client', version: '>=3.0.0'}
+  dep: npm:@apollo/client >=3.0.0
 tests:
   match:
     - files:

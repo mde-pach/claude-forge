@@ -109,7 +109,7 @@ pub mod packs {
 
         /// Values.
         pub mod values {
-            pub use forge_packs::model::values::Polarity;
+            pub use forge_packs::model::values::{LiteralPath, Pattern, Polarity};
         }
     }
 }

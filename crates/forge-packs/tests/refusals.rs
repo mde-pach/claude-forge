@@ -253,7 +253,7 @@ fn s02_55_bad_regexes_and_ranges_are_refused() {
     regex.assert_refused_at(".forge/packs/acme/rules/broken.yaml", "/enforce/0");
 
     let range = Load::new();
-    range.pack(&marked("acme").when(json!({"dep": {"ecosystem": "npm", "name": "react", "version": ">>>18 nope"}})));
+    range.pack(&marked("acme").when(json!({"dep": "npm:react >>>18 nope"})));
     range.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
 }
 /// A value its type refuses is reported at its field, not at the file (02.52).
@@ -351,7 +351,7 @@ fn s02_49_an_undefined_field_is_refused() {
 #[test]
 fn s03_6_a_plan_time_site_refuses_run_atoms_and_machine_facts() {
     let p = Load::new();
-    p.pack(&marked_when("acme", json!({"env": {"var": "ACME_X"}})));
+    p.pack(&marked_when("acme", json!({"env": {"ACME_X": "."}})));
     let issue = p.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
     assert!(issue["message"].as_str().unwrap_or_default().contains("env"), "{issue:#}");
 
@@ -389,6 +389,34 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
     q.assert_loads();
 }
 
+#[rstest]
+#[case::content(json!({"content": "x"}), "/when/content", "content is written beside files")]
+#[case::git_ignored(json!({"key": "a", "file": "a.json", "git_ignored": true}), "/when/git_ignored", "beside files")]
+#[case::equals(json!({"files": ["a"], "equals": 1}), "/when/equals", "equals is written beside key")]
+#[case::nothing_to_look_for(json!({"packs": ["python"], "in": "project"}), "/when/in", "files, key, dep and facts")]
+#[case::two_to_look_for(json!({"files": ["a"], "dep": "npm:x", "in": "project"}), "/when/in", "one of files")]
+#[case::no_file(json!({"key": "a"}), "/when/key", "name it beside")]
+#[case::anchored(json!({"files": ["b", "/a"]}), "/when/files/1", "in: repository")]
+#[case::no_role(json!({"files": ["@acme-nothing"]}), "/when/files/0", "no role acme-nothing is loaded")]
+fn s03_38_what_says_more_of_a_key_stands_beside_it(#[case] when: Value, #[case] at: &str, #[case] says: &str) {
+    let p = Load::new();
+    p.pack(&marked_when("acme", when));
+    let issue = p.assert_refused_at(".forge/packs/acme/pack.yaml", at);
+    assert!(issue["message"].as_str().unwrap_or_default().contains(says), "{issue:#}");
+}
+
+#[rstest]
+#[case::no_ecosystem(json!("react"), "", "write <ecosystem>:<name>")]
+#[case::no_name(json!("npm:"), "", "write <ecosystem>:<name>")]
+#[case::range(json!("npm:react >>>18 nope"), "", "the version range \">>>18 nope\" does not parse")]
+#[case::undeclared(json!(["npm:react", "nowhere:x"]), "/1", "no ecosystem or dependency source nowhere is loaded")]
+fn s03_73_a_package_that_cannot_be_read_is_refused(#[case] dep: Value, #[case] at: &str, #[case] says: &str) {
+    let p = Load::new();
+    p.pack(&marked_when("acme", json!({"dep": dep})));
+    let issue = p.assert_refused_at(".forge/packs/acme/pack.yaml", &format!("/when/dep{at}"));
+    assert!(issue["message"].as_str().unwrap_or_default().contains(says), "{issue:#}");
+}
+
 // ----- 03: ecosystem data -----
 
 #[test]
@@ -399,7 +427,7 @@ fn s03_53_an_ecosystem_is_declared_once_and_referenced_declared() {
     twice.assert_refused_saying("acmeeco");
 
     let undeclared = Load::new();
-    undeclared.pack(&marked_when("acme", json!({"dep": {"ecosystem": "nowhere", "name": "x"}})));
+    undeclared.pack(&marked_when("acme", json!({"dep": "nowhere:x"})));
     undeclared.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
 }
 #[test]
@@ -499,8 +527,7 @@ fn s03_51_role_markers_are_a_closed_list() {
     p.assert_refused_at(".forge/packs/acme/roles/gen.yaml", "/marks/0");
 
     let q = Load::new();
-    let markers =
-        ["vendored", "non_source", "excluded", "tests", "prose", "tool_cache", "type_environment", "packaging"];
+    let markers = ["vendored", "excluded", "tests", "prose", "tool_cache", "type_environment", "packaging"];
     let mut pack = Pack::new("acme");
     for (i, marker) in markers.iter().enumerate() {
         let mut fields = json!({"files": [format!("m{i}/**")]});

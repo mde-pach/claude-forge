@@ -15,7 +15,7 @@ enforce:
         G: {declared: {package: tortoise, name: generate_schemas}}
         F: {declared: {package: tortoise}}
 when:
-  dep: {ecosystem: pypi, name: tortoise-orm, version: ">=1.0.0"}
+  dep: pypi:tortoise-orm >=1.0.0
 tests:
   match:
     - files:

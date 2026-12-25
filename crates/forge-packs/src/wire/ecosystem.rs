@@ -5,7 +5,7 @@ use forge_core::template::Template;
 use indexmap::IndexMap;
 
 use crate::model::environment::{Environment, Installed, LaunchHole, Otherwise, Way};
-use crate::model::values::{DataFormat, Pattern, True};
+use crate::model::values::{DataFormat, True};
 use crate::model::workspace::Members;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -25,8 +25,6 @@ pub(crate) struct EcosystemFile {
     pub(crate) locks: Option<Vec<Lock>>,
     pub(crate) environments: Option<Vec<EnvEntry>>,
     pub(crate) workspaces: Option<Workspaces>,
-    pub(crate) libraries: Option<Vec<Library>>,
-    pub(crate) publish: Option<Vec<Publish>>,
     pub(crate) languages: Option<IndexMap<String, Language>>,
 }
 
@@ -63,7 +61,7 @@ pub(crate) struct Signal {
     pub(crate) value: Option<String>,
     pub(crate) source: Option<String>,
     #[serde(rename = "in")]
-    pub(crate) places: Option<Vec<Place>>,
+    pub(crate) places: Option<OneOrMany<Place>>,
     pub(crate) when: Option<Condition>,
 }
 
@@ -124,23 +122,6 @@ pub(crate) struct Workspaces {
     pub(crate) packages: Option<Vec<String>>,
     pub(crate) skip: Option<Vec<String>>,
     pub(crate) members: Option<Vec<Members>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Library {
-    pub(crate) ecosystem: String,
-    pub(crate) file: String,
-    pub(crate) when: Condition,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Publish {
-    pub(crate) ecosystem: String,
-    pub(crate) ci: Vec<String>,
-    pub(crate) matches: Pattern,
-    pub(crate) files: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

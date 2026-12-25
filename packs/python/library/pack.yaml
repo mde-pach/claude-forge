@@ -1,6 +1,7 @@
 description: A Python library's public API (__all__, deprecations).
 when:
-  library: pypi
+  facts: {python.library: "yes"}
+  in: [unit, repository]
 norms:
   - text: |
       This project is a library: its public API is what `__all__` lists in its public modules (and what `__init__.py` re-exports).

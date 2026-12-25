@@ -2,7 +2,7 @@ description: "Biome's accessibility checks hold in JSX and in Vue, Svelte, Astro
 # html.experimentalFullSupportEnabled, which lints templates, is Biome 2.3.0's (its configuration schema); an older
 # Biome refuses the key (06.158): on Biome 2.0-2.2 these checks are not switched on
 when:
-  dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.3.0"}
+  dep: npm:@biomejs/biome >=2.3.0
 scope: {"files": ["**/*.ts", "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html"]}
 enforce:
   # images have alt text and buttons a type, in JSX as in templates (the European Accessibility Act applies to

@@ -20,7 +20,7 @@ enforce:
         # a file on Vitest's expect is not Jest's (Vitest keeps the aliases)
         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']vitest[\"']$"}}}}
 when:
-  dep: {ecosystem: npm, name: jest, version: '>=30.0.0'}
+  dep: npm:jest >=30.0.0
 tests:
   match:
     - files:

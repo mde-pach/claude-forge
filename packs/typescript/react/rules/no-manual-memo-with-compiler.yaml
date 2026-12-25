@@ -10,7 +10,7 @@ enforce:
       where:
         F: {declared: {package: react, name: [useMemo, useCallback, memo]}}
 when:
-  dep: {ecosystem: npm, name: babel-plugin-react-compiler, version: '>=1.0.0'}
+  dep: npm:babel-plugin-react-compiler >=1.0.0
 tests:
   match:
     - files:

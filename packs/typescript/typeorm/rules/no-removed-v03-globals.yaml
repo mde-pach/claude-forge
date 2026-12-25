@@ -11,7 +11,7 @@ enforce:
           any: [kind: import_statement, kind: export_statement]
           has: {field: source, regex: "^[\"']typeorm[\"']$"}
 when:
-  dep: {ecosystem: npm, name: typeorm, version: '>=1.0.0'}
+  dep: npm:typeorm >=1.0.0
 tests:
   match:
     - files:

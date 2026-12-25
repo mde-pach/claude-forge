@@ -1,12 +1,12 @@
 description: xmldom, no longer published under that name and with unfixed advisories (the move to @xmldom/xmldom).
 when:
-  dep: {ecosystem: npm, name: xmldom}
+  dep: npm:xmldom
 migrations:
   - name: xmldom-scoped
     from: xmldom (0.6.0 or older)
     to: "@xmldom/xmldom"
     when:
-      dep: {ecosystem: npm, name: xmldom}
+      dep: npm:xmldom
     guide: |
       Since 0.7.0 the project publishes only as `@xmldom/xmldom`; its maintainers can no longer publish `xmldom`.
       xmldom 0.6.0 and older carry 16 advisories with no fixed `xmldom` release (GHSA-crh6-fp67-6883, critical:

@@ -196,6 +196,12 @@ Tool off:
 | `code` | string | yes | The diagnostic, as the tool names it. |
 | `reason` | string | yes | Why its fix is harmful where the pack is active. |
 
+### Package
+
+A package is one string, `<ecosystem>:<name>`, then a space and a version range (chapter 06, Versions and ranges) where
+only some versions are meant: `npm:typescript <7`, `pypi:django >=5.0`. The name is compared as the ecosystem's `names`
+says.
+
 ### Code kinds
 
 | Kind | Referenced by | Does |
@@ -226,7 +232,7 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | `roles/<name>.yaml` | `description` (required), `files`, `config`, `part_of` | chapter 03 |
 | `tools/<tool>.yaml` | `description` (required), `source`, `versions`, `config`, `audit`, `read`, `provision`, `serve` | chapter 06 |
 | `commands/<cmd>.yaml` | the command's model for the guard | chapter 06 |
-| `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `environments`, `workspaces`, `libraries`, `publish`, `languages` | chapter 03 |
+| `ecosystem.yaml` | `ecosystems`, `facts`, `signals`, `dependencies`, `locks`, `environments`, `workspaces`, `languages` | chapter 03 |
 
 `replaces`: list of ids of items of the same kind, each of a pack the item's pack composes (02.20–02.22).
 

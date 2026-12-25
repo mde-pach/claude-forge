@@ -1,7 +1,7 @@
 description: Jest 30 filters test files with --testPathPatterns; the old --testPathPattern flag is rejected by it, in package.json scripts and in commands.
 scope: {files: ["**/package.json"]}
 when:
-  dep: {ecosystem: npm, name: jest, version: '>=30.0.0'}
+  dep: npm:jest >=30.0.0
 enforce:
   - grep:
       pattern: "--testPathPattern([^s]|$)"

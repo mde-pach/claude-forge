@@ -16,8 +16,8 @@ enforce:
               - has: {kind: import_clause, has: {kind: identifier, pattern: $C}}
 when:
   all:
-    - dep: {ecosystem: npm, name: svelte, version: '>=5.0.0'}
-    - not: {content: {files: ["**/svelte.config.*", "**/vite.config.*"], pattern: 'componentApi'}}
+    - dep: npm:svelte >=5.0.0
+    - not: {files: ["**/svelte.config.*", "**/vite.config.*"], content: 'componentApi'}
 tests:
   match:
     - files:

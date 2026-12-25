@@ -11,11 +11,13 @@ enforce:
       phase: migration
       when:
         all:
-          - content: {files: [prisma.config.ts], pattern: shadowDatabaseUrl}
+          - files: [prisma.config.ts]
+            content: shadowDatabaseUrl
           - not:
               all:
                 - not: {files: ["prisma/migrations/**"]}
-                - content: {files: [package.json], pattern: 'prisma\s+db\s+push'}
+                - files: [package.json]
+                  content: 'prisma\s+db\s+push'
       whole:
         shell: |
           {op:prisma/migrations-check}

@@ -1,12 +1,12 @@
 description: Angular templates, type checks and security APIs (9 and later; Angular 20's template items where it is 20; older releases pointed to the current one).
 when:
   # from Angular 9, the compiler tool's floor: its type check and the sanitizer rule hold there, 20's items are gated
-  dep: {ecosystem: npm, name: '@angular/core', version: '>=9.0.0'}
+  dep: npm:@angular/core >=9.0.0
 norms:
   - text: |
       Angular 20+: templates use built-in control flow (`@if`, `@for (x of xs; track x.id)`, `@switch`); `*ngIf`, `*ngFor` and `[ngSwitch]` are deprecated and rejected (`ng generate @angular/core:control-flow` migrates them).
     when:
-      dep: {ecosystem: npm, name: '@angular/core', version: ">=20.0.0"}
+      dep: npm:@angular/core >=20.0.0
   - text: |
       `DomSanitizer.bypassSecurityTrust*` turns off Angular's XSS protection and is not used; bind values and let Angular sanitise them.
 migrations:
@@ -14,7 +14,7 @@ migrations:
     from: an Angular older than 22 (out of support up to 20)
     to: Angular 22
     when:
-      dep: {ecosystem: npm, name: '@angular/core', version: "<22.0.0"}
+      dep: npm:@angular/core <22.0.0
     guide: |
       Move one major at a time: `ng update @angular/core@<N> @angular/cli@<N>` for each next major N, with the steps the
       update guide lists for that pair of versions; build and test before the next one. `ng update` runs the
@@ -25,7 +25,7 @@ migrations:
     from: Protractor
     to: Playwright, Cypress, Nightwatch, WebdriverIO or Puppeteer (through ng e2e)
     when:
-      dep: {ecosystem: npm, name: protractor}
+      dep: npm:protractor
     guide: |
       Protractor is deprecated and reached end-of-life in summer 2023.
       - Remove the Protractor `e2e` target. `ng e2e` then asks which e2e package to set up, or add one directly:

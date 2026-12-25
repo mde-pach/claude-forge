@@ -1,12 +1,12 @@
 description: cx_Oracle, obsolete and renamed to python-oracledb.
 when:
-  dep: {ecosystem: pypi, name: cx-oracle}
+  dep: pypi:cx-oracle
 migrations:
   - name: oracledb
     from: cx_Oracle 8.3
     to: python-oracledb
     when:
-      dep: {ecosystem: pypi, name: cx-oracle}
+      dep: pypi:cx-oracle
     guide: |
       python-oracledb is the renamed successor to cx_Oracle, which is obsolete. Both can be installed during the move.
       - `uv add oracledb`; `import cx_Oracle` becomes `import oracledb` (or `import oracledb as cx_Oracle` for a minimal diff).

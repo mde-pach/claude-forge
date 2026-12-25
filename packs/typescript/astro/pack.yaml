@@ -1,6 +1,6 @@
 description: Astro sites and their type checking.
 when:
-  dep: {ecosystem: npm, name: astro}
+  dep: npm:astro
 norms:
   - tools: [astro]
     text: |
@@ -9,11 +9,11 @@ norms:
     text: |
       `.astro` files are type-checked with `astro check`, not `tsc`.
   # Astro 5's content layer and removals
-  - when: {dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}}
+  - when: {dep: npm:astro >=5.0.0}
     text: |
       Content collections are declared in `src/content.config.ts` with the `glob()` / `file()` loaders; entries are identified by `entry.id` (no `slug`).
   - tools: [astro]
-    when: {dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}}
+    when: {dep: npm:astro >=5.0.0}
     text: |
       `Astro.glob()` is removed: use `getCollection()` or `import.meta.glob()`. View transitions use `<ClientRouter />`.
 migrations:
@@ -21,7 +21,7 @@ migrations:
     from: an Astro older than 6
     to: Astro 6
     when:
-      dep: {ecosystem: npm, name: astro, version: "<6.0.0"}
+      dep: npm:astro <6.0.0
     guide: |
       From 4 or older, follow each major's upgrade guide first. `npx @astrojs/upgrade` upgrades Astro and the official
       integrations together (Node 22, Vite 7, Zod 4); then:
@@ -33,7 +33,7 @@ migrations:
     from: Astro 6
     to: Astro 7
     when:
-      dep: {ecosystem: npm, name: astro, version: ">=6.0.0 <7.0.0"}
+      dep: npm:astro >=6.0.0 <7.0.0
     guide: |
       `npx @astrojs/upgrade` (Vite 8, the Rust compiler), then:
       - Markdown and MDX render with Sätteri instead of remark/rehype: port remark and rehype plugins to Sätteri's

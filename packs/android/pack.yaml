@@ -2,5 +2,7 @@ description: Android applications and libraries built with Gradle and the Androi
 when:
   any:
     - files: ["**/src/main/AndroidManifest.xml"]
-    - content: {files: ["**/build.gradle", "**/build.gradle.kts"], pattern: com\.android\.(application|library)}
-    - content: {files: ["**/libs.versions.toml"], pattern: id\s*=\s*"com\.android\.(application|library)"}
+    - files: ["**/build.gradle", "**/build.gradle.kts"]
+      content: com\.android\.(application|library)
+    - files: ["**/libs.versions.toml"]
+      content: id\s*=\s*"com\.android\.(application|library)"

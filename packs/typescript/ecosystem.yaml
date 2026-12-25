@@ -24,11 +24,37 @@ facts:
   js.yarn:
     description: "Yarn's line where js.pm is yarn: berry (Yarn 2 and later) or classic."
     otherwise: none
+  js.library:
+    description: "Whether the place is a published npm library, whose public names are used from outside."
+    otherwise: "no"
 signals:
+  js.library:
+    # not private, named, exports an API, and published
+    - rank: 10
+      value: "yes"
+      when:
+        all:
+          - not: {key: private, file: package.json, equals: true}
+          - {key: name, file: package.json, is: string}
+          - any:
+              - {key: exports, file: package.json}
+              - all:
+                  - any:
+                      - {key: main, file: package.json}
+                      - {key: module, file: package.json}
+                  - any:
+                      - {key: types, file: package.json}
+                      - {key: typings, file: package.json}
+                      - {key: files, file: package.json}
+          - any:
+              - facts: {js.published: "yes"}
+              - all:
+                  - {key: publishConfig, file: package.json}
+                  - not: {key: publishConfig, file: package.json, is: "null"}
   js.pm:
     # packageManager / devEngines.packageManager: the package's, then the root's
     - {rank: 10, source: package-manager, in: [unit, project]}
-    - {rank: 60, value: npm, when: {key: {file: package.json, at: ''}}}
+    - {rank: 60, value: npm, when: {key: '', file: package.json}}
 dependencies:
   - rank: 10
     ecosystem: npm
@@ -57,31 +83,6 @@ workspaces:
     - {file: package.json, format: jsonc, key: workspaces}
     - {file: package.json, format: jsonc, key: workspaces.packages}
     - {file: lerna.json, format: jsonc, key: packages, default: ["packages/*"]}
-libraries:
-  # not private, named, exports an API, and published
-  - ecosystem: npm
-    file: package.json
-    when:
-      all:
-        - not:
-            key: {at: private, equals: true}
-        - key: {at: name, is: string}
-        - any:
-            - key: {at: exports}
-            - all:
-                - any:
-                    - key: {at: main}
-                    - key: {at: module}
-                - any:
-                    - key: {at: types}
-                    - key: {at: typings}
-                    - key: {at: files}
-        - any:
-            - published: npm
-            - all:
-                - key: {at: publishConfig}
-                - not:
-                    key: {at: publishConfig, is: "null"}
 languages:
   tsx:
     description: "TSX and JSX components"

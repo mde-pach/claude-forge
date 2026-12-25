@@ -1,6 +1,6 @@
 description: Vue 3 single-file components (vue-tsc, v-for keys, v-html).
 when:
-  dep: {ecosystem: npm, name: vue, version: '>=3.0.0'}
+  dep: npm:vue >=3.0.0
 norms:
   - tools: [tsc, vue-tsc]
     text: |

@@ -3,7 +3,7 @@ description: "No Polars method that 1.0 removed (AttributeError): DataFrame/Lazy
 # defines DataFrame.groupby/apply and Expr.map/apply/cumsum, 1.0.0's wheel does not
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: polars, version: '>=1.0.0'}
+  dep: pypi:polars >=1.0.0
 enforce:
   - ast-grep:
       rule: {pattern: "$F.$M($$$)"}

@@ -3,7 +3,7 @@ scope: {files: ["**/*.astro", "@ts-sources"]}
 enforce:
   - run:
       phase: typecheck
-      when: {dep: {ecosystem: npm, name: ["@astrojs/check", typescript]}}
+      when: {dep: [npm:@astrojs/check, npm:typescript]}
       whole: {tool: astro, op: check}
 tests:
   fails:

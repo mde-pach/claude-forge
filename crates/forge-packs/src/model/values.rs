@@ -10,6 +10,7 @@ use forge_core::keypath::Segments;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::fields::OneOrMany;
 pub use crate::fields::True;
 use crate::ids::{DataName, RoleName};
 use crate::issues::RefusedEntry;
@@ -160,6 +161,11 @@ impl FilePatterns {
         &self.entries
     }
 
+    /// Each entry as written.
+    pub fn patterns(&self) -> impl Iterator<Item = String> {
+        self.entries.iter().map(FilePattern::written)
+    }
+
     /// The roles the list names.
     pub fn roles(&self) -> impl Iterator<Item = &RoleName> {
         self.entries.iter().filter_map(|e| match e {
@@ -262,15 +268,17 @@ impl std::fmt::Display for UnitIs {
     }
 }
 
-/// Where an atom or a pin is looked for (spec 03: `in: [unit | project]`).
+/// Where an atom is looked for (spec 03: `in`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 #[schemars(transform = crate::fields::words)]
 pub enum Place {
     /// The unit itself.
     Unit,
-    /// The repository root (`in: project` means it everywhere).
+    /// The unit's project root.
     Project,
+    /// The repository's root unit.
+    Repository,
 }
 
 /// The places looked in, in order; never empty (default: the unit).
@@ -278,9 +286,9 @@ pub enum Place {
 pub struct Places(Vec<Place>);
 
 impl Places {
-    pub(crate) fn new(places: Option<&Vec<Place>>) -> Places {
-        match places {
-            Some(p) if !p.is_empty() => Places(p.clone()),
+    pub(crate) fn new(places: Option<&OneOrMany<Place>>) -> Places {
+        match places.map(OneOrMany::as_slice) {
+            Some(p) if !p.is_empty() => Places(p.to_vec()),
             _ => Places::default(),
         }
     }

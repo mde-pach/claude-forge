@@ -7,7 +7,7 @@ scope:
     - "{proxy,middleware}.*"
     - "src/{proxy,middleware}.*"
 when:
-  dep: {ecosystem: npm, name: next, version: '>=16'}
+  dep: npm:next >=16
 enforce:
   - ast-grep:
       rule:

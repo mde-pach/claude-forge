@@ -1,12 +1,12 @@
 description: httpx, continued by Pydantic as httpx2 (the move to it).
 when:
-  dep: {ecosystem: pypi, name: [httpx, httpx-sse, httpx-ws]}
+  dep: [pypi:httpx, pypi:httpx-sse, pypi:httpx-ws]
 migrations:
   - name: httpx2
     from: httpx
     to: httpx2
     when:
-      dep: {ecosystem: pypi, name: [httpx, httpx-sse, httpx-ws]}
+      dep: [pypi:httpx, pypi:httpx-sse, pypi:httpx-ws]
     guide: |
       httpx sees limited activity; Pydantic maintains it as httpx2, a fork of httpx 0.28.1 with the same API (Python
       3.11 or later). The two install side by side, so the move can go module by module.

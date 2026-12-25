@@ -1,6 +1,6 @@
 description: React Testing Library.
 when:
-  dep: {ecosystem: npm, name: '@testing-library/react'}
+  dep: npm:@testing-library/react
 norms:
   - text: |
       Hooks are tested with `renderHook` from `@testing-library/react` (`@testing-library/react-hooks` is for React 16 and 17, and is not used).

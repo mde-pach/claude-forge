@@ -1,6 +1,6 @@
 description: Celery tasks.
 when:
-  dep: {ecosystem: pypi, name: celery}
+  dep: pypi:celery
 norms:
   - text: |
       Celery. Tasks take ids and plain JSON values and re-fetch rows when they run: a model instance passed as an argument is serialized when queued and stale when the task runs (rejected for Django and SQLAlchemy models).
@@ -15,7 +15,7 @@ migrations:
     from: Celery 4
     to: Celery 5
     when:
-      dep: {ecosystem: pypi, name: celery, version: "<5.0.0"}
+      dep: pypi:celery <5.0.0
     guide: |
       Follow the 5.0 upgrade steps in order, on Celery 4:
       1. CLI: global options go before the subcommand (`celery --app proj worker`, not `celery worker --app proj`);

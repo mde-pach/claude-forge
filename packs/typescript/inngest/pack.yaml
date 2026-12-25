@@ -1,12 +1,12 @@
 description: Inngest functions, events and their durable steps.
 when:
-  dep: {ecosystem: npm, name: inngest}
+  dep: npm:inngest
 migrations:
   - name: inngest-4
     from: Inngest TypeScript SDK 3
     to: Inngest TypeScript SDK 4
     when:
-      dep: {ecosystem: npm, name: inngest, version: "<4.0.0-0"}
+      dep: npm:inngest <4.0.0-0
     guide: |
       Install the latest `inngest` 4 and type-check. Then go through the breaking changes:
       - The default mode is `cloud`, which needs a signing key. For local development set `isDev: true` or `INNGEST_DEV=1`.

@@ -6,7 +6,7 @@ order: 15
 when:
   rules: [typescript/biome/format-lint]
   not:
-    dep: {ecosystem: npm, name: '@biomejs/biome'}
+    dep: npm:@biomejs/biome
 needs: {ecosystem: npm, role: dev}
 actions:
   - add: {tool: biome}

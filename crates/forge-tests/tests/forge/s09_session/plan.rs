@@ -90,7 +90,7 @@ fn s09_20_the_plan_is_rebuilt_only_when_an_input_changed() {
 #[test]
 fn s09_20_b_an_edit_that_changes_no_answer_leaves_the_plan() {
     // acme is active where a `.cfg` file says `channel = stable`: a content condition over a broad glob.
-    let acme = acme().when(json!({"content": {"files": ["**/*.cfg"], "pattern": "^channel = stable"}}));
+    let acme = acme().when(json!({"files": ["**/*.cfg"], "content": "^channel = stable"}));
     let p = ready(&[acme]);
     p.file("release.cfg", "channel = stable\n").file("other.cfg", "colour = blue\n").commit("cfg");
     let s = p.session();

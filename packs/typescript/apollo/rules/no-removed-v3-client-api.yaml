@@ -13,7 +13,7 @@ enforce:
           - kind: import_statement
             has: {field: source, regex: "^[\"']@apollo/client/(react/(hoc|components|parser|context|hooks)|link/core|testing/(core|experimental)|utilities/globals)(/.*)?[\"']$"}
 when:
-  dep: {ecosystem: npm, name: '@apollo/client', version: '>=4.0.0'}
+  dep: npm:@apollo/client >=4.0.0
 tests:
   match:
     - files:

@@ -45,7 +45,7 @@ operations:
     formats: true
 usage: {exit: [2], pattern: "^isort: error: "}
 errors: {stream: stderr, lines: '^ERROR: isort was told'}
-needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+needs: [pypi:python >=3.0.0]
 diagnostics:
   lines:
     - {pattern: '^ERROR: (?P<path>.+?) Imports are incorrectly sorted and/or formatted\.$', says: "This file's imports are not sorted as isort sorts them."}

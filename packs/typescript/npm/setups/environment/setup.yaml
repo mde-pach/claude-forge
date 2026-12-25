@@ -5,7 +5,8 @@
 title: npm environment
 order: 5
 when:
-  files: {globs: [package-lock.json, npm-shrinkwrap.json], in: [unit, project]}
+  files: [package-lock.json, npm-shrinkwrap.json]
+  in: [unit, project]
   not: {environment: npm}
 actions:
   - operation: {tool: npm, op: sync}

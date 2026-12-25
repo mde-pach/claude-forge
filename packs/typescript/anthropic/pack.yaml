@@ -1,12 +1,12 @@
 description: Anthropic TypeScript SDK.
 when:
-  dep: {ecosystem: npm, name: '@anthropic-ai/sdk'}
+  dep: npm:@anthropic-ai/sdk
 migrations:
   - name: anthropic-sdk-1
     from: "@anthropic-ai/sdk 0.x (API version 2023-06-01)"
     to: "@anthropic-ai/sdk 1 (API version 2026-10-21)"
     when:
-      dep: {ecosystem: npm, name: '@anthropic-ai/sdk', version: "<1.0.0"}
+      dep: npm:@anthropic-ai/sdk <1.0.0
     guide: |
       SDK 1.0.0 sends API version 2026-10-21. Upgrade it together with the code fixes, and test against it before release.
       - Remove `temperature`, `top_p` and `top_k` from Messages and Batch requests: 2026-10-21 answers 400 even at default values.
@@ -21,8 +21,8 @@ migrations:
     to: the platform SDK's 1.x
     when:
       all:
-        - dep: {ecosystem: npm, name: '@anthropic-ai/sdk', version: ">=1.0.0"}
-        - dep: {ecosystem: npm, name: ['@anthropic-ai/bedrock-sdk', '@anthropic-ai/vertex-sdk', '@anthropic-ai/foundry-sdk', '@anthropic-ai/aws-sdk', '@anthropic-ai/google-cloud-sdk'], version: "<1.0.0"}
+        - dep: npm:@anthropic-ai/sdk >=1.0.0
+        - dep: [npm:@anthropic-ai/bedrock-sdk <1.0.0, npm:@anthropic-ai/vertex-sdk <1.0.0, npm:@anthropic-ai/foundry-sdk <1.0.0, npm:@anthropic-ai/aws-sdk <1.0.0, npm:@anthropic-ai/google-cloud-sdk <1.0.0]
     guide: |
       A platform SDK below 1 needs `@anthropic-ai/sdk` below 1, so the package manager installs a second, older copy of the SDK for it.
       Upgrade the platform package to its 1.x (`npm install @anthropic-ai/bedrock-sdk@1`, …).

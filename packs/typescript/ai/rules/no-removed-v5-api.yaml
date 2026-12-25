@@ -10,7 +10,7 @@ enforce:
           any: [kind: import_statement, kind: export_statement]
           has: {field: source, regex: "^[\"']ai[\"']$"}
 when:
-  dep: {ecosystem: npm, name: ai, version: '>=6.0.0'}
+  dep: npm:ai >=6.0.0
 tests:
   match:
     - files:

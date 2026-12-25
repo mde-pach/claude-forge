@@ -19,7 +19,7 @@ enforce:
         E: {declared: {package: mcp, name: MCPError}}
         S: {type: {package: mcp, name: MCPServer}}
 when:
-  dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
+  dep: pypi:mcp >=2.0.0
 tests:
   match:
     - files:

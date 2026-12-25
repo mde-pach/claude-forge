@@ -2,13 +2,13 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The JS/TS code uses NATS, through a client it declares.
 when:
-  dep: {ecosystem: npm, name: [nats, "@nats-io/transport-node"]}
+  dep: [npm:nats, npm:@nats-io/transport-node]
 migrations:
   - name: nats-io-transport-node
     from: nats (nats.js 2, deprecated)
     to: "@nats-io/transport-node"
     when:
-      dep: {ecosystem: npm, name: nats}
+      dep: npm:nats
     guide: |
       The `nats` package is deprecated on npm ("Package moved. Use @nats-io/transport-node"). nats.js is now split into packages.
       - Replace `nats` with `@nats-io/transport-node`. It has all of nats.js's functionality and re-exports `@nats-io/nats-core`.

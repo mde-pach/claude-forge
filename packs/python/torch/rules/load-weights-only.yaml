@@ -13,7 +13,7 @@ enforce:
       where:
         L: {declared: {package: torch, name: load}}
 when:
-  dep: {ecosystem: pypi, name: torch, version: ">=1.13.0 <2.6.0"}
+  dep: pypi:torch >=1.13.0 <2.6.0
 tests:
   match:
     - files:

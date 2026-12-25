@@ -107,7 +107,7 @@ fn s03_59_config_formats_give_a_keys_place_its_format() {
         "strict",
         json!({
             "description": "A strict project keeps no a.txt.",
-            "when": {"key": {"file": "settings.acme", "at": "strict"}},
+            "when": {"key": "strict", "file": "settings.acme"},
             "enforce": [{"files": {"says": "{file} is there", "forbidden": {"files": ["a.txt"]}}}],
             "tests": {"match": [{"files": {"settings.acme": "strict = true\n", "a.txt": "x\n"}}]},
         }),

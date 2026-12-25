@@ -3,7 +3,7 @@ description: "No Pydantic v1 name that Pydantic 2 removed (importing one raises 
 # (docs.pydantic.dev/latest/migration/, "Removed in Pydantic V2")
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: pydantic, version: '>=2.0.0'}
+  dep: pypi:pydantic >=2.0.0
 enforce:
   - tool:
       tool: ruff

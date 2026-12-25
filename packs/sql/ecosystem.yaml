@@ -15,45 +15,66 @@ facts:
 signals:
   db.url:
     # DATABASE_URL in the environment
-    - {rank: 10, value: postgresql, when: {env: {var: DATABASE_URL, matches: '^postgres(ql)?(\+[A-Za-z0-9_]+)?://'}}}
-    - {rank: 11, value: mysql, when: {env: {var: DATABASE_URL, matches: ^(mysql|mariadb)}}}
-    - {rank: 12, value: sqlite, when: {env: {var: DATABASE_URL, matches: ^sqlite}}}
-    - {rank: 13, value: other, when: {env: {var: DATABASE_URL}}}
+    - {rank: 10, value: postgresql, when: {env: {DATABASE_URL: '^postgres(ql)?(\+[A-Za-z0-9_]+)?://'}}}
+    - {rank: 11, value: mysql, when: {env: {DATABASE_URL: ^(mysql|mariadb)}}}
+    - {rank: 12, value: sqlite, when: {env: {DATABASE_URL: ^sqlite}}}
+    - {rank: 13, value: other, when: {env: {DATABASE_URL: .}}}
     - rank: 20
       value: postgresql
       when:
-        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?postgres(ql)?(\\+[A-Za-z0-9_]+)?://", in: [unit, project]}
+        files: [.env]
+        git_ignored: true
+        content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?postgres(ql)?(\\+[A-Za-z0-9_]+)?://"
+        in: [unit, project]
     - rank: 21
       value: mysql
       when:
-        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?(mysql|mariadb)", in: [unit, project]}
+        files: [.env]
+        git_ignored: true
+        content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?(mysql|mariadb)"
+        in: [unit, project]
     - rank: 22
       value: sqlite
       when:
-        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?sqlite", in: [unit, project]}
+        files: [.env]
+        git_ignored: true
+        content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?sqlite"
+        in: [unit, project]
     - rank: 23
       value: other
       when:
-        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[^ \\t\\r\\n\"']", in: [unit, project]}
+        files: [.env]
+        git_ignored: true
+        content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[^ \\t\\r\\n\"']"
+        in: [unit, project]
   db.host:
     # the host of DATABASE_URL in the environment: localhost, 127.0.0.1, ::1, none, a socket
     - rank: 10
       value: local
       when:
         any:
-          - env: {var: DATABASE_URL, matches: '^[A-Za-z][A-Za-z0-9+.-]*://([^/? \t]*@)?(localhost|127\.0\.0\.1|\[::1\]|%2[fF][^/?:]*)?([:/?]|$)'}
-          - env: {var: DATABASE_URL, matches: '(?i:host=(/|%2f))'}
-    - {rank: 11, value: remote, when: {env: {var: DATABASE_URL}}}
+          - env: {DATABASE_URL: '^[A-Za-z][A-Za-z0-9+.-]*://([^/? \t]*@)?(localhost|127\.0\.0\.1|\[::1\]|%2[fF][^/?:]*)?([:/?]|$)'}
+          - env: {DATABASE_URL: '(?i:host=(/|%2f))'}
+    - {rank: 11, value: remote, when: {env: {DATABASE_URL: .}}}
     - rank: 20
       value: local
       when:
         any:
-          - local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[A-Za-z][A-Za-z0-9+.-]*://([^/? \\t\\r\\n\"']*@)?(localhost|127\\.0\\.0\\.1|\\[::1\\]|%2[fF][^/?: \\t\\r\\n\"']*)?([:/?\"' \\t\\r]|$)", in: [unit, project]}
-          - local_file: {file: .env, pattern: '^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=.*(?i:host=(/|%2f))', in: [unit, project]}
+          - files: [.env]
+            git_ignored: true
+            content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[A-Za-z][A-Za-z0-9+.-]*://([^/? \\t\\r\\n\"']*@)?(localhost|127\\.0\\.0\\.1|\\[::1\\]|%2[fF][^/?: \\t\\r\\n\"']*)?([:/?\"' \\t\\r]|$)"
+            in: [unit, project]
+          - files: [.env]
+            git_ignored: true
+            content: '^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=.*(?i:host=(/|%2f))'
+            in: [unit, project]
     - rank: 21
       value: remote
       when:
-        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[^ \\t\\r\\n\"']", in: [unit, project]}
+        files: [.env]
+        git_ignored: true
+        content: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[^ \\t\\r\\n\"']"
+        in: [unit, project]
   sql.dialect:
     # Supabase's migrations run on Postgres
     - {rank: 10, value: postgresql, when: {files: [supabase/migrations/]}}
@@ -61,15 +82,18 @@ signals:
       value: postgresql
       when:
         any:
-          - content: {files: [flyway.conf, conf/flyway.conf], pattern: '^[ \t]*flyway\.url[ \t]*=[ \t]*jdbc:postgresql:'}
-          - content: {files: [flyway.toml], pattern: "^[ \\t]*url[ \\t]*=[ \\t]*[\"']jdbc:postgresql:"}
+          - files: [flyway.conf, conf/flyway.conf]
+            content: '^[ \t]*flyway\.url[ \t]*=[ \t]*jdbc:postgresql:'
+          - files: [flyway.toml]
+            content: "^[ \\t]*url[ \\t]*=[ \\t]*[\"']jdbc:postgresql:"
     - {rank: 21, value: other, when: {files: [flyway.conf, conf/flyway.conf, flyway.toml]}}
-    - {rank: 30, value: postgresql, when: {content: {files: [sqitch.conf], pattern: '^[ \t]*engine[ \t]*=[ \t]*pg[ \t]*$'}}}
+    - {rank: 30, value: postgresql, when: {files: [sqitch.conf], content: '^[ \t]*engine[ \t]*=[ \t]*pg[ \t]*$'}}
     - {rank: 31, value: other, when: {files: [sqitch.plan]}}
     - rank: 40
       value: postgresql
       when:
-        content: {files: [atlas.hcl], pattern: '^[ \t]*(url|dev)[ \t]*=[ \t]*"(postgres(ql)?://|docker://postgres)'}
+        files: [atlas.hcl]
+        content: '^[ \t]*(url|dev)[ \t]*=[ \t]*"(postgres(ql)?://|docker://postgres)'
     - {rank: 41, value: other, when: {files: [atlas.hcl]}}
     - {rank: 60, value: postgresql, when: {facts: {db.url: postgresql}}}
     - {rank: 61, value: mysql, when: {facts: {db.url: mysql}}}

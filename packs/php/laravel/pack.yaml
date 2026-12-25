@@ -1,12 +1,14 @@
 description: Laravel applications, run through artisan.
 when:
-  content: {files: [composer.json], pattern: '"laravel/framework"\s*:'}
+  files: [composer.json]
+  content: '"laravel/framework"\s*:'
 migrations:
   - name: laravel-11
     from: Laravel 10
     to: Laravel 11
     when:
-      content: {files: [composer.json], pattern: '"laravel/framework"\s*:\s*"[\^~]?10\.'}
+      files: [composer.json]
+      content: '"laravel/framework"\s*:\s*"[\^~]?10\.'
     guide: |
       Laravel 11 needs PHP 8.2.0 and curl 7.34.0 or later.
       - composer.json: `laravel/framework` ^11.0, `nunomaduro/collision` ^8.1 (and the other packages the upgrade
@@ -20,7 +22,8 @@ migrations:
     from: Laravel 11
     to: Laravel 12
     when:
-      content: {files: [composer.json], pattern: '"laravel/framework"\s*:\s*"[\^~]?11\.'}
+      files: [composer.json]
+      content: '"laravel/framework"\s*:\s*"[\^~]?11\.'
     guide: |
       Laravel 12 runs on PHP 8.2 to 8.5.
       - composer.json: `laravel/framework` ^12.0, `phpunit/phpunit` ^11.0, `pestphp/pest` ^3.0; Carbon 2 is no
@@ -33,7 +36,8 @@ migrations:
     from: Laravel 12
     to: Laravel 13
     when:
-      content: {files: [composer.json], pattern: '"laravel/framework"\s*:\s*"[\^~]?12\.'}
+      files: [composer.json]
+      content: '"laravel/framework"\s*:\s*"[\^~]?12\.'
     guide: |
       Laravel 13 runs on PHP 8.3 to 8.6. With Laravel Boost ^2.0 installed, its `/upgrade-laravel-v13` command
       guides the upgrade.

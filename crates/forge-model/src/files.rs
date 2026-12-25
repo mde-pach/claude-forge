@@ -25,7 +25,7 @@ pub fn is_forges_own(path: &str) -> bool {
     path.split('/').rev().skip(1).any(|dir| NEVER_SOURCES.contains(&dir))
 }
 
-/// The most bytes a `content` or `local_file` atom reads of a file (spec 03 Formats).
+/// The most bytes a `content` atom reads of a file (spec 03 Formats).
 const CONTENT_LIMIT: usize = 1 << 20;
 
 /// The first line of `text` that `pattern` matches; a text over the content limit is not read.

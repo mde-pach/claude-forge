@@ -7,8 +7,10 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
+use super::OneOrMany;
 use super::condition::Condition;
 use crate::ids::EcosystemId;
+use crate::model::package::Package;
 use crate::model::support::{Operation, Source};
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
@@ -60,8 +62,8 @@ pub(crate) struct ToolFile {
     pub(crate) provision: Option<ProvisionFile>,
     pub(crate) serve: Option<Serve>,
     pub(crate) provided: Option<IndexMap<String, crate::model::support::Provided>>,
-    /// The dependencies (a language) it needs from a version (06.158).
-    pub(crate) needs: Option<Vec<Need>>,
+    /// The dependencies (a language) it needs, each with its versions: `pypi:python >=3.0.0` (06.158).
+    pub(crate) needs: Option<OneOrMany<Package>>,
     /// The tool Forge prefers to this one for the same job, and the move to it (05.107).
     pub(crate) preferred: Option<Preferred>,
 }
@@ -75,15 +77,6 @@ pub(crate) struct Preferred {
     pub(crate) guide: String,
     #[schemars(length(min = 1))]
     pub(crate) sources: Vec<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Need {
-    pub(crate) ecosystem: String,
-    pub(crate) name: String,
-    #[schemars(with = "String")]
-    pub(crate) from: Version,
 }
 
 /// A field given (even as `null`) is `Some`; absent stays `None` through `#[serde(default)]`.

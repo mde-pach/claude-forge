@@ -39,7 +39,7 @@ enforce:
         A: {type: {package: django, name: Model}}
       needs: [{ecosystem: pypi, name: celery-types}, {ecosystem: pypi, name: django-stubs}]
 when:
-  dep: {ecosystem: pypi, name: django, version: '>=4.2'}
+  dep: pypi:django >=4.2
 tests:
   match:
     - files:

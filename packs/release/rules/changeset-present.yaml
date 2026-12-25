@@ -1,5 +1,5 @@
 description: "With Changesets, a change to a package whose package.json is not \"private\": true adds a .changeset/*.md; one per branch is enough."
-when: {files: {globs: [.changeset/config.json], in: [unit, project]}}
+when: {files: [.changeset/config.json], in: [unit, project]}
 severity: advice
 enforce:
   - files:

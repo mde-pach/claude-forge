@@ -1,12 +1,12 @@
 description: Prefect flows and deployments.
 when:
-  dep: {ecosystem: pypi, name: prefect}
+  dep: pypi:prefect
 migrations:
   - name: prefect-3
     from: Prefect 2
     to: Prefect 3
     when:
-      dep: {ecosystem: pypi, name: prefect, version: "<3.0.0"}
+      dep: pypi:prefect <3.0.0
     guide: |
       - Parameters and blocks are Pydantic 2 models.
       - A synchronous flow cannot call an async task.

@@ -1,6 +1,6 @@
 description: Vite builds and serves the app.
 when:
-  dep: {ecosystem: npm, name: vite}
+  dep: npm:vite
 norms:
   - text: |
       `VITE_` variables are inlined into the client bundle: secrets never get the prefix (no name with SECRET, PRIVATE, PASSWORD, SERVICE_ROLE or DATABASE_URL gets it, in code or `.env` files).
@@ -11,7 +11,7 @@ migrations:
     from: Vite 6 or older
     to: Vite 7
     when:
-      dep: {ecosystem: npm, name: vite, version: "<7.0.0"}
+      dep: npm:vite <7.0.0
     guide: |
       Vite 7 needs Node 20.19+ or 22.12+. From Vite 5 or older, apply the Vite 6 guide (v6.vite.dev/guide/migration) first.
       - The default `build.target` is `'baseline-widely-available'` (Chrome 107, Firefox 104, Safari 16.0).
@@ -25,7 +25,7 @@ migrations:
     from: Vite 7
     to: Vite 8
     when:
-      dep: {ecosystem: npm, name: vite, version: ">=7.0.0 <8.0.0"}
+      dep: npm:vite >=7.0.0 <8.0.0
     guide: |
       Vite 8 bundles with Rolldown and transforms with Oxc instead of Rollup and esbuild (same Node floor as 7).
       - `build.rollupOptions` / `worker.rollupOptions` are renamed `rolldownOptions`, `esbuild` is `oxc` and

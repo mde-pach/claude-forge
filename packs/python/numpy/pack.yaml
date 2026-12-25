@@ -1,12 +1,12 @@
 description: NumPy random generators, arrays and files.
 when:
-  dep: {ecosystem: pypi, name: numpy}
+  dep: pypi:numpy
 migrations:
   - name: numpy-2
     from: NumPy 1
     to: NumPy 2
     when:
-      dep: {ecosystem: pypi, name: numpy, version: "<2.0.0"}
+      dep: pypi:numpy <2.0.0
     guide: |
       1. Run ruff's NumPy 2 rule on the code while still on 1.x: `ruff check --select NPY201 .` (ruff 0.4.8 or later);
          it rewrites most removed names.

@@ -5,9 +5,9 @@
 title: Testcontainers
 order: 50
 when:
-  roles: [python-tests]
+  files: ["@python-tests"]
   not:
-    dep: {ecosystem: pypi, name: testcontainers}
+    dep: pypi:testcontainers
 needs: {ecosystem: pypi, role: test}
 actions:
   - extension:

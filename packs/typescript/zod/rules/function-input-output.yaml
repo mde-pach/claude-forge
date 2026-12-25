@@ -14,7 +14,7 @@ enforce:
       where:
         F: {type: {module: zod/v4, name: ZodFunction}}
 when:
-  dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+  dep: npm:zod >=4.0.0
 tests:
   match:
     - files:

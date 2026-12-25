@@ -8,7 +8,7 @@ enforce:
           - has: {field: key, regex: "^[\"']?manualChunks[\"']?$"}
           - has: {field: value, kind: object}
 when:
-  dep: {ecosystem: npm, name: vite, version: '>=8.0.0'}
+  dep: npm:vite >=8.0.0
 tests:
   match:
     - files:

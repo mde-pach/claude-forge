@@ -2,6 +2,9 @@ description: WordPress sites, themes and plugins, WooCommerce among them.
 when:
   any:
     - files: [wp-config.php, wp-config-sample.php, wp-cli.yml]
-    - content: {files: [composer.json], pattern: '"(johnpbloch/wordpress|roots/wordpress|wpackagist-(plugin|theme)/[^"]+)"\s*:'}
-    - content: {files: ["*.php", "*/*.php"], pattern: '^\s*\*?\s*Plugin Name:'}
-    - content: {files: [style.css, "*/style.css"], pattern: '^\s*\*?\s*Theme Name:'}
+    - files: [composer.json]
+      content: '"(johnpbloch/wordpress|roots/wordpress|wpackagist-(plugin|theme)/[^"]+)"\s*:'
+    - files: ["*.php", "*/*.php"]
+      content: '^\s*\*?\s*Plugin Name:'
+    - files: [style.css, "*/style.css"]
+      content: '^\s*\*?\s*Theme Name:'

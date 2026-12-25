@@ -1,6 +1,6 @@
 description: PyJWT token verification.
 when:
-  dep: {ecosystem: pypi, name: pyjwt}
+  dep: pypi:pyjwt
 norms:
   - text: |
       PyJWT. `jwt.decode(token, key, algorithms=["RS256"])` always names the accepted algorithms (never `"none"`) and never turns verification off (`options={"verify_signature": False}`, `verify=False`); read an unverified header with `jwt.get_unverified_header()`.
@@ -9,7 +9,7 @@ migrations:
     from: PyJWT 1
     to: PyJWT 2
     when:
-      dep: {ecosystem: pypi, name: pyjwt, version: "<2.0.0"}
+      dep: pypi:pyjwt <2.0.0
     guide: |
       PyJWT 2.0 needs Python 3.6+ and cryptography 3 or later; the CLI and the PyCrypto/ecdsa backends are gone.
       - `jwt.decode()` requires `algorithms=[...]`: `jwt.decode(token, key, algorithms=["HS256"])`.

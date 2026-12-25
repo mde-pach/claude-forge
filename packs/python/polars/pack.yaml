@@ -1,12 +1,12 @@
 description: Polars expressions.
 when:
-  dep: {ecosystem: pypi, name: polars}
+  dep: pypi:polars
 migrations:
   - name: polars-1
     from: Polars 0.x
     to: Polars 1
     when:
-      dep: {ecosystem: pypi, name: polars, version: "<1.0.0"}
+      dep: pypi:polars <1.0.0
     guide: |
       Upgrade to the latest 0.20 first and fix its deprecation warnings, then move to 1.0.
       - `pl.Series(...)` is strict: mixed types raise unless `strict=False`.
@@ -20,7 +20,7 @@ migrations:
     from: Polars 1
     to: Polars 2
     when:
-      dep: {ecosystem: pypi, name: polars, version: ">=1.0.0 <2.0.0"}
+      dep: pypi:polars >=1.0.0 <2.0.0
     guide: |
       Upgrade to the latest 1.x first and fix its deprecation warnings, then move to 2.0.
       - Lazy queries collect on the streaming engine, which does not keep row order for joins, group_by, unpivot…:

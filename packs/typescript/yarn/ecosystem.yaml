@@ -1,16 +1,18 @@
 signals:
   js.pm:
     - {rank: 22, value: yarn, when: {files: [yarn.lock]}}
-    - {rank: 32, value: yarn, when: {files: {globs: [yarn.lock], in: [project]}}}
+    - {rank: 32, value: yarn, when: {files: [yarn.lock], in: [project]}}
     - {rank: 41, value: yarn, when: {files: [.yarnrc.yml]}}
-    - {rank: 51, value: yarn, when: {files: {globs: [.yarnrc.yml], in: [project]}}}
+    - {rank: 51, value: yarn, when: {files: [.yarnrc.yml], in: [project]}}
   js.yarn:
     - rank: 10
       value: berry
       when:
         any:
-          - files: {globs: [.yarnrc.yml], in: [unit, project]}
-          - dep: {source: package-manager, name: yarn, version: ">=2", in: [unit, project]}
+          - files: [.yarnrc.yml]
+            in: [unit, project]
+          - dep: package-manager:yarn >=2
+            in: [unit, project]
         facts: {js.pm: yarn}
     - {rank: 20, value: classic, when: {facts: {js.pm: yarn}}}
 locks:
@@ -24,6 +26,6 @@ environments:
     when:
       all:
         - facts: {js.yarn: berry}
-        - not: {key: {file: .yarnrc.yml, at: nodeLinker, equals: node-modules}}
-        - not: {key: {file: .yarnrc.yml, at: nodeLinker, equals: pnpm}}
+        - not: {key: nodeLinker, file: .yarnrc.yml, equals: node-modules}
+        - not: {key: nodeLinker, file: .yarnrc.yml, equals: pnpm}
     launch: [yarn, run, "{tool}"]

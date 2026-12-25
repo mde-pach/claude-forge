@@ -17,7 +17,7 @@ enforce:
               airflow.utils.session.create_session:
                 msg: Airflow 3 tasks have no metadata-database access; use the Task SDK (airflow.sdk) or the REST API
 when:
-  dep: {ecosystem: pypi, name: apache-airflow, version: '>=3.0.0'}
+  dep: pypi:apache-airflow >=3.0.0
 tests:
   match:
     - files:

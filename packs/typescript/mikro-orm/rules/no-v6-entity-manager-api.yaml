@@ -14,7 +14,7 @@ enforce:
       where:
         EM: {type: {package: ["@mikro-orm/core", "@mikro-orm/sql", "@mikro-orm/postgresql", "@mikro-orm/mysql", "@mikro-orm/mariadb", "@mikro-orm/sqlite", "@mikro-orm/libsql", "@mikro-orm/mssql", "@mikro-orm/mongodb"]}}
 when:
-  dep: {ecosystem: npm, name: '@mikro-orm/core', version: '>=7.0.0'}
+  dep: npm:@mikro-orm/core >=7.0.0
 tests:
   match:
     - files:

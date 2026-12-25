@@ -2,7 +2,7 @@ description: Alembic migrations with an async engine.
 when:
   any:
     - files: [alembic.ini]
-    - dep: {ecosystem: pypi, name: alembic}
+    - dep: pypi:alembic
 norms:
   - tools: [alembic]
     text: |

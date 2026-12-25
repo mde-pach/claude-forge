@@ -4,7 +4,7 @@ enforce:
   - grep:
       pattern: '^["'']?(onlyBuiltDependencies|neverBuiltDependencies|ignoredBuiltDependencies|ignoreDepScripts|allowNonAppliedPatches)["'']?\s*:|^\s+["'']?ignoreCves["'']?\s*:'
 when:
-  dep: {ecosystem: npm, name: pnpm, version: '>=11.0.0'}
+  dep: npm:pnpm >=11.0.0
 tests:
   match:
     - files:

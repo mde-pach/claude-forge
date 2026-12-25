@@ -16,7 +16,8 @@ actions:
       all:
         - rules: [typescript/npm/release-age]
         - not:
-            key: {file: package.json, at: packageManager}
+            key: packageManager
+            file: package.json
     json:
       file: package.json
       pointer: /devEngines
@@ -32,8 +33,10 @@ actions:
       files: [package.json]
       not:
         any:
-          - local_file: {file: npm-shrinkwrap.json}
-          - local_file: {file: package-lock.json}
+          - files: [npm-shrinkwrap.json]
+            git_ignored: true
+          - files: [package-lock.json]
+            git_ignored: true
     operation: {tool: npm, op: lock}
     what: create package-lock.json with `npm install --package-lock-only --ignore-scripts`
     failed: run it yourself once package.json resolves

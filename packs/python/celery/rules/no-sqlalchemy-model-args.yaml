@@ -39,7 +39,7 @@ enforce:
         A: {type: {package: sqlalchemy, name: DeclarativeBase}}
       needs: [{ecosystem: pypi, name: celery-types}]
 when:
-  dep: {ecosystem: pypi, name: sqlalchemy, version: '>=2.0'}
+  dep: pypi:sqlalchemy >=2.0
 tests:
   match:
     - files:

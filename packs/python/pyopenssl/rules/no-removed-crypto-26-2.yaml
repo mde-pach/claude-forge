@@ -2,7 +2,7 @@ description: "No OpenSSL.crypto.X509Extension: pyOpenSSL 26.2.0 removed it (with
 # pyopenssl CHANGELOG.rst 26.2.0 "Backward-incompatible changes"; 26.2.0's OpenSSL/crypto.py has no X509Extension
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: pyopenssl, version: '>=26.2.0'}
+  dep: pypi:pyopenssl >=26.2.0
 enforce:
   - tool:
       tool: ruff

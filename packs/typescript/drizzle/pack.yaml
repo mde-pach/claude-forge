@@ -2,7 +2,7 @@ description: Drizzle ORM schema, drizzle-kit migrations and raw SQL.
 when:
   any:
     - files: ["drizzle.config.*"]
-    - dep: {ecosystem: npm, name: [drizzle-orm, drizzle-kit]}
+    - dep: [npm:drizzle-orm, npm:drizzle-kit]
 norms:
   - text: |
       Drizzle: drizzle.config.* names the schema files (`schema`), the migrations folder (`out`, default `./drizzle`) and the `dialect`.

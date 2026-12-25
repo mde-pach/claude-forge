@@ -256,16 +256,12 @@ fn s03_65_kept_observations_answer_as_reading_the_files_now_would() {
     let p = Project::new();
     p.pack(
         &Pack::new("deploys")
-            .rule("marker", marker_when(json!({"content": {"files": ["**/*.yaml"], "pattern": "^kind: Deployment"}}))),
+            .rule("marker", marker_when(json!({"files": ["**/*.yaml"], "content": "^kind: Deployment"}))),
     );
     p.pack(
-        &Pack::new("crons")
-            .rule("marker", marker_when(json!({"content": {"files": ["**/*.yaml"], "pattern": "^kind: CronJob"}}))),
+        &Pack::new("crons").rule("marker", marker_when(json!({"files": ["**/*.yaml"], "content": "^kind: CronJob"}))),
     );
-    p.pack(
-        &Pack::new("pinned")
-            .rule("marker", marker_when(json!({"content": {"files": ["**/*.txt"], "pattern": "^pin "}}))),
-    );
+    p.pack(&Pack::new("pinned").rule("marker", marker_when(json!({"files": ["**/*.txt"], "content": "^pin "}))));
     for i in 0..12 {
         p.file(&format!("k8s/m{i}.yaml"), "kind: Service\n").file(&format!("notes/n{i}.txt"), "free\n");
     }

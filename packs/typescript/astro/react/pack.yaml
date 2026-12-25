@@ -1,6 +1,6 @@
 description: React components as Astro islands.
 when:
-  dep: {ecosystem: npm, name: '@astrojs/react'}
+  dep: npm:@astrojs/react
 norms:
   - tools: [astro]
     text: |

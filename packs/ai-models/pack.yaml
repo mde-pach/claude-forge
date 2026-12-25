@@ -1,5 +1,5 @@
 description: Code that calls AI models (Anthropic, OpenAI, the SDKs and frameworks built on them, and a local Ollama server).
 when:
   any:
-    - dep: {ecosystem: pypi, name: [anthropic, openai, pydantic-ai, litellm, langchain-anthropic, langchain-openai, ollama]}
-    - dep: {ecosystem: npm, name: ['@anthropic-ai/sdk', openai, ai, '@ai-sdk/anthropic', '@ai-sdk/openai', '@langchain/anthropic', '@langchain/openai', ollama]}
+    - dep: [pypi:anthropic, pypi:openai, pypi:pydantic-ai, pypi:litellm, pypi:langchain-anthropic, pypi:langchain-openai, pypi:ollama]
+    - dep: [npm:@anthropic-ai/sdk, npm:openai, npm:ai, npm:@ai-sdk/anthropic, npm:@ai-sdk/openai, npm:@langchain/anthropic, npm:@langchain/openai, npm:ollama]

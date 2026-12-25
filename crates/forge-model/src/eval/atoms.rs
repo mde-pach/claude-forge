@@ -3,11 +3,9 @@
 
 use std::cell::RefCell;
 
-use forge_core::version::VersionRange;
-use forge_packs::ids::RoleName;
-use forge_packs::model::condition::{Atom, DepOf, EvalTime, KeyAtom, KeyTest};
-use forge_packs::model::support::RoleMarker;
-use forge_packs::model::values::{Globs, Pattern, Places, Polarity, UnitIs};
+use forge_packs::ids::FactName;
+use forge_packs::model::condition::{Atom, DepOf, DepOn, EvalTime, KeyAtom, KeyTest};
+use forge_packs::model::values::{FilePattern, FilePatterns, LiteralPath, Pattern, Places, Polarity, UnitIs};
 use serde_json::Value;
 
 use super::{EnvSeen, Judge, KeyFound, Moment, Seen, Truth};
@@ -16,41 +14,46 @@ use crate::deps::Dependency;
 use crate::doc;
 use crate::facts::FactValue;
 use crate::files::first_line_of;
-use crate::patterns::{By, PathPattern, Places as _};
+use crate::patterns::By;
 use crate::ports::Machine;
 use crate::units::{UnitId, UnitKind};
-use forge_core::glob::{GlobEntry, list_matches};
 use forge_core::relpath::join;
 
-impl<'a, 'c> Judge<'a, 'c> {
-    /// The first file of `unit` that `globs` match (include and no exclude, reach and `dir/` rules), as a
-    /// repository path.
-    fn first_file(&self, globs: &Globs, unit: UnitId, extra: &dyn Fn(&str) -> bool) -> Option<String> {
-        let files = self.facts.files();
-        let u = self.facts.units().get(unit);
-        let literal = globs
-            .entries()
-            .iter()
-            .all(|e| e.polarity == Polarity::Include && e.glob.is_literal() && !e.glob.as_str().ends_with('/'));
-        if literal {
-            // Names without wildcards: looked up, not scanned.
-            return globs
-                .entries()
-                .iter()
-                .filter_map(|e| u.path_of(e.glob.as_str()))
-                .find(|p| files.contains(p) && self.facts.units().of_path(p) == unit && extra(p));
+/// The file a pattern names, when it is no wildcard, directory, role or `!`.
+fn literal(e: &FilePattern) -> Option<&str> {
+    match e {
+        FilePattern::Glob { polarity: Polarity::Include, glob, .. } if glob.is_literal() => {
+            Some(glob.as_str()).filter(|g| !g.ends_with('/'))
         }
-        let hits = |p: &String| {
-            let hit = |e: &GlobEntry| files.vendored().hits(By::Unit, &e.glob, u.dir(), p);
-            list_matches(globs.entries(), |e| e.polarity, hit)
+        FilePattern::Glob { .. } | FilePattern::Role { .. } => None,
+    }
+}
+
+impl<'a, 'c> Judge<'a, 'c> {
+    /// The first file of `unit` that `list` holds (reach and `dir/` rules) and `extra` takes, as a repository path.
+    fn first_file(&self, list: &FilePatterns, unit: UnitId, extra: &dyn Fn(&str) -> bool) -> Option<String> {
+        let (facts, files) = (self.facts, self.facts.files());
+        let u = facts.units().get(unit);
+        if let Some(names) = list.entries().iter().map(literal).collect::<Option<Vec<&str>>>() {
+            // Names without wildcards: looked up, not scanned.
+            return names
+                .into_iter()
+                .filter_map(|name| u.path_of(name))
+                .find(|p| files.contains(p) && facts.units().of_path(p) == unit && extra(p));
+        }
+        let held = |p: &String| {
+            list.is_match(|e| match e {
+                FilePattern::Glob { glob, .. } => files.vendored().hits(By::Unit, glob, u.dir(), p),
+                FilePattern::Role { role, .. } => facts.has_role(p, role),
+            })
         };
-        let first = u.files().iter().filter_map(|rel| u.path_of(rel)).filter(hits).find(|p| extra(p));
+        let first = u.files().iter().filter_map(|rel| u.path_of(rel)).filter(held).find(|p| extra(p));
         match &first {
             // one file answers it: while it is there, no other changes the answer
             Some(p) => {
                 files.contains(p);
             }
-            None => files.asked_files(&PathPattern::of(globs, By::Unit), Some(u.dir())),
+            None => facts.asked(list, unit),
         }
         first
     }
@@ -65,36 +68,23 @@ impl<'a, 'c> Judge<'a, 'c> {
         }
         let facts = self.facts;
         match atom {
-            Atom::Files { globs, places } => {
-                let file = self.places(places, unit).into_iter().find_map(|u| self.first_file(globs, u, &|_| true));
-                hit(file.map(Seen::File), Seen::NoFile)
+            Atom::Files { files, content: None, places } => {
+                let file = self.places(places, unit).into_iter().find_map(|u| self.first_file(files, u, &|_| true));
+                file.map_or((Truth::False, Seen::NoFile), |path| (Truth::True, Seen::File(path)))
             }
-            Atom::Sources(globs) => {
-                let non_source = |p: &str| !facts.is_marked(RoleMarker::NonSource, p);
-                hit(self.first_file(globs, unit, &non_source).map(Seen::File), Seen::NoFile)
+            Atom::Files { files, content: Some(pattern), places } => self.content(files, pattern, places, unit),
+            Atom::LocalFiles { files, content, places } => {
+                machine.map_or(DEFERRED, |m| self.local_files(m, files, content.as_ref(), self.places(places, unit)))
             }
-            Atom::Content { files: globs, pattern, places } => self.content(globs, pattern, places, unit),
             Atom::Key(key) => self.key(key, unit),
-            Atom::Dep { of, names, range, places } => self.dep(of, names, range.as_ref(), self.places(places, unit)),
-            Atom::Declares(source) => found(!facts.deps(unit).of_source(source).is_empty()),
-            Atom::Library(ecosystem) => found(facts.library(unit, ecosystem)),
-            Atom::Published(ecosystem) => found(facts.published().contains(ecosystem)),
-            Atom::Fact { fact, values, .. } => match self.fact(fact, unit) {
-                FactValue::Unknown => DEFERRED,
-                FactValue::Known { value, origin } => {
-                    (Truth::of(values.contains(&value)), Seen::Fact { value, origin })
-                }
-            },
+            Atom::Dep { packages, places } => self.dep(packages, self.places(places, unit)),
+            Atom::Fact { fact, values, places, .. } => self.fact_in(fact, values, self.places(places, unit)),
             Atom::Packs(packs) => active_in(packs, |p| self.state.packs.get(p).is_some_and(|w| w.contains(unit))),
-            Atom::Roles(roles) => self.roles(roles, unit),
             Atom::Rules(rules) => active_in(rules, |r| self.state.rules.get(r).is_some_and(|w| w.contains(unit))),
             Atom::Configured(tools) => {
                 active_in(tools, |t| self.state.configured.get(t).is_some_and(|units| units.contains(&unit)))
             }
-            Atom::Env { var, matches } => machine.map_or(DEFERRED, |m| env(m, var, matches.as_ref())),
-            Atom::LocalFile { file, pattern, places } => {
-                machine.map_or(DEFERRED, |m| self.local_file(m, file, pattern.as_ref(), self.places(places, unit)))
-            }
+            Atom::Env { var, matches } => machine.map_or(DEFERRED, |m| env(m, var, matches)),
             Atom::Unit(kinds) => found(kinds.iter().any(|k| unit_is(*k, facts.units().get(unit).kind()))),
             Atom::Environment(ecosystem) => {
                 let dir = facts.units().get(unit).dir();
@@ -103,14 +93,14 @@ impl<'a, 'c> Judge<'a, 'c> {
         }
     }
 
-    /// The first line `pattern` matches in a file of the places that `globs` match (a file over the content limit
+    /// The first line `pattern` matches in a file of the places that `list` holds (a file over the content limit
     /// is not read).
-    fn content(&self, globs: &Globs, pattern: &Pattern, places: &Places, unit: UnitId) -> (Truth, Seen) {
+    fn content(&self, list: &FilePatterns, pattern: &Pattern, places: &Places, unit: UnitId) -> (Truth, Seen) {
         let files = self.facts.files();
         let read_any = std::cell::Cell::new(false);
         for u in self.places(places, unit) {
             let found = RefCell::new(None);
-            self.first_file(globs, u, &|p| match files.first_line(p, pattern) {
+            self.first_file(list, u, &|p| match files.first_line(p, pattern) {
                 LineAnswer::Unreadable => false,
                 LineAnswer::None => {
                     read_any.set(true);
@@ -129,51 +119,61 @@ impl<'a, 'c> Judge<'a, 'c> {
         (Truth::False, if read_any.get() { Seen::NoLine } else { Seen::NoFile })
     }
 
-    /// The first of the dependencies named in the places that is in `range`, else the first named.
-    fn dep(&self, of: &DepOf, names: &[String], range: Option<&VersionRange>, places: Vec<UnitId>) -> (Truth, Seen) {
-        let found: Vec<&Dependency> = places.into_iter().flat_map(|u| self.named(of, names, u)).collect();
-        let in_range = found.iter().find(|d| range.is_none_or(|r| d.within(r)));
-        match in_range.or(found.first()) {
-            None => (Truth::False, Seen::NoDependency),
-            Some(d) => (Truth::of(in_range.is_some()), Seen::Dependency { name: d.name.clone(), version: d.shown() }),
+    /// The first of the packages that is a dependency in the places, in its range, else the first that is one.
+    fn dep(&self, packages: &[DepOn], places: Vec<UnitId>) -> (Truth, Seen) {
+        let mut first = None;
+        for (on, d) in places
+            .into_iter()
+            .flat_map(|u| packages.iter().map(move |on| (on, u)))
+            .flat_map(|(on, u)| self.named(on, u).into_iter().map(move |d| (on, d)))
+        {
+            let seen = Seen::Dependency { name: d.name.clone(), version: d.shown() };
+            if on.package.range.as_ref().is_none_or(|r| d.within(r)) {
+                return (Truth::True, seen);
+            }
+            first.get_or_insert(seen);
         }
+        (Truth::False, first.unwrap_or(Seen::NoDependency))
     }
 
-    /// The dependencies of a unit an ecosystem or a source has under `names` (normalised by the ecosystem).
-    fn named(&self, of: &DepOf, names: &[String], unit: UnitId) -> Vec<&'a Dependency> {
-        let facts = self.facts;
-        match of {
-            DepOf::Ecosystem(e) => names.iter().filter_map(|n| facts.dependency(unit, e, n)).collect(),
+    /// The dependencies of a unit that are the package `on` (its name normalised by the ecosystem; `*`: every one).
+    fn named(&self, on: &DepOn, unit: UnitId) -> Vec<&'a Dependency> {
+        let (facts, name) = (self.facts, on.package.name.as_str());
+        match &on.of {
+            DepOf::Ecosystem(e) if name == "*" => facts.deps(unit).of(e).into_iter().flat_map(|d| d.values()).collect(),
+            DepOf::Ecosystem(e) => facts.dependency(unit, e, name).into_iter().collect(),
             DepOf::Source(s) => {
-                let names: Vec<String> = match facts.source_ecosystem(s) {
-                    Some(e) => names.iter().map(|n| facts.normalise(e, n)).collect(),
-                    None => names.to_vec(),
+                let name = match facts.source_ecosystem(s) {
+                    Some(e) => facts.normalise(e, name),
+                    None => name.to_owned(),
                 };
-                facts.deps(unit).of_source(s).iter().filter(|d| names.contains(&d.name)).collect()
+                facts.deps(unit).of_source(s).iter().filter(|d| name == "*" || d.name == name).collect()
             }
         }
     }
 
-    /// The first file of the unit one of `roles` matches.
-    fn roles(&self, roles: &[RoleName], unit: UnitId) -> (Truth, Seen) {
-        let facts = self.facts;
-        let role_file = roles.iter().find_map(|name| {
-            Some(Seen::RoleFile { role: name.clone(), path: facts.first_role_file(name, unit)?.to_owned() })
-        });
-        hit(role_file, Seen::NoRoleFile)
+    /// Whether the fact has one of `values` in one of the places: the first that has, else the first.
+    fn fact_in(&self, fact: &'c FactName, values: &[String], places: Vec<UnitId>) -> (Truth, Seen) {
+        let one = |u| match self.fact(fact, u) {
+            FactValue::Unknown => DEFERRED,
+            FactValue::Known { value, origin } => (Truth::of(values.contains(&value)), Seen::Fact { value, origin }),
+        };
+        let mut all = places.into_iter().map(one);
+        let first = all.next().unwrap_or(DEFERRED);
+        all.fold(first, |best, next| if next.0 > best.0 { next } else { best })
     }
 
-    /// The first of the places where the machine has `file` (with a line `pattern` matches, when it is given).
-    fn local_file(
+    /// The first of the places where the machine has one of `files` (with a line `pattern` matches, when given).
+    fn local_files(
         &self,
         machine: &dyn Machine,
-        file: &str,
+        files: &[LiteralPath],
         pattern: Option<&Pattern>,
         places: Vec<UnitId>,
     ) -> (Truth, Seen) {
         let mut seen = Seen::NoFile;
-        for u in places {
-            let Some(path) = join(self.facts.units().get(u).dir(), file) else { continue };
+        for (u, file) in places.into_iter().flat_map(|u| files.iter().map(move |f| (u, f))) {
+            let Some(path) = join(self.facts.units().get(u).dir(), file.as_str()) else { continue };
             let Some(bytes) = machine.read_local(&path) else {
                 continue;
             };
@@ -216,7 +216,6 @@ fn key_test(test: &KeyTest, v: &Value) -> bool {
     match test {
         KeyTest::Is(kind) => doc::is_kind(v, *kind),
         KeyTest::Equals(e) => e == v,
-        KeyTest::NonEmpty => doc::is_nonempty(v),
         KeyTest::ItemMatches(p) => {
             v.as_array().is_some_and(|a| a.iter().filter_map(Value::as_str).any(|s| p.is_match(s)))
         }
@@ -231,11 +230,6 @@ fn active_in<I: ToString>(ids: &[I], active: impl Fn(&I) -> bool) -> (Truth, See
 
 /// An atom judged only when it runs.
 const DEFERRED: (Truth, Seen) = (Truth::Unknown, Seen::Deferred);
-
-/// True with what was seen, else false with `miss`.
-fn hit(seen: Option<Seen>, miss: Seen) -> (Truth, Seen) {
-    seen.map_or((Truth::False, miss), |seen| (Truth::True, seen))
-}
 
 /// Whether a unit of `kind` is `is`.
 fn unit_is(is: UnitIs, kind: UnitKind) -> bool {
@@ -252,11 +246,11 @@ fn found(holds: bool) -> (Truth, Seen) {
     (Truth::of(holds), Seen::Found(holds))
 }
 
-/// How an environment variable is set, against an optional pattern.
-fn env(machine: &dyn Machine, var: &str, matches: Option<&Pattern>) -> (Truth, Seen) {
+/// How an environment variable is set, against its pattern.
+fn env(machine: &dyn Machine, var: &str, matches: &Pattern) -> (Truth, Seen) {
     let seen = match machine.env(var) {
         None => EnvSeen::Unset,
-        Some(v) if matches.is_none_or(|m| m.is_match(&v)) => EnvSeen::Matches,
+        Some(v) if matches.is_match(&v) => EnvSeen::Matches,
         Some(_) => EnvSeen::NoMatch,
     };
     (Truth::of(seen == EnvSeen::Matches), Seen::Env(seen))

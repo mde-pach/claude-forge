@@ -5,7 +5,8 @@
 title: bun environment
 order: 5
 when:
-  files: {globs: [bun.lock, bun.lockb], in: [unit, project]}
+  files: [bun.lock, bun.lockb]
+  in: [unit, project]
   not: {environment: npm}
 actions:
   - operation: {tool: bun, op: sync}

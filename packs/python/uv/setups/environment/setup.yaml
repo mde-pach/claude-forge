@@ -5,7 +5,8 @@
 title: uv environment
 order: 5
 when:
-  files: {globs: [uv.lock], in: [unit, project]}
+  files: [uv.lock]
+  in: [unit, project]
   not: {environment: pypi}
 actions:
   - operation: {tool: uv, op: sync}

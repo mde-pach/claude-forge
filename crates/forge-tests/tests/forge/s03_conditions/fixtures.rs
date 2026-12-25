@@ -27,7 +27,7 @@ pub(crate) fn lock(packages: &[(&str, &str)]) -> String {
 
 /// A marker pack active where `name` is an `acmedeps` dependency in `range`.
 pub(crate) fn needs_dep(id: &str, name: &str, range: &str) -> Pack {
-    marked_when(id, json!({"dep": {"ecosystem": "acmedeps", "name": name, "version": range}}))
+    marked_when(id, json!({"dep": format!("acmedeps:{name} {range}")}))
 }
 
 /// Whether the marker pack `id` finds its `MARK` line: it is active at the root.

@@ -34,7 +34,7 @@ fn s03_1_b_a_number_equals_itself_in_every_format() {
     let places = ["a.toml", "a.json", "a.jsonc", "a.yaml"].into_iter().flat_map(|f| [(f, "whole"), (f, "float")]);
     let equals = |to: &str| {
         let atoms: Vec<String> =
-            places.clone().map(|(f, at)| format!("      - key: {{file: {f}, at: {at}, equals: {to}}}\n")).collect();
+            places.clone().map(|(f, at)| format!("      - {{key: {at}, file: {f}, equals: {to}}}\n")).collect();
         format!(
             "description: No MARK left.\nwhen:\n  all:\n{}enforce:\n  - grep: {{pattern: MARK}}\ntests:\n  match: [{{files: {{a.txt: MARK}}}}]\n",
             atoms.concat().replace("      -", "    -")
@@ -112,7 +112,7 @@ fn s03_3_b_a_condition_naming_the_unit_kind_applies_only_in_the_units_it_holds_i
 #[test]
 fn s03_4_truth_combines_as_kleene_logic() {
     let p = Project::new();
-    let env = json!({"env": {"var": "ACME_X"}});
+    let env = json!({"env": {"ACME_X": "."}});
     p.pack(
         &Pack::new("acme")
             // any(unknown, true) is true; all(unknown, false) is false; not(unknown) is unknown
@@ -132,7 +132,7 @@ fn s03_4_truth_combines_as_kleene_logic() {
 #[test]
 fn s03_5_a_run_atom_at_plan_time_reads_nothing() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"env": {"var": "ACME_X"}}))));
+    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"env": {"ACME_X": "."}}))));
 
     let without = p.forge(["status", "--json"]);
     let with = p.forge_cmd().args(["status", "--json"]).env("ACME_X", "1").run();
@@ -149,7 +149,7 @@ fn s03_5_a_run_atom_at_plan_time_reads_nothing() {
 fn s03_9_a_plan_time_false_deactivates_and_unknown_keeps() {
     let p = Project::new();
     p.pack(&units_pack());
-    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"files": ["on.flag"], "env": {"var": "ACME_X"}}))));
+    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"files": ["on.flag"], "env": {"ACME_X": "."}}))));
     unit(&p, "api");
     unit(&p, "web");
     p.file("api/on.flag", "").file("api/a.txt", "MARK\n").file("web/a.txt", "MARK\n");
@@ -214,10 +214,24 @@ fn s03_12_explain_prints_the_whole_reason_tree() {
 #[test]
 fn s03_13_a_deferred_condition_is_shown_as_judged_when_it_runs() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"env": {"var": "ACME_X"}}))));
+    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"env": {"ACME_X": "."}}))));
 
     let text = p.status_text();
 
     let line = text.lines().find(|l| l.contains("judged when it runs: ")).unwrap_or_else(|| panic!("{text}"));
     assert!(line.contains("ACME_X"), "{line}");
+}
+
+#[test]
+fn s03_10_b_a_file_git_ignores_is_read_when_the_rule_runs() {
+    let p = Project::new();
+    let when = json!({"files": [".env.local", ".env"], "git_ignored": true, "content": "^MODE=on"});
+    p.pack(&Pack::new("acme").rule("marker", marker_when(when)));
+    p.file(".gitignore", ".env\n").file("a.txt", "MARK\n").file(".env", "MODE=off\n");
+
+    assert!(entry(&p.status_json()["rules"], "acme/marker").is_some());
+    p.check().no_finding("acme/marker");
+
+    p.file(".env", "MODE=on\n");
+    p.check().has_finding_at("acme/marker", "a.txt");
 }

@@ -1,12 +1,12 @@
 description: Auth.js (NextAuth.js), now maintained by the Better Auth team, who recommend Better Auth (the move, on demand).
 when:
-  dep: {ecosystem: npm, name: [next-auth, '@auth/core', '@auth/sveltekit', '@auth/express']}
+  dep: [npm:next-auth, npm:@auth/core, npm:@auth/sveltekit, npm:@auth/express]
 migrations:
   - name: better-auth-from-authjs
     from: Auth.js / NextAuth.js
     to: Better Auth
     when:
-      dep: {ecosystem: npm, name: [next-auth, '@auth/core', '@auth/sveltekit', '@auth/express']}
+      dep: [npm:next-auth, npm:@auth/core, npm:@auth/sveltekit, npm:@auth/express]
     guide: |
       Auth.js is now maintained by the Better Auth team. It keeps getting security patches and urgent fixes, so there
       is no urgency for a setup that works; they strongly recommend Better Auth for new projects and for setups with

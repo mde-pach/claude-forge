@@ -2,8 +2,10 @@ description: The project's own import-linter contracts (layers, forbidden and in
 when:
   any:
     - files: [.importlinter]
-    - content: {files: [setup.cfg], pattern: '^\[importlinter[]:]'}
-    - content: {files: [pyproject.toml], pattern: '^\[\[?tool\.importlinter[].]'}
+    - files: [setup.cfg]
+      content: '^\[importlinter[]:]'
+    - files: [pyproject.toml]
+      content: '^\[\[?tool\.importlinter[].]'
 norms:
   - text: |
       The project's import-linter contracts (`[importlinter]` / `[tool.importlinter]`) declare which packages may import which: read them before adding an import across packages.

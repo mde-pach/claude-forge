@@ -2,15 +2,16 @@ description: GraphQL schemas and operations, and the Apollo GraphOS tooling arou
 when:
   any:
     - files: ["**/*.graphql", "**/*.graphqls", "**/*.gql", "**/supergraph.yaml", "**/supergraph-config.yaml", "**/router.yaml", "**/router.yml"]
-    - content: {files: ["**/Dockerfile", "**/compose*.yaml", "**/compose*.yml", "**/docker-compose*.yaml", "**/docker-compose*.yml", "**/*.yaml", "**/*.yml", ".mcp.json"], pattern: apollographql/(router|apollo-mcp-server)|\bapollo-mcp-server\b}
+    - files: ["**/Dockerfile", "**/compose*.yaml", "**/compose*.yml", "**/docker-compose*.yaml", "**/docker-compose*.yml", "**/*.yaml", "**/*.yml", ".mcp.json"]
+      content: apollographql/(router|apollo-mcp-server)|\bapollo-mcp-server\b
     # a code-first schema (graphql-js) has no .graphql file
-    - dep: {ecosystem: npm, name: graphql}
+    - dep: npm:graphql
 migrations:
   - name: graphql-js-17
     from: GraphQL.js 16
     to: GraphQL.js 17
     when:
-      dep: {ecosystem: npm, name: graphql, version: "<17.0.0-0"}
+      dep: npm:graphql <17.0.0-0
     guide: |
       Upgrade Node first: GraphQL.js 17 needs Node 22, 24, 25 or 26+. Update the latest 16 first, then follow the guide's order.
       - Import from public entry points (`graphql`, `graphql/execution`, …). `graphql/subscription` is gone (use `graphql/execution`).

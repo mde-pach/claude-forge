@@ -1,5 +1,6 @@
 description: Neon serverless Postgres, its branches and its CLI.
 when:
   any:
-    - dep: {ecosystem: npm, name: ['@neondatabase/serverless', '@neondatabase/neon-js', '@neon/config', neonctl]}
-    - content: {files: [.env.example, .env.sample, .env.template], pattern: \.neon\.tech}
+    - dep: [npm:@neondatabase/serverless, npm:@neondatabase/neon-js, npm:@neon/config, npm:neonctl]
+    - files: [.env.example, .env.sample, .env.template]
+      content: \.neon\.tech

@@ -1,12 +1,12 @@
 description: eventlet, in bug-fix-only maintenance (its maintainers plan its retirement and discourage new use).
 when:
-  dep: {ecosystem: pypi, name: eventlet}
+  dep: pypi:eventlet
 migrations:
   - name: asyncio-from-eventlet
     from: eventlet
     to: asyncio
     when:
-      dep: {ecosystem: pypi, name: eventlet}
+      dep: pypi:eventlet
     guide: |
       eventlet's maintainers discourage new use and plan its retirement; they recommend asyncio and provide a gradual path.
       1. Run eventlet on the asyncio hub: set `EVENTLET_HUB=asyncio` before starting the program.

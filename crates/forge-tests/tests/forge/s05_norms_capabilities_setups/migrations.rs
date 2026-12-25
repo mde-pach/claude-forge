@@ -83,7 +83,7 @@ fn s05_107_c_a_pack_s_migration_holds_where_its_condition_does() {
             "name": "widgets-2",
             "from": "widgets 1",
             "to": "widgets 2",
-            "when": {"dep": {"ecosystem": "npm", "name": "widgets", "version": "<2.0.0"}},
+            "when": {"dep": "npm:widgets <2.0.0"},
             "guide": "widgets 2 renames make() to build().",
             "sources": ["https://example.org/widgets/2"]
         }]),
@@ -162,7 +162,7 @@ fn s05_107_l_a_declared_range_is_on_an_old_release_only_where_it_allows_nothing_
     // it allows mypy 2: nothing says it is on mypy 1, and status names the range it declares
     let open = project("mypy>=1.10");
     open.assert_file_lacks(norms, on_1);
-    open.forge(["status"]).success().stdout_has("not active (dep mypy >=1.0.0 <2.0.0: mypy >=1.10.0)");
+    open.forge(["status"]).success().stdout_has("not active (dep pypi:mypy >=1.0.0 <2.0.0: mypy >=1.10.0)");
     // it keeps to mypy 1, or pins a mypy 1 release
     project("mypy>=1.10,<2").assert_file_has(norms, on_1);
     project("mypy==1.16.1").assert_file_has(norms, on_1);

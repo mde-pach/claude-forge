@@ -1,5 +1,5 @@
 //! The merged `ecosystem.yaml`s of every loaded pack (spec 03): ecosystems, facts and their ranked signals,
-//! dependency sources, locks, tool runs, workspaces, libraries, publishing evidence and languages.
+//! dependency sources, locks, tool runs, workspaces and languages.
 
 use std::collections::BTreeMap;
 
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ids::{EcosystemId, FactName, LanguageId, SourceName, ToolId};
 use crate::model::code::{CodeRef, FormShape, kind};
-use crate::model::condition::{Condition, EvalTime, Plan, Run};
+use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::environment::{Environment, Installed, LaunchHole, Otherwise, Way};
 use crate::model::values::Globs;
 use crate::model::workspace::Members;
@@ -107,7 +107,7 @@ pub struct DepRead {
 /// A dependency source (spec 03).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DepSource {
-    /// Its name, which `declares` atoms use.
+    /// Its name, which `dep` atoms use.
     pub name: Option<SourceName>,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
@@ -161,28 +161,6 @@ pub struct EnvEntry {
     pub runtime: Option<String>,
 }
 
-/// A library entry (spec 03.37).
-#[derive(Debug, Clone)]
-pub struct Library {
-    /// The ecosystem.
-    pub ecosystem: EcosystemId,
-    /// Where it holds (plan time, no `packs`, `roles`, `facts`).
-    pub when: Condition<Plan>,
-}
-
-/// Publishing evidence (spec 03.38).
-#[derive(Debug, Clone)]
-pub struct Publish {
-    /// The ecosystem.
-    pub ecosystem: EcosystemId,
-    /// The CI files read.
-    pub ci: Globs,
-    /// The pattern a CI line matches.
-    pub matches: crate::model::values::Pattern,
-    /// Files whose presence is evidence.
-    pub files: Vec<String>,
-}
-
 /// A language (spec 03).
 #[derive(Debug, Clone)]
 pub struct Language {
@@ -221,10 +199,6 @@ pub struct EcosystemIndex {
     pub workspace_skip: Vec<String>,
     /// Workspace declarations.
     pub workspace_members: Vec<Members>,
-    /// Library entries.
-    pub libraries: Vec<Library>,
-    /// Publishing evidence.
-    pub publish: Vec<Publish>,
     /// Languages, by name.
     pub languages: BTreeMap<LanguageId, Language>,
 }

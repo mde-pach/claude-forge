@@ -5,7 +5,8 @@
 title: pdm environment
 order: 5
 when:
-  files: {globs: [pdm.lock], in: [unit, project]}
+  files: [pdm.lock]
+  in: [unit, project]
   not: {environment: pypi}
 actions:
   - operation: {tool: pdm, op: sync}

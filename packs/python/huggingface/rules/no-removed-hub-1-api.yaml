@@ -3,7 +3,7 @@ description: "No huggingface_hub name that 1.0 removed: Repository (use HfApi: u
 # 2.0.0 or 2.7.0 wheel, all are in 0.36.0's __init__.py
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: huggingface-hub, version: '>=1.0.0'}
+  dep: pypi:huggingface-hub >=1.0.0
 enforce:
   - tool:
       tool: ruff

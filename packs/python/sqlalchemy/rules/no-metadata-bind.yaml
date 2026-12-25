@@ -4,7 +4,7 @@ description: "No SQLAlchemy 1.x API that 2.0 removed: Engine.execute(), Engine.s
 # these methods and MetaData.__init__ takes no bind.
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: sqlalchemy, version: '>=2.0.0'}
+  dep: pypi:sqlalchemy >=2.0.0
 enforce:
   - ast-grep:
       rule:

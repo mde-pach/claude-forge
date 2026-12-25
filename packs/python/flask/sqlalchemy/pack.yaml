@@ -1,17 +1,17 @@
 description: Flask-SQLAlchemy 3 with SQLAlchemy 2.0 queries.
 when:
-  dep: {ecosystem: pypi, name: flask-sqlalchemy}
+  dep: pypi:flask-sqlalchemy
 norms:
   - text: |
       Flask-SQLAlchemy 3 with SQLAlchemy 2.0 queries: `db.session.execute(db.select(User).filter_by(...))`, `db.session.scalars(...)`, `db.session.get(User, id)`, `db.get_or_404(User, id)`, `db.paginate(db.select(User))`. The legacy `User.query` is not used.
     when:
-      dep: {ecosystem: pypi, name: flask-sqlalchemy, version: ">=3.1.0"}
+      dep: pypi:flask-sqlalchemy >=3.1.0
 migrations:
   - name: flask-sqlalchemy-3
     from: Flask-SQLAlchemy 2
     to: Flask-SQLAlchemy 3.0
     when:
-      dep: {ecosystem: pypi, name: flask-sqlalchemy, version: "<3.0.0"}
+      dep: pypi:flask-sqlalchemy <3.0.0
     guide: |
       Flask-SQLAlchemy 3.0 needs Flask 2.2 and SQLAlchemy 1.4.18 or later.
       - `db.session` and `db.engine` need an active app context, even when the app was passed to `SQLAlchemy()`.
@@ -28,7 +28,7 @@ migrations:
     from: Flask-SQLAlchemy 3.0
     to: Flask-SQLAlchemy 3.1
     when:
-      dep: {ecosystem: pypi, name: flask-sqlalchemy, version: ">=3.0.0 <3.1.0"}
+      dep: pypi:flask-sqlalchemy >=3.0.0 <3.1.0
     guide: |
       Flask-SQLAlchemy 3.1 needs SQLAlchemy 2.0.16 or later and drops Python 3.7: move SQLAlchemy to 2.0 first
       (the sqlalchemy pack's `sqlalchemy-2` move), then bump Flask-SQLAlchemy.

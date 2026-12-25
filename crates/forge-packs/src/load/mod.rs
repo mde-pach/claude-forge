@@ -188,7 +188,7 @@ impl Ctx<'_> {
         pointer: String,
         site: Site,
     ) -> Condition<Plan> {
-        cond::compile(c, &At { file, pointer, site, default_file: None }, &mut self.names, &mut self.issues)
+        cond::compile(c, &At { file, pointer, site }, &mut self.names, &mut self.issues)
     }
 
     /// A run-time site's condition, written at `pointer` (absent: always).
@@ -199,7 +199,7 @@ impl Ctx<'_> {
         pointer: String,
         site: Site,
     ) -> Condition<Run> {
-        cond::compile(c, &At { file, pointer, site, default_file: None }, &mut self.names, &mut self.issues)
+        cond::compile(c, &At { file, pointer, site }, &mut self.names, &mut self.issues)
     }
 }
 

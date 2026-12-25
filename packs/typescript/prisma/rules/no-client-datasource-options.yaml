@@ -14,7 +14,7 @@ enforce:
                   - has: {kind: pair, has: {field: key, regex: "^[\"']?(datasources|datasourceUrl)[\"']?$"}}
                   - has: {kind: shorthand_property_identifier, regex: "^(datasources|datasourceUrl)$"}
 when:
-  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+  dep: npm:prisma >=7.0.0
 tests:
   match:
     - files:

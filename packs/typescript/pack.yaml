@@ -2,7 +2,7 @@ description: TypeScript projects, type-checked with tsc.
 when:
   any:
     - files: [tsconfig.json]
-    - dep: {ecosystem: npm, name: typescript}
+    - dep: npm:typescript
 norms:
   - text: |
       TypeScript, strict.
@@ -19,7 +19,7 @@ migrations:
     from: TypeScript 5
     to: TypeScript 6
     when:
-      dep: {ecosystem: npm, name: typescript, version: "<6.0.0"}
+      dep: npm:typescript <6.0.0
     guide: |
       TypeScript 6.0 changes defaults and deprecates options that 7.0 turns into errors. The experimental `ts5to6` tool
       adjusts `baseUrl` and `rootDir` across the codebase; then:
@@ -35,7 +35,7 @@ migrations:
     from: TypeScript 6
     to: TypeScript 7 (the native compiler)
     when:
-      dep: {ecosystem: npm, name: typescript, version: ">=6.0.0 <7.0.0"}
+      dep: npm:typescript >=6.0.0 <7.0.0
     guide: |
       Code that compiles on 6.0 without `ignoreDeprecations` (and with `stableTypeOrdering`) compiles the same on 7.0,
       which makes every 6.0 deprecation an error: fix them first.
@@ -52,10 +52,13 @@ migrations:
     when:
       any:
         # .nvmrc / .node-version naming an EOL line (20, v20.11.1, 18.x) or its LTS codename
-        - content: {files: [.nvmrc, .node-version], pattern: '^\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*$'}
-        - content: {files: [.nvmrc, .node-version], pattern: '^\s*lts/(argon|boron|carbon|dubnium|erbium|fermium|gallium|hydrogen|iron)\s*$'}
+        - files: [.nvmrc, .node-version]
+          content: '^\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*$'
+        - files: [.nvmrc, .node-version]
+          content: '^\s*lts/(argon|boron|carbon|dubnium|erbium|fermium|gallium|hydrogen|iron)\s*$'
         # package.json engines.node pinned to an EOL line (20, ^20.11, ~18, 20.x); ">=20" is a floor, not a pin
-        - content: {files: [package.json], pattern: '^\s*"node"\s*:\s*"\s*[\^~=]?\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*"'}
+        - files: [package.json]
+          content: '^\s*"node"\s*:\s*"\s*[\^~=]?\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*"'
     guide: |
       The project pins a Node.js line that gets no more security fixes; production runs Active or Maintenance LTS only.
       - Move one LTS at a time (20 → 22 → 24 → 26) with nodejs.org's migration guides; their codemods run as

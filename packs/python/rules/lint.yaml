@@ -6,16 +6,20 @@ when:
   any:
       # the project uses ruff itself
       - files: [ruff.toml, .ruff.toml]
-      - key: {file: pyproject.toml, at: tool.ruff}
-      - dep: {ecosystem: pypi, name: ruff}
-      - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/astral-sh/ruff-pre-commit(\.git)?\s*$'}
+      - key: tool.ruff
+        file: pyproject.toml
+      - dep: pypi:ruff
+      - files: [.pre-commit-config.yaml]
+        content: 'repo:\s*https://github\.com/astral-sh/ruff-pre-commit(\.git)?\s*$'
       - not:
           any:
             - packs: [python/black]
-            - key: {file: pyproject.toml, at: tool.isort}
-            - key: {file: pyproject.toml, at: tool.pylint}
+            - key: tool.isort
+              file: pyproject.toml
+            - key: tool.pylint
+              file: pyproject.toml
             - files: [.isort.cfg, .pylintrc, pylintrc]
-            - dep: {ecosystem: pypi, name: [isort, pylint]}
+            - dep: [pypi:isort, pypi:pylint]
 scope: {language: python}
 enforce:
   - run:

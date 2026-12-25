@@ -17,8 +17,10 @@ actions:
       files: [package.json]
       not:
         any:
-          - local_file: {file: bun.lock}
-          - local_file: {file: bun.lockb}
+          - files: [bun.lock]
+            git_ignored: true
+          - files: [bun.lockb]
+            git_ignored: true
     operation: {tool: bun, op: lock}
     what: create bun.lock with `bun install --lockfile-only --ignore-scripts`
     failed: run it yourself once package.json resolves

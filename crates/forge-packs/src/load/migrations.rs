@@ -7,11 +7,12 @@ use std::collections::BTreeMap;
 
 use forge_core::version::{Version, VersionRange};
 
-use crate::ids::{CapabilityId, PackId, ToolId};
+use crate::ids::{CapabilityId, EcosystemId, PackId, ToolId};
 use crate::issues::Issues;
 use crate::model::Provenance;
-use crate::model::condition::{Atom, Condition, DepOf, Node, Plan};
+use crate::model::condition::{Atom, Condition, DepOf, DepOn, Node, Plan};
 use crate::model::items::{Capability, Deliver, Migration, Norm, Offer, Pack};
+use crate::model::package::Package;
 use crate::model::support::Tool;
 use crate::model::tool_release::Guide;
 use crate::model::values::Places;
@@ -25,19 +26,11 @@ struct Move {
 
 /// The unit depends on one of `tool`'s packages, in `range` (any version without one).
 fn uses(tool: &Tool, range: Option<&VersionRange>) -> Node {
-    Node::Any(
-        tool.packages
-            .iter()
-            .map(|(eco, name)| {
-                Node::Atom(Atom::Dep {
-                    of: DepOf::Ecosystem(eco.clone()),
-                    names: vec![name.clone()],
-                    range: range.cloned(),
-                    places: Places::default(),
-                })
-            })
-            .collect(),
-    )
+    let one = |(eco, name): (&EcosystemId, &String)| DepOn {
+        of: DepOf::Ecosystem(eco.clone()),
+        package: Package { of: eco.to_string(), name: name.clone(), range: range.cloned() },
+    };
+    Node::Atom(Atom::Dep { packages: tool.packages.iter().map(one).collect(), places: Places::default() })
 }
 
 fn plan(node: Node) -> Condition<Plan> {

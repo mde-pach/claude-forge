@@ -3,9 +3,9 @@
 title: Testcontainers
 order: 51
 when:
-  roles: [ts-tests]
+  files: ["@ts-tests"]
   not:
-    dep: {ecosystem: npm, name: testcontainers}
+    dep: npm:testcontainers
 needs: {ecosystem: npm, role: test}
 actions:
   - extension:

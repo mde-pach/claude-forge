@@ -7,7 +7,7 @@ enforce:
       where:
         P: {type: {package: ["@opentelemetry/sdk-trace-base", "@opentelemetry/sdk-trace-node", "@opentelemetry/sdk-trace-web", "@opentelemetry/sdk-trace"]}}
 when:
-  dep: {ecosystem: npm, name: ['@opentelemetry/sdk-trace-base', '@opentelemetry/sdk-trace-node', '@opentelemetry/sdk-trace-web'], version: '>=2.0.0'}
+  dep: [npm:@opentelemetry/sdk-trace-base >=2.0.0, npm:@opentelemetry/sdk-trace-node >=2.0.0, npm:@opentelemetry/sdk-trace-web >=2.0.0]
 tests:
   match:
     - files:

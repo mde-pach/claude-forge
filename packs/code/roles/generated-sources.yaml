@@ -1,2 +1,1 @@
-description: "generated modules: not the project's own sources (sources_any and the vendored-path checks skip them)"
-marks: [non_source]
+description: "generated modules: not the project's own sources (conditions on a language's own files and the vendored-path checks take them out)"

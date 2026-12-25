@@ -2,14 +2,15 @@ description: Solana programs (Anchor, native, Pinocchio) and their clients.
 when:
   any:
     - files: [Anchor.toml, "**/Anchor.toml"]
-    - dep: {ecosystem: npm, name: ['@solana/web3.js', '@solana/kit', '@coral-xyz/anchor']}
-    - content: {files: [Cargo.toml, "**/Cargo.toml"], pattern: '^[ \t]*(anchor-lang|solana-program|pinocchio)[ \t]*='}
+    - dep: [npm:@solana/web3.js, npm:@solana/kit, npm:@coral-xyz/anchor]
+    - files: [Cargo.toml, "**/Cargo.toml"]
+      content: '^[ \t]*(anchor-lang|solana-program|pinocchio)[ \t]*='
 migrations:
   - name: solana-web3js-1
     from: "@solana/web3.js 1"
     to: "@solana/web3.js 3 (classes, built on Kit) or @solana/kit"
     when:
-      dep: {ecosystem: npm, name: '@solana/web3.js', version: "<2.0.0-0"}
+      dep: npm:@solana/web3.js <2.0.0-0
     guide: |
       web3.js 1.x is no longer actively maintained (critical fixes only). There are two official ways off it:
       Kit (`@solana/kit`, its successor, a functional API, with `@solana/compat` to convert `PublicKey`/`Keypair`/transactions
@@ -24,7 +25,7 @@ migrations:
     from: "@solana/web3.js 2"
     to: "@solana/kit"
     when:
-      dep: {ecosystem: npm, name: '@solana/web3.js', version: ">=2.0.0 <3.0.0-0"}
+      dep: npm:@solana/web3.js >=2.0.0 <3.0.0-0
     guide: |
       The 2.x line of `@solana/web3.js` was renamed `@solana/kit`, and every 2.x release is deprecated on npm.
       - Remove `@solana/web3.js@2`, add `@solana/kit`, and change the imports. Upgrade `@solana-program/*` to the versions that use Kit.

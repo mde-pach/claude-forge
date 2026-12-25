@@ -21,7 +21,7 @@ use crate::model::tool_provision::Provision;
 use crate::model::tool_reader::{Findings, Reader, Written, WrittenFrom};
 use crate::model::tool_release::Codes;
 use crate::model::values::DataFormat;
-use crate::wire::{Kind, tool as wt};
+use crate::wire::{Kind, OneOrMany, tool as wt};
 
 /// A tool file read, before its sections are compiled.
 struct ReadTool {
@@ -216,10 +216,15 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     if let Some(serve) = &w.serve {
         check_serve(serve, &|name| is_value(name, w.provided.as_ref()), &file, ctx);
     }
-    let needs = (w.needs.iter().flatten().enumerate())
+    let needs = (w.needs.iter().flat_map(OneOrMany::as_slice).enumerate())
         .filter_map(|(i, n)| {
-            let ecosystem = ctx.resolve(&n.ecosystem, &file, format!("/needs/{i}/ecosystem"))?;
-            Some(crate::model::support::Need { ecosystem, name: n.name.clone(), from: n.from.clone() })
+            let at = ptr("/needs", i);
+            let ecosystem = ctx.resolve(&n.of, &file, at.clone())?;
+            let Some(range) = n.range.clone() else {
+                ctx.issues.error(&file, at, format!("{n} says no version: write those the tool works with (06.158)"));
+                return None;
+            };
+            Some(crate::model::support::Need { ecosystem, name: n.name.clone(), range })
         })
         .collect();
     let preferred = w.preferred.as_ref().and_then(|p| {

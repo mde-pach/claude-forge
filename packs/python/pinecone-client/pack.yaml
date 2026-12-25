@@ -1,12 +1,12 @@
 description: pinecone-client, renamed to pinecone.
 when:
-  dep: {ecosystem: pypi, name: pinecone-client}
+  dep: pypi:pinecone-client
 migrations:
   - name: pinecone
     from: pinecone-client
     to: pinecone
     when:
-      dep: {ecosystem: pypi, name: pinecone-client}
+      dep: pypi:pinecone-client
     guide: |
       The official package was renamed from `pinecone-client` to `pinecone`. Remove `pinecone-client` before installing
       `pinecone` (the two interact badly side by side): `uv remove pinecone-client && uv add pinecone` (or

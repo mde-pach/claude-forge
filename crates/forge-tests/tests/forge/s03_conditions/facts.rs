@@ -98,7 +98,7 @@ fn s03_25_d_a_lock_git_ignores_is_not_read() {
 #[test]
 fn s03_25_c_npm_s_versions_are_read_from_its_shrinkwrap_before_its_lock() {
     let p = Project::new();
-    p.pack(&marked_when("acme", json!({"dep": {"ecosystem": "npm", "name": "left-pad", "version": ">=2"}})));
+    p.pack(&marked_when("acme", json!({"dep": "npm:left-pad >=2"})));
     let locked = |version: &str| {
         json!({"lockfileVersion": 3, "packages": {"node_modules/left-pad": {"version": version}}}).to_string()
     };
@@ -168,7 +168,7 @@ fn s03_72_a_lock_that_does_not_parse_is_a_note_of_status() {
 fn s03_72_b_any_file_a_fact_is_read_from_that_does_not_parse_is_a_note_of_status() {
     // a workspace declaration, a condition's key, a role's source: each is read by one reader
     let p = Project::new();
-    p.pack(&marked_when("keyed", json!({"key": {"file": "acme.toml", "at": "on"}})));
+    p.pack(&marked_when("keyed", json!({"key": "on", "file": "acme.toml"})));
     p.pack(&Pack::new("acme-roles").role(
         "acme-src",
         json!({
@@ -191,7 +191,7 @@ fn s03_72_b_any_file_a_fact_is_read_from_that_does_not_parse_is_a_note_of_status
 #[test]
 fn s03_14_a_key_is_not_read_from_an_ignored_file() {
     let p = Project::new();
-    p.pack(&marked_when("keyed", json!({"key": {"file": "acme.toml", "at": "on"}})));
+    p.pack(&marked_when("keyed", json!({"key": "on", "file": "acme.toml"})));
     p.file("a.txt", "MARK\n").file("acme.toml", "on = true\n");
     assert!(active_at_root(&p, "keyed"));
 
@@ -336,30 +336,52 @@ fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
     assert!(active_at_root(&p, "on-pnpm"));
 }
 
-// ----- Libraries -----
+// ----- Where a condition looks -----
 
 #[test]
-fn s03_37_a_unit_publishes_a_library_where_an_entry_holds() {
+fn s03_37_in_says_the_places_a_condition_looks_in() {
     let p = Project::new();
-    p.pack(&deps_ecosystem(json!({"libraries": [{"ecosystem": "acmedeps", "file": "deps.toml", "when": {"key": {"at": "library", "equals": true}}}]})));
-    p.pack(&marked_when("acme", json!({"library": "acmedeps"})));
+    p.pack(&deps_ecosystem(json!({})));
+    p.pack(&Pack::new("libraries").ecosystem(json!({
+        "facts": {"acme.library": {"description": "A library.", "otherwise": "no"}},
+        "signals": {"acme.library": [
+            {"rank": 10, "value": "yes", "when": {"key": "library", "file": "deps.toml", "equals": true}},
+        ]},
+    })));
+    p.pack(&marked_when("own", json!({"facts": {"acme.library": "yes"}})));
+    p.pack(&marked_when("either", json!({"facts": {"acme.library": "yes"}, "in": ["unit", "repository"]})));
+    p.pack(&marked_when("shipped", json!({"files": [".ci/*.yml"], "content": "acme publish", "in": "repository"})));
     p.file("lib/deps.toml", "library = true\ndeps = []\n").file("lib/a.txt", "MARK\n");
     p.file("app/deps.toml", "deps = []\n").file("app/a.txt", "MARK\n");
+    p.file(".ci/release.yml", "steps:\n  - run: acme build\n");
 
-    assert_eq!(p.check().finding_paths("acme/marker"), ["lib/a.txt"]);
+    let run = p.check();
+    assert_eq!(run.finding_paths("own/marker"), ["lib/a.txt"]);
+    assert_eq!(run.finding_paths("either/marker"), ["lib/a.txt"]);
+    run.no_finding("shipped/marker");
+
+    // the root's value and files stand for every unit where `in` names the repository
+    p.file("deps.toml", "library = true\ndeps = []\n").file(".ci/release.yml", "steps:\n  - run: acme publish\n");
+    let run = p.check();
+    assert_eq!(run.finding_paths("own/marker"), ["lib/a.txt"]);
+    assert_eq!(run.finding_paths("either/marker"), ["app/a.txt", "lib/a.txt"]);
+    assert_eq!(run.finding_paths("shipped/marker"), ["app/a.txt", "lib/a.txt"]);
 }
 
 #[test]
-fn s03_38_published_needs_evidence_in_ci_or_a_file() {
+fn s03_73_each_package_of_a_condition_has_its_versions() {
     let p = Project::new();
-    p.pack(&deps_ecosystem(json!({"publish": [{"ecosystem": "acmedeps", "ci": [".ci/*.yml"], "matches": "acme publish", "files": ["PUBLISHED"]}]})));
-    p.pack(&marked_when("acme", json!({"published": "acmedeps"})));
-    p.file("a.txt", "MARK\n").file(".ci/release.yml", "steps:\n  - run: acme build\n");
-    assert!(!active_at_root(&p, "acme"));
+    p.pack(&deps_ecosystem(json!({})));
+    p.pack(&marked_when("one", json!({"dep": ["acmedeps:one >=2", "acmedeps:two <2"]})));
+    p.pack(&marked_when("extra", json!({"dep": "acme-extra:*"})));
+    p.pack(&marked_when("extra-one", json!({"dep": "acme-extra:one"})));
+    p.file("a.txt", "MARK\n").file("deps.toml", "deps = [\"one==1.0\", \"two==2.0\"]\n");
+    // `one` and `two` are there, each outside its own range; the source declares nothing
+    assert!(!active_at_root(&p, "one"));
+    assert!(!active_at_root(&p, "extra"));
 
-    p.file(".ci/release.yml", "steps:\n  - run: acme publish --token x\n");
-    assert!(active_at_root(&p, "acme"));
-
-    p.file(".ci/release.yml", "steps: []\n").file("PUBLISHED", "");
-    assert!(active_at_root(&p, "acme"));
+    p.file("deps.toml", "deps = [\"one==1.0\", \"two==1.0\"]\n").file("extra.toml", "deps = [\"three==1.0\"]\n");
+    assert!(active_at_root(&p, "one"));
+    assert!(active_at_root(&p, "extra"));
+    assert!(!active_at_root(&p, "extra-one"));
 }

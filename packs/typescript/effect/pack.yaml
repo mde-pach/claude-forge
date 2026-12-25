@@ -1,6 +1,6 @@
 description: Effect programs (Effect.gen generators).
 when:
-  dep: {ecosystem: npm, name: effect}
+  dep: npm:effect
 norms:
   - text: |
       Effect: inside `Effect.gen`, effects are composed with `yield*`; `Effect.runPromise` / `runSync` / `runFork` run only at the edge of the program, never inside a generator.
@@ -11,7 +11,7 @@ migrations:
     from: Effect 3
     to: Effect 4
     when:
-      dep: {ecosystem: npm, name: effect, version: "<4.0.0-0"}
+      dep: npm:effect <4.0.0-0
     guide: |
       Effect 4 versions the whole ecosystem together. Bump `effect` and every `@effect/*` package to the same 4.x.
       `@effect/platform`, `@effect/rpc` and `@effect/cluster` are merged into `effect`.

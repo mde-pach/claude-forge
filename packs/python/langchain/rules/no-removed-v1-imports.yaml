@@ -3,7 +3,7 @@ description: "No import from a langchain module that langchain 1.0 removed (Modu
 # docs.langchain.com/oss/python/migrate/langchain-v1 "Legacy code moved to langchain-classic"
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: langchain, version: '>=1.0.0'}
+  dep: pypi:langchain >=1.0.0
 enforce:
   - tool:
       tool: ruff

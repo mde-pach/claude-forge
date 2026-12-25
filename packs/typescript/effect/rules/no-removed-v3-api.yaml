@@ -25,7 +25,7 @@ enforce:
                   - has: {field: source, regex: "^[\"']effect/(Effect|Context)[\"']$"}
                   - has: {stopBy: end, kind: namespace_import, has: {kind: identifier, regex: "^(Effect|Context)$"}}
 when:
-  dep: {ecosystem: npm, name: effect, version: '>=4.0.0'}
+  dep: npm:effect >=4.0.0
 tests:
   match:
     - files:

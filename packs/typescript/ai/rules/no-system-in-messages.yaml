@@ -21,7 +21,7 @@ enforce:
       where:
         F: {declared: {package: ai, name: [generateText, streamText]}}
 when:
-  dep: {ecosystem: npm, name: ai, version: '>=7.0.0'}
+  dep: npm:ai >=7.0.0
 tests:
   match:
     - files:

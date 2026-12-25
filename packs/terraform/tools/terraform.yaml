@@ -27,7 +27,7 @@ description: Terraform, from PATH, else Forge's pin
 source: [path, pinned]
 substitutes:
   - {tool: tofu, when: {files: ['**/*.tofu']}}
-  - {tool: tofu, when: {content: {files: ['**/*.terraform.lock.hcl'], pattern: registry\.opentofu\.org/}}}
+  - {tool: tofu, when: {files: ['**/*.terraform.lock.hcl'], content: registry\.opentofu\.org/}}
 releases:
   covers: 1.0.0
   tested: 1.17.0

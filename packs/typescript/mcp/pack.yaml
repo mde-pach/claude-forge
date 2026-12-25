@@ -1,6 +1,6 @@
 description: Model Context Protocol servers (TypeScript SDK).
 when:
-  dep: {ecosystem: npm, name: ['@modelcontextprotocol/sdk', '@modelcontextprotocol/server']}
+  dep: [npm:@modelcontextprotocol/sdk, npm:@modelcontextprotocol/server]
 norms:
   - text: |
       MCP: a server on the stdio transport writes only JSON-RPC to stdout; logs go to stderr (`console.error`), and a file importing `StdioServerTransport` has no `console.log` / `info` / `debug` or `process.stdout.write`.
@@ -9,7 +9,7 @@ migrations:
     from: MCP TypeScript SDK 1 (@modelcontextprotocol/sdk)
     to: MCP TypeScript SDK 2 (@modelcontextprotocol/server, /client)
     when:
-      dep: {ecosystem: npm, name: '@modelcontextprotocol/sdk'}
+      dep: npm:@modelcontextprotocol/sdk
     guide: |
       Run `npx @modelcontextprotocol/codemod@latest v1-to-v2 .` on a clean tree. Then fix each `@mcp-codemod-error` marker
       (`grep -rn '@mcp-codemod-error' .`) and run your formatter. v2 needs Node 20.

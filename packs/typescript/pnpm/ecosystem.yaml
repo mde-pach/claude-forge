@@ -1,9 +1,9 @@
 signals:
   js.pm:
     - {rank: 21, value: pnpm, when: {files: [pnpm-lock.yaml]}}
-    - {rank: 31, value: pnpm, when: {files: {globs: [pnpm-lock.yaml], in: [project]}}}
+    - {rank: 31, value: pnpm, when: {files: [pnpm-lock.yaml], in: [project]}}
     - {rank: 40, value: pnpm, when: {files: [pnpm-workspace.yaml]}}
-    - {rank: 50, value: pnpm, when: {files: {globs: [pnpm-workspace.yaml], in: [project]}}}
+    - {rank: 50, value: pnpm, when: {files: [pnpm-workspace.yaml], in: [project]}}
 locks:
   - {rank: 20, ecosystem: npm, manager: pnpm, lock: pnpm-lock.yaml, creates: true, manifest: package.json, reader: pnpm-lock}
 workspaces:
@@ -17,6 +17,10 @@ environments:
     manager: pnpm
     when:
       any:
-        - key: {file: pnpm-workspace.yaml, at: nodeLinker, equals: pnp}
-        - key: {file: .npmrc, format: kv-lines, at: node-linker, equals: pnp}
+        - key: nodeLinker
+          file: pnpm-workspace.yaml
+          equals: pnp
+        - key: node-linker
+          file: .npmrc
+          equals: pnp
     launch: [pnpm, exec, "{tool}"]

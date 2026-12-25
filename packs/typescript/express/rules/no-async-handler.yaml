@@ -8,7 +8,7 @@ enforce:
           - {kind: import_statement, has: {field: source, regex: "^[\"'](express-async-handler|express-promise-router)[\"']$"}}
           - {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, has: {kind: string, regex: "^[\"'](express-async-handler|express-promise-router)[\"']$"}}]}
 when:
-  dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+  dep: npm:express >=5.0.0
 tests:
   match: [files: {example.ts: "import asyncHandler from \"express-async-handler\";\n"}, files: {example.ts: "const Router = require(\"express-promise-router\");\n"}]
   no_match: [files: {example.ts: "import { Router } from \"express\";\n"}, files: {example.ts: "import { asyncHandler } from \"./lib/async-handler\";\n"}]

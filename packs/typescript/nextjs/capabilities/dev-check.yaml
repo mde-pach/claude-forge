@@ -6,7 +6,7 @@ relevant:
   - The task is to find why a Next.js page or route errors at runtime.
 deliver: on-demand
 when:
-  dep: {ecosystem: npm, name: next, version: '>=16.3.0'}
+  dep: npm:next >=16.3.0
 text: |
   `next dev` (with Turbopack) answers MCP requests at `/_next/mcp` about the running app.
 

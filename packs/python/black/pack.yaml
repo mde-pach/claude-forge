@@ -4,9 +4,11 @@ description: black formats the project's Python (black --check).
 # (`skip-string-normalization`, `line-length`) is the one written.
 when:
   any:
-    - key: {file: pyproject.toml, at: tool.black}
-    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/psf/black(-pre-commit-mirror)?(\.git)?\s*$'}
-    - dep: {ecosystem: pypi, name: black}
+    - key: tool.black
+      file: pyproject.toml
+    - files: [.pre-commit-config.yaml]
+      content: 'repo:\s*https://github\.com/psf/black(-pre-commit-mirror)?(\.git)?\s*$'
+    - dep: pypi:black
 norms:
   - tools: [black]
     text: |

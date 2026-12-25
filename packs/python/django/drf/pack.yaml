@@ -1,6 +1,6 @@
 description: Django REST framework serializers and permissions.
 when:
-  dep: {ecosystem: pypi, name: djangorestframework}
+  dep: pypi:djangorestframework
 norms:
   - text: |
       Django REST framework. A `ModelSerializer`'s `Meta.fields` lists the fields (not `fields = "__all__"`). Fields the client must not set are in `read_only_fields`.

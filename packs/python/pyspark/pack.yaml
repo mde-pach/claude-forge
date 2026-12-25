@@ -1,12 +1,12 @@
 description: PySpark jobs and Spark DataFrames.
 when:
-  dep: {ecosystem: pypi, name: [pyspark, databricks-connect]}
+  dep: [pypi:pyspark, pypi:databricks-connect]
 migrations:
   - name: pyspark-4
     from: PySpark 3
     to: PySpark 4
     when:
-      dep: {ecosystem: pypi, name: pyspark, version: "<4.0.0"}
+      dep: pypi:pyspark <4.0.0
     guide: |
       Read the official PySpark upgrade guide's sections from your 3.x minor up to "3.5 to 4.0", in order.
       - 4.0 needs Python 3.9+, pandas 2.0.0+, NumPy 1.21+ and PyArrow 11.0.0+.

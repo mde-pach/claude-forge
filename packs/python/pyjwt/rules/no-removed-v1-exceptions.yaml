@@ -3,7 +3,7 @@ description: "No PyJWT 1 exception alias that 2.0 removed: ExpiredSignature, Inv
 # and 2.15.1's do not
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: pyjwt, version: '>=2.0.0'}
+  dep: pypi:pyjwt >=2.0.0
 enforce:
   - tool:
       tool: ruff

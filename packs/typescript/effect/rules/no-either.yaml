@@ -9,7 +9,7 @@ enforce:
             inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']effect[\"']$"}}
           - {kind: import_statement, has: {field: source, regex: "^[\"']effect/Either[\"']$"}}
 when:
-  dep: {ecosystem: npm, name: effect, version: '>=4.0.0'}
+  dep: npm:effect >=4.0.0
 tests:
   match:
     - files:

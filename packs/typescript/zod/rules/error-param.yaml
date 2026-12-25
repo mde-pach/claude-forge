@@ -13,7 +13,7 @@ enforce:
               kind: call_expression
               has: {field: function, regex: "^z\\."}
 when:
-  dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+  dep: npm:zod >=4.0.0
 tests:
   match: [files: {example.ts: "const S = z.string().min(5, { message: \"too short\" });"}, files: {example.ts: "const E = z.email({ message: \"bad email\" });"}, files: {example.ts: "const N = z.number({ required_error: \"required\" });"}]
   no_match: [files: {example.ts: "const S = z.string().min(5, { error: \"too short\" });"}, files: {example.ts: "const S = z.string().min(5, \"too short\");"}, files: {example.ts: "toast({ message: \"saved\" });"}, files: {example.ts: "form.setError(\"email\", { message: \"taken\" });"}]

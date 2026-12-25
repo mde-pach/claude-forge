@@ -4,11 +4,14 @@ description: isort sorts the project's Python imports (isort --check-only).
 # stays Forge's recommendation (the tool's `preferred` move), never run over the project's isort.
 when:
   any:
-    - key: {file: pyproject.toml, at: tool.isort}
+    - key: tool.isort
+      file: pyproject.toml
     - files: [.isort.cfg]
-    - content: {files: [setup.cfg, tox.ini], pattern: '^\[(tool:)?isort\]\s*$'}
-    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA)/isort(\.git)?\s*$'}
-    - dep: {ecosystem: pypi, name: isort}
+    - files: [setup.cfg, tox.ini]
+      content: '^\[(tool:)?isort\]\s*$'
+    - files: [.pre-commit-config.yaml]
+      content: 'repo:\s*https://github\.com/(pycqa|PyCQA)/isort(\.git)?\s*$'
+    - dep: pypi:isort
 norms:
   - tools: [isort]
     text: |

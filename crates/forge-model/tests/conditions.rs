@@ -47,7 +47,8 @@ impl ReadFile for Files {
 )]
 fn truth(when: Value, files: &[(&str, &str)]) -> Truth {
     let load = Load::new();
-    load.pack(&Pack::new("c").when(when));
+    let sources = json!({"description": "The sources.", "files": ["src/**"]});
+    load.pack(&Pack::new("c").when(when).role("acme-sources", sources));
     let catalog = load.catalog().unwrap_or_else(|e| panic!("the condition loads: {e}"));
     let files: BTreeMap<String, String> = files.iter().map(|(p, t)| ((*p).to_owned(), (*t).to_owned())).collect();
     let repo = RepoFiles::new(files.keys().cloned().collect(), Box::new(Files(files)));
@@ -72,22 +73,25 @@ const REPO: &[(&str, &str)] = &[
 #[case::s03_16_hidden_by_wildcard(json!({"files": ["**/*.yml"]}), Truth::False)]
 #[case::s03_16_hidden_named(json!({"files": [".github/**/*.yml"]}), Truth::True)]
 #[case::directory_glob(json!({"files": ["src/"]}), Truth::True)]
-#[case::content(json!({"content": {"files": ["**/*.py"], "pattern": "TODO"}}), Truth::True)]
-#[case::content_anchored(json!({"content": {"files": ["**/*.py"], "pattern": "^TODO"}}), Truth::False)]
-#[case::key_holds(json!({"key": {"file": "pyproject.toml", "at": "tool.ruff"}}), Truth::True)]
-#[case::key_missing(json!({"key": {"file": "pyproject.toml", "at": "tool.black"}}), Truth::False)]
-#[case::key_equals(json!({"key": {"file": "pyproject.toml", "at": "tool.ruff.line-length", "equals": 100}}), Truth::True)]
-#[case::key_is(json!({"key": {"file": "package.json", "at": "private", "is": "bool"}}), Truth::True)]
-#[case::key_is_other(json!({"key": {"file": "package.json", "at": "name", "is": "list"}}), Truth::False)]
-#[case::key_matches(json!({"key": {"file": "pyproject.toml", "at": "tool.ruff.select", "matches": "^E$"}}), Truth::True)]
-#[case::key_file_parses(json!({"key": {"file": "package.json", "at": ""}}), Truth::True)]
-#[case::key_file_absent(json!({"key": {"file": "setup.cfg", "at": ""}}), Truth::False)]
-#[case::s03_2_mapping_is_all(json!({"files": ["**/*.py"], "content": {"files": ["README.md"], "pattern": "nope"}}), Truth::False)]
+#[case::content(json!({"files": ["**/*.py"], "content": "TODO"}), Truth::True)]
+#[case::content_anchored(json!({"files": ["**/*.py"], "content": "^TODO"}), Truth::False)]
+#[case::key_holds(json!({"key": "tool.ruff", "file": "pyproject.toml"}), Truth::True)]
+#[case::key_missing(json!({"key": "tool.black", "file": "pyproject.toml"}), Truth::False)]
+#[case::key_equals(json!({"key": "tool.ruff.line-length", "file": "pyproject.toml", "equals": 100}), Truth::True)]
+#[case::key_is(json!({"key": "private", "file": "package.json", "is": "bool"}), Truth::True)]
+#[case::key_is_other(json!({"key": "name", "file": "package.json", "is": "list"}), Truth::False)]
+#[case::key_matches(json!({"key": "tool.ruff.select", "file": "pyproject.toml", "matches": "^E$"}), Truth::True)]
+#[case::key_file_parses(json!({"key": "", "file": "package.json"}), Truth::True)]
+#[case::key_file_absent(json!({"key": "", "file": "setup.cfg"}), Truth::False)]
+#[case::s03_2_mapping_is_all(json!({"files": ["**/*.py"], "key": "tool.black", "file": "pyproject.toml"}), Truth::False)]
 #[case::all(json!({"all": [{"files": ["**/*.py"]}, {"files": ["README.md"]}]}), Truth::True)]
 #[case::any(json!({"any": [{"files": ["**/*.rs"]}, {"files": ["README.md"]}]}), Truth::True)]
 #[case::any_none(json!({"any": [{"files": ["**/*.rs"]}, {"files": ["*.go"]}]}), Truth::False)]
 #[case::not(json!({"not": {"files": ["**/*.rs"]}}), Truth::True)]
 #[case::not_not(json!({"not": {"not": {"files": ["**/*.py"]}}}), Truth::True)]
+#[case::one_for_a_list(json!({"files": "README.md"}), Truth::True)]
+#[case::role(json!({"files": ["@acme-sources"]}), Truth::True)]
+#[case::role_out(json!({"files": ["**/*.py", "!@acme-sources"]}), Truth::False)]
 #[case::exclusion(json!({"files": ["**/*.py", "!src/**"]}), Truth::False)]
 fn condition_at_plan_time(#[case] when: Value, #[case] want: Truth) {
     assert_eq!(truth(when, REPO), want);

@@ -2,7 +2,7 @@ description: "The wrangler types output (file role @wrangler-types) was generate
 enforce:
   - run:
       phase: codegen
-      when: {roles: [wrangler-types]}
+      when: {files: ["@wrangler-types"]}
       whole:
         shell: |
           rc=0
@@ -10,7 +10,7 @@ enforce:
           exit $rc
       when_changed: ["@wrangler-config", "@wrangler-types"]
 when:
-  dep: {ecosystem: npm, name: wrangler, version: '>=4.153.0'}
+  dep: npm:wrangler >=4.153.0
 tests:
   match:
     # a binding added to the config, the types not regenerated

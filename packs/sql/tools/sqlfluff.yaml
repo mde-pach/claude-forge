@@ -44,8 +44,10 @@ operations:
       when:
         any:
           - files: [.sqlfluff]
-          - content: {files: [pyproject.toml], pattern: '^\[tool\.sqlfluff(\]|\.)'}
-          - content: {files: [setup.cfg, tox.ini], pattern: '^\[sqlfluff(\]|:)'}
+          - files: [pyproject.toml]
+            content: '^\[tool\.sqlfluff(\]|\.)'
+          - files: [setup.cfg, tox.ini]
+            content: '^\[sqlfluff(\]|:)'
       exit: {ok: [0], found: [1]}
       findings:
         annotations: true

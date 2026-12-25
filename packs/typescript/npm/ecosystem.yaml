@@ -5,8 +5,10 @@ signals:
       value: npm
       when:
         any:
-          - files: {globs: [package-lock.json], in: [project]}
-          - files: {globs: [npm-shrinkwrap.json], in: [project]}
+          - files: [package-lock.json]
+            in: [project]
+          - files: [npm-shrinkwrap.json]
+            in: [project]
 locks:
   # npm reads npm-shrinkwrap.json, the same format, before package-lock.json
   - {rank: 39, ecosystem: npm, manager: npm, lock: npm-shrinkwrap.json, manifest: package.json, reader: npm-lock}
@@ -17,5 +19,5 @@ environments:
   # (docs.npmjs.com/cli/v11/commands/npm-exec)
   - ecosystem: npm
     manager: npm
-    when: {key: {file: .npmrc, format: kv-lines, at: bin-links, equals: "false"}}
+    when: {key: bin-links, file: .npmrc, equals: "false"}
     launch: [npm, exec, --no, --, "{tool}"]

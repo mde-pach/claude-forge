@@ -19,6 +19,7 @@ use forge_project::packs::Origin;
 use forge_project::packs::ids::Decidable;
 use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::Level;
+use forge_project::packs::model::values::{LiteralPath, Pattern};
 use forge_tools::audit::AuditStatus;
 use forge_tools::{Resolutions, ToolSpecs};
 
@@ -96,29 +97,24 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
     fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
         format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
     }
-    fn range(r: Option<&forge_core::version::VersionRange>) -> String {
-        r.map(|r| format!(" {r}")).unwrap_or_default()
+    fn lines(content: Option<&Pattern>) -> String {
+        content.map(|c| format!(" /{c}/")).unwrap_or_default()
     }
     let arg = match atom {
-        Atom::Files { globs, .. } | Atom::Sources(globs) => list(globs.patterns()),
-        Atom::Content { files, pattern, .. } => format!("{} /{pattern}/", list(files.patterns())),
+        Atom::Files { files, content, .. } => format!("{}{}", list(files.patterns()), lines(content.as_ref())),
+        Atom::LocalFiles { files, content, .. } => {
+            format!("{}{}", list(files.iter().map(LiteralPath::as_str)), lines(content.as_ref()))
+        }
         Atom::Key(k) => {
             let at = k.at.to_string();
             if at.is_empty() { k.file.clone() } else { format!("{} {at}", k.file) }
         }
-        Atom::Dep { names, range: r, .. } => format!("{}{}", names.join(" | "), range(r.as_ref())),
-        Atom::Declares(s) => s.to_string(),
-        Atom::Library(e) | Atom::Published(e) => e.to_string(),
+        Atom::Dep { packages, .. } => packages.iter().map(|on| on.package.to_string()).collect::<Vec<_>>().join(" | "),
         Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),
         Atom::Packs(p) => list(p),
-        Atom::Roles(r) => list(r),
         Atom::Rules(r) => list(r),
         Atom::Configured(t) => list(t),
-        Atom::Env { var, matches } => match matches {
-            Some(m) => format!("{var} /{m}/"),
-            None => var.clone(),
-        },
-        Atom::LocalFile { file, .. } => file.clone(),
+        Atom::Env { var, matches } => format!("{var} /{matches}/"),
         Atom::Environment(e) => e.to_string(),
         Atom::Unit(k) => list(k),
     };

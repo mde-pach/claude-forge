@@ -19,7 +19,7 @@ enforce:
         Q: {type: {package: django, name: [QuerySet, BaseManager]}}
       needs: [{ecosystem: pypi, name: django-stubs}]
 when:
-  dep: {ecosystem: pypi, name: django, version: '>=6.1'}
+  dep: pypi:django >=6.1
 tests:
   match:
     - files:

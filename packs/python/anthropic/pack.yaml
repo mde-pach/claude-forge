@@ -1,13 +1,13 @@
 description: Anthropic Python SDK (its rules hold on every release; releases before 2 are pointed to the next major).
 when:
   # any anthropic: the rules are about models, headers and the SDK's streaming guard, not one major
-  dep: {ecosystem: pypi, name: anthropic}
+  dep: pypi:anthropic
 migrations:
   - name: anthropic-1
     from: anthropic 0.x
     to: anthropic 1
     when:
-      dep: {ecosystem: pypi, name: anthropic, version: "<1.0.0"}
+      dep: pypi:anthropic <1.0.0
     guide: |
       `pip install --upgrade "anthropic>=1,<2"` (Python 3.10 at least); a type checker then flags most of what follows.
       - The HTTP layer is `httpx2`: an `httpx.Client` or transport passed to the client comes from `httpx2` (or call
@@ -21,7 +21,7 @@ migrations:
     from: anthropic 1
     to: anthropic 2 (API version 2026-10-21)
     when:
-      dep: {ecosystem: pypi, name: anthropic, version: ">=1.0.0 <2.0.0"}
+      dep: pypi:anthropic >=1.0.0 <2.0.0
     guide: |
       anthropic 2.0.0 sends API version 2026-10-21; follow the upgrade steps in order.
       - A document block placed directly in an assistant message is a 400 error: send documents in user messages.

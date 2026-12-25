@@ -1,12 +1,12 @@
 description: orjson, whose known vulnerabilities upstream does not fix (the move to meteorjson, then off it).
 when:
-  dep: {ecosystem: pypi, name: orjson}
+  dep: pypi:orjson
 migrations:
   - name: meteorjson
     from: orjson
     to: meteorjson (Trail of Bits' patched fork), then the standard json module or jiter
     when:
-      dep: {ecosystem: pypi, name: orjson}
+      dep: pypi:orjson
     guide: |
       orjson has unpatched critical vulnerabilities (PYSEC-2026-4403 to 4406: code execution when serializing untrusted
       data, forged keys when parsing untrusted JSON) in 3.13.0 and back to at least 3.10.6; do not downgrade. Trail of

@@ -1,12 +1,12 @@
 description: Agents built with Google's Agent Development Kit (ADK).
 when:
-  dep: {ecosystem: pypi, name: google-adk}
+  dep: pypi:google-adk
 migrations:
   - name: google-adk-2
     from: ADK Python 1.x
     to: ADK Python 2
     when:
-      dep: {ecosystem: pypi, name: google-adk, version: "<2.0.0"}
+      dep: pypi:google-adk <2.0.0
     guide: |
       ADK 2.0 runs agents, tools and functions as nodes of a workflow graph; read the "ADK Python 1.x compatibility
       with 2.x" section first.

@@ -17,7 +17,7 @@ enforce:
       where:
         R: {type: {package: express-serve-static-core, name: IRouter}}
 when:
-  dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+  dep: npm:express >=5.0.0
 tests:
   match:
     - files:

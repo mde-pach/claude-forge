@@ -1,12 +1,12 @@
 description: marshmallow schemas (the move to marshmallow 4).
 when:
-  dep: {ecosystem: pypi, name: marshmallow}
+  dep: pypi:marshmallow
 migrations:
   - name: marshmallow-4
     from: marshmallow 3
     to: marshmallow 4
     when:
-      dep: {ecosystem: pypi, name: marshmallow, version: "<4.0.0"}
+      dep: pypi:marshmallow <4.0.0
     guide: |
       First upgrade to the latest 3.x and fix its deprecation warnings: 4.0 removes the APIs deprecated in 3.x.
       - `default=`/`missing=` on fields are gone: use `dump_default=`/`load_default=`; field metadata goes in `metadata={...}`.

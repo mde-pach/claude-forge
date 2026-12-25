@@ -2,7 +2,7 @@ description: "No Polars method that 2.0 removed (AttributeError): DataFrame/Lazy
 # docs.pola.rs/releases/upgrade/2/ "Removed" table; 1.0.0's wheel defines these methods, 2.0.0's and 2.2.0's do not
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: polars, version: '>=2.0.0'}
+  dep: pypi:polars >=2.0.0
 enforce:
   - ast-grep:
       rule: {pattern: "$F.$M($$$)"}

@@ -1,12 +1,12 @@
 description: boto (2.x), no longer maintained and replaced by Boto3.
 when:
-  dep: {ecosystem: pypi, name: boto}
+  dep: pypi:boto
 migrations:
   - name: boto3
     from: boto 2.x
     to: boto3
     when:
-      dep: {ecosystem: pypi, name: boto}
+      dep: pypi:boto
     guide: |
       boto is no longer maintained and is replaced by Boto3. The two can live side by side, so migrate module by module:
       new code in Boto3, existing calls moved piece by piece, then remove `boto`.

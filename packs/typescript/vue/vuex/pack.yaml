@@ -1,12 +1,12 @@
 description: Vuex, replaced by Pinia as Vue's official store (the move).
 when:
-  dep: {ecosystem: npm, name: vuex}
+  dep: npm:vuex
 migrations:
   - name: pinia-from-vuex
     from: Vuex 3 or 4
     to: Pinia
     when:
-      dep: {ecosystem: npm, name: vuex}
+      dep: npm:vuex
     guide: |
       Pinia is now Vue's official state management library. Vuex 3 and 4 are maintained but unlikely to gain features.
       Both can be installed together, so the move can go one module at a time.

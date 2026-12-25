@@ -10,7 +10,7 @@ enforce:
             inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@mikro-orm/(core|sql|postgresql|mysql|mariadb|sqlite|libsql|mssql|mongodb)[\"']$"}}
           - {kind: import_statement, has: {field: source, regex: "^[\"']@mikro-orm/knex[\"']$"}}
 when:
-  dep: {ecosystem: npm, name: '@mikro-orm/core', version: '>=7.0.0'}
+  dep: npm:@mikro-orm/core >=7.0.0
 tests:
   match:
     - files:

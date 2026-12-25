@@ -45,7 +45,7 @@ operations:
 usage: {exit: [2], pattern: "^Error: (No such option|Invalid value|Got unexpected extra argument)"}
 errors: {stream: stderr, lines: '^error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
-needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+needs: [pypi:python >=3.0.0]
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings
   summary:

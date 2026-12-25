@@ -1,12 +1,12 @@
 description: "@azure/openai 1.x (OpenAIClient), superseded by AzureOpenAI from the openai package (the move)."
 when:
-  dep: {ecosystem: npm, name: '@azure/openai', version: "<2.0.0"}
+  dep: npm:@azure/openai <2.0.0
 migrations:
   - name: openai-azure-client
     from: "@azure/openai 1.x (OpenAIClient)"
     to: "openai's AzureOpenAI"
     when:
-      dep: {ecosystem: npm, name: '@azure/openai', version: "<2.0.0"}
+      dep: npm:@azure/openai <2.0.0
     guide: |
       `AzureOpenAI` from the `openai` package is now the preferred JavaScript client for Azure OpenAI.
       - Construct `new AzureOpenAI({ azureADTokenProvider, deployment, apiVersion })`. The API version is required.

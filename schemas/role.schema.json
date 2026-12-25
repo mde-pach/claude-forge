@@ -452,7 +452,6 @@
       "type": "string",
       "enum": [
         "vendored",
-        "non_source",
         "excluded",
         "tests",
         "prose",

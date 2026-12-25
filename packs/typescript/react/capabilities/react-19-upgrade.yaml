@@ -5,7 +5,7 @@ relevant:
   - The task is to upgrade React from version 18 to version 19.
 deliver: on-demand
 when:
-  dep: {ecosystem: npm, name: react, version: <19.0.0}
+  dep: npm:react <19.0.0
 text: |
   1. Start from a clean working tree. Upgrade first to the latest React 18.3, run the app and the tests, and read the deprecation warnings it prints.
   2. Upgrade the packages: `react`, `react-dom` and, with TypeScript, `@types/react` and `@types/react-dom` to 19.

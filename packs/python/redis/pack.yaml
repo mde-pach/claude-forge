@@ -1,6 +1,6 @@
 description: redis-py clients.
 when:
-  dep: {ecosystem: pypi, name: [redis, aioredis]}
+  dep: [pypi:redis, pypi:aioredis]
 norms:
   - text: |
       redis-py. Iterate keys with `scan_iter(match=...)`, never `KEYS`; asyncio clients (`redis.asyncio`) are closed with `await r.aclose()`.
@@ -11,13 +11,13 @@ norms:
       (5 s by default) raises `TimeoutError`: keep its `timeout` below it, or give the worker's client a larger
       `socket_timeout`.
     when:
-      dep: {ecosystem: pypi, name: redis, version: ">=8.0.0"}
+      dep: pypi:redis >=8.0.0
 migrations:
   - name: redis-py
     from: aioredis
     to: redis-py's asyncio client
     when:
-      dep: {ecosystem: pypi, name: aioredis}
+      dep: pypi:aioredis
     guide: |
       aioredis is archived (last release 2.0.1); its API lives on in redis-py 4.2 and later as `redis.asyncio`.
       - Replace the `aioredis` dependency with `redis` and `import aioredis` with `from redis import asyncio as aioredis`
@@ -28,7 +28,7 @@ migrations:
     from: a redis-py older than 8
     to: redis-py 8
     when:
-      dep: {ecosystem: pypi, name: redis, version: "<8.0.0"}
+      dep: pypi:redis <8.0.0
     guide: |
       redis-py 8 changes the defaults of every client:
       - RESP3 is the protocol: pass `protocol=2` where code reads RESP2 reply shapes (lists for hashes, …) until it is

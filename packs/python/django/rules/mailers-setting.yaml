@@ -7,7 +7,7 @@ enforce:
         has: {field: left, kind: identifier, regex: "^EMAIL_(BACKEND|HOST|PORT|HOST_USER|HOST_PASSWORD|USE_TLS|USE_SSL|TIMEOUT|FILE_PATH|SSL_CERTFILE|SSL_KEYFILE)$"}
         inside: {kind: expression_statement, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}
 when:
-  dep: {ecosystem: pypi, name: django, version: '>=6.1'}
+  dep: pypi:django >=6.1
 tests:
   match:
     - files:

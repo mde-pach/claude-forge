@@ -36,7 +36,7 @@ pub fn facts_pack() -> Pack {
             "acme.kind": {"description": "Which flag file the unit holds.", "otherwise": "none"},
         },
         "signals": {
-            "acme.mode": [{"rank": 10, "value": "on", "when": {"env": {"var": "ACME_MODE"}}}],
+            "acme.mode": [{"rank": 10, "value": "on", "when": {"env": {"ACME_MODE": "."}}}],
             "acme.kind": [
                 {"rank": 10, "value": "a", "when": {"files": ["a.flag"]}},
                 {"rank": 20, "value": "b", "when": {"files": ["b.flag"]}},
@@ -49,7 +49,7 @@ pub fn facts_pack() -> Pack {
 /// in `deps.toml` (`deps = [...]`, rank 10, strict) and `extra.toml` (rank 20), locks `deps.lock` (rank 10) and
 /// `other.lock` (rank 20) of `[[package]]` tables, and a unit per directory holding `deps.toml`; its code is
 /// python's (`requirements`, `pep503`, `toml-packages`), which a project pack may name (02.44). `extra` is merged
-/// over the ecosystem file (`libraries`, `publish`, ...).
+/// over the ecosystem file (`signals`, `managers`, ...).
 pub fn deps_ecosystem(extra: Value) -> Pack {
     let eco = json!({
         "ecosystems": {"acmedeps": {"description": "Test packages.", "names": "pep503", "manager": "acmedeps.pm"}},

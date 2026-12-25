@@ -1,6 +1,6 @@
 description: Clients generated from an OpenAPI document (openapi-typescript, orval, @hey-api/openapi-ts) stay in sync with it.
 when:
-  dep: {ecosystem: npm, name: [openapi-typescript, orval, '@hey-api/openapi-ts']}
+  dep: [npm:openapi-typescript, npm:orval, npm:@hey-api/openapi-ts]
 norms:
   - text: |
       The API client is generated from the OpenAPI document by a package.json script (openapi-typescript, orval or @hey-api/openapi-ts); generated files say so in their header.

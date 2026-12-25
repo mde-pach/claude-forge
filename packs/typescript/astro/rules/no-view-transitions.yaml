@@ -4,7 +4,7 @@ enforce:
   - grep:
       pattern: "<ViewTransitions([\\s/>]|$)|[{,\\s]ViewTransitions\\s*[},].*astro:transitions"
 when:
-  dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
+  dep: npm:astro >=5.0.0
 tests:
   match:
     - files:

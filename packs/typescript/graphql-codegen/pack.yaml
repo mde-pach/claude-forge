@@ -1,6 +1,6 @@
 description: GraphQL Code Generator (generated types up to date).
 when:
-  dep: {ecosystem: npm, name: '@graphql-codegen/cli'}
+  dep: npm:@graphql-codegen/cli
 norms:
   - tools: [graphql-codegen]
     text: |

@@ -910,7 +910,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `version` | map | How the version is read. |
 | `releases` | map | The releases it covers, what was read about them, and the moves between them. Without it, the tool is found and reported but not driven. |
 | `operations` | map op → declaration | Required with `releases`. |
-| `needs` | list | `{ecosystem, name, from}`: a dependency (the project's language) it works from `from` on; below it, the tool is outside its span (06.158). |
+| `needs` | list of package | What it works with, each with its versions (chapter 02, Package): `pypi:python >=3.0.0`. A project declaring another version of one puts the tool outside its span (06.158). |
 | `preferred` | map | `{tool, guide, sources}`: the tool Forge prefers to this one for the same job, and the move to it (05.107). |
 | `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
 | `errors` | map | `{stream: stdout \| stderr, lines?: <regex>}`: the stream its errors are on, and the lines that say why it failed (06.73). Required with `operations`. |

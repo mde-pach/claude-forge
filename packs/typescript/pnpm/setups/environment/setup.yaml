@@ -5,7 +5,8 @@
 title: pnpm environment
 order: 5
 when:
-  files: {globs: [pnpm-lock.yaml], in: [unit, project]}
+  files: [pnpm-lock.yaml]
+  in: [unit, project]
   not: {environment: npm}
 actions:
   - operation: {tool: pnpm, op: sync}

@@ -1,6 +1,6 @@
 description: Hono routes (request validation, CORS).
 when:
-  dep: {ecosystem: npm, name: hono}
+  dep: npm:hono
 norms:
   - text: |
       Hono: request data is validated by middleware on the route, `zValidator("json" | "query" | "form" | "param", schema)` from `@hono/zod-validator` or `validator()` from `hono/validator`, and read back with `c.req.valid("json")` etc., which is typed.
@@ -13,13 +13,13 @@ norms:
   - text: |
       Hono 5: runtime adapters come from their own packages (`@hono/bun`, `@hono/aws-lambda`, `@hono/cloudflare-workers`, `@hono/vercel`, …), not `hono/<runtime>` subpaths.
     when:
-      dep: {ecosystem: npm, name: hono, version: ">=5.0.0"}
+      dep: npm:hono >=5.0.0
 migrations:
   - name: hono-5
     from: Hono 4
     to: Hono 5
     when:
-      dep: {ecosystem: npm, name: hono, version: "<5.0.0"}
+      dep: npm:hono <5.0.0
     guide: |
       Hono 5 is ESM only and needs Node 22.12+ on Node; TypeScript needs `moduleResolution` `bundler`, `node16` or
       `nodenext` (`node`/`node10` cannot resolve `hono/cookie` and the other subpaths).

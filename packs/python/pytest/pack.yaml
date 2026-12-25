@@ -1,6 +1,6 @@
 description: pytest runs and test integrity.
 when:
-  dep: {ecosystem: pypi, name: pytest}
+  dep: pypi:pytest
 code:
   - kind: setup-action
     name: settings

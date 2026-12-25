@@ -4,7 +4,7 @@ enforce:
   - grep:
       pattern: '(from|import)\s*\(?\s*["'']\$app/stores["'']'
 when:
-  dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=2.12.0'}
+  dep: npm:@sveltejs/kit >=2.12.0
 tests:
   match: [files: {example.svelte: "<script>\n  import { page } from '$app/stores';\n</script>\n\n<h1>{$page.url.pathname}</h1>\n"}, files: {example.svelte: "const { navigating } = await import(\"$app/stores\");\n"}]
   no_match: [files: {example.svelte: "<script>\n  import { page } from '$app/state';\n</script>\n\n<h1>{page.url.pathname}</h1>\n"}, files: {example.svelte: "// was: import { page } from $app/stores\nexport const x = 1;\n"}]

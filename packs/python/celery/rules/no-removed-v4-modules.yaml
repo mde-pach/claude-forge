@@ -3,7 +3,7 @@ description: "No celery.task or celery.utils.encoding: Celery 5.0 removed both m
 # have no celery/task and no celery/utils/encoding.py
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: celery, version: '>=5.0.0'}
+  dep: pypi:celery >=5.0.0
 enforce:
   - tool:
       tool: ruff

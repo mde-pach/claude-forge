@@ -2,7 +2,7 @@ description: "No OpenSSL.crypto CRL or signature API: pyOpenSSL 24.3.0 removed C
 # pyopenssl CHANGELOG.rst 24.3.0 "Backward-incompatible changes"; 24.3.0's OpenSSL/crypto.py defines none of them
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: pyopenssl, version: '>=24.3.0'}
+  dep: pypi:pyopenssl >=24.3.0
 enforce:
   - tool:
       tool: ruff

@@ -9,7 +9,8 @@ migrations:
       all:
         - files: ["**/.golangci.yml", "**/.golangci.yaml", "**/.golangci.toml", "**/.golangci.json"]
         - not:
-            content: {files: ["**/.golangci.yml", "**/.golangci.yaml", "**/.golangci.toml", "**/.golangci.json"], pattern: '^(version\s*[:=]\s*["'']?2|\s*"version"\s*:\s*"2")'}
+            files: ["**/.golangci.yml", "**/.golangci.yaml", "**/.golangci.toml", "**/.golangci.json"]
+            content: '^(version\s*[:=]\s*["'']?2|\s*"version"\s*:\s*"2")'
     guide: |
       `golangci-lint migrate` (run with a v2 binary) rewrites the config and saves the old one as
       `<name>.bck.<ext>`. It does not carry over comments, deprecated options or unknown fields: put the comments

@@ -5,14 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ids::{EcosystemId, FactName, IdError, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
-use crate::load::cond::{self, At, FactInfo};
+use crate::load::cond::FactInfo;
 use crate::load::{Ctx, find_cycle, globs};
 use crate::model::Owner;
 use crate::model::code::{FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
-    DepRead, DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Library, Lock, Publish, Signal,
-    SignalValue,
+    DepRead, DepSource, Ecosystem, EcosystemIndex, EnvEntry, Fact, Language, Lock, Signal, SignalValue,
 };
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
@@ -55,7 +54,7 @@ impl FactSeen {
             self.values.push(v.clone());
         }
         for (c, _) in s.when.iter().flat_map(|when| when.walk()) {
-            self.reads_machine |= c.kinds().any(|k| k.time() == EvalTime::Run);
+            self.reads_machine |= c.reads_machine();
             self.names.extend(c.facts.iter().flat_map(|f| f.keys()).filter_map(|f| FactName::parse(f).ok()));
         }
     }
@@ -245,7 +244,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
     let mut signals: BTreeMap<FactName, Vec<Ranked<Signal>>> = BTreeMap::new();
     let (mut deps, mut locks, mut runs) = (Vec::new(), Vec::new(), Vec::new());
     for f in &files {
-        let (wire, file) = (&f.wire, &f.file);
+        let wire = &f.wire;
         let ecosystems = valid(wire.ecosystems.as_ref(), EcosystemId::parse)
             .map(|(id, name, e)| (id.clone(), ecosystem(id, e, f, ptr("/ecosystems", name), ctx)));
         index.ecosystems.extend(ecosystems);
@@ -267,8 +266,6 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
             index.workspace_members.extend(ws.members.iter().flatten().cloned());
         }
-        index.libraries.extend(each(wire.libraries.as_ref(), "/libraries", |l, p| library(l, file, p, ctx)));
-        index.publish.extend(each(wire.publish.as_ref(), "/publish", |pb, p| publish(pb, file, p, ctx)));
         let languages = valid(wire.languages.as_ref(), LanguageId::parse)
             .filter_map(|(id, name, l)| Some((id.clone(), language(l, f, ptr("/languages", name), ctx)?)));
         index.languages.extend(languages);
@@ -441,21 +438,6 @@ fn check_managers<'e>(
             None => ctx.issues.error(file, pointer, format!("the ecosystem {eco} names no manager fact")),
         }
     }
-}
-
-/// One library: its `when` reads its file by default.
-fn library(l: &w::Library, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Library> {
-    let ecosystem = ctx.resolve::<EcosystemId>(&l.ecosystem, file, ptr(&p, "ecosystem"))?;
-    let at = At { file, pointer: ptr(&p, "when"), site: Site::Library, default_file: Some(&l.file) };
-    let when = cond::compile(Some(&l.when), &at, &mut ctx.names, &mut ctx.issues);
-    Some(Library { ecosystem, when })
-}
-
-/// One publish entry: its CI globs compile.
-fn publish(pb: &w::Publish, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Publish> {
-    let ecosystem = ctx.resolve::<EcosystemId>(&pb.ecosystem, file, ptr(&p, "ecosystem"))?;
-    let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&ptr(&p, "ci"), e.index), e.why)).ok();
-    Some(Publish { ecosystem, ci: ci?, matches: pb.matches.clone(), files: pb.files.clone().unwrap_or_default() })
 }
 
 /// One language: its file globs compile, its grammar is built in (03.41), its ecosystem and type tool

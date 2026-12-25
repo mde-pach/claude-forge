@@ -1,6 +1,6 @@
 description: Playwright end-to-end tests.
 when:
-  dep: {ecosystem: npm, name: '@playwright/test'}
+  dep: npm:@playwright/test
 norms:
   - tools: [playwright]
     text: |

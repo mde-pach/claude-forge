@@ -1,12 +1,12 @@
 description: Emotion 10 packages, renamed in Emotion 11 (the move).
 when:
-  dep: {ecosystem: npm, name: ['@emotion/core', emotion, emotion-theming, emotion-server, create-emotion, babel-plugin-emotion, jest-emotion]}
+  dep: [npm:@emotion/core, npm:emotion, npm:emotion-theming, npm:emotion-server, npm:create-emotion, npm:babel-plugin-emotion, npm:jest-emotion]
 migrations:
   - name: emotion-11
     from: Emotion 10 (@emotion/core, emotion, emotion-theming, …)
     to: Emotion 11 (@emotion/react, @emotion/css, …)
     when:
-      dep: {ecosystem: npm, name: ['@emotion/core', emotion, emotion-theming, emotion-server, create-emotion, babel-plugin-emotion, jest-emotion]}
+      dep: [npm:@emotion/core, npm:emotion, npm:emotion-theming, npm:emotion-server, npm:create-emotion, npm:babel-plugin-emotion, npm:jest-emotion]
     guide: |
       Emotion 11 renamed most user-facing packages: `@emotion/core` -> `@emotion/react`, `emotion` -> `@emotion/css`,
       `emotion-theming` -> `@emotion/react`, `emotion-server` -> `@emotion/server`, `create-emotion` ->

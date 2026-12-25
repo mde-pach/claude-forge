@@ -69,21 +69,41 @@ signals:
       value: "yes"
       when:
         any:
-          - dep: {ecosystem: pypi, name: ty, in: [unit, project]}
-          - files: {globs: [ty.toml], in: [unit, project]}
-          - key: {file: pyproject.toml, at: tool.ty, in: [unit, project]}
+          - dep: pypi:ty
+            in: [unit, project]
+          - files: [ty.toml]
+            in: [unit, project]
+          - key: tool.ty
+            file: pyproject.toml
+            in: [unit, project]
   python.library:
+    # a named project with a build backend, no scripts, not private, not a Django site, and
+    # evidence it is published (classifiers, or CI that uploads)
     - rank: 10
       value: "yes"
-      when: {library: pypi}
+      when:
+        all:
+          - {key: project, file: pyproject.toml, is: table}
+          - {key: project.name, file: pyproject.toml, is: string}
+          - {key: build-system, file: pyproject.toml}
+          - not: {key: project.scripts, file: pyproject.toml}
+          - not: {key: project.gui-scripts, file: pyproject.toml}
+          - not: {files: ["**/manage.py"]}
+          - not: {key: project.classifiers, file: pyproject.toml, matches: "^Private ::"}
+          - any:
+              - facts: {python.published: "yes"}
+              - {key: project.classifiers, file: pyproject.toml, matches: .}
   python.pm:
     # a pyproject.toml that declares the project, no manager's mark: any installer's (`pip install -e .`)
     - rank: 70
       value: pyproject
       when:
         any:
-          - key: {file: pyproject.toml, at: project, is: table}
-          - key: {file: pyproject.toml, at: dependency-groups}
+          - key: project
+            file: pyproject.toml
+            is: table
+          - key: dependency-groups
+            file: pyproject.toml
 dependencies:
   # PEP 621 and PEP 735
   - rank: 10
@@ -115,27 +135,6 @@ workspaces:
   packages: [pyproject.toml]
   # test data: the sample projects a project's tests build or install are no units
   skip: [test, tests, testdata, fixtures]
-libraries:
-  # a named project with a build backend, no scripts, not private, not a Django site, and
-  # evidence it is published (classifiers, or CI that uploads)
-  - ecosystem: pypi
-    file: pyproject.toml
-    when:
-      all:
-        - key: {at: project, is: table}
-        - key: {at: project.name, is: string}
-        - key: {at: build-system}
-        - not:
-            key: {at: project.scripts}
-        - not:
-            key: {at: project.gui-scripts}
-        - not:
-            files: ["**/manage.py"]
-        - not:
-            key: {at: project.classifiers, matches: "^Private ::"}
-        - any:
-            - published: pypi
-            - key: {at: project.classifiers, nonempty: true}
 languages:
   python:
     description: "Python sources and stubs"

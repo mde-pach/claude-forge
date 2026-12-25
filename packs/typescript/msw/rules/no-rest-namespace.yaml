@@ -10,7 +10,7 @@ enforce:
           any: [kind: import_statement, kind: export_statement]
           has: {field: source, regex: "^[\"']msw[\"']$"}
 when:
-  dep: {ecosystem: npm, name: msw, version: '>=2.0.0'}
+  dep: npm:msw >=2.0.0
 tests:
   match:
     - files:

@@ -3,7 +3,7 @@ description: "No pytest mark on a fixture function (@pytest.mark.* together with
 # PytestRemovedIn9Warning, an error by default, and 9.2.0's fixture() and store_mark() call fail()
 scope: {language: python, files: ["@python-tests"]}
 when:
-  dep: {ecosystem: pypi, name: pytest, version: '>=9.0.0'}
+  dep: pypi:pytest >=9.0.0
 enforce:
   - ast-grep:
       rule:

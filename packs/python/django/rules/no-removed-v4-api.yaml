@@ -2,7 +2,7 @@ description: "No Django name that 4.0 removed: django.conf.urls.url (use django.
 # docs.djangoproject.com/en/stable/releases/4.0/ "Features removed in 4.0"; none of them is in Django 6.0's wheel
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: django, version: '>=4.0.0'}
+  dep: pypi:django >=4.0.0
 enforce:
   - tool:
       tool: ruff

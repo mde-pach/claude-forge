@@ -2,14 +2,15 @@ description: Firebase projects (firebase.json, the Firebase SDKs and the Firebas
 when:
   any:
     - files: ["firebase.json", ".firebaserc", "**/firebase.json"]
-    - dep: {ecosystem: npm, name: [firebase, firebase-admin, firebase-functions, firebase-tools]}
-    - dep: {ecosystem: pypi, name: [firebase-admin, firebase-functions]}
+    - dep: [npm:firebase, npm:firebase-admin, npm:firebase-functions, npm:firebase-tools]
+    - dep: [pypi:firebase-admin, pypi:firebase-functions]
 migrations:
   - name: firebase-functions-params
     from: functions.config() (Runtime Config)
     to: params and Cloud Secret Manager
     when:
-      content: {files: ["**/*.js", "**/*.ts", "**/*.mjs", "**/*.cjs"], pattern: '\bfunctions\.config\(\)'}
+      files: ["**/*.js", "**/*.ts", "**/*.mjs", "**/*.cjs"]
+      content: '\bfunctions\.config\(\)'
     guide: |
       `functions.config()` is deprecated and removed in firebase-functions 7. After March 2027, deployments that use it fail.
       - Run `firebase functions:config:export` to copy the Runtime Config into a Secret Manager secret (for example `RUNTIME_CONFIG`).

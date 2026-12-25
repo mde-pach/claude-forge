@@ -19,7 +19,7 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `packages` | The tool's package in each ecosystem (`{pypi: ruff}`). |
 | `version` | How its version is read (`--version` output, or the installed package's manifest). |
 | `releases`, `operations` | The releases it covers, and the words each operation is run with and how its output is read (`read`). Without them, Forge finds and reports the tool but does not drive it. |
-| `needs` | The language release it works from: `[{ecosystem: pypi, name: python, from: "3.0.0"}]`. A project whose language is older has everything about the tool set aside. |
+| `needs` | The language release it works from: `["pypi:python >=3.0.0"]`. A project whose language is older has everything about the tool set aside. |
 | `usage` | How the tool says its command line is wrong. |
 | `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
 | `codes`, `renamed` | The diagnostic codes each release added, and the ones it renamed. |

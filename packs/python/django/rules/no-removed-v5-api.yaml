@@ -2,7 +2,7 @@ description: "No Django name that 5.0 removed: django.utils.timezone.utc (use da
 # docs.djangoproject.com/en/stable/releases/5.0/ "Features removed in 5.0"; none of them is in Django 6.0's wheel
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: django, version: '>=5.0.0'}
+  dep: pypi:django >=5.0.0
 enforce:
   - tool:
       tool: ruff

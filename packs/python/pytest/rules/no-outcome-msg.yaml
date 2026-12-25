@@ -4,7 +4,7 @@ description: "No pytest call that 8.1 removed: pytest.warns(None) (a TypeError: 
 # TypeError for None
 scope: {language: python, files: ["@python-tests"]}
 when:
-  dep: {ecosystem: pypi, name: pytest, version: '>=8.1.0'}
+  dep: pypi:pytest >=8.1.0
 enforce:
   - ast-grep:
       rule:

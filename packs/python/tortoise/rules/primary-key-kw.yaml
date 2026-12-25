@@ -11,7 +11,7 @@ enforce:
         C: {type: {package: tortoise}}
 # primary_key= exists from 0.21.0 (pk= before)
 when:
-  dep: {ecosystem: pypi, name: tortoise-orm, version: ">=0.21.0"}
+  dep: pypi:tortoise-orm >=0.21.0
 tests:
   match:
     - files:

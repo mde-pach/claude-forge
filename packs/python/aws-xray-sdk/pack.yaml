@@ -1,12 +1,12 @@
 description: The AWS X-Ray SDK, in maintenance mode since 2026-02-25 (AWS recommends OpenTelemetry).
 when:
-  dep: {ecosystem: pypi, name: aws-xray-sdk}
+  dep: pypi:aws-xray-sdk
 migrations:
   - name: opentelemetry-from-xray
     from: aws-xray-sdk
     to: OpenTelemetry (or AWS Distro for OpenTelemetry) sending traces to X-Ray
     when:
-      dep: {ecosystem: pypi, name: aws-xray-sdk}
+      dep: pypi:aws-xray-sdk
     guide: |
       The X-Ray SDKs are in maintenance mode since February 25, 2026 (security fixes only). AWS recommends migrating to
       ADOT or OpenTelemetry instrumentation.

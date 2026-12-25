@@ -18,7 +18,7 @@ enforce:
       where:
         F: {declared: {package: ["@trpc/client", "@trpc/react-query", "@trpc/next"], name: [createTRPCClient, createTRPCProxyClient, createTRPCUntypedClient, createClient]}}
 when:
-  dep: {ecosystem: npm, name: '@trpc/client', version: '>=11.0.0'}
+  dep: npm:@trpc/client >=11.0.0
 tests:
   match:
     - files:

@@ -1,12 +1,12 @@
 description: TSLint, deprecated in favor of ESLint with typescript-eslint (the move).
 when:
-  dep: {ecosystem: npm, name: [tslint, tslint-react, typescript-tslint-plugin]}
+  dep: [npm:tslint, npm:tslint-react, npm:typescript-tslint-plugin]
 migrations:
   - name: eslint-from-tslint
     from: TSLint
     to: ESLint with typescript-eslint
     when:
-      dep: {ecosystem: npm, name: [tslint, tslint-react, typescript-tslint-plugin]}
+      dep: [npm:tslint, npm:tslint-react, npm:typescript-tslint-plugin]
     guide: |
       TSLint is deprecated in favor of ESLint; tslint-react and typescript-tslint-plugin are deprecated with it.
       - `npx tslint-to-eslint-config` reads tslint.json, tsconfig and package.json and writes an `.eslintrc.js`.

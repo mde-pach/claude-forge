@@ -9,9 +9,11 @@ when:
     - any:
         # the project uses ruff itself
         - files: [ruff.toml, .ruff.toml]
-        - key: {file: pyproject.toml, at: tool.ruff}
-        - dep: {ecosystem: pypi, name: ruff}
-        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/astral-sh/ruff-pre-commit(\.git)?\s*$'}
+        - key: tool.ruff
+          file: pyproject.toml
+        - dep: pypi:ruff
+        - files: [.pre-commit-config.yaml]
+          content: 'repo:\s*https://github\.com/astral-sh/ruff-pre-commit(\.git)?\s*$'
 scope: {files: ["**/pyproject.toml", ".pre-commit-config.yaml"]}
 enforce:
   - grep:

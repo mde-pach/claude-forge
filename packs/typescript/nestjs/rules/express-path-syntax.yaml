@@ -18,7 +18,7 @@ enforce:
         D: {declared: {package: "@nestjs/common", name: [Get, Post, Put, Patch, Delete, Options, Head, All]}}
         C: {type: {package: "@nestjs/common", name: MiddlewareConfigProxy}}
 when:
-  dep: {ecosystem: npm, name: '@nestjs/platform-express', version: '>=11.0.0'}
+  dep: npm:@nestjs/platform-express >=11.0.0
 tests:
   match:
     - files:

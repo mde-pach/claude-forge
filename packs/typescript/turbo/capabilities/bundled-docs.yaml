@@ -6,7 +6,7 @@ relevant:
   - The task changes how a Turborepo monorepo runs in CI.
 deliver: on-demand
 when:
-  dep: {ecosystem: npm, name: turbo, version: '>=2.11.5'}
+  dep: npm:turbo >=2.11.5
 text: |
   The installed `turbo` package holds its own documentation, for exactly that version.
 

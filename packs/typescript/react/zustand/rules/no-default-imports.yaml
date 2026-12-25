@@ -11,7 +11,7 @@ enforce:
               - has: {kind: import_clause, has: {kind: identifier}}
           - has: {field: source, regex: "^[\"']zustand/context[\"']$"}
 when:
-  dep: {ecosystem: npm, name: zustand, version: '>=5.0.0'}
+  dep: npm:zustand >=5.0.0
 tests:
   match:
     - files:

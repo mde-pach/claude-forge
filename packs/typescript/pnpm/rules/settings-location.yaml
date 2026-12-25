@@ -3,7 +3,7 @@ description: "pnpm settings are in pnpm-workspace.yaml: no pnpm field in package
 # not where the project pins an older pnpm
 when:
   not:
-    dep: {ecosystem: npm, name: pnpm, version: "<10.6.0"}
+    dep: npm:pnpm <10.6.0
 scope: {files: ["**/package.json", "**/.npmrc"]}
 enforce:
   - run:

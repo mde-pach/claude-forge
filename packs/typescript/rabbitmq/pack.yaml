@@ -2,4 +2,4 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The JS/TS code uses RabbitMQ, over AMQP, through a client it declares.
 when:
-  dep: {ecosystem: npm, name: [amqplib, amqp-connection-manager]}
+  dep: [npm:amqplib, npm:amqp-connection-manager]

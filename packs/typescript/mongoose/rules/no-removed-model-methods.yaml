@@ -14,7 +14,7 @@ enforce:
       where:
         M: {type: {package: mongoose, name: [Model, Query, Document]}}
 when:
-  dep: {ecosystem: npm, name: mongoose, version: '>=8.0.0'}
+  dep: npm:mongoose >=8.0.0
 tests:
   match:
     - files:

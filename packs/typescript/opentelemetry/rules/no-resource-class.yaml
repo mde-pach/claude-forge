@@ -24,7 +24,7 @@ enforce:
                       - has: {field: source, regex: "^[\"']@opentelemetry/resources[\"']$"}
                       - has: {stopBy: end, kind: import_specifier, has: {field: name, regex: "^Resource$"}}
 when:
-  dep: {ecosystem: npm, name: '@opentelemetry/resources', version: '>=2.0.0'}
+  dep: npm:@opentelemetry/resources >=2.0.0
 tests:
   match:
     - files:

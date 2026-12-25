@@ -3,8 +3,10 @@ when:
   # a manifest: a Kubernetes kind or API group at the top level (not any YAML with apiVersion
   # and kind: Backstage, Tekton or Argo files are not Kubernetes workloads)
   any:
-    - content: {files: ["**/*.yaml", "**/*.yml"], data: kubernetes.kind}
-    - content: {files: ["**/*.yaml", "**/*.yml"], data: kubernetes.api_version}
+    - files: ["**/*.yaml", "**/*.yml"]
+      content: {data: kubernetes.kind}
+    - files: ["**/*.yaml", "**/*.yml"]
+      content: {data: kubernetes.api_version}
     - files: ["**/kustomization.yaml", "**/kustomization.yml", "**/Kustomization", "**/Chart.yaml"]
 norms:
   - text: |

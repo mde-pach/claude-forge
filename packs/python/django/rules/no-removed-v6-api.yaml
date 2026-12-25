@@ -3,7 +3,7 @@ description: "No Django API that 6.0 removed: CheckConstraint(check=...) (the ke
 # keyword-only (condition, name, violation_error_code, violation_error_message)
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: django, version: '>=6.0.0'}
+  dep: pypi:django >=6.0.0
 enforce:
   - tool:
       tool: ruff

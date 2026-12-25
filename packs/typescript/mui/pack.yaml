@@ -1,12 +1,12 @@
 description: Material UI v4 (@material-ui/*), deprecated (the move to v5, @mui/*).
 when:
-  dep: {ecosystem: npm, name: ['@material-ui/core', '@material-ui/lab', '@material-ui/styles', '@material-ui/icons']}
+  dep: [npm:@material-ui/core, npm:@material-ui/lab, npm:@material-ui/styles, npm:@material-ui/icons]
 migrations:
   - name: mui-5
     from: Material UI 4 (@material-ui/*)
     to: Material UI 5 (@mui/*)
     when:
-      dep: {ecosystem: npm, name: ['@material-ui/core', '@material-ui/lab', '@material-ui/styles', '@material-ui/icons']}
+      dep: [npm:@material-ui/core, npm:@material-ui/lab, npm:@material-ui/styles, npm:@material-ui/icons]
     guide: |
       Material UI v4 has had no active development since September 2021. v5 renames every package from
       `@material-ui/*` to `@mui/*` and replaces JSS with Emotion as the default styling engine.

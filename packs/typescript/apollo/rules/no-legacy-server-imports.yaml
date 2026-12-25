@@ -8,7 +8,7 @@ enforce:
           - {kind: export_statement, has: {field: source, kind: string}}
         has: {field: source, regex: "^[\"'](apollo-server(-[a-z0-9-]+)?|@apollo/server/express4)(/.*)?[\"']$"}
 when:
-  dep: {ecosystem: npm, name: '@apollo/server', version: '>=5.0.0'}
+  dep: npm:@apollo/server >=5.0.0
 tests:
   match:
     - files:

@@ -1,6 +1,6 @@
 description: React Server and Client Components in the App Router.
 when:
-  dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+  dep: npm:react >=19.0.0
 norms:
   - text: |
       State, effects, context, refs and event handlers need a Client Component; keep `'use client'` at the leaves.

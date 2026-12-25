@@ -13,7 +13,7 @@
 //!   active in the run for the unit (the request's `active_rules`).
 //! - What is Python's here is the data `condor`: the kinds that are code, the roles not scanned, the config tables,
 //!   the names a framework calls (`pytest_*`), the kinds left to another tool.
-//! - A published Python library (the fact [`LIBRARY`]: the pack's `libraries` decide, 03) is used from outside: only
+//! - A published Python library (the fact [`LIBRARY`]: its signals decide, 03.30) is used from outside: only
 //!   its private names and unused imports count.
 //! - The project's own `[tool.condor]` or `[tool.vulture]` applies; Forge's excludes are added to its `exclude`,
 //!   since condor's `--exclude` replaces it.

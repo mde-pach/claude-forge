@@ -12,8 +12,9 @@ signals:
     - rank: 10
       value: unpinned
       when:
-        content: {files: ["requirements*.txt", "requirements/*.txt"], pattern: '^[ \t]*[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]\n]*\])?[ \t\r]*($|[;#<>!~])'}
-    - {rank: 20, value: pinned, when: {content: {files: ["requirements*.txt", "requirements/*.txt"], pattern: '^[ \t]*[^ \t\r\n#-]'}}}
+        files: ["requirements*.txt", "requirements/*.txt"]
+        content: '^[ \t]*[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]\n]*\])?[ \t\r]*($|[;#<>!~])'
+    - {rank: 20, value: pinned, when: {files: ["requirements*.txt", "requirements/*.txt"], content: '^[ \t]*[^ \t\r\n#-]'}}
 dependencies:
   - rank: 40
     ecosystem: pypi

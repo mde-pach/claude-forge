@@ -266,7 +266,7 @@ fn s06_158_c_a_tool_that_needs_a_newer_language_than_the_project_s_is_set_aside(
     let project = |pyproject: &str| {
         let p = Project::new();
         let mut tool = gg();
-        tool["needs"] = json!([{"ecosystem": "pypi", "name": "python", "from": "3.0.0"}]);
+        tool["needs"] = json!(["pypi:python >=3.0.0"]);
         p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
         p.file("pyproject.toml", pyproject);
         p.file("app.txt", "TODO\n");
@@ -275,7 +275,7 @@ fn s06_158_c_a_tool_that_needs_a_newer_language_than_the_project_s_is_set_aside(
 
     let old = project("[project]\nname = \"app\"\nversion = \"1\"\nrequires-python = \">=2.7,<3\"\n");
     old.check_all().success().no_finding("t/no-todo");
-    old.forge(["status"]).stdout_has("the project's python is >=2.7.0 <3.0.0; Forge's gg needs 3.0.0 and later");
+    old.forge(["status"]).stdout_has("the project's python is >=2.7.0 <3.0.0; Forge's gg needs python >=3.0.0");
 
     // classifiers name 2.7 and 3.6: the range reaches Python 3, so gg applies (03.25); 2.7 alone does not
     let classifiers = "[project]\nname = \"app\"\nversion = \"1\"\nclassifiers = [\"Programming Language :: Python :: 2.7\", \"Programming Language :: Python :: 3.6\"]\n";

@@ -3,7 +3,7 @@ description: "No MCP Python SDK 1 name that mcp 2 removed (ImportError): McpErro
 # the 2.0.0 and 2.3.0 wheels define neither name
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
+  dep: pypi:mcp >=2.0.0
 enforce:
   - tool:
       tool: ruff

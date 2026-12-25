@@ -8,7 +8,7 @@ enforce:
           - {kind: import_from_statement, all: [has: {field: module_name, regex: "^mcp\\.server$"}, has: {field: name, regex: "^fastmcp($|\\s)"}]}
           - {kind: import_statement, has: {field: name, regex: "^mcp\\.server\\.fastmcp(\\.|$|\\s)"}}
 when:
-  dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
+  dep: pypi:mcp >=2.0.0
 tests:
   match:
     - files:

@@ -4,8 +4,9 @@ description: "pyproject.toml declares the project in a PEP 621 [project] table w
 when:
   not:
     all:
-      - key: {file: pyproject.toml, at: tool.uv.workspace}
-      - not: {key: {file: pyproject.toml, at: project}}
+      - key: tool.uv.workspace
+        file: pyproject.toml
+      - not: {key: project, file: pyproject.toml}
 scope: {files: [pyproject.toml]}
 enforce:
   - keys:

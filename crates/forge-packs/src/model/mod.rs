@@ -15,6 +15,7 @@ mod holes;
 pub mod items;
 pub mod keys;
 pub mod norms_file;
+pub mod package;
 pub mod permission;
 pub mod project;
 pub mod role_config;

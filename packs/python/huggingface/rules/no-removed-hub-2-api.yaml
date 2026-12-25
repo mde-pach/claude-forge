@@ -3,7 +3,7 @@ description: "No huggingface_hub name that 2.0 removed: upload_large_folder (use
 # 1.33.0's __init__.py and in neither the 2.0.0 nor the 2.7.0 wheel
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: huggingface-hub, version: '>=2.0.0'}
+  dep: pypi:huggingface-hub >=2.0.0
 enforce:
   - tool:
       tool: ruff

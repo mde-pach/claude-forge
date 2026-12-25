@@ -14,7 +14,7 @@ enforce:
       where:
         F: {declared: {package: "@sveltejs/kit", name: redirect}}
 when:
-  dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=3.0.0'}
+  dep: npm:@sveltejs/kit >=3.0.0
 tests:
   match:
     - files:

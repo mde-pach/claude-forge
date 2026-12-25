@@ -3,7 +3,7 @@ description: "No transformers name that 5.0 removed: the TensorFlow and Flax cla
 # 4.57.1's source
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: transformers, version: '>=5.0.0'}
+  dep: pypi:transformers >=5.0.0
 enforce:
   - tool:
       tool: ruff

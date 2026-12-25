@@ -17,8 +17,10 @@ migrations:
     when:
       any:
         - files: ["**/.tfsec/config.yml", "**/.tfsec/config.json", "**/.tfsec/*_tfchecks.yaml", "**/.tfsec/*_tfchecks.json"]
-        - content: {files: ["**/*.tf"], pattern: '(#|//)\s*tfsec:ignore:'}
-        - content: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"], pattern: 'uses:\s*["'']?aquasecurity/tfsec-action@'}
+        - files: ["**/*.tf"]
+          content: '(#|//)\s*tfsec:ignore:'
+        - files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+          content: 'uses:\s*["'']?aquasecurity/tfsec-action@'
     guide: |
       tfsec's maintainers direct its users to Trivy, which runs the same Terraform checks; Forge already runs it
       (terraform/misconfig).
@@ -35,7 +37,8 @@ migrations:
     from: Terraform 0.x
     to: Terraform 1.x
     when:
-      content: {files: ["**/*.tf"], pattern: 'required_version\s*=\s*"\s*(=|~>)?\s*0\.|required_version\s*=\s*"[^"]*<\s*(0\.|1\.0(\.0)?\s*("|,))'}
+      files: ["**/*.tf"]
+      content: 'required_version\s*=\s*"\s*(=|~>)?\s*0\.|required_version\s*=\s*"[^"]*<\s*(0\.|1\.0(\.0)?\s*("|,))'
     guide: |
       Terraform 1.0 is a direct continuation of 0.15 and needs no special step from 0.15. From 0.14 it is one
       step, following the 0.15 upgrade guide.

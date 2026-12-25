@@ -1,12 +1,12 @@
 description: faker, emptied by its author (GHSA-5w9c-rv96-fr7g); continued by the community as @faker-js/faker (the move).
 when:
-  dep: {ecosystem: npm, name: faker}
+  dep: npm:faker
 migrations:
   - name: faker-js
     from: faker
     to: "@faker-js/faker"
     when:
-      dep: {ecosystem: npm, name: faker}
+      dep: npm:faker
     guide: |
       faker 6.6.6 (still npm's latest) has its functional code removed on purpose (GHSA-5w9c-rv96-fr7g), and the
       original project is abandoned. The community continues it as `@faker-js/faker`, which republished all earlier

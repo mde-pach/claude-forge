@@ -1,15 +1,15 @@
 description: Clerk authentication in web and mobile apps.
 when:
-  dep: {ecosystem: npm, name: ['@clerk/nextjs', '@clerk/clerk-react', '@clerk/react', '@clerk/react-router', '@clerk/remix', '@clerk/tanstack-react-start', '@clerk/astro', '@clerk/vue', '@clerk/nuxt', '@clerk/express', '@clerk/fastify', '@clerk/backend', '@clerk/clerk-js', '@clerk/expo', '@clerk/clerk-expo']}
+  dep: [npm:@clerk/nextjs, npm:@clerk/clerk-react, npm:@clerk/react, npm:@clerk/react-router, npm:@clerk/remix, npm:@clerk/tanstack-react-start, npm:@clerk/astro, npm:@clerk/vue, npm:@clerk/nuxt, npm:@clerk/express, npm:@clerk/fastify, npm:@clerk/backend, npm:@clerk/clerk-js, npm:@clerk/expo, npm:@clerk/clerk-expo]
 migrations:
   - name: clerk-core-3
     from: Clerk Core 2
     to: Clerk Core 3
     when:
       any:
-        - dep: {ecosystem: npm, name: '@clerk/nextjs', version: "<7.0.0-0"}
-        - dep: {ecosystem: npm, name: '@clerk/backend', version: "<3.0.0-0"}
-        - dep: {ecosystem: npm, name: ['@clerk/clerk-react', '@clerk/clerk-expo']}
+        - dep: npm:@clerk/nextjs <7.0.0-0
+        - dep: npm:@clerk/backend <3.0.0-0
+        - dep: [npm:@clerk/clerk-react, npm:@clerk/clerk-expo]
     guide: |
       Update to the latest Core 2 release first (for example `npm install @clerk/nextjs@6`) and fix its deprecation warnings.
       Then run `npx @clerk/upgrade`. It edits .ts/.tsx/.js/.jsx files (update `.astro` templates by hand).

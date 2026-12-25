@@ -7,7 +7,7 @@ order: 15
 when:
   rules: [typescript/typecheck]
   not:
-    dep: {ecosystem: npm, name: typescript}
+    dep: npm:typescript
 needs: {ecosystem: npm, role: dev}
 actions:
   - add: {tool: tsc}

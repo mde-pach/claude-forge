@@ -5,7 +5,8 @@
 title: pipenv environment
 order: 5
 when:
-  files: {globs: [Pipfile.lock], in: [unit, project]}
+  files: [Pipfile.lock]
+  in: [unit, project]
   not: {environment: pypi}
 actions:
   - operation: {tool: pipenv, op: sync}

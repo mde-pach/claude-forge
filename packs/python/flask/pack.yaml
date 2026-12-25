@@ -1,12 +1,12 @@
 description: Flask applications.
 when:
-  dep: {ecosystem: pypi, name: flask}
+  dep: pypi:flask
 migrations:
   - name: flask-3
     from: Flask 2
     to: Flask 3
     when:
-      dep: {ecosystem: pypi, name: flask, version: "<3.0.0"}
+      dep: pypi:flask <3.0.0
     guide: |
       Flask 2.3 removed what 2.2 deprecated, and 3.0 removes what 2.3 deprecated. Go to the latest 2.3, fix every
       DeprecationWarning there, then move to 3.0 (it needs Werkzeug 3.0 or later).
@@ -25,7 +25,7 @@ migrations:
     from: Flask-Script
     to: Flask's built-in `flask` CLI (Click)
     when:
-      dep: {ecosystem: pypi, name: flask-script}
+      dep: pypi:flask-script
     guide: |
       Flask-Script is deprecated and archived; Flask ships a built-in CLI. Replace `Manager` commands with Click commands on
       the app: `@app.cli.command("create-user")` plus `@click.argument("name")`, or groups added with `app.cli.add_command(...)`.
@@ -37,7 +37,7 @@ migrations:
     from: Flask-OAuthlib
     to: Authlib (its Flask integration)
     when:
-      dep: {ecosystem: pypi, name: flask-oauthlib}
+      dep: pypi:flask-oauthlib
     guide: |
       Flask-OAuthlib's author says to use Authlib instead. For clients: `from authlib.integrations.flask_client import OAuth`,
       `oauth = OAuth(app)`, `oauth.register(...)` per provider, then `authorize_redirect(redirect_uri)` and the token call in
@@ -49,7 +49,7 @@ migrations:
     from: Flask-RESTPlus
     to: Flask-RESTX (the community fork)
     when:
-      dep: {ecosystem: pypi, name: flask-restplus}
+      dep: pypi:flask-restplus
     guide: |
       Flask-RESTPlus is unmaintained and was forked to Flask-RESTX by the community. `uv add flask-restx`,
       `uv remove flask-restplus`; `from flask_restplus import Api, Resource, fields` becomes
@@ -62,8 +62,8 @@ migrations:
     to: Flask-Security 5 (the continued project, published as Flask-Security)
     when:
       any:
-        - dep: {ecosystem: pypi, name: flask-security, version: "<4.0.0"}
-        - dep: {ecosystem: pypi, name: flask-security-too}
+        - dep: pypi:flask-security <4.0.0
+        - dep: pypi:flask-security-too
     guide: |
       The original Flask-Security (3.0) is archived; Flask-Security-Too replaced it and is published as both names; point the
       requirements to `flask-security`. Flask-Security 3.0.0 has an open-redirect advisory (CVE-2021-23385) fixed only in

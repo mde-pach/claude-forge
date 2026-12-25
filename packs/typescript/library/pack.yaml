@@ -1,6 +1,7 @@
 description: An npm library's public exports (deprecations).
 when:
-  library: npm
+  facts: {js.library: "yes"}
+  in: [unit, repository]
 norms:
   - text: |
       This project is an npm library: its public API is what the entry points in `package.json` `exports` (and `main`, `module`, `types`) export.

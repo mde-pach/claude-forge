@@ -7,7 +7,7 @@ order: 15
 when:
   rules: [python/lint, python/format]
   not:
-    dep: {ecosystem: pypi, name: ruff}
+    dep: pypi:ruff
 needs: {ecosystem: pypi, role: dev}
 actions:
   - add: {tool: ruff}

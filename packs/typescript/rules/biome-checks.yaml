@@ -2,7 +2,7 @@ description: "TypeScript code passes the Biome checks that hold in any project: 
 scope: {"language": "typescript"}
 # Biome 2's checks and options (the move to Biome 2 is typescript/biome's migration biome-2, 05.107)
 when:
-  dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.0.0"}
+  dep: npm:@biomejs/biome >=2.0.0
 enforce:
   # (accessibility: typescript/biome-a11y; secrets: typescript/biome-secrets)
   - tool:

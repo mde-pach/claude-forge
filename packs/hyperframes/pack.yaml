@@ -2,4 +2,4 @@ description: HyperFrames video projects, compositions written in HTML and render
 when:
   any:
     - files: [hyperframes.json, "*/hyperframes.json"]
-    - dep: {ecosystem: npm, name: [hyperframes, '@hyperframes/cli']}
+    - dep: [npm:hyperframes, npm:@hyperframes/cli]

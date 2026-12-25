@@ -13,7 +13,7 @@ use serde_json::json;
 fn repo() -> Repo {
     let pack = json!({
         "description": "The pack under test.",
-        "when": {"any": [{"content": {"files": ["a.txt"], "pattern": "on"}}, {"files": ["b.*"]}]},
+        "when": {"any": [{"files": ["a.txt"], "content": "on"}, {"files": ["b.*"]}]},
         "norms": [{"text": "Say it."}],
     });
     let repo = Repo::new(&[("pack.yaml", pack)], Registry::new());

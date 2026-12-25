@@ -1,18 +1,18 @@
 description: Better Auth server configuration (CSRF, cookies, trusted origins).
 when:
   # the deprecated CLI package too: it gets the move to the auth CLI
-  dep: {ecosystem: npm, name: [better-auth, '@better-auth/cli']}
+  dep: [npm:better-auth, npm:@better-auth/cli]
 norms:
   - text: |
       Better Auth: CSRF / origin checks and Secure cookies stay on (no `disableCSRFCheck: true`, no `useSecureCookies: false`); `trustedOrigins` lists real origins, never `"*"` or the request's own `Origin` header.
     when:
-      dep: {ecosystem: npm, name: better-auth}
+      dep: npm:better-auth
 migrations:
   - name: better-auth-cli-auth
     from: "@better-auth/cli"
     to: the `auth` CLI
     when:
-      dep: {ecosystem: npm, name: '@better-auth/cli'}
+      dep: npm:@better-auth/cli
     guide: |
       `@better-auth/cli` is no longer supported on npm. Since Better Auth 1.5 its replacement is the standalone `auth` package.
       - Replace the `@better-auth/cli` dev dependency with `auth` at the same version as `better-auth`.
@@ -22,7 +22,7 @@ migrations:
     from: Better Auth 1.3 or older
     to: Better Auth 1.4
     when:
-      dep: {ecosystem: npm, name: better-auth, version: "<1.4.0-0"}
+      dep: npm:better-auth <1.4.0-0
     guide: |
       Better Auth 1.4 is ESM only and lists breaking changes:
       - `authClient.forgotPassword` is `requestPasswordReset`. `accountInfo` is `GET` (`auth.api.accountInfo({ query })`).
@@ -35,7 +35,7 @@ migrations:
     from: Better Auth 1.4
     to: Better Auth 1.5
     when:
-      dep: {ecosystem: npm, name: better-auth, version: ">=1.4.0 <1.5.0-0"}
+      dep: npm:better-auth >=1.4.0 <1.5.0-0
     guide: |
       `npx auth upgrade` updates the packages. The `auth` CLI replaces `@better-auth/cli`.
       - The API key plugin is `@better-auth/api-key`. Its table's `userId` is `referenceId` and gains `configId`: generate and run the migration.
@@ -47,7 +47,7 @@ migrations:
     from: Better Auth 1.5
     to: Better Auth 1.6
     when:
-      dep: {ecosystem: npm, name: better-auth, version: ">=1.5.0 <1.6.0-0"}
+      dep: npm:better-auth >=1.5.0 <1.6.0-0
     guide: |
       `npx auth upgrade` updates the packages. 1.6 lists two breaking changes:
       - `freshAge` counts from the session's `createdAt`, not `updatedAt`: sensitive operations ask for a recent sign-in more often.
@@ -58,7 +58,7 @@ migrations:
     from: Better Auth 1.6
     to: Better Auth 1.7
     when:
-      dep: {ecosystem: npm, name: better-auth, version: ">=1.6.0 <1.7.0-0"}
+      dep: npm:better-auth >=1.6.0 <1.7.0-0
     guide: |
       `npx auth upgrade` (the `auth` CLI needs Node 22.12) upgrades `better-auth` and every `@better-auth/*` package together.
       Prepare data before applying the 1.7 schema, because the CLI does not copy it:

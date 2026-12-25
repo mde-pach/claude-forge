@@ -6,7 +6,7 @@ relevant:
   - The task moves Next.js routes onto Cache Components, such as removing their opt-outs from it.
 deliver: on-demand
 when:
-  dep: {ecosystem: npm, name: next, version: '>=16.3.0'}
+  dep: npm:next >=16.3.0
 text: |
   1. List the route segment configs that fail a build with Cache Components: `grep -rnE '^export const (dynamic|revalidate|fetchCache)' app src/app` and translate each as Next.js's migration guide says (https://nextjs.org/docs/app/guides/migrating-to-cache-components); remove `experimental.dynamicIO`.
   2. Set `cacheComponents: true` in `next.config`, then, on a clean working tree, opt every route out for now: `npx @next/codemod@latest cache-components-instant-false ./app` (it adds `export const instant = false` to pages and layouts).

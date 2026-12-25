@@ -1,6 +1,6 @@
 description: MikroORM configuration and schema commands.
 when:
-  dep: {ecosystem: npm, name: '@mikro-orm/core'}
+  dep: npm:@mikro-orm/core
 norms:
   - text: |
       MikroORM: each request works in its own context (`RequestContext` middleware or `em.fork()`); `allowGlobalContext: true` is set only in tests.
@@ -11,7 +11,7 @@ migrations:
     from: MikroORM 5
     to: MikroORM 6
     when:
-      dep: {ecosystem: npm, name: '@mikro-orm/core', version: "<6.0.0-0"}
+      dep: npm:@mikro-orm/core <6.0.0-0
     guide: |
       MikroORM 6 needs Node 18.12 and TypeScript 5.0. Upgrade one major at a time, then continue to 7.
       - Data: on PostgreSQL a `Date` property without `length` now maps to `timestamptz` (microseconds), where 5 used precision 0.
@@ -28,7 +28,7 @@ migrations:
     from: MikroORM 6
     to: MikroORM 7
     when:
-      dep: {ecosystem: npm, name: '@mikro-orm/core', version: ">=6.0.0 <7.0.0-0"}
+      dep: npm:@mikro-orm/core >=6.0.0 <7.0.0-0
     guide: |
       MikroORM 7 is native ESM and needs Node 22.17, TypeScript 5.8, and `moduleResolution` `node20`, `nodenext` or `bundler`.
       - Data: `forceUtcTimezone` is now on for every SQL driver. Datetime columns without a timezone (MySQL/MSSQL `datetime`,

@@ -2,16 +2,18 @@ description: Prometheus metrics, PromQL alerting and recording rules.
 when:
   any:
     - files: ["**/prometheus.yml", "**/prometheus.yaml"]
-    - dep: {ecosystem: npm, name: [prom-client, '@prometheus-io/client']}
-    - dep: {ecosystem: pypi, name: prometheus-client}
-    - content: {files: ["**/*.yaml", "**/*.yml"], pattern: "^kind:[ \\t]*[\"']?PrometheusRule[\"']?[ \\t]*$"}
-    - content: {files: ["**/*.rules.yml", "**/*.rules.yaml", "**/rules/*.yml", "**/rules/*.yaml", "**/alerts/*.yml", "**/alerts/*.yaml"], pattern: '^[ \t]*-?[ \t]*(alert|record):[ \t]*\S'}
+    - dep: [npm:prom-client, npm:@prometheus-io/client]
+    - dep: pypi:prometheus-client
+    - files: ["**/*.yaml", "**/*.yml"]
+      content: "^kind:[ \\t]*[\"']?PrometheusRule[\"']?[ \\t]*$"
+    - files: ["**/*.rules.yml", "**/*.rules.yaml", "**/rules/*.yml", "**/rules/*.yaml", "**/alerts/*.yml", "**/alerts/*.yaml"]
+      content: '^[ \t]*-?[ \t]*(alert|record):[ \t]*\S'
 migrations:
   - name: prometheus-io-client
     from: prom-client
     to: "@prometheus-io/client"
     when:
-      dep: {ecosystem: npm, name: prom-client}
+      dep: npm:prom-client
     guide: |
       `prom-client` is deprecated; it is now published as `@prometheus-io/client` (0.16.0 is the first release under the new name).
       - Replace the dependency and every `require('prom-client')` / `import … from 'prom-client'` with `@prometheus-io/client`.

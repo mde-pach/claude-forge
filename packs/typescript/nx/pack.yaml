@@ -2,7 +2,7 @@ description: Nx workspaces, their projects, targets, generators and plugins.
 when:
   any:
     - files: [nx.json]
-    - dep: {ecosystem: npm, name: nx}
+    - dep: npm:nx
 norms:
   - text: |
       Nx and its `@nx/*` plugins are upgraded with `nx migrate` then `nx migrate --run-migrations`, never by editing their versions by hand; they stay on one version, and a plugin is added with `nx add <plugin>`.
@@ -11,7 +11,7 @@ migrations:
     from: Nx 22 or older
     to: Nx 23
     when:
-      dep: {ecosystem: npm, name: nx, version: "<23.0.0"}
+      dep: npm:nx <23.0.0
     guide: |
       Upgrade one major at a time (what Nx recommends): `nx migrate <next major>` updates package.json and writes
       migrations.json without touching code; install, review migrations.json, then `nx migrate --run-migrations`;
@@ -25,7 +25,7 @@ migrations:
     from: Nx 23
     to: Nx 24
     when:
-      dep: {ecosystem: npm, name: nx, version: ">=23.0.0 <24.0.0"}
+      dep: npm:nx >=23.0.0 <24.0.0
     guide: |
       `nx migrate latest`, install, then `nx migrate --run-migrations`; most removals ship with a migration.
       - Nx 24 removes the 35 executors deprecated in 23: the migration converts their targets to inferred tasks

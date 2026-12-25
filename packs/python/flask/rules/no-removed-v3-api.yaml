@@ -3,7 +3,7 @@ description: "No Flask name that 3.0 removed: escape and Markup imported from fl
 # flask/__init__.py __getattr__ handles only __version__
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: flask, version: '>=3.0.0'}
+  dep: pypi:flask >=3.0.0
 enforce:
   - tool:
       tool: ruff

@@ -448,7 +448,7 @@ id_type!(
 );
 
 id_type!(
-    /// A dependency source's `name`, which `declares` atoms use (spec 03).
+    /// A dependency source's `name`, which `dep` atoms use (spec 03).
     SourceName,
     IdKind::DependencySource,
     |s| check_segment(IdKind::DependencySource, s)

@@ -2,14 +2,14 @@ description: Supabase projects, their local stack, database migrations and clien
 when:
   any:
     - files: [supabase/config.toml, "*/supabase/config.toml"]
-    - dep: {ecosystem: npm, name: ['@supabase/supabase-js', '@supabase/ssr', supabase, '@supabase/auth-helpers-nextjs', '@supabase/auth-helpers-react', '@supabase/auth-helpers-remix', '@supabase/auth-helpers-sveltekit', '@supabase/auth-helpers-shared']}
-    - dep: {ecosystem: pypi, name: supabase}
+    - dep: [npm:@supabase/supabase-js, npm:@supabase/ssr, npm:supabase, npm:@supabase/auth-helpers-nextjs, npm:@supabase/auth-helpers-react, npm:@supabase/auth-helpers-remix, npm:@supabase/auth-helpers-sveltekit, npm:@supabase/auth-helpers-shared]
+    - dep: pypi:supabase
 migrations:
   - name: supabase-cli-3
     from: Supabase CLI 2
     to: Supabase CLI 3
     when:
-      dep: {ecosystem: npm, name: supabase, version: "<3.0.0-0"}
+      dep: npm:supabase <3.0.0-0
     guide: |
       Update to the latest v2 (2.122 or later warns about what v3 removes) and fix its warnings. Then `npm install supabase@latest --save-dev`.
       Before upgrading, rename `[inbucket]` to `[local_smtp]` in `supabase/config.toml`: v3 cannot load it.
@@ -24,7 +24,7 @@ migrations:
     from: "@supabase/auth-helpers-*"
     to: "@supabase/ssr"
     when:
-      dep: {ecosystem: npm, name: ['@supabase/auth-helpers-nextjs', '@supabase/auth-helpers-react', '@supabase/auth-helpers-remix', '@supabase/auth-helpers-sveltekit', '@supabase/auth-helpers-shared']}
+      dep: [npm:@supabase/auth-helpers-nextjs, npm:@supabase/auth-helpers-react, npm:@supabase/auth-helpers-remix, npm:@supabase/auth-helpers-sveltekit, npm:@supabase/auth-helpers-shared]
     guide: |
       All `@supabase/auth-helpers-*` packages are deprecated and unmaintained; `@supabase/ssr` replaces them for every framework.
       - Uninstall the auth-helpers package and `npm install @supabase/ssr`.

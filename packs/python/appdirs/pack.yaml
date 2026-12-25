@@ -1,12 +1,12 @@
 description: appdirs, officially deprecated in favour of its fork platformdirs.
 when:
-  dep: {ecosystem: pypi, name: appdirs}
+  dep: pypi:appdirs
 migrations:
   - name: platformdirs
     from: appdirs
     to: platformdirs
     when:
-      dep: {ecosystem: pypi, name: appdirs}
+      dep: pypi:appdirs
     guide: |
       appdirs is officially deprecated; its maintainers point to platformdirs, the active fork.
       - `uv add platformdirs`, `uv remove appdirs`; `from appdirs import user_data_dir` becomes

@@ -1,5 +1,5 @@
 //! Project facts (spec 03): what Forge reads from the repository to decide what applies where — files, units,
-//! dependencies, roles, libraries, publishing evidence and facts — gathered once per command from the ports the
+//! dependencies, roles and facts — gathered once per command from the ports the
 //! caller gives. Machine facts are not read here: they are [`FactValue::Unknown`] at plan time and judged by a
 //! run-time [`Judge`].
 
@@ -9,11 +9,12 @@ use std::sync::Mutex;
 use forge_packs::ids::{EcosystemId, FactName, RoleName, SourceName};
 use forge_packs::model::condition::EvalTime;
 use forge_packs::model::support::RoleMarker;
+use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
 use forge_packs::{Catalog, ProjectConfig};
 
 use crate::deps::{DepReader, Dependency, RootLock, UnitDeps, root_locks};
 use crate::error::FactsError;
-use crate::eval::{Judge, Moment, PlanState, Truth};
+use crate::eval::{Judge, Moment, PlanState};
 use forge_core::relpath::within;
 
 use crate::files::{FactNote, RepoFiles};
@@ -63,9 +64,6 @@ pub struct ProjectFacts<'c> {
     index: RoleIndex,
     units: Units,
     deps: Vec<UnitDeps>,
-    published: BTreeSet<EcosystemId>,
-    libraries: Mutex<BTreeMap<UnitId, BTreeSet<EcosystemId>>>,
-    judging_libraries: Mutex<BTreeSet<UnitId>>,
     facts: Mutex<BTreeMap<(FactName, UnitId), FactValue>>,
 }
 
@@ -94,20 +92,8 @@ impl<'c> ProjectFacts<'c> {
         for unit in units.all() {
             deps.push(reader.read(unit, units.get(unit.project_root()))?);
         }
-        let published = published(catalog, &files);
-        let facts = ProjectFacts {
-            catalog,
-            code,
-            files,
-            roles,
-            index,
-            units,
-            deps,
-            published,
-            libraries: Mutex::new(BTreeMap::new()),
-            judging_libraries: Mutex::new(BTreeSet::new()),
-            facts: Mutex::new(BTreeMap::new()),
-        };
+        let facts =
+            ProjectFacts { catalog, code, files, roles, index, units, deps, facts: Mutex::new(BTreeMap::new()) };
         // Every repo fact of every unit, now: they are the same for every reader of these facts.
         for fact in catalog.ecosystems().facts.values().filter(|f| f.time == EvalTime::Plan) {
             for unit in facts.units.all() {
@@ -131,9 +117,6 @@ impl<'c> ProjectFacts<'c> {
             index,
             units,
             deps: vec![UnitDeps::default()],
-            published: BTreeSet::new(),
-            libraries: Mutex::new(BTreeMap::new()),
-            judging_libraries: Mutex::new(BTreeSet::new()),
             facts: Mutex::new(BTreeMap::new()),
         }
     }
@@ -196,6 +179,22 @@ impl<'c> ProjectFacts<'c> {
         }
     }
 
+    /// Records the question of which files `list` holds in `unit`.
+    pub(crate) fn asked(&self, list: &FilePatterns, unit: UnitId) {
+        let mut globs = Vec::new();
+        for e in list.entries() {
+            match e {
+                FilePattern::Glob { polarity, glob, .. } => {
+                    globs.push(PathPattern { polarity: *polarity, by: By::Unit, glob: glob.clone() });
+                }
+                FilePattern::Role { polarity: Polarity::Include, role } => self.asked_role(role, Some(unit)),
+                // it only takes out of what the others hold
+                FilePattern::Role { .. } => {}
+            }
+        }
+        self.files.asked_files(&globs, Some(self.units.get(unit).dir()));
+    }
+
     /// The repository files of `role`, sorted, from the index alone.
     fn role_paths(&self, role: &RoleName) -> impl Iterator<Item = &str> {
         self.index.members(role).iter().map(|at| self.files.paths()[*at].as_str())
@@ -245,11 +244,6 @@ impl<'c> ProjectFacts<'c> {
         &self.deps[unit.index()]
     }
 
-    /// The ecosystems the repository shows evidence of publishing to (03.38).
-    pub fn published(&self) -> &BTreeSet<EcosystemId> {
-        &self.published
-    }
-
     /// What was read and could not be used (03.72), by file.
     pub fn notes(&self) -> Vec<FactNote> {
         self.files.notes()
@@ -290,29 +284,6 @@ impl<'c> ProjectFacts<'c> {
     /// A judge of conditions over these facts, at `moment`, with the plan state `state`.
     pub fn judge<'a>(&'a self, moment: Moment<'a>, state: &'a PlanState) -> Judge<'a, 'c> {
         Judge::new(self, moment, state)
-    }
-
-    /// Whether the unit publishes a library to the ecosystem (03.37). A library entry's `when` naming `library`
-    /// in the unit it is judging reads it as not yet known: false.
-    pub fn library(&self, unit: UnitId, ecosystem: &EcosystemId) -> bool {
-        if let Some(set) = self.libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&unit) {
-            return set.contains(ecosystem);
-        }
-        if !self.judging_libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(unit) {
-            return false;
-        }
-        let judge = Judge::bare(self, Moment::Plan);
-        let set: BTreeSet<EcosystemId> = self
-            .catalog
-            .ecosystems()
-            .libraries
-            .iter()
-            .filter(|l| judge.eval(&l.when, unit).truth == Truth::True)
-            .map(|l| l.ecosystem.clone())
-            .collect();
-        let holds = set.contains(ecosystem);
-        self.libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(unit, set);
-        holds
     }
 
     /// A repo fact's value in a unit (the same at plan and run time, 03.33); a machine fact is
@@ -376,21 +347,4 @@ fn vendored_dirs(roles: &Roles, files: &RepoFiles) -> Vendored {
     let all: BTreeSet<String> = roles.marked(RoleMarker::Vendored).flat_map(from_root).collect();
     let topmost = |d: &&String| !d.match_indices('/').any(|(i, _)| all.contains(&d[..i]));
     Vendored(all.iter().filter(topmost).cloned().collect())
-}
-
-/// The ecosystems with publishing evidence (03.38): a CI file holding a matching line, or one of the files.
-fn published(catalog: &Catalog, files: &RepoFiles) -> BTreeSet<EcosystemId> {
-    let mut out = BTreeSet::new();
-    for p in &catalog.ecosystems().publish {
-        if p.files.iter().any(|f| files.contains(f)) {
-            out.insert(p.ecosystem.clone());
-            continue;
-        }
-        let ci = files.matching(&PathPattern::of(&p.ci, By::Repository));
-        let found = ci.iter().any(|f| matches!(files.first_line(f, &p.matches), crate::LineAnswer::At(_)));
-        if found {
-            out.insert(p.ecosystem.clone());
-        }
-    }
-    out
 }

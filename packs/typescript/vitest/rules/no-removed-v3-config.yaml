@@ -12,7 +12,7 @@ enforce:
               - has: {field: key, regex: "^[\"']?(all|extensions)[\"']?$"}
               - inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?coverage[\"']?$"}}}
 when:
-  dep: {ecosystem: npm, name: vitest, version: '>=4.0.0'}
+  dep: npm:vitest >=4.0.0
 tests:
   match:
     - files:

@@ -2,7 +2,7 @@ description: oxlint with its type-aware rules (oxlint-tsgolint).
 when:
   any:
     - files: [.oxlintrc.json, oxlint.config.ts]
-    - dep: {ecosystem: npm, name: oxlint}
+    - dep: npm:oxlint
 norms:
   - tools: [oxlint]
     text: |

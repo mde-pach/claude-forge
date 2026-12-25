@@ -11,7 +11,7 @@ enforce:
       where:
         N: {deprecated: true}
 when:
-  dep: {ecosystem: npm, name: typescript, version: '>=5.0.0'}
+  dep: npm:typescript >=5.0.0
 tests:
   match:
     - files:

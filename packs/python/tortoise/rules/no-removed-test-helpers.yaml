@@ -3,7 +3,7 @@ description: "No tortoise.contrib.test helper that Tortoise ORM 1.0 removed: Tes
 # of them, 0.25.4's defines them all
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: tortoise-orm, version: '>=1.0.0'}
+  dep: pypi:tortoise-orm >=1.0.0
 enforce:
   - tool:
       tool: ruff

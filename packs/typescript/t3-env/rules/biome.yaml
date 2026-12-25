@@ -3,7 +3,7 @@ scope: {"language": "typescript"}
 # its settings are Biome 2's (`html`, `overrides[].includes`): a Biome 1 config refuses them (06.158; the move to
 # Biome 2 is typescript/biome's migration biome-2, 05.107)
 when:
-  dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.0.0"}
+  dep: npm:@biomejs/biome >=2.0.0
 enforce:
   - tool:
       tool: biome

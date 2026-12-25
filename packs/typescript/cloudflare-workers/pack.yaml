@@ -2,13 +2,13 @@ description: Cloudflare Workers projects (wrangler).
 when:
   any:
     - files: [wrangler.toml, wrangler.json, wrangler.jsonc]
-    - dep: {ecosystem: npm, name: wrangler}
+    - dep: npm:wrangler
 migrations:
   - name: wrangler-4
     from: Wrangler 3 or older
     to: Wrangler 4
     when:
-      dep: {ecosystem: npm, name: wrangler, version: "<4.0.0"}
+      dep: npm:wrangler <4.0.0
     guide: |
       - Commands that run locally or remotely (KV, R2, D1) default to local: pass `--remote` to reach the account.
       - `node_compat` is the `nodejs_compat` compatibility flag; legacy assets are Workers Static Assets.

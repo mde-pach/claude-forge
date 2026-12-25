@@ -1,6 +1,6 @@
 description: Mongoose models and queries (operator injection, server-side JavaScript).
 when:
-  dep: {ecosystem: npm, name: mongoose}
+  dep: npm:mongoose
 norms:
   - text: |
       Mongoose: request input (`req.body`, `req.query`, `req.params`) is validated or passed through `sanitizeFilter()` before it reaches a filter or update; it is never passed whole (operator injection).
@@ -9,14 +9,14 @@ norms:
   - text: |
       Mongoose 9: an update pipeline (an array) needs `{ updatePipeline: true }` on the call or `mongoose.set("updatePipeline", true)`.
     when:
-      dep: {ecosystem: npm, name: mongoose, version: '>=9.0.0'}
+      dep: npm:mongoose >=9.0.0
 migrations:
   # one major at a time, as the guides ask (each starts from the previous major)
   - name: mongoose-7
     from: Mongoose 6 or older
     to: Mongoose 7
     when:
-      dep: {ecosystem: npm, name: mongoose, version: "<7.0.0"}
+      dep: npm:mongoose <7.0.0
     guide: |
       Mongoose 6 is out of maintenance on 2027-02-01 (5 already is); from 5, move to 6 first with its guide.
       - Callbacks are removed from every API: await the promises.
@@ -27,7 +27,7 @@ migrations:
     from: Mongoose 7
     to: Mongoose 8
     when:
-      dep: {ecosystem: npm, name: mongoose, version: ">=7.0.0 <8.0.0"}
+      dep: npm:mongoose >=7.0.0 <8.0.0
     guide: |
       Mongoose 8 runs on MongoDB Node driver 6: read the driver's 6.0 release notes too.
       - `findOneAndRemove()` and `count()` are removed: `findOneAndDelete()` and `countDocuments()`.
@@ -38,7 +38,7 @@ migrations:
     from: Mongoose 8
     to: Mongoose 9
     when:
-      dep: {ecosystem: npm, name: mongoose, version: ">=8.0.0 <9.0.0"}
+      dep: npm:mongoose >=8.0.0 <9.0.0
     guide: |
       Mongoose 9 needs Node 20.19.
       - Pre middleware gets no `next()`: make it async (or return a promise).

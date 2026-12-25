@@ -1,14 +1,15 @@
 description: The Vertex AI SDK (google-cloud-aiplatform), whose generative AI modules are deprecated in favour of google-genai.
 when:
-  dep: {ecosystem: pypi, name: google-cloud-aiplatform}
+  dep: pypi:google-cloud-aiplatform
 migrations:
   - name: google-genai-from-vertexai
     from: Vertex AI SDK generative modules (vertexai.generative_models, language_models, vision_models, caching, tuning)
     to: the Google Gen AI SDK (google-genai)
     when:
       all:
-        - dep: {ecosystem: pypi, name: google-cloud-aiplatform}
-        - content: {files: ["**/*.py"], pattern: '(from|import)\s+vertexai(\.preview)?\.(generative_models|language_models|vision_models|caching|tuning)\b'}
+        - dep: pypi:google-cloud-aiplatform
+        - files: ["**/*.py"]
+          content: '(from|import)\s+vertexai(\.preview)?\.(generative_models|language_models|vision_models|caching|tuning)\b'
     guide: |
       Google deprecated the Vertex AI SDK's generative AI modules; the Google Gen AI SDK has full feature parity.
       - `uv add google-genai` (keep google-cloud-aiplatform only for the classic ML surface: datasets, training, models,

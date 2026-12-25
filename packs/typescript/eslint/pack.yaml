@@ -3,7 +3,7 @@ when:
   any:
     - files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
     # any ESLint: before 9, what is about ESLint 9 steps aside (06.158) and the move is a guide (05.107)
-    - dep: {ecosystem: npm, name: eslint}
+    - dep: npm:eslint
 norms:
   # about ESLint 9 and later: not where the project's ESLint is older (06.158)
   - tools: [eslint]
@@ -17,7 +17,7 @@ migrations:
     from: babel-eslint
     to: "@babel/eslint-parser"
     when:
-      dep: {ecosystem: npm, name: babel-eslint}
+      dep: npm:babel-eslint
     guide: |
       babel-eslint is now @babel/eslint-parser and gets no more updates.
       - `npm install --save-dev @babel/core @babel/eslint-parser` and remove `babel-eslint`.
@@ -30,7 +30,7 @@ migrations:
     from: eslint-plugin-node
     to: eslint-plugin-n
     when:
-      dep: {ecosystem: npm, name: eslint-plugin-node}
+      dep: npm:eslint-plugin-node
     guide: |
       eslint-plugin-node is no longer maintained; eslint-plugin-n is its maintained fork with compatible rule options.
       - `npm uninstall eslint-plugin-node && npm install --save-dev eslint-plugin-n`.

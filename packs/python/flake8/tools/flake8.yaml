@@ -43,7 +43,7 @@ operations:
           - pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'
 usage: {exit: [2], pattern: "^flake8: error: "}
 errors: {stream: stderr, lines: '^flake8: error: '}
-needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+needs: [pypi:python >=3.0.0]
 diagnostics:
   lines:
     - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'}

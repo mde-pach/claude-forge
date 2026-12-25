@@ -2,7 +2,7 @@ description: turbo.json declares its tasks under tasks; Turborepo 2 rejects the 
 # Turborepo 2's: not where the project declares an older turbo (its migration turbo-2 is the move)
 when:
   not:
-    dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
+    dep: npm:turbo <2.0.0
 scope: {files: ["**/turbo.json"]}
 enforce:
   - grep:

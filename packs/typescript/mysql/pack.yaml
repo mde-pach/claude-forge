@@ -2,4 +2,4 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The JS/TS code uses MySQL, through a client it declares.
 when:
-  dep: {ecosystem: npm, name: [mysql, mysql2]}
+  dep: [npm:mysql, npm:mysql2]

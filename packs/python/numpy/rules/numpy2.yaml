@@ -3,7 +3,7 @@ description: "No NumPy name that NumPy 2 removed or moved (ruff NPY201: np.NaN, 
 # np.trapz, np.in1d and np.row_stack, deprecated in 2.0 and gone from 2.5.5
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: numpy, version: '>=2.0.0'}
+  dep: pypi:numpy >=2.0.0
 enforce:
   - tool: {tool: ruff, codes: [NPY201]}
 tests:

@@ -6,7 +6,7 @@ relevant:
   - The task is to find which modules or dependencies make a Next.js route's client bundle large.
 deliver: on-demand
 when:
-  dep: {ecosystem: npm, name: next, version: '>=16.4.0'}
+  dep: npm:next >=16.4.0
 text: |
   1. Capture a baseline from the app directory: `npx next analyze --output --snapshot before` (it builds and saves the analysis without serving it; `next analyze --help` lists the options). Add `--route <route>` only to look at one route.
   2. Export it: `set -o pipefail; npx next analyze export --snapshot before | gzip > /tmp/analyze-before.jsonl.gz`. One JSON record per line.

@@ -1,12 +1,12 @@
 description: The legacy Google AI SDK for the Gemini API (google-generativeai), end of life since 2025-11-30.
 when:
-  dep: {ecosystem: pypi, name: google-generativeai}
+  dep: pypi:google-generativeai
 migrations:
   - name: google-genai
     from: google-generativeai
     to: the Google Gen AI SDK (google-genai)
     when:
-      dep: {ecosystem: pypi, name: google-generativeai}
+      dep: pypi:google-generativeai
     guide: |
       google-generativeai is deprecated; all support ended on November 30, 2025. Google's migration guide covers the move.
       - `uv add google-genai`, `uv remove google-generativeai`.

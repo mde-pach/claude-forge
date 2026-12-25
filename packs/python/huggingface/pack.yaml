@@ -1,12 +1,12 @@
 description: Hugging Face model and dataset loading.
 when:
-  dep: {ecosystem: pypi, name: [transformers, datasets, huggingface-hub, sentence-transformers, diffusers, peft, vllm]}
+  dep: [pypi:transformers, pypi:datasets, pypi:huggingface-hub, pypi:sentence-transformers, pypi:diffusers, pypi:peft, pypi:vllm]
 migrations:
   - name: huggingface-hub-1
     from: huggingface_hub 0.x
     to: huggingface_hub 1
     when:
-      dep: {ecosystem: pypi, name: huggingface-hub, version: "<1.0.0"}
+      dep: pypi:huggingface-hub <1.0.0
     guide: |
       - HTTP goes through `httpx`, not `requests`: catch `HfHubHTTPError` (not `requests` exceptions).
       - `huggingface-cli` is removed: the `hf` command.
@@ -18,7 +18,7 @@ migrations:
     from: huggingface_hub 1
     to: huggingface_hub 2
     when:
-      dep: {ecosystem: pypi, name: huggingface-hub, version: ">=1.0.0 <2.0.0"}
+      dep: pypi:huggingface-hub >=1.0.0 <2.0.0
     guide: |
       huggingface_hub 2 uses `httpx2` and removes the APIs 1.x deprecated: fix 1.x's deprecation warnings first. Code that
       handles HTTP errors imports them from `huggingface_hub.utils` (`get_session`, `httpx`), which works on 1.30 and 2.
@@ -27,7 +27,7 @@ migrations:
     from: transformers 4
     to: transformers 5
     when:
-      dep: {ecosystem: pypi, name: transformers, version: "<5.0.0"}
+      dep: pypi:transformers <5.0.0
     guide: |
       - TensorFlow and Jax are removed: PyTorch only.
       - Slow and fast tokenizers are one backend; `decode` decodes batches too (`batch_decode` merged into it);

@@ -69,24 +69,6 @@
         }
       ]
     },
-    "libraries": {
-      "type": [
-        "array",
-        "null"
-      ],
-      "items": {
-        "$ref": "#/$defs/Library"
-      }
-    },
-    "publish": {
-      "type": [
-        "array",
-        "null"
-      ],
-      "items": {
-        "$ref": "#/$defs/Publish"
-      }
-    },
     "languages": {
       "type": [
         "object",
@@ -533,13 +515,14 @@
           ]
         },
         "in": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Place"
-          }
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "when": {
           "anyOf": [
@@ -556,13 +539,28 @@
         "rank"
       ]
     },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Place"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
     "Place": {
       "type": "string",
       "enum": [
         "unit",
-        "project"
+        "project",
+        "repository"
       ],
-      "description": "Where an atom or a pin is looked for (spec 03: `in: [unit | project]`)."
+      "description": "Where an atom is looked for (spec 03: `in`)."
     },
     "Condition": {
       "type": "object",
@@ -602,77 +600,88 @@
         "files": {
           "anyOf": [
             {
-              "$ref": "#/$defs/FilesAtom"
+              "$ref": "#/$defs/OneOrMany2"
             },
             {
               "type": "null"
             }
           ],
-          "description": "A file of the unit matches one glob; a glob ending in `/` matches a directory holding a file."
-        },
-        "sources": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "A file of the unit matches one glob and is in no role marked `non_source`."
+          "description": "A file of the unit matches the list: globs and `@role`s, `!` taking out; a glob ending in `/` matches a\ndirectory holding a file."
         },
         "content": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ContentAtom"
+              "$ref": "#/$defs/Lines"
             },
             {
               "type": "null"
             }
           ],
-          "description": "A line of a matching file matches the pattern."
+          "description": "Beside `files`: a line of a matching file matches."
+        },
+        "git_ignored": {
+          "enum": [
+            true,
+            null
+          ],
+          "description": "Beside `files`: the file is on this machine, git-ignored or not (run time)."
         },
         "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A file parses and holds this key (dotted; `\"\"`: the file parses)."
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: the file, read as its name says."
+        },
+        "is": {
           "anyOf": [
             {
-              "$ref": "#/$defs/KeyAtom"
+              "$ref": "#/$defs/ValueKind"
             },
             {
               "type": "null"
             }
           ],
-          "description": "A file parses and holds a key."
+          "description": "Beside `key`: the kind of its value."
+        },
+        "equals": {
+          "description": "Beside `key`: its value."
+        },
+        "matches": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Beside `key`: an item of its list matches."
         },
         "dep": {
           "anyOf": [
             {
-              "$ref": "#/$defs/DepAtom"
+              "$ref": "#/$defs/OneOrMany3"
             },
             {
               "type": "null"
             }
           ],
-          "description": "One of the names is a dependency of the unit, in the range."
+          "description": "One of the packages is a dependency of the unit, in its range: `npm:next >=15`. A dependency source's name\nstands for the ecosystem where only what that source declares counts, and `*` for any package."
         },
-        "declares": {
-          "type": [
-            "string",
-            "null"
+        "in": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "description": "That dependency source declares a dependency in the unit."
-        },
-        "library": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The unit publishes a library to that ecosystem."
-        },
-        "published": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The repository shows evidence of publishing to that ecosystem."
+          "description": "Beside `files`, `key`, `dep` or `facts`: where they are looked for, in order (absent: the unit)."
         },
         "facts": {
           "type": [
@@ -685,66 +694,47 @@
           "description": "Each fact has one of its values in the unit."
         },
         "packs": {
-          "type": [
-            "array",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "items": {
-            "type": "string"
-          },
           "description": "One of the packs is active in the unit."
         },
-        "roles": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "One of the roles matches a file of the unit."
-        },
         "rules": {
-          "type": [
-            "array",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "items": {
-            "type": "string"
-          },
           "description": "One of the rules is active in the unit and decided `project` or undecided (norm and setup sites only)."
         },
         "configured": {
-          "type": [
-            "array",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OneOrMany2"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "items": {
-            "type": "string"
-          },
           "description": "The project configures one of the tools for the unit: in its directory or one above it (06.56; norm and\nsetup sites only)."
         },
         "env": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/EnvAtom"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "object",
+            "null"
           ],
-          "description": "The environment variable is set, not empty, and matches (run time)."
-        },
-        "local_file": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LocalFileAtom"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The file exists on this machine and a line matches (run time)."
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Each environment variable is set, not empty, and matches (run time)."
         },
         "environment": {
           "type": [
@@ -756,7 +746,7 @@
         "unit": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany3"
+              "$ref": "#/$defs/OneOrMany4"
             },
             {
               "type": "null"
@@ -767,208 +757,6 @@
       },
       "description": "A condition: a mapping of atoms and combinators, holding when each of its keys holds.",
       "minProperties": 1
-    },
-    "FilesAtom": {
-      "anyOf": [
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        {
-          "$ref": "#/$defs/FilesIn"
-        }
-      ],
-      "description": "Globs, or globs with the places they are matched in."
-    },
-    "FilesIn": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "globs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "in": {
-          "$ref": "#/$defs/OneOrMany",
-          "description": "Where the globs are matched: the unit, the repository root (`project`), or both."
-        }
-      },
-      "required": [
-        "globs",
-        "in"
-      ]
-    },
-    "OneOrMany": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Place"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/Place"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "ContentAtom": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "pattern": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The regex; or `data`."
-        },
-        "data": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "`<data>.<key>`: the data entry holding the regex."
-        },
-        "in": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Place"
-          }
-        }
-      },
-      "required": [
-        "files"
-      ]
-    },
-    "KeyAtom": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The file; only a library entry's `key` may leave it out (it reads the entry's `file`)."
-        },
-        "at": {
-          "type": "string",
-          "description": "The dotted key; `\"\"`: the file parses."
-        },
-        "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/DataFormat"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How the file parses; absent: as its extension says."
-        },
-        "is": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ValueKind"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "equals": true,
-        "nonempty": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "in": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Place"
-          }
-        }
-      },
-      "required": [
-        "at"
-      ]
-    },
-    "ValueKind": {
-      "type": "string",
-      "enum": [
-        "string",
-        "list",
-        "table",
-        "bool",
-        "number",
-        "null"
-      ],
-      "description": "The kind of a value a `key` atom tests (`is`)."
-    },
-    "DepAtom": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ecosystem": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "One of `ecosystem` and `source`."
-        },
-        "source": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A named dependency source: what it declares."
-        },
-        "name": {
-          "$ref": "#/$defs/OneOrMany2"
-        },
-        "version": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "in": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Place"
-          }
-        }
-      },
-      "required": [
-        "name"
-      ]
     },
     "OneOrMany2": {
       "anyOf": [
@@ -984,52 +772,57 @@
       ],
       "description": "One value or a list of them."
     },
-    "EnvAtom": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "var": {
+    "Lines": {
+      "anyOf": [
+        {
           "type": "string"
         },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ]
+        {
+          "$ref": "#/$defs/DataRef"
         }
-      },
-      "required": [
-        "var"
-      ]
+      ],
+      "description": "The lines a condition looks for: a regex, or the one a data entry holds."
     },
-    "LocalFileAtom": {
+    "DataRef": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": {
+        "data": {
           "type": "string"
-        },
-        "pattern": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "in": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "$ref": "#/$defs/Place"
-          }
         }
       },
       "required": [
-        "file"
-      ]
+        "data"
+      ],
+      "description": "A value kept in a data file, `<data>.<key>`."
+    },
+    "ValueKind": {
+      "type": "string",
+      "enum": [
+        "string",
+        "list",
+        "table",
+        "bool",
+        "number",
+        "null"
+      ],
+      "description": "The kind of a value a `key` atom tests (`is`)."
     },
     "OneOrMany3": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
+    },
+    "OneOrMany4": {
       "anyOf": [
         {
           "$ref": "#/$defs/UnitIs"
@@ -1309,58 +1102,6 @@
         "key"
       ],
       "description": "One workspace declaration: a file of a project root, the key listing its packages (globs)."
-    },
-    "Library": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ecosystem": {
-          "type": "string"
-        },
-        "file": {
-          "type": "string"
-        },
-        "when": {
-          "$ref": "#/$defs/Condition"
-        }
-      },
-      "required": [
-        "ecosystem",
-        "file",
-        "when"
-      ]
-    },
-    "Publish": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ecosystem": {
-          "type": "string"
-        },
-        "ci": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "matches": {
-          "type": "string"
-        },
-        "files": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "ecosystem",
-        "ci",
-        "matches"
-      ]
     },
     "Language": {
       "type": "object",

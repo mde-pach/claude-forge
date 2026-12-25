@@ -1,6 +1,6 @@
 description: Jest runs and test integrity.
 when:
-  dep: {ecosystem: npm, name: jest}
+  dep: npm:jest
 norms:
   - tools: [jest]
     text: |
@@ -10,7 +10,7 @@ migrations:
     from: Jest 29 or older
     to: Jest 30
     when:
-      dep: {ecosystem: npm, name: jest, version: "<30.0.0"}
+      dep: npm:jest <30.0.0
     guide: |
       Jest 30 needs Node 18 and TypeScript 5.4; jest-environment-jsdom runs JSDOM 26. There is no codemod.
       - Matcher aliases are removed: `toBeCalled` is `toHaveBeenCalled`, `toBeCalledWith` `toHaveBeenCalledWith`,

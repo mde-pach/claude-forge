@@ -11,7 +11,7 @@ enforce:
           values: ["error::rest_framework.deprecation.RemovedInNextDRFVersionWarning", error]
           says: "pytest filterwarnings has no \"error::rest_framework.deprecation.RemovedInNextDRFVersionWarning\": djangorestframework deprecations only warn, so tests pass on code the next djangorestframework release breaks; add it"
 when:
-  dep: {ecosystem: pypi, name: djangorestframework, version: '*'}
+  dep: "pypi:djangorestframework *"
 tests:
   match:
     - files: {pyproject.toml: "[project]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\"djangorestframework\"]\n\n[tool.pytest.ini_options]\nfilterwarnings = [\n    \"ignore::DeprecationWarning:botocore.*\",\n]\n"}

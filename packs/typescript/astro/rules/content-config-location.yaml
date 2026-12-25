@@ -6,7 +6,7 @@ enforce:
         shell: "! git ls-files -co --exclude-standard 'src/content/config.*' | grep ."
       when_changed: ["src/content/**", "src/content.config.*"]
 when:
-  dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
+  dep: npm:astro >=5.0.0
 tests:
   match:
     - files: {src/content/config.ts: "import { defineCollection } from \"astro:content\";\n\nexport const collections = { blog: defineCollection({}) };\n"}

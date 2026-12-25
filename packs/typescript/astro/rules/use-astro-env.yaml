@@ -9,7 +9,7 @@ enforce:
       # Astro's built-in values stay on import.meta.env
         not: {regex: "^import\\.meta\\.env\\.(MODE|DEV|PROD|SSR|SITE|BASE_URL|ASSETS_PREFIX)$"}
 when:
-  dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
+  dep: npm:astro >=5.0.0
 tests:
   match:
     - files:

@@ -7,7 +7,7 @@ enforce:
         has: {field: left, kind: identifier, regex: "^(DEFAULT_FILE_STORAGE|STATICFILES_STORAGE)$"}
         inside: {kind: expression_statement, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}
 when:
-  dep: {ecosystem: pypi, name: django, version: '>=4.2'}
+  dep: pypi:django >=4.2
 tests:
   match:
     - files:

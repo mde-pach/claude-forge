@@ -8,7 +8,7 @@ use forge_core::glob::GlobTemplate;
 use forge_core::json_template::JsonTemplate;
 use forge_core::keypath::Segments;
 use forge_core::template::Template;
-use forge_core::version::Version;
+use forge_core::version::{Version, VersionRange};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -40,8 +40,6 @@ use crate::model::values::{Globs, Pattern};
 pub enum RoleMarker {
     /// Vendored code.
     Vendored,
-    /// Not source (no `sources` atom matches it).
-    NonSource,
     /// Excluded from every check.
     Excluded,
     /// Tests.
@@ -317,8 +315,8 @@ pub struct Need {
     pub ecosystem: EcosystemId,
     /// Its name.
     pub name: String,
-    /// The first version the tool works with.
-    pub from: Version,
+    /// The versions the tool works with.
+    pub range: VersionRange,
 }
 
 /// One of a process's output streams.

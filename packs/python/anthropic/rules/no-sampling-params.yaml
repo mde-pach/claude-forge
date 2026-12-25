@@ -3,7 +3,7 @@ description: "No temperature=, top_p= or top_k= in messages.create(), stream(), 
 # no temperature, top_p or top_k and no **kwargs)
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: anthropic, version: '>=1.0.0'}
+  dep: pypi:anthropic >=1.0.0
 enforce:
   - ast-grep:
       rule:

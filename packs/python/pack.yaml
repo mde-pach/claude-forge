@@ -3,7 +3,7 @@ when:
   # a packaging file; else, a plain-scripts project: a .py file of its own (not vendored, generated or in a virtual environment)
   any:
     - files: [pyproject.toml, setup.py, setup.cfg, "requirements*.txt", Pipfile]
-    - sources: ["**/*.py"]
+    - files: ["**/*.py", "!@non-sources", "!@generated-sources"]
 norms:
   - tools: [ruff]
     text: |
@@ -33,8 +33,9 @@ migrations:
     to: ruff's UP rules
     when:
       any:
-        - dep: {ecosystem: pypi, name: pyupgrade}
-        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/asottile/pyupgrade(\.git)?\s*$'}
+        - dep: pypi:pyupgrade
+        - files: [.pre-commit-config.yaml]
+          content: 'repo:\s*https://github\.com/asottile/pyupgrade(\.git)?\s*$'
     guide: |
       ruff's UP rules implement pyupgrade's rewrites. pyupgrade's `--py3X-plus` becomes `[tool.ruff]
       target-version = "py3X"`; select UP under `[tool.ruff.lint] extend-select`. Remove the pyupgrade hook
@@ -45,8 +46,9 @@ migrations:
     to: ruff's F401 and F841 fixes
     when:
       any:
-        - dep: {ecosystem: pypi, name: autoflake}
-        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA|myint)/autoflake(\.git)?\s*$'}
+        - dep: pypi:autoflake
+        - files: [.pre-commit-config.yaml]
+          content: 'repo:\s*https://github\.com/(pycqa|PyCQA|myint)/autoflake(\.git)?\s*$'
     guide: |
       ruff check --fix removes unused imports (F401) and unused variables (F841), what autoflake does.
       Remove the autoflake hook and dependency in the same change.
@@ -55,7 +57,7 @@ migrations:
     from: Pydantic 1
     to: Pydantic 2
     when:
-      dep: {ecosystem: pypi, name: pydantic, version: '<2.0.0'}
+      dep: pypi:pydantic <2.0.0
     guide: |
       - bump-pydantic (`uvx bump-pydantic <package>`) rewrites most of the code; review what it leaves.
       - Methods: `parse_obj` → `model_validate`, `dict()` → `model_dump()`, `json()` → `model_dump_json()`,
@@ -73,7 +75,7 @@ migrations:
     from: a Python that has reached end of life (3.10 or older)
     to: a supported Python (3.11 or later)
     when:
-      dep: {ecosystem: pypi, name: python, version: "<3.11.0"}
+      dep: pypi:python <3.11.0
     guide: |
       The project still declares a Python that gets no fixes anymore (devguide: 3.10 ended 2026-10-01, 3.9 2025-10-31).
       - Raise `requires-python` (and the `Programming Language :: Python :: 3.x` classifiers) to `>=3.11`; ruff takes

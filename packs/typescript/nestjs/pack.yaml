@@ -1,6 +1,6 @@
 description: NestJS controllers, validation pipes and DTOs.
 when:
-  dep: {ecosystem: npm, name: ['@nestjs/core', '@nestjs/common']}
+  dep: [npm:@nestjs/core, npm:@nestjs/common]
 tool_off:
   - tool: biome
     code: lint/style/useImportType

@@ -1,6 +1,6 @@
 description: TypeORM data sources, raw queries, query builders and schema commands.
 when:
-  dep: {ecosystem: npm, name: typeorm}
+  dep: npm:typeorm
 norms:
   - tools: [typeorm]
     text: |
@@ -12,7 +12,7 @@ migrations:
     from: TypeORM 0.3
     to: TypeORM 1
     when:
-      dep: {ecosystem: npm, name: typeorm, version: "<1.0.0-0"}
+      dep: npm:typeorm <1.0.0-0
     guide: |
       Run `npx @typeorm/codemod v1 src/` (`--dry` previews). It renames imports and methods, rewrites find options, bumps
       `@nestjs/typeorm` to 11.0.1+ and the drivers, and leaves TODO comments for the rest. TypeORM 1 needs Node 20 (ES2023).

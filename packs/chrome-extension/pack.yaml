@@ -1,16 +1,19 @@
 description: Chrome and Chromium browser extensions (Manifest V3; a Manifest V2 one is pointed to V3), plain or built with CRXJS, WXT or Plasmo.
 when:
   any:
-    - content: {files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"], pattern: ^\s*"manifest_version"\s*:\s*3\b}
+    - files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"]
+      content: ^\s*"manifest_version"\s*:\s*3\b
     # Manifest V2: Chrome no longer runs it; the move to V3 is a guide
-    - content: {files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"], pattern: ^\s*"manifest_version"\s*:\s*2\b}
-    - dep: {ecosystem: npm, name: ['@crxjs/vite-plugin', wxt, plasmo]}
+    - files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"]
+      content: ^\s*"manifest_version"\s*:\s*2\b
+    - dep: [npm:@crxjs/vite-plugin, npm:wxt, npm:plasmo]
 migrations:
   - name: mv2-to-mv3
     from: Manifest V2
     to: Manifest V3
     when:
-      content: {files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"], pattern: ^\s*"manifest_version"\s*:\s*2\b}
+      files: ["manifest.json", "src/manifest.json", "public/manifest.json", "extension/manifest.json"]
+      content: ^\s*"manifest_version"\s*:\s*2\b
     guide: |
       Chrome 139 removed Manifest V2 support and the Web Store removed the remaining V2 extensions; migrate
       without adding features (new permissions disable the extension until accepted). The Extension Manifest

@@ -1,12 +1,12 @@
 description: Tortoise ORM models.
 when:
-  dep: {ecosystem: pypi, name: tortoise-orm}
+  dep: pypi:tortoise-orm
 migrations:
   - name: tortoise-1
     from: Tortoise ORM 0.x
     to: Tortoise ORM 1.0
     when:
-      dep: {ecosystem: pypi, name: tortoise-orm, version: "<1.0.0"}
+      dep: pypi:tortoise-orm <1.0.0
     guide: |
       Read the official "Migration Guide: Tortoise 1.0"; most application code (Tortoise.init, models, queries)
       is unchanged.

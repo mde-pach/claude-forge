@@ -53,7 +53,7 @@ enforce:
               prefect.workers.cloud.BlockWorker:
                 msg: removed in Prefect 3; see the Prefect 3 upgrade guide (agents to workers)
 when:
-  dep: {ecosystem: pypi, name: prefect, version: '>=3.0.0'}
+  dep: pypi:prefect >=3.0.0
 tests:
   match:
     - files:

@@ -1,7 +1,7 @@
 description: "Tests are not let back onto the network: no new nock.enableNetConnect() or nock.restore() in tests. A test that needs a remote service mocks it (nock, msw) or starts it locally; letting a test reach the network is the user's decision: ask them."
 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
 when:
-  dep: {ecosystem: npm, name: nock, version: '*'}
+  dep: "npm:nock *"
 enforce:
   - ast-grep:
       mode: no-increase

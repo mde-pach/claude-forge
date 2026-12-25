@@ -1,12 +1,12 @@
 description: Node Sass, end-of-life (the move to Dart Sass, the sass package).
 when:
-  dep: {ecosystem: npm, name: node-sass}
+  dep: npm:node-sass
 migrations:
   - name: sass-from-node-sass
     from: node-sass (LibSass)
     to: sass (Dart Sass) or sass-embedded
     when:
-      dep: {ecosystem: npm, name: node-sass}
+      dep: npm:node-sass
     guide: |
       Node Sass is end-of-life: no more releases, even for security fixes. Its npm package is deprecated and its
       repository archived.

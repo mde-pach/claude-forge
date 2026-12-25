@@ -1,6 +1,6 @@
 //! The one condition evaluator (spec 03.1–03.13): Kleene logic over [`Truth`], each evaluation recorded as a
 //! [`Verdict`] whose [`Reason`] tree says, for each atom, the unit and what was [`Seen`]. Every site — pack
-//! activation, items, signals, libraries, run gates, enforcement and tool conditions — is judged here, through a
+//! activation, items, signals, run gates, enforcement and tool conditions — is judged here, through a
 //! [`Judge`] built for its moment.
 
 mod atoms;
@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::ids::ToolId;
 use std::fmt;
 
-use forge_packs::ids::{FactName, PackId, RoleName, RuleId};
+use forge_packs::ids::{FactName, PackId, RuleId};
 use forge_packs::model::condition::{Atom, Condition, EvalTime, Node, Time};
 use forge_packs::model::ecosystem::SignalValue;
 use forge_packs::model::values::{Place, Places};
@@ -114,7 +114,7 @@ pub enum Seen {
     File(String),
     /// No file matched.
     NoFile,
-    /// A line that matched (`content`, `local_file`).
+    /// A line that matched (`content`).
     Line {
         /// The repository path.
         path: String,
@@ -139,8 +139,7 @@ pub enum Seen {
     },
     /// None of the names is a dependency.
     NoDependency,
-    /// Whether the source declares something, the unit publishes a library, the repository publishes
-    /// (`declares`, `library`, `published`).
+    /// Whether the unit is of the kind, its environment found.
     Found(bool),
     /// A fact's value here.
     Fact {
@@ -151,15 +150,6 @@ pub enum Seen {
     },
     /// The named packs (or rules) active here, of those named.
     Active(Vec<String>),
-    /// A role's file here.
-    RoleFile {
-        /// The role.
-        role: RoleName,
-        /// The repository path.
-        path: String,
-    },
-    /// No named role has a file here.
-    NoRoleFile,
     /// An environment variable.
     Env(EnvSeen),
 }
@@ -204,8 +194,6 @@ impl fmt::Display for Seen {
             Seen::Fact { value, origin: FactOrigin::Repository } => write!(f, "{value}"),
             Seen::Active(a) if a.is_empty() => f.write_str("none active"),
             Seen::Active(a) => write!(f, "{} active", a.join(", ")),
-            Seen::RoleFile { role, path } => write!(f, "{path} ({role})"),
-            Seen::NoRoleFile => f.write_str("no file of the roles"),
             Seen::Env(EnvSeen::Unset) => f.write_str("unset"),
             Seen::Env(EnvSeen::Matches) => f.write_str("set"),
             Seen::Env(EnvSeen::NoMatch) => f.write_str("set, not matching"),
@@ -266,7 +254,7 @@ impl<'a, 'c> Judge<'a, 'c> {
         Judge { facts, moment, state, machine_facts: RefCell::new(BTreeMap::new()) }
     }
 
-    /// A judge with no plan state (facts and libraries: their sites name no pack, role or rule).
+    /// A judge with no plan state (facts: their signals name no pack or rule).
     pub(crate) fn bare(facts: &'a ProjectFacts<'c>, moment: Moment<'a>) -> Judge<'a, 'c> {
         Judge::new(facts, moment, &NO_STATE)
     }
@@ -311,13 +299,14 @@ impl<'a, 'c> Judge<'a, 'c> {
         }
     }
 
-    /// The units an atom looks in, in order (`in: [unit | project]`).
+    /// The units an atom looks in, in order (`in`).
     fn places(&self, places: &Places, unit: UnitId) -> Vec<UnitId> {
         let units = self.facts.units();
         let mut out: Vec<UnitId> = Vec::new();
         let place = |p: Place| match p {
             Place::Unit => unit,
             Place::Project => units.get(unit).project_root(),
+            Place::Repository => UnitId::ROOT,
         };
         for u in places.iter().map(place) {
             if !out.contains(&u) {

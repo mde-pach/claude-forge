@@ -6,7 +6,7 @@ enforce:
         any: [kind: import_statement, kind: export_statement]
         has: {field: source, regex: "^[\"']drizzle-(zod|valibot|typebox|arktype)[\"']$"}
 when:
-  dep: {ecosystem: npm, name: drizzle-orm, version: '>=1.0.0-beta.0'}
+  dep: npm:drizzle-orm >=1.0.0-beta.0
 tests:
   match:
     - files:

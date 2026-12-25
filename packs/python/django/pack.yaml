@@ -2,7 +2,7 @@ description: Django models, migrations and ORM queries.
 when:
   any:
     - files: [manage.py, "*/manage.py"]
-    - dep: {ecosystem: pypi, name: django}
+    - dep: pypi:django
 norms:
   - text: |
       Django. A model change comes with its migration: `python manage.py makemigrations`, then review and commit the file; `makemigrations --check --dry-run` finds nothing left to generate. Committed migrations are not edited.
@@ -23,7 +23,7 @@ migrations:
     from: a Django older than 6.1
     to: Django 6.1
     when:
-      dep: {ecosystem: pypi, name: django, version: '<6.1.0'}
+      dep: pypi:django <6.1.0
     guide: |
       Upgrade one feature release at a time, or LTS to LTS (4.2 -> 5.2, then 6.1; 6.2 is the next LTS), reading
       each release's notes on the way.
@@ -41,7 +41,7 @@ migrations:
     from: django-rest-auth
     to: dj-rest-auth
     when:
-      dep: {ecosystem: pypi, name: django-rest-auth}
+      dep: pypi:django-rest-auth
     guide: |
       django-rest-auth is deprecated and unmaintained; its maintainers point to dj-rest-auth. `uv add dj-rest-auth`,
       `uv remove django-rest-auth`; in settings `rest_auth` becomes `dj_rest_auth` (and `rest_auth.registration` becomes
@@ -53,7 +53,7 @@ migrations:
     from: django-rest-swagger
     to: drf-yasg
     when:
-      dep: {ecosystem: pypi, name: django-rest-swagger}
+      dep: pypi:django-rest-swagger
     guide: |
       django-rest-swagger is deprecated (2019) and no longer maintained; its author names drf-yasg as the successor.
       Replace the schema view with drf-yasg's and remove django-rest-swagger.

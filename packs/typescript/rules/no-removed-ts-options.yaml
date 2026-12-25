@@ -5,7 +5,7 @@ enforce:
       ignore_case: true
       pattern: "\"(downlevelIteration|baseUrl|outFile)\"\\s*:|\"target\"\\s*:\\s*\"es[35]\"|\"moduleResolution\"\\s*:\\s*\"(node|node10|classic)\"|\"module\"\\s*:\\s*\"(amd|umd|system)\""
 when:
-  dep: {ecosystem: npm, name: typescript, version: '>=6.0.0'}
+  dep: npm:typescript >=6.0.0
 tests:
   match:
     - files:

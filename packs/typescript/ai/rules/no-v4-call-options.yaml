@@ -16,7 +16,7 @@ enforce:
       where:
         F: {declared: [{package: ai, name: [generateText, streamText, generateObject, streamObject]}, {package: "@ai-sdk/provider-utils", name: tool}]}
 when:
-  dep: {ecosystem: npm, name: ai, version: '>=5.0.0'}
+  dep: npm:ai >=5.0.0
 tests:
   match:
     - files:

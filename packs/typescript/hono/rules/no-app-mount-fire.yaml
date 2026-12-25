@@ -13,7 +13,7 @@ enforce:
       where:
         A: {type: {package: hono, name: Hono}}
 when:
-  dep: {ecosystem: npm, name: hono, version: '>=5.0.0'}
+  dep: npm:hono >=5.0.0
 tests:
   match:
     - files:

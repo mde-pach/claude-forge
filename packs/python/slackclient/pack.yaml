@@ -1,12 +1,12 @@
 description: slackclient, in maintenance mode (slack_sdk is the successor).
 when:
-  dep: {ecosystem: pypi, name: slackclient}
+  dep: pypi:slackclient
 migrations:
   - name: slack-sdk
     from: slackclient 2.x
     to: slack_sdk 3
     when:
-      dep: {ecosystem: pypi, name: slackclient}
+      dep: pypi:slackclient
     guide: |
       slackclient is in maintenance mode and slack_sdk is its successor.
       - Remove `slackclient` and add `slack_sdk` to the dependencies; import from `slack_sdk.*` (`slack.*` still works with

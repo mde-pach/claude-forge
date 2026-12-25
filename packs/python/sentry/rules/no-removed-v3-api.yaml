@@ -3,7 +3,7 @@ description: "No Hub, configure_scope, push_scope, start_transaction, set_measur
 # docs.sentry.io/platforms/python/migration/2.x-to-3.x)
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: sentry-sdk, version: '>=3.0.0'}
+  dep: pypi:sentry-sdk >=3.0.0
 enforce:
   - tool:
       tool: ruff

@@ -8,7 +8,7 @@ enforce:
         M: {type: {package: flask_sqlalchemy}}
 # 3.1.0 requires SQLAlchemy 2.0
 when:
-  dep: {ecosystem: pypi, name: flask-sqlalchemy, version: ">=3.1.0"}
+  dep: pypi:flask-sqlalchemy >=3.1.0
 tests:
   match:
     - files:

@@ -17,7 +17,7 @@ enforce:
             # graphql is msw's: the file imports from msw
             inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']msw(/graphql)?[\"']$"}}}
 when:
-  dep: {ecosystem: npm, name: msw, version: '>=3.0.0'}
+  dep: npm:msw >=3.0.0
 tests:
   match:
     - files:

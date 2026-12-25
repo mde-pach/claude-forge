@@ -1,12 +1,12 @@
 description: fuzzywuzzy, renamed to thefuzz.
 when:
-  dep: {ecosystem: pypi, name: fuzzywuzzy}
+  dep: pypi:fuzzywuzzy
 migrations:
   - name: thefuzz
     from: fuzzywuzzy
     to: thefuzz
     when:
-      dep: {ecosystem: pypi, name: fuzzywuzzy}
+      dep: pypi:fuzzywuzzy
     guide: |
       fuzzywuzzy has been renamed and moved to thefuzz (the old repository is archived).
       - `uv add thefuzz`, `uv remove fuzzywuzzy` (and `python-Levenshtein` if only fuzzywuzzy needed it: thefuzz uses

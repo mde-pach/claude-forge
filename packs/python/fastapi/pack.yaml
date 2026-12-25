@@ -1,13 +1,13 @@
 description: FastAPI conventions.
 when:
-  dep: {ecosystem: pypi, name: fastapi}
+  dep: pypi:fastapi
 norms:
   - text: |
       FastAPI. Dependencies use `Annotated[T, Depends(...)]`. Startup and shutdown use `lifespan` (not `@app.on_event`, `on_startup=` or `on_shutdown=`).
   - text: |
       FastAPI reads request and response bodies from Pydantic v2 models.
     when:
-      dep: {ecosystem: pypi, name: fastapi, version: '>=0.100.0'}
+      dep: pypi:fastapi >=0.100.0
   - text: |
       `FastAPI(debug=True)` is used only in tests. Tests enter `with TestClient(app) as client:` so the lifespan runs; async tests use `httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")` (not TestClient in an `async def`).
   - text: |
@@ -18,7 +18,7 @@ migrations:
     from: a FastAPI older than 0.100 (Pydantic 1)
     to: the latest FastAPI on Pydantic 2
     when:
-      dep: {ecosystem: pypi, name: fastapi, version: "<0.100.0"}
+      dep: pypi:fastapi <0.100.0
     guide: |
       FastAPI 0.128 and later require Pydantic 2; the move goes in steps:
       1. Upgrade FastAPI to 0.119-0.125, which runs Pydantic 2 and still accepts `pydantic.v1` models, and Pydantic to 2.

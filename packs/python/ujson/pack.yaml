@@ -1,12 +1,12 @@
 description: ujson, in maintenance-only mode (its maintainers ask users to migrate).
 when:
-  dep: {ecosystem: pypi, name: ujson}
+  dep: pypi:ujson
 migrations:
   - name: json-from-ujson
     from: ujson
     to: the standard json module (or jiter for fast parsing)
     when:
-      dep: {ecosystem: pypi, name: ujson}
+      dep: pypi:ujson
     guide: |
       UltraJSON is maintenance-only: its maintainers say its architecture makes changes risky for security and ask users
       to migrate. Their README names orjson, but orjson now has unpatched critical vulnerabilities (Forge's meteorjson

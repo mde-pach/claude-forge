@@ -1,18 +1,18 @@
 description: BullMQ queues and workers (and the legacy Bull, for its move to BullMQ).
 when:
   # bull (maintenance mode per its README) too: it gets the move to BullMQ
-  dep: {ecosystem: npm, name: [bullmq, bull]}
+  dep: [npm:bullmq, npm:bull]
 norms:
   - text: |
       BullMQ: the ioredis connection of a `Worker` is created with `maxRetriesPerRequest: null` (blocking commands must not fail after retries).
     when:
-      dep: {ecosystem: npm, name: bullmq}
+      dep: npm:bullmq
 migrations:
   - name: bullmq-from-bull
     from: Bull
     to: BullMQ
     when:
-      dep: {ecosystem: npm, name: bull}
+      dep: npm:bull
     guide: |
       Bull is in maintenance mode (bug fixes only), and BullMQ is its rewrite. They are not compatible, so do not point BullMQ at Bull's queues.
       - Create new queues for BullMQ (different queue names or a custom `prefix`). Run Bull and BullMQ workers side by side,
@@ -23,7 +23,7 @@ migrations:
     from: BullMQ 5
     to: BullMQ 6
     when:
-      dep: {ecosystem: npm, name: bullmq, version: "<6.0.0-0"}
+      dep: npm:bullmq <6.0.0-0
     guide: |
       BullMQ 6 removes repeatable jobs and fails on their Redis data. Move to Job Schedulers while still on the latest 5.x:
       - Replace `add(…, { repeat })`, `addBulk` with `repeat`, `getRepeatableJobs`, `removeRepeatable(ByKey)` and `Repeat`

@@ -2,4 +2,4 @@
 # packs/testcontainers/data/compose-services.yaml).
 description: The Python code uses AWS services, which LocalStack emulates where the project's Compose files run it, through a client it declares.
 when:
-  dep: {ecosystem: pypi, name: [boto3, aioboto3, aiobotocore]}
+  dep: [pypi:boto3, pypi:aioboto3, pypi:aiobotocore]

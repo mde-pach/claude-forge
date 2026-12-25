@@ -3,7 +3,7 @@ description: "No openai 0.x module-level API, which openai 1.0 removed (Attribut
 # (github.com/openai/openai-python/discussions/742)
 scope: {language: python}
 when:
-  dep: {ecosystem: pypi, name: openai, version: '>=1.0.0'}
+  dep: pypi:openai >=1.0.0
 enforce:
   - tool:
       tool: ruff

@@ -7,7 +7,7 @@ enforce:
           - {kind: import_statement, has: {field: source, regex: "^[\"']express-async-errors[\"']$"}}
           - {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, has: {kind: string, regex: "^[\"']express-async-errors[\"']$"}}]}
 when:
-  dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+  dep: npm:express >=5.0.0
 tests:
   match: [files: {example.ts: "import \"express-async-errors\";\nimport express from \"express\";\n"}, files: {example.ts: "require(\"express-async-errors\");\n"}]
   no_match: [files: {example.ts: "import express from \"express\";\n"}, files: {example.ts: "import \"express-async-errors-handler\";\n"}]

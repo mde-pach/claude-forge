@@ -2,4 +2,5 @@ description: Azure infrastructure as Bicep or ARM templates, deployed with the A
 when:
   any:
     - files: ["**/*.bicep", "**/*.bicepparam"]
-    - content: {files: ["**/*.json"], pattern: '"\$schema"\s*:\s*"https?://schema\.management\.azure\.com/schemas/[^"]*[dD]eploymentTemplate\.json'}
+    - files: ["**/*.json"]
+      content: '"\$schema"\s*:\s*"https?://schema\.management\.azure\.com/schemas/[^"]*[dD]eploymentTemplate\.json'

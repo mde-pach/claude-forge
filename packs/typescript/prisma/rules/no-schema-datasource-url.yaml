@@ -4,7 +4,7 @@ enforce:
   - grep:
       pattern: "^\\s*(url|directUrl|shadowDatabaseUrl)\\s*="
 when:
-  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
+  dep: npm:prisma >=7.0.0
 tests:
   match:
     - files:

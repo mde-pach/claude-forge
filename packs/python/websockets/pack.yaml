@@ -1,12 +1,12 @@
 description: The websockets library.
 when:
-  dep: {ecosystem: pypi, name: websockets}
+  dep: pypi:websockets
 migrations:
   - name: websockets-14
     from: websockets older than 14 (the original asyncio implementation)
     to: websockets 14 and later (the new asyncio implementation)
     when:
-      dep: {ecosystem: pypi, name: websockets, version: "<14.0.0"}
+      dep: pypi:websockets <14.0.0
     guide: |
       In 14.0, `websockets.connect`, `serve`, `unix_connect`, `unix_serve` and `broadcast` switch to the new asyncio
       implementation, and the original one (`websockets.legacy`) is deprecated (kept until November 2029). On 13.x the

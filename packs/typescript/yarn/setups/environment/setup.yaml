@@ -6,9 +6,10 @@
 title: yarn environment
 order: 5
 when:
-  facts: {js.yarn: berry}
-  files: {globs: [yarn.lock], in: [unit, project]}
-  not: {environment: npm}
+  all:
+    - facts: {js.yarn: berry}
+    - {files: [yarn.lock], in: [unit, project]}
+    - not: {environment: npm}
 actions:
   - operation: {tool: yarn, op: sync}
     what: create the project's environment from its lock

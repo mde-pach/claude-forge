@@ -2,5 +2,5 @@ description: Releases whose changelog and versions are written by release toolin
 when:
   any:
     - files: [".changeset/config.json", "release-please-config.json", ".release-please-manifest.json", ".releaserc", ".releaserc.*", "release.config.*", "cliff.toml", "towncrier.toml", "changelog.d/*"]
-    - dep: {ecosystem: npm, name: [semantic-release, '@changesets/cli']}
-    - dep: {ecosystem: pypi, name: towncrier}
+    - dep: [npm:semantic-release, npm:@changesets/cli]
+    - dep: pypi:towncrier

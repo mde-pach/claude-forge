@@ -15,14 +15,3 @@ pub(crate) fn is_kind(v: &Value, kind: ValueKind) -> bool {
         ValueKind::Null => v.is_null(),
     }
 }
-
-/// Whether a value is not empty (`nonempty`): a non-empty string, list or table, or any other scalar.
-pub(crate) fn is_nonempty(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(m) => !m.is_empty(),
-        Value::Bool(_) | Value::Number(_) => true,
-    }
-}

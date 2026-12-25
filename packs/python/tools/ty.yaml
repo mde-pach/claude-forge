@@ -46,7 +46,7 @@ operations:
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 errors: {stream: stderr}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
-needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+needs: [pypi:python >=3.0.0]
 # The rules Forge writes, as each release names them: read from `ty explain rule` ("Stable (since …)")
 # of every release 0.0.86 to 1.4.0; every other code Forge writes is stable on all of them.
 renamed:
@@ -84,7 +84,7 @@ diagnostics:
   unresolved: {pattern: '\[(?:unresolved-import|import-not-found)\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "^\\."}
 provision:
   # on the agent's PATH only where the project uses it itself (06.101): a project that configures ty (a declared ty counts by its package)
-  expose: {any: [{files: [ty.toml]}, {key: {file: pyproject.toml, at: tool.ty}}]}
+  expose: {any: [{files: [ty.toml]}, {key: tool.ty, file: pyproject.toml}]}
   version: "1.4.0"
   # on the agent's PATH where the project declares ty (06.101); Forge's pin stands in when its environment has none
   path: [ty]

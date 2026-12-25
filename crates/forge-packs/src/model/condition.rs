@@ -9,13 +9,13 @@
 use std::fmt;
 use std::marker::PhantomData;
 
-use forge_core::version::VersionRange;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName, ToolId};
-use crate::model::values::{DataFormat, Globs, Pattern, Places, UnitIs};
+use crate::ids::{EcosystemId, FactName, PackId, RuleId, SourceName, ToolId};
+use crate::model::package::Package;
+use crate::model::values::{DataFormat, FilePatterns, LiteralPath, Pattern, Places, UnitIs};
 use forge_core::keypath::KeyPath;
 
 /// When a condition or a fact is judged (spec 03).
@@ -177,8 +177,6 @@ pub enum KeyTest {
     Is(ValueKind),
     /// The value equals this one (`equals`).
     Equals(Value),
-    /// The value is not empty (`nonempty: true`).
-    NonEmpty,
     /// The value is a list with an item matching (`matches`).
     ItemMatches(Pattern),
 }
@@ -207,59 +205,58 @@ pub enum DepOf {
     Source(SourceName),
 }
 
+/// One package a `dep` atom asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DepOn {
+    /// Whose dependency.
+    pub of: DepOf,
+    /// The package, as written.
+    pub package: Package,
+}
+
 /// One leaf of a condition (spec 03, Formats "Condition").
 #[derive(Debug, Clone)]
 pub enum Atom {
-    /// A file of the unit matches a glob (a glob ending in `/` matches a directory holding a file).
+    /// A file matches the list (a glob ending in `/` matches a directory holding a file).
     Files {
-        /// The globs.
-        globs: Globs,
-        /// Where they are matched.
+        /// The list.
+        files: FilePatterns,
+        /// A line of the file, of at most 1 MiB, matches (`^`, `$` anchor lines).
+        content: Option<Pattern>,
+        /// Where they are looked for.
         places: Places,
     },
-    /// A file of the unit matches a glob and is in no role marked `non_source`.
-    Sources(Globs),
-    /// A line of a matching file of at most 1 MiB matches the pattern.
-    Content {
-        /// The files read.
-        files: Globs,
-        /// The line pattern (`^`, `$` anchor lines).
-        pattern: Pattern,
-        /// Where the files are looked for.
+    /// One of these files is on this machine, git-ignored or not (`git_ignored`, run time).
+    LocalFiles {
+        /// The files.
+        files: Vec<LiteralPath>,
+        /// A line of the file matches.
+        content: Option<Pattern>,
+        /// Where they are looked for.
         places: Places,
     },
     /// A file parses and holds a key.
     Key(KeyAtom),
-    /// One of the names is a dependency of the unit, in the range.
+    /// One of the packages is a dependency of the unit, in its range.
     Dep {
-        /// Whose dependencies: an ecosystem's, or what one named source declares.
-        of: DepOf,
-        /// The package names, any of which counts.
-        names: Vec<String>,
-        /// The range the version must be in; absent: any version.
-        range: Option<VersionRange>,
+        /// The packages, any of which counts.
+        packages: Vec<DepOn>,
         /// Where the dependencies are looked for.
         places: Places,
     },
-    /// That dependency source declares a dependency in the unit.
-    Declares(SourceName),
-    /// The unit publishes a library to that ecosystem.
-    Library(EcosystemId),
-    /// The repository shows evidence of publishing to that ecosystem.
-    Published(EcosystemId),
     /// The fact has one of the values in the unit. One atom per fact: a `facts` map of several is their `all`.
     Fact {
         /// The fact.
         fact: FactName,
         /// Its accepted values (each one it can take, 03.8).
         values: Vec<String>,
+        /// Whose value is asked.
+        places: Places,
         /// The fact's time: `Run` for a machine fact.
         time: EvalTime,
     },
     /// One of the packs is active in the unit.
     Packs(Vec<PackId>),
-    /// One of the roles matches a file of the unit.
-    Roles(Vec<RoleName>),
     /// One of the rules is active in the unit and decided `project` or undecided (setup sites only).
     Rules(Vec<RuleId>),
     /// The project configures one of the tools for the unit (06.56, setup and norm sites only).
@@ -272,17 +269,8 @@ pub enum Atom {
     Env {
         /// The variable.
         var: String,
-        /// The pattern its value matches; absent: any value.
-        matches: Option<Pattern>,
-    },
-    /// The file exists on this machine, git-ignored or not, and a line matches (run time).
-    LocalFile {
-        /// The file.
-        file: String,
-        /// The line pattern; absent: existing is enough.
-        pattern: Option<Pattern>,
-        /// Where it is looked for.
-        places: Places,
+        /// The pattern its value matches.
+        matches: Pattern,
     },
 }
 
@@ -299,20 +287,14 @@ impl Atom {
     pub fn kind(&self) -> AtomKind {
         match self {
             Atom::Files { .. } => AtomKind::Files,
-            Atom::Sources(_) => AtomKind::Sources,
-            Atom::Content { .. } => AtomKind::Content,
             Atom::Key(_) => AtomKind::Key,
             Atom::Dep { .. } => AtomKind::Dep,
-            Atom::Declares(_) => AtomKind::Declares,
-            Atom::Library(_) => AtomKind::Library,
-            Atom::Published(_) => AtomKind::Published,
             Atom::Fact { .. } => AtomKind::Facts,
             Atom::Packs(_) => AtomKind::Packs,
-            Atom::Roles(_) => AtomKind::Roles,
             Atom::Rules(_) => AtomKind::Rules,
             Atom::Configured(_) => AtomKind::Configured,
             Atom::Env { .. } => AtomKind::Env,
-            Atom::LocalFile { .. } => AtomKind::LocalFile,
+            Atom::LocalFiles { .. } => AtomKind::GitIgnored,
             Atom::Environment(_) => AtomKind::Environment,
             Atom::Unit(_) => AtomKind::Unit,
         }
@@ -325,34 +307,22 @@ impl Atom {
 pub enum AtomKind {
     /// `files`.
     Files,
-    /// `sources`.
-    Sources,
-    /// `content`.
-    Content,
     /// `key`.
     Key,
     /// `dep`.
     Dep,
-    /// `declares`.
-    Declares,
-    /// `library`.
-    Library,
-    /// `published`.
-    Published,
     /// `facts`.
     Facts,
     /// `packs`.
     Packs,
-    /// `roles`.
-    Roles,
     /// `rules`.
     Rules,
     /// `configured`.
     Configured,
     /// `env` (run).
     Env,
-    /// `local_file` (run).
-    LocalFile,
+    /// `git_ignored` (run).
+    GitIgnored,
     /// `environment` (run).
     Environment,
     /// `unit`.
@@ -368,7 +338,7 @@ impl AtomKind {
     /// When an atom of this kind is judged; a fact, when its own signals are.
     pub(crate) fn time(self) -> EvalTime {
         match self {
-            AtomKind::Env | AtomKind::LocalFile | AtomKind::Environment => EvalTime::Run,
+            AtomKind::Env | AtomKind::GitIgnored | AtomKind::Environment => EvalTime::Run,
             _ => EvalTime::Plan,
         }
     }
@@ -419,9 +389,6 @@ pub enum Site {
     /// An ecosystem environment entry's `when`.
     #[strum(to_string = "environment entry when")]
     Environment,
-    /// An ecosystem library entry's `when`.
-    #[strum(to_string = "library entry when")]
-    Library,
 }
 
 impl Site {
@@ -429,10 +396,8 @@ impl Site {
     pub(crate) fn allows(self, kind: AtomKind) -> bool {
         match kind {
             AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction),
-            AtomKind::Packs | AtomKind::Roles => !matches!(self, Site::Signal | Site::Environment | Site::Library),
-            AtomKind::Facts => self != Site::Library,
             // what environment entries find: their own `when` and the signals they read cannot ask it
-            AtomKind::Environment => !matches!(self, Site::Signal | Site::Environment | Site::Library),
+            AtomKind::Packs | AtomKind::Environment => !matches!(self, Site::Signal | Site::Environment),
             _ => true,
         }
     }
