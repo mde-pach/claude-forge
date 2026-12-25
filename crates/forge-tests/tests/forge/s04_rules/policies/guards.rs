@@ -2,6 +2,7 @@
 //! (every form of each behaviour) is tested in forge-guard's own tests (`crates/forge-guard/tests/guard.rs`), on
 //! `Guard::decide`.
 
+use forge_tests::files::write_exe;
 use forge_tests::fixtures::{UV_PROJECT, decider_policy, deploy_guard, guard, ready};
 use forge_tests::{LoadIssues, Pack, Project, json};
 
@@ -13,13 +14,13 @@ fn deploy_project(pack: Pack) -> Project {
     ready(&[pack.policy("no-deploy", deploy_guard())])
 }
 
-/// A committed project holding an `ephemeral-exec` ask policy and `files`, applied.
-fn ephemeral_project(files: &[&str]) -> Project {
+/// A committed project holding an `ephemeral-exec` ask policy and `programs`, applied.
+fn ephemeral_project(programs: &[&str]) -> Project {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("ephemeral", decider_policy(FETCH, "ask", "ephemeral-exec", "npx cowsay")));
     p.file("app.txt", "x\n");
-    for f in files {
-        p.file(f, "");
+    for f in programs {
+        write_exe(&p.path(f), "#!/bin/sh\n");
     }
     p.commit("init");
     p.apply();
@@ -77,6 +78,9 @@ fn s04_101_cd_moves_the_directory_of_later_commands() {
     let p = ephemeral_project(&["web/node_modules/.bin/cowsay"]);
     let s = p.session();
     s.pre_tool(&s.bash("cd web && npx cowsay hi")).not_refused();
+    // 04.112: a file that cannot be run is no installed program
+    p.file("web/node_modules/.bin/figlet", "");
+    s.pre_tool(&s.bash("cd web && npx figlet hi")).asks(FETCH);
 }
 
 #[test]
