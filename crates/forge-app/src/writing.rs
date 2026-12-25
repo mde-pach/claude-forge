@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use forge_apply::journal::Settled;
-use forge_apply::setup::SetupProposal;
+use forge_apply::setup::{Run, SetupProposal};
 use forge_apply::{
     ArtifactPath, Bases, ChangeSet, Consent, Force, Kept, Made, Notice, Stale, WriteError, journal, write,
 };
@@ -39,15 +39,18 @@ pub(crate) fn diff_text(cs: &ChangeSet) -> String {
     crate::report::diff_text(change_lines(cs).into_iter().map(|c| c.diff), cs.drift().iter().map(ToString::to_string))
 }
 
-/// A setup's proposal as shown before it is asked: its changes as a diff, then its commands.
+/// A setup's proposal as shown before it is asked: its changes as a diff, then what it runs and deletes.
 pub(crate) fn setup_text(p: &SetupProposal) -> String {
     let diffs = p.files.iter().map(|f| change_line(&f.change).diff);
-    diffs.chain(commands(p).map(|c| format!("$ {c}\n"))).collect()
+    diffs.chain(runs(p).map(|r| format!("{r}\n"))).collect()
 }
 
-/// The command lines a setup runs.
-pub(crate) fn commands(p: &SetupProposal) -> impl Iterator<Item = String> {
-    p.commands.iter().map(|c| command_line(&c.unit, &format!("{} {}", c.tool, c.op)))
+/// What a setup does after its edits, in order: `$ <command line>`, `delete <file>`.
+pub(crate) fn runs(p: &SetupProposal) -> impl Iterator<Item = String> {
+    p.runs.iter().map(|run| match run {
+        Run::Command(c) => format!("$ {}", command_line(&c.unit, &format!("{} {}", c.tool, c.op))),
+        Run::Delete(d) => format!("delete {}", d.path),
+    })
 }
 
 /// Whether the person accepts: `given` when a flag says yes already, else their answer to `question` at the

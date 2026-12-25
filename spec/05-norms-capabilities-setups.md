@@ -348,7 +348,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.69** Open setups are proposed in `order`, then id; each is made from the repository as earlier
   setups left it.
 - **05.70** At a terminal, a proposal is a step of `forge apply`'s tour (10.83): it asks one question,
-  `<what>, <what>… (<why>)?`, over the diff of its edits and the commands its actions run. `<why>` is the
+  `<what>, <what>… (<why>)?`, over the diff of its edits, the commands its actions run and the
+  files they delete. `<why>` is the
   setup's `why` with `{why}` replaced by the `why` of the actions that make a change, with those an extension gives of
   what it adds, joined by `; `; without a setup `why`, it is those joined. A `why` whose `{why}` no action fills is not
   said, and the question ends at the last `<what>`.
@@ -359,8 +360,10 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.73** `forge status` lists each open setup in its `setups` section as `<id>: <what>`, or
   `Setups: complete` (chapter 11).
 - **05.74** An accepted setup's actions run in order; each edit is made on the file as it is when the
-  action runs. A setup whose files a setup accepted before it in the same round changed is proposed
-  again on them as they are, before it is asked.
+  action runs. Its edits are written first, then its commands run and its files are deleted, in order: a command can
+  read the file a later action deletes, which need not be text and may be gone by then. A setup with an action that
+  writes a file one before it deletes is not proposed, and a note says so. A setup whose files a setup accepted before
+  it in the same round changed is proposed again on them as they are, before it is asked.
 - **05.75** An action that fails stops its setup, puts back every file the setup's actions changed
   (including manifests and locks its tool operations may change), and prints
   `forge: <title>: <failed text> (<error>)`: the `failed` text of the action that failed, else its `what`
@@ -583,4 +586,4 @@ Action keys:
 | `add` | `<tool>` or `<ecosystem>:<name> <versions>` | The tool's package, or that package, which the setup waits for until the project declares it (05.82, 05.83). |
 | `create` | path | Creates the file with the text at the same path beside `setup.yaml`, or at the path `from` gives (05.85). |
 | `run` | `<tool>/<operation>` or `forge/<name>` | Runs a tool operation, with `creates: <path>` only where that file is not (05.86); or the pack's own code, given `with` (05.111). |
-| `delete` | path | Deletes the file. |
+| `delete` | path | Deletes the file, after what the actions before it do (05.74). |

@@ -331,6 +331,85 @@ fn s05_74_b_setups_that_edit_one_file_each_edit_it_as_the_one_before_left_it() {
     }
 }
 
+/// A setup that runs `gg`'s `script`, then deletes `old.bin`, then does `more`; and `old.bin`, which is no text.
+fn deletes_after(script: &str, more: &[Value]) -> Project {
+    let mut actions = vec![
+        json!({"run": "gg/out", "what": "make new.bin from old.bin"}),
+        json!({"delete": "old.bin", "what": "delete old.bin"}),
+    ];
+    actions.extend_from_slice(more);
+    let setup =
+        json!({"title": "Acme", "when": {"files": ["old.bin"], "not": {"files": ["new.bin"]}}, "actions": actions});
+    let p = Project::new();
+    p.pack(&Pack::new("acme").tool("gg", forge_tests::gg::gg_out(script, None)).setup("move", setup));
+    std::fs::write(p.path("old.bin"), OLD).expect("test setup");
+    p.commit("init");
+    p
+}
+
+/// Bytes that are no text.
+const OLD: &[u8] = b"\xff\x00old";
+
+#[test]
+fn s05_74_c_a_file_is_deleted_after_the_command_before_it_read_it_and_need_not_be_text() {
+    let p = deletes_after("cp old.bin new.bin", &[]);
+
+    let run = p.forge(["apply", "--yes"]);
+
+    run.success();
+    assert_eq!(std::fs::read(p.path("new.bin")).expect("new.bin"), OLD);
+    p.assert_absent("old.bin");
+    let out = run.output();
+    let line = out.lines().find(|l| l.contains("to commit")).unwrap_or_else(|| panic!("no `to commit` line\n{out}"));
+    assert!(line.contains("old.bin"), "{line}");
+}
+
+#[test]
+fn s05_74_d_a_file_the_command_before_it_deleted_already_is_deleted() {
+    let p = deletes_after("mv old.bin new.bin", &[]);
+
+    p.forge(["apply", "--yes"]).success();
+
+    p.assert_absent("old.bin").assert_exists("new.bin");
+}
+
+#[test]
+fn s05_74_e_a_file_an_action_deletes_is_not_written_by_one_after_it() {
+    let named = json!({"lines": {"file": "old.bin", "add": "line"}, "what": "write old.bin"});
+    let p = deletes_after("cp old.bin new.bin", &[named]);
+
+    let run = p.forge(["apply", "--yes"]);
+
+    run.stderr_has("old.bin is deleted by an action before");
+    p.assert_exists("old.bin").assert_absent("new.bin");
+}
+
+#[test]
+fn s05_75_c_a_deleted_file_is_put_back_when_an_action_after_it_fails() {
+    let p = deletes_after("test -e old.bin && cp old.bin new.bin", &[json!({"run": "gg/out", "what": "run gg again"})]);
+
+    let run = p.forge(["apply", "--yes"]);
+
+    run.exit(1).stderr_has("forge: Acme: run gg again (");
+    assert_eq!(std::fs::read(p.path("old.bin")).expect("old.bin"), OLD);
+}
+
+#[test]
+fn s05_74_f_buns_binary_lock_becomes_the_text_one_with_the_same_versions() {
+    let p = Project::new();
+    p.file(".gitignore", "node_modules\n").file("tsconfig.json", "{}\n").file("src/a.ts", "export const a = 1;\n");
+    p.file("bunfig.toml", "[install]\nsaveTextLockfile = false\n");
+    p.file("package.json", "{\"name\": \"web\", \"devDependencies\": {\"typescript\": \"5.9.2\"}}\n");
+    p.install_npm_tools();
+    p.assert_exists("bun.lockb").assert_absent("bun.lock");
+    p.prepend_path(pinned("bun").parent().expect("a directory")).commit("init");
+
+    let run = p.forge(["apply", "--yes"]);
+
+    assert!(!run.output().contains("cannot read"), "{run:?}");
+    p.assert_file_has("bun.lock", "typescript@5.9.2").assert_absent("bun.lockb");
+}
+
 #[test]
 fn s05_75_a_failing_action_puts_back_every_file_of_its_setup() {
     let p = Project::new();
