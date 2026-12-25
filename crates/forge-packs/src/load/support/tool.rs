@@ -20,6 +20,7 @@ use crate::model::tool_diagnostics::Diagnostics;
 use crate::model::tool_provision::Provision;
 use crate::model::tool_reader::{Findings, Reader, Written, WrittenFrom};
 use crate::model::tool_release::Codes;
+use crate::model::values::DataFormat;
 use crate::wire::{Kind, tool as wt};
 
 /// A tool file read, before its sections are compiled.
@@ -264,20 +265,16 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
 
 /// A `config` section, the format of each of its locations resolved. What Forge writes in a project's config is taken
 /// out with no pack read, the file's name alone saying its dialect (06.149): each config it may write in has a name
-/// that says the tool's, and a tool Forge writes for has a dialect.
+/// that says the tool's.
 pub(super) fn config(mut c: Config, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) -> Config {
     c.locations = locations(c.locations, p, file, ctx);
     if c.layering.is_none() {
         return c;
     }
-    let mut places = c.locations.iter().enumerate().map(|(i, l)| (ptr(&ptr(&ptr(p, "locations"), i), "file"), &l.file));
-    let Some(dialect) = c.dialect_kind() else {
-        let at = places.next().map_or_else(|| ptr(p, "layering"), |(at, _)| at);
-        ctx.issues.error(file, at, "a tool with a `layering` has a `dialect`, or a first location whose name says it: the one Forge writes its settings in and takes them out in (06.149)");
-        return c;
-    };
+    let places = c.locations.iter().enumerate().map(|(i, l)| (ptr(&ptr(&ptr(p, "locations"), i), "file"), &l.file));
     for (at, name) in places.chain(c.create.iter().map(|name| (ptr(p, "create"), name))) {
-        if DialectKind::of_config(name) != Some(dialect) {
+        let said = DialectKind::of_config(name);
+        if said.is_none() || said != c.dialect() {
             let m =
                 format!("{name}: its extension does not say the format the tool's settings are written in (06.149)");
             ctx.issues.error(file, at, m);
@@ -294,6 +291,9 @@ pub(super) fn locations(mut all: Vec<Location>, p: &str, file: &FileRef, ctx: &m
         if l.format.is_none() && matches!(l.within, Within::Table(_)) {
             let why = "has no format: a config-formats entry gives it by its name or extension (03.59)";
             ctx.issues.error(file, ptr(&ptr(&ptr(p, "locations"), i), "file"), format!("{} {why}", l.file));
+        }
+        if let (Within::Table(name), Some(DataFormat::Ini)) = (&l.within, l.format) {
+            l.within = Within::Section(name.segments().join("."));
         }
     }
     all

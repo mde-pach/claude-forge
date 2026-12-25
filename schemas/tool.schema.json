@@ -1722,17 +1722,6 @@
           },
           "description": "The locations, in the tool's search order."
         },
-        "dialect": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Dialect"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The format."
-        },
         "layering": {
           "anyOf": [
             {
@@ -1785,12 +1774,6 @@
             "null"
           ]
         },
-        "section": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "always": {
           "enum": [
             true,
@@ -1808,16 +1791,6 @@
         "file"
       ],
       "description": "A place where the project configures the tool."
-    },
-    "Dialect": {
-      "type": "string",
-      "enum": [
-        "toml",
-        "json",
-        "yaml",
-        "eslint-flat"
-      ],
-      "description": "How Forge reads and edits one config format (spec 06 \"Dialect\")."
     },
     "Layering": {
       "oneOf": [

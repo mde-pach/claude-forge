@@ -473,7 +473,7 @@ fn code_place(spec: &Tool, code: &str) -> Option<CodePlace> {
 /// The tool's `config` and its dialect; a tool without either renders nothing.
 fn dialect_of(spec: &Tool) -> Result<(&Config, &'static dyn Dialect), RenderError> {
     let cfg = spec.config.as_ref().ok_or_else(|| RenderError::NoDialect(spec.id.clone()))?;
-    let kind = cfg.dialect_kind().ok_or_else(|| RenderError::NoDialect(spec.id.clone()))?;
+    let kind = cfg.dialect().ok_or_else(|| RenderError::NoDialect(spec.id.clone()))?;
     Ok((cfg, kind.dialect()))
 }
 

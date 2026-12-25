@@ -56,14 +56,12 @@ config:
   4.0.2:
     locations:
       - {file: tsconfig.json}
-    dialect: json
     layering:
       include: {file: tsconfig.json, key: extends, dot: true}
     create: tsconfig.json
   5.0.0:
     locations:
       - {file: tsconfig.json}
-    dialect: json
     layering:
       include: {file: tsconfig.json, key: extends, list: true, dot: true}
     create: tsconfig.json

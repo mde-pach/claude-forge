@@ -167,7 +167,6 @@ config:
   locations:
     - {file: biome.json}
     - {file: biome.jsonc}
-  dialect: json
   layering:
     include: {file: biome.settings.json, key: extends, list: true, dot: true}
   create: biome.json

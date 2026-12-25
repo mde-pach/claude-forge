@@ -28,7 +28,6 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
     );
     tool["config"] = json!({
         "locations": [{"file": "gg.toml"}],
-        "dialect": "toml",
         "personal": {"arg": "--gg-config"}
     });
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));

@@ -55,7 +55,6 @@ config:
   locations:
     - {file: ty.toml}
     - {file: pyproject.toml, table: tool.ty, ends_search: true}
-  dialect: toml
   layering:
     owned_keys: {table: rules, level: "error"}
   create: ty.toml

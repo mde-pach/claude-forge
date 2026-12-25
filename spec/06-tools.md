@@ -433,8 +433,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.56** A tool's config location for a directory is the first location, in the tool's order, found in that directory
   or in the nearest directory above it, up to the repository root. A location is one of:
   - `file`: the file exists.
-  - `table` (a key path, read in the file's format, 03.59: `tool.ruff` in `pyproject.toml`, `eslintConfig` in `package.json`)
-    or `section` (in an INI file): the file has that table or section, or `always: true`.
+  - `table` (a key path, read in the file's format, 03.59: `tool.ruff` in `pyproject.toml`, `eslintConfig` in
+    `package.json`; in an INI file, a section's name): the file has it, or `always: true`.
   - `ends_search: true`: the file exists without the table, and the search stops there with no location found.
 - **06.57** Every consumer of "where does the project configure tool T for directory D" gets the same answer from one
   function: setups, audits, readers, the session's personal layer, and pack extensions.
@@ -466,8 +466,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   config exactly (a string the include made a list, a line it appended), that earlier
   text is the result, so the config is back byte for byte (10.61). A config the dialect cannot take it out of is a
   `config` note with what to take out by hand. The config's format is then known by its file's extension alone, so a
-  tool with a `layering` whose `locations` or `create` name a file whose extension does not say its dialect is refused
-  at load; so is one with no `dialect` whose file's extension says none.
+  tool with a `layering` whose `locations` or `create` name a file whose extension says no dialect, or not the first
+  location's, is refused at load.
 - **06.64** With `layering: owned-keys`, Forge writes each expected code at `level` under `table` in the project's config
   location, proposed as the include setup, and records that table as `included` (10.31). The project's other keys are
   left untouched.
@@ -918,7 +918,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 | `env` | map | Variables set for every invocation (06.44). |
 | `codes` | map release → list of codes | The codes each release added, under their name of today (06.52). |
 | `renamed` | map release → {old name: new name} | The codes each release renamed (06.54). |
-| `config` | map, by release | Locations, dialect, layering, personal layer (06.159). |
+| `config` | map, by release | Locations, layering, personal layer (06.159). |
 | `audit` | map | How a rule's tool enforcement is audited. |
 | `diagnostics` | map | Diagnostics forms. |
 | `provided` | map name → Provided | Values taken from another tool's operation (06.151). |
@@ -985,8 +985,7 @@ directory (04.131), for any operation.
 
 | Field | Meaning |
 |---|---|
-| `locations` | List of `{file, table?, section?, always?, ends_search?}` in the tool's search order. |
-| `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: that of the first location's format (03.59). |
+| `locations` | List of `{file, table?, always?, ends_search?}` in the tool's search order. |
 | `layering` | `{include: {file, key?, list?, dot?}}` or `{owned_keys: {table, level}}`. `include.key`: the key that includes (none for `eslint-flat`, whose include is an import); `list: true`: the key holds a list of paths; `dot: true`: the path is written with a leading `./` (`./.forge/tools/<file>`), for tools that read a bare path as a package name. `owned_keys.level` is written in the file's own types (06.147). |
 | `base` | Text that Forge's layer starts with. |
 | `create` | File created where the tool is called and not configured. |

@@ -23,7 +23,7 @@ The examples below are from `packs/python/tools/ruff.yaml`.
 | `usage` | How the tool says its command line is wrong. |
 | `errors` | Required with `operations`. `{stream: stdout \| stderr, lines?: <regex>}`: the stream the tool writes its errors to, and the lines that say why a run failed. Without `lines`, a failure shows the last lines of that stream. |
 | `codes`, `renamed` | The diagnostic codes each release added, and the ones it renamed. |
-| `config` | Where the project configures it, the dialect, and how Forge's layer is included. |
+| `config` | Where the project configures it, and how Forge's layer is included. |
 | `audit` | How Forge checks that the config reports a rule's codes as errors. |
 | `diagnostics` | How the output of an operation without a reader becomes findings. |
 | `provision` | Forge's pinned release (bundled packs only). |
@@ -167,8 +167,6 @@ config:
     - {file: .ruff.toml}
     - {file: ruff.toml}
     - {file: pyproject.toml, table: tool.ruff}
-  dialect: toml
-  table: tool.ruff
   layering:
     include: {file: ruff.toml, key: extend}
   base: "[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]\n"
@@ -177,8 +175,8 @@ config:
 ```
 
 - `locations` are where the project configures the tool, searched from a directory up to the repository root.
-- The **dialect** (`toml`, `json`, `yaml`, `eslint-flat`) reads and edits the config structurally, never by searching
-  text.
+- The files' extension says their **dialect** (TOML, JSON, YAML, or an ESLint flat config for a module): Forge reads
+  and edits the config structurally with it, never by searching text.
 - **Layering**: Forge writes `.forge/tools/<file>` (its layer: `base`, then the settings of the rules the project
   enforces), and the project's config includes it with the tool's own mechanism (`include`: ruff `extend`, Biome
   `extends`, tsconfig `extends`, an ESLint import). A tool with no include mechanism gets `owned_keys` written into the

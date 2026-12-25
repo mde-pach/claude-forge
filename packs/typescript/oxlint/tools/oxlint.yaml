@@ -69,7 +69,6 @@ codes:
 config:
   locations:
     - {file: .oxlintrc.json}
-  dialect: json
   layering:
     include: {file: oxlintrc.json, key: extends, list: true, dot: true}
   create: .oxlintrc.json

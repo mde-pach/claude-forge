@@ -109,7 +109,6 @@ config:
       - {file: eslint.config.ts}
       - {file: eslint.config.mts}
       - {file: eslint.config.cts}
-    dialect: eslint-flat
     layering:
       include: {file: eslint.config.mjs, dot: true}
     create: eslint.config.mjs

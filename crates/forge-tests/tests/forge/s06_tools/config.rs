@@ -409,7 +409,6 @@ fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
     let mut tool = forge_tests::gg::gg();
     tool["config"] = json!({
         "locations": [{"file": "gg.toml"}],
-        "dialect": "toml",
         "layering": {"include": {"file": "gg.toml", "key": "extend"}},
         "create": "gg.toml"
     });

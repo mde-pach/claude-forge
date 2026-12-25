@@ -960,7 +960,7 @@ fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
 fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
     let config = |file: &str, layering: Value| {
         let mut tool = gg();
-        tool["config"] = merge(json!({"locations": [{"file": file}], "dialect": "yaml"}), layering);
+        tool["config"] = merge(json!({"locations": [{"file": file}]}), layering);
         let p = Load::new();
         p.pack(&Pack::new("t").tool("gg", tool));
         p
@@ -972,17 +972,8 @@ fn s06_149_a_written_config_whose_name_does_not_say_its_dialect_is_refused() {
         .assert_refused_at("tools/gg.yaml", "/config/create");
     config("gg.yaml", include.clone()).assert_loads();
     config(".ggrc", json!({})).assert_loads();
-
-    // no `dialect`: the first location's name says it, or nothing does
-    let undeclared = |file: &str| {
-        let mut tool = gg();
-        tool["config"] = merge(json!({"locations": [{"file": file}]}), include.clone());
-        let p = Load::new();
-        p.pack(&Pack::new("t").tool("gg", tool));
-        p
-    };
-    undeclared(".ggrc").assert_refused_at("tools/gg.yaml", "/config/locations/0/file");
-    undeclared("gg.yaml").assert_loads();
+    config("gg.yaml", merge(include, json!({"create": "gg.toml"})))
+        .assert_refused_at("tools/gg.yaml", "/config/create");
 }
 #[test]
 fn s06_146_options_for_a_tool_placing_no_options_are_refused() {

@@ -29,19 +29,8 @@ pub enum DialectKind {
 }
 
 impl DialectKind {
-    /// The dialect of a file of `format`, if Forge edits one there.
-    fn of_format(format: DataFormat) -> Option<DialectKind> {
-        match format {
-            DataFormat::Toml => Some(DialectKind::Toml),
-            DataFormat::Json | DataFormat::Jsonc => Some(DialectKind::Json),
-            DataFormat::Yaml => Some(DialectKind::Yaml),
-            DataFormat::Ini | DataFormat::KvLines | DataFormat::Text => None,
-        }
-    }
-
-    /// The dialect of a config file known by its name alone: a recorded include, which is taken out with no pack read
-    /// (10.61). A JavaScript or TypeScript module is an ESLint flat config. The loader refuses a tool whose config's
-    /// name says another dialect than the tool's (06.149), so the two never differ.
+    /// The dialect of a config file known by its name alone, so a recorded include is taken out with no pack read
+    /// (10.61). A JavaScript or TypeScript module is an ESLint flat config.
     pub fn of_config(name: &str) -> Option<DialectKind> {
         match name.rsplit_once('.')?.1 {
             "toml" => Some(DialectKind::Toml),
@@ -60,7 +49,7 @@ pub enum Within {
     File,
     /// A table of a shared file, by its key path (`tool.ruff` is `[tool, ruff]`).
     Table(Segments),
-    /// An INI section of a shared file.
+    /// A section of a shared INI file: its `table`, once the loader knows the file's format.
     Section(String),
 }
 
@@ -90,7 +79,6 @@ struct LocationFile {
     file: String,
     #[schemars(with = "Option<String>")]
     table: Option<Segments>,
-    section: Option<String>,
     #[serde(default, deserialize_with = "marker")]
     #[schemars(with = "Option<True>")]
     always: bool,
@@ -122,11 +110,7 @@ impl TryFrom<LocationFile> for Location {
     type Error = forge_core::glob::GlobError;
 
     fn try_from(l: LocationFile) -> Result<Location, Self::Error> {
-        let within = match (l.table, l.section) {
-            (Some(t), _) => Within::Table(t),
-            (None, Some(s)) => Within::Section(s),
-            (None, None) => Within::File,
-        };
+        let within = l.table.map_or(Within::File, Within::Table);
         let anywhere = Glob::new(&format!("**/{}", l.file), Dialect::FILES)?;
         // the loader says its format, once the packs' data is read
         Ok(Location { file: l.file, anywhere, format: None, within, always: l.always, ends_search: l.ends_search })
@@ -189,8 +173,6 @@ pub struct Config {
     /// The locations, in the tool's search order.
     #[serde(default)]
     pub locations: Vec<Location>,
-    /// The format.
-    pub(crate) dialect: Option<DialectKind>,
     /// How Forge's settings reach the tool.
     pub layering: Option<Layering>,
     /// The text Forge's layer starts with.
@@ -207,8 +189,8 @@ pub struct Config {
 }
 
 impl Config {
-    /// The dialect of the tool's files: the declared one, else that of its first location's format.
-    pub fn dialect_kind(&self) -> Option<DialectKind> {
-        self.dialect.or_else(|| DialectKind::of_format(self.locations.first()?.format?))
+    /// The dialect of the tool's files: the one its first location's name says (06.149).
+    pub fn dialect(&self) -> Option<DialectKind> {
+        DialectKind::of_config(&self.locations.first()?.file)
     }
 }

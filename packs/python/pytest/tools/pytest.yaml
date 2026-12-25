@@ -35,11 +35,11 @@ usage: {exit: [4], pattern: "^(ERROR|UsageError): usage: "}
 errors: {stream: stdout, lines: '^(ERROR|INTERNALERROR>|E   )'}
 config:
   locations:
-    - {file: pytest.ini, section: pytest, always: true}
-    - {file: .pytest.ini, section: pytest, always: true}
+    - {file: pytest.ini, table: pytest, always: true}
+    - {file: .pytest.ini, table: pytest, always: true}
     - {file: pyproject.toml, table: tool.pytest}
-    - {file: tox.ini, section: pytest}
-    - {file: setup.cfg, section: "tool:pytest"}
+    - {file: tox.ini, table: pytest}
+    - {file: setup.cfg, table: "tool:pytest"}
 
 # How its output names failures: `-q` ends with a `FAILED <file>::<test> - <error>` (or
 # `ERROR`) line per failure and `=== 1 failed, 2 passed in 0.1s ===`.
