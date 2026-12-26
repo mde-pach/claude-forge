@@ -7,7 +7,7 @@ managers:
     sync: poetry install
     manifest: pyproject.toml
     locks:
-      - {file: poetry.lock, made_by: poetry lock, read_by: toml-packages}
+      - {file: poetry.lock, made_by: poetry lock, read: {key: "package.*"}}
     environment:
       # Poetry decides where its environment is: its cache (hashed names, envs.toml), an existing
       # .venv, virtualenvs.in-project, an activated environment first
@@ -42,9 +42,12 @@ dependencies:
     name: poetry
     ecosystem: pypi
     files: pyproject.toml
-    # `python` in the main table is the Python the project runs on, the dependency `python`; in a group
-    # it only says where the group installs
     read:
-      - {key: tool.poetry.dependencies, read_by: constraints}
-      - {key: tool.poetry.dev-dependencies, read_by: constraints, skip: [python]}
-      - {key: "tool.poetry.group.*.dependencies", read_by: constraints, skip: [python]}
+      # name = "^1.2", or a table with its version, or a list of tables: the first
+      - key:
+          - 'tool.poetry.dependencies."re:^(?!python$)"'
+          - 'tool.poetry.dev-dependencies."re:^(?!python$)"'
+          - 'tool.poetry.group.*.dependencies."re:^(?!python$)"'
+        fields: {name: "{key}", version: [version, .]}
+      # the Python the project runs on; in a group, `python` only says where the group installs
+      - {key: tool.poetry.dependencies.python, fields: {version: [version, .]}, package: python, toolchain: true}

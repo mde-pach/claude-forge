@@ -6,7 +6,7 @@
 //! |---|---|---|
 //! | `check` (and the engine functions) | a run, through forge-check's [`PackCode`] | those its code entry declares |
 //! | `setup-action` | apply's setups ([`PackHost::setup`]) | those its code entry declares |
-//! | `form`, `lock-reader`, `names` | the project facts, through forge-model's [`EcosystemCode`] | no ports |
+//! | `form`, `names`, `versions` | the project facts, through forge-model's [`EcosystemCode`] | no ports |
 //! | `modules` | the environments' lookup ([`PackHost::holding`]) | no ports |
 //! | `write-deps` | the pack tests ([`PackHost::write_deps`]) | no ports |
 //! | `prepare` | a base tree's copy, through [`PackCode`] | refused (02.45) |
@@ -26,12 +26,12 @@ use std::time::Duration;
 use forge_check::{CheckCall, Function, Held, PackCode, Scratch, Tools};
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind};
+use forge_core::version::DepVersion;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
-use forge_model::ports::CodeFailure;
 use forge_model::{EcosystemCode, Machine, Plan, UnitId};
 use forge_packs::ids::PackId;
-use forge_packs::model::code::{CodeEntry, CodeRef, Declared, Locked, RunsAt, kind};
+use forge_packs::model::code::{Allowed, CodeEntry, CodeRef, RunsAt, Written, kind};
 use forge_packs::model::items::Setup;
 use forge_packs::{Catalog, CodeKind};
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, ResolvedTool, ToolSlot, Trigger, UnitRequest};
@@ -365,14 +365,13 @@ impl PackCode for PackHost<'_> {
 }
 
 impl EcosystemCode for PackHost<'_> {
-    fn read_form(&self, form: &CodeRef<kind::Form>, entry: &Value) -> Result<Vec<Declared>, CodeFailure> {
-        Ok(self.answer(form, |f| f(entry)).unwrap_or_default())
+    fn read_form(&self, form: &CodeRef<kind::Form>, value: &Value) -> Vec<Written> {
+        self.answer(form, |f| f(value)).unwrap_or_default()
     }
 
-    fn read_lock(&self, reader: &CodeRef<kind::LockReader>, text: &str) -> Result<Vec<Locked>, CodeFailure> {
-        self.answer(reader, |f| f(text))
-            .unwrap_or_else(|| Ok(Vec::new()))
-            .map_err(|e| CodeFailure { message: e.to_string() })
+    fn read_version(&self, versions: &CodeRef<kind::Versions>, text: &str) -> Allowed {
+        let unread = Allowed { version: DepVersion::Unreadable, range: None };
+        self.answer(versions, |f| f(text)).unwrap_or(unread)
     }
 
     fn normalise(&self, names: &CodeRef<kind::Names>, name: &str) -> String {

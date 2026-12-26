@@ -100,7 +100,7 @@ the tool's audit is unsatisfied for the rules that need the include, and `forge 
 
 ## Pack extensions
 
-Some checks cannot be data: reading a lock format, finding unused code, normalising package names. They are **pack
+Some checks cannot be data: reading a lock whose versions are written three ways, finding unused code, normalising package names. They are **pack
 extensions**: Rust functions compiled into Forge, each bound to exactly one bundled pack through its `pack.yaml`'s
 `code:` list.
 
@@ -114,9 +114,8 @@ code:
     roles: [installed-dependencies, python-environments]
     tools: [condor]
   - kind: form
-    name: requirements
-    description: "PEP 508 requirement strings (`fastapi[all]>=0.110 ; python_version>'3'`)"
-    shape: list
+    name: python-classifiers
+    description: "trove classifiers: the dependency `python`, from the lowest version they name to the highest"
 ```
 
 A code entry names a **kind** and a name, and declares the data, roles and tools the code reads; at run time it reads
@@ -126,9 +125,8 @@ nothing and the code is not called. Items reference code structurally, by kind a
 | Kind | Referenced by |
 |---|---|
 | `check` | a rule's `run`, `forge/condor` |
-| `form` | a dependency source's `read[].read_by` |
-| `lock-reader` | a lock's `read_by` |
-| `names`, `modules`, `probe`, `prepare`, `write-deps` | an ecosystem's `code`, one name for them all |
+| `form` | the `read_by` of a dependency source's or a lock's `read` |
+| `names`, `versions`, `modules`, `probe`, `prepare`, `write-deps` | an ecosystem's `code`, one name for them all |
 | `type-service` | the `code` of a tool's language server |
 | `setup-action` | a setup action's `run`, `forge/<name>` |
 | `sandbox-value` | a sandbox policy value `"{<name>}"` |

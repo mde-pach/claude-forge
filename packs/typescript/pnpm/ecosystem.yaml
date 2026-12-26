@@ -6,7 +6,7 @@ managers:
     exec: pnpm
     manifest: package.json
     locks:
-      - {file: pnpm-lock.yaml, made_by: pnpm install, read_by: pnpm-lock}
+      - {file: pnpm-lock.yaml, made_by: pnpm install, read: {key: ., read_by: pnpm-lock}}
     environment:
       # pnpm's Plug'n'Play linker makes no node_modules (pnpm.io/settings/node-modules): the project's
       # tools run through pnpm. The setting is in pnpm-workspace.yaml (current docs) or .npmrc (10.x

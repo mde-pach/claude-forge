@@ -7,6 +7,9 @@ ecosystems:
     # a rule test
     code: npm
     manager: js.pm
+    ranges:
+      # an alias, `npm:other@^6.0.2`: the range of the package it names
+      - replace: ['^npm:(?:.+@)?', '']
     # what `npm create <name>`, `npm init <name>` and the like run (docs.npmjs.com/cli/v11/commands/npm-init)
     create: {"{name}": "create-{name}", "@{scope}": "@{scope}/create", "@{scope}/{name}": "@{scope}/create-{name}"}
     environment:
@@ -76,18 +79,17 @@ dependencies:
     ecosystem: npm
     files: package.json
     read:
-      - {key: dependencies, read_by: ranges}
-      - {key: devDependencies, read_by: ranges}
-      - {key: optionalDependencies, read_by: ranges}
-      - {key: peerDependencies, read_by: ranges}
+      key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
+      fields: {name: "{key}", version: .}
   # the package manager pinned (packageManager / devEngines.packageManager), also an npm dependency
   - rank: 11
     name: package-manager
     ecosystem: npm
     files: package.json
     read:
-      - {key: packageManager, read_by: pin}
-      - {key: devEngines.packageManager, read_by: pin}
+      # `pnpm@9.1.0`, `yarn@4.1.0+sha256.…`
+      - {key: packageManager, lines: '^(?P<name>@?[^@\s]+)@(?P<version>[^+\s]*)', toolchain: true}
+      - {key: devEngines.packageManager, toolchain: true}
 workspaces:
   packages: [package.json]
   # installed packages, and test data (the sample packages a project's tests build or install)

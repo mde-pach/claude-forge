@@ -8,7 +8,7 @@ use forge_core::glob::{Dialect, Filling, GlobTemplate, Polarity, has_wildcard};
 use forge_core::keypath::KeyPath;
 use forge_core::template::{Hole, Template};
 use schemars::{JsonSchema, Schema, SchemaGenerator};
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::fields::refused_at;
 use crate::ids::FactName;
@@ -345,7 +345,7 @@ pub struct Compare {
 }
 
 /// How a block of lines ends.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum BlockEnd {
     /// At the first line matching it, that line included.
     Through(Pattern),
@@ -356,8 +356,8 @@ pub enum BlockEnd {
 }
 
 /// A block of lines: from a line matching `from` to its end.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(try_from = "BlockText")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(try_from = "BlockText", into = "BlockText")]
 #[schemars(with = "BlockText")]
 pub struct Block {
     /// Its first line.
@@ -367,7 +367,7 @@ pub struct Block {
 }
 
 /// A block as written: `from`, then `through`, `until` or `balance`, one of them.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct BlockText {
     from: Pattern,
@@ -390,6 +390,17 @@ impl TryFrom<BlockText> for Block {
             _ => return Err("a block ends by through, until or balance, one of them".to_owned()),
         };
         Ok(Block { from: b.from, end })
+    }
+}
+
+impl From<Block> for BlockText {
+    fn from(Block { from, end }: Block) -> BlockText {
+        let (through, until, balance) = match end {
+            BlockEnd::Through(t) => (Some(t), None, None),
+            BlockEnd::Until(u) => (None, Some(u), None),
+            BlockEnd::Balance(open, close) => (None, None, Some([open, close].iter().collect())),
+        };
+        BlockText { from, through, until, balance }
     }
 }
 

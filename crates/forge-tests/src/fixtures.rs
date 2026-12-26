@@ -45,33 +45,41 @@ pub fn facts_pack() -> Pack {
     }))
 }
 
+/// The form of a requirement: a name, then what it asks of it.
+pub const REQUIREMENT: &str = r"^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?P<version>[^;]*)";
+
 /// A never-active pack whose `ecosystem.yaml` (read anyway, 02.39) declares the ecosystem `acmedeps`: dependencies
 /// in `deps.toml` (`deps = [...]`, rank 10) and `extra.toml` (rank 20), its manager `acmepm`'s locks `deps.lock` and
-/// `other.lock` of `[[package]]` tables, and a unit per directory holding `deps.toml`; its code is python's
-/// (`python`, `requirements`, `toml-packages`), which a project pack may name (02.44). `extra` is merged over the
+/// `other.lock` of `[[package]]` tables, and a unit per directory holding `deps.toml`; its code is python's,
+/// which a project pack may name (02.44). `extra` is merged over the
 /// ecosystem file (`signals`, `managers`, ...).
 pub fn deps_ecosystem(extra: Value) -> Pack {
+    let requirements = json!({"key": "deps.*", "lines": REQUIREMENT});
+    let locked = json!({"key": "package.*"});
     let eco = json!({
         "ecosystems": {"acmedeps": {"code": "python", "manager": "acmedeps.pm"}},
         "facts": {"acmedeps.pm": "acmepm"},
         "dependencies": [
             {"rank": 10, "name": "acme-deps", "ecosystem": "acmedeps", "files": "deps.toml",
-             "read": [{"key": "deps", "read_by": "requirements"}]},
+             "read": requirements},
             {"rank": 20, "name": "acme-extra", "ecosystem": "acmedeps", "files": "extra.toml",
-             "read": [{"key": "deps", "read_by": "requirements"}]},
+             "read": requirements},
         ],
         "managers": {"acmepm": {
             "ecosystem": "acmedeps",
             "says": "This project uses acmepm.",
             "manifest": "deps.toml",
             "locks": [
-                {"file": "deps.lock", "made_by": "acmepm lock", "read_by": "toml-packages"},
-                {"file": "other.lock", "read_by": "toml-packages"},
+                {"file": "deps.lock", "made_by": "acmepm lock", "read": locked},
+                {"file": "other.lock", "read": locked},
             ],
         }},
         "workspaces": {"packages": ["deps.toml"]},
     });
-    Pack::new("acmedeps").when(json!({"files": ["never.flag"]})).ecosystem(crate::merge(eco, extra))
+    Pack::new("acmedeps")
+        .when(json!({"files": ["never.flag"]}))
+        .ecosystem(crate::merge(eco, extra))
+        .data("config-formats", json!({"*.lock": "toml"}))
 }
 
 /// A pack `id` holding the rule `marker` ([`marker_rule`]).

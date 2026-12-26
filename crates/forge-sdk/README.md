@@ -9,8 +9,8 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 | Kind | Contract | Module |
 |---|---|---|
 | `check` | `CheckFn`: `Tree(fn(&ActionRequest, &Ports) -> ActionResponse)`, or `Change(fn(&ActionRequest, &Change, &Ports) -> ActionResponse)` for one that reads only what a change does (08.28) | `action` |
-| `form` | `FormFn = fn(&Value) -> Vec<Declared>` | `ecosystem` |
-| `lock-reader` | `LockReaderFn = fn(&str) -> Result<Vec<Locked>, Unreadable>` | `ecosystem` |
+| `form` | `FormFn = fn(&Value) -> Vec<Written>` (a value of a manifest or a lock → its packages) | `ecosystem` |
+| `versions` | `VersionsFn = fn(&str) -> Allowed` (a version or a range → its lowest version and npm's range) | `ecosystem` |
 | `names` | `NamesFn = fn(&str) -> String` | `ecosystem` |
 | `modules` | `ModulesFn = fn(&[FileView]) -> Holding` | `ecosystem` |
 | `probe` | `ProbeFn = fn(&ProbeInput, &Ports) -> Option<Probed>` | `ecosystem` |

@@ -7,6 +7,8 @@ use indexmap::IndexMap;
 use crate::ids::ToolId;
 use crate::model::ecosystem::{Create, DeclareHole, OtherHole};
 use crate::model::environment::{Environment, LaunchHole, Way};
+use crate::model::reading::PackageRead;
+use crate::model::role_config::Step;
 use crate::model::values::True;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -38,9 +40,13 @@ pub(crate) struct EcosystemFile {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Ecosystem {
-    /// The ecosystem code of the pack's `code:` (03.53), one name for every kind it has: `names`, `modules`, `probe`,
-    /// `prepare`, `write-deps`.
+    /// The ecosystem code of the pack's `code:` (03.53), one name for every kind it has: `names`, `versions`,
+    /// `modules`, `probe`, `prepare`, `write-deps`.
     pub(crate) code: Option<String>,
+    /// What makes a range as this ecosystem writes it one of npm's, step by step; what is none then is unreadable, and
+    /// satisfies every range.
+    #[schemars(length(min = 1))]
+    pub(crate) ranges: Option<Vec<Step>>,
     /// The fact naming a unit's package manager.
     pub(crate) manager: Option<String>,
     /// The project's installed environment.
@@ -89,8 +95,8 @@ pub(crate) struct Lock {
     pub(crate) file: String,
     /// The command that creates and updates it, said to the agent: on the one the manager writes where a project has none.
     pub(crate) made_by: Option<String>,
-    /// The `lock-reader` code reading its versions; without one, none is read from it.
-    pub(crate) read_by: Option<String>,
+    /// What it holds, each package with its version; without it, none is read from it.
+    pub(crate) read: Option<OneOrMany<PackageRead<String>>>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -137,21 +143,8 @@ pub(crate) struct DepSource {
     /// The files, each parsed in the format of its name (03.59).
     #[schemars(with = "OneOrMany<String>")]
     pub(crate) files: OneOrMany<Glob>,
-    /// What is read in them.
-    #[schemars(length(min = 1))]
-    pub(crate) read: Vec<DepRead>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct DepRead {
-    /// The key holding packages; without one, the file's whole text.
-    #[schemars(with = "Option<String>")]
-    pub(crate) key: Option<forge_core::keypath::KeyPath>,
-    /// The `form` code reading it.
-    pub(crate) read_by: String,
-    /// Names it declares that are no packages here.
-    pub(crate) skip: Option<Vec<String>>,
+    /// The packages they declare.
+    pub(crate) read: OneOrMany<PackageRead<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

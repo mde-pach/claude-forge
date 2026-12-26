@@ -6,7 +6,13 @@ managers:
     exec: bunx
     manifest: package.json
     locks:
-      - {file: bun.lock, made_by: bun install, read_by: bun-lock}
+      - file: bun.lock
+        made_by: bun install
+        # `"left": ["left@1.3.0", "<registry>", {…}, "<hash>"]`; a key with one more `/` is a package's own copy
+        read:
+          key: 'packages."re:^((?:@[^/]+/)?[^/]+)$".*'
+          fields: {name: "{key}"}
+          lines: '^(?:@[^/]+/)?[^@/:]+@(?P<version>[^@]+)$'
       # the binary lock of Bun before 1.2: no version is read from it (typescript/bun/text-lockfile)
       - {file: bun.lockb}
     environment:

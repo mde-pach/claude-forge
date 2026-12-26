@@ -8,7 +8,7 @@ managers:
     sync: pipenv install
     manifest: Pipfile
     locks:
-      - {file: Pipfile.lock, made_by: pipenv lock, read_by: pipfile-lock}
+      - {file: Pipfile.lock, made_by: pipenv lock, read: {key: "{default,develop}.*", fields: {name: "{key}"}}}
     environment:
       # Pipenv decides: a hashed folder under WORKON_HOME, a .venv folder or file, an activated
       # environment first (pipenv.pypa.io/en/latest/virtualenv.html); where Pipenv is not on this
@@ -25,5 +25,4 @@ dependencies:
     ecosystem: pypi
     files: Pipfile
     read:
-      - {key: packages, read_by: constraints}
-      - {key: dev-packages, read_by: constraints}
+      - {key: "{packages,dev-packages}.*", fields: {name: "{key}", version: [version, .]}}

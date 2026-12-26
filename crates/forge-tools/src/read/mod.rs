@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
 use forge_core::pattern::{self, Fixed};
-use forge_packs::model::reading::{Fields, at_line};
+use forge_packs::model::reading::{Fields, read_lines};
 use forge_packs::model::support::{Errors, Operation};
 use forge_packs::model::tool_findings::{Findings, NotReadyHole};
 
@@ -92,25 +92,13 @@ impl Reading<'_> {
     /// lines after it, else by the GNU form.
     fn lines(&self, text: &str) -> Vec<Hit> {
         let lines: Vec<&str> = text.lines().collect();
-        let mut hits = Vec::new();
-        let mut at = 0;
-        while at < lines.len() {
-            let form = || {
-                let (found, more) = at_line(&self.findings.lines, &lines, at)?;
-                Some((found.into_iter().next()?, more))
-            };
-            let gnu = || {
-                let c = GNU.captures(lines[at]).filter(|_| self.findings.gnu)?;
-                let groups = ["path", "line", "column", "message"].into_iter();
-                Some((groups.filter_map(|k| Some((k.to_owned(), c.name(k)?.as_str().to_owned()))).collect(), 0))
-            };
-            if let Some((fields, more)) = form().or_else(gnu) {
-                hits.extend(self.hit(fields, lines[at]));
-                at += more;
-            }
-            at += 1;
-        }
-        hits
+        let gnu = |line: &str| {
+            let c = GNU.captures(line).filter(|_| self.findings.gnu)?;
+            let groups = ["path", "line", "column", "message"].into_iter();
+            Some(groups.filter_map(|k| Some((k.to_owned(), c.name(k)?.as_str().to_owned()))).collect())
+        };
+        let read = read_lines(&self.findings.lines, &lines, gnu).into_iter();
+        read.filter_map(|(at, found)| self.hit(found.into_iter().next()?, lines[at])).collect()
     }
 
     /// The finding these `fields` make, read on the line `raw`; `None` when its level is none (06.79).

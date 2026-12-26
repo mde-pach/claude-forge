@@ -209,6 +209,13 @@ pub struct Replacement {
     with: String,
 }
 
+/// Written as it is read: `[pattern, text]`.
+impl serde::Serialize for Replacement {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        (&self.pattern, &self.with).serialize(s)
+    }
+}
+
 impl Replacement {
     /// `with` in the place of what `pattern` matches; a group the pattern has not is an error.
     pub fn new(pattern: Pattern, with: String) -> Result<Replacement, String> {

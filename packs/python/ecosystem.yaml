@@ -4,7 +4,7 @@ ecosystems:
   # Python packages
   pypi:
     # the python pack's code (crates/forge-ecosystems/src/python): it compares package names (PEP 503),
-    # asks an environment's interpreter its prefix, package directories and version, says which packages
+    # reads its versions and ranges (PEP 440, Poetry's), asks an environment's interpreter its prefix, package directories and version, says which packages
     # and local projects an environment holds, readies a linked one in a copy of the project, and writes
     # the pyproject.toml of a rule test
     code: python
@@ -129,23 +129,25 @@ dependencies:
     ecosystem: pypi
     files: pyproject.toml
     read:
-      - {key: project.dependencies, read_by: requirements}
-      - {key: "project.optional-dependencies.*", read_by: requirements}
-      - {key: "dependency-groups.*", read_by: requirements}
+      # a requirement (PEP 508): a name, its extras, what it asks of it, its marker after `;`
+      - key: [project.dependencies.*, "project.optional-dependencies.*.*", "dependency-groups.*.*"]
+        lines: '^\s*(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?P<version>[^;]*)'
       # the language, as the dependency `python` at the lowest version the project runs on (06.158)
-      - {key: project.requires-python, read_by: python-requires}
-      - {key: project.classifiers, read_by: python-classifiers}
+      - {key: project.requires-python, fields: {version: .}, package: python, toolchain: true}
+      - {key: project.classifiers, read_by: python-classifiers, toolchain: true}
   - rank: 11
     ecosystem: pypi
     files: setup.cfg
     read:
-      - {key: options.python_requires, read_by: python-requires}
-      - {key: metadata.classifiers, read_by: python-classifiers}
+      - {key: options.python_requires, fields: {version: .}, package: python, toolchain: true}
+      - {key: metadata.classifiers, read_by: python-classifiers, toolchain: true}
   - rank: 12
     ecosystem: pypi
     files: setup.py
     read:
-      - {read_by: setup-py-python}
+      - {read_by: python-classifiers, toolchain: true}
+      # read last: it wins over the classifiers
+      - {lines: 'python_requires\s*=\s*["''](?P<version>[^"'']+)["'']', package: python, toolchain: true}
 workspaces:
   packages: [pyproject.toml]
   # test data: the sample projects a project's tests build or install are no units

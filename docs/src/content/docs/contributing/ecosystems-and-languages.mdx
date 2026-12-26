@@ -54,6 +54,7 @@ ecosystems:
 | Kind | What it does | Without it |
 |---|---|---|
 | `names` | Normalises package names for comparison. | Names compare as they are written. |
+| `versions` | Reads what a version or a range allows (PEP 440). | They are npm's, once `ranges` rewrote them. |
 | `modules` | Says which packages and local projects an environment holds. | An environment found is taken whatever it holds. |
 | `probe` | Asks an environment its root, package folders and version. | The folder found is the root. |
 | `prepare` | Readies an environment linked into a copy of the project. | The copy gets a folder of links to the packages. |
@@ -82,7 +83,7 @@ managers:
     sync: uv sync
     manifest: pyproject.toml
     locks:
-      - {file: uv.lock, made_by: uv lock, read_by: toml-packages}
+      - {file: uv.lock, made_by: uv lock, read: {key: "package.*"}}
 ```
 
 `made_by` is the command that creates and updates the lock, told to Claude when the lock is stale; `exec` (`npx`), how the
@@ -93,11 +94,23 @@ refused. A project pack's entry replaces the bundled one of its name whole, its 
 
 ## Dependencies and locks
 
-`dependencies` lists the manifest keys that declare packages, each read by a `form` extension (`read_by`). Where two
-sources declare a package, the one with the lowest `rank` gives its version. A manager's `locks` are the lock files it
-writes from its `manifest`, the one read first at the top; `read_by` is the `lock-reader` that reads resolved versions
-from one, and `creates` marks the one the manager writes where there is none. A dependency's version comes from the
-lock, else the lowest the declaration allows. The `dep` atom of a condition reads them:
+`dependencies` lists the manifests that declare packages; a manager's `locks`, the files it writes from its `manifest`,
+the one read first at the top. In both, `read` says where the packages are:
+
+```yaml
+# packs/typescript/ecosystem.yaml (excerpt)
+dependencies:
+  - rank: 20
+    ecosystem: npm
+    files: package.json
+    read:
+      # each value of these tables is a package: its key is the name, the value itself the range
+      key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
+      fields: {name: "{key}", version: .}
+```
+
+Where two sources declare a package, the one with the lowest `rank` gives its version. A dependency's version comes from
+the lock, else it is the range the declaration allows. The `dep` atom of a condition reads them:
 
 ```yaml
 when:

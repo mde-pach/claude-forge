@@ -405,7 +405,7 @@ fn s03_54_an_ecosystems_code_resolves_to_known_code() {
 
     // code of another kind is no ecosystem's
     in_file(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/code")
-        .refuses(&Pack::new("acme").ecosystem(json!({"ecosystems": {"acmeeco": {"code": "requirements"}}})));
+        .refuses(&Pack::new("acme").ecosystem(json!({"ecosystems": {"acmeeco": {"code": "pnpm-lock"}}})));
 
     // a project pack names python's code
     let q = Load::new();
@@ -419,12 +419,12 @@ fn source(files: &Value, read: &Value) -> Value {
 #[test]
 fn s03_55_forms_and_readers_are_code_of_their_kind() {
     in_file("acmedeps/ecosystem.yaml", "/dependencies/0")
-        .refuses(&deps_ecosystem(source(&json!("deps.toml"), &json!([{"key": "deps", "read_by": "toml-packages"}]))));
+        .refuses(&deps_ecosystem(source(&json!("deps.toml"), &json!([{"key": "deps", "read_by": "python"}]))));
 
-    in_file("acmedeps/ecosystem.yaml", "/managers/acmepm/locks/0/read_by").refuses(&deps_ecosystem(
+    in_file("acmedeps/ecosystem.yaml", "/managers/acmepm/locks/0/read/read_by").refuses(&deps_ecosystem(
         json!({"managers": {"acmepm": {
             "ecosystem": "acmedeps", "says": "Use acmepm.", "manifest": "deps.toml",
-            "locks": [{"file": "deps.lock", "read_by": "requirements"}],
+            "locks": [{"file": "deps.lock", "read": {"key": ".", "read_by": "python"}}],
         }}}),
     ));
 }
@@ -436,18 +436,36 @@ fn s03_55_b_a_managers_locks_name_the_manifest_they_derive_from() {
     p.assert_refused_at("acmedeps/ecosystem.yaml", "/managers/acmepm/locks");
 }
 #[rstest]
-#[case::a_name_of_no_format(json!("deps.acme"), json!([{"key": "deps", "read_by": "requirements"}]), "/files")]
-#[case::two_formats(json!(["deps.toml", "deps.json"]), json!([{"key": "deps", "read_by": "requirements"}]), "/files")]
+#[case::a_name_of_no_format(json!("deps.acme"), json!({"key": "deps.*"}), "/files")]
+#[case::two_formats(json!(["deps.toml", "deps.json"]), json!({"key": "deps.*"}), "/files")]
 #[case::a_key_and_a_whole_text(
-    json!("deps.toml"), json!([{"key": "deps", "read_by": "requirements"}, {"read_by": "requirements-file"}]), "/read"
+    json!("deps.toml"), json!([{"key": "deps.*"}, {"lines": "^(?P<name>.+)$"}]), "/read"
 )]
 fn s03_59_a_dependency_source_reads_files_of_one_format(#[case] files: Value, #[case] read: Value, #[case] at: &str) {
     in_file("acmedeps/ecosystem.yaml", &format!("/dependencies/0{at}")).refuses(&deps_ecosystem(source(&files, &read)));
 
     // a whole text has no format to know
     let q = Load::new();
-    q.pack(&deps_ecosystem(source(&json!("deps.acme"), &json!([{"read_by": "requirements-file"}]))));
+    q.pack(&deps_ecosystem(source(&json!("deps.acme"), &json!({"lines": "^(?P<name>.+)$"}))));
     q.assert_loads();
+}
+#[rstest]
+#[case::nothing(json!({}), "", "`key` or `lines` says where the packages are")]
+#[case::code_and_words(json!({"key": "deps", "read_by": "pnpm-lock", "lines": "^(?P<name>.+)$"}), "/lines", "beside it")]
+#[case::a_group_of_another_thing(json!({"lines": "^(?P<name>.+) (?P<extra>.+)$"}), "/lines", "the group extra")]
+#[case::no_name(json!({"lines": "^x (?P<version>.+)$"}), "/lines", "nothing names the package")]
+#[case::blocks_of_no_lines(json!({"key": "deps.*", "within": {"from": "a", "until": "b"}}), "/within", "there are none")]
+fn s03_76_the_words_of_a_read_go_together(#[case] read: Value, #[case] at: &str, #[case] says: &str) {
+    let p = Load::new();
+    p.pack(&deps_ecosystem(source(&json!("deps.toml"), &read)));
+    let issue = p.assert_refused_at("acmedeps/ecosystem.yaml", &format!("/dependencies/0/read{at}"));
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains(says)), "{issue}");
+}
+#[test]
+fn s03_77_an_ecosystem_reads_its_ranges_by_steps_or_by_code() {
+    let ranges = json!([{"replace": ["^v", ""]}]);
+    in_file("acmedeps/ecosystem.yaml", "/ecosystems/acmedeps/ranges")
+        .refuses(&deps_ecosystem(json!({"ecosystems": {"acmedeps": {"code": "python", "ranges": ranges}}})));
 }
 #[test]
 fn s03_59_b_a_manifest_or_a_declaration_of_no_known_format_is_refused() {

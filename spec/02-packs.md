@@ -183,7 +183,6 @@ Code entry:
 | `data` | list of data name | no | Data the code reads. |
 | `roles` | list of role | no | File roles the code reads. |
 | `tools` | list of tool id | no | Tools the code runs. |
-| `shape` | `list` \| `table` \| `text` \| `value` \| `pin` | `form` only | What a manifest entry read by this form looks like, for readers without the code. |
 | `runs` | list of `after-edit` \| `turn-end` \| `commit` \| `pull-request` \| `full-report` | `check` only, no | The triggers the check runs at (08.66); absent: every one. |
 
 Shape (`settings`): a JSON Schema subset: `type` (`object`, `array`, `string`, `boolean`, `integer`), `description`, `enum`, `properties`, `items`, `minLength`. An object with `properties` takes no other key than `type: object` and `description`; its `type` is implied.
@@ -207,9 +206,9 @@ code says (03.27).
 | Kind | Referenced by | Does |
 |---|---|---|
 | `check` | a rule enforcement (chapter 04) | Judges a change and returns findings. |
-| `form` | a dependency source's `read[].read_by` (chapter 03) | Reads one manifest entry into dependencies. |
-| `lock-reader` | a lock's `read_by` (chapter 03) | Reads resolved versions from a lock file. |
+| `form` | the `read_by` of a dependency source's or a lock's `read` (03.76) | Reads the packages of a value of a manifest or a lock. |
 | `names` | an ecosystem's `code` (03.54) | Normalises package names for comparison. |
+| `versions` | an ecosystem's `code` (03.54) | Reads what a version or a range allows, as the ecosystem writes it (03.77). |
 | `modules` | an ecosystem's `code` (03.54) | Says what an environment's package directories hold: distributions, and the local folders they were installed from (03.67). |
 | `prepare` | an ecosystem's `code` (03.54) | Readies a copy of the project in which its environment is linked (08.44). |
 | `probe` | an ecosystem's `code` (03.54) | Turns the path a way found into an environment's root and values (03.69). |

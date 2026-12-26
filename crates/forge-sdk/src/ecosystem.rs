@@ -1,31 +1,26 @@
-//! The contracts of an ecosystem's code (spec 03, `ecosystem.yaml`): `form` (one manifest entry → dependencies),
-//! `lock-reader` (a lock → resolved versions), `names` (how package names compare), `modules` (what an environment
-//! holds), `probe` (what an environment says of itself), `prepare` (a base-tree copy's environment) and `write-deps` (a
-//! rule test's manifest). An ecosystem's `code` names the last five, one name for every kind it has. Project facts call
-//! them on their hot paths, in process; which files, which keys and in which order are the ecosystem's data, never this
-//! code's.
+//! The contracts of an ecosystem's code (spec 03, `ecosystem.yaml`): `form` (a value of a manifest or a lock → its
+//! packages), `names` (how package names compare), `versions` (what a version or a range allows), `modules` (what an
+//! environment holds), `probe` (what an environment says of itself), `prepare` (a base-tree copy's environment) and
+//! `write-deps` (a rule test's manifest). An ecosystem's `code` names all but the first, one name for every kind it
+//! has. Project facts call them on their hot paths, in process; which files, which keys and in which order are the
+//! ecosystem's data, never this code's.
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-pub use forge_packs::model::code::{Declared, Locked};
+pub use forge_packs::model::code::{Allowed, Written};
 use serde_json::Value;
 
 use crate::files::FileView;
 use crate::ports::Ports;
 
-/// A `form`'s code: a manifest entry as JSON (one element of a `*` key's matches at a time; a text manifest: its text)
-/// → the dependencies it declares, in order (the last of a name wins within a file, 03.24).
-pub type FormFn = fn(&Value) -> Vec<Declared>;
+/// A `form`'s code: a value of a manifest or a lock as JSON (what one key of a `read` entry reaches; without one, the
+/// file's text) → the packages it holds, as written, in order.
+pub type FormFn = fn(&Value) -> Vec<Written>;
 
-/// A lock that does not parse.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("the lock does not parse: {0}")]
-pub struct Unreadable(pub String);
-
-/// A `lock-reader`'s code: a lock file's text → the packages it resolves, in order (the first of a name wins).
-pub type LockReaderFn = fn(&str) -> Result<Vec<Locked>, Unreadable>;
+/// A `versions`' code: a version or a range as its ecosystem writes it → what it allows (spec 03.25).
+pub type VersionsFn = fn(&str) -> Allowed;
 
 /// A `names`' code: a package's name as its ecosystem compares it (spec 03.27).
 pub type NamesFn = fn(&str) -> String;

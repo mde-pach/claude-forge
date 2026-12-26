@@ -85,25 +85,8 @@ code:
     name: test-runners
     description: "the test runners' configs (Vitest's and Jest's code, package.json, bunfig.toml): a setup file loaded before each test file, and a random order, from the runner's version that first reads each"
   - kind: form
-    name: ranges
-    description: "name → an npm range (`^15.1.0`; `workspace:*`, a URL: version unknown)"
-    shape: table
-  - kind: form
-    name: pin
-    description: "the package manager pinned: `name@version` (`pnpm@9.1.0+sha…`), or `{name, version}`"
-    shape: pin
-  - kind: lock-reader
-    name: npm-lock
-    description: "package-lock.json: v2/v3 `packages[\"node_modules/<name>\"]`, v1 `dependencies`"
-  - kind: lock-reader
     name: pnpm-lock
-    description: "pnpm-lock.yaml: each importer's dependencies, the root importer first"
-  - kind: lock-reader
-    name: yarn-lock
-    description: "yarn.lock, classic and Berry: the first block of each name"
-  - kind: lock-reader
-    name: bun-lock
-    description: "bun.lock (JSONC): `packages: {name: [\"name@1.2.3\", …]}`, nested resolutions skipped"
+    description: "pnpm-lock.yaml: each importer's dependencies, the root importer first, their versions as lock formats 5, 6 and 9 write them"
   - kind: type-service
     name: tsserver
     description: "the questions of `typescript`, asked in the protocol of tsserver (TypeScript 6 and older)"

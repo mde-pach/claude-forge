@@ -3,37 +3,20 @@
 //! (`forge_core::keypath`): `*` takes each element of a list or each value of an object.
 
 use forge_core::keypath::KeyPath;
-use forge_packs::model::reading::{FieldPath, Fields, Item};
+use forge_packs::model::reading::{self, FieldPath, Fields, Item};
 use indexmap::IndexMap;
 use serde_json::Value;
 
 /// The fields that say where a finding is: one place, the first of several values.
 const PLACE: [&str; 3] = ["path", "line", "column"];
 
-/// The values `path` gives from `v`.
-fn values(v: &Value, path: &KeyPath) -> Vec<Value> {
-    path.matches(v).into_iter().map(|m| m.value).collect()
-}
-
 /// Whether `doc` has the shape of `items`: its first segment holds (`*`: the document is a list or an object).
 fn holds(doc: &Value, items: &KeyPath) -> bool {
     match items.split_at(1) {
-        None => !values(doc, items).is_empty(),
+        None => !items.matches(doc).is_empty(),
         Some((first, _)) if first.to_string() == "*" => doc.is_array() || doc.is_object(),
-        Some((first, _)) => !values(doc, &first).is_empty(),
+        Some((first, _)) => !first.matches(doc).is_empty(),
     }
-}
-
-/// `items` split where the item's holder is: the longest leading part of the path whose values in `doc` are not
-/// lists, and the rest (ESLint's `*.messages.*`: each file's result, then `messages.*`); the whole document holds
-/// the items of a path of several alternatives.
-fn split_holder(doc: &Value, items: &KeyPath) -> (KeyPath, KeyPath) {
-    let depth = items.depth().unwrap_or_default();
-    (1..depth)
-        .rev()
-        .filter_map(|n| items.split_at(n))
-        .find(|(outer, _)| values(doc, outer).iter().all(|v| !v.is_array()))
-        .unwrap_or_else(|| (KeyPath::default(), items.clone()))
 }
 
 /// The first JSON object of `output`.
@@ -94,17 +77,5 @@ pub(super) fn items(doc: &Value, at: &[KeyPath], fields: &IndexMap<String, Vec<F
         }
         (!found.is_empty()).then(|| (name.clone(), found.join(", ")))
     };
-    let mut out = Vec::new();
-    for path in at {
-        // each item with the value holding it (its path's last segment taken from there): `^<path>` fields read it
-        let (outer_path, last) = split_holder(doc, path);
-        for outer in outer_path.matches(doc) {
-            for item in last.matches(&outer.value) {
-                let key = item.key.as_ref().or(outer.key.as_ref()).map(String::as_str);
-                let item = Item { value: &item.value, holder: &outer.value, key };
-                out.push(fields.iter().filter_map(|f| field(&item, f)).collect());
-            }
-        }
-    }
-    out
+    reading::items(doc, at, |item| fields.iter().filter_map(|f| field(item, f)).collect())
 }

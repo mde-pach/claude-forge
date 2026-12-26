@@ -9,7 +9,7 @@ use forge_core::keypath::KeyPath;
 use forge_core::pattern::Replacement;
 use forge_core::template::Template;
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::fields::{OneOrMany, True, marker, part, refused_at, some_one_or_many};
@@ -287,7 +287,7 @@ pub struct RoleValue {
 }
 
 /// One step an item goes through.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase", deny_unknown_fields)]
 pub enum Step {
     /// Each match's first group (else the whole match) is an item; an item with no match is dropped.

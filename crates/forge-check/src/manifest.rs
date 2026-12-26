@@ -8,7 +8,6 @@ use std::path::Path;
 use forge_model::{Declaration, EcosystemCode};
 use forge_packs::Catalog;
 use forge_packs::ids::EcosystemId;
-use forge_packs::model::code::FormShape;
 use forge_sdk::action::{Change, NewDependency};
 
 /// One declared dependency: its ecosystem and normalised name.
@@ -62,11 +61,9 @@ impl Manifests<'_> {
         let read = forge_model::declarations_in(&self.catalog.ecosystems().dependencies, self.code, file, text)
             .unwrap_or_default();
         let declared = read.into_iter().flat_map(|(source, found)| {
-            found.into_iter().filter(|d| !matches!(d.shape, FormShape::Pin | FormShape::Value)).map(|d| NewDependency {
+            found.into_iter().filter(|d| !d.toolchain).map(|d| NewDependency {
                 ecosystem: source.ecosystem.to_string(),
-                line: d.at.and_then(|(key, item)| {
-                    source.format.line_of(text, &item.map_or(key.clone(), |i| key.child(&i.to_string())))
-                }),
+                line: source.format.line_of(text, &d.at),
                 name: d.name,
                 written: d.written,
                 value: d.value,
@@ -77,13 +74,12 @@ impl Manifests<'_> {
     }
 
     /// The dependencies `text`, the content of the manifest `name` (unit-relative), declares: by ecosystem and
-    /// normalised name, each with its declared version as written. `None` when no source reads it or it does not
+    /// normalised name, each with its declared version as written, the language and the package manager left out: no lock resolves them. `None` when no source reads it or it does not
     /// parse.
     pub(crate) fn declared(&self, name: &str, text: &str) -> Option<BTreeMap<DepKey, String>> {
         let read = forge_model::declarations_in(&self.catalog.ecosystems().dependencies, self.code, name, text)?;
-        // a pin names the package manager, which no lock resolves
         let versions = |found: Vec<Declaration>| {
-            let of = found.into_iter().filter(|d| d.shape != FormShape::Pin);
+            let of = found.into_iter().filter(|d| !d.toolchain);
             of.map(|d| (d.name, d.version.to_string())).collect()
         };
         Some(forge_model::merged(read.into_iter().map(|(source, found)| (source, versions(found)))))

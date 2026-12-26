@@ -73,12 +73,12 @@ macro_rules! code_kinds {
 code_kinds! {
     /// Judges a change and returns findings (a rule's `run: forge/<name>`).
     Check,
-    /// Reads one manifest entry into dependencies (a dependency source's `read[].read_by`).
+    /// Reads the packages of a manifest or a lock (a `read` entry's `read_by`).
     Form,
-    /// Reads resolved versions from a lock file (a lock's `read_by`).
-    LockReader,
     /// Normalises package names (an ecosystem's `code`).
     Names,
+    /// Reads what a version or a range allows (an ecosystem's `code`).
+    Versions,
     /// Lists the distributions an environment holds (an ecosystem's `code`).
     Modules,
     /// Prepares a copy of the project's environment (an ecosystem's `code`).
@@ -95,24 +95,22 @@ code_kinds! {
     WriteDeps,
 }
 
-/// A dependency a `form` read in a manifest (03.24).
+/// A package as a manifest or a lock writes it (03.76).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Declared {
-    /// The name as written; the project facts normalise it with the ecosystem's `names`.
+pub struct Written {
+    /// Its name; the project facts normalise it with the ecosystem's `names`.
     pub name: String,
-    /// The lowest version the declaration admits (03.25).
-    pub version: DepVersion,
-    /// The range it declares, in npm's syntax; `None` for an exact version or one that cannot be read (06.158).
-    pub range: Option<VersionRange>,
+    /// Its version, or the range it is declared in; `None` where none is written.
+    pub version: Option<String>,
 }
 
-/// A package a lock resolves (03.25).
+/// What a version or a range allows, in the notation of its ecosystem (03.25).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Locked {
-    /// The name as the lock writes it.
-    pub name: String,
-    /// The version it resolves.
+pub struct Allowed {
+    /// The lowest version.
     pub version: DepVersion,
+    /// The range, in npm's syntax; `None` for an exact version or one that cannot be read (06.158).
+    pub range: Option<VersionRange>,
 }
 
 /// A reference from pack data to a pack extension of kind `K`, resolved at load: the entry exists, is of kind
@@ -153,23 +151,6 @@ impl<K: kind::Kind> fmt::Debug for CodeRef<K> {
     }
 }
 
-/// What a manifest entry read by a `form` looks like.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-#[schemars(transform = crate::fields::words)]
-pub enum FormShape {
-    /// A list of requirement strings.
-    List,
-    /// A table name → range.
-    Table,
-    /// A text (a requirements file).
-    Text,
-    /// One value at its key (a version specifier).
-    Value,
-    /// A pinned package manager.
-    Pin,
-}
-
 /// A trigger a `check` entry's `runs` names (spec 08 "Triggers").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -196,8 +177,6 @@ pub struct CodeEntry {
     pub name: CodeName,
     /// Its kind.
     pub kind: CodeKind,
-    /// The shape of what a `form` reads; `None` for the other kinds.
-    pub(crate) shape: Option<FormShape>,
     /// The triggers a `check` runs at; `None`: every one. At another it finds nothing (08.66).
     pub runs: Option<Vec<RunsAt>>,
     /// One line: what it does.

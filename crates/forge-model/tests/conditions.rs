@@ -5,10 +5,10 @@
 
 use std::collections::BTreeMap;
 
-use forge_model::ports::CodeFailure;
+use forge_core::version::DepVersion;
 use forge_model::{EcosystemCode, Moment, PlanState, ProjectFacts, ReadFile, RepoFiles, Truth};
 use forge_packs::ids::PackId;
-use forge_packs::model::code::{Declared, Locked, kind};
+use forge_packs::model::code::{Allowed, Written, kind};
 use forge_packs::{CodeRef, ProjectConfig};
 use forge_test_packs::Load;
 use forge_tests::{Pack, Value, json};
@@ -18,12 +18,12 @@ use rstest::rstest;
 struct NoCode;
 
 impl EcosystemCode for NoCode {
-    fn read_form(&self, _: &CodeRef<kind::Form>, _: &Value) -> Result<Vec<Declared>, CodeFailure> {
-        Ok(Vec::new())
+    fn read_form(&self, _: &CodeRef<kind::Form>, _: &Value) -> Vec<Written> {
+        Vec::new()
     }
 
-    fn read_lock(&self, _: &CodeRef<kind::LockReader>, _: &str) -> Result<Vec<Locked>, CodeFailure> {
-        Ok(Vec::new())
+    fn read_version(&self, _: &CodeRef<kind::Versions>, _: &str) -> Allowed {
+        Allowed { version: DepVersion::Unreadable, range: None }
     }
 
     fn normalise(&self, _: &CodeRef<kind::Names>, name: &str) -> String {

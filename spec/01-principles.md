@@ -231,7 +231,7 @@ chapter that restates a term uses this definition.
 - **Child pack**: a pack directory directly inside another pack's directory, active only where its parent is (02).
 - **Code**: a diagnostic identifier a tool reports (`S307`) (06).
 - **Code entry**: one element of `pack.yaml`'s `code:` list: a code kind and a name, binding a pack extension (02).
-- **Code kind**: the role a pack extension plays, from a closed list (`check`, `lock-reader`, `setup-action`, …) (02).
+- **Code kind**: the role a pack extension plays, from a closed list (`check`, `form`, `setup-action`, …) (02).
 - **Code options**: the options a `tool` enforcement gives a code it switches on (`options`), written beside the
   code's level (04).
 - **Code reference**: a field of an item that names a code entry by kind and name (02).

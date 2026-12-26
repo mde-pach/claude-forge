@@ -1,7 +1,6 @@
-//! The `python` pack's ecosystem code (`pypi`): PEP 508 requirements, pip's requirements files, Poetry's and
-//! Pipenv's constraints; the locks of uv, Poetry and PDM (`[[package]]` tables) and Pipenv; PEP 503 names; the
-//! modules installed distributions provide; and what a copy of a project with its virtual environments linked
-//! needs.
+//! The `python` pack's ecosystem code (`pypi`): versions and ranges as PEP 440, Poetry and Pipenv write them; the
+//! Python that trove classifiers name; PEP 503 names; the modules installed distributions provide; and what a copy of a
+//! project with its virtual environments linked needs.
 
 mod environment;
 mod imports;
@@ -14,24 +13,15 @@ mod types;
 use forge_core::keypath::Segments;
 use forge_core::pattern::{Fixed, fixed};
 use forge_sdk::Registry;
-use forge_sdk::ecosystem::{Declared, Locked, Unreadable, Unwritable, WriteDepsInput, WrittenFile};
+use forge_sdk::ecosystem::{Allowed, Unwritable, WriteDepsInput, Written, WrittenFile};
 use forge_sdk::kind;
-use forge_sdk::version::{
-    DepVersion, Requirement, Version, VersionRange, pep440_dep, pep440_lowest, pep440_range, pep440_version, pep503,
-    poetry_lowest, poetry_range, requirements_lines,
-};
+use forge_sdk::version::{Requirement, Version, pep440_version, pep503, poetry_lowest, poetry_range};
 use serde_json::Value;
 
 /// Registers the python pack's code.
 pub fn register(r: &mut Registry) {
-    r.add::<kind::Form>("requirements", requirements)
-        .add::<kind::Form>("requirements-file", requirements_file)
-        .add::<kind::Form>("constraints", constraints)
-        .add::<kind::Form>("python-requires", python_requires)
-        .add::<kind::Form>("python-classifiers", python_classifiers)
-        .add::<kind::Form>("setup-py-python", setup_py_python)
-        .add::<kind::LockReader>("toml-packages", toml_packages)
-        .add::<kind::LockReader>("pipfile-lock", pipfile_lock)
+    r.add::<kind::Form>("python-classifiers", python_classifiers)
+        .add::<kind::Versions>("python", versions)
         .add::<kind::Names>("python", pep503)
         .add::<kind::Modules>("python", modules::holding)
         .add::<kind::Prepare>("python", environment::python_paths)
@@ -40,141 +30,31 @@ pub fn register(r: &mut Registry) {
         .add::<kind::WriteDeps>("python", pyproject_deps);
 }
 
-fn declared(r: Requirement) -> Declared {
-    let (version, range) = (r.lowest(), pep440_range(&r.specifier));
-    Declared { name: r.name, version, range }
+/// Versions `python`: a PEP 440 specifier, or a Poetry or Pipenv constraint, which adds a version alone, `^`, `~` and
+/// `*` to it.
+fn versions(text: &str) -> Allowed {
+    Allowed { version: poetry_lowest(text), range: poetry_range(text) }
 }
 
-/// Form `requirements`: a list of PEP 508 requirement strings.
-fn requirements(input: &Value) -> Vec<Declared> {
-    let strings = input.as_array().into_iter().flatten().filter_map(Value::as_str);
-    strings.filter_map(Requirement::parse).map(declared).collect()
-}
-
-/// Form `requirements-file`: a requirements file's text.
-fn requirements_file(input: &Value) -> Vec<Declared> {
-    input.as_str().map(requirements_lines).unwrap_or_default().into_iter().map(declared).collect()
-}
-
-/// The language as a dependency (06.158): `python`, the versions the project says it runs on.
-const LANGUAGE: &str = "python";
-
-/// Form `python-requires`: a PEP 440 specifier of the Python the project runs on (`requires-python`,
-/// `python_requires`), as the dependency `python` in that range.
-fn python_requires(input: &Value) -> Vec<Declared> {
-    let Some(spec) = input.as_str() else { return Vec::new() };
-    vec![language(spec)]
-}
-
-/// The dependency `python` a PEP 440 specifier declares: its lowest version and its range.
-fn language(spec: &str) -> Declared {
-    Declared { name: LANGUAGE.to_owned(), version: pep440_lowest(spec), range: pep440_range(spec) }
-}
-
-/// Form `python-classifiers`: trove classifiers (a list, or one per line), as the dependency `python` at the lowest
-/// `Programming Language :: Python :: <version>` they name, in the range up to the highest; nothing without one.
-fn python_classifiers(input: &Value) -> Vec<Declared> {
-    let lines: Vec<&str> = match input {
-        Value::Array(a) => a.iter().filter_map(Value::as_str).collect(),
-        Value::String(s) => s.lines().collect(),
-        _ => Vec::new(),
+/// Form `python-classifiers`: trove classifiers (a list, one per line, or the strings of a setup.py), as the dependency
+/// `python` (06.158) from the lowest `Programming Language :: Python :: <version>` they name to the last release of the
+/// highest (`3.6` → before `3.7`, `3` → before `4`); nothing without one.
+fn python_classifiers(input: &Value) -> Vec<Written> {
+    static CLASSIFIER: Fixed =
+        fixed(r#"(?m)(?:^|['"])\s*Programming Language :: Python :: ([0-9][0-9.]*)\s*(?:['"]|$)"#);
+    let text = match input {
+        Value::Array(lines) => lines.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n"),
+        other => other.as_str().unwrap_or_default().to_owned(),
     };
-    lowest_named(lines.iter().filter_map(|l| l.trim().strip_prefix("Programming Language :: Python :: ")))
-}
-
-/// Form `setup-py-python`: a `setup.py`'s `python_requires="…"`, else its Python classifiers, as the dependency
-/// `python`.
-fn setup_py_python(input: &Value) -> Vec<Declared> {
-    static REQUIRES: Fixed = fixed(r#"python_requires\s*=\s*['"]([^'"]+)['"]"#);
-    static CLASSIFIER: Fixed = fixed(r#"['"]Programming Language :: Python :: ([0-9][0-9.]*)['"]"#);
-    let Some(text) = input.as_str() else { return Vec::new() };
-    if let Some(c) = REQUIRES.captures(text) {
-        return vec![language(&c[1])];
-    }
-    lowest_named(CLASSIFIER.captures_iter(text).filter_map(|c| c.get(1)).map(|m| m.as_str()))
-}
-
-/// `versions` (`2.7`, `3`; anything else skipped) as the dependency `python`: at the lowest, in the range from it
-/// to the highest's last release (`3.6` → before `3.7.0`, `3` → before `4.0.0`).
-fn lowest_named<'a>(versions: impl Iterator<Item = &'a str>) -> Vec<Declared> {
-    let named: Vec<(&str, Version)> = versions
-        .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
-        .filter_map(|v| Some((v, pep440_version(v)?)))
-        .collect();
-    let (Some((_, low)), Some((text, high))) =
-        (named.iter().min_by(|a, b| a.1.cmp(&b.1)), named.iter().max_by(|a, b| a.1.cmp(&b.1)))
-    else {
-        return Vec::new();
+    let named = CLASSIFIER.captures_iter(&text).filter_map(|c| c.get(1)).map(|m| m.as_str());
+    let mut named: Vec<(Version, &str)> = named.filter_map(|v| Some((pep440_version(v)?, v))).collect();
+    named.sort_by(|a, b| a.0.cmp(&b.0));
+    let (Some((_, low)), Some((last, high))) = (named.first(), named.last()) else { return Vec::new() };
+    let below = match high.split('.').count() {
+        1 => (last.major() + 1).to_string(),
+        _ => format!("{}.{}", last.major(), last.minor() + 1),
     };
-    let below = match text.split('.').count() {
-        1 => pep440_version(&(high.major() + 1).to_string()),
-        _ => pep440_version(&format!("{}.{}", high.major(), high.minor() + 1)),
-    };
-    let range = Some(VersionRange::span(Some(low), below.as_ref()));
-    vec![Declared { name: LANGUAGE.to_owned(), version: DepVersion::Known(low.clone()), range }]
-}
-
-/// Form `constraints`: name → a Poetry or Pipenv constraint.
-fn constraints(input: &Value) -> Vec<Declared> {
-    input
-        .as_object()
-        .into_iter()
-        .flatten()
-        .map(|(name, spec)| Declared {
-            name: name.clone(),
-            version: table_spec(spec),
-            range: table_constraint(spec).and_then(poetry_range),
-        })
-        .collect()
-}
-
-/// A Poetry or Pipenv dependency value's constraint string: the string, a table's `version`, a list's first.
-fn table_constraint(spec: &Value) -> Option<&str> {
-    match spec {
-        Value::String(s) => Some(s),
-        Value::Object(o) => o.get("version").and_then(Value::as_str),
-        Value::Array(a) => a.first().and_then(table_constraint),
-        _ => None,
-    }
-}
-
-/// A Poetry or Pipenv dependency value: a constraint string, or a table with `version` (a list of tables, for
-/// multiple constraints: the first).
-fn table_spec(spec: &Value) -> DepVersion {
-    match spec {
-        Value::String(s) => poetry_lowest(s),
-        Value::Object(o) => o.get("version").and_then(Value::as_str).map_or(DepVersion::Unreadable, poetry_lowest),
-        Value::Array(a) => a.first().map_or(DepVersion::Unreadable, table_spec),
-        _ => DepVersion::Unreadable,
-    }
-}
-
-/// Lock reader `toml-packages`: `[[package]]` tables with `name` and `version` (uv, Poetry and PDM locks).
-fn toml_packages(text: &str) -> Result<Vec<Locked>, Unreadable> {
-    let doc = forge_core::toml_doc::parse(text).map_err(|e| Unreadable(e.to_string()))?;
-    Ok(doc
-        .get("package")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|p| {
-            Some(Locked { name: p.get("name")?.as_str()?.to_owned(), version: pep440_dep(p.get("version")?.as_str()?) })
-        })
-        .collect())
-}
-
-/// Lock reader `pipfile-lock`: Pipfile.lock's `default` and `develop`, `{"version": "==1.2.3"}`.
-fn pipfile_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
-    let v: Value = serde_json::from_str(text).map_err(|e| Unreadable(e.to_string()))?;
-    let mut out = Vec::new();
-    for section in ["default", "develop"] {
-        for (name, p) in v.get(section).and_then(Value::as_object).into_iter().flatten() {
-            if let Some(ver) = p.get("version").and_then(Value::as_str) {
-                out.push(Locked { name: name.clone(), version: pep440_dep(ver.trim_start_matches('=')) });
-            }
-        }
-    }
-    Ok(out)
+    vec![Written { name: "python".to_owned(), version: Some(format!(">={low},<{below}")) }]
 }
 
 /// The manifest a rule test's project declares its PyPI packages in.

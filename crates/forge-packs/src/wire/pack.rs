@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::condition::Condition;
-use crate::model::code::{CodeKind, FormShape, RunsAt};
+use crate::model::code::{CodeKind, RunsAt};
 
 /// A pack: a named bundle of knowledge about one technology. Its id is its directory path.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -72,8 +72,6 @@ pub(crate) struct CodeEntry {
     pub(crate) data: Option<Vec<String>>,
     pub(crate) roles: Option<Vec<String>>,
     pub(crate) tools: Option<Vec<String>>,
-    /// `form` only.
-    pub(crate) shape: Option<FormShape>,
     /// `check` only.
     #[schemars(length(min = 1))]
     pub(crate) runs: Option<Vec<RunsAt>>,

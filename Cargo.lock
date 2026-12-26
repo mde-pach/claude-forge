@@ -956,6 +956,7 @@ dependencies = [
  "forge-packs",
  "forge-sdk",
  "forge-services",
+ "forge-test-packs",
  "forge-tools",
  "rstest",
  "serde",

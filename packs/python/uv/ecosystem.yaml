@@ -8,7 +8,7 @@ managers:
     sync: uv sync
     manifest: pyproject.toml
     locks:
-      - {file: uv.lock, made_by: uv lock, read_by: toml-packages}
+      - {file: uv.lock, made_by: uv lock, read: {key: "package.*"}}
     environment:
       # uv's project environment (docs.astral.sh/uv/concepts/projects/config): UV_PROJECT_ENVIRONMENT
       # (relative: to the project), else .venv beside the project or its workspace root, which its
@@ -37,7 +37,8 @@ dependencies:
     ecosystem: pypi
     files: pyproject.toml
     read:
-      - {key: tool.uv.dev-dependencies, read_by: requirements}
+      - key: tool.uv.dev-dependencies.*
+        lines: '^\s*(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?P<version>[^;]*)'
 workspaces:
   members:
     - {file: pyproject.toml, key: tool.uv.workspace.members}

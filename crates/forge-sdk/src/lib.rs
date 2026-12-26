@@ -6,9 +6,9 @@
 //! | Kind | Contract |
 //! |---|---|
 //! | `check` | [`action::CheckFn`]: an [`action::ActionRequest`] → an [`action::ActionResponse`] (spec 08 Formats) |
-//! | `form` | [`ecosystem::FormFn`]: one manifest entry → its [`ecosystem::Declared`] dependencies |
-//! | `lock-reader` | [`ecosystem::LockReaderFn`]: a lock's text → [`ecosystem::Locked`] packages |
+//! | `form` | [`ecosystem::FormFn`]: a value of a manifest or a lock → its packages, as [`ecosystem::Written`] |
 //! | `names` | [`ecosystem::NamesFn`]: a package's name as its ecosystem compares it |
+//! | `versions` | [`ecosystem::VersionsFn`]: a version or a range → what it allows, [`ecosystem::Allowed`] |
 //! | `modules` | [`ecosystem::ModulesFn`]: the distributions an environment holds |
 //! | `prepare` | [`ecosystem::PrepareFn`]: a base-tree copy's environment variables |
 //! | `probe` | [`ecosystem::ProbeFn`]: an environment's root and values (03.69) |

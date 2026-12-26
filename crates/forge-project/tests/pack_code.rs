@@ -163,24 +163,13 @@ fn s02_41_a_check_does_not_take_the_name_of_an_engine_function() {
 fn s08_57_an_extension_is_given_what_its_entry_declares() {
     let mut registry = Registry::new();
     registry.add::<kind::Check>("says", CheckFn::Tree(says)).data::<BTreeMap<String, Value>>("declared");
-    registry.add::<kind::Form>("names", |entry| {
-        let names = entry.as_object().into_iter().flatten();
-        names
-            .map(|(name, _)| forge_sdk::ecosystem::Declared {
-                name: name.clone(),
-                version: forge_core::version::DepVersion::read("1"),
-                range: None,
-            })
-            .collect()
-    });
     let mut files = pack(
         json!([
             {"kind": "check", "name": "says", "description": "Says what it is given.", "roles": ["declared"], "data": ["declared"]},
-            {"kind": "form", "name": "names", "description": "Names.", "shape": "table"},
         ]),
         Some(json!({
             "ecosystems": {"x": {}},
-            "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": [{"key": "deps", "read_by": "names"}]}],
+            "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": {"key": "deps.*", "fields": {"name": "{key}", "version": "."}}}],
         })),
         &[("says", "forge/says")],
     );
@@ -293,7 +282,7 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     let mut registry = Registry::new();
     registry.add::<kind::Check>("breaks-check", CheckFn::Tree(|_, _| panic!("check")));
     registry.add::<kind::Form>("breaks-form", |_| panic!("form"));
-    registry.add::<kind::LockReader>("breaks-lock", |_| panic!("lock"));
+    registry.add::<kind::Versions>("breaks-ecosystem", |_| panic!("versions"));
     registry.add::<kind::Names>("breaks-ecosystem", |_| panic!("names"));
     registry.add::<kind::Modules>("breaks-ecosystem", |_| panic!("modules"));
     registry.add::<kind::Probe>("breaks-ecosystem", |_, _| panic!("probe"));
@@ -303,10 +292,11 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     registry.add::<kind::SandboxValue>("breaks-sandbox", |_, _| panic!("sandbox"));
     registry.add::<kind::TypeService>("breaks-types", TypeServiceCode { start: |_, _, _| panic!("types") });
     let entry = |kind: &str, name: &str| json!({"kind": kind, "name": name, "description": "Breaks."});
-    let mut code = [
+    let code = [
         ("check", "breaks-check"),
-        ("lock-reader", "breaks-lock"),
+        ("form", "breaks-form"),
         ("names", "breaks-ecosystem"),
+        ("versions", "breaks-ecosystem"),
         ("modules", "breaks-ecosystem"),
         ("probe", "breaks-ecosystem"),
         ("prepare", "breaks-ecosystem"),
@@ -315,20 +305,18 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
         ("setup-action", "breaks-setup"),
         ("sandbox-value", "breaks-sandbox"),
     ]
-    .map(|(k, n)| entry(k, n))
-    .to_vec();
-    code.push(json!({"kind": "form", "name": "breaks-form", "description": "Breaks.", "shape": "table"}));
+    .map(|(k, n)| entry(k, n));
     let ecosystem = json!({
         "ecosystems": {"x": {
             "code": "breaks-ecosystem",
             "manager": "x.pm",
             "environment": {"holds": ["mark"], "find": [{"dir": "*"}], "bin": "bin"},
         }},
-        "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": [{"key": "deps", "read_by": "breaks-form"}]}],
+        "dependencies": [{"rank": 1, "ecosystem": "x", "files": "deps.json", "read": {"key": "deps", "read_by": "breaks-form"}}],
         "facts": {"x.pm": "x"},
         "managers": {"x": {
             "ecosystem": "x", "says": "Use x.", "manifest": "deps.json",
-            "locks": [{"file": "x.lock", "read_by": "breaks-lock"}],
+            "locks": [{"file": "x.lock", "read": {"lines": "^(?P<name>.+)=(?P<version>.+)$"}}],
         }},
     });
     let mut files = pack(json!(code), Some(ecosystem), &[("breaks", "forge/breaks-check")]);
@@ -341,13 +329,14 @@ fn s08_60_pack_code_that_breaks_is_a_note() {
     let repo = repo(&files, registry);
     repo.write("a.txt", "a\n");
     repo.write("deps.json", r#"{"deps": {"left": "1"}}"#);
-    repo.write("x.lock", "");
+    repo.write("x.lock", "left=1\n");
     let (result, failures) = run(&repo, &Request::FullReport);
     let failed: Vec<&str> = result.output.notes.iter().map(|n| n.text.as_str()).collect();
     assert_eq!(failed, ["the check breaks-check broke"], "{:?}", result.output);
     assert!(failures.iter().all(|n| n.kind == NoteKind::ForgeFailure));
     let broke: Vec<&str> = failures.iter().map(|n| n.text.as_str()).collect();
-    let facts = ["the form breaks-form broke", "the lock-reader breaks-lock broke"];
+    let facts =
+        ["the form breaks-form broke", "the names breaks-ecosystem broke", "the versions breaks-ecosystem broke"];
     assert_eq!(broke, facts);
     repo.project().with(|stages| asked(&repo, stages));
 }
@@ -359,7 +348,7 @@ fn asked(repo: &Repo, stages: &Stages<'_, '_>) {
     let root = repo.root();
     assert!(host.probe(eco.probe.as_ref().expect("a probe"), &root).is_none());
     assert!(host.holding(eco.modules.as_ref().expect("modules"), &[]).names.is_empty());
-    assert_eq!(host.normalise(eco.names.as_ref().expect("names"), "Left"), "Left");
+    assert_eq!(host.normalise(eco.notation.names.as_ref().expect("names"), "Left"), "Left");
     let broke: Vec<String> = host.failures().into_iter().map(|n| n.text).collect();
     assert_eq!(
         broke,
