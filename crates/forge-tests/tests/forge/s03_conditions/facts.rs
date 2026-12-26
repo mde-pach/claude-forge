@@ -284,6 +284,22 @@ fn s03_14_a_key_is_not_read_from_an_ignored_file() {
     assert!(!active_at_root(&p, "keyed"), "what git ignores differs from a machine to the next (01.7)");
 }
 
+/// 03.38: a path with a wildcard holds where one value it reaches passes, not where it reaches none.
+#[test]
+fn s03_38_b_a_key_with_a_wildcard_holds_where_a_value_it_reaches_passes() {
+    let p = Project::new();
+    p.pack(&marked_when("there", json!({"key": "tools.\"re:^acme-\"", "file": "acme.toml"})));
+    p.pack(&marked_when("on", json!({"key": "tools.*", "file": "acme.toml", "equals": "on"})));
+    p.file("a.txt", "MARK\n").file("acme.toml", "[tools]\nother = \"off\"\n");
+    assert!(!active_at_root(&p, "there"));
+    assert!(!active_at_root(&p, "on"));
+
+    p.file("acme.toml", "[tools]\nother = \"off\"\nacme-lint = \"on\"\n");
+
+    assert!(active_at_root(&p, "there"));
+    assert!(active_at_root(&p, "on"));
+}
+
 #[test]
 fn s03_28_a_manifest_that_makes_a_package_and_does_not_parse_stops_planning() {
     let p = Project::new();
@@ -381,7 +397,10 @@ fn s03_25_g_of_several_locked_versions_the_declared_one_is_resolved() {
 fn s03_24_f_a_member_without_a_version_has_the_one_its_project_root_declares() {
     let p = Project::new();
     p.pack(&deps_ecosystem(json!({"workspaces": {"members": [{"file": "deps.toml", "key": "members"}]}})));
-    p.pack(&needs_dep("shared", "left-pad", "2.x")).pack(&needs_dep("other", "left-pad", "<2"));
+    // one that names no kind of unit would hold in every unit once it holds in the root (03.3)
+    let when = |range: &str| json!({"unit": "member", "dep": format!("acmedeps:left-pad {range}")});
+    let rule = |id: &str, range: &str| marked_with(id, json!({"when": when(range)}));
+    p.pack(&rule("shared", ">=2")).pack(&rule("other", "<2"));
     let root = format!("members = [\"pkg\", \"own\"]\n{}", deps_toml(&["left-pad>=2,<3"]));
     p.file("deps.toml", &root);
     p.file("pkg/deps.toml", &deps_toml(&["left-pad @ https://example.com/left-pad"])).file("pkg/a.txt", "MARK\n");

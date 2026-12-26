@@ -156,6 +156,63 @@ fn s02_13_react_and_astro_activate_their_packs() {
     }
 }
 
+/// The bundled packs about a package of Go, Cargo, Bundler or Composer are active where a manifest declares it, and not
+/// where its text only names it.
+#[test]
+fn s02_13_b_a_pack_about_a_package_is_active_where_a_manifest_declares_it() {
+    let packs = [
+        "go/grpc",
+        "go/uber-fx",
+        "go/gqlgen",
+        "go/go-swagger",
+        "go/charm",
+        "datadog",
+        "solana",
+        "mcp",
+        "ruby/rubocop",
+        "php/laravel",
+        "php/magento",
+        "php/wordpress",
+    ];
+    let project = |files: [(&str, &str); 4]| {
+        let p = Project::new();
+        files.into_iter().fold(&p, |p, (path, text)| p.file(path, text));
+        let status = p.status_json();
+        packs.into_iter().filter(|id| pack_active(&status, id)).collect::<Vec<_>>()
+    };
+
+    let declared = project([
+        (
+            "go.mod",
+            "module example.com/app\n\ngo 1.24\n\nrequire go.uber.org/fx v1.23.0\n\nrequire (\n\tgoogle.golang.org/grpc v1.70.0\n\tgithub.com/99designs/gqlgen v0.17.63\n\tgithub.com/go-swagger/go-swagger v0.31.0\n\tcharm.land/bubbletea/v2 v2.0.0\n\tgithub.com/DataDog/dd-trace-go/v2 v2.0.0\n)\n",
+        ),
+        (
+            "Cargo.toml",
+            "[package]\nname = \"app\"\n\n[dependencies]\nanchor-lang = \"0.31\"\n\n[dependencies.rmcp]\nversion = \"0.8\"\n",
+        ),
+        ("Gemfile", "source \"https://rubygems.org\"\n\ngroup :development do\n  gem 'rubocop', require: false\nend\n"),
+        (
+            "composer.json",
+            r#"{"require": {"laravel/framework": "^12.0", "magento/framework": "*", "wpackagist-plugin/akismet": "^5.0"}}"#,
+        ),
+    ]);
+    assert_eq!(declared, packs);
+
+    let named = project([
+        (
+            "go.mod",
+            "module example.com/app\n\ngo 1.24\n\nrequire (\n\tgoogle.golang.org/grpc v1.70.0 // indirect\n\t// go.uber.org/fx v1.23.0\n)\n",
+        ),
+        ("Cargo.toml", "[package]\nname = \"app\"\n\n[dependencies]\n# rmcp = \"0.8\"\n"),
+        ("Gemfile", "source \"https://rubygems.org\"\n\n# gem \"rubocop\"\n"),
+        (
+            "composer.json",
+            r#"{"require": {"php": ">=8.2"}, "suggest": {"laravel/framework": "to use it with Laravel"}}"#,
+        ),
+    ]);
+    assert!(named.is_empty(), "{named:?}");
+}
+
 #[test]
 fn s02_14_packs_atoms_order_evaluation_and_cycles_are_refused() {
     let p = Project::new();

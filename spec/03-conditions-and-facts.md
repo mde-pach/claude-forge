@@ -106,7 +106,8 @@
 - **03.38** `content` and `on_disk` stand beside `files`; `file`, `is`, `equals` and `matches` beside `key`; `in`
   beside exactly one of `files`, `key`, `dep`, `installed` and `facts`. One written without what it speaks of is refused at load, and
   so is a condition's `files` entry starting with `/`: `in: repository` says it. `key` with `is`, `equals` and
-  `matches` is a *key test*; a rule's enforcement writes one, without `file`, about a file it already names (04.49,
+  `matches` is a *key test*: it holds where one value the path reaches passes them all, and never where it reaches none.
+  A rule's enforcement writes one, without `file`, about a file it already names (04.49,
   04.58, 04.128).
 - **03.73** A package is written in one notation, `<ecosystem>:<name> <versions>` (chapter 02 Formats): each package of
   a `dep` has its own versions. A dependency source's name stands for the ecosystem where only what that source
