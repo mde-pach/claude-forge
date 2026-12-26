@@ -13,6 +13,9 @@
 #   stderr, exit 2; so is a run with no target.
 # - From 1.16 each op passes `--exclude-gitignore`, so the walk of `.` leaves out what .gitignore
 #   ignores (a venv, build output); 1.0 to 1.15 have no such flag and walk every directory.
+# - A module that is not found is `Cannot find implementation or library stub for module named "x"` (`import-not-found`,
+#   `import` before 1.7); a package that is installed without types, or whose stubs are to be added, has another message
+#   (`import-untyped`), which stays a finding.
 # - A mypy older than the interpreter it runs on falls back to typed_ast and fails to start: that is
 #   the project's environment's matter, not a flag change.
 
@@ -66,6 +69,7 @@ operations:
     findings:
       lines:
         - '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+): error: (?P<message>.*?)(?:  \[(?P<code>[a-z0-9-]+)\])?$'
+      uninstalled: '^Cannot find implementation or library stub for module named "(?P<module>[^"]+)"$'
 usage: {exit: [2], pattern: "^mypy: error: "}
 errors: {stream: stderr, lines: '^mypy: error: '}
 # it parses Python 3 only: a Python 2 project is outside it (06.158)
