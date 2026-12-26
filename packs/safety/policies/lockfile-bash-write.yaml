@@ -1,4 +1,4 @@
-description: "A lock file is never rewritten through Bash: sed -i / perl -i (perl -0pi included), a redirect or tee into one, cp, mv, install or rsync onto one, dd of=, truncate, or a Python, Node, Bun, Deno or Ruby command that names one and writes. Reading one is fine, unless such a script also writes something. Change the manifest and run the package manager (bun install, pnpm install, uv lock, cargo update -p …) instead."
+description: "A lock file is never rewritten through Bash: sed -i / perl -i (perl -0pi included), a redirect or tee into one, truncate, or a Python, Node, Bun, Deno or Ruby command that names one and writes. Reading one is fine, unless such a script also writes something. Change the manifest and run the package manager (bun install, pnpm install, uv lock, cargo update -p …) instead."
 let:
   lock: 'pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|uv\.lock|poetry\.lock|Cargo\.lock|deno\.lock|pdm\.lock|pixi\.lock|Pipfile\.lock|\.terraform\.lock\.hcl|flake\.lock|mise\.lock|go\.sum|Gemfile\.lock|composer\.lock|packages\.lock\.json'
   writes: '\.write\(|write_text|writeFile|Bun\.write|[(,]\s*["'']w[+b]?["'']'
@@ -6,8 +6,6 @@ deny:
   - {command: '{sed,perl} {-i,--in-place}', word: '(^|/)({lock})$'}
   - '* > re:(^|/)({lock})$'
   - '{tee,truncate} ** re:(^|/)({lock})$'
-  - {command: '{cp,mv,install,rsync}', last_word: '(^|/)({lock})$'}
-  - {command: dd, word: '^of=(.*/)?({lock})$'}
   - {command: '{python*,pypy*,node,bun,deno,ruby}', word_or_stdin: '(?s)({lock}).*({writes})|({writes}).*({lock})'}
 tests:
   match:
@@ -22,14 +20,10 @@ tests:
     - "node -e \"fs.writeFileSync('bun.lock', out)\""
     - "node - <<'EOF'\nconst write = fs.writeFileSync;\nconst lock = 'yarn.lock';\nwrite(lock, out);\nEOF"
     - "perl -0pi -e 's/a\\nb/c/' pnpm-lock.yaml"
-    - "cp /tmp/lock.yaml pnpm-lock.yaml"
-    - "mv lock.new packages/web/package-lock.json"
-    - "dd if=/tmp/x of=yarn.lock"
     - "truncate -s 0 uv.lock"
     - "curl -s https://example.com/l | sudo tee uv.lock"
     - "sed -i 's/h1:abc/h1:def/' go.sum"
     - "cat new.lock > infra/.terraform.lock.hcl"
-    - "cp /tmp/Gemfile.lock Gemfile.lock"
   no_match:
     - "pnpm install"
     - "uv lock"

@@ -465,9 +465,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.96** An entry on files covers a call by what the call does to the files it names (09 "What a call does").
   `read` covers a call that reads a matching file: Read, and Grep and Glob on the path they search, a file a command
   is redirected from; a `deny` covers a change of it too. `edit` covers a call that changes one: every tool that
-  edits a file, a file a command is redirected to. `write` covers a call that writes the whole file, which Claude
-  Code's own rules do not tell apart: Write, a redirection by `>`. `NotebookEdit(…)` covers its own tool. A file a
-  command only names as a word is an entry on that command's to judge. A path matches as written or once its symbolic links are
+  edits a file, a file a command is redirected to or that its model says it writes (06 Formats, `<output>`:
+  `cp x F`, `curl -o F`), not the name a file takes in a directory it is put in. `write` covers a call that writes the whole file, which Claude
+  Code's own rules do not tell apart: Write, a redirection by `>`. `NotebookEdit(…)` covers its own tool. Any other file a
+  command names as a word is an entry on that command's to judge. A path matches as written or once its symbolic links are
   followed. A rule without a path covers every such call (`Grep` and `Glob` alone: their own tool). Paths are
   gitignore-style (`*`, `?` stop at `/`, `**` crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything
   else relative to the project root. A rule that is neither `Tool` nor `Tool(specifier)`, or whose path pattern does not
@@ -539,8 +540,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   command position: its name, its first words in order, its options wherever they stand, attached to their value or
   not, alone or among other letters. A command after a wrapper (a command that only runs the one after it: `sudo`,
   `env`) is looked for at any later command position, whatever stands between: `sudo pip install` holds for
-  `sudo -u bob env A=1 /usr/bin/pip install x`. A regular expression over the whole line is not written: `word`,
-  `word_or_stdin` and `last_word` look at one word, or the input. In them, as in every expression (03.61), `.` does not
+  `sudo -u bob env A=1 /usr/bin/pip install x`. A regular expression over the whole line is not written: `word`
+  and `word_or_stdin` look at one word, or the input. In them, as in every expression (03.61), `.` does not
   match a newline: one read over the lines of a script argument says `(?s)`.
 - **04.134** Which options take a value is what the command model says (04.104), read as the guard reads every command:
   those of its subcommand after it, and the command's own, which may stand anywhere. An option a policy writes with a
@@ -870,7 +871,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 
 | Entry | Decides |
 |---|---|
-| `<command>`, or `command` with `word`, `word_or_stdin`, `last_word`, `without` | a command that runs |
+| `<command>`, or `command` with `word`, `word_or_stdin`, `without` | a command that runs |
 | `read`, `edit`, `write`: a path or a list; `via: settings` | reading, changing, writing whole one of the files (04.94–04.97) |
 | `tool`: a name or a list; `via: settings` | calling the tool (04.95) |
 | `run: forge/<decider>`, `with: {fact}`, `commands` | what the decider finds (04.109–04.115) |
@@ -903,7 +904,6 @@ What a shell has no sign for is a key beside `command`:
 |---|---|
 | `word` | a word after the command matches this regular expression, options and their values included |
 | `word_or_stdin` | the same, or the text fed to the command (a heredoc, a here-string) matches |
-| `last_word` | the last word that is no option matches |
 | `without` | none of these options is given |
 
 ### Example

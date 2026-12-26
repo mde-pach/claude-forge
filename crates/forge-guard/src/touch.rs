@@ -46,7 +46,7 @@ impl Touch {
 /// How a call names a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Named {
-    /// As the file it acts on: a tool's path, a redirection's target.
+    /// As the file it acts on: a tool's path, a redirection's target, the output its command's model names.
     File,
     /// As a word of a command, which may be no file.
     Word,

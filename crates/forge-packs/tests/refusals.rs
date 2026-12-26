@@ -727,7 +727,7 @@ fn refused_policy(fields: Value, pointer: &str, says: &str) {
 #[case::a_word_beside_a_count(json!({"repeated": {"times": 2, "of": "make"}, "word": "x"}), "/deny/word", "says more of a `command`")]
 #[case::two_counts(json!([{"repeated": {"times": 2, "of": "make"}}, {"repeated": {"times": 2, "of": "x"}}]), "/deny/1", "one `repeated`")]
 #[case::a_word_is_no_option(json!({"command": "x", "without": "force"}), "/deny/without", "starting with a dash")]
-#[case::no_regex(json!({"command": "x", "last_word": "("}), "/deny/last_word", "(")]
+#[case::no_regex(json!({"command": "x", "word": "("}), "/deny/word", "(")]
 #[case::no_entry(json!([]), "/deny", "no entry is given")]
 #[case::no_command_to_judge(json!({"run": "forge/package-add", "commands": []}), "/deny/commands", "no command is given")]
 #[case::no_call(json!({"repeated": {"times": 2, "of": []}}), "/deny/repeated/of", "no call is given")]
