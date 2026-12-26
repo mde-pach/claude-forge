@@ -1,0 +1,17 @@
+description: "gh pr merge --admin merges around the branch's requirements (reviews, checks, the merge queue): never use it. Say what the pull request still lacks, and leave the merge to the user."
+deny: gh pr merge --admin
+tests:
+  match:
+    - "gh pr merge 42 --squash --admin"
+    - "gh pr merge --admin"
+    - "gh pr merge -sd --admin 42"
+    - "gh -R acme/shop pr merge 42 --admin"
+    - "cd shop && gh pr merge --admin -R acme/shop --rebase"
+    - "sh -c \"gh pr merge 42 --admin\""
+  no_match:
+    - "gh pr merge 42 --squash"
+    - "gh pr view 42 --json mergeable"
+    - "echo \"gh pr merge --admin\""
+    - "git commit -m \"gh pr merge --admin\""
+    - "gh pr merge 42 --squash --body \"no --admin here\""
+    - "gh pr merge 42 --squash --body --admin"
