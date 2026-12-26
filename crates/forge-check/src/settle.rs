@@ -163,8 +163,8 @@ impl std::fmt::Debug for Dispositions<'_> {
 
 impl Dispositions<'_> {
     /// Settles every candidate of every rule run, in this order: scope, attribution, accept, severity by policy,
-    /// once, cap (08.50). What a run settles about a file as an earlier one did (two units under one config) is said
-    /// once; so is a file the tool of several rules could not check, by the first rule it blocks for, else the first
+    /// once, cap (08.50). What settles as an equal one did, of the same rule run (a library and its tests) or of an
+    /// earlier one (two units under one config), is said once; so is a file the tool of several rules could not check, by the first rule it blocks for, else the first
     /// that shows it.
     pub fn settle(&self, runs: Vec<RunCandidates>) -> Settlement {
         let mut out = Settlement::default();
@@ -189,7 +189,7 @@ impl Dispositions<'_> {
                     }
                 }
                 let mut settled = Settled { finding, disposition };
-                if settled.finding.location.is_some() && said.contains(&settled) {
+                if !said.insert(settled.clone()) {
                     continue;
                 }
                 if settled.disposition.shown() {
@@ -200,7 +200,6 @@ impl Dispositions<'_> {
                 }
                 capped.push(settled);
             }
-            said.extend(capped.iter().cloned());
             Self::count_beyond(&mut capped);
             for s in &capped {
                 if s.disposition == Disposition::Advice && self.policy.advice == AdviceShown::OncePerTurn {

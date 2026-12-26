@@ -967,6 +967,19 @@ fn s08_50_a_candidate_out_of_its_rules_scope_is_dropped() {
 }
 
 #[test]
+fn s08_50_d_what_a_run_finds_twice_at_a_place_is_said_once() {
+    let script = "printf 'app.txt:1:found\\napp.txt:1:found\\napp.txt:1:another\\napp.txt:2:found\\n'";
+    let p = Project::new();
+    p.pack(&Pack::new("t").tool("gg", gg_out(script, Some(out_findings()))).rule("no-todo", run_rule("gg", "out")));
+    p.file("app.txt", "x\ny\n");
+
+    let run = p.check_all();
+
+    let at = |line, message: &str| ("app.txt".to_string(), line, message.to_string());
+    assert_eq!(finding_tuples(&run, RULE), [at(1, "found"), at(1, "another"), at(2, "found")], "{run:?}");
+}
+
+#[test]
 fn s08_50_c_a_candidate_in_a_unit_where_its_rule_is_not_active_is_dropped() {
     // the rule runs in api, the one unit holding flag.txt, and names a file of web too
     let mut rule = shell_rule(
