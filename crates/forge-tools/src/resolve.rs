@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use crate::provision::{InstallFailure, Pin, ProvisionError, ProvisionWorld, Provisioner, no_platform, platform_name};
 use crate::runner::{SearchPath, ToolRunner};
 use forge_packs::model::support::Tool;
+use forge_packs::model::tool_release::Span;
 use forge_packs::model::tool_version::VersionFrom;
 
 use crate::spec::ToolSpecs;
@@ -112,8 +113,8 @@ pub enum Unavailable {
         tool: ToolId,
         /// The version found.
         version: Version,
-        /// The oldest release covered.
-        oldest: Option<Version>,
+        /// The releases it covers.
+        covers: Option<Span>,
     },
     /// Forge pins no asset for this platform.
     NoPlatform {
@@ -138,7 +139,7 @@ impl Unavailable {
     /// `not enforced: `; `None` for a reason that is not about the version.
     pub fn version_problem(&self) -> Option<String> {
         match self {
-            Unavailable::NotCovered { tool, version, oldest } => Some(uncovered(tool, version, oldest.as_ref())),
+            Unavailable::NotCovered { tool, version, covers } => Some(uncovered(tool, version, covers.as_ref())),
             _ => None,
         }
     }
@@ -185,10 +186,10 @@ impl Unavailable {
 }
 
 /// What a version the tool file does not cover leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`, then
-/// ` (Forge drives <tool> <oldest> and later)` when the tool file covers some release.
-fn uncovered(tool: &ToolId, version: &Version, oldest: Option<&Version>) -> String {
-    match oldest {
-        Some(o) => format!("no Forge tool file covers {tool} {version} (Forge drives {tool} {o} and later)"),
+/// ` (Forge drives <tool> <the releases it covers>)` when the tool file covers some release.
+fn uncovered(tool: &ToolId, version: &Version, covers: Option<&Span>) -> String {
+    match covers {
+        Some(span) => format!("no Forge tool file covers {tool} {version} (Forge drives {tool} {span})"),
         None => format!("no Forge tool file covers {tool} {version}"),
     }
 }
@@ -211,8 +212,8 @@ impl fmt::Display for Unavailable {
             Unavailable::VersionUnreadable { tool } => {
                 write!(f, "skipped: the version of {tool} could not be read")
             }
-            Unavailable::NotCovered { tool, version, oldest } => {
-                write!(f, "not enforced: {}", uncovered(tool, version, oldest.as_ref()))
+            Unavailable::NotCovered { tool, version, covers } => {
+                write!(f, "not enforced: {}", uncovered(tool, version, covers.as_ref()))
             }
             Unavailable::NoPlatform { tool, version, platform } => f.write_str(&no_platform(tool, version, platform)),
             Unavailable::InstallFailed { failure, .. } => f.write_str(&failure.text),
@@ -464,7 +465,7 @@ impl<'w> ToolTable<'w> {
             version = pin.version.version().clone();
         }
         if !spec.covers(&version) && spec.absent_when_not_covered() {
-            return Err(Unavailable::NotCovered { tool: id.clone(), version, oldest: spec.oldest().cloned() });
+            return Err(Unavailable::NotCovered { tool: id.clone(), version, covers: spec.span() });
         }
         Ok(resolved(found, Some(version)))
     }

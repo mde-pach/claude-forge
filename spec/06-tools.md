@@ -260,7 +260,7 @@ ordered, and the first one there is is used.
   | `not-installed` | `missing-tool` | `skipped: <label> is not installed (looked in <provenances looked>)` |
   | `pin-missing` | `missing-tool` | `skipped: Forge's <tool> <pin> is not installed<; the <tool> on PATH (<path>) is <version>>` |
   | `version-unreadable` | `missing-tool` | `skipped: the version of <tool> could not be read` |
-  | `not-covered` | `not-enforced` | `not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later)` |
+  | `not-covered` | `not-enforced` | `not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later)`, or `… <oldest> to before <until>)` |
   | `no-platform` | `missing-tool` | `Forge has no pinned <tool> <version> for <platform>; the checks that use it are skipped` |
   | `install-failed` | the install error's kind (06.93) | the install error's text |
 
@@ -368,7 +368,8 @@ ordered, and the first one there is is used.
 - **06.42** `forge apply` and `forge status` print one line for each problem with the version of a tool that an active
   rule calls in a unit. The hooks print nothing about this:
   - `<tool>: its version could not be read`
-  - `no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later): <rule ids> not enforced`
+  - `no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later): <rule ids> not enforced`,
+    or `… <oldest> to before <until>)…`
     (06.36's note text, without `not enforced: `)
   - `<tool> <version> is newer than the releases Forge's tool file was proven on (up to <tested>): driven as <tested>`
     (compared by major and minor version)
