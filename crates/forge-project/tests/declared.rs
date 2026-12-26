@@ -144,3 +144,27 @@ fn s03_76_go(#[case] requires: &str, #[case] version: &str) {
     let (read, _) = declared("go.mod", &format!("module example.com/app\n\ngo 1.24\n\n{requires}"));
     assert_eq!(read.to_string(), version);
 }
+
+#[rstest]
+#[case("left = \"1.2\"", "1.9.0", "2.0.0")]
+#[case("left = \"0.4\"", "0.4.9", "0.5.0")]
+#[case("left = \">= 1.2, < 1.5\"", "1.4.0", "1.5.0")]
+#[case("left = \"=1.2.3\"", "1.2.3", "1.2.4")]
+#[case("left = \"~1.2\"", "1.2.9", "1.3.0")]
+#[case("left = \"1.*\"", "1.9.0", "2.0.0")]
+#[case("left = \">1.2\"", "1.3.0", "1.2.9")]
+#[case("left = \"1.0.0-rc.1\"", "1.0.0", "2.0.0")]
+#[case("left = {version = \"1.2\", features = [\"x\"]}", "1.9.0", "2.0.0")]
+#[case::renamed("other = {package = \"left\", version = \"1.2\"}", "1.9.0", "2.0.0")]
+fn s03_77_cargo(#[case] dependency: &str, #[case] inside: &str, #[case] outside: &str) {
+    allows("Cargo.toml", &format!("[dependencies]\n{dependency}\n"), inside, outside);
+    allows("Cargo.toml", &format!("[target.'cfg(unix)'.dev-dependencies]\n{dependency}\n"), inside, outside);
+}
+
+#[rstest]
+#[case("left = {git = \"https://example.com/left\"}")]
+#[case("left = {path = \"../left\"}")]
+#[case("left.workspace = true")]
+fn s03_77_cargo_unreadable(#[case] dependency: &str) {
+    unreadable("Cargo.toml", &format!("[dependencies]\n{dependency}\n"));
+}

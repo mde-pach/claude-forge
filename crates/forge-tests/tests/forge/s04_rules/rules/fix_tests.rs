@@ -177,6 +177,7 @@ fn s04_83_c_a_test_s_packages_are_declared_as_the_ecosystem_says(
 /// The bundled ecosystems declare a test's packages, none installed where no tool reads them.
 #[rstest::rstest]
 #[case::go("go:example.com/left")]
+#[case::cargo("cargo:left")]
 fn s04_83_d_a_bundled_ecosystem_declares_a_test_s_packages(#[case] package: &str) {
     let p = Project::new();
     p.pack(&marked_with(

@@ -1,4 +1,50 @@
 # Cargo packages: a Cargo.toml is one, its workspace's root says which it holds.
+ecosystems:
+  cargo:
+    manager: rust.pm
+    # `1.2, <1.5`: npm's, but for the comma and a version alone, which is `^`
+    ranges:
+      - replace: ['\s*,\s*', ' ']
+      - replace: ['([<>=~^])\s+', '$1']
+      - replace: ['(^|\s)(\d)', '$1^$2']
+    test_manifest:
+      file: Cargo.toml
+      start: |
+        [package]
+        name = "forge-test"
+        version = "0.0.0"
+        edition = "2024"
+
+        [lib]
+        path = "lib.rs"
+      add: {dependencies: {"{name}": "={version}"}}
+facts:
+  rust.pm: none
+signals:
+  rust.pm:
+    - {rank: 10, value: cargo, when: {files: [Cargo.toml], in: [unit, project]}}
+managers:
+  cargo:
+    ecosystem: cargo
+    says: "This project uses Cargo: `cargo add <crate>` (`--dev` for tests only, `--build` for a build script)."
+    add: cargo add
+    sync: cargo fetch
+    manifest: Cargo.toml
+    locks:
+      # the versions already locked are kept
+      - {file: Cargo.lock, made_by: cargo update --workspace, read: {key: "package.*"}}
+dependencies:
+  - rank: 10
+    ecosystem: cargo
+    files: Cargo.toml
+    read:
+      # name = "1.2", or a table: `version`, and `package` when the crate has another name; `workspace = true` gives none,
+      # and the workspace's own table, first, does
+      key:
+        - workspace.dependencies.*
+        - "{dependencies,dev-dependencies,build-dependencies}.*"
+        - "target.*.{dependencies,dev-dependencies,build-dependencies}.*"
+      fields: {name: [package, "{key}"], version: [version, .]}
 workspaces:
   packages: [Cargo.toml]
   # build output, and test data (the crates a crate's tests build)
@@ -10,3 +56,4 @@ languages:
   rust:
     files: ["*.rs"]
     comments: ["//"]
+    ecosystem: cargo

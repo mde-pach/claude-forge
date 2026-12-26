@@ -397,6 +397,7 @@ fn s03_24_f_a_member_without_a_version_has_the_one_its_project_root_declares() {
 /// 03.25: a dependency of each ecosystem read from words alone: the range declared, then the version locked.
 #[rstest::rstest]
 #[case::go("go:example.com/left", ("go.mod", "module example.com/app\n\ngo 1.24\n\nrequire example.com/left v1.2.3\n"), None)]
+#[case::cargo("cargo:left", ("Cargo.toml", "[package]\nname = \"app\"\n\n[dependencies]\nleft = \"1.2\"\n"), Some(("Cargo.lock", "version = 4\n\n[[package]]\nname = \"left\"\nversion = \"0.9.0\"\n\n[[package]]\nname = \"left\"\nversion = \"1.2.3\"\n")))]
 fn s03_76_c_a_dependency_is_its_range_then_its_locked_version(
     #[case] package: &str,
     #[case] (manifest, text): (&str, &str),

@@ -2,13 +2,9 @@ description: "dependency lock files"
 # every package manager's locks (`managers`), and those of tools no ecosystem.yaml names
 marks: [locks]
 files:
-  - "**/Cargo.lock"
   - "**/deno.lock"
   - "**/pixi.lock"
   - "**/.terraform.lock.hcl"
   - "**/flake.lock"
   - "**/mise.lock"
-  - "**/go.sum"
-  - "**/Gemfile.lock"
-  - "**/composer.lock"
   - "**/packages.lock.json"
