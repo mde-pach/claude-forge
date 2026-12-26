@@ -1,0 +1,42 @@
+# cargo, the project's toolchain, found on PATH (rustup's reads rust-toolchain.toml). What Forge asks of it is Clippy:
+# `cargo clippy --message-format=json` prints one JSON object per line, of which only `"reason":"compiler-message"`
+# is a diagnostic: rustc's, inside `message`.
+#
+# - A diagnostic is read at its first primary span. One without a span (`aborting due to 1 previous error`) is a summary.
+# - The order of a line's keys is not fixed: `code` is before `level` in 1.80.0 and after `spans` in 1.100.1 (verified),
+#   so there is one form of each.
+# - A path is relative to the workspace's root, wherever cargo runs.
+# - With --all-targets a finding of a library comes twice, for the library and for its tests.
+# - Exit 0 with warnings alone, 101 when a lint is denied or the code does not compile; 1 is a command line cargo refuses.
+
+description: cargo, the project's toolchain, found on PATH
+source: [path]
+# rustup's cargo is one executable for every toolchain
+version: {cached: false}
+releases:
+  covers: 1.80.0
+  tested: 1.100.1
+  sources:
+    1.80.0: "doc.rust-lang.org/cargo/reference/external-tools.html and doc.rust-lang.org/rustc/json.html; cargo clippy of 1.80.0 and 1.100.1"
+operations:
+  clippy:
+    args: [clippy, --workspace, --all-targets, --message-format=json, "{args}"]
+    not_ready:
+      - {pattern: "'cargo-clippy' is not installed for the toolchain", says: "Clippy is not installed: `rustup component add clippy`"}
+    findings:
+      lines:
+        - '^\{"reason":"compiler-message",.*"code":\{"code":"(?P<code>[^"]+)","explanation":(?:null|"(?:[^"\\]|\\.)*")\},"level":"(?P<level>error|warning)","message":"(?P<message>(?:[^"\\]|\\.)*)","spans":\[.*?"column_start":(?P<column>[0-9]+),"expansion":(?:null|\{.*?\}),"file_name":"(?P<path>[^"]+)","is_primary":true,"label":(?:null|"(?:[^"\\]|\\.)*"),"line_end":[0-9]+,"line_start":(?P<line>[0-9]+),.*$'
+        - '^\{"reason":"compiler-message",.*"level":"(?P<level>error|warning)","message":"(?P<message>(?:[^"\\]|\\.)*)","spans":\[.*?"column_start":(?P<column>[0-9]+),"expansion":(?:null|\{.*?\}),"file_name":"(?P<path>[^"]+)","is_primary":true,"label":(?:null|"(?:[^"\\]|\\.)*"),"line_end":[0-9]+,"line_start":(?P<line>[0-9]+),.*?\](?:,"code":(?:null|\{"code":"(?P<code>[^"]+)".*))?\}\}$'
+      message:
+        by: code
+        cases: {"": "{message}", "*": "{message} ({code})"}
+      exits: {ok: [0], found: [101]}
+  # the code that ships: the libraries and programs cargo builds by default, without cfg(test), tests/, examples/ and
+  # benches/; its arguments are rustc's
+  clippy-shipped:
+    args: [clippy, --workspace, --message-format=json, --, "{args}"]
+    not_ready:
+      - {pattern: "'cargo-clippy' is not installed for the toolchain", says: "Clippy is not installed: `rustup component add clippy`"}
+    findings: clippy
+usage: {exit: [1], pattern: "^error: unexpected argument "}
+errors: {stream: stderr, lines: '^(error|Caused by)'}

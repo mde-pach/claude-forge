@@ -1,0 +1,4 @@
+description: "cargo's build output: a copy of the project holding it answers with what cargo found in the project"
+# ignored, git names the directory; not ignored, its files
+files: ["target", "target/**"]
+part_of: [tool-caches]

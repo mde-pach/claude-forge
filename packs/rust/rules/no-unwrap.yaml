@@ -1,0 +1,37 @@
+description: "No `.unwrap()` on an Option or a Result in code that ships: return the error with `?`, handle the case, or say why it cannot fail with `.expect(\"reason\")`; tests may use it."
+scope: {language: rust}
+hint: "Return the error with `?`, handle the case, or say why it cannot fail with `.expect(\"reason\")`."
+# a project that sets the level of this lint itself has Clippy report it, or has chosen not to
+when:
+  not:
+    any:
+      - {key: lints.clippy.unwrap_used, file: Cargo.toml}
+      - {key: workspace.lints.clippy.unwrap_used, file: Cargo.toml, in: [unit, project]}
+enforce:
+  # Clippy knows the types (`unwrap_or` and a type's own `unwrap` are none), and what cargo builds by default holds no
+  # test: no cfg(test) module, no file of tests/
+  - run: cargo/clippy-shipped
+    args: [-W, clippy::unwrap_used]
+    codes: [clippy::unwrap_used]
+    only_new: true
+    phase: lint
+tests:
+  match:
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n", src/lib.rs: ""}
+      files: {src/lib.rs: "pub fn port(s: &str) -> u16 {\n    s.parse().unwrap()\n}\n"}
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n", src/main.rs: "fn main() {}\n"}
+      files: {src/main.rs: "fn main() {\n    println!(\"{}\", std::env::args().nth(1).unwrap());\n}\n"}
+    # one more beside one the base had
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n", src/lib.rs: "pub fn port(s: &str) -> u16 {\n    s.parse().unwrap()\n}\n"}
+      files: {src/lib.rs: "pub fn port(s: &str) -> u16 {\n    s.parse().unwrap()\n}\npub fn size(s: &str) -> u16 {\n    s.parse().unwrap()\n}\n"}
+  no_match:
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n", src/lib.rs: ""}
+      files:
+        src/lib.rs: "//! ```\n//! \"1\".parse::<u8>().unwrap();\n//! ```\npub fn port(s: &str) -> Result<u16, std::num::ParseIntError> {\n    s.parse()\n}\n\n#[cfg(test)]\nmod tests {\n    fn helper() -> u16 {\n        super::port(\"81\").unwrap()\n    }\n\n    #[test]\n    fn ok() {\n        assert!(super::port(\"80\").unwrap() < helper());\n    }\n}\n"
+        tests/port.rs: "fn helper() -> u16 {\n    shop::port(\"80\").unwrap()\n}\n\n#[test]\nfn ok() {\n    assert_eq!(helper(), 80);\n}\n"
+    # an `unwrap` of the project's own, `unwrap_or`, a comment, a text
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n", src/lib.rs: ""}
+      files: {src/lib.rs: "pub struct Gift(u8);\n\nimpl Gift {\n    pub fn unwrap(&self) -> u8 {\n        self.0\n    }\n}\n\n// never x.unwrap()\npub fn open(g: &Gift, n: Option<u8>) -> (u8, &'static str) {\n    (g.unwrap() + n.unwrap_or(0) + n.unwrap_or_default(), \"n.unwrap()\")\n}\n"}
+    # what the base had
+    - head: {Cargo.toml: "[package]\nname = \"shop\"\nversion = \"0.1.0\"\nedition = \"2021\"\n", src/lib.rs: "pub fn port(s: &str) -> u16 {\n    s.parse().unwrap()\n}\n"}
+      files: {src/lib.rs: "/// The port.\npub fn port(s: &str) -> u16 {\n    s.parse().unwrap()\n}\n"}
