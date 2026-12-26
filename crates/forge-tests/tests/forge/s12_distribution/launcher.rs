@@ -89,8 +89,7 @@ fn release_server(p: &Project, version: &str, good: bool) -> HttpServer {
 
 #[test]
 fn s12_25_only_apply_and_the_session_start_download_a_pin() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     let server = release_server(&p, "0.0.1", true);
 
     let run = p.forge_cmd().args(["status"]).env("FORGE_DOWNLOAD_URL", server.url.clone()).run();
@@ -101,8 +100,7 @@ fn s12_25_only_apply_and_the_session_start_download_a_pin() {
     s.session_start("startup").has_message("is downloading in the background.");
     assert!(wait_until(60, || cached_release(&p, "0.0.1").is_file()), "the background download did not happen");
 
-    let q = pinned("0.0.1");
-    fs::remove_file(cached_release(&q, "0.0.1")).expect("unstub");
+    let q = pinned_only("0.0.1");
     let server = release_server(&q, "0.0.1", true);
     q.forge_cmd().args(["apply", "--yes"]).env("FORGE_DOWNLOAD_URL", server.url.clone()).run();
     assert!(cached_release(&q, "0.0.1").is_file(), "apply did not download the pin");
@@ -110,8 +108,7 @@ fn s12_25_only_apply_and_the_session_start_download_a_pin() {
 
 #[test]
 fn s12_26_the_note_when_the_installed_version_runs_instead() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     let v = running_version(&p);
     let run = p.forge_cmd().args(["status"]).env("FORGE_NO_DOWNLOAD", "1").run();
     let want = format!(
@@ -217,8 +214,7 @@ fn s12_30_the_user_lock_pins_nothing() {
 
 #[test]
 fn s12_31_a_download_that_does_not_match_installs_nothing() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     let server = release_server(&p, "0.0.1", false);
     p.forge_cmd().args(["apply", "--yes"]).env("FORGE_DOWNLOAD_URL", server.url.clone()).run();
     let paths = server.paths();
@@ -230,8 +226,7 @@ fn s12_31_a_download_that_does_not_match_installs_nothing() {
 
 #[test]
 fn s12_32_a_pin_is_unpacked_into_the_cache() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     let server = release_server(&p, "0.0.1", true);
     p.forge_cmd().args(["apply", "--yes"]).env("FORGE_DOWNLOAD_URL", server.url.clone()).run();
     let bin = cached_release(&p, "0.0.1");
@@ -241,8 +236,7 @@ fn s12_32_a_pin_is_unpacked_into_the_cache() {
 
 #[test]
 fn s12_34_no_download_turns_downloads_off() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     let server = release_server(&p, "0.0.1", true);
     let run = p
         .forge_cmd()
@@ -258,8 +252,7 @@ fn s12_34_no_download_turns_downloads_off() {
 
 #[test]
 fn s12_35_downloads_name_forge_as_their_user_agent() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     let server = release_server(&p, "0.0.1", true);
     let v = running_version(&p);
     p.forge_cmd().args(["apply", "--yes"]).env("FORGE_DOWNLOAD_URL", server.url.clone()).run();
@@ -281,8 +274,7 @@ fn s12_23_b_an_mcp_server_runs_in_the_pinned_forge() {
 
 #[test]
 fn s12_25_b_a_server_of_a_pin_not_downloaded_runs_in_the_installed_forge() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     let mut served = p.serve(["types"]);
     served.types_socket();
     let run = served.stop();
@@ -324,8 +316,7 @@ fn s12_52_outside_a_project_the_installed_forge_runs() {
 
 #[test]
 fn s12_54_release_downloads_go_through_the_mirror() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     // The mirror holds the default download base (the GitHub releases) under `<host>/<path>`.
     let root = p.sandbox().join("mirror");
     let base = root.join("github.com/mde-pach/claude-forge/releases");
@@ -347,8 +338,7 @@ fn s12_54_release_downloads_go_through_the_mirror() {
 
 #[test]
 fn s12_54_b_a_plain_http_mirror_on_another_host_is_refused() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     forge_tests::http::write_mirror_config(&p.config_root(), "http://mirror.example");
 
     let run = p.forge(["apply", "--yes"]);

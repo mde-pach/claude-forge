@@ -79,6 +79,11 @@ pub fn marked(id: &str) -> Pack {
     Pack::new(id).rule("marker", marker_rule())
 }
 
+/// A pack `id` holding the rule `marker` ([`marker_rule`]) with `fields` set on it.
+pub fn marked_with(id: &str, fields: Value) -> Pack {
+    Pack::new(id).rule("marker", crate::merge(marker_rule(), fields))
+}
+
 /// A grep rule: `description`, `pattern` over `files`, one `match` case `sample` and one `no_match` case, both
 /// written at a path filled from the shortest glob of `files` ([`grep_rule_at`] for a scope of roles only).
 pub fn grep_rule_in(description: &str, pattern: &str, files: &[&str], sample: &str) -> Value {
@@ -628,7 +633,7 @@ pub fn forge_entries(settings: &Value) -> Vec<Entry> {
 /// `(user level, hook event)` of a wrapper command, which ends `exec claude-forge hook [--user] <event>'`; `None` for
 /// a command that is not Forge's.
 #[track_caller]
-pub(crate) fn hook_event_of(command: &str) -> Option<(bool, String)> {
+fn hook_event_of(command: &str) -> Option<(bool, String)> {
     let (_, hook) = command.rsplit_once("exec claude-forge hook ")?;
     match hook.trim_end_matches('\'').split_whitespace().collect::<Vec<_>>()[..] {
         [event] => Some((false, event.to_string())),

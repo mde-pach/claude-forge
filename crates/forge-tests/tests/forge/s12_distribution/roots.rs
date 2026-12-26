@@ -94,9 +94,7 @@ fn s12_43_b_the_user_level_without_claude_codes_directory_says_so() {
 fn s12_44_what_forge_writes_under_the_state_root_is_private() {
     let p = project();
     p.apply();
-    let s = p.session();
-    s.session_start("startup");
-    s.prompt("write");
+    let s = p.session().started().prompted("write");
     s.write_through("a.txt", "TODO\n");
     p.with_broken_index(|| s.stop());
     let mut seen = Vec::new();
@@ -154,16 +152,14 @@ fn s12_46_outside_path_components_cannot_leave_their_directory() {
     let run = p.forge(["status"]);
     assert!(!run.stdout.starts_with("launched"), "{run:?}");
 
-    let s = p.session().unattended().with_id("../../up");
-    s.prompt("go");
+    p.session().unattended().with_id("../../up").prompt("go");
     assert!(p.session_store("______up").is_dir(), "no store of the session");
     assert!(!p.state_root().join("up").exists() && !p.sandbox().join("up").exists());
 }
 
 #[test]
 fn s12_47_the_read_only_tool_cache_is_looked_up_first_and_never_written() {
-    let p = pinned("0.0.1");
-    fs::remove_file(cached_release(&p, "0.0.1")).expect("unstub");
+    let p = pinned_only("0.0.1");
     let ro = p.sandbox().join("ro-cache");
     write_launcher_stub(&ro.join("bin/forge-0.0.1"));
     let before = tree(&ro, &[]);

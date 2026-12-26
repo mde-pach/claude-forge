@@ -25,12 +25,12 @@ pub(crate) use forge_tests::release::{
     cached_release, release_dir, run_program, running_version, triple, write_launcher_stub,
 };
 
-pub(crate) use forge_tests::files::{tree, wait_until};
+pub(crate) use forge_tests::files::{copy_exe, tree, wait_until, write_exe};
 pub(crate) use forge_tests::fixtures::*;
 pub(crate) use forge_tests::record::pin_version;
 
-/// A project with its own cache, applied, whose lock pins `version`, with the launcher stub cached for it.
-pub(crate) fn pinned(version: &str) -> Project {
+/// A project with its own cache, applied, whose lock pins `version`, which the cache does not hold.
+pub(crate) fn pinned_only(version: &str) -> Project {
     let p = Project::new();
     p.private_cache();
     p.file("README.txt", "x\n");
@@ -39,6 +39,12 @@ pub(crate) fn pinned(version: &str) -> Project {
     p.apply();
     pin_version(&p, version);
     p.commit("pin");
+    p
+}
+
+/// [`pinned_only`], with the launcher stub cached for the pinned version.
+pub(crate) fn pinned(version: &str) -> Project {
+    let p = pinned_only(version);
     write_launcher_stub(&cached_release(&p, version));
     p
 }

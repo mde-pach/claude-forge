@@ -127,6 +127,6 @@ fn stop_service(sock: &Path) {
     let Some(pid) = status["status"]["pid"].as_u64().and_then(|pid| u32::try_from(pid).ok()) else { return };
     ask(r#"{"op":"stop"}"#);
     if !poll(Duration::from_secs(STOP_SECS), || !process_alive(pid)) {
-        send_signal(pid, Signal::Kill);
+        send_signal(pid, Signal::KILL);
     }
 }

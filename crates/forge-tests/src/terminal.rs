@@ -92,25 +92,26 @@ impl Terminal {
         found.is_some()
     }
 
+    /// Waits (at most [`EXPECT_SECS`]) until `seen`; else why it never was.
+    fn wait_shown(&mut self, mut seen: impl FnMut(&mut Self) -> bool) -> Result<(), &'static str> {
+        let mut shown = false;
+        let settled = poll(Duration::from_secs(EXPECT_SECS), || {
+            shown = seen(self);
+            shown || (!self.running() && self.readers.iter().all(JoinHandle::is_finished))
+        });
+        match (shown, settled) {
+            (true, _) => Ok(()),
+            (false, true) => Err("the process ended"),
+            (false, false) => Err("timed out"),
+        }
+    }
+
     /// Waits (at most [`EXPECT_SECS`]) for `text` to appear after what earlier `expect`s consumed, and consumes up
     /// to its end. Panics with the transcript when it does not appear.
     #[track_caller]
     pub fn expect(&mut self, text: &str) -> &mut Self {
-        let mut gone = false;
-        let found = poll(Duration::from_secs(EXPECT_SECS), || {
-            if self.consume(text) {
-                return true;
-            }
-            gone = !self.running() && self.readers.iter().all(JoinHandle::is_finished);
-            gone
-        }) && !gone;
-        if !found {
-            panic!(
-                "`{}`: {text:?} did not appear ({})\n--- terminal\n{}",
-                self.shown,
-                if gone { "the process ended" } else { "timed out" },
-                self.output()
-            );
+        if let Err(why) = self.wait_shown(|t| t.consume(text)) {
+            panic!("`{}`: {text:?} did not appear ({why})\n--- terminal\n{}", self.shown, self.output());
         }
         self
     }
@@ -128,21 +129,8 @@ impl Terminal {
     /// Waits (at most [`EXPECT_SECS`]) until the screen shows `text`. Panics with the screen when it does not.
     #[track_caller]
     pub fn expect_screen(&mut self, text: &str) -> &mut Self {
-        let mut gone = false;
-        let found = poll(Duration::from_secs(EXPECT_SECS), || {
-            if self.screen().contains(text) {
-                return true;
-            }
-            gone = !self.running() && self.readers.iter().all(JoinHandle::is_finished);
-            gone
-        }) && !gone;
-        if !found {
-            panic!(
-                "`{}`: {text:?} is not on the screen ({})\n--- screen\n{}",
-                self.shown,
-                if gone { "the process ended" } else { "timed out" },
-                self.screen()
-            );
+        if let Err(why) = self.wait_shown(|t| t.screen().contains(text)) {
+            panic!("`{}`: {text:?} is not on the screen ({why})\n--- screen\n{}", self.shown, self.screen());
         }
         self
     }
@@ -193,7 +181,7 @@ impl Drop for Terminal {
             return;
         }
         if let Some(pid) = self.child.process_id() {
-            send_signal(pid, Signal::Term);
+            send_signal(pid, Signal::TERM);
         }
         if !poll(Duration::from_secs(STOP_SECS), || !self.running()) {
             let _ = self.child.kill();

@@ -2,16 +2,20 @@
 //! (a marker in the output, a file appearing), sends it a signal, and then collects it as a [`Run`]. A `Running`
 //! that is dropped is ended, so nothing outlives its test.
 
-use std::io::{Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
+use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+pub use rustix::process::Signal;
+use serde_json::Value;
+
 use crate::project::Project;
-use crate::run::Run;
+use crate::run::{Forge, Run};
 
 /// How long [`Running::finish`] waits for the process to end before killing it and failing.
 pub const FINISH_SECS: u64 = 120;
@@ -19,41 +23,9 @@ pub const FINISH_SECS: u64 = 120;
 /// How long a process is given to end after SIGTERM before it is killed.
 pub const STOP_SECS: u64 = 10;
 
-/// A signal to send to a running process.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Signal {
-    /// SIGINT (Ctrl-C).
-    Int,
-    /// SIGTERM.
-    Term,
-    /// SIGHUP.
-    Hup,
-    /// SIGKILL.
-    Kill,
-}
-
-impl Signal {
-    /// The signal's name, without `SIG`.
-    pub fn name(self) -> &'static str {
-        match self {
-            Signal::Int => "INT",
-            Signal::Term => "TERM",
-            Signal::Hup => "HUP",
-            Signal::Kill => "KILL",
-        }
-    }
-}
-
 /// Sends `signal` to process `pid`. Whether it was delivered.
 pub fn send_signal(pid: u32, signal: Signal) -> bool {
-    use rustix::process::Signal as Sig;
-    let sig = match signal {
-        Signal::Int => Sig::INT,
-        Signal::Term => Sig::TERM,
-        Signal::Hup => Sig::HUP,
-        Signal::Kill => Sig::KILL,
-    };
-    pid_of(pid).is_some_and(|pid| rustix::process::kill_process(pid, sig).is_ok())
+    pid_of(pid).is_some_and(|pid| rustix::process::kill_process(pid, signal).is_ok())
 }
 
 /// Whether a process `pid` exists (signal 0).
@@ -91,12 +63,41 @@ pub fn poll(wait: Duration, mut f: impl FnMut() -> bool) -> bool {
 pub(crate) fn end(child: &mut Child) {
     let ended = |child: &mut Child| !matches!(child.try_wait(), Ok(None));
     if !ended(child) {
-        send_signal(child.id(), Signal::Term);
+        send_signal(child.id(), Signal::TERM);
         if !poll(Duration::from_secs(STOP_SECS), || ended(child)) {
             let _ = child.kill();
         }
     }
     let _ = child.wait();
+}
+
+/// A server a test speaks to over its stdin and stdout ([`crate::lsp`], [`crate::mcp`]). Ended when dropped.
+pub(crate) struct Piped {
+    child: Child,
+    /// Its stdin.
+    pub(crate) input: ChildStdin,
+    /// The messages it wrote on stdout.
+    pub(crate) messages: Receiver<Value>,
+}
+
+impl Piped {
+    /// Starts `forge`, whose stdout a thread reads message by message with `read`, until it gives none.
+    pub(crate) fn start(forge: Forge<'_>, read: fn(&mut BufReader<ChildStdout>) -> Option<Value>) -> Piped {
+        let (mut cmd, shown, _) = forge.into_command();
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        let mut child = cmd.spawn().unwrap_or_else(|e| panic!("cannot start `{shown}`: {e}"));
+        let input = child.stdin.take().expect("piped stdin");
+        let mut output = BufReader::new(child.stdout.take().expect("piped stdout"));
+        let (tx, messages) = mpsc::channel();
+        std::thread::spawn(move || while read(&mut output).is_some_and(|msg| tx.send(msg).is_ok()) {});
+        Piped { child, input, messages }
+    }
+}
+
+impl Drop for Piped {
+    fn drop(&mut self) {
+        end(&mut self.child);
+    }
 }
 
 /// Runs `cmd`, which must succeed; its stdout.
@@ -148,7 +149,7 @@ pub(crate) fn drain(readers: &mut Vec<JoinHandle<()>>) {
 ///
 /// ```ignore
 /// let running = p.forge_cmd().args(["check", "--changed"]).spawn();
-/// running.wait_for_file(&p.path("started"), 60).signal(Signal::Int);
+/// running.wait_for_file(&p.path("started"), 60).signal(Signal::INT);
 /// running.finish().exit(2);
 /// ```
 pub struct Running {
@@ -233,7 +234,7 @@ impl Running {
     #[track_caller]
     pub fn signal(&mut self, signal: Signal) -> &mut Self {
         let pid = self.pid();
-        assert!(send_signal(pid, signal), "cannot send SIG{} to `{}` ({pid})", signal.name(), self.shown);
+        assert!(send_signal(pid, signal), "cannot send {signal:?} to `{}` ({pid})", self.shown);
         self
     }
 

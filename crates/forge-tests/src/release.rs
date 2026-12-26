@@ -3,10 +3,9 @@
 //! `forge self update` accept as `FORGE_DOWNLOAD_URL`; and stand-ins for cached releases the version launcher runs.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use crate::files::file_sha256;
+use crate::files::{copy_exe, file_sha256, write_exe};
 use crate::project::Project;
 use crate::run::Run;
 
@@ -50,9 +49,7 @@ pub fn release_dir(p: &Project, releases: &[(&str, &Path)], good_sums: bool) -> 
 pub fn archive(p: &Project, dir: &Path, (version, triple): (&str, &str), payload: &Path) -> String {
     let name = format!("claude-forge-{version}-{triple}");
     let stage = p.sandbox().join("stage").join(&name);
-    fs::create_dir_all(&stage).unwrap_or_else(|e| panic!("cannot create the stage: {e}"));
-    fs::copy(payload, stage.join("claude-forge")).unwrap_or_else(|e| panic!("cannot copy {}: {e}", payload.display()));
-    make_executable(&stage.join("claude-forge"));
+    copy_exe(payload, &stage.join("claude-forge"));
     fs::create_dir_all(dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
     let asset = format!("{name}.tar.gz");
     p.program("tar")
@@ -75,12 +72,7 @@ pub fn cached_release(p: &Project, version: &str) -> PathBuf {
 /// `launched <FORGE_LAUNCHED_VERSION> <args>`.
 #[track_caller]
 pub fn write_launcher_stub(path: &Path) {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
-    }
-    fs::write(path, "#!/bin/sh\necho \"launched $FORGE_LAUNCHED_VERSION $*\"\n")
-        .unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
-    make_executable(path);
+    write_exe(path, "#!/bin/sh\necho \"launched $FORGE_LAUNCHED_VERSION $*\"\n");
 }
 
 /// Whether a run's stdout is a launcher stub's.
@@ -92,10 +84,4 @@ pub fn launched(run: &Run) -> bool {
 /// environment plus `envs`.
 pub fn run_program(p: &Project, program: &Path, args: &[&str], envs: &[(&str, &str)], dir: &Path) -> Run {
     envs.iter().fold(p.program(program).args(args).in_dir(dir), |cmd, (k, v)| cmd.env(k, *v)).run()
-}
-
-#[track_caller]
-fn make_executable(path: &Path) {
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
-        .unwrap_or_else(|e| panic!("cannot chmod {}: {e}", path.display()));
 }

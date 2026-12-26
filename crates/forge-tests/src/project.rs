@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 use tempfile::TempDir;
 
+use crate::files::write_exe;
 use crate::pack::{Pack, write};
 use crate::paths;
 use crate::report::of_kind;
@@ -485,6 +486,12 @@ impl Project {
         self.forge(["check", "--changed", "--json"])
     }
 
+    /// Commits `path` holding `before`, stages it holding `after`, and runs [`Project::check_changed`].
+    #[track_caller]
+    pub fn check_edit(&self, path: &str, before: &str, after: &str) -> Run {
+        self.file(path, before).commit("init").file(path, after).stage(&[path]).check_changed()
+    }
+
     /// `forge pack test <ids> --json`: one JSON object per case (02.67).
     pub fn pack_test(&self, ids: &[&str]) -> Run {
         self.forge(["pack", "test"].iter().chain(ids).chain(&["--json"]))
@@ -546,8 +553,5 @@ fn link(target: &Path, at: &Path) {
 
 /// Claude Code as far as `forge apply` asks it (12.6): a version newer than any it needs.
 fn fake_claude(at: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-    write(at, "#!/bin/sh\necho '999.0.0 (Claude Code)'\n");
-    fs::set_permissions(at, fs::Permissions::from_mode(0o755))
-        .unwrap_or_else(|e| panic!("cannot make {} executable: {e}", at.display()));
+    write_exe(at, "#!/bin/sh\necho '999.0.0 (Claude Code)'\n");
 }

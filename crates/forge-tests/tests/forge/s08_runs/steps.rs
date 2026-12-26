@@ -7,10 +7,7 @@ use super::*;
 #[test]
 fn s08_19_a_blocking_pattern_stops_the_commit_check_before_the_phases() {
     let p = grep_project(&[("lint", shell_rule("lint", CLEAN_SHELL))]);
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "TODO\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", "TODO\n");
 
     run.exit(1).has_finding(RULE);
     run.not_ran("t/lint");
@@ -26,10 +23,7 @@ fn s08_20_advice_never_ends_a_step() {
             .rule("no-todo", run_rule("gg", "out"))
             .rule("tests", shell_rule("test", CLEAN_SHELL)),
     );
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "y\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", "y\n");
 
     run.success().ran("t/tests");
 }
@@ -98,8 +92,7 @@ fn s08_22_e_an_edit_elsewhere_does_not_repeat_a_finding_about_an_untouched_file(
     p.file("app.txt", "x\n").file("legacy.cfg", "x\n").commit("init");
     p.apply();
 
-    let s = p.session();
-    s.prompt("edit");
+    let s = p.session().prompted("edit");
     for text in ["y\n", "z\n"] {
         let cycle = s.write_through("app.txt", text);
         cycle.batch.context_lacks("legacy config");
@@ -116,8 +109,7 @@ fn s08_22_f_a_whole_file_finding_about_an_untouched_file_is_dropped_after_an_edi
     p.file("app.txt", "x\n").file("legacy.cfg", "x\n").commit("init");
     p.apply();
 
-    let s = p.session();
-    s.prompt("edit");
+    let s = p.session().prompted("edit");
     let cycle = s.write_through("app.txt", "y\n");
     cycle.batch.context_lacks("legacy config");
 }
@@ -167,30 +159,21 @@ fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     assert_eq!(run.finding_paths(RULE), ["a.txt"], "{run:?}");
 }
 
-#[test]
-fn s08_24_a_a_failing_test_phase_has_its_header() {
-    let p = one_rule(shell_rule("test", "echo boom; exit 1"));
-    p.file("a.txt", "a\n").commit("init");
-    p.file("a.txt", "a2\n").stage(&["a.txt"]);
-
-    let run = p.check_changed();
-
-    run.exit(1);
-    let message = run.finding_messages(RULE).remove(0);
-    assert!(message.starts_with("Tests failed:") && message.contains("boom"), "{run:?}");
-}
-
-#[test]
-fn s08_24_b_a_failing_codegen_phase_has_its_header() {
-    let p = one_rule(shell_rule("codegen", "echo stale; exit 1"));
-    p.file("a.txt", "a\n").commit("init");
-    p.file("a.txt", "a2\n").stage(&["a.txt"]);
-
-    let run = p.check_changed();
+#[rstest::rstest]
+#[case::test_phase("test", "echo boom; exit 1", "Tests failed:", "boom")]
+#[case::codegen_phase("codegen", "echo stale; exit 1", "The generated code is not up to date:", "stale")]
+fn s08_24_a_failing_phase_has_its_header(
+    #[case] phase: &str,
+    #[case] script: &str,
+    #[case] header: &str,
+    #[case] output: &str,
+) {
+    let p = one_rule(shell_rule(phase, script));
+    let run = p.check_edit("a.txt", "a\n", "a2\n");
 
     run.exit(1);
     let message = run.finding_messages(RULE).remove(0);
-    assert!(message.starts_with("The generated code is not up to date:"), "{run:?}");
+    assert!(message.starts_with(header) && message.contains(output), "{run:?}");
 }
 
 #[test]
@@ -440,10 +423,7 @@ fn s08_30_a_run_with_only_warnings_passes_with_its_note() {
     // no `exits`: any status but 0 is its failure (06.80), so what it says at 0 only warns
     let tool = gg_out("printf 'app.txt:1: style\\n'", Some(json!({"gnu": true})));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "y\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", "y\n");
 
     run.success();
     // it ran and passed: nothing is missing here (11.6)
@@ -547,10 +527,7 @@ fn s08_6_l_an_edit_run_leaves_the_type_check_to_the_asynchronous_check() {
 #[test]
 fn s08_35_the_commit_check_restores_a_rewritten_file_and_reports_it() {
     let p = one_rule(files_rule("format", FORMATTER));
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "unformatted\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", "unformatted\n");
 
     run.exit(1);
     p.assert_file_eq("app.txt", "unformatted\n");
@@ -608,7 +585,7 @@ fn s08_37_b_in_a_linked_worktree_the_patch_is_named_where_it_is() {
 
 #[rstest::rstest]
 fn s08_38_an_interrupt_stops_the_actions_puts_the_edits_back_and_ends_not_run(
-    #[values(forge_tests::Signal::Int, forge_tests::Signal::Hup, forge_tests::Signal::Term)]
+    #[values(forge_tests::Signal::INT, forge_tests::Signal::HUP, forge_tests::Signal::TERM)]
     signal: forge_tests::Signal,
 ) {
     let p = Project::new();
@@ -623,7 +600,7 @@ fn s08_38_an_interrupt_stops_the_actions_puts_the_edits_back_and_ends_not_run(
     let run = running.finish_within(std::time::Duration::from_secs(60));
 
     run.exit(2);
-    assert!(run.stdout.trim().is_empty() || run.json()["status"] == "not-run", "SIG{}: {run:?}", signal.name());
+    assert!(run.stdout.trim().is_empty() || run.json()["status"] == "not-run", "{signal:?}: {run:?}");
     p.assert_file_eq("app.txt", "y\nunstaged\n").assert_absent(".git/forge-unstaged.patch");
     sleeper.assert_stopped();
 }
@@ -648,7 +625,7 @@ fn s08_38_b_an_interrupted_full_report_stops_its_actions_and_ends_not_run() {
     p.file("app.txt", "x\n").commit("init");
 
     let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
-    running.wait_for_file(&sleeper.started, 120).signal(forge_tests::Signal::Int);
+    running.wait_for_file(&sleeper.started, 120).signal(forge_tests::Signal::INT);
     let run = running.finish_within(std::time::Duration::from_secs(60));
 
     run.exit(2);
@@ -664,7 +641,7 @@ fn s08_68_a_forge_killed_outright_still_stops_the_process_groups_it_started() {
     p.file("app.txt", "x\n").commit("init");
 
     let mut running = p.forge_cmd().args(["check", "--all", "--json"]).spawn();
-    running.wait_for_file(&sleeper.started, 120).signal(forge_tests::Signal::Kill);
+    running.wait_for_file(&sleeper.started, 120).signal(forge_tests::Signal::KILL);
     assert!(running.exited_within(std::time::Duration::from_secs(10)), "Forge outlived SIGKILL");
 
     sleeper.assert_stopped();
@@ -690,10 +667,7 @@ fn s08_39_after_an_edit_a_fix_applies_before_the_lint_step() {
 #[test]
 fn s08_41_a_pattern_match_anywhere_in_a_changed_file_counts() {
     let p = grep_project(&[]);
-    p.file("app.txt", "TODO old\n").commit("init");
-    p.file("app.txt", "TODO old\nnew line\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "TODO old\n", "TODO old\nnew line\n");
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 1, SAYS.to_string())], "{run:?}");
 }
@@ -701,10 +675,7 @@ fn s08_41_a_pattern_match_anywhere_in_a_changed_file_counts() {
 #[test]
 fn s08_42_a_lint_diagnostic_anywhere_in_a_changed_file_counts() {
     let p = gg_project();
-    p.file("app.txt", "TODO old\n").commit("init");
-    p.file("app.txt", "TODO old\nnew line\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "TODO old\n", "TODO old\nnew line\n");
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -894,10 +865,7 @@ fn s08_45_b_mypys_missing_module_is_the_machines_state_and_its_missing_stubs_are
 #[test]
 fn s08_46_an_unattributed_failure_counts_whatever_the_base_had() {
     let p = one_rule(shell_rule("test", "echo always broken; exit 1"));
-    p.file("a.txt", "a\n").commit("init");
-    p.file("a.txt", "a2\n").stage(&["a.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("a.txt", "a\n", "a2\n");
 
     run.exit(1).has_finding(RULE);
 }
@@ -905,10 +873,7 @@ fn s08_46_an_unattributed_failure_counts_whatever_the_base_had() {
 #[test]
 fn s08_47_an_empty_failing_output_reads_it_printed_nothing() {
     let p = one_rule(shell_rule("test", "exit 1"));
-    p.file("a.txt", "a\n").commit("init");
-    p.file("a.txt", "a2\n").stage(&["a.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("a.txt", "a\n", "a2\n");
 
     run.exit(1);
     let message = run.finding_messages(RULE).remove(0);
@@ -965,10 +930,7 @@ fn s08_50_c_a_candidate_in_a_unit_where_its_rule_is_not_active_is_dropped() {
 #[test]
 fn s08_51_past_the_cap_the_last_finding_carries_the_count() {
     let p = grep_project(&[]);
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", &"TODO\n".repeat(20)).stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "x\n", &"TODO\n".repeat(20));
 
     let messages = run.finding_messages(RULE);
     assert_eq!(messages.len(), 15, "{run:?}");

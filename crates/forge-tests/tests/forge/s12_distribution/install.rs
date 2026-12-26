@@ -23,13 +23,6 @@ fn filled(p: &Project) -> PathBuf {
     path
 }
 
-/// Runs an install script with `sh`, HOME and the state root of the sandbox, `envs` over them.
-fn install(p: &Project, script: &Path, envs: &[(&str, &str)]) -> Run {
-    let path = forge_tests::paths::base_path();
-    let envs: Vec<(&str, &str)> = [("PATH", path.as_str())].into_iter().chain(envs.iter().copied()).collect();
-    run_program(p, Path::new("/bin/sh"), &[&script.display().to_string()], &envs, p.sandbox())
-}
-
 struct Release {
     server: HttpServer,
     dir: PathBuf,
@@ -40,8 +33,14 @@ fn release(p: &Project, good: bool) -> Release {
     Release { server: HttpServer::files(root), dir: p.sandbox().join("installed") }
 }
 
-fn envs<'a>(r: &'a Release, dir: &'a str) -> Vec<(&'a str, &'a str)> {
-    vec![("FORGE_DOWNLOAD_URL", r.server.url.as_str()), ("FORGE_INSTALL_DIR", dir)]
+impl Release {
+    /// Runs an install script with `sh`, HOME and the state root of the sandbox: it installs this release in `dir`,
+    /// with the variables `more`.
+    fn install(&self, p: &Project, script: &Path, more: &[(&str, &str)]) -> Run {
+        let (path, dir) = (forge_tests::paths::base_path(), self.dir.display().to_string());
+        let own = [("PATH", path.as_str()), ("FORGE_DOWNLOAD_URL", &self.server.url), ("FORGE_INSTALL_DIR", &dir)];
+        run_program(p, Path::new("/bin/sh"), &[&script.display().to_string()], &[&own, more].concat(), p.sandbox())
+    }
 }
 
 #[test]
@@ -67,8 +66,7 @@ fn s12_6_apply_refuses_an_old_or_missing_claude_code() {
         p.assert_absent("forge.lock");
     };
 
-    fs::write(&claude, "#!/bin/sh\necho '1.0.0 (Claude Code)'\n").expect("claude");
-    fs::set_permissions(&claude, fs::Permissions::from_mode(0o755)).expect("chmod");
+    write_exe(&claude, "#!/bin/sh\necho '1.0.0 (Claude Code)'\n");
     refused(p.forge(["apply", "--yes"]), "forge: Claude Code 1.0.0 is too old");
 
     // a `claude` the shell would not run is none
@@ -92,26 +90,19 @@ fn s12_7_project_commands_need_git() {
 fn s12_8_install_sh_installs_its_release_or_forge_version() {
     let p = Project::without_git();
     let r = release(&p, true);
-    let dir = r.dir.display().to_string();
-    install(&p, &filled(&p), &envs(&r, &dir)).success();
+    r.install(&p, &filled(&p), &[]).success();
     assert!(r.dir.join("claude-forge").is_file());
 
     let p = Project::without_git();
     let r = release(&p, true);
-    let dir = r.dir.display().to_string();
-    let mut e = envs(&r, &dir);
-    e.push(("FORGE_VERSION", VERSION));
-    install(&p, &script(), &e).success();
+    r.install(&p, &script(), &[("FORGE_VERSION", VERSION)]).success();
     assert!(r.dir.join("claude-forge").is_file());
 
     let p = Project::without_git();
     let r = release(&p, true);
-    let dir = r.dir.display().to_string();
-    let mut e = envs(&r, &dir);
-    e.push(("FORGE_VERSION", "1.0;rm"));
-    install(&p, &script(), &e).exit(1);
+    r.install(&p, &script(), &[("FORGE_VERSION", "1.0;rm")]).exit(1);
     assert!(!r.dir.join("claude-forge").exists());
-    let no_version = install(&p, &script(), &envs(&r, &dir));
+    let no_version = r.install(&p, &script(), &[]);
     no_version.exit(1).stderr_has("FORGE_VERSION");
 }
 
@@ -122,15 +113,10 @@ fn s12_9_an_unknown_platform_is_refused_with_the_cargo_line(#[case] system: &str
     let p = Project::without_git();
     let r = release(&p, true);
     let fake = p.sandbox().join("fake-uname");
-    fs::create_dir_all(&fake).expect("dir");
-    fs::write(fake.join("uname"), format!("#!/bin/sh\ncase $1 in -s) echo {system};; *) echo {processor};; esac\n"))
-        .expect("uname");
-    fs::set_permissions(fake.join("uname"), fs::Permissions::from_mode(0o755)).expect("chmod");
+    let uname = format!("#!/bin/sh\ncase $1 in -s) echo {system};; *) echo {processor};; esac\n");
+    write_exe(&fake.join("uname"), &uname);
     let path = format!("{}:{}", fake.display(), forge_tests::paths::base_path());
-    let dir = r.dir.display().to_string();
-    let mut e = envs(&r, &dir);
-    e.push(("PATH", &path));
-    let run = install(&p, &filled(&p), &e);
+    let run = r.install(&p, &filled(&p), &[("PATH", &path)]);
     run.exit(1).stderr_has("cargo install --git https://github.com/mde-pach/claude-forge forge-cli");
     assert!(!r.dir.join("claude-forge").exists());
 }
@@ -139,8 +125,7 @@ fn s12_9_an_unknown_platform_is_refused_with_the_cargo_line(#[case] system: &str
 fn s12_10_install_sh_downloads_sums_and_archive_from_the_url() {
     let p = Project::without_git();
     let r = release(&p, true);
-    let dir = r.dir.display().to_string();
-    install(&p, &filled(&p), &envs(&r, &dir)).success();
+    r.install(&p, &filled(&p), &[]).success();
     let paths = r.server.paths();
     assert!(paths.contains(&format!("/v{VERSION}/SHA256SUMS")), "{paths:?}");
     assert!(paths.contains(&format!("/v{VERSION}/claude-forge-{VERSION}-{}.tar.gz", triple())), "{paths:?}");
@@ -163,12 +148,9 @@ fn s12_10_b_install_sh_needs_curl() {
     }
     let wget = "#!/bin/sh\nfor a; do case $a in -O) o=1;; http*) url=$a;; *) [ -n \"$o\" ] && out=$a && o=;; esac; done\n\
                 exec /usr/bin/curl -fs -o \"$out\" \"$url\"\n";
-    fs::write(bin.join("wget"), wget).expect("wget");
-    fs::set_permissions(bin.join("wget"), fs::Permissions::from_mode(0o755)).expect("chmod");
-    let (dir, path) = (r.dir.display().to_string(), bin.display().to_string());
-    let mut e = envs(&r, &dir);
-    e.push(("PATH", &path));
-    let run = install(&p, &filled(&p), &e);
+    write_exe(&bin.join("wget"), wget);
+    let path = bin.display().to_string();
+    let run = r.install(&p, &filled(&p), &[("PATH", &path)]);
     run.exit(1);
     assert_eq!(run.stderr, "claude-forge: curl is needed\n");
     assert!(!r.dir.join("claude-forge").exists());
@@ -178,8 +160,7 @@ fn s12_10_b_install_sh_needs_curl() {
 fn s12_11_an_archive_that_does_not_match_installs_nothing() {
     let p = Project::without_git();
     let r = release(&p, false);
-    let dir = r.dir.display().to_string();
-    install(&p, &filled(&p), &envs(&r, &dir)).exit(1);
+    r.install(&p, &filled(&p), &[]).exit(1);
     assert!(!r.dir.join("claude-forge").exists());
 }
 
@@ -187,8 +168,7 @@ fn s12_11_an_archive_that_does_not_match_installs_nothing() {
 fn s12_12_install_sh_installs_both_names_and_nothing_else() {
     let p = Project::without_git();
     let r = release(&p, true);
-    let dir = r.dir.display().to_string();
-    install(&p, &filled(&p), &envs(&r, &dir)).success();
+    r.install(&p, &filled(&p), &[]).success();
     assert_eq!(fs::read_link(r.dir.join("forge")).expect("forge link"), PathBuf::from("claude-forge"));
     assert!(!p.state_root().join("install.toml").exists(), "install.sh wrote into the state root");
 
@@ -196,8 +176,7 @@ fn s12_12_install_sh_installs_both_names_and_nothing_else() {
     let r = release(&p, true);
     fs::create_dir_all(&r.dir).expect("dir");
     fs::write(r.dir.join("forge"), "#!/bin/sh\necho foundry\n").expect("other forge");
-    let dir = r.dir.display().to_string();
-    let run = install(&p, &filled(&p), &envs(&r, &dir));
+    let run = r.install(&p, &filled(&p), &[]);
     run.success().stderr_has("warning");
     assert_eq!(fs::read_to_string(r.dir.join("forge")).expect("forge"), "#!/bin/sh\necho foundry\n");
 }
@@ -206,23 +185,18 @@ fn s12_12_install_sh_installs_both_names_and_nothing_else() {
 fn s12_13_install_sh_says_when_the_dir_is_not_on_the_path() {
     let p = Project::without_git();
     let r = release(&p, true);
-    let dir = r.dir.display().to_string();
-    install(&p, &filled(&p), &envs(&r, &dir)).success().stderr_has("PATH");
+    r.install(&p, &filled(&p), &[]).success().stderr_has("PATH");
     let p = Project::without_git();
     let r = release(&p, true);
-    let dir = r.dir.display().to_string();
-    let path = format!("{dir}:{}", forge_tests::paths::base_path());
-    let mut e = envs(&r, &dir);
-    e.push(("PATH", &path));
-    install(&p, &filled(&p), &e).success().stderr_lacks("PATH");
+    let path = format!("{}:{}", r.dir.display(), forge_tests::paths::base_path());
+    r.install(&p, &filled(&p), &[("PATH", &path)]).success().stderr_lacks("PATH");
 }
 
 #[test]
 fn s12_14_install_sh_prints_only_prefixed_lines_on_stderr() {
     let p = Project::without_git();
     let r = release(&p, true);
-    let dir = r.dir.display().to_string();
-    let run = install(&p, &filled(&p), &envs(&r, &dir));
+    let run = r.install(&p, &filled(&p), &[]);
     run.success().stdout_empty();
     assert!(!run.stderr.is_empty(), "install.sh said nothing");
     assert!(run.stderr.lines().all(|l| l.starts_with("claude-forge: ")), "{}", run.stderr);

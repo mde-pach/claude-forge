@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
 
-use crate::fixtures::hook_event_of;
+use crate::fixtures::forge_entries;
 use crate::process::Running;
 use crate::project::Project;
 use crate::run::{Forge, Run};
@@ -100,6 +100,18 @@ impl<'p> Session<'p> {
     /// An unattended session (`CLAUDE_CODE_ENTRYPOINT=sdk-cli`, spec 09 "Attended").
     pub fn unattended(self) -> Self {
         self.env("CLAUDE_CODE_ENTRYPOINT", "sdk-cli")
+    }
+
+    /// This session, started (`session_start("startup")`).
+    pub fn started(self) -> Self {
+        self.session_start("startup");
+        self
+    }
+
+    /// This session, its turn opened by the prompt `text`.
+    pub fn prompted(self, text: &str) -> Self {
+        self.prompt(text);
+        self
     }
 
     /// `permission_mode` of every input (`default`, `acceptEdits`, `plan`, `dontAsk`, `bypassPermissions`).
@@ -357,18 +369,11 @@ impl<'p> Session<'p> {
             };
             let settings: Value =
                 serde_json::from_str(&text).unwrap_or_else(|e| panic!("{} is not JSON: {e}", file.display()));
-            for group in settings["hooks"][claude_event].as_array().into_iter().flatten() {
-                if !matcher_matches(group["matcher"].as_str(), tool.as_deref()) {
-                    continue;
-                }
-                for hook in group["hooks"].as_array().into_iter().flatten() {
-                    let command = hook["command"].as_str().unwrap_or_default();
-                    let Some((user, hook_event)) = hook_event_of(command) else {
-                        continue;
-                    };
+            for e in forge_entries(&settings) {
+                if e.event == claude_event && matcher_matches(e.matcher.as_deref(), tool.as_deref()) {
                     let mut s = self.clone();
-                    s.user_level = user;
-                    out.push(s.hook(&hook_event, claude_event, fields.clone()));
+                    s.user_level = e.user;
+                    out.push(s.hook(&e.hook_event, claude_event, fields.clone()));
                 }
             }
         }
