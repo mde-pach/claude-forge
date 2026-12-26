@@ -402,9 +402,7 @@ fn s06_96_d_the_stop_hook_may_download() {
     p.cold(["apply", "--yes"]).env("FORGE_NO_DOWNLOAD", "1").run().success();
     assert!(!p.cache_root().join("tools/actionlint").exists());
     p.commit("init");
-    let s = p.session().cold();
-    s.session_start("startup");
-    s.prompt("fix the workflow");
+    let s = p.session().cold().started().prompted("fix the workflow");
     s.write_through(".github/workflows/ci.yml", BAD_WORKFLOW.replace("events", "eventz").as_str());
 
     s.stop();
@@ -427,8 +425,7 @@ fn s06_96_e_forge_exec_never_downloads() {
 fn s06_97_an_after_edit_hook_never_downloads() {
     let p = actionlint_project();
     p.commit("init");
-    let s = p.session().cold();
-    s.prompt("fix the workflow");
+    let s = p.session().cold().prompted("fix the workflow");
 
     s.write_through(".github/workflows/ci.yml", BAD_WORKFLOW.replace("events", "eventz").as_str());
 
@@ -609,25 +606,11 @@ fn s06_102_a_a_project_tool_an_active_rule_calls_is_on_the_sessions_path() {
     assert!(launched(&p, "gg"), "{}", fs::read_to_string(p.env_file()).unwrap_or_default());
 }
 
-/// A project whose package `mylib` is the folder `code`, installed editable by setuptools: an import hook serves it,
-/// which ty finds only with the folder pep660-static gives it (06.151).
-fn editable_project() -> Project {
-    let p = forge_tests::uv::six_project(
-        "t",
-        "\n[build-system]\nrequires = [\"setuptools>=64\"]\nbuild-backend = \"setuptools.build_meta\"\n\n\
-         [tool.setuptools]\npackages = [\"mylib\"]\npackage-dir = {\"mylib\" = \"code\"}\n",
-    );
-    p.file("code/__init__.py", "thing = 1\n");
-    // the project configures ty: its launcher is on the agent's PATH (06.101)
-    p.file("ty.toml", "[rules]\n");
-    p.file("app.py", "import six\nfrom mylib import thing\n\nsix.ensure_text(str(thing))\n");
-    p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
-    p
-}
-
 #[test]
 fn s06_102_b_the_agents_call_gets_the_value_words_of_the_operation_it_starts_with() {
     let p = editable_project();
+    // the project configures ty: its launcher is on the agent's PATH (06.101)
+    p.file("ty.toml", "[rules]\n");
     p.apply();
     let s = p.session();
     s.session_start("startup");
@@ -642,6 +625,8 @@ fn s06_102_b_the_agents_call_gets_the_value_words_of_the_operation_it_starts_wit
 #[test]
 fn s06_102_c_a_flag_the_agent_passes_stays_as_written() {
     let p = editable_project();
+    // the project configures ty: its launcher is on the agent's PATH (06.101)
+    p.file("ty.toml", "[rules]\n");
     p.apply();
     let s = p.session();
     s.session_start("startup");
@@ -657,8 +642,7 @@ fn s06_102_d_a_call_forge_cannot_run_runs_the_next_on_path_as_given() {
     p.apply();
     let s = p.session();
     s.session_start("startup");
-    p.file("elsewhere/ty", "#!/bin/sh\necho \"machine ty: $*\"\n");
-    fs::set_permissions(p.path("elsewhere/ty"), fs::Permissions::from_mode(0o755)).expect("test setup");
+    write_exe(&p.path("elsewhere/ty"), "#!/bin/sh\necho \"machine ty: $*\"\n");
     let outside = p.tmp().join("outside");
     fs::create_dir_all(&outside).expect("test setup");
 

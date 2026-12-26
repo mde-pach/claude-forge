@@ -438,8 +438,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
         }),
     ));
     p.apply();
-    let s = p.session();
-    s.prompt("tidy the notes");
+    let s = p.session().prompted("tidy the notes");
 
     // The note the agent reads about the fixed file (04.80) names the codes the fix summary named.
     let edit = s.write_through("app.txt", "x\n");
@@ -453,10 +452,7 @@ fn s06_83_only_new_drops_what_the_base_also_had() {
     let mut rule = run_rule("gg", "lint");
     rule["enforce"][0]["only_new"] = json!(true);
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
-    p.file("app.txt", "TODO old\n").commit("init");
-    p.file("app.txt", "new first line\nTODO old\nTODO new\n").stage(&["app.txt"]);
-
-    let run = p.check_changed();
+    let run = p.check_edit("app.txt", "TODO old\n", "new first line\nTODO old\nTODO new\n");
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 3, "TODO new".to_string())], "{run:?}");
 }
@@ -490,8 +486,7 @@ fn s06_83_c_a_fix_that_reports_says_what_is_new_as_the_lint_does() {
     p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
     p.file("app.txt", "x\n").commit("init");
     p.apply();
-    let s = p.session();
-    s.prompt("write the notes");
+    let s = p.session().prompted("write the notes");
 
     s.write_through("new.txt", "TODO there\n").batch.has_context("new.txt:1 Advice: TODO there");
 }

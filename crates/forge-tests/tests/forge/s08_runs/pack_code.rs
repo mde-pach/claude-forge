@@ -158,8 +158,7 @@ fn s08_57_a_change_outside_the_unit_is_not_taken_for_its_file_of_the_same_name()
     p.file("pyproject.toml", &pyproject("root")).file("README.md", "# Root\n");
     p.file("pkg/pyproject.toml", &pyproject("pkg")).file("pkg/README.md", "# Pkg\n\nCall `load_everything()`.\n");
     p.file("pkg/app.py", "def load_everything():\n    return 1\n\n\nprint(load_everything())\n").commit_applied();
-    let s = p.session();
-    s.prompt("rename it");
+    let s = p.session().prompted("rename it");
     p.file("README.md", "# The root\n");
     p.file("pkg/app.py", "def load_all_of_it():\n    return 1\n\n\nprint(load_all_of_it())\n");
 
